@@ -1,0 +1,506 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "settings",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiHitTest": {
+          "mode": "always"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "ShopSettings": {
+          "title": 3,
+          "choices": 5,
+          "tips": 14,
+          "fullscreen": 15,
+          "notice": 18,
+          "confirmation": 19,
+          "hint": 4
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "settingsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingRight": 2,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 44
+        },
+        "UiBox": {
+          "border": "double",
+          "borderColor": "#c8963c",
+          "background": "#1e1612"
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "settingsTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Settings",
+          "alignX": "center",
+          "foreground": "#f0c060"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "settingsChoices",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "musicRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "musicLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "Music volume",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "ShopMenuButton": {
+          "action": "MusicVolume"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "musicValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": "#1e1612",
+          "hoveredBackground": "#2a1e18",
+          "pressedBackground": "#2a1e18",
+          "border": "none"
+        },
+        "UiSlider": {
+          "value": 1,
+          "min": 0,
+          "max": 1,
+          "step": 0.1,
+          "decimals": 1,
+          "fillColor": "#c8963c",
+          "trackColor": "#5a4232",
+          "thumbColor": "#f0c060"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopVolumeSlider": {
+          "volume": "Music"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "soundRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "soundLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "Sound volume",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "ShopMenuButton": {
+          "action": "SoundVolume"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "soundValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": "#1e1612",
+          "hoveredBackground": "#2a1e18",
+          "pressedBackground": "#2a1e18",
+          "border": "none"
+        },
+        "UiSlider": {
+          "value": 1,
+          "min": 0,
+          "max": 1,
+          "step": 0.1,
+          "decimals": 1,
+          "fillColor": "#c8963c",
+          "trackColor": "#5a4232",
+          "thumbColor": "#f0c060"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopVolumeSlider": {
+          "volume": "Sound"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "settingsTips",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "ToggleTips"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "settingsFullscreen",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "ToggleFullscreen"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "settingsReset",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "Reset records",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "ResetRecords"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "settingsBack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "Back",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "ClosePage"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "settingsNotice",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#f0c060"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "settingsConfirmation",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch",
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "settingsWarning",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiText": {
+          "text": "This clears your best days on every\ndifficulty. It cannot be undone.\nGoals, decorations and a shop in\nprogress are kept.",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "settingsAnswers",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "settingsKeep",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "Keep my records",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "CancelReset"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "settingsConfirm",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "Clear them",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "ConfirmReset"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "settingsHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#9a8a78"
+        },
+        "ShopHintText": {
+          "hint": "Settings"
+        }
+      }
+    }
+  ]
+}

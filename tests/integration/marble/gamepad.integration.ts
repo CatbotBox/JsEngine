@@ -1,6 +1,6 @@
 import {GamepadAxis, GamepadButton, GamepadSettings, InputDevice, lastInputDeviceOf} from "../../../src/engine/input";
 import {MarbleMedal} from "../../../demo/marble/generated/config";
-import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
+import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {SteerInput} from "../../support/marble/driver";
 import type {MarbleDriver} from "../../support/marble/driver";
 import {LANES_INTO_THE_LEFT_RAIL, playFirstRoll, playLanes} from "../../support/marble/levelRoutes";
@@ -44,7 +44,12 @@ async function checkPadPlaythrough(session: MarbleSession): Promise<void> {
     const {driver} = session;
     expect(await driver.titleLoaded(), "the game opens on the title");
     driver.connectPad();
-    expect(driver.focusedButton()?.levelIndex === LANES_LEVEL, "the title focuses the highest unlocked level");
+    expect(driver.focusedButton()?.action === MarbleMenuAction.Play, "the title focuses Play");
+    driver.tapPad(GamepadButton.DPadDown);
+    expect(driver.focusedButton()?.action === MarbleMenuAction.OpenLevels, "D-pad down moves the focus to Levels");
+    driver.tapPad(GamepadButton.South);
+    driver.step();
+    expect(driver.titlePage() === TitlePage.Levels && driver.focusedButton()?.levelIndex === LANES_LEVEL, "A opens the Levels page on the highest unlocked level");
     driver.tapPad(GamepadButton.DPadUp);
     expect(driver.focusedButton()?.levelIndex === FIRST_LEVEL, "D-pad up moves the focus to the first level");
     driver.tiltStick(GamepadAxis.LeftY, FULL_PUSH);

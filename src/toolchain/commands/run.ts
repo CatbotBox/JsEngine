@@ -24,6 +24,7 @@ const OPTIONS = {
     "no-build": {kind: "flag"},
     smoke: {kind: "flag"},
     screenshot: {kind: "value"},
+    "smoke-steps": {kind: "value"},
     "device-pixel-ratio": DEVICE_PIXEL_RATIO_OPTION,
     port: {kind: "value"},
     join: {kind: "value"},
@@ -51,8 +52,8 @@ export async function runCommand(args: readonly string[]): Promise<CommandResult
     requireScope(options, ["port"], target === SERVER_TARGET, `--target ${SERVER_TARGET}`);
     requireScope(options, ["node", "watch", "join"], target === "terminal", "--target terminal");
     requireScope(options, ["no-build"], target === "web" || target === "window", "--target web or window");
-    requireScope(options, ["smoke", "screenshot"], target === "window", "--target window");
-    requireScope(options, ["device-pixel-ratio"], options.flag("smoke"), "--smoke");
+    requireScope(options, ["smoke", "screenshot", "smoke-steps"], target === "window", "--target window");
+    requireScope(options, ["smoke-steps", "device-pixel-ratio"], options.flag("smoke"), "--smoke");
     if (options.flag("node") && options.flag("watch")) throw usageError("--watch runs under bun only; drop --node or --watch");
     const port = portOf(options.value("port"));
     const joinUrl = joinUrlOf(options.value("join"));
@@ -70,7 +71,7 @@ export async function runCommand(args: readonly string[]): Promise<CommandResult
     }
     const page = projectPagePath(folder, backendFor(target, options.value("backend"), defaults.backend), defaults.pixelScale);
     const build = !options.flag("no-build");
-    if (target === "window") return await launchWindow({page, build, project: folder, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), devicePixelRatio: devicePixelRatioOf(options)});
+    if (target === "window") return await launchWindow({page, build, project: folder, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), smokeSteps: options.value("smoke-steps"), devicePixelRatio: devicePixelRatioOf(options)});
     await serveSite({prod: false, build, isolated: true, open: page, project: folder});
     return KEEP_RUNNING;
 }

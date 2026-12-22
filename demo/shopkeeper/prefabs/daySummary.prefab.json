@@ -8,13 +8,30 @@
       "enabled": true,
       "components": {
         "UiModal": {
-          "dismissOnEscape": false
+          "dismissOnEscape": false,
+          "background": "#1e1612",
+          "border": "double",
+          "borderColor": "#c8963c",
+          "cornerRadius": 0,
+          "paddingX": 2,
+          "paddingY": 0,
+          "gap": 1
         },
         "ShopDaySummary": {
+          "panel": 2,
           "title": 3,
           "text": 4,
+          "tip": 21,
           "button": 5,
-          "backButton": 7
+          "backButton": 7,
+          "upgrades": 10,
+          "upgradesTitle": 11,
+          "owned": 18,
+          "feedback": 19,
+          "hint": 8
+        },
+        "ShopTouchGap": {
+          "gap": 0.25
         }
       }
     },
@@ -44,9 +61,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 11
-          }
+          "foreground": "#f0c060"
         }
       }
     },
@@ -63,6 +78,328 @@
           "foreground": {
             "palette": 15
           }
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "daySummaryUpgrades",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 70
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "daySummaryTip",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#f0c060",
+          "overflow": "ellipsis"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "daySummaryUpgradesTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c8b49a"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "daySummaryUpgrade0",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none",
+          "paddingY": 0
+        },
+        "ShopButton": {
+          "action": "BuyUpgrade"
+        },
+        "ShopUpgradeButton": {
+          "slot": 0,
+          "unaffordableForeground": "#9a8a78",
+          "focusedUnaffordableForeground": "#e0c8a8"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.25
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "daySummaryUpgrade1",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none",
+          "paddingY": 0
+        },
+        "ShopButton": {
+          "action": "BuyUpgrade"
+        },
+        "ShopUpgradeButton": {
+          "slot": 1,
+          "unaffordableForeground": "#9a8a78",
+          "focusedUnaffordableForeground": "#e0c8a8"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.25
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "daySummaryUpgrade2",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none",
+          "paddingY": 0
+        },
+        "ShopButton": {
+          "action": "BuyUpgrade"
+        },
+        "ShopUpgradeButton": {
+          "slot": 2,
+          "unaffordableForeground": "#9a8a78",
+          "focusedUnaffordableForeground": "#e0c8a8"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.25
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "daySummaryUpgrade3",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none",
+          "paddingY": 0
+        },
+        "ShopButton": {
+          "action": "BuyUpgrade"
+        },
+        "ShopUpgradeButton": {
+          "slot": 3,
+          "unaffordableForeground": "#9a8a78",
+          "focusedUnaffordableForeground": "#e0c8a8"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.25
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "daySummaryUpgrade4",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none",
+          "paddingY": 0
+        },
+        "ShopButton": {
+          "action": "BuyUpgrade"
+        },
+        "ShopUpgradeButton": {
+          "slot": 4,
+          "unaffordableForeground": "#9a8a78",
+          "focusedUnaffordableForeground": "#e0c8a8"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.25
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "daySummaryUpgrade5",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none",
+          "paddingY": 0
+        },
+        "ShopButton": {
+          "action": "BuyUpgrade"
+        },
+        "ShopUpgradeButton": {
+          "slot": 5,
+          "unaffordableForeground": "#9a8a78",
+          "focusedUnaffordableForeground": "#e0c8a8"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.25
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "daySummaryUpgrade6",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none",
+          "paddingY": 0
+        },
+        "ShopButton": {
+          "action": "BuyUpgrade"
+        },
+        "ShopUpgradeButton": {
+          "slot": 6,
+          "unaffordableForeground": "#9a8a78",
+          "focusedUnaffordableForeground": "#e0c8a8"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.25
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "daySummaryOwned",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#9a8a78",
+          "wrap": "word"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "daySummaryFeedback",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#f0c060",
+          "overflow": "ellipsis"
         }
       }
     },
@@ -91,9 +428,20 @@
         "UiText": {
           "text": " Open the next day "
         },
-        "UiButton": {},
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none"
+        },
         "ShopButton": {
           "action": "NextDay"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -108,9 +456,20 @@
         "UiText": {
           "text": " Back to title "
         },
-        "UiButton": {},
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none"
+        },
         "ShopButton": {
           "action": "BackToTitle"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },

@@ -1,0 +1,676 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "decorate",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiHitTest": {
+          "mode": "always"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "end",
+          "paddingRight": 1
+        },
+        "ShopDecoratePage": {
+          "choices": 4,
+          "note": 5
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "decoratePanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiBox": {
+          "border": "double",
+          "borderColor": "#c8963c",
+          "background": "#1e1612"
+        },
+        "UiFocusScope": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 37
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "decorateTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Decorate the shop",
+          "foreground": "#f0c060",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "decorateChoices",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "decor0",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "decor0Previous",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": " < ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopMenuButton": {
+          "action": "ChangeDecor"
+        },
+        "ShopDecorButton": {
+          "slot": 0,
+          "step": -1,
+          "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "decor0Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 25
+        },
+        "ShopMenuButton": {
+          "action": "ChangeDecor"
+        },
+        "ShopDecorButton": {
+          "slot": 0,
+          "step": 1,
+          "names": true
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "decor0Next",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": " > ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopMenuButton": {
+          "action": "ChangeDecor"
+        },
+        "ShopDecorButton": {
+          "slot": 0,
+          "step": 1,
+          "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "decor1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "decor1Previous",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": " < ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopMenuButton": {
+          "action": "ChangeDecor"
+        },
+        "ShopDecorButton": {
+          "slot": 1,
+          "step": -1,
+          "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "decor1Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 25
+        },
+        "ShopMenuButton": {
+          "action": "ChangeDecor"
+        },
+        "ShopDecorButton": {
+          "slot": 1,
+          "step": 1,
+          "names": true
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "decor1Next",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": " > ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopMenuButton": {
+          "action": "ChangeDecor"
+        },
+        "ShopDecorButton": {
+          "slot": 1,
+          "step": 1,
+          "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "decor2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "decor2Previous",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": " < ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopMenuButton": {
+          "action": "ChangeDecor"
+        },
+        "ShopDecorButton": {
+          "slot": 2,
+          "step": -1,
+          "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "decor2Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 25
+        },
+        "ShopMenuButton": {
+          "action": "ChangeDecor"
+        },
+        "ShopDecorButton": {
+          "slot": 2,
+          "step": 1,
+          "names": true
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "decor2Next",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": " > ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopMenuButton": {
+          "action": "ChangeDecor"
+        },
+        "ShopDecorButton": {
+          "slot": 2,
+          "step": 1,
+          "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "decor3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "decor3Previous",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 32
+        },
+        "UiText": {
+          "text": " < ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopMenuButton": {
+          "action": "ChangeDecor"
+        },
+        "ShopDecorButton": {
+          "slot": 3,
+          "step": -1,
+          "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "decor3Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 32
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 25
+        },
+        "ShopMenuButton": {
+          "action": "ChangeDecor"
+        },
+        "ShopDecorButton": {
+          "slot": 3,
+          "step": 1,
+          "names": true
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "decor3Next",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 32
+        },
+        "UiText": {
+          "text": " > ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopMenuButton": {
+          "action": "ChangeDecor"
+        },
+        "ShopDecorButton": {
+          "slot": 3,
+          "step": 1,
+          "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "decorateBack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "Back",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "ClosePage"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "decorateNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c8b49a",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "decorateHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#9a8a78",
+          "alignX": "center"
+        },
+        "ShopHintText": {
+          "hint": "Decorate"
+        }
+      }
+    }
+  ]
+}

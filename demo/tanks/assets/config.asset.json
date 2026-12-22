@@ -9,6 +9,7 @@
       "fireCooldownMs": "number",
       "respawnDelayMs": "number",
       "spawnProtectionMs": "number",
+      "botSpawnProtectionMs": "number",
       "barrelLengthUnits": "number"
     },
     "ShellConfig": {
@@ -34,6 +35,7 @@
     },
     "BotStyle": {
       "name": "string",
+      "callout": "string",
       "tint": "rgb",
       "engageRangeUnits": "number",
       "retreatRangeUnits": "number",
@@ -85,7 +87,11 @@
       "respawn": "TankSound",
       "roundWon": "TankSound",
       "roundLost": "TankSound",
-      "engine": "TankSound"
+      "engine": "TankSound",
+      "menuMove": "TankSound",
+      "menuConfirm": "TankSound",
+      "menuBack": "TankSound",
+      "menuDenied": "TankSound"
     },
     "TanksMusicConfig": {
       "title": "asset<audioClip>?",
@@ -121,7 +127,11 @@
       "stageFormat": "string",
       "runScoreFormat": "string",
       "soloScoreFormat": "string",
-      "soloBotScoreFormat": "string",
+      "livesFormat": "string",
+      "lastLifeRgb": "rgb",
+      "lastLifeText": "string",
+      "lastLifeBannerMs": "number",
+      "botCalloutMs": "number",
       "soloStatusFormat": "string",
       "stageIntroLines": [
         "string"
@@ -130,10 +140,13 @@
         "string"
       ],
       "stageClearRgb": "rgb",
+      "stars": "StarsText",
       "pausedNoteFormat": "string",
       "onlinePauseNote": "string",
       "pauseHintFormat": "string",
       "resultsHintFormat": "string",
+      "retryButton": "string",
+      "retryStageButton": "string",
       "settingsHintFormat": "string",
       "gameOver": "ResultsText",
       "victory": "ResultsText",
@@ -276,6 +289,7 @@
       "killsToWin": "integer",
       "botKillsToWin": "integer",
       "parSeconds": "number",
+      "starDeaths": "integer",
       "bots": [
         "BotSpawnPoint"
       ],
@@ -330,6 +344,37 @@
       "coopSurvivalDifficultyFormat": "string",
       "coopSurvivalTableButton": "string",
       "newCoopSurvivalRecordFormat": "string"
+    },
+    "StatsLabels": {
+      "tanksDestroyed": "string",
+      "tanksLost": "string",
+      "shotsFired": "string",
+      "shotsHit": "string",
+      "accuracy": "string",
+      "cratesBroken": "string",
+      "powerUpsCollected": "string",
+      "stagesCleared": "string",
+      "bestSurvivalWave": "string",
+      "timePlayed": "string"
+    },
+    "ControlsLabels": {
+      "drive": "string",
+      "turn": "string",
+      "fire": "string",
+      "pause": "string",
+      "choose": "string",
+      "adjust": "string",
+      "select": "string",
+      "back": "string"
+    },
+    "ControlsConfig": {
+      "labels": "ControlsLabels"
+    },
+    "StatsConfig": {
+      "labels": "StatsLabels",
+      "noWaveText": "string",
+      "minutesFormat": "string",
+      "hoursFormat": "string"
     },
     "TipsConfig": {
       "heading": "string",
@@ -400,9 +445,11 @@
       "pausePrefab": "asset<prefab>?",
       "resultsPrefab": "asset<prefab>?",
       "recordsPrefab": "asset<prefab>?",
+      "statsPrefab": "asset<prefab>?",
       "resetConfirmPrefab": "asset<prefab>?",
       "tipsPrefab": "asset<prefab>?",
-      "settingsPrefab": "asset<prefab>?"
+      "settingsPrefab": "asset<prefab>?",
+      "controlsPrefab": "asset<prefab>?"
     },
     "ResultsText": {
       "heading": "string",
@@ -421,9 +468,19 @@
       ],
       "recordsPlaceholder": "string",
       "difficultyFormat": "string",
+      "stageFormat": "string",
+      "onlyStageFormat": "string",
       "lockedFormat": "string",
       "lockedRgb": "rgb",
       "bestRunFormat": "string"
+    },
+    "StarsText": {
+      "earned": "string",
+      "missed": "string",
+      "totalFormat": "string",
+      "clearLines": [
+        "string"
+      ]
     },
     "AttractConfig": {
       "bots": [
@@ -607,6 +664,7 @@
       "modeFormat": "string",
       "campaignName": "string",
       "survivalName": "string",
+      "stageRowText": "string",
       "bestRunFormat": "string",
       "waveFormat": "string",
       "botsLeftFormat": "string",
@@ -661,7 +719,10 @@
     "difficulties": [
       "DifficultyConfig"
     ],
+    "olderSavesDifficulty": "string",
     "records": "RecordsConfig",
+    "stats": "StatsConfig",
+    "controls": "ControlsConfig",
     "tips": "TipsConfig",
     "scoring": "ScoringConfig",
     "flow": "FlowConfig",
@@ -1285,6 +1346,7 @@
         "killsToWin": 22,
         "botKillsToWin": 11,
         "parSeconds": 45,
+        "starDeaths": 1,
         "bots": [
           {
             "xUnits": -14,
@@ -1336,6 +1398,7 @@
         "killsToWin": 26,
         "botKillsToWin": 10,
         "parSeconds": 50,
+        "starDeaths": 1,
         "bots": [
           {
             "xUnits": 33,
@@ -1393,6 +1456,7 @@
         "killsToWin": 28,
         "botKillsToWin": 8,
         "parSeconds": 55,
+        "starDeaths": 1,
         "bots": [
           {
             "xUnits": 0,
@@ -1450,6 +1514,7 @@
         "killsToWin": 30,
         "botKillsToWin": 10,
         "parSeconds": 60,
+        "starDeaths": 1,
         "bots": [
           {
             "xUnits": 33,
@@ -1513,6 +1578,7 @@
         "killsToWin": 32,
         "botKillsToWin": 14,
         "parSeconds": 65,
+        "starDeaths": 2,
         "bots": [
           {
             "xUnits": 33,
@@ -1582,6 +1648,7 @@
         "killsToWin": 36,
         "botKillsToWin": 13,
         "parSeconds": 75,
+        "starDeaths": 3,
         "bots": [
           {
             "xUnits": 0,
@@ -1651,6 +1718,7 @@
         "killsToWin": 38,
         "botKillsToWin": 16,
         "parSeconds": 80,
+        "starDeaths": 4,
         "bots": [
           {
             "xUnits": 33,
@@ -1714,6 +1782,7 @@
         "killsToWin": 36,
         "botKillsToWin": 11,
         "parSeconds": 110,
+        "starDeaths": 4,
         "bots": [
           {
             "xUnits": 28,
@@ -1775,6 +1844,23 @@
     ],
     "difficulties": [
       {
+        "name": "EASY",
+        "description": "slower bots, a few more lives",
+        "botScaling": {
+          "reactionMultiplier": 2,
+          "aimHoldMultiplier": 2,
+          "fireIntervalMultiplier": 2
+        },
+        "botKillsMultiplier": 1.2,
+        "scoreMultiplier": 0.5,
+        "unlock": {
+          "kind": "Unlocked",
+          "difficulty": "",
+          "hint": "",
+          "reachWave": 0
+        }
+      },
+      {
         "name": "NORMAL",
         "description": "the campaign as designed",
         "botScaling": {
@@ -1826,6 +1912,7 @@
         }
       }
     ],
+    "olderSavesDifficulty": "NORMAL",
     "records": {
       "tableSize": 10,
       "minRecordedScore": 1,
@@ -1863,6 +1950,35 @@
       "coopSurvivalTableButton": " CO-OP SURVIVAL ",
       "newCoopSurvivalRecordFormat": "CO-OP SURVIVAL #{rank} {difficulty}"
     },
+    "stats": {
+      "labels": {
+        "tanksDestroyed": "TANKS DESTROYED",
+        "tanksLost": "TANKS LOST",
+        "shotsFired": "SHOTS FIRED",
+        "shotsHit": "HITS ON TANKS",
+        "accuracy": "ACCURACY",
+        "cratesBroken": "CRATES BROKEN",
+        "powerUpsCollected": "POWER-UPS COLLECTED",
+        "stagesCleared": "STAGES CLEARED",
+        "bestSurvivalWave": "BEST SURVIVAL WAVE",
+        "timePlayed": "TIME PLAYED"
+      },
+      "noWaveText": "--",
+      "minutesFormat": "{minutes} min",
+      "hoursFormat": "{hours} h {minutes} min"
+    },
+    "controls": {
+      "labels": {
+        "drive": "DRIVE",
+        "turn": "TURN",
+        "fire": "FIRE",
+        "pause": "PAUSE",
+        "choose": "MENU MOVE",
+        "adjust": "MENU CHANGE",
+        "select": "MENU SELECT",
+        "back": "MENU BACK"
+      }
+    },
     "tips": {
       "heading": "H O W   T O   P L A Y",
       "headingRgb": "#ffd040",
@@ -1894,6 +2010,9 @@
       "recordsPrefab": {
         "path": "prefabs/recordsMenu.prefab.json"
       },
+      "statsPrefab": {
+        "path": "prefabs/statsMenu.prefab.json"
+      },
       "resetConfirmPrefab": {
         "path": "prefabs/resetConfirm.prefab.json"
       },
@@ -1902,6 +2021,9 @@
       },
       "settingsPrefab": {
         "path": "prefabs/settingsMenu.prefab.json"
+      },
+      "controlsPrefab": {
+        "path": "prefabs/controlsMenu.prefab.json"
       }
     },
     "attract": {
@@ -1937,7 +2059,8 @@
       "turnDirectionsPerSecond": 10,
       "fireCooldownMs": 500,
       "respawnDelayMs": 2000,
-      "spawnProtectionMs": 1500,
+      "spawnProtectionMs": 2000,
+      "botSpawnProtectionMs": 1500,
       "barrelLengthUnits": 4.5
     },
     "shell": {
@@ -1977,6 +2100,7 @@
       "styles": [
         {
           "name": "rusher",
+          "callout": "RUSHER: charges in and fires often, keep your distance",
           "tint": "#ff70b0",
           "engageRangeUnits": 10,
           "retreatRangeUnits": 0,
@@ -1989,6 +2113,7 @@
         },
         {
           "name": "flanker",
+          "callout": "FLANKER: closes in at an angle, turn to meet it",
           "tint": "#a888ff",
           "engageRangeUnits": 20,
           "retreatRangeUnits": 0,
@@ -2001,6 +2126,7 @@
         },
         {
           "name": "sniper",
+          "callout": "SNIPER: shoots from far away but aims slowly, keep moving",
           "tint": "#d0c090",
           "engageRangeUnits": 34,
           "retreatRangeUnits": 22,
@@ -2013,6 +2139,7 @@
         },
         {
           "name": "heavy",
+          "callout": "HEAVY: slow but takes {hits} hits, and its shells bounce more",
           "tint": "#9aa848",
           "engageRangeUnits": 18,
           "retreatRangeUnits": 0,
@@ -2092,6 +2219,34 @@
           "path": "sounds/engine.wav"
         },
         "volume": 0.18,
+        "pitchJitterFraction": 0
+      },
+      "menuMove": {
+        "clip": {
+          "path": "sounds/menuMove.wav"
+        },
+        "volume": 0.25,
+        "pitchJitterFraction": 0
+      },
+      "menuConfirm": {
+        "clip": {
+          "path": "sounds/menuConfirm.wav"
+        },
+        "volume": 0.3,
+        "pitchJitterFraction": 0
+      },
+      "menuBack": {
+        "clip": {
+          "path": "sounds/menuBack.wav"
+        },
+        "volume": 0.3,
+        "pitchJitterFraction": 0
+      },
+      "menuDenied": {
+        "clip": {
+          "path": "sounds/menuDenied.wav"
+        },
+        "volume": 0.3,
         "pitchJitterFraction": 0
       }
     },
@@ -2184,22 +2339,40 @@
       "bannerScale": 2,
       "stageFormat": "STAGE {stage}/{stages}",
       "runScoreFormat": "SCORE {score}",
-      "soloScoreFormat": "[P{player} {kills}/{target}]",
-      "soloBotScoreFormat": "BOTS {kills}/{target}",
+      "soloScoreFormat": "KILLS {kills}/{killsToWin}",
+      "livesFormat": "LIVES {lives}",
+      "lastLifeRgb": "#ff6040",
+      "lastLifeText": "LAST LIFE",
+      "lastLifeBannerMs": 1500,
+      "botCalloutMs": 3500,
       "soloStatusFormat": "arena: {arena}",
       "stageIntroLines": [
         "STAGE {stage}",
-        "{arena}"
+        "{arena}",
+        "destroy {killsToWin} tanks"
       ],
       "stageClearLines": [
         "STAGE {stage} CLEAR",
         "+{clearPoints} clear  +{quickPoints} speed"
       ],
       "stageClearRgb": "#ffd040",
+      "stars": {
+        "earned": "*",
+        "missed": "-",
+        "totalFormat": "{bestRun}   stars {stars}/{most}",
+        "clearLines": [
+          "{clearedStar} STAGE {stage} CLEAR",
+          "+{clearPoints} clear  +{quickPoints} speed",
+          "{timeStar} time {seconds} s, par {parSeconds} s",
+          "{deathsStar} lives lost {deaths}, max {starDeaths}"
+        ]
+      },
       "pausedNoteFormat": "stage {stage}/{stages}: {arena}",
       "onlinePauseNote": "the online match keeps running",
       "pauseHintFormat": "{select} select   {back} resume",
       "resultsHintFormat": "{select} select   {back} title",
+      "retryButton": "RETRY",
+      "retryStageButton": "RETRY STAGE",
       "settingsHintFormat": "{choose} choose  {adjust} adjust  {back} back",
       "gameOver": {
         "heading": "G A M E   O V E R",
@@ -2232,6 +2405,8 @@
         ],
         "recordsPlaceholder": "best run: none yet",
         "difficultyFormat": "DIFFICULTY < {difficulty} >",
+        "stageFormat": "STAGE < {stage}/{stages} {arena} > {stars}",
+        "onlyStageFormat": "STAGE {stage}/{stages} {arena} {stars}",
         "lockedFormat": "LOCKED - {hint}",
         "lockedRgb": "#ff6040",
         "bestRunFormat": "best run: {score}   stage {stage}/{stages}"
@@ -3005,13 +3180,15 @@
         "modeFormat": "MODE < {mode} >",
         "campaignName": "CAMPAIGN",
         "survivalName": "SURVIVAL",
+        "stageRowText": "STARTS AT WAVE 1",
         "bestRunFormat": "best survival: {score}   wave {wave}",
         "waveFormat": "WAVE {wave}",
         "botsLeftFormat": "BOTS LEFT {bots}",
         "goalFormat": "LIVES {lives}  SCORE {score}",
         "introLines": [
           "WAVE {wave}",
-          "{arena}"
+          "{arena}",
+          "destroy {killsToWin} tanks"
         ],
         "clearLines": [
           "WAVE {wave} CLEAR",

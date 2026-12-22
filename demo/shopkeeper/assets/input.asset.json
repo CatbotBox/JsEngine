@@ -96,7 +96,9 @@
       },
       {
         "name": "previousItem",
-        "keys": [],
+        "keys": [
+          "Up"
+        ],
         "chords": [],
         "buttons": [],
         "gamepadButtons": [
@@ -106,7 +108,9 @@
       },
       {
         "name": "nextItem",
-        "keys": [],
+        "keys": [
+          "Down"
+        ],
         "chords": [],
         "buttons": [],
         "gamepadButtons": [

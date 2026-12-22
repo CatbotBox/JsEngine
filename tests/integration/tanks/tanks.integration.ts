@@ -28,6 +28,7 @@ import {TanksEffect} from "../../../demo/tanks/scripts/look/lookComponents";
 import {Decal} from "../../../demo/tanks/scripts/fx/decals";
 import {TanksMenuAction, TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
+import {ticksOf} from "../../../demo/tanks/scripts/session";
 
 const NETWORK_SEED = 20261208;
 const TICKS_PER_SECOND = 60;
@@ -957,17 +958,24 @@ async function checkBotStyles(): Promise<void> {
         `the sniper reverses away while still facing the player driving up to it (x ${sniperStartX} -> ${sniperEndX})`);
 }
 
-async function checkFiringEndsProtection(): Promise<void> {
-    const player = await startSoloPlayer("player firing under protection");
+async function checkSpawnShield(): Promise<void> {
+    const player = await startSoloPlayer("player firing under its spawn shield");
     const session = new Session(undefined, undefined);
     session.players.push(player);
-    const config = player.world.resources.get(TanksConfig);
+    const config = player.world.resources.get(TanksConfig), shellRadius = config.shell.radiusUnits;
     await session.runUntil(() => player.ownTank() !== undefined && botTanksIn(player.world).length === firstStageOf(config).bots.length);
     holdBotsStill(player.world);
     const own = player.ownTank()!.entity, bot = botTanksIn(player.world)[FIRST_BOT].entity;
+    const respawned = (entity: Entity, protectedBeforeTick: number): boolean => {
+        const tank = tankWithEntity(player.world, entity);
+        return tank?.alive === true && tank.protectedUntilTick > protectedBeforeTick;
+    };
+    const ownProtectedBefore = tankWithEntity(player.world, own)!.protectedUntilTick, botProtectedBefore = tankWithEntity(player.world, bot)!.protectedUntilTick;
     respawnNextTick(player.world, own);
-    await session.runUntil(() => player.ownTank()?.alive === true && isProtectedNow(player.world, own));
-    const protectionEndTick = player.ownTank()!.protectedUntilTick;
+    respawnNextTick(player.world, bot);
+    await session.runUntil(() => respawned(own, ownProtectedBefore) && respawned(bot, botProtectedBefore));
+    const spawnTick = player.world.resources.getOrCreate(PredictionTick).tick, protectionEndTick = player.ownTank()!.protectedUntilTick;
+    const botShieldTicks = tankWithEntity(player.world, bot)!.protectedUntilTick - spawnTick;
     placeTank(player.world, FIRST_PLAYER, FIRING_TARGET_X, DUEL_ROW_Y, EAST);
     placeTankEntity(player.world, bot, FIRING_BOT_X, DUEL_ROW_Y, EAST);
     player.hold([Key.Space]);
@@ -975,11 +983,24 @@ async function checkFiringEndsProtection(): Promise<void> {
     player.hold(NO_KEYS);
     const protectedAfterFiring = isProtectedNow(player.world, own);
     pressForTank(player.world, bot, "fire", FULL_THROTTLE);
-    const hit = await session.runUntil(() => player.ownTank()?.alive === false);
+    await session.run(ONE_TICK);
+    const botProtectedAfterFiring = isProtectedNow(player.world, bot);
+    let shieldedContacts = NONE;
+    const hit = await session.runUntil(() => {
+        const target = player.ownTank();
+        if (target === undefined || !target.alive) return true;
+        if (isProtectedNow(player.world, own) && shellsIn(player.world).some(shell => !shell.expired && shellTouchesTank(shell, target, shellRadius))) shieldedContacts++;
+        return false;
+    });
     pressForTank(player.world, bot, "fire", ACTION_NOT_HELD);
-    const hitTick = player.world.resources.getOrCreate(PredictionTick).tick;
-    expect(fired && !protectedAfterFiring && hit && hitTick < protectionEndTick,
-        `a just-spawned tank that fires loses its spawn protection and a shell destroys it right after (hit at tick ${hitTick}, protection would have run to ${protectionEndTick})`);
+    const hitTick = player.world.resources.getOrCreate(PredictionTick).tick, shieldTicks = protectionEndTick - spawnTick;
+    expect(shieldTicks >= ticksOf(player.world, config.tank.spawnProtectionMs) - ONE_TICK, `a respawned player tank is shielded for ${config.tank.spawnProtectionMs} ms (${shieldTicks} ticks)`);
+    expect(botShieldTicks <= ticksOf(player.world, config.tank.botSpawnProtectionMs) && botShieldTicks < shieldTicks,
+        `a respawned bot is protected for ${config.tank.botSpawnProtectionMs} ms, less than a player (${botShieldTicks} ticks)`);
+    expect(fired && protectedAfterFiring, "a just-spawned player tank that fires keeps its spawn shield");
+    expect(!botProtectedAfterFiring, "a just-spawned bot that fires loses its spawn protection");
+    expect(shieldedContacts > NONE && hit && hitTick >= protectionEndTick,
+        `shells pass through the shielded player tank without damage (${shieldedContacts} ticks of contact) and destroy it once the shield ends (hit at tick ${hitTick}, shield to ${protectionEndTick})`);
 }
 
 async function main(): Promise<void> {
@@ -988,7 +1009,7 @@ async function main(): Promise<void> {
     await checkOfflineBots();
     await checkBotStyles();
     await checkTankCollisions();
-    await checkFiringEndsProtection();
+    await checkSpawnShield();
     await checkCrossingShot();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     expect(warnings.length === 0, `no network warnings logged${warnings.length > 0 ? ": " + warnings.join(" | ") : ""}`);

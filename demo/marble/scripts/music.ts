@@ -5,23 +5,29 @@ import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {MUSIC_BUS} from "./audioBuses";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import type {MarbleMusic} from "../generated/config";
+import {levelSetOf} from "./levelSets";
 
 const FULL_VOLUME = 1;
 
-function wantedClipOf(state: MarbleState, music: MarbleMusic): AudioClip | undefined {
+function playClipOf(state: MarbleState, config: MarbleConfig): AudioClip | undefined {
+    return config.levelSets[levelSetOf(config, state.levelIndex)]?.music ?? config.music.play;
+}
+
+function wantedClipOf(state: MarbleState, config: MarbleConfig): AudioClip | undefined {
+    if (state.endingOpen) return config.music.title;
     switch (state.phase) {
         case MarblePhase.Title:
-            return music.title;
+            return config.music.title;
         case MarblePhase.Starting:
             return undefined;
         default:
-            return music.play;
+            return playClipOf(state, config);
     }
 }
 
 function duckedVolumeOf(state: MarbleState, music: MarbleMusic): number {
     if (state.paused) return music.pausedVolume;
-    return state.phase === MarblePhase.Won ? music.resultsVolume : FULL_VOLUME;
+    return state.phase === MarblePhase.Won && !state.endingOpen ? music.resultsVolume : FULL_VOLUME;
 }
 
 export class MarbleMusicSystem extends System {
@@ -35,10 +41,10 @@ export class MarbleMusicSystem extends System {
     }
 
     onUpdate(): void {
-        const state = this.world.resources.get(MarbleState), music = this.world.resources.get(MarbleConfig).music;
+        const state = this.world.resources.get(MarbleState), config = this.world.resources.get(MarbleConfig), music = config.music;
         const player = this.world.resources.getOrCreate(MusicPlayer);
         player.bus = MUSIC_BUS;
-        player.track = wantedClipOf(state, music);
+        player.track = wantedClipOf(state, config);
         player.volume = FULL_VOLUME;
         player.fadeInMs = music.crossfadeMs;
         player.fadeOutMs = music.crossfadeMs;

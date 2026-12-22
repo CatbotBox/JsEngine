@@ -8,7 +8,7 @@ import type {ConfigOverride} from "../../../scripts/balance/configOverrides";
 
 const SEED = 7;
 const PAIRED_SEED = 13;
-const NORMAL = 0;
+const NORMAL = 1;
 const FIRST_STAGE = 0;
 const MAX_STAGE_MINUTES = 3;
 const SKILLED_STAGE_ONE_BUDGET_SECONDS = 70;

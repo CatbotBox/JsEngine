@@ -1,13 +1,21 @@
 import {GamepadAxis, GamepadButton, Key, TOUCH_CONTROLS_PAD} from "../../../src/engine/input";
-import type {HintText} from "../../../demo/marble/generated/config";
+import type {MemorySaveDataStore} from "../../../src/engine/saveData";
+import type {HintText, MarbleConfig} from "../../../demo/marble/generated/config";
+import {TitlePage} from "../../../demo/marble/scripts/menuComponents";
+import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
 import type {MarbleDriver} from "../../support/marble/driver";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
 import {panelArea} from "../../support/marble/panels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
-import {CELLS_SIZE, progressStore, startCellsMarble} from "../../support/marble/session";
+import {CELLS_SIZE, progressStore, record, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
 
 const FIRST_LEVEL = 0;
+const SECOND_LEVEL = 1;
+const NO_BANNER = "";
+const INTRO_MOST_COLUMNS = 45;
+const CLEARED_LEVEL_MS = 30000;
+const NO_FALLS = 0;
 const EMPTY_SPOT_X = 0;
 const EMPTY_SPOT_Y = 12;
 const STICK_DRIFT = 0.1;
@@ -47,11 +55,29 @@ async function checkTitleHints(session: MarbleSession): Promise<void> {
     driver.tapPad(GamepadButton.DPadDown);
     expect(showsOnly(session, hints.title, "pad"), `a D-pad press switches the title to the pad hint ("${hints.title.pad}")`);
     expect(panelArea(session.world, TITLE_PANEL).width === keysWidth, `the title panel keeps its width with the pad hint (${panelArea(session.world, TITLE_PANEL).width} vs ${keysWidth})`);
-    touchEmptySpot(driver);
-    expect(showsOnly(session, hints.title, "touch"), `a touch switches the title to the touch hint ("${hints.title.touch}")`);
+    driver.tapPad(UNUSED_PAD_BUTTON, TOUCH_CONTROLS_PAD);
+    expect(showsOnly(session, hints.title, "touch"), `a touch control press switches the title to the touch hint ("${hints.title.touch}")`);
     expect(panelArea(session.world, TITLE_PANEL).width === keysWidth, "the title panel keeps its width with the touch hint");
     driver.press(Key.Up);
     expect(showsOnly(session, hints.title, "keys"), "a key press switches the title back to the key hint");
+
+    log("--- the Levels page has its own hint, following the last device too");
+    expect(driver.openLevelsPage() && driver.openFrontPage(), "Esc leaves the Levels page with Levels focused");
+    touchEmptySpot(driver);
+    expect(driver.titlePage() === TitlePage.Levels, "a tap outside the front page buttons confirms the focused Levels as Enter does");
+    driver.press(Key.Up);
+    expect(showsOnly(session, hints.levels, "keys") && !session.screen().includes(hints.title.keys), `the Levels page swaps in its key hint ("${hints.levels.keys}")`);
+    const levelsWidth = panelArea(session.world, TITLE_PANEL).width;
+    driver.tapPad(GamepadButton.DPadDown);
+    expect(showsOnly(session, hints.levels, "pad"), `a D-pad press switches the Levels page to the pad hint ("${hints.levels.pad}")`);
+    expect(panelArea(session.world, TITLE_PANEL).width === levelsWidth, `the Levels page keeps its width with the pad hint (${panelArea(session.world, TITLE_PANEL).width} vs ${levelsWidth})`);
+    touchEmptySpot(driver);
+    expect(showsOnly(session, hints.levels, "touch"), `a touch switches the Levels page to the touch hint ("${hints.levels.touch}")`);
+    expect(driver.onTitle && driver.titlePage() === TitlePage.Levels, "a tap outside the level rows starts no level");
+    expect(panelArea(session.world, TITLE_PANEL).width === levelsWidth, "the Levels page keeps its width with the touch hint");
+    driver.press(Key.Up);
+    expect(showsOnly(session, hints.levels, "keys"), "a key press switches the Levels page back to the key hint");
+    expect(driver.openFrontPage() && showsOnly(session, hints.title, "keys"), "back on the front page its own hint returns");
 }
 
 async function checkPlayHints(session: MarbleSession): Promise<void> {
@@ -98,11 +124,37 @@ function checkResultsHints(session: MarbleSession): void {
     expect(!session.screen().includes(hints.results.keys) && !session.screen().includes(hints.results.touch), "a tap outside the buttons confirms the focused button as Enter does and closes the results");
 }
 
+async function bannerOnLevel(store: MemorySaveDataStore, levelIndex: number, introOverride?: {readonly introOrNone: string | undefined}): Promise<string> {
+    const session = await startCellsMarble(store), {driver, world} = session;
+    expect(await driver.titleLoaded(), "the title loads");
+    if (introOverride !== undefined) driver.config.levels[levelIndex].intro = introOverride.introOrNone;
+    loadMarbleLevel(world, levelIndex);
+    expect(await driver.levelLoaded(), `${driver.config.levels[levelIndex].name} starts`);
+    driver.step();
+    const banner = driver.bannerShown();
+    expect(session.screen().includes(banner), "the banner is on the screen in full");
+    world.stop();
+    return banner;
+}
+
+async function checkIntros(config: MarbleConfig): Promise<void> {
+    log("--- a level opens with its own line once a level has been cleared");
+    const howToPlay = config.hints.start.keys, {id} = config.levels[FIRST_LEVEL], {intro} = config.levels[SECOND_LEVEL];
+    const intros = config.levels.slice(SECOND_LEVEL).map(level => level.intro ?? NO_BANNER);
+    expect(intros.every(line => line !== NO_BANNER && line.length <= INTRO_MOST_COLUMNS) && new Set(intros).size === intros.length, `every level after the first has its own line of at most ${INTRO_MOST_COLUMNS} columns`);
+    const cleared = () => progressStore([record(id, CLEARED_LEVEL_MS, NO_FALLS)], []);
+    expect(await bannerOnLevel(progressStore([], []), SECOND_LEVEL) === howToPlay, "with nothing cleared the second level still says how to play");
+    expect(await bannerOnLevel(cleared(), SECOND_LEVEL) === intro, `with the first level cleared it shows its line ("${intro}")`);
+    expect(await bannerOnLevel(cleared(), FIRST_LEVEL) === howToPlay, "the first level always says how to play");
+    expect(await bannerOnLevel(cleared(), SECOND_LEVEL, {introOrNone: undefined}) === NO_BANNER, "a level without a line shows no banner");
+}
+
 async function main(): Promise<void> {
     const session = await startCellsMarble(progressStore([], []));
     await checkTitleHints(session);
     await checkPlayHints(session);
     checkResultsHints(session);
+    await checkIntros(session.driver.config);
     session.world.stop();
     finishMarbleTest("marble hints");
 }

@@ -17,6 +17,8 @@ import {desktopFullscreenStateOfText, desktopFullscreenStateText} from "./deskto
 
 const SWITCHABLE = true;
 const FIXED = false;
+const NEEDS_PLAYER_ACTION = true;
+const FREELY = false;
 const FULLSCREEN = true;
 const WINDOWED = false;
 const UNKNOWN_OPCODE = 99;
@@ -36,8 +38,8 @@ function windowWorld(playerOrNull: MemoryHostCommandPlayer | null = new MemoryHo
     return {world, player, hostWindow: world.resources.get(HostWindow)};
 }
 
-function windowState(fullscreen: boolean, fullscreenSwitchable: boolean): WindowStateEvent {
-    return {type: "windowState", fullscreen, fullscreenSwitchable};
+function windowState(fullscreen: boolean, fullscreenSwitchable: boolean, fullscreenNeedsPlayerAction: boolean = FREELY): WindowStateEvent {
+    return {type: "windowState", fullscreen, fullscreenSwitchable, fullscreenNeedsPlayerAction};
 }
 
 function report(world: World, fullscreen: boolean, fullscreenSwitchable: boolean = SWITCHABLE): void {
@@ -112,10 +114,41 @@ describe("HostWindow", () => {
         ]);
     });
 
+    test("the host says whether fullscreen needs a player action", () => {
+        const {world, hostWindow} = windowWorld();
+        report(world, WINDOWED);
+        world.step();
+        expect(hostWindow.fullscreenNeedsPlayerAction).toBe(false);
+        world.resources.getOrCreate(Input).enqueue(windowState(WINDOWED, SWITCHABLE, NEEDS_PLAYER_ACTION));
+        world.step();
+        expect(hostWindow.fullscreenNeedsPlayerAction).toBe(true);
+    });
+
+    test("a report that does not follow the latest request counts as a refusal, for one frame", () => {
+        const {world, hostWindow} = windowWorld();
+        report(world, WINDOWED);
+        world.step();
+        expect(hostWindow.fullscreenRefused).toBe(false);
+        hostWindow.requestFullscreen(FULLSCREEN);
+        world.step();
+        expect(hostWindow.fullscreenRefused).toBe(false);
+        report(world, WINDOWED);
+        world.step();
+        expect([hostWindow.fullscreenRefused, hostWindow.fullscreenChanged]).toEqual([true, false]);
+        report(world, WINDOWED);
+        world.step();
+        expect(hostWindow.fullscreenRefused).toBe(false);
+        hostWindow.requestFullscreen(FULLSCREEN);
+        report(world, FULLSCREEN);
+        world.step();
+        expect([hostWindow.fullscreenRefused, hostWindow.fullscreenChanged]).toEqual([false, true]);
+    });
+
     test("window state events are validated like every input event, and other opcodes are rejected by the decoder", () => {
         expect(isInputEvent(windowState(FULLSCREEN, SWITCHABLE))).toBe(true);
-        expect(isInputEvent({type: "windowState", fullscreen: 1, fullscreenSwitchable: true})).toBe(false);
-        expect(isInputEvent({type: "windowState", fullscreen: true})).toBe(false);
+        expect(isInputEvent({type: "windowState", fullscreen: 1, fullscreenSwitchable: true, fullscreenNeedsPlayerAction: false})).toBe(false);
+        expect(isInputEvent({type: "windowState", fullscreen: true, fullscreenNeedsPlayerAction: false})).toBe(false);
+        expect(isInputEvent({type: "windowState", fullscreen: true, fullscreenSwitchable: true})).toBe(false);
         const commands = new HostCommands();
         const player = new MemoryHostCommandPlayer();
         commands.player = player;
