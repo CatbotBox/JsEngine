@@ -13,7 +13,7 @@ import {eveningTipOf} from "./eveningTips";
 import {hagglingCustomerIn} from "./hagglingCustomer";
 import {difficultyOf} from "./runOptions";
 import {ShopActionSystem} from "./shopActionSystem";
-import {customersPerDayOf, NO_ITEM, restockCostOf} from "./shopEvents";
+import {customersPerDayOf, NO_ITEM, restockCostOf, usualRestockCostOf} from "./shopEvents";
 import {itemName, rentDueOn, stockOf} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
 import {unlockedItemsOf} from "./shopUpgrades";
@@ -91,23 +91,26 @@ export class ShopCoachSystem extends ShopSystem {
         const config = this.world.resources.get(ShopConfig), fitting: FittingTip[] = [];
         const customer = state.phase === ShopPhase.Haggling ? this.world.entityManager.getComponent<Customer>(hagglingCustomerIn(this._customers), Customer) : undefined;
         const wantedItem = customer === undefined || stockOf(state, customer.item) > NONE ? NO_ITEM : customer.item;
-        const restock = this.restockTip(config, state, wantedItem);
+        const restock = this.restockTip(config, state);
         if (customer !== undefined) {
             if (customer.reply !== "") fitting.push({tip: CoachTip.Reply, values: NO_VALUES});
-            if (wantedItem !== NO_ITEM && restock !== undefined) fitting.push(restock);
+            const rushCost = restockCostOf(config, state, wantedItem);
+            if (wantedItem !== NO_ITEM && state.gold >= rushCost) {
+                fitting.push({tip: CoachTip.Rush, values: {item: itemName(this.world, wantedItem), cost: rushCost, usual: usualRestockCostOf(config, state, wantedItem)}});
+            }
             if (wantedItem === NO_ITEM && customer.reply === "") {
                 fitting.push({tip: CoachTip.Offer, values: {offer: customer.offer, price: config.items[customer.item]?.price ?? NONE}}, {tip: CoachTip.Ask, values: NO_VALUES});
             }
         }
         const customersLeft = customersPerDayOf(config, state) - state.customersServed;
         if (customersLeft <= CUSTOMERS_LEFT_FOR_RENT_TIP) fitting.push({tip: CoachTip.Rent, values: {rent: rentDueOn(difficultyOf(this.world), state.day)}});
-        if (restock !== undefined) fitting.push(restock);
+        if (restock !== undefined && wantedItem === NO_ITEM) fitting.push(restock);
         return fitting;
     }
 
-    private restockTip(config: ShopConfig, state: ShopState, wantedItem: number): FittingTip | undefined {
+    private restockTip(config: ShopConfig, state: ShopState): FittingTip | undefined {
         if (!this._unfinished.has(CoachTip.Restock)) {
-            this._restockItem = wantedItem !== NO_ITEM ? wantedItem : unlockedItemsOf(config, state).find(item => stockOf(state, item) === NONE) ?? NO_ITEM;
+            this._restockItem = unlockedItemsOf(config, state).find(item => stockOf(state, item) === NONE) ?? NO_ITEM;
         }
         const item = this._restockItem, cost = restockCostOf(config, state, item);
         if (item === NO_ITEM || stockOf(state, item) > NONE || state.gold < cost) return undefined;

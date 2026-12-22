@@ -1,13 +1,13 @@
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import type {TextColor} from "@jsengine/engine/rendering";
-import {NO_ROW_INDEX, UiBox, UiInteractable, UiList, UiListLabels, UiListRow, UiListSelection, UiNumberField, UiSize, UiText} from "@jsengine/engine/ui";
+import {NO_ROW_INDEX, UiBox, UiButton, UiInteractable, UiList, UiListLabels, UiListRow, UiListSelection, UiNumberField, UiSize, UiText} from "@jsengine/engine/ui";
 import type {UiListLabelProvider} from "@jsengine/engine/ui";
 import {Customer, ShopList, ShopListKind, ShopUi} from "./components";
 import {GoldCounter} from "./goldCounter";
 import {hagglingCustomerIn} from "./hagglingCustomer";
 import {difficultyOf} from "./runOptions";
-import {customersPerDayOf, restockCostOf} from "./shopEvents";
+import {customersPerDayOf, isRushOrder, NO_ITEM, restockCostOf, usualRestockCostOf} from "./shopEvents";
 import {daysText, itemName, kindName, NO_RECORD, openingAskOf, rentDueOn, stockOf} from "./shopRules";
 import {todayNewsOf} from "./shopSummary";
 import {ShopSystem} from "./shopSystem";
@@ -29,7 +29,7 @@ const NEWEST_FIRST_OFFSET = 1;
 const PATIENCE_LEFT = "♥";
 const PATIENCE_LOST = "♡";
 const LAST_TRY = 1;
-const NO_ITEM = -1;
+const BUY_LABEL = " Buy 1 ";
 
 function patienceHeartsOf({patience, startingPatience}: Readonly<Customer>): string {
     return PATIENCE_LEFT.repeat(patience) + PATIENCE_LOST.repeat(Math.max(NONE, startingPatience - patience));
@@ -55,7 +55,8 @@ class ShopListLabels implements UiListLabelProvider {
         if (kind === ShopListKind.Ledger) return state.ledger[state.ledger.length - NEWEST_FIRST_OFFSET - index] ?? "";
         const config = this._world.resources.get(ShopConfig), item = unlockedItemsOf(config, state)[index];
         if (item === undefined) return "";
-        return `${config.items[item].name}  ${stockOf(state, item)}/${shelfCapacityOf(config, state)}  buy ${restockCostOf(config, state, item)}g`;
+        const verb = isRushOrder(config, state, item) ? "rush" : "buy";
+        return `${config.items[item].name}  ${stockOf(state, item)}/${shelfCapacityOf(config, state)}  ${verb} ${restockCostOf(config, state, item)}g`;
     }
 }
 
@@ -69,6 +70,7 @@ export class ShopViewSystem extends ShopSystem {
     private _shownCustomer: Entity = NULL_ENTITY;
     private _shownDialogue = "";
     private _phase: ShopPhase = ShopPhase.Title;
+    private readonly _restingForegrounds = new Map<Entity, TextColor>();
     private _goldForeground: TextColor | undefined;
     private _ownedMs = NONE;
 
@@ -155,7 +157,7 @@ export class ShopViewSystem extends ShopSystem {
         const inStock = stockOf(state, customer.item) > NONE;
         const name = itemName(this.world, customer.item);
         const speech = !inStock
-            ? `"No ${name} in stock? Oh well."`
+            ? `"No ${name}? I'd pay ${customer.offer}g."`
             : customer.reply !== "" ? customer.reply : `"${config.items[customer.item]?.article ?? ""} ${name} for ${customer.offer}g, please."`;
         const speaker = kindName(this.world, customer.kind);
         const request = speaker === "" ? speech : `${speaker}: ${speech}`;
@@ -187,9 +189,23 @@ export class ShopViewSystem extends ShopSystem {
     private showStockInfo(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {
         const row = this.entityManager.getComponent<UiListSelection>(shopUi.stock, UiListSelection)?.selected[FIRST_SELECTED] ?? NO_ITEM;
         const item = unlockedItemsOf(config, state)[row] ?? NO_ITEM, shopItem = config.items[item];
+        const cost = restockCostOf(config, state, item), rushed = isRushOrder(config, state, item);
         showUiText(this.world, shopUi.stockInfo, shopItem === undefined
             ? `Pick an item to buy.\nShelves hold ${shelfCapacityOf(config, state)} each.`
-            : `${shopItem.name}: buy ${restockCostOf(config, state, item)}g\nList price ${shopItem.price}g`);
+            : rushed ? `Rush price ${cost}g, not ${usualRestockCostOf(config, state, item)}g\nList price ${shopItem.price}g`
+                : `${shopItem.name}: buy ${cost}g\nList price ${shopItem.price}g`);
+        this.warn(shopUi.stockInfo, UiText, rushed);
+        showUiText(this.world, shopUi.buyButton, rushed ? ` Rush 1 for ${cost}g ` : BUY_LABEL);
+        this.warn(shopUi.buyButton, UiButton, rushed);
+    }
+
+    private warn(entity: Entity, styled: typeof UiText | typeof UiButton, warned: boolean): void {
+        const style = this.entityManager.getComponent<UiText | UiButton>(entity, styled);
+        if (style === undefined) return;
+        const resting = this._restingForegrounds.get(entity) ?? style.foreground;
+        this._restingForegrounds.set(entity, resting);
+        const foreground = warned ? this.world.resources.get(ShopConfig).rush.foreground : resting;
+        if (style.foreground !== foreground) style.foreground = foreground;
     }
 
     private showToday(shopUi: ShopUi): void {

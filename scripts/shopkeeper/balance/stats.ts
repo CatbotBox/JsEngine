@@ -26,6 +26,8 @@ export interface GroupSummary {
     readonly minutesToDeed: Spread;
     readonly upgradesBought: number;
     readonly salesPercent: number;
+    readonly rushesPerDay: number;
+    readonly rushGoldPerDay: number;
     readonly upgrades: readonly UpgradeSummary[];
 }
 
@@ -47,12 +49,13 @@ function upgradeSummaryOf(name: string, played: readonly RunResult[]): UpgradeSu
 
 export function groupSummaryOf(results: readonly RunResult[]): GroupSummary {
     const played = results.filter(run => run.outcome !== RunOutcome.Failed), won = played.filter(run => run.outcome === RunOutcome.Won), bankrupt = played.filter(run => run.outcome === RunOutcome.Bankrupt);
-    const names = [...new Set(played.flatMap(run => run.upgrades.map(upgrade => upgrade.name)))];
+    const daysPlayed = sum(played.map(run => run.days)), names = [...new Set(played.flatMap(run => run.upgrades.map(upgrade => upgrade.name)))];
     return {
         runs: results.length, failed: results.length - played.length, wonPercent: share(won.length, played.length), bankruptPercent: share(bankrupt.length, played.length),
         timedOut: played.length - won.length - bankrupt.length, daysToDeed: spreadOf(won.map(run => run.days)), daysToBankruptcy: spreadOf(bankrupt.map(run => run.days)),
         minutesToDeed: spreadOf(won.map(run => run.minutes)), upgradesBought: mean(played.map(run => run.upgrades.length)),
         salesPercent: share(sum(played.map(run => run.counts.sales)), sum(played.map(run => run.counts.customers))),
+        rushesPerDay: sum(played.map(run => run.counts.rushes)) / daysPlayed, rushGoldPerDay: sum(played.map(run => run.counts.rushGold)) / daysPlayed,
         upgrades: names.map(name => upgradeSummaryOf(name, played)).sort((left, right) => left.dayP50 - right.dayP50 || right.boughtPercent - left.boughtPercent),
     };
 }

@@ -47,7 +47,9 @@ const WHOLE_DAY_VERSION = 2;
 const DIFFICULTY_VERSION = 3;
 const UPGRADES_VERSION = 4;
 const NOTES_VERSION = 5;
-const UPGRADES_VERSIONS: readonly number[] = [UPGRADES_VERSION, NOTES_VERSION];
+const RUSH_VERSION = 6;
+const NOTES_VERSIONS: readonly number[] = [NOTES_VERSION, RUSH_VERSION];
+const UPGRADES_VERSIONS: readonly number[] = [UPGRADES_VERSION, ...NOTES_VERSIONS];
 const WHOLE_DAY_VERSIONS: readonly number[] = [WHOLE_DAY_VERSION, DIFFICULTY_VERSION, ...UPGRADES_VERSIONS];
 const NOTHING_YET = 0;
 const NO_LEDGER: readonly string[] = [];
@@ -77,17 +79,18 @@ function savedUpgradesAndDayOf(data: Record<string, unknown>, storedVersion: num
 
 function notesStartingWith(itemsSold: number): SavedNotes {
     return {
-        today: {asks: NOTHING_YET, stormedOut: NOTHING_YET, sentAway: NOTHING_YET, missed: [], bestItem: NO_NAME, bestGold: NOTHING_YET},
+        today: {asks: NOTHING_YET, stormedOut: NOTHING_YET, sentAway: NOTHING_YET, missed: [], rushGold: NOTHING_YET, bestItem: NO_NAME, bestGold: NOTHING_YET},
         run: {itemsSold, bestItem: NO_NAME, bestGold: NOTHING_YET},
     };
 }
 
-function savedNotesOf({today, run}: Record<string, unknown>): SavedNotes | undefined {
+function savedNotesOf({today, run}: Record<string, unknown>, storedVersion: number): SavedNotes | undefined {
     if (!isRecord(today) || !isRecord(run)) return undefined;
     const {asks, stormedOut, sentAway, missed} = today, {itemsSold} = run;
     if (!isCount(asks) || !isCount(stormedOut) || !isCount(sentAway) || !Array.isArray(missed) || !missed.every(isCount) || !isCount(itemsSold)) return undefined;
-    if (typeof today.bestItem !== "string" || !isCount(today.bestGold) || typeof run.bestItem !== "string" || !isCount(run.bestGold)) return undefined;
-    return {today: {asks, stormedOut, sentAway, missed, bestItem: today.bestItem, bestGold: today.bestGold}, run: {itemsSold, bestItem: run.bestItem, bestGold: run.bestGold}};
+    const rushGold = storedVersion === NOTES_VERSION ? NOTHING_YET : today.rushGold;
+    if (!isCount(rushGold) || typeof today.bestItem !== "string" || !isCount(today.bestGold) || typeof run.bestItem !== "string" || !isCount(run.bestGold)) return undefined;
+    return {today: {asks, stormedOut, sentAway, missed, rushGold, bestItem: today.bestItem, bestGold: today.bestGold}, run: {itemsSold, bestItem: run.bestItem, bestGold: run.bestGold}};
 }
 
 function savedShopOf(data: unknown, storedVersion: number): SavedShop | undefined {
@@ -102,14 +105,14 @@ function savedShopOf(data: unknown, storedVersion: number): SavedShop | undefine
     if (!isCount(customersServed) || !isCount(salesToday) || !isCount(earnedToday) || !isCount(spentToday) || !isCount(rentPaid) || !isStringList(ledger)) return undefined;
     const difficulty = storedVersion === WHOLE_DAY_VERSION ? UNNAMED_DIFFICULTY : data.difficulty;
     const upgradesAndDay = savedUpgradesAndDayOf(data, storedVersion);
-    const notes = storedVersion === NOTES_VERSION ? savedNotesOf(data) : notesStartingWith(salesToday);
+    const notes = NOTES_VERSIONS.includes(storedVersion) ? savedNotesOf(data, storedVersion) : notesStartingWith(salesToday);
     if (typeof difficulty !== "string" || upgradesAndDay === undefined || notes === undefined) return undefined;
     return {difficulty, day, gold, stock, customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger, ...upgradesAndDay, ...notes};
 }
 
 export const SHOP_DOCUMENT: SaveDocument<SavedShop | undefined> = {
     key: "shop",
-    version: NOTES_VERSION,
+    version: RUSH_VERSION,
     fallback: () => undefined,
     read: savedShopOf,
 };

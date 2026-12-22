@@ -12,6 +12,7 @@ const FEWEST_CUSTOMERS = 1;
 const FULL_PRICE = 1;
 const UNCHANGED_WEIGHT = 1;
 const LAST_OFFSET = 1;
+const LEAST_RUSH_EXTRA_GOLD = 1;
 const NO_KIND_WEIGHTS: readonly KindWeight[] = [];
 
 export function eventOf(config: ShopConfig, state: ShopState): DailyEvent | undefined {
@@ -47,10 +48,23 @@ export function kindWeightOf(config: ShopConfig, state: ShopState, kind: number)
     return Math.max(NONE, customerKind.weight * factor);
 }
 
+function shortageFractionOf(config: ShopConfig, state: ShopState, item: number): number {
+    return item === state.shortageItem ? eventOf(config, state)?.shortageCostFraction ?? NONE : NONE;
+}
+
+export function usualRestockCostOf(config: ShopConfig, state: ShopState, item: number): number {
+    return Math.round((config.items[item]?.cost ?? NONE) * (FULL_PRICE + shortageFractionOf(config, state, item)));
+}
+
+export function isRushOrder(config: ShopConfig, state: ShopState, item: number): boolean {
+    return item !== NO_ITEM && item === state.counterItem && (state.stock[item] ?? NONE) === NONE && config.rush.costFraction > NONE;
+}
+
 export function restockCostOf(config: ShopConfig, state: ShopState, item: number): number {
-    const cost = config.items[item]?.cost ?? NONE;
-    if (item !== state.shortageItem) return cost;
-    return Math.round(cost * (FULL_PRICE + (eventOf(config, state)?.shortageCostFraction ?? NONE)));
+    const usualCost = usualRestockCostOf(config, state, item);
+    if (!isRushOrder(config, state, item)) return usualCost;
+    const rushCost = Math.round(config.items[item].cost * (FULL_PRICE + shortageFractionOf(config, state, item) + config.rush.costFraction));
+    return Math.max(usualCost + LEAST_RUSH_EXTRA_GOLD, rushCost);
 }
 
 function pickedEventOf(config: ShopConfig, random: Random): number {

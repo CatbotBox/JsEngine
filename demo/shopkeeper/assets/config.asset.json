@@ -59,6 +59,10 @@
       ],
       "shortageCostFraction": "number"
     },
+    "RushConfig": {
+      "costFraction": "number",
+      "foreground": "textColor"
+    },
     "HaggleConfig": {
       "offerRaiseFraction": "number",
       "closeFraction": "number",
@@ -132,6 +136,7 @@
       "ask": "HintText",
       "reply": "HintText",
       "restock": "HintText",
+      "rush": "HintText",
       "rent": "HintText",
       "evening": "HintText"
     },
@@ -223,6 +228,7 @@
       "rentClimbs": "string",
       "rentAhead": "string",
       "missedSales": "string",
+      "rushed": "string",
       "stormedOut": "string",
       "neverAsked": "string",
       "sentAway": "string",
@@ -249,6 +255,7 @@
     ],
     "firstEventDay": "integer",
     "demandPriceFraction": "number",
+    "rush": "RushConfig",
     "doorXUnits": "number",
     "counterXUnits": "number",
     "walkUnitsPerSecond": "number",
@@ -668,6 +675,10 @@
     ],
     "firstEventDay": 2,
     "demandPriceFraction": 0.25,
+    "rush": {
+      "costFraction": 0.5,
+      "foreground": "#ff8a70"
+    },
     "doorXUnits": -35,
     "counterXUnits": -19,
     "walkUnitsPerSecond": 12,
@@ -940,9 +951,14 @@
           "touch": "\"Close!\": you asked a little too much.\n\"Way too steep!\": you asked far too much."
         },
         "restock": {
-          "keys": "No {item} on the shelf! Up/Down picks it,\nB buys 1 for {cost}g. Customers will wait.",
-          "pad": "No {item} on the shelf! D-PAD picks it,\nNORTH buys 1 for {cost}g. Customers will wait.",
-          "touch": "No {item} on the shelf! Tap it in Stock,\nthen Buy 1 for {cost}g. Customers will wait."
+          "keys": "No {item} on the shelf! Up/Down picks it,\nB buys 1 for {cost}g before a customer asks.",
+          "pad": "No {item} on the shelf! D-PAD picks it,\nNORTH buys 1 for {cost}g before anyone asks.",
+          "touch": "No {item} on the shelf! Tap it in Stock,\nthen Buy 1 for {cost}g before anyone asks."
+        },
+        "rush": {
+          "keys": "No {item} left, so it costs a rush price:\n{cost}g, not {usual}g. Up/Down picks it, B buys.",
+          "pad": "No {item} left, so it costs a rush price:\n{cost}g, not {usual}g. D-PAD picks, NORTH buys.",
+          "touch": "No {item} left, so it costs a rush price:\n{cost}g, not {usual}g. Tap it in Stock to rush it."
         },
         "rent": {
           "keys": "Rent is due at closing: {rent}g tonight.\nIt goes up daily. If you can't pay, you lose.",
@@ -961,6 +977,7 @@
       "rentClimbs": "The rent now goes up {rise}g every day. Buy the deed while you can!",
       "rentAhead": "You have {gold}g and tomorrow's rent is {rent}g. Sell first, spend later.",
       "missedSales": "Sales missed to empty shelves: {count}. Keep more {item} in stock.",
+      "rushed": "Extra paid to rush in stock: {gold}g. Restock before customers ask.",
       "stormedOut": "Customers who stormed out: {count}. On the last heart, just sell.",
       "neverAsked": "You never asked for more today. Most customers can pay a bit extra.",
       "sentAway": "Buyers sent away: {count}. Even a small profit helps with the rent.",
@@ -981,7 +998,7 @@
         },
         {
           "title": "Stock and evenings",
-          "text": "An empty shelf sells nothing. You can restock at any\ntime, even while a customer waits at the counter.\n\nIn the evening, spend gold on upgrades: new goods,\nbigger shelves and more customers pay off day by day.\n\nFrom day 2 each morning brings news, such as a market\nday or a shortage. It also names a wanted item, which\nsells for more. Have it on the shelf!"
+          "text": "An empty shelf sells nothing. Restock before customers\nask: with none left, the one at the counter waits, but\na rush order costs 50% more.\n\nIn the evening, spend gold on upgrades: new goods,\nbigger shelves and more customers pay off day by day.\n\nFrom day 2 each morning brings news, such as a market\nday or a shortage. It also names a wanted item, which\nsells for more. Have it on the shelf!"
         }
       ],
       "controls": {

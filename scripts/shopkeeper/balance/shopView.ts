@@ -3,7 +3,7 @@ import {ShopConfig, ShopState} from "../../../demo/shopkeeper/generated/config";
 import type {Upgrade} from "../../../demo/shopkeeper/generated/config";
 import type {Customer} from "../../../demo/shopkeeper/scripts/components";
 import {difficultyOf} from "../../../demo/shopkeeper/scripts/runOptions";
-import {customersPerDayOf, restockCostOf} from "../../../demo/shopkeeper/scripts/shopEvents";
+import {customersPerDayOf, restockCostOf, usualRestockCostOf} from "../../../demo/shopkeeper/scripts/shopEvents";
 import {rentDueOn, stockOf} from "../../../demo/shopkeeper/scripts/shopRules";
 import {availableUpgradesOf, shelfCapacityOf, unlockedItemsOf} from "../../../demo/shopkeeper/scripts/shopUpgrades";
 
@@ -14,6 +14,7 @@ export interface ItemView {
     readonly name: string;
     readonly listPrice: number;
     readonly restockCost: number;
+    readonly usualRestockCost: number;
     readonly stock: number;
     readonly inDemand: boolean;
     readonly isShort: boolean;
@@ -66,6 +67,10 @@ export class ShopView {
         return customersPerDayOf(this.config, this.state);
     }
 
+    public get customersLeftToday(): number {
+        return this.customersToday - this.state.customersServed;
+    }
+
     public get shelfCapacity(): number {
         return shelfCapacityOf(this.config, this.state);
     }
@@ -77,7 +82,7 @@ export class ShopView {
     public item(item: number): ItemView {
         const {config, state} = this;
         return {
-            item, name: config.items[item].name, listPrice: config.items[item].price, restockCost: restockCostOf(config, state, item), stock: stockOf(state, item),
+            item, name: config.items[item].name, listPrice: config.items[item].price, restockCost: restockCostOf(config, state, item), usualRestockCost: usualRestockCostOf(config, state, item), stock: stockOf(state, item),
             inDemand: item === state.demandItem, isShort: item === state.shortageItem,
         };
     }

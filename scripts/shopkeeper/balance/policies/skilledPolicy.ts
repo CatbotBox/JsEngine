@@ -10,7 +10,7 @@ const FIRST_ASK_FACTOR = 1.6;
 const SAFE_RAISE_FACTOR = 0.8;
 const USUAL_STOCK = 1;
 const DEMAND_STOCK = 2;
-const SHORT_STOCK = 0;
+const NO_STOCK = 0;
 const DEED_IN_SIGHT_FRACTION = 0.8;
 const NO_OFFER = 0;
 
@@ -22,7 +22,8 @@ export const Investing = {
 export type Investing = typeof Investing[keyof typeof Investing];
 
 function wantedStockOf(item: ItemView, view: ShopView): number {
-    if (item.isShort) return SHORT_STOCK;
+    const deedInSight = view.gold >= view.deedGold * DEED_IN_SIGHT_FRACTION, likelyWantedToday = view.customersLeftToday >= view.items().length;
+    if ((item.isShort || deedInSight) && !likelyWantedToday) return NO_STOCK;
     return Math.min(view.shelfCapacity, item.inDemand ? DEMAND_STOCK : USUAL_STOCK);
 }
 
@@ -34,15 +35,16 @@ export class SkilledPolicy implements ShopPolicy {
     }
 
     public itemToRestock(view: ShopView): number | undefined {
-        if (view.gold >= view.deedGold * DEED_IN_SIGHT_FRACTION) return undefined;
         const missing = view.items().filter(item => item.stock < wantedStockOf(item, view) && view.gold - item.restockCost >= view.rentTonight);
         missing.sort((left, right) => left.stock - right.stock || left.restockCost - right.restockCost);
         return missing[0]?.item;
     }
 
     public restocksForCustomer(view: ShopView, customer: CustomerView): boolean {
-        const {restockCost} = view.item(customer.item);
-        return view.gold >= restockCost && customer.offer * SAFE_ASK_FACTOR >= restockCost;
+        const {restockCost, usualRestockCost} = view.item(customer.item), expectedPrice = customer.offer * this.log.raiseOverFirstOffer(SAFE_ASK_FACTOR);
+        if (view.gold < restockCost || expectedPrice < restockCost) return false;
+        this.log.payRush(restockCost - usualRestockCost);
+        return true;
     }
 
     public meetCustomer(view: ShopView, customer: CustomerView): void {

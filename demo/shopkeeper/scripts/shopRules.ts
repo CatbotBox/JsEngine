@@ -7,7 +7,7 @@ import type {Customer} from "./components";
 import {CONFIG_FILE} from "./configFile";
 import {difficultyAt, difficultyOf} from "./runOptions";
 import {isGreatSale, showGreatSalePopup, showSalePopup} from "./salePopup";
-import {customersPerDayOf, eventOf, highestPriceFactorOf, kindWeightOf, restockCostOf, rollDay} from "./shopEvents";
+import {customersPerDayOf, eventOf, highestPriceFactorOf, isRushOrder, kindWeightOf, NO_ITEM, restockCostOf, rollDay, usualRestockCostOf} from "./shopEvents";
 import {addShopRecord, FIRST_RANK, NOT_RANKED, recordTableOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
 import {forgetSavedShop, loadShopRecords, restoreSavedShop, saveShop, saveShopRecords} from "./shopSave";
@@ -21,7 +21,6 @@ const FIRST_DAY = 1;
 const NONE = 0;
 const ONE = 1;
 const LOWEST_OFFER_GOLD = 1;
-const NO_ITEM = -1;
 const LAST_OFFSET = 1;
 
 export const NO_RECORD = 0;
@@ -136,6 +135,12 @@ export function rollCustomer(config: ShopConfig, state: ShopState, random: Rando
     return kind;
 }
 
+export function welcomeCustomer(world: World, customer: Customer): void {
+    const state = world.resources.get(ShopState);
+    state.phase = ShopPhase.Haggling;
+    state.counterItem = customer.item;
+}
+
 function withStockChanged(stock: readonly number[], item: number, change: number): number[] {
     return stock.map((count, index) => index === item ? count + change : count);
 }
@@ -154,6 +159,7 @@ function noteBestSale(best: DayNotes | RunTotals, item: string, priceGold: numbe
 export function sellItem(world: World, customer: Customer, priceGold: number): void {
     const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState), item = customer.item;
     const margin = priceGold - (config.items[item]?.cost ?? NONE);
+    state.counterItem = NO_ITEM;
     state.stock = withStockChanged(state.stock, item, -ONE);
     state.gold += priceGold;
     state.salesToday++;
@@ -179,7 +185,7 @@ export function openingAskOf(config: ShopConfig, customer: Customer): number {
 }
 
 export function askCustomer(world: World, customer: Customer, askGold: number): AskOutcome {
-    const today = world.resources.get(ShopState).today;
+    const state = world.resources.get(ShopState), today = state.today;
     today.asks++;
     if (askGold <= customer.highestPrice) {
         sellItem(world, customer, Math.max(askGold, customer.offer));
@@ -190,6 +196,7 @@ export function askCustomer(world: World, customer: Customer, askGold: number): 
     if (customer.patience <= NONE) {
         record(world, `Asked ${askGold}g for ${itemName(world, customer.item)}; the customer stormed out.`);
         today.stormedOut++;
+        state.counterItem = NO_ITEM;
         react(customer, CustomerMood.Stormed);
         playShopSound(world, config.sounds.stormOut);
         return AskOutcome.WalkedOut;
@@ -212,6 +219,7 @@ export function refuseCustomer(world: World, customer: Customer): void {
         state.today.missed = state.stock.map((_, item) => (state.today.missed[item] ?? NONE) + (item === customer.item ? ONE : NONE));
         record(world, `Missed a sale: no ${name} on the shelf.`);
     }
+    state.counterItem = NO_ITEM;
     react(customer, CustomerMood.Sad);
     playShopSound(world, world.resources.get(ShopConfig).sounds.walkOut);
 }
@@ -224,19 +232,20 @@ export function buyStock(world: World, item: number): void {
         state.message = `${shopItem.name} needs the ${shopItem.requires} upgrade.`;
         return;
     }
-    const capacity = shelfCapacityOf(config, state), cost = restockCostOf(config, state, item);
+    const capacity = shelfCapacityOf(config, state), cost = restockCostOf(config, state, item), rushed = isRushOrder(config, state, item);
     if (stockOf(state, item) >= capacity) {
         state.message = `The ${shopItem.name} shelf is full (${capacity}).`;
         return;
     }
     if (state.gold < cost) {
-        state.message = `Not enough gold for ${shopItem.name} (${cost}g).`;
+        state.message = rushed ? `Not enough gold to rush in ${shopItem.name} (${cost}g).` : `Not enough gold for ${shopItem.name} (${cost}g).`;
         return;
     }
     state.gold -= cost;
     state.spentToday += cost;
+    if (rushed) state.today.rushGold += cost - usualRestockCostOf(config, state, item);
     state.stock = withStockChanged(state.stock, item, ONE);
-    record(world, `Bought ${shopItem.name} for ${cost}g.`);
+    record(world, rushed ? `Rushed in ${shopItem.name} for ${cost}g.` : `Bought ${shopItem.name} for ${cost}g.`);
     playShopSound(world, config.sounds.restock);
     saveShop(world);
 }
@@ -313,7 +322,7 @@ export function finishVisit(world: World): void {
 }
 
 function freshDayNotes(): DayNotes {
-    return {asks: NONE, stormedOut: NONE, sentAway: NONE, missed: [], bestItem: "", bestGold: NONE};
+    return {asks: NONE, stormedOut: NONE, sentAway: NONE, missed: [], rushGold: NONE, bestItem: "", bestGold: NONE};
 }
 
 export function openNextDay(world: World): void {
