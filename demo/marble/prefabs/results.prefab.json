@@ -378,6 +378,27 @@
       }
     },
     {
+      "id": 23,
+      "name": "resultEnding",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "See the ending",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "OpenEnding",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
       "id": 15,
       "name": "resultRetry",
       "enabled": true,

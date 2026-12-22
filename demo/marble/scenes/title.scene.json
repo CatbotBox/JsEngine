@@ -883,6 +883,32 @@
       }
     },
     {
+      "id": 96,
+      "name": "creditsButton",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 88
+        },
+        "UiText": {
+          "text": "Credits",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "OpenEnding",
+          "levelIndex": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "ShownWhenComplete": {}
+      }
+    },
+    {
       "id": 91,
       "name": "frontDetail",
       "enabled": true,

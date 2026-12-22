@@ -37,6 +37,11 @@ export function loadMarbleLevel(world: World, levelIndex: number): void {
     loadScene(world, path);
 }
 
+export function loadMarbleFrontPage(world: World): void {
+    loadMarbleTitle(world);
+    world.resources.get(MarbleState).titleLanding = TitleLanding.Front;
+}
+
 export function loadMarbleTitle(world: World): void {
     const state = world.resources.get(MarbleState), config = world.resources.get(MarbleConfig), marathon = world.resources.tryGet(MarbleMarathon);
     recordUnfinishedAttempt(world, state);

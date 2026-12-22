@@ -14,6 +14,7 @@ function playClipOf(state: MarbleState, config: MarbleConfig): AudioClip | undef
 }
 
 function wantedClipOf(state: MarbleState, config: MarbleConfig): AudioClip | undefined {
+    if (state.endingOpen) return config.music.title;
     switch (state.phase) {
         case MarblePhase.Title:
             return config.music.title;
@@ -26,7 +27,7 @@ function wantedClipOf(state: MarbleState, config: MarbleConfig): AudioClip | und
 
 function duckedVolumeOf(state: MarbleState, music: MarbleMusic): number {
     if (state.paused) return music.pausedVolume;
-    return state.phase === MarblePhase.Won ? music.resultsVolume : FULL_VOLUME;
+    return state.phase === MarblePhase.Won && !state.endingOpen ? music.resultsVolume : FULL_VOLUME;
 }
 
 export class MarbleMusicSystem extends System {

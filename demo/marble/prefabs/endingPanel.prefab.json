@@ -1,0 +1,571 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "ending",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "EndingPanel": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "endingPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 60
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          },
+          "border": "double",
+          "borderColor": "#ffd24a"
+        },
+        "UiFocusScope": {},
+        "GlassPanel": {
+          "fillOpacity": 0.9,
+          "outlinePx": 2,
+          "cornerRadius": 1
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "endingHeading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "endingTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 3
+        },
+        "UiText": {
+          "text": "GAME COMPLETE!",
+          "foreground": "#ffd24a",
+          "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 2
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "endingCleared",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 3
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "center"
+        },
+        "EndingText": {
+          "line": "Cleared"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "endingMedals",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 6,
+          "justify": "center",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "endingGold",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "endingGoldEmblem",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiImage": {
+          "image": {
+            "path": "sprites/medalGold.pattern.json"
+          },
+          "tint": "#ffd24a",
+          "opacity": 1,
+          "fit": "stretch"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "endingGoldCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffd24a",
+          "alignX": "center"
+        },
+        "EndingText": {
+          "line": "Gold"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "endingSilver",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "endingSilverEmblem",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiImage": {
+          "image": {
+            "path": "sprites/medalSilver.pattern.json"
+          },
+          "tint": "#c0c8d0",
+          "opacity": 1,
+          "fit": "stretch"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "endingSilverCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c0c8d0",
+          "alignX": "center"
+        },
+        "EndingText": {
+          "line": "Silver"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "endingBronze",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "endingBronzeEmblem",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiImage": {
+          "image": {
+            "path": "sprites/medalBronze.pattern.json"
+          },
+          "tint": "#cd7f32",
+          "opacity": 1,
+          "fit": "stretch"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "endingBronzeCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#cd7f32",
+          "alignX": "center"
+        },
+        "EndingText": {
+          "line": "Bronze"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "endingTotals",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "endingTimeAndGems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 3,
+          "justify": "center",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "endingBestTotal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "center"
+        },
+        "EndingText": {
+          "line": "BestTotal"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "endingGems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 13
+          },
+          "alignX": "center"
+        },
+        "EndingText": {
+          "line": "Gems"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "endingFallsAndPlayTime",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 3,
+          "justify": "center",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "endingFalls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "center"
+        },
+        "EndingText": {
+          "line": "Falls"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "endingPlayTime",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "center"
+        },
+        "EndingText": {
+          "line": "PlayTime"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "endingLeft",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          },
+          "alignX": "center"
+        },
+        "EndingText": {
+          "line": "Left"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "endingCredits",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 3,
+          "justify": "center",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "endingMadeWith",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": "Made with JsEngine",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "endingThanks",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": "Thanks for playing!",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "endingButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center",
+          "gap": 4
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "endingMarathon",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
+        "UiText": {
+          "text": " Marathon "
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "StartMarathon",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "endingToTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
+        "UiText": {
+          "text": "  Title  "
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "CloseEnding",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "endingHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Left/Right: choose   Enter: select   Esc: back",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "center"
+        },
+        "ControlHint": {
+          "hint": "Ending"
+        }
+      }
+    }
+  ]
+}

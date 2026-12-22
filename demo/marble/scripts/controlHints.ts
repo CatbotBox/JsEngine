@@ -16,6 +16,7 @@ export const ControlHintKind = {
     Records: "records",
     Panel: "panel",
     Interstitial: "interstitial",
+    Ending: "ending",
     Attract: "attract",
 } as const;
 

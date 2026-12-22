@@ -9,7 +9,8 @@ import type {ProjectInputActions} from "../generated/inputActions";
 import {FIRST_LEVEL_INDEX, LEVEL_NUMBER_OFFSET, levelNumberText, secondsText} from "./levels";
 import {cellColorOf, cellTextOf, gemTotalTextOf} from "./levelCells";
 import {levelSetCount, levelSetOf, NO_LEVEL, wrappedSet} from "./levelSets";
-import {FrontDetailText, GemTotalText, LevelCell, LevelDetailText, LevelSelect, LevelSetHeading, LevelSlot, MarbleMenuAction, MarbleMenuButton, NO_SET_CHOSEN, TitlePage, TitlePageBody} from "./menuComponents";
+import {CompleteParts} from "./completeParts";
+import {FrontDetailText, GemTotalText, LevelCell, LevelDetailText, LevelSelect, LevelSetHeading, LevelSlot, MarbleMenuAction, MarbleMenuButton, NO_SET_CHOSEN, ShownWhenComplete, TitlePage, TitlePageBody} from "./menuComponents";
 import {backPressed, chosenMenuButton, enabledMenuButtonOf, MenuButtonFinder, MenuStep, navigateMenu, pressedLockedMenuButton} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {attractPlaybackOf} from "./attractPlayback";
@@ -64,6 +65,7 @@ export class MarbleTitleSystem extends System {
     private readonly _gemTotals = this.createEntityQuery([GemTotalText, UiText]);
     private readonly _finder = new MenuButtonFinder(this._menuButtons);
     private readonly _sets = new TitleLevelSets(this.createEntityQuery([LevelSlot, MarbleMenuButton]), this.createEntityQuery([LevelSlot, LevelCell]), this.createEntityQuery([LevelSetHeading, UiText]));
+    private readonly _completeParts = new CompleteParts(this.createEntityQuery([ShownWhenComplete]));
     private readonly _focusOrder: Entity[] = [];
     private readonly _pagesToShow: Entity[] = [];
     private readonly _pagesToHide: Entity[] = [];
@@ -160,6 +162,7 @@ export class MarbleTitleSystem extends System {
 
     private showSet(select: LevelSelect, revision: number): void {
         this._sets.show(this.entityManager, this._config, select.setIndex);
+        this._completeParts.show(this.entityManager, everyLevelCleared(this._config, this._progress));
         this.refreshRows();
         select.shownProgressRevision = revision;
         select.shownSetIndex = select.setIndex;
@@ -343,6 +346,8 @@ export class MarbleTitleSystem extends System {
                 return title.statsDetailText;
             case MarbleMenuAction.OpenSettings:
                 return title.settingsDetailText;
+            case MarbleMenuAction.OpenEnding:
+                return title.creditsDetailText;
             default:
                 return NO_TEXT;
         }
