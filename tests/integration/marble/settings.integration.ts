@@ -309,7 +309,7 @@ async function checkUiSizeAndFullscreen(): Promise<void> {
     driver.press(Key.Escape);
     driver.settleMenu();
 
-    world.resources.get(Input).enqueue({type: "windowState", fullscreen: false, fullscreenSwitchable: true});
+    world.resources.get(Input).enqueue({type: "windowState", fullscreen: false, fullscreenSwitchable: true, fullscreenNeedsPlayerAction: false});
     driver.step();
     expect(session.hostCommands.fullscreenRequests.join() === "true", `a switchable window is asked for the saved fullscreen (${session.hostCommands.fullscreenRequests.join()})`);
     expect(await openSettingsFromTitle(session) && shown(world, "fullscreenRow"), "a switchable window shows the fullscreen row");
