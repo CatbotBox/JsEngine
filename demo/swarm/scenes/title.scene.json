@@ -666,6 +666,7 @@
           "stats": 5,
           "banner": 6,
           "titlePanel": 10,
+          "titleLogo": 17,
           "selection": 11,
           "shipPicker": 27,
           "shipText": 13,

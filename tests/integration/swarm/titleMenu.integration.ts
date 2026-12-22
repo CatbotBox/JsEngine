@@ -1,27 +1,37 @@
-import {App} from "../../../src/engine/core";
+import {App, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {GamepadButton, Key, PointerKind, TOUCH_CONTROLS_PAD} from "../../../src/engine/input";
 import {NetworkClient, WebSocketClientTransport} from "../../../src/engine/network";
-import {formatHudLines, UiFocus} from "../../../src/engine/ui";
+import {formatHudLines, UiFocus, UiRect, UiText, UiTreeIndex} from "../../../src/engine/ui";
+import {MemoryPixelPresenter, PixelRenderSettings} from "../../../src/backends/pixels";
+import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../../src/engine/rendering";
+import type {PixelPresenterSize} from "../../../src/backends/pixels";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
-import {SwarmTitleAction} from "../../../demo/swarm/scripts/ui/title/titleComponents";
+import {SwarmTitleAction, SwarmTitleLogo} from "../../../demo/swarm/scripts/ui/title/titleComponents";
 import {enabledTitleActionOf} from "../../../demo/swarm/scripts/ui/title/titleMenuButtons";
 import {titleMenuOf, TitlePanel} from "../../../demo/swarm/scripts/ui/title/titleMenu";
 import {addRun} from "../../../demo/swarm/scripts/progress/lifetimeStats";
 import {swarmProgressOf, unlockOption, UnlockedOption} from "../../../demo/swarm/scripts/progress/progress";
 import {TerminalScreen} from "../../support/terminalScreen";
-import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
+import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
+import {SwarmHud} from "../../../demo/swarm/scripts/ui/hud/hudComponents";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
 import {unlockEverySwarmOption} from "../../support/swarm/progress";
 import {settingsMenuOpen} from "../../support/swarm/pauseChecks";
 import {chooseTitleDifficulty, focusTitleEntry, pressPointerAt, pressTitleEntry, quitToTitle} from "../../support/swarm/titleChecks";
-import {HARD_DIFFICULTY, LINE_BREAK, NO_KEYS, RESTART_FRAMES, SETTLE_FRAMES, TERMINAL_SIZE} from "../../support/swarm/testConstants";
+import {HARD_DIFFICULTY, KEEP_LAST_FRAME, LINE_BREAK, NO_KEYS, RESTART_FRAMES, SETTLE_FRAMES, TERMINAL_SIZE} from "../../support/swarm/testConstants";
 
 const SMALL_TERMINAL_SIZE = {columns: 80, rows: 24};
+const COMPACT_LOGO = "S W A R M";
+const SHORT_PHONE_SIZES: readonly PixelPresenterSize[] = [{widthPx: 568, heightPx: 320}, {widthPx: 667, heightPx: 320}];
+const REFERENCE_PIXEL_SIZE: PixelPresenterSize = {widthPx: 640, heightPx: 384};
+const TITLE_PANEL_PRESSES: readonly SwarmTitleAction[] = [
+    SwarmTitleAction.HowToPlay, SwarmTitleAction.HighScores, SwarmTitleAction.HighScores, SwarmTitleAction.Stats, SwarmTitleAction.Stats, SwarmTitleAction.Stats,
+];
 const MENU_WITHOUT_COOP: readonly string[] = ["PLAY", "HIGH SCORES", "STATS", "HOW TO PLAY", "SETTINGS", "QUIT"];
 const MENU_WITH_COOP: readonly string[] = ["PLAY", "CO-OP", "HIGH SCORES", "STATS", "HOW TO PLAY", "SETTINGS", "QUIT"];
 const SHIP_PICKER = "SHIP        <";
@@ -262,7 +272,78 @@ async function checkSmallTerminal(): Promise<void> {
     const rows = trimmedRows(screen), aboutLines = formatHudLines(config.hud.title.howToPlayLines, {augmentChoices: config.augments.choices, bossWaves: config.bosses.everyWaves});
     const shown = [...aboutLines, hints.move.keys, hints.pause.keys, ...MENU_WITH_COOP, `${hints.select.keys} to select`];
     expect(shown.every(text => rows.some(row => row.includes(text))), `HOW TO PLAY with the whole menu and prompt fits 80x24 (${rows.filter(row => row !== "").length} rows used)`);
+    expect(rows.includes(COMPACT_LOGO), "and keeps the logo");
     expect(focusTitleEntry(world, driver, SwarmTitleAction.Coop), "CO-OP takes the focus like the other entries");
+    world.stop();
+}
+
+interface PixelTitleRun {
+    readonly world: DebugWorld;
+    readonly driver: SwarmDriver;
+    readonly size: PixelPresenterSize;
+}
+
+async function startPixelTitle(size: PixelPresenterSize, networking: boolean): Promise<PixelTitleRun> {
+    const presenter = new MemoryPixelPresenter(size), platform = projectPlatform(), world = new App({platform}).createDebugWorld();
+    if (networking) world.resources.insert(new NetworkClient(new WebSocketClientTransport(WebSocket), platform.now));
+    await startPixelsDemo(world, presenter, SWARM_PROJECT);
+    const driver = new SwarmDriver(world, () => {
+        presenter.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME);
+    });
+    driver.step(SETTLE_FRAMES);
+    return {world, driver, size};
+}
+
+function titleTextsOffScreen(run: PixelTitleRun): string[] {
+    const {world, size} = run, tree = world.resources.get(UiTreeIndex), entities = world.entityManager, clipped: string[] = [];
+    for (let node = 0; node < tree.entities.length; node++) {
+        const entity = tree.entities[node], text = entities.getComponent<UiText>(entity, UiText)?.text ?? "", rect = entities.getComponent<UiRect>(entity, UiRect);
+        if (text === "" || rect === undefined) continue;
+        const widthPx = world.resources.get(PixelRenderSettings).pixelsPerScreenUnitX * tree.scaleOf(node), heightPx = widthPx * SCREEN_UNIT_HEIGHT_PER_WIDTH;
+        const inside = rect.x >= 0 && rect.y >= 0 && (rect.x + rect.width) * widthPx <= size.widthPx && (rect.y + rect.height) * heightPx <= size.heightPx;
+        if (!inside) clipped.push(text);
+    }
+    return clipped;
+}
+
+function logoShown(world: DebugWorld): boolean {
+    const query = new EntityQuery(world, [SwarmTitleLogo]), shown = query.hasEntity();
+    query.dispose();
+    return shown;
+}
+
+function bannerText(world: DebugWorld): string {
+    const query = new EntityQuery(world, [SwarmHud]), banner = query.getSingleton({hud: SwarmHud}).hud.banner;
+    query.dispose();
+    return world.entityManager.getComponent<UiText>(banner, UiText)?.text ?? "";
+}
+
+async function checkShortPhone(size: PixelPresenterSize, networking: boolean): Promise<void> {
+    log(`--- Swarm title panels at ${size.widthPx}x${size.heightPx} by touch${networking ? " with co-op" : ""}`);
+    const run = await startPixelTitle(size, networking), {world, driver} = run, config = world.resources.get(SwarmConfig), menu = titleMenuOf(world);
+    connectTouchControls(driver);
+    const rowsOff = (panel: string) => `${panel} is on screen whole (${titleTextsOffScreen(run).join(" | ") || "nothing cut off"})`;
+    expect(titleTextsOffScreen(run).length === 0 && logoShown(world), rowsOff("the main menu"));
+    for (const action of TITLE_PANEL_PRESSES) {
+        pressTitleEntry(world, driver, action, PointerKind.Touch);
+        expect(menu.panel !== TitlePanel.None && titleTextsOffScreen(run).length === 0, rowsOff(`${menu.panel}${menu.panel === TitlePanel.Stats ? ` page ${menu.statsPage}` : ""}`));
+        if (action !== SwarmTitleAction.HowToPlay) continue;
+        const about = formatHudLines(config.hud.title.howToPlayLines, {augmentChoices: config.augments.choices, bossWaves: config.bosses.everyWaves});
+        const expected = [...about, config.hud.hints.move.touch, config.hud.hints.fire.touch, config.hud.hints.augmentKeys.touch, config.hud.hints.pause.touch];
+        expect(expected.every(text => bannerText(world).includes(text)) && !logoShown(world), "HOW TO PLAY keeps every line and gives up the logo");
+        pressTitleEntry(world, driver, action, PointerKind.Touch);
+        expect(menu.panel === TitlePanel.None && logoShown(world) && driver.state.phase === SwarmPhase.Title, "a second tap on HOW TO PLAY closes it and brings the logo back");
+    }
+    pressTitleEntry(world, driver, SwarmTitleAction.Settings, PointerKind.Touch);
+    expect(settingsMenuOpen(world), "SETTINGS opens by touch from the last panel");
+    world.stop();
+}
+
+async function checkRoomyPanel(): Promise<void> {
+    log("--- Swarm HOW TO PLAY at 640x384");
+    const {world, driver} = await startPixelTitle(REFERENCE_PIXEL_SIZE, WITH_NETWORKING);
+    pressTitleEntry(world, driver, SwarmTitleAction.HowToPlay, PointerKind.Mouse);
+    expect(logoShown(world) && bannerText(world).split(LINE_BREAK).includes(""), "with room, the panel keeps the logo and the blank line");
     world.stop();
 }
 
@@ -274,6 +355,11 @@ async function main(): Promise<void> {
     await checkPlay();
     await checkSettingsAndQuit();
     await checkSmallTerminal();
+    for (const size of SHORT_PHONE_SIZES) {
+        await checkShortPhone(size, WITHOUT_NETWORKING);
+        await checkShortPhone(size, WITH_NETWORKING);
+    }
+    await checkRoomyPanel();
     finishSwarmTest("swarm title menu");
 }
 
