@@ -7,7 +7,6 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {BannerText, StatusText} from "./components";
 import {hintTextFor} from "./controlHints";
-import {gemTotalOf} from "./gems";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {runningFalls, runningTotalMs} from "./marathon";
@@ -27,8 +26,6 @@ type StatusValues = {
     level: string;
     time: string;
     falls: number;
-    gems: number;
-    total: number;
 };
 
 type MarathonValues = {
@@ -71,7 +68,7 @@ export class MarbleHudSystem extends System {
     private readonly statuses = this.createEntityQuery([StatusText, UiText]);
     private readonly banners = this.createEntityQuery([BannerText, UiText]);
     private readonly marathonStatuses = this.createEntityQuery([MarathonStatusText, UiText]);
-    private readonly statusValues: StatusValues = {level: UNNAMED_LEVEL, time: NO_TEXT, falls: NO_COUNT, gems: NO_COUNT, total: NO_COUNT};
+    private readonly statusValues: StatusValues = {level: UNNAMED_LEVEL, time: NO_TEXT, falls: NO_COUNT};
     private readonly marathonValues: MarathonValues = {level: NO_COUNT, count: NO_COUNT, time: NO_TEXT, falls: NO_COUNT};
     private _statusFormat = NO_TEXT;
     private _statusLevelIndex = NO_LEVEL;
@@ -102,15 +99,13 @@ export class MarbleHudSystem extends System {
     }
 
     private statusTextOf(state: MarbleState, config: MarbleConfig): string {
-        const values = this.statusValues, time = secondsText(state.elapsedMs), total = gemTotalOf(config, state.levelIndex);
-        if (this._statusFormat === config.statusText && this._statusLevelIndex === state.levelIndex && values.time === time && values.falls === state.falls && values.gems === state.gems && values.total === total) return this._statusText;
+        const values = this.statusValues, time = secondsText(state.elapsedMs);
+        if (this._statusFormat === config.statusText && this._statusLevelIndex === state.levelIndex && values.time === time && values.falls === state.falls) return this._statusText;
         this._statusFormat = config.statusText;
         this._statusLevelIndex = state.levelIndex;
         values.level = levelLabelOf(state, config);
         values.time = time;
         values.falls = state.falls;
-        values.gems = state.gems;
-        values.total = total;
         this._statusText = formatHudText(config.statusText, values);
         return this._statusText;
     }

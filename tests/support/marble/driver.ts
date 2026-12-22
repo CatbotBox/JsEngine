@@ -30,6 +30,7 @@ const WITH_ENTITIES = {includeEntity: true} as const;
 const UNNAMED = "";
 const NEXT_TASK_DELAY_MS = 0;
 const MENU_SETTLE_FRAMES = 5;
+export const HUD_SETTLE_FRAMES = 3;
 const ANY_LEVEL = -1;
 const HALF = 0.5;
 const HALF_ANGLES_PER_TURN_ANGLE = 2;

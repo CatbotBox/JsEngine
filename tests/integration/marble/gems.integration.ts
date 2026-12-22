@@ -2,6 +2,7 @@ import {Key} from "../../../src/engine/input";
 import {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {formatHudText} from "../../../src/engine/ui";
 import {PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
+import {HUD_SETTLE_FRAMES} from "../../support/marble/driver";
 import type {MarbleDriver} from "../../support/marble/driver";
 import {gemCount, sparkleCount} from "../../support/marble/effects";
 import {
@@ -73,6 +74,7 @@ async function checkGemRun(level: GemLevel): Promise<void> {
     const {id, name, gemCount: total} = config.levels[level.levelIndex];
     log(`--- ${name}: every gem on one run, then a run without gems keeps the record`);
     expect(await driver.startLevelFromTitle(level.levelIndex), `${name} starts from the title`);
+    driver.step(HUD_SETTLE_FRAMES);
     expect(statusLineOf(session.screen()).includes(`Gems 0/${total}`), `the status line counts no gems yet ("${statusLineOf(session.screen()).trim()}")`);
     expect(gemCount(session.world) === total, `${name} holds ${total} gems`);
     const allGems = level.playForGems(driver);
@@ -87,6 +89,7 @@ async function checkGemRun(level: GemLevel): Promise<void> {
     driver.press(Key.R);
     expect(await driver.levelLoaded(), "R on the results retries the level");
     expect(driver.state.gems === NO_GEMS && gemCount(session.world) === total, `a retry puts every gem back and the count to zero (${gemCount(session.world)} gems)`);
+    driver.step(HUD_SETTLE_FRAMES);
     expect(statusLineOf(session.screen()).includes(`Gems 0/${total}`), "the status line counts from zero again");
     expect(level.playWithoutGems(driver) && driver.won && driver.state.gems === NO_GEMS, "the plain route wins without gems");
     driver.release();
