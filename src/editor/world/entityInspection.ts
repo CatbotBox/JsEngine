@@ -1,32 +1,24 @@
 import type {Component, Entity, World} from "../../engine/core";
 import {ComponentType} from "../../engine/core/componentType";
 import type {EntityArchetype} from "../../engine/core/entityArchetype";
-import {getEntityCreationOrder, getOwner} from "../../engine/core/ownership";
+import {getOwner} from "../../engine/core/ownership";
 import type {AnyCT} from "../../engine/util/tokenUtils";
 import {Parent} from "../../engine/translation/parent";
 import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
 import {
     childEntitiesOf,
-    EditorOnly,
     encodeFieldValue,
     inferComponentSchema,
     orderedSceneRoots,
     PrefabInstance,
+    sceneEntitiesInCreationOrder,
     siblingOrderOf,
     SPRITE_IMAGE_ASSET_TYPE_NAME,
 } from "../../engine/scene";
 import type {ComponentSchema, ComponentSchemaRegistry, FieldEncodeContext, FieldSchema, SceneJsonValue} from "../../engine/scene";
+import {isEditorOnlyArchetype, sceneRowsInCreationOrder} from "../../engine/scene/sceneEntityRows";
 import {ENTITY_HANDLE_LIMIT} from "../editorProtocol";
 import type {EditorComponentDetails, EditorEntityDetails, EditorEntitySummary, EditorFieldValue, EditorRecordId} from "../editorProtocol";
-
-interface EntityRow {
-    readonly entity: Entity;
-    readonly enabled: boolean;
-    readonly archetype: EntityArchetype<AnyCT>;
-    readonly row: number;
-}
-
-const editorOnlyType = (): AnyCT => ComponentType.of(EditorOnly);
 
 function ignore(): void {
 }
@@ -40,7 +32,8 @@ export function isLiveEntity(world: World, entity: number): boolean {
 }
 
 export function isEditorOnlyEntity(world: World, entity: Entity): boolean {
-    return getOwner(world, entity)?.getColumn(editorOnlyType()) !== undefined;
+    const archetype = getOwner(world, entity);
+    return archetype !== undefined && isEditorOnlyArchetype(archetype);
 }
 
 export function isSceneEntityHandle(world: World, entity: number): boolean {
@@ -52,14 +45,10 @@ export function requireSceneEntity(world: World, entity: Entity): Entity {
     return entity;
 }
 
-function isSceneArchetype(archetype: EntityArchetype<AnyCT>): boolean {
-    return archetype.getColumn(editorOnlyType()) === undefined;
-}
-
 export function unregisteredComponentTypes(world: World, registry: ComponentSchemaRegistry): Map<AnyCT, Component> {
     const found = new Map<AnyCT, Component>();
     for (const archetype of world.archetypes.values()) {
-        if (!isSceneArchetype(archetype) || archetype.entityCountIncludingDisabled === 0) continue;
+        if (isEditorOnlyArchetype(archetype) || archetype.entityCountIncludingDisabled === 0) continue;
         for (const type of archetype.componentTypes) {
             if (found.has(type) || registry.byType(type) !== undefined) continue;
             found.set(type, archetype.getColumn(type)!.get(0) as Component);
@@ -68,28 +57,12 @@ export function unregisteredComponentTypes(world: World, registry: ComponentSche
     return found;
 }
 
-function sceneRowsInCreationOrder(world: World): EntityRow[] {
-    const rows: EntityRow[] = [];
-    for (const archetype of world.archetypes.values()) {
-        if (!isSceneArchetype(archetype)) continue;
-        const count = archetype.entityCountIncludingDisabled;
-        for (let row = 0; row < count; row++) {
-            rows.push({entity: archetype.getEntityAtIndex(row), enabled: archetype.isEntityIndexEnabled(row), archetype, row});
-        }
-    }
-    return rows.sort((a, b) => getEntityCreationOrder(a.entity)! - getEntityCreationOrder(b.entity)!);
-}
-
 export function sceneEntityCount(world: World): number {
     let count = 0;
     for (const archetype of world.archetypes.values()) {
-        if (isSceneArchetype(archetype)) count += archetype.entityCountIncludingDisabled;
+        if (!isEditorOnlyArchetype(archetype)) count += archetype.entityCountIncludingDisabled;
     }
     return count;
-}
-
-export function entitiesInCreationOrder(world: World): Entity[] {
-    return sceneRowsInCreationOrder(world).map(row => row.entity);
 }
 
 export function componentTypeName(registry: ComponentSchemaRegistry, type: AnyCT): string {
@@ -121,7 +94,7 @@ function prefabSourcePathInRow(archetype: EntityArchetype<AnyCT>, row: number): 
 }
 
 export function sceneRoots(world: World): Entity[] {
-    return orderedSceneRoots(world, entitiesInCreationOrder(world).filter(entity => parentOf(world, entity) === undefined));
+    return orderedSceneRoots(world, sceneEntitiesInCreationOrder(world).filter(entity => parentOf(world, entity) === undefined));
 }
 
 export function siblingIndexOf(world: World, entity: Entity): number {
@@ -129,7 +102,7 @@ export function siblingIndexOf(world: World, entity: Entity): number {
     if (parent === undefined) return Math.max(0, sceneRoots(world).indexOf(entity));
     const index = childEntitiesOf(world, parent).indexOf(entity);
     if (index >= 0) return index;
-    const order = siblingOrderOf(world, entitiesInCreationOrder(world));
+    const order = siblingOrderOf(world, sceneEntitiesInCreationOrder(world));
     return order.siblingIndexOf.get(entity) ?? 0;
 }
 

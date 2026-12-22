@@ -22,6 +22,7 @@ import {
     sceneAssetPaths,
     SceneManager,
     sceneDocumentText,
+    sceneEntitiesInCreationOrder,
     serializeEntities,
     serializeWorld,
     instantiateDocument,
@@ -87,7 +88,7 @@ import {applyPresentationDerivations} from "./presentationDerivations";
 import {entitySystems} from "./entitySystems";
 import {systemDetails, systemTree} from "./systemTree";
 import {QueryAccessRecorder} from "./systemIntrospection";
-import {entitiesInCreationOrder, entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneEntityCount, sceneRoots} from "./entityInspection";
+import {entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneEntityCount, sceneRoots} from "./entityInspection";
 import {describeSchemas} from "./schemaDescription";
 import {SceneMembership} from "./sceneMembership";
 import {documentRecordIds, SceneRecordIds} from "./sceneRecordIds";
@@ -885,7 +886,7 @@ export class EditorWorldService {
 
     private replaceWorldWith(document: SceneDocument): SceneLoadResult {
         this.abandonPlay();
-        const previous = entitiesInCreationOrder(this.world);
+        const previous = sceneEntitiesInCreationOrder(this.world);
         const loaded = deserializeInto(this.world, this.registry, document, {
             assets: this.assets,
             unknownComponentTypes: SKIPPED_UNKNOWN_TYPES,
