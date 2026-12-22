@@ -15,6 +15,7 @@ const SHOWN = true;
 const HIDDEN = false;
 
 function noticeText(config: UnlockBannerConfig, notice: UnlockNotice): string {
+    if (notice.option === UnlockedOption.Medal) return formatHudText(config.medalFormat, {name: notice.name});
     const kind = notice.option === UnlockedOption.Ship ? config.shipKind : config.difficultyKind;
     return formatHudText(config.format, {kind, name: notice.name});
 }

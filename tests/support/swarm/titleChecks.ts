@@ -1,25 +1,28 @@
 import {EntityQuery} from "../../../src/engine/core";
-import type {DebugWorld} from "../../../src/engine/core";
-import {GamepadButton, Key} from "../../../src/engine/input";
+import type {DebugWorld, Entity} from "../../../src/engine/core";
+import {GamepadButton, Input, Key, NO_MODIFIERS, PointerButton, PointerKind} from "../../../src/engine/input";
 import {expect} from "./report";
 import {FIRST_SHIP_MODEL, Ship} from "../../../demo/swarm/scripts/player/shipComponents";
 import {SwarmHud} from "../../../demo/swarm/scripts/ui/hud/hudComponents";
 import {SwarmPauseAction} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
 import {ShipPreviewImages} from "../../../demo/swarm/scripts/ui/title/shipPreview";
+import {SwarmTitleAction, SwarmTitleButton} from "../../../demo/swarm/scripts/ui/title/titleComponents";
 import {shipStatsText} from "../../../demo/swarm/scripts/ui/title/titleText";
 import type {ShipModel} from "../../../demo/swarm/generated/config";
 import {TITLE_SCENE_FILE} from "../../../demo/swarm/scripts/flow/runTransitions";
 import {SceneLoader} from "../../../src/engine/scene";
-import {UiImage} from "../../../src/engine/ui";
+import {NOT_IN_TREE, UiFocus, UiImage, UiRect, UiTreeIndex} from "../../../src/engine/ui";
+import {HALF} from "../../../src/engine/math/units";
 import {Sprite} from "../../../src/engine/rendering/2d";
 import {pendingWorkSettled} from "../demoFrameHashScripts";
 import type {SpriteImage} from "../../../src/engine/rendering/2d";
 import {SwarmDriver} from "./driver";
-import {DIFFICULTY_COUNT, HARD_DIFFICULTY, NO_KEYS, RESTART_FRAMES, SETTLE_FRAMES, UNSCALED} from "./testConstants";
+import {DIFFICULTY_COUNT, EASY_DIFFICULTY, HARD_DIFFICULTY, NO_KEYS, RESTART_FRAMES, SETTLE_FRAMES, UNSCALED} from "./testConstants";
 import {choosePauseAction, openPauseMenu} from "./pauseChecks";
 
 const MAX_SCENE_FRAMES = 30;
+const MAX_TITLE_ENTRIES = Object.keys(SwarmTitleAction).length;
 const SHIP_MODEL_COUNT = 3;
 const SECOND_SHIP_MODEL = FIRST_SHIP_MODEL + 1;
 const NORMAL_DIFFICULTY = 0;
@@ -34,6 +37,16 @@ function shipPreviewImage(world: DebugWorld): SpriteImage | undefined {
 function enlargedPreviewOf(world: DebugWorld, config: SwarmConfig, model: ShipModel): SpriteImage | undefined {
     const sprite = model.sprite;
     return sprite === undefined ? undefined : world.resources.getOrCreate(ShipPreviewImages).enlargedOf(sprite, config.hud.title.shipPreviewScale);
+}
+
+export function titleButtonOf(world: DebugWorld, action: SwarmTitleAction): Entity {
+    const query = new EntityQuery(world, [SwarmTitleButton]), found: Entity[] = [];
+    query.stream({read: {button: SwarmTitleButton}}, {includeEntity: true, includeDisabled: true}).forEach(({entity, button}) => {
+        if (button.action === action) found.push(entity);
+    });
+    query.dispose();
+    if (found.length !== 1) throw new Error(`expected one title ${action} entry, found ${found.length}`);
+    return found[0];
 }
 
 export function shipSpriteImage(world: DebugWorld): SpriteImage | undefined {
@@ -66,6 +79,42 @@ export async function quitToTitle(world: DebugWorld, driver: SwarmDriver): Promi
     return chosen && driver.state.phase === SwarmPhase.Title && activeScenePath(world) === TITLE_SCENE_FILE;
 }
 
+export function pressPointerAt(world: DebugWorld, driver: SwarmDriver, x: number, y: number, pointerKind: PointerKind): void {
+    const input = world.resources.getOrCreate(Input);
+    input.enqueue({type: "pointerMove", x, y, pointerKind, ...NO_MODIFIERS});
+    input.enqueue({type: "pointerDown", button: PointerButton.Left, x, y, pointerKind, ...NO_MODIFIERS});
+    driver.step();
+    input.enqueue({type: "pointerUp", button: PointerButton.Left, x, y, pointerKind, ...NO_MODIFIERS});
+    driver.step(SETTLE_FRAMES);
+}
+
+export function pressTitleEntry(world: DebugWorld, driver: SwarmDriver, action: SwarmTitleAction, pointerKind: PointerKind): void {
+    const entry = titleButtonOf(world, action), rect = world.entityManager.getComponent<UiRect>(entry, UiRect), tree = world.resources.get(UiTreeIndex);
+    const node = tree.indexOf(entry);
+    if (rect === undefined || node === NOT_IN_TREE) throw new Error(`the title ${action} entry is not laid out`);
+    const scale = tree.scaleOf(node);
+    pressPointerAt(world, driver, (rect.x + rect.width * HALF) * scale, (rect.y + rect.height * HALF) * scale, pointerKind);
+}
+
+export function focusTitleEntry(world: DebugWorld, driver: SwarmDriver, action: SwarmTitleAction): boolean {
+    const wanted = titleButtonOf(world, action), focus = world.resources.getOrCreate(UiFocus);
+    for (let press = 0; press < MAX_TITLE_ENTRIES && focus.focused !== wanted; press++) {
+        driver.tap(Key.Down);
+        driver.step();
+    }
+    return focus.focused === wanted;
+}
+
+export function chooseTitleDifficulty(world: DebugWorld, driver: SwarmDriver, difficulty: number): void {
+    const options = world.resources.get(SwarmRunOptions);
+    focusTitleEntry(world, driver, SwarmTitleAction.Difficulty);
+    for (let press = 0; press < DIFFICULTY_COUNT && options.difficulty !== difficulty; press++) {
+        driver.tap(Key.D);
+        driver.step();
+    }
+    focusTitleEntry(world, driver, SwarmTitleAction.Play);
+}
+
 export function checkTitleSelection(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, screenText: () => string): void {
     const options = world.resources.get(SwarmRunOptions), models = config.shipModels, difficulties = config.difficulties;
     const lastModel = models.length - 1;
@@ -89,20 +138,33 @@ export function checkTitleSelection(world: DebugWorld, driver: SwarmDriver, conf
     expect(shows(lastModel, NORMAL_DIFFICULTY), `Left then A cycle back past the first ship to the ${models[lastModel].name}`);
     driver.tap(Key.Right);
     driver.step();
-    driver.tap(Key.S);
-    driver.step();
-    expect(shows(FIRST_SHIP_MODEL, HARD_DIFFICULTY), `Right wraps to the ${models[FIRST_SHIP_MODEL].name} and S selects ${difficulties[HARD_DIFFICULTY].name}`);
     driver.tap(Key.W);
+    driver.step();
+    driver.tap(Key.D);
+    driver.step();
+    expect(shows(FIRST_SHIP_MODEL, HARD_DIFFICULTY), `Right wraps to the ${models[FIRST_SHIP_MODEL].name}, and W then D move up to the difficulty row and select ${difficulties[HARD_DIFFICULTY].name}`);
+    driver.tap(Key.A);
+    driver.step();
+    driver.tap(Key.S);
     driver.step();
     driver.connectPad();
     driver.tapPad(GamepadButton.DPadRight);
     driver.step();
-    driver.tapPad(GamepadButton.DPadDown);
-    driver.step();
-    expect(shows(SECOND_SHIP_MODEL, HARD_DIFFICULTY), "the pad's d-pad cycles the ship and the difficulty too");
-    driver.tapPad(GamepadButton.DPadLeft);
-    driver.step();
     driver.tapPad(GamepadButton.DPadUp);
     driver.step();
-    expect(shows(FIRST_SHIP_MODEL, NORMAL_DIFFICULTY), "the d-pad steps back to the default ship and difficulty");
+    driver.tapPad(GamepadButton.DPadRight);
+    driver.step();
+    expect(shows(SECOND_SHIP_MODEL, HARD_DIFFICULTY), "the pad's d-pad cycles the ship, moves up to the difficulty row and cycles the difficulty too");
+    driver.tapPad(GamepadButton.DPadLeft);
+    driver.step();
+    driver.tapPad(GamepadButton.DPadLeft);
+    driver.step();
+    expect(shows(SECOND_SHIP_MODEL, EASY_DIFFICULTY), `one step left of ${difficulties[NORMAL_DIFFICULTY].name} is ${difficulties[EASY_DIFFICULTY].name}`);
+    driver.tapPad(GamepadButton.DPadRight);
+    driver.step();
+    driver.tapPad(GamepadButton.DPadDown);
+    driver.step();
+    driver.tapPad(GamepadButton.DPadLeft);
+    driver.step();
+    expect(shows(FIRST_SHIP_MODEL, NORMAL_DIFFICULTY), "the d-pad steps back to the default difficulty, down to PLAY and back to the default ship");
 }

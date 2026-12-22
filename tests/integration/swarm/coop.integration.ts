@@ -13,6 +13,7 @@ import {
     NetworkSettings,
     NetworkStats,
     formatNetworkStats,
+    NO_GHOST_OWNER,
     PredictedGhost,
 } from "../../../src/engine/network";
 import {PrefabSpawner, SceneLoader} from "../../../src/engine/scene";
@@ -33,13 +34,15 @@ import {BombShockwave} from "../../../demo/swarm/scripts/combat/combatComponents
 import {Boss, BossPhase, ExplosionChain} from "../../../demo/swarm/scripts/bosses/bossComponents";
 import {Enemy, EnemyShot} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {Spitter} from "../../../demo/swarm/scripts/enemies/enemyKindComponents";
-import {NETWORK_POSITION_STEP_UNITS, Ship} from "../../../demo/swarm/scripts/player/shipComponents";
+import {AimMarker, NETWORK_POSITION_STEP_UNITS, Ship} from "../../../demo/swarm/scripts/player/shipComponents";
 import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
+import {SwarmGameOverAction, SwarmGameOverButton} from "../../../demo/swarm/scripts/ui/gameOver/gameOverComponents";
+import {enabledMenuActionOf} from "../../../demo/swarm/scripts/ui/menuButtons";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/config";
 import {unlockEverySwarmOption} from "../../support/swarm/progress";
 import {fullLogoRow} from "../../support/swarm/screens";
 import {SaveData} from "../../../src/engine/saveData";
-import {HIGH_SCORES_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocuments";
+import {HIGH_SCORES_DOCUMENT, STATS_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocuments";
 import {highScoreTable, HighScoreMode} from "../../../demo/swarm/scripts/progress/highScores";
 import {offerAugments} from "../../../demo/swarm/scripts/augments/augmentOffers";
 import {picksOf} from "../../../demo/swarm/scripts/augments/augmentPicks";
@@ -108,6 +111,8 @@ const BOMB_TEST_OFFSET_UNITS = 8;
 const BAR_NAME_PREFIX = "] ";
 const BULWARK_MODEL = 1;
 const STRIKER_MODEL = 2;
+const EASY_DIFFICULTY = 2;
+const EASY_SCORE = 987654;
 const ONE_TICK = 1;
 const PAUSED_TICKS = 30;
 const SPEED_RATIO_TOLERANCE = 0.03;
@@ -119,6 +124,13 @@ const FIRST_LOGO_ROW = 0;
 const PAUSE_BUTTON_COUNT = Object.keys(SwarmPauseAction).length;
 const ONE_ENTRY = 1;
 const NEW_HIGH_SCORE = "NEW HIGH SCORE";
+const CLIENT_TUNED_LIVES = 2;
+const CUSTOM_TEXT = "CUSTOM";
+const ONE_MARKER = 1;
+const SHOWN_MARKER_OPACITY = 1;
+const HIDDEN_MARKER_OPACITY = 0;
+const AIM_TICKS = 4;
+const MARKER_TOLERANCE_UNITS = 0.01;
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -178,6 +190,52 @@ function shipsIn(world: World): ShipView[] {
     return ships.sort((a, b) => a.owner - b.owner);
 }
 
+interface AimMarkerView {
+    readonly owner: number;
+    readonly x: number;
+    readonly y: number;
+    readonly opacity: number;
+}
+
+function aimMarkersIn(world: World): AimMarkerView[] {
+    const markers: AimMarkerView[] = [];
+    const query = new EntityQuery(world, [AimMarker, Sprite, LocalPosition]);
+    query.stream({read: {marker: AimMarker, sprite: Sprite, position: LocalPosition}}).forEach(({marker, sprite, position}) => markers.push({
+        owner: world.entityManager.getComponent<GhostOwner>(marker.ship, GhostOwner)?.connectionId ?? NO_GHOST_OWNER,
+        x: position.x,
+        y: position.y,
+        opacity: sprite.opacity,
+    }));
+    query.dispose();
+    return markers;
+}
+
+function describeAimMarkers(world: World): string {
+    return aimMarkersIn(world).map(marker => `ship ${marker.owner} at ${marker.x.toFixed(UNIT_DECIMALS)},${marker.y.toFixed(UNIT_DECIMALS)} opacity ${marker.opacity}`).join("; ") || "none";
+}
+
+function aimsRightWithOwnMarker(client: CoopClient, distanceUnits: number): boolean {
+    const markers = aimMarkersIn(client.world), ship = client.ownShip();
+    return markers.length === ONE_MARKER && ship !== undefined && markers[0].owner === client.owner && markers[0].opacity === SHOWN_MARKER_OPACITY
+        && Math.abs(markers[0].x - (ship.x + distanceUnits)) < MARKER_TOLERANCE_UNITS && Math.abs(markers[0].y - ship.y) < MARKER_TOLERANCE_UNITS;
+}
+
+function hidesOwnMarker(client: CoopClient): boolean {
+    const markers = aimMarkersIn(client.world);
+    return markers.length === ONE_MARKER && markers[0].owner === client.owner && markers[0].opacity === HIDDEN_MARKER_OPACITY;
+}
+
+async function checkCoopAimMarkers(session: CoopSession, first: CoopClient, second: CoopClient, config: SwarmConfig): Promise<void> {
+    first.hold([Key.Right]);
+    await session.run(AIM_TICKS);
+    const shown = await session.runUntil(() => aimsRightWithOwnMarker(first, config.ship.aimMarker.distanceUnits));
+    expect(shown && hidesOwnMarker(second) && aimMarkersIn(session.server.world).length === 0,
+        `each player draws one aim marker, for its own ship only: the first player's aims where it fires and the second's stays hidden; the server draws none `
+        + `(first: ${describeAimMarkers(first.world)}; second: ${describeAimMarkers(second.world)})`);
+    first.hold(NO_KEYS);
+    await session.run(SETTLE_TICKS);
+}
+
 function enemyPositionsKey(world: World): string {
     return liveEnemiesIn(world).map(enemy => `${enemy.x},${enemy.y}`).sort().join(";");
 }
@@ -197,6 +255,10 @@ function focusedPauseActionIn(world: World): SwarmPauseAction | undefined {
     const focused = world.resources.getOrCreate(UiFocus).focused;
     if (!world.entityManager.exists(focused)) return undefined;
     return world.entityManager.getComponent<SwarmPauseButton>(focused, SwarmPauseButton)?.action;
+}
+
+function focusedGameOverActionIn(world: World): SwarmGameOverAction | undefined {
+    return enabledMenuActionOf(world, world.resources.getOrCreate(UiFocus).focused, SwarmGameOverButton);
 }
 
 function restartDisabledIn(world: World): boolean {
@@ -533,6 +595,19 @@ function checkCoopHighScores(server: CoopServer, client: CoopClient, config: Swa
     expect(server.world.resources.tryGet(SaveData) === undefined, "the server keeps no save data");
 }
 
+function checkEasyCoopScore(client: CoopClient, config: SwarmConfig): void {
+    const book = client.world.resources.get(SaveData).load(HIGH_SCORES_DOCUMENT), easy = config.difficulties[EASY_DIFFICULTY].name;
+    const holding = config.difficulties.map(({name}) => name).filter(name => highScoreTable(book, HighScoreMode.Coop, name).some(entry => entry.score >= EASY_SCORE));
+    expect(holding.length === ONE_ENTRY && holding[0] === easy && highScoreTable(book, HighScoreMode.Solo, easy).length === 0 && client.screen.text().includes(`CO-OP   ${easy}`),
+        `a co-op score on ${easy} goes to the co-op ${easy} table only, which game over shows (${holding.join(", ")})`);
+}
+
+function checkCoopStats(client: CoopClient, wave: number): void {
+    const stats = client.world.resources.get(SaveData).load(STATS_DOCUMENT);
+    expect(stats.runs === ONE_ENTRY && stats.kills > 0 && stats.bestWave === wave && stats.playTimeMs > 0,
+        `${client.label} saves the team's run once in its own stats (${stats.runs} runs, ${stats.kills} kills, wave ${stats.bestWave}, ${stats.playTimeMs} ms)`);
+}
+
 function projectPlatform(): MemoryPlatform {
     return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)});
 }
@@ -599,6 +674,7 @@ async function main(): Promise<void> {
         && first.screen.text().includes(`< ${bulwark.name} >`) && second.screen.text().includes(`< ${striker.name} >`),
         `on their title screens the first player picks the ${bulwark.name} and the second the ${striker.name}`);
 
+    first.world.resources.get(SwarmConfig).ship.startLives = startLives + CLIENT_TUNED_LIVES;
     first.client.connect(server.url);
     const firstJoined = await session.runUntil(() => playsWithOwnPredictedShip(first), MAX_JOIN_TICKS);
     expect(firstJoined, `the first player joins into the gameplay scene with its own predicted ship (${first.client.state})`);
@@ -607,6 +683,8 @@ async function main(): Promise<void> {
         `the first player to join starts the game on the server in the ${bulwark.name} it picked, with ${server.state.lives} team lives (${server.state.phase})`);
     const firstMirrored = await session.runUntil(() => first.state.phase === SwarmPhase.Playing);
     expect(firstMirrored && first.state.lives === firstRunLives, `the first player's HUD state follows the server's scoreboard (${first.state.phase}, ${first.state.lives} lives)`);
+    expect(!server.state.customRun && !first.state.customRun && !first.screen.text().includes(CUSTOM_TEXT),
+        "the server plays on its own settings, so a joining player's tuned start lives leave the co-op run uncustom and its HUD shows no CUSTOM");
 
     second.client.connect(server.url);
     const secondJoined = await session.runUntil(() => playsWithOwnPredictedShip(second)
@@ -655,6 +733,7 @@ async function main(): Promise<void> {
         `the second ship settles where the server has it, predicted and interpolated (${second.ownShip()?.x}, ${shipOf(first.world, SECOND_PLAYER)?.x}, server ${secondMoved.x})`);
     expect(first.stats().mispredictionCount === firstMispredictionsBeforeMoving && second.stats().mispredictionCount === secondMispredictionsBeforeMoving,
         `moving the ships mispredicts nothing (first ${firstMispredictionsBeforeMoving} -> ${first.stats().mispredictionCount}, second ${secondMispredictionsBeforeMoving} -> ${second.stats().mispredictionCount})`);
+    await checkCoopAimMarkers(session, first, second, config);
 
     server.state.lives = SAFE_LIVES;
     server.state.intermissionRemainingMs = TICK_MS;
@@ -767,6 +846,8 @@ async function main(): Promise<void> {
         `QUIT TO TITLE in the second player's pause menu disconnects it cleanly and shows its title screen (${second.client.state}, ${second.client.closeReason})`);
     expect(left && shipOf(server.world, SECOND_PLAYER) === undefined && shipOf(first.world, SECOND_PLAYER) === undefined,
         "a player leaving removes its ship on the server and on the other player");
+    expect(aimMarkersIn(second.world).length === 0, `the player who left keeps no aim marker on its title screen (${describeAimMarkers(second.world)})`);
+    checkCoopStats(second, server.state.wave);
     session.clients.splice(session.clients.indexOf(second), 1);
 
     server.state.lives = LAST_LIFE;
@@ -775,12 +856,31 @@ async function main(): Promise<void> {
     const overShown = await session.runUntil(() => first.state.phase === SwarmPhase.GameOver && first.screen.text().includes("GAME OVER"));
     expect(overShown, "the remaining player sees the game over screen");
     checkCoopHighScores(server, first, config);
+    checkCoopStats(first, server.state.wave);
 
+    first.options.difficulty = EASY_DIFFICULTY;
+    await session.run(SETTLE_TICKS);
     first.tap(Key.R);
     const restarted = await session.runUntil(() => server.state.phase === SwarmPhase.Playing);
     expect(restarted && server.state.score === 0 && server.state.lives === firstRunLives, `the player's restart restarts the server's game (${server.state.phase}, score ${server.state.score}, ${server.state.lives} lives)`);
     const restartShown = await session.runUntil(() => first.state.phase === SwarmPhase.Playing && first.state.score === 0 && first.state.lives === firstRunLives);
     expect(restartShown, "the restarted game reaches the player");
+
+    expect(server.state.difficulty === EASY_DIFFICULTY && first.state.difficulty === EASY_DIFFICULTY, `the restarted game plays the player's new choice (${config.difficulties[server.state.difficulty].name})`);
+    server.state.score = EASY_SCORE;
+    server.state.lives = LAST_LIFE;
+    const overAgain = await session.runUntil(() => first.state.phase === SwarmPhase.GameOver && focusedGameOverActionIn(first.world) === SwarmGameOverAction.Retry);
+    checkEasyCoopScore(first, config);
+    first.tap(Key.Enter);
+    const retried = await session.runUntil(() => server.state.phase === SwarmPhase.Playing && first.state.phase === SwarmPhase.Playing);
+    expect(overAgain && retried, `RETRY on a player's game over screen restarts the server's game like R (${server.state.phase})`);
+    server.state.lives = LAST_LIFE;
+    await session.runUntil(() => first.state.phase === SwarmPhase.GameOver && focusedGameOverActionIn(first.world) === SwarmGameOverAction.Retry);
+    first.tap(Key.D);
+    await session.runUntil(() => focusedGameOverActionIn(first.world) === SwarmGameOverAction.Title);
+    first.tap(Key.Enter);
+    const leftFromGameOver = await session.runUntil(() => first.client.state === NetworkClientState.Disconnected && first.state.phase === SwarmPhase.Title && shipsIn(server.world).length === 0);
+    expect(leftFromGameOver && first.client.closeReason === NetworkCloseReason.ClosedLocally, `TITLE on the game over screen leaves the co-op game cleanly (${first.client.state}, ${first.client.closeReason})`);
 
     log(`first player stats: ${formatNetworkStats(first.stats())}`);
     log(`server stats: ${formatNetworkStats(server.world.resources.getOrCreate(NetworkStats))}`);

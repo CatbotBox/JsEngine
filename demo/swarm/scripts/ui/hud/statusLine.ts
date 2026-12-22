@@ -14,6 +14,7 @@ export interface StatusSegments {
     readonly combo: boolean;
     readonly magazine: boolean;
     readonly lastLife: boolean;
+    readonly customRun: boolean;
 }
 
 export interface StatusRow {
@@ -26,13 +27,13 @@ function statusLineOf(layout: StatusLayout, values: HudValues, segments: StatusS
     if (segments.combo) format += layout.comboFormat;
     if (segments.magazine) format += layout.magazineFormat;
     if (segments.lastLife) format += layout.lastLifeFormat;
-    return formatHudText(format, values);
+    return formatHudText(format, segments.customRun ? {...values, difficulty: formatHudText(layout.customRunFormat, values)} : values);
 }
 
-export function fittedStatusRow(config: SwarmHudConfig, values: HudValues, reserved: StatusSegments, shown: StatusSegments, statsValues: HudValues, columns: number): StatusRow {
+export function fittedStatusRow(config: SwarmHudConfig, values: HudValues, reserved: StatusSegments, shown: StatusSegments, statsFormats: readonly string[], statsValues: HudValues, columns: number): StatusRow {
     for (const layout of config.statusLayouts) {
         const reservedColumns = lineWidthUnits(statusLineOf(layout, values, reserved), COLUMN_METRICS) + config.statusStatsGapColumns;
-        for (const statsFormat of config.statsFormats) {
+        for (const statsFormat of statsFormats) {
             const stats = formatHudText(statsFormat, statsValues);
             if (reservedColumns + lineWidthUnits(stats, COLUMN_METRICS) <= columns) return {status: statusLineOf(layout, values, shown), stats};
         }

@@ -50,20 +50,28 @@ export function shipStatsText(config: SwarmConfig, model: ShipModel): string {
     });
 }
 
-export function shipSelectionLines(config: SwarmConfig, choice: TitleChoice, hints: HudValues): string[] {
+export function shipPickerText(config: SwarmConfig, choice: TitleChoice): string {
     const title = config.hud.title, model = shipModelAt(config, choice.ship);
-    const locked = lockedText(title.lockedFormat, choice.shipUnlocked, model.unlock.hint);
-    return formatHudLines(title.shipLines, {...hints, ship: model.name, shipDescription: model.description, shipStats: shipStatsText(config, model), locked});
+    return formatHudText(title.shipPickerFormat, {ship: model.name, locked: lockedText(title.lockedFormat, choice.shipUnlocked, model.unlock.hint)});
 }
 
-export function difficultySelectionLines(config: SwarmConfig, choice: TitleChoice, hints: HudValues): string[] {
+export function shipDetailLines(config: SwarmConfig, choice: TitleChoice): string[] {
+    const model = shipModelAt(config, choice.ship);
+    return formatHudLines(config.hud.title.shipLines, {shipDescription: model.description, shipStats: shipStatsText(config, model)});
+}
+
+export function difficultyPickerText(config: SwarmConfig, choice: TitleChoice): string {
     const title = config.hud.title, difficulty = difficultyAt(config, choice.difficulty);
-    const locked = lockedText(title.lockedFormat, choice.difficultyUnlocked, difficulty.unlock.hint);
-    return formatHudLines(title.difficultyLines, {...hints, difficulty: difficulty.name, difficultyDescription: difficulty.description, locked});
+    return formatHudText(title.difficultyPickerFormat, {difficulty: difficulty.name, locked: lockedText(title.lockedFormat, choice.difficultyUnlocked, difficulty.unlock.hint)});
 }
 
-export function selectionPromptLines(config: SwarmConfig, choice: TitleChoice, hints: HudValues, quitArmed: boolean): string[] {
+export function difficultyDetailLines(config: SwarmConfig, choice: TitleChoice): string[] {
+    return formatHudLines(config.hud.title.difficultyLines, {difficultyDescription: difficultyAt(config, choice.difficulty).description});
+}
+
+export function selectionPromptLines(config: SwarmConfig, choice: TitleChoice, hints: HudValues, quitArmed: boolean, startsOnConfirm: boolean): string[] {
     const title = config.hud.title;
     if (quitArmed) return formatHudLines(config.hud.quitConfirm.titlePromptLines, hints);
-    return formatHudLines(choice.shipUnlocked && choice.difficultyUnlocked ? title.promptLines : title.lockedPromptLines, hints);
+    if (!choice.shipUnlocked || !choice.difficultyUnlocked) return formatHudLines(title.lockedPromptLines, hints);
+    return formatHudLines(startsOnConfirm ? title.promptLines : title.menuPromptLines, hints);
 }

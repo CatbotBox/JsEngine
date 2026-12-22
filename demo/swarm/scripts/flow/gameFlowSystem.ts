@@ -10,6 +10,7 @@ import {Enemy, EnemyShot} from "../enemies/enemyComponents";
 import {NO_RUN_OPTION_CHOICE, Ship, ShipCommand} from "../player/shipComponents";
 import {ScorePopup, SwarmEffect} from "../fx/fxComponents";
 import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
+import {runSettingsAreCustom} from "../ui/settings/savedSettings";
 import {SwarmCoopMenu} from "../ui/coop/coopComponents";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../generated/config";
 import {isPlayPhase, isServerHost, presentsEffects, simulationStepMs} from "../session";
@@ -92,7 +93,8 @@ export class SwarmGameFlowSystem extends System {
     }
 
     private playAlone(state: SwarmState): void {
-        const requests = this.world.resources.getOrCreate(SwarmRunRequests);
+        const requests = this.world.resources.getOrCreate(SwarmRunRequests), playChosen = requests.startFromTitle;
+        requests.startFromTitle = false;
         if (requests.returnToTitle) {
             requests.returnToTitle = false;
             requests.restart = false;
@@ -110,7 +112,7 @@ export class SwarmGameFlowSystem extends System {
                 return;
             }
         }
-        const startPressed = this.world.resources.get(Input).actionPressed(this._actions.start);
+        const startPressed = playChosen || this.world.resources.get(Input).actionPressed(this._actions.start);
         const menuOpen = this._settingsMenus.hasEntity() || this._coopMenus.hasEntity();
         if (state.phase === SwarmPhase.Title && !menuOpen && !swarmSceneLoading(this.world) && startPressed && titleChoiceUnlocked(this.world)) {
             this.clearField(state);
@@ -175,6 +177,7 @@ export class SwarmGameFlowSystem extends System {
         state.phase = SwarmPhase.Playing;
         state.wave = config.waves.firstWave;
         state.startWave = config.waves.firstWave;
+        state.customRun = runSettingsAreCustom(this.world);
         state.lives = teamLoadoutOf(this.world).maxLives;
         state.bombs = Math.max(NO_BOMBS, config.bomb.startBombs + difficulty.startBombsAdded);
         state.rerolls = config.augments.rerollsPerRun;

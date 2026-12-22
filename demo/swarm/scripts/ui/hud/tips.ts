@@ -10,12 +10,13 @@ import {Enemy} from "../../enemies/enemyComponents";
 import {FIRST_SHIP_MODEL, Ship} from "../../player/shipComponents";
 import {SwarmHud} from "./hudComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/config";
-import type {TipConfig, TipsConfig} from "../../../generated/config";
+import type {ControlHints, TipConfig, TipsConfig} from "../../../generated/config";
 import {isPlayPhase} from "../../session";
 import {markTipsSeen, swarmProgressOf} from "../../progress/progress";
 import {SwarmProgressSystem} from "../../progress/progressSystem";
 import {shipLoadoutOf} from "../../augments/shipLoadouts";
 import {hintValuesFor} from "../../input/controlHints";
+import {controlHintsOf} from "../../input/controls/reboundHints";
 
 const SwarmTip = {
     Move: "move",
@@ -57,6 +58,7 @@ export class SwarmTipsSystem extends System {
     private _current: SwarmTip | undefined;
     private _remainingMs = NO_TIME_LEFT_MS;
     private _shownDevice: InputDevice | undefined;
+    private _shownHints: ControlHints | undefined;
     private _sawPlay = false;
     private _localOwner = NO_GHOST_OWNER;
     private _shipX = 0;
@@ -108,7 +110,7 @@ export class SwarmTipsSystem extends System {
             this.hide();
             return;
         }
-        if (lastInputDeviceOf(this.world) !== this._shownDevice) this.write(this._current, tips);
+        if (lastInputDeviceOf(this.world) !== this._shownDevice || controlHintsOf(this.world) !== this._shownHints) this.write(this._current, tips);
     }
 
     private dueTip(state: SwarmState, tips: TipsConfig): SwarmTip | undefined {
@@ -151,8 +153,9 @@ export class SwarmTipsSystem extends System {
     private write(tip: SwarmTip, tips: TipsConfig): void {
         const text = this.world.entityManager.getComponent<UiText>(this._tip, UiText);
         this._shownDevice = lastInputDeviceOf(this.world);
+        this._shownHints = controlHintsOf(this.world);
         if (text === undefined) return;
-        const hints = hintValuesFor(this.world.resources.get(SwarmConfig).hud.hints, this._shownDevice);
+        const hints = hintValuesFor(this._shownHints, this._shownDevice);
         text.text = formatHudLines(tipConfigOf(tips, tip).lines, hints).join(LINE_SEPARATOR);
         text.foreground = tips.color;
     }

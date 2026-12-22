@@ -9,12 +9,19 @@
       "perWaveSquared": "number",
       "max": "number"
     },
+    "AimMarkerConfig": {
+      "image": "asset<spriteImage>?",
+      "distanceUnits": "number",
+      "holdMs": "number",
+      "fadeMs": "number"
+    },
     "ShipConfig": {
       "startLives": "integer",
       "startInvulnerabilityMs": "number",
       "speedUnitsPerSecond": "number",
       "invulnerabilityMs": "number",
-      "blinkIntervalMs": "number"
+      "blinkIntervalMs": "number",
+      "aimMarker": "AimMarkerConfig"
     },
     "MagazineConfig": {
       "capacity": "integer",
@@ -122,10 +129,11 @@
       "augment": "string",
       "picks": "integer"
     },
-    "UnlockKind": "enum<Unlocked=unlocked|ReachWave=reachWave|ClearWave=clearWave|DefeatBoss=defeatBoss>",
+    "UnlockKind": "enum<Unlocked=unlocked|ReachWave=reachWave|ReachWaveWithEveryShip=reachWaveWithEveryShip|ClearWave=clearWave|ClearWaveUnhurt=clearWaveUnhurt|ClearWaveWithoutBombs=clearWaveWithoutBombs|DefeatBoss=defeatBoss|ReachCombo=reachCombo|DefeatEnemies=defeatEnemies>",
     "UnlockCondition": {
       "kind": "UnlockKind",
       "wave": "integer",
+      "count": "integer",
       "boss": "BossKind",
       "difficulty": "string",
       "hint": "string"
@@ -134,6 +142,7 @@
       "name": "string",
       "description": "string",
       "sprite": "asset<spriteImage>?",
+      "aimMarkerTint": "rgb",
       "maxLivesAdded": "integer",
       "moveSpeedMultiplier": "number",
       "fireRateMultiplier": "number",
@@ -152,6 +161,11 @@
       "bossHitPointsMultiplier": "number",
       "startBombsAdded": "integer",
       "scoreMultiplier": "number",
+      "earnsMedals": "boolean",
+      "unlock": "UnlockCondition"
+    },
+    "MedalConfig": {
+      "name": "string",
       "unlock": "UnlockCondition"
     },
     "ComboConfig": {
@@ -361,11 +375,15 @@
         "ControlHint"
       ],
       "controlKeyColumns": "integer",
+      "howToPlayLines": "textLines",
+      "shipPickerFormat": "string",
       "shipLines": "textLines",
+      "difficultyPickerFormat": "string",
       "difficultyLines": "textLines",
       "shipPreviewScale": "integer",
       "lockedFormat": "string",
       "promptLines": "textLines",
+      "menuPromptLines": "textLines",
       "lockedPromptLines": "textLines",
       "color": "textColor",
       "lockedColor": "textColor",
@@ -394,14 +412,26 @@
       "promptLines": "textLines",
       "color": "textColor"
     },
+    "GameOverLayout": {
+      "blankLines": "boolean",
+      "augmentFormat": "string",
+      "augmentSeparator": "string",
+      "augmentColumns": "integer",
+      "scoreRows": "integer"
+    },
     "GameOverBanner": {
       "lines": "textLines",
       "augmentLines": "textLines",
       "noAugmentLines": "textLines",
-      "augmentFormat": "string",
-      "augmentSeparator": "string",
-      "augmentsPerLine": "integer",
+      "nextUnlockLines": "textLines",
+      "waveProgressFormat": "string",
+      "bossProgressFormat": "string",
+      "layouts": [
+        "GameOverLayout"
+      ],
       "promptLines": "textLines",
+      "clearHudRows": "integer",
+      "confirmDelayMs": "number",
       "color": "textColor"
     },
     "LastLifeWarning": {
@@ -410,6 +440,7 @@
     },
     "StatusLayout": {
       "statusFormat": "string",
+      "customRunFormat": "string",
       "comboFormat": "string",
       "magazineFormat": "string",
       "lastLifeFormat": "string"
@@ -423,18 +454,37 @@
       "tableSize": "integer",
       "titleCompactRows": "integer",
       "titleFullTableScreenRows": "integer",
-      "gameOverRows": "integer",
       "titleLines": "textLines",
       "titleRowFormat": "string",
       "gameOverLines": "textLines",
       "gameOverRowFormat": "string",
       "emptyLines": "textLines",
       "newEntryMarker": "string",
+      "customRunLines": "textLines",
       "soloName": "string",
       "coopName": "string"
     },
+    "StatRow": {
+      "label": "string",
+      "value": "string"
+    },
+    "StatsPanelConfig": {
+      "statsTitleLines": "textLines",
+      "rows": [
+        "StatRow"
+      ],
+      "labelColumns": "integer",
+      "bossFormat": "string",
+      "bossSeparator": "string",
+      "medalsTitleLines": "textLines",
+      "medalsPerPage": "integer",
+      "medalFormat": "string",
+      "earnedMarker": "string",
+      "unearnedMarker": "string"
+    },
     "UnlockBannerConfig": {
       "format": "string",
+      "medalFormat": "string",
       "shipKind": "string",
       "difficultyKind": "string",
       "shownMs": "number",
@@ -487,9 +537,10 @@
       "menuKeys": "HintText",
       "pause": "HintText",
       "quitFromTitle": "HintText",
+      "quitFromTitleApart": "HintText",
       "start": "HintText",
-      "shipSelect": "HintText",
-      "difficultySelect": "HintText",
+      "select": "HintText",
+      "titleMenu": "HintText",
       "firstAugment": "HintText",
       "secondAugment": "HintText",
       "thirdAugment": "HintText",
@@ -499,7 +550,7 @@
       "quit": "HintText",
       "back": "HintText",
       "nextHighScores": "HintText",
-      "coop": "HintText",
+      "nextStats": "HintText",
       "coopHost": "HintText",
       "coopMenu": "HintText",
       "coopBusy": "HintText",
@@ -518,6 +569,9 @@
       "statsFormats": [
         "string"
       ],
+      "fpsStatsFormats": [
+        "string"
+      ],
       "statusStatsGapColumns": "integer",
       "statsRefreshMs": "number",
       "bossBar": "BossBar",
@@ -528,6 +582,7 @@
       "augmentChoice": "AugmentChoiceBanner",
       "gameOver": "GameOverBanner",
       "highScores": "HighScoresConfig",
+      "statsPanel": "StatsPanelConfig",
       "unlockBanner": "UnlockBannerConfig",
       "quitConfirm": "QuitConfirmConfig",
       "bossIntro": "BossIntroConfig",
@@ -535,13 +590,28 @@
       "arenaBorder": "ArenaBorderConfig",
       "hints": "ControlHints"
     },
+    "ControlsMenuConfig": {
+      "prefab": "asset<prefab>?",
+      "promptPrefab": "asset<prefab>?",
+      "stickText": "string",
+      "unboundText": "string",
+      "idleLines": "textLines",
+      "changedLines": "textLines",
+      "displacedLines": "textLines",
+      "noneSpareLines": "textLines",
+      "resetLines": "textLines",
+      "keyPromptLines": "textLines",
+      "padPromptLines": "textLines",
+      "reservedPromptLines": "textLines"
+    },
     "SettingsMenuConfig": {
+      "controls": "ControlsMenuConfig",
       "settingsPrefab": "asset<prefab>?",
       "resetConfirmPrefab": "asset<prefab>?",
       "resetConfigQuestion": "string",
       "resetProgressQuestion": "string",
       "pausePrefab": "asset<prefab>?",
-      "pausedNote": "string",
+      "pausedNoteFormat": "string",
       "coopPauseNote": "string"
     },
     "VariedSound": {
@@ -666,7 +736,6 @@
       "connectingFormat": "string",
       "ownServerAddress": "string",
       "unknownAddress": "string",
-      "titlePromptFormat": "string",
       "hostHudFormat": "string",
       "hostPauseNoteFormat": "string",
       "noLanAddress": "string",
@@ -681,6 +750,7 @@
     "masterVolume": "number",
     "glyphSource": "UiGlyphSourceKind",
     "fullscreen": "boolean",
+    "showFps": "boolean",
     "randomSeed": "integer?",
     "maxSimulationStepMs": "number",
     "arena": "ArenaConfig",
@@ -690,6 +760,9 @@
     ],
     "difficulties": [
       "DifficultyConfig"
+    ],
+    "medals": [
+      "MedalConfig"
     ],
     "weapon": "WeaponConfig",
     "bomb": "BombConfig",
@@ -717,6 +790,7 @@
     "masterVolume": 1,
     "glyphSource": "host",
     "fullscreen": true,
+    "showFps": false,
     "randomSeed": null,
     "maxSimulationStepMs": 100,
     "arena": {
@@ -742,7 +816,15 @@
       "startInvulnerabilityMs": 1500,
       "speedUnitsPerSecond": 36,
       "invulnerabilityMs": 2000,
-      "blinkIntervalMs": 100
+      "blinkIntervalMs": 100,
+      "aimMarker": {
+        "image": {
+          "path": "sprites/aimMarker.pattern.json"
+        },
+        "distanceUnits": 5,
+        "holdMs": 250,
+        "fadeMs": 300
+      }
     },
     "shipModels": [
       {
@@ -751,6 +833,7 @@
         "sprite": {
           "path": "sprites/interceptor.pattern.json"
         },
+        "aimMarkerTint": "#30a8c0",
         "maxLivesAdded": 0,
         "moveSpeedMultiplier": 1,
         "fireRateMultiplier": 1,
@@ -759,6 +842,7 @@
         "unlock": {
           "kind": "Unlocked",
           "wave": 0,
+          "count": 0,
           "boss": "HiveQueen",
           "difficulty": "",
           "hint": ""
@@ -770,6 +854,7 @@
         "sprite": {
           "path": "sprites/bulwark.pattern.json"
         },
+        "aimMarkerTint": "#60a848",
         "maxLivesAdded": 1,
         "moveSpeedMultiplier": 0.85,
         "fireRateMultiplier": 0.9,
@@ -778,6 +863,7 @@
         "unlock": {
           "kind": "ReachWave",
           "wave": 5,
+          "count": 0,
           "boss": "HiveQueen",
           "difficulty": "",
           "hint": "reach wave 5"
@@ -789,6 +875,7 @@
         "sprite": {
           "path": "sprites/striker.pattern.json"
         },
+        "aimMarkerTint": "#c06c30",
         "maxLivesAdded": -1,
         "moveSpeedMultiplier": 1,
         "fireRateMultiplier": 1.05,
@@ -802,6 +889,7 @@
         "unlock": {
           "kind": "DefeatBoss",
           "wave": 0,
+          "count": 0,
           "boss": "Juggernaut",
           "difficulty": "",
           "hint": "defeat the Juggernaut"
@@ -818,9 +906,11 @@
         "bossHitPointsMultiplier": 1,
         "startBombsAdded": 0,
         "scoreMultiplier": 1,
+        "earnsMedals": true,
         "unlock": {
           "kind": "Unlocked",
           "wave": 0,
+          "count": 0,
           "boss": "HiveQueen",
           "difficulty": "",
           "hint": ""
@@ -835,12 +925,167 @@
         "bossHitPointsMultiplier": 1.1,
         "startBombsAdded": -1,
         "scoreMultiplier": 1.5,
+        "earnsMedals": true,
         "unlock": {
           "kind": "ClearWave",
           "wave": 10,
+          "count": 0,
           "boss": "HiveQueen",
           "difficulty": "NORMAL",
           "hint": "clear wave 10 on Normal"
+        }
+      },
+      {
+        "name": "EASY",
+        "description": "a gentler swarm, 1 bomb more, earns no medals",
+        "enemyCountMultiplier": 0.8,
+        "enemySpeedMultiplier": 0.95,
+        "enemyHitPointsMultiplier": 1,
+        "bossHitPointsMultiplier": 0.5,
+        "startBombsAdded": 1,
+        "scoreMultiplier": 1,
+        "earnsMedals": false,
+        "unlock": {
+          "kind": "Unlocked",
+          "wave": 0,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": ""
+        }
+      }
+    ],
+    "medals": [
+      {
+        "name": "ON A ROLL",
+        "unlock": {
+          "kind": "ReachCombo",
+          "wave": 0,
+          "count": 50,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "reach a combo of 50"
+        }
+      },
+      {
+        "name": "UNTOUCHED",
+        "unlock": {
+          "kind": "ClearWaveUnhurt",
+          "wave": 3,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "clear wave 3 or later without losing a life"
+        }
+      },
+      {
+        "name": "HOLDING THE LINE",
+        "unlock": {
+          "kind": "ReachWave",
+          "wave": 5,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "reach wave 5"
+        }
+      },
+      {
+        "name": "QUEEN SLAYER",
+        "unlock": {
+          "kind": "DefeatBoss",
+          "wave": 0,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "defeat the Hive Queen"
+        }
+      },
+      {
+        "name": "COLD TRIGGER",
+        "unlock": {
+          "kind": "ClearWaveWithoutBombs",
+          "wave": 10,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "clear wave 10 or later without a bomb"
+        }
+      },
+      {
+        "name": "DOUBLE DIGITS",
+        "unlock": {
+          "kind": "ReachWave",
+          "wave": 10,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "reach wave 10"
+        }
+      },
+      {
+        "name": "WRECKING CREW",
+        "unlock": {
+          "kind": "DefeatBoss",
+          "wave": 0,
+          "count": 0,
+          "boss": "Juggernaut",
+          "difficulty": "",
+          "hint": "defeat the Juggernaut"
+        }
+      },
+      {
+        "name": "LANCE BREAKER",
+        "unlock": {
+          "kind": "DefeatBoss",
+          "wave": 0,
+          "count": 0,
+          "boss": "TwinLancers",
+          "difficulty": "",
+          "hint": "defeat the Twin Lancers"
+        }
+      },
+      {
+        "name": "CHAIN REACTION",
+        "unlock": {
+          "kind": "ReachCombo",
+          "wave": 0,
+          "count": 500,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "reach a combo of 500"
+        }
+      },
+      {
+        "name": "DEEP IN THE SWARM",
+        "unlock": {
+          "kind": "ReachWave",
+          "wave": 20,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "reach wave 20"
+        }
+      },
+      {
+        "name": "FULL HANGAR",
+        "unlock": {
+          "kind": "ReachWaveWithEveryShip",
+          "wave": 10,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "reach wave 10 with every ship"
+        }
+      },
+      {
+        "name": "EXTERMINATOR",
+        "unlock": {
+          "kind": "DefeatEnemies",
+          "wave": 0,
+          "count": 25000,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "destroy 25000 enemies over all runs"
         }
       }
     ],
@@ -1635,18 +1880,21 @@
       "statusLayouts": [
         {
           "statusFormat": "{pilot}   SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}   {difficulty}",
+          "customRunFormat": "{difficulty} CUSTOM",
           "comboFormat": "   x{multiplier} COMBO {combo}",
           "magazineFormat": "   MAG {magazine}/{capacity}",
           "lastLifeFormat": "   !! LAST LIFE !!"
         },
         {
           "statusFormat": "{pilot}  SCORE {score}  WAVE {wave}  LIVES {lives}  BOMBS {bombs}  {difficulty}",
+          "customRunFormat": "{difficulty} CUSTOM",
           "comboFormat": "  x{multiplier} COMBO {combo}",
           "magazineFormat": "  MAG {magazine}/{capacity}",
           "lastLifeFormat": "  !! LAST LIFE !!"
         },
         {
           "statusFormat": "{pilot} SC {score} WV {wave} LV {lives} BM {bombs} {difficulty}",
+          "customRunFormat": "CUSTOM",
           "comboFormat": " x{multiplier} C{combo}",
           "magazineFormat": " MAG {magazine}/{capacity}",
           "lastLifeFormat": " !LAST LIFE!"
@@ -1675,6 +1923,10 @@
       ],
       "augmentOverflowFormat": "+{more} more",
       "statsFormats": [
+        "ENEMIES {enemies}",
+        "EN {enemies}"
+      ],
+      "fpsStatsFormats": [
         "ENEMIES {enemies}   FPS {fps}",
         "ENEMIES {enemies}",
         "EN {enemies}"
@@ -1806,19 +2058,28 @@
           }
         ],
         "controlKeyColumns": 11,
+        "howToPlayLines": [
+          "survive wave after wave of the swarm",
+          "between waves, pick one of {augmentChoices} augments: each has a downside",
+          "a boss arrives every {bossWaves} waves",
+          "reach waves and beat bosses to unlock ships and difficulties"
+        ],
+        "shipPickerFormat": "SHIP        < {ship} >{locked}",
         "shipLines": [
-          "SHIP        < {ship} >   {shipSelect}{locked}",
           "{shipDescription}",
           "{shipStats}"
         ],
+        "difficultyPickerFormat": "DIFFICULTY  < {difficulty} >{locked}",
         "difficultyLines": [
-          "DIFFICULTY  < {difficulty} >   {difficultySelect}{locked}",
           "{difficultyDescription}"
         ],
         "shipPreviewScale": 3,
         "lockedFormat": "   LOCKED - {hint}",
         "promptLines": [
-          "{start} to start{coopPrompt}"
+          "{start} to start   {titleMenu}"
+        ],
+        "menuPromptLines": [
+          "{select} to select   {titleMenu}"
         ],
         "lockedPromptLines": [
           "locked: choose an unlocked ship and difficulty"
@@ -1918,13 +2179,54 @@
           "",
           "no augments taken"
         ],
-        "augmentFormat": "{name} x{count}",
-        "augmentSeparator": "   ",
-        "augmentsPerLine": 3,
-        "promptLines": [
+        "nextUnlockLines": [
           "",
+          "NEXT UNLOCK  {name} - {hint}{progress}"
+        ],
+        "waveProgressFormat": " (best wave {bestWave})",
+        "bossProgressFormat": " (wave {bossWave}, best {bestWave})",
+        "layouts": [
+          {
+            "blankLines": true,
+            "augmentFormat": "{name} x{count}",
+            "augmentSeparator": "   ",
+            "augmentColumns": 60,
+            "scoreRows": 5
+          },
+          {
+            "blankLines": true,
+            "augmentFormat": "{tag} x{count}",
+            "augmentSeparator": "  ",
+            "augmentColumns": 72,
+            "scoreRows": 5
+          },
+          {
+            "blankLines": false,
+            "augmentFormat": "{tag} x{count}",
+            "augmentSeparator": "  ",
+            "augmentColumns": 72,
+            "scoreRows": 5
+          },
+          {
+            "blankLines": false,
+            "augmentFormat": "{tag}x{count}",
+            "augmentSeparator": " ",
+            "augmentColumns": 72,
+            "scoreRows": 5
+          },
+          {
+            "blankLines": false,
+            "augmentFormat": "{tag}x{count}",
+            "augmentSeparator": " ",
+            "augmentColumns": 72,
+            "scoreRows": 3
+          }
+        ],
+        "promptLines": [
           "{restart} to restart{quit}"
         ],
+        "clearHudRows": 2,
+        "confirmDelayMs": 800,
         "color": {
           "palette": 9
         }
@@ -1933,7 +2235,6 @@
         "tableSize": 10,
         "titleCompactRows": 5,
         "titleFullTableScreenRows": 30,
-        "gameOverRows": 5,
         "titleLines": [
           "HIGH SCORES   {mode}   {difficulty}{nextHighScores}"
         ],
@@ -1947,11 +2248,57 @@
           "no scores yet"
         ],
         "newEntryMarker": "   NEW HIGH SCORE",
+        "customRunLines": [
+          "",
+          "CUSTOM RUN   score and unlocks not recorded"
+        ],
         "soloName": "SOLO",
         "coopName": "CO-OP"
       },
+      "statsPanel": {
+        "statsTitleLines": [
+          "STATS   page {page} of {pages}{nextStats}"
+        ],
+        "rows": [
+          {
+            "label": "RUNS PLAYED",
+            "value": "{runs}"
+          },
+          {
+            "label": "KILLS",
+            "value": "{kills}"
+          },
+          {
+            "label": "BEST WAVE",
+            "value": "{bestWave}"
+          },
+          {
+            "label": "BEST COMBO",
+            "value": "{bestCombo}"
+          },
+          {
+            "label": "BOSSES BEATEN",
+            "value": "{bosses}"
+          },
+          {
+            "label": "TIME PLAYED",
+            "value": "{hours}h {minutes}m"
+          }
+        ],
+        "labelColumns": 16,
+        "bossFormat": "{name} {count}",
+        "bossSeparator": "   ",
+        "medalsTitleLines": [
+          "MEDALS {earned}/{total}   page {page} of {pages}{nextStats}"
+        ],
+        "medalsPerPage": 6,
+        "medalFormat": "{marker} {name}   {goal}",
+        "earnedMarker": "[X]",
+        "unearnedMarker": "[ ]"
+      },
       "unlockBanner": {
         "format": "{kind} UNLOCKED   {name}",
+        "medalFormat": "MEDAL EARNED   {name}",
         "shipKind": "SHIP",
         "difficultyKind": "DIFFICULTY",
         "shownMs": 3000,
@@ -1964,7 +2311,6 @@
           "press {back} again to quit"
         ],
         "gameOverPromptLines": [
-          "",
           "press {back} again to quit"
         ],
         "windowMs": 3000
@@ -2061,20 +2407,25 @@
           "pad": " (EAST quits from the title)",
           "touch": ""
         },
+        "quitFromTitleApart": {
+          "keys": " (ESC quits from the title)",
+          "pad": " (EAST quits from the title)",
+          "touch": ""
+        },
         "start": {
           "keys": "press ENTER",
           "pad": "press START",
           "touch": "tap"
         },
-        "shipSelect": {
-          "keys": "A D",
-          "pad": "D-PAD L/R",
-          "touch": "MOVE L/R"
+        "select": {
+          "keys": "press ENTER",
+          "pad": "press SOUTH",
+          "touch": "tap a button"
         },
-        "difficultySelect": {
-          "keys": "W S",
-          "pad": "D-PAD U/D",
-          "touch": "MOVE U/D"
+        "titleMenu": {
+          "keys": "W S choose   A D change",
+          "pad": "D-PAD choose and change",
+          "touch": "tap SHIP or DIFFICULTY to change"
         },
         "firstAugment": {
           "keys": "1",
@@ -2121,10 +2472,10 @@
           "pad": "   SELECT  next table",
           "touch": ""
         },
-        "coop": {
-          "keys": "C",
-          "pad": "WEST",
-          "touch": "tap CO-OP for"
+        "nextStats": {
+          "keys": "   ENTER  next page",
+          "pad": "   SOUTH  next page",
+          "touch": "   tap STATS  next page"
         },
         "coopHost": {
           "keys": "HOST",
@@ -2149,6 +2500,51 @@
       }
     },
     "menu": {
+      "controls": {
+        "prefab": {
+          "path": "prefabs/controlsMenu.prefab.json"
+        },
+        "promptPrefab": {
+          "path": "prefabs/controlPrompt.prefab.json"
+        },
+        "stickText": "R-STICK",
+        "unboundText": "-",
+        "idleLines": [
+          "pick a key or a button to change it",
+          "ESC and START always pause the game"
+        ],
+        "changedLines": [
+          "{action} is now {code}",
+          ""
+        ],
+        "displacedLines": [
+          "{action} is now {code}",
+          "{displaced} moved to {displacedCode}"
+        ],
+        "noneSpareLines": [
+          "{code} stays with {displaced}:",
+          "no other button is free for it"
+        ],
+        "resetLines": [
+          "every control is back to its default",
+          ""
+        ],
+        "keyPromptLines": [
+          "press a key for {action}...",
+          "",
+          "ESC or EAST cancels"
+        ],
+        "padPromptLines": [
+          "press a pad button for {action}...",
+          "",
+          "SELECT or ESC cancels"
+        ],
+        "reservedPromptLines": [
+          "press another one for {action}...",
+          "{code} cannot be used",
+          ""
+        ]
+      },
       "settingsPrefab": {
         "path": "prefabs/settingsMenu.prefab.json"
       },
@@ -2160,7 +2556,7 @@
       "pausePrefab": {
         "path": "prefabs/pauseMenu.prefab.json"
       },
-      "pausedNote": "the game is paused",
+      "pausedNoteFormat": "WAVE {wave}   SCORE {score}",
       "coopPauseNote": "co-op: the game keeps running"
     },
     "sounds": {
@@ -2357,7 +2753,6 @@
         "connectingFormat": "connecting to {address}...",
         "ownServerAddress": "your server",
         "unknownAddress": "the server",
-        "titlePromptFormat": "   {coop} co-op",
         "hostHudFormat": "HOST {addresses}   ",
         "hostPauseNoteFormat": "friends join {address}",
         "noLanAddress": "port {port}, no network found",

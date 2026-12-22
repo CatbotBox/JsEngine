@@ -9,6 +9,7 @@ import {SwarmPauseAction} from "../../../demo/swarm/scripts/ui/pause/pauseCompon
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
 import {SwarmHostCommandLog} from "../../support/swarm/hostCommandLog";
+import {DESKTOP_WINDOW, reportHostWindow} from "../../support/swarm/hostWindow";
 import {KEEP_LAST_FRAME, NO_KEYS, ONE_PLAY, SETTLE_FRAMES} from "../../support/swarm/testConstants";
 import {swarmerColorOf} from "../../support/swarm/entities";
 import {choosePauseAction, openPauseMenu, pauseMenuOpen} from "../../support/swarm/pauseChecks";
@@ -36,6 +37,7 @@ async function runOnPixels(): Promise<void> {
     await startPixelsDemo(world, presenter, SWARM_PROJECT);
     const audio = new SwarmHostCommandLog();
     audio.install(world);
+    reportHostWindow(world, DESKTOP_WINDOW);
     const driver = new SwarmDriver(world, () => {
         presenter.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME);
         audio.drain();

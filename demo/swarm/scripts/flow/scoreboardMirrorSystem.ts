@@ -54,6 +54,7 @@ export class ScoreboardMirrorSystem extends System {
         state.kills = scoreboard.kills;
         state.wave = scoreboard.wave;
         state.startWave = scoreboard.startWave;
+        state.customRun = scoreboard.customRun;
         state.lives = scoreboard.lives;
         state.bombs = scoreboard.bombs;
         state.intermissionRemainingMs = scoreboard.intermissionRemainingMs;

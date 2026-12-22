@@ -4,6 +4,8 @@ import {SaveData} from "@jsengine/engine/saveData";
 import {SwarmConfig, SwarmRunOptions} from "../../generated/config";
 import {addHighScore, emptyHighScoreBook, NOT_RANKED} from "./highScores";
 import type {HighScoreBook, HighScoreEntry, HighScoreMode} from "./highScores";
+import {noLifetimeStats} from "./lifetimeStats";
+import type {LifetimeStats} from "./lifetimeStats";
 import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import type {SavedSetting, SwarmUnlocks} from "./saveDocuments";
 import {firstUnlockedDifficulty, firstUnlockedShip, isDifficultyUnlocked, isShipUnlocked} from "./unlocks";
@@ -11,9 +13,16 @@ import {firstUnlockedDifficulty, firstUnlockedShip, isDifficultyUnlocked, isShip
 export const UnlockedOption = {
     Ship: "ship",
     Difficulty: "difficulty",
+    Medal: "medal",
 } as const;
 
 export type UnlockedOption = typeof UnlockedOption[keyof typeof UnlockedOption];
+
+const UNLOCK_LISTS = {
+    [UnlockedOption.Ship]: "ships",
+    [UnlockedOption.Difficulty]: "difficulties",
+    [UnlockedOption.Medal]: "medals",
+} as const satisfies Readonly<Record<UnlockedOption, keyof SwarmUnlocks>>;
 
 export interface UnlockNotice {
     readonly option: UnlockedOption;
@@ -26,12 +35,11 @@ export interface NewHighScore {
     readonly rank: number;
 }
 
-export const NO_SHIPPED_FIRST_WAVE = -1;
-
 export class SwarmProgress extends Resource {
-    public shippedFirstWave = NO_SHIPPED_FIRST_WAVE;
+    public shippedRunSettings = new Map<string, SavedSetting>();
     public unlocks: SwarmUnlocks = noUnlocks();
     public highScores: HighScoreBook = emptyHighScoreBook();
+    public stats: LifetimeStats = noLifetimeStats();
     public settings = new Map<string, SavedSetting>();
     public seenTips = false;
     public newHighScore: NewHighScore | undefined = undefined;
@@ -47,9 +55,13 @@ export function saveDataOf(world: World): SaveData {
     return world.resources.getOrCreate(SaveData);
 }
 
+export function unlockedNames(unlocks: SwarmUnlocks, option: UnlockedOption): Set<string> {
+    return unlocks[UNLOCK_LISTS[option]];
+}
+
 export function unlockOption(world: World, option: UnlockedOption, name: string): boolean {
     const progress = swarmProgressOf(world);
-    const names = option === UnlockedOption.Ship ? progress.unlocks.ships : progress.unlocks.difficulties;
+    const names = unlockedNames(progress.unlocks, option);
     if (names.has(name)) return false;
     names.add(name);
     progress.revision++;

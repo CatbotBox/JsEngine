@@ -174,6 +174,84 @@ Unlocks, share of Normal runs that meet them: reach wave 5 (BULWARK) 100% before
 (STRIKER) or clear wave 10 on Normal (HARD), mid 31% -> 68%, low 11% -> 45%. The thresholds stay: they are boss
 milestones, the bosses did not move, and Hard is now the old Normal, so it opens when a run beats the Juggernaut.
 
+## Easy
+
+EASY is for players NORMAL is too hard for. It is last in `difficulties`, one step left of NORMAL in the picker, and
+starts unlocked. NORMAL stays first and the default, and its numbers and HARD's did not move: low and mid runs on NORMAL,
+seeds 1-100, are the same run for run before and after EASY was added.
+
+| Field | EASY | NORMAL |
+| --- | --- | --- |
+| `enemyCountMultiplier` | 0.8 | 1 |
+| `enemySpeedMultiplier` | 0.95 | 1 |
+| `enemyHitPointsMultiplier` | 1 | 1 |
+| `bossHitPointsMultiplier` | 0.5 | 1 |
+| `startBombsAdded` | 1 (3 bombs, the maximum) | 0 (2 bombs) |
+| `scoreMultiplier` | 1 | 1 |
+| `earnsMedals` | false | true |
+
+All numbers: INTERCEPTOR, random augments, 160x90 arena, seeds 1-100. They come from the bot, not from people: skill 0.1
+(370 ms, 9.1 deg) stands in for a beginner, and nobody has checked that it plays like one. A run stops when it reaches
+wave 31, so a p90 of 31 means at least 10% of the runs were still alive there. NORMAL was played again for this table; its
+low p90 is 20 where Mid-run pacing, on an older build, has 17.
+
+| Skill | EASY p10/p50/p90 (mean) | NORMAL p10/p50/p90 (mean) | Runs stopped at the limit, EASY / NORMAL |
+| --- | --- | --- | --- |
+| 0.1 | 9/15/26 (15.4) | 5/10/15 (10.3) | 6% / 2% |
+| low | 10/15/31 (17.4) | 5/10/20 (11.4) | 14% / 3% |
+| mid | 10/16/31 (18.3) | 5/13/20 (13.4) | 16% / 5% |
+
+| Boss, skill | EASY: killed (runs that reached it), time to kill p50, lives lost | NORMAL |
+| --- | --- | --- |
+| HIVE QUEEN, 0.1 | 99% (100), 22 s, 0.48 | 82% (100), 42 s, 1.14 |
+| HIVE QUEEN, low | 99% (100), 20 s, 0.49 | 82% (100), 36 s, 1.16 |
+| HIVE QUEEN, mid | 98% (100), 20 s, 0.41 | 90% (100), 32 s, 1.01 |
+| JUGGERNAUT, 0.1 | 82% (88), 22 s, 0.61 | 59% (58), 35 s, 0.90 |
+| JUGGERNAUT, low | 89% (97), 26 s, 0.61 | 64% (66), 30 s, 1.05 |
+| JUGGERNAUT, mid | 95% (95), 18 s, 0.34 | 80% (79), 38 s, 0.59 |
+| TWIN LANCERS, 0.1 | 65% (52), 16 s, 0.90 | 50% (20), 26 s, 0.95 |
+| TWIN LANCERS, low | 63% (68), 20 s, 0.99 | 67% (27), 22 s, 0.81 |
+| TWIN LANCERS, mid | 77% (69), 18 s, 0.71 | 42% (43), 22 s, 1.02 |
+
+Against the targets:
+
+- Low skill, p50 at least 14, p10 at least 8, Queen killed in 95%: 15, 10 and 99%. The median is only just met, one wave
+  over.
+- Skill 0.1, p50 at least 10: 15.
+- The same targets over seeds 1-300: 0.1 10/15/30 (15.6), low 10/15/31 (17.4), mid 11/16/31 (18.6), the Queen killed in
+  99%, 98% and 99%, runs stopped at the limit 8%, 15% and 16%.
+- Mid skill should not play to the harness's limit: only partly met. 84% of the mid runs die before it, but the p90 sits
+  on it. Every setting that met the low target did the same. The low rows were given priority.
+- Waves should still get harder: they do up to wave 20 or so. Hits per low run are 0.00-0.10 in waves 6-9 and 0.14-0.26 in
+  waves 11-19 outside the bosses. A run that gets past wave 20 has a build that outgrows the waves and is seldom hit again;
+  the few NORMAL runs that get there look the same.
+
+Tried and not taken (`count` / `speed` / enemy hit points / boss hit points, all with the extra bomb; seeds 1-60 for the
+first three, 1-100 for the others):
+
+| Setting | 0.1 | low | mid | Runs at the limit, mid | Why not |
+| --- | --- | --- | --- | --- | --- |
+| 0.7 / 0.9 / 0.75 / 0.7 | 9/14/31 | 5/15/26 | - | - | the Queen still ends low runs: 87% killed |
+| 0.9 / 0.95 / 1 / 0.45 | 9/13/31 | 9/14/31 | 10/15/31 | 15% | low median on the target with nothing to spare |
+| 1 / 0.95 / 1 / 0.35 | 9/14/24 | 9/15/31 | 12/19/31 | 38% | as many enemies as NORMAL, and too long at mid |
+| 1 / 0.95 / 1 / 0.45 | - | 9/15/31 | 10/15/31 | 23% | as many enemies as NORMAL |
+| 0.9 / 0.95 / 1 / 0.4 | 10/15/31 | 11/15/31 | 12/19/31 | 22% | bosses too short: Queen 15 s, Juggernaut 13 s at low |
+| 0.75 / 0.9 / 1 / 0.5 | 9/15/31 | 10/15/31 | 13/20/31 | 35% | mid waves 6-14 almost free (0.00-0.09 hits) |
+
+Most of the gain comes from boss hit points: bosses take most of the lives on NORMAL, and their shots and charges do not
+follow the enemy multipliers. The existing fields were enough, so there is no extra life.
+
+What a run on EASY counts for:
+
+- **Scores**: its own table, solo and co-op, as for every difficulty.
+- **Unlocks**: the BULWARK and STRIKER unlock as on any difficulty. HARD still needs wave 10 cleared on NORMAL.
+- **Medals**: none, except those of kind `DefeatEnemies` (EXTERMINATOR), which count every run. `earnsMedals` on the
+  difficulty decides it, not its name.
+- **Lifetime stats**: runs, kills, play time, best wave, best combo and bosses count EASY runs. The best wave of each ship
+  does not, as only FULL HANGAR reads it: otherwise the medal would arrive on the next NORMAL run.
+
+EASY in co-op, on smaller arenas and with the other ships is not measured.
+
 ## Changes and reasons
 
 `s` = ramp steps (see Run structure), `w` = waves after the first.

@@ -16,9 +16,9 @@ import {rampStepsAt, waveCurveValueAt} from "../../../demo/swarm/scripts/waves/w
 import {scaledEnemyCount, SwarmArena} from "../../../demo/swarm/scripts/arena/arena";
 import {SwarmDriver} from "./driver";
 import {SwarmHostCommandLog} from "./hostCommandLog";
-import {BEHAVIOUR_OFFSET_UNITS, DIFFICULTY_COUNT, FIRST_CYCLE, FRAME_MS, HARD_DIFFICULTY, HELD_INTERMISSION_MS, INCLUDING_BOSSES, LINE_BREAK, MIN_PAUSE_ENEMIES, MS_DECIMALS, MS_PER_SECOND, NO_COMBO, NO_HIT_POINTS, NO_KEYS, NO_OFFSET, NO_PLAYS, ONE_BOMB, ONE_BOSS, ONE_PLAY, ONE_SHOCKWAVE, SAFE_LIVES, STICK_MEASURED_FRAMES, SWARMER_PREFAB_SUFFIX, UNIT_DECIMALS, UNSCALED} from "./testConstants";
+import {BEHAVIOUR_OFFSET_UNITS, FIRST_CYCLE, FRAME_MS, HARD_DIFFICULTY, HELD_INTERMISSION_MS, INCLUDING_BOSSES, LINE_BREAK, MIN_PAUSE_ENEMIES, MS_DECIMALS, MS_PER_SECOND, NO_COMBO, NO_HIT_POINTS, NO_KEYS, NO_OFFSET, NO_PLAYS, ONE_BOMB, ONE_BOSS, ONE_PLAY, ONE_SHOCKWAVE, SAFE_LIVES, STICK_MEASURED_FRAMES, SWARMER_PREFAB_SUFFIX, UNIT_DECIMALS, UNSCALED} from "./testConstants";
 import {closeTo, loadoutSnapshot} from "./augmentChecks";
-import {quitToTitle, shipSpriteImage, startRunFromTitle} from "./titleChecks";
+import {chooseTitleDifficulty, quitToTitle, shipSpriteImage, startRunFromTitle} from "./titleChecks";
 import {destroyEnemies, enemyPrefabEndingWith} from "./entities";
 import {killSwarmerBesideShip} from "./feelChecks";
 import {awaitBossWave} from "./bossChecks";
@@ -149,10 +149,8 @@ export async function checkHard(world: DebugWorld, driver: SwarmDriver, config: 
     const spawner = world.resources.get(PrefabSpawner);
     const jitter = waves.enemySpeedJitterFraction;
     waves.enemySpeedJitterFraction = NO_OFFSET;
-    for (let press = 0; press < DIFFICULTY_COUNT && options.difficulty !== HARD_DIFFICULTY; press++) {
-        driver.tap(Key.S);
-        driver.step();
-    }
+    chooseTitleDifficulty(world, driver, HARD_DIFFICULTY);
+    expect(options.difficulty === HARD_DIFFICULTY, `the title's difficulty row selects ${hard.name}`);
     await startRunFromTitle(driver);
     expect(state.difficulty === HARD_DIFFICULTY && state.bombs === config.bomb.startBombs + hard.startBombsAdded && (screenText().split(LINE_BREAK).find(line => line.includes(HUD_STATUS_MARK))?.includes(hard.name) ?? false),
         `${hard.name} starts with ${state.bombs} bomb(s) and shows on the HUD status line`);

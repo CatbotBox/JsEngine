@@ -161,8 +161,9 @@ async function verifyNetworkPlay(server: ProjectServer, folder: string): Promise
         }, JOIN_TIMEOUT_MS, step);
         const clientStats = await sessions[FIRST_CLIENT]?.networkStats() ?? null;
         expect(joined, `Client 1 joined the server and receives its ghosts (${statsText(clientStats)})`);
+        const everyClientJoined = await waitUntil(async () => (await sessions[SERVER_SESSION].networkStats())?.connectionCount === CLIENT_COUNT, JOIN_TIMEOUT_MS, step);
         const serverStats = await sessions[SERVER_SESSION].networkStats();
-        expect(serverStats?.connectionCount === CLIENT_COUNT, `the server world counts every client (${statsText(serverStats)}); Network panel lines: ${JSON.stringify(sessions.map((shown, index) => networkSessionLine(shown, index === SERVER_SESSION ? serverStats : clientStats).text))}`);
+        expect(everyClientJoined, `the server world counts every client (${statsText(serverStats)}); Network panel lines: ${JSON.stringify(sessions.map((shown, index) => networkSessionLine(shown, index === SERVER_SESSION ? serverStats : clientStats).text))}`);
         const panelShown = await waitUntil(() => app.panelOf(FIRST_CLIENT_PANEL) !== undefined && app.viewOf(FIRST_CLIENT) !== undefined, STOP_TIMEOUT_MS, step);
         const view = app.viewOf(FIRST_CLIENT);
         const panelTitle = panelShown ? app.component(app.panelOf(FIRST_CLIENT_PANEL)!, EditorAppPanel).title : "";

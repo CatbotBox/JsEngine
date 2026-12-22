@@ -1,4 +1,5 @@
-import {Component} from "@jsengine/engine/core";
+import {Component, NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
 import {SWARM_CATEGORY, UNSEEN_COUNT} from "../componentConventions";
@@ -73,4 +74,13 @@ export class ShipCommand extends Component {
     public appliedAugmentPresses = NO_PRESSES;
     public appliedRerollPresses = NO_PRESSES;
     public appliedSkipPresses = NO_PRESSES;
+}
+
+export class AimMarker extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public ship: Entity = NULL_ENTITY;
+    public directionX = 0;
+    public directionY = 0;
+    public idleMs = 0;
 }

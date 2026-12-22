@@ -3,13 +3,13 @@ import {join, resolve} from "path";
 import type {DebugWorld, Entity} from "../../src/engine/core";
 import {PROJECT_MANIFEST_FILE} from "../../src/engine/project/projectManifest";
 import type {StartedGame} from "../../src/engine/project/startGameTypes";
+import {UiButtonTheme} from "../../src/engine/ui/controls/uiButtonTheme";
 import {colorFieldLeadingColumns} from "../../src/engine/ui/fields/uiColorFieldColumns";
 import {colorFieldThemeOf} from "../../src/engine/ui/fields/uiColorFieldTheme";
 import {UiBox} from "../../src/engine/ui/node/uiBox";
 import {UiContentDrawers} from "../../src/engine/ui/node/uiContentDrawers";
 import {uiTextMetricsOf} from "../../src/engine/ui/node/uiLayoutHooks";
 import {UiText} from "../../src/engine/ui/node/uiText";
-import {UI_BORDER_STYLES} from "../../src/engine/ui/layout/flexStyle";
 import {UiTextAreaDrawer} from "../../src/engine/ui/textArea/uiTextAreaDrawer";
 import type {CellPresenterSize} from "../../src/backends/cells";
 import type {PixelPresenterSize} from "../../src/backends/pixels";
@@ -52,7 +52,7 @@ const TEXT_ENCODING = "utf8";
 const NO_LEADING_COLUMNS = 0;
 
 const CASES: readonly SceneCase[] = [
-    {demo: "swarm", project: SWARM_PROJECT, themedButton: "settingsButton"},
+    {demo: "swarm", project: SWARM_PROJECT, themedButton: "playButton"},
     {demo: "widgets", project: WIDGETS_PROJECT, colorField: "fieldsTint", textArea: "textAreaField"},
 ];
 
@@ -127,7 +127,8 @@ async function checkOpenedClean(opened: OpenedScene, sceneCase: SceneCase, label
 async function checkThemedButton(editor: EditorDemoWorld, name: string, label: string): Promise<void> {
     const button = await entityNamed(editor, name);
     const box = button === undefined ? undefined : editor.world.entityManager.getComponent<UiBox>(button, UiBox);
-    expect(box !== undefined && box.border !== UI_BORDER_STYLES.none, `${label}: ${name} already has its themed border while editing`);
+    const themed = editor.world.resources.get(UiButtonTheme).focusedBackground;
+    expect(themed !== new UiBox().focusedBackground && box?.focusedBackground === themed, `${label}: ${name} already has its themed focus colour while editing`);
 }
 
 async function checkColorFieldColumns(editor: EditorDemoWorld, name: string, label: string): Promise<void> {

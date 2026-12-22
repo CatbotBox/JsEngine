@@ -4,8 +4,8 @@ import {SwarmSettingKind} from "./settingsComponents";
 import {SwarmConfig} from "../../../generated/config";
 import {SETTINGS_DOCUMENT} from "../../progress/saveDocuments";
 import type {SavedSetting} from "../../progress/saveDocuments";
-import {writeFlagSetting, writeSetting, writeTextSetting} from "./settingPath";
-import {saveDataOf, swarmProgressOf} from "../../progress/progress";
+import {readFlagSetting, readSetting, readTextSetting, writeFlagSetting, writeSetting, writeTextSetting} from "./settingPath";
+import {saveDataOf, SwarmProgress, swarmProgressOf} from "../../progress/progress";
 
 interface SettingRow {
     readonly kind: SwarmSettingKind;
@@ -13,6 +13,7 @@ interface SettingRow {
     readonly max: number;
     readonly toggledOnValue: number;
     readonly choices: readonly string[];
+    readonly makesRunCustom: boolean;
 }
 
 type SettingRowJson = Partial<Record<keyof SettingRow | "field", unknown>>;
@@ -48,7 +49,8 @@ function settingRowsOf(prefab: PrefabAsset | undefined): Map<string, SettingRow>
         const kind = kindNamed(row?.kind);
         if (row === undefined || typeof row.field !== "string" || kind === undefined) continue;
         const choices = Array.isArray(row.choices) ? row.choices.filter(choice => typeof choice === "string") : NO_CHOICES;
-        rows.set(row.field, {kind, min: numberOr(row.min, NO_LIMIT), max: numberOr(row.max, NO_LIMIT), toggledOnValue: numberOr(row.toggledOnValue, NO_LIMIT), choices});
+        const makesRunCustom = row.makesRunCustom === true;
+        rows.set(row.field, {kind, min: numberOr(row.min, NO_LIMIT), max: numberOr(row.max, NO_LIMIT), toggledOnValue: numberOr(row.toggledOnValue, NO_LIMIT), choices, makesRunCustom});
     }
     return rows;
 }
@@ -78,6 +80,36 @@ function applySetting(config: SwarmConfig, field: string, value: SavedSetting): 
     if (typeof value === "string") writeTextSetting(config, field, CONFIG_NAME, value);
     else if (typeof value === "boolean") writeFlagSetting(config, field, CONFIG_NAME, value);
     else writeSetting(config, field, CONFIG_NAME, value ?? undefined);
+}
+
+function currentSetting(config: SwarmConfig, field: string, kind: SwarmSettingKind): SavedSetting {
+    switch (kind) {
+        case SwarmSettingKind.Text:
+        case SwarmSettingKind.Choice:
+            return readTextSetting(config, field, CONFIG_NAME);
+        case SwarmSettingKind.Flag:
+            return readFlagSetting(config, field, CONFIG_NAME);
+        default:
+            return readSetting(config, field, CONFIG_NAME) ?? null;
+    }
+}
+
+export function runSettingsOf(config: SwarmConfig): Map<string, SavedSetting> {
+    const settings = new Map<string, SavedSetting>();
+    for (const [field, row] of settingRowsOf(config.menu.settingsPrefab)) {
+        if (row.makesRunCustom) settings.set(field, currentSetting(config, field, row.kind));
+    }
+    return settings;
+}
+
+export function runSettingsAreCustom(world: World): boolean {
+    const shipped = world.resources.tryGet(SwarmProgress)?.shippedRunSettings;
+    if (shipped === undefined) return false;
+    const current = runSettingsOf(world.resources.get(SwarmConfig));
+    for (const [field, value] of shipped) {
+        if (current.get(field) !== value) return true;
+    }
+    return false;
 }
 
 export function applySavedSettings(world: World): void {

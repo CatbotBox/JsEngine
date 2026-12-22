@@ -1,0 +1,80 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "controlPrompt",
+      "enabled": true,
+      "components": {
+        "UiModal": {},
+        "SwarmControlPrompt": {
+          "text": 3
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "controlPromptDialog",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiBox": {},
+        "UiLayout": {
+          "direction": "column",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "controlPromptText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "press a key...",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36,
+          "heightMode": "fixed",
+          "height": 3
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "controlPromptCancel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": " CANCEL "
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "SwarmControlsButton": {
+          "action": "CancelCapture"
+        }
+      }
+    }
+  ]
+}
