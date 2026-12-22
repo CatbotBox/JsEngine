@@ -1,6 +1,6 @@
 import {App, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, Entity, World} from "../../../src/engine/core";
-import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
+import {GamepadButton, Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
 import {ACTION_NOT_HELD, ActionInput, GhostOwner, NetworkClient, NetworkClientState, NetworkStats, PredictedGhost} from "../../../src/engine/network";
 import {SceneLoader} from "../../../src/engine/scene";
 import {LocalPosition} from "../../../src/engine/translation";
@@ -16,6 +16,7 @@ import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {projectPlatform} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
+import {BACK_SOUND, CONFIRM_SOUND, MenuSoundTracker, MOVE_SOUND} from "../../support/tanks/menuSoundTracker";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import type {TanksServer} from "../../support/tanks/tanksServer";
@@ -62,6 +63,14 @@ const DUEL_SHOOTER_X = 25;
 const DUEL_TARGET_X = -5;
 const TOP_ROW = 0;
 const NEW_LINE = "\n";
+const NO_MENU_SOUNDS = "";
+const PAD = 0;
+const PAD_ID = "scripted pad";
+const STANDARD_MAPPING = true;
+const PRESSED = true;
+const RELEASED = false;
+const FULL_PRESS = 1;
+const NO_PRESS = 0;
 const NO_KEYS: readonly Key[] = [];
 const BOTS_FOR_ONE_PLAYER = 2;
 const RANKING_TO_NOTE_ROWS = 2;
@@ -281,6 +290,16 @@ class VersusClient {
         input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
     }
 
+    public connectPad(): void {
+        this.world.resources.getOrCreate(Input).enqueue({type: "gamepadConnected", pad: PAD, id: PAD_ID, standardMapping: STANDARD_MAPPING});
+    }
+
+    public tapPad(button: GamepadButton): void {
+        const input = this.world.resources.getOrCreate(Input);
+        input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: PRESSED, value: FULL_PRESS});
+        input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: RELEASED, value: NO_PRESS});
+    }
+
     public hold(keys: readonly Key[]): void {
         const input = this.world.resources.getOrCreate(Input), next = new Set(keys);
         for (const key of this.held) if (!next.has(key)) input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
@@ -487,10 +506,21 @@ async function checkMatchOverAndRematch(rig: VersusRig, first: VersusClient, sec
     const fits = ["REMATCH", "TITLE", hint, hud.rankHeader].every(line => panel.includes(line));
     expect(fits, "the MATCH OVER panel fits 80x24 with its ranking, both buttons and the hint");
     if (!fits) log(panel);
+    const menuSounds = new MenuSoundTracker(first.sounds), opened = menuSounds.takeHeard();
+    const heard: string[] = [];
+    first.connectPad();
+    for (const button of [GamepadButton.DPadDown, GamepadButton.DPadUp, GamepadButton.East, GamepadButton.DPadUp]) {
+        first.tapPad(button);
+        await rig.run(SETTLE_TICKS);
+        heard.push(menuSounds.takeHeard());
+    }
+    expect(opened === NO_MENU_SOUNDS && heard.join() === [MOVE_SOUND, MOVE_SOUND, BACK_SOUND, MOVE_SOUND].join(),
+        `MATCH OVER opens in silence, the d-pad makes the move sound and East to TITLE the back sound (${heard.join()})`);
     first.tap(Key.Enter);
     const halfReady = formatHudText(hud.rematchFormat, {ready: ONE, voters: TWO});
     const voted = await rig.runUntil(() => [first, second].every(client => client.text().includes(halfReady)));
     expect(voted && serverPhase(rig.server) === VersusPhase.MatchOver, `one REMATCH vote is not enough: both see "${halfReady}"`);
+    expect(menuSounds.takeHeard() === CONFIRM_SOUND, "REMATCH makes the confirm sound once");
     second.tap(Key.Enter);
     const firstArena = arenaOfRound(rig.config, FIRST_ROUND);
     const rematched = await rig.runUntil(() => [first, second].every(client => matchIn(client.world)?.round === FIRST_ROUND && client.scene() === firstArena.scene

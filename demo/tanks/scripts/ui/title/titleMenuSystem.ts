@@ -8,6 +8,7 @@ import {runRequestsOf} from "../../flow/runTransitions";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {TanksMenuAction} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
+import {MenuSound, playChoiceSound, playMenuSound} from "../menu/menuSounds";
 import {stepTitleDifficulty, stepTitleRun, titleChoiceUnlocked, titleMenuOf} from "./titleMenu";
 import {coopSessionOf} from "../coop/coopSession";
 import {TanksTitle} from "./titleComponents";
@@ -65,15 +66,21 @@ export class TanksTitleMenuSystem extends System {
         if (coopOpen) return;
         const input = this.world.resources.get(Input);
         if (input.actionPressed(this._actions.menuBack)) {
-            if (this._menu.focusedAction(this.world) === TanksMenuAction.QuitGame) this.world.requestQuit();
-            else this._menu.focus(this.world, TanksMenuAction.QuitGame);
+            if (this._menu.backsOutFrom(this.world, TanksMenuAction.QuitGame)) this.world.requestQuit();
             return;
         }
         const action = this._menu.chosenAction(this.world, input, this._actions);
         const step = this.rowStepOf(input, action, TanksMenuAction.Difficulty), runStep = this.rowStepOf(input, action, TanksMenuAction.Mode);
         if (step !== SAME_CHOICE) stepTitleDifficulty(this.world, step);
         if (runStep !== SAME_CHOICE) stepTitleRun(this.world, runStep);
-        if (action === TanksMenuAction.Play && titleChoiceUnlocked(this.world)) runRequestsOf(this.world).start = true;
+        if (step !== SAME_CHOICE || runStep !== SAME_CHOICE) playMenuSound(this.world, MenuSound.Move);
+        else if (action === TanksMenuAction.Play && !titleChoiceUnlocked(this.world)) playMenuSound(this.world, MenuSound.Denied);
+        else if (action !== undefined) this.choose(action);
+    }
+
+    private choose(action: TanksMenuAction): void {
+        playChoiceSound(this.world, action);
+        if (action === TanksMenuAction.Play) runRequestsOf(this.world).start = true;
         else if (action === TanksMenuAction.Records) titleMenuOf(this.world).recordsOpen = true;
         else if (action === TanksMenuAction.Settings && this._panel !== NULL_ENTITY) openTanksSettings(this.world, this._panel);
         else if (action === TanksMenuAction.Coop) coopSessionOf(this.world).menuOpen = true;

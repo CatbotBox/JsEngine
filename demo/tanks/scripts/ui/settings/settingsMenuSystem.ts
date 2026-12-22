@@ -11,6 +11,7 @@ import {ControlHintValues} from "../../hud/controlHints";
 import {HudTextMemo} from "../../hud/uiTexts";
 import {TanksMenuAction, TanksMenuHint} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
+import {MenuSound, playChoiceSound, playMenuSound} from "../menu/menuSounds";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
 import {TanksPauseMenuSystem} from "../pause/pauseMenuSystem";
 import {TanksTitleMenuSystem} from "../title/titleMenuSystem";
@@ -66,18 +67,22 @@ export class TanksSettingsMenuSystem extends System {
         }
         const input = this.world.resources.get(Input);
         if (input.actionPressed(this._actions.menuBack) || input.actionPressed(this._actions.pause)) {
+            playMenuSound(this.world, MenuSound.Back);
             state.open = false;
             this.close();
             return;
         }
-        this._widgets.applyChanges();
-        if (this.runAction(this._menu.chosenAction(this.world, input, this._actions))) {
+        const dragged = this._widgets.appliesChanges(), action = this._menu.chosenAction(this.world, input, this._actions);
+        if (action !== undefined) playChoiceSound(this.world, action);
+        const toggled = action === TanksMenuAction.Setting && this._widgets.toggles(this.focused());
+        if (this.runAction(action)) {
             state.open = false;
             this.close();
             return;
         }
         const step = input.actionPressed(this._actions.navigateLeft) ? STEP_DOWN : input.actionPressed(this._actions.navigateRight) ? STEP_UP : NO_STEP;
-        if (step !== NO_STEP) this._widgets.adjust(this.focused(), step);
+        const stepped = step !== NO_STEP && this._widgets.adjusts(this.focused(), step);
+        if (dragged || toggled || stepped) playMenuSound(this.world, MenuSound.Move);
         this._widgets.refresh();
         const hud = this.world.resources.get(TanksConfig).hud;
         showMenuText(this.world, this._menu.spawnedEntities, TanksMenuHint, this._hintText.formatted(hud.settingsHintFormat, this._hints.of(this.world)), hud.dimTextRgb);
@@ -103,9 +108,6 @@ export class TanksSettingsMenuSystem extends System {
 
     private runAction(action: TanksMenuAction | undefined): boolean {
         switch (action) {
-            case TanksMenuAction.Setting:
-                this._widgets.toggle(this.focused());
-                return false;
             case TanksMenuAction.ResetSettings:
                 this.resetSettings();
                 return false;
