@@ -187,14 +187,14 @@
           "xyz": [
             5.1,
             -0.25,
-            0
+            -3.6
           ]
         },
         "LocalScale": {
           "xyz": [
             0.9,
             0.25,
-            4.2
+            0.6
           ]
         },
         "RenderMesh": {
@@ -222,6 +222,254 @@
     },
     {
       "id": 7,
+      "name": "beltEast",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            5.1,
+            -0.25,
+            -0.1
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.9,
+            0.25,
+            2.9
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorBelt.obj"
+          },
+          "color": "#3c4656",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "ConveyorBelt": {},
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/conveyor.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz",
+            "0/LocalScale.xyz",
+            "1/LocalScale.xyz",
+            "2/LocalScale.xyz",
+            "3/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            -0.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6666667,
+            1,
+            0.0965517
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 0,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 9,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            -0.25
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6666667,
+            1,
+            0.0965517
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 1,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 10,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            0.25
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6666667,
+            1,
+            0.0965517
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 2,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 11,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            0.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6666667,
+            1,
+            0.0965517
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 3,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 12,
+      "name": "floorEast2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            5.1,
+            -0.25,
+            3.5
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.9,
+            0.25,
+            0.7
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#3f5f80",
+          "faceCulling": "BackFaces"
+        },
+        "PlainFloor": {},
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/floor.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 13,
       "name": "floorNorth1",
       "enabled": true,
       "components": {
@@ -263,7 +511,7 @@
       }
     },
     {
-      "id": 8,
+      "id": 14,
       "name": "iceNorth",
       "enabled": true,
       "components": {
@@ -317,7 +565,7 @@
       }
     },
     {
-      "id": 9,
+      "id": 15,
       "name": "floorNorth2",
       "enabled": true,
       "components": {
@@ -359,7 +607,7 @@
       }
     },
     {
-      "id": 10,
+      "id": 16,
       "name": "floorWest1",
       "enabled": true,
       "components": {
@@ -401,7 +649,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 17,
       "name": "floorDoor1",
       "enabled": true,
       "components": {
@@ -443,7 +691,7 @@
       }
     },
     {
-      "id": 12,
+      "id": 18,
       "name": "floorShell1",
       "enabled": true,
       "components": {
@@ -485,7 +733,7 @@
       }
     },
     {
-      "id": 13,
+      "id": 19,
       "name": "floorShell2",
       "enabled": true,
       "components": {
@@ -527,7 +775,7 @@
       }
     },
     {
-      "id": 14,
+      "id": 20,
       "name": "floorShell3",
       "enabled": true,
       "components": {
@@ -569,7 +817,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 21,
       "name": "floorHub1",
       "enabled": true,
       "components": {
@@ -611,7 +859,7 @@
       }
     },
     {
-      "id": 16,
+      "id": 22,
       "name": "railNear",
       "enabled": true,
       "components": {
@@ -653,7 +901,7 @@
       }
     },
     {
-      "id": 17,
+      "id": 23,
       "name": "railRight",
       "enabled": true,
       "components": {
@@ -695,7 +943,7 @@
       }
     },
     {
-      "id": 18,
+      "id": 24,
       "name": "railFar",
       "enabled": true,
       "components": {
@@ -737,7 +985,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 25,
       "name": "railLeftNorth",
       "enabled": true,
       "components": {
@@ -779,7 +1027,7 @@
       }
     },
     {
-      "id": 20,
+      "id": 26,
       "name": "railLeftSouth",
       "enabled": true,
       "components": {
@@ -821,7 +1069,7 @@
       }
     },
     {
-      "id": 21,
+      "id": 27,
       "name": "wallWestEnd",
       "enabled": true,
       "components": {
@@ -863,7 +1111,7 @@
       }
     },
     {
-      "id": 22,
+      "id": 28,
       "name": "wallShellSouth",
       "enabled": true,
       "components": {
@@ -905,7 +1153,7 @@
       }
     },
     {
-      "id": 23,
+      "id": 29,
       "name": "wallShellEast",
       "enabled": true,
       "components": {
@@ -947,7 +1195,7 @@
       }
     },
     {
-      "id": 24,
+      "id": 30,
       "name": "wallShellNorth",
       "enabled": true,
       "components": {
@@ -989,7 +1237,7 @@
       }
     },
     {
-      "id": 25,
+      "id": 31,
       "name": "wallShellWest",
       "enabled": true,
       "components": {
@@ -1031,7 +1279,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 32,
       "name": "sweeperHeart",
       "enabled": true,
       "components": {
@@ -1084,12 +1332,12 @@
       }
     },
     {
-      "id": 27,
+      "id": 33,
       "name": "sweeperBar",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 26
+          "entity": 32
         },
         "LocalPosition": {
           "xyz": [
@@ -1122,12 +1370,12 @@
       }
     },
     {
-      "id": 28,
+      "id": 34,
       "name": "sweeperHub",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 26
+          "entity": 32
         },
         "LocalPosition": {
           "xyz": [
@@ -1160,7 +1408,7 @@
       }
     },
     {
-      "id": 29,
+      "id": 35,
       "name": "startPad",
       "enabled": true,
       "components": {
@@ -1180,12 +1428,12 @@
       }
     },
     {
-      "id": 30,
+      "id": 36,
       "name": "startMarker",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 29
+          "entity": 35
         },
         "LocalPosition": {
           "xyz": [
@@ -1215,7 +1463,7 @@
       }
     },
     {
-      "id": 31,
+      "id": 37,
       "name": "checkpointNorthEast",
       "enabled": true,
       "components": {
@@ -1241,12 +1489,12 @@
       }
     },
     {
-      "id": 32,
+      "id": 38,
       "name": "checkpointMarker",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 31
+          "entity": 37
         },
         "LocalPosition": {
           "xyz": [
@@ -1276,7 +1524,7 @@
       }
     },
     {
-      "id": 33,
+      "id": 39,
       "name": "checkpointDoor",
       "enabled": true,
       "components": {
@@ -1302,12 +1550,12 @@
       }
     },
     {
-      "id": 34,
+      "id": 40,
       "name": "checkpointMarker",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 33
+          "entity": 39
         },
         "LocalPosition": {
           "xyz": [
@@ -1337,7 +1585,7 @@
       }
     },
     {
-      "id": 35,
+      "id": 41,
       "name": "goal",
       "enabled": true,
       "components": {
@@ -1363,12 +1611,12 @@
       }
     },
     {
-      "id": 36,
+      "id": 42,
       "name": "goalMarker",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 35
+          "entity": 41
         },
         "LocalPosition": {
           "xyz": [
@@ -1398,7 +1646,7 @@
       }
     },
     {
-      "id": 37,
+      "id": 43,
       "name": "gemOverTheGap",
       "enabled": true,
       "components": {
@@ -1452,7 +1700,7 @@
       }
     },
     {
-      "id": 38,
+      "id": 44,
       "name": "gemBesideTheIce",
       "enabled": true,
       "components": {
@@ -1506,7 +1754,7 @@
       }
     },
     {
-      "id": 39,
+      "id": 45,
       "name": "gemByTheHub",
       "enabled": true,
       "components": {
@@ -1560,7 +1808,7 @@
       }
     },
     {
-      "id": 40,
+      "id": 46,
       "name": "marble",
       "enabled": true,
       "components": {
@@ -1628,7 +1876,7 @@
       }
     },
     {
-      "id": 41,
+      "id": 47,
       "name": "hud",
       "enabled": true,
       "components": {
@@ -1639,12 +1887,12 @@
       }
     },
     {
-      "id": 42,
+      "id": 48,
       "name": "status",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 41
+          "entity": 47
         },
         "UiOffset": {
           "x": 1,
@@ -1666,12 +1914,12 @@
       }
     },
     {
-      "id": 43,
+      "id": 49,
       "name": "help",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 41
+          "entity": 47
         },
         "UiOffset": {
           "x": 1,
@@ -1695,12 +1943,12 @@
       }
     },
     {
-      "id": 44,
+      "id": 50,
       "name": "banner",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 41
+          "entity": 47
         },
         "UiOffset": {
           "x": 0,
@@ -1722,12 +1970,12 @@
       }
     },
     {
-      "id": 45,
+      "id": 51,
       "name": "marathonStatus",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 41
+          "entity": 47
         },
         "UiOffset": {
           "x": 1,
