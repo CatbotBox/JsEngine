@@ -1,8 +1,8 @@
 import type {CappedPacingKind, FrameCallback, FramePacing, FrameScheduler, PresentationBacklog} from "../../engine/platform/platform";
 import {ASSUMED_DISPLAY_INTERVAL_MS, INTERVAL_CAPPED_PACING} from "../../engine/platform/framePacing";
+import {FrameCap} from "../../engine/platform/frameCap";
 import {timerFrameScheduler} from "../../engine/platform/timerFrameScheduler";
 
-const NEAREST_FRAME_TOLERANCE_DIVISOR = 2;
 const NO_FRAME_YET_MS = Number.NEGATIVE_INFINITY;
 
 export interface AnimationFrameHost {
@@ -51,23 +51,15 @@ export function animationFrameScheduler(
 function startDisplayFrames(host: AnimationFrameHost, capIntervalMs: number | undefined, onFrame: FrameCallback): () => void {
     let running = true;
     let previousTimestampMs = NO_FRAME_YET_MS;
-    let nextFrameAtMs = NO_FRAME_YET_MS;
     let handle = 0;
-
-    const capAllows = (timestampMs: number, displayIntervalMs: number, cap: number): boolean => {
-        const toleranceMs = Math.min(displayIntervalMs, cap) / NEAREST_FRAME_TOLERANCE_DIVISOR;
-        if (timestampMs + toleranceMs < nextFrameAtMs) return false;
-        const fellBehindAFrame = timestampMs - nextFrameAtMs >= cap;
-        nextFrameAtMs = (fellBehindAFrame ? timestampMs : nextFrameAtMs) + cap;
-        return true;
-    };
+    const capOrNone = capIntervalMs === undefined ? undefined : new FrameCap(capIntervalMs);
 
     const onAnimationFrame = (timestampMs: number): void => {
         if (!running) return;
         const firstFrame = previousTimestampMs === NO_FRAME_YET_MS;
         const displayIntervalMs = firstFrame ? ASSUMED_DISPLAY_INTERVAL_MS : timestampMs - previousTimestampMs;
         previousTimestampMs = timestampMs;
-        const due = capIntervalMs === undefined || capAllows(timestampMs, displayIntervalMs, capIntervalMs);
+        const due = capOrNone === undefined || capOrNone.allows(timestampMs, displayIntervalMs);
         if (due) onFrame(timestampMs);
         if (running) handle = host.requestAnimationFrame(onAnimationFrame);
     };
