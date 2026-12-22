@@ -686,6 +686,18 @@ async function main(): Promise<void> {
     ask(shop, OUTRAGEOUS_ASK_GOLD);
     expect(shop.state().phase === ShopPhase.Leaving && shop.state().gold === goldBeforeWalkOut, "running out of patience walks the customer out without a sale");
 
+    const stockSelection = component(shop, shop.shopUi().stock, UiListSelection);
+    const unpickedBeforeKeys = stockSelection.selected.length === 0;
+    shop.tap(Key.Down);
+    const pickedByFirstDown = stockSelection.selected[0];
+    shop.tap(Key.Down);
+    shop.tap(Key.Up);
+    const potionsBeforeKeyBuy = shop.state().stock[POTION], goldBeforeKeyBuy = shop.state().gold;
+    shop.tap(Key.B);
+    expect(unpickedBeforeKeys && pickedByFirstDown === POTION && stockSelection.selected[0] === POTION, "with nothing picked, Down picks the first stock item, and Down then Up comes back to it");
+    expect(shop.state().stock[POTION] === potionsBeforeKeyBuy + 1 && shop.state().gold === goldBeforeKeyBuy - config.items[POTION].cost, "B buys the item picked with the keyboard");
+    expect(showsEveryLine(shop, config.hints.restock.keys), "the restock hint names the Up/Down keys");
+
     for (let press = 0; press < PAST_LAST_ITEM_PRESSES; press++) shop.tapPad(GamepadButton.DPadDown);
     expect(component(shop, shop.shopUi().stock, UiListSelection).selected[0] === LANTERN, "the pad's D-pad picks stock items and stops at the last one");
     shop.tapPad(GamepadButton.North);
