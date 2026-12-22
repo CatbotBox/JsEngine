@@ -4,11 +4,11 @@ import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
 import type {UnlockCondition} from "../../generated/config";
 import {waveNumberOf} from "../survival/survivalWaves";
 import {difficultyAt} from "../campaign";
-import {isCoop, playsCampaign} from "../session";
+import {isCoop, isSolo, playsCampaign} from "../session";
 import {isPlayPhase, isRunOver} from "../flow/runPhases";
 import {TanksGameFlowSystem} from "../flow/gameFlowSystem";
 import {todayText} from "./calendarDate";
-import {recordHighScore, RecordTable, tanksProgressOf, unlockDifficulty} from "./progress";
+import {reachStage, recordHighScore, RecordTable, tanksProgressOf, unlockDifficulty} from "./progress";
 import {loadTanksProgress} from "./progressLoading";
 import {isDifficultyUnlocked, survivalConditionMet, unlockConditionMet} from "./unlocks";
 
@@ -48,6 +48,7 @@ export class TanksProgressSystem extends System {
             progress.newRecord = undefined;
             progress.unlockedThisRun.length = 0;
         }
+        if (state.phase === TanksPhase.Playing && !state.survival && isSolo(this.world)) this.reachStage(state);
         if (!isRunOver(state.phase) || !this._sawPlay) return;
         this._sawPlay = false;
         const config = this.world.resources.get(TanksConfig), difficulty = difficultyAt(config, state.difficulty).name, coop = isCoop(this.world);
@@ -59,6 +60,10 @@ export class TanksProgressSystem extends System {
         }
         if (state.phase === TanksPhase.Victory && !coop) this.unlockWhere(config, condition => unlockConditionMet(condition, difficulty));
         this.record(state, config, difficulty, coop ? RecordTable.Coop : RecordTable.Solo, state.stage + FIRST_STAGE_NUMBER);
+    }
+
+    private reachStage(state: TanksState): void {
+        reachStage(this.world, difficultyAt(this.world.resources.get(TanksConfig), state.difficulty).name, state.stage + FIRST_STAGE_NUMBER);
     }
 
     private unlockWhere(config: TanksConfig, met: (condition: Readonly<UnlockCondition>) => boolean): void {

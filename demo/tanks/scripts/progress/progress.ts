@@ -3,9 +3,11 @@ import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
 import type {SaveDocument} from "@jsengine/engine/saveData";
 import {TanksConfig, TanksRunOptions} from "../../generated/config";
+import {addReachedStage, noCampaignProgress} from "./campaignProgress";
+import type {CampaignProgress} from "./campaignProgress";
 import {addHighScore, emptyHighScoreTables, NOT_RANKED} from "./highScores";
 import type {HighScoreEntry, HighScoreTables} from "./highScores";
-import {COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
+import {CAMPAIGN_DOCUMENT, COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import type {SavedSettings, TanksUnlocks} from "./saveDocuments";
 import {firstUnlockedDifficulty, isDifficultyUnlocked} from "./unlocks";
 
@@ -30,6 +32,7 @@ export interface NewRecord {
 
 export class TanksProgress extends Resource {
     public unlocks: TanksUnlocks = noUnlocks();
+    public campaign: CampaignProgress = noCampaignProgress();
     public highScores: HighScoreTables = emptyHighScoreTables();
     public coopHighScores: HighScoreTables = emptyHighScoreTables();
     public survivalHighScores: HighScoreTables = emptyHighScoreTables();
@@ -57,6 +60,13 @@ export function unlockDifficulty(world: World, name: string): boolean {
     progress.revision++;
     saveDataOf(world).save(UNLOCKS_DOCUMENT, progress.unlocks);
     return true;
+}
+
+export function reachStage(world: World, difficulty: string, stageNumber: number): void {
+    const progress = tanksProgressOf(world);
+    if (!addReachedStage(progress.campaign, difficulty, stageNumber)) return;
+    progress.revision++;
+    saveDataOf(world).save(CAMPAIGN_DOCUMENT, progress.campaign);
 }
 
 export function highScoresOf(progress: TanksProgress, table: RecordTable): HighScoreTables {

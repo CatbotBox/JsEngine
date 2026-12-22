@@ -374,7 +374,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 24
+          "width": 28
         },
         "UiFocusScope": {},
         "TanksMenu": {}
@@ -431,6 +431,24 @@
         "UiButton": {},
         "TanksMenuButton": {
           "action": "Difficulty"
+        }
+      }
+    },
+    {
+      "id": 55,
+      "name": "titleStage",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Stage"
         }
       }
     },
@@ -549,20 +567,6 @@
       }
     },
     {
-      "id": 47,
-      "name": "titleStatus",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 40
-        },
-        "UiText": {
-          "text": "",
-          "alignX": "center"
-        }
-      }
-    },
-    {
       "id": 48,
       "name": "tanksTitle",
       "enabled": true,
@@ -573,9 +577,9 @@
           "menu": 42,
           "hints": 45,
           "records": 46,
-          "status": 47,
           "mode": 54,
           "difficulty": 49,
+          "stage": 55,
           "note": 51
         }
       }

@@ -487,7 +487,7 @@ async function checkFitsSmallTerminal(): Promise<void> {
         game.bestRunText(widest[FIRST_ENTRY])];
     const missing = titleTexts.filter(text => !game.text().includes(text));
     expect(panel.top >= 0 && panel.bottom > panel.top && panel.bottom < TERMINAL_SIZE.rows && missing.length === NO_ENTRIES,
-        `the 80x24 title shows its whole panel: logo, the seven buttons, the note, hints and best run (missing: ${missing.join(" | ") || "none"})`);
+        `the 80x24 title shows its whole panel: logo, the eight buttons, the note, hints and best run (missing: ${missing.join(" | ") || "none"})`);
     expect(await game.openRecords(() => game.tap(Key.Down), () => game.tap(Key.Enter)), "RECORDS opens");
     const recordRows = game.rows(), recordsPanel = panelRows(recordRows);
     const listed = widest.every((entry, index) => game.rowWith(`${index + FIRST_RANK}.`).includes(String(entry.score)));

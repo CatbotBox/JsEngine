@@ -4,7 +4,7 @@ import {choiceSoundOf, MenuSound} from "./menuSounds";
 
 describe("choiceSoundOf", () => {
     test("the buttons that change a value in place tick", () => {
-        expect([TanksMenuAction.Mode, TanksMenuAction.Difficulty, TanksMenuAction.RecordsTable].map(choiceSoundOf)).toEqual([MenuSound.Move, MenuSound.Move, MenuSound.Move]);
+        expect([TanksMenuAction.Mode, TanksMenuAction.Difficulty, TanksMenuAction.Stage, TanksMenuAction.RecordsTable].map(choiceSoundOf)).toEqual([MenuSound.Move, MenuSound.Move, MenuSound.Move, MenuSound.Move]);
     });
 
     test("the buttons that leave a menu go back and the others confirm", () => {

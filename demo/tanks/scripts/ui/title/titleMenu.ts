@@ -4,12 +4,15 @@ import {TanksConfig, TanksRun, TanksRunOptions} from "../../../generated/config"
 import {RecordTable, saveRunOptions, tanksProgressOf} from "../../progress/progress";
 import {isDifficultyUnlocked} from "../../progress/unlocks";
 
+export const FURTHEST_STAGE = -1;
+
 const NO_CHOICE = -1;
 const FIRST_DIFFICULTY = 0;
 const RUN_KINDS: readonly TanksRun[] = Object.values(TanksRun);
 
 export class TanksTitleMenu extends Resource {
     public difficulty = NO_CHOICE;
+    public stage = FURTHEST_STAGE;
     public recordsOpen = false;
     public recordTable: RecordTable = RecordTable.Solo;
 }
@@ -22,7 +25,9 @@ export function titleMenuOf(world: World): TanksTitleMenu {
 
 export function forgetTitleCursor(world: World): void {
     const menu = world.resources.tryGet(TanksTitleMenu);
-    if (menu !== undefined) menu.difficulty = NO_CHOICE;
+    if (menu === undefined) return;
+    menu.difficulty = NO_CHOICE;
+    menu.stage = FURTHEST_STAGE;
 }
 
 export function titleChoiceUnlocked(world: World): boolean {
