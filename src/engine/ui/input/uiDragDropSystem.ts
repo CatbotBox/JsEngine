@@ -314,3 +314,5 @@ export class UiDragDropSystem extends System {
         clickListRow(this.world, source, index, PLAIN_CLICK, event.origin, event.x, event.y);
     }
 }
+
+export const UI_DRAG_DROP_SYSTEMS: readonly SystemCtor<System>[] = [UiDragDropSystem];

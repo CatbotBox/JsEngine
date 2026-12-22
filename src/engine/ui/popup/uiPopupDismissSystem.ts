@@ -14,6 +14,7 @@ import {isClippedAway} from "./uiPopupPlacement";
 import {isWithinEntity} from "./uiPopupScope";
 import {UiRect} from "../node/uiRect";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
+import {UiPopupPlacementSystem} from "./uiPopupPlacementSystem";
 import type {SystemCtor} from "../../core/system";
 
 export class UiPopupDismissSystem extends System {
@@ -74,3 +75,5 @@ export class UiPopupDismissSystem extends System {
         return false;
     }
 }
+
+export const UI_POPUP_SYSTEMS: readonly SystemCtor<System>[] = [UiPopupDismissSystem, UiPopupPlacementSystem];

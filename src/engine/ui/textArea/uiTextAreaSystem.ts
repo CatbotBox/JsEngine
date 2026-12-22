@@ -14,6 +14,8 @@ import {installMultiLineEditing} from "./textAreaEditing";
 import {UiTextArea} from "./uiTextArea";
 import {UiTextAreaKeys} from "./uiTextAreaKeys";
 import {UiTextAreaPointer} from "./uiTextAreaPointer";
+import {UiTextAreaCaretSystem} from "./uiTextAreaCaretSystem";
+import {UiTextAreaDrawerSystem} from "./uiTextAreaDrawerSystem";
 
 const AREA_FIELD_STATES = {write: {state: UiTextFieldState}};
 
@@ -79,3 +81,5 @@ export class UiTextAreaSystem extends System {
         this._edit.close();
     }
 }
+
+export const UI_TEXT_AREA_SYSTEMS: readonly SystemCtor<System>[] = [UiTextAreaSystem, UiTextAreaCaretSystem, UiTextAreaDrawerSystem];

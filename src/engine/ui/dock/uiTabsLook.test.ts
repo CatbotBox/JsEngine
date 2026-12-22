@@ -15,7 +15,7 @@ import {UiText} from "../node/uiText";
 import type {UiTextMetrics} from "../text/textMetrics";
 import {UiTabs} from "./uiTabs";
 import {UiTabsState} from "./uiTabsState";
-import {UI_TABS_SYSTEMS} from "./uiTabsSystems";
+import {UI_TABS_SYSTEMS} from "./uiTabsSystem";
 import {DEFAULT_TAB_CLOSE_GLYPH, UiTabsTheme} from "./uiTabsTheme";
 
 const SCREEN_WIDTH = 40;

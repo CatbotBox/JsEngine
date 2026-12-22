@@ -79,3 +79,5 @@ export class UiButtonSystem extends System {
             .consume(({button, interactable, box, text, layout}) => applyButtonStyle(button, theme, interactable?.disabled === true, box, text, layout) ? undefined : Unchanged);
     }
 }
+
+export const UI_BUTTON_SYSTEMS: readonly SystemCtor<System>[] = [UiButtonSystem];

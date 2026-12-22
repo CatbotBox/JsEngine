@@ -13,7 +13,7 @@ import {TextColor} from "../../rendering/textColor";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiButton} from "./uiButton";
-import {UI_BUTTON_SYSTEMS} from "./uiButtonSystems";
+import {UI_BUTTON_SYSTEMS} from "./uiButtonSystem";
 import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
@@ -25,7 +25,7 @@ import {UiRect} from "../node/uiRect";
 import {UiSlider} from "./uiSlider";
 import {SLIDER_PAGE_STEPS} from "./uiSliderKeys";
 import {DEFAULT_SLIDER_TRACK_COLUMNS, UiSliderTheme} from "./uiSliderTheme";
-import {UI_SLIDER_SYSTEMS} from "./uiSliderSystems";
+import {UI_SLIDER_SYSTEMS} from "./uiSliderSystem";
 import {SLIDER_LABEL_GAP_COLUMNS, sliderStartColumns} from "./uiSliderTrack";
 import {UiText} from "../node/uiText";
 

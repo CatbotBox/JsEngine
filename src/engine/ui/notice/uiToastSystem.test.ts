@@ -12,7 +12,7 @@ import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiRect} from "../node/uiRect";
 import {UiText} from "../node/uiText";
 import {UiToast} from "./uiToast";
-import {UI_TOAST_SYSTEMS} from "./uiToastSystems";
+import {UI_TOAST_SYSTEMS} from "./uiToastSystem";
 import {builtInUiToastTheme, UiToastTheme} from "./uiToastTheme";
 import {toastLines} from "./uiToastParts";
 import {FAKE_TEXT_METRICS, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";

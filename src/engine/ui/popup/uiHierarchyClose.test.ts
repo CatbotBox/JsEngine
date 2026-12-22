@@ -12,10 +12,10 @@ import {UiInteractable} from "../input/uiInteractable";
 import {UiLayout} from "../node/uiLayout";
 import {UiModal} from "./uiModal";
 import {closeUiModal} from "./uiModalClose";
-import {UI_MODAL_SYSTEMS} from "./uiModalSystems";
+import {UI_MODAL_SYSTEMS} from "./uiModalSystem";
 import {UiPopup} from "./uiPopup";
 import {closeUiPopup} from "./uiPopupClose";
-import {UI_POPUP_SYSTEMS} from "./uiPopupSystems";
+import {UI_POPUP_SYSTEMS} from "./uiPopupDismissSystem";
 import {UiText} from "../node/uiText";
 
 const DISABLED = false;

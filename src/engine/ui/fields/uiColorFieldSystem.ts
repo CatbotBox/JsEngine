@@ -32,6 +32,7 @@ import {UiText} from "../node/uiText";
 import {UiTextField} from "../textField/uiTextField";
 import {UiPopupDismissSystem} from "../popup/uiPopupDismissSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
+import {UiColorFieldLookSystem} from "./uiColorFieldLookSystem";
 import type {SystemCtor} from "../../core/system";
 
 const NO_POSITION = 0;
@@ -202,3 +203,5 @@ export class UiColorFieldSystem extends System {
         return this.entityManager.getComponent<UiColorFieldState>(entity, UiColorFieldState)!;
     }
 }
+
+export const UI_COLOR_FIELD_SYSTEMS: readonly SystemCtor<System>[] = [UiColorFieldSystem, UiColorFieldLookSystem];

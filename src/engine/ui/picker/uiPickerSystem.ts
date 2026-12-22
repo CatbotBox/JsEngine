@@ -22,6 +22,8 @@ import {UiPopupDismissSystem} from "../popup/uiPopupDismissSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
 import {uiTextMetricsOf} from "../node/uiLayoutHooks";
 import {UiTextMetricsWatch} from "../text/textMetricsWatch";
+import {UiPickerRowLookSystem} from "./uiPickerRowLookSystem";
+import {UiPickerRowSystem} from "./uiPickerRowSystem";
 
 const OPEN_PICKERS = {read: {state: UiPickerState}};
 const WITH_ENTITY = {includeEntity: true as const};
@@ -95,3 +97,5 @@ export class UiPickerSystem extends System {
         if (picker !== NULL_ENTITY) forgetUiPicker(this.entityManager.getComponent<UiPickerState>(picker, UiPickerState)!);
     }
 }
+
+export const UI_PICKER_SYSTEMS: readonly SystemCtor<System>[] = [UiPickerSystem, UiPickerRowSystem, UiPickerRowLookSystem];

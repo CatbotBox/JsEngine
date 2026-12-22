@@ -11,6 +11,7 @@ import {resolvedColor} from "../node/uiStyleOverrides";
 import {UiText} from "../node/uiText";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
 import {UiListRevealSystem} from "./uiListRevealSystem";
+import {UiListSystem} from "./uiListSystem";
 import type {SystemCtor} from "../../core/system";
 
 const INCLUDE_DISABLED = true;
@@ -99,3 +100,5 @@ export class UiListLookSystem extends System {
         return resolvedColor(list === undefined ? TextColor.DEFAULT : list[key], this._style[key]);
     }
 }
+
+export const UI_LIST_SYSTEMS: readonly SystemCtor<System>[] = [UiListSystem, UiListRevealSystem, UiListLookSystem];

@@ -20,6 +20,8 @@ import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiFocusSystem} from "../input/uiFocusSystem";
 import {UiPointerSystem} from "../input/uiPointerSystem";
 import {UiTextFieldSystem} from "../textField/uiTextFieldSystem";
+import {UiModalLookSystem} from "./uiModalLookSystem";
+import {UiModalPendingCloseSystem} from "./uiModalPendingCloseSystem";
 import type {SystemCtor} from "../../core/system";
 
 const UNKNOWN_CREATION_ORDER = 0;
@@ -176,3 +178,5 @@ export class UiModalSystem extends System {
         else focus.focus(stop, focusVisible);
     }
 }
+
+export const UI_MODAL_SYSTEMS: readonly SystemCtor<System>[] = [UiModalOpenSystem, UiModalSystem, UiModalLookSystem, UiModalPendingCloseSystem];

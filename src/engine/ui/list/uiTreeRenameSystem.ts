@@ -28,6 +28,7 @@ import {NO_RENAME_TEXT, UiTreeViewState} from "./uiTreeViewState";
 import {UiDragDropSystem} from "../input/uiDragDropSystem";
 import {UiListSystem} from "./uiListSystem";
 import {UiTreeViewSystem} from "./uiTreeViewSystem";
+import {UiTreeRowSystem} from "./uiTreeRowSystem";
 import type {SystemCtor} from "../../core/system";
 
 type UiTreeRenameOutcome = "submit" | "cancel";
@@ -196,3 +197,5 @@ export class UiTreeRenameSystem extends System {
         return !this._closed.has(entity) && entityManager.exists(entity) && entityManager.hasComponent(entity, UiTreeRename);
     }
 }
+
+export const UI_TREE_VIEW_SYSTEMS: readonly SystemCtor<System>[] = [UiTreeViewSystem, UiTreeRenameSystem, UiTreeRowSystem];

@@ -10,6 +10,7 @@ import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
 import {acceptsUiInput} from "../input/uiInputTarget";
 import {UiKeyHandlers} from "../input/uiKeyHandlers";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
+import {UiFoldoutLookSystem} from "./uiFoldoutLookSystem";
 
 export class UiFoldoutSystem extends System {
     private readonly _foldouts = this.createEntityQuery([UiFoldout]);
@@ -46,3 +47,5 @@ export class UiFoldoutSystem extends System {
         }
     }
 }
+
+export const UI_FOLDOUT_SYSTEMS: readonly SystemCtor<System>[] = [UiFoldoutSystem, UiFoldoutLookSystem];

@@ -26,7 +26,7 @@ import {UiSize} from "../node/uiSize";
 import {UiSplit} from "./uiSplit";
 import {UiSplitHandle} from "./uiSplitHandle";
 import {UiSplitState} from "./uiSplitState";
-import {UI_SPLIT_SYSTEMS} from "./uiSplitSystems";
+import {UI_SPLIT_SYSTEMS} from "./uiSplitSystem";
 import {DEFAULT_COLUMN_SPLITTER_GLYPH, DEFAULT_ROW_SPLITTER_GLYPH, UiSplitTheme} from "./uiSplitTheme";
 import {UiText} from "../node/uiText";
 

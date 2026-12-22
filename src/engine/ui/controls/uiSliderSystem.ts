@@ -18,6 +18,7 @@ import {sliderThemeOf} from "./uiSliderTheme";
 import {sliderStartColumns, sliderTrackColumns, sliderValueAtColumn, sliderWidthColumns} from "./uiSliderTrack";
 import {UiKeyboardSystem} from "../input/uiKeyboardSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
+import {UiSliderLookSystem} from "./uiSliderLookSystem";
 import type {SystemCtor} from "../../core/system";
 
 const INCLUDE_DISABLED = true;
@@ -121,3 +122,5 @@ export class UiSliderSystem extends System {
         return slider?.dragEnabled === true ? slider : undefined;
     }
 }
+
+export const UI_SLIDER_SYSTEMS: readonly SystemCtor<System>[] = [UiSliderSystem, UiSliderLookSystem];

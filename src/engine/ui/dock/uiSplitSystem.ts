@@ -24,6 +24,8 @@ import {NO_SPLIT_LENGTHS, UiSplitState} from "./uiSplitState";
 import {UiSplitterDrawer} from "./uiSplitterDrawer";
 import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
+import {UiSplitHandleSyncSystem} from "./uiSplitHandleSyncSystem";
+import {UiSplitLayoutSystem} from "./uiSplitLayoutSystem";
 import type {SystemCtor} from "../../core/system";
 
 const SPLIT_INTERACTABLES = {write: {interactable: UiInteractable}};
@@ -202,3 +204,5 @@ export class UiSplitSystem extends System {
         if (state !== undefined && state.dragged !== NO_ROW_INDEX) endDrag(state);
     }
 }
+
+export const UI_SPLIT_SYSTEMS: readonly SystemCtor<System>[] = [UiSplitHandleSyncSystem, UiSplitSystem, UiSplitLayoutSystem];

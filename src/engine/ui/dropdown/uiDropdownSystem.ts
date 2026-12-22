@@ -27,6 +27,7 @@ import {isWithinEntity} from "../popup/uiPopupScope";
 import {isTabTraversal} from "../input/uiTabOrder";
 import {UiPopupDismissSystem} from "../popup/uiPopupDismissSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
+import {UiDropdownLookSystem} from "./uiDropdownLookSystem";
 import type {SystemCtor} from "../../core/system";
 
 export class UiDropdownSystem extends System {
@@ -158,3 +159,5 @@ export class UiDropdownSystem extends System {
         return this.entityManager.getComponent<UiDropdownState>(entity, UiDropdownState)!;
     }
 }
+
+export const UI_DROPDOWN_SYSTEMS: readonly SystemCtor<System>[] = [UiDropdownSystem, UiDropdownLookSystem];
