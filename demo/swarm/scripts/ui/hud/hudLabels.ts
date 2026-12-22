@@ -1,4 +1,4 @@
-import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
+import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {UiButton, UiText} from "@jsengine/engine/ui";
@@ -22,7 +22,8 @@ export function paintButtonLabel(world: World, entity: Entity, color: TextColor)
 }
 
 export function showNode(world: World, entity: Entity, shown: boolean): void {
-    if (entity !== NULL_ENTITY) commandBufferOf(world).setEnabledState(entity, shown);
+    const entities = world.entityManager;
+    if (entity !== NULL_ENTITY && entities.isEnabled(entity) !== shown) entities.setEnabledState(entity, shown);
 }
 
 export function showOptionalLines(world: World, entity: Entity, lines: readonly string[]): void {

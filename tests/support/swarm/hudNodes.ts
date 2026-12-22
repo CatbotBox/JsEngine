@@ -1,16 +1,32 @@
 import {EntityQuery} from "../../../src/engine/core";
 import type {Entity, World} from "../../../src/engine/core";
 import {UiSize, UiText} from "../../../src/engine/ui";
-import {SwarmHud} from "../../../demo/swarm/scripts/ui/hud/hudComponents";
-import {SwarmShipSelection} from "../../../demo/swarm/scripts/ui/hud/hudPanelComponents";
+import {SwarmHud, SwarmHudVitals} from "../../../demo/swarm/scripts/ui/hud/hudComponents";
+import {SwarmAugmentCard, SwarmShipSelection} from "../../../demo/swarm/scripts/ui/hud/hudPanelComponents";
 
 const NO_TEXT = "";
+const CARD_TEXT_SEPARATOR = "\n";
 const NO_COLUMNS = 0;
 
 export function hudOf(world: World): SwarmHud | undefined {
     const query = new EntityQuery(world, [SwarmHud]), hud = query.tryGetSingleton({hud: SwarmHud})?.hud;
     query.dispose();
     return hud;
+}
+
+export function hudVitalsOf(world: World): SwarmHudVitals | undefined {
+    const query = new EntityQuery(world, [SwarmHudVitals]), vitals = query.tryGetSingleton({vitals: SwarmHudVitals})?.vitals;
+    query.dispose();
+    return vitals;
+}
+
+export function augmentCardTexts(world: World): readonly string[] {
+    const cards = new EntityQuery(world, [SwarmAugmentCard]), texts: string[] = [];
+    cards.stream({read: {card: SwarmAugmentCard}}).forEach(({card}) => {
+        texts.push([card.name, card.upside, card.downside].map(node => nodeText(world, node)).join(CARD_TEXT_SEPARATOR));
+    });
+    cards.dispose();
+    return texts;
 }
 
 export function shipSelectionOf(world: World): SwarmShipSelection | undefined {

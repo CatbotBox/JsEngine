@@ -134,7 +134,6 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "demo/swarm/scripts/progress/progressSystem.ts": "one client system: loads saved progress, watches waves and boss defeats for unlocks and records high scores at game over",
     "demo/swarm/scripts/progress/saveDocuments.ts": "the eight save document descriptors (unlocks, high scores, lifetime stats, run options, tips, join addresses, settings, controls) with their validating decoders",
     "demo/swarm/scripts/ui/coop/coopMenu.ts": "one co-op menu system: opening from the title, spawning and closing the prefab, choosing the view and its focus",
-    "demo/swarm/scripts/ui/hud/bannerLines.ts": "text builders for the four HUD banners: title controls and prompt, wave, augment choice and game over summary",
     "demo/swarm/scripts/ui/hud/hudBanner.ts": "one HUD part: which banner shows, its change key, and drawing the title, wave, augment choice and game over banners",
     "demo/swarm/scripts/ui/hud/tips.ts": "one tips system: picks the due tip from the run, shows it on the HUD row for its time and marks it seen",
     "demo/swarm/scripts/ui/pause/pause.ts": "one pause menu system: open, close, focus and confirm, settings hand-off, run requests, restart and quit",

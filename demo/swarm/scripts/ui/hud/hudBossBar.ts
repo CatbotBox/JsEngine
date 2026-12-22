@@ -1,4 +1,4 @@
-import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
+import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, EntityQuery, World} from "@jsengine/engine/core";
 import {Boss, BossPhase} from "../../bosses/bossComponents";
 import {Enemy} from "../../enemies/enemyComponents";
@@ -8,7 +8,7 @@ import type {BossKind} from "../../../generated/config";
 import {ChangeWatch} from "./changeWatch";
 import type {SwarmHud} from "./hudComponents";
 import {fillTrack} from "./fillBar";
-import {showLabelText} from "./hudLabels";
+import {showLabelText, showNode} from "./hudLabels";
 import type {HudFrame} from "./hudValues";
 
 const NO_HIT_POINTS = 0;
@@ -42,7 +42,7 @@ export class HudBossBar {
         const kind = this._kind, shown = frame.state.phase === SwarmPhase.Playing && this._hitPoints > NO_HIT_POINTS && kind !== undefined;
         if (shown !== this._shown) {
             this._shown = shown;
-            if (this._bar !== NULL_ENTITY) commandBufferOf(world).setEnabledState(this._bar, shown);
+            showNode(world, this._bar, shown);
         }
         if (!shown || kind === undefined) return;
         this._watch.see(this._hitPoints);

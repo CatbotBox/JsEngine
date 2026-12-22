@@ -1,4 +1,5 @@
 import {createHash} from "crypto";
+import {hudOf, hudVitalsOf, nodeText} from "../../support/swarm/hudNodes";
 import {App, EntityQuery, NULL_ENTITY} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
@@ -109,8 +110,8 @@ const RAISED_UI_SCALE = 1.75;
 const LOWERED_UI_SCALE = 1.25;
 const UI_SCALE_DECIMALS = 2;
 const SCALED_UNIT_WIDTH_PX = 12;
-const HUD_ROOTS_ON_TITLE = 2;
-const SETTINGS_ROOTS_WITH_MENU = 2;
+const HUD_ROOTS_ON_TITLE = 1;
+const SETTINGS_ROOTS_WITH_MENU = 1;
 const ROOTS_ON_TITLE_WITH_MENU = HUD_ROOTS_ON_TITLE + SETTINGS_ROOTS_WITH_MENU;
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
@@ -428,11 +429,9 @@ class SettingsDriver {
     }
 
     public hudStatus(): string {
-        let status = "";
-        this.huds.stream({read: {hud: SwarmHud}}).forEach(({hud}) => {
-            status = this.world.entityManager.getComponent<UiText>(hud.status, UiText)?.text ?? "";
-        });
-        return status;
+        const hud = hudOf(this.world), vitals = hudVitalsOf(this.world);
+        if (hud === undefined || vitals === undefined) return "";
+        return nodeText(this.world, hud.status) || nodeText(this.world, vitals.run);
     }
 
     public hudShown(): boolean {
