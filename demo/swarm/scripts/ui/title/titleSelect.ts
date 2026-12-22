@@ -13,8 +13,9 @@ import {cycledOption} from "../../flow/runOptions";
 import {SwarmRunRequests} from "../../flow/runTransitions";
 import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {saveRunOptions, swarmProgressOf} from "../../progress/progress";
-import {nextScoresPanel, titleMenuOf, TitlePanel, toggledHowToPlay} from "./titleMenu";
+import {nextScoresPanel, showNextStatsPage, titleMenuOf, TitlePanel, toggledHowToPlay} from "./titleMenu";
 import type {SwarmTitleMenu} from "./titleMenu";
+import {statsPageCount} from "./statsPanel";
 import {isDifficultyUnlocked, isShipUnlocked} from "../../progress/unlocks";
 import {playUiNavigateSound} from "../../audio/cueSounds";
 import {ShipCommandSystem} from "../../player/shipCommandSystem";
@@ -99,6 +100,10 @@ export class TitleSelectSystem extends System {
                 return;
             case SwarmTitleAction.HighScores:
                 menu.panel = nextScoresPanel(menu.panel);
+                playUiNavigateSound(this.world);
+                return;
+            case SwarmTitleAction.Stats:
+                showNextStatsPage(menu, statsPageCount(this.world.resources.get(SwarmConfig)));
                 playUiNavigateSound(this.world);
                 return;
             case SwarmTitleAction.HowToPlay:

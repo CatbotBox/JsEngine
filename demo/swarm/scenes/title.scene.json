@@ -520,6 +520,36 @@
       }
     },
     {
+      "id": 34,
+      "name": "statsButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiText": {
+          "text": "STATS",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "foreground": {
+            "palette": 14
+          },
+          "background": {
+            "palette": 0
+          },
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "SwarmTitleButton": {
+          "action": "Stats"
+        }
+      }
+    },
+    {
       "id": 32,
       "name": "howToPlayButton",
       "enabled": true,
