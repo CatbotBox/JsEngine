@@ -304,4 +304,22 @@ describe("ProjectWorldWorker (an edited project's editor worker feeding a world 
         running.worker.fail("after dispose");
         expect(running.failures.length).toBe(2);
     });
+
+    test("as a hosted worker it tells its listeners of each frame and of a failure before the session hears of it, and stop disposes it", async () => {
+        const {worker, failures, starting} = startWorld();
+        worker.ready();
+        const world = await starting;
+        let frames = 0;
+        const failedBeforeSession: boolean[] = [];
+        const stopFrames = world.onFrame(() => frames++);
+        world.onFailed(error => failedBeforeSession.push((error as Error).message === "uncaught in a system" && failures.length === 0));
+        worker.send({type: "frame", frame: {width: 1, height: 1}});
+        worker.send({type: "frame", frame: {width: 2, height: 1}});
+        stopFrames();
+        worker.send({type: "frame", frame: {width: 3, height: 1}});
+        worker.fail("uncaught in a system");
+        expect([frames, failedBeforeSession]).toEqual([2, [true]]);
+        world.stop();
+        expect(worker.terminated).toBe(true);
+    });
 });

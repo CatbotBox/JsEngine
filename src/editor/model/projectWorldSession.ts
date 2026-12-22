@@ -1,3 +1,4 @@
+import type {HostedWorker} from "../../engine/hostedWorlds/hostedWorld";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {EditorEvent, EditorRequest, EditorResultOf} from "../editorProtocol";
@@ -126,6 +127,10 @@ export class ProjectWorldSession implements ProjectPlayWorld {
 
     public get textInput(): ProjectWorldTextInput | undefined {
         return this.current?.textInput;
+    }
+
+    public get hostedWorker(): HostedWorker | undefined {
+        return this.current;
     }
 
     public get services(): ProjectServerServices | undefined {
