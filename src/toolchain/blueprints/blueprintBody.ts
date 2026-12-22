@@ -3,9 +3,9 @@ import type {BlueprintImport} from "./blueprintCatalog";
 import {COMMAND_BUFFER_OF, INTERPOLATED_GHOST, VEC2, VEC3} from "./blueprintEngineNames";
 import {pinKey} from "./blueprintGraph";
 import type {BlueprintGraph, PinEnd, ResolvedNode} from "./blueprintGraph";
-import {settingPath} from "./blueprintInteropSetup";
 import {vectorText} from "./blueprintModule";
 import type {BlueprintModule} from "./blueprintModule";
+import {settingPath} from "./blueprintNames";
 import {atomic, compound} from "./blueprintNodeDefinition";
 import type {
     BlueprintExpression,

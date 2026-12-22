@@ -1,11 +1,10 @@
 import {describeJson} from "../../engine/scene/sceneDocument";
 import type {SceneJsonObject} from "../../engine/scene/sceneDocument";
 import {closeMatchHint} from "../projectData/closeMatchHint";
-import {settingPath} from "./blueprintInteropSetup";
+import type {NameProblem} from "./blueprintCustomEvents";
+import {settingPath} from "./blueprintNames";
 import type {BlueprintFieldOwner, EntityFilter} from "./blueprintNodeDefinition";
-import type {BlueprintScope} from "./blueprintScope";
-
-export type FilterProblem = (subject: string, message: string) => void;
+import type {BlueprintScope, ScopeType} from "./blueprintScope";
 
 export interface EntityFilterSettings {
     readonly withSetting: string;
@@ -23,10 +22,17 @@ export function isNameList(value: unknown): value is readonly string[] {
     return Array.isArray(value) && value.every(item => typeof item === "string");
 }
 
+export function componentTypeNamed(name: string, componentUse: string, scope: BlueprintScope, problem: NameProblem): ScopeType | undefined {
+    const type = scope.type(name);
+    if (type?.owner.role === "component") return type;
+    problem(name, type === undefined ? `no component is named ${name}${closeMatchHint(name, scope.componentNames())}` : `${name} is a resource; ${componentUse}`);
+    return undefined;
+}
+
 class EntityFilterResolver {
     private found = false;
 
-    public constructor(private readonly values: SceneJsonObject, private readonly nodeType: string, private readonly scope: BlueprintScope, private readonly report: FilterProblem) {
+    public constructor(private readonly values: SceneJsonObject, private readonly nodeType: string, private readonly scope: BlueprintScope, private readonly report: NameProblem) {
     }
 
     public resolve(settings: EntityFilterSettings): EntityFilter | undefined {
@@ -71,16 +77,7 @@ class EntityFilterResolver {
     }
 
     private owner(name: string): BlueprintFieldOwner | undefined {
-        const type = this.scope.type(name);
-        if (type === undefined) {
-            this.problem(name, `no component is named ${name}${closeMatchHint(name, this.scope.componentNames())}`);
-            return undefined;
-        }
-        if (type.owner.role !== "component") {
-            this.problem(name, `${name} is a resource; ${this.nodeType} filters entities by their components`);
-            return undefined;
-        }
-        return type.owner;
+        return componentTypeNamed(name, `${this.nodeType} filters entities by their components`, this.scope, (subject, message) => this.problem(subject, message))?.owner;
     }
 
     private problem(subject: string, message: string): void {
@@ -89,6 +86,6 @@ class EntityFilterResolver {
     }
 }
 
-export function resolveEntityFilter(values: SceneJsonObject, nodeType: string, settings: EntityFilterSettings, scope: BlueprintScope, report: FilterProblem): EntityFilter | undefined {
+export function resolveEntityFilter(values: SceneJsonObject, nodeType: string, settings: EntityFilterSettings, scope: BlueprintScope, report: NameProblem): EntityFilter | undefined {
     return new EntityFilterResolver(values, nodeType, scope, report).resolve(settings);
 }
