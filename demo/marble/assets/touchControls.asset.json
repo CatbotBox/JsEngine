@@ -13,7 +13,7 @@
       },
       {
         "button": "North",
-        "label": "RESTART"
+        "label": "RETRY"
       }
     ],
     "opacity": 0.5,
@@ -21,6 +21,8 @@
     "gyroFullTiltDegrees": 20,
     "gyroDeadzoneDegrees": 2,
     "gyroXDirection": "Normal",
-    "gyroYDirection": "Normal"
+    "gyroYDirection": "Normal",
+    "placement": "Beside",
+    "orientation": "Landscape"
   }
 }

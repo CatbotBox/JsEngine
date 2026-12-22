@@ -17,12 +17,13 @@ import type {InputEvent} from "../../engine/input/inputEvent";
 import type {TouchControlsGyroLayout, TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
 import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "../../engine/input/touchControlsGyro";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
+import {TouchControlsOrientation} from "../../engine/input/touchControlsOrientation";
 import {TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
 import {HALF} from "../../engine/math/units";
 import type {DomListenerOptions} from "./domInputEvents";
 import type {TouchOrientationSensor, TouchOverlayElement, TouchOverlayFocusOptions, TouchOverlayPage, TouchOverlayRect, TouchOverlaySize} from "./touchControlsDom";
-import {installTouchControlsOverlay, TOUCH_CONTROLS_PAD_ID} from "./touchControlsOverlay";
+import {installTouchControlsOverlay, PORTRAIT_NOTICE_DISMISS, PORTRAIT_NOTICE_TITLE, TOUCH_CONTROLS_PAD_ID} from "./touchControlsOverlay";
 import type {TouchControlsOverlay} from "./touchControlsOverlay";
 import {NO_RESERVED_AREA} from "./touchControlsReservedArea";
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
@@ -283,6 +284,7 @@ function layoutOf(overrides: Partial<TouchControlsLayout> = {}): TouchControlsLa
         gyro: NO_GYRO,
         placement: TouchControlsPlacement.Overlay,
         reservedCssPx: FIT_RESERVED_TO_CONTROLS,
+        orientation: TouchControlsOrientation.Any,
         buttons: [],
         ...overrides,
     };
@@ -479,6 +481,45 @@ describe("TouchControlsOverlay visibility", () => {
         const labels = descendantsOf(page.overlay!).filter(element => element.className === TOUCH_CONTROLS_CLASSES.stickLabel);
         expect(labels.map(label => label.textContent)).toEqual(["MOVE"]);
         expect(descendantsOf(elementWith(page, TOUCH_CONTROLS_CLASSES.leftStick)).includes(labels[0])).toBe(true);
+    });
+});
+
+const PORTRAIT_PHONE: TouchOverlaySize = {widthPx: 390, heightPx: 844};
+const LANDSCAPE_PHONE: TouchOverlaySize = {widthPx: 844, heightPx: 390};
+const NOTICE_FINGER = 7;
+
+function portraitNotice(page: FakePage): FakeElement | undefined {
+    return page.mountedOverlays.find(element => element.className === TOUCH_CONTROLS_CLASSES.notice && !element.removed);
+}
+
+function noticeShown(page: FakePage): boolean {
+    return portraitNotice(page)?.classList.tokens.has(TOUCH_CONTROLS_CLASSES.noticeShown) === true;
+}
+
+describe("TouchControlsOverlay portrait notice", () => {
+    test("a landscape layout tells a portrait view it is best played in landscape, and hides the notice once the view turns", () => {
+        const {page, overlay} = installed();
+        page.viewport = PORTRAIT_PHONE;
+        overlay.applyLayout(layoutOf({orientation: TouchControlsOrientation.Landscape}));
+        expect(noticeShown(page)).toBe(true);
+        expect(descendantsOf(portraitNotice(page)!).some(element => element.textContent === PORTRAIT_NOTICE_TITLE)).toBe(true);
+        page.viewport = LANDSCAPE_PHONE;
+        page.view.dispatch("resize", {});
+        expect(noticeShown(page)).toBe(false);
+    });
+
+    test("playing anyway hides the notice for good, and a layout for any orientation has none", () => {
+        const {page, overlay} = installed();
+        page.viewport = PORTRAIT_PHONE;
+        overlay.applyLayout(layoutOf({orientation: TouchControlsOrientation.Landscape}));
+        const dismiss = descendantsOf(portraitNotice(page)!).find(element => element.textContent === PORTRAIT_NOTICE_DISMISS)!;
+        const press = dismiss.dispatch("pointerdown", new FakePointerEvent(NOTICE_FINGER, 0, 0));
+        expect([press.prevented, noticeShown(page)]).toEqual([true, false]);
+        page.view.dispatch("orientationchange", {});
+        overlay.applyLayout(layoutOf({orientation: TouchControlsOrientation.Landscape, rightStick: true}));
+        expect(noticeShown(page)).toBe(false);
+        overlay.applyLayout(layoutOf());
+        expect(portraitNotice(page)).toBeUndefined();
     });
 });
 

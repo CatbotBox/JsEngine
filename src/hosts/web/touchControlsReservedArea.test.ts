@@ -3,6 +3,7 @@ import {GamepadButton} from "../../engine/input/gamepadButton";
 import type {TouchControlsLayout, TouchControlsLayoutButton} from "../../engine/input/touchControlsCommandDecoding";
 import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "../../engine/input/touchControlsGyro";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
+import {TouchControlsOrientation} from "../../engine/input/touchControlsOrientation";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
 import {HALF} from "../../engine/math/units";
 import {NO_RESERVED_AREA, reservedTouchAreaOf, reservesColumns, sameReservedArea} from "./touchControlsReservedArea";
@@ -53,6 +54,7 @@ function besideLayout(overrides: Partial<TouchControlsLayout> = {}): TouchContro
         gyro: NO_GYRO,
         placement: TouchControlsPlacement.Beside,
         reservedCssPx: FIT_RESERVED_TO_CONTROLS,
+        orientation: TouchControlsOrientation.Any,
         buttons: [],
         ...overrides,
     };

@@ -4,6 +4,7 @@ import type {InputEventSink} from "../../engine/input/inputEvent";
 import type {TouchControlsCommand, TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
 import {TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
 import {TouchGyroStick} from "../../engine/input/touchControlsGyro";
+import {TouchControlsOrientation} from "../../engine/input/touchControlsOrientation";
 import {TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
 import {HALF} from "../../engine/math/units";
@@ -48,6 +49,9 @@ const PREVENT_SCROLL = {preventScroll: true} as const;
 const TRANSPARENT = 0;
 const OPAQUE = 1;
 const NO_LABEL = "";
+export const PORTRAIT_NOTICE_TITLE = "Best played in landscape or on desktop";
+export const PORTRAIT_NOTICE_DETAIL = "Turn your phone sideways to play";
+export const PORTRAIT_NOTICE_DISMISS = "Play anyway";
 
 enum AutoTouchState {
     NotTouched,
@@ -123,6 +127,8 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     private tiltSending = false;
     private readonly lastTilt: StickDeflection = {x: CENTERED, y: CENTERED};
     private reserved: ReservedTouchArea = NO_RESERVED_AREA;
+    private notice: E | undefined = undefined;
+    private noticeDismissed = false;
 
     public constructor(private readonly page: TouchOverlayPage<E>, private readonly sink: InputEventSink) {
         this.autoTouch = page.primaryPointerIsCoarse() ? AutoTouchState.Touched : AutoTouchState.NotTouched;
@@ -243,6 +249,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
             page.append(root, group);
         }
         this.root = root;
+        if (layout.orientation === TouchControlsOrientation.Landscape) this.buildNotice();
         this.positionRoot(root, layout);
         page.mountOverlay(root);
     }
@@ -265,6 +272,38 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
             case TouchGyroStick.None:
                 return undefined;
         }
+    }
+
+    private buildNotice(): void {
+        const page = this.page;
+        const notice = page.createElement(), title = page.createElement(), detail = page.createElement(), dismiss = page.createElement();
+        notice.className = TOUCH_CONTROLS_CLASSES.notice;
+        title.className = TOUCH_CONTROLS_CLASSES.noticeTitle;
+        title.textContent = PORTRAIT_NOTICE_TITLE;
+        detail.className = TOUCH_CONTROLS_CLASSES.noticeDetail;
+        detail.textContent = PORTRAIT_NOTICE_DETAIL;
+        dismiss.className = TOUCH_CONTROLS_CLASSES.noticeDismiss;
+        dismiss.textContent = PORTRAIT_NOTICE_DISMISS;
+        page.append(notice, title);
+        page.append(notice, detail);
+        page.append(notice, dismiss);
+        this.listen(notice, "pointerdown", consume);
+        this.listen(notice, "mousedown", consume, CANCELABLE);
+        this.listen(notice, "touchstart", consume, CANCELABLE);
+        this.listen(notice, "contextmenu", consume);
+        this.listen(dismiss, "pointerdown", event => {
+            consume(event);
+            this.noticeDismissed = true;
+            this.showNoticeIfPortrait();
+        });
+        this.notice = notice;
+        page.mountOverlay(notice);
+    }
+
+    private showNoticeIfPortrait(): void {
+        if (this.notice === undefined) return;
+        const viewport = this.page.viewportSize();
+        this.notice.classList.toggle(TOUCH_CONTROLS_CLASSES.noticeShown, viewport.heightPx > viewport.widthPx && !this.noticeDismissed);
     }
 
     private buildStick(sideClass: string, output: StickOutput, label: string): E {
@@ -316,6 +355,8 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         for (const remove of this.controlListenerRemovers) remove();
         this.controlListenerRemovers.length = 0;
         this.root?.remove();
+        this.notice?.remove();
+        this.notice = undefined;
         this.root = undefined;
         this.sticks = [];
         this.buttons = [];
@@ -329,6 +370,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         root.style.setProperty("height", `${full.height}${PIXELS}`);
         if (layout.placement === TouchControlsPlacement.Beside) this.placeBeside(root, layout, full);
         else this.reserve(NO_RESERVED_AREA);
+        this.showNoticeIfPortrait();
     }
 
     private fullArea(): TouchOverlayRect {

@@ -6,7 +6,7 @@ import {UI_SIZE_MODES, UiOffset, UiSize} from "@jsengine/engine/ui";
 import {SwarmArenaFrame} from "./arenaComponents";
 import {SwarmHud} from "../ui/hud/hudComponents";
 import {SwarmConfig} from "../../generated/config";
-import {fullExtentOf, SwarmArena, SwarmArenaSystem} from "./arena";
+import {fullExtentOf, SwarmArena, SwarmArenaSystem, swarmUiScaleOf} from "./arena";
 
 const BORDER_UNITS = 1;
 const NO_INSET = 0;
@@ -46,7 +46,7 @@ export class SwarmArenaFrameSystem extends System {
         if (frame === undefined) return;
         const arena = this.world.resources.get(SwarmArena);
         if (!arena.viewIsOnScreen) return;
-        const hud = this._huds.tryGetSingleton(HUD_ROW)?.hud.hud ?? NULL_ENTITY, uiScale = this.world.resources.get(SwarmConfig).uiScale;
+        const hud = this._huds.tryGetSingleton(HUD_ROW)?.hud.hud ?? NULL_ENTITY, uiScale = swarmUiScaleOf(this.world);
         const screenWidth = arena.view.widthUnits, screenHeight = arena.view.heightUnits / SCREEN_UNIT_HEIGHT_PER_WIDTH;
         const arenaWidth = fullExtentOf(arena.halfWidthUnits), arenaHeight = fullExtentOf(arena.halfHeightUnits) / SCREEN_UNIT_HEIGHT_PER_WIDTH;
         if (frame.border === this._placedBorder && hud === this._placedHud && uiScale === this._placedUiScale
