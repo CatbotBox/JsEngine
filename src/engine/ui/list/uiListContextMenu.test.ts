@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {tapKey} from "../../testing/uiTestRig";
 import {createSystems, World} from "../../core";
 import type {Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
@@ -44,10 +45,6 @@ function rightClick(x: number, y: number): InputEvent[] {
         {type: "pointerDown", button: PointerButton.Right, x, y, ...NO_MODIFIERS},
         {type: "pointerUp", button: PointerButton.Right, x, y, ...NO_MODIFIERS},
     ];
-}
-
-function tap(key: Key, modifiers: Modifiers): InputEvent[] {
-    return [{type: "keyDown", key, repeat: false, ...modifiers}, {type: "keyUp", key, ...modifiers}];
 }
 
 describe("listContextRowOf", () => {
@@ -96,11 +93,11 @@ describe("listContextRowOf", () => {
         world.resources.getOrCreate(UiFocus).focus(list);
         selectListRow(world, list, CURSOR_ROW);
         settle();
-        expect(frame(...tap(Key.F10, SHIFT))).toEqual([CURSOR_ROW, LIST_LEFT, CURSOR_ROW + 1]);
+        expect(frame(...tapKey(Key.F10, SHIFT))).toEqual([CURSOR_ROW, LIST_LEFT, CURSOR_ROW + 1]);
         selectListRow(world, list, FAR_ROW);
         settle();
         entityManager.getComponent<UiScroll>(list, UiScroll)!.scrollY = TOP_SCROLL;
         settle();
-        expect(frame(...tap(Key.ContextMenu, NO_MODIFIERS))).toEqual([FAR_ROW, LIST_LEFT, LIST_HEIGHT]);
+        expect(frame(...tapKey(Key.ContextMenu, NO_MODIFIERS))).toEqual([FAR_ROW, LIST_LEFT, LIST_HEIGHT]);
     });
 });

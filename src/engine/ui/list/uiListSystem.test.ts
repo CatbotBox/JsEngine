@@ -1,7 +1,8 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {componentOf, tapKey} from "../../testing/uiTestRig";
 import {BeforeTranslationSystemGroup, createSystems, ENTITIES_INCLUDING_DISABLED, EntityQuery, NULL_ENTITY, System, Unchanged, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import type {Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
@@ -64,16 +65,6 @@ const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const CTRL_SHIFT: Modifiers = {...NO_MODIFIERS, ctrl: true, shift: true};
 const ENABLED_ONLY = {includeEntity: true as const};
-
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function tap(key: Key, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
-    return [{type: "keyDown", key, repeat: false, ...modifiers}, {type: "keyUp", key, ...modifiers}];
-}
 
 function fruitLabel(index: number): string {
     return `${FRUITS[index % FRUITS.length]} ${index}`;
@@ -147,15 +138,15 @@ describe("UiListSystem", () => {
     }
 
     function listOf(entity: Entity = names): UiList {
-        return component(entityManager, entity, UiList);
+        return componentOf(entityManager, entity, UiList);
     }
 
     function selectionOf(entity: Entity = names): UiListSelection {
-        return component(entityManager, entity, UiListSelection);
+        return componentOf(entityManager, entity, UiListSelection);
     }
 
     function scrollOf(entity: Entity = names): UiScroll {
-        return component(entityManager, entity, UiScroll);
+        return componentOf(entityManager, entity, UiScroll);
     }
 
     function rowEntities(options: typeof ENABLED_ONLY | typeof ENTITIES_INCLUDING_DISABLED): Entity[] {
@@ -167,7 +158,7 @@ describe("UiListSystem", () => {
     }
 
     function shownRows(): number[] {
-        return rowEntities(ENABLED_ONLY).map(entity => component(entityManager, entity, UiListRow).index).sort((a, b) => a - b);
+        return rowEntities(ENABLED_ONLY).map(entity => componentOf(entityManager, entity, UiListRow).index).sort((a, b) => a - b);
     }
 
     function poolSize(): number {
@@ -175,13 +166,13 @@ describe("UiListSystem", () => {
     }
 
     function rowShowing(index: number): Entity {
-        const found = rowEntities(ENABLED_ONLY).find(entity => component(entityManager, entity, UiListRow).index === index);
+        const found = rowEntities(ENABLED_ONLY).find(entity => componentOf(entityManager, entity, UiListRow).index === index);
         if (found === undefined) throw new Error(`no shown row holds index ${index}`);
         return found;
     }
 
     function rowRect(index: number): {x: number, y: number, width: number, height: number} {
-        const rect = component(entityManager, rowShowing(index), UiRect);
+        const rect = componentOf(entityManager, rowShowing(index), UiRect);
         return {x: rect.x, y: rect.y, width: rect.width, height: rect.height};
     }
 
@@ -193,7 +184,7 @@ describe("UiListSystem", () => {
     }
 
     function keys(key: Key, modifiers: Modifiers = NO_MODIFIERS): void {
-        frame(...tap(key, modifiers));
+        frame(...tapKey(key, modifiers));
         frame();
     }
 
@@ -209,7 +200,7 @@ describe("UiListSystem", () => {
         input = world.resources.getOrCreate(Input);
         rows = new EntityQuery(world, [UiListRow]);
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
         changes = 0;
@@ -260,11 +251,11 @@ describe("UiListSystem", () => {
         });
 
         test("a shorter viewport shrinks the pool to the rows it can show plus overscan, keeping the shown rows", () => {
-            component(entityManager, names, UiSize).height = 1;
+            componentOf(entityManager, names, UiSize).height = 1;
             settle();
             const shown = rowEntities(ENABLED_ONLY);
             expect([shownRows(), poolSize()]).toEqual([[0, 1, 2, 3, 4, 5], 1 + PARTLY_SHOWN_ROWS + OVERSCANNED_SIDES * OVERSCAN_ROWS]);
-            component(entityManager, names, UiSize).height = VIEWPORT_ROWS;
+            componentOf(entityManager, names, UiSize).height = VIEWPORT_ROWS;
             settle();
             expect([shownRows(), poolSize()]).toEqual([[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], DEFAULT_POOL]);
             expect(shown.every(row => rowEntities(ENTITIES_INCLUDING_DISABLED).includes(row))).toBe(true);
@@ -274,7 +265,7 @@ describe("UiListSystem", () => {
             entityManager.destroyEntity(names);
             names = list({rowCount: ROW_COUNT}, {heightMode: "fit"});
             settle();
-            const rect = component(entityManager, names, UiRect);
+            const rect = componentOf(entityManager, names, UiRect);
             expect([rect.height, scrollOf().verticalTrackLength, scrollOf().contentHeight]).toEqual([SCREEN_HEIGHT, SCREEN_HEIGHT, ROW_COUNT]);
             expect(poolSize()).toBe(SCREEN_HEIGHT + PARTLY_SHOWN_ROWS + OVERSCANNED_SIDES * OVERSCAN_ROWS);
             scrollOf().scrollY = ROW_COUNT;
@@ -297,7 +288,7 @@ describe("UiListSystem", () => {
             entityManager.addComponent(column, new Parent(panel));
             settle();
             const listRows = panelRows - headerRows;
-            expect([component(entityManager, column, UiRect).height, component(entityManager, names, UiRect).height]).toEqual([panelRows, listRows]);
+            expect([componentOf(entityManager, column, UiRect).height, componentOf(entityManager, names, UiRect).height]).toEqual([panelRows, listRows]);
             scrollOf().scrollY = GALLERY_ROWS;
             settle();
             expect(scrollOf().scrollY).toBe(GALLERY_ROWS - listRows);
@@ -394,7 +385,7 @@ describe("UiListSystem", () => {
             frame({type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
             expect([selectionOf().selected, selectionOf().cursor, scrollOf().scrollY > 0]).toEqual([[], NO_ROW_INDEX, true]);
             scrollOf().scrollY = 0;
-            component(entityManager, names, UiInteractable).disabled = true;
+            componentOf(entityManager, names, UiInteractable).disabled = true;
             settle();
             press(2);
             focusNames();
@@ -454,7 +445,7 @@ describe("UiListSystem", () => {
             expect(selectionOf().selected.length).toBe(ROW_COUNT);
             listOf().selection = "single";
             settle();
-            frame(...tap(Key.A, CTRL));
+            frame(...tapKey(Key.A, CTRL));
             expect(selectionOf().selected.length).toBe(1);
         });
 
@@ -526,7 +517,7 @@ describe("UiListSystem", () => {
         test("selected written directly, unsorted and with repeats, is put in order and shows on the rows", () => {
             selectionOf().selected = [9, 3, 3];
             settle();
-            const shownSelected = rowEntities(ENABLED_ONLY).map(entity => component(entityManager, entity, UiListRow)).filter(row => row.selected).map(row => row.index).sort((a, b) => a - b);
+            const shownSelected = rowEntities(ENABLED_ONLY).map(entity => componentOf(entityManager, entity, UiListRow)).filter(row => row.selected).map(row => row.index).sort((a, b) => a - b);
             expect([selectionOf().selected, shownSelected]).toEqual([[3, 9], [3, 9]]);
         });
     });
@@ -538,11 +529,11 @@ describe("UiListSystem", () => {
         });
 
         function backgroundOf(index: number): TextColor {
-            return component(entityManager, rowShowing(index), UiBox).background;
+            return componentOf(entityManager, rowShowing(index), UiBox).background;
         }
 
         function foregroundOf(index: number): TextColor {
-            return component(entityManager, rowShowing(index), UiText).foreground;
+            return componentOf(entityManager, rowShowing(index), UiText).foreground;
         }
 
         test("selected rows take the theme's selection colours, brighter while the list has focus, and the focused cursor row its cursor colour", () => {
@@ -550,11 +541,11 @@ describe("UiListSystem", () => {
             selectListRows(world, names, [1, 2]);
             settle();
             expect([backgroundOf(1), foregroundOf(1), backgroundOf(0)]).toEqual([style.selectedRowBackground, style.selectedRowForeground, style.rowBackground]);
-            expect(component(entityManager, rowShowing(0), UiBox).hoveredBackground).toBe(style.hoveredRowBackground);
+            expect(componentOf(entityManager, rowShowing(0), UiBox).hoveredBackground).toBe(style.hoveredRowBackground);
             focusNames();
             expect([backgroundOf(1), backgroundOf(2), foregroundOf(2), foregroundOf(1)])
                 .toEqual([style.focusedSelectedRowBackground, style.focusedSelectedRowBackground, style.cursorRowForeground, style.focusedSelectedRowForeground]);
-            const cursorRow = component(entityManager, rowShowing(2), UiListRow);
+            const cursorRow = componentOf(entityManager, rowShowing(2), UiListRow);
             expect([cursorRow.selected, cursorRow.cursor, cursorRow.listFocused]).toEqual([true, true, true]);
         });
 
@@ -565,16 +556,16 @@ describe("UiListSystem", () => {
             const inner = entityManager.createEntity("inner", [new UiTextField(), Object.assign(new UiSize(), fieldSize), new Parent(names)]);
             const outside = entityManager.createEntity("outside", [new UiTextField(), Object.assign(new UiSize(), fieldSize)]);
             settle();
-            const borderColor = () => uiBoxBorderColor(component(entityManager, names, UiBox), component(entityManager, names, UiState).bits);
+            const borderColor = () => uiBoxBorderColor(componentOf(entityManager, names, UiBox), componentOf(entityManager, names, UiState).bits);
             world.resources.get(UiFocus).focus(inner);
             settle();
-            expect([borderColor(), component(entityManager, inner, UiState).focused]).toEqual([TextColor.BRIGHT_WHITE, true]);
+            expect([borderColor(), componentOf(entityManager, inner, UiState).focused]).toEqual([TextColor.BRIGHT_WHITE, true]);
             world.resources.get(UiFocus).focus(names);
             settle();
             expect(borderColor()).toBe(TextColor.BRIGHT_WHITE);
             world.resources.get(UiFocus).focus(outside);
             settle();
-            expect([borderColor(), component(entityManager, names, UiState).bits]).toEqual([TextColor.BRIGHT_BLACK, NO_UI_STATE]);
+            expect([borderColor(), componentOf(entityManager, names, UiState).bits]).toEqual([TextColor.BRIGHT_BLACK, NO_UI_STATE]);
         });
 
         test("a list's own colours win over the theme, and recycled rows repaint for the row they now hold", () => {
@@ -608,11 +599,11 @@ describe("UiListSystem", () => {
 
         test("each row is spawned from the prefab, keeps its components, and an app system refills the rows whose index changed", () => {
             const row = rowShowing(4);
-            expect([entityManager.nameOf(row), component(entityManager, row, UiLayout).paddingLeft, entityManager.hasComponent(row, UiBox)]).toEqual(["fruitRow", ROW_PREFAB_PADDING, true]);
-            expect(component(entityManager, row, UiText).text).toBe(fruitLabel(4));
+            expect([entityManager.nameOf(row), componentOf(entityManager, row, UiLayout).paddingLeft, entityManager.hasComponent(row, UiBox)]).toEqual(["fruitRow", ROW_PREFAB_PADDING, true]);
+            expect(componentOf(entityManager, row, UiText).text).toBe(fruitLabel(4));
             scrollOf().scrollY = 30;
             settle();
-            expect(shownRows().map(index => component(entityManager, rowShowing(index), UiText).text)).toEqual(shownRows().map(fruitLabel));
+            expect(shownRows().map(index => componentOf(entityManager, rowShowing(index), UiText).text)).toEqual(shownRows().map(fruitLabel));
         });
 
         test("replacing the prefab respawns the pool from the new prefab", () => {
@@ -638,7 +629,7 @@ describe("UiListSystem", () => {
         const loaded = deserializeInto(reloaded, registry, saved.document);
         const reloadedNames = loaded.entities[saved.entities.indexOf(names)];
         for (let step = 0; step < SETTLE_STEPS; step++) reloaded.step();
-        const selection = component(reloaded.entityManager, reloadedNames, UiListSelection);
+        const selection = componentOf(reloaded.entityManager, reloadedNames, UiListSelection);
         expect([selection.selected, selection.anchor, selection.cursor]).toEqual([[4, 7, 30], 30, 12]);
     });
 });

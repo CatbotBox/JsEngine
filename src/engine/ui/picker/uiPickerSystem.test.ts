@@ -3,10 +3,8 @@ import {MemoryPlatform} from "../../testing/memoryPlatform";
 import {createSystems, NULL_ENTITY, World} from "../../core";
 import type {Component, Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
-import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {PointerButton} from "../../input/pointerButton";
 import {Camera} from "../../rendering/camera";
 import {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
@@ -32,6 +30,7 @@ import {UiText} from "../node/uiText";
 import {UiTextField} from "../textField/uiTextField";
 import {UiListRow} from "../list/uiListRow";
 import {FAKE_TEXT_METRICS} from "../../testing/fakeTextMetrics";
+import {componentOf, pointerAt, tapKey} from "../../testing/uiTestRig";
 import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UiSize} from "../node/uiSize";
 import {COLUMN_METRICS} from "../text/textMetrics";
@@ -53,20 +52,6 @@ const AUDIO_GROUP = 1;
 const OUTSIDE_X = 55;
 const OUTSIDE_Y = 18;
 
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function tap(key: Key): InputEvent[] {
-    return [{type: "keyDown", key, repeat: false, ...NO_MODIFIERS}, {type: "keyUp", key, ...NO_MODIFIERS}];
-}
-
-function pointer(type: "pointerDown" | "pointerUp", x: number, y: number): InputEvent {
-    return {type, button: PointerButton.Left, x, y, ...NO_MODIFIERS};
-}
-
 describe("UiPickerSystem", () => {
     let world: World;
     let entityManager: EntityManager;
@@ -81,15 +66,15 @@ describe("UiPickerSystem", () => {
     }
 
     function stateOf(): UiPickerState {
-        return component(entityManager, picker, UiPickerState);
+        return componentOf(entityManager, picker, UiPickerState);
     }
 
     function clickAt(x: number, y: number): string[] {
-        return [...frame(pointer("pointerDown", x, y)), ...frame(pointer("pointerUp", x, y))];
+        return [...frame(pointerAt("pointerDown", x, y)), ...frame(pointerAt("pointerUp", x, y))];
     }
 
     function click(entity: Entity): string[] {
-        const rect = component(entityManager, entity, UiRect);
+        const rect = componentOf(entityManager, entity, UiRect);
         return clickAt(rect.x + 1, rect.y + rect.height / 2);
     }
 
@@ -110,7 +95,7 @@ describe("UiPickerSystem", () => {
     function rowTexts(): string[] {
         world.step();
         const list = world.resources.get(UiDrawList);
-        const listTop = component(entityManager, stateOf().list, UiRect).y;
+        const listTop = componentOf(entityManager, stateOf().list, UiRect).y;
         const texts: string[] = [];
         for (let command = 0; command < list.count; command++) {
             if (list.kinds[command] !== UI_DRAW_TEXT || list.geometry[command * UI_DRAW_FLOATS + UI_DRAW_Y] < listTop) continue;
@@ -123,8 +108,8 @@ describe("UiPickerSystem", () => {
     function rowForegrounds(): number[] {
         const rows = entityManager.getComponent<Children>(stateOf().list, Children)?.children ?? [];
         return rows.filter(row => entityManager.isEnabled(row) && entityManager.hasComponent(row, UiListRow))
-            .sort((a, b) => component(entityManager, a, UiListRow).index - component(entityManager, b, UiListRow).index)
-            .map(row => component(entityManager, row, UiText).foreground);
+            .sort((a, b) => componentOf(entityManager, a, UiListRow).index - componentOf(entityManager, b, UiListRow).index)
+            .map(row => componentOf(entityManager, row, UiText).foreground);
     }
 
     beforeEach(() => {
@@ -134,7 +119,7 @@ describe("UiPickerSystem", () => {
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
         const root = entityManager.createEntity("root", [Object.assign(new UiLayout(), {align: "start"})]);
@@ -155,33 +140,33 @@ describe("UiPickerSystem", () => {
         open();
         expect(type("coll")).toEqual([]);
         expect(rowTexts()).toEqual(["Physics: Box Collider  3D", "Physics: Sphere Collider"]);
-        component(entityManager, stateOf().search, UiTextField).text = "zzz";
+        componentOf(entityManager, stateOf().search, UiTextField).text = "zzz";
         expect(rowTexts()).toEqual([DEFAULT_PICKER_EMPTY_TEXT]);
-        expect([frame(...tap(Key.Enter)), isOpen()]).toEqual([[], true]);
+        expect([frame(...tapKey(Key.Enter)), isOpen()]).toEqual([[], true]);
     });
 
     test("Down moves the highlight and Enter chooses it with a submit carrying the item's index, then focus returns to the picker", () => {
         open();
         type("coll");
-        frame(...tap(Key.Down));
-        expect(frame(...tap(Key.Enter))).toEqual([`submit addComponent ${SPHERE_COLLIDER}`]);
+        frame(...tapKey(Key.Down));
+        expect(frame(...tapKey(Key.Enter))).toEqual([`submit addComponent ${SPHERE_COLLIDER}`]);
         world.step();
-        expect([isOpen(), component(entityManager, picker, UiPicker).chosen, world.resources.get(UiFocus).focused === picker]).toEqual([false, SPHERE_COLLIDER, true]);
+        expect([isOpen(), componentOf(entityManager, picker, UiPicker).chosen, world.resources.get(UiFocus).focused === picker]).toEqual([false, SPHERE_COLLIDER, true]);
     });
 
     test("Up stops at the first row and Escape closes with a cancel and no choice", () => {
         open();
-        frame(...tap(Key.Up));
+        frame(...tapKey(Key.Up));
         const popup = stateOf().popup;
-        const seen = frame(...tap(Key.Escape));
+        const seen = frame(...tapKey(Key.Escape));
         world.step();
-        expect([seen, isOpen(), entityManager.exists(popup), component(entityManager, picker, UiPicker).chosen]).toEqual([[`cancel ${entityManager.nameOf(popup)}`], false, false, NO_PICKER_CHOICE]);
+        expect([seen, isOpen(), entityManager.exists(popup), componentOf(entityManager, picker, UiPicker).chosen]).toEqual([[`cancel ${entityManager.nameOf(popup)}`], false, false, NO_PICKER_CHOICE]);
     });
 
     test("a click on a row chooses that row's item", () => {
         open();
         type("box");
-        const list = component(entityManager, stateOf().list, UiRect);
+        const list = componentOf(entityManager, stateOf().list, UiRect);
         expect(clickAt(list.x + 2, list.y)).toEqual([`submit addComponent ${BOX_COLLIDER}`]);
         world.step();
         expect(isOpen()).toBe(false);
@@ -189,14 +174,14 @@ describe("UiPickerSystem", () => {
 
     test("a disabled item is dimmed unless highlighted, and neither Enter nor a click on it chooses it", () => {
         const disabledForeground = builtInUiPickerTheme().disabledForeground;
-        component(entityManager, picker, UiPicker).items = ITEMS.map((item, index) => index === BOX_COLLIDER ? Object.assign(pickerItem(item.label, item.group, item.detail), {disabled: true}) : item);
+        componentOf(entityManager, picker, UiPicker).items = ITEMS.map((item, index) => index === BOX_COLLIDER ? Object.assign(pickerItem(item.label, item.group, item.detail), {disabled: true}) : item);
         open();
         type("coll");
-        frame(...tap(Key.Down));
+        frame(...tapKey(Key.Down));
         expect(rowForegrounds().map(foreground => foreground === disabledForeground)).toEqual([true, false]);
-        frame(...tap(Key.Up));
-        expect(frame(...tap(Key.Enter))).toEqual([]);
-        const list = component(entityManager, stateOf().list, UiRect);
+        frame(...tapKey(Key.Up));
+        expect(frame(...tapKey(Key.Enter))).toEqual([]);
+        const list = componentOf(entityManager, stateOf().list, UiRect);
         expect([...clickAt(list.x + 2, list.y), isOpen()]).toEqual([true]);
     });
 
@@ -213,7 +198,7 @@ describe("UiPickerSystem", () => {
 
     test("browsing items show only without a query and searching items only with one, and a kept-open item emits its submit without closing", () => {
         const browsing = {listing: UI_PICKER_ITEM_LISTINGS.browsing, keepsOpen: true}, searching = {listing: UI_PICKER_ITEM_LISTINGS.searching};
-        component(entityManager, picker, UiPicker).items = [
+        componentOf(entityManager, picker, UiPicker).items = [
             Object.assign(pickerItem("Physics ▸"), browsing), Object.assign(pickerItem("Audio ▸"), browsing),
             ...ITEMS.map(item => Object.assign(pickerItem(item.label, item.group, item.detail), searching)),
         ];
@@ -221,32 +206,32 @@ describe("UiPickerSystem", () => {
         expect(rowTexts()).toEqual(["Physics ▸", "Audio ▸"]);
         type("coll");
         expect(rowTexts()).toEqual(["Physics: Box Collider  3D", "Physics: Sphere Collider"]);
-        component(entityManager, stateOf().search, UiTextField).text = "";
+        componentOf(entityManager, stateOf().search, UiTextField).text = "";
         world.step();
-        frame(...tap(Key.Down));
-        expect([frame(...tap(Key.Enter)), isOpen(), component(entityManager, picker, UiPicker).chosen]).toEqual([[`submit addComponent ${AUDIO_GROUP}`], true, NO_PICKER_CHOICE]);
+        frame(...tapKey(Key.Down));
+        expect([frame(...tapKey(Key.Enter)), isOpen(), componentOf(entityManager, picker, UiPicker).chosen]).toEqual([[`submit addComponent ${AUDIO_GROUP}`], true, NO_PICKER_CHOICE]);
     });
 
     test("new items highlight the picker's highlighted item when listed, and the first row otherwise", () => {
-        const pickerComponent = component(entityManager, picker, UiPicker);
+        const pickerComponent = componentOf(entityManager, picker, UiPicker);
         pickerComponent.highlighted = SPHERE_COLLIDER;
         open();
-        frame(...tap(Key.Enter));
+        frame(...tapKey(Key.Enter));
         expect(pickerComponent.chosen).toBe(SPHERE_COLLIDER);
         pickerComponent.highlighted = NO_PICKER_CHOICE;
         open();
         type("sphere");
         pickerComponent.items = [...ITEMS];
-        component(entityManager, stateOf().search, UiTextField).text = "";
+        componentOf(entityManager, stateOf().search, UiTextField).text = "";
         world.step();
-        expect(frame(...tap(Key.Enter))).toEqual([`submit addComponent ${SPRITE_RENDERER}`]);
+        expect(frame(...tapKey(Key.Enter))).toEqual([`submit addComponent ${SPRITE_RENDERER}`]);
     });
 
     test("an open popup refits its width to the items when the text metrics change", () => {
         open();
         const theme = builtInUiPickerTheme();
-        const popupWidth = () => component(entityManager, stateOf().popup, UiSize).minWidth;
-        const fittedUnder = (metrics: UiTextMetrics) => pickerPopupWidth(ITEMS, component(entityManager, picker, UiRect).width, theme, metrics);
+        const popupWidth = () => componentOf(entityManager, stateOf().popup, UiSize).minWidth;
+        const fittedUnder = (metrics: UiTextMetrics) => pickerPopupWidth(ITEMS, componentOf(entityManager, picker, UiRect).width, theme, metrics);
         expect(popupWidth()).toBe(fittedUnder(COLUMN_METRICS));
         world.resources.getOrCreate(UiLayoutHooks).text = FAKE_TEXT_METRICS;
         world.step();

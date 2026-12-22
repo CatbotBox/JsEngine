@@ -2,17 +2,16 @@ import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
+import {attachChildren, componentOf, fixedSize, tapKey, typeText} from "../../testing/uiTestRig";
 import {createSystems, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import type {Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
-import {Key, keyForCharacter} from "../../input/key";
+import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
 import {Camera} from "../../rendering/camera";
 import {ScreenSize} from "../../rendering/screenSize";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiClipboard} from "../input/uiClipboard";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
@@ -21,7 +20,6 @@ import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiHost} from "../node/uiHost";
 import {UiLayout} from "../node/uiLayout";
 import {UiLayoutHooks} from "../node/uiLayoutHooks";
-import {UiSize} from "../node/uiSize";
 import {UiTextField} from "../textField/uiTextField";
 import {fieldEditing} from "../textField/uiTextFieldEditing";
 import {UiTextFieldState} from "../textField/uiTextFieldState";
@@ -39,35 +37,6 @@ const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const CTRL_SHIFT: Modifiers = {...NO_MODIFIERS, ctrl: true, shift: true};
 const FIELD_EVENT_TYPES: ReadonlySet<string> = new Set(["change", "submit", "cancel"]);
-
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
-
-function fixedSize(width: number, height: number): UiSize {
-    return Object.assign(new UiSize(), {widthMode: "fixed", width, heightMode: "fixed", height});
-}
-
-function key(pressed: Key, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
-    return [{type: "keyDown", key: pressed, repeat: false, ...modifiers}, {type: "keyUp", key: pressed, ...modifiers}];
-}
-
-function typing(text: string): InputEvent[] {
-    const events: InputEvent[] = [];
-    for (const character of text) {
-        const typedKey = keyForCharacter(character);
-        if (typedKey !== undefined) events.push({type: "keyDown", key: typedKey.key, repeat: false, ...NO_MODIFIERS, shift: typedKey.shift});
-        events.push({type: "text", text: character});
-    }
-    return events;
-}
 
 function click(x: number, y: number, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
     return [{type: "pointerDown", button: PointerButton.Left, x, y, ...modifiers}, {type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS}];
@@ -97,21 +66,21 @@ describe("UiTextArea", () => {
 
     function rootWith(children: readonly Entity[]): void {
         const layout = Object.assign(new UiLayout(), {align: "start"});
-        attach(entityManager, entityManager.createEntity("root", [layout]), children);
+        attachChildren(entityManager, entityManager.createEntity("root", [layout]), children);
         world.step();
     }
 
     function textOf(entity: Entity): string {
-        return component(entityManager, entity, UiTextField).text;
+        return componentOf(entityManager, entity, UiTextField).text;
     }
 
     function selectionOf(entity: Entity): [number, number] {
-        const editing = fieldEditing(component(entityManager, entity, UiTextFieldState));
+        const editing = fieldEditing(componentOf(entityManager, entity, UiTextFieldState));
         return [editing.anchor, editing.caret];
     }
 
     function scrollRowsOf(entity: Entity): number {
-        return component(entityManager, entity, UiTextAreaState).scrollRows;
+        return componentOf(entityManager, entity, UiTextAreaState).scrollRows;
     }
 
     function focusOn(entity: Entity): void {
@@ -131,7 +100,7 @@ describe("UiTextArea", () => {
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
     });
@@ -140,12 +109,12 @@ describe("UiTextArea", () => {
         const notes = area("notes", "");
         rootWith([notes]);
         focusOn(notes);
-        expect(fieldEditing(component(entityManager, notes, UiTextFieldState))).toBeInstanceOf(MultiLineTextEditing);
-        expect(frame(...typing("ab"), ...key(Key.Enter), ...typing("c"))).toEqual(["change notes", "change notes", "change notes", "change notes"]);
+        expect(fieldEditing(componentOf(entityManager, notes, UiTextFieldState))).toBeInstanceOf(MultiLineTextEditing);
+        expect(frame(...typeText("ab"), ...tapKey(Key.Enter), ...typeText("c"))).toEqual(["change notes", "change notes", "change notes", "change notes"]);
         expect(textOf(notes)).toBe("ab\nc");
-        expect(frame(...key(Key.Enter, CTRL))).toEqual(["submit notes"]);
+        expect(frame(...tapKey(Key.Enter, CTRL))).toEqual(["submit notes"]);
         expect(world.resources.get(UiFocus).focused).toBe(notes);
-        frame(...key(Key.Enter, SHIFT), ...typing("d"));
+        frame(...tapKey(Key.Enter, SHIFT), ...typeText("d"));
         expect(textOf(notes)).toBe("ab\nc\nd");
         expect(blur()).toEqual(["submit notes"]);
     });
@@ -154,8 +123,8 @@ describe("UiTextArea", () => {
         const notes = area("notes", "one");
         rootWith([notes]);
         focusOn(notes);
-        frame(...key(Key.Enter), ...typing("two"));
-        expect(frame(...key(Key.Escape))).toEqual(["change notes", "cancel notes"]);
+        frame(...tapKey(Key.Enter), ...typeText("two"));
+        expect(frame(...tapKey(Key.Escape))).toEqual(["change notes", "cancel notes"]);
         expect(textOf(notes)).toBe("one");
     });
 
@@ -164,8 +133,8 @@ describe("UiTextArea", () => {
         const name = singleLine("name");
         rootWith([notes, name]);
         focusOn(name);
-        frame(...typing("x"));
-        expect(frame(...key(Key.Enter))).toEqual(["submit name"]);
+        frame(...typeText("x"));
+        expect(frame(...tapKey(Key.Enter))).toEqual(["submit name"]);
         frame({type: "paste", text: "a\nb"});
         expect(textOf(name)).toBe("xab");
     });
@@ -174,25 +143,25 @@ describe("UiTextArea", () => {
         const notes = area("notes", "abcdef\nab\nabcd");
         rootWith([notes]);
         focusOn(notes);
-        frame(...key(Key.Home, CTRL), ...key(Key.Right), ...key(Key.Right), ...key(Key.Right), ...key(Key.Right), ...key(Key.Right));
+        frame(...tapKey(Key.Home, CTRL), ...tapKey(Key.Right), ...tapKey(Key.Right), ...tapKey(Key.Right), ...tapKey(Key.Right), ...tapKey(Key.Right));
         expect(selectionOf(notes)).toEqual([5, 5]);
-        frame(...key(Key.Down));
+        frame(...tapKey(Key.Down));
         expect(selectionOf(notes)).toEqual([9, 9]);
-        frame(...key(Key.Down));
+        frame(...tapKey(Key.Down));
         expect(selectionOf(notes)).toEqual([14, 14]);
-        frame(...key(Key.Up), ...key(Key.Up));
+        frame(...tapKey(Key.Up), ...tapKey(Key.Up));
         expect(selectionOf(notes)).toEqual([5, 5]);
-        frame(...key(Key.Up));
+        frame(...tapKey(Key.Up));
         expect(selectionOf(notes)).toEqual([0, 0]);
-        frame(...key(Key.Down), ...key(Key.End));
+        frame(...tapKey(Key.Down), ...tapKey(Key.End));
         expect(selectionOf(notes)).toEqual([9, 9]);
-        frame(...key(Key.Home, SHIFT));
+        frame(...tapKey(Key.Home, SHIFT));
         expect(selectionOf(notes)).toEqual([9, 7]);
-        frame(...key(Key.Down, SHIFT));
+        frame(...tapKey(Key.Down, SHIFT));
         expect(selectionOf(notes)).toEqual([9, 10]);
-        frame(...key(Key.End, CTRL_SHIFT));
+        frame(...tapKey(Key.End, CTRL_SHIFT));
         expect(selectionOf(notes)).toEqual([9, 14]);
-        frame(...key(Key.Home, CTRL));
+        frame(...tapKey(Key.Home, CTRL));
         expect(selectionOf(notes)).toEqual([0, 0]);
     });
 
@@ -200,11 +169,11 @@ describe("UiTextArea", () => {
         const notes = area("notes", "a\nb\nc\nd\ne\nf\ng", AREA_ROWS);
         rootWith([notes]);
         focusOn(notes);
-        frame(...key(Key.Home, CTRL), ...key(Key.PageDown));
+        frame(...tapKey(Key.Home, CTRL), ...tapKey(Key.PageDown));
         expect(selectionOf(notes)).toEqual([6, 6]);
-        frame(...key(Key.PageDown), ...key(Key.PageDown));
+        frame(...tapKey(Key.PageDown), ...tapKey(Key.PageDown));
         expect(selectionOf(notes)).toEqual([12, 12]);
-        frame(...key(Key.PageUp));
+        frame(...tapKey(Key.PageUp));
         expect(selectionOf(notes)).toEqual([6, 6]);
     });
 
@@ -236,9 +205,9 @@ describe("UiTextArea", () => {
         expect(scrollRowsOf(notes)).toBe(3);
         frame(...click(0, 0.5));
         expect(selectionOf(notes)).toEqual([6, 6]);
-        frame(...key(Key.Up), ...key(Key.Up));
+        frame(...tapKey(Key.Up), ...tapKey(Key.Up));
         expect(scrollRowsOf(notes)).toBe(1);
-        frame(...key(Key.Home, CTRL));
+        frame(...tapKey(Key.Home, CTRL));
         expect(scrollRowsOf(notes)).toBe(0);
     });
 
@@ -246,10 +215,10 @@ describe("UiTextArea", () => {
         const notes = area("notes", "abcdefghijklmnop\nab");
         rootWith([notes]);
         focusOn(notes);
-        frame(...key(Key.Home, CTRL), ...key(Key.End));
-        expect(component(entityManager, notes, UiTextAreaState).scrollUnits).toBe(7);
-        frame(...key(Key.Down));
-        expect(component(entityManager, notes, UiTextAreaState).scrollUnits).toBe(2);
+        frame(...tapKey(Key.Home, CTRL), ...tapKey(Key.End));
+        expect(componentOf(entityManager, notes, UiTextAreaState).scrollUnits).toBe(7);
+        frame(...tapKey(Key.Down));
+        expect(componentOf(entityManager, notes, UiTextAreaState).scrollUnits).toBe(2);
     });
 
     test("copy and cut carry the selected line breaks and paste inserts them", () => {
@@ -258,11 +227,11 @@ describe("UiTextArea", () => {
         const notes = area("notes", "ab\ncd");
         rootWith([notes]);
         focusOn(notes);
-        frame(...key(Key.A, CTRL), ...key(Key.C, CTRL));
+        frame(...tapKey(Key.A, CTRL), ...tapKey(Key.C, CTRL));
         expect(host.writtenTexts).toEqual(["ab\ncd"]);
-        frame(...key(Key.Home, CTRL), ...key(Key.Right), ...key(Key.Down, SHIFT), ...key(Key.X, CTRL));
+        frame(...tapKey(Key.Home, CTRL), ...tapKey(Key.Right), ...tapKey(Key.Down, SHIFT), ...tapKey(Key.X, CTRL));
         expect([textOf(notes), world.resources.get(UiClipboard).text]).toEqual(["ad", "b\nc"]);
-        frame(...key(Key.V, CTRL), ...key(Key.V, CTRL));
+        frame(...tapKey(Key.V, CTRL), ...tapKey(Key.V, CTRL));
         expect(textOf(notes)).toBe("ab\ncb\ncd");
         frame({type: "paste", text: "x\r\ny"});
         expect(textOf(notes)).toBe("ab\ncb\ncx\nyd");
@@ -273,7 +242,7 @@ describe("UiTextArea", () => {
         const notes = area("notes", "WWW\niiiiii");
         rootWith([notes]);
         focusOn(notes);
-        frame(...key(Key.Home, CTRL), ...key(Key.Right), ...key(Key.Right), ...key(Key.Down));
+        frame(...tapKey(Key.Home, CTRL), ...tapKey(Key.Right), ...tapKey(Key.Right), ...tapKey(Key.Down));
         expect(selectionOf(notes)).toEqual([4 + 2 * WIDE_ADVANCE / NARROW_ADVANCE, 4 + 2 * WIDE_ADVANCE / NARROW_ADVANCE]);
         frame(...click(WIDE_ADVANCE + 0.1, 0.5));
         expect(selectionOf(notes)).toEqual([1, 1]);
@@ -287,7 +256,7 @@ describe("UiTextArea", () => {
         focusOn(notes);
         const caret = host.textInputStates[host.textInputStates.length - 1]!.caretRect;
         expect([caret.x, caret.y]).toEqual([2, 1]);
-        frame(...key(Key.Up));
+        frame(...tapKey(Key.Up));
         const moved = host.textInputStates[host.textInputStates.length - 1]!.caretRect;
         expect([moved.x, moved.y]).toEqual([2, 0]);
     });

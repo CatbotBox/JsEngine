@@ -1,12 +1,11 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {attachChildren, componentOf} from "../../testing/uiTestRig";
 import {World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import type {Entity, EntityManager} from "../../core";
 import {Camera} from "../../rendering/camera";
 import {ScreenSize} from "../../rendering/screenSize";
 import {SpriteImage} from "../../rendering/2d/spriteImage";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiBox} from "./uiBox";
 import {UI_DRAW_CLIP_BOTTOM, UI_DRAW_CLIP_LEFT, UI_DRAW_CLIP_RIGHT, UI_DRAW_CLIP_TOP, UI_DRAW_FLOATS, UI_DRAW_HEIGHT, UI_DRAW_IMAGE, UI_DRAW_TEXT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "./uiDrawList";
 import {UiDrawListSystem} from "./uiDrawListSystem";
@@ -50,17 +49,6 @@ function imageOf(image: SpriteImage | undefined, tint: number = CROSS_RGB, opaci
     return component;
 }
 
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
-
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
 function imagesOf(list: UiDrawList): DrawnImage[] {
     const drawn: DrawnImage[] = [];
     for (let command = 0; command < list.count; command++) {
@@ -86,7 +74,7 @@ describe("UiImage", () => {
     let root: Entity;
 
     function rectOf(entity: Entity): readonly number[] {
-        const rect = component(entityManager, entity, UiRect);
+        const rect = componentOf(entityManager, entity, UiRect);
         return [rect.x, rect.y, rect.width, rect.height];
     }
 
@@ -100,7 +88,7 @@ describe("UiImage", () => {
         world.getOrCreateSystem(UiDrawListSystem);
         entityManager = world.entityManager;
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
         const rootLayout = new UiLayout();
@@ -111,7 +99,7 @@ describe("UiImage", () => {
     test("an image node fits one unit per sprite column and one unit per two sprite rows", () => {
         const icon = entityManager.createEntity("icon", [imageOf(cross())]);
         const label = entityManager.createEntity("label", [new UiText()]);
-        attach(entityManager, root, [icon, label]);
+        attachChildren(entityManager, root, [icon, label]);
         world.step();
         expect(rectOf(icon)).toEqual([0, 0, CROSS_SIDE, CROSS_SIDE / 2]);
         expect(rectOf(label)[1]).toBe(CROSS_SIDE / 2);
@@ -119,16 +107,16 @@ describe("UiImage", () => {
 
     test("changing the image lays the tree out again, and changing tint or opacity draws it again", () => {
         const icon = entityManager.createEntity("icon", [imageOf(cross())]);
-        attach(entityManager, root, [icon]);
+        attachChildren(entityManager, root, [icon]);
         const drawList = list();
-        component(entityManager, icon, UiImage).image = SpriteImage.solid(WIDE_SIDE, WIDE_SIDE, CROSS_RGB);
+        componentOf(entityManager, icon, UiImage).image = SpriteImage.solid(WIDE_SIDE, WIDE_SIDE, CROSS_RGB);
         world.step();
         expect(rectOf(icon)).toEqual([0, 0, WIDE_SIDE, WIDE_SIDE / 2]);
         const built = drawList.version;
-        component(entityManager, icon, UiImage).tint = TINT_RGB;
+        componentOf(entityManager, icon, UiImage).tint = TINT_RGB;
         world.step();
         expect(drawList.version).toBe(built + 1);
-        component(entityManager, icon, UiImage).opacity = HALF_OPAQUE;
+        componentOf(entityManager, icon, UiImage).opacity = HALF_OPAQUE;
         world.step();
         expect(imagesOf(drawList).map(drawn => [drawn.tint, drawn.opacity])).toEqual([[TINT_RGB, HALF_OPAQUE]]);
     });
@@ -145,7 +133,7 @@ describe("UiImage", () => {
         const text = new UiText();
         text.text = "x";
         const icon = entityManager.createEntity("icon", [imageOf(sprite, TINT_RGB, HALF_OPAQUE), box, size, text]);
-        attach(entityManager, root, [icon]);
+        attachChildren(entityManager, root, [icon]);
         const drawList = list();
         expect(imagesOf(drawList)).toEqual([{x: 1, y: 1, width: CROSS_SIDE, height: CROSS_SIDE / 2, clip: [1, 1, 3, 2], image: sprite, tint: TINT_RGB, opacity: HALF_OPAQUE}]);
         const kinds = Array.from(drawList.kinds.subarray(0, drawList.count));
@@ -156,13 +144,13 @@ describe("UiImage", () => {
         const sprite = cross();
         const size = Object.assign(new UiSize(), {widthMode: "fixed", width: WIDE_SIDE, heightMode: "fixed", height: FRAMED_HEIGHT});
         const icon = entityManager.createEntity("icon", [Object.assign(imageOf(sprite), {fit: "stretch"}), size]);
-        attach(entityManager, root, [icon]);
+        attachChildren(entityManager, root, [icon]);
         expect(imagesOf(list()).map(drawn => [drawn.x, drawn.y, drawn.width, drawn.height, drawn.image])).toEqual([[0, 0, WIDE_SIDE, FRAMED_HEIGHT, sprite]]);
     });
 
     test("a UiImage without an image draws nothing and takes no space", () => {
         const icon = entityManager.createEntity("icon", [imageOf(undefined)]);
-        attach(entityManager, root, [icon]);
+        attachChildren(entityManager, root, [icon]);
         expect(list().count).toBe(0);
         expect(rectOf(icon)).toEqual([0, 0, 0, 0]);
     });

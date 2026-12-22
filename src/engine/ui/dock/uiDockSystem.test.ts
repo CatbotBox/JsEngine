@@ -1,10 +1,11 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {componentOf, pointerAt, tapKey} from "../../testing/uiTestRig";
 import {createSystems, NULL_ENTITY, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import type {Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
 import {Camera} from "../../rendering/camera";
@@ -44,24 +45,6 @@ const SPLITTER = 1;
 const CELL_CENTRE = 0.5;
 const EDGE_ROWS_UP = 4;
 const PANELS = ["a", "b", "c"];
-
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function pointer(type: "pointerDown" | "pointerUp", x: number, y: number, button: PointerButton = PointerButton.Left): InputEvent {
-    return {type, button, x, y, ...NO_MODIFIERS};
-}
-
-function moveTo(x: number, y: number): InputEvent {
-    return {type: "pointerMove", x, y, ...NO_MODIFIERS};
-}
-
-function tap(key: Key, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
-    return [{type: "keyDown", key, repeat: false, ...modifiers}, {type: "keyUp", key, ...modifiers}];
-}
 
 function drawnTexts(list: UiDrawList): string[] {
     const texts: string[] = [];
@@ -120,11 +103,11 @@ describe("UiDock", () => {
     }
 
     function layout(): DockLayout {
-        return component(entityManager, dock, UiDock).layout;
+        return componentOf(entityManager, dock, UiDock).layout;
     }
 
     function stateOf(): UiDockState {
-        return component(entityManager, dock, UiDockState);
+        return componentOf(entityManager, dock, UiDockState);
     }
 
     function nodeEntity(id: string): Entity {
@@ -134,7 +117,7 @@ describe("UiDock", () => {
     }
 
     function rectOf(entity: Entity): DockRect {
-        const rect = component(entityManager, entity, UiRect);
+        const rect = componentOf(entityManager, entity, UiRect);
         return {left: rect.x, top: rect.y, width: rect.width, height: rect.height};
     }
 
@@ -145,7 +128,7 @@ describe("UiDock", () => {
     }
 
     function titleOf(stackId: string, index: number): Entity {
-        return component(entityManager, nodeEntity(stackId), UiTabsState).titles[index];
+        return componentOf(entityManager, nodeEntity(stackId), UiTabsState).titles[index];
     }
 
     function centreOf(entity: Entity): [number, number] {
@@ -162,7 +145,7 @@ describe("UiDock", () => {
     }
 
     function doubleClick(x: number, y: number): InputEvent[] {
-        return [moveTo(x, y), pointer("pointerDown", x, y), pointer("pointerUp", x, y), pointer("pointerDown", x, y), pointer("pointerUp", x, y)];
+        return [pointerAt("pointerMove", x, y), pointerAt("pointerDown", x, y), pointerAt("pointerUp", x, y), pointerAt("pointerDown", x, y), pointerAt("pointerUp", x, y)];
     }
 
     function minimumOf(): DockSize {
@@ -175,7 +158,7 @@ describe("UiDock", () => {
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
         dock = entityManager.createEntity("dock", [Object.assign(new UiDock(), {layout: sampleLayout()})]);
@@ -190,7 +173,7 @@ describe("UiDock", () => {
 
     test("the layout becomes splits and tabs, each open panel's content sits in its stack's page, placed like placeDock places it", () => {
         expect(stateOf().built).toBe(layout());
-        const tabs = component(entityManager, nodeEntity("stack-2"), UiTabs);
+        const tabs = componentOf(entityManager, nodeEntity("stack-2"), UiTabs);
         expect([tabs.titles, tabs.active, tabs.closable]).toEqual([["A", "B"], 0, true]);
         const pageA = stateOf().pages.get("a")!, pageB = stateOf().pages.get("b")!;
         expect([parentOf(contents.get("a")!), parentOf(pageA), parentOf(nodeEntity("stack-2")), parentOf(nodeEntity("split-1"))]).toEqual([pageA, nodeEntity("stack-2"), nodeEntity("split-1"), dock]);
@@ -203,19 +186,19 @@ describe("UiDock", () => {
 
     test("clicking a tab activates its panel in the layout, reports a change on the dock and shows the panel's content", () => {
         const [x, y] = centreOf(titleOf("stack-2", 1));
-        expect(settle(moveTo(x, y), pointer("pointerDown", x, y), pointer("pointerUp", x, y))).toEqual(["dock change"]);
+        expect(settle(pointerAt("pointerMove", x, y), pointerAt("pointerDown", x, y), pointerAt("pointerUp", x, y))).toEqual(["dock change"]);
         expect(shape(layout().root)).toBe("row([a,*b] [*c])");
         expect([entityManager.isEnabled(stateOf().pages.get("a")!), entityManager.isEnabled(stateOf().pages.get("b")!)]).toEqual([false, true]);
     });
 
     test("closing a tab parks its content disabled under the dock, and opening the panel again puts it back", () => {
         const [x, y] = centreOf(titleOf("stack-2", 0));
-        expect(settle(moveTo(x, y), pointer("pointerDown", x, y, PointerButton.Middle), pointer("pointerUp", x, y, PointerButton.Middle))).toEqual(["dock change"]);
+        expect(settle(pointerAt("pointerMove", x, y), pointerAt("pointerDown", x, y, PointerButton.Middle), pointerAt("pointerUp", x, y, PointerButton.Middle))).toEqual(["dock change"]);
         expect(shape(layout().root)).toBe("row([*b] [*c])");
         const pageA = stateOf().pages.get("a")!;
         expect([parentOf(pageA), entityManager.isEnabled(pageA), parentOf(contents.get("a")!), entityManager.exists(contents.get("a")!)]).toEqual([dock, false, pageA, true]);
-        expect(component(entityManager, nodeEntity("stack-2"), UiTabs).titles).toEqual(["B"]);
-        component(entityManager, dock, UiDock).layout = openPanel(layout(), "a");
+        expect(componentOf(entityManager, nodeEntity("stack-2"), UiTabs).titles).toEqual(["B"]);
+        componentOf(entityManager, dock, UiDock).layout = openPanel(layout(), "a");
         settle();
         expect(shape(layout().root)).toBe("row([*a,b] [*c])");
         expect([parentOf(pageA), entityManager.isEnabled(pageA)]).toEqual([nodeEntity("stack-2"), true]);
@@ -223,9 +206,9 @@ describe("UiDock", () => {
 
     test("closing a stack's last tab removes its stack and split entities and the other stack fills the dock", () => {
         const stack3 = nodeEntity("stack-3"), split1 = nodeEntity("split-1");
-        const strip3 = component(entityManager, stack3, UiTabsState).strip;
+        const strip3 = componentOf(entityManager, stack3, UiTabsState).strip;
         const [x, y] = centreOf(titleOf("stack-3", 0));
-        settle(moveTo(x, y), pointer("pointerDown", x, y, PointerButton.Middle), pointer("pointerUp", x, y, PointerButton.Middle));
+        settle(pointerAt("pointerMove", x, y), pointerAt("pointerDown", x, y, PointerButton.Middle), pointerAt("pointerUp", x, y, PointerButton.Middle));
         expect(shape(layout().root)).toBe("[*a,b]");
         expect([entityManager.exists(stack3), entityManager.exists(split1), entityManager.exists(strip3)]).toEqual([false, false, false]);
         expect(rectOf(nodeEntity("stack-2"))).toEqual({left: 0, top: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT});
@@ -234,19 +217,19 @@ describe("UiDock", () => {
 
     test("a new layout object rebuilds in place: kept nodes keep their entities and their titles follow the panels", () => {
         const stack2 = nodeEntity("stack-2"), pageC = stateOf().pages.get("c")!;
-        component(entityManager, dock, UiDock).layout = movePanel(layout(), "c", {stack: "stack-2", index: 1});
+        componentOf(entityManager, dock, UiDock).layout = movePanel(layout(), "c", {stack: "stack-2", index: 1});
         settle();
         expect(shape(layout().root)).toBe("[a,*c,b]");
         expect([nodeEntity("stack-2"), stateOf().pages.get("c"), parentOf(pageC), stateOf().nodes.has("stack-3")]).toEqual([stack2, pageC, stack2, false]);
-        expect(component(entityManager, stack2, UiTabs).titles).toEqual(["A", "C", "B"]);
-        expect(component(entityManager, stack2, UiTabsState).titles.map(title => component(entityManager, title, UiText).text)).toEqual(["A", "C", "B"]);
+        expect(componentOf(entityManager, stack2, UiTabs).titles).toEqual(["A", "C", "B"]);
+        expect(componentOf(entityManager, stack2, UiTabsState).titles.map(title => componentOf(entityManager, title, UiText).text)).toEqual(["A", "C", "B"]);
     });
 
     test("dragging the splitter resizes the split in the layout", () => {
         const gapX = rectOf(nodeEntity("stack-2")).width + CELL_CENTRE, y = SCREEN_HEIGHT / 2;
-        frame(moveTo(gapX, y), pointer("pointerDown", gapX, y));
-        expect(frame(moveTo(gapX + 10, y))).toEqual(["dock change"]);
-        settle(pointer("pointerUp", gapX + 10, y));
+        frame(pointerAt("pointerMove", gapX, y), pointerAt("pointerDown", gapX, y));
+        expect(frame(pointerAt("pointerMove", gapX + 10, y))).toEqual(["dock change"]);
+        settle(pointerAt("pointerUp", gapX + 10, y));
         expect(findDockSplit(layout(), "split-1")!.sizes.map(size => Math.round(size * (SCREEN_WIDTH - SPLITTER)))).toEqual([40, 20]);
         expect(rectOf(nodeEntity("stack-2")).width).toBe(40);
     });
@@ -255,13 +238,13 @@ describe("UiDock", () => {
         const [x, y] = centreOf(titleOf("stack-2", 1));
         const stack3 = rectOf(nodeEntity("stack-3"));
         const edgeY = stack3.top + stack3.height - EDGE_ROWS_UP + CELL_CENTRE, middleX = stack3.left + stack3.width / 2;
-        frame(moveTo(x, y), pointer("pointerDown", x, y));
-        frame(moveTo(middleX, edgeY));
-        frame(moveTo(middleX, edgeY));
+        frame(pointerAt("pointerMove", x, y), pointerAt("pointerDown", x, y));
+        frame(pointerAt("pointerMove", middleX, edgeY));
+        frame(pointerAt("pointerMove", middleX, edgeY));
         const preview = stateOf().preview;
         expect(stateOf().drop?.target).toEqual({stack: "stack-3", edge: "bottom"});
         expect([entityManager.isEnabled(preview), rectOf(preview)]).toEqual([true, {left: stack3.left, top: stack3.top + stack3.height / 2, width: stack3.width, height: stack3.height / 2}]);
-        expect(settle(pointer("pointerUp", middleX, edgeY))).toEqual(["dock change"]);
+        expect(settle(pointerAt("pointerUp", middleX, edgeY))).toEqual(["dock change"]);
         expect(shape(layout().root)).toBe("row([*a] column([*c] [*b]))");
         expect([entityManager.isEnabled(preview), parentOf(contents.get("b")!)]).toEqual([false, stateOf().pages.get("b")]);
         const stackOfB = nodeEntity(stackOfPanel(layout(), "b")!.id);
@@ -272,23 +255,23 @@ describe("UiDock", () => {
     test("Esc cancels a tab drag without changing the layout", () => {
         const before = layout();
         const [x, y] = centreOf(titleOf("stack-2", 1));
-        frame(moveTo(x, y), pointer("pointerDown", x, y));
-        frame(moveTo(x + 20, y + 5));
-        frame(moveTo(x + 20, y + 5));
+        frame(pointerAt("pointerMove", x, y), pointerAt("pointerDown", x, y));
+        frame(pointerAt("pointerMove", x + 20, y + 5));
+        frame(pointerAt("pointerMove", x + 20, y + 5));
         expect(stateOf().drop).toBeDefined();
-        frame(...tap(Key.Escape));
-        settle(pointer("pointerUp", x + 20, y + 5));
+        frame(...tapKey(Key.Escape));
+        settle(pointerAt("pointerUp", x + 20, y + 5));
         expect([layout(), stateOf().drop, entityManager.isEnabled(stateOf().preview)]).toEqual([before, undefined, false]);
     });
 
     test("a tab click, a close, a layout set by the app and a drop are laid out and drawn in the frame they happen", () => {
         const [x, y] = centreOf(titleOf("stack-2", 1));
-        frame(moveTo(x, y), pointer("pointerDown", x, y), pointer("pointerUp", x, y));
+        frame(pointerAt("pointerMove", x, y), pointerAt("pointerDown", x, y), pointerAt("pointerUp", x, y));
         expect(drawnContents()).toEqual(["b content", "c content"]);
         const [closeX, closeY] = centreOf(titleOf("stack-3", 0));
-        frame(moveTo(closeX, closeY), pointer("pointerDown", closeX, closeY, PointerButton.Middle), pointer("pointerUp", closeX, closeY, PointerButton.Middle));
+        frame(pointerAt("pointerMove", closeX, closeY), pointerAt("pointerDown", closeX, closeY, PointerButton.Middle), pointerAt("pointerUp", closeX, closeY, PointerButton.Middle));
         expect([drawnContents(), rectOf(nodeEntity("stack-2"))]).toEqual([["b content"], {left: 0, top: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT}]);
-        component(entityManager, dock, UiDock).layout = openPanel(layout(), "c", [{rootEdge: "right"}]);
+        componentOf(entityManager, dock, UiDock).layout = openPanel(layout(), "c", [{rootEdge: "right"}]);
         frame();
         const stackOfC = nodeEntity(stackOfPanel(layout(), "c")!.id);
         const placement = placeDock(layout().root, {left: 0, top: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT}, minimumOf, SPLITTER);
@@ -297,19 +280,19 @@ describe("UiDock", () => {
         const [tabX, tabY] = centreOf(titleOf("stack-2", 1));
         const stackC = rectOf(stackOfC);
         const edgeY = stackC.top + stackC.height - EDGE_ROWS_UP + CELL_CENTRE, middleX = stackC.left + stackC.width / 2;
-        frame(moveTo(tabX, tabY), pointer("pointerDown", tabX, tabY));
-        frame(moveTo(middleX, edgeY));
-        expect(frame(pointer("pointerUp", middleX, edgeY))).toEqual(["dock change"]);
+        frame(pointerAt("pointerMove", tabX, tabY), pointerAt("pointerDown", tabX, tabY));
+        frame(pointerAt("pointerMove", middleX, edgeY));
+        expect(frame(pointerAt("pointerUp", middleX, edgeY))).toEqual(["dock change"]);
         expect([shape(layout().root), drawnContents(), rectOf(contents.get("b")!).top > stackC.top]).toEqual(["row([*a] column([*c] [*b]))", ["a content", "b content", "c content"], true]);
     });
 
     test("the keyboard resizes a dock split through its gap handle and the layout records it", () => {
         frame();
-        expect(frame(...tap(Key.Tab))).toEqual([]);
-        expect(frame(...tap(Key.Right, {...NO_MODIFIERS, shift: true}))).toEqual(["dock change"]);
+        expect(frame(...tapKey(Key.Tab))).toEqual([]);
+        expect(frame(...tapKey(Key.Right, {...NO_MODIFIERS, shift: true}))).toEqual(["dock change"]);
         expect(findDockSplit(layout(), "split-1")!.sizes.map(size => Math.round(size * (SCREEN_WIDTH - SPLITTER)))).toEqual([40, 20]);
         expect(rectOf(nodeEntity("stack-2")).width).toBe(40);
-        frame(...tap(Key.End));
+        frame(...tapKey(Key.End));
         expect(rectOf(nodeEntity("stack-3")).width).toBe(DEFAULT_DOCK_PANEL_MINIMUM_WIDTH);
     });
 
@@ -317,12 +300,12 @@ describe("UiDock", () => {
         const before = [rectOf(nodeEntity("stack-2")), rectOf(nodeEntity("stack-3"))];
         const [x, y] = centreOf(titleOf("stack-3", 0));
         expect(frame(...doubleClick(x, y))).toEqual(["dock change"]);
-        expect(component(entityManager, dock, UiDock).maximized).toBe("stack-3");
+        expect(componentOf(entityManager, dock, UiDock).maximized).toBe("stack-3");
         expect([rectOf(nodeEntity("stack-3")), laidOut(nodeEntity("stack-2")), drawnContents()]).toEqual([{left: 0, top: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT}, false, ["c content"]]);
         expect(shape(layout().root)).toBe("row([*a,b] [*c])");
         const [maximizedX, maximizedY] = centreOf(titleOf("stack-3", 0));
         expect(frame(...doubleClick(maximizedX, maximizedY))).toEqual(["dock change"]);
-        expect(component(entityManager, dock, UiDock).maximized).toBe(NO_MAXIMIZED_STACK);
+        expect(componentOf(entityManager, dock, UiDock).maximized).toBe(NO_MAXIMIZED_STACK);
         expect([rectOf(nodeEntity("stack-2")), rectOf(nodeEntity("stack-3"))]).toEqual(before);
         expect(drawnContents()).toEqual(["a content", "c content"]);
     });
@@ -331,8 +314,8 @@ describe("UiDock", () => {
         const [x, y] = centreOf(titleOf("stack-3", 0));
         frame(...doubleClick(x, y));
         const [closeX, closeY] = centreOf(titleOf("stack-3", 0));
-        frame(moveTo(closeX, closeY), pointer("pointerDown", closeX, closeY, PointerButton.Middle), pointer("pointerUp", closeX, closeY, PointerButton.Middle));
-        expect([component(entityManager, dock, UiDock).maximized, shape(layout().root), drawnContents()]).toEqual([NO_MAXIMIZED_STACK, "[*a,b]", ["a content"]]);
+        frame(pointerAt("pointerMove", closeX, closeY), pointerAt("pointerDown", closeX, closeY, PointerButton.Middle), pointerAt("pointerUp", closeX, closeY, PointerButton.Middle));
+        expect([componentOf(entityManager, dock, UiDock).maximized, shape(layout().root), drawnContents()]).toEqual([NO_MAXIMIZED_STACK, "[*a,b]", ["a content"]]);
         expect(rectOf(nodeEntity("stack-2"))).toEqual({left: 0, top: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT});
     });
 });

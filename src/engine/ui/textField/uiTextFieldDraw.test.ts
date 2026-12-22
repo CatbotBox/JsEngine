@@ -1,16 +1,14 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {attachChildren, componentOf, fixedWidth, tapKey} from "../../testing/uiTestRig";
 import {createSystems, World} from "../../core";
 import type {Component, Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
-import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {Camera} from "../../rendering/camera";
 import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiBox} from "../node/uiBox";
 import {
     UI_DRAW_CARET,
@@ -28,7 +26,6 @@ import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiFocus} from "../input/uiFocus";
 import {UiLayout} from "../node/uiLayout";
-import {UiSize} from "../node/uiSize";
 import {UiTextField} from "./uiTextField";
 
 const SCREEN_WIDTH = 40;
@@ -51,24 +48,6 @@ interface Drawn {
     readonly clipRight: number;
 }
 
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
-
-function fixedWidth(width: number): UiSize {
-    const size = new UiSize();
-    size.widthMode = "fixed";
-    size.width = width;
-    return size;
-}
-
 function textField(text: string, placeholder: string = ""): UiTextField {
     const field = new UiTextField();
     field.text = text;
@@ -78,10 +57,6 @@ function textField(text: string, placeholder: string = ""): UiTextField {
     field.selectionBackground = SELECTION;
     field.caretColor = CARET;
     return field;
-}
-
-function key(pressed: Key): InputEvent[] {
-    return [{type: "keyDown", key: pressed, repeat: false, ...NO_MODIFIERS}, {type: "keyUp", key: pressed, ...NO_MODIFIERS}];
 }
 
 function composing(text: string, caret: number = 0): InputEvent {
@@ -133,7 +108,7 @@ describe("text field drawing", () => {
         layout.align = "start";
         layout.paddingLeft = 2;
         const root = entityManager.createEntity("root", [layout]);
-        attach(entityManager, root, [entity]);
+        attachChildren(entityManager, root, [entity]);
         world.step();
         return entity;
     }
@@ -150,7 +125,7 @@ describe("text field drawing", () => {
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
     });
@@ -160,7 +135,7 @@ describe("text field drawing", () => {
         expect(drawn()).toEqual([`text 2 "hello" ${FOREGROUND}`]);
         focusOn(field);
         expect(drawn()).toEqual([`fill 2 5 ${SELECTION}`, `text 2 "hello" ${FOREGROUND}`, `caret 7 ${CARET}`]);
-        expect(drawn(...key(Key.End), ...key(Key.Left), ...key(Key.Left))).toEqual([`text 2 "hello" ${FOREGROUND}`, `caret 5 ${CARET}`]);
+        expect(drawn(...tapKey(Key.End), ...tapKey(Key.Left), ...tapKey(Key.Left))).toEqual([`text 2 "hello" ${FOREGROUND}`, `caret 5 ${CARET}`]);
     });
 
     test("an empty field shows its placeholder in the placeholder colour, with the caret on its first column while focused", () => {
@@ -174,8 +149,8 @@ describe("text field drawing", () => {
         const field = placed(textField("abcdefgh"), NARROW_WIDTH);
         expect(drawn()).toEqual([`text 2 "abcd" ${FOREGROUND}`]);
         focusOn(field);
-        expect(drawn(...key(Key.End))).toEqual([`text 2 "fgh" ${FOREGROUND}`, `caret 5 ${CARET}`]);
-        expect(drawn(...key(Key.Home))).toEqual([`text 2 "abcd" ${FOREGROUND}`, `caret 2 ${CARET}`]);
+        expect(drawn(...tapKey(Key.End))).toEqual([`text 2 "fgh" ${FOREGROUND}`, `caret 5 ${CARET}`]);
+        expect(drawn(...tapKey(Key.Home))).toEqual([`text 2 "abcd" ${FOREGROUND}`, `caret 2 ${CARET}`]);
         const commands = drawnOf(world.resources.get(UiDrawList));
         expect(commands.map(command => [command.clipLeft, command.clipRight])).toEqual([[2, 6], [2, 6]]);
     });
@@ -183,8 +158,8 @@ describe("text field drawing", () => {
     test("text written by game code is clamped into view with the caret at its end", () => {
         const field = placed(textField("abcdefgh"), NARROW_WIDTH);
         focusOn(field);
-        drawn(...key(Key.End));
-        component(entityManager, field, UiTextField).text = "ab";
+        drawn(...tapKey(Key.End));
+        componentOf(entityManager, field, UiTextField).text = "ab";
         expect(drawn()).toEqual([`text 2 "ab" ${FOREGROUND}`, `caret 4 ${CARET}`]);
     });
 
@@ -202,7 +177,7 @@ describe("text field drawing", () => {
     test("a composition draws its preedit inline at the caret in the field's colours, with the caret at the composition caret", () => {
         const field = placed(textField("hello"), WIDE_WIDTH);
         focusOn(field);
-        drawn(...key(Key.End), ...key(Key.Left), ...key(Key.Left));
+        drawn(...tapKey(Key.End), ...tapKey(Key.Left), ...tapKey(Key.Left));
         expect(drawn(composing("XY", 1))).toEqual([`text 2 "helXYlo" ${FOREGROUND}`, `caret 6 ${CARET}`]);
         expect(drawn(composing(""))).toEqual([`text 2 "hello" ${FOREGROUND}`, `caret 5 ${CARET}`]);
     });
@@ -219,7 +194,7 @@ describe("text field drawing", () => {
         expect(drawn(composing("ka", 2))).toEqual([`text 2 "ka" ${FOREGROUND}`, `caret 4 ${CARET}`]);
         const narrow = placed(textField("abcdefgh"), NARROW_WIDTH);
         focusOn(narrow);
-        expect(drawn(...key(Key.End), composing("XYZ", 3)).slice(-2)).toEqual([`text 2 "XYZ" ${FOREGROUND}`, `caret 5 ${CARET}`]);
+        expect(drawn(...tapKey(Key.End), composing("XYZ", 3)).slice(-2)).toEqual([`text 2 "XYZ" ${FOREGROUND}`, `caret 5 ${CARET}`]);
     });
 });
 
@@ -229,7 +204,7 @@ describe("text field drawing without the UI input systems", () => {
         world.getOrCreateSystem(UiDrawListSystem);
         const entityManager = world.entityManager;
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
         const box = new UiBox();

@@ -2,16 +2,15 @@ import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
 import {FAKE_CARET_UNITS, FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
+import {attachChildren, componentOf, fixedWidth, tapKey, typeText} from "../../testing/uiTestRig";
 import {createSystems, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import type {Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
-import {Key, keyForCharacter} from "../../input/key";
+import {Key} from "../../input/key";
 import {Camera} from "../../rendering/camera";
 import {ScreenSize} from "../../rendering/screenSize";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiEvents} from "../input/uiEvents";
@@ -21,7 +20,6 @@ import type {UiTextInputState} from "../node/uiHost";
 import {UiLayout} from "../node/uiLayout";
 import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UiScale} from "../node/uiScale";
-import {UiSize} from "../node/uiSize";
 import {UiTextField} from "./uiTextField";
 import {fieldEditing} from "./uiTextFieldEditing";
 import {UiTextFieldState} from "./uiTextFieldState";
@@ -38,38 +36,6 @@ interface FieldOptions {
     readonly text?: string;
     readonly selectOnFocus?: boolean;
     readonly width?: number;
-}
-
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
-
-function fixedWidth(width: number): UiSize {
-    const size = new UiSize();
-    size.widthMode = "fixed";
-    size.width = width;
-    return size;
-}
-
-function key(pressed: Key, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
-    return [{type: "keyDown", key: pressed, repeat: false, ...modifiers}, {type: "keyUp", key: pressed, ...modifiers}];
-}
-
-function typing(text: string): InputEvent[] {
-    const events: InputEvent[] = [];
-    for (const character of text) {
-        const typedKey = keyForCharacter(character);
-        if (typedKey !== undefined) events.push({type: "keyDown", key: typedKey.key, repeat: false, ...NO_MODIFIERS, shift: typedKey.shift});
-        events.push({type: "text", text: character});
-    }
-    return events;
 }
 
 function composing(text: string, caret: number = [...text].length): InputEvent {
@@ -111,17 +77,17 @@ describe("text field composition", () => {
         layout.paddingLeft = 1;
         layout.paddingTop = 2;
         const entity = entityManager.createEntity("root", [rootScale, layout]);
-        attach(entityManager, entity, children);
+        attachChildren(entityManager, entity, children);
         world.step();
         return entity;
     }
 
     function textOf(entity: Entity): string {
-        return component(entityManager, entity, UiTextField).text;
+        return componentOf(entityManager, entity, UiTextField).text;
     }
 
     function stateOf(entity: Entity): UiTextFieldState {
-        return component(entityManager, entity, UiTextFieldState);
+        return componentOf(entityManager, entity, UiTextFieldState);
     }
 
     function preeditOf(entity: Entity): [string, number] {
@@ -148,7 +114,7 @@ describe("text field composition", () => {
         host = new MemoryUiHost();
         world.resources.insert(new UiHost(host));
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
     });
@@ -161,7 +127,7 @@ describe("text field composition", () => {
         expect([textOf(name), preeditOf(name), fieldEditing(stateOf(name)).undoSteps, input.keyboardClaimed]).toEqual(["ab", ["かな", 1], 0, true]);
         expect(frame(COMPOSITION_END, {type: "text", text: "仮名"})).toEqual(["change name"]);
         expect([textOf(name), preeditOf(name)]).toEqual(["ab仮名", ["", 0]]);
-        frame(...key(Key.Z, CTRL));
+        frame(...tapKey(Key.Z, CTRL));
         expect(textOf(name)).toBe("ab");
     });
 
@@ -177,10 +143,10 @@ describe("text field composition", () => {
         const name = field("name", {text: "ab", selectOnFocus: false});
         rootWith([name]);
         focusOn(name);
-        frame(...typing("c"), composing("k"));
-        expect(frame(...key(Key.Escape))).toEqual([]);
+        frame(...typeText("c"), composing("k"));
+        expect(frame(...tapKey(Key.Escape))).toEqual([]);
         expect([textOf(name), preeditOf(name), input.keyboardClaimed]).toEqual(["abc", ["", 0], true]);
-        expect(frame(...key(Key.Escape))).toEqual(["change name", "cancel name"]);
+        expect(frame(...tapKey(Key.Escape))).toEqual(["change name", "cancel name"]);
         expect(textOf(name)).toBe("ab");
     });
 
@@ -198,9 +164,9 @@ describe("text field composition", () => {
         rootWith([name]);
         focusOn(name);
         expect(host.textInputStates).toEqual([caretAt(4, 2)]);
-        frame(...typing("d"));
+        frame(...typeText("d"));
         frame();
-        frame(...key(Key.Home));
+        frame(...tapKey(Key.Home));
         expect(host.textInputStates).toEqual([caretAt(4, 2), caretAt(5, 2), caretAt(1, 2)]);
         frame(composing("xyz", 2));
         expect(host.textInputStates.at(-1)).toEqual(caretAt(3, 2));
