@@ -324,6 +324,12 @@ export const CONTROLS = TouchControls;
         expect(taskSystemsListed({[CODE_FILE]: sceneLoad})).toBe(true);
     });
 
+    test("code hosting a child world brings the task system that runs its hosting task and the system that triggers polled children", () => {
+        const hosting = `import type {Entity, World} from "@jsengine/engine/core";\nimport {startHostedWorld} from "@jsengine/engine/hostedWorlds";\nimport type {HostedWorker} from "@jsengine/engine/hostedWorlds";\nimport {FREE_RUNNING} from "@jsengine/engine/tasks";\nexport function host(world: World, entity: Entity, worker: HostedWorker): void {\n    startHostedWorld(world, world.entityManager, entity, {placement: "ownWorker", worker}, FREE_RUNNING);\n}\n`;
+        const shared = sourceOf(generate({[CODE_FILE]: hosting}).systems, GENERATED_SYSTEMS_FILE);
+        expect([listed(shared, "...TASK_SYSTEMS"), listed(shared, "...HOSTED_WORLD_SYSTEMS")]).toEqual([true, true]);
+    });
+
     test("a project that starts no task gets no task system", () => {
         expect(taskSystemsListed({[SCENE_FILE]: sceneNaming("LocalPosition", "AudioSource")})).toBe(false);
     });
