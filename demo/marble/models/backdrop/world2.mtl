@@ -1,0 +1,4 @@
+newmtl Picture
+Kd 0 0 0
+Ke 1 1 1
+map_Kd world2.jpg

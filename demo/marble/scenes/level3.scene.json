@@ -123,9 +123,9 @@
         },
         "RenderMesh": {
           "mesh": {
-            "path": "models/backdrop/backdrop.obj"
+            "path": "models/backdrop/world1.obj"
           },
-          "color": "#333d6b",
+          "color": "#ffffff",
           "faceCulling": "BackFaces",
           "castsShadows": false
         },
@@ -1978,7 +1978,7 @@
       "lodTrianglesPerPixel": 0.25
     },
     "GpuMeshPassSettings": {
-      "textureFiltering": "nearest",
+      "textureFiltering": "linear",
       "sampleCount": "multisample4",
       "orthographicDepthRange": 1000,
       "evictUnusedAfterFrames": 600,
@@ -1991,7 +1991,7 @@
       "depthBiasTexels": 0.5,
       "normalBiasTexels": 1.5,
       "slopeBias": 1,
-      "filterRadiusTexels": 1,
+      "filterRadiusTexels": 2.5,
       "strength": 1
     }
   }

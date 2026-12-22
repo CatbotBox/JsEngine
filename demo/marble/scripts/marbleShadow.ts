@@ -9,8 +9,7 @@ import {DirectionalLight, RenderMesh} from "@jsengine/engine/rendering/3d";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition, LocalRotation, LocalScale, LocalToWorld} from "@jsengine/engine/translation";
 import {AttractMarble, CheckpointMarker, GoalPad, Marble, MarbleShadow, PlainFloor} from "./components";
-import {DARK_TILE_SHADE} from "./floorTileMesh";
-import {floorTilesShown} from "./floorTiles";
+import {boardMeshesShown} from "./board/boardMeshSystem";
 import {fractionBetween} from "./fractions";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {dropInOffsetUnits, MarbleLookSystem} from "./marbleLook";
@@ -20,6 +19,7 @@ import type {BlobShadow} from "../generated/config";
 
 const SHADOW_PREFAB_FIELD = "MarbleConfig.shadow.prefab";
 const GPU_BACKEND = "gpu";
+const TEXTURED_FLOOR_SHADE = 0.84;
 const GROUNDED_UNITS = 0;
 const FULL_SHADE = 1;
 const FLAT_THICKNESS = 1;
@@ -200,7 +200,7 @@ export class MarbleShadowSystem extends System {
 
     private groundColorOf(ground: Entity, config: BlobShadow): number {
         const entities = this.world.entityManager, color = entities.getComponent<RenderMesh>(ground, RenderMesh)?.color ?? config.surfaceColor;
-        return entities.hasComponent(ground, PlainFloor) && floorTilesShown(this.world) ? lerpPackedRgb(BLACK_RGB, color, DARK_TILE_SHADE) : color;
+        return entities.hasComponent(ground, PlainFloor) && boardMeshesShown(activeRenderBackend(this.world)) ? lerpPackedRgb(BLACK_RGB, color, TEXTURED_FLOOR_SHADE) : color;
     }
 
     private surfaceColorAt(point: ReadonlyVec<3>, groundColor: number): number {
