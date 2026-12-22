@@ -42,7 +42,9 @@
           "durationMs": 500,
           "remainingMs": 500
         },
-        "TanksEffect": {}
+        "TanksEffect": {
+          "look": "Smoke"
+        }
       }
     }
   ]

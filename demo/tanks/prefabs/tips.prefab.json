@@ -55,7 +55,10 @@
           "text": "",
           "alignX": "center"
         },
-        "TanksMenuHeading": {}
+        "TanksMenuHeading": {},
+        "UiScale": {
+          "scale": 1.5
+        }
       }
     },
     {

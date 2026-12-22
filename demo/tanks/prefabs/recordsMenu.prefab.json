@@ -60,6 +60,9 @@
           "text": "R E C O R D S",
           "alignX": "center",
           "foreground": "#40c0ff"
+        },
+        "UiScale": {
+          "scale": 1.5
         }
       }
     },
