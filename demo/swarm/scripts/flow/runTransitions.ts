@@ -1,6 +1,7 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
+import {DataAssets, dataAssetPathOf, sceneLoadInProgress, startSceneLoad} from "@jsengine/engine/scene";
+import {worldTaskEntityOf} from "@jsengine/engine/tasks";
 import {SwarmState} from "../../generated/config";
 
 export const TITLE_SCENE_FILE = "scenes/title.scene.json";
@@ -19,10 +20,10 @@ export function reloadSwarmState(world: World, state: SwarmState): void {
     }
 }
 
-export function loadSceneLoggingFailures(world: World, path: string): Promise<void> {
-    return world.resources.get(SceneLoader).load(path)
-        .then(() => undefined)
-        .catch(error => {
-            if (!(error instanceof SceneLoadCancelledError)) console.error(`Swarm could not load the scene ${path}`, error);
-        });
+export function loadSwarmScene(world: World, path: string): void {
+    startSceneLoad(world, world.entityManager, worldTaskEntityOf(world), path);
+}
+
+export function swarmSceneLoading(world: World): boolean {
+    return sceneLoadInProgress(world, worldTaskEntityOf(world));
 }

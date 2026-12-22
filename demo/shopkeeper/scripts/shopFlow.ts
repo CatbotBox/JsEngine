@@ -1,6 +1,7 @@
 import {commandBufferOf, ENTITIES_INCLUDING_DISABLED} from "@jsengine/engine/core";
 import type {Entity, System, SystemCtor, World} from "@jsengine/engine/core";
-import {SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
+import {SceneLoader, sceneLoadInProgress, startSceneLoad} from "@jsengine/engine/scene";
+import {worldTaskEntityOf} from "@jsengine/engine/tasks";
 import {closeUiModal, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {Customer, ShopDaySummary, ShopSalePopup} from "./components";
 import {ShopPauseSystem} from "./pauseMenu";
@@ -18,12 +19,12 @@ export const SHOP_SCENE_FILE = "scenes/shop.scene.json";
 
 const SUMMARY_ROWS = {read: {summary: ShopDaySummary}};
 
-export function loadSceneLoggingFailures(world: World, path: string): Promise<void> {
-    return world.resources.get(SceneLoader).load(path)
-        .then(() => undefined)
-        .catch(error => {
-            if (!(error instanceof SceneLoadCancelledError)) console.error(`Shopkeeper could not load the scene ${path}`, error);
-        });
+export function loadShopScene(world: World, path: string): void {
+    startSceneLoad(world, world.entityManager, worldTaskEntityOf(world), path);
+}
+
+export function shopSceneLoading(world: World): boolean {
+    return sceneLoadInProgress(world, worldTaskEntityOf(world));
 }
 
 export class ShopFlowSystem extends ShopSystem {
@@ -31,7 +32,6 @@ export class ShopFlowSystem extends ShopSystem {
     private readonly _popups = this.createEntityQuery([ShopSalePopup]);
     private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
     private readonly _openSummaries: Entity[] = [];
-    private _sceneLoading = false;
     private _pendingOpening: ShopOpening = ShopOpening.None;
 
     override updateAfter(): readonly SystemCtor<System>[] {
@@ -51,7 +51,7 @@ export class ShopFlowSystem extends ShopSystem {
             return;
         }
         this.takeOpening(requests);
-        if (this._sceneLoading) return;
+        if (shopSceneLoading(this.world)) return;
         if (this._pendingOpening !== ShopOpening.None) {
             if (this.activeScenePath() === SHOP_SCENE_FILE) this.open(this._pendingOpening);
             this._pendingOpening = ShopOpening.None;
@@ -64,9 +64,9 @@ export class ShopFlowSystem extends ShopSystem {
         const opening = requests.opening;
         if (opening === ShopOpening.None) return;
         requests.opening = ShopOpening.None;
-        if (this._sceneLoading || this._pendingOpening !== ShopOpening.None) return;
+        if (shopSceneLoading(this.world) || this._pendingOpening !== ShopOpening.None) return;
         this._pendingOpening = opening;
-        this.loadScene(SHOP_SCENE_FILE);
+        loadShopScene(this.world, SHOP_SCENE_FILE);
     }
 
     private open(opening: ShopOpening): void {
@@ -81,7 +81,7 @@ export class ShopFlowSystem extends ShopSystem {
         this.closeSummaries();
         reloadShopState(this.world);
         this._pendingOpening = ShopOpening.None;
-        this.loadScene(TITLE_SCENE_FILE);
+        loadShopScene(this.world, TITLE_SCENE_FILE);
     }
 
     private closeSummaries(): void {
@@ -97,10 +97,4 @@ export class ShopFlowSystem extends ShopSystem {
         return this.world.resources.get(SceneLoader).active()?.path;
     }
 
-    private loadScene(path: string): void {
-        this._sceneLoading = true;
-        void loadSceneLoggingFailures(this.world, path).finally(() => {
-            this._sceneLoading = false;
-        });
-    }
 }

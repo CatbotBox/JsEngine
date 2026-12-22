@@ -17,7 +17,7 @@ import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
 import {TIPS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
 import {applyOverrides} from "../../balance/configOverrides";
 import {FRAME_MS} from "../../balance/frames";
-import {loadingSceneShown} from "./sceneShown";
+import {sceneLoadsSettled} from "./sceneLoadsSettled";
 import {RunPlayer} from "./runPlayer";
 import {RunScope} from "./runTypes";
 import type {RunJob, RunResult, RunSettings} from "./runTypes";
@@ -32,7 +32,7 @@ const FIRST_STAGE_NUMBER = 1;
 
 async function stepUntil(world: World, done: () => boolean, what: string): Promise<void> {
     for (let frame = 0; frame < MAX_SCENE_FRAMES && !done(); frame++) {
-        await loadingSceneShown(world);
+        await sceneLoadsSettled(world);
         world.step(FRAME_MS);
     }
     if (!done()) throw new Error(`Tanks did not reach ${what} within ${MAX_SCENE_FRAMES} frames`);
@@ -59,7 +59,7 @@ export async function insertTipsSeenSaveData(world: World): Promise<void> {
 export async function enterFirstStage(world: World, settings: RunSettings): Promise<void> {
     const state = world.resources.get(TanksState);
     await stepUntil(world, () => state.phase === TanksPhase.Title && world.resources.get(SceneLoader).active()?.path === TITLE_SCENE_FILE, "the title screen");
-    await loadingSceneShown(world);
+    await sceneLoadsSettled(world);
     const config = world.resources.get(TanksConfig);
     applyOverrides(config, settings.overrides);
     config.bot.randomSeed = settings.seed;

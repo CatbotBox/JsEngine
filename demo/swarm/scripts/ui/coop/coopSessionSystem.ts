@@ -2,7 +2,7 @@ import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engi
 import type {SystemCtor} from "@jsengine/engine/core";
 import {LocalGameServer, LocalGameServerState, NetworkClient, NetworkClientState} from "@jsengine/engine/network";
 import {SwarmConfig, SwarmState} from "../../../generated/config";
-import {loadSceneLoggingFailures, reloadSwarmState, TITLE_SCENE_FILE} from "../../flow/runTransitions";
+import {loadSwarmScene, reloadSwarmState, TITLE_SCENE_FILE} from "../../flow/runTransitions";
 import {SwarmControlSystem} from "../../flow/controlSystem";
 import {adoptConnection, connectToOwnServer, coopSessionOf, finishCoop, SwarmCoopRole, SwarmCoopStage} from "./coopSession";
 import type {SwarmCoopSession} from "./coopSession";
@@ -81,7 +81,7 @@ export class SwarmCoopSessionSystem extends System {
         if (!session.leaving) {
             session.notice = lostConnectionNotice(this.world.resources.get(SwarmConfig).coop.menu, client);
             reloadSwarmState(this.world, this.world.resources.get(SwarmState));
-            void loadSceneLoggingFailures(this.world, TITLE_SCENE_FILE);
+            loadSwarmScene(this.world, TITLE_SCENE_FILE);
         }
         this.end(session);
     }
