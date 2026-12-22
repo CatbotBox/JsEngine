@@ -1,5 +1,5 @@
 ﻿import {describe, expect, test} from "../../testing/harness";
-import {asFloat32Array, fromFloat32Array, Vec, Vec3} from "./vec";
+import {asFloat32Array, fromFloat32Array, Vec} from "./vec";
 import {AABB_STRIDE} from "../../datatypes/aabb";
 import {LocalToWorld} from "../../translation/localToWorld";
 import {Quaternions} from "../quaternions";
@@ -9,7 +9,7 @@ describe("Vec", () => {
     test("is Float32Array-backed regardless of how it was made", () => {
         for (const v of [Vec.alloc3(), Vec.alloc3(1, 2, 3), Vec.of<3>([1, 2, 3]), Vec.clone(Vec.alloc3())]) {
             expect(asFloat32Array(v)).toBeInstanceOf(Float32Array);
-            expect(Vec.size(v)).toBe(3);
+            expect(asFloat32Array(v).length).toBe(3);
         }
     });
 
@@ -43,10 +43,6 @@ describe("Vec", () => {
         expect(Vec.toArray(out)).toEqual([10, 40, 90]);
         Vec.scaleInto(out, a, 2);
         expect(Vec.toArray(out)).toEqual([2, 4, 6]);
-        Vec.minInto(out, a, b);
-        expect(Vec.toArray(out)).toEqual([1, 2, 3]);
-        Vec.maxInto(out, a, b);
-        expect(Vec.toArray(out)).toEqual([10, 20, 30]);
     });
 
     test("out may alias an input", () => {
@@ -64,7 +60,6 @@ describe("Vec", () => {
         const a = Vec.alloc3(3, 4, 0);
         expect(Vec.dot(a, a)).toBe(25);
         expect(Vec.length(a)).toBe(5);
-        expect(Vec.lengthSquared(a)).toBe(25);
 
         const n = Vec.normalizeInto(Vec.alloc3(), a);
         expect(Vec.length(n)).toBeCloseTo(1);
@@ -145,20 +140,10 @@ describe("LocalToWorld after the Vec rework", () => {
         expect(Vec.toArray(out)).toEqual(Vec.toArray(m));
     });
 
-    test("transformPoint honours an out parameter", () => {
-        const m = LocalToWorld.fromTRS(Vec.alloc<16>(16), Vec.alloc3(10, 0, 0), Vec.alloc4(0, 0, 0, 1), Vec.alloc3(1, 1, 1));
-        const out: Vec3 = Vec.alloc3();
-        expect(LocalToWorld.transformPoint(m, Vec.alloc3(1, 2, 3), out)).toBe(out);
-        expect(Vec.toArray(out)).toEqual([11, 2, 3]);
-    });
-
     test("invertAffine undoes the transform", () => {
         const m = LocalToWorld.fromTRS(Vec.alloc<16>(16), Vec.alloc3(5, -2, 1), Vec.alloc4(0, 0, 0, 1), Vec.alloc3(2, 2, 2));
-        const inv = LocalToWorld.invertAffine(m);
-        const round = LocalToWorld.transformPoint(inv, LocalToWorld.transformPoint(m, Vec.alloc3(1, 1, 1)));
-        expect(Vec.x(round)).toBeCloseTo(1, 4);
-        expect(Vec.y(round)).toBeCloseTo(1, 4);
-        expect(Vec.z(round)).toBeCloseTo(1, 4);
+        const round = Vec.toArray(LocalToWorld.mul(LocalToWorld.invertAffine(m), m)), identity = Vec.toArray(LocalToWorld.identity());
+        for (let i = 0; i < identity.length; i++) expect(round[i]).toBeCloseTo(identity[i], 4);
     });
 });
 

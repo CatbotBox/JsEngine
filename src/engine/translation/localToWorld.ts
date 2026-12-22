@@ -230,11 +230,6 @@ export class LocalToWorld extends Component implements F32Backed {
         return out;
     }
 
-    public mul(other: ReadonlyVec16) {
-        LocalToWorld.mul(other, this.matrix, this.matrix);
-        this.notifyChanged();
-    }
-
     public static fromTRSAt(
         out: Float32Array, off: number,
         px: number, py: number, pz: number,
@@ -350,28 +345,6 @@ export class LocalToWorld extends Component implements F32Backed {
         o[13] = a1 * b0 + a5 * b1 + a9 * b2 + a13 * b3;
         o[14] = a2 * b0 + a6 * b1 + a10 * b2 + a14 * b3;
         o[15] = a3 * b0 + a7 * b1 + a11 * b2 + a15 * b3;
-        return out;
-    }
-
-    public static transformPoint(m: ReadonlyVec16, point: ReadonlyVec3, out: Vec3 = Vec3.alloc()): Vec3 {
-        const mm = raw(m), p = raw(point), o = raw(out);
-        const ox = mm[0] * p[0] + mm[4] * p[1] + mm[8] * p[2] + mm[12];
-        const oy = mm[1] * p[0] + mm[5] * p[1] + mm[9] * p[2] + mm[13];
-        const oz = mm[2] * p[0] + mm[6] * p[1] + mm[10] * p[2] + mm[14];
-        o[0] = ox;
-        o[1] = oy;
-        o[2] = oz;
-        return out;
-    }
-
-    public static transformDirection(m: ReadonlyVec16, direction: ReadonlyVec3, out: Vec3 = Vec3.alloc()): Vec3 {
-        const mm = raw(m), d = raw(direction), o = raw(out);
-        const ox = mm[0] * d[0] + mm[4] * d[1] + mm[8] * d[2];
-        const oy = mm[1] * d[0] + mm[5] * d[1] + mm[9] * d[2];
-        const oz = mm[2] * d[0] + mm[6] * d[1] + mm[10] * d[2];
-        o[0] = ox;
-        o[1] = oy;
-        o[2] = oz;
         return out;
     }
 
