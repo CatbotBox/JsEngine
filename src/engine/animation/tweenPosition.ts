@@ -3,13 +3,13 @@ import type {EntityWriteOptions} from "../core/entityWriteOptions";
 import {Vec3} from "../math/types/vec";
 import type {ReadonlyVec3} from "../math/types/vec";
 import {LocalPosition} from "../translation/localPosition";
-import {startVectorTween, Tween} from "./tween";
-import type {TweenStartOptions} from "./tween";
+import {startVectorTween, TweenComponent} from "./tweenComponent";
+import type {TweenStartOptions} from "./tweenComponent";
 import {TweenPositionCurve} from "./tweenPositionCurve";
 
 const NO_START_OPTIONS: TweenStartOptions<ReadonlyVec3> = {};
 
-export class TweenPosition extends Tween {
+export class TweenPosition extends TweenComponent {
     static readonly requires = [LocalPosition];
 
     public readonly from: Vec3 = Vec3.alloc();

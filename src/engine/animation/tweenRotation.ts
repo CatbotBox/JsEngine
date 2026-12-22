@@ -3,14 +3,14 @@ import type {EntityWriteOptions} from "../core/entityWriteOptions";
 import {Vec4} from "../math/types/vec";
 import type {ReadonlyVec4} from "../math/types/vec";
 import {LocalRotation} from "../translation/localRotation";
-import {startVectorTween, Tween} from "./tween";
-import type {TweenStartOptions} from "./tween";
+import {startVectorTween, TweenComponent} from "./tweenComponent";
+import type {TweenStartOptions} from "./tweenComponent";
 import {TweenRotationCurve} from "./tweenRotationCurve";
 
 const IDENTITY_W = 1;
 const NO_START_OPTIONS: TweenStartOptions<ReadonlyVec4> = {};
 
-export class TweenRotation extends Tween {
+export class TweenRotation extends TweenComponent {
     static readonly requires = [LocalRotation];
 
     public readonly from: Vec4 = Vec4.alloc(0, 0, 0, IDENTITY_W);

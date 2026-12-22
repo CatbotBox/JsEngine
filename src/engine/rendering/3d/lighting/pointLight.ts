@@ -1,6 +1,6 @@
-import {DEFAULT_LIGHT_RANGE, RangedLight} from "./rangedLight";
+import {DEFAULT_LIGHT_RANGE, RangedLightComponent} from "./rangedLightComponent";
 
-export class PointLight extends RangedLight {
+export class PointLight extends RangedLightComponent {
     public constructor(range: number = DEFAULT_LIGHT_RANGE, color?: number, intensity?: number) {
         super(range, color, intensity);
     }

@@ -4,7 +4,7 @@ import {Unchanged} from "../core/entityQueryStream";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {Sprite} from "../rendering/2d/sprite";
-import {advanceFrameAnimator, missingFrameTargetError, unknownClipError} from "./frameAnimator";
+import {advanceFrameAnimator, missingFrameTargetError, unknownClipError} from "./frameAnimatorComponent";
 import {SPRITE_ANIMATION_NOUN} from "./spriteAnimation";
 import {SpriteAnimator} from "./spriteAnimator";
 import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";

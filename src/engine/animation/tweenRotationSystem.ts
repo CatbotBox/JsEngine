@@ -9,7 +9,7 @@ import {asFloat32Array} from "../math/types/vec";
 import {LocalRotation} from "../translation/localRotation";
 import {advanceTween, easedTweenProgress, endTweenIfComplete} from "./tweenClock";
 import type {TweenKind} from "./tweenClock";
-import type {TweenCurve} from "./tweenCurve";
+import type {TweenCurveComponent} from "./tweenCurveComponent";
 import {TweenRotation} from "./tweenRotation";
 import {TweenRotationCurve} from "./tweenRotationCurve";
 import {slerpQuaternionAt} from "./tweenSlerp";
@@ -73,7 +73,7 @@ export class TweenRotationSystem extends System {
                 from[W] = targets[offset + W];
                 tween.fromCurrent = false;
             }
-            const curve = curves === undefined ? undefined : curves.get(i) as TweenCurve;
+            const curve = curves === undefined ? undefined : curves.get(i) as TweenCurveComponent;
             slerpQuaternionAt(targets, offset, tween.from, tween.to, easedTweenProgress(tween, curve, kind, world, entities[i]));
             endTweenIfComplete(tween, curve, entities[i], kind, buffer);
         }
