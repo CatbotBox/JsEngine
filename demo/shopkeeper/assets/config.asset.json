@@ -187,8 +187,8 @@
       {
         "name": "Herbs",
         "article": "Some",
-        "cost": 1,
-        "price": 3,
+        "cost": 4,
+        "price": 12,
         "requires": "Herb supplier"
       },
       {
@@ -201,8 +201,8 @@
       {
         "name": "Spellbook",
         "article": "A",
-        "cost": 30,
-        "price": 70,
+        "cost": 35,
+        "price": 75,
         "requires": "Arcane supplier"
       }
     ],
@@ -228,12 +228,12 @@
         "requires": null,
         "weight": 1,
         "limitFraction": {
-          "lowest": 0.75,
+          "lowest": 0.8,
           "highest": 1.05
         },
         "openingFraction": {
           "lowest": 0.55,
-          "highest": 0.75
+          "highest": 0.7
         },
         "patience": {
           "fewest": 1,
@@ -253,12 +253,12 @@
         "requires": null,
         "weight": 1,
         "limitFraction": {
-          "lowest": 0.95,
-          "highest": 1.3
+          "lowest": 1.0,
+          "highest": 1.2
         },
         "openingFraction": {
-          "lowest": 0.7,
-          "highest": 0.9
+          "lowest": 0.55,
+          "highest": 0.7
         },
         "patience": {
           "fewest": 2,
@@ -279,12 +279,12 @@
         "requires": null,
         "weight": 1,
         "limitFraction": {
-          "lowest": 1.15,
-          "highest": 1.7
+          "lowest": 1.05,
+          "highest": 1.35
         },
         "openingFraction": {
-          "lowest": 0.75,
-          "highest": 0.9
+          "lowest": 0.55,
+          "highest": 0.7
         },
         "patience": {
           "fewest": 1,
@@ -292,9 +292,9 @@
         },
         "wants": [
           "Potion",
-          "Rope",
           "Lantern",
-          "Sword"
+          "Sword",
+          "Spellbook"
         ]
       },
       {
@@ -305,12 +305,12 @@
         "requires": "Shop sign",
         "weight": 0.7,
         "limitFraction": {
-          "lowest": 1.3,
-          "highest": 2.0
+          "lowest": 1.15,
+          "highest": 1.5
         },
         "openingFraction": {
-          "lowest": 0.7,
-          "highest": 0.85
+          "lowest": 0.5,
+          "highest": 0.65
         },
         "patience": {
           "fewest": 1,
@@ -330,12 +330,12 @@
         "requires": null,
         "weight": 0.6,
         "limitFraction": {
-          "lowest": 0.7,
-          "highest": 1.0
+          "lowest": 0.8,
+          "highest": 1.05
         },
         "openingFraction": {
           "lowest": 0.6,
-          "highest": 0.8
+          "highest": 0.75
         },
         "patience": {
           "fewest": 3,
@@ -355,11 +355,11 @@
         "weight": 0.8,
         "limitFraction": {
           "lowest": 1.0,
-          "highest": 1.4
+          "highest": 1.25
         },
         "openingFraction": {
-          "lowest": 0.7,
-          "highest": 0.9
+          "lowest": 0.55,
+          "highest": 0.7
         },
         "patience": {
           "fewest": 2,
@@ -375,8 +375,8 @@
     "upgrades": [
       {
         "name": "Herb supplier",
-        "cost": 12,
-        "description": "sell Herbs (buy 1g, list price 3g)",
+        "cost": 20,
+        "description": "sell Herbs (buy 4g, list price 12g)",
         "requires": null,
         "effect": {
           "shelfSpace": 0,
@@ -387,7 +387,7 @@
       },
       {
         "name": "Smithy contract",
-        "cost": 40,
+        "cost": 110,
         "description": "sell Swords (buy 20g, list price 45g)",
         "requires": null,
         "effect": {
@@ -399,9 +399,9 @@
       },
       {
         "name": "Arcane supplier",
-        "cost": 60,
-        "description": "sell Spellbooks (buy 30g, list price 70g)",
-        "requires": "Smithy contract",
+        "cost": 180,
+        "description": "sell Spellbooks (buy 35g, list price 75g)",
+        "requires": "Shop sign",
         "effect": {
           "shelfSpace": 0,
           "customersPerDay": 0,
@@ -411,31 +411,31 @@
       },
       {
         "name": "Bigger shelves I",
-        "cost": 20,
-        "description": "shelves hold 6 of each item",
+        "cost": 45,
+        "description": "hold 6 of each, 1 more customer a day",
         "requires": null,
         "effect": {
           "shelfSpace": 2,
-          "customersPerDay": 0,
+          "customersPerDay": 1,
           "highestPriceFraction": 0,
           "patience": 0
         }
       },
       {
         "name": "Bigger shelves II",
-        "cost": 35,
-        "description": "shelves hold 8 of each item",
+        "cost": 50,
+        "description": "hold 8 of each, 1 more customer a day",
         "requires": "Bigger shelves I",
         "effect": {
           "shelfSpace": 2,
-          "customersPerDay": 0,
+          "customersPerDay": 1,
           "highestPriceFraction": 0,
           "patience": 0
         }
       },
       {
         "name": "Shop sign",
-        "cost": 25,
+        "cost": 110,
         "description": "1 more customer a day, and nobles visit",
         "requires": null,
         "effect": {
@@ -447,7 +447,7 @@
       },
       {
         "name": "Painted sign",
-        "cost": 45,
+        "cost": 50,
         "description": "1 more customer a day",
         "requires": "Shop sign",
         "effect": {
@@ -459,7 +459,7 @@
       },
       {
         "name": "Display rug",
-        "cost": 30,
+        "cost": 65,
         "description": "customers pay up to 10% more",
         "requires": null,
         "effect": {
@@ -471,7 +471,7 @@
       },
       {
         "name": "Tea kettle",
-        "cost": 15,
+        "cost": 45,
         "description": "customers have 1 more patience",
         "requires": null,
         "effect": {
@@ -567,33 +567,33 @@
     "difficulties": [
       {
         "name": "Easy",
-        "startingGold": 50,
+        "startingGold": 60,
         "rent": {
           "firstDayGold": 6,
-          "risePerDayGold": 1
+          "risePerDayGold": 2
         },
-        "deedGold": 180,
-        "customersPerDay": 6
+        "deedGold": 600,
+        "customersPerDay": 9
       },
       {
         "name": "Normal",
         "startingGold": 40,
         "rent": {
-          "firstDayGold": 8,
+          "firstDayGold": 7,
           "risePerDayGold": 2
         },
-        "deedGold": 200,
-        "customersPerDay": 6
+        "deedGold": 700,
+        "customersPerDay": 9
       },
       {
         "name": "Hard",
-        "startingGold": 35,
+        "startingGold": 30,
         "rent": {
-          "firstDayGold": 8,
-          "risePerDayGold": 2
+          "firstDayGold": 12,
+          "risePerDayGold": 5
         },
-        "deedGold": 250,
-        "customersPerDay": 6
+        "deedGold": 750,
+        "customersPerDay": 8
       }
     ],
     "olderSaveDifficulty": "Normal",
