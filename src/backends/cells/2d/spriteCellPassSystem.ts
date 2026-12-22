@@ -9,6 +9,7 @@ import {CellRenderSystemGroup} from "../cellRenderSystemGroup";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
 import {SpriteCellPassSettings} from "./spriteCellPassSettings";
 import {SpriteCellRasterizer} from "./spriteCellRasterizer";
+import {imageAtOnePixelPerUnit} from "./spriteUnitImages";
 import {SpriteBoundsSystem} from "../../../engine/rendering/2d/spriteBoundsSystem";
 import {WorldSpaceRenderBounds} from "../../../engine/rendering/worldSpaceRenderBounds";
 import {Vec} from "../../../engine/math/types/vec";
@@ -114,7 +115,7 @@ export class SpriteCellPassSystem extends System {
 
                 this._spritesDrawn++;
                 rasterizer.blitSprite(
-                    image,
+                    imageAtOnePixelPerUnit(image),
                     Math.floor(xMin - camXMin),
                     Math.floor(yMin - camYMin),
                     l2w !== undefined ? l2w[(row << MAT4_FLOATS_SHIFT) + MAT4_TRANSLATION_Z] : 0,

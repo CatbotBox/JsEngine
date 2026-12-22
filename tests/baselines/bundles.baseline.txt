@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 321 modules, 348346 bytes minified
+demo/2d terminal cells main: 324 modules, 350853 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
@@ -21,6 +21,7 @@ demo/2d terminal cells main: 321 modules, 348346 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -149,11 +150,13 @@ demo/2d terminal cells main: 321 modules, 348346 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -367,7 +370,7 @@ demo/2d web cells page: 39 modules, 45142 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 314 modules, 346278 bytes minified
+demo/2d web cells worker: 317 modules, 348807 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
@@ -389,6 +392,7 @@ demo/2d web cells worker: 314 modules, 346278 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -517,11 +521,13 @@ demo/2d web cells worker: 314 modules, 346278 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -722,7 +728,7 @@ demo/2d web pixels page: 39 modules, 38669 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 331 modules, 362274 bytes minified
+demo/2d web pixels worker: 333 modules, 363912 bytes minified
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -882,11 +888,13 @@ demo/2d web pixels worker: 331 modules, 362274 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -1095,7 +1103,7 @@ demo/2d web gpu page: 40 modules, 40329 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 388 modules, 455530 bytes minified
+demo/2d web gpu worker: 390 modules, 457149 bytes minified
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -1300,11 +1308,13 @@ demo/2d web gpu worker: 388 modules, 455530 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -1484,7 +1494,7 @@ demo/2d web gpu worker: 388 modules, 455530 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 435 modules, 530960 bytes minified
+demo/3d terminal cells main: 437 modules, 531929 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -1508,6 +1518,7 @@ demo/3d terminal cells main: 435 modules, 530960 bytes minified
   demo/3d/scripts/supersamplePresetKeys.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/3d/cellResolveTarget.ts
   src/backends/cells/3d/cellsMeshPasses.ts
   src/backends/cells/3d/meshCellPassSettings.ts
@@ -1710,6 +1721,7 @@ demo/3d terminal cells main: 435 modules, 530960 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/ambientLight.ts
   src/engine/rendering/3d/lighting/directionalLight.ts
@@ -1957,7 +1969,7 @@ demo/3d web cells page: 30 modules, 38478 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 426 modules, 528250 bytes minified
+demo/3d web cells worker: 428 modules, 529190 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -1981,6 +1993,7 @@ demo/3d web cells worker: 426 modules, 528250 bytes minified
   demo/3d/scripts/supersamplePresetKeys.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/3d/cellResolveTarget.ts
   src/backends/cells/3d/cellsMeshPasses.ts
   src/backends/cells/3d/meshCellPassSettings.ts
@@ -2183,6 +2196,7 @@ demo/3d web cells worker: 426 modules, 528250 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/ambientLight.ts
   src/engine/rendering/3d/lighting/directionalLight.ts
@@ -2415,7 +2429,7 @@ demo/3d web pixels page: 30 modules, 32011 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 443 modules, 543786 bytes minified
+demo/3d web pixels worker: 443 modules, 543827 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2891,7 +2905,7 @@ demo/3d web gpu page: 31 modules, 33671 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 508 modules, 651470 bytes minified
+demo/3d web gpu worker: 508 modules, 651511 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -3400,7 +3414,7 @@ demo/3d web gpu worker: 508 modules, 651470 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 791 modules, 934636 bytes minified
+demo/swarm terminal cells main: 794 modules, 937253 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3601,6 +3615,7 @@ demo/swarm terminal cells main: 791 modules, 934636 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/2d/textSpriteCellPassSystem.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
@@ -3876,11 +3891,13 @@ demo/swarm terminal cells main: 791 modules, 934636 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spriteImageTransforms.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
@@ -4266,7 +4283,7 @@ demo/swarm web cells page: 67 modules, 82205 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 781 modules, 929527 bytes minified
+demo/swarm web cells worker: 784 modules, 932141 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4467,6 +4484,7 @@ demo/swarm web cells worker: 781 modules, 929527 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/2d/textSpriteCellPassSystem.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
@@ -4742,11 +4760,13 @@ demo/swarm web cells worker: 781 modules, 929527 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spriteImageTransforms.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
@@ -5116,7 +5136,7 @@ demo/swarm web pixels page: 67 modules, 75713 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 811 modules, 953918 bytes minified
+demo/swarm web pixels worker: 813 modules, 955632 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5607,11 +5627,13 @@ demo/swarm web pixels worker: 811 modules, 953918 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spriteImageTransforms.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
@@ -5997,7 +6019,7 @@ demo/swarm web gpu page: 68 modules, 77381 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 867 modules, 1048529 bytes minified
+demo/swarm web gpu worker: 869 modules, 1050239 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -6532,11 +6554,13 @@ demo/swarm web gpu worker: 867 modules, 1048529 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spriteImageTransforms.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
@@ -6865,7 +6889,7 @@ demo/swarm web gpu worker: 867 modules, 1048529 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 661 modules, 691816 bytes minified
+demo/widgets terminal cells main: 664 modules, 694382 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -6901,6 +6925,7 @@ demo/widgets terminal cells main: 661 modules, 691816 bytes minified
   demo/widgets/scripts/galleryTreeSource.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -7042,9 +7067,11 @@ demo/widgets terminal cells main: 661 modules, 691816 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -7573,7 +7600,7 @@ demo/widgets web cells page: 39 modules, 49572 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 653 modules, 689172 bytes minified
+demo/widgets web cells worker: 656 modules, 691743 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -7609,6 +7636,7 @@ demo/widgets web cells worker: 653 modules, 689172 bytes minified
   demo/widgets/scripts/galleryTreeSource.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -7750,9 +7778,11 @@ demo/widgets web cells worker: 653 modules, 689172 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -8267,7 +8297,7 @@ demo/widgets web pixels page: 39 modules, 43097 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 681 modules, 712656 bytes minified
+demo/widgets web pixels worker: 683 modules, 714305 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -8457,9 +8487,11 @@ demo/widgets web pixels worker: 681 modules, 712656 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -8990,7 +9022,7 @@ demo/widgets web gpu page: 40 modules, 44762 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 727 modules, 793078 bytes minified
+demo/widgets web gpu worker: 729 modules, 794727 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -9217,9 +9249,11 @@ demo/widgets web gpu worker: 727 modules, 793078 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -9718,7 +9752,7 @@ demo/widgets web gpu worker: 727 modules, 793078 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 300 modules, 345669 bytes minified
+demo/audio terminal cells main: 303 modules, 348196 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -9732,6 +9766,7 @@ demo/audio terminal cells main: 300 modules, 345669 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -9843,11 +9878,13 @@ demo/audio terminal cells main: 300 modules, 345669 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -10065,7 +10102,7 @@ demo/audio web cells page: 39 modules, 49568 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 292 modules, 343518 bytes minified
+demo/audio web cells worker: 295 modules, 346032 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-cells.worker.ts
   demo/audio/generated/schemas.cells.ts
@@ -10079,6 +10116,7 @@ demo/audio web cells worker: 292 modules, 343518 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -10190,11 +10228,13 @@ demo/audio web cells worker: 292 modules, 343518 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -10398,7 +10438,7 @@ demo/audio web pixels page: 39 modules, 43093 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 310 modules, 359824 bytes minified
+demo/audio web pixels worker: 312 modules, 361463 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -10534,11 +10574,13 @@ demo/audio web pixels worker: 310 modules, 359824 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -10750,7 +10792,7 @@ demo/audio web gpu page: 40 modules, 44756 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 368 modules, 453357 bytes minified
+demo/audio web gpu worker: 370 modules, 454996 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -10931,11 +10973,13 @@ demo/audio web gpu worker: 368 modules, 453357 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -11119,7 +11163,7 @@ demo/audio web gpu worker: 368 modules, 453357 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 652 modules, 827444 bytes minified
+demo/marble terminal cells main: 655 modules, 830002 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11218,6 +11262,7 @@ demo/marble terminal cells main: 652 modules, 827444 bytes minified
   demo/marble/scripts/volumes.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/3d/cellResolveTarget.ts
   src/backends/cells/3d/cellsMeshPasses.ts
   src/backends/cells/3d/meshCellPassSettings.ts
@@ -11472,9 +11517,11 @@ demo/marble terminal cells main: 652 modules, 827444 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -11846,7 +11893,7 @@ demo/marble web cells page: 67 modules, 82212 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 646 modules, 826660 bytes minified
+demo/marble web cells worker: 649 modules, 829219 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11945,6 +11992,7 @@ demo/marble web cells worker: 646 modules, 826660 bytes minified
   demo/marble/scripts/volumes.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/3d/cellResolveTarget.ts
   src/backends/cells/3d/cellsMeshPasses.ts
   src/backends/cells/3d/meshCellPassSettings.ts
@@ -12199,9 +12247,11 @@ demo/marble web cells worker: 646 modules, 826660 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -12561,7 +12611,7 @@ demo/marble web pixels page: 67 modules, 75720 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 671 modules, 849113 bytes minified
+demo/marble web pixels worker: 673 modules, 850762 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12925,9 +12975,11 @@ demo/marble web pixels worker: 671 modules, 849113 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -13302,7 +13354,7 @@ demo/marble web gpu page: 68 modules, 77389 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 729 modules, 950721 bytes minified
+demo/marble web gpu worker: 731 modules, 952376 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -13725,9 +13777,11 @@ demo/marble web gpu worker: 729 modules, 950721 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -14032,7 +14086,7 @@ demo/marble web gpu worker: 729 modules, 950721 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper terminal cells main: 568 modules, 630854 bytes minified
+demo/shopkeeper terminal cells main: 571 modules, 633459 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14097,6 +14151,7 @@ demo/shopkeeper terminal cells main: 568 modules, 630854 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -14277,11 +14332,13 @@ demo/shopkeeper terminal cells main: 568 modules, 630854 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spriteImageTransforms.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
@@ -14675,7 +14732,7 @@ demo/shopkeeper web cells page: 67 modules, 82215 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web cells worker: 562 modules, 630232 bytes minified
+demo/shopkeeper web cells worker: 565 modules, 632802 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14740,6 +14797,7 @@ demo/shopkeeper web cells worker: 562 modules, 630232 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -14920,11 +14978,13 @@ demo/shopkeeper web cells worker: 562 modules, 630232 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spriteImageTransforms.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
@@ -15306,7 +15366,7 @@ demo/shopkeeper web pixels page: 67 modules, 75723 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web pixels worker: 581 modules, 646865 bytes minified
+demo/shopkeeper web pixels worker: 583 modules, 648568 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -15563,11 +15623,13 @@ demo/shopkeeper web pixels worker: 581 modules, 646865 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spriteImageTransforms.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
@@ -15957,7 +16019,7 @@ demo/shopkeeper web gpu page: 68 modules, 77396 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web gpu worker: 639 modules, 741157 bytes minified
+demo/shopkeeper web gpu worker: 641 modules, 742860 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -16259,11 +16321,13 @@ demo/shopkeeper web gpu worker: 639 modules, 741157 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spriteImageTransforms.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
@@ -16597,7 +16661,7 @@ demo/shopkeeper web gpu worker: 639 modules, 741157 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 776 modules, 963379 bytes minified
+demo/tanks terminal cells main: 779 modules, 965984 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -16772,6 +16836,7 @@ demo/tanks terminal cells main: 776 modules, 963379 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/2d/textSpriteCellPassSystem.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
@@ -17098,11 +17163,13 @@ demo/tanks terminal cells main: 776 modules, 963379 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -17448,7 +17515,7 @@ demo/tanks web cells page: 67 modules, 82205 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 766 modules, 958311 bytes minified
+demo/tanks web cells worker: 769 modules, 960917 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -17623,6 +17690,7 @@ demo/tanks web cells worker: 766 modules, 958311 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/2d/textSpriteCellPassSystem.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
@@ -17949,11 +18017,13 @@ demo/tanks web cells worker: 766 modules, 958311 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -18283,7 +18353,7 @@ demo/tanks web pixels page: 67 modules, 75713 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 797 modules, 982291 bytes minified
+demo/tanks web pixels worker: 799 modules, 983972 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -18800,11 +18870,13 @@ demo/tanks web pixels worker: 797 modules, 982291 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -19150,7 +19222,7 @@ demo/tanks web gpu page: 68 modules, 77381 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 853 modules, 1076938 bytes minified
+demo/tanks web gpu worker: 855 modules, 1078618 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -19711,11 +19783,13 @@ demo/tanks web gpu worker: 853 modules, 1076938 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/sprite.ts
   src/engine/rendering/2d/spriteBoundsSystem.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -20004,9 +20078,10 @@ demo/tanks web gpu worker: 853 modules, 1076938 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1297 modules, 1652911 bytes minified
+src/editor/app terminal cells main: 1300 modules, 1655989 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -20769,9 +20844,11 @@ src/editor/app terminal cells main: 1297 modules, 1652911 bytes minified
   src/engine/project/projectTargetsValidation.ts
   src/engine/project/projectUiFont.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -21348,9 +21425,10 @@ src/editor/app web cells page: 39 modules, 45133 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1291 modules, 1643719 bytes minified
+src/editor/app web cells worker: 1294 modules, 1646802 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/spriteUnitImages.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -22113,9 +22191,11 @@ src/editor/app web cells worker: 1291 modules, 1643719 bytes minified
   src/engine/project/projectTargetsValidation.ts
   src/engine/project/projectUiFont.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -22682,7 +22762,7 @@ src/editor/app web pixels page: 41 modules, 39017 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1305 modules, 1656502 bytes minified
+src/editor/app web pixels worker: 1307 modules, 1658635 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -23460,9 +23540,11 @@ src/editor/app web pixels worker: 1305 modules, 1656502 bytes minified
   src/engine/project/projectTargetsValidation.ts
   src/engine/project/projectUiFont.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
@@ -24032,7 +24114,7 @@ src/editor/app web gpu page: 43 modules, 40840 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1350 modules, 1734893 bytes minified
+src/editor/app web gpu worker: 1352 modules, 1737031 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -24851,9 +24933,11 @@ src/editor/app web gpu worker: 1350 modules, 1734893 bytes minified
   src/engine/project/projectTargetsValidation.ts
   src/engine/project/projectUiFont.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/pixelsPerUnit.ts
   src/engine/rendering/2d/schemas.ts
   src/engine/rendering/2d/spriteImage.ts
   src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spriteImageSidecar.ts
   src/engine/rendering/2d/spritePattern.ts
   src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts

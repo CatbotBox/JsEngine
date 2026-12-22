@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
+import {finerSpriteImage} from "../../../engine/testing/finerSpriteImage";
 import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import {DebugWorld, World} from "../../../engine/core";
 import type {Component} from "../../../engine/core";
@@ -69,6 +70,7 @@ const HALF_OPACITY = 0.5;
 const FAR_OFF_SCREEN = 100;
 const BEYOND_DEPTH_EXTENT = SPRITE_DEPTH_EXTENT + 10;
 const MANY_SPRITES = 70;
+const FINE_PIXELS_PER_UNIT = 4;
 const INITIAL_INSTANCE_CAPACITY = 64;
 const KEEP_FRAMES = 2;
 const DEVICE_RENDER_SCALE = 2;
@@ -291,6 +293,13 @@ describe("GpuSpritePassSystem", () => {
         const cpu = rgbChannelsOf(cpuFrame(scene));
         expect(largestDifference(gpu, cpu) <= COLOR_TOLERANCE).toBe(true);
         expect(gpu.some(channels => channels.join() !== channelsOf(BACKGROUND).map(channel => Math.round(channel * CHANNEL_MAX)).join())).toBe(true);
+    });
+
+    test("an image with more pixels per unit covers the same pixels as the plain one", async () => {
+        const rig = gpuRig([sprite(finerSpriteImage(checker(), FINE_PIXELS_PER_UNIT), 1, 0, 0)]);
+        await step(rig);
+        expect(rig.errors).toEqual([]);
+        expect(largestDifference(emulateSpritePass(rig.device), rgbChannelsOf(cpuFrame([sprite(checker(), 1, 0, 0)])))).toBe(0);
     });
 
     test("snaps each sprite to whole framebuffer pixels the way the CPU pass does and passes depth, tint times depth fade and opacity per instance", async () => {
