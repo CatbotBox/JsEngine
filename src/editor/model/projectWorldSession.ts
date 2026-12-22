@@ -1,6 +1,8 @@
 import type {HostedWorker} from "../../engine/hostedWorlds/hostedWorld";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
+import {FREE_RUNNING} from "../../engine/tasks/runOptions";
+import type {TaskRunMode} from "../../engine/tasks/runOptions";
 import type {EditorEvent, EditorRequest, EditorResultOf} from "../editorProtocol";
 import {EDITOR_SETTINGS_FILE, sameGameTarget} from "../project/editorSettings";
 import type {GameTarget} from "../project/editorSettings";
@@ -63,12 +65,15 @@ interface BuiltWorld {
 
 interface WorldWorkerStart {
     readonly workerUrl: string;
+    readonly runMode: TaskRunMode;
     readonly frames: ProjectWorldFrames;
     readonly events: ProjectClientWorldEvents;
     readonly network?: ProjectWorldNetworkJoin;
 }
 
 const LINE_BREAK = "\n";
+
+export const PROJECT_WORLD_RUN_MODE: TaskRunMode = FREE_RUNNING;
 const NO_REMAP: EntityRemap = new Map();
 
 function nothingToStop(): void {
@@ -241,6 +246,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         const {fetch, spawnWorker, createCanvas, launchQuery} = this.options;
         return ProjectWorldWorker.start({
             workerUrl: start.workerUrl,
+            runMode: start.runMode,
             launchQuery,
             files: project.files,
             fetch,
@@ -257,15 +263,16 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         this.options.stackMapper?.addBundle(workerUrl);
         return this.startWorldWorker(project, {
             workerUrl,
+            runMode: PROJECT_WORLD_RUN_MODE,
             frames: this.frames,
             events: {frame: (world, frame) => this.frameFrom(world, frame), failed: (world, text) => this.worldFailed(project, world, text)},
         });
     }
 
-    private startClientWorld(start: Omit<WorldWorkerStart, "workerUrl">): Promise<ProjectWorldWorker> {
+    private startClientWorld(start: Omit<WorldWorkerStart, "workerUrl" | "runMode">): Promise<ProjectWorldWorker> {
         const project = this.project, server = this.current;
         if (this.disposed || project === undefined || server === undefined) return Promise.reject(new Error(PROJECT_WORLD_NOT_RUNNING));
-        return this.startWorldWorker(project, {...start, workerUrl: server.workerUrl});
+        return this.startWorldWorker(project, {...start, workerUrl: server.workerUrl, runMode: FREE_RUNNING});
     }
 
     private frameFrom(world: ProjectWorldWorker, frame: ProjectWorldFrame): void {

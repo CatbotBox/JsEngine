@@ -2,12 +2,10 @@ import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {startHostedWorld} from "@jsengine/engine/hostedWorlds";
 import type {HostedWorker} from "@jsengine/engine/hostedWorlds";
-import {FREE_RUNNING} from "@jsengine/engine/tasks";
-import type {RunMode} from "@jsengine/engine/tasks";
+import {PROJECT_WORLD_RUN_MODE} from "../../model/projectWorldSession";
 import {EditorAppProject} from "./editorAppProject";
 
 export const PROJECT_WORLD_ENTITY_NAME = "Project World";
-export const PROJECT_WORLD_RUN_MODE: RunMode = FREE_RUNNING;
 
 export class EditorAppProjectHostingSystem extends System {
     private _project!: EditorAppProject;
