@@ -152,6 +152,7 @@ export class ShopUpgradeButton extends Component {
 
     public slot = 0;
     public unaffordableForeground: TextColor = TextColor.DEFAULT;
+    public focusedUnaffordableForeground: TextColor = TextColor.DEFAULT;
 }
 
 export class ShopSalePopup extends Component {

@@ -65,10 +65,14 @@ export function profitToday(state: ShopState): number {
     return state.earnedToday - state.spentToday - state.rentPaid;
 }
 
-export function record(world: World, line: string): void {
+function addToLedger(world: World, line: string): void {
     const state = world.resources.get(ShopState), ledgerLength = world.resources.get(ShopConfig).ledgerLength;
-    state.message = line;
     state.ledger = [...state.ledger, line].slice(-ledgerLength);
+}
+
+export function record(world: World, line: string): void {
+    world.resources.get(ShopState).message = line;
+    addToLedger(world, line);
 }
 
 export function wantedItemsOf(config: ShopConfig, kind: CustomerKind): number[] {
@@ -208,14 +212,13 @@ export function buyUpgrade(world: World, upgrade: number): UpgradeOutcome {
     const chosen = config.upgrades[upgrade];
     if (chosen === undefined || state.phase !== ShopPhase.DayOver || !availableUpgradesOf(config, state).includes(upgrade)) return UpgradeOutcome.Unavailable;
     if (state.gold < chosen.cost) {
-        state.message = `Not enough gold for ${chosen.name} (${chosen.cost}g).`;
-        state.upgradeNotice = state.message;
+        state.upgradeNotice = `Not enough gold for ${chosen.name} (${chosen.cost}g).`;
         return UpgradeOutcome.NotEnoughGold;
     }
     state.gold -= chosen.cost;
     state.upgrades = [...state.upgrades, chosen.name];
-    record(world, `Bought ${chosen.name} for ${chosen.cost}g.`);
-    state.upgradeNotice = state.message;
+    state.upgradeNotice = `Bought ${chosen.name} for ${chosen.cost}g.`;
+    addToLedger(world, state.upgradeNotice);
     playShopSound(world, config.sounds.restock);
     saveShop(world);
     return UpgradeOutcome.Bought;
