@@ -10,20 +10,11 @@ describe("desktop save data routes", () => {
     });
 
     test("paths that would leave the save folder or name no valid key are refused", () => {
-        expect(desktopSaveDataRouteOf("/__save/../escape")).toBeUndefined();
-        expect(desktopSaveDataRouteOf("/__save/Swarm/../x")).toBeUndefined();
-        expect(desktopSaveDataRouteOf("/__save/Swarm/a%2Fb")).toBeUndefined();
-        expect(desktopSaveDataRouteOf("/__save/a%3Ab/key")).toBeUndefined();
-        expect(desktopSaveDataRouteOf("/__save/%E0%A4%A/key")).toBeUndefined();
-        expect(desktopSaveDataRouteOf("/__save/Swarm")).toBeUndefined();
-        expect(desktopSaveDataRouteOf("/other/Swarm/key")).toBeUndefined();
+        for (const path of ["/__save/../escape", "/__save/Swarm/../x", "/__save/Swarm/a%2Fb", "/__save/a%3Ab/key", "/__save/%E0%A4%A/key", "/__save/Swarm", "/other/Swarm/key"]) expect(desktopSaveDataRouteOf(path)).toBeUndefined();
     });
 
     test("game names become folder names that are safe on every desktop", () => {
-        expect(saveFolderNameOf("Swarm")).toBe("Swarm");
-        expect(saveFolderNameOf("Swarm: Reloaded?")).toBe("Swarm- Reloaded-");
-        expect(saveFolderNameOf("  ...  ")).toBe("game");
-        expect(saveFolderNameOf("..")).toBe("game");
+        expect(["Swarm", "Swarm: Reloaded?", "  ...  ", ".."].map(saveFolderNameOf)).toEqual(["Swarm", "Swarm- Reloaded-", "game", "game"]);
     });
 
     test("a listing needs its directory and text documents under valid keys", () => {

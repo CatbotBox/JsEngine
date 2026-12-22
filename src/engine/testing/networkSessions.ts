@@ -9,12 +9,12 @@ import {NetworkSettings} from "../network/networkSettings";
 import {NETWORK_SYSTEMS} from "../network/networkSystems";
 import {MemoryNetwork, memoryNetworkUrl} from "./memoryNetwork";
 import {MemoryPlatform} from "./memoryPlatform";
+import {nextTask} from "./promises";
 
 export const NETWORK_SESSION_SEED = 20261130;
 export const NETWORK_SESSION_STEP_MS = 10;
 
 const ANY_FREE_PORT = 0;
-const NEXT_TASK_DELAY_MS = 0;
 
 export interface ServerSession {
     readonly world: World;
@@ -72,10 +72,6 @@ export class NetworkSessions {
             await nextTask();
         }
     }
-}
-
-export function nextTask(): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, NEXT_TASK_DELAY_MS));
 }
 
 export function connectionIdsIn(world: World): number[] {
