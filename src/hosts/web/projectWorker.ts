@@ -24,6 +24,8 @@ export interface DataAssetReloadLog {
     error(text: string): void;
 }
 
+export const FRAMES_SHOWN_BEFORE_READY = 10;
+
 function errorText(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
@@ -79,4 +81,15 @@ export async function runProjectInWorker(world: World, page: PageConnection, fil
     const startup = startProjectInWorker(world, page, files, project);
     page.onReloadDataAssets(paths => void startup.then(() => reloadProjectDataAssets(world, files, project.directory, paths), ignore));
     await startup;
+    reportReadyOnceFramesShown(world, page);
+}
+
+function reportReadyOnceFramesShown(world: World, page: PageConnection): void {
+    let shownFrames = 0;
+    const stopCounting = world.presenterBacklogs.onPresented(() => {
+        shownFrames++;
+        if (shownFrames < FRAMES_SHOWN_BEFORE_READY) return;
+        stopCounting();
+        page.reportReady();
+    });
 }

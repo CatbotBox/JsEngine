@@ -96,6 +96,17 @@ export class DomUiHost implements PageUiHost {
         if (this.container.contains(this.container.ownerDocument.activeElement)) this.focusTextArea(textArea);
     }
 
+    public dispose(): void {
+        const textArea = this.textArea;
+        if (textArea === undefined) return;
+        this.textArea = undefined;
+        this.active = false;
+        this.container.removeEventListener("input", this.emptyUnlessComposing, CAPTURE);
+        this.container.removeEventListener("compositionend", this.empty, CAPTURE);
+        this.container.removeEventListener("focusin", this.keepKeyboardOnTextArea, CAPTURE);
+        textArea.remove();
+    }
+
     private deactivate(): void {
         if (!this.active) return;
         this.active = false;

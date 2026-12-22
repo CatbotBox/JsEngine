@@ -5,13 +5,15 @@ import type {GpuEntryPoint} from "../../backends/gpu/gpuDeviceResource";
 import {
     GPU_DEVICE_LOST_NOTICE_KEY,
     gpuDeviceLostNotice,
+    gpuStartupFallbackNotice,
     reloadWithPixelsBackend,
     searchWithPixelsBackend,
     showGpuDeviceLostNotice,
     takeGpuDeviceLostNotice,
 } from "./gpuDeviceLostReload";
 import type {NoticeHost, NoticeParagraph, NoticeStorage, ReloadablePageLocation} from "./gpuDeviceLostReload";
-import {requestGpuDevice} from "./gpuWorldDevice";
+import {GpuUnavailableError} from "./gpuUnavailableError";
+import {requestGpuDevice, webGpuUnavailableMessage} from "./gpuWorldDevice";
 import {offscreenCanvas, withOffscreenCanvasGlobal} from "./offscreenCanvasTestFixtures";
 import type {GpuWorldDisplay} from "./worldDisplay";
 import {connectWorldWorker} from "./worldWorkerPage";
@@ -31,6 +33,7 @@ const LOST_MESSAGE = `the WebGPU device was lost (unknown): ${DRIVER_RESET}`;
 const LOST_ON_PURPOSE: GPUDeviceLostReason = "destroyed";
 const LOST_UNEXPECTEDLY: GPUDeviceLostReason = "unknown";
 const START_BUTTON = {className: "start"};
+const NO_ADAPTER_MESSAGE = webGpuUnavailableMessage("no WebGPU adapter is available");
 
 class LosableGpuDevice extends FakeGpuDevice {
     public lose: (info: Pick<GPUDeviceLostInfo, "reason" | "message">) => void = () => undefined;
@@ -154,6 +157,11 @@ class GpuPageDisplay implements GpuWorldDisplay {
 
 const savedNavigator = Object.getOwnPropertyDescriptor(globalThis, "navigator");
 
+function useWorkerGpuWithoutAdapter(): void {
+    const gpu = {requestAdapter: () => Promise.resolve(null), getPreferredCanvasFormat: () => FORMAT} as unknown as GpuEntryPoint;
+    Object.defineProperty(globalThis, "navigator", {value: {gpu}, configurable: true, writable: true});
+}
+
 function useWorkerGpu(device: FakeGpuDevice): void {
     const adapter = {requestDevice: () => Promise.resolve(device)};
     const gpu = {requestAdapter: () => Promise.resolve(adapter), getPreferredCanvasFormat: () => FORMAT} as unknown as GpuEntryPoint;
@@ -225,5 +233,55 @@ describe("a gpu page whose device is lost", () => {
         expect(searchWithPixelsBackend(EDITOR_SEARCH)).toBe("?backend=pixels&project=demo%2F2d&nested=demo%2Fswarm");
         expect(searchWithPixelsBackend("?project=demo%2F2d")).toBe("?project=demo%2F2d&backend=pixels");
         expect(searchWithPixelsBackend("")).toBe("?backend=pixels");
+    });
+});
+
+describe("a gpu page whose start fails", () => {
+    test("a worker that gets no adapter tells the page WebGPU is unavailable rather than failing", async () => {
+        useWorkerGpuWithoutAdapter();
+        const scope = new FakeScope(), canvas = offscreenCanvas();
+        const opening = PageConnection.open(scope, new MemoryFileSource());
+        withOffscreenCanvasGlobal(() => scope.send({...PIXEL_INIT, canvas} as PageToWorldMessage));
+        const page = await opening;
+        const failure = await requestGpuDevice(page).then(() => undefined, (error: unknown) => error);
+        expect(failure instanceof GpuUnavailableError).toBe(true);
+        page.fail(failure);
+        page.fail(new Error("manifest missing"));
+        expect(scope.posted.filter(message => message.type === "gpuUnavailable" || message.type === "error")).toEqual([
+            {type: "gpuUnavailable", message: NO_ADAPTER_MESSAGE},
+            {type: "error", message: "manifest missing"},
+        ]);
+    });
+
+    test("WebGPU unavailable in the worker ends it and hands the message to the startup fallback, showing no error", () => {
+        const worker = new GpuPageWorker(), display = new GpuPageDisplay(), fallbacks: string[] = [], reloads: string[] = [];
+        connectWorldWorker(display, worker, {name: NAME, onGpuDeviceLost: message => reloads.push(message), onGpuStartupFailure: message => fallbacks.push(message)});
+        worker.emit({type: "gpuUnavailable", message: NO_ADAPTER_MESSAGE});
+        expect([worker.terminated, display.errors, fallbacks, reloads]).toEqual([true, [], [NO_ADAPTER_MESSAGE], []]);
+    });
+
+    test("a device lost before the world is ready falls back; once ready, a loss goes to the device lost handler", () => {
+        const starting = new GpuPageWorker(), fallbacks: string[] = [], reloads: string[] = [];
+        const options = {name: NAME, onGpuDeviceLost: (message: string) => reloads.push(message), onGpuStartupFailure: (message: string) => fallbacks.push(message)};
+        connectWorldWorker(new GpuPageDisplay(), starting, options);
+        starting.emit({type: "gpuDeviceLost", message: LOST_MESSAGE});
+        expect([starting.terminated, fallbacks, reloads]).toEqual([true, [LOST_MESSAGE], []]);
+
+        const running = new GpuPageWorker();
+        connectWorldWorker(new GpuPageDisplay(), running, options);
+        running.emit({type: "ready"});
+        running.emit({type: "gpuDeviceLost", message: LOST_MESSAGE});
+        expect([running.terminated, fallbacks, reloads]).toEqual([false, [LOST_MESSAGE], [LOST_MESSAGE]]);
+    });
+
+    test("without a startup fallback, WebGPU unavailable in the worker is shown as a failure to start", () => {
+        const worker = new GpuPageWorker(), display = new GpuPageDisplay();
+        connectWorldWorker(display, worker, {name: NAME, onGpuDeviceLost: () => undefined});
+        worker.emit({type: "gpuUnavailable", message: NO_ADAPTER_MESSAGE});
+        expect([worker.terminated, display.errors]).toEqual([true, [`Could not start ${NAME}: ${NO_ADAPTER_MESSAGE}`]]);
+    });
+
+    test("the fallback notice names the pixels backend and the reason", () => {
+        expect(gpuStartupFallbackNotice(LOST_MESSAGE)).toBe(`Started with ?backend=pixels because ${LOST_MESSAGE}`);
     });
 });

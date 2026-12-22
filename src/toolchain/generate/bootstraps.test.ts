@@ -193,7 +193,8 @@ describe("mains generator", () => {
         expectLine(bootstrap, `loadRenderBackendScript({cells: "${slug}-cells.js", pixels: "${slug}-pixels.js", gpu: "${slug}-gpu.js"}, {defaultBackend: "gpu"});`);
         expect(bootstrap.some(line => line.includes("pageDefaultRenderBackend"))).toBe(false);
         expectLine(linesOf(output, webPageMainFile("pixels")), `startWorldPage("${slug}-pixels.worker.js", "Tuned", pixelCanvasDisplayScaledBy(3));`);
-        expectLine(linesOf(output, webPageMainFile("gpu")), `startWorldPage("${slug}-gpu.worker.js", "Tuned", gpuCanvasDisplayScaledBy(3));`);
+        expectLine(linesOf(output, webPageMainFile("gpu")),
+            `startWorldPage("${slug}-gpu.worker.js", "Tuned", gpuCanvasDisplayScaledBy(3), [], {workerUrl: "${slug}-pixels.worker.js", createDisplay: pixelCanvasDisplayScaledBy(3)});`);
         expectLine(linesOf(output, webPageMainFile("cells")), `startWorldPage("${slug}-cells.worker.js", "Tuned", cellCanvasDisplayFromQuery);`);
     });
 
@@ -201,6 +202,16 @@ describe("mains generator", () => {
         const {output} = generateFixture(MAINS_GENERATOR, {name: "Windowed", targets: {window: {backend: "gpu", pixelScale: 2}}});
         expect(sourceOf(output, WEB_PAGE_BOOTSTRAP_FILE).includes("{defaultBackend: pageDefaultRenderBackend(document)}")).toBe(true);
         expect(sourceOf(output, webPageMainFile("pixels")).includes(", pixelCanvasDisplayFromQuery);")).toBe(true);
+    });
+
+    test("the gpu page falls back to the pixels worker and display when WebGPU fails at startup; other pages have no fallback", () => {
+        const {folder, output} = generateFixture(MAINS_GENERATOR, {name: "Gpu Game"});
+        const slug = basename(folder).toLowerCase();
+        const gpuPage = linesOf(output, webPageMainFile("gpu"));
+        expectLine(gpuPage, `import {pixelCanvasDisplayFromQuery} from "@jsengine/hosts/web/pixels";`);
+        expectLine(gpuPage, `startWorldPage("${slug}-gpu.worker.js", "Gpu Game", gpuCanvasDisplayFromQuery, [], {workerUrl: "${slug}-pixels.worker.js", createDisplay: pixelCanvasDisplayFromQuery});`);
+        expect(sourceOf(output, webPageMainFile("pixels")).includes("workerUrl")).toBe(false);
+        expect(sourceOf(output, webPageMainFile("cells")).includes("workerUrl")).toBe(false);
     });
 
     test("the gpu worker asks for the device before it creates the world", () => {
@@ -335,7 +346,7 @@ export const DENSITY_RESOURCE = DevicePixelRatio;
         for (const file of pageFiles) {
             const page = linesOf(output, file);
             expectLine(page, GAMEPAD_IMPORT);
-            expect(page.filter(line => line.startsWith(START_WORLD_PAGE_CALL) && line.endsWith(", [GAMEPAD_PAGE_FEATURE]);")).length).toBe(1);
+            expect(page.filter(line => line.startsWith(START_WORLD_PAGE_CALL) && line.includes(", [GAMEPAD_PAGE_FEATURE]")).length).toBe(1);
         }
         expect(output.sources.filter(source => !pageFiles.includes(source.file) && source.source.includes(GAMEPAD_FEATURE_NAME)).map(source => source.file)).toEqual([]);
     });
@@ -364,7 +375,7 @@ export const DENSITY_RESOURCE = DevicePixelRatio;
         const {output} = generateFixture(MAINS_GENERATOR, PAD_MANIFEST, OUTSIDE_REPO_FIXTURE_PREFIX, padInputMapFiles(NO_PAD_BUTTONS));
         expect(output.sources.filter(source => source.source.includes(GAMEPAD_FEATURE_NAME) || source.source.includes(GAMEPAD_ENTRY_POINT)).map(source => source.file)).toEqual([]);
         for (const kind of RENDER_BACKEND_KINDS) {
-            expect(linesOf(output, webPageMainFile(kind)).some(line => line.startsWith(START_WORLD_PAGE_CALL) && line.endsWith("FromQuery);"))).toBe(true);
+            expect(linesOf(output, webPageMainFile(kind)).some(line => line.startsWith(START_WORLD_PAGE_CALL) && line.endsWith(kind === "gpu" ? "FromQuery});" : "FromQuery);"))).toBe(true);
         }
     });
 
