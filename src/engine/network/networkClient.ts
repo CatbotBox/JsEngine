@@ -246,7 +246,7 @@ export class NetworkClient extends Resource {
             return;
         }
         if (scenes.active()?.path === path) return;
-        scenes.load(path).catch(error => console.error(`NetworkClient: could not load the scene ${path} the server asked for: ${describeError(error)}`));
+        scenes.prepare(path).then(prepared => scenes.loadPrepared(prepared)).catch(error => console.error(`NetworkClient: could not load the scene ${path} the server asked for: ${describeError(error)}`));
     }
 
     private finish(commands: EntityCommandBuffer, reason: NetworkCloseReason, detail: string): void {
