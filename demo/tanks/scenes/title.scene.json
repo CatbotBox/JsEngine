@@ -374,7 +374,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 28
+          "width": 32
         },
         "UiFocusScope": {},
         "TanksMenu": {}

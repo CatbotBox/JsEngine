@@ -153,6 +153,7 @@ export class TanksGameFlowSystem extends System {
         state.phase = TanksPhase.Playing;
         state.teamSize = this.teamSizeNow();
         state.stageKills = NO_KILLS;
+        state.stageDeaths = NO_DEATHS;
         state.stageTimeMs = state.phaseTimeMs = NO_TIME;
         state.clearPoints = state.quickPoints = NO_POINTS;
         state.stageStartScore = state.score;
@@ -173,7 +174,8 @@ export class TanksGameFlowSystem extends System {
         state.stageTimeMs += elapsedMs;
         state.phaseTimeMs += elapsedMs;
         this.countTeamKills(state);
-        if (state.survival && this.livesRunOut(state)) {
+        this.countTeamDeaths(state);
+        if (state.survival && state.lives === NO_LIVES) {
             this.endStage(state, TanksPhase.GameOver);
             return;
         }
@@ -182,7 +184,7 @@ export class TanksGameFlowSystem extends System {
         else if (winner !== NO_PLAYER) this.clearStage(state);
     }
 
-    private livesRunOut(state: TanksState): boolean {
+    private countTeamDeaths(state: TanksState): void {
         this._newDeaths = NO_DEATHS;
         this._playerTanks.stream(PLAYER_ROWS).consume(({tank, owner}) => {
             if (tank.playerNumber === NO_PLAYER) return;
@@ -190,8 +192,8 @@ export class TanksGameFlowSystem extends System {
             this._ownersAlive.set(owner.connectionId, alive);
             if (wasAlive === true && !alive) this._newDeaths++;
         });
-        state.lives = Math.max(NO_LIVES, state.lives - this._newDeaths);
-        return state.lives === NO_LIVES;
+        state.stageDeaths += this._newDeaths;
+        if (state.survival) state.lives = Math.max(NO_LIVES, state.lives - this._newDeaths);
     }
 
     private countTeamKills(state: TanksState): void {

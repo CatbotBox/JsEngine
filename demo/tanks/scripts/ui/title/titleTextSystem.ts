@@ -9,9 +9,12 @@ import {difficultyAt, stageArenaOf} from "../../campaign";
 import {isConnectingClient} from "../../session";
 import {ControlHintValues} from "../../hud/controlHints";
 import {showUiText} from "../../hud/uiTexts";
+import {stageStarsOn, starTotalOn} from "../../progress/campaignProgress";
 import {highScoreTableOf} from "../../progress/highScores";
 import {highScoresOf, RecordTable, tanksProgressOf} from "../../progress/progress";
 import type {TanksProgress} from "../../progress/progress";
+import {STARS_PER_STAGE, stageStarsTextOf} from "../../progress/stageStars";
+import type {StageStars} from "../../progress/stageStars";
 import {isDifficultyUnlocked} from "../../progress/unlocks";
 import {TanksTitleMenuSystem} from "./titleMenuSystem";
 import {titleMenuOf} from "./titleMenu";
@@ -29,9 +32,11 @@ const NO_TEXT = "";
 function bestRunTextOf(config: TanksConfig, progress: TanksProgress, difficulty: DifficultyConfig, run: TanksRun): string {
     const text = config.hud.title, survival = run === TanksRun.Survival;
     const best = highScoreTableOf(highScoresOf(progress, survival ? RecordTable.Survival : RecordTable.Solo), difficulty.name)[BEST_RUN];
-    if (best === undefined) return text.recordsPlaceholder;
+    if (survival && best === undefined) return text.recordsPlaceholder;
     if (survival) return formatHudText(config.survival.hud.bestRunFormat, {score: best.score, wave: best.stage, kills: best.kills, difficulty: difficulty.name});
-    return formatHudText(text.bestRunFormat, {score: best.score, stage: best.stage, stages: config.stages.length, kills: best.kills, difficulty: difficulty.name});
+    const stages = config.stages.length, stars = starTotalOn(progress.campaign, difficulty.name, stages);
+    const bestRun = best === undefined ? text.recordsPlaceholder : formatHudText(text.bestRunFormat, {score: best.score, stage: best.stage, stages, kills: best.kills, difficulty: difficulty.name});
+    return formatHudText(config.hud.stars.totalFormat, {bestRun, stars, most: stages * STARS_PER_STAGE});
 }
 
 function runNameOf(config: TanksConfig, run: TanksRun): string {
@@ -43,9 +48,9 @@ function runNameOf(config: TanksConfig, run: TanksRun): string {
     }
 }
 
-function stageRowTextOf(config: TanksConfig, run: TanksRun, stage: number, choosable: boolean): string {
+function stageRowTextOf(config: TanksConfig, run: TanksRun, stage: number, choosable: boolean, stars: StageStars): string {
     if (run === TanksRun.Survival) return config.survival.hud.stageRowText;
-    const text = config.hud.title, values = {stage: stage + FIRST_STAGE_NUMBER, stages: config.stages.length, arena: stageArenaOf(config, stage).name};
+    const text = config.hud.title, values = {stage: stage + FIRST_STAGE_NUMBER, stages: config.stages.length, arena: stageArenaOf(config, stage).name, stars: stageStarsTextOf(config.hud.stars, stars)};
     return formatHudText(choosable ? text.stageFormat : text.onlyStageFormat, values);
 }
 
@@ -109,17 +114,17 @@ export class TanksTitleTextSystem extends System {
         const difficulty = difficultyAt(config, choice), unlocked = isDifficultyUnlocked(config, progress.unlocks, choice);
         showUiText(this.world, title.mode, formatHudText(config.survival.hud.modeFormat, {mode: runNameOf(config, run)}), hud.textRgb);
         showUiText(this.world, title.difficulty, formatHudText(text.difficultyFormat, {difficulty: difficulty.name}), hud.textRgb);
-        this.showStageRow(title.stage, config, run, stage);
+        this.showStageRow(title.stage, config, run, stage, stageStarsOn(progress.campaign, difficulty.name, stage));
         paintButton(this.world, title.difficulty, unlocked ? TextColor.DEFAULT : TextColor.packedRgb(text.lockedRgb));
         const note = connecting ? hud.connectingStatus : unlocked ? difficulty.description : formatHudText(text.lockedFormat, {hint: difficulty.unlock.hint});
         showUiText(this.world, title.note, note, unlocked || connecting ? hud.dimTextRgb : text.lockedRgb);
         showUiText(this.world, title.records, bestRunTextOf(config, progress, difficulty, run), hud.textRgb);
     }
 
-    private showStageRow(entity: Entity, config: TanksConfig, run: TanksRun, stage: number): void {
+    private showStageRow(entity: Entity, config: TanksConfig, run: TanksRun, stage: number, stars: StageStars): void {
         if (entity === NULL_ENTITY) return;
         const choosable = choosesTitleStage(this.world), interactable = this.world.entityManager.getComponent<UiInteractable>(entity, UiInteractable);
-        showUiText(this.world, entity, stageRowTextOf(config, run, stage, choosable), config.hud.textRgb);
+        showUiText(this.world, entity, stageRowTextOf(config, run, stage, choosable, stars), config.hud.textRgb);
         if (interactable !== undefined && interactable.disabled === choosable) interactable.disabled = !choosable;
     }
 

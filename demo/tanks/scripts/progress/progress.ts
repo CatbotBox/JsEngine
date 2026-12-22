@@ -3,12 +3,13 @@ import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
 import type {SaveDocument} from "@jsengine/engine/saveData";
 import {TanksConfig, TanksRunOptions} from "../../generated/config";
-import {addReachedStage, noCampaignProgress} from "./campaignProgress";
+import {addReachedStage, addStageStars, noCampaignProgress} from "./campaignProgress";
 import type {CampaignProgress} from "./campaignProgress";
 import {addHighScore, emptyHighScoreTables, NOT_RANKED} from "./highScores";
 import type {HighScoreEntry, HighScoreTables} from "./highScores";
 import {CAMPAIGN_DOCUMENT, COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import type {SavedSettings, TanksUnlocks} from "./saveDocuments";
+import type {StageStars} from "./stageStars";
 import {firstUnlockedDifficulty, isDifficultyUnlocked} from "./unlocks";
 
 export const RecordTable = {
@@ -62,11 +63,18 @@ export function unlockDifficulty(world: World, name: string): boolean {
     return true;
 }
 
-export function reachStage(world: World, difficulty: string, stageNumber: number): void {
+function saveCampaign(world: World): void {
     const progress = tanksProgressOf(world);
-    if (!addReachedStage(progress.campaign, difficulty, stageNumber)) return;
     progress.revision++;
     saveDataOf(world).save(CAMPAIGN_DOCUMENT, progress.campaign);
+}
+
+export function reachStage(world: World, difficulty: string, stageNumber: number): void {
+    if (addReachedStage(tanksProgressOf(world).campaign, difficulty, stageNumber)) saveCampaign(world);
+}
+
+export function earnStageStars(world: World, difficulty: string, stage: number, stars: StageStars): void {
+    if (addStageStars(tanksProgressOf(world).campaign, difficulty, stage, stars)) saveCampaign(world);
 }
 
 export function highScoresOf(progress: TanksProgress, table: RecordTable): HighScoreTables {

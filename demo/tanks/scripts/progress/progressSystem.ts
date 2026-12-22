@@ -3,19 +3,21 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
 import type {UnlockCondition} from "../../generated/config";
 import {waveNumberOf} from "../survival/survivalWaves";
-import {difficultyAt} from "../campaign";
+import {difficultyAt, stageAt} from "../campaign";
 import {isCoop, isSolo, playsCampaign} from "../session";
 import {isPlayPhase, isRunOver} from "../flow/runPhases";
 import {TanksGameFlowSystem} from "../flow/gameFlowSystem";
 import {todayText} from "./calendarDate";
-import {reachStage, recordHighScore, RecordTable, tanksProgressOf, unlockDifficulty} from "./progress";
+import {earnStageStars, reachStage, recordHighScore, RecordTable, tanksProgressOf, unlockDifficulty} from "./progress";
 import {loadTanksProgress} from "./progressLoading";
+import {clearedStageStarsOf} from "./stageStars";
 import {isDifficultyUnlocked, survivalConditionMet, unlockConditionMet} from "./unlocks";
 
 const FIRST_STAGE_NUMBER = 1;
 
 export class TanksProgressSystem extends System {
     private _sawPlay = false;
+    private _starsCounted = false;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -48,7 +50,7 @@ export class TanksProgressSystem extends System {
             progress.newRecord = undefined;
             progress.unlockedThisRun.length = 0;
         }
-        if (state.phase === TanksPhase.Playing && !state.survival && isSolo(this.world)) this.reachStage(state);
+        if (!state.survival && isSolo(this.world)) this.followStage(state);
         if (!isRunOver(state.phase) || !this._sawPlay) return;
         this._sawPlay = false;
         const config = this.world.resources.get(TanksConfig), difficulty = difficultyAt(config, state.difficulty).name, coop = isCoop(this.world);
@@ -62,8 +64,11 @@ export class TanksProgressSystem extends System {
         this.record(state, config, difficulty, coop ? RecordTable.Coop : RecordTable.Solo, state.stage + FIRST_STAGE_NUMBER);
     }
 
-    private reachStage(state: TanksState): void {
-        reachStage(this.world, difficultyAt(this.world.resources.get(TanksConfig), state.difficulty).name, state.stage + FIRST_STAGE_NUMBER);
+    private followStage(state: TanksState): void {
+        const config = this.world.resources.get(TanksConfig), difficulty = difficultyAt(config, state.difficulty).name, cleared = state.phase === TanksPhase.StageClear;
+        if (state.phase === TanksPhase.Playing) reachStage(this.world, difficulty, state.stage + FIRST_STAGE_NUMBER);
+        if (cleared && !this._starsCounted) earnStageStars(this.world, difficulty, state.stage, clearedStageStarsOf(stageAt(config, state.stage), state.stageTimeMs, state.stageDeaths));
+        this._starsCounted = cleared;
     }
 
     private unlockWhere(config: TanksConfig, met: (condition: Readonly<UnlockCondition>) => boolean): void {

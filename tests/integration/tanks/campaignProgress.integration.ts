@@ -18,6 +18,9 @@ import {TanksPhase, TanksRunOptions} from "../../../demo/tanks/generated/config"
 import type {TanksConfig, TanksState} from "../../../demo/tanks/generated/config";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
 import {resetTanksProgress} from "../../../demo/tanks/scripts/progress/progressLoading";
+import {starTotalOn, stageStarsOn} from "../../../demo/tanks/scripts/progress/campaignProgress";
+import {NO_STARS, STARS_PER_STAGE, stageStarsTextOf} from "../../../demo/tanks/scripts/progress/stageStars";
+import type {StageStars} from "../../../demo/tanks/scripts/progress/stageStars";
 import {highScoreTableOf} from "../../../demo/tanks/scripts/progress/highScores";
 import {TanksProgress} from "../../../demo/tanks/scripts/progress/progress";
 import {CAMPAIGN_DOCUMENT, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
@@ -29,6 +32,7 @@ const SETTLE_FRAMES = 5;
 const TITLE_FRAMES = 30;
 const MAX_SCENE_FRAMES = 2 * FRAMES_PER_SECOND;
 const STAGE_CLEAR_FRAMES = 6 * FRAMES_PER_SECOND;
+const RESPAWN_FRAMES = 4 * FRAMES_PER_SECOND;
 const PHASE_CHANGE_FRAMES = 10;
 const MAX_MENU_PRESSES = 9;
 const FIRST_STAGE_NUMBER = 1;
@@ -40,6 +44,7 @@ const OUT_OF_RANGE_STAGES = 99;
 const NORMAL = "NORMAL";
 const HARD = "HARD";
 const MENU_MOVE_SOUND = "menuMove.wav";
+const MS_PER_SECOND = 1000;
 const RETRY_LABEL = "RETRY";
 
 type SavedDocument = readonly [Pick<SaveDocument<unknown>, "key" | "version">, unknown];
@@ -105,9 +110,9 @@ class CampaignGame {
         return this.driver.focusedAction() === action;
     }
 
-    public stageRow(stageNumber: number): string {
+    public stageRow(stageNumber: number, stars: StageStars = NO_STARS): string {
         const stages = this.config.stages, arena = this.config.arenas[stages[stageNumber - FIRST_STAGE_NUMBER].arena];
-        return formatHudText(this.config.hud.title.stageFormat, {stage: stageNumber, stages: stages.length, arena: arena.name});
+        return formatHudText(this.config.hud.title.stageFormat, {stage: stageNumber, stages: stages.length, arena: arena.name, stars: stageStarsTextOf(this.config.hud.stars, stars)});
     }
 
     public stageRowDisabled(): boolean {
@@ -128,6 +133,13 @@ class CampaignGame {
         this.driver.tap(Key.Enter);
         await this.driver.step();
         return this.playing(stageNumber);
+    }
+
+    public async die(): Promise<void> {
+        await this.driver.runUntil(() => this.driver.ownTank()?.alive === true, RESPAWN_FRAMES);
+        await this.driver.step(SETTLE_FRAMES);
+        this.driver.destroyOwnTank();
+        await this.driver.step(SETTLE_FRAMES);
     }
 
     public async lose(): Promise<boolean> {
@@ -171,7 +183,7 @@ async function checkFreshSave(): Promise<void> {
     log("--- a fresh save has no stage to choose; a stage counts as reached when it begins");
     const store = storeWith(TIPS_SEEN), game = await startGame(store);
     const text = game.config.hud.title, arena = game.config.arenas[game.config.stages[0].arena].name;
-    expect(game.stageRowDisabled() && game.text().includes(formatHudText(text.onlyStageFormat, {stage: FIRST_STAGE_NUMBER, stages: game.config.stages.length, arena})),
+    expect(game.stageRowDisabled() && game.text().includes(formatHudText(text.onlyStageFormat, {stage: FIRST_STAGE_NUMBER, stages: game.config.stages.length, arena, stars: stageStarsTextOf(game.config.hud.stars, NO_STARS)})),
         "the STAGE row shows stage 1 and is disabled");
     await game.focus(TanksMenuAction.Difficulty);
     await game.tap(Key.Down);
@@ -267,6 +279,45 @@ async function checkRetry(): Promise<void> {
     await game.stop();
 }
 
+async function checkStars(): Promise<void> {
+    log("--- clearing a stage earns up to three stars, and the best of each is kept");
+    const store = storeWith(TIPS_SEEN), game = await startGame(store), {driver, state} = game, stage = game.config.stages[0], overParMs = (stage.parSeconds + 1) * MS_PER_SECOND;
+    const starsOn = (index: number): StageStars => stageStarsOn(game.progress.campaign, NORMAL, index);
+    expect(game.text().includes(`stars 0/${game.config.stages.length * STARS_PER_STAGE}`), "a fresh title shows no stars");
+    await game.play(1);
+    for (let death = 0; death <= stage.starDeaths; death++) await game.die();
+    expect(state.stageDeaths === stage.starDeaths + 1, `the stage counts ${state.stageDeaths} deaths`);
+    await game.tap(Key.Escape);
+    await game.focus(TanksMenuAction.RestartStage);
+    expect(await game.confirmed(1) && state.stageDeaths === 0, "RESTART STAGE counts from zero again");
+    for (let death = 0; death <= stage.starDeaths; death++) await game.die();
+    expect(await game.clearInto(TanksPhase.StageClear) && JSON.stringify(starsOn(0)) === JSON.stringify({cleared: true, underPar: true, fewDeaths: false}), "a quick clear with too many deaths earns two stars");
+    const {earned, missed} = game.config.hud.stars;
+    expect([`${earned} STAGE 1 CLEAR`, `${earned} time `, `par ${stage.parSeconds} s`, `${missed} lives lost ${stage.starDeaths + 1}, max ${stage.starDeaths}`].every(text => game.text().includes(text)),
+        "the banner shows what each star was for, the time against par and the lives lost against the limit");
+    expect(await game.playing(2) && state.stageDeaths === 0, "the next stage counts its own deaths");
+    await game.lose();
+    await game.toTitle();
+    await game.focus(TanksMenuAction.Stage);
+    await game.tap(Key.Left);
+    expect(game.text().includes(game.stageRow(1, starsOn(0))) && game.text().includes("stars 2/"), `the title shows "${game.stageRow(1, starsOn(0))}" and the total`);
+    await game.play(1);
+    state.stageTimeMs = overParMs;
+    expect(await game.clearInto(TanksPhase.StageClear) && game.text().includes(`${missed} time `) && game.text().includes(`${earned} lives lost 0`) && starTotalOn(game.progress.campaign, NORMAL, 1) === STARS_PER_STAGE,
+        "a slow clear without deaths adds the third star and keeps the time star");
+    expect(starTotalOn(game.progress.campaign, HARD, 1) === 0, "HARD has no stars from it");
+    await game.stop();
+    const again = await startGame(store);
+    expect(again.text().includes(`stars ${STARS_PER_STAGE}/`), "the stars are saved");
+    resetTanksProgress(again.world);
+    await again.driver.step(SETTLE_FRAMES);
+    expect(again.text().includes("stars 0/"), "a progress reset erases them");
+    await again.focus(TanksMenuAction.Mode);
+    await again.tap(Key.Right);
+    expect(!again.text().includes("stars "), "SURVIVAL shows no stars");
+    await again.stop();
+}
+
 async function checkSavedData(): Promise<void> {
     log("--- damaged, out-of-range and reset campaign progress");
     const damaged = await startGame(storeWith(TIPS_SEEN, [CAMPAIGN_DOCUMENT, {[NORMAL]: {reachedStages: "5"}}]));
@@ -287,6 +338,7 @@ async function main(): Promise<void> {
     await checkChoosing();
     await checkDifficultyAndMode();
     await checkRetry();
+    await checkStars();
     await checkSavedData();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(recorder);
