@@ -214,6 +214,14 @@
       "decorDropMs": "number",
       "coins": "CoinsConfig",
       "confetti": "ConfettiConfig"
+    },
+    "EveningTips": {
+      "rentAhead": "string",
+      "missedSales": "string",
+      "stormedOut": "string",
+      "neverAsked": "string",
+      "sentAway": "string",
+      "wellRun": "string"
     }
   },
   "schema": {
@@ -255,6 +263,7 @@
     "music": "MusicConfig",
     "hints": "ShopHints",
     "coaching": "CoachingConfig",
+    "eveningTips": "EveningTips",
     "howToPlay": "HowToPlayConfig"
   },
   "fields": {
@@ -932,6 +941,14 @@
           "touch": "Upgrades earn more every day. Buy some early, then save for the deed."
         }
       }
+    },
+    "eveningTips": {
+      "rentAhead": "You have {gold}g and tomorrow's rent is {rent}g. Sell first, spend later.",
+      "missedSales": "Sales missed to empty shelves: {count}. Keep more {item} in stock.",
+      "stormedOut": "Customers who stormed out: {count}. On the last heart, just sell.",
+      "neverAsked": "You never asked for more today. Most customers can pay a bit extra.",
+      "sentAway": "Buyers sent away: {count}. Even a small profit helps with the rent.",
+      "wellRun": "Well run! Every customer who came in today bought something."
     },
     "howToPlay": {
       "prefab": {

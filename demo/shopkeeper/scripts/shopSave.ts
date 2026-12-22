@@ -7,6 +7,7 @@ import {addShopRecord, emptyShopRecordBook, shopRecordBookData, shopRecordBookOf
 import type {ShopRecordBook} from "./shopRecords";
 import {knownUpgradesOf} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopRunOptions, ShopState} from "../generated/config";
+import type {DayNotes, RunTotals} from "../generated/config";
 
 export interface SavedShop {
     readonly difficulty: string;
@@ -24,6 +25,13 @@ export interface SavedShop {
     readonly demandItem: string;
     readonly shortageItem: string;
     readonly evening: boolean | undefined;
+    readonly today: DayNotes;
+    readonly run: RunTotals;
+}
+
+interface SavedNotes {
+    readonly today: DayNotes;
+    readonly run: RunTotals;
 }
 
 interface SavedUpgradesAndDay {
@@ -38,6 +46,9 @@ const DAY_AND_STOCK_VERSION = 1;
 const WHOLE_DAY_VERSION = 2;
 const DIFFICULTY_VERSION = 3;
 const UPGRADES_VERSION = 4;
+const NOTES_VERSION = 5;
+const UPGRADES_VERSIONS: readonly number[] = [UPGRADES_VERSION, NOTES_VERSION];
+const WHOLE_DAY_VERSIONS: readonly number[] = [WHOLE_DAY_VERSION, DIFFICULTY_VERSION, ...UPGRADES_VERSIONS];
 const NOTHING_YET = 0;
 const NO_LEDGER: readonly string[] = [];
 const NO_UPGRADES: readonly string[] = [];
@@ -58,10 +69,25 @@ function isStringList(value: unknown): value is string[] {
 }
 
 function savedUpgradesAndDayOf(data: Record<string, unknown>, storedVersion: number): SavedUpgradesAndDay | undefined {
-    if (storedVersion !== UPGRADES_VERSION) return NO_UPGRADES_AND_QUIET_DAY;
+    if (!UPGRADES_VERSIONS.includes(storedVersion)) return NO_UPGRADES_AND_QUIET_DAY;
     const {upgrades, event, demandItem, shortageItem, evening} = data;
     if (!isStringList(upgrades) || typeof event !== "string" || typeof demandItem !== "string" || typeof shortageItem !== "string" || typeof evening !== "boolean") return undefined;
     return {upgrades, event, demandItem, shortageItem, evening};
+}
+
+function notesStartingWith(itemsSold: number): SavedNotes {
+    return {
+        today: {asks: NOTHING_YET, stormedOut: NOTHING_YET, sentAway: NOTHING_YET, missed: [], bestItem: NO_NAME, bestGold: NOTHING_YET},
+        run: {itemsSold, bestItem: NO_NAME, bestGold: NOTHING_YET},
+    };
+}
+
+function savedNotesOf({today, run}: Record<string, unknown>): SavedNotes | undefined {
+    if (!isRecord(today) || !isRecord(run)) return undefined;
+    const {asks, stormedOut, sentAway, missed} = today, {itemsSold} = run;
+    if (!isCount(asks) || !isCount(stormedOut) || !isCount(sentAway) || !Array.isArray(missed) || !missed.every(isCount) || !isCount(itemsSold)) return undefined;
+    if (typeof today.bestItem !== "string" || !isCount(today.bestGold) || typeof run.bestItem !== "string" || !isCount(run.bestGold)) return undefined;
+    return {today: {asks, stormedOut, sentAway, missed, bestItem: today.bestItem, bestGold: today.bestGold}, run: {itemsSold, bestItem: run.bestItem, bestGold: run.bestGold}};
 }
 
 function savedShopOf(data: unknown, storedVersion: number): SavedShop | undefined {
@@ -69,20 +95,21 @@ function savedShopOf(data: unknown, storedVersion: number): SavedShop | undefine
     const {day, gold, stock} = data;
     if (!isCount(day) || !isCount(gold) || !Array.isArray(stock) || !stock.every(isCount)) return undefined;
     if (storedVersion === DAY_AND_STOCK_VERSION) {
-        return {difficulty: UNNAMED_DIFFICULTY, day, gold, stock, customersServed: NOTHING_YET, salesToday: NOTHING_YET, earnedToday: NOTHING_YET, spentToday: NOTHING_YET, rentPaid: NOTHING_YET, ledger: NO_LEDGER, ...NO_UPGRADES_AND_QUIET_DAY};
+        return {difficulty: UNNAMED_DIFFICULTY, day, gold, stock, customersServed: NOTHING_YET, salesToday: NOTHING_YET, earnedToday: NOTHING_YET, spentToday: NOTHING_YET, rentPaid: NOTHING_YET, ledger: NO_LEDGER, ...NO_UPGRADES_AND_QUIET_DAY, ...notesStartingWith(NOTHING_YET)};
     }
-    if (storedVersion !== WHOLE_DAY_VERSION && storedVersion !== DIFFICULTY_VERSION && storedVersion !== UPGRADES_VERSION) return undefined;
+    if (!WHOLE_DAY_VERSIONS.includes(storedVersion)) return undefined;
     const {customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger} = data;
     if (!isCount(customersServed) || !isCount(salesToday) || !isCount(earnedToday) || !isCount(spentToday) || !isCount(rentPaid) || !isStringList(ledger)) return undefined;
     const difficulty = storedVersion === WHOLE_DAY_VERSION ? UNNAMED_DIFFICULTY : data.difficulty;
     const upgradesAndDay = savedUpgradesAndDayOf(data, storedVersion);
-    if (typeof difficulty !== "string" || upgradesAndDay === undefined) return undefined;
-    return {difficulty, day, gold, stock, customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger, ...upgradesAndDay};
+    const notes = storedVersion === NOTES_VERSION ? savedNotesOf(data) : notesStartingWith(salesToday);
+    if (typeof difficulty !== "string" || upgradesAndDay === undefined || notes === undefined) return undefined;
+    return {difficulty, day, gold, stock, customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger, ...upgradesAndDay, ...notes};
 }
 
 export const SHOP_DOCUMENT: SaveDocument<SavedShop | undefined> = {
     key: "shop",
-    version: UPGRADES_VERSION,
+    version: NOTES_VERSION,
     fallback: () => undefined,
     read: savedShopOf,
 };
@@ -109,6 +136,8 @@ export function restoreSavedShop(world: World): void {
     state.earnedToday = saved.earnedToday;
     state.spentToday = saved.spentToday;
     state.rentPaid = saved.rentPaid;
+    state.today = {...saved.today, missed: [...saved.today.missed]};
+    state.run = {...saved.run};
     state.ledger = [...saved.ledger];
     state.upgrades = knownUpgradesOf(config, saved.upgrades);
     state.event = eventNamed(config, saved.event);
@@ -137,6 +166,8 @@ export function saveShop(world: World): void {
         demandItem: config.items[state.demandItem]?.name ?? NO_NAME,
         shortageItem: config.items[state.shortageItem]?.name ?? NO_NAME,
         evening: state.phase === ShopPhase.DayOver,
+        today: {...state.today, missed: [...state.today.missed]},
+        run: {...state.run},
     });
 }
 
