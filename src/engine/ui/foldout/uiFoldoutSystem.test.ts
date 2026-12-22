@@ -1,13 +1,8 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {componentOf, pointerAt, tapKey} from "../../testing/uiTestRig";
-import {createSystems, World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import type {Entity, EntityManager, World} from "../../core";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
@@ -55,14 +50,12 @@ function textsOf(list: UiDrawList): string[] {
 describe("UiFoldoutSystem", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let foldout: Entity;
     let first: Entity;
     let second: Entity;
 
     function frame(...events: readonly InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         return world.resources.get(UiEvents).of("change").map(event => `change ${entityManager.nameOf(event.target)}`);
     }
 
@@ -90,15 +83,7 @@ describe("UiFoldoutSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiDrawListSystem);
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS, ...UI_FOLDOUT_SYSTEMS]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS, ...UI_FOLDOUT_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         const root = entityManager.createEntity("root", [new UiLayout()]);
         foldout = entityManager.createEntity("transform", [Object.assign(new UiFoldout(), {label: LABEL}), new Parent(root)]);
         first = entityManager.createEntity("first", [Object.assign(new UiText(), {text: "first"}), new Parent(foldout)]);

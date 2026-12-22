@@ -1,14 +1,10 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {centreOf, componentOf, pointerAt, tapKey} from "../../testing/uiTestRig";
-import {createSystems, NULL_ENTITY, World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {centreOf, componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {NULL_ENTITY} from "../../core";
+import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiEvents} from "../input/uiEvents";
@@ -51,13 +47,11 @@ const MENUS: readonly UiMenuBarMenu[] = [
 describe("UiMenuBarSystem", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let bar: Entity;
     let editor: Entity;
 
     function frame(...events: readonly InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step(SHORT_MS);
+        stepWith(world, events, SHORT_MS);
         return world.resources.get(UiEvents).of("choose").map(event => `choose ${entityManager.nameOf(event.target)} ${event.id}`);
     }
 
@@ -108,14 +102,7 @@ describe("UiMenuBarSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_MENU_SYSTEMS]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_MENU_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         bar = entityManager.createEntity("bar", [Object.assign(new UiMenuBar(), {menus: MENUS}), Object.assign(new UiLayout(), {direction: "row"})]);
         editor = entityManager.createEntity("editor", [Object.assign(new UiText(), {text: "editor"}), new UiInteractable(), new UiFocusable()]);
         const root = entityManager.createEntity("root", [Object.assign(new UiLayout(), {align: "start"})]);

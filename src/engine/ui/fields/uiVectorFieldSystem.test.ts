@@ -1,15 +1,11 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {componentOf, fixedWidth, tapKey, typeText} from "../../testing/uiTestRig";
-import {createSystems, NULL_ENTITY, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {componentOf, createUiTestWorld, fixedWidth, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import {NULL_ENTITY} from "../../core";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
@@ -56,11 +52,9 @@ function pointer(type: "pointerDown" | "pointerUp" | "pointerMove", x: number): 
 describe("UiVectorFieldSystem", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
 
     function frame(...events: readonly InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         return world.resources.get(UiEvents).of("change").map(event => `change ${entityManager.nameOf(event.target)}`);
     }
 
@@ -124,14 +118,7 @@ describe("UiVectorFieldSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_NUMBER_FIELD_SYSTEMS, ...UI_VECTOR_FIELD_SYSTEMS]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_NUMBER_FIELD_SYSTEMS, ...UI_VECTOR_FIELD_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
     });
 
     test("spawns a label and a number field per axis, in a row in axis order, showing the vector's values", () => {

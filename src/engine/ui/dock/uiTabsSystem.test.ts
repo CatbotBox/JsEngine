@@ -1,15 +1,11 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {centreOf, componentOf, tapKey} from "../../testing/uiTestRig";
-import {createSystems, World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {centreOf, componentOf, createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
+import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
+import type {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
@@ -63,14 +59,12 @@ function textsOf(list: UiDrawList): DrawnText[] {
 describe("UiTabs", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let screenSize: ScreenSize;
     let tabs: Entity;
     let pages: Entity[];
 
     function frame(...events: readonly InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step(SHORT_MS);
+        stepWith(world, events, SHORT_MS);
         const uiEvents = world.resources.get(UiEvents);
         return [
             ...uiEvents.of("change").map(event => `change ${entityManager.nameOf(event.target)}`),
@@ -114,14 +108,7 @@ describe("UiTabs", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_TABS_SYSTEMS, UiDrawListSystem]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager, screenSize} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_TABS_SYSTEMS, UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
     });
 
     test("a strip of padded titles sits above the pages and only the active page is shown", () => {

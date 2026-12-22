@@ -1,15 +1,11 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
-import {componentOf, pointerAt, tapKey} from "../../testing/uiTestRig";
-import {createSystems, NULL_ENTITY, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {NULL_ENTITY} from "../../core";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_HEIGHT, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
@@ -58,11 +54,9 @@ function textsOf(list: UiDrawList): DrawnText[] {
 describe("UiSplit", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
 
     function frame(...events: readonly InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step(SHORT_MS);
+        stepWith(world, events, SHORT_MS);
     }
 
     function changes(...events: readonly InputEvent[]): string[] {
@@ -86,14 +80,7 @@ describe("UiSplit", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SPLIT_SYSTEMS, UiDrawListSystem]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_SPLIT_SYSTEMS, UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
     });
 
     test("a row split lays its children side by side by share, in whole cells, with a one-cell splitter between them", () => {

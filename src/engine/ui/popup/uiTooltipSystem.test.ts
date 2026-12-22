@@ -1,14 +1,10 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {attachChildren, centreOf, componentOf, fixedSize, pointerAt} from "../../testing/uiTestRig";
-import {createSystems, EntityQuery, NULL_ENTITY, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {attachChildren, centreOf, componentOf, createUiTestWorld, fixedSize, pointerAt, stepWith} from "../../testing/uiTestRig";
+import {createSystems, EntityQuery, NULL_ENTITY} from "../../core";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import {Parent} from "../../translation/parent";
 import {UiBox} from "../node/uiBox";
@@ -58,7 +54,6 @@ interface ShownTooltip {
 describe("UiTooltipSystem", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let tooltips: EntityQuery<[typeof UiPopup, typeof UiText]>;
     let help: Entity;
     let other: Entity;
@@ -72,8 +67,7 @@ describe("UiTooltipSystem", () => {
     }
 
     function elapse(ms: number, ...events: readonly InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step(ms);
+        stepWith(world, events, ms);
     }
 
     function hover(entity: Entity): void {
@@ -99,13 +93,8 @@ describe("UiTooltipSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_MODAL_SYSTEMS]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_MODAL_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         tooltips = new EntityQuery(world, [UiPopup, UiText]);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        Object.assign(componentOf(entityManager, camera, ScreenSize), {x: SCREEN_WIDTH, y: SCREEN_HEIGHT});
         help = button("help", HELP_TEXT);
         other = button("other", undefined);
         rowButton = button("rowButton", undefined);

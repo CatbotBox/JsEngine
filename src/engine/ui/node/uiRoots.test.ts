@@ -1,10 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {attachChildren, labelled, scaled, sortedAt} from "../../testing/uiTestRig";
-import {World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
+import {attachChildren, createUiTestWorld, labelled, scaled, sortedAt} from "../../testing/uiTestRig";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {SceneRootOrder, setSceneRootOrder} from "../../scene/sceneHierarchy";
 import {UiBlocksGameInput} from "../input/uiBlocksGameInput";
 import {UiDisplaySettings} from "./uiDisplaySettings";
@@ -60,13 +56,7 @@ describe("UI roots", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiLayoutSystem);
-        entityManager = world.entityManager;
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = entityManager.getComponent<ScreenSize>(camera, ScreenSize)!;
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([UiLayoutSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
     });
 
     test("a UI node without a parent is a root that covers the screen", () => {

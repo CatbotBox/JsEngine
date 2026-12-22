@@ -1,13 +1,8 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {tapKey} from "../../testing/uiTestRig";
-import {createSystems, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
@@ -50,9 +45,7 @@ describe("mixed values", () => {
     let root: Entity;
 
     function frame(...events: readonly InputEvent[]): string[] {
-        const input = world.resources.getOrCreate(Input);
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         return world.resources.get(UiEvents).of("change").map(event => `change ${entityManager.nameOf(event.target)}`);
     }
 
@@ -90,15 +83,8 @@ describe("mixed values", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiDrawListSystem);
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOGGLE_SYSTEMS, ...UI_NUMBER_FIELD_SYSTEMS, ...UI_VECTOR_FIELD_SYSTEMS,
-            ...UI_DROPDOWN_SYSTEMS, ...UI_COLOR_FIELD_SYSTEMS]);
-        entityManager = world.entityManager;
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOGGLE_SYSTEMS, ...UI_NUMBER_FIELD_SYSTEMS, ...UI_VECTOR_FIELD_SYSTEMS,
+            ...UI_DROPDOWN_SYSTEMS, ...UI_COLOR_FIELD_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         root = entityManager.createEntity("root", [Object.assign(new UiLayout(), {align: "start"}), new Children()]);
     });
 

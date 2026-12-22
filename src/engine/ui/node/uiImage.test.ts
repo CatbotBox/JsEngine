@@ -1,10 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {attachChildren, componentOf} from "../../testing/uiTestRig";
-import {World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
+import {attachChildren, componentOf, createUiTestWorld} from "../../testing/uiTestRig";
+import type {Entity, EntityManager, World} from "../../core";
 import {SpriteImage} from "../../rendering/2d/spriteImage";
 import {UiBox} from "./uiBox";
 import {UI_DRAW_CLIP_BOTTOM, UI_DRAW_CLIP_LEFT, UI_DRAW_CLIP_RIGHT, UI_DRAW_CLIP_TOP, UI_DRAW_FLOATS, UI_DRAW_HEIGHT, UI_DRAW_IMAGE, UI_DRAW_TEXT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "./uiDrawList";
@@ -84,13 +80,7 @@ describe("UiImage", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiDrawListSystem);
-        entityManager = world.entityManager;
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
         const rootLayout = new UiLayout();
         rootLayout.align = "start";
         root = entityManager.createEntity("root", [rootLayout]);

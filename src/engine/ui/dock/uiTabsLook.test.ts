@@ -1,10 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {componentOf} from "../../testing/uiTestRig";
-import {createSystems, World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
+import {componentOf, createUiTestWorld} from "../../testing/uiTestRig";
+import type {Entity, EntityManager, World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiBox} from "../node/uiBox";
@@ -66,12 +62,7 @@ describe("UiTabs look", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_TABS_SYSTEMS, UiDrawListSystem]);
-        entityManager = world.entityManager;
-        const screenSize = componentOf(entityManager, entityManager.createEntity("camera", [new Camera()]), ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_TABS_SYSTEMS, UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
     });
 
     test("an underline colour draws a fill along the bottom of the active title only, across its padding", () => {

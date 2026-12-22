@@ -1,10 +1,9 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
-import {attachChildren, componentOf, labelled, pointerAt} from "../../testing/uiTestRig";
-import {EntityQuery, NULL_ENTITY, World} from "../../core";
+import {attachChildren, componentOf, createUiTestWorld, labelled, pointerAt, stepWith} from "../../testing/uiTestRig";
+import {EntityQuery, NULL_ENTITY} from "../../core";
 import {RootSystemGroup} from "../../core/rootSystemGroup";
-import type {Component, Entity, EntityManager} from "../../core";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS, PointerKind} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
@@ -13,8 +12,6 @@ import {UiPointerDowns} from "./uiPointerDowns";
 import {InputSystem} from "../../input/inputSystem";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import {SpriteImage} from "../../rendering/2d/spriteImage";
 import {UiBox} from "../node/uiBox";
@@ -148,8 +145,7 @@ describe("UiPointerSystem", () => {
     }
 
     function frame(...events: InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         return uiEvents().map(event => `${event.type} ${nameOf(event.target)}`);
     }
 
@@ -176,14 +172,8 @@ describe("UiPointerSystem", () => {
 
     beforeEach(() => {
         names.clear();
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiPointerSystem);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld([UiPointerSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
     });
 
     test("the UI input group runs right after InputSystem, before any game system", () => {
@@ -499,19 +489,12 @@ describe("UiPointerSystem and the Input claim", () => {
     let input: Input;
 
     function frame(...events: InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiPointerSystem);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld([UiPointerSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
     });
 
     function rootOf(blocksGameInput: boolean, children: readonly Entity[]): Entity {
@@ -606,8 +589,7 @@ describe("UiPointerSystem pointer shapes", () => {
     let host: MemoryUiHost;
 
     function frame(...events: InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
     }
 
     function textField(placement: Placement, extra: readonly Component[] = []): Entity {
@@ -615,16 +597,10 @@ describe("UiPointerSystem pointer shapes", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiPointerSystem);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld([UiPointerSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
         host = new MemoryUiHost();
         world.resources.insert(new UiHost(host));
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
         const button = entityManager.createEntity("button", [...placed({x: 0, y: 0, width: 5, height: 2}), filled(), interactable({click: true})]);
         const off = entityManager.createEntity("off", [...placed({x: 6, y: 0, width: 5, height: 2}), filled(), interactable({click: true, disabled: true})]);
         const offField = textField({x: 12, y: 3, width: 6, height: 1}, [interactable({disabled: true})]);

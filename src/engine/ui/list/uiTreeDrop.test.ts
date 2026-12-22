@@ -1,14 +1,10 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {componentOf} from "../../testing/uiTestRig";
-import {createSystems, EntityQuery, World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {componentOf, createUiTestWorld, stepWith} from "../../testing/uiTestRig";
+import {EntityQuery} from "../../core";
+import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {UNPARENT_TARGET} from "../tree/hierarchyDrop";
 import {UiDragDrop} from "../input/uiDragDrop";
 import {DRAG_AUTO_SCROLL_INTERVAL_MS, UI_DRAG_DROP_SYSTEMS} from "../input/uiDragDropSystem";
@@ -91,13 +87,11 @@ class PlanetSource implements UiTreeSource {
 describe("tree drag and drop", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let view: Entity;
     let drops = 0;
 
     function frame(...events: readonly InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         drops += world.resources.get(UiEvents).of("drop").length;
     }
 
@@ -135,14 +129,7 @@ describe("tree drag and drop", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         world.resources.getOrCreate(UiTreeSources).add(new PlanetSource(() => view));
         const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: VIEW_WIDTH, height: VIEW_ROWS});
         view = entityManager.createEntity("planets", [

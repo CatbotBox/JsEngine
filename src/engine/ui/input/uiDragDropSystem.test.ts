@@ -1,15 +1,11 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {componentOf, fixedSize} from "../../testing/uiTestRig";
-import {createSystems, EntityQuery, NULL_ENTITY, World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {componentOf, createUiTestWorld, fixedSize, stepWith} from "../../testing/uiTestRig";
+import {EntityQuery, NULL_ENTITY} from "../../core";
+import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import type {UiDropZone} from "../tree/hierarchyDrop";
 import {UiBox} from "../node/uiBox";
@@ -88,15 +84,13 @@ function placedAt(x: number, y: number): UiOffset {
 describe("UiDragDropSystem", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let names: Entity;
     let basket: Entity;
     let acorn: Entity;
     let records: DragRecord[] = [];
 
     function frame(...events: readonly InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         const uiEvents = world.resources.get(UiEvents);
         for (const event of uiEvents.events) {
             const record = dragRecordOf(event);
@@ -156,14 +150,7 @@ describe("UiDragDropSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         names = entityManager.createEntity("names", [
             Object.assign(new UiList(), {rowCount: ROW_COUNT, selection: "multi"}),
             fixedSize(LIST_WIDTH, VIEWPORT_ROWS),

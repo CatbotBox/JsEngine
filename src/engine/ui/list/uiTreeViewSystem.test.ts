@@ -1,15 +1,12 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {componentOf, tapKey} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
 import {createSystems, EntityQuery, World} from "../../core";
 import type {Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
@@ -104,15 +101,13 @@ class MapTreeSource implements UiTreeSource {
 describe("UiTreeViewSystem", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let view: Entity;
     let source: MapTreeSource;
     let changes = 0;
     let moves: MoveRecord[] = [];
 
     function frame(...events: readonly InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         const uiEvents = world.resources.get(UiEvents);
         changes += uiEvents.of("change").filter(event => event.target === view).length;
         for (const move of uiEvents.of("move")) moves.push({index: move.index, zone: move.zone, keys: [...movedTreeKeys(world, move.target)]});
@@ -185,14 +180,7 @@ describe("UiTreeViewSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         source = new MapTreeSource(() => view, PLANET_ROOTS, PLANETS);
         world.resources.getOrCreate(UiTreeSources).add(source);
         changes = 0;

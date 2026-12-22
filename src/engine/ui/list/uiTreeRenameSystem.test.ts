@@ -1,16 +1,12 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {componentOf, tapKey} from "../../testing/uiTestRig";
-import {createSystems, EntityQuery, NULL_ENTITY, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import {componentOf, createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
+import {EntityQuery, NULL_ENTITY} from "../../core";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import type {System, SystemCtor} from "../../core/system";
-import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {Parent} from "../../translation/parent";
 import {UI_DRAG_PHASES, UiDragDrop} from "../input/uiDragDrop";
 import {UI_DRAG_DROP_SYSTEMS} from "../input/uiDragDropSystem";
@@ -105,13 +101,11 @@ class MapTreeSource implements UiTreeSource {
 describe("UiTreeRenameSystem", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let view: Entity;
     let outcomes: Outcome[] = [];
 
     function frame(...events: readonly InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         for (const event of world.resources.get(UiEvents).events) {
             if (event.target !== view || !RENAME_OUTCOMES.includes(event.type)) continue;
             outcomes.push({type: event.type, index: "index" in event ? event.index : NO_ROW_INDEX});
@@ -198,14 +192,7 @@ describe("UiTreeRenameSystem", () => {
     }
 
     function createWorld(systems: readonly SystemCtor<System>[]): void {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, systems);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld(systems, SCREEN_WIDTH, SCREEN_HEIGHT));
         world.resources.getOrCreate(UiTreeSources).add(new MapTreeSource(() => view));
         outcomes = [];
     }

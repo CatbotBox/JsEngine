@@ -1,8 +1,7 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {centreOf, componentOf, fixedSize, labelled, pointerAt, tapKey} from "../../testing/uiTestRig";
-import {commandBufferOf, createSystems, EntityCommandBuffer, NULL_ENTITY, System, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import {centreOf, componentOf, createUiTestWorld, fixedSize, labelled, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {commandBufferOf, EntityCommandBuffer, NULL_ENTITY, System} from "../../core";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {ComponentSchemaRegistry} from "../../scene/componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "../../scene/engineComponentSchemas";
 import {PrefabAsset} from "../../scene/prefabAsset";
@@ -13,8 +12,6 @@ import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
@@ -130,8 +127,7 @@ describe("UiModalSystem", () => {
     }
 
     function frame(...events: readonly InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         return world.resources.get(UiEvents).events.filter(event => WATCHED_EVENTS.has(event.type)).map(event => `${event.type} ${names.get(event.target)}`);
     }
 
@@ -154,15 +150,9 @@ describe("UiModalSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_MODAL_SYSTEMS]);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_MODAL_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
         names = new Map();
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
         save = control("save", PAGE_BUTTON_WIDTH);
         const wheeled = Object.assign(new UiInteractable(), {click: false, wheel: true});
         list = create("list", [wheeled, fixedSize(PAGE_BUTTON_WIDTH, 1), Object.assign(new UiOffset(), {x: LIST_X}), labelled("list")]);
@@ -462,12 +452,8 @@ describe("UiModalSystem", () => {
 
 describe("UiModalSystem with a dropdown inside", () => {
     test("the dropdown's list opens above the modal and choosing an option keeps the modal open", () => {
-        const world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_DROPDOWN_SYSTEMS, ...UI_MODAL_SYSTEMS]);
-        const entityManager = world.entityManager;
+        const {world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_DROPDOWN_SYSTEMS, ...UI_MODAL_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT);
         const input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        Object.assign(componentOf(entityManager, camera, ScreenSize), {x: SCREEN_WIDTH, y: SCREEN_HEIGHT});
         const quality = entityManager.createEntity("quality", [Object.assign(new UiDropdown(), {options: ["low", "high"], selected: 0}), Object.assign(new UiButton(), {border: "none"})]);
         const dialog = entityManager.createEntity("dialog", [new UiBox(), new UiLayout()]);
         attach(entityManager, dialog, [quality]);
