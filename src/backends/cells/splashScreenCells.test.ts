@@ -11,7 +11,7 @@ import {copyCellFrame} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
 import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
-import {CELLS_UI_PASSES} from "./cellsUiPasses";
+import {CELLS_UI_PASSES} from "./uiCellPassSystem";
 
 const COLUMNS = 80;
 const ROWS = 24;

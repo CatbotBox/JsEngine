@@ -1,5 +1,5 @@
 import type {System, SystemCtor} from "../../engine/core";
-import type {RenderPassKind} from "../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../engine/rendering/renderPasses";
 import {UiWorldViewPassSystem} from "../../engine/ui/node/uiWorldViewPassSystem";
 import {CellRenderSystemGroup} from "./cellRenderSystemGroup";
 import {UiCellPassSystem} from "./uiCellPassSystem";
@@ -20,3 +20,5 @@ export class UiWorldViewCellPassSystem extends UiWorldViewPassSystem {
         return [UiCellPassSystem];
     }
 }
+
+export const CELLS_UI_WORLD_VIEW_PASSES: readonly RenderPassCtor[] = [UiWorldViewCellPassSystem];

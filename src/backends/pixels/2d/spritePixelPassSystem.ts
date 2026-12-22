@@ -1,6 +1,6 @@
 import type {System, SystemCtor} from "../../../engine/core/system";
 import {FlatObjectPassSystem} from "../../../engine/rendering/flatObjectPassSystem";
-import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
 import {SpriteBoundsSystem} from "../../../engine/rendering/2d/spriteBoundsSystem";
@@ -62,3 +62,5 @@ export class SpritePixelPassSystem extends FlatObjectPassSystem<Sprite> {
         );
     }
 }
+
+export const PIXELS_SPRITE_PASSES: readonly RenderPassCtor[] = [SpritePixelPassSystem];

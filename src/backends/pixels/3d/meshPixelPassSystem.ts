@@ -1,4 +1,4 @@
-import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {Camera} from "../../../engine/rendering/camera";
 import {LocalToWorld} from "../../../engine/translation";
 import {RenderCameraOverride, renderCameraComponents} from "../../../engine/rendering/renderCameraOverride";
@@ -49,3 +49,5 @@ export class MeshPixelPassSystem extends SoftwareMeshPassSystem {
         this.drawScene(camera, settings, settings.lodTrianglesPerPixel, this._resolveTarget, width, height, SQUARE_PIXEL_HEIGHT_PER_WIDTH);
     }
 }
+
+export const PIXELS_MESH_PASSES: readonly RenderPassCtor[] = [MeshPixelPassSystem];

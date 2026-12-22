@@ -20,7 +20,7 @@ import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 import {PIXELS_UI_TOGGLE_PASSES} from "./pixelsUiTogglePasses";
 
 const SIZE = {widthPx: 160, heightPx: 64};

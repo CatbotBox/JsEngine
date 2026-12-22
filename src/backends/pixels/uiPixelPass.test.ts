@@ -73,7 +73,7 @@ import {PixelFramebuffer} from "./pixelFramebuffer";
 import {OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "./pixelPacking";
 import {DRAWN_TILE_SIZE_PX} from "./pixelDrawnTiles";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 import {PixelRenderSettings} from "./pixelRenderSettings";
 
 const SIZE = {widthPx: 240, heightPx: 160};

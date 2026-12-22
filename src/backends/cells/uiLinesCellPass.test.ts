@@ -10,8 +10,8 @@ import {copyCellFrame} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
 import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
-import {CELLS_UI_LINES_PASSES} from "./cellsUiLinesPasses";
-import {CELLS_UI_PASSES} from "./cellsUiPasses";
+import {CELLS_UI_LINES_PASSES} from "./uiLinesCellPassSystem";
+import {CELLS_UI_PASSES} from "./uiCellPassSystem";
 import {cellLineGlyph} from "./uiLinesCellPainter";
 
 const COLUMNS = 30;

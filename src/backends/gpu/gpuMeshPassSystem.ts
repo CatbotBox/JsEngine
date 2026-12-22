@@ -1,5 +1,5 @@
 import {System} from "../../engine/core";
-import type {RenderPassKind} from "../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../engine/rendering/renderPasses";
 import {Camera} from "../../engine/rendering/camera";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import {LocalToWorld} from "../../engine/translation";
@@ -432,3 +432,5 @@ export class GpuMeshPassSystem extends System {
         }
     }
 }
+
+export const GPU_MESH_PASSES: readonly RenderPassCtor[] = [GpuMeshPassSystem];

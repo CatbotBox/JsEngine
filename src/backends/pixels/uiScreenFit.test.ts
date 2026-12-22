@@ -22,7 +22,7 @@ import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 
 const DOUBLE_REFERENCE_SIZE = {widthPx: 1280, heightPx: 768};
 const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;

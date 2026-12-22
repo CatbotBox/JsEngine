@@ -1,5 +1,5 @@
 import type {System, SystemCtor} from "../../engine/core";
-import type {RenderPassKind} from "../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../engine/rendering/renderPasses";
 import {UiWorldViewPassSystem} from "../../engine/ui/node/uiWorldViewPassSystem";
 import {NOTHING_CHANGED} from "../pixels/partialRedraw";
 import type {PartialRedrawPass} from "../pixels/partialRedraw";
@@ -41,3 +41,5 @@ export class UiWorldViewGpuPassSystem extends UiWorldViewPassSystem implements P
         this.world.resources.tryGet(UiGpuPainterEncoders)?.remove(this._encoder);
     }
 }
+
+export const GPU_UI_WORLD_VIEW_PASSES: readonly RenderPassCtor[] = [UiWorldViewGpuPassSystem];

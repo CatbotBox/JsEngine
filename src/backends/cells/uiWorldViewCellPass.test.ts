@@ -9,8 +9,8 @@ import {CellKind, copyCellFrame, NO_COLOR} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
 import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
-import {CELLS_UI_PASSES} from "./cellsUiPasses";
-import {CELLS_UI_WORLD_VIEW_PASSES} from "./cellsUiWorldViewPasses";
+import {CELLS_UI_PASSES} from "./uiCellPassSystem";
+import {CELLS_UI_WORLD_VIEW_PASSES} from "./uiWorldViewCellPassSystem";
 
 const COLUMNS = 40;
 const ROWS = 12;

@@ -2,7 +2,7 @@ import type {System, SystemCtor} from "../../engine/core";
 import {NOTHING_CHANGED} from "./partialRedraw";
 import type {PartialRedrawPass} from "./partialRedraw";
 import type {PixelFrameArea} from "./pixelFrame";
-import type {RenderPassKind} from "../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../engine/rendering/renderPasses";
 import {UiWorldViewPassSystem} from "../../engine/ui/node/uiWorldViewPassSystem";
 import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
 import {UiPixelPassSystem} from "./uiPixelPassSystem";
@@ -27,3 +27,5 @@ export class UiWorldViewPixelPassSystem extends UiWorldViewPassSystem implements
         return [UiPixelPassSystem];
     }
 }
+
+export const PIXELS_UI_WORLD_VIEW_PASSES: readonly RenderPassCtor[] = [UiWorldViewPixelPassSystem];

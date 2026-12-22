@@ -12,8 +12,8 @@ import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_LINES_PASSES} from "./pixelsUiLinesPasses";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
+import {PIXELS_UI_LINES_PASSES} from "./uiLinesPixelPassSystem";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 
 const SIZE = {widthPx: 240, heightPx: 192};
 const SETTLE_STEPS = 3;

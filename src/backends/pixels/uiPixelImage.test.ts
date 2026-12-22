@@ -17,7 +17,7 @@ import type {PixelFrame} from "./pixelFrame";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {DRAWN_TILE_SIZE_PX} from "./pixelDrawnTiles";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";
 
 const SIZE = {widthPx: 240, heightPx: 160};

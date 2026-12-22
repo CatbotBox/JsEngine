@@ -1,4 +1,4 @@
-import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {Camera} from "../../../engine/rendering/camera";
 import {CellGrid} from "../cellGrid";
 import {LocalToWorld} from "../../../engine/translation";
@@ -60,3 +60,5 @@ export class MeshCellPassSystem extends SoftwareMeshPassSystem {
         return cameraComponentsOf(this.world, camera, CELL_RATIO_SPEC)?.cellAspectRatio.value ?? DEFAULT_CELL_HEIGHT_PER_WIDTH;
     }
 }
+
+export const CELLS_MESH_PASSES: readonly RenderPassCtor[] = [MeshCellPassSystem];

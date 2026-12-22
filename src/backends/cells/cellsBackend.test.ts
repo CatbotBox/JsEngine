@@ -9,10 +9,10 @@ import {CellPresenterResource} from "./cellPresenterResource";
 import {CellRenderSystemGroup} from "./cellRenderSystemGroup";
 import {installCellsBackend} from "./cellsBackend";
 import {CELLS_PASS_LISTS, CELLS_STANDARD_PASSES} from "./cellsStandardPasses";
-import {CELLS_UI_PASSES} from "./cellsUiPasses";
-import {CELLS_SPRITE_PASSES} from "./2d/cellsSpritePasses";
-import {CELLS_WORLD_TEXT_PASSES} from "./2d/cellsWorldTextPasses";
-import {CELLS_MESH_PASSES} from "./3d/cellsMeshPasses";
+import {CELLS_UI_PASSES} from "./uiCellPassSystem";
+import {CELLS_SPRITE_PASSES} from "./2d/spriteCellPassSystem";
+import {CELLS_WORLD_TEXT_PASSES} from "./2d/textSpriteCellPassSystem";
+import {CELLS_MESH_PASSES} from "./3d/meshCellPassSystem";
 
 const COLUMNS = 80;
 const ROWS = 24;
