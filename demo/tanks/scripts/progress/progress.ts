@@ -7,7 +7,9 @@ import {addReachedStage, addStageStars, noCampaignProgress} from "./campaignProg
 import type {CampaignProgress} from "./campaignProgress";
 import {addHighScore, emptyHighScoreTables, NOT_RANKED} from "./highScores";
 import type {HighScoreEntry, HighScoreTables} from "./highScores";
-import {CAMPAIGN_DOCUMENT, COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SEEN_BOT_STYLES_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
+import {noLifetimeStats} from "./lifetimeStats";
+import type {LifetimeStats} from "./lifetimeStats";
+import {CAMPAIGN_DOCUMENT, COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SEEN_BOT_STYLES_DOCUMENT, STATS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import type {SavedSettings, TanksUnlocks} from "./saveDocuments";
 import type {StageStars} from "./stageStars";
 import {isDifficultyUnlocked, startingDifficultyOf} from "./unlocks";
@@ -40,6 +42,7 @@ export class TanksProgress extends Resource {
     public coopSurvivalHighScores: HighScoreTables = emptyHighScoreTables();
     public seenTips = false;
     public seenBotStyles: Set<string> = new Set();
+    public stats: LifetimeStats = noLifetimeStats();
     public settings: SavedSettings = new Map();
     public newRecord: NewRecord | undefined = undefined;
     public readonly unlockedThisRun: string[] = [];
@@ -133,6 +136,10 @@ export function markBotStyleSeen(world: World, name: string): void {
     const seen = tanksProgressOf(world).seenBotStyles;
     seen.add(name);
     saveDataOf(world).save(SEEN_BOT_STYLES_DOCUMENT, seen);
+}
+
+export function saveLifetimeStats(world: World): void {
+    saveDataOf(world).save(STATS_DOCUMENT, tanksProgressOf(world).stats);
 }
 
 export function saveRunOptions(world: World): void {

@@ -40,6 +40,7 @@ export function choiceSoundOf(action: TanksMenuAction): MenuSound | undefined {
         case TanksMenuAction.RecordsTable:
             return MenuSound.Move;
         case TanksMenuAction.CloseRecords:
+        case TanksMenuAction.CloseStats:
         case TanksMenuAction.CancelReset:
         case TanksMenuAction.CloseSettings:
             return MenuSound.Back;

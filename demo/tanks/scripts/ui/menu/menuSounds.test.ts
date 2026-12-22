@@ -8,7 +8,7 @@ describe("choiceSoundOf", () => {
     });
 
     test("the buttons that leave a menu go back and the others confirm", () => {
-        expect([TanksMenuAction.CloseRecords, TanksMenuAction.CancelReset, TanksMenuAction.CloseSettings].map(choiceSoundOf)).toEqual([MenuSound.Back, MenuSound.Back, MenuSound.Back]);
+        expect([TanksMenuAction.CloseRecords, TanksMenuAction.CloseStats, TanksMenuAction.CancelReset, TanksMenuAction.CloseSettings].map(choiceSoundOf)).toEqual([MenuSound.Back, MenuSound.Back, MenuSound.Back, MenuSound.Back]);
         expect([TanksMenuAction.Play, TanksMenuAction.Resume, TanksMenuAction.ConfirmReset].map(choiceSoundOf)).toEqual([MenuSound.Confirm, MenuSound.Confirm, MenuSound.Confirm]);
     });
 

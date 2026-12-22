@@ -14,6 +14,7 @@ import {TanksMenuAction, TanksMenuButton, TanksMenuNote} from "../menu/menuCompo
 import {MenuNavigator} from "../menu/menuNavigator";
 import {MenuSound, playChoiceSound, playMenuSound} from "../menu/menuSounds";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
+import {StatsPage} from "../stats/statsPage";
 import {TanksTitle} from "../title/titleComponents";
 import {stepTitleDifficulty, titleMenuOf} from "../title/titleMenu";
 import {TanksTitleMenuSystem} from "../title/titleMenuSystem";
@@ -40,6 +41,7 @@ export class TanksRecordsMenuSystem extends System {
     private _buttons = this.createEntityQuery([TanksMenuButton, UiText]);
     private readonly _menu = new MenuNavigator();
     private readonly _resetConfirm = new ResetConfirm();
+    private readonly _stats = new StatsPage();
     private _actions!: ProjectInputActions;
     private _open = false;
     private _hiddenPanel: Entity = NULL_ENTITY;
@@ -82,7 +84,8 @@ export class TanksRecordsMenuSystem extends System {
             return;
         }
         const input = this.world.resources.get(Input);
-        if (this._resetConfirm.isOpen(this.world)) this._resetConfirm.run(this.world, input, this._actions);
+        if (this._stats.isOpen) this.runStats(input);
+        else if (this._resetConfirm.isOpen(this.world)) this._resetConfirm.run(this.world, input, this._actions);
         else if (this._resetConfirm.wasDismissed(this.world)) playMenuSound(this.world, MenuSound.Back);
         else this.runRecords(input);
         if (this._open) this.refresh();
@@ -99,12 +102,18 @@ export class TanksRecordsMenuSystem extends System {
 
     private close(): void {
         if (!this._open) return;
+        this._stats.close(this.world);
         this._resetConfirm.forget(this.world);
         destroyMenuEntities(this.world, this._menu.spawnedEntities);
         this._menu.unbind();
         if (this.world.entityManager.exists(this._hiddenPanel)) commandBufferOf(this.world).setEnabledState(this._hiddenPanel, SHOWN);
         this._hiddenPanel = NULL_ENTITY;
         this._open = false;
+    }
+
+    private runStats(input: Input): void {
+        this._stats.run(this.world, input, this._actions);
+        if (!this._stats.isOpen) this._menu.focus(this.world, TanksMenuAction.Stats);
     }
 
     private runRecords(input: Input): void {
@@ -117,6 +126,10 @@ export class TanksRecordsMenuSystem extends System {
             return;
         }
         if (action !== undefined) playChoiceSound(this.world, action);
+        if (action === TanksMenuAction.Stats) {
+            this._stats.open(this.world, this._menu.root);
+            return;
+        }
         if (action === TanksMenuAction.ResetProgress) this._resetConfirm.open(this.world);
         if (action === TanksMenuAction.RecordsTable) this.switchTable();
         const step = input.actionPressed(this._actions.navigateLeft) ? PREVIOUS_DIFFICULTY : input.actionPressed(this._actions.navigateRight) ? NEXT_DIFFICULTY : SAME_DIFFICULTY;

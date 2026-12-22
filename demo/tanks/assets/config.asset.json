@@ -344,6 +344,24 @@
       "coopSurvivalTableButton": "string",
       "newCoopSurvivalRecordFormat": "string"
     },
+    "StatsLabels": {
+      "tanksDestroyed": "string",
+      "tanksLost": "string",
+      "shotsFired": "string",
+      "shotsHit": "string",
+      "accuracy": "string",
+      "cratesBroken": "string",
+      "powerUpsCollected": "string",
+      "stagesCleared": "string",
+      "bestSurvivalWave": "string",
+      "timePlayed": "string"
+    },
+    "StatsConfig": {
+      "labels": "StatsLabels",
+      "noWaveText": "string",
+      "minutesFormat": "string",
+      "hoursFormat": "string"
+    },
     "TipsConfig": {
       "heading": "string",
       "headingRgb": "rgb",
@@ -413,6 +431,7 @@
       "pausePrefab": "asset<prefab>?",
       "resultsPrefab": "asset<prefab>?",
       "recordsPrefab": "asset<prefab>?",
+      "statsPrefab": "asset<prefab>?",
       "resetConfirmPrefab": "asset<prefab>?",
       "tipsPrefab": "asset<prefab>?",
       "settingsPrefab": "asset<prefab>?"
@@ -686,6 +705,7 @@
       "DifficultyConfig"
     ],
     "records": "RecordsConfig",
+    "stats": "StatsConfig",
     "tips": "TipsConfig",
     "scoring": "ScoringConfig",
     "flow": "FlowConfig",
@@ -1912,6 +1932,23 @@
       "coopSurvivalTableButton": " CO-OP SURVIVAL ",
       "newCoopSurvivalRecordFormat": "CO-OP SURVIVAL #{rank} {difficulty}"
     },
+    "stats": {
+      "labels": {
+        "tanksDestroyed": "TANKS DESTROYED",
+        "tanksLost": "TANKS LOST",
+        "shotsFired": "SHOTS FIRED",
+        "shotsHit": "HITS ON TANKS",
+        "accuracy": "ACCURACY",
+        "cratesBroken": "CRATES BROKEN",
+        "powerUpsCollected": "POWER-UPS COLLECTED",
+        "stagesCleared": "STAGES CLEARED",
+        "bestSurvivalWave": "BEST SURVIVAL WAVE",
+        "timePlayed": "TIME PLAYED"
+      },
+      "noWaveText": "--",
+      "minutesFormat": "{minutes} min",
+      "hoursFormat": "{hours} h {minutes} min"
+    },
     "tips": {
       "heading": "H O W   T O   P L A Y",
       "headingRgb": "#ffd040",
@@ -1942,6 +1979,9 @@
       },
       "recordsPrefab": {
         "path": "prefabs/recordsMenu.prefab.json"
+      },
+      "statsPrefab": {
+        "path": "prefabs/statsMenu.prefab.json"
       },
       "resetConfirmPrefab": {
         "path": "prefabs/resetConfirm.prefab.json"
