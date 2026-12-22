@@ -4,7 +4,6 @@ import {TextColor} from "../../rendering/textColor";
 import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
 import type {UiLook, UiLookThemes} from "../uiLook";
 import {uiWindowColors} from "../uiWindowColors";
-import {UiThemeWatch} from "../uiThemeWatch";
 
 export type UiToggleLook = "checkbox" | "switch";
 
@@ -32,10 +31,4 @@ export function builtInUiToggleTheme(look: UiLook = UI_LOOKS.terminal): Readonly
 
 export function toggleThemeOf(world: World): Readonly<UiToggleTheme> {
     return world.resources.tryGet(UiToggleTheme) ?? builtInUiToggleTheme(uiLookOf(world));
-}
-
-export class UiToggleThemeWatch extends UiThemeWatch<UiToggleTheme> {
-    public constructor() {
-        super(builtInUiToggleTheme());
-    }
 }

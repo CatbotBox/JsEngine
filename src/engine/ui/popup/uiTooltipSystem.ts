@@ -14,7 +14,8 @@ import {UiState} from "../node/uiState";
 import {UiText} from "../node/uiText";
 import {UiTooltip} from "./uiTooltip";
 import {openTooltipPopup, restyleTooltipPopup} from "./uiTooltipPopup";
-import {tooltipThemeOf, UiTooltipThemeWatch} from "./uiTooltipTheme";
+import {builtInUiTooltipTheme, tooltipThemeOf} from "./uiTooltipTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiPopupDismissSystem} from "./uiPopupDismissSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
@@ -47,7 +48,7 @@ export class UiTooltipSystem extends System {
     private _popup: Entity = NULL_ENTITY;
     private _popupQueued = false;
     private _shownText = "";
-    private readonly _themeWatch = new UiTooltipThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiTooltipTheme());
 
     override systemGroup() {
         return UiInputSystemGroup;

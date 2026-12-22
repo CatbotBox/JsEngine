@@ -2,7 +2,8 @@ import {System, Unchanged} from "../../core";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
 import {UiBox} from "../node/uiBox";
 import {UiButton} from "./uiButton";
-import {buttonThemeOf, UI_BUTTON_BOX_COLOR_KEYS, UiButtonThemeWatch} from "./uiButtonTheme";
+import {builtInUiButtonTheme, buttonThemeOf, UI_BUTTON_BOX_COLOR_KEYS} from "./uiButtonTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import type {UiButtonTheme} from "./uiButtonTheme";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiLayout} from "../node/uiLayout";
@@ -50,7 +51,7 @@ function applyButtonStyle(button: Readonly<UiButton>, theme: Readonly<UiButtonTh
 
 export class UiButtonSystem extends System {
     private readonly _buttons = this.createEntityQuery([UiButton, UiBox, UiText, UiLayout]);
-    private readonly _themeWatch = new UiButtonThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiButtonTheme());
 
     override systemGroup() {
         return RenderingSystemGroup;
@@ -70,8 +71,7 @@ export class UiButtonSystem extends System {
 
     onUpdate() {
         const theme = buttonThemeOf(this.world);
-        const themeChanged = this._themeWatch.differs(theme);
-        if (themeChanged) this._themeWatch.record(theme);
+        const themeChanged = this._themeWatch.changed(theme);
         const filter = themeChanged
             ? {includeDisabled: INCLUDE_DISABLED}
             : {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: this.lastUpdateStamp, filterBlackList: DERIVED_COMPONENTS, structuralFilter: "additions" as const};

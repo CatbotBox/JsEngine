@@ -6,7 +6,8 @@ import type {Rgb} from "../../scene/fieldTypeAliases";
 import {UiColorField} from "./uiColorField";
 import {colorHexLeftColumns, colorSwatchColumns} from "./uiColorFieldColumns";
 import type {UiColorFieldTheme} from "./uiColorFieldTheme";
-import {builtInUiColorFieldTheme, colorFieldThemeOf, UiColorFieldThemeWatch} from "./uiColorFieldTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
+import {builtInUiColorFieldTheme, colorFieldThemeOf} from "./uiColorFieldTheme";
 import {hexColorText} from "./uiColorValue";
 import type {UiContentBox} from "../node/uiContentBox";
 import type {UiContentDrawer} from "../node/uiContentDrawers";
@@ -35,7 +36,7 @@ function dimmedRgb(rgb: Rgb): Rgb {
 
 export class UiColorFieldDrawer implements UiContentDrawer {
     private readonly _query: EntityQuery<[typeof UiRect, typeof UiColorField, typeof UiText]>;
-    private readonly _themeWatch = new UiColorFieldThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiColorFieldTheme());
     private readonly _drawn: boolean[] = [];
     private readonly _values: Rgb[] = [];
     private readonly _foregrounds: TextColor[] = [];

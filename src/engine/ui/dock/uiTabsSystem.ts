@@ -21,7 +21,8 @@ import {UI_TABS_PART_ROLES, UiTabsPart} from "./uiTabsPart";
 import {requestUiTabClose, selectUiTab} from "./uiTabsSelecting";
 import {UiTabsState} from "./uiTabsState";
 import {syncUiTabsParts} from "./uiTabsSync";
-import {tabsThemeOf, UiTabsThemeWatch} from "./uiTabsTheme";
+import {builtInUiTabsTheme, tabsThemeOf} from "./uiTabsTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
 import {UiTabsPageSystem} from "./uiTabsPageSystem";
@@ -34,7 +35,7 @@ const EVERY_TABS = {includeEntity: true as const};
 export class UiTabsSystem extends System {
     private readonly _tabs = this.createEntityQuery([UiTabs, UiTabsState]);
     private readonly _changedTabs = {includeEntity: true as const, filterLastUpdated: 0, structuralFilter: "additions" as const};
-    private readonly _themeWatch = new UiTabsThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiTabsTheme());
     private readonly _metricsWatch = new UiTextMetricsWatch();
     private readonly _drawer = new UiTabsDrawer(this);
     private _keys!: UiTabsKeys;
@@ -76,8 +77,7 @@ export class UiTabsSystem extends System {
 
     private syncTabs(): void {
         const theme = tabsThemeOf(this.world);
-        const themeChanged = this._themeWatch.differs(theme);
-        if (themeChanged) this._themeWatch.record(theme);
+        const themeChanged = this._themeWatch.changed(theme);
         const metricsChanged = this._metricsWatch.changed(uiTextMetricsOf(this.world));
         this._changedTabs.filterLastUpdated = this.lastUpdateStamp;
         this._tabs.stream(TABS_COMPONENTS, themeChanged || metricsChanged ? EVERY_TABS : this._changedTabs).consume(({entity, tabs}) => syncUiTabsParts(this.world, entity, tabs, theme));

@@ -4,7 +4,6 @@ import {TextColor} from "../../rendering/textColor";
 import type {UiBorderStyle} from "../layout/flexStyle";
 import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
 import type {UiLook, UiLookThemes} from "../uiLook";
-import {UiThemeWatch} from "../uiThemeWatch";
 import {uiWindowColors} from "../uiWindowColors";
 
 export const UI_MENU_THEME_RESOURCE_NAME = "UiMenuTheme";
@@ -102,10 +101,4 @@ export function builtInUiMenuTheme(look: UiLook = UI_LOOKS.terminal): Readonly<U
 
 export function menuThemeOf(world: World): Readonly<UiMenuTheme> {
     return world.resources.tryGet(UiMenuTheme) ?? builtInUiMenuTheme(uiLookOf(world));
-}
-
-export class UiMenuThemeWatch extends UiThemeWatch<UiMenuTheme> {
-    public constructor() {
-        super(builtInUiMenuTheme());
-    }
 }
