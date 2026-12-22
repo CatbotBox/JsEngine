@@ -12,12 +12,12 @@ import {backgroundColorOf, PixelRenderSettings} from "../../pixels/pixelRenderSe
 import {SpritePixelPassSettings} from "../../pixels/2d/spritePixelPassSettings";
 import {spritePixelsToPx} from "../../pixels/2d/spritePixelRasterizer";
 import {asGpuBufferSource, GPU_BUFFER_USAGE} from "../gpuTypes";
-import type {GpuDevice} from "../gpuTypes";
 import {GpuDeviceResource} from "../gpuDeviceResource";
 import {GpuSceneSystemGroup} from "../gpuSceneSystemGroup";
 import {gpuFrameOf} from "../gpuCanvasPixelPresenter";
 import type {GpuFrame} from "../gpuFrame";
 import {DEPTH_FORMAT} from "../gpuFrame";
+import {GpuGrowingBuffer} from "../gpuGrowingBuffer";
 import {FLOAT_BYTES} from "../gpuLightPacking";
 import {effectiveRenderScale, GpuMeshPassSettings, renderTargetPx} from "../gpuMeshPassSettings";
 import {GpuSpriteAtlas} from "./gpuSpriteAtlas";
@@ -65,8 +65,7 @@ export class GpuSpritePassSystem extends FlatObjectPassSystem<Sprite> {
     private _frameUniformBuffer!: GPUBuffer;
     private _frameBindGroup!: GPUBindGroup;
     private _atlas!: GpuSpriteAtlas;
-    private _instanceBuffer: GPUBuffer | undefined;
-    private _instanceBufferBytes = 0;
+    private readonly _instanceBuffer = new GpuGrowingBuffer("sprite instances", GPU_BUFFER_USAGE.VERTEX);
     private _frameNumber = 0;
     private _unitPx = UNSET;
     private _maxDepthFade = UNSET;
@@ -124,8 +123,7 @@ export class GpuSpritePassSystem extends FlatObjectPassSystem<Sprite> {
     override onDestroy(): void {
         this._atlas.dispose();
         this._frameUniformBuffer.destroy();
-        this._instanceBuffer?.destroy();
-        this._instanceBuffer = undefined;
+        this._instanceBuffer.dispose();
     }
 
     onUpdate() {
@@ -179,13 +177,13 @@ export class GpuSpritePassSystem extends FlatObjectPassSystem<Sprite> {
         uniforms[SPRITE_FRAME_RENDER_SCALE_OFFSET] = renderTargetPx(widthPx, renderScale) / widthPx;
         uniforms[SPRITE_FRAME_RENDER_SCALE_OFFSET + FRAME_Y] = renderTargetPx(heightPx, renderScale) / heightPx;
         device.queue.writeBuffer(this._frameUniformBuffer, 0, asGpuBufferSource(uniforms));
-        const instanceBuffer = this.uploadInstances(device);
+        this._instanceBuffer.uploadReturningWhetherReplaced(device, this._instances.data, this._instances.count * SPRITE_INSTANCE_FLOATS);
 
         const background = backgroundColorOf(this.world.resources.tryGet(PixelRenderSettings));
         const pass = this.presentedFrame().beginSpriteLayer(background, widthPx, heightPx, requestedRenderScale);
         pass.setPipeline(this.pipelineFor(this._gpu.format));
         pass.setBindGroup(SPRITE_FRAME_BIND_GROUP, this._frameBindGroup);
-        pass.setVertexBuffer(SPRITE_INSTANCE_VERTEX_BUFFER_SLOT, instanceBuffer);
+        pass.setVertexBuffer(SPRITE_INSTANCE_VERTEX_BUFFER_SLOT, this._instanceBuffer.buffer!);
         this.drawPageRuns(pass);
         pass.end();
     }
@@ -201,22 +199,6 @@ export class GpuSpritePassSystem extends FlatObjectPassSystem<Sprite> {
             pass.draw(SPRITE_QUAD_VERTICES, instance - runStart, FIRST_VERTEX, runStart);
             runStart = instance;
         }
-    }
-
-    private uploadInstances(device: GpuDevice): GPUBuffer {
-        const instances = this._instances;
-        const capacityBytes = instances.capacity * SPRITE_INSTANCE_FLOATS * FLOAT_BYTES;
-        if (this._instanceBuffer === undefined || capacityBytes > this._instanceBufferBytes) {
-            this._instanceBuffer?.destroy();
-            this._instanceBufferBytes = capacityBytes;
-            this._instanceBuffer = device.createBuffer({
-                label: "sprite instances",
-                size: capacityBytes,
-                usage: GPU_BUFFER_USAGE.VERTEX | GPU_BUFFER_USAGE.COPY_DST,
-            });
-        }
-        device.queue.writeBuffer(this._instanceBuffer, 0, asGpuBufferSource(instances.data), 0, instances.count * SPRITE_INSTANCE_FLOATS);
-        return this._instanceBuffer;
     }
 
     private pipelineFor(format: GPUTextureFormat): GPURenderPipeline {

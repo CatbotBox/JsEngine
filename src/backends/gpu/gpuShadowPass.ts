@@ -7,6 +7,7 @@ import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, 
 import {MAT4_FLOATS, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../../engine/math/mat4Layout";
 import {asGpuBufferSource, GPU_BUFFER_USAGE, GPU_TEXTURE_USAGE} from "./gpuTypes";
 import type {GpuDevice} from "./gpuTypes";
+import {GpuGrowingBuffer} from "./gpuGrowingBuffer";
 import {assignLightShadowMap, FLOAT_BYTES} from "./gpuLightPacking";
 import type {GpuLightPacking} from "./gpuLightPacking";
 import {GpuInstanceBatcher, INSTANCE_FLOATS} from "./gpuInstanceBatcher";
@@ -156,15 +157,13 @@ export class GpuShadowPass {
     private readonly maps: ShadowMapSlot[] = [];
     private readonly views: ShadowViewSlot[] = [];
     private readonly batchKeys: string[] = [];
-    private shadowsBuffer!: GPUBuffer;
-    private shadowsBufferBytes = 0;
+    private readonly shadowsBuffer = new GpuGrowingBuffer(SHADOWS_LABEL, GPU_BUFFER_USAGE.STORAGE);
     private casterUniformBuffer!: GPUBuffer;
     private casterBindGroup!: GPUBindGroup;
     private casterMatrices = new Float32Array(0);
     private dynamicOffsets = new Uint32Array(0);
     private viewCapacity = 0;
-    private instanceBuffer: GPUBuffer | undefined;
-    private instanceBufferBytes = 0;
+    private readonly instanceBuffer = new GpuGrowingBuffer(SHADOW_INSTANCES_LABEL, GPU_BUFFER_USAGE.VERTEX);
     private mapCount = 0;
     private viewCount = 0;
     private recordCount = 0;
@@ -183,7 +182,6 @@ export class GpuShadowPass {
     public constructor(private readonly device: GpuDevice) {
         this.casterLayout = device.createBindGroupLayout(SHADOW_CASTER_BIND_GROUP_LAYOUT);
         this.pipelines = new GpuShadowPipelineCache(device, device.createPipelineLayout({label: SHADOW_PASS_LABEL, bindGroupLayouts: [this.casterLayout]}));
-        this.createShadowsBuffer(this.packing.data.byteLength);
         this.reserveViews(INITIAL_VIEW_CAPACITY);
         this.sampler = device.createSampler(SHADOW_SAMPLER);
         this.noShadowMap = device.createTexture({
@@ -207,7 +205,7 @@ export class GpuShadowPass {
     }
 
     public get shadowsBinding(): GPUBuffer {
-        return this.shadowsBuffer;
+        return this.shadowsBuffer.buffer!;
     }
 
     public get directionalMapsView(): GPUTextureView {
@@ -246,10 +244,9 @@ export class GpuShadowPass {
         this.spotMaps.destroy();
         this.pointMaps.destroy();
         this.noShadowMap.destroy();
-        this.shadowsBuffer.destroy();
+        this.shadowsBuffer.dispose();
         this.casterUniformBuffer.destroy();
-        this.instanceBuffer?.destroy();
-        this.instanceBuffer = undefined;
+        this.instanceBuffer.dispose();
     }
 
     private renderMaps(input: GpuShadowInput, unbounded: MeshSpanSource<MeshSpan>, bounded: MeshSpanSource<BoundedMeshSpan>, meshes: GpuMeshCache, frame: number): void {
@@ -409,7 +406,7 @@ export class GpuShadowPass {
     private uploadOff(): void {
         if (this.offUploaded) return;
         packShadowsOff(this.packing);
-        this.device.queue.writeBuffer(this.shadowsBuffer, 0, asGpuBufferSource(this.packing.data), 0, this.packing.usedFloats);
+        this.uploadPacking();
         this.offUploaded = true;
     }
 
@@ -424,22 +421,12 @@ export class GpuShadowPass {
             else if (slot.projection === SHADOW_PROJECTION_PERSPECTIVE) packPerspectiveShadowMap(packing, slot.record, slot.frustum, settings, slot.layer, this.viewUnitsPerWorldUnit);
             else packCubeShadowMap(packing, slot.record, slot.cube, settings, slot.layer, this.viewUnitsPerWorldUnit);
         }
-        if (packing.data.byteLength > this.shadowsBufferBytes) {
-            this.shadowsBuffer.destroy();
-            this.createShadowsBuffer(packing.data.byteLength);
-            this._revision++;
-        }
-        this.device.queue.writeBuffer(this.shadowsBuffer, 0, asGpuBufferSource(packing.data), 0, packing.usedFloats);
+        this.uploadPacking();
         this.offUploaded = false;
     }
 
-    private createShadowsBuffer(bytes: number): void {
-        this.shadowsBufferBytes = bytes;
-        this.shadowsBuffer = this.device.createBuffer({
-            label: SHADOWS_LABEL,
-            size: bytes,
-            usage: GPU_BUFFER_USAGE.STORAGE | GPU_BUFFER_USAGE.COPY_DST,
-        });
+    private uploadPacking(): void {
+        if (this.shadowsBuffer.uploadReturningWhetherReplaced(this.device, this.packing.data, this.packing.usedFloats)) this._revision++;
     }
 
     private reserveViews(views: number): void {
@@ -556,20 +543,8 @@ export class GpuShadowPass {
     }
 
     private uploadCasters(): void {
-        const batcher = this.batcher;
-        if (batcher.instanceCount > 0) {
-            const capacityBytes = batcher.capacity * INSTANCE_FLOATS * FLOAT_BYTES;
-            if (this.instanceBuffer === undefined || capacityBytes > this.instanceBufferBytes) {
-                this.instanceBuffer?.destroy();
-                this.instanceBufferBytes = capacityBytes;
-                this.instanceBuffer = this.device.createBuffer({
-                    label: SHADOW_INSTANCES_LABEL,
-                    size: capacityBytes,
-                    usage: GPU_BUFFER_USAGE.VERTEX | GPU_BUFFER_USAGE.COPY_DST,
-                });
-            }
-            this.device.queue.writeBuffer(this.instanceBuffer, 0, asGpuBufferSource(batcher.instanceData), 0, batcher.instanceCount * INSTANCE_FLOATS);
-        }
+        const {instanceCount, instanceData} = this.batcher;
+        if (instanceCount > 0) this.instanceBuffer.uploadReturningWhetherReplaced(this.device, instanceData, instanceCount * INSTANCE_FLOATS);
         this.reserveViews(this.viewCount);
         const matrices = this.casterMatrices;
         for (let index = 0; index < this.viewCount; index++) matrices.set(this.views[index].caster!.worldToLightClip, index * CASTER_UNIFORM_STRIDE_FLOATS);
@@ -588,7 +563,7 @@ export class GpuShadowPass {
             pass.setPipeline(pipeline);
             pass.setBindGroup(SHADOW_CASTER_BIND_GROUP, this.casterBindGroup, this.dynamicOffsets, index, SINGLE_DYNAMIC_OFFSET);
             if (view.instances > 0) {
-                pass.setVertexBuffer(INSTANCE_VERTEX_BUFFER_SLOT, this.instanceBuffer!);
+                pass.setVertexBuffer(INSTANCE_VERTEX_BUFFER_SLOT, this.instanceBuffer.buffer!);
                 for (let b = view.firstBatch; b < view.endBatch; b++) {
                     const batch = batches[b];
                     const gpuMesh = meshes.ensure(batch.mesh, frame);
