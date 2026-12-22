@@ -27,6 +27,28 @@ function hasPendingWriteOf(pending: Pending, token: AnyCT): boolean {
     return pending.add.has(token) || pending.set.has(token);
 }
 
+function hasHook(token: AnyCT): boolean {
+    return token.onAdded !== undefined || token.onRemoved !== undefined;
+}
+
+class LeavingComponents {
+    public readonly types: AnyCT[] = [];
+    public readonly components: Component[] = [];
+    public readonly replacements: (Component | undefined)[] = [];
+
+    public push(type: AnyCT, component: Component, replacementOrNone: Component | undefined): void {
+        this.types.push(type);
+        this.components.push(component);
+        this.replacements.push(replacementOrNone);
+    }
+
+    public clear(): void {
+        this.types.length = 0;
+        this.components.length = 0;
+        this.replacements.length = 0;
+    }
+}
+
 export class EntityCommandBuffer implements EntityWriteOptions {
     private createOps: Set<Entity> = new Set();
     private destroyOps: Set<Entity> = new Set();
@@ -40,6 +62,7 @@ export class EntityCommandBuffer implements EntityWriteOptions {
     private moveColumnMap: Int32Array = new Int32Array(INITIAL_MOVE_COLUMN_CAPACITY);
     private moveSupplied: (Component | undefined)[] = [];
     private companionAttachDepth = NOT_ATTACHING_COMPANIONS;
+    private readonly leaving = new LeavingComponents();
 
     public get isEmpty(): boolean {
         return !
@@ -147,11 +170,18 @@ export class EntityCommandBuffer implements EntityWriteOptions {
     }
 
     public playback(em: EntityManager): void {
+        em.deferringAddedHooks(() => this.playbackCreatesAndChanges(em));
+
+        this.playbackDestroy(em)
+
+        this.reset()
+    }
+
+    private playbackCreatesAndChanges(em: EntityManager): void {
         for (const entity of this.createOps) {
             if (!this.perEntity.has(entity) && !this.destroyOps.has(entity)) em.attachEntity(entity);
         }
 
-        const world = em.world;
         for (const [entity, pending] of this.perEntity) {
             if (this.destroyOps.has(entity)) continue;
             if (this.createOps.has(entity)) {
@@ -160,17 +190,13 @@ export class EntityCommandBuffer implements EntityWriteOptions {
             }
             if (!em.exists(entity)) continue;
 
-            this.applyToExisting(world, entity, pending);
+            this.applyToExisting(em, entity, pending);
             if (pending.enabled !== undefined) em.setEnabledState(entity, pending.enabled);
         }
 
         for (const {query, enabled} of this.enabledQueries) {
             em.setEnabledStateForQuery(query, enabled);
         }
-
-        this.playbackDestroy(em)
-
-        this.reset()
     }
 
     public discard(): void {
@@ -214,8 +240,48 @@ export class EntityCommandBuffer implements EntityWriteOptions {
         this.enabledQueries = [];
     }
 
-    private applyToExisting(world: World, entity: Entity, pending: Pending) {
+    private applyToExisting(em: EntityManager, entity: Entity, pending: Pending) {
+        const world = em.world;
         const arch = requireOwner(world, entity);
+        this.collectLeaving(arch, entity, pending);
+        this.moveOrRewrite(world, entity, arch, pending);
+        this.runHooksOfApplied(em, entity, arch, pending);
+    }
+
+    private collectLeaving(arch: EntityArchetype<AnyCT>, entity: Entity, pending: Pending): void {
+        const leaving = this.leaving;
+        leaving.clear();
+        if (pending.remove.size === 0 && pending.set.size === 0) return;
+        const row = arch.getIndexOfEntity(entity)!;
+        for (const type of pending.remove) {
+            const column = type.onRemoved === undefined ? undefined : arch.getColumn(type);
+            if (column !== undefined) leaving.push(type, column.get(row), undefined);
+        }
+        for (const [type, replacement] of pending.set) {
+            const column = hasHook(type) ? arch.getColumn(type) : undefined;
+            if (column === undefined) continue;
+            const current = column.get(row);
+            if (current !== replacement) leaving.push(type, current, replacement);
+        }
+    }
+
+    private runHooksOfApplied(em: EntityManager, entity: Entity, arch: EntityArchetype<AnyCT>, pending: Pending): void {
+        const leaving = this.leaving;
+        for (let i = 0; i < leaving.types.length; i++) em.runRemovedHook(leaving.types[i], entity, leaving.components[i]);
+        for (let i = 0; i < leaving.types.length; i++) {
+            const replacement = leaving.replacements[i];
+            if (replacement !== undefined) em.runAddedHook(leaving.types[i], entity, replacement);
+        }
+        leaving.clear();
+        for (const [type, component] of pending.add) {
+            if (type.onAdded !== undefined && arch.getColumn(type) === undefined) em.runAddedHook(type, entity, component);
+        }
+        for (const [type, component] of pending.set) {
+            if (type.onAdded !== undefined && arch.getColumn(type) === undefined && !pending.add.has(type)) em.runAddedHook(type, entity, component);
+        }
+    }
+
+    private moveOrRewrite(world: World, entity: Entity, arch: EntityArchetype<AnyCT>, pending: Pending) {
         const target = world.archetypes.getOrCreate(this.finalTypesInColumnOrder(arch, pending));
         if (target === arch) {
             this.rewriteInPlace(world, entity, arch, pending);

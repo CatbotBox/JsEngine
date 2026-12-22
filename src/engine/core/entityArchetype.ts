@@ -17,6 +17,11 @@ export interface ArchetypeEdge<CT extends ComponentType<any> = ComponentType<any
     readonly columnMap: Int32Array;
 }
 
+export interface RemovedRows<CT extends ComponentType<any> = ComponentType<any>> {
+    readonly entities: readonly Entity[];
+    readonly componentsByHookType: readonly (readonly ComponentOf<CT>[])[];
+}
+
 export interface OccupancyWatcher {
     onOccupancyChanged(occupied: boolean): void;
 }
@@ -27,6 +32,7 @@ export class EntityArchetype<CT extends ComponentType<any> = ComponentType<any>>
     private readonly _componentData: ComponentStore<CT>[];
     private _componentTypes: Map<CT, number>;
     private readonly _uniqueTypes: CT[]
+    public readonly removalHookTypes: readonly CT[];
     public readonly sortedTypeIds: Int32Array;
     private _entities: Entity[] = [];
     private _enabledCount: number = 0;
@@ -97,6 +103,7 @@ export class EntityArchetype<CT extends ComponentType<any> = ComponentType<any>>
         this._componentTypes = map;
         this._componentData = uniqueTypes.map(t => new ComponentStore<CT>(t));
         this._uniqueTypes = uniqueTypes;
+        this.removalHookTypes = uniqueTypes.filter(type => type.onRemoved !== undefined);
         this.sortedTypeIds = Int32Array.from(uniqueTypes, t => t.id).sort();
     }
 
@@ -201,6 +208,27 @@ export class EntityArchetype<CT extends ComponentType<any> = ComponentType<any>>
 
         this._lastStructuralChangeStamp = stamp;
         this._lastEntityAddedStamp = stamp;
+    }
+
+    public get hasRemovalHooks(): boolean {
+        return this.removalHookTypes.length > 0;
+    }
+
+    public removalHookComponentsOf(entity: Entity): ComponentOf<CT>[] {
+        const row = this.getIndexOfEntity(entity);
+        if (row === undefined) throw new Error("Entity does not exist");
+        return this.removalHookTypes.map(type => this.getColumn(type)!.get(row));
+    }
+
+    public removalHookRows(): RemovedRows<CT> {
+        const count = this._entities.length;
+        const componentsByHookType = this.removalHookTypes.map(type => {
+            const column = this.getColumn(type)!;
+            const components: ComponentOf<CT>[] = new Array(count);
+            for (let row = 0; row < count; row++) components[row] = column.get(row);
+            return components;
+        });
+        return {entities: this._entities.slice(), componentsByHookType};
     }
 
     public removeAll() {
