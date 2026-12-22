@@ -2,12 +2,12 @@ import {Component} from "../core/component";
 import type {DeepReadonly} from "../util/tokenUtils";
 import type {EaseCurve} from "./easeCurve";
 
-export abstract class TweenCurve extends Component {
+export abstract class TweenCurveComponent extends Component {
     public constructor(public curve: EaseCurve | undefined = undefined) {
         super();
     }
 }
 
-export type TweenCurveCtor = new (curve: EaseCurve) => TweenCurve;
+export type TweenCurveComponentCtor = new (curve: EaseCurve) => TweenCurveComponent;
 
-export type ReadonlyTweenCurve = DeepReadonly<TweenCurve>;
+export type ReadonlyTweenCurveComponent = DeepReadonly<TweenCurveComponent>;

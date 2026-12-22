@@ -1,13 +1,13 @@
 import type {Entity} from "../core/entity";
 import type {EntityWriteOptions} from "../core/entityWriteOptions";
 import {WHITE_RGB} from "../rendering/packedRgb";
-import {startScalarTween, Tween} from "./tween";
-import type {TweenStartOptions} from "./tween";
+import {startScalarTween, TweenComponent} from "./tweenComponent";
+import type {TweenStartOptions} from "./tweenComponent";
 import {TweenSpriteTintCurve} from "./tweenSpriteTintCurve";
 
 const NO_START_OPTIONS: TweenStartOptions<number> = {};
 
-export class TweenSpriteTint extends Tween {
+export class TweenSpriteTint extends TweenComponent {
     public from: number = WHITE_RGB;
     public to: number = WHITE_RGB;
 

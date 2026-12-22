@@ -13,7 +13,7 @@ import {
 
 const FIRST = 3 as Entity;
 const SECOND = 7 as Entity;
-const KNOWN: ReadonlySet<string> = new Set(["TweenPosition", "TweenPositionCurve", "TweenScale", "TweenUiImageTint", "TweenUiImageTintCurve", "LocalPosition", "TweenCurve", "Curve"]);
+const KNOWN: ReadonlySet<string> = new Set(["TweenPosition", "TweenPositionCurve", "TweenScale", "TweenUiImageTint", "TweenUiImageTintCurve", "LocalPosition", "TweenCurveComponent", "Curve"]);
 const SAMPLED_PROGRESS = [0, 0.25, 0.5, 0.75, 1];
 const CURVE_DIGITS = 9;
 
@@ -29,7 +29,7 @@ describe("tween curve companions", () => {
     test("a companion is a registered Tween…Curve schema whose tween is registered too", () => {
         expect(tweenOfCurveCompanion("TweenPositionCurve", KNOWN)).toBe("TweenPosition");
         expect(tweenOfCurveCompanion("TweenScaleCurve", KNOWN)).toBe(undefined);
-        expect(tweenOfCurveCompanion("TweenCurve", KNOWN)).toBe(undefined);
+        expect(tweenOfCurveCompanion("TweenCurveComponent", KNOWN)).toBe(undefined);
         expect(tweenOfCurveCompanion("Curve", KNOWN)).toBe(undefined);
         expect([isCurveCompanion("TweenUiImageTintCurve", KNOWN), isCurveCompanion("TweenPosition", KNOWN)]).toEqual([true, false]);
     });

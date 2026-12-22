@@ -35,9 +35,9 @@ demo/2d terminal cells main: 320 modules, 342971 bytes minified
   src/backends/cells/uiCellPassSystem.ts
   src/engine/animation/easing.ts
   src/engine/animation/loopModeSchema.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
@@ -399,9 +399,9 @@ demo/2d web cells worker: 309 modules, 336661 bytes minified
   src/backends/pixels/pixelFrame.ts
   src/engine/animation/easing.ts
   src/engine/animation/loopModeSchema.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
@@ -755,9 +755,9 @@ demo/2d web pixels worker: 326 modules, 352613 bytes minified
   src/backends/pixels/uiShapePlacement.ts
   src/engine/animation/easing.ts
   src/engine/animation/loopModeSchema.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
@@ -1161,9 +1161,9 @@ demo/2d web gpu worker: 383 modules, 445875 bytes minified
   src/backends/pixels/uiShapePlacement.ts
   src/engine/animation/easing.ts
   src/engine/animation/loopModeSchema.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenRgb.ts
   src/engine/animation/tweenSchemas.ts
@@ -1680,9 +1680,9 @@ demo/3d terminal cells main: 424 modules, 517870 bytes minified
   src/engine/rendering/3d/lighting/ambientLight.ts
   src/engine/rendering/3d/lighting/directionalLight.ts
   src/engine/rendering/3d/lighting/hemisphereLight.ts
-  src/engine/rendering/3d/lighting/light.ts
+  src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -2136,9 +2136,9 @@ demo/3d web cells worker: 412 modules, 511103 bytes minified
   src/engine/rendering/3d/lighting/ambientLight.ts
   src/engine/rendering/3d/lighting/directionalLight.ts
   src/engine/rendering/3d/lighting/hemisphereLight.ts
-  src/engine/rendering/3d/lighting/light.ts
+  src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -2586,9 +2586,9 @@ demo/3d web pixels worker: 429 modules, 526631 bytes minified
   src/engine/rendering/3d/lighting/ambientLight.ts
   src/engine/rendering/3d/lighting/directionalLight.ts
   src/engine/rendering/3d/lighting/hemisphereLight.ts
-  src/engine/rendering/3d/lighting/light.ts
+  src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -3102,9 +3102,9 @@ demo/3d web gpu worker: 494 modules, 634040 bytes minified
   src/engine/rendering/3d/lighting/ambientLight.ts
   src/engine/rendering/3d/lighting/directionalLight.ts
   src/engine/rendering/3d/lighting/hemisphereLight.ts
-  src/engine/rendering/3d/lighting/light.ts
+  src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -3485,7 +3485,7 @@ demo/swarm terminal cells main: 747 modules, 869148 bytes minified
   src/backends/cells/uiCellImages.ts
   src/backends/cells/uiCellPassSystem.ts
   src/engine/animation/frameAnimation.ts
-  src/engine/animation/frameAnimator.ts
+  src/engine/animation/frameAnimatorComponent.ts
   src/engine/animation/frameClipFile.ts
   src/engine/animation/loopModeSchema.ts
   src/engine/animation/spriteAnimation.ts
@@ -4300,7 +4300,7 @@ demo/swarm web cells worker: 734 modules, 859937 bytes minified
   src/backends/cells/uiCellPassSystem.ts
   src/backends/pixels/pixelFrame.ts
   src/engine/animation/frameAnimation.ts
-  src/engine/animation/frameAnimator.ts
+  src/engine/animation/frameAnimatorComponent.ts
   src/engine/animation/frameClipFile.ts
   src/engine/animation/loopModeSchema.ts
   src/engine/animation/spriteAnimation.ts
@@ -5110,7 +5110,7 @@ demo/swarm web pixels worker: 764 modules, 883867 bytes minified
   src/backends/pixels/uiPixelShapeRasterizer.ts
   src/backends/pixels/uiShapePlacement.ts
   src/engine/animation/frameAnimation.ts
-  src/engine/animation/frameAnimator.ts
+  src/engine/animation/frameAnimatorComponent.ts
   src/engine/animation/frameClipFile.ts
   src/engine/animation/loopModeSchema.ts
   src/engine/animation/spriteAnimation.ts
@@ -5977,7 +5977,7 @@ demo/swarm web gpu worker: 820 modules, 978359 bytes minified
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
   src/backends/pixels/uiShapePlacement.ts
   src/engine/animation/frameAnimation.ts
-  src/engine/animation/frameAnimator.ts
+  src/engine/animation/frameAnimatorComponent.ts
   src/engine/animation/frameClipFile.ts
   src/engine/animation/loopModeSchema.ts
   src/engine/animation/spriteAnimation.ts
@@ -6610,9 +6610,9 @@ demo/widgets terminal cells main: 651 modules, 678882 bytes minified
   src/engine/animation/easeCurveFile.ts
   src/engine/animation/easing.ts
   src/engine/animation/loopModeSchema.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenOpacity.ts
   src/engine/animation/tweenRgb.ts
@@ -7304,9 +7304,9 @@ demo/widgets web cells worker: 640 modules, 672042 bytes minified
   src/engine/animation/easeCurveFile.ts
   src/engine/animation/easing.ts
   src/engine/animation/loopModeSchema.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenOpacity.ts
   src/engine/animation/tweenRgb.ts
@@ -7993,9 +7993,9 @@ demo/widgets web pixels worker: 668 modules, 695552 bytes minified
   src/engine/animation/easeCurveFile.ts
   src/engine/animation/easing.ts
   src/engine/animation/loopModeSchema.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenOpacity.ts
   src/engine/animation/tweenRgb.ts
@@ -8732,9 +8732,9 @@ demo/widgets web gpu worker: 714 modules, 775972 bytes minified
   src/engine/animation/easeCurveFile.ts
   src/engine/animation/easing.ts
   src/engine/animation/loopModeSchema.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenOpacity.ts
   src/engine/animation/tweenRgb.ts
@@ -11012,9 +11012,9 @@ demo/marble terminal cells main: 605 modules, 754196 bytes minified
   src/engine/rendering/3d/lighting/ambientLight.ts
   src/engine/rendering/3d/lighting/directionalLight.ts
   src/engine/rendering/3d/lighting/hemisphereLight.ts
-  src/engine/rendering/3d/lighting/light.ts
+  src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -11682,9 +11682,9 @@ demo/marble web cells worker: 596 modules, 749279 bytes minified
   src/engine/rendering/3d/lighting/ambientLight.ts
   src/engine/rendering/3d/lighting/directionalLight.ts
   src/engine/rendering/3d/lighting/hemisphereLight.ts
-  src/engine/rendering/3d/lighting/light.ts
+  src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -12350,9 +12350,9 @@ demo/marble web pixels worker: 622 modules, 771811 bytes minified
   src/engine/rendering/3d/lighting/ambientLight.ts
   src/engine/rendering/3d/lighting/directionalLight.ts
   src/engine/rendering/3d/lighting/hemisphereLight.ts
-  src/engine/rendering/3d/lighting/light.ts
+  src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -13090,9 +13090,9 @@ demo/marble web gpu worker: 685 modules, 876678 bytes minified
   src/engine/rendering/3d/lighting/ambientLight.ts
   src/engine/rendering/3d/lighting/directionalLight.ts
   src/engine/rendering/3d/lighting/hemisphereLight.ts
-  src/engine/rendering/3d/lighting/light.ts
+  src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -13424,7 +13424,7 @@ demo/shopkeeper terminal cells main: 504 modules, 537435 bytes minified
   src/backends/cells/uiCellPassSystem.ts
   src/engine/animation/easing.ts
   src/engine/animation/frameAnimation.ts
-  src/engine/animation/frameAnimator.ts
+  src/engine/animation/frameAnimatorComponent.ts
   src/engine/animation/frameClipFile.ts
   src/engine/animation/loopModeSchema.ts
   src/engine/animation/spriteAnimation.ts
@@ -13435,9 +13435,9 @@ demo/shopkeeper terminal cells main: 504 modules, 537435 bytes minified
   src/engine/animation/spriteAnimationTiming.ts
   src/engine/animation/spriteAnimator.ts
   src/engine/animation/spriteFrameSlicers.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenTiming.ts
@@ -13977,7 +13977,7 @@ demo/shopkeeper web cells worker: 495 modules, 532747 bytes minified
   src/backends/pixels/pixelFrame.ts
   src/engine/animation/easing.ts
   src/engine/animation/frameAnimation.ts
-  src/engine/animation/frameAnimator.ts
+  src/engine/animation/frameAnimatorComponent.ts
   src/engine/animation/frameClipFile.ts
   src/engine/animation/loopModeSchema.ts
   src/engine/animation/spriteAnimation.ts
@@ -13988,9 +13988,9 @@ demo/shopkeeper web cells worker: 495 modules, 532747 bytes minified
   src/engine/animation/spriteAnimationTiming.ts
   src/engine/animation/spriteAnimator.ts
   src/engine/animation/spriteFrameSlicers.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenTiming.ts
@@ -14526,7 +14526,7 @@ demo/shopkeeper web pixels worker: 514 modules, 549390 bytes minified
   src/backends/pixels/uiShapePlacement.ts
   src/engine/animation/easing.ts
   src/engine/animation/frameAnimation.ts
-  src/engine/animation/frameAnimator.ts
+  src/engine/animation/frameAnimatorComponent.ts
   src/engine/animation/frameClipFile.ts
   src/engine/animation/loopModeSchema.ts
   src/engine/animation/spriteAnimation.ts
@@ -14537,9 +14537,9 @@ demo/shopkeeper web pixels worker: 514 modules, 549390 bytes minified
   src/engine/animation/spriteAnimationTiming.ts
   src/engine/animation/spriteAnimator.ts
   src/engine/animation/spriteFrameSlicers.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenTiming.ts
@@ -15125,7 +15125,7 @@ demo/shopkeeper web gpu worker: 572 modules, 643666 bytes minified
   src/backends/pixels/uiShapePlacement.ts
   src/engine/animation/easing.ts
   src/engine/animation/frameAnimation.ts
-  src/engine/animation/frameAnimator.ts
+  src/engine/animation/frameAnimatorComponent.ts
   src/engine/animation/frameClipFile.ts
   src/engine/animation/loopModeSchema.ts
   src/engine/animation/spriteAnimation.ts
@@ -15136,9 +15136,9 @@ demo/shopkeeper web gpu worker: 572 modules, 643666 bytes minified
   src/engine/animation/spriteAnimationTiming.ts
   src/engine/animation/spriteAnimator.ts
   src/engine/animation/spriteFrameSlicers.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenTiming.ts
@@ -15760,9 +15760,9 @@ demo/tanks terminal cells main: 740 modules, 919966 bytes minified
   src/backends/cells/uiCellPassSystem.ts
   src/engine/animation/easing.ts
   src/engine/animation/loopModeSchema.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenOpacity.ts
   src/engine/animation/tweenRgb.ts
@@ -16563,9 +16563,9 @@ demo/tanks web cells worker: 727 modules, 910674 bytes minified
   src/backends/pixels/pixelFrame.ts
   src/engine/animation/easing.ts
   src/engine/animation/loopModeSchema.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenOpacity.ts
   src/engine/animation/tweenRgb.ts
@@ -17362,9 +17362,9 @@ demo/tanks web pixels worker: 758 modules, 934608 bytes minified
   src/backends/pixels/uiShapePlacement.ts
   src/engine/animation/easing.ts
   src/engine/animation/loopModeSchema.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenOpacity.ts
   src/engine/animation/tweenRgb.ts
@@ -18218,9 +18218,9 @@ demo/tanks web gpu worker: 814 modules, 1029249 bytes minified
   src/backends/pixels/uiShapePlacement.ts
   src/engine/animation/easing.ts
   src/engine/animation/loopModeSchema.ts
-  src/engine/animation/tween.ts
   src/engine/animation/tweenClock.ts
-  src/engine/animation/tweenCurve.ts
+  src/engine/animation/tweenComponent.ts
+  src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
   src/engine/animation/tweenOpacity.ts
   src/engine/animation/tweenRgb.ts
