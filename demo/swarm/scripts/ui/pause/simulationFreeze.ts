@@ -26,6 +26,7 @@ import {HitFlashSystem} from "../../fx/hitFlashSystem";
 import {ScorePopupSystem} from "../../fx/scorePopupSystem";
 import {SwarmLifetimeSystem} from "../../flow/lifetimeSystem";
 import {SwarmMotionSystem} from "../../flow/motionSystem";
+import {AimMarkerSystem} from "../../player/aimMarkerSystem";
 import {WaveSystem} from "../../waves/waveSystem";
 
 function frozenSystems(): readonly SystemCtor<System>[] {
@@ -33,7 +34,7 @@ function frozenSystems(): readonly SystemCtor<System>[] {
         WaveSystem, EnemySeekSystem, DasherSystem, DasherLookSystem, WeaverSystem, SpitterSystem, ScatterSystem,
         HiveQueenSystem, JuggernautSystem, TwinLancerSystem, BossPhaseSystem, BossBoundsSystem, BossLookSystem, ExplosionChainSystem,
         SwarmMotionSystem, SwarmLifetimeSystem, SparkFadeSystem, RicochetSystem, HomingSystem, BulletHitSystem, BombSystem, ShipContactSystem,
-        GameFeelSystem, HitFlashSystem, ScorePopupSystem, AugmentPickSystem, PredictedSimulationGroup, SpriteAnimationSystem,
+        GameFeelSystem, HitFlashSystem, ScorePopupSystem, AugmentPickSystem, AimMarkerSystem, PredictedSimulationGroup, SpriteAnimationSystem,
     ];
 }
 

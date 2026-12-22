@@ -10,17 +10,23 @@ import type {BossKind} from "../../generated/config";
 import {ShipContactSystem} from "../combat/shipContactSystem";
 import {SwarmHudSystem} from "../ui/hud/hud";
 import {HighScoreMode} from "./highScores";
-import {recordHighScore, swarmProgressOf, unlockOption, UnlockedOption} from "./progress";
+import {lowestShipWave} from "./lifetimeStats";
+import {recordHighScore, swarmProgressOf, unlockedNames, unlockOption, UnlockedOption} from "./progress";
 import {loadSwarmProgress} from "./progressLoading";
+import {difficultyOf} from "../flow/runOptions";
 import {isPlayPhase, isNetworked} from "../session";
-import {isDifficultyUnlocked, isShipUnlocked, unlockConditionMet} from "./unlocks";
-import type {UnlockObservation} from "./unlocks";
+import {recordRun} from "./runRecording";
+import {NO_WAVE_CLEARED, RunTracker} from "./runTracker";
+import type {TeamCounts} from "./runTracker";
+import {countsEveryRun, isUnlocked, unlockConditionMet} from "./unlocks";
+import type {Unlockable, UnlockObservation} from "./unlocks";
 import {todayText} from "./calendarDate";
 
 const MIN_RECORDED_SCORE = 1;
 const NO_HIT_POINTS = 0;
 const NO_DIFFICULTY = "";
 const UNKNOWN_SHIP = "";
+const NO_COUNT = 0;
 const BOSS_ROWS = {read: {boss: Boss, enemy: Enemy}};
 const SHIP_ROWS = {read: {ship: Ship}, optional: {owner: GhostOwner}};
 
@@ -29,7 +35,12 @@ export class SwarmProgressSystem extends System {
     private _ships = this.createEntityQuery([Ship]);
     private _liveBosses = new Set<BossKind>();
     private _bossesLiveLastTick = new Set<BossKind>();
-    private readonly _seen: UnlockObservation = {playing: false, wave: 0, difficulty: NO_DIFFICULTY, defeatedBosses: new Set()};
+    private readonly _seen: UnlockObservation = {
+        playing: false, wave: 0, difficulty: NO_DIFFICULTY, bestCombo: NO_COUNT, totalKills: NO_COUNT, lowestShipWave: NO_COUNT,
+        waveClearedUnhurt: NO_WAVE_CLEARED, waveClearedWithoutBombs: NO_WAVE_CLEARED, defeatedBosses: new Set(),
+    };
+    private readonly _tracker = new RunTracker();
+    private readonly _team: TeamCounts = {hitsTaken: NO_COUNT, bombsDropped: NO_COUNT};
     private _sawPlay = false;
     private _localOwner = NO_GHOST_OWNER;
     private _localModel = FIRST_SHIP_MODEL;
@@ -58,16 +69,19 @@ export class SwarmProgressSystem extends System {
 
     onUpdate(): void {
         const state = this.world.resources.get(SwarmState), config = this.world.resources.get(SwarmConfig), progress = swarmProgressOf(this.world);
+        this.gatherShips();
         this.observe(state, config);
+        this.followRun(state, config);
         if (isPlayPhase(state.phase)) {
             this._sawPlay = true;
             progress.newHighScore = undefined;
         }
-        if (state.startWave === progress.shippedFirstWave) this.unlockReached(config);
+        if (!state.customRun) this.unlockReached(config);
         if (state.phase === SwarmPhase.GameOver && this._sawPlay) {
             this._sawPlay = false;
             this.record(state, config);
         }
+        if (!isPlayPhase(state.phase)) this.recordFinishedRun();
         if (state.phase === SwarmPhase.Title) progress.notices.length = 0;
     }
 
@@ -88,14 +102,42 @@ export class SwarmProgressSystem extends System {
         if (!playing) this._bossesLiveLastTick.clear();
     }
 
+    private followRun(state: SwarmState, config: SwarmConfig): void {
+        const seen = this._seen, tracker = this._tracker, stats = swarmProgressOf(this.world).stats;
+        const ending = state.phase === SwarmPhase.GameOver && tracker.run !== undefined;
+        if (!state.customRun && (seen.playing || ending)) {
+            tracker.follow(state, this.localShipName(config), difficultyOf(this.world).earnsMedals, this._team, seen.defeatedBosses);
+        }
+        seen.bestCombo = tracker.run?.bestCombo ?? NO_COUNT;
+        seen.totalKills = stats.kills + (tracker.run?.kills ?? NO_COUNT);
+        seen.lowestShipWave = lowestShipWave(stats, config.shipModels, tracker.run);
+        seen.waveClearedUnhurt = tracker.waveClearedUnhurt;
+        seen.waveClearedWithoutBombs = tracker.waveClearedWithoutBombs;
+    }
+
+    private recordFinishedRun(): void {
+        const run = this._tracker.finish();
+        if (run !== undefined) recordRun(this.world, run);
+    }
+
     private unlockReached(config: SwarmConfig): void {
-        const unlocks = swarmProgressOf(this.world).unlocks, models = config.shipModels, difficulties = config.difficulties;
-        for (let index = 0; index < models.length; index++) {
-            if (!isShipUnlocked(config, unlocks, index) && unlockConditionMet(models[index].unlock, this._seen)) this.unlock(UnlockedOption.Ship, models[index].name);
-        }
-        for (let index = 0; index < difficulties.length; index++) {
-            if (!isDifficultyUnlocked(config, unlocks, index) && unlockConditionMet(difficulties[index].unlock, this._seen)) this.unlock(UnlockedOption.Difficulty, difficulties[index].name);
-        }
+        this.unlockReachedOf(UnlockedOption.Ship, config.shipModels);
+        this.unlockReachedOf(UnlockedOption.Difficulty, config.difficulties);
+        this.unlockReachedMedals(config);
+    }
+
+    private unlockReachedOf(option: UnlockedOption, options: readonly Unlockable[]): void {
+        const names = unlockedNames(swarmProgressOf(this.world).unlocks, option);
+        for (const each of options) this.unlockIfReached(option, each, names);
+    }
+
+    private unlockReachedMedals(config: SwarmConfig): void {
+        const names = unlockedNames(swarmProgressOf(this.world).unlocks, UnlockedOption.Medal), everyMedalCounts = this._tracker.run?.earnsMedals !== false;
+        for (const medal of config.medals) if (everyMedalCounts || countsEveryRun(medal.unlock)) this.unlockIfReached(UnlockedOption.Medal, medal, names);
+    }
+
+    private unlockIfReached(option: UnlockedOption, each: Unlockable, names: ReadonlySet<string>): void {
+        if (!isUnlocked(each, names) && unlockConditionMet(each.unlock, this._seen)) this.unlock(option, each.name);
     }
 
     private unlock(option: UnlockedOption, name: string): void {
@@ -104,19 +146,25 @@ export class SwarmProgressSystem extends System {
 
     private record(state: SwarmState, config: SwarmConfig): void {
         const difficulty = config.difficulties[state.difficulty];
-        if (difficulty === undefined || state.score < MIN_RECORDED_SCORE) return;
+        if (difficulty === undefined || state.customRun || state.score < MIN_RECORDED_SCORE) return;
         const mode = isNetworked(this.world) ? HighScoreMode.Coop : HighScoreMode.Solo;
-        const ship = config.shipModels[this.localShipModel()]?.name ?? UNKNOWN_SHIP;
-        const entry = {score: state.score, wave: state.wave, ship, bestCombo: state.bestCombo, date: todayText()};
+        const entry = {score: state.score, wave: state.wave, ship: this.localShipName(config), bestCombo: state.bestCombo, date: todayText()};
         recordHighScore(this.world, mode, difficulty.name, entry, config.hud.highScores.tableSize);
     }
 
-    private localShipModel(): number {
+    private localShipName(config: SwarmConfig): string {
+        return config.shipModels[this._localModel]?.name ?? UNKNOWN_SHIP;
+    }
+
+    private gatherShips(): void {
         this._localOwner = localGhostOwnerOf(this.world);
         this._localModel = this.world.resources.tryGet(SwarmRunOptions)?.ship ?? FIRST_SHIP_MODEL;
+        this._team.hitsTaken = NO_COUNT;
+        this._team.bombsDropped = NO_COUNT;
         this._ships.stream(SHIP_ROWS).consume(({ship, owner}) => {
+            this._team.hitsTaken += ship.hitsTaken;
+            this._team.bombsDropped += ship.bombsDropped;
             if ((owner?.connectionId ?? NO_GHOST_OWNER) === this._localOwner) this._localModel = ship.model;
         });
-        return this._localModel;
     }
 }

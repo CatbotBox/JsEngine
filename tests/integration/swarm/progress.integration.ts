@@ -42,6 +42,7 @@ const SETTLE_FRAMES = 3;
 const START_FRAMES = 2;
 const MAX_WAIT_FRAMES = 600;
 const BANNER_FRAMES = 200;
+const MAX_QUEUED_BANNERS_FRAMES = 3000;
 const FIRST_SCORE = 4321;
 const SECOND_SCORE = 1200;
 const FIRST_WAVE_REACHED = 3;
@@ -50,17 +51,24 @@ const BULWARK = "BULWARK";
 const STRIKER = "STRIKER";
 const HARD = "HARD";
 const NORMAL = "NORMAL";
+const EASY = "EASY";
 const BULWARK_WAVE = 5;
 const JUGGERNAUT_WAVE = 10;
 const HARD_WAVE = 11;
 const STRIKER_MODEL = 2;
 const HARD_DIFFICULTY = 1;
+const EASY_DIFFICULTY = 2;
 const NEW_HIGH_SCORE = "NEW HIGH SCORE";
 const BULWARK_LOCK = "LOCKED - reach wave 5";
 const HARD_LOCK = "LOCKED - clear wave 10 on Normal";
 const LOCKED_PROMPT = "locked: choose an unlocked ship and difficulty";
 const RESET_PROGRESS_QUESTION = "Reset progress?";
+const NEXT_UNLOCK_HARD = "NEXT UNLOCK  HARD - clear wave 10 on Normal";
+const NO_MEDALS_TEXT = "no medals";
 const NO_SCORES = "no scores yet";
+const SHIP_PICKER = "SHIP        <";
+const SOLO_TABLE = "HIGH SCORES   SOLO";
+const COOP_TABLE = "HIGH SCORES   CO-OP";
 const FIRST_LOGO_ROW = 0;
 const TIP_SWARMER = "SWARMER";
 const TIP_SWARMER_FIELD = "SwarmConfig.waves.enemies[SWARMER].prefab";
@@ -96,8 +104,17 @@ const MAGAZINE_TEXT = "MAG ";
 const OVERFLOW_SUFFIX = " more";
 const WIDE_STATUS_TEXT = "   SCORE ";
 const FPS_TEXT = "FPS ";
+const MEDAL_TEXT = "MEDAL EARNED";
 const UNLOCK_TEXT = "UNLOCKED";
 const MAX_PICKS = 5;
+const LIVES_FIELD = "ship.startLives";
+const CUSTOM_TEXT = "CUSTOM";
+const CUSTOM_STATUS = `${NORMAL} ${CUSTOM_TEXT}`;
+const CUSTOM_RUN_NOTE = "CUSTOM RUN   score and unlocks not recorded";
+const SAVED_PILOT = "MAV";
+const SAVED_MASTER_VOLUME = 0.5;
+const SHOW_FPS_FIELD = "showFps";
+const ENEMIES_TEXT = "ENEMIES ";
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -172,8 +189,8 @@ class ProgressRun {
         this.step(SETTLE_FRAMES);
     }
 
-    public runUntil(done: () => boolean): boolean {
-        for (let frame = 0; frame < MAX_WAIT_FRAMES && !done(); frame++) this.step();
+    public runUntil(done: () => boolean, maxFrames: number = MAX_WAIT_FRAMES): boolean {
+        for (let frame = 0; frame < maxFrames && !done(); frame++) this.step();
         return done();
     }
 
@@ -267,14 +284,14 @@ async function checkHighScores(): Promise<void> {
     first.world.stop();
 
     const second = await startSwarm(store);
-    expect(!second.text().includes(`${FIRST_SCORE}`), "the title shows the controls, not the table, by default");
+    expect(!second.text().includes(`${FIRST_SCORE}`) && second.text().includes(SHIP_PICKER), "the title shows the ship and difficulty, not the table, by default");
     second.tap(Key.H);
     expect(second.text().includes("HIGH SCORES   SOLO   NORMAL") && second.text().includes(`${FIRST_SCORE}`) && second.text().includes(`${SECOND_SCORE}`) && second.text().includes(table[0]?.date ?? "?"),
         "after a restart against the same store, H shows the solo table with both runs and their date");
     second.tap(Key.H);
     expect(second.text().includes("HIGH SCORES   CO-OP   NORMAL") && second.text().includes(NO_SCORES), "H again shows the empty co-op table");
     second.tap(Key.H);
-    expect(second.text().includes("WASD") && !second.text().includes("HIGH SCORES"), "a third H returns to the controls");
+    expect(second.text().includes(SHIP_PICKER) && !second.text().includes(SOLO_TABLE) && !second.text().includes(COOP_TABLE), "a third H hides the table and brings back the ship and difficulty");
     second.world.stop();
 }
 
@@ -290,14 +307,18 @@ async function checkLockedOptions(): Promise<void> {
     run.step(SETTLE_FRAMES);
     expect(run.onTitle(), `Enter on a locked ship does not start a run (${run.state.phase})`);
     run.tap(Key.A);
+    run.tap(Key.W);
+    run.tap(Key.D);
+    expect(run.text().includes(`< ${HARD} >`) && run.text().includes(HARD_LOCK) && run.options.difficulty === 0, `W then D show ${HARD} locked with "${HARD_LOCK}"`);
     run.tap(Key.S);
-    expect(run.text().includes(`< ${HARD} >`) && run.text().includes(HARD_LOCK) && run.options.difficulty === 0, `S shows ${HARD} locked with "${HARD_LOCK}"`);
     run.tap(Key.Enter);
     await pendingWorkSettled();
     run.step(SETTLE_FRAMES);
     expect(run.onTitle(), "Enter on a locked difficulty does not start a run either");
     expect(!(await savedTexts(run, store)).has(RUN_OPTIONS_DOCUMENT.key), "browsing locked options saves no run options");
     run.tap(Key.W);
+    run.tap(Key.A);
+    run.tap(Key.S);
     expect(await run.startRun(), "back on the unlocked ship and difficulty, Enter starts");
     run.world.stop();
 }
@@ -332,15 +353,18 @@ async function checkUnlocks(): Promise<void> {
     expect(run.state.phase === SwarmPhase.Choosing && !run.text().includes(UNLOCK_TEXT), "the unlock banners wait while the augment choice is open");
     for (let pick = 0; pick < MAX_PICKS && run.state.phase === SwarmPhase.Choosing; pick++) run.tap(Key.Num1);
     expect(run.state.phase === SwarmPhase.Playing, `picking closes the augment choice (${run.state.phase})`);
-    expect(run.runUntil(() => run.text().includes(`SHIP UNLOCKED   ${STRIKER}`)) && run.runUntil(() => run.text().includes(`DIFFICULTY UNLOCKED   ${HARD}`)),
+    expect(run.runUntil(() => run.text().includes(`SHIP UNLOCKED   ${STRIKER}`), MAX_QUEUED_BANNERS_FRAMES) && run.runUntil(() => run.text().includes(`DIFFICULTY UNLOCKED   ${HARD}`), MAX_QUEUED_BANNERS_FRAMES),
         "once the choice closes, each later unlock gets its own banner in turn");
+    expect(run.runUntil(() => run.progress.notices.length === 0, MAX_QUEUED_BANNERS_FRAMES), "the medals queued behind them follow");
     run.step(BANNER_FRAMES);
-    expect(!run.text().includes(UNLOCK_TEXT), "the banners go away");
+    expect(!run.text().includes(UNLOCK_TEXT) && !run.text().includes(MEDAL_TEXT), "the banners go away");
     await run.saveData.flush();
     run.world.stop();
 
     const again = await startSwarm(store);
     again.tap(Key.D);
+    again.tap(Key.D);
+    again.tap(Key.W);
     again.tap(Key.D);
     again.tap(Key.S);
     expect(!again.text().includes("LOCKED") && again.text().includes(`< ${STRIKER} >`) && again.text().includes(`< ${HARD} >`), "after a restart the unlocked options show without locks");
@@ -352,6 +376,59 @@ async function checkUnlocks(): Promise<void> {
     expect(remembered.options.ship === STRIKER_MODEL && remembered.options.difficulty === HARD_DIFFICULTY && remembered.text().includes(`< ${STRIKER} >`),
         "the next session remembers the chosen ship and difficulty");
     remembered.world.stop();
+}
+
+function defeatJuggernaut(run: ProgressRun): boolean {
+    run.state.lives = SAFE_LIVES;
+    run.state.wave = JUGGERNAUT_WAVE;
+    run.state.intermissionRemainingMs = FRAME_MS;
+    if (!run.runUntil(() => bossOfKind(run.world, BossKind.Juggernaut) !== undefined)) return false;
+    run.step();
+    const juggernaut = bossOfKind(run.world, BossKind.Juggernaut)!;
+    run.world.entityManager.getComponent<Enemy>(juggernaut, Enemy)!.hitPoints = 0;
+    commandBufferOf(run.world).destroyEntity(juggernaut);
+    run.step();
+    return true;
+}
+
+async function checkEasy(): Promise<void> {
+    log(`--- ${EASY} starts unlocked, keeps its own scores and unlocks ships only`);
+    const store = new MemorySaveDataStore();
+    const run = await startSwarm(store);
+    run.tap(Key.W);
+    run.tap(Key.A);
+    run.tap(Key.S);
+    expect(run.options.difficulty === EASY_DIFFICULTY && run.text().includes(`< ${EASY} >`) && !run.text().includes("LOCKED") && run.text().includes(NO_MEDALS_TEXT),
+        `a new player reaches ${EASY} one step left of ${NORMAL}, unlocked, and reads that it earns no medals`);
+    expect((await savedTexts(run, store)).get(RUN_OPTIONS_DOCUMENT.key)?.includes(`"${EASY}"`) === true, "the choice is saved by name");
+    expect(await run.startRun() && run.state.difficulty === EASY_DIFFICULTY && !run.state.customRun, `a run starts on ${EASY} and is not a custom run`);
+    run.state.wave = BULWARK_WAVE;
+    run.step();
+    expect(run.progress.unlocks.ships.has(BULWARK), `reaching wave ${BULWARK_WAVE} unlocks the ${BULWARK}`);
+    expect(defeatJuggernaut(run) && run.progress.unlocks.ships.has(STRIKER), `defeating the Juggernaut unlocks the ${STRIKER}`);
+    run.state.wave = HARD_WAVE;
+    run.step();
+    expect(!run.progress.unlocks.difficulties.has(HARD) && run.progress.unlocks.medals.size === 0, `clearing wave ${JUGGERNAUT_WAVE} leaves ${HARD} and the medals locked`);
+    run.endRun(FIRST_SCORE);
+    const scoresOf = (difficulty: string) => highScoreTable(run.progress.highScores, HighScoreMode.Solo, difficulty);
+    expect(scoresOf(EASY).length === 1 && scoresOf(EASY)[0].score === FIRST_SCORE && scoresOf(NORMAL).length === 0 && scoresOf(HARD).length === 0, `the score goes to the ${EASY} table only`);
+    expect(run.text().includes(`${SOLO_TABLE}   ${EASY}`) && run.text().includes(NEW_HIGH_SCORE), `the game over screen shows the ${EASY} table with the new score`);
+    expect(run.text().includes(NEXT_UNLOCK_HARD) && !run.text().includes(`${NEXT_UNLOCK_HARD} (`), `the next unlock names ${NORMAL} and counts no ${EASY} wave towards it`);
+    await run.saveData.flush();
+    run.world.stop();
+
+    const again = await startSwarm(store);
+    expect(again.options.difficulty === EASY_DIFFICULTY && again.text().includes(`< ${EASY} >`), `the next session remembers ${EASY}`);
+    again.tap(Key.H);
+    expect(again.text().includes(`${SOLO_TABLE}   ${EASY}`) && again.text().includes(`${FIRST_SCORE}`), `HIGH SCORES shows the solo ${EASY} table`);
+    again.tap(Key.H);
+    expect(again.text().includes(`${COOP_TABLE}   ${EASY}`) && again.text().includes(NO_SCORES), `and the empty co-op ${EASY} table`);
+    again.tap(Key.H);
+    again.tap(Key.W);
+    again.tap(Key.D);
+    again.tap(Key.H);
+    expect(again.text().includes(`${SOLO_TABLE}   ${NORMAL}`) && again.text().includes(NO_SCORES), `the ${NORMAL} table stays empty`);
+    again.world.stop();
 }
 
 async function checkResetProgress(): Promise<void> {
@@ -412,10 +489,11 @@ async function checkSkippedStartWave(): Promise<void> {
         run.typeText(String(BULWARK_WAVE));
         run.tap(Key.Enter);
     }
-    for (let press = 0; press < MAX_CLOSE_PRESSES && settingsMenuOpen(run.world); press++) run.tap(Key.Escape);
+    closeSettings(run);
     const config = run.world.resources.get(SwarmConfig);
     expect(firstWave !== undefined && config.waves.firstWave === BULWARK_WAVE, `the settings menu moves the first wave to ${BULWARK_WAVE} (${config.waves.firstWave})`);
-    expect(await run.startRun() && run.state.wave === BULWARK_WAVE && run.state.startWave === BULWARK_WAVE, `the run starts on wave ${run.state.wave} and records it as its start wave (${run.state.startWave})`);
+    expect(await run.startRun() && run.state.wave === BULWARK_WAVE && run.state.startWave === BULWARK_WAVE && run.state.customRun,
+        `the run starts on wave ${run.state.wave}, records it as its start wave (${run.state.startWave}) and counts as a custom run`);
     run.step(SETTLE_FRAMES);
     run.state.wave = HARD_WAVE;
     run.step(SETTLE_FRAMES);
@@ -423,6 +501,88 @@ async function checkSkippedStartWave(): Promise<void> {
         `a run that started on wave ${BULWARK_WAVE} unlocks neither the ${BULWARK} nor ${HARD}, even past wave ${JUGGERNAUT_WAVE}`);
     expect(!(await savedTexts(run, store)).has(UNLOCKS_DOCUMENT.key), "and saves no unlocks");
     run.world.stop();
+}
+
+function closeSettings(run: ProgressRun): void {
+    for (let press = 0; press < MAX_CLOSE_PRESSES && settingsMenuOpen(run.world); press++) run.tap(Key.Escape);
+}
+
+async function checkCustomRuns(): Promise<void> {
+    log("--- a run on tuned settings is custom: it records no score and unlocks nothing");
+    const store = new MemorySaveDataStore();
+    const run = await startSwarm(store);
+    const config = run.world.resources.get(SwarmConfig), shippedLives = config.ship.startLives;
+    run.tap(Key.O);
+    const lives = settingValue(run.world, LIVES_FIELD);
+    if (lives !== undefined) {
+        run.world.resources.get(UiFocus).focus(lives);
+        run.step();
+        run.tap(Key.Right);
+    }
+    closeSettings(run);
+    expect(lives !== undefined && config.ship.startLives === shippedLives + 1, `the settings menu raises the start lives (${shippedLives} -> ${config.ship.startLives})`);
+    expect(await run.startRun() && run.state.customRun, "a run started with more start lives than the config asset ships is custom");
+    const status = hudRowTexts(run.world)?.status ?? NO_TEXT;
+    expect(status.includes(CUSTOM_STATUS), `the HUD status reads ${CUSTOM_STATUS} where the difficulty sits ("${status}")`);
+    run.state.wave = BULWARK_WAVE;
+    run.step(SETTLE_FRAMES);
+    expect(run.progress.unlocks.ships.size === 0 && !run.text().includes(UNLOCK_TEXT), `reaching wave ${BULWARK_WAVE} in a custom run unlocks no ship`);
+    run.endRun(FIRST_SCORE);
+    expect(highScoreTable(run.progress.highScores, HighScoreMode.Solo, NORMAL).length === 0 && run.progress.newHighScore === undefined,
+        "the custom run's score enters no high score table");
+    expect(run.text().includes("GAME OVER") && run.text().includes(CUSTOM_RUN_NOTE) && !run.text().includes(NEW_HIGH_SCORE),
+        `the game over screen says "${CUSTOM_RUN_NOTE}" in place of a ${NEW_HIGH_SCORE} mark`);
+    const texts = await savedTexts(run, store);
+    expect(!texts.has(HIGH_SCORES_DOCUMENT.key) && !texts.has(UNLOCKS_DOCUMENT.key) && texts.has(SETTINGS_DOCUMENT.key), "it saves no scores and no unlocks, only the changed setting");
+    run.world.stop();
+
+    const next = await startSwarm(store);
+    expect(next.world.resources.get(SwarmConfig).ship.startLives === shippedLives + 1 && await next.startRun() && next.state.customRun,
+        "the saved start lives come back in the next session, and its run is custom too");
+    next.world.stop();
+
+    const shippedSettings = {pilotName: SAVED_PILOT, masterVolume: SAVED_MASTER_VOLUME, [LIVES_FIELD]: shippedLives};
+    const plain = await startSwarm(new MemorySaveDataStore([[SETTINGS_DOCUMENT.key, saveDocumentText(1, shippedSettings)]]));
+    const plainConfig = plain.world.resources.get(SwarmConfig);
+    expect(plainConfig.pilotName === SAVED_PILOT && plainConfig.masterVolume === SAVED_MASTER_VOLUME && await plain.startRun() && !plain.state.customRun,
+        "a saved pilot name, a saved volume and start lives saved at their shipped value leave the run uncustom");
+    const plainStatus = hudRowTexts(plain.world)?.status ?? NO_TEXT;
+    expect(!plainStatus.includes(CUSTOM_TEXT), `and the HUD status shows no ${CUSTOM_TEXT} ("${plainStatus}")`);
+    plain.endRun(FIRST_SCORE);
+    expect(highScoreTable(plain.progress.highScores, HighScoreMode.Solo, NORMAL).length === 1 && plain.text().includes(NEW_HIGH_SCORE) && !plain.text().includes(CUSTOM_RUN_NOTE),
+        "its score is recorded and marked as usual");
+    plain.world.stop();
+}
+
+function shownStats(run: ProgressRun): string {
+    run.step(HUD_FIT_FRAMES);
+    return hudRowTexts(run.world)?.stats ?? NO_TEXT;
+}
+
+async function checkFpsToggle(): Promise<void> {
+    log("--- the HUD shows the frame rate only while the show fps setting is on");
+    const store = new MemorySaveDataStore();
+    const run = await startSwarm(store);
+    const config = run.world.resources.get(SwarmConfig);
+    expect(await run.startRun(), "a run starts");
+    const plainStats = shownStats(run);
+    expect(!config.showFps && plainStats.startsWith(ENEMIES_TEXT) && !plainStats.includes(FPS_TEXT), `by default the HUD shows the enemy count and no frame rate ("${plainStats}")`);
+    run.tap(Key.Escape);
+    run.tap(Key.O);
+    const toggle = settingValue(run.world, SHOW_FPS_FIELD);
+    expect(press(run, toggle) && config.showFps, `the show fps toggle in the paused game's settings turns it on (${config.showFps})`);
+    closeSettings(run);
+    run.tap(Key.Escape);
+    const fpsStats = shownStats(run);
+    expect(run.state.phase === SwarmPhase.Playing && !run.state.paused && fpsStats.includes(FPS_TEXT), `back in play the HUD shows the frame rate beside the enemies ("${fpsStats}")`);
+    expect((await savedTexts(run, store)).get(SETTINGS_DOCUMENT.key)?.includes(SHOW_FPS_FIELD) === true, "the show fps setting is saved with the others");
+    run.world.stop();
+
+    const next = await startSwarm(store);
+    expect(next.world.resources.get(SwarmConfig).showFps && await next.startRun() && !next.state.customRun, "the next session loads show fps on, and its run is not custom");
+    const nextStats = shownStats(next);
+    expect(nextStats.includes(FPS_TEXT), `and its HUD shows the frame rate ("${nextStats}")`);
+    next.world.stop();
 }
 
 async function checkSmallTerminal(): Promise<void> {
@@ -447,6 +607,8 @@ async function checkSmallTerminal(): Promise<void> {
     expect(newRow !== undefined && newRow.includes(NEW_HIGH_SCORE) && lines.some(line => line.includes(` 1. ${fullTable[0].score}`)) && !run.text().includes(`${fullTable[4].score}`),
         `the game over table shows the top 4 and the new ${TABLE_SIZE}th place with its rank`);
     expect(run.text().includes("press R to restart"), `the game over screen with every augment and a full table still shows "press R to restart" at 80x24`);
+    expect(run.text().includes("RETRY") && run.text().includes("TITLE") && run.text().includes("NEXT UNLOCK  BULWARK") && lines[0].includes(`SCORE ${lowScore}`),
+        "with its buttons and the next unlock, below the HUD status row");
     run.world.stop();
 }
 
@@ -482,6 +644,7 @@ async function checkSmallTerminalHud(): Promise<void> {
     config.pilotName = LONGEST_PILOT_NAME;
     expect(await run.startRun(), "a run starts");
     const state = run.state;
+    state.customRun = true;
     state.augmentPicks = config.augments.list.map((_, index) => index >= WORST_CASE_DISTINCT_AUGMENTS ? NOT_PICKED : index % EVERY_OTHER === 0 ? TWO_PICKS : ONE_PICK);
     state.score = WORST_CASE_SCORE;
     state.wave = WORST_CASE_WAVE;
@@ -494,12 +657,13 @@ async function checkSmallTerminalHud(): Promise<void> {
         run.step();
         const row = hudRowTexts(run.world), screenLines = run.text().split(LINE_SEPARATOR);
         if (row === undefined || !hudRowFits(row, hud.statusStatsGapColumns, screenLines)) allFit = false;
-        if (row !== undefined && row.status.includes(LAST_LIFE_TEXT) && row.status.includes(LONGEST_PILOT_NAME) && row.status.includes(MAGAZINE_TEXT) && row.status.includes(`${WORST_CASE_COMBO}`)) warningSeen = true;
+        if (row !== undefined && row.status.includes(LAST_LIFE_TEXT) && row.status.includes(LONGEST_PILOT_NAME) && row.status.includes(MAGAZINE_TEXT) && row.status.includes(`${WORST_CASE_COMBO}`)
+            && row.status.includes(CUSTOM_TEXT)) warningSeen = true;
     }
     const row = hudRowTexts(run.world);
     expect(state.phase === SwarmPhase.Playing && row !== undefined && row.columns <= SMALL_TERMINAL_SIZE.columns, `the run stays in play with the HUD ${row?.columns} columns wide`);
     expect(allFit, `with combo, magazine, last life and ${WORST_CASE_DISTINCT_AUGMENTS} augments the status, stats and augment lines never overlap or clip ("${row?.status}" | "${row?.stats}")`);
-    expect(warningSeen, "the compact status line keeps the pilot, combo, magazine and the blinking last-life warning");
+    expect(warningSeen, "the compact status line keeps the pilot, combo, magazine, the custom run mark and the blinking last-life warning");
     expect(row !== undefined && row.tags.endsWith(OVERFLOW_SUFFIX), `the augment line ends with an overflow marker ("${row?.tags}")`);
     run.world.stop();
 
@@ -508,8 +672,8 @@ async function checkSmallTerminalHud(): Promise<void> {
     wide.state.augmentPicks = config.augments.list.map((_, index) => index < WIDE_AUGMENTS ? ONE_PICK : NOT_PICKED);
     wide.step(HUD_FIT_FRAMES);
     const wideRow = hudRowTexts(wide.world), firstTag = `${config.augments.list[0].tag} x${ONE_PICK}`;
-    expect(wideRow !== undefined && wideRow.status.includes(WIDE_STATUS_TEXT) && wideRow.stats.includes(FPS_TEXT) && wideRow.tags.startsWith(firstTag),
-        `a wide terminal keeps the full status, FPS and augment tags ("${wideRow?.status}" | "${wideRow?.stats}" | "${wideRow?.tags}")`);
+    expect(wideRow !== undefined && wideRow.status.includes(WIDE_STATUS_TEXT) && wideRow.stats.startsWith(ENEMIES_TEXT) && wideRow.tags.startsWith(firstTag),
+        `a wide terminal keeps the full status, enemy count and augment tags ("${wideRow?.status}" | "${wideRow?.stats}" | "${wideRow?.tags}")`);
     wide.world.stop();
 }
 
@@ -615,9 +779,12 @@ async function main(): Promise<void> {
     await checkHighScores();
     await checkLockedOptions();
     await checkUnlocks();
+    await checkEasy();
     await checkResetProgress();
     await checkCorruptSaves();
     await checkSkippedStartWave();
+    await checkCustomRuns();
+    await checkFpsToggle();
     await checkSmallTerminal();
     await checkSmallTerminalHud();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);

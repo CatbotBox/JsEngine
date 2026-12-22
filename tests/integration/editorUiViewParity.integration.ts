@@ -12,7 +12,7 @@ import {RGBA_BYTES_PER_PIXEL} from "../../src/backends/pixels";
 import type {PixelFrame, PixelPresenterSize} from "../../src/backends/pixels";
 import type {EditorMode, EditorUiNode} from "../../src/editor/editorProtocol";
 import type {SceneViewPresenter} from "../../src/editor/world/editorViews";
-import {startCellsDemo, startPixelsDemo, SWARM_PROJECT, WIDGETS_PROJECT} from "../support/demoProjects";
+import {startCellsDemo, startPixelsDemo, SWARM_PROJECT, TANKS_PROJECT, WIDGETS_PROJECT} from "../support/demoProjects";
 import type {DemoProject} from "../support/demoProjects";
 import type {HashedDemo} from "../support/demoFrameHashLaunch";
 import {openEditorDemoWorld, RecordingCellPresenter, RecordingPixelPresenter} from "../support/editorDemoWorld";
@@ -21,7 +21,8 @@ import type {DemoBackend, EditorDemoWorld, RecordingPresenter} from "../support/
 interface ProjectCase {
     readonly demo: HashedDemo;
     readonly project: DemoProject;
-    readonly outlinedButton?: string;
+    readonly outlinedNode?: string;
+    readonly uiChangesInPlay?: boolean;
 }
 
 interface ViewFrames<Frame> {
@@ -56,13 +57,14 @@ const GREEN_OFFSET = 1;
 const BLUE_OFFSET = 2;
 const BOX_DRAWING_FIRST = 0x2500;
 const BOX_DRAWING_LAST = 0x257f;
-const SETTINGS_BUTTON = "settingsButton";
+const TITLE_PANEL = "titlePanel";
 const EDIT_MODE: EditorMode = "edit";
 const PLAY_MODE: EditorMode = "play";
 
 const PROJECTS: readonly ProjectCase[] = [
-    {demo: "swarm", project: SWARM_PROJECT, outlinedButton: SETTINGS_BUTTON},
+    {demo: "swarm", project: SWARM_PROJECT, uiChangesInPlay: true},
     {demo: "widgets", project: WIDGETS_PROJECT},
+    {demo: "tanks", project: TANKS_PROJECT, outlinedNode: TITLE_PANEL},
 ];
 
 let failures = 0;
@@ -226,7 +228,8 @@ async function checkOutline<Frame>(run: BackendRun<Frame>, editor: EditorDemoWor
     const entity = await entityNamed(editor, name);
     const node = entity === undefined ? undefined : await uiNodeOf(editor, entity);
     const box = entity === undefined ? undefined : editor.world.entityManager.getComponent<UiBox>(entity, UiBox);
-    expect(box !== undefined && box.border !== UI_BORDER_STYLES.none, `${label}: ${name} has its themed border`);
+    expect(box !== undefined && box.border !== UI_BORDER_STYLES.none, `${label}: ${name} has its border`);
+    expect(node !== undefined, `${label}: ${name} is laid out in the UI view`);
     if (node === undefined || box === undefined) return;
     const borderRgb = resolveTextColorRgb(box.borderColor as TextColor, DEFAULT_TEXT_FOREGROUND_RGB);
     expect(run.outlined(frames.ui, node, borderRgb), `${label}: the UI view draws the ${name} outline`);
@@ -241,7 +244,7 @@ async function checkParity<Frame>(run: BackendRun<Frame>, editor: EditorDemoWorl
     const area = run.drawnArea(frames.ui);
     expect(area > NO_COUNT, `${label}: the UI view draws UI (${area} drawn)`);
     expect(run.same(frames.game, frames.ui), `${label}: the UI view equals the Game view with its world passes off`);
-    if (projectCase.outlinedButton !== undefined) await checkOutline(run, editor, frames, projectCase.outlinedButton, label);
+    if (projectCase.outlinedNode !== undefined) await checkOutline(run, editor, frames, projectCase.outlinedNode, label);
     return frames.ui;
 }
 
@@ -255,7 +258,7 @@ async function checkProject<Frame>(run: BackendRun<Frame>, projectCase: ProjectC
         await editor.ask({op: "setMode", mode: PLAY_MODE});
         await editor.frames(PLAY_FRAMES);
         const playFrame = await checkParity(run, editor, projectCase, PLAY_MODE);
-        if (projectCase.outlinedButton !== undefined) {
+        if (projectCase.uiChangesInPlay === true) {
             expect(editFrame !== undefined && playFrame !== undefined && !run.same(editFrame, playFrame), `${projectCase.demo} on ${run.name}: the UI view follows play`);
         }
         await editor.ask({op: "setMode", mode: EDIT_MODE});

@@ -132,7 +132,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "demo/swarm/scripts/player/shipCommandSystem.ts": "one client system turning held and pressed actions into the predicted ship command, mostly the press counters it carries",
     "demo/swarm/scripts/player/shipWeaponSystem.ts": "one predicted weapon system: fire cooldown, magazine refill, forward fan and rear shots with jitter, and bullet spawning",
     "demo/swarm/scripts/progress/progressSystem.ts": "one client system: loads saved progress, watches waves and boss defeats for unlocks and records high scores at game over",
-    "demo/swarm/scripts/progress/saveDocuments.ts": "the six save document descriptors (unlocks, high scores, run options, tips, join addresses, settings) with their validating decoders",
+    "demo/swarm/scripts/progress/saveDocuments.ts": "the eight save document descriptors (unlocks, high scores, lifetime stats, run options, tips, join addresses, settings, controls) with their validating decoders",
     "demo/swarm/scripts/ui/coop/coopMenu.ts": "one co-op menu system: opening from the title, spawning and closing the prefab, choosing the view and its focus",
     "demo/swarm/scripts/ui/hud/bannerLines.ts": "text builders for the four HUD banners: title controls and prompt, wave, augment choice and game over summary",
     "demo/swarm/scripts/ui/hud/hudBanner.ts": "one HUD part: which banner shows, its change key, and drawing the title, wave, augment choice and game over banners",

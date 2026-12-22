@@ -9,13 +9,14 @@ import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {SwarmHud} from "../../../demo/swarm/scripts/ui/hud/hudComponents";
 import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
 import {quitConfirmArmed} from "../../../demo/swarm/scripts/flow/quitConfirm";
-import {titleMenuOf, TitleScores} from "../../../demo/swarm/scripts/ui/title/titleMenu";
+import {titleMenuOf, TitlePanel} from "../../../demo/swarm/scripts/ui/title/titleMenu";
 import type {HintText} from "../../../demo/swarm/generated/config";
 import {formatHudLines} from "../../../src/engine/ui";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
 import {EXTRA_FRAME, FRAME_MS, LAST_LIFE, LINE_BREAK, NO_KEYS, SAFE_LIVES, SETTLE_FRAMES, TERMINAL_SIZE} from "../../support/swarm/testConstants";
 import {SwarmHostCommandLog} from "../../support/swarm/hostCommandLog";
+import {DESKTOP_WINDOW, reportHostWindow} from "../../support/swarm/hostWindow";
 import {settingsMenuOpen} from "../../support/swarm/pauseChecks";
 
 function hudRootEnabled(world: DebugWorld): boolean {
@@ -33,6 +34,7 @@ async function startPadWorld(): Promise<{world: DebugWorld, driver: SwarmDriver,
     await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
     const hostCommands = new SwarmHostCommandLog();
     hostCommands.install(world);
+    reportHostWindow(world, DESKTOP_WINDOW);
     const driver = new SwarmDriver(world, () => {
         screen.write(terminal.text());
         terminal.clear();
@@ -51,14 +53,14 @@ async function runPadBindings(): Promise<void> {
     expect(emptyPadHints.length === 0, `every control hint has pad text (${emptyPadHints.join(", ") || "none empty"})`);
     driver.tapPad(GamepadButton.Select);
     driver.step(SETTLE_FRAMES);
-    expect(titleMenuOf(world).scores === TitleScores.Solo && hudRootEnabled(world) && screen.text().includes(hints.nextHighScores.pad.trim()),
+    expect(titleMenuOf(world).panel === TitlePanel.SoloScores && hudRootEnabled(world) && screen.text().includes(hints.nextHighScores.pad.trim()),
         `Select on the title shows the next high-score table, names itself ("${hints.nextHighScores.pad.trim()}") and keeps the HUD`);
     driver.tapPad(GamepadButton.Select);
     driver.step();
     driver.tapPad(GamepadButton.Select);
     driver.step(SETTLE_FRAMES);
-    expect(titleMenuOf(world).scores === TitleScores.Hidden && screen.text().includes(hints.quitFromTitle.pad.trim()),
-        `two more Selects return to the controls, which name the pad's quit ("${hints.quitFromTitle.pad.trim()}")`);
+    expect(titleMenuOf(world).panel === TitlePanel.None && screen.text().includes(hints.titleMenu.pad),
+        `two more Selects hide the tables and bring back the ship and difficulty with the pad's menu hint ("${hints.titleMenu.pad}")`);
     driver.tapPad(GamepadButton.North);
     driver.step(SETTLE_FRAMES);
     expect(settingsMenuOpen(world), "North on the title opens the settings");

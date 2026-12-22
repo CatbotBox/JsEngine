@@ -237,7 +237,7 @@
           "entity": 10
         },
         "UiText": {
-          "text": "WASD       move                               \nARROWS     fire, or hold the left mouse button\nSPACE      bomb                               \n1 2 3 R X  pick, reroll or skip an augment    \nTAB  O  H  toggle HUD, settings, high scores  \nESC        pause (quits from the title)       ",
+          "text": "",
           "foreground": {
             "palette": 14
           },
@@ -314,6 +314,39 @@
       }
     },
     {
+      "id": 27,
+      "name": "shipPicker",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "SHIP        < INTERCEPTOR >",
+          "foreground": {
+            "palette": 14
+          }
+        },
+        "UiButton": {
+          "foreground": {
+            "palette": 14
+          },
+          "background": {
+            "palette": 0
+          },
+          "border": "none",
+          "paddingX": 0
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "SwarmTitleButton": {
+          "action": "Ship"
+        }
+      }
+    },
+    {
       "id": 13,
       "name": "shipText",
       "enabled": true,
@@ -322,10 +355,43 @@
           "entity": 14
         },
         "UiText": {
-          "text": "SHIP        < INTERCEPTOR >   A D\nthe all-rounder: one focused stream of fire\nLIVES ███░░░  SPEED ████░░  FIRE ████░░  BOMB ███░░░",
+          "text": "the all-rounder: one focused stream of fire\nLIVES ███░░░  SPEED ████░░  FIRE ████░░  BOMB ███░░░",
           "foreground": {
             "palette": 14
           }
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "difficultyPicker",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "DIFFICULTY  < NORMAL >",
+          "foreground": {
+            "palette": 14
+          }
+        },
+        "UiButton": {
+          "foreground": {
+            "palette": 14
+          },
+          "background": {
+            "palette": 0
+          },
+          "border": "none",
+          "paddingX": 0
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "SwarmTitleButton": {
+          "action": "Difficulty"
         }
       }
     },
@@ -338,10 +404,238 @@
           "entity": 14
         },
         "UiText": {
-          "text": "DIFFICULTY  < NORMAL >   W S\nthe swarm as intended",
+          "text": "the swarm as intended",
           "foreground": {
             "palette": 14
           }
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "titleMenu",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 15
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "playButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiText": {
+          "text": "PLAY",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "foreground": {
+            "palette": 14
+          },
+          "background": {
+            "palette": 0
+          },
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "SwarmTitleButton": {
+          "action": "Play"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "coopButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiText": {
+          "text": "CO-OP",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "foreground": {
+            "palette": 14
+          },
+          "background": {
+            "palette": 0
+          },
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "SwarmTitleButton": {
+          "action": "Coop"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "highScoresButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiText": {
+          "text": "HIGH SCORES",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "foreground": {
+            "palette": 14
+          },
+          "background": {
+            "palette": 0
+          },
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "SwarmTitleButton": {
+          "action": "HighScores"
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "statsButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiText": {
+          "text": "STATS",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "foreground": {
+            "palette": 14
+          },
+          "background": {
+            "palette": 0
+          },
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "SwarmTitleButton": {
+          "action": "Stats"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "howToPlayButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiText": {
+          "text": "HOW TO PLAY",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "foreground": {
+            "palette": 14
+          },
+          "background": {
+            "palette": 0
+          },
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "SwarmTitleButton": {
+          "action": "HowToPlay"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "settingsButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiText": {
+          "text": "SETTINGS",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "foreground": {
+            "palette": 14
+          },
+          "background": {
+            "palette": 0
+          },
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "SwarmTitleButton": {
+          "action": "Settings"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "quitButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiText": {
+          "text": "QUIT",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "foreground": {
+            "palette": 14
+          },
+          "background": {
+            "palette": 0
+          },
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "SwarmTitleButton": {
+          "action": "Quit"
         }
       }
     },
@@ -351,10 +645,10 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 14
+          "entity": 10
         },
         "UiText": {
-          "text": "press ENTER to start   C co-op",
+          "text": "press ENTER to start   W S choose   A D change",
           "foreground": {
             "palette": 14
           }
@@ -371,93 +665,15 @@
           "status": 4,
           "stats": 5,
           "banner": 6,
+          "titlePanel": 10,
+          "titleLogo": 17,
           "selection": 11,
+          "shipPicker": 27,
           "shipText": 13,
+          "difficultyPicker": 28,
           "difficultyText": 15,
           "promptText": 16,
           "shipPreview": 12
-        }
-      }
-    },
-    {
-      "id": 8,
-      "name": "settingsButtonRoot",
-      "enabled": true,
-      "components": {
-        "UiLayout": {}
-      }
-    },
-    {
-      "id": 25,
-      "name": "titleButtons",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 8
-        },
-        "UiOffset": {
-          "x": 0,
-          "y": -1,
-          "anchorX": 0.5,
-          "anchorY": 1
-        },
-        "UiLayout": {
-          "direction": "row",
-          "gap": 2
-        }
-      }
-    },
-    {
-      "id": 26,
-      "name": "coopButton",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 25
-        },
-        "UiButton": {
-          "border": "single",
-          "borderColor": {
-            "palette": 14
-          },
-          "paddingX": 1
-        },
-        "UiText": {
-          "text": "CO-OP"
-        },
-        "UiFocusable": {
-          "tabIndex": -1,
-          "focusOnClick": false
-        },
-        "SwarmCoopButton": {
-          "action": "Open"
-        }
-      }
-    },
-    {
-      "id": 9,
-      "name": "settingsButton",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 25
-        },
-        "UiButton": {
-          "border": "single",
-          "borderColor": {
-            "palette": 14
-          },
-          "paddingX": 1
-        },
-        "UiText": {
-          "text": "SETTINGS"
-        },
-        "UiFocusable": {
-          "tabIndex": -1,
-          "focusOnClick": false
-        },
-        "SwarmSettingButton": {
-          "action": "Open"
         }
       }
     },

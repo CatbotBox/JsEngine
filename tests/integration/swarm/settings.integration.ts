@@ -21,6 +21,7 @@ import {
     UiDropdown,
     UiDropdownState,
     UiFocus,
+    UiFocusable,
     UiHitTest,
     UiLayout,
     UiModal,
@@ -49,6 +50,8 @@ import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../../support/demo
 import {seededSwarmFiles} from "../../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {SwarmHud} from "../../../demo/swarm/scripts/ui/hud/hudComponents";
+import {SwarmTitleAction} from "../../../demo/swarm/scripts/ui/title/titleComponents";
+import {titleButtonOf} from "../../support/swarm/titleChecks";
 import {SwarmPauseMenu} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
 import {SwarmSetting, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../../demo/swarm/scripts/ui/settings/settingsComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
@@ -76,10 +79,16 @@ const PILOT_FIELD = "pilotName";
 const JITTER_FIELD = "waves.enemySpeedJitterFraction";
 const UI_SCALE_FIELD = "uiScale";
 const GLYPH_SOURCE_FIELD = "glyphSource";
-const PIXEL_FONT_LABEL = "pixel font";
-const HOST_TEXT_LABEL = "host text";
-const HOST_TEXT_INITIAL = "h";
+const PIXEL_FONT_LABEL = "pixel";
+const SMOOTH_FONT_LABEL = "smooth";
+const SMOOTH_FONT_INITIAL = "s";
 const LIVES_LABEL = "start lives";
+const CUSTOM_RUN_HEADER = "CUSTOM RUN (scores not recorded)";
+const ROW_ORDER: readonly string[] = [
+    "masterVolume", "music.volume", "sounds.volume", "fullscreen", "uiScale", "glyphSource", "showFps", "pilotName",
+    "randomSeed", "ship.startLives", "ship.speedUnitsPerSecond", "ship.invulnerabilityMs", "weapon.fireRateShotsPerSecond", "weapon.bulletSpeedUnitsPerSecond",
+    "bomb.startBombs", "bomb.maxBombs", "bomb.radiusUnits", "waves.firstWave", "waves.intermissionMs", "waves.enemySpeedJitterFraction",
+];
 const MENU_TITLE = "S E T T I N G S";
 const TITLE_BUTTON_TEXT = "SETTINGS";
 const ADDED_LIVES = 2;
@@ -100,7 +109,7 @@ const RAISED_UI_SCALE = 1.75;
 const LOWERED_UI_SCALE = 1.25;
 const UI_SCALE_DECIMALS = 2;
 const SCALED_UNIT_WIDTH_PX = 12;
-const HUD_ROOTS_ON_TITLE = 3;
+const HUD_ROOTS_ON_TITLE = 2;
 const SETTINGS_ROOTS_WITH_MENU = 2;
 const ROOTS_ON_TITLE_WITH_MENU = HUD_ROOTS_ON_TITLE + SETTINGS_ROOTS_WITH_MENU;
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
@@ -178,6 +187,7 @@ class SettingsDriver {
     private readonly huds: EntityQuery<[typeof SwarmHud]>;
     private readonly modals: EntityQuery<[typeof UiModal]>;
     private readonly tooltipPopups: EntityQuery<[typeof UiPopup, typeof UiHitTest, typeof UiText]>;
+    private readonly texts: EntityQuery<[typeof UiText]>;
 
     public constructor(private readonly backend: DrivenBackend) {
         const world = backend.world;
@@ -191,6 +201,7 @@ class SettingsDriver {
         this.huds = new EntityQuery(world, [SwarmHud]);
         this.modals = new EntityQuery(world, [UiModal]);
         this.tooltipPopups = new EntityQuery(world, [UiPopup, UiHitTest, UiText]);
+        this.texts = new EntityQuery(world, [UiText]);
     }
 
     public get world(): DebugWorld {
@@ -341,13 +352,25 @@ class SettingsDriver {
         return this.world.resources.tryGet(UiDisplaySettings)?.glyphSource;
     }
 
-    public lastRow(): Entity {
-        let last: Entity | undefined;
-        this.settings.stream({read: {setting: SwarmSetting}}, {includeEntity: true}).forEach(({entity}) => {
-            if (last === undefined || this.rectOf(entity).y > this.rectOf(last).y) last = entity;
+    public reveal(entity: Entity): void {
+        const scrollRegion = this.scrollRegion();
+        for (let notch = 0; notch < MAX_WHEEL_NOTCHES && !this.fullyVisible(entity); notch++) {
+            const rect = this.rectOf(entity);
+            this.wheelOver(scrollRegion, rect.y < rect.clipTop ? -WHEEL_DOWN : WHEEL_DOWN);
+        }
+    }
+
+    public textNode(text: string): Entity {
+        const found: Entity[] = [];
+        this.texts.stream({read: {label: UiText}}, {includeEntity: true}).forEach(({entity, label}) => {
+            if (label.text === text) found.push(entity);
         });
-        if (last === undefined) throw new Error("the settings menu has no rows");
-        return last;
+        if (found.length !== 1) throw new Error(`expected one "${text}" text, found ${found.length}`);
+        return found[0];
+    }
+
+    public focusedField(): string | undefined {
+        return this.settingOf(this.focused())?.field;
     }
 
     public valueOf(field: string): Entity {
@@ -498,6 +521,7 @@ function projectPlatform(): MemoryPlatform {
 function exerciseTooltips(driver: SettingsDriver, backend: DrivenBackend, isCells: boolean): void {
     const label = backend.label;
     const livesTip = driver.tooltipOf(LIVES_FIELD);
+    driver.reveal(driver.row(LIVES_FIELD));
     driver.hover(driver.valueOf(LIVES_FIELD));
     expect(driver.shownTooltips().length === 0, `${label}: no tooltip shows the moment the pointer reaches the lives row`);
     driver.step(driver.tooltipDelayFrames() + SETTLE_FRAMES);
@@ -548,9 +572,24 @@ async function exerciseKeyboardOnly(driver: SettingsDriver, backend: DrivenBacke
     const hudShown = driver.hudShown();
 
     driver.tap(Key.O);
+    expect(driver.menuOpen() && driver.focusedField() === ROW_ORDER[0] && driver.focusVisible(),
+        `${backend.label}: O opens the menu with the first row control, the master volume slider, focused and its ring shown (${driver.nameOf(driver.focused())})`);
+    const visited: string[] = [];
+    let headerShownAboveSeed = !isCells;
+    for (let tab = 0; tab < MAX_TABS; tab++) {
+        const field = driver.focusedField();
+        if (field === undefined) break;
+        visited.push(field);
+        if (isCells && field === SEED_FIELD) headerShownAboveSeed = backend.screenText()!.includes(CUSTOM_RUN_HEADER);
+        driver.tap(Key.Tab);
+    }
+    expect(visited.join() === ROW_ORDER.join(), `${backend.label}: Tab visits every row in order, the custom run header skipped (${visited.join(", ")})`);
+    expect(headerShownAboveSeed, `${backend.label}: the "${CUSTOM_RUN_HEADER}" header shows above the seed row`);
+    expect(!world.entityManager.hasComponent(driver.textNode(CUSTOM_RUN_HEADER), UiFocusable), `${backend.label}: the custom run header takes no focus`);
     const livesSlider = driver.valueOf(LIVES_FIELD);
-    expect(driver.menuOpen() && driver.focused() === livesSlider && driver.focusVisible(),
-        `${backend.label}: O opens the menu with the first row control, the lives slider, focused and its ring shown (${driver.nameOf(driver.focused())})`);
+    driver.tabTo(livesSlider);
+    expect(driver.focused() === livesSlider && driver.focusVisible() && driver.fullyVisible(livesSlider),
+        `${backend.label}: Tab comes round to the lives slider and scrolls it into view (${driver.nameOf(driver.focused())})`);
 
     const livesBefore = config.ship.startLives;
     driver.tap(Key.Right);
@@ -650,9 +689,9 @@ async function exercise(backend: DrivenBackend): Promise<void> {
     driver.click(driver.button(SwarmSettingAction.Close));
     expect(!driver.menuOpen(), `${backend.label}: CLOSE closes the settings menu`);
 
-    driver.click(driver.button(SwarmSettingAction.Open));
+    driver.click(titleButtonOf(driver.world, SwarmTitleAction.Settings));
     expect(driver.menuOpen(), `${backend.label}: clicking the title SETTINGS button opens the menu`);
-    driver.click(driver.button(SwarmSettingAction.Open));
+    driver.click(titleButtonOf(driver.world, SwarmTitleAction.Settings));
     expect(driver.menuCount() === SINGLE_MENU, `${backend.label}: only one menu opens at a time`);
     exerciseTooltips(driver, backend, isCells);
 
@@ -740,6 +779,7 @@ async function exercise(backend: DrivenBackend): Promise<void> {
     await exerciseKeyboardOnly(driver, backend, isCells);
 
     driver.tap(Key.O);
+    driver.tabTo(driver.valueOf(LIVES_FIELD));
     for (let added = 0; added < ADDED_LIVES; added++) driver.tap(Key.Right);
     driver.tap(Key.O);
     const changedLives = original.startLives + ADDED_LIVES;
@@ -830,16 +870,17 @@ async function runAtUiScaleOnPixels(): Promise<void> {
     expect(config.uiScale === 1, `${label}: SwarmConfig.uiScale loads as 1 from the config asset (${config.uiScale})`);
     config.uiScale = SCALED_UI;
     driver.step(SETTLE_FRAMES);
-    expect(allScaled(driver.rootScales(), SCALED_UI), `${label}: the title SETTINGS root takes SwarmConfig.uiScale (${driver.rootScales().join(", ")})`);
+    expect(allScaled(driver.rootScales(), SCALED_UI), `${label}: the title UI roots take SwarmConfig.uiScale (${driver.rootScales().join(", ")})`);
     expect(world.resources.get(UiScaleSnapping).effectiveScale(SCALED_UI) === SCALED_UI, `${label}: UI scale 1.5 is a whole ${SCALED_UNIT_WIDTH_PX} px unit, so it needs no snapping`);
 
-    driver.click(driver.button(SwarmSettingAction.Open));
+    driver.click(titleButtonOf(driver.world, SwarmTitleAction.Settings));
     const scales = driver.rootScales();
     expect(driver.menuOpen() && scales.length === ROOTS_ON_TITLE_WITH_MENU && allScaled(scales, SCALED_UI),
         `${label}: clicking SETTINGS at 1.5 opens the menu, spawned at the same scale (${scales.join(", ")})`);
     expect(driver.shownValue(UI_SCALE_FIELD) === SCALED_UI.toFixed(UI_SCALE_DECIMALS), `${label}: the ui scale row shows ${driver.shownValue(UI_SCALE_FIELD)}`);
 
     const lives = config.ship.startLives;
+    driver.reveal(driver.row(LIVES_FIELD));
     driver.clickTrack(driver.valueOf(LIVES_FIELD), driver.trackPositionOf(LIVES_FIELD, lives + 1));
     expect(config.ship.startLives === lives + 1, `${label}: clicking the lives track at ${SCALED_UI} still lands on the clicked place (${lives} -> ${config.ship.startLives})`);
 
@@ -864,14 +905,13 @@ async function runAtUiScaleOnPixels(): Promise<void> {
 function exerciseGlyphSource(driver: SettingsDriver, label: string, hostGlyphs: SolidGlyphSource): void {
     const config = driver.world.resources.get(SwarmConfig);
     const glyphRow = driver.row(GLYPH_SOURCE_FIELD);
-    expect(driver.lastRow() === glyphRow && !driver.fullyVisible(glyphRow), `${label}: the glyph source row is last and starts scrolled out of view`);
     const scrollRegion = driver.scrollRegion();
-    for (let notch = 0; notch < MAX_WHEEL_NOTCHES && !driver.fullyVisible(glyphRow); notch++) driver.wheelOver(scrollRegion, WHEEL_DOWN);
-    expect(driver.fullyVisible(glyphRow), `${label}: wheeling scrolls the glyph source row into view`);
+    driver.reveal(glyphRow);
+    expect(driver.fullyVisible(glyphRow), `${label}: wheeling scrolls the font row into view`);
     const labels = driver.dropdownLabels(GLYPH_SOURCE_FIELD);
-    expect(labels.length === 2 && labels[0] === PIXEL_FONT_LABEL && labels[1] === HOST_TEXT_LABEL, `${label}: the glyph source dropdown offers ${PIXEL_FONT_LABEL} and ${HOST_TEXT_LABEL} (${labels.join(", ")})`);
-    expect(config.glyphSource === UI_GLYPH_SOURCES.host && driver.glyphSource() === UI_GLYPH_SOURCES.host && driver.shownValue(GLYPH_SOURCE_FIELD) === HOST_TEXT_LABEL && hostGlyphs.requests > 0,
-        `${label}: the glyph source starts on ${HOST_TEXT_LABEL} and the menu text comes from the host's glyphs (${driver.glyphSource()}, shown "${driver.shownValue(GLYPH_SOURCE_FIELD)}", ${hostGlyphs.requests} glyphs)`);
+    expect(labels.length === 2 && labels[0] === PIXEL_FONT_LABEL && labels[1] === SMOOTH_FONT_LABEL, `${label}: the font dropdown offers ${PIXEL_FONT_LABEL} and ${SMOOTH_FONT_LABEL} (${labels.join(", ")})`);
+    expect(config.glyphSource === UI_GLYPH_SOURCES.host && driver.glyphSource() === UI_GLYPH_SOURCES.host && driver.shownValue(GLYPH_SOURCE_FIELD) === SMOOTH_FONT_LABEL && hostGlyphs.requests > 0,
+        `${label}: the glyph source starts on ${SMOOTH_FONT_LABEL} and the menu text comes from the host's glyphs (${driver.glyphSource()}, shown "${driver.shownValue(GLYPH_SOURCE_FIELD)}", ${hostGlyphs.requests} glyphs)`);
 
     const dropdown = driver.valueOf(GLYPH_SOURCE_FIELD);
     driver.click(dropdown);
@@ -891,7 +931,7 @@ function exerciseGlyphSource(driver: SettingsDriver, label: string, hostGlyphs: 
     driver.tap(Key.Down);
     driver.tap(Key.Enter);
     expect(config.glyphSource === UI_GLYPH_SOURCES.host && driver.glyphSource() === UI_GLYPH_SOURCES.host && !driver.listOpen(GLYPH_SOURCE_FIELD) && driver.menuOpen(),
-        `${label}: ArrowDown and Enter in the list choose ${HOST_TEXT_LABEL} and switch back to the host's glyphs (${driver.glyphSource()})`);
+        `${label}: ArrowDown and Enter in the list choose ${SMOOTH_FONT_LABEL} and switch back to the host's glyphs (${driver.glyphSource()})`);
     driver.tap(Key.Enter);
     driver.tap(Key.Up);
     driver.tap(Key.Escape);
@@ -899,8 +939,8 @@ function exerciseGlyphSource(driver: SettingsDriver, label: string, hostGlyphs: 
         `${label}: Esc in the open list closes it without choosing and leaves the menu open (${config.glyphSource}, menu open ${driver.menuOpen()})`);
     driver.tap(Key.Up);
     expect(config.glyphSource === UI_GLYPH_SOURCES.pixelFont && !driver.listOpen(GLYPH_SOURCE_FIELD), `${label}: ArrowUp on the closed dropdown steps to ${PIXEL_FONT_LABEL} without opening it (${config.glyphSource})`);
-    driver.type(HOST_TEXT_INITIAL);
-    expect(config.glyphSource === UI_GLYPH_SOURCES.host && driver.shownValue(GLYPH_SOURCE_FIELD) === HOST_TEXT_LABEL, `${label}: typing ${HOST_TEXT_INITIAL} on the dropdown selects ${HOST_TEXT_LABEL} (${config.glyphSource})`);
+    driver.type(SMOOTH_FONT_INITIAL);
+    expect(config.glyphSource === UI_GLYPH_SOURCES.host && driver.shownValue(GLYPH_SOURCE_FIELD) === SMOOTH_FONT_LABEL, `${label}: typing ${SMOOTH_FONT_INITIAL} on the dropdown selects ${SMOOTH_FONT_LABEL} (${config.glyphSource})`);
 
     config.glyphSource = UI_GLYPH_SOURCES.pixelFont;
     driver.step(SETTLE_FRAMES);

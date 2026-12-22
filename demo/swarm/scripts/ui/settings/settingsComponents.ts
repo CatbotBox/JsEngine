@@ -15,10 +15,10 @@ export const SwarmSettingKind = {
 export type SwarmSettingKind = typeof SwarmSettingKind[keyof typeof SwarmSettingKind];
 
 export const SwarmSettingAction = {
-    Open: "open",
     Close: "close",
     Reset: "reset",
     ResetProgress: "resetProgress",
+    Controls: "controls",
     ConfirmReset: "confirmReset",
     CancelReset: "cancelReset",
 } as const;
@@ -46,6 +46,7 @@ export class SwarmSetting extends Component {
     public decimals: Int = 0;
     public toggledOnValue: Int = 0;
     public choices: TextLines = [];
+    public makesRunCustom = false;
 }
 
 export class SwarmSettingValue extends Component {

@@ -2,20 +2,21 @@ import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
-import {NOT_IN_TREE, UiFocus, UiInteractable, UiText, UiTreeIndex} from "@jsengine/engine/ui";
+import {formatHudText, NOT_IN_TREE, UiFocus, UiInteractable, UiText, UiTreeIndex} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu, SwarmPauseNote} from "./pauseComponents";
 import {SwarmSettingsMenu} from "../settings/settingsComponents";
 import {SwarmConfig, SwarmState} from "../../../generated/config";
-import {isConnectedClient, isNetworked, isPlayPhase, SWARM_CONFIG_FILE} from "../../session";
-import {loadSwarmScene, reloadSwarmState, SwarmRunRequests, TITLE_SCENE_FILE} from "../../flow/runTransitions";
+import {isNetworked, isPlayPhase, SWARM_CONFIG_FILE} from "../../session";
+import {quitWhereOffered} from "../../flow/quitting";
+import {SwarmRunRequests} from "../../flow/runTransitions";
 import {SwarmControlSystem} from "../../flow/controlSystem";
 import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {playUiConfirmSound} from "../../audio/cueSounds";
 import {SimulationFreeze} from "./simulationFreeze";
 import {clickedPauseAction, enabledPauseActionOf, movePauseFocus, NEXT_BUTTON, PREVIOUS_BUTTON} from "./pauseMenuButtons";
-import {leaveCoop} from "../coop/coopSession";
+import {leaveRunForTitle} from "../coop/leaveRun";
 import {hostingNoteOf} from "../coop/hostAddresses";
 
 const PAUSE_PREFAB_FIELD = "SwarmConfig.menu.pausePrefab";
@@ -88,12 +89,12 @@ export class SwarmPauseMenuSystem extends System {
             this.leaveForSettings(SETTINGS_ALREADY_SHOWN);
             return;
         }
-        if (input.actionPressed(this._actions.pause)) {
+        if (input.actionPressed(this._actions.pause) && !this.pressesMenuAction(input)) {
             this.resume(state);
             playUiConfirmSound(this.world);
             return;
         }
-        this.refreshNote();
+        this.refreshNote(state);
         this.refreshRestart();
         if (this._focusPending !== undefined && this.focusButton(this._focusPending)) this._focusPending = undefined;
         const clicked = clickedPauseAction(this.world);
@@ -108,6 +109,12 @@ export class SwarmPauseMenuSystem extends System {
         }
         if (input.actionPressed(this._actions.navigateDown)) movePauseFocus(this.world, this._menuRoot, NEXT_BUTTON, this._buttonOrder);
         else if (input.actionPressed(this._actions.navigateUp)) movePauseFocus(this.world, this._menuRoot, PREVIOUS_BUTTON, this._buttonOrder);
+    }
+
+    private pressesMenuAction(input: Input): boolean {
+        const actions = this._actions;
+        return input.actionPressed(actions.navigateUp) || input.actionPressed(actions.navigateDown) || input.actionPressed(actions.navigateLeft) || input.actionPressed(actions.navigateRight)
+            || (input.actionPressed(actions.menuConfirm) && !input.tapped) || input.actionPressed(actions.openSettings);
     }
 
     private activate(action: SwarmPauseAction, state: SwarmState): void {
@@ -128,7 +135,7 @@ export class SwarmPauseMenuSystem extends System {
                 this.quitToTitle(state);
                 return;
             case SwarmPauseAction.QuitGame:
-                this.world.requestQuit();
+                quitWhereOffered(this.world);
                 return;
         }
     }
@@ -190,18 +197,12 @@ export class SwarmPauseMenuSystem extends System {
 
     private quitToTitle(state: SwarmState): void {
         this.close();
-        if (!isConnectedClient(this.world)) {
-            this.world.resources.getOrCreate(SwarmRunRequests).returnToTitle = true;
-            return;
-        }
-        leaveCoop(this.world);
-        reloadSwarmState(this.world, state);
-        loadSwarmScene(this.world, TITLE_SCENE_FILE);
+        leaveRunForTitle(this.world, state);
     }
 
-    private refreshNote(): void {
+    private refreshNote(state: SwarmState): void {
         const config = this.world.resources.get(SwarmConfig), menu = config.menu;
-        this._note = isNetworked(this.world) ? hostingNoteOf(this.world, config.coop.menu) ?? menu.coopPauseNote : menu.pausedNote;
+        this._note = isNetworked(this.world) ? hostingNoteOf(this.world, config.coop.menu) ?? menu.coopPauseNote : formatHudText(menu.pausedNoteFormat, {wave: state.wave, score: state.score});
         this._notes.stream(NOTE_ROWS).consume(({label}) => {
             if (label.text === this._note) return Unchanged;
             label.text = this._note;

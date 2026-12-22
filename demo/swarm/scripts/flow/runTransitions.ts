@@ -11,6 +11,15 @@ const STATE_FILE = "assets/state.asset.json";
 export class SwarmRunRequests extends Resource {
     public restart = false;
     public returnToTitle = false;
+    public startFromTitle = false;
+    public restartKeyAccepted = true;
+}
+
+export function takeRestartRequest(world: World): boolean {
+    const requests = world.resources.tryGet(SwarmRunRequests);
+    if (requests === undefined || !requests.restart) return false;
+    requests.restart = false;
+    return true;
 }
 
 export function reloadSwarmState(world: World, state: SwarmState): void {

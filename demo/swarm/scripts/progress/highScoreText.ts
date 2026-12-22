@@ -71,8 +71,12 @@ export function titleScoreLines(config: HighScoresConfig, book: HighScoreBook, m
     return [...formatHudLines(config.titleLines, values), ...table];
 }
 
-export function gameOverScoreLines(config: HighScoresConfig, book: HighScoreBook, mode: HighScoreMode, difficulty: string, newEntry: number): string[] {
-    const rows = shownRows(highScoreTable(book, mode, difficulty), config.gameOverRows, newEntry), values = {mode: modeName(config, mode), difficulty};
+export function customRunScoreLines(config: HighScoresConfig, mode: HighScoreMode, difficulty: string): string[] {
+    return formatHudLines(config.customRunLines, {mode: modeName(config, mode), difficulty});
+}
+
+export function gameOverScoreLines(config: HighScoresConfig, book: HighScoreBook, mode: HighScoreMode, difficulty: string, newEntry: number, rowLimit: number): string[] {
+    const rows = shownRows(highScoreTable(book, mode, difficulty), rowLimit, newEntry), values = {mode: modeName(config, mode), difficulty};
     const table = rows.length === 0 ? formatHudLines(config.emptyLines, values) : rowLines(config.gameOverRowFormat, rows, newEntry, config.newEntryMarker);
     return [...formatHudLines(config.gameOverLines, values), ...table];
 }

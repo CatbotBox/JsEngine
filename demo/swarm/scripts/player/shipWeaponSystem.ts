@@ -1,6 +1,6 @@
 import {commandBufferOf, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
-import {ActionInput, actionInputAxis, actionInputHeld, GhostOwner, InterpolatedGhost, NO_GHOST_OWNER, PredictedMotionSystem, PredictedSimulationGroup, PredictionTick, spawnGhost} from "@jsengine/engine/network";
+import {ActionInput, GhostOwner, InterpolatedGhost, NO_GHOST_OWNER, PredictedMotionSystem, PredictedSimulationGroup, PredictionTick, spawnGhost} from "@jsengine/engine/network";
 import type {ReadonlyActionInput} from "@jsengine/engine/network";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Lifetime, Velocity} from "@jsengine/engine/motion";
@@ -19,8 +19,9 @@ import type {ShipLoadout} from "../augments/shipLoadout";
 import {spawnEffectAt, spawnShipEffect} from "../fx/effects";
 import {ShipSystem} from "./shipSystem";
 import {bulletBehavioursOf, bulletPrefabOf, fireRateOf, shotUnitOf} from "./bulletShots";
+import {isAiming, shipAimInto} from "./shipAim";
+import type {ShipAim} from "./shipAim";
 
-const NO_AIM = 0;
 const ONE_SHOT = 1;
 const HALF_TURN_RAD = Math.PI;
 const NO_JITTER_RAD = 0;
@@ -43,6 +44,7 @@ export class ShipWeaponSystem extends System {
     private _weapon!: WeaponConfig;
     private _loadout!: ShipLoadout;
     private _buffer!: EntityCommandBuffer;
+    private readonly _aim: ShipAim = {right: 0, down: 0};
 
     protected override systemGroup() {
         return PredictedSimulationGroup;
@@ -76,25 +78,17 @@ export class ShipWeaponSystem extends System {
         this._buffer = commandBufferOf(this.world);
         this._ships.stream(WEAPON_ROWS, WITH_ENTITIES).consume(({entity, input, command, ship, owner}) => {
             this._loadout = shipLoadoutOf(this.world, ship.model);
-            this.updateCooldown(input, command.aimXUnits, command.aimYUnits, ship, entity, owner?.connectionId ?? NO_GHOST_OWNER);
+            this.updateCooldown(input, command, ship, entity, owner?.connectionId ?? NO_GHOST_OWNER);
             if (!this._snapsToNetworkSteps) return;
             ship.fireCooldownMs = snappedTo(ship.fireCooldownMs, NETWORK_TIMER_STEP_MS);
             ship.magazineShots = snappedTo(ship.magazineShots, NETWORK_SHOT_STEP);
         });
     }
 
-    private updateCooldown(input: ReadonlyActionInput, aimXUnits: number, aimYUnits: number, ship: Ship, entity: Entity, ownerId: number): void {
-        const actions = this._actions;
-        const aiming = actionInputHeld(input, actions.fireRight) || actionInputHeld(input, actions.fireLeft)
-            || actionInputHeld(input, actions.fireDown) || actionInputHeld(input, actions.fireUp);
-        let right = aiming ? actionInputAxis(input, actions.fireRight, actions.fireLeft) : NO_AIM;
-        let down = aiming ? actionInputAxis(input, actions.fireDown, actions.fireUp) : NO_AIM;
-        if (actionInputHeld(input, actions.fireAtPointer)) {
-            right = aimXUnits - ship.xUnits;
-            down = aimYUnits - ship.yUnits;
-        }
+    private updateCooldown(input: ReadonlyActionInput, command: Readonly<Pick<ShipCommand, "aimXUnits" | "aimYUnits">>, ship: Ship, entity: Entity, ownerId: number): void {
+        const aim = shipAimInto(this._aim, input, this._actions, command, ship);
         ship.fireCooldownMs -= this._stepMs;
-        if (right === 0 && down === 0) {
+        if (!isAiming(aim)) {
             ship.fireCooldownMs = Math.max(0, ship.fireCooldownMs);
             this.refillMagazine(ship, entity);
             return;
@@ -106,7 +100,7 @@ export class ShipWeaponSystem extends System {
         ship.fireCooldownMs = Math.max(0, shotIntervalMs + overshootMs);
         if (ship.magazineShots >= ONE_SHOT) ship.magazineShots -= ONE_SHOT;
         const prefab = bulletPrefabOf(weapon, loadout);
-        const aimRad = Math.atan2(down, right);
+        const aimRad = Math.atan2(aim.down, aim.right);
         this.fireFan(prefab, ship, ownerId, aimRad, loadout.bulletsPerShot, FIRST_SHOT_ORDINAL);
         if (loadout.rearShots > 0) this.fireRear(prefab, ship, ownerId, aimRad + HALF_TURN_RAD);
         if (this._presentsEffects) playShootSound(this.world);

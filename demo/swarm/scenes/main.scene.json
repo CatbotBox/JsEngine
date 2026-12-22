@@ -204,7 +204,11 @@
           "bossBar": 10,
           "unlockBanner": 11,
           "bossIntro": 20,
-          "tip": 19
+          "tip": 19,
+          "gameOver": 21,
+          "gameOverText": 22,
+          "gameOverMenu": 23,
+          "gameOverPrompt": 26
         }
       }
     },
@@ -484,6 +488,158 @@
           "borderColor": {
             "palette": 9
           }
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 9
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "gameOverPanel",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "align": "center"
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          }
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "gameOverText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 9
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "gameOverMenu",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "paddingTop": 1
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "retryButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiText": {
+          "text": "RETRY",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "foreground": {
+            "palette": 14
+          },
+          "background": {
+            "palette": 0
+          },
+          "border": "none"
+        },
+        "UiInteractable": {
+          "disabled": true
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11
+        },
+        "SwarmGameOverButton": {
+          "action": "Retry"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "titleButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiText": {
+          "text": "TITLE",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "foreground": {
+            "palette": 14
+          },
+          "background": {
+            "palette": 0
+          },
+          "border": "none"
+        },
+        "UiInteractable": {
+          "disabled": true
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11
+        },
+        "SwarmGameOverButton": {
+          "action": "Title"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "gameOverPrompt",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
         },
         "UiText": {
           "text": "",
