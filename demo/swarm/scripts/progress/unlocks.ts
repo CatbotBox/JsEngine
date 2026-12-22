@@ -7,10 +7,15 @@ export interface UnlockObservation {
     playing: boolean;
     wave: number;
     difficulty: string;
+    bestCombo: number;
+    totalKills: number;
+    lowestShipWave: number;
+    waveClearedUnhurt: number;
+    waveClearedWithoutBombs: number;
     readonly defeatedBosses: Set<BossKind>;
 }
 
-interface Unlockable {
+export interface Unlockable {
     readonly name: string;
     readonly unlock: UnlockCondition;
 }
@@ -28,23 +33,33 @@ export function unlockConditionMet(condition: Readonly<UnlockCondition>, seen: U
             return true;
         case UnlockKind.ReachWave:
             return seen.playing && seen.wave >= condition.wave;
+        case UnlockKind.ReachWaveWithEveryShip:
+            return seen.lowestShipWave >= condition.wave;
         case UnlockKind.ClearWave:
             return seen.playing && seen.wave > condition.wave && (condition.difficulty === ANY_DIFFICULTY || condition.difficulty === seen.difficulty);
+        case UnlockKind.ClearWaveUnhurt:
+            return seen.waveClearedUnhurt >= condition.wave;
+        case UnlockKind.ClearWaveWithoutBombs:
+            return seen.waveClearedWithoutBombs >= condition.wave;
         case UnlockKind.DefeatBoss:
             return seen.defeatedBosses.has(condition.boss);
+        case UnlockKind.ReachCombo:
+            return seen.bestCombo >= condition.count;
+        case UnlockKind.DefeatEnemies:
+            return seen.totalKills >= condition.count;
     }
 }
 
-function unlocked(option: Unlockable | undefined, names: ReadonlySet<string>): boolean {
+export function isUnlocked(option: Unlockable | undefined, names: ReadonlySet<string>): boolean {
     return option !== undefined && (startsUnlocked(option.unlock) || names.has(option.name));
 }
 
 export function isShipUnlocked(config: SwarmConfig, unlocks: SwarmUnlocks, model: number): boolean {
-    return unlocked(config.shipModels[model], unlocks.ships);
+    return isUnlocked(config.shipModels[model], unlocks.ships);
 }
 
 export function isDifficultyUnlocked(config: SwarmConfig, unlocks: SwarmUnlocks, difficulty: number): boolean {
-    return unlocked(config.difficulties[difficulty], unlocks.difficulties);
+    return isUnlocked(config.difficulties[difficulty], unlocks.difficulties);
 }
 
 function firstStartingUnlocked(options: readonly Unlockable[], listName: string): number {
@@ -65,7 +80,7 @@ export function checkUnlockConditions(config: SwarmConfig): void {
     firstUnlockedShip(config);
     firstUnlockedDifficulty(config);
     const difficultyNames = new Set(config.difficulties.map(difficulty => difficulty.name));
-    for (const option of [...config.shipModels, ...config.difficulties]) {
+    for (const option of [...config.shipModels, ...config.difficulties, ...config.medals]) {
         const named = option.unlock.difficulty;
         if (option.unlock.kind === UnlockKind.ClearWave && named !== ANY_DIFFICULTY && !difficultyNames.has(named)) {
             throw new Error(`"${option.name}" unlocks on difficulty "${named}", which SwarmConfig.difficulties does not list: fix it in ${SWARM_CONFIG_FILE}`);

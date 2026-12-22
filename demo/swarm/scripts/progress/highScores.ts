@@ -1,3 +1,5 @@
+import {isCount, isRecord} from "./savedValues";
+
 export const HighScoreMode = {
     Solo: "solo",
     Coop: "coop",
@@ -28,7 +30,6 @@ export interface HighScoreBookData {
 export const NOT_RANKED = -1;
 
 const NO_ENTRIES: readonly HighScoreEntry[] = [];
-const LOWEST_SCORE = 0;
 
 export function emptyHighScoreBook(): HighScoreBook {
     return {solo: new Map(), coop: new Map()};
@@ -51,14 +52,6 @@ export function addHighScore(book: HighScoreBook, mode: HighScoreMode, difficult
 
 export function highScoreBookData(book: HighScoreBook): HighScoreBookData {
     return {solo: Object.fromEntries(book.solo), coop: Object.fromEntries(book.coop)};
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isCount(value: unknown): value is number {
-    return typeof value === "number" && Number.isInteger(value) && value >= LOWEST_SCORE;
 }
 
 function entryOf(value: unknown): HighScoreEntry | undefined {

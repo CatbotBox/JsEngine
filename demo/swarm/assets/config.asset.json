@@ -129,10 +129,11 @@
       "augment": "string",
       "picks": "integer"
     },
-    "UnlockKind": "enum<Unlocked=unlocked|ReachWave=reachWave|ClearWave=clearWave|DefeatBoss=defeatBoss>",
+    "UnlockKind": "enum<Unlocked=unlocked|ReachWave=reachWave|ReachWaveWithEveryShip=reachWaveWithEveryShip|ClearWave=clearWave|ClearWaveUnhurt=clearWaveUnhurt|ClearWaveWithoutBombs=clearWaveWithoutBombs|DefeatBoss=defeatBoss|ReachCombo=reachCombo|DefeatEnemies=defeatEnemies>",
     "UnlockCondition": {
       "kind": "UnlockKind",
       "wave": "integer",
+      "count": "integer",
       "boss": "BossKind",
       "difficulty": "string",
       "hint": "string"
@@ -160,6 +161,10 @@
       "bossHitPointsMultiplier": "number",
       "startBombsAdded": "integer",
       "scoreMultiplier": "number",
+      "unlock": "UnlockCondition"
+    },
+    "MedalConfig": {
+      "name": "string",
       "unlock": "UnlockCondition"
     },
     "ComboConfig": {
@@ -460,6 +465,7 @@
     },
     "UnlockBannerConfig": {
       "format": "string",
+      "medalFormat": "string",
       "shipKind": "string",
       "difficultyKind": "string",
       "shownMs": "number",
@@ -718,6 +724,9 @@
     "difficulties": [
       "DifficultyConfig"
     ],
+    "medals": [
+      "MedalConfig"
+    ],
     "weapon": "WeaponConfig",
     "bomb": "BombConfig",
     "sparks": "SparkConfig",
@@ -796,6 +805,7 @@
         "unlock": {
           "kind": "Unlocked",
           "wave": 0,
+          "count": 0,
           "boss": "HiveQueen",
           "difficulty": "",
           "hint": ""
@@ -816,6 +826,7 @@
         "unlock": {
           "kind": "ReachWave",
           "wave": 5,
+          "count": 0,
           "boss": "HiveQueen",
           "difficulty": "",
           "hint": "reach wave 5"
@@ -841,6 +852,7 @@
         "unlock": {
           "kind": "DefeatBoss",
           "wave": 0,
+          "count": 0,
           "boss": "Juggernaut",
           "difficulty": "",
           "hint": "defeat the Juggernaut"
@@ -860,6 +872,7 @@
         "unlock": {
           "kind": "Unlocked",
           "wave": 0,
+          "count": 0,
           "boss": "HiveQueen",
           "difficulty": "",
           "hint": ""
@@ -877,9 +890,144 @@
         "unlock": {
           "kind": "ClearWave",
           "wave": 10,
+          "count": 0,
           "boss": "HiveQueen",
           "difficulty": "NORMAL",
           "hint": "clear wave 10 on Normal"
+        }
+      }
+    ],
+    "medals": [
+      {
+        "name": "ON A ROLL",
+        "unlock": {
+          "kind": "ReachCombo",
+          "wave": 0,
+          "count": 50,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "reach a combo of 50"
+        }
+      },
+      {
+        "name": "UNTOUCHED",
+        "unlock": {
+          "kind": "ClearWaveUnhurt",
+          "wave": 3,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "clear wave 3 or later without losing a life"
+        }
+      },
+      {
+        "name": "HOLDING THE LINE",
+        "unlock": {
+          "kind": "ReachWave",
+          "wave": 5,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "reach wave 5"
+        }
+      },
+      {
+        "name": "QUEEN SLAYER",
+        "unlock": {
+          "kind": "DefeatBoss",
+          "wave": 0,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "defeat the Hive Queen"
+        }
+      },
+      {
+        "name": "COLD TRIGGER",
+        "unlock": {
+          "kind": "ClearWaveWithoutBombs",
+          "wave": 10,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "clear wave 10 or later without a bomb"
+        }
+      },
+      {
+        "name": "DOUBLE DIGITS",
+        "unlock": {
+          "kind": "ReachWave",
+          "wave": 10,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "reach wave 10"
+        }
+      },
+      {
+        "name": "WRECKING CREW",
+        "unlock": {
+          "kind": "DefeatBoss",
+          "wave": 0,
+          "count": 0,
+          "boss": "Juggernaut",
+          "difficulty": "",
+          "hint": "defeat the Juggernaut"
+        }
+      },
+      {
+        "name": "LANCE BREAKER",
+        "unlock": {
+          "kind": "DefeatBoss",
+          "wave": 0,
+          "count": 0,
+          "boss": "TwinLancers",
+          "difficulty": "",
+          "hint": "defeat the Twin Lancers"
+        }
+      },
+      {
+        "name": "CHAIN REACTION",
+        "unlock": {
+          "kind": "ReachCombo",
+          "wave": 0,
+          "count": 500,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "reach a combo of 500"
+        }
+      },
+      {
+        "name": "DEEP IN THE SWARM",
+        "unlock": {
+          "kind": "ReachWave",
+          "wave": 20,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "reach wave 20"
+        }
+      },
+      {
+        "name": "FULL HANGAR",
+        "unlock": {
+          "kind": "ReachWaveWithEveryShip",
+          "wave": 10,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "reach wave 10 with every ship"
+        }
+      },
+      {
+        "name": "EXTERMINATOR",
+        "unlock": {
+          "kind": "DefeatEnemies",
+          "wave": 0,
+          "count": 25000,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": "destroy 25000 enemies over all runs"
         }
       }
     ],
@@ -2051,6 +2199,7 @@
       },
       "unlockBanner": {
         "format": "{kind} UNLOCKED   {name}",
+        "medalFormat": "MEDAL EARNED   {name}",
         "shipKind": "SHIP",
         "difficultyKind": "DIFFICULTY",
         "shownMs": 3000,
