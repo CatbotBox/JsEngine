@@ -1,4 +1,4 @@
-import {BeforeTranslationSystemGroup, commandBufferOf, ENTITIES_INCLUDING_DISABLED, getEntityCreationOrder, INCLUDING_DISABLED, System, Unchanged} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, ENTITIES_INCLUDING_DISABLED, getEntityCreationOrder, INCLUDING_DISABLED, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import type {InputAction} from "@jsengine/engine/input";
@@ -6,10 +6,14 @@ import {HALF, Quaternions, Vec} from "@jsengine/engine/math";
 import type {ReadonlyVec3, Vec3} from "@jsengine/engine/math";
 import {DataAssets, dataAssetPathOf, PrefabSpawner} from "@jsengine/engine/scene";
 import type {PrefabTemplate} from "@jsengine/engine/scene";
+import {TaskLimits} from "@jsengine/engine/tasks";
 import {LocalPosition, LocalRotation, LocalScale} from "@jsengine/engine/translation";
 import {ModelGrid, ModelGridSlot} from "./components";
 import {assetModelFiles, ModelCatalog} from "./modelCatalog";
 import type {CatalogModel} from "./modelCatalog";
+import {downloadOf, modelDownloadsIn, startModelDownload} from "./modelDownloads";
+import type {ModelDownloadQuery} from "./modelDownloads";
+import {MAX_MODEL_DOWNLOADS, ModelDownloadTask} from "./modelDownloadTask";
 import {Demo3dSession, sessionOf} from "./session";
 import {Demo3dConfig} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
@@ -84,6 +88,7 @@ function createSession(world: World): Demo3dSession {
 export class Demo3dModelControlsSystem extends System {
     private _grids = this.createEntityQuery([ModelGrid]);
     private _placed = this.createEntityQuery([ModelGridSlot, LocalPosition, LocalRotation, LocalScale]);
+    private _downloads: ModelDownloadQuery = this.createEntityQuery([ModelDownloadTask]);
     private _placementRequests: PlacementRequest[] = [];
     private _repeatingHandlers: readonly ActionHandler[] = [];
     private _pressHandlers: readonly ActionHandler[] = [];
@@ -96,8 +101,8 @@ export class Demo3dModelControlsSystem extends System {
 
     protected onCreate(): void {
         this.requireResourceForUpdate(Demo3dConfig);
-        const session = this.world.resources.insert(createSession(this.world));
-        this.downloadModelsLoadedUpFront(session);
+        this.world.resources.insert(createSession(this.world));
+        this.world.resources.getOrCreate(TaskLimits).limit(ModelDownloadTask, MAX_MODEL_DOWNLOADS);
         const actions = projectInputActionsOf(this.world);
         this._repeatingHandlers = [
             {action: actions.rotateModelsUp, run: () => this.rotateModels(this.config().modelControls.rotateStepRad, NO_TURN_RAD)},
@@ -117,6 +122,7 @@ export class Demo3dModelControlsSystem extends System {
 
     onUpdate(): void {
         const input = this.world.resources.get(Input);
+        this.takeFinishedDownloads(sessionOf(this.world));
         this.primeSelection(sessionOf(this.world));
         for (const event of input.events) {
             if (event.type !== "keyDown") continue;
@@ -132,6 +138,10 @@ export class Demo3dModelControlsSystem extends System {
 
     private grid(): ModelGrid | undefined {
         return this._grids.tryGetSingleton({grid: ModelGrid}, INCLUDING_DISABLED)?.grid;
+    }
+
+    private gridEntity(): Entity {
+        return this._grids.tryGetSingleton({grid: ModelGrid}, ENTITIES_INCLUDING_DISABLED)?.entity ?? NULL_ENTITY;
     }
 
     private rotateModels(pitchRad: number, yawRad: number): void {
@@ -169,6 +179,7 @@ export class Demo3dModelControlsSystem extends System {
         if (grid === undefined) return;
         session.selectionPrimed = true;
         this.clampSelection(grid, session);
+        this.downloadModelsLoadedUpFront(session);
         this.downloadSelected(grid, session);
     }
 
@@ -177,12 +188,30 @@ export class Demo3dModelControlsSystem extends System {
     }
 
     private downloadModelsLoadedUpFront(session: Demo3dSession): void {
-        session.catalog.downloadModelsLoadedUpFront((loaded, queuedSpawns) => this.spawnQueued(loaded, queuedSpawns));
+        for (const model of session.catalog.modelsLoadedUpFront()) this.downloadUnlessLoaded(session, model);
     }
 
     private downloadSelected(grid: ModelGrid, session: Demo3dSession): void {
         const model = session.catalog.models[grid.selectedModelIndex];
-        if (model !== undefined) session.catalog.downloadUnlessLoaded(model, (loaded, queuedSpawns) => this.spawnQueued(loaded, queuedSpawns));
+        if (model !== undefined) this.downloadUnlessLoaded(session, model);
+    }
+
+    private downloadUnlessLoaded(session: Demo3dSession, model: CatalogModel): ModelDownloadTask | undefined {
+        const files = session.catalog.filesOrNone, owner = this.gridEntity();
+        if (model.template !== undefined || files === undefined || owner === NULL_ENTITY) return undefined;
+        const existing = downloadOf(modelDownloadsIn(this.world, this._downloads), model);
+        if (existing !== undefined && existing.task.state !== "failed") return existing.task;
+        return startModelDownload(this.world, owner, model, files, existing);
+    }
+
+    private takeFinishedDownloads(session: Demo3dSession): void {
+        if (!this._downloads.hasEntity()) return;
+        for (const {entity, task} of modelDownloadsIn(this.world, this._downloads)) {
+            if (task.state !== "done") continue;
+            const model = session.catalog.loaded(task.prefab.sourcePath);
+            if (model !== undefined) this.spawnQueued(model, task.queuedSpawns);
+            this.world.entityManager.destroyEntity(entity);
+        }
     }
 
     private spawnSelected(): void {
@@ -195,7 +224,7 @@ export class Demo3dModelControlsSystem extends System {
             this._placementRequests.push({kind: "spawn", template: model.template});
             return;
         }
-        const pending = session.catalog.downloadUnlessLoaded(model, (loaded, queuedSpawns) => this.spawnQueued(loaded, queuedSpawns));
+        const pending = this.downloadUnlessLoaded(session, model);
         if (pending !== undefined) pending.queuedSpawns++;
     }
 

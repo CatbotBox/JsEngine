@@ -71,6 +71,7 @@ export class UiModalOpenSystem extends System {
         const input = resources.getOrCreate(Input);
         input.claimKeyboard();
         input.claimPointer();
+        input.claimTap();
     }
 
     private forgetVanishedModals(): void {

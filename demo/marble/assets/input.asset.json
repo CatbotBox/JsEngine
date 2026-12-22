@@ -199,7 +199,8 @@
         "gamepadButtons": [
           "South"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": true
       },
       {
         "name": "quitFromTitle",

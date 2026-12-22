@@ -172,7 +172,8 @@
         "gamepadButtons": [
           "Start"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": true
       },
       {
         "name": "restart",
@@ -184,7 +185,8 @@
         "gamepadButtons": [
           "Start"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": true
       },
       {
         "name": "quit",
@@ -410,7 +412,8 @@
         "gamepadButtons": [
           "South"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": true
       },
       {
         "name": "back",

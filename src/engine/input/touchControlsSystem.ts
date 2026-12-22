@@ -11,6 +11,7 @@ import {DEFAULT_TOUCH_CONTROLS_OPACITY, TouchControls} from "./touchControls";
 import {fieldOfShown, TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES} from "./touchControlsCommands";
 import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "./touchControlsGyro";
 import {TouchControlsInputWatch} from "./touchControlsInputWatch";
+import {TouchControlsOrientation} from "./touchControlsOrientation";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "./touchControlsPlacement";
 import {TouchControlsVisibility} from "./touchControlsVisibility";
 
@@ -23,6 +24,8 @@ class SentTouchControls {
     public visibility = TouchControlsVisibility.Auto;
     public leftStick = false;
     public rightStick = false;
+    public leftStickLabel = "";
+    public rightStickLabel = "";
     public opacity = DEFAULT_TOUCH_CONTROLS_OPACITY;
     public gyroStick = TouchGyroStick.None;
     public gyroFullTiltDegrees = DEFAULT_GYRO_FULL_TILT_DEGREES;
@@ -31,10 +34,12 @@ class SentTouchControls {
     public gyroYDirection = TouchGyroDirection.Normal;
     public placement = TouchControlsPlacement.Overlay;
     public reservedCssPx = FIT_RESERVED_TO_CONTROLS;
+    public orientation = TouchControlsOrientation.Any;
     public readonly buttons: SentButton[] = [];
 
     public matches(controls: TouchControls): boolean {
         if (controls.visibility !== this.visibility || controls.leftStick !== this.leftStick || controls.rightStick !== this.rightStick
+            || controls.leftStickLabel !== this.leftStickLabel || controls.rightStickLabel !== this.rightStickLabel
             || controls.opacity !== this.opacity || controls.buttons.length !== this.buttons.length || !this.gyroMatches(controls) || !this.placementMatches(controls)) return false;
         for (let index = 0; index < this.buttons.length; index++) {
             const sent = this.buttons[index], current = controls.buttons[index];
@@ -50,13 +55,15 @@ class SentTouchControls {
     }
 
     private placementMatches(controls: TouchControls): boolean {
-        return controls.placement === this.placement && controls.reservedCssPx === this.reservedCssPx;
+        return controls.placement === this.placement && controls.reservedCssPx === this.reservedCssPx && controls.orientation === this.orientation;
     }
 
     public copyFrom(controls: TouchControls): void {
         this.visibility = controls.visibility;
         this.leftStick = controls.leftStick;
         this.rightStick = controls.rightStick;
+        this.leftStickLabel = controls.leftStickLabel;
+        this.rightStickLabel = controls.rightStickLabel;
         this.opacity = controls.opacity;
         this.gyroStick = controls.gyroStick;
         this.gyroFullTiltDegrees = controls.gyroFullTiltDegrees;
@@ -65,6 +72,7 @@ class SentTouchControls {
         this.gyroYDirection = controls.gyroYDirection;
         this.placement = controls.placement;
         this.reservedCssPx = controls.reservedCssPx;
+        this.orientation = controls.orientation;
         this.buttons.length = 0;
         for (const button of controls.buttons) this.buttons.push(new SentButton(button.button, button.label));
     }
@@ -131,6 +139,9 @@ export class TouchControlsSystem extends System {
         commands.pushField(controls.gyroYDirection);
         commands.pushField(controls.placement);
         commands.pushField(controls.reservedCssPx);
+        commands.pushField(controls.orientation);
+        commands.pushPayload(this.labelBytes(controls.leftStickLabel));
+        commands.pushPayload(this.labelBytes(controls.rightStickLabel));
         commands.pushField(controls.buttons.length);
         for (const button of controls.buttons) {
             commands.pushField(button.button);

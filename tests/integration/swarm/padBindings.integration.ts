@@ -75,7 +75,7 @@ async function runPadBindings(): Promise<void> {
     driver.step(SETTLE_FRAMES);
     expect(quitConfirmArmed(world) && screen.text().includes(titleQuitPrompt) && platform.quitCount === 0, `East on the title asks to confirm ("${titleQuitPrompt}") instead of quitting`);
     driver.step(Math.ceil(quitConfirm.windowMs / FRAME_MS) + EXTRA_FRAME);
-    expect(!quitConfirmArmed(world) && screen.text().includes(`press ${hints.start.pad} to start`) && platform.quitCount === 0,
+    expect(!quitConfirmArmed(world) && screen.text().includes(`${hints.start.pad} to start`) && platform.quitCount === 0,
         `the quit prompt lapses after ${quitConfirm.windowMs} ms and the start prompt returns`);
 
     driver.tapPad(GamepadButton.Start);

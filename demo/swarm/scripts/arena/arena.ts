@@ -1,9 +1,10 @@
 import {BeforeTranslationSystemGroup, Resource, System} from "@jsengine/engine/core";
+import type {World} from "@jsengine/engine/core";
 import {Camera, ScreenSize, WorldViewRect, worldViewRectInto} from "@jsengine/engine/rendering";
 import {LocalToWorld} from "@jsengine/engine/translation";
 import {HALF, Vec} from "@jsengine/engine/math";
 import {SwarmConfig} from "../../generated/config";
-import type {ArenaConfig, BossStats} from "../../generated/config";
+import type {ArenaConfig, BossStats, SmallScreenConfig} from "../../generated/config";
 import {isNetworked} from "../session";
 
 const ORIGIN = 0;
@@ -26,6 +27,7 @@ export class SwarmArena extends Resource {
     public escortScale = FULL_ARENA_SCALE;
     public patternScale = FULL_ARENA_SCALE;
     public patternTimeScale = FULL_ARENA_SCALE;
+    public uiScaleMultiplier = FULL_ARENA_SCALE;
 }
 
 export function fullExtentOf(halfExtent: number): number {
@@ -37,9 +39,28 @@ export function scaledEnemyCount(count: number, scale: number): number {
     return unscaled <= NO_ENEMIES ? unscaled : Math.max(ONE_ENEMY, Math.round(count * scale));
 }
 
-export function pixelsPerUnitFittingArena(arena: SwarmArena, widthPx: number, heightPx: number): number | undefined {
+function pixelsPerUnitShowing(widthUnits: number, heightUnits: number, widthPx: number, heightPx: number): number {
+    return Math.max(MIN_PIXELS_PER_UNIT, Math.floor(Math.min(widthPx / widthUnits, heightPx / heightUnits)));
+}
+
+export function pixelsPerUnitFittingArena(arena: SwarmArena, smallScreen: SmallScreenConfig, zoomable: boolean, widthPx: number, heightPx: number): number | undefined {
     if (arena.targetWidthUnits <= NO_TARGET || arena.targetHeightUnits <= NO_TARGET || widthPx <= NO_PIXELS || heightPx <= NO_PIXELS) return undefined;
-    return Math.max(MIN_PIXELS_PER_UNIT, Math.floor(Math.min(widthPx / arena.targetWidthUnits, heightPx / arena.targetHeightUnits)));
+    const fitted = pixelsPerUnitShowing(arena.targetWidthUnits, arena.targetHeightUnits, widthPx, heightPx);
+    const small = fitted < smallScreen.belowPixelsPerUnit;
+    arena.uiScaleMultiplier = small ? smallScreen.uiScaleMultiplier : FULL_ARENA_SCALE;
+    if (!small || !zoomable) return fitted;
+    const fraction = smallScreen.minArenaFraction;
+    return Math.max(fitted, pixelsPerUnitShowing(arena.targetWidthUnits * fraction, arena.targetHeightUnits * fraction, widthPx, heightPx));
+}
+
+export function fittedPixelsPerUnit(world: World, widthPx: number, heightPx: number): number | undefined {
+    const smallScreen = world.resources.get(SwarmConfig).arena.smallScreen;
+    return pixelsPerUnitFittingArena(world.resources.get(SwarmArena), smallScreen, !isNetworked(world), widthPx, heightPx);
+}
+
+export function swarmUiScaleOf(world: World): number {
+    const multiplier = world.resources.tryGet(SwarmArena)?.uiScaleMultiplier ?? FULL_ARENA_SCALE;
+    return world.resources.get(SwarmConfig).uiScale * multiplier;
 }
 
 function scaleToArea(arena: SwarmArena, config: ArenaConfig, widthUnits: number, heightUnits: number): void {

@@ -24,6 +24,7 @@ export interface InputActionDefinition {
     readonly buttons?: readonly PointerButton[];
     readonly gamepadButtons?: readonly GamepadButton[];
     readonly gamepadAxes?: readonly GamepadAxisBindingDefinition[];
+    readonly taps?: boolean;
 }
 
 const NO_KEYS: readonly Key[] = [];
@@ -61,6 +62,7 @@ export function inputMapOf(definitions: Readonly<Record<string, InputActionDefin
         action.buttons = [...(definition.buttons ?? NO_BUTTONS)];
         action.gamepadButtons = [...(definition.gamepadButtons ?? NO_GAMEPAD_BUTTONS)];
         action.gamepadAxes = (definition.gamepadAxes ?? NO_GAMEPAD_AXES).map(gamepadAxisBindingOf);
+        action.taps = definition.taps === true;
         return action;
     });
     return map;
