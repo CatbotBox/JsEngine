@@ -61,6 +61,10 @@ function tipsOf(data: unknown): SavedTips | undefined {
     return {seen: data.seen};
 }
 
+function seenBotStylesOf(data: unknown): Set<string> | undefined {
+    return isRecord(data) && isTextList(data.styles) ? new Set(data.styles) : undefined;
+}
+
 function settingsOf(data: unknown): SavedSettings | undefined {
     return isRecord(data) ? new Map(Object.entries(data)) : undefined;
 }
@@ -130,6 +134,14 @@ export const TIPS_DOCUMENT: SaveDocument<SavedTips> = {
     version: FIRST_VERSION,
     fallback: () => NO_TIPS_SEEN,
     read: inFirstVersion(tipsOf),
+};
+
+export const SEEN_BOT_STYLES_DOCUMENT: SaveDocument<Set<string>> = {
+    key: "seenBotStyles",
+    version: FIRST_VERSION,
+    fallback: () => new Set(),
+    read: inFirstVersion(seenBotStylesOf),
+    write: styles => ({styles: [...styles]}),
 };
 
 export const SETTINGS_DOCUMENT: SaveDocument<SavedSettings> = {

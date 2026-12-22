@@ -7,10 +7,11 @@ import {formatHudLines, UiScale} from "@jsengine/engine/ui";
 import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
 import {playerTintOf} from "../look/playerTints";
 import {arenaAt, currentArenaOf, currentStageOf, playerKillsToWinOf, versusArenaIndexAt} from "../campaign";
-import {campaignPhaseOf} from "../flow/runPhases";
+import {campaignPhaseOf, soloPhaseOf} from "../flow/runPhases";
 import {isSolo, isVersus, playsSurvival} from "../session";
 import {waveNumberOf} from "../survival/survivalWaves";
 import {VersusMatch, VersusPhase} from "../versus/versusComponents";
+import {BotCallouts} from "./botCallouts";
 import {HudLives, LAST_LIFE, NO_LIVES, TanksHud} from "./hudComponents";
 import {HudSystem} from "./hudSystem";
 import {soloClearLinesOf} from "./stageStarsBanner";
@@ -43,6 +44,7 @@ type BannerKind = typeof BannerKind[keyof typeof BannerKind];
 export class BannerSystem extends System {
     private _huds = this.createEntityQuery([TanksHud]);
     private _matches = this.createEntityQuery([VersusMatch]);
+    private _botCallouts!: BotCallouts;
     private _shownKind: BannerKind = BannerKind.None;
     private _shownStage = NO_STAGE;
     private _shownWave = NO_STAGE;
@@ -69,6 +71,7 @@ export class BannerSystem extends System {
     }
 
     protected onCreate(): void {
+        this._botCallouts = new BotCallouts(this.world);
         this.requireResourceForUpdate(TanksConfig);
         this.requireAnyForUpdate(this._huds);
     }
@@ -90,7 +93,7 @@ export class BannerSystem extends System {
             if (survival) this.composeWave(config, kind, wave);
             else this.compose(config, kind, stage);
         }
-        this.showLastLife(config, hud.callout);
+        this.showCallout(config, hud.callout, kind);
         const shown = kind !== BannerKind.None;
         showUiText(this.world, hud.banner, this._text, this._rgb);
         styleUiBox(this.world, hud.banner, shown ? TextColor.packedRgb(look.panelRgb) : TextColor.DEFAULT, shown ? BANNER_BORDER : NO_BORDER, TextColor.packedRgb(this._rgb));
@@ -106,10 +109,21 @@ export class BannerSystem extends System {
         return introShown ? BannerKind.StageIntro : BannerKind.None;
     }
 
-    private showLastLife(config: TanksConfig, callout: Entity): void {
+    private showCallout(config: TanksConfig, callout: Entity, kind: BannerKind): void {
         const playing = campaignPhaseOf(this.world) === TanksPhase.Playing, phaseTimeMs = this.world.resources.tryGet(TanksState)?.phaseTimeMs ?? NO_TIME;
         this.noteLastLife(playing, phaseTimeMs, config.flow.stageIntroMs);
-        showUiText(this.world, callout, playing && this.lastLifeShown(config, phaseTimeMs) ? config.hud.lastLifeText : NO_TEXT, config.hud.lastLifeRgb);
+        if (playing && this.lastLifeShown(config, phaseTimeMs)) {
+            this._botCallouts.stop();
+            showUiText(this.world, callout, config.hud.lastLifeText, config.hud.lastLifeRgb);
+            return;
+        }
+        if (kind !== BannerKind.None || soloPhaseOf(this.world) !== TanksPhase.Playing) {
+            this._botCallouts.stop();
+            showUiText(this.world, callout, NO_TEXT, config.hud.textRgb);
+            return;
+        }
+        const style = this._botCallouts.styleAt(config, phaseTimeMs);
+        showUiText(this.world, callout, this._botCallouts.text, style?.tint ?? config.hud.textRgb);
     }
 
     private noteLastLife(playing: boolean, phaseTimeMs: number, introMs: number): void {
