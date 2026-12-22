@@ -1,17 +1,10 @@
-import {System} from "../../../engine/core";
-import type {SystemCtor} from "../../../engine/core";
+import type {System, SystemCtor} from "../../../engine/core";
+import {FlatObjectPassSystem} from "../../../engine/rendering/flatObjectPassSystem";
 import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
-import {Camera} from "../../../engine/rendering/camera";
-import {LocalToWorld} from "../../../engine/translation";
-import {ScreenSize} from "../../../engine/rendering/screenSize";
-import {RenderCameraOverride, renderCameraComponents, renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
+import {renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
 import {SpriteBoundsSystem} from "../../../engine/rendering/2d/spriteBoundsSystem";
-import {WorldSpaceRenderBounds} from "../../../engine/rendering/worldSpaceRenderBounds";
-import {Vec} from "../../../engine/math/types/vec";
-import {WorldViewRect, worldViewRectInto} from "../../../engine/rendering/screenUnits";
-import {AABB_STRIDE, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z} from "../../../engine/datatypes/aabb";
-import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_Z} from "../../../engine/math/mat4Layout";
+import type {WorldViewRect} from "../../../engine/rendering/screenUnits";
 import {PixelFramebuffer} from "../../pixels/pixelFramebuffer";
 import {PixelPresenterResource} from "../../pixels/pixelPresenterResource";
 import {PixelRenderSystemGroup} from "../../pixels/pixelRenderSystemGroup";
@@ -31,7 +24,6 @@ import {GpuSpriteAtlas} from "./gpuSpriteAtlas";
 import {GpuSpriteInstances, SPRITE_INSTANCE_FLOATS, spriteDepthFadeOf} from "./gpuSpriteInstances";
 import {
     SPRITE,
-    SPRITE_DEPTH_EXTENT,
     SPRITE_FRAME_BIND_GROUP,
     SPRITE_FRAME_BIND_GROUP_LAYOUT,
     SPRITE_FRAME_RENDER_SCALE_OFFSET,
@@ -46,8 +38,7 @@ import {
     SPRITE_VERTEX_BUFFERS,
 } from "./shaders/spriteShader";
 
-const CAMERA_SPEC = {camera: Camera, screenSize: ScreenSize, localToWorld: LocalToWorld};
-const UNTRANSLATED_DEPTH = 0;
+const UNSET = 0;
 const EMPTY_SIDE = 0;
 const FIRST_VERTEX = 0;
 const FIRST_INSTANCE = 0;
@@ -60,18 +51,10 @@ const ALPHA_BLENDING: GPUBlendState = {
     alpha: {srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add"},
 };
 
-export class GpuSpritePassSystem extends System {
+export class GpuSpritePassSystem extends FlatObjectPassSystem<Sprite> {
     public static readonly renderPass: RenderPassKind = "sprites";
 
-    private _cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld]);
-    private _objectQuery = this.createEntityQuery([Sprite, WorldSpaceRenderBounds]);
-
-    private _boundsToken = WorldSpaceRenderBounds.type();
-    private _spriteToken = Sprite.type();
-    private _localToWorldToken = LocalToWorld.type();
-
     private readonly _defaultMeshSettings = new GpuMeshPassSettings();
-    private readonly _view = new WorldViewRect();
     private readonly _instances = new GpuSpriteInstances();
     private readonly _frameUniforms = new Float32Array(SPRITE_FRAME_UNIFORM_FLOATS);
     private readonly _pipelines = new Map<GPUTextureFormat, GPURenderPipeline>();
@@ -85,6 +68,12 @@ export class GpuSpritePassSystem extends System {
     private _instanceBuffer: GPUBuffer | undefined;
     private _instanceBufferBytes = 0;
     private _frameNumber = 0;
+    private _unitPx = UNSET;
+    private _maxDepthFade = UNSET;
+
+    public constructor() {
+        super(Sprite, SpriteBoundsSystem);
+    }
 
     public get atlas(): GpuSpriteAtlas {
         return this._atlas;
@@ -98,12 +87,9 @@ export class GpuSpritePassSystem extends System {
         return [GpuSceneSystemGroup];
     }
 
-    protected onCreate() {
+    protected override onCreate() {
         this.requireResourceForUpdate(SpritePixelPassSettings);
-        this.requireQueryOrResourceForUpdate(this._cameraQuery, RenderCameraOverride);
-        this.requireAnyForUpdate(this._objectQuery);
-
-        this.world.ensureSystemExists(SpriteBoundsSystem);
+        super.onCreate();
 
         this._gpu = GpuDeviceResource.deviceOf(this.world);
         const device = this._gpu.device;
@@ -148,12 +134,9 @@ export class GpuSpritePassSystem extends System {
         if (framebuffer === undefined || framebuffer.widthPx === EMPTY_SIDE || framebuffer.heightPx === EMPTY_SIDE) return;
 
         const settings = this.world.resources.get(SpritePixelPassSettings);
-        const cameraEntity = renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC);
-        if (cameraEntity === undefined) return;
+        const view = this.cameraViewOrUndefined();
+        if (view === undefined) return;
 
-        const position = cameraEntity.localToWorld.position;
-        const screenSize = cameraEntity.screenSize;
-        const view = worldViewRectInto(this._view, Vec.x(position), Vec.y(position), screenSize.x, screenSize.y);
         this._frameNumber++;
         this.collectInstances(view, framebuffer.pixelsPerScreenUnitX, settings.maxDepthFade);
         const meshSettings = this.world.resources.tryGet(GpuMeshPassSettings) ?? this._defaultMeshSettings;
@@ -163,52 +146,27 @@ export class GpuSpritePassSystem extends System {
     }
 
     private collectInstances(view: WorldViewRect, unitPx: number, maxDepthFade: number): void {
-        const camXMin = view.xMin, camXMax = view.xMax;
-        const camYMin = view.yMin, camYMax = view.yMax;
-        const camZMin = -SPRITE_DEPTH_EXTENT, camZMax = SPRITE_DEPTH_EXTENT;
-        const instances = this._instances;
-        const atlas = this._atlas;
-        const frame = this._frameNumber;
-        instances.begin();
+        this._unitPx = unitPx;
+        this._maxDepthFade = maxDepthFade;
+        this._instances.begin();
+        this.drawObjectsIn(view);
+        this._instances.writeAtlasPlacements();
+    }
 
-        for (const arch of this._objectQuery.archetypes) {
-            const boundsCol = arch.getColumn(this._boundsToken);
-            const spriteCol = arch.getColumn(this._spriteToken);
-            if (boundsCol === undefined || spriteCol === undefined) continue;
-            const wb = boundsCol.f32Data;
-            if (wb === undefined) continue;
-
-            const l2w = arch.getColumn(this._localToWorldToken)?.f32Data;
-
-            const n = arch.enabledEntityCount;
-            for (let row = 0; row < n; row++) {
-                const b = row * AABB_STRIDE;
-                const xMin = wb[b + AABB_MIN_X], yMin = wb[b + AABB_MIN_Y];
-                if (wb[b + AABB_MAX_X] < camXMin || xMin > camXMax) continue;
-                if (wb[b + AABB_MAX_Y] < camYMin || yMin > camYMax) continue;
-                if (wb[b + AABB_MAX_Z] < camZMin || wb[b + AABB_MIN_Z] > camZMax) continue;
-
-                const sprite = spriteCol.get(row) as Sprite;
-                const image = sprite.image;
-                if (image === undefined) continue;
-
-                const opacity = sprite.opacity;
-                if (opacity <= NO_OPACITY || image.sizeX === EMPTY_SIDE || image.sizeY === EMPTY_SIDE) continue;
-                const depth = l2w !== undefined ? l2w[(row << MAT4_FLOATS_SHIFT) + MAT4_TRANSLATION_Z] : UNTRANSLATED_DEPTH;
-                instances.add(
-                    atlas.ensure(image, frame),
-                    Math.floor((xMin - camXMin) * unitPx),
-                    Math.floor((yMin - camYMin) * unitPx),
-                    spritePixelsToPx(image.sizeX, unitPx),
-                    spritePixelsToPx(image.sizeY, unitPx),
-                    depth,
-                    sprite.tint,
-                    opacity,
-                    spriteDepthFadeOf(depth, maxDepthFade),
-                );
-            }
-        }
-        instances.writeAtlasPlacements();
+    protected override drawObject({image, tint, opacity}: Sprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
+        if (image === undefined || opacity <= NO_OPACITY || image.sizeX === EMPTY_SIDE || image.sizeY === EMPTY_SIDE) return;
+        const unitPx = this._unitPx;
+        this._instances.add(
+            this._atlas.ensure(image, this._frameNumber),
+            Math.floor(xFromViewLeft * unitPx),
+            Math.floor(yFromViewTop * unitPx),
+            spritePixelsToPx(image.sizeX, unitPx),
+            spritePixelsToPx(image.sizeY, unitPx),
+            depth,
+            tint,
+            opacity,
+            spriteDepthFadeOf(depth, this._maxDepthFade),
+        );
     }
 
     private draw(framebuffer: PixelFramebuffer, requestedRenderScale: number): void {
