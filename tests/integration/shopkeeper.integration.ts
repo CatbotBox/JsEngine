@@ -84,6 +84,7 @@ const PAD_SALE_OFFER_GOLD = 4;
 const PAST_LAST_ITEM_PRESSES = LANTERN + 2;
 const DEED_SOUND_FILE = "demo/shopkeeper/sounds/deed.wav";
 const SALE_SOUND_FILE = "demo/shopkeeper/sounds/sale.wav";
+const DOOR_BELL_SOUND_FILE = "demo/shopkeeper/sounds/doorBell.wav";
 const GREAT_SALE_SOUND_FILE = "demo/shopkeeper/sounds/greatSale.wav";
 const STORM_OUT_SOUND_FILE = "demo/shopkeeper/sounds/stormOut.wav";
 const WALK_OUT_SOUND_FILE = "demo/shopkeeper/sounds/walkOut.wav";
@@ -125,6 +126,12 @@ const OLDER_SAVE_LEDGER = ["Sold Bread: 5g (+3)."];
 const UPGRADE_FREE_SHOP_VERSION = 3;
 const NOTE_FREE_SHOP_VERSION = 4;
 const RUSH_FREE_SHOP_VERSION = 5;
+const CUSTOMER_FREE_SHOP_VERSION = 6;
+const DAY_AND_STOCK_SHOP_VERSION = 1;
+const WASTEFUL_TRIES = 1000000000;
+const VILLAGER_NAME = "Villager";
+const NOT_FOR_SALE = "Moon cheese";
+const STRANGER = "Stranger";
 const CHEAP_COSTS_GOLD = [1, 2, 3, 4];
 const EVENING_COLUMNS = 70;
 const UPGRADE_FREE_CUSTOMERS_PER_DAY = 6;
@@ -174,6 +181,7 @@ const TIPS_OFF_LABEL = "Shop tips: off";
 const FULLSCREEN_ON_LABEL = "Fullscreen: on";
 const FULLSCREEN_OFF_LABEL = "Fullscreen: off";
 const RESET_WARNING = "Reset records?";
+const KEPT_AFTER_RESET: readonly string[] = ["Goals, decorations and a shop in", "progress are kept."];
 const UNKNOWN_GOAL = "a goal from later";
 const GOAL_REACHED = "Goal reached:";
 const GIVE_UP_LABEL = "End the old shop?";
@@ -1565,6 +1573,7 @@ async function checkResetRecords(): Promise<void> {
     const resetButton = {...component(shop, shop.menuButton(ShopMenuAction.ResetRecords), UiRect)} as UiRect;
     shop.tap(Key.Enter);
     const asked = shop.screen.text().includes(RESET_WARNING), focused = shop.focusedMenuAction();
+    expect(KEPT_AFTER_RESET.every(line => shop.screen.text().includes(line)), "the question says that goals and decorations stay, whole at 80x24");
     expect(asked && focused === ShopMenuAction.CancelReset && !overlaps(resetButton, component(shop, shop.menuButton(ShopMenuAction.ConfirmReset), UiRect)),
         "Reset records asks first, with keeping them in focus and the clearing button away from where Reset records was");
     shop.tap(Key.Enter);
@@ -2231,14 +2240,249 @@ async function leaveAndContinue(shop: Shop): Promise<boolean> {
     return shop.enterScene(SHOP_SCENE_FILE);
 }
 
+function customerText(shop: Shop): string {
+    const customer = shop.customer();
+    if (customer === undefined) return "";
+    const {kind, item, offer, highestPrice, patience, startingPatience, reply} = customer;
+    return JSON.stringify({kind, item, offer, highestPrice, patience, startingPatience, reply});
+}
+
+function bringVillager(shop: Shop, item: number, patience: number): void {
+    if (!shop.waitFor(ShopPhase.Haggling)) throw new Error("no customer came to the counter");
+    const customer = shop.customer()!;
+    customer.kind = indexNamed(shop.world.resources.get(ShopConfig).customerKinds, VILLAGER_NAME);
+    customer.startingPatience = patience;
+    setCustomer(shop, item, LOW_OFFER_GOLD, HIGHEST_PRICE_GOLD, patience);
+}
+
+async function storeAtThisMoment(shop: Shop, store: MemorySaveDataStore): Promise<MemorySaveDataStore> {
+    await shop.world.resources.get(SaveData).flush();
+    return new MemorySaveDataStore([...store.texts]);
+}
+
+interface ReturnWay {
+    readonly name: string;
+    comeBack(shop: Shop, store: MemorySaveDataStore, audio?: MemoryHostCommandPlayer): Promise<Shop>;
+}
+
+const BACK_TO_TITLE: ReturnWay = {
+    name: "back to the title and Continue",
+    comeBack: async shop => {
+        if (!await leaveAndContinue(shop)) throw new Error("the shop did not continue from the title");
+        return shop;
+    },
+};
+
+const PAGE_RELOAD: ReturnWay = {
+    name: "a page reload and Continue",
+    comeBack: async (shop, store, audio) => {
+        const kept = await storeAtThisMoment(shop, store);
+        shop.world.stop();
+        return openShop(kept, ShopMenuAction.Continue, audio);
+    },
+};
+
+interface CustomerMoment {
+    readonly name: string;
+    readonly phase: ShopPhase;
+    readonly emote: CustomerMood | undefined;
+    reach(shop: Shop): void;
+}
+
+const CUSTOMER_MOMENTS: readonly CustomerMoment[] = [
+    {name: "still walking in", phase: ShopPhase.Arriving, emote: undefined, reach: shop => {
+        shop.waitFor(ShopPhase.Arriving);
+        shop.step(PAUSE_FRAMES);
+    }},
+    {name: "at the counter before any ask", phase: ShopPhase.Haggling, emote: undefined, reach: shop => bringVillager(shop, POTION, THREE_TRIES)},
+    {name: "after a raised offer", phase: ShopPhase.Haggling, emote: undefined, reach: shop => {
+        bringVillager(shop, POTION, THREE_TRIES);
+        ask(shop, STEEP_ASK_GOLD);
+    }},
+    {name: "on the last heart", phase: ShopPhase.Haggling, emote: CustomerMood.LastChance, reach: shop => {
+        bringVillager(shop, POTION, TWO_TRIES);
+        ask(shop, STEEP_ASK_GOLD);
+    }},
+];
+
+function dayText(shop: Shop): string {
+    const {day, gold, stock, customersServed, salesToday, earnedToday, spentToday, rentPaid, today, run, ledger, bestDays, recordRank} = shop.state();
+    return JSON.stringify({day, gold, stock, customersServed, salesToday, earnedToday, spentToday, rentPaid, today, run, ledger, bestDays, recordRank, goals: reachedGoals(shop)});
+}
+
+async function checkCustomerComesBack(way: ReturnWay): Promise<void> {
+    for (const moment of CUSTOMER_MOMENTS) {
+        const store = veteranStore(), shop = await openShop(store, ShopMenuAction.NewShop);
+        moment.reach(shop);
+        const phase = shop.state().phase, customer = customerText(shop), day = dayText(shop), audio = new MemoryHostCommandPlayer();
+        const back = await way.comeBack(shop, store, audio), config = back.world.resources.get(ShopConfig), standing = back.customerX() === config.counterXUnits;
+        expect(phase === moment.phase && back.state().phase === phase && customer !== "" && customerText(back) === customer && dayText(back) === day && standing === (phase === ShopPhase.Haggling),
+            `${way.name}: a customer ${moment.name} is the same one, in the same place, and nothing of the day changed (${customer}; ${customerText(back)})`);
+        expect(shownEmote(back) === moment.emote, `${way.name}: no reaction repeats for a customer ${moment.name} (${shownEmote(back)})`);
+        if (way === PAGE_RELOAD) expect(playsOf(audio, DOOR_BELL_SOUND_FILE) === (phase === ShopPhase.Arriving ? 1 : 0), `the door bell rings only for a customer who walks in: ${moment.name} (${playsOf(audio, DOOR_BELL_SOUND_FILE)})`);
+        const again = await way.comeBack(back, store);
+        if (way === BACK_TO_TITLE) expect(customerText(again) === customer && dayText(again) === day, `${way.name} a second time changes nothing either: ${moment.name}`);
+        if (phase === ShopPhase.Haggling) {
+            const served = again.state().customersServed, gold = again.state().gold;
+            ask(again, FAIR_ASK_GOLD);
+            expect(again.state().gold === gold + FAIR_ASK_GOLD && again.waitFor(ShopPhase.Arriving) && again.state().customersServed === served + 1, `the customer ${moment.name} still buys, and counts once`);
+        }
+        again.world.stop();
+    }
+}
+
+async function checkCustomerAfterTitle(): Promise<void> {
+    await checkCustomerComesBack(BACK_TO_TITLE);
+}
+
+async function checkCustomerAfterReload(): Promise<void> {
+    await checkCustomerComesBack(PAGE_RELOAD);
+}
+
+interface CustomerAnswer {
+    readonly name: string;
+    give(shop: Shop): void;
+}
+
+const CUSTOMER_ANSWERS: readonly CustomerAnswer[] = [
+    {name: "a sale", give: shop => ask(shop, FAIR_ASK_GOLD)},
+    {name: "a refusal", give: shop => shop.tap(Key.R)},
+    {name: "a storm-out", give: shop => ask(shop, OUTRAGEOUS_ASK_GOLD)},
+];
+
+interface ClosingTime {
+    readonly name: string;
+    readonly last: boolean;
+    readonly goldOrUndefined: number | undefined;
+    readonly nextPhase: ShopPhase;
+}
+
+const CLOSING_TIMES: readonly ClosingTime[] = [
+    {name: "with customers left", last: false, goldOrUndefined: undefined, nextPhase: ShopPhase.Arriving},
+    {name: "as the day's last customer", last: true, goldOrUndefined: undefined, nextPhase: ShopPhase.DayOver},
+    {name: "as the last customer before the deed", last: true, goldOrUndefined: NORMAL_DEED_GOLD * 2, nextPhase: ShopPhase.Won},
+];
+
+async function shopWithAnswer(store: MemorySaveDataStore, answer: CustomerAnswer, {last, goldOrUndefined}: ClosingTime): Promise<Shop> {
+    const shop = await openShop(store, ShopMenuAction.NewShop), state = shop.state();
+    if (goldOrUndefined !== undefined) state.gold = goldOrUndefined;
+    if (last) state.customersServed = customersPerDayOf(shop.world.resources.get(ShopConfig), state) - 1;
+    bringVillager(shop, POTION, ONE_TRY);
+    answer.give(shop);
+    if (state.phase !== ShopPhase.Leaving) throw new Error(`${answer.name} did not send the customer away`);
+    return shop;
+}
+
+function summaryCount(shop: Shop): number {
+    return new EntityQuery(shop.world, [ShopDaySummary]).entityCountIncludingDisabled();
+}
+
+async function checkAnsweredCustomer(way: ReturnWay): Promise<void> {
+    for (const closing of CLOSING_TIMES) {
+        for (const answer of CUSTOMER_ANSWERS) {
+            const stayed = await shopWithAnswer(veteranStore(), answer, closing), stayedOn = stayed.waitFor(closing.nextPhase), expected = dayText(stayed);
+            stayed.world.stop();
+            const store = veteranStore(), back = await way.comeBack(await shopWithAnswer(store, answer, closing), store), reached = back.waitFor(closing.nextPhase), day = dayText(back);
+            expect(stayedOn && reached && day === expected, `${way.name} after ${answer.name} ${closing.name} ends up exactly where staying does (${day === expected ? closing.nextPhase : `${day}; ${expected}`})`);
+            if (closing.last) expect(summaryCount(back) === 1, `${answer.name} ${closing.name} shows one closing panel`);
+            if (closing.nextPhase === ShopPhase.DayOver) {
+                const again = await leaveAndContinue(back);
+                expect(again && back.waitFor(ShopPhase.DayOver) && dayText(back) === expected, `the rent after ${answer.name} is paid once however often the player leaves`);
+            }
+            back.world.stop();
+        }
+    }
+    const store = veteranStore(), broke = await way.comeBack(await shopWithAnswer(store, CUSTOMER_ANSWERS[1], {name: "", last: true, goldOrUndefined: NO_GOLD, nextPhase: ShopPhase.Bankrupt}), store);
+    const bankrupt = broke.waitFor(ShopPhase.Bankrupt), forgotten = broke.world.resources.get(SaveData).load(SHOP_DOCUMENT) === undefined;
+    expect(bankrupt && broke.screen.text().includes("bankrupt") && summaryCount(broke) === 1 && forgotten, `${way.name} after the last refusal cannot dodge a rent the shop cannot pay, and the save is forgotten`);
+    broke.world.stop();
+}
+
+async function checkAnsweredAfterTitle(): Promise<void> {
+    await checkAnsweredCustomer(BACK_TO_TITLE);
+}
+
+async function checkAnsweredAfterReload(): Promise<void> {
+    await checkAnsweredCustomer(PAGE_RELOAD);
+}
+
+async function checkRushPriceComesBack(): Promise<void> {
+    for (const way of [BACK_TO_TITLE, PAGE_RELOAD]) {
+        const store = veteranStore(), shop = await openShop(store, ShopMenuAction.NewShop), config = shop.world.resources.get(ShopConfig);
+        shop.waitFor(ShopPhase.Haggling);
+        emptyShelf(shop, BREAD);
+        bringVillager(shop, BREAD, TWO_TRIES);
+        const rushCost = restockCostOf(config, shop.state(), BREAD), gold = shop.state().gold, back = await way.comeBack(shop, store);
+        const cost = restockCostOf(config, back.state(), BREAD);
+        expect(rushCost > usualRestockCostOf(config, back.state(), BREAD) && cost === rushCost && back.state().gold === gold && back.state().stock[BREAD] === EMPTY_SHELF,
+            `${way.name} keeps the rush price for what the customer wants, with the shelf still empty (${cost}, ${rushCost})`);
+        back.world.stop();
+    }
+    const store = veteranStore(), shop = await openShop(store, ShopMenuAction.NewShop), config = shop.world.resources.get(ShopConfig);
+    shop.waitFor(ShopPhase.Haggling);
+    emptyShelf(shop, BREAD);
+    bringVillager(shop, BREAD, TWO_TRIES);
+    const reopened = await openGame(await storeAtThisMoment(shop, store));
+    reopened.step(SETTLE_FRAMES);
+    reopened.tap(Key.Enter);
+    for (let frame = 0; frame < MAX_SCENE_FRAMES && reopened.state().phase === ShopPhase.Title; frame++) {
+        await pendingWorkSettled();
+        reopened.step();
+    }
+    expect(isRushOrder(config, reopened.state(), BREAD), `the rush price holds from the shop's first frame (${reopened.state().phase})`);
+    reopened.world.stop();
+    shop.world.stop();
+}
+
+async function checkSavedCustomerReading(): Promise<void> {
+    const store = veteranStore(), shop = await openShop(store, ShopMenuAction.NewShop);
+    bringVillager(shop, POTION, TWO_TRIES);
+    await shop.world.resources.get(SaveData).flush();
+    const saved = storedData(store, SHOP_DOCUMENT.key) as SavedShop, customer = saved.customer!, {day, gold} = saved;
+    expect(customer.kind === VILLAGER_NAME && customer.item === "Potion" && customer.atCounter && storedVersion(store, SHOP_DOCUMENT.key) === SHOP_DOCUMENT.version, "the save names the customer's kind and item and says they are at the counter");
+    const continueFrom = (version: number, data: unknown) => openShop(new MemorySaveDataStore([[SHOP_DOCUMENT.key, saveDocumentText(version, data)]]), ShopMenuAction.Continue);
+    const unusable: readonly (readonly [string, unknown])[] = [
+        ["an unknown kind", {...customer, kind: STRANGER}], ["an unknown item", {...customer, item: NOT_FOR_SALE}], ["an item the shop cannot sell yet", {...customer, item: HERBS_NAME}],
+        ["a kind that does not visit yet", {...customer, kind: NOBLE_NAME}], ["an offer above their highest price", {...customer, offer: customer.highestPrice + 1}], ["no patience left", {...customer, patience: 0}],
+        ["more patience than they started with", {...customer, patience: customer.startingPatience + 1}], ["endless patience", {...customer, patience: WASTEFUL_TRIES, startingPatience: WASTEFUL_TRIES}],
+        ["a half offer", {...customer, offer: customer.offer + HALF}], ["no reply field", {...customer, reply: undefined}], ["no fields", {}], ["a list instead of fields", []], ["a name instead of fields", VILLAGER_NAME],
+    ];
+    for (const [name, broken] of unusable) {
+        const opened = await continueFrom(SHOP_DOCUMENT.version, {...saved, customer: broken}), walksIn = opened.state().phase === ShopPhase.Arriving, state = opened.state();
+        expect(walksIn && state.day === day && state.gold === gold && opened.waitFor(ShopPhase.Haggling) && isItemUnlocked(opened.world.resources.get(ShopConfig), state, opened.customer()!.item),
+            `a saved customer with ${name} is replaced by a new one, and the shop is kept`);
+        opened.world.stop();
+    }
+    const answered = await continueFrom(SHOP_DOCUMENT.version, {...saved, customer: undefined, customerAnswered: true});
+    expect(answered.state().customersServed === saved.customersServed + 1, "an answered customer counts without their details");
+    answered.world.stop();
+    for (const version of [DAY_AND_STOCK_SHOP_VERSION, OLDER_SHOP_VERSION, UPGRADE_FREE_SHOP_VERSION, NOTE_FREE_SHOP_VERSION, RUSH_FREE_SHOP_VERSION, CUSTOMER_FREE_SHOP_VERSION]) {
+        const older = await continueFrom(version, {...saved, customerAnswered: true}), state = older.state();
+        expect(state.day === day && state.gold === gold && state.customersServed === 0 && state.phase === ShopPhase.Arriving && older.waitFor(ShopPhase.Haggling), `a version ${version} save opens as a shop without a saved customer`);
+        older.world.stop();
+    }
+    shop.world.stop();
+}
+
+async function checkTipsAfterContinue(): Promise<void> {
+    const store = new MemorySaveDataStore(), shop = await openShop(store, ShopMenuAction.NewShop), config = shop.world.resources.get(ShopConfig), replyTip = coachLineOf(config, CoachTip.Reply);
+    bringVillager(shop, POTION, THREE_TRIES);
+    ask(shop, STEEP_ASK_GOLD);
+    shop.step(SETTLE_FRAMES);
+    const shownBefore = coachText(shop), back = await PAGE_RELOAD.comeBack(shop, store);
+    expect(shownBefore === replyTip && customerText(back) !== "" && coachText(back) !== replyTip, `a tip already shown for a customer does not come back with them (${coachText(back)})`);
+    back.world.stop();
+}
+
 async function checkLeavingInEveryPhase(): Promise<void> {
     const shop = await openShop(veteranStore(), ShopMenuAction.NewShop);
     for (const phase of [ShopPhase.Arriving, ShopPhase.Haggling, ShopPhase.Leaving]) {
         if (phase === ShopPhase.Leaving && shop.waitFor(ShopPhase.Haggling)) shop.tap(Key.R);
-        const reached = shop.waitFor(phase), {day, gold, stock, customersServed} = shop.state();
-        const continued = await leaveAndContinue(shop), after = shop.state();
-        expect(reached && continued && after.day === day && after.gold === gold && after.stock.join() === stock.join() && after.customersServed >= customersServed && shop.waitFor(ShopPhase.Haggling),
-            `a shop left while a customer is ${phase} continues with the same day, gold and stock, and the next customer comes`);
+        const reached = shop.waitFor(phase), {day, gold, stock, customersServed} = shop.state(), left = customerText(shop);
+        const continued = await leaveAndContinue(shop), after = shop.state(), answered = phase === ShopPhase.Leaving;
+        const servedAsExpected = after.customersServed === customersServed + (answered ? 1 : 0), sameCustomer = answered || customerText(shop) === left;
+        expect(reached && continued && after.day === day && after.gold === gold && after.stock.join() === stock.join() && servedAsExpected && sameCustomer && shop.waitFor(ShopPhase.Haggling),
+            `a shop left while a customer is ${phase} continues with the same day, gold and stock, and ${answered ? "the next customer comes" : "the same customer"}`);
     }
     refuseUntil(shop, ShopPhase.DayOver);
     const gold = shop.state().gold;
@@ -2488,6 +2732,7 @@ const CHECKS: readonly (() => Promise<void>)[] = [
     checkHowToPlay, checkSettings, checkFullscreen, checkBrowserFullscreen, checkBrowserNeverQuits, checkDesktopQuits, checkResetRecords, checkGoals, checkGoalsPage,
     checkDecorate, checkReactions, checkMoneyAndStockEffects, checkSummaries, checkRushOrders, checkRushFreeSave,
     checkSaveBeforeNotes, checkLateRent, checkTouchLayout, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
+    checkCustomerAfterTitle, checkCustomerAfterReload, checkAnsweredAfterTitle, checkAnsweredAfterReload, checkRushPriceComesBack, checkSavedCustomerReading, checkTipsAfterContinue,
 ];
 
 async function main(): Promise<void> {
