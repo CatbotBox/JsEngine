@@ -5,8 +5,6 @@ import type {
     AssetFieldType,
     ComponentSchemaRegistry,
     EntityFieldType,
-    FieldDecodeContext,
-    FieldEncodeContext,
     FieldType,
     SceneJsonObject,
     SceneJsonValue,
@@ -14,6 +12,7 @@ import type {
 } from "../../engine/scene";
 import {usageError} from "../cliArguments";
 import {closeMatchHint} from "./closeMatchHint";
+import {detachedDecodeContext, detachedEncodeContext} from "./detachedFieldContexts";
 import {encodedStructDefault} from "./schemaDefaults";
 import {errorText} from "../../engine/debugging/errorText";
 
@@ -28,17 +27,6 @@ export const ENTITIES_OF_THE_FILE = "this file";
 
 const MEMBER_SEPARATOR = ".";
 const ASSET_PATH_KEY = "path";
-
-function ignore(): void {
-}
-
-function leafDecoding(registry: ComponentSchemaRegistry): FieldDecodeContext {
-    return {entityOf: () => undefined, reportDanglingEntity: ignore, fieldTypes: registry};
-}
-
-function leafEncoding(registry: ComponentSchemaRegistry): FieldEncodeContext {
-    return {sceneIdOf: () => undefined, reportDanglingEntity: ignore, reportUnsavedAsset: ignore, fieldTypes: registry};
-}
 
 export function parseValueArgument(text: string): SceneJsonValue {
     try {
@@ -76,8 +64,8 @@ export class FieldValueChecker {
 
     private canonicalLeaf(type: FieldType, json: SceneJsonValue, label: string): SceneJsonValue {
         try {
-            const value = decodeFieldValue(type, json, leafDecoding(this.checks.registry), label);
-            return encodeFieldValue(type, value, leafEncoding(this.checks.registry), label);
+            const value = decodeFieldValue(type, json, detachedDecodeContext(this.checks.registry), label);
+            return encodeFieldValue(type, value, detachedEncodeContext(this.checks.registry), label);
         } catch (error) {
             throw usageError(errorText(error));
         }

@@ -8,6 +8,7 @@ import {LocalRotation} from "../../engine/translation/localRotation";
 import {LocalScale} from "../../engine/translation/localScale";
 import {LocalToWorld} from "../../engine/translation/localToWorld";
 import {nearlyEqual} from "../../engine/translation/nearlyEqualTransforms";
+import {detachedDecodeContext, detachedEncodeContext} from "./detachedFieldContexts";
 import {withComponentInRegistryOrder} from "./sceneComponentOrder";
 import {parentIdOf} from "./sceneEntities";
 
@@ -23,9 +24,6 @@ const IDENTITY_ROTATION: ReadonlyVec4 = identityRotation();
 const UNIT_SCALE: ReadonlyVec3 = unitScale();
 const VECTOR_FIELD = 0;
 
-function ignore(): void {
-}
-
 interface TransformSchemas {
     readonly position: ComponentSchema;
     readonly rotation: ComponentSchema;
@@ -38,8 +36,8 @@ export class SceneTransforms {
     private readonly schemas: TransformSchemas | undefined;
 
     public constructor(private readonly registry: ComponentSchemaRegistry) {
-        this.decoding = {entityOf: () => undefined, reportDanglingEntity: ignore, fieldTypes: registry};
-        this.encoding = {sceneIdOf: () => undefined, reportDanglingEntity: ignore, reportUnsavedAsset: ignore, fieldTypes: registry};
+        this.decoding = detachedDecodeContext(registry);
+        this.encoding = detachedEncodeContext(registry);
         const position = this.schemaOf(LocalPosition), rotation = this.schemaOf(LocalRotation), scale = this.schemaOf(LocalScale);
         this.schemas = position === undefined || rotation === undefined || scale === undefined ? undefined : {position, rotation, scale};
     }
