@@ -1,15 +1,13 @@
-import {EntityCommandBufferSystem, System, Unchanged} from "../../core";
+import {EntityCommandBufferSystem, Unchanged} from "../../core";
 import type {Entity} from "../../core";
 import {PointerButton} from "../../input/pointerButton";
 import {lineWidthUnits} from "../text/textColumns";
 import {UiTextMetricsWatch} from "../text/textMetricsWatch";
 import {uiTextMetricsOf} from "../node/uiLayoutHooks";
-import {UiContentDrawers} from "../node/uiContentDrawers";
 import {UiEvents} from "../input/uiEvents";
 import type {UiClickEvent} from "../input/uiEvents";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {acceptsUiInput} from "../input/uiInputTarget";
-import {UiKeyHandlers} from "../input/uiKeyHandlers";
 import {UiLayout} from "../node/uiLayout";
 import {UiRect} from "../node/uiRect";
 import {isRowIndex} from "../list/uiRowIndex";
@@ -26,23 +24,18 @@ import {UiThemeWatch} from "../uiThemeWatch";
 import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
 import {UiTabsPageSystem} from "./uiTabsPageSystem";
-import type {SystemCtor} from "../../core/system";
+import type {System, SystemCtor} from "../../core/system";
 
 const TABS_COMPONENTS = {read: {tabs: UiTabs}};
 const REVEAL_COMPONENTS = {read: {tabs: UiTabs}, write: {state: UiTabsState}};
 const EVERY_TABS = {includeEntity: true as const};
 
-export class UiTabsSystem extends System {
+export class UiTabsSystem extends UiControlSystem {
     private readonly _tabs = this.createEntityQuery([UiTabs, UiTabsState]);
     private readonly _changedTabs = {includeEntity: true as const, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _themeWatch = new UiThemeWatch(builtInUiTabsTheme());
     private readonly _metricsWatch = new UiTextMetricsWatch();
     private readonly _drawer = new UiTabsDrawer(this);
-    private _keys!: UiTabsKeys;
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiTextFieldHostSystem];
@@ -51,17 +44,9 @@ export class UiTabsSystem extends System {
     protected onCreate() {
         this.requireAnyForUpdate(this._tabs);
         this.world.ensureSystemExists(EntityCommandBufferSystem);
-        const resources = this.world.resources;
-        resources.getOrCreate(UiEvents);
-        resources.getOrCreate(UiContentDrawers).add(this._drawer);
-        this._keys = new UiTabsKeys(this.world);
-        resources.getOrCreate(UiKeyHandlers).add(this._keys);
-    }
-
-    protected override onDestroy(): void {
-        const resources = this.world.resources;
-        resources.tryGet(UiContentDrawers)?.remove(this._drawer);
-        resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+        this.world.resources.getOrCreate(UiEvents);
+        this.useDrawer(this._drawer);
+        this.useKeys(new UiTabsKeys(this.world));
     }
 
     onUpdate() {

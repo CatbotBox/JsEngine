@@ -1,4 +1,4 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, System} from "../../core";
+import {EntityCommandBufferSystem, NULL_ENTITY} from "../../core";
 import type {Entity} from "../../core";
 import {Input} from "../../input/input";
 import {PointerButton} from "../../input/pointerButton";
@@ -19,14 +19,12 @@ import {colorGradientPartOf, colorPickerPartOf} from "./uiColorPickerTarget";
 import {adoptPickerRgb, followPickerRgb, setPickerHsv, showPickerHex} from "./uiColorPickerValue";
 import {HIGHEST_FRACTION, parsedHexColor} from "./uiColorValue";
 import {UiContentBox} from "../node/uiContentBox";
-import {UiContentDrawers} from "../node/uiContentDrawers";
 import {measuredContentOf} from "../node/uiEntityContent";
 import {UiEvents} from "../input/uiEvents";
 import type {UiDragEvent, UiPressEvent} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {acceptsUiInput} from "../input/uiInputTarget";
-import {UiKeyHandlers} from "../input/uiKeyHandlers";
 import {EMITS_CANCEL, WITHOUT_CANCEL} from "../popup/uiPopupClose";
 import {isWithinEntity} from "../popup/uiPopupScope";
 import {UiText} from "../node/uiText";
@@ -34,12 +32,12 @@ import {UiTextField} from "../textField/uiTextField";
 import {UiPopupDismissSystem} from "../popup/uiPopupDismissSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
 import {UiColorFieldLookSystem} from "./uiColorFieldLookSystem";
-import type {SystemCtor} from "../../core/system";
+import type {System, SystemCtor} from "../../core/system";
 
 const NO_POSITION = 0;
 const FIELD_STATE_COMPONENTS = {read: {state: UiColorFieldState}};
 
-export class UiColorFieldSystem extends System {
+export class UiColorFieldSystem extends UiControlSystem {
     private readonly _fields = this.createEntityQuery([UiColorField, UiColorFieldState, UiText]);
     private readonly _themeWatch = new UiThemeWatch(builtInUiColorFieldTheme());
     private readonly _fieldDrawer = new UiColorFieldDrawer(this);
@@ -49,13 +47,7 @@ export class UiColorFieldSystem extends System {
     private readonly _closing: Entity[] = [];
     private readonly _lost: Entity[] = [];
     private readonly _shown: Entity[] = [];
-    private _keys!: UiColorPickerKeys;
-    private _escapeKeys!: UiColorPickerEscapeKeys;
     private _dragged: Entity = NULL_ENTITY;
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiTextFieldHostSystem, UiPopupDismissSystem];
@@ -68,24 +60,10 @@ export class UiColorFieldSystem extends System {
         resources.getOrCreate(Input);
         resources.getOrCreate(UiEvents);
         resources.getOrCreate(UiFocus);
-        const drawers = resources.getOrCreate(UiContentDrawers);
-        drawers.add(this._fieldDrawer);
-        drawers.add(this._pickerDrawer);
-        this._keys = new UiColorPickerKeys(this.world);
-        this._escapeKeys = new UiColorPickerEscapeKeys(this.world);
-        const keyHandlers = resources.getOrCreate(UiKeyHandlers);
-        keyHandlers.add(this._keys);
-        keyHandlers.addAfterTextField(this._escapeKeys);
-    }
-
-    protected override onDestroy(): void {
-        const resources = this.world.resources;
-        const drawers = resources.tryGet(UiContentDrawers);
-        drawers?.remove(this._fieldDrawer);
-        drawers?.remove(this._pickerDrawer);
-        const keyHandlers = resources.tryGet(UiKeyHandlers);
-        keyHandlers?.remove(this._keys);
-        keyHandlers?.remove(this._escapeKeys);
+        this.useDrawer(this._fieldDrawer);
+        this.useDrawer(this._pickerDrawer);
+        this.useKeys(new UiColorPickerKeys(this.world));
+        this.useKeysAfterTextField(new UiColorPickerEscapeKeys(this.world));
     }
 
     override onDisable(): void {

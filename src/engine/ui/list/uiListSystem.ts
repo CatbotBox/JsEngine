@@ -1,4 +1,4 @@
-import {commandBufferOf, EntityCommandBufferSystem, NULL_ENTITY, System, Unchanged} from "../../core";
+import {commandBufferOf, EntityCommandBufferSystem, NULL_ENTITY, Unchanged} from "../../core";
 import type {Component, Entity, EntityCommandBuffer} from "../../core";
 import {ComponentLookup} from "../../core/componentLookup";
 import {PointerButton} from "../../input/pointerButton";
@@ -13,10 +13,9 @@ import type {UiEventOfType} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
 import {holdsFocusWithin} from "../input/uiFocusWithin";
 import {destroyUiHierarchy} from "../popup/uiHierarchyClose";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {acceptsUiInput} from "../input/uiInputTarget";
 import {UiInteractable} from "../input/uiInteractable";
-import {UiKeyHandlers} from "../input/uiKeyHandlers";
 import {UiLayout} from "../node/uiLayout";
 import {UI_LIST_SELECTION_MODES, UiList} from "./uiList";
 import {UiListKeys} from "./uiListKeys";
@@ -39,7 +38,7 @@ import {NO_UI_STATE, UI_FOCUS_STATE_BITS, UI_STATE_FOCUS_VISIBLE, UI_STATE_FOCUS
 import {UiText} from "../node/uiText";
 import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
-import type {SystemCtor} from "../../core/system";
+import type {System, SystemCtor} from "../../core/system";
 
 const UNNAMED_LIST = "list";
 const ROW_NAME_SUFFIX = ".row";
@@ -135,7 +134,7 @@ function placeRow(row: UiListRow, offset: UiOffset, size: UiSize, index: number,
     return fitRowWidth(size, pool.columnWidth) || changed;
 }
 
-export class UiListSystem extends System {
+export class UiListSystem extends UiControlSystem {
     private readonly _lists = this.createEntityQuery([UiList, UiListSelection, UiListState, UiScroll, UiRect]);
     private readonly _rows = this.createEntityQuery([UiListRow, UiOffset, UiSize]);
     private readonly _spacers = this.createEntityQuery([UiListSpacer]);
@@ -152,10 +151,6 @@ export class UiListSystem extends System {
     private _sweptRowCount = NEVER_SWEPT;
     private _sweptSpacerCount = NEVER_SWEPT;
 
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
-
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiTextFieldHostSystem];
     }
@@ -169,11 +164,7 @@ export class UiListSystem extends System {
         resources.getOrCreate(UiEvents);
         resources.getOrCreate(UiFocus);
         this._keys = new UiListKeys(this.world);
-        resources.getOrCreate(UiKeyHandlers).add(this._keys);
-    }
-
-    protected override onDestroy(): void {
-        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+        this.useKeys(this._keys);
     }
 
     onUpdate() {
