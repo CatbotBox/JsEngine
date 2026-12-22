@@ -4,7 +4,7 @@ import type {GamepadButton} from "./gamepadButton";
 import type {Key} from "./key";
 import {POINTER_BUTTONS} from "./pointerButton";
 import type {PointerButton} from "./pointerButton";
-import {NO_MODIFIERS} from "./inputEvent";
+import {NO_MODIFIERS, PointerKind} from "./inputEvent";
 import type {
     FocusChangeEvent,
     InputEvent,
@@ -37,6 +37,7 @@ interface CompiledAction {
     readonly buttonMask: number;
     readonly gamepadButtons: readonly GamepadButton[];
     readonly gamepadAxes: readonly GamepadAxisBinding[];
+    readonly taps: boolean;
 }
 
 class ActionTransitions {
@@ -123,6 +124,8 @@ export class Input extends Resource implements InputEventSink {
     private _focused = true;
     private _pointerClaimed = false;
     private _keyboardClaimed = false;
+    private _tapped = false;
+    private _tapClaimed = false;
     private readonly focusLossReleases = new Set<InputEvent>();
     private enqueued: (() => void) | undefined;
 
@@ -173,6 +176,14 @@ export class Input extends Resource implements InputEventSink {
 
     public claimKeyboard(): void {
         this._keyboardClaimed = true;
+    }
+
+    public get tapped(): boolean {
+        return this._tapped && !this._tapClaimed;
+    }
+
+    public claimTap(): void {
+        this._tapClaimed = true;
     }
 
     public releasedByFocusLoss(event: InputEvent): boolean {
@@ -258,7 +269,7 @@ export class Input extends Resource implements InputEventSink {
     }
 
     public actionPressed(action: InputAction): boolean {
-        return this.unclaimedTransitions().pressed[this.requireAction(action)] === true;
+        return this.unclaimedTransitions().pressed[this.requireAction(action)] === true || (this.tapped && this.compiledActions[action].taps);
     }
 
     public actionReleased(action: InputAction): boolean {
@@ -299,6 +310,7 @@ export class Input extends Resource implements InputEventSink {
             case "keyUp":
                 return compiled.keys.includes(event.key) || this.anyChordUsesKey(compiled, event.key);
             case "pointerDown":
+                return (compiled.buttonMask & buttonBit(event.button)) !== NO_BUTTONS || (compiled.taps && event.pointerKind === PointerKind.Touch);
             case "pointerUp":
                 return (compiled.buttonMask & buttonBit(event.button)) !== NO_BUTTONS;
             case "gamepadButton":
@@ -330,6 +342,7 @@ export class Input extends Resource implements InputEventSink {
             buttonMask: buttonMaskOf(definition.buttons),
             gamepadButtons: [...definition.gamepadButtons],
             gamepadAxes: definition.gamepadAxes.map(copiedGamepadAxisBinding),
+            taps: definition.taps,
         };
         this.compiledActions[action] = compiled;
         for (const key of compiled.keys) this.listenToKey(key, action);
@@ -421,6 +434,8 @@ export class Input extends Resource implements InputEventSink {
         this._wheelDelta = NO_WHEEL_DELTA;
         this._pointerClaimed = false;
         this._keyboardClaimed = false;
+        this._tapped = false;
+        this._tapClaimed = false;
         this.focusLossReleases.clear();
         clearFrameTransitions(this.allSourceTransitions);
         clearFrameTransitions(this.keyboardAndPadTransitions);
@@ -500,6 +515,7 @@ export class Input extends Resource implements InputEventSink {
         if ((this.buttonsHeld & bit) !== NO_BUTTONS) return;
         this.buttonsHeld |= bit;
         this.buttonsPressed |= bit;
+        if (event.pointerKind === PointerKind.Touch) this._tapped = true;
         this.refreshActions(this.actionsByButton[event.button]);
         this.frameEvents.push(event);
     }
