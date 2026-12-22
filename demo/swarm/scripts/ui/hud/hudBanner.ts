@@ -10,6 +10,7 @@ import {augmentsOwned} from "../../augments/augmentPicks";
 import {swarmProgressOf} from "../../progress/progress";
 import {titleMenuOf, TitlePanel} from "../title/titleMenu";
 import type {SwarmTitleMenu} from "../title/titleMenu";
+import {statsPanelLines} from "../title/statsPanel";
 import {SwarmTitleAction} from "../title/titleComponents";
 import {hintValuesFor} from "../../input/controlHints";
 import {quitConfirmArmed} from "../../flow/quitConfirm";
@@ -113,11 +114,17 @@ export class HudBanner {
 
     private showTitleMenu(world: World, frame: HudFrame, hints: HudValues, quitArmed: boolean): void {
         const swarmConfig = frame.swarmConfig, title = swarmConfig.hud.title, menu = titleMenuOf(world);
-        const panelLines = menu.panel === TitlePanel.HowToPlay ? howToPlayLines(swarmConfig, hints) : titleScoreTableLines(world, swarmConfig, frame.options, hints);
+        const panelLines = this.titlePanelLines(world, frame, menu, hints);
         if (panelLines === undefined) this.setBannerShown(world, BANNER_HIDDEN);
         else this.showBanner(world, title.color, panelLines);
         this._selection.show(world, swarmConfig, hints, quitArmed, startsOnConfirm(menu));
         this._selection.setShown(world, panelLines === undefined, PROMPT_SHOWN);
+    }
+
+    private titlePanelLines(world: World, frame: HudFrame, menu: SwarmTitleMenu, hints: HudValues): string[] | undefined {
+        if (menu.panel === TitlePanel.HowToPlay) return howToPlayLines(frame.swarmConfig, hints);
+        if (menu.panel === TitlePanel.Stats) return statsPanelLines(frame.swarmConfig, swarmProgressOf(world), menu.statsPage, hints);
+        return titleScoreTableLines(world, frame.swarmConfig, frame.options, hints);
     }
 
     private choicesKeyOf(world: World, banner: BannerKind, frame: HudFrame): string {
@@ -129,7 +136,7 @@ export class HudBanner {
         if (banner === "title") {
             if (frame.options === undefined) return String(quitArmed);
             const menu = titleMenuOf(world);
-            return [menu.ship, menu.difficulty, menu.panel, startsOnConfirm(menu), revision, titleTableRows(world, frame.swarmConfig), quitArmed].join(CHOICES_KEY_SEPARATOR);
+            return [menu.ship, menu.difficulty, menu.panel, menu.statsPage, startsOnConfirm(menu), revision, titleTableRows(world, frame.swarmConfig), quitArmed].join(CHOICES_KEY_SEPARATOR);
         }
         if (banner === "gameOver") return [revision, highScoreModeNow(world), state.customRun, quitArmed, frame.columns, frame.rows].join(CHOICES_KEY_SEPARATOR);
         return NO_TEXT;

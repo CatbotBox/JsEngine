@@ -22,6 +22,7 @@ export const SwarmTitleAction = {
     Play: "play",
     Coop: "coop",
     HighScores: "highScores",
+    Stats: "stats",
     HowToPlay: "howToPlay",
     Settings: "settings",
     Quit: "quit",

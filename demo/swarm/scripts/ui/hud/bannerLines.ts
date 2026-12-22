@@ -7,25 +7,16 @@ import type {AugmentConfig, BossesConfig, ControlHint, EnemySpawn, GameOverBanne
 import {picksOf} from "../../augments/augmentPicks";
 import {bossKindAt, bossStatsOf, isBossWave} from "../../bosses/bossWaves";
 import {augmentChoiceKeyFor} from "../../input/controlHints";
+import {columnLines} from "./textColumns";
 
 const NO_TEXT = "";
 const NOT_PICKED = 0;
-const KEY_EFFECT_GAP = 2;
 const NO_REROLLS = 0;
 const NO_INCOMING_LINE = "";
 
-function widestLength(lines: readonly string[]): number {
-    let width = 0;
-    for (const line of lines) width = Math.max(width, line.length);
-    return width;
-}
-
 function controlLines(controls: readonly ControlHint[], keyColumns: number, values: HudValues): string[] {
-    const rows = controls.map(control => ({keys: formatHudText(control.keys, values), effect: formatHudText(control.effect, values)})).filter(row => row.keys !== NO_TEXT);
-    const columns = Math.max(keyColumns, widestLength(rows.map(row => row.keys)) + KEY_EFFECT_GAP);
-    const lines = rows.map(row => row.keys.padEnd(columns) + row.effect);
-    const width = widestLength(lines);
-    return lines.map(line => line.padEnd(width));
+    const rows = controls.map(control => ({left: formatHudText(control.keys, values), right: formatHudText(control.effect, values)}));
+    return columnLines(rows.filter(row => row.left !== NO_TEXT), keyColumns);
 }
 
 export function titleLines(title: TitleBanner, values: HudValues, promptLines: readonly string[] | undefined, scoreLines: readonly string[] | undefined): string[] {

@@ -11,21 +11,26 @@ export const TitlePanel = {
     HowToPlay: "howToPlay",
     SoloScores: "soloScores",
     CoopScores: "coopScores",
+    Stats: "stats",
 } as const;
 
 export type TitlePanel = typeof TitlePanel[keyof typeof TitlePanel];
 
+const FIRST_STATS_PAGE = 0;
+const NEXT_PAGE = 1;
 const NEXT_SCORES_PANEL: Readonly<Record<TitlePanel, TitlePanel>> = {
     [TitlePanel.None]: TitlePanel.SoloScores,
     [TitlePanel.HowToPlay]: TitlePanel.SoloScores,
     [TitlePanel.SoloScores]: TitlePanel.CoopScores,
     [TitlePanel.CoopScores]: TitlePanel.None,
+    [TitlePanel.Stats]: TitlePanel.SoloScores,
 };
 
 export class SwarmTitleMenu extends Resource {
     public ship = NO_RUN_OPTION_CHOICE;
     public difficulty = NO_RUN_OPTION_CHOICE;
     public panel: TitlePanel = TitlePanel.None;
+    public statsPage = FIRST_STATS_PAGE;
     public focused: SwarmTitleAction | undefined = undefined;
     public coopRequested = false;
 }
@@ -36,6 +41,12 @@ export function nextScoresPanel(panel: TitlePanel): TitlePanel {
 
 export function toggledHowToPlay(panel: TitlePanel): TitlePanel {
     return panel === TitlePanel.HowToPlay ? TitlePanel.None : TitlePanel.HowToPlay;
+}
+
+export function showNextStatsPage(menu: SwarmTitleMenu, pages: number): void {
+    const next = menu.panel === TitlePanel.Stats ? menu.statsPage + NEXT_PAGE : FIRST_STATS_PAGE, shown = next < pages;
+    menu.panel = shown ? TitlePanel.Stats : TitlePanel.None;
+    menu.statsPage = shown ? next : FIRST_STATS_PAGE;
 }
 
 export function showsScores(panel: TitlePanel): boolean {

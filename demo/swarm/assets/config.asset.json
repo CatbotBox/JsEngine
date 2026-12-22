@@ -463,6 +463,24 @@
       "soloName": "string",
       "coopName": "string"
     },
+    "StatRow": {
+      "label": "string",
+      "value": "string"
+    },
+    "StatsPanelConfig": {
+      "statsTitleLines": "textLines",
+      "rows": [
+        "StatRow"
+      ],
+      "labelColumns": "integer",
+      "bossFormat": "string",
+      "bossSeparator": "string",
+      "medalsTitleLines": "textLines",
+      "medalsPerPage": "integer",
+      "medalFormat": "string",
+      "earnedMarker": "string",
+      "unearnedMarker": "string"
+    },
     "UnlockBannerConfig": {
       "format": "string",
       "medalFormat": "string",
@@ -530,6 +548,7 @@
       "quit": "HintText",
       "back": "HintText",
       "nextHighScores": "HintText",
+      "nextStats": "HintText",
       "coopHost": "HintText",
       "coopMenu": "HintText",
       "coopBusy": "HintText",
@@ -561,6 +580,7 @@
       "augmentChoice": "AugmentChoiceBanner",
       "gameOver": "GameOverBanner",
       "highScores": "HighScoresConfig",
+      "statsPanel": "StatsPanelConfig",
       "unlockBanner": "UnlockBannerConfig",
       "quitConfirm": "QuitConfirmConfig",
       "bossIntro": "BossIntroConfig",
@@ -2197,6 +2217,47 @@
         "soloName": "SOLO",
         "coopName": "CO-OP"
       },
+      "statsPanel": {
+        "statsTitleLines": [
+          "STATS   page {page} of {pages}{nextStats}"
+        ],
+        "rows": [
+          {
+            "label": "RUNS PLAYED",
+            "value": "{runs}"
+          },
+          {
+            "label": "KILLS",
+            "value": "{kills}"
+          },
+          {
+            "label": "BEST WAVE",
+            "value": "{bestWave}"
+          },
+          {
+            "label": "BEST COMBO",
+            "value": "{bestCombo}"
+          },
+          {
+            "label": "BOSSES BEATEN",
+            "value": "{bosses}"
+          },
+          {
+            "label": "TIME PLAYED",
+            "value": "{hours}h {minutes}m"
+          }
+        ],
+        "labelColumns": 16,
+        "bossFormat": "{name} {count}",
+        "bossSeparator": "   ",
+        "medalsTitleLines": [
+          "MEDALS {earned}/{total}   page {page} of {pages}{nextStats}"
+        ],
+        "medalsPerPage": 6,
+        "medalFormat": "{marker} {name}   {goal}",
+        "earnedMarker": "[X]",
+        "unearnedMarker": "[ ]"
+      },
       "unlockBanner": {
         "format": "{kind} UNLOCKED   {name}",
         "medalFormat": "MEDAL EARNED   {name}",
@@ -2367,6 +2428,11 @@
           "keys": "   H  next table",
           "pad": "   SELECT  next table",
           "touch": ""
+        },
+        "nextStats": {
+          "keys": "   ENTER  next page",
+          "pad": "   SOUTH  next page",
+          "touch": "   tap STATS  next page"
         },
         "coopHost": {
           "keys": "HOST",

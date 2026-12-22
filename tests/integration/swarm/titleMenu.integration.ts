@@ -5,10 +5,12 @@ import {GamepadButton, Key, PointerKind, TOUCH_CONTROLS_PAD} from "../../../src/
 import {NetworkClient, WebSocketClientTransport} from "../../../src/engine/network";
 import {formatHudLines, UiFocus} from "../../../src/engine/ui";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
-import {SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
+import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
 import {SwarmTitleAction} from "../../../demo/swarm/scripts/ui/title/titleComponents";
 import {enabledTitleActionOf} from "../../../demo/swarm/scripts/ui/title/titleMenuButtons";
 import {titleMenuOf, TitlePanel} from "../../../demo/swarm/scripts/ui/title/titleMenu";
+import {addRun} from "../../../demo/swarm/scripts/progress/lifetimeStats";
+import {swarmProgressOf, unlockOption, UnlockedOption} from "../../../demo/swarm/scripts/progress/progress";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
@@ -20,11 +22,14 @@ import {chooseTitleDifficulty, focusTitleEntry, pressPointerAt, pressTitleEntry,
 import {HARD_DIFFICULTY, LINE_BREAK, NO_KEYS, RESTART_FRAMES, SETTLE_FRAMES, TERMINAL_SIZE} from "../../support/swarm/testConstants";
 
 const SMALL_TERMINAL_SIZE = {columns: 80, rows: 24};
-const MENU_WITHOUT_COOP: readonly string[] = ["PLAY", "HIGH SCORES", "HOW TO PLAY", "SETTINGS", "QUIT"];
-const MENU_WITH_COOP: readonly string[] = ["PLAY", "CO-OP", "HIGH SCORES", "HOW TO PLAY", "SETTINGS", "QUIT"];
+const MENU_WITHOUT_COOP: readonly string[] = ["PLAY", "HIGH SCORES", "STATS", "HOW TO PLAY", "SETTINGS", "QUIT"];
+const MENU_WITH_COOP: readonly string[] = ["PLAY", "CO-OP", "HIGH SCORES", "STATS", "HOW TO PLAY", "SETTINGS", "QUIT"];
 const SHIP_PICKER = "SHIP        <";
 const SOLO_TABLE = "HIGH SCORES   SOLO";
 const COOP_TABLE = "HIGH SCORES   CO-OP";
+const STATS_PAGE = "STATS   page 1 of 3";
+const MEDAL_PAGES: readonly string[] = ["page 2 of 3", "page 3 of 3"];
+const EARNED_MEDAL = 0;
 const FIRST_SHIP = 0;
 const SECOND_SHIP = 1;
 const LAST_SHIP = 2;
@@ -167,6 +172,35 @@ async function checkPanels(): Promise<void> {
     world.stop();
 }
 
+async function checkStatsPanel(size: {columns: number, rows: number}, networking: boolean): Promise<void> {
+    log(`--- Swarm title STATS at ${size.columns}x${size.rows}`);
+    const {world, driver, screen} = await startTitle(size, networking);
+    const config = world.resources.get(SwarmConfig), menu = titleMenuOf(world), progress = swarmProgressOf(world), panel = config.hud.statsPanel, medals = config.medals;
+    const labels = networking ? MENU_WITH_COOP : MENU_WITHOUT_COOP, prompt = `${config.hud.hints.select.keys} to select`;
+    unlockOption(world, UnlockedOption.Medal, medals[EARNED_MEDAL].name);
+    addRun(progress.stats, {ship: config.shipModels[FIRST_SHIP].name, wave: 12, kills: 1234, bestCombo: 87, playTimeMs: 3_900_000, bossesDefeated: new Map([[BossKind.HiveQueen, 2]])});
+    expect(focusTitleEntry(world, driver, SwarmTitleAction.Stats), "Down reaches STATS after HIGH SCORES");
+    tapKey(driver, Key.Enter);
+    const shown = ["1234", "87", "HIVE QUEEN 2", "JUGGERNAUT 0", "TWIN LANCERS 0", "1h 05m", STATS_PAGE, prompt, ...panel.rows.map(row => row.label)];
+    expect(menu.panel === TitlePanel.Stats && shown.every(text => screen.text().includes(text)) && !screen.text().includes(SHIP_PICKER) && listsMenu(screen, labels),
+        `Enter on STATS swaps the lifetime stats in for the ship and difficulty (${shown.filter(text => !screen.text().includes(text)).join(", ") || "all shown"})`);
+    const seen: string[] = [];
+    for (const page of MEDAL_PAGES) {
+        tapKey(driver, Key.Enter);
+        expect(screen.text().includes(page) && screen.text().includes(`MEDALS 1/${medals.length}`) && screen.text().includes(prompt) && listsMenu(screen, labels), `pressing it again turns to ${page}, with the whole menu and prompt`);
+        seen.push(...trimmedRows(screen));
+    }
+    const rowOf = (name: string): string => seen.find(row => row.includes(`] ${name}`)) ?? "";
+    expect(medals.every((medal, index) => rowOf(medal.name).startsWith(index === EARNED_MEDAL ? panel.earnedMarker : panel.unearnedMarker) && rowOf(medal.name).endsWith(medal.unlock.hint)),
+        `the ${medals.length} medals are listed with their goals, the earned one marked ${panel.earnedMarker} and the rest ${panel.unearnedMarker}`);
+    tapKey(driver, Key.Enter);
+    expect(menu.panel === TitlePanel.None && screen.text().includes(SHIP_PICKER), "after the last page it closes");
+    pressTitleEntry(world, driver, SwarmTitleAction.Stats, PointerKind.Touch);
+    tapKey(driver, Key.H);
+    expect(menu.panel === TitlePanel.SoloScores && screen.text().includes(SOLO_TABLE), "a tap opens it and H moves on to the high scores");
+    world.stop();
+}
+
 async function checkPlay(): Promise<void> {
     log("--- Swarm title PLAY");
     const {world, driver, screen} = await startTitle(TERMINAL_SIZE, WITHOUT_NETWORKING);
@@ -235,6 +269,8 @@ async function checkSmallTerminal(): Promise<void> {
 async function main(): Promise<void> {
     await checkNavigation();
     await checkPanels();
+    await checkStatsPanel(TERMINAL_SIZE, WITHOUT_NETWORKING);
+    await checkStatsPanel(SMALL_TERMINAL_SIZE, WITH_NETWORKING);
     await checkPlay();
     await checkSettingsAndQuit();
     await checkSmallTerminal();
