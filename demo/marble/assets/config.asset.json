@@ -28,7 +28,10 @@
       "gateClose": "asset<audioClip>",
       "sweeperHit": "asset<audioClip>",
       "medalWon": "asset<audioClip>",
-      "newBest": "asset<audioClip>"
+      "newBest": "asset<audioClip>",
+      "jump": "asset<audioClip>",
+      "jumpLanding": "asset<audioClip>",
+      "conveyor": "asset<audioClip>"
     },
     "RollSound": {
       "volume": "number",
@@ -269,6 +272,35 @@
       "maxSpeedUnitsPerSecond": "number",
       "volume": "number"
     },
+    "JumpLanding": {
+      "volume": "number",
+      "burst": "SparkleBurst",
+      "shake": "ShakeKick"
+    },
+    "JumpPads": {
+      "color": "rgb",
+      "flashColor": "rgb",
+      "apexUnits": "number",
+      "touchHeightUnits": "number",
+      "landedBelowUnitsPerSecond": "number",
+      "volume": "number",
+      "burst": "SparkleBurst",
+      "springMs": "number",
+      "springBounces": "number",
+      "springRiseUnits": "number",
+      "springGrowth": "number",
+      "breathMs": "number",
+      "breathFraction": "number",
+      "landing": "JumpLanding",
+      "landingMarkPrefab": "asset<prefab>"
+    },
+    "Conveyors": {
+      "beltUnitsPerSecond": "number",
+      "accelerationUnitsPerSecondSquared": "number",
+      "arrowUnitsPerSecond": "number",
+      "volume": "number",
+      "fadeMs": "number"
+    },
     "GhostRace": {
       "prefab": "asset<prefab>",
       "sampleIntervalMs": "number",
@@ -395,7 +427,9 @@
       "switch": "string",
       "timedSwitch": "string",
       "sweeper": "string",
-      "ramp": "string"
+      "ramp": "string",
+      "jumpPad": "string",
+      "conveyor": "string"
     },
     "TipControls": {
       "restart": "HintText"
@@ -483,6 +517,8 @@
     "gems": "GemPickup",
     "bumpers": "Bumpers",
     "boostPads": "BoostPads",
+    "jumpPads": "JumpPads",
+    "conveyors": "Conveyors",
     "bannerColor": "textColor",
     "ghostRace": "GhostRace",
     "records": "MarbleRecords",
@@ -866,6 +902,15 @@
       },
       "newBest": {
         "path": "sounds/newBest.wav"
+      },
+      "jump": {
+        "path": "sounds/jump.wav"
+      },
+      "jumpLanding": {
+        "path": "sounds/jumpLanding.wav"
+      },
+      "conveyor": {
+        "path": "sounds/conveyor.wav"
       }
     },
     "roll": {
@@ -1187,6 +1232,70 @@
       "maxSpeedUnitsPerSecond": 6.5,
       "volume": 0.7
     },
+    "jumpPads": {
+      "color": "#86e82e",
+      "flashColor": "#ffffff",
+      "apexUnits": 1.8,
+      "touchHeightUnits": 0.5,
+      "landedBelowUnitsPerSecond": 0.5,
+      "volume": 0.7,
+      "burst": {
+        "count": 12,
+        "shape": "Ring",
+        "colors": [
+          "#86e82e",
+          "#ecffc0",
+          "#ffffff"
+        ],
+        "minSpeedUnitsPerSecond": 2.2,
+        "maxSpeedUnitsPerSecond": 3,
+        "minUpSpeedUnitsPerSecond": 1.5,
+        "maxUpSpeedUnitsPerSecond": 2.4,
+        "minLifetimeMs": 300,
+        "maxLifetimeMs": 460,
+        "minSizeUnits": 0.16,
+        "maxSizeUnits": 0.24
+      },
+      "springMs": 520,
+      "springBounces": 2,
+      "springRiseUnits": 0.22,
+      "springGrowth": 0.2,
+      "breathMs": 1400,
+      "breathFraction": 0.05,
+      "landing": {
+        "volume": 0.6,
+        "burst": {
+          "count": 8,
+          "shape": "Ring",
+          "colors": [
+            "#ffffff",
+            "#dfe4f0"
+          ],
+          "minSpeedUnitsPerSecond": 1.8,
+          "maxSpeedUnitsPerSecond": 2.4,
+          "minUpSpeedUnitsPerSecond": 0.3,
+          "maxUpSpeedUnitsPerSecond": 0.6,
+          "minLifetimeMs": 220,
+          "maxLifetimeMs": 320,
+          "minSizeUnits": 0.14,
+          "maxSizeUnits": 0.2
+        },
+        "shake": {
+          "amplitudeRad": 0.008,
+          "durationMs": 140
+        }
+      },
+      "landingMarkPrefab": {
+        "path": "prefabs/jumpLandingMark.prefab.json"
+      }
+    },
+    "conveyors": {
+      "beltUnitsPerSecond": 2.4,
+      "accelerationUnitsPerSecondSquared": 1.9,
+      "arrowUnitsPerSecond": 1.4,
+      "volume": 0.25,
+      "fadeMs": 180
+    },
     "bannerColor": {
       "palette": 11
     },
@@ -1349,7 +1458,9 @@
         "switch": "Switch: roll over it to open the gate with the same pattern",
         "timedSwitch": "Timed switch: its gate shuts again when the countdown runs out",
         "sweeper": "Sweeper arm: let it pass, then roll through behind it",
-        "ramp": "Ramp: roll up it with some speed and keep tilting uphill"
+        "ramp": "Ramp: roll up it with some speed and keep tilting uphill",
+        "jumpPad": "Jump pad: it throws the marble up, roll on with speed to fly far",
+        "conveyor": "Conveyor: it carries the marble along its arrows, tilt to fight it"
       }
     },
     "ending": {
