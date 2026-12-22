@@ -2388,9 +2388,7 @@
         },
         "UiText": {
           "text": "Tilt: WASD / arrows   Restart: R   Pause: Esc / P",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "background": "default",
           "wrap": "none",
           "overflow": "clip",

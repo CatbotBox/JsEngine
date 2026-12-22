@@ -4,7 +4,7 @@ import {lastInputDeviceOf} from "@jsengine/engine/input";
 import type {InputDevice} from "@jsengine/engine/input";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {TextColor} from "@jsengine/engine/rendering";
-import {formatHudText, UiText} from "@jsengine/engine/ui";
+import {formatHudText, UI_LOOKS, uiLookOf, UiText} from "@jsengine/engine/ui";
 import {BannerText, StatusText} from "./components";
 import {hintTextFor} from "./controlHints";
 import {FIRST_LEVEL_INDEX, LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
@@ -41,7 +41,7 @@ function finishSplitShown(state: MarbleState): boolean {
     return state.phase === MarblePhase.Won && state.celebrationRemainingMs > CELEBRATION_OVER_MS && state.bannerTone !== BannerTone.Plain;
 }
 
-function bannerColorOf(state: MarbleState, config: MarbleConfig): TextColor {
+export function bannerColorOf(state: MarbleState, config: MarbleConfig): TextColor {
     if (state.bannerTone === BannerTone.Ahead) return config.ghostRace.aheadColor;
     return state.bannerTone === BannerTone.Behind ? config.ghostRace.behindColor : config.bannerColor;
 }
@@ -51,14 +51,14 @@ function openingLineOf(state: MarbleState, config: MarbleConfig, device: InputDe
     return config.levels[state.levelIndex]?.intro ?? NO_BANNER;
 }
 
-function bannerOf(state: MarbleState, config: MarbleConfig, device: InputDevice, clearedLevels: number): string {
+export function bannerOf(state: MarbleState, config: MarbleConfig, device: InputDevice, clearedLevels: number): string {
     if (finishSplitShown(state)) return state.bannerRemainingMs > NO_TIME_MS ? state.bannerText : NO_BANNER;
     if (state.phase !== MarblePhase.Playing || state.paused) return NO_BANNER;
     if (state.bannerRemainingMs > NO_TIME_MS) return state.bannerText;
     return state.elapsedMs === NO_TIME_MS ? openingLineOf(state, config, device, clearedLevels) : NO_BANNER;
 }
 
-function marathonShownIn(marathonOrNone: MarbleMarathon | undefined, state: MarbleState): marathonOrNone is MarbleMarathon {
+export function marathonShownIn(marathonOrNone: MarbleMarathon | undefined, state: MarbleState): marathonOrNone is MarbleMarathon {
     return marathonOrNone !== undefined && marathonOrNone.active && (state.phase === MarblePhase.Playing || state.phase === MarblePhase.Won);
 }
 
@@ -100,6 +100,7 @@ export class MarbleHudSystem extends System {
 
     onUpdate(): void {
         const config = this.world.resources.get(MarbleConfig), state = this.world.resources.get(MarbleState);
+        if (uiLookOf(this.world) === UI_LOOKS.window) return;
         this.write(this.statuses, this.statusTextOf(state, config), TextColor.DEFAULT, this.writeText);
         const clearedLevels = marbleProgressOf(this.world).data.records.size;
         this.write(this.banners, bannerOf(state, config, lastInputDeviceOf(this.world), clearedLevels), bannerColorOf(state, config), this.writeBanner);

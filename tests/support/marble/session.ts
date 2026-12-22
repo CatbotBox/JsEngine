@@ -69,12 +69,12 @@ export async function startCellsMarble(store: SaveDataStore, size: TerminalSize 
     return {world, platform, driver: new MarbleDriver(world, hostCommands), hostCommands, saveData, screen: () => screen.text()};
 }
 
-export async function startPixelsMarble(store: SaveDataStore): Promise<PixelSession> {
+export async function startPixelsMarble(store: SaveDataStore, size: TerminalSize = PIXEL_SCREEN): Promise<PixelSession> {
     const {world, platform} = newWorld();
     const saveData = world.resources.insert(await SaveData.open(store));
     let frame = NO_FRAME;
     const presenter: PixelPresenter = {
-        size: () => ({widthPx: PIXEL_SCREEN.columns * PIXEL_SCREEN.cellWidthPx, heightPx: PIXEL_SCREEN.rows * PIXEL_SCREEN.cellHeightPx}),
+        size: () => ({widthPx: size.columns * PIXEL_SCREEN.cellWidthPx, heightPx: size.rows * PIXEL_SCREEN.cellHeightPx}),
         onResize: () => () => undefined,
         start: () => undefined,
         stop: () => undefined,
