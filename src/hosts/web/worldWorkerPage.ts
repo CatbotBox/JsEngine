@@ -31,6 +31,7 @@ export interface WorldWorkerPageOptions {
     readonly onReady?: () => void;
     readonly onQuit?: () => void;
     readonly onGpuDeviceLost?: (message: string) => void;
+    readonly onGpuStartupFailure?: (message: string) => void;
     readonly uiHost?: PageUiHost;
 }
 
@@ -71,6 +72,7 @@ export function displayBackendOf(display: WorldDisplay): RenderBackendKind {
 export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, options: WorldWorkerPageOptions): WorldWorkerPage {
     let stopWatchingResize: (() => void) | undefined;
     let closed = false;
+    let started = false;
     const hostCommandListeners = new Set<(message: HostCommandsMessage) => void>();
     const quitAnswerListeners = new Set<(answer: QuitRequestAnswer) => void>();
     const leaveConfirmationListeners = new Set<(confirmation: LeaveConfirmation) => void>();
@@ -126,6 +128,19 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
         close();
         display.showError(`Could not start ${options.name}: ${message}`);
     };
+    const gpuStartupFailed = (message: string): void => {
+        if (options.onGpuStartupFailure === undefined) {
+            failToStart(message);
+        } else {
+            close();
+            options.onGpuStartupFailure(message);
+        }
+    };
+    const gpuDeviceLost = (message: string): void => {
+        if (!started && options.onGpuStartupFailure !== undefined) gpuStartupFailed(message);
+        else if (options.onGpuDeviceLost === undefined) failToStart(message);
+        else options.onGpuDeviceLost(message);
+    };
 
     worker.addEventListener("message", event => {
         const message = event.data;
@@ -165,6 +180,7 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
                 for (const listener of [...leaveConfirmationListeners]) listener(message.confirmation);
                 break;
             case "ready":
+                started = true;
                 display.hideStatus();
                 options.onReady?.();
                 break;
@@ -177,8 +193,10 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
                 failToStart(message.message);
                 break;
             case "gpuDeviceLost":
-                if (options.onGpuDeviceLost === undefined) failToStart(message.message);
-                else options.onGpuDeviceLost(message.message);
+                gpuDeviceLost(message.message);
+                break;
+            case "gpuUnavailable":
+                gpuStartupFailed(message.message);
                 break;
         }
     });

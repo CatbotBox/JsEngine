@@ -12,6 +12,7 @@ import {UiHost} from "../../engine/ui/node/uiHost";
 import type {UiScreenRect} from "../../engine/ui/node/uiHost";
 import type {CellSurfaceSize, InitMessage, PageToWorldMessage, PixelSurfaceSize, SurfaceSize, WorldToPageMessage} from "./worldWorkerProtocol";
 import {isPageToWorldMessage} from "./worldWorkerProtocol";
+import {GpuUnavailableError} from "./gpuUnavailableError";
 import {browserWorkersIfIsolated} from "./browserWorkers";
 import type {BrowserWorkerHost} from "./browserWorkers";
 import {inflate} from "../../engine/assets/image/inflate";
@@ -209,7 +210,8 @@ export class PageConnection {
     }
 
     public fail(error: unknown): void {
-        this.scope.postMessage({type: "error", message: error instanceof Error ? error.message : String(error)});
+        if (error instanceof GpuUnavailableError) this.scope.postMessage({type: "gpuUnavailable", message: error.message});
+        else this.scope.postMessage({type: "error", message: error instanceof Error ? error.message : String(error)});
     }
 
     public reportGpuDeviceLost(message: string): void {

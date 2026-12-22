@@ -37,6 +37,10 @@ export function gpuDeviceLostNotice(message: string): string {
     return `Reloaded with ?${BACKEND_QUERY_PARAMETER}=${RELOADED_BACKEND} because ${message}`;
 }
 
+export function gpuStartupFallbackNotice(message: string): string {
+    return `Started with ?${BACKEND_QUERY_PARAMETER}=${RELOADED_BACKEND} because ${message}`;
+}
+
 export function searchWithPixelsBackend(search: string): string {
     const parameters = new URLSearchParams(search);
     parameters.set(BACKEND_QUERY_PARAMETER, RELOADED_BACKEND);

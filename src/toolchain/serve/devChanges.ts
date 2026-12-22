@@ -4,7 +4,7 @@ import {DEV_DATA_ASSETS_EVENT, DEV_RELOAD_EVENT} from "../../hosts/web/devReload
 import type {DevDataAssetsChange} from "../../hosts/web/devReload";
 import {isInside} from "../generate/projectSources";
 import {projectSlug} from "../projectLayout";
-import {sampleProjectFolders} from "../projectSites";
+import {webSiteProjectFolders} from "../projectSites";
 import {slashed} from "../repoPaths";
 
 export type DevChange =
@@ -37,7 +37,7 @@ export function devPageEventOf(change: DevChange): DevPageEvent {
 }
 
 export function servedProjectFolders(project: string | undefined): string[] {
-    return project === undefined ? sampleProjectFolders() : [project];
+    return project === undefined ? webSiteProjectFolders() : [project];
 }
 
 export function classifyDevChanges(changedFiles: Iterable<string>, projectFolders: readonly string[]): DevChange {
