@@ -159,7 +159,7 @@ export class MarbleTitleSystem extends System {
     }
 
     private showSet(select: LevelSelect, revision: number): void {
-        this._sets.show(this._config, select.setIndex);
+        this._sets.show(this.entityManager, this._config, select.setIndex);
         this.refreshRows();
         select.shownProgressRevision = revision;
         select.shownSetIndex = select.setIndex;
@@ -259,7 +259,11 @@ export class MarbleTitleSystem extends System {
         const focus = this.world.resources.getOrCreate(UiFocus), focused = enabledMenuButtonOf(this.world, focus.focused);
         if (focused !== undefined && focused.action !== MarbleMenuAction.StartLevel) return;
         const target = this.levelToFocusIn(select.setIndex, state.levelIndex);
-        if (target === NO_LEVEL || !this._finder.focus(this.world, MarbleMenuAction.StartLevel, target)) focus.blur();
+        focus.blur();
+        if (target === NO_LEVEL) return;
+        this._focusAction = MarbleMenuAction.StartLevel;
+        this._focusLevel = target;
+        select.focusPlaced = this.placeFocus();
     }
 
     private levelToFocusIn(setIndex: number, preferredLevel: number): number {
@@ -372,7 +376,6 @@ export class MarbleTitleSystem extends System {
                 const level = config.levels[button.levelIndex];
                 label.text = level === undefined ? UNNAMED_LEVEL : formatHudText(config.title.rowText, {number: levelNumberText(config, button.levelIndex), name: level.name});
                 interactable.disabled = !isLevelUnlocked(config, this._progress, button.levelIndex);
-                style.disabledBackground = level === undefined ? config.title.blankRowColor : TextColor.DEFAULT;
                 return undefined;
             }
             case MarbleMenuAction.Play:
