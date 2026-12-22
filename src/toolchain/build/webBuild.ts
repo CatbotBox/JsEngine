@@ -212,8 +212,7 @@ class WebSiteBuild {
     }
 
     public async run(): Promise<TargetFeatureReport> {
-        rmSync(this.out, {recursive: true, force: true});
-        mkdirSync(this.out, {recursive: true});
+        this.clearBuiltFolders();
 
         await this.buildEachEntrySeparately();
         this.writeRootFiles();
@@ -233,6 +232,18 @@ class WebSiteBuild {
         console.log(`guard OK: ${this.entries.length - editorBundles} game bundles free of "${EDITOR_MESSAGE_TYPE}", ${editorBundles} editor bundles carry it`
             + (this.options.withEditor ? "" : " (editor page and bundles skipped: --prod without --with-editor)"));
         return targetFeatureReport(this.options.target, checkBundleFeatures(this.featureChecks));
+    }
+
+    private clearBuiltFolders(): void {
+        const folders = this.showcase ? [this.out] : this.projects.map(project => join(this.out, project.slug));
+        for (const folder of folders) rmSync(folder, {recursive: true, force: true});
+        mkdirSync(this.out, {recursive: true});
+    }
+
+    private builtSiteFiles(): string[] {
+        if (this.showcase) return outputFiles(this.out);
+        const rootFiles = readdirSync(this.out, {withFileTypes: true}).filter(entry => entry.isFile()).map(entry => join(this.out, entry.name));
+        return [...rootFiles, ...this.projects.flatMap(project => outputFiles(join(this.out, project.slug)))];
     }
 
     private audioClipWarnings(built: readonly BuiltProject[]): string[] {
@@ -409,7 +420,7 @@ class WebSiteBuild {
     }
 
     private report(built: readonly BuiltProject[]): void {
-        const site = outputFiles(this.out).map(path => this.siteRelative(path)).sort();
+        const site = this.builtSiteFiles().map(path => this.siteRelative(path)).sort();
         const projectFiles = new Set(built.flatMap(project => [...project.dataFiles, ...project.assetFiles]));
         for (const path of site.filter(path => !projectFiles.has(path))) {
             const gzipped = /\.(js|css|html)$/.test(path) ? `  (gzip ${(this.transitGzippedSizeOf(path) / KB).toFixed(1)} KiB)` : "";
