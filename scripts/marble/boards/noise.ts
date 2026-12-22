@@ -49,20 +49,3 @@ export function tiledFractal(u: number, v: number, cellsU: number, cellsV: numbe
     }
     return sum / total;
 }
-
-export function tiledCells(u: number, v: number, cellsU: number, cellsV: number, seed: number): {readonly edge: number; readonly id: number} {
-    const x = u * cellsU, y = v * cellsV, x0 = Math.floor(x), y0 = Math.floor(y);
-    let nearest = Number.POSITIVE_INFINITY, second = Number.POSITIVE_INFINITY, id = 0;
-    for (let dy = -1; dy <= 1; dy++) {
-        for (let dx = -1; dx <= 1; dx++) {
-            const cellX = wrapped(x0 + dx, cellsU), cellY = wrapped(y0 + dy, cellsV);
-            const distance = Math.hypot(x0 + dx + hash(cellX, cellY, seed) - x, y0 + dy + hash(cellX, cellY, seed + 1) - y);
-            if (distance < nearest) {
-                second = nearest;
-                nearest = distance;
-                id = hash(cellX, cellY, seed + 2);
-            } else if (distance < second) second = distance;
-        }
-    }
-    return {edge: second - nearest, id};
-}

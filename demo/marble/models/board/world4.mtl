@@ -2,7 +2,7 @@ newmtl Floor
 Kd 1 1 1
 Ks 0.08 0.08 0.08
 Ns 14
-map_Kd world4Floor.jpg
+map_Kd world4Floor.png
 newmtl WallTop
 Kd 1 1 1
 Ks 0.08 0.08 0.08
@@ -25,7 +25,7 @@ newmtl Ice
 Kd 1 1 1
 Ks 0.7 0.7 0.7
 Ns 80
-map_Kd ice.jpg
+map_Kd ice.png
 newmtl Sand
 Kd 1 1 1
-map_Kd sand.jpg
+map_Kd sand.png

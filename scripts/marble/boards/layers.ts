@@ -1,4 +1,4 @@
-import {mix, smoothstep, tiledCells, tiledFractal, tiledNoise} from "./noise";
+import {mix, smoothstep, tiledFractal, tiledNoise} from "./noise";
 
 export type Range = readonly [from: number, to: number];
 
@@ -31,10 +31,6 @@ export function noiseAt({cells, seed}: NoiseLayer, u: number, v: number): number
 
 export function fractalAt({cells, octaves, seed}: FractalLayer, u: number, v: number, seedOffset = 0): number {
     return tiledFractal(u, v, cells[0], cells[1], octaves, seed + seedOffset);
-}
-
-export function crackCellsAt({cells, seed}: NoiseLayer, u: number, v: number): {readonly edge: number; readonly id: number} {
-    return tiledCells(u, v, cells[0], cells[1], seed);
 }
 
 export function wobbled(value: number, noise: number, reach: number): number {

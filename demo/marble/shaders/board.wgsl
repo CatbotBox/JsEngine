@@ -17,6 +17,20 @@ const BOARD_SKY_STRENGTH: f32 = 0.1;
 const BOARD_HIGHLIGHT_STRENGTH: f32 = 0.6;
 const BOARD_SHADOWED_SHEEN: f32 = 0.4;
 const BOARD_LIGHT_MAP_FLOOR: f32 = 0.36;
+const BOARD_SHARPEST_TEXEL: f32 = 1e-3;
+
+fn boardSharpTexel(uv: vec2f) -> vec3f {
+    let size = vec2f(textureDimensions(materialTexture));
+    let texels = uv * size - 0.5;
+    let blend = clamp(fwidth(texels), vec2f(BOARD_SHARPEST_TEXEL), vec2f(1.0));
+    let sharpened = floor(texels) + saturate((fract(texels) - 0.5) / blend + 0.5);
+    return textureSampleGrad(materialTexture, materialSampler, (sharpened + 0.5) / size, dpdx(uv), dpdy(uv)).rgb;
+}
+
+fn boardPanelUv(uv: vec2f) -> vec2f {
+    let margin = 0.5 / vec2f(textureDimensions(materialTexture));
+    return clamp(uv, margin, 1.0 - margin);
+}
 
 fn boardReliefNormal(viewPosition: vec3f, normal: vec3f, height: f32) -> vec3f {
     let alongX = dpdx(viewPosition);
@@ -50,8 +64,9 @@ fn surface(input: SurfaceInput) -> vec4f {
     let radius = input.params[3];
     let detailScale = input.params[4];
     let mapped = detailScale > 0.0;
+    let backdrop = input.params[5] > 0.0;
     var texel = input.texel.rgb;
-    let detail = textureSample(materialTexture, materialSampler, input.uv * max(detailScale, 1.0)).rgb;
+    let detail = boardSharpTexel(select(input.uv * max(detailScale, 1.0), boardPanelUv(input.uv), backdrop));
     var openness = 1.0;
     var gloss = input.gloss;
     if (mapped) {
@@ -60,8 +75,12 @@ fn surface(input: SurfaceInput) -> vec4f {
         gloss = vec3f(1.0);
     }
     let height = dot(texel, BOARD_LUMA);
+    let relief = boardReliefNormal(input.viewPosition, input.viewNormal, height);
+    if (backdrop) {
+        return vec4f(detail * input.diffuseColor * input.tint.rgb, 1.0);
+    }
     var bent = input;
-    bent.viewNormal = boardReliefNormal(input.viewPosition, input.viewNormal, height);
+    bent.viewNormal = select(relief, input.viewNormal, mapped);
     let light = sceneLight(0u, input.viewPosition);
     let contact = boardContact(input, marble, radius);
     let caustic = boardCaustic(input, marble, radius, light.toLight) * saturate(dot(input.viewNormal, light.toLight));

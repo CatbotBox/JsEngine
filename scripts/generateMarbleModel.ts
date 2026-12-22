@@ -1,6 +1,6 @@
 import type * as FileSystem from "fs";
 import {clamp01, smoothstep} from "./marble/boards/noise";
-import {blended, EVEN_RELIEF, paintedJpeg, shaded} from "./marble/boards/surfaceImage";
+import {blended, paintedJpeg, shaded} from "./marble/boards/surfaceImage";
 import type {Rgb, SurfacePoint} from "./marble/boards/surfaceImage";
 
 const MODEL_DIRECTORY = "demo/marble/models/marble";
@@ -90,5 +90,5 @@ const fs = require("fs") as typeof FileSystem;
 fs.mkdirSync(MODEL_DIRECTORY, {recursive: true});
 fs.writeFileSync(OBJ_FILE, sphereObj());
 fs.writeFileSync(MTL_FILE, materialText());
-fs.writeFileSync(TEXTURE_FILE, paintedJpeg(TEXTURE_WIDTH_PIXELS, TEXTURE_HEIGHT_PIXELS, ribbonPoint, EVEN_RELIEF, TEXTURE_QUALITY));
+fs.writeFileSync(TEXTURE_FILE, paintedJpeg(TEXTURE_WIDTH_PIXELS, TEXTURE_HEIGHT_PIXELS, ribbonPoint, TEXTURE_QUALITY));
 console.log(`wrote ${OBJ_FILE} (${SEGMENTS}x${RINGS} sphere), ${MTL_FILE} and ${TEXTURE_FILE} (${TEXTURE_WIDTH_PIXELS}x${TEXTURE_HEIGHT_PIXELS})`);
