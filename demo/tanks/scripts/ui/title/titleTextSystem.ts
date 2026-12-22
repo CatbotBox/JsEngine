@@ -13,6 +13,7 @@ import {stageStarsOn, starTotalOn} from "../../progress/campaignProgress";
 import {highScoreTableOf} from "../../progress/highScores";
 import {highScoresOf, RecordTable, tanksProgressOf} from "../../progress/progress";
 import type {TanksProgress} from "../../progress/progress";
+import {canQuitGame} from "../../quitting";
 import {STARS_PER_STAGE, stageStarsTextOf} from "../../progress/stageStars";
 import type {StageStars} from "../../progress/stageStars";
 import {isDifficultyUnlocked} from "../../progress/unlocks";
@@ -71,6 +72,7 @@ export class TanksTitleTextSystem extends System {
     private _shownStage = NO_CHOICE;
     private _shownRun: TanksRun | undefined;
     private _shownBlocks: boolean | undefined;
+    private _shownCanQuit: boolean | undefined;
     private readonly _logoImage = new TitleLogoImage();
 
     override networkRoles(): NetworkRoles {
@@ -97,9 +99,9 @@ export class TanksTitleTextSystem extends System {
         const run = this.world.resources.tryGet(TanksRunOptions)?.run ?? TanksRun.Campaign;
         if (title === undefined) return;
         const stage = titleStageOf(this.world);
-        const hints = this._hints.of(this.world), blocks = uiTextMetricsOf(this.world) !== COLUMN_METRICS;
+        const hints = this._hints.of(this.world), blocks = uiTextMetricsOf(this.world) !== COLUMN_METRICS, canQuit = canQuitGame(this.world);
         if (title === this._shownTitle && hints === this._shownHints && connecting === this._shownConnecting && progress.revision === this._shownRevision && choice === this._shownChoice
-            && stage === this._shownStage && run === this._shownRun && blocks === this._shownBlocks) return;
+            && stage === this._shownStage && run === this._shownRun && blocks === this._shownBlocks && canQuit === this._shownCanQuit) return;
         this._shownTitle = title;
         this._shownHints = hints;
         this._shownConnecting = connecting;
@@ -108,9 +110,10 @@ export class TanksTitleTextSystem extends System {
         this._shownStage = stage;
         this._shownRun = run;
         this._shownBlocks = blocks;
+        this._shownCanQuit = canQuit;
         const config = this.world.resources.get(TanksConfig), hud = config.hud, text = hud.title;
         this.showLogo(title.logo, text, blocks);
-        showUiText(this.world, title.hints, formatHudLines(text.hintLines, hints).join(LINE_SEPARATOR), hud.dimTextRgb);
+        showUiText(this.world, title.hints, formatHudLines(canQuit ? text.hintLines : text.withoutQuitHintLines, hints).join(LINE_SEPARATOR), hud.dimTextRgb);
         const difficulty = difficultyAt(config, choice), unlocked = isDifficultyUnlocked(config, progress.unlocks, choice);
         showUiText(this.world, title.mode, formatHudText(config.survival.hud.modeFormat, {mode: runNameOf(config, run)}), hud.textRgb);
         showUiText(this.world, title.difficulty, formatHudText(text.difficultyFormat, {difficulty: difficulty.name}), hud.textRgb);

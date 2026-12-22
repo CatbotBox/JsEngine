@@ -5,11 +5,27 @@ import {difficultyAt, difficultyNamed, NOT_LISTED, savedDifficultyOf} from "./ru
 import {eventNamed, eventOf, itemNamed} from "./shopEvents";
 import {addShopRecord, emptyShopRecordBook, shopRecordBookData, shopRecordBookOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
-import {knownUpgradesOf} from "./shopUpgrades";
+import {isItemUnlocked, knownUpgradesOf, meetsRequirement, upgradeTotalsOf} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopRunOptions, ShopState} from "../generated/config";
-import type {DayNotes, RunTotals} from "../generated/config";
+import type {CustomerNotes, DayNotes, RunTotals} from "../generated/config";
 
-export interface SavedShop {
+export interface SavedCustomer {
+    readonly kind: string;
+    readonly item: string;
+    readonly offer: number;
+    readonly highestPrice: number;
+    readonly patience: number;
+    readonly startingPatience: number;
+    readonly reply: string;
+    readonly atCounter: boolean;
+}
+
+interface SavedVisit {
+    readonly customer: SavedCustomer | undefined;
+    readonly customerAnswered: boolean;
+}
+
+export interface SavedShop extends SavedVisit {
     readonly difficulty: string;
     readonly day: number;
     readonly gold: number;
@@ -48,14 +64,18 @@ const DIFFICULTY_VERSION = 3;
 const UPGRADES_VERSION = 4;
 const NOTES_VERSION = 5;
 const RUSH_VERSION = 6;
-const NOTES_VERSIONS: readonly number[] = [NOTES_VERSION, RUSH_VERSION];
+const CUSTOMER_VERSION = 7;
+const NOTES_VERSIONS: readonly number[] = [NOTES_VERSION, RUSH_VERSION, CUSTOMER_VERSION];
 const UPGRADES_VERSIONS: readonly number[] = [UPGRADES_VERSION, ...NOTES_VERSIONS];
 const WHOLE_DAY_VERSIONS: readonly number[] = [WHOLE_DAY_VERSION, DIFFICULTY_VERSION, ...UPGRADES_VERSIONS];
 const NOTHING_YET = 0;
+const LOWEST_OFFER_GOLD = 1;
+const LAST_TRY = 1;
 const NO_LEDGER: readonly string[] = [];
 const NO_UPGRADES: readonly string[] = [];
 const NO_NAME = "";
 const UNNAMED_DIFFICULTY = NO_NAME;
+const NO_VISIT: SavedVisit = {customer: undefined, customerAnswered: false};
 const NO_UPGRADES_AND_QUIET_DAY: SavedUpgradesAndDay = {upgrades: NO_UPGRADES, event: NO_NAME, demandItem: NO_NAME, shortageItem: NO_NAME, evening: undefined};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -93,12 +113,26 @@ function savedNotesOf({today, run}: Record<string, unknown>, storedVersion: numb
     return {today: {asks, stormedOut, sentAway, missed, rushGold, bestItem: today.bestItem, bestGold: today.bestGold}, run: {itemsSold, bestItem: run.bestItem, bestGold: run.bestGold}};
 }
 
+function savedCustomerOf(customer: unknown): SavedCustomer | undefined {
+    if (!isRecord(customer)) return undefined;
+    const {kind, item, offer, highestPrice, patience, startingPatience, reply, atCounter} = customer;
+    if (typeof kind !== "string" || typeof item !== "string" || typeof reply !== "string" || typeof atCounter !== "boolean") return undefined;
+    if (!isCount(offer) || !isCount(highestPrice) || !isCount(patience) || !isCount(startingPatience)) return undefined;
+    if (offer < LOWEST_OFFER_GOLD || offer > highestPrice || patience < LAST_TRY || patience > startingPatience) return undefined;
+    return {kind, item, offer, highestPrice, patience, startingPatience, reply, atCounter};
+}
+
+function savedVisitOf({customer, customerAnswered}: Record<string, unknown>, storedVersion: number): SavedVisit | undefined {
+    if (storedVersion !== CUSTOMER_VERSION) return NO_VISIT;
+    return typeof customerAnswered === "boolean" ? {customer: savedCustomerOf(customer), customerAnswered} : undefined;
+}
+
 function savedShopOf(data: unknown, storedVersion: number): SavedShop | undefined {
     if (!isRecord(data)) return undefined;
     const {day, gold, stock} = data;
     if (!isCount(day) || !isCount(gold) || !Array.isArray(stock) || !stock.every(isCount)) return undefined;
     if (storedVersion === DAY_AND_STOCK_VERSION) {
-        return {difficulty: UNNAMED_DIFFICULTY, day, gold, stock, customersServed: NOTHING_YET, salesToday: NOTHING_YET, earnedToday: NOTHING_YET, spentToday: NOTHING_YET, rentPaid: NOTHING_YET, ledger: NO_LEDGER, ...NO_UPGRADES_AND_QUIET_DAY, ...notesStartingWith(NOTHING_YET)};
+        return {difficulty: UNNAMED_DIFFICULTY, day, gold, stock, customersServed: NOTHING_YET, salesToday: NOTHING_YET, earnedToday: NOTHING_YET, spentToday: NOTHING_YET, rentPaid: NOTHING_YET, ledger: NO_LEDGER, ...NO_UPGRADES_AND_QUIET_DAY, ...notesStartingWith(NOTHING_YET), ...NO_VISIT};
     }
     if (!WHOLE_DAY_VERSIONS.includes(storedVersion)) return undefined;
     const {customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger} = data;
@@ -106,13 +140,14 @@ function savedShopOf(data: unknown, storedVersion: number): SavedShop | undefine
     const difficulty = storedVersion === WHOLE_DAY_VERSION ? UNNAMED_DIFFICULTY : data.difficulty;
     const upgradesAndDay = savedUpgradesAndDayOf(data, storedVersion);
     const notes = NOTES_VERSIONS.includes(storedVersion) ? savedNotesOf(data, storedVersion) : notesStartingWith(salesToday);
-    if (typeof difficulty !== "string" || upgradesAndDay === undefined || notes === undefined) return undefined;
-    return {difficulty, day, gold, stock, customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger, ...upgradesAndDay, ...notes};
+    const visit = savedVisitOf(data, storedVersion);
+    if (typeof difficulty !== "string" || upgradesAndDay === undefined || notes === undefined || visit === undefined) return undefined;
+    return {difficulty, day, gold, stock, customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger, ...upgradesAndDay, ...notes, ...visit};
 }
 
 export const SHOP_DOCUMENT: SaveDocument<SavedShop | undefined> = {
     key: "shop",
-    version: RUSH_VERSION,
+    version: CUSTOMER_VERSION,
     fallback: () => undefined,
     read: savedShopOf,
 };
@@ -124,6 +159,18 @@ export function hasSavedShop(world: World): boolean {
 export function savedShopDifficulty(world: World): number | undefined {
     const saved = world.resources.getOrCreate(SaveData).load(SHOP_DOCUMENT);
     return saved === undefined ? undefined : savedDifficultyOf(world.resources.get(ShopConfig), saved.difficulty);
+}
+
+function returningCustomerOf(config: ShopConfig, state: ShopState, saved: SavedCustomer): CustomerNotes | undefined {
+    const kind = config.customerKinds.findIndex(({name}) => name === saved.kind), item = itemNamed(config, saved.item);
+    const visitor = config.customerKinds[kind];
+    if (visitor === undefined || !meetsRequirement(state, visitor.requires) || !isItemUnlocked(config, state, item)) return undefined;
+    if (saved.startingPatience > visitor.patience.most + upgradeTotalsOf(config, state).patience) return undefined;
+    return {...saved, kind, item};
+}
+
+function savedCustomerNotesOf(config: ShopConfig, notes: CustomerNotes): SavedCustomer {
+    return {...notes, kind: config.customerKinds[notes.kind]?.name ?? NO_NAME, item: config.items[notes.item]?.name ?? NO_NAME};
 }
 
 export function restoreSavedShop(world: World): void {
@@ -148,6 +195,9 @@ export function restoreSavedShop(world: World): void {
     state.shortageItem = itemNamed(config, saved.shortageItem);
     const dayOver = saved.evening ?? saved.rentPaid > NOTHING_YET;
     state.phase = dayOver ? ShopPhase.DayOver : ShopPhase.Waiting;
+    state.customerAnswered = saved.customerAnswered && !dayOver;
+    state.customer = saved.customer === undefined || saved.customerAnswered || dayOver ? undefined : returningCustomerOf(config, state, saved.customer);
+    if (state.customer?.atCounter === true) state.counterItem = state.customer.item;
     state.message = dayOver ? `Welcome back. Day ${saved.day} is over.` : `Welcome back to day ${saved.day}.`;
 }
 
@@ -171,6 +221,8 @@ export function saveShop(world: World): void {
         evening: state.phase === ShopPhase.DayOver,
         today: {...state.today, missed: [...state.today.missed]},
         run: {...state.run},
+        customer: state.customer === undefined ? undefined : savedCustomerNotesOf(config, state.customer),
+        customerAnswered: state.customerAnswered,
     });
 }
 

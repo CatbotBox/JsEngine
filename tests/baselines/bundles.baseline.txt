@@ -3400,7 +3400,7 @@ demo/3d web gpu worker: 508 modules, 651470 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 791 modules, 934598 bytes minified
+demo/swarm terminal cells main: 791 modules, 934636 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4266,7 +4266,7 @@ demo/swarm web cells page: 67 modules, 82205 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 781 modules, 929489 bytes minified
+demo/swarm web cells worker: 781 modules, 929527 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -5116,7 +5116,7 @@ demo/swarm web pixels page: 67 modules, 75713 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 811 modules, 953880 bytes minified
+demo/swarm web pixels worker: 811 modules, 953918 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5997,7 +5997,7 @@ demo/swarm web gpu page: 68 modules, 77381 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 867 modules, 1048491 bytes minified
+demo/swarm web gpu worker: 867 modules, 1048529 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -14032,7 +14032,7 @@ demo/marble web gpu worker: 729 modules, 950721 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper terminal cells main: 566 modules, 627368 bytes minified
+demo/shopkeeper terminal cells main: 568 modules, 630854 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14063,6 +14063,7 @@ demo/shopkeeper terminal cells main: 566 modules, 627368 bytes minified
   demo/shopkeeper/scripts/menuInput.ts
   demo/shopkeeper/scripts/menuPage.ts
   demo/shopkeeper/scripts/pauseMenu.ts
+  demo/shopkeeper/scripts/quitting.ts
   demo/shopkeeper/scripts/runOptions.ts
   demo/shopkeeper/scripts/runRequests.ts
   demo/shopkeeper/scripts/salePopup.ts
@@ -14210,6 +14211,7 @@ demo/shopkeeper terminal cells main: 566 modules, 627368 bytes minified
   src/engine/debugging/table.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
   src/engine/hostWindow/hostWindow.ts
   src/engine/hostWindow/hostWindowCommands.ts
@@ -14673,7 +14675,7 @@ demo/shopkeeper web cells page: 67 modules, 82215 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web cells worker: 560 modules, 626750 bytes minified
+demo/shopkeeper web cells worker: 562 modules, 630232 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14704,6 +14706,7 @@ demo/shopkeeper web cells worker: 560 modules, 626750 bytes minified
   demo/shopkeeper/scripts/menuInput.ts
   demo/shopkeeper/scripts/menuPage.ts
   demo/shopkeeper/scripts/pauseMenu.ts
+  demo/shopkeeper/scripts/quitting.ts
   demo/shopkeeper/scripts/runOptions.ts
   demo/shopkeeper/scripts/runRequests.ts
   demo/shopkeeper/scripts/salePopup.ts
@@ -14849,6 +14852,7 @@ demo/shopkeeper web cells worker: 560 modules, 626750 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
   src/engine/hostWindow/hostWindow.ts
   src/engine/hostWindow/hostWindowCommands.ts
@@ -15302,7 +15306,7 @@ demo/shopkeeper web pixels page: 67 modules, 75723 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web pixels worker: 579 modules, 643379 bytes minified
+demo/shopkeeper web pixels worker: 581 modules, 646865 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -15333,6 +15337,7 @@ demo/shopkeeper web pixels worker: 579 modules, 643379 bytes minified
   demo/shopkeeper/scripts/menuInput.ts
   demo/shopkeeper/scripts/menuPage.ts
   demo/shopkeeper/scripts/pauseMenu.ts
+  demo/shopkeeper/scripts/quitting.ts
   demo/shopkeeper/scripts/runOptions.ts
   demo/shopkeeper/scripts/runRequests.ts
   demo/shopkeeper/scripts/salePopup.ts
@@ -15490,6 +15495,7 @@ demo/shopkeeper web pixels worker: 579 modules, 643379 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
   src/engine/hostWindow/hostWindow.ts
   src/engine/hostWindow/hostWindowCommands.ts
@@ -15951,7 +15957,7 @@ demo/shopkeeper web gpu page: 68 modules, 77396 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web gpu worker: 637 modules, 737671 bytes minified
+demo/shopkeeper web gpu worker: 639 modules, 741157 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -15982,6 +15988,7 @@ demo/shopkeeper web gpu worker: 637 modules, 737671 bytes minified
   demo/shopkeeper/scripts/menuInput.ts
   demo/shopkeeper/scripts/menuPage.ts
   demo/shopkeeper/scripts/pauseMenu.ts
+  demo/shopkeeper/scripts/quitting.ts
   demo/shopkeeper/scripts/runOptions.ts
   demo/shopkeeper/scripts/runRequests.ts
   demo/shopkeeper/scripts/salePopup.ts
@@ -16184,6 +16191,7 @@ demo/shopkeeper web gpu worker: 637 modules, 737671 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
   src/engine/hostWindow/hostWindow.ts
   src/engine/hostWindow/hostWindowCommands.ts
@@ -16589,7 +16597,7 @@ demo/shopkeeper web gpu worker: 637 modules, 737671 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 774 modules, 962584 bytes minified
+demo/tanks terminal cells main: 776 modules, 963379 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -16686,6 +16694,7 @@ demo/tanks terminal cells main: 774 modules, 962584 bytes minified
   demo/tanks/scripts/progress/stageStars.ts
   demo/tanks/scripts/progress/unlocks.ts
   demo/tanks/scripts/quitSystem.ts
+  demo/tanks/scripts/quitting.ts
   demo/tanks/scripts/roundSystem.ts
   demo/tanks/scripts/seededNoise.ts
   demo/tanks/scripts/session.ts
@@ -16722,6 +16731,7 @@ demo/tanks terminal cells main: 774 modules, 962584 bytes minified
   demo/tanks/scripts/ui/menu/menuPage.ts
   demo/tanks/scripts/ui/menu/menuSounds.ts
   demo/tanks/scripts/ui/menu/spawnedMenus.ts
+  demo/tanks/scripts/ui/pause/pauseMenuComponents.ts
   demo/tanks/scripts/ui/pause/pauseMenuSystem.ts
   demo/tanks/scripts/ui/records/recordsComponents.ts
   demo/tanks/scripts/ui/records/recordsMenuSystem.ts
@@ -17438,7 +17448,7 @@ demo/tanks web cells page: 67 modules, 82205 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 764 modules, 957516 bytes minified
+demo/tanks web cells worker: 766 modules, 958311 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -17535,6 +17545,7 @@ demo/tanks web cells worker: 764 modules, 957516 bytes minified
   demo/tanks/scripts/progress/stageStars.ts
   demo/tanks/scripts/progress/unlocks.ts
   demo/tanks/scripts/quitSystem.ts
+  demo/tanks/scripts/quitting.ts
   demo/tanks/scripts/roundSystem.ts
   demo/tanks/scripts/seededNoise.ts
   demo/tanks/scripts/session.ts
@@ -17571,6 +17582,7 @@ demo/tanks web cells worker: 764 modules, 957516 bytes minified
   demo/tanks/scripts/ui/menu/menuPage.ts
   demo/tanks/scripts/ui/menu/menuSounds.ts
   demo/tanks/scripts/ui/menu/spawnedMenus.ts
+  demo/tanks/scripts/ui/pause/pauseMenuComponents.ts
   demo/tanks/scripts/ui/pause/pauseMenuSystem.ts
   demo/tanks/scripts/ui/records/recordsComponents.ts
   demo/tanks/scripts/ui/records/recordsMenuSystem.ts
@@ -18271,7 +18283,7 @@ demo/tanks web pixels page: 67 modules, 75713 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 795 modules, 981497 bytes minified
+demo/tanks web pixels worker: 797 modules, 982291 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -18369,6 +18381,7 @@ demo/tanks web pixels worker: 795 modules, 981497 bytes minified
   demo/tanks/scripts/progress/stageStars.ts
   demo/tanks/scripts/progress/unlocks.ts
   demo/tanks/scripts/quitSystem.ts
+  demo/tanks/scripts/quitting.ts
   demo/tanks/scripts/roundSystem.ts
   demo/tanks/scripts/seededNoise.ts
   demo/tanks/scripts/session.ts
@@ -18405,6 +18418,7 @@ demo/tanks web pixels worker: 795 modules, 981497 bytes minified
   demo/tanks/scripts/ui/menu/menuPage.ts
   demo/tanks/scripts/ui/menu/menuSounds.ts
   demo/tanks/scripts/ui/menu/spawnedMenus.ts
+  demo/tanks/scripts/ui/pause/pauseMenuComponents.ts
   demo/tanks/scripts/ui/pause/pauseMenuSystem.ts
   demo/tanks/scripts/ui/records/recordsComponents.ts
   demo/tanks/scripts/ui/records/recordsMenuSystem.ts
@@ -19136,7 +19150,7 @@ demo/tanks web gpu page: 68 modules, 77381 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 851 modules, 1076145 bytes minified
+demo/tanks web gpu worker: 853 modules, 1076938 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -19234,6 +19248,7 @@ demo/tanks web gpu worker: 851 modules, 1076145 bytes minified
   demo/tanks/scripts/progress/stageStars.ts
   demo/tanks/scripts/progress/unlocks.ts
   demo/tanks/scripts/quitSystem.ts
+  demo/tanks/scripts/quitting.ts
   demo/tanks/scripts/roundSystem.ts
   demo/tanks/scripts/seededNoise.ts
   demo/tanks/scripts/session.ts
@@ -19270,6 +19285,7 @@ demo/tanks web gpu worker: 851 modules, 1076145 bytes minified
   demo/tanks/scripts/ui/menu/menuPage.ts
   demo/tanks/scripts/ui/menu/menuSounds.ts
   demo/tanks/scripts/ui/menu/spawnedMenus.ts
+  demo/tanks/scripts/ui/pause/pauseMenuComponents.ts
   demo/tanks/scripts/ui/pause/pauseMenuSystem.ts
   demo/tanks/scripts/ui/records/recordsComponents.ts
   demo/tanks/scripts/ui/records/recordsMenuSystem.ts

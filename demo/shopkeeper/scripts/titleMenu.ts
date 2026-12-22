@@ -5,6 +5,7 @@ import {NOT_IN_TREE, UiFocus, UiTreeIndex} from "@jsengine/engine/ui";
 import {ShopMenuAction, ShopTitle} from "./components";
 import {clickedMenuAction, focusedMenuAction, focusFirstMenuButton, moveMenuFocus} from "./menuButtons";
 import {menuStepOf, NO_MENU_STEP} from "./menuInput";
+import {quittingOffered, quitWhereOffered} from "./quitting";
 import {cycledDifficulty, difficultyAt} from "./runOptions";
 import {ShopOpening, ShopPage, shopRunRequestsOf} from "./runRequests";
 import {emptyShopRecordBook} from "./shopRecords";
@@ -62,6 +63,7 @@ export class ShopTitleSystem extends ShopSystem {
             return;
         }
         if (this._pageOpened) this.showRecordsAgain(title);
+        setUiShown(this.world, title.quitButton, quittingOffered(this.world));
         if (title.menu !== this._shownMenu) {
             this.show(title);
             return;
@@ -156,7 +158,7 @@ export class ShopTitleSystem extends ShopSystem {
                 shopRunRequestsOf(this.world).page = ShopPage.Settings;
                 return;
             case ShopMenuAction.Quit:
-                this.world.requestQuit();
+                quitWhereOffered(this.world);
                 return;
             case ShopMenuAction.PreviousDifficulty:
                 this.stepDifficulty(title, PREVIOUS_DIFFICULTY);
@@ -168,6 +170,10 @@ export class ShopTitleSystem extends ShopSystem {
     }
 
     private backOut(title: ShopTitle): void {
+        if (!quittingOffered(this.world)) {
+            this.askToGiveUp(title, SETTLED);
+            return;
+        }
         const focus = this.world.resources.getOrCreate(UiFocus);
         if (focus.focused === title.quitButton) this.world.requestQuit();
         else if (this.entityManager.exists(title.quitButton)) focus.focus(title.quitButton);
