@@ -1,7 +1,7 @@
 import type {Resource} from "../core";
 import type {AssetType} from "./assetTypes";
 import type {ResourceSchema} from "./fieldSchema";
-import {describeJson, isSceneJsonObject, versionedDocumentJson} from "./sceneDocument";
+import {documentError, documentFileText, documentLabel, isSceneJsonObject, versionedDocumentJson} from "./sceneDocument";
 import type {SceneFieldValues, SceneJsonObject} from "./sceneDocument";
 
 export const DATA_ASSET_FORMAT = "jsengine-asset";
@@ -9,8 +9,7 @@ export const DATA_ASSET_VERSION = 1;
 export const DATA_ASSET_FILE_SUFFIX = ".asset.json";
 
 const DATA_ASSET_FILE_SUFFIXES: readonly string[] = [DATA_ASSET_FILE_SUFFIX];
-const DATA_ASSET_TEXT_INDENT_SPACES = 2;
-const DATA_ASSET_TEXT_END = "\n";
+const DATA_ASSET_DOCUMENT_KIND = "Data asset";
 
 export interface DataAssetDocument {
     format: typeof DATA_ASSET_FORMAT;
@@ -30,11 +29,11 @@ export function rememberDataAssetPath(asset: Resource, path: string): void {
 }
 
 export function dataAssetLabel(path: string | undefined): string {
-    return path === undefined ? "Data asset" : `Data asset "${path}"`;
+    return documentLabel(DATA_ASSET_DOCUMENT_KIND, path);
 }
 
 export function dataAssetDocumentError(path: string | undefined, key: string, expectation: string, actual: unknown): Error {
-    return new Error(`${dataAssetLabel(path)}: ${key} must be ${expectation}, got ${describeJson(actual)}`);
+    return documentError(dataAssetLabel(path), key, expectation, actual);
 }
 
 export function dataAssetJsonOf(source: unknown, path?: string): SceneJsonObject {
@@ -51,7 +50,7 @@ export function parseDataAssetDocument(source: unknown, path?: string): DataAsse
 }
 
 export function dataAssetDocumentText(document: DataAssetDocument | SceneJsonObject): string {
-    return JSON.stringify(document, null, DATA_ASSET_TEXT_INDENT_SPACES) + DATA_ASSET_TEXT_END;
+    return documentFileText(document);
 }
 
 export function newDataAssetDocument(type: string, fields: SceneFieldValues): DataAssetDocument {

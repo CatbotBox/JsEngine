@@ -1,11 +1,7 @@
-import type {SceneJsonObject} from "../scene/sceneDocument";
-import {
-    decodedFrameClips,
-    frameAnimationFileErrorOf,
-    frameAnimationFileLabel,
-    frameAnimationJsonOf,
-} from "./frameClipFile";
-import type {FileErrorOf, FrameAnimationFileKind, FrameClipSource} from "./frameClipFile";
+import {documentErrorOf, documentLabel, versionedDocumentJson} from "../scene/sceneDocument";
+import type {DocumentErrorOf, SceneJsonObject} from "../scene/sceneDocument";
+import {decodedFrameClips} from "./frameClipFile";
+import type {FrameClipSource} from "./frameClipFile";
 
 export const TEXT_ANIMATION_FILE_FORMAT = "jsengine-text-animation";
 export const TEXT_ANIMATION_FILE_VERSION = 1;
@@ -20,17 +16,13 @@ export interface TextAnimationSource {
     readonly clips: readonly TextAnimationClipSource[];
 }
 
-const TEXT_ANIMATION_FILE_KIND: FrameAnimationFileKind = {
-    label: "Text animation",
-    format: TEXT_ANIMATION_FILE_FORMAT,
-    version: TEXT_ANIMATION_FILE_VERSION,
-};
+const DOCUMENT_KIND = "Text animation";
 
 const FRAMES_KEY = "frames";
 const CLIPS_KEY = "clips";
 const FLIP_X_KEY = "flipX";
 
-function decodedTextFrame(json: unknown, key: string, errorOf: FileErrorOf): TextAnimationFrameSource {
+function decodedTextFrame(json: unknown, key: string, errorOf: DocumentErrorOf): TextAnimationFrameSource {
     if (!Array.isArray(json)) throw errorOf(key, "an array of strings, one per row", json);
     json.forEach((row, index) => {
         if (typeof row !== "string") throw errorOf(`${key}[${index}]`, "a string", row);
@@ -38,7 +30,7 @@ function decodedTextFrame(json: unknown, key: string, errorOf: FileErrorOf): Tex
     return json as string[];
 }
 
-function decodedTextFrames(json: unknown, errorOf: FileErrorOf): TextAnimationFrameSource[] {
+function decodedTextFrames(json: unknown, errorOf: DocumentErrorOf): TextAnimationFrameSource[] {
     if (!Array.isArray(json) || json.length === 0) throw errorOf(FRAMES_KEY, "a non-empty array of frames", json);
     return json.map((frame, index) => decodedTextFrame(frame, `${FRAMES_KEY}[${index}]`, errorOf));
 }
@@ -60,9 +52,9 @@ export function isTextAnimationFile(path: string): boolean {
 }
 
 export function parseTextAnimationFile(source: unknown, path?: string): TextAnimationSource {
-    const json = frameAnimationJsonOf(TEXT_ANIMATION_FILE_KIND, source, path);
-    const label = frameAnimationFileLabel(TEXT_ANIMATION_FILE_KIND, path);
-    const errorOf = frameAnimationFileErrorOf(TEXT_ANIMATION_FILE_KIND, path);
+    const label = documentLabel(DOCUMENT_KIND, path);
+    const json = versionedDocumentJson(source, label, TEXT_ANIMATION_FILE_FORMAT, TEXT_ANIMATION_FILE_VERSION);
+    const errorOf = documentErrorOf(label);
     const frames = decodedTextFrames(json[FRAMES_KEY], errorOf);
     const clips = decodedFrameClips(json[CLIPS_KEY], errorOf, (clip, json, key) => withoutFlipX(clip, json, key, label));
     checkFrameIndices(clips, frames.length, label);
