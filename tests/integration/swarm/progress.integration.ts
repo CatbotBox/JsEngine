@@ -215,7 +215,7 @@ class ProgressRun {
 async function startSwarm(store: SaveDataStore, size: TerminalSize = TERMINAL_SIZE): Promise<ProgressRun> {
     const terminal = new MemoryTerminal(size);
     const screen = new TerminalScreen(size.columns, size.rows);
-    const world = new App({platform: new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)})}).createDebugWorld();
+    const world = new App({platform: new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED), inflate: nodePlatform().inflate})}).createDebugWorld();
     world.resources.insert(await SaveData.open(store));
     await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
     const run = new ProgressRun(world, terminal, screen);

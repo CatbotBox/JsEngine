@@ -195,7 +195,7 @@ function checkHiveQueen(world: DebugWorld, driver: SwarmDriver, config: SwarmCon
         "a boss goes down with an explosion chain, a big shake, hit-stop and its defeat sound");
     let mostExplosions = 0;
     const chainDone = driver.runUntil(() => countOf(world, ExplosionChain) === 0, () => driver.hold(NO_KEYS), () => {
-        mostExplosions = Math.max(mostExplosions, driver.animationsOf(config.explosion.prefab).length);
+        mostExplosions = Math.max(mostExplosions, driver.animationsOf(config.explosion.bossPrefab).length);
     });
     expect(chainDone && mostExplosions >= MIN_CHAINED_EXPLOSIONS, `the explosion chain overlaps explosions over about a second (up to ${mostExplosions} at once)`);
     pickBonusAugment(world, driver, config, stats.name, wave, rerollsBefore);
