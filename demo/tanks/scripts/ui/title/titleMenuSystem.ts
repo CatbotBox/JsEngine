@@ -9,6 +9,7 @@ import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {TanksMenuAction} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
 import {MenuSound, playChoiceSound, playMenuSound} from "../menu/menuSounds";
+import {saveRunOptions} from "../../progress/progress";
 import {FURTHEST_STAGE, stepTitleDifficulty, stepTitleRun, titleChoiceUnlocked, titleMenuOf} from "./titleMenu";
 import {stepTitleStage, titleStageOf} from "./titleStages";
 import {coopSessionOf} from "../coop/coopSession";
@@ -100,6 +101,7 @@ export class TanksTitleMenuSystem extends System {
     }
 
     private play(): void {
+        saveRunOptions(this.world);
         const requests = runRequestsOf(this.world);
         requests.start = true;
         requests.startStage = titleStageOf(this.world);

@@ -19,12 +19,12 @@ import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
-import {insertSaveData} from "../../support/tanks/tanksSaves";
+import {insertSaveData, storeOnNormalWith, TIPS_SEEN, tipsSeenStore} from "../../support/tanks/tanksSaves";
 import {TanksConfig, TanksPhase} from "../../../demo/tanks/generated/config";
 import type {HintText, TanksControlHints} from "../../../demo/tanks/generated/config";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {TanksFullscreenToggle, TanksSetting, TanksSettingValue} from "../../../demo/tanks/scripts/ui/settings/settingsComponents";
-import {SETTINGS_DOCUMENT, TIPS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
+import {SETTINGS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
 
 const FRAMES_PER_SECOND = 60;
 const TERMINAL_SIZE = {columns: 80, rows: 24};
@@ -106,10 +106,7 @@ function closeTo(value: unknown, expected: number): boolean {
 }
 
 function storeWith(settings: Record<string, unknown>): MemorySaveDataStore {
-    return new MemorySaveDataStore([
-        [TIPS_DOCUMENT.key, saveDocumentText(TIPS_DOCUMENT.version, {seen: true})],
-        [SETTINGS_DOCUMENT.key, saveDocumentText(SETTINGS_DOCUMENT.version, settings)],
-    ]);
+    return storeOnNormalWith(TIPS_SEEN, [SETTINGS_DOCUMENT, settings]);
 }
 
 function keyHints(hints: TanksControlHints): HudValues {
@@ -218,7 +215,7 @@ async function openFromTitle(game: SettingsGame): Promise<boolean> {
 
 async function checkTitleKeyboardAndPersistence(): Promise<void> {
     log("--- SETTINGS on the title: keys change volumes and toggles, Esc returns, and the values survive a restart");
-    const store = new MemorySaveDataStore([[TIPS_DOCUMENT.key, saveDocumentText(TIPS_DOCUMENT.version, {seen: true})]]);
+    const store = tipsSeenStore();
     const game = await startGame(store), config = game.config, logo = config.hud.title.logoLines[LOGO_FIRST_LINE].trim();
     expect(await openFromTitle(game) && !game.shows(logo) && game.focusedField() === MASTER_FIELD,
         "Enter on SETTINGS opens the menu over a hidden title panel with master volume focused");

@@ -8,7 +8,7 @@ import {isCoop, isSolo, playsCampaign} from "../session";
 import {isPlayPhase, isRunOver} from "../flow/runPhases";
 import {TanksGameFlowSystem} from "../flow/gameFlowSystem";
 import {todayText} from "./calendarDate";
-import {earnStageStars, reachStage, recordHighScore, RecordTable, tanksProgressOf, unlockDifficulty} from "./progress";
+import {earnStageStars, reachStage, recordHighScore, RecordTable, saveRunOptions, tanksProgressOf, unlockDifficulty} from "./progress";
 import {loadTanksProgress} from "./progressLoading";
 import {clearedStageStarsOf} from "./stageStars";
 import {isDifficultyUnlocked, survivalConditionMet, unlockConditionMet} from "./unlocks";
@@ -82,6 +82,7 @@ export class TanksProgressSystem extends System {
         const records = config.records;
         if (state.score < records.minRecordedScore) return;
         const entry = {score: state.score, stage: reached, kills: state.kills, date: todayText()};
+        saveRunOptions(this.world);
         recordHighScore(this.world, table, difficulty, entry, records.tableSize);
     }
 }

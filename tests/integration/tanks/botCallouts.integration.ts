@@ -1,8 +1,7 @@
 import {App} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
-import {MemorySaveDataStore, saveDocumentText} from "../../../src/engine/saveData";
-import type {SaveData, SaveDocument} from "../../../src/engine/saveData";
+import type {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import {formatHudText} from "../../../src/engine/ui";
 import {consoleOverride} from "../../../src/engine/debugging";
 import {originalConsole} from "../../../src/engine/debugging/originalConsole";
@@ -11,10 +10,10 @@ import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
-import {insertSaveData} from "../../support/tanks/tanksSaves";
+import {insertSaveData, storeOnNormalWith, TIPS_SEEN} from "../../support/tanks/tanksSaves";
 import {TanksPhase} from "../../../demo/tanks/generated/config";
 import {resetTanksProgress} from "../../../demo/tanks/scripts/progress/progressLoading";
-import {CAMPAIGN_DOCUMENT, SEEN_BOT_STYLES_DOCUMENT, TIPS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
+import {CAMPAIGN_DOCUMENT, SEEN_BOT_STYLES_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 
 const FRAMES_PER_SECOND = 60;
@@ -36,10 +35,6 @@ const NO_KILLS = 0;
 const NORMAL = "NORMAL";
 const ALL_STYLES = ["rusher", "flanker", "sniper", "heavy"];
 
-type SavedDocument = readonly [Pick<SaveDocument<unknown>, "key" | "version">, unknown];
-
-const TIPS_SEEN: SavedDocument = [TIPS_DOCUMENT, {seen: true}];
-
 function log(message: string): void {
     process.stdout.write(message + "\n");
 }
@@ -59,10 +54,6 @@ const recorder: Console = Object.create(originalConsole);
 recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
 recorder.warn = (...data: unknown[]) => warnings.push(data.map(String).join(" "));
 consoleOverride.addConsoleEventListener(recorder);
-
-function storeWith(...documents: readonly SavedDocument[]): MemorySaveDataStore {
-    return new MemorySaveDataStore(documents.map(([document, data]) => [document.key, saveDocumentText(document.version, data)]));
-}
 
 class CalloutGame {
     public constructor(public readonly world: DebugWorld, public readonly driver: TanksDriver, public readonly saveData: SaveData) {
@@ -122,7 +113,7 @@ async function startGame(store: MemorySaveDataStore): Promise<CalloutGame> {
 
 async function checkFirstStage(): Promise<void> {
     log("--- stage 1 introduces its three types one by one, once");
-    const store = storeWith(TIPS_SEEN), game = await startGame(store), {driver} = game, {state, config} = driver;
+    const store = storeOnNormalWith(TIPS_SEEN), game = await startGame(store), {driver} = game, {state, config} = driver;
     await driver.step(ATTRACT_FRAMES);
     expect(game.shownStyles().length === 0, "the attract battle introduces nothing");
     await game.play();
@@ -156,7 +147,7 @@ async function checkFirstStage(): Promise<void> {
 
 async function checkHeavyAndReset(): Promise<void> {
     log("--- the heavy is introduced on its stage, and a progress reset introduces every type again");
-    const store = storeWith(TIPS_SEEN, [CAMPAIGN_DOCUMENT, {[NORMAL]: {reachedStages: HEAVY_STAGE}}], [SEEN_BOT_STYLES_DOCUMENT, {styles: ALL_STYLES.slice(RUSHER, HEAVY)}]), game = await startGame(store);
+    const store = storeOnNormalWith(TIPS_SEEN, [CAMPAIGN_DOCUMENT, {[NORMAL]: {reachedStages: HEAVY_STAGE}}], [SEEN_BOT_STYLES_DOCUMENT, {styles: ALL_STYLES.slice(RUSHER, HEAVY)}]), game = await startGame(store);
     await game.play();
     expect(await game.shows(HEAVY) && game.calloutOf(HEAVY).includes(`${game.driver.config.tankKinds[1].hitPoints} hits`), `"${game.calloutOf(HEAVY)}" shows with the heavy's hit points`);
     await game.runCallout();
@@ -170,7 +161,7 @@ async function checkHeavyAndReset(): Promise<void> {
 
 async function checkSurvivalAndDamage(): Promise<void> {
     log("--- survival introduces the types too, and damaged data counts as nothing seen");
-    const game = await startGame(storeWith(TIPS_SEEN, [SEEN_BOT_STYLES_DOCUMENT, {styles: "rusher"}]));
+    const game = await startGame(storeOnNormalWith(TIPS_SEEN, [SEEN_BOT_STYLES_DOCUMENT, {styles: "rusher"}]));
     expect(warnings.some(text => text.includes(`"${SEEN_BOT_STYLES_DOCUMENT.key}"`) && text.includes("unreadable")), "damaged data warns");
     await game.focus(TanksMenuAction.Mode);
     await game.tap(Key.Right);

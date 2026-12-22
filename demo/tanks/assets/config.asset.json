@@ -718,6 +718,7 @@
     "difficulties": [
       "DifficultyConfig"
     ],
+    "olderSavesDifficulty": "string",
     "records": "RecordsConfig",
     "stats": "StatsConfig",
     "controls": "ControlsConfig",
@@ -1910,6 +1911,7 @@
         }
       }
     ],
+    "olderSavesDifficulty": "NORMAL",
     "records": {
       "tableSize": 10,
       "minRecordedScore": 1,

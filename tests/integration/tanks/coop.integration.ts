@@ -34,7 +34,7 @@ import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
 import {botTeamKillsToWinOf, playerKillsToWinOf} from "../../../demo/tanks/scripts/campaign";
 import {TanksProgress} from "../../../demo/tanks/scripts/progress/progress";
 import {highScoreTableOf} from "../../../demo/tanks/scripts/progress/highScores";
-import {COOP_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
+import {COOP_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, RUN_OPTIONS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
 
 const NETWORK_SEED = 20261210;
 const TICKS_PER_SECOND = 60;
@@ -490,6 +490,7 @@ function coopTableOf(client: CoopClient): number[] {
 
 async function checkGameOver(rig: CoopRig, players: readonly CoopClient[], leaver: CoopClient, config: TanksConfig): Promise<void> {
     log("--- the bots win: GAME OVER, written to each client's co-op records");
+    for (const client of players) client.world.resources.get(SaveData).remove(RUN_OPTIONS_DOCUMENT);
     const bot = botTanksIn(rig.server.world)[FIRST_ENTRY].entity;
     setKills(rig.server.world, bot, Math.round(config.stages[SECOND_STAGE].botKillsToWin * (1 + config.coop.botKillsToWinPerExtraPlayer)));
     const over = await rig.runUntil(() => rig.serverState.phase === TanksPhase.GameOver && players.every(client => client.state.phase === TanksPhase.GameOver
@@ -506,6 +507,7 @@ async function checkGameOver(rig: CoopRig, players: readonly CoopClient[], leave
     expect(recorded && players.every(client => client.store.texts.has(COOP_HIGH_SCORES_DOCUMENT.key) && !client.store.texts.has(HIGH_SCORES_DOCUMENT.key)
         && highScoreTableOf(client.progress().highScores, NORMAL).length === NONE),
     "each client writes the run to its own co-op records table and leaves the solo table alone");
+    expect(players.every(client => client.store.texts.get(RUN_OPTIONS_DOCUMENT.key)?.includes(NORMAL) === true), "and saves the difficulty chosen on its own title with the record");
     expect(await rig.runUntil(() => players.every(client => client.text().includes("CO-OP RECORD"))), "the results show the new co-op record");
     expect(coopTableOf(leaver).length === NONE, "the player who left records nothing");
     expect(rig.server.world.resources.tryGet(TanksProgress) === undefined && rig.server.world.resources.tryGet(SaveData) === undefined, "the server writes no records");

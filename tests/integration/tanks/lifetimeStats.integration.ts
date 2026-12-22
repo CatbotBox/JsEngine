@@ -1,8 +1,7 @@
 import {App, commandBufferOf, EntityQuery} from "../../../src/engine/core";
 import type {Component, ComponentCtor, DebugWorld, Entity} from "../../../src/engine/core";
 import {GamepadButton, Key} from "../../../src/engine/input";
-import {MemorySaveDataStore, saveDocumentText} from "../../../src/engine/saveData";
-import type {SaveData, SaveDocument} from "../../../src/engine/saveData";
+import type {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import {LocalPosition} from "../../../src/engine/translation";
 import {consoleOverride} from "../../../src/engine/debugging";
 import {originalConsole} from "../../../src/engine/debugging/originalConsole";
@@ -13,7 +12,7 @@ import {TerminalScreen} from "../../support/terminalScreen";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {BACK_SOUND, CONFIRM_SOUND, MenuSoundTracker} from "../../support/tanks/menuSoundTracker";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
-import {insertSaveData} from "../../support/tanks/tanksSaves";
+import {insertSaveData, storeOnNormalWith, TIPS_SEEN} from "../../support/tanks/tanksSaves";
 import {TanksPhase} from "../../../demo/tanks/generated/config";
 import {Crate, NO_PLAYER, PLAYERS_TEAM, Shell, Tank, UNPROTECTED} from "../../../demo/tanks/scripts/components";
 import {dropPickup} from "../../../demo/tanks/scripts/powerUps/pickupDrops";
@@ -21,7 +20,7 @@ import {lifetimeStatsOf, noLifetimeStats} from "../../../demo/tanks/scripts/prog
 import type {LifetimeStats} from "../../../demo/tanks/scripts/progress/lifetimeStats";
 import {TanksProgress} from "../../../demo/tanks/scripts/progress/progress";
 import {resetTanksProgress} from "../../../demo/tanks/scripts/progress/progressLoading";
-import {STATS_DOCUMENT, TIPS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
+import {STATS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 
 const FRAMES_PER_SECOND = 60;
@@ -47,10 +46,6 @@ const SAVED_STATS: LifetimeStats = {
     tanksDestroyed: 1234, tanksLost: 321, shotsFired: 4000, shotsHit: 1000, cratesBroken: 77, powerUpsCollected: 66, stagesCleared: 55, bestSurvivalWave: 12, playedMs: 7_500_000,
 };
 
-type SavedDocument = readonly [Pick<SaveDocument<unknown>, "key" | "version">, unknown];
-
-const TIPS_SEEN: SavedDocument = [TIPS_DOCUMENT, {seen: true}];
-
 function log(message: string): void {
     process.stdout.write(message + "\n");
 }
@@ -70,10 +65,6 @@ const recorder: Console = Object.create(originalConsole);
 recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
 recorder.warn = (...data: unknown[]) => warnings.push(data.map(String).join(" "));
 consoleOverride.addConsoleEventListener(recorder);
-
-function storeWith(...documents: readonly SavedDocument[]): MemorySaveDataStore {
-    return new MemorySaveDataStore(documents.map(([document, data]) => [document.key, saveDocumentText(document.version, data)]));
-}
 
 class StatsGame {
     private readonly log = new TankSoundLog();
@@ -177,7 +168,7 @@ async function savedStats(game: StatsGame, store: MemorySaveDataStore): Promise<
 
 async function checkPage(): Promise<void> {
     log("--- the STATS page opens from the records with zeros, and goes back to them");
-    const game = await startGame(storeWith(TIPS_SEEN)), {driver} = game, labels = driver.config.stats.labels;
+    const game = await startGame(storeOnNormalWith(TIPS_SEEN)), {driver} = game, labels = driver.config.stats.labels;
     await driver.step(ATTRACT_FRAMES);
     expect(sameStats(game.stats, noLifetimeStats()), "the attract battle counts nothing");
     expect(await game.openStats() && game.sounds.takeHeard() === CONFIRM_SOUND && driver.focusedAction() === TanksMenuAction.CloseStats, "STATS opens with a confirm sound and BACK focused");
@@ -201,7 +192,7 @@ async function checkPage(): Promise<void> {
 
 async function checkCounting(): Promise<void> {
     log("--- a run counts the player's own actions");
-    const store = storeWith(TIPS_SEEN), game = await startGame(store), {driver, world} = game, entities = world.entityManager;
+    const store = storeOnNormalWith(TIPS_SEEN), game = await startGame(store), {driver, world} = game, entities = world.entityManager;
     await game.play();
     game.placeAhead(Crate, entity => {
         entities.getComponent<Crate>(entity, Crate)!.hitPoints = ONE_HIT_POINT;
@@ -261,7 +252,7 @@ async function checkCounting(): Promise<void> {
 
 async function checkSurvival(): Promise<void> {
     log("--- the best survival wave");
-    const store = storeWith(TIPS_SEEN), game = await startGame(store), {driver} = game;
+    const store = storeOnNormalWith(TIPS_SEEN), game = await startGame(store), {driver} = game;
     await game.focus(TanksMenuAction.Mode);
     await game.tap(Key.Right);
     await game.play();
@@ -277,14 +268,14 @@ async function checkSurvival(): Promise<void> {
 
 async function checkSavedData(): Promise<void> {
     log("--- saved, reset and damaged stats");
-    const store = storeWith(TIPS_SEEN, [STATS_DOCUMENT, SAVED_STATS]), game = await startGame(store), labels = game.driver.config.stats.labels;
+    const store = storeOnNormalWith(TIPS_SEEN, [STATS_DOCUMENT, SAVED_STATS]), game = await startGame(store), labels = game.driver.config.stats.labels;
     await game.openStats();
     expect(game.shows(labels.tanksDestroyed, "1234") && game.shows(labels.accuracy, "25%") && game.shows(labels.bestSurvivalWave, "12") && game.shows(labels.timePlayed, "2 h 5 min"), "the saved totals show, with accuracy and hours");
     resetTanksProgress(game.world);
     await game.saveData.flush();
     expect(!store.texts.has(STATS_DOCUMENT.key) && sameStats(game.stats, noLifetimeStats()), "a progress reset clears them");
     await game.stop();
-    const damaged = await startGame(storeWith(TIPS_SEEN, [STATS_DOCUMENT, {...SAVED_STATS, shotsFired: "many"}]));
+    const damaged = await startGame(storeOnNormalWith(TIPS_SEEN, [STATS_DOCUMENT, {...SAVED_STATS, shotsFired: "many"}]));
     expect(sameStats(damaged.stats, noLifetimeStats()) && warnings.some(text => text.includes(`"${STATS_DOCUMENT.key}"`) && text.includes("unreadable")), "damaged data warns and starts from zero");
     await damaged.stop();
 }
