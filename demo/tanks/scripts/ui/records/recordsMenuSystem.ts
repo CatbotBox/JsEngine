@@ -12,6 +12,7 @@ import {highScoresOf, nextRecordTable, RecordTable, tanksProgressOf} from "../..
 import {isDifficultyUnlocked} from "../../progress/unlocks";
 import {TanksMenuAction, TanksMenuButton, TanksMenuNote} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
+import {MenuSound, playChoiceSound, playMenuSound} from "../menu/menuSounds";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
 import {TanksTitle} from "../title/titleComponents";
 import {stepTitleDifficulty, titleMenuOf} from "../title/titleMenu";
@@ -82,6 +83,7 @@ export class TanksRecordsMenuSystem extends System {
         }
         const input = this.world.resources.get(Input);
         if (this._resetConfirm.isOpen(this.world)) this._resetConfirm.run(this.world, input, this._actions);
+        else if (this._resetConfirm.wasDismissed(this.world)) playMenuSound(this.world, MenuSound.Back);
         else this.runRecords(input);
         if (this._open) this.refresh();
     }
@@ -109,14 +111,18 @@ export class TanksRecordsMenuSystem extends System {
         this._resetConfirm.forget(this.world);
         const action = this._menu.chosenAction(this.world, input, this._actions);
         if (input.actionPressed(this._actions.menuBack) || action === TanksMenuAction.CloseRecords) {
+            playMenuSound(this.world, MenuSound.Back);
             titleMenuOf(this.world).recordsOpen = false;
             this.close();
             return;
         }
+        if (action !== undefined) playChoiceSound(this.world, action);
         if (action === TanksMenuAction.ResetProgress) this._resetConfirm.open(this.world);
         if (action === TanksMenuAction.RecordsTable) this.switchTable();
         const step = input.actionPressed(this._actions.navigateLeft) ? PREVIOUS_DIFFICULTY : input.actionPressed(this._actions.navigateRight) ? NEXT_DIFFICULTY : SAME_DIFFICULTY;
-        if (step !== SAME_DIFFICULTY) stepTitleDifficulty(this.world, step);
+        if (step === SAME_DIFFICULTY) return;
+        playMenuSound(this.world, MenuSound.Move);
+        stepTitleDifficulty(this.world, step);
     }
 
     private switchTable(): void {

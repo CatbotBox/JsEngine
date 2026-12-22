@@ -15,6 +15,7 @@ import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {SimulationFreezeSystem} from "../../flow/freezeSystem";
 import {TanksMenuAction, TanksMenuButton, TanksMenuHint, TanksMenuNote} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
+import {MenuSound, playChoiceSound, playMenuSound} from "../menu/menuSounds";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
 import {ControlHintValues} from "../../hud/controlHints";
 import {HudTextMemo, TextMemo} from "../../hud/uiTexts";
@@ -78,13 +79,16 @@ export class TanksPauseMenuSystem extends System {
         if (settingsOpen) return;
         if (settingsClosed) this._menu.focus(this.world, TanksMenuAction.Settings);
         if (input.actionPressed(this._actions.pause) || input.actionPressed(this._actions.menuBack)) {
+            playMenuSound(this.world, MenuSound.Back);
             this.resume(state);
             return;
         }
         this.refreshNote(state);
         this.refreshRestart();
         const action = this._menu.chosenAction(this.world, input, this._actions);
-        if (action !== undefined) this.activate(action, state);
+        if (action === undefined) return;
+        playChoiceSound(this.world, action);
+        this.activate(action, state);
     }
 
     private activate(action: TanksMenuAction, state: TanksState): void {

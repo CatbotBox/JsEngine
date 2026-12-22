@@ -1,9 +1,12 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import type {Input} from "@jsengine/engine/input";
+import {UiFocus} from "@jsengine/engine/ui";
 import type {ProjectInputActions} from "../../../generated/inputActions";
-import {clickedMenuAction, focusedMenuAction, focusMenuAction, moveMenuFocus, NEXT_BUTTON, PREVIOUS_BUTTON} from "./menuButtons";
+import {clickedMenuAction, focusedMenuAction, focusMenuAction, menuButtonsOf, movesMenuFocus, NEXT_BUTTON, PREVIOUS_BUTTON} from "./menuButtons";
 import type {TanksMenuAction} from "./menuComponents";
+import {pressesDisabledButton, tabMovedFocus} from "./menuInput";
+import {MenuSound, playMenuSound} from "./menuSounds";
 
 const NO_ENTITIES: readonly Entity[] = [];
 
@@ -37,6 +40,13 @@ export class MenuNavigator {
         this._focusPending = focusMenuAction(world, this._root, action, this._buttons) ? undefined : action;
     }
 
+    public backsOutFrom(world: World, action: TanksMenuAction): boolean {
+        const focus = world.resources.getOrCreate(UiFocus), before = focus.focused, leaves = this.focusedAction(world) === action;
+        this.focus(world, action);
+        if (leaves || focus.focused !== before) playMenuSound(world, MenuSound.Back);
+        return leaves;
+    }
+
     public focusedAction(world: World): TanksMenuAction | undefined {
         return focusedMenuAction(world, this._root);
     }
@@ -48,8 +58,14 @@ export class MenuNavigator {
         if (clicked !== undefined) return clicked;
         const confirmed = input.actionPressed(actions.menuConfirm) ? focusedMenuAction(world, this._root) : undefined;
         if (confirmed !== undefined) return confirmed;
-        if (input.actionPressed(actions.navigateDown)) moveMenuFocus(world, this._root, NEXT_BUTTON, this._buttons);
-        else if (input.actionPressed(actions.navigateUp)) moveMenuFocus(world, this._root, PREVIOUS_BUTTON, this._buttons);
+        if (pressesDisabledButton(world, input, menuButtonsOf(world, this._root, this._buttons))) playMenuSound(world, MenuSound.Denied);
+        else if (this.movesFocus(world, input, actions)) playMenuSound(world, MenuSound.Move);
         return undefined;
+    }
+
+    private movesFocus(world: World, input: Input, actions: ProjectInputActions): boolean {
+        if (input.actionPressed(actions.navigateDown)) return movesMenuFocus(world, this._root, NEXT_BUTTON, this._buttons);
+        if (input.actionPressed(actions.navigateUp)) return movesMenuFocus(world, this._root, PREVIOUS_BUTTON, this._buttons);
+        return tabMovedFocus(world, input);
     }
 }

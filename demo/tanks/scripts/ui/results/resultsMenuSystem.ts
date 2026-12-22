@@ -18,6 +18,7 @@ import {tanksProgressOf} from "../../progress/progress";
 import {runHighlightText} from "../../progress/progressText";
 import {TanksMenuAction, TanksMenuHeading, TanksMenuHighlight, TanksMenuHint, TanksMenuNote} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
+import {playChoiceSound} from "../menu/menuSounds";
 import {destroyMenuEntities, showMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
 import {ControlHintValues} from "../../hud/controlHints";
 import {HudTextMemo, TextMemo} from "../../hud/uiTexts";
@@ -64,12 +65,13 @@ export class TanksResultsMenuSystem extends System {
         this.refreshTexts(phase === TanksPhase.Victory);
         const input = this.world.resources.get(Input);
         if (input.actionPressed(this._actions.menuBack)) {
-            if (this._menu.focusedAction(this.world) === TanksMenuAction.QuitToTitle) this.activate(TanksMenuAction.QuitToTitle);
-            else this._menu.focus(this.world, TanksMenuAction.QuitToTitle);
+            if (this._menu.backsOutFrom(this.world, TanksMenuAction.QuitToTitle)) this.activate(TanksMenuAction.QuitToTitle);
             return;
         }
         const action = this._menu.chosenAction(this.world, input, this._actions);
-        if (action !== undefined) this.activate(action);
+        if (action === undefined) return;
+        playChoiceSound(this.world, action);
+        this.activate(action);
     }
 
     private open(phase: TanksPhase): void {

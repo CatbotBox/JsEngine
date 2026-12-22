@@ -1,0 +1,18 @@
+import {describe, expect, test} from "@jsengine/engine/testing";
+import {TanksMenuAction} from "./menuComponents";
+import {choiceSoundOf, MenuSound} from "./menuSounds";
+
+describe("choiceSoundOf", () => {
+    test("the buttons that change a value in place tick", () => {
+        expect([TanksMenuAction.Mode, TanksMenuAction.Difficulty, TanksMenuAction.RecordsTable].map(choiceSoundOf)).toEqual([MenuSound.Move, MenuSound.Move, MenuSound.Move]);
+    });
+
+    test("the buttons that leave a menu go back and the others confirm", () => {
+        expect([TanksMenuAction.CloseRecords, TanksMenuAction.CancelReset, TanksMenuAction.CloseSettings].map(choiceSoundOf)).toEqual([MenuSound.Back, MenuSound.Back, MenuSound.Back]);
+        expect([TanksMenuAction.Play, TanksMenuAction.Resume, TanksMenuAction.ConfirmReset].map(choiceSoundOf)).toEqual([MenuSound.Confirm, MenuSound.Confirm, MenuSound.Confirm]);
+    });
+
+    test("a setting row leaves its sound to the value change", () => {
+        expect(choiceSoundOf(TanksMenuAction.Setting)).toBe(undefined);
+    });
+});

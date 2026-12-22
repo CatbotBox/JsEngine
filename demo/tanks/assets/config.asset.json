@@ -85,7 +85,11 @@
       "respawn": "TankSound",
       "roundWon": "TankSound",
       "roundLost": "TankSound",
-      "engine": "TankSound"
+      "engine": "TankSound",
+      "menuMove": "TankSound",
+      "menuConfirm": "TankSound",
+      "menuBack": "TankSound",
+      "menuDenied": "TankSound"
     },
     "TanksMusicConfig": {
       "title": "asset<audioClip>?",
@@ -2095,6 +2099,34 @@
           "path": "sounds/engine.wav"
         },
         "volume": 0.18,
+        "pitchJitterFraction": 0
+      },
+      "menuMove": {
+        "clip": {
+          "path": "sounds/menuMove.wav"
+        },
+        "volume": 0.25,
+        "pitchJitterFraction": 0
+      },
+      "menuConfirm": {
+        "clip": {
+          "path": "sounds/menuConfirm.wav"
+        },
+        "volume": 0.3,
+        "pitchJitterFraction": 0
+      },
+      "menuBack": {
+        "clip": {
+          "path": "sounds/menuBack.wav"
+        },
+        "volume": 0.3,
+        "pitchJitterFraction": 0
+      },
+      "menuDenied": {
+        "clip": {
+          "path": "sounds/menuDenied.wav"
+        },
+        "volume": 0.3,
         "pitchJitterFraction": 0
       }
     },
