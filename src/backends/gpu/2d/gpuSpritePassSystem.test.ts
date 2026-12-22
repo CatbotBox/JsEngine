@@ -3,7 +3,6 @@ import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import {DebugWorld, World} from "../../../engine/core";
 import type {Component} from "../../../engine/core";
 import {Camera} from "../../../engine/rendering/camera";
-import {FieldOfView} from "../../../engine/rendering/3d/fieldOfView";
 import {RenderMesh} from "../../../engine/rendering/3d/renderMesh";
 import {createUnitCubeMesh} from "../../../engine/rendering/3d/meshAssetType";
 import {Sprite} from "../../../engine/rendering/2d/sprite";

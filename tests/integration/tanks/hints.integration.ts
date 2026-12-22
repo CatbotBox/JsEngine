@@ -29,7 +29,6 @@ const STICK_PAST_DEADZONE = (DEFAULT_STICK_DEADZONE_FRACTION + FULL_TILT) / 2;
 const STICK_AT_REST = 0;
 const BOT_KILLS_TO_END = 99;
 const MOVE_TIP_LINE = 0;
-const LINE_SEPARATOR = "\n";
 const SHOWN_LINE_SEPARATOR = " | ";
 const UNBOUND_PAD_BUTTON = GamepadButton.RightStick;
 const UNBOUND_TOUCH_BUTTON = GamepadButton.North;

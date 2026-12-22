@@ -2,7 +2,6 @@ import {connectWorldWorker} from "../../hosts/web/worldWorkerPage";
 import type {WorldWorkerPage} from "../../hosts/web/worldWorkerPage";
 import {requestedRasterWorkersFromQuery} from "../../hosts/web/pageQueryParameters";
 import {createBrowserAudioContext, createWebAudioPageFeature} from "../../hosts/web/webAudioPageFeature";
-import type {EditorViewInfo} from "../editorProtocol";
 import {EditorClient, PROJECT_WORKER_REQUEST_TIMEOUT_MS} from "../model/editorClient";
 import type {SceneFrameSource} from "../model/editorSession";
 import {WorkerEditorEvents} from "../model/workerEditorEvents";
