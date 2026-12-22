@@ -1,20 +1,18 @@
-import type {DocumentMigrations} from "../scene/documentMigrations";
 import {isSceneJsonObject} from "../scene/sceneDocument";
 import type {SceneJsonObject} from "../scene/sceneDocument";
 import {
     decodedFrameClips,
     frameAnimationFileErrorOf,
     frameAnimationFileText,
+    frameAnimationJsonOf,
     isNonEmptyString,
     isWholeAtLeast,
-    migrateFrameAnimationJson,
 } from "./frameClipFile";
 import type {FileErrorOf, FrameAnimationFileKind, FrameClipSource} from "./frameClipFile";
 
 export const SPRITE_ANIMATION_FILE_FORMAT = "jsengine-sprite-animation";
 export const SPRITE_ANIMATION_FILE_VERSION = 1;
 export const SPRITE_ANIMATION_FILE_SUFFIX = ".spriteanim.json";
-export const SPRITE_ANIMATION_FILE_MIGRATIONS: DocumentMigrations = {currentVersion: SPRITE_ANIMATION_FILE_VERSION, steps: []};
 
 export interface SpriteSheetSource {
     readonly sheet: string;
@@ -54,7 +52,7 @@ export interface SpriteAnimationSource {
 const SPRITE_ANIMATION_FILE_KIND: FrameAnimationFileKind = {
     label: "Sprite animation",
     format: SPRITE_ANIMATION_FILE_FORMAT,
-    migrations: SPRITE_ANIMATION_FILE_MIGRATIONS,
+    version: SPRITE_ANIMATION_FILE_VERSION,
 };
 
 const SOURCE_KEY = "source";
@@ -163,16 +161,12 @@ export function isSpriteAnimationFile(path: string): boolean {
     return path.toLowerCase().endsWith(SPRITE_ANIMATION_FILE_SUFFIX);
 }
 
-export function migrateSpriteAnimationJson(source: unknown, path?: string): SceneJsonObject {
-    return migrateFrameAnimationJson(SPRITE_ANIMATION_FILE_KIND, source, path);
-}
-
 export function parseSpriteAnimationFile(source: unknown, path?: string): SpriteAnimationSource {
-    const migrated = migrateSpriteAnimationJson(source, path);
+    const json = frameAnimationJsonOf(SPRITE_ANIMATION_FILE_KIND, source, path);
     const errorOf = frameAnimationFileErrorOf(SPRITE_ANIMATION_FILE_KIND, path);
     return {
-        source: decodedFramesSource(migrated[SOURCE_KEY], errorOf),
-        clips: decodedFrameClips(migrated[CLIPS_KEY], errorOf, (clip, json, key) => withFlipX(clip, json, key, errorOf)),
+        source: decodedFramesSource(json[SOURCE_KEY], errorOf),
+        clips: decodedFrameClips(json[CLIPS_KEY], errorOf, (clip, json, key) => withFlipX(clip, json, key, errorOf)),
     };
 }
 

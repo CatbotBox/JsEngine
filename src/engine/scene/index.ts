@@ -105,11 +105,9 @@ export type {PrefabSpawnerSettings} from "./prefabCompiler";
 export {
     DATA_ASSET_FILE_SUFFIX,
     DATA_ASSET_FORMAT,
-    DATA_ASSET_MIGRATIONS,
     DATA_ASSET_VERSION,
     dataAssetDocumentText,
     dataAssetPathOf,
-    migrateDataAssetJson,
     newDataAssetDocument,
     parseDataAssetDocument,
 } from "./dataAssetDocument";
@@ -184,19 +182,14 @@ export {decodeFieldValue, encodeFieldValue, readSceneEntityId} from "./fieldValu
 export {assignFieldValue} from "./fieldAssignment";
 export type {FieldDecodeContext, FieldEncodeContext} from "./fieldValueCodec";
 export {
-    COMPONENTS_MOVED_TO_RESOURCES,
     FIRST_SCENE_ENTITY_ID,
     SCENE_DOCUMENT_FORMAT,
-    SCENE_DOCUMENT_MIGRATIONS,
     SCENE_DOCUMENT_VERSION,
     isSceneJsonObject,
-    migrateSceneJson,
     parseSceneDocument,
     sceneDocumentText,
     sceneJsonEquals,
 } from "./sceneDocument";
-export {migrateDocumentJson, oldestMigratedVersion, withRenamedKey} from "./documentMigrations";
-export type {DocumentMigration, DocumentMigrations} from "./documentMigrations";
 export type {SceneDocument, SceneEntityRecord, SceneFieldValues, SceneJsonObject, SceneJsonValue} from "./sceneDocument";
 export {platformSceneAssetLoader} from "./sceneAssets";
 export {assetReferencePreloads, preloadAssetReferences} from "./assetPreload";

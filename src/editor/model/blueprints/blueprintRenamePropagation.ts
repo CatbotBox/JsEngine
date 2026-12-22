@@ -1,4 +1,4 @@
-import {BLUEPRINT_FILE_SUFFIX, migrateBlueprintJson} from "../../../engine/blueprints/blueprintFile";
+import {BLUEPRINT_FILE_SUFFIX, blueprintJsonOf} from "../../../engine/blueprints/blueprintFile";
 import {filesWithSuffixes} from "../assetChoices";
 import {errorText} from "../errorText";
 import {writeExpectingVersion} from "../fileConflicts";
@@ -36,7 +36,7 @@ async function blueprintPathsBesides(host: BlueprintEditorHost, savedPath: strin
 }
 
 export async function propagateBlueprintRenames(host: BlueprintEditorHost, openEditorOf: OpenEditorOf, save: BlueprintSave): Promise<void> {
-    const renames = blueprintRenamesOf(migrateBlueprintJson(save.savedText, save.path), migrateBlueprintJson(save.text, save.path));
+    const renames = blueprintRenamesOf(blueprintJsonOf(save.savedText, save.path), blueprintJsonOf(save.text, save.path));
     if (!hasRenames(renames)) return;
     const updated: string[] = [];
     try {

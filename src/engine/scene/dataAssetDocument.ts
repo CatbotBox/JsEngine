@@ -1,10 +1,8 @@
 import type {Resource} from "../core";
 import type {AssetType} from "./assetTypes";
 import type {ResourceSchema} from "./fieldSchema";
-import {describeJson, isSceneJsonObject} from "./sceneDocument";
+import {describeJson, isSceneJsonObject, versionedDocumentJson} from "./sceneDocument";
 import type {SceneFieldValues, SceneJsonObject} from "./sceneDocument";
-import {migrateDocumentJson} from "./documentMigrations";
-import type {DocumentMigrations} from "./documentMigrations";
 
 export const DATA_ASSET_FORMAT = "jsengine-asset";
 export const DATA_ASSET_VERSION = 1;
@@ -13,8 +11,6 @@ export const DATA_ASSET_FILE_SUFFIX = ".asset.json";
 const DATA_ASSET_FILE_SUFFIXES: readonly string[] = [DATA_ASSET_FILE_SUFFIX];
 const DATA_ASSET_TEXT_INDENT_SPACES = 2;
 const DATA_ASSET_TEXT_END = "\n";
-
-export const DATA_ASSET_MIGRATIONS: DocumentMigrations = {currentVersion: DATA_ASSET_VERSION, steps: []};
 
 export interface DataAssetDocument {
     format: typeof DATA_ASSET_FORMAT;
@@ -41,22 +37,12 @@ export function dataAssetDocumentError(path: string | undefined, key: string, ex
     return new Error(`${dataAssetLabel(path)}: ${key} must be ${expectation}, got ${describeJson(actual)}`);
 }
 
-export function migrateDataAssetJson(source: unknown, path?: string): SceneJsonObject {
-    let value: unknown;
-    try {
-        value = typeof source === "string" ? JSON.parse(source) as unknown : source;
-    } catch (error) {
-        throw new Error(`${dataAssetLabel(path)} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
-    }
-    if (!isSceneJsonObject(value)) throw dataAssetDocumentError(path, "the document", "an object", value);
-    if (value.format !== DATA_ASSET_FORMAT) throw dataAssetDocumentError(path, "format", JSON.stringify(DATA_ASSET_FORMAT), value.format);
-    const version = value.version;
-    if (typeof version !== "number" || !Number.isSafeInteger(version)) throw dataAssetDocumentError(path, "version", "a whole number", version);
-    return migrateDocumentJson(value, version, DATA_ASSET_MIGRATIONS, dataAssetLabel(path));
+export function dataAssetJsonOf(source: unknown, path?: string): SceneJsonObject {
+    return versionedDocumentJson(source, dataAssetLabel(path), DATA_ASSET_FORMAT, DATA_ASSET_VERSION);
 }
 
 export function parseDataAssetDocument(source: unknown, path?: string): DataAssetDocument {
-    const value = migrateDataAssetJson(source, path);
+    const value = dataAssetJsonOf(source, path);
     const type = value.type;
     if (typeof type !== "string" || type.length === 0) throw dataAssetDocumentError(path, "type", "a resource type name", type);
     const fields = value.fields ?? {};

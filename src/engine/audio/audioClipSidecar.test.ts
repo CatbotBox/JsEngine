@@ -5,9 +5,7 @@ import {
     AUDIO_CLIP_SIDECAR_FORMAT,
     AUDIO_CLIP_SIDECAR_VERSION,
     audioClipPreloadsByDefault,
-    audioClipSidecarText,
     isAudioClipSidecarFile,
-    migrateAudioClipSidecarJson,
     parseAudioClipSidecar,
     serializeAudioClipSidecar,
 } from "./audioClipSidecar";
@@ -43,11 +41,6 @@ describe("audio clip sidecars", () => {
     test("a newer version throws", () => {
         const newer = JSON.stringify({format: AUDIO_CLIP_SIDECAR_FORMAT, version: NEWER_VERSION, preload: true});
         expect(() => parseAudioClipSidecar(newer, SIDECAR_PATH)).toThrow(`version ${NEWER_VERSION} is newer than the supported version ${AUDIO_CLIP_SIDECAR_VERSION}`);
-    });
-
-    test("the current version migrates to itself and writes back as indented JSON", () => {
-        const migrated = migrateAudioClipSidecarJson(sidecarJson({preload: false}), SIDECAR_PATH);
-        expect(audioClipSidecarText(migrated)).toBe(`${JSON.stringify(migrated, null, 2)}\n`);
     });
 
     test("a serialized sidecar is the whole indented document and parses back to the same settings", () => {

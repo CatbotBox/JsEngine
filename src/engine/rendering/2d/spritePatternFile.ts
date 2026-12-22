@@ -1,9 +1,7 @@
 import {structFields} from "../../scene/componentSchemaBuilder";
-import {migrateDocumentJson} from "../../scene/documentMigrations";
-import type {DocumentMigrations} from "../../scene/documentMigrations";
 import type {StructFieldType} from "../../scene/fieldSchema";
 import {HEX_COLOR_EXPECTATION, hexColorOf, rgbOfHexColorText} from "../../scene/hexColor";
-import {describeJson, isSceneJsonObject} from "../../scene/sceneDocument";
+import {describeJson, isSceneJsonObject, versionedDocumentJson} from "../../scene/sceneDocument";
 import type {SceneJsonObject} from "../../scene/sceneDocument";
 import {SpritePatternColor} from "./spritePattern";
 import type {SpritePatternSource} from "./spritePattern";
@@ -13,7 +11,6 @@ export const SPRITE_PATTERN_FILE_VERSION = 1;
 export const SPRITE_PATTERN_FILE_SUFFIX = ".pattern.json";
 export const SPRITE_PATTERN_TYPE_NAME = "SpritePattern";
 export const SPRITE_PATTERN_COLOR_TYPE_NAME = "SpritePatternColor";
-export const SPRITE_PATTERN_FILE_MIGRATIONS: DocumentMigrations = {currentVersion: SPRITE_PATTERN_FILE_VERSION, steps: []};
 
 const ROWS_KEY = "rows";
 const PALETTE_KEY = "palette";
@@ -97,21 +94,11 @@ export function spritePatternFileText(document: SceneJsonObject): string {
     return JSON.stringify(document, null, FILE_TEXT_INDENT_SPACES) + FILE_TEXT_END;
 }
 
-export function migrateSpritePatternJson(source: unknown, path?: string): SceneJsonObject {
-    let value: unknown;
-    try {
-        value = typeof source === "string" ? JSON.parse(source) as unknown : source;
-    } catch (error) {
-        throw new Error(`${fileLabel(path)} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
-    }
-    if (!isSceneJsonObject(value)) throw fileError(path, "the document", "an object", value);
-    if (value.format !== SPRITE_PATTERN_FILE_FORMAT) throw fileError(path, "format", JSON.stringify(SPRITE_PATTERN_FILE_FORMAT), value.format);
-    const version = value.version;
-    if (typeof version !== "number" || !Number.isSafeInteger(version)) throw fileError(path, "version", "a whole number", version);
-    return migrateDocumentJson(value, version, SPRITE_PATTERN_FILE_MIGRATIONS, fileLabel(path));
+export function spritePatternJsonOf(source: unknown, path?: string): SceneJsonObject {
+    return versionedDocumentJson(source, fileLabel(path), SPRITE_PATTERN_FILE_FORMAT, SPRITE_PATTERN_FILE_VERSION);
 }
 
 export function parseSpritePatternFile(source: unknown, path?: string): SpritePatternSource {
-    const migrated = migrateSpritePatternJson(source, path);
-    return decodeSpritePatternJson(migrated, (key, expectation, actual) => fileError(path, key, expectation, actual));
+    const json = spritePatternJsonOf(source, path);
+    return decodeSpritePatternJson(json, (key, expectation, actual) => fileError(path, key, expectation, actual));
 }

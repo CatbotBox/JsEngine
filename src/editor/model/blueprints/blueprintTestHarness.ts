@@ -1,4 +1,4 @@
-import {migrateBlueprintJson} from "../../../engine/blueprints/blueprintFile";
+import {blueprintJsonOf} from "../../../engine/blueprints/blueprintFile";
 import type {BlueprintReportRequest, BlueprintReportResponse} from "../../project/blueprintReportApi";
 import type {EditorNoticeLevel} from "../editorSession";
 import {RecordingEditorPrompts} from "../editorWorkspaceTestHarness";
@@ -43,7 +43,7 @@ export class ScriptedReporter {
 
     public readonly report = (request: BlueprintReportRequest): Promise<BlueprintReportResponse> => {
         if (this.failure !== undefined) return Promise.reject(this.failure);
-        if (!this.holding) return Promise.resolve(reportFor(migrateBlueprintJson(request.text)));
+        if (!this.holding) return Promise.resolve(reportFor(blueprintJsonOf(request.text)));
         return new Promise((resolve, reject) => this.held.push({request, resolve, reject}));
     };
 }
