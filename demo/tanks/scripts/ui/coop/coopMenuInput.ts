@@ -8,7 +8,7 @@ import {canHost, hostCoop, hostsSurvival, joinCoop, leaveCoop} from "./coopSessi
 import type {HostedMode, TanksCoopSession} from "./coopSession";
 import type {CoopMenuParts} from "./coopMenuParts";
 import type {CoopAddressInput} from "./coopAddressInput";
-import {hoveredButtonOf, PointerMoves, pressesDisabledButton, tabMovedFocus, takesFocus} from "../menu/menuInput";
+import {editsText, hoveredButtonOf, PointerMoves, pressesDisabledButton, tabMovedFocus, takesFocus} from "../menu/menuInput";
 import {MenuSound, playMenuSound} from "../menu/menuSounds";
 import {clickedCoopAction, submitted} from "./coopMenuEvents";
 
@@ -75,7 +75,7 @@ export class CoopMenuInput {
     }
 
     private hoverMovedFocus(): boolean {
-        return this._pointerMoved && takesFocus(this.world, hoveredButtonOf(this.world, this.parts.buttons.values()));
+        return this._pointerMoved && !editsText(this.world) && takesFocus(this.world, hoveredButtonOf(this.world, this.parts.buttons.values()));
     }
 
     private keepsMenu(input: Input): boolean {

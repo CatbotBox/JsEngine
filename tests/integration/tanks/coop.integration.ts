@@ -496,6 +496,11 @@ async function checkGameOver(rig: CoopRig, players: readonly CoopClient[], leave
         && client.text().includes("G A M E   O V E R") && client.sounds.playsOf(GAME_OVER_STING).length === ONE));
     const score = rig.serverState.score;
     expect(over && players.every(client => client.text().includes(`score ${score}`)), `both players see GAME OVER with the team's score ${score} and hear the game-over sting`);
+    for (const client of players) client.tap(Key.Escape);
+    await rig.run(SETTLE_TICKS);
+    expect(players.every(client => !client.text().includes("RESUME") && client.text().includes("G A M E   O V E R")), "Esc on GAME OVER opens no pause menu over it");
+    for (const client of players) client.tap(Key.Up);
+    await rig.run(SETTLE_TICKS);
     for (const client of players) await client.world.resources.get(SaveData).flush();
     const recorded = await rig.runUntil(() => players.every(client => coopTableOf(client)[FIRST_ENTRY] === score));
     expect(recorded && players.every(client => client.store.texts.has(COOP_HIGH_SCORES_DOCUMENT.key) && !client.store.texts.has(HIGH_SCORES_DOCUMENT.key)

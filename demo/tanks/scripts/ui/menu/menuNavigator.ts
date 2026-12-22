@@ -5,8 +5,15 @@ import {UiFocus} from "@jsengine/engine/ui";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {clickedMenuAction, focusedMenuAction, focusMenuAction, hoveredMenuButton, menuButtonsOf, movesMenuFocus, NEXT_BUTTON, PREVIOUS_BUTTON} from "./menuButtons";
 import type {TanksMenuAction} from "./menuComponents";
-import {PointerMoves, pressesDisabledButton, tabMovedFocus, takesFocus} from "./menuInput";
+import {claimedActionPressed, PointerMoves, pressesDisabledButton, tabMovedFocus, takesFocus} from "./menuInput";
 import {MenuSound, playMenuSound} from "./menuSounds";
+
+export const MenuPlacement = {
+    Panel: "panel",
+    Modal: "modal",
+} as const;
+
+export type MenuPlacement = typeof MenuPlacement[keyof typeof MenuPlacement];
 
 const NO_ENTITIES: readonly Entity[] = [];
 
@@ -16,6 +23,9 @@ export class MenuNavigator {
     private _root: Entity = NULL_ENTITY;
     private _spawnedEntities: readonly Entity[] = NO_ENTITIES;
     private _focusPending: TanksMenuAction | undefined;
+
+    public constructor(private readonly _placement: MenuPlacement = MenuPlacement.Panel) {
+    }
 
     public get root(): Entity {
         return this._root;
@@ -72,8 +82,18 @@ export class MenuNavigator {
     }
 
     private movesFocus(world: World, input: Input, actions: ProjectInputActions, pointerMoved: boolean): boolean {
-        if (input.actionPressed(actions.navigateDown)) return movesMenuFocus(world, this._root, NEXT_BUTTON, this._buttons);
-        if (input.actionPressed(actions.navigateUp)) return movesMenuFocus(world, this._root, PREVIOUS_BUTTON, this._buttons);
+        if (this.pressesNext(input, actions)) return movesMenuFocus(world, this._root, NEXT_BUTTON, this._buttons);
+        if (this.pressesPrevious(input, actions)) return movesMenuFocus(world, this._root, PREVIOUS_BUTTON, this._buttons);
         return tabMovedFocus(world, input) || (pointerMoved && takesFocus(world, hoveredMenuButton(world, this._root)));
+    }
+
+    private pressesNext(input: Input, actions: ProjectInputActions): boolean {
+        if (this._placement === MenuPlacement.Panel) return input.actionPressed(actions.navigateDown);
+        return claimedActionPressed(input, actions.navigateDown) || claimedActionPressed(input, actions.navigateRight);
+    }
+
+    private pressesPrevious(input: Input, actions: ProjectInputActions): boolean {
+        if (this._placement === MenuPlacement.Panel) return input.actionPressed(actions.navigateUp);
+        return claimedActionPressed(input, actions.navigateUp) || claimedActionPressed(input, actions.navigateLeft);
     }
 }

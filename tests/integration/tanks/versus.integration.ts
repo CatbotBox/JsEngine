@@ -492,6 +492,8 @@ async function checkRoundWin(rig: VersusRig, first: VersusClient, second: Versus
 async function checkMatchOverAndRematch(rig: VersusRig, first: VersusClient, second: VersusClient): Promise<void> {
     log("--- the match point win ends the match; both voting REMATCH starts a new one");
     const server = rig.server.world, hud = rig.config.freeForAll.hud;
+    second.tap(Key.Escape);
+    expect(await rig.runUntil(() => menuShows(second.world, TanksMenuAction.Resume)), "Esc during a round opens the pause menu");
     setKills(server, FIRST_PLAYER, rig.config.freeForAll.killsToWin);
     const firstSight = await firstTickShowing(rig, first, hud.matchOverHeading), noVotes = formatHudText(hud.rematchFormat, {ready: NONE, voters: TWO});
     const overRanked = rankedWithoutGaps(firstSight, noVotes);
@@ -502,6 +504,7 @@ async function checkMatchOverAndRematch(rig: VersusRig, first: VersusClient, sec
         && menuShows(client.world, TanksMenuAction.Retry) && menuShows(client.world, TanksMenuAction.QuitToTitle)));
     expect(over && serverPhase(rig.server) === VersusPhase.MatchOver, `the second round win ends the match: both see "${winner}" with REMATCH and TITLE`);
     await rig.run(SETTLE_TICKS);
+    expect(!menuShows(second.world, TanksMenuAction.Resume), "MATCH OVER closes a pause menu left open");
     const panel = first.text(), hint = formatHudText(first.config.hud.resultsHintFormat, {select: "Enter", back: "Esc"});
     const fits = ["REMATCH", "TITLE", hint, hud.rankHeader].every(line => panel.includes(line));
     expect(fits, "the MATCH OVER panel fits 80x24 with its ranking, both buttons and the hint");
@@ -516,6 +519,15 @@ async function checkMatchOverAndRematch(rig: VersusRig, first: VersusClient, sec
     }
     expect(opened === NO_MENU_SOUNDS && heard.join() === [MOVE_SOUND, MOVE_SOUND, BACK_SOUND, MOVE_SOUND].join(),
         `MATCH OVER opens in silence, the d-pad makes the move sound and East to TITLE the back sound (${heard.join()})`);
+    first.tapPad(GamepadButton.Start);
+    await rig.run(SETTLE_TICKS);
+    first.tap(Key.Escape);
+    await rig.run(SETTLE_TICKS);
+    const backSounds = menuSounds.takeHeard();
+    expect(!menuShows(first.world, TanksMenuAction.Resume) && backSounds === BACK_SOUND && first.text().includes(hud.matchOverHeading), `Start and Esc on MATCH OVER open no pause menu, and Esc moves to TITLE (${backSounds})`);
+    first.tapPad(GamepadButton.DPadUp);
+    await rig.run(SETTLE_TICKS);
+    menuSounds.takeHeard();
     first.tap(Key.Enter);
     const halfReady = formatHudText(hud.rematchFormat, {ready: ONE, voters: TWO});
     const voted = await rig.runUntil(() => [first, second].every(client => client.text().includes(halfReady)));
