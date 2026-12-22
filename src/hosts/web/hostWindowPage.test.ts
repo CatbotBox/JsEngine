@@ -76,8 +76,8 @@ describe("HostWindowPage", () => {
         host.resize();
         await settled();
         expect(events).toEqual([
-            {type: "windowState", fullscreen: false, fullscreenSwitchable: SWITCHABLE},
-            {type: "windowState", fullscreen: true, fullscreenSwitchable: SWITCHABLE},
+            {type: "windowState", fullscreen: false, fullscreenSwitchable: SWITCHABLE, fullscreenNeedsPlayerAction: false},
+            {type: "windowState", fullscreen: true, fullscreenSwitchable: SWITCHABLE, fullscreenNeedsPlayerAction: false},
         ]);
     });
 
@@ -86,7 +86,7 @@ describe("HostWindowPage", () => {
         page.play({kind: "setFullscreen", fullscreen: true});
         await settled();
         expect(host.requests).toEqual([`PUT ${DESKTOP_FULLSCREEN_PATH}`, `GET ${DESKTOP_FULLSCREEN_PATH}`]);
-        expect(events).toEqual([{type: "windowState", fullscreen: true, fullscreenSwitchable: SWITCHABLE}]);
+        expect(events).toEqual([{type: "windowState", fullscreen: true, fullscreenSwitchable: SWITCHABLE, fullscreenNeedsPlayerAction: false}]);
     });
 
     test("a host without the route reports windowed instead of failing", async () => {
@@ -94,12 +94,12 @@ describe("HostWindowPage", () => {
         host.missingRoute = true;
         page.play({kind: "reportState"});
         await settled();
-        expect(events).toEqual([{type: "windowState", fullscreen: false, fullscreenSwitchable: SWITCHABLE}]);
+        expect(events).toEqual([{type: "windowState", fullscreen: false, fullscreenSwitchable: SWITCHABLE, fullscreenNeedsPlayerAction: false}]);
     });
 
     test("a host that cannot switch ignores fullscreen requests but still hides the pointer", async () => {
         let sets = 0;
-        const fixed: FullscreenSwitch = {switchable: false, current: () => Promise.resolve(false), set: () => Promise.resolve(void sets++), onChange: () => () => {}};
+        const fixed: FullscreenSwitch = {switchable: false, needsPlayerAction: false, current: () => Promise.resolve(false), set: () => Promise.resolve(void sets++), onChange: () => () => {}};
         const {page, events, hidden} = pageUnderTest(fixed);
         page.play({kind: "setFullscreen", fullscreen: true});
         page.play({kind: "setPointerHidden", hidden: true});
@@ -107,7 +107,7 @@ describe("HostWindowPage", () => {
         await settled();
         expect(sets).toBe(0);
         expect(hidden).toEqual([true]);
-        expect(events).toEqual([{type: "windowState", fullscreen: false, fullscreenSwitchable: false}]);
+        expect(events).toEqual([{type: "windowState", fullscreen: false, fullscreenSwitchable: false, fullscreenNeedsPlayerAction: false}]);
     });
 
     test("uninstalling shows the pointer, stops watching resizes and drops answers still in flight", async () => {
