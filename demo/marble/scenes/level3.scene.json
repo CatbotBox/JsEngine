@@ -1984,15 +1984,24 @@
       "evictUnusedAfterFrames": 600,
       "lodTrianglesPerPixel": 0.25
     },
+    "GpuPostProcessSettings": {
+      "exposure": 1.05,
+      "toneMapping": "aces",
+      "bloomEnabled": true,
+      "bloomThreshold": 0.9,
+      "bloomKnee": 0.3,
+      "bloomIntensity": 0.22,
+      "bloomMipLevels": 5
+    },
     "GpuShadowSettings": {
       "mapSize": 2048,
       "maxDistance": 30,
       "fadeFraction": 0.1,
-      "depthBiasTexels": 0.5,
-      "normalBiasTexels": 1.5,
+      "depthBiasTexels": 1.5,
+      "normalBiasTexels": 3,
       "slopeBias": 1,
-      "filterRadiusTexels": 2.5,
-      "strength": 1
+      "filterRadiusTexels": 3,
+      "strength": 0.86
     }
   }
 }

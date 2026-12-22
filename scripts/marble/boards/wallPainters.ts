@@ -25,7 +25,7 @@ function footShade(v: number): number {
 
 function wood(u: number, v: number, board: number, acrossCells: number): Rgb {
     const wave = tiledFractal(u, v, 4, 3, 2, 201 + board) * 0.12, grain = tiledFractal(u, v + wave, 8, acrossCells, 3, 211 + board), ring = tiledNoise(u, v + wave, 3, acrossCells * HALF, 223 + board);
-    return shaded(blended([1.04, 0.98, 0.86], [0.84, 0.62, 0.42], smoothstep(0.35, 0.85, grain) * 0.6 + smoothstep(0.5, 0.9, ring) * 0.35), mix(0.93, 1.04, hash(board, 3, 227)));
+    return shaded(blended([1.0, 0.86, 0.66], [0.72, 0.46, 0.27], smoothstep(0.35, 0.85, grain) * 0.6 + smoothstep(0.5, 0.9, ring) * 0.35), mix(0.93, 1.04, hash(board, 3, 227)));
 }
 
 export const woodTop: SurfacePainter = (u, v) => {

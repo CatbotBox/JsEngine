@@ -19,6 +19,8 @@ export const FloorKind = {
 
 export type FloorKind = typeof FloorKind[keyof typeof FloorKind];
 
+export const FLOOR_KINDS: ReadonlySet<string> = new Set(Object.values(FloorKind));
+
 export interface BoardBox extends Footprint {
     readonly topUnits: number;
     readonly bottomUnits: number;

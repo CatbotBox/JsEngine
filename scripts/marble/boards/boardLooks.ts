@@ -1,4 +1,4 @@
-import {crackedIce, flagstones, inlaidStone, paintedParquet, rippledSand, steelPlates} from "./floorPainters";
+import {crackedIce, drySand, flagstones, inlaidStone, paintedParquet, steelPlates} from "./floorPainters";
 import type {SurfacePainter} from "./surfaceImage";
 import {jadeSide, jadeTop, steelSide, steelTop, stoneSide, stoneTop, woodSide, woodTop} from "./wallPainters";
 
@@ -26,5 +26,5 @@ export const BOARD_LOOKS: readonly BoardLook[] = [
 
 export const SHARED_FLOORS: readonly {readonly name: string; readonly material: string; readonly painter: SurfacePainter; readonly shine: Shine}[] = [
     {name: "ice", material: "Ice", painter: crackedIce, shine: {specular: 0.7, shininess: 80}},
-    {name: "sand", material: "Sand", painter: rippledSand, shine: {specular: 0, shininess: 1}},
+    {name: "sand", material: "Sand", painter: drySand, shine: {specular: 0, shininess: 1}},
 ];

@@ -33,7 +33,7 @@ export const paintedParquet: SurfacePainter = (u, v) => {
     const seam = smoothstep(0, 0.07, Math.min(inPlank, 1 - inPlank)), border = smoothstep(0.004, 0.024, edge);
     const worn = smoothstep(0.62, 0.8, tiledFractal(u, v, 5, 5, 4, 5)) * 0.35;
     const color = blended(gray(tone * plankTone * mix(0.9, 1.04, grain)), [1, 0.93, 0.84], worn * 0.4);
-    return {color: shaded(color, mix(0.72, 1, seam) * mix(0.6, 1, border)), height: mix(0, 0.55, seam) + border * 0.5 + grain * 0.12};
+    return {color: shaded(color, mix(0.86, 1, seam) * mix(0.72, 1, border)), height: mix(0, 0.26, seam) + border * 0.4 + grain * 0.08};
 };
 
 const RIVET_INSET = 0.13;
@@ -83,15 +83,16 @@ export const flagstones: SurfacePainter = (u, v) => {
 export const crackedIce: SurfacePainter = (u, v): SurfacePoint => {
     const bendU = u + (tiledFractal(u, v, 6, 6, 3, 103) - HALF) * 0.08, bendV = v + (tiledFractal(u, v, 6, 6, 3, 107) - HALF) * 0.08;
     const big = tiledCells(bendU, bendV, 3, 3, 109).edge, small = tiledCells(bendU, bendV, 7, 7, 113).edge;
-    const crack = (1 - smoothstep(0, 0.035, big)) * 0.9 + (1 - smoothstep(0, 0.03, small)) * 0.35, frost = tiledFractal(u, v, 5, 5, 5, 127);
-    const color = blended([0.62, 0.84, 0.94], [1, 1, 1], clamp01(smoothstep(0.35, 0.75, frost) * 0.7 + crack * 0.6));
+    const crack = (1 - smoothstep(0, 0.035, big)) * 0.9 + (1 - smoothstep(0, 0.03, small)) * 0.35, swirlU = u + (tiledFractal(u, v, 4, 4, 3, 157) - HALF) * 0.3, swirlV = v + (tiledFractal(u, v, 4, 4, 3, 163) - HALF) * 0.3, frost = tiledFractal(swirlU, swirlV, 7, 7, 5, 127);
+    const color = blended([0.42, 0.72, 0.9], [0.98, 1, 1], clamp01(smoothstep(0.42, 0.8, frost) * 0.45 + crack * 0.6));
     return {color, height: frost * 0.15 + crack * 0.2};
 };
 
-const RIPPLES = 9;
+const DUNES = 5;
 
-export const rippledSand: SurfacePainter = (u, v): SurfacePoint => {
-    const drift = tiledFractal(u, v, 3, 3, 3, 131), ripple = HALF + HALF * Math.sin((v * RIPPLES + drift * 2.4) * TWO_PI), grain = hash(Math.round(u * 1024), Math.round(v * 1024), 137);
-    const color = blended([0.86, 0.8, 0.72], [1, 1, 0.96], ripple * 0.6 + drift * 0.3);
-    return {color: shaded(color, mix(0.92, 1.05, grain)), height: ripple * 0.6 + drift * 0.3};
+export const drySand: SurfacePainter = (u, v): SurfacePoint => {
+    const drift = tiledFractal(u, v, 4, 4, 3, 131), dune = HALF + HALF * Math.sin((v * DUNES + drift * 3.2) * TWO_PI), faded = dune * smoothstep(0.42, 0.62, tiledFractal(u, v, 3, 3, 2, 139));
+    const grain = tiledNoise(u, v, 128, 128, 137), clump = tiledFractal(u, v, 28, 28, 3, 151);
+    const color = blended([0.9, 0.82, 0.7], [1, 0.98, 0.9], clamp01(drift * 0.6 + faded * 0.4));
+    return {color: shaded(color, mix(0.84, 1.06, grain) * mix(0.93, 1.03, clump)), height: faded * 0.4 + clump * 0.2 + grain * 0.05};
 };
