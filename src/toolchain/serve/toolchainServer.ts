@@ -3,15 +3,12 @@ import {BLUEPRINT_REPORT_OP, BUILD_EDITOR_OP, GENERATE_OP, parseToolchainRequest
 import type {BlueprintReportOperation, BuildEditorOperation, GenerateOperation, ToolchainRequest} from "../../editor/desktop/toolchainServerProtocol";
 import type {BlueprintReportResponse} from "../../editor/project/blueprintReportApi";
 import type {GenerateProjectReport} from "../../editor/project/projectServerApi";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface ToolchainOperations {
     buildEditor(operation: BuildEditorOperation): Promise<ProjectWorkerBuildReport>;
     generate(operation: GenerateOperation): GenerateProjectReport;
     blueprintReport(operation: BlueprintReportOperation): BlueprintReportResponse;
-}
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 export class ToolchainServer {
@@ -26,7 +23,7 @@ export class ToolchainServer {
         try {
             return toolchainReplyRecord({id, report: await this.reportFor(parsed.request)});
         } catch (error) {
-            return toolchainReplyRecord({id, error: describeError(error)});
+            return toolchainReplyRecord({id, error: errorText(error)});
         }
     }
 

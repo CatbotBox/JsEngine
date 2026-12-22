@@ -5,9 +5,9 @@ import {describeJson, isSceneJsonObject} from "../../engine/scene/sceneDocument"
 import type {SceneJsonObject} from "../../engine/scene";
 import type {EditorFieldValue} from "../editorProtocol";
 import {CURVE_KEY_POINT_AXIS_SEPARATOR, CURVE_KEY_POINTS_SEPARATOR} from "../project/editorUiHooks";
-import {errorText} from "./errorText";
 import {assetPathOf} from "./fieldValueText";
 import {jsonTextFormattedLike} from "./jsonTextFormat";
+import {errorText} from "../../engine/debugging/errorText";
 
 export const CURVE_START_TIME = 0;
 export const CURVE_END_TIME = 1;

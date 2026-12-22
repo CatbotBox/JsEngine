@@ -12,6 +12,7 @@ import type {NetworkPlayDraft, NetworkPlayDraftCheck, NetworkPlayField} from "./
 import {normalizeProjectPath} from "./projectFiles";
 import {checkManifestDraft, isManifestDraftDirty, manifestWithResource, openManifestDraft} from "./projectManifestEdits";
 import type {ManifestDraft, ManifestDraftCheck} from "./projectManifestEdits";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface ProjectSettingsServices {
     readonly files: () => ProjectFileSystem;
@@ -72,10 +73,6 @@ export function generateReportLines(report: GenerateProjectReport): GenerateRepo
         ? `${GENERATE_LABEL}: generated/ is up to date (${report.unchanged.length} files)`
         : `${GENERATE_LABEL} wrote ${report.written.join(", ")}; the game code reloads once the editor worker rebuilds`;
     return [{level: "info", text: summary}, ...report.warnings.map((warning): GenerateReportLine => ({level: "warn", text: `${GENERATE_LABEL}: ${warning}`}))];
-}
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 export class ProjectSettingsModel {
@@ -183,7 +180,7 @@ export class ProjectSettingsModel {
             this.changedOnDisk.clear();
             return true;
         } catch (error) {
-            this.services.report("error", `Could not save the project settings: ${describeError(error)}`);
+            this.services.report("error", `Could not save the project settings: ${errorText(error)}`);
             return false;
         } finally {
             this.saving = false;
@@ -208,7 +205,7 @@ export class ProjectSettingsModel {
             }
             this.services.report("info", `${path} holds the project's input map`);
         } catch (error) {
-            this.services.report("error", `Could not create the input map: ${describeError(error)}`);
+            this.services.report("error", `Could not create the input map: ${errorText(error)}`);
         }
         await this.load();
     }
@@ -231,7 +228,7 @@ export class ProjectSettingsModel {
             const entries = await this.services.files().list();
             this.projectFiles = new Set(entries.filter(entry => entry.kind === "file").map(entry => normalizeProjectPath(entry.path)));
         } catch (error) {
-            this.services.report("error", `Could not list the project files: ${describeError(error)}`);
+            this.services.report("error", `Could not list the project files: ${errorText(error)}`);
         }
     }
 
@@ -359,7 +356,7 @@ export class ProjectSettingsModel {
         try {
             report = await generate();
         } catch (error) {
-            report = {ok: false, errors: [describeError(error)]};
+            report = {ok: false, errors: [errorText(error)]};
         }
         for (const line of generateReportLines(report)) this.services.report(line.level, line.text);
     }

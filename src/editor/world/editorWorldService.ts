@@ -111,7 +111,7 @@ import {PrefabLibrary} from "./prefabEditing";
 import {BlueprintDebugging} from "./blueprintDebugging";
 import {BlueprintFailures} from "./blueprintFailures";
 import {ConsoleForwarder} from "./consoleForwarding";
-import {EditorErrorReporter, errorText} from "./editorErrorReporter";
+import {EditorErrorReporter} from "./editorErrorReporter";
 import {editorWorldSnapshot, exportWorldSnapshot, importedEditSnapshot, requireOneRecordIdPerRecord, snapInterpolatedTransforms} from "./editorSnapshots";
 import type {EditorWorldSnapshot} from "./editorSnapshots";
 import {TweenPreview} from "./tweenPreview";
@@ -131,6 +131,7 @@ import {
     withoutDataAssetResources,
 } from "./settingsInspection";
 import {EditorSceneResources} from "./editorSceneResources";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface EditorServiceScope {
     postMessage(message: EditorWorldMessage): void;

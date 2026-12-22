@@ -1,6 +1,6 @@
 import type {BlueprintReport, BlueprintReportRequest, BlueprintReportResponse} from "../../project/blueprintReportApi";
-import {errorText} from "../errorText";
 import {BlueprintKeptPalette} from "./blueprintKeptPalette";
+import {errorText} from "../../../engine/debugging/errorText";
 
 export type BlueprintReporter = (request: BlueprintReportRequest) => Promise<BlueprintReportResponse>;
 

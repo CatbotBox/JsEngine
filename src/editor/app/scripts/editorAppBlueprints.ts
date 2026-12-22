@@ -6,7 +6,6 @@ import {BlueprintCanvasController, blueprintEditorHostOf, BlueprintEditors, Blue
 import type {BlueprintCanvasHost, BlueprintCommandSource, BlueprintEditor, BlueprintPaletteRequest, BlueprintReportRequest, BlueprintReportResponse} from "../../model/blueprints";
 import type {EditorSession} from "../../model/editorSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
-import {errorText} from "../../model/errorText";
 import type {ProjectPlayWorld} from "../../model/projectPlayWorld";
 import type {ProjectServerServices} from "../../model/projectServerServices";
 import type {UndoStack} from "../../model/undoStack";
@@ -15,6 +14,7 @@ import {EditorAppBlueprintDebug} from "./blueprintDebugging";
 import type {PlacedBlueprintView} from "./blueprintViewPlacing";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 import {CELLS_BLUEPRINT_LOOK} from "./cellsBlueprintLook";
+import {errorText} from "@jsengine/engine/debugging";
 
 export interface PendingBlueprintPalette {
     readonly editor: BlueprintEditor;

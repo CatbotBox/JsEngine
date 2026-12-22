@@ -47,7 +47,6 @@ import {ConsoleLog, NOTICE_CONSOLE_LEVELS} from "./consoleLog";
 import type {ConsoleAppend} from "./consoleLog";
 import type {EditorPrompts} from "./editorPrompts";
 import type {EditorStorage} from "./editorStorage";
-import {errorText} from "./errorText";
 import {ENTITY_TEMPLATE_NAMES, entityTemplateProblem, entityTemplateRequest, hasPerspectiveCamera} from "./entityTemplates";
 import type {EntityTemplate} from "./entityTemplates";
 import {entitySummaryLabel} from "./entityTree";
@@ -122,6 +121,7 @@ import {displayNameOf, storedDisplayName, storeDisplayName} from "./displayName"
 import {GUEST_EDIT_REFUSED, GUEST_JOINED_NOTICE, GuestRequester} from "./guestAccess";
 import {CollabRole} from "../project/collabProtocol";
 import type {WorkspaceCollaboration} from "./workspaceCollaboration";
+import {errorText} from "../../engine/debugging/errorText";
 
 export type WorkspaceTopic =
     "entities" | "selection" | "details" | "state" | "schemas" | "status" | "document" | "sceneLoaded" | "reveal" | "inspectedFile" | "entityPick" | "openDataAsset" | "files" | "handles" | "gameCamera" | "systems"

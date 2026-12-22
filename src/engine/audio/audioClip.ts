@@ -1,14 +1,11 @@
 import type {FileSource} from "../platform/platform";
 import type {AssetType} from "../scene/assetTypes";
 import {audioClipPreloadsByDefault, audioClipSidecarPathOf} from "./audioClipSidecar";
+import {errorText} from "../debugging/errorText";
 
 export const AUDIO_CLIP_ASSET_TYPE_NAME = "audioClip";
 
 export const AUDIO_CLIP_FILE_SUFFIXES: readonly string[] = [".wav", ".mp3", ".ogg", ".opus"];
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 export class AudioClip {
     private bytes: Uint8Array | undefined;
@@ -44,7 +41,7 @@ export class AudioClip {
         try {
             return this.bytes = this.files!.readBytes(this.sourcePath);
         } catch (error) {
-            throw new Error(`Audio clip "${this.sourcePath}" could not be read: ${describeError(error)}`);
+            throw new Error(`Audio clip "${this.sourcePath}" could not be read: ${errorText(error)}`);
         }
     }
 }

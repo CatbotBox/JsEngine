@@ -27,6 +27,7 @@ import {compareText} from "../generate/projectSources";
 import {RecordingFileSource} from "./recordingFileSource";
 import {isWebProjectDataFile} from "./webDistFiles";
 import {BYTES_PER_MB} from "../../engine/math/units";
+import {errorText} from "../../engine/debugging/errorText";
 
 const WRITABLE = true;
 export const ON_DEMAND_PREFAB_BYTES = 16 * BYTES_PER_MB;
@@ -48,10 +49,6 @@ interface ProjectDocument {
 interface RecordedFiles {
     readonly read: ReadonlySet<string>;
     readonly statted: ReadonlySet<string>;
-}
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 function isPrefab(document: ProjectDocument): boolean {
@@ -140,7 +137,7 @@ class ProjectAssetRecorder {
             try {
                 preloads = assetReferencePreloads(reference, this.registry, this.projectFiles);
             } catch (error) {
-                throw new Error(`could not read whether ${path} is preloaded: ${describeError(error)}`);
+                throw new Error(`could not read whether ${path} is preloaded: ${errorText(error)}`);
             }
             this.defaultPreloads.set(key, preloads);
         }
@@ -162,7 +159,7 @@ class ProjectAssetRecorder {
         try {
             return this.parsedDocument(path);
         } catch (error) {
-            throw new Error(`could not read the asset references of ${this.sitePath(path)}: ${describeError(error)}`);
+            throw new Error(`could not read the asset references of ${this.sitePath(path)}: ${errorText(error)}`);
         }
     }
 
@@ -199,7 +196,7 @@ class ProjectAssetRecorder {
         try {
             nested = assetType.referencedAssets(reference.path, new RecordingFileSource(joinPath(this.root, this.projectDirectory), this.base.files));
         } catch (error) {
-            throw new Error(`could not read the files that ${path} names: ${describeError(error)}`);
+            throw new Error(`could not read the files that ${path} names: ${errorText(error)}`);
         }
         this.nestedFiles.set(path, nested.map(nestedReference => this.sitePath(nestedReference.path)));
         for (const nestedReference of nested) this.record(nestedReference);
@@ -211,7 +208,7 @@ class ProjectAssetRecorder {
             Mesh.fromFile(projectPath, {files: directoryFileSource(this.writable, this.projectDirectory), inflate: this.base.inflate});
             Mesh.fromFile(projectPath, {files: directoryFileSource(recorder, this.projectDirectory), inflate: this.base.inflate});
         } catch (error) {
-            throw new Error(`could not load the mesh ${this.sitePath(projectPath)} that a scene, prefab or data asset names: ${describeError(error)}`);
+            throw new Error(`could not load the mesh ${this.sitePath(projectPath)} that a scene, prefab or data asset names: ${errorText(error)}`);
         }
         return recorder;
     }

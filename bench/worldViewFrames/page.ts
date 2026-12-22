@@ -2,7 +2,7 @@ import {FRAME_BACKENDS} from "./phases";
 import type {FrameBackend} from "./phases";
 import {BACKEND_SEPARATOR, BACKENDS_PARAMETER, PAGE_RESULT_PATH, SECONDS_PARAMETER, WARMUP_PARAMETER} from "./pageUrl";
 import type {ReceiverMessage, RunRequest} from "./protocol";
-import {errorText} from "./stats";
+import {errorText} from "../../src/engine/debugging/errorText";
 
 const RECEIVER_WORKER_URL = "receiver.worker.js";
 
