@@ -17,11 +17,11 @@ import {UiDrawList, UI_DRAW_PAINTER, UI_DRAW_TEXT} from "../../engine/ui/node/ui
 import {UiCheckboxSystem} from "../../engine/ui/checkbox/uiCheckboxSystem";
 import {UiText} from "../../engine/ui/node/uiText";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
-import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {installPixelsBackend} from "./pixelsBackend";
 import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 import {PIXELS_UI_TOGGLE_PASSES} from "./pixelsUiTogglePasses";
+import {rgbAt} from "./testing/pixelFrames";
 
 const SIZE = {widthPx: 160, heightPx: 64};
 const UNIT_HEIGHT_PX = 16;
@@ -42,11 +42,6 @@ const LABEL = "Log";
 interface Rendered {
     readonly frame: PixelFrame;
     readonly world: World;
-}
-
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
-    const i = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
 }
 
 function render(look: UiToggleLookChoice, on: boolean, mixed: boolean): Rendered {

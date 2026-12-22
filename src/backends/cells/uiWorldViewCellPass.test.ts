@@ -5,12 +5,12 @@ import type {ShownSize} from "../../engine/testing/worldViewScene";
 import {World} from "../../engine/core/world";
 import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
-import {CellKind, copyCellFrame, NO_COLOR} from "./cellFrame";
+import {CellKind, NO_COLOR} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
-import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
 import {CELLS_UI_PASSES} from "./uiCellPassSystem";
 import {CELLS_UI_WORLD_VIEW_PASSES} from "./uiWorldViewCellPassSystem";
+import {FrameKeeper} from "./testing/frameKeeper";
 
 const COLUMNS = 40;
 const ROWS = 12;
@@ -30,28 +30,6 @@ const RGB = 0x336699;
 const TOP_RGB = 0x112233;
 const WITH_OVERLAY = true;
 const WITHOUT_OVERLAY = false;
-
-class FrameKeeper implements CellPresenter {
-    public lastFrame: CellFrame | undefined;
-
-    public size(): CellPresenterSize {
-        return {columns: COLUMNS, rows: ROWS};
-    }
-
-    public onResize(): () => void {
-        return () => undefined;
-    }
-
-    public start(): void {
-    }
-
-    public stop(): void {
-    }
-
-    public present(frame: CellFrame): void {
-        this.lastFrame = copyCellFrame(frame);
-    }
-}
 
 function viewFrame(width: number, height: number): CellFrame {
     const cells = width * height;
@@ -77,7 +55,7 @@ function viewFrame(width: number, height: number): CellFrame {
 }
 
 function render(source: RecordingWorldViewSource, panelUnits: ShownSize, withOverlay: boolean = WITHOUT_OVERLAY): CellFrame {
-    const presenter = new FrameKeeper();
+    const presenter = new FrameKeeper(COLUMNS, ROWS);
     const world = new World({platform: new MemoryPlatform()});
     installCellsBackend(world, presenter, [...CELLS_UI_PASSES, ...CELLS_UI_WORLD_VIEW_PASSES]);
     world.entityManager.createEntity("camera", [new Camera()]);

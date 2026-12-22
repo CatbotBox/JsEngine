@@ -19,17 +19,16 @@ import {UiSize} from "../../engine/ui/node/uiSize";
 import {UiState} from "../../engine/ui/node/uiState";
 import {UiTreeIndex} from "../../engine/ui/node/uiTreeIndex";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
-import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {installPixelsBackend} from "./pixelsBackend";
 import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
+import {rgbAt} from "./testing/pixelFrames";
 
 const DOUBLE_REFERENCE_SIZE = {widthPx: 1280, heightPx: 768};
 const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
 const FITTED_SCALE = 2;
 const BUTTON_COLUMNS = 4, BUTTON_ROWS = 1;
 const SETTLE_STEPS = 3;
-const RED_SHIFT = 16, GREEN_SHIFT = 8;
 const BACKGROUND_RGB = 0x000000;
 const BUTTON_RGB = resolveTextColorRgb(TextColor.BLUE, BACKGROUND_RGB);
 
@@ -51,11 +50,6 @@ const PROBES: readonly ScreenPoint[] = [
     {x: 1, y: 2.1, insideFittedButton: OUTSIDE},
     {x: 20, y: 10, insideFittedButton: OUTSIDE},
 ];
-
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
-    const i = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
-}
 
 function drawnAt(frame: PixelFrame, point: ScreenPoint): boolean {
     return rgbAt(frame, Math.floor(point.x * UNIT_WIDTH_PX), Math.floor(point.y * UNIT_HEIGHT_PX)) === BUTTON_RGB;

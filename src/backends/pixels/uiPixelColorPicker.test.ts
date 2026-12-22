@@ -17,17 +17,15 @@ import {UI_INPUT_SYSTEMS} from "../../engine/ui/input/uiInputSystems";
 import {UiOffset} from "../../engine/ui/node/uiOffset";
 import {UI_POPUP_SYSTEMS} from "../../engine/ui/popup/uiPopupDismissSystem";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
-import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {installPixelsBackend} from "./pixelsBackend";
 import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
+import {rgbAt} from "./testing/pixelFrames";
 
 const SIZE = {widthPx: 400, heightPx: 400};
 const SETTLE_STEPS = 3;
 const UNIT_WIDTH_PX = 8;
 const UNIT_HEIGHT_PX = 16;
-const RED_SHIFT = 16;
-const GREEN_SHIFT = 8;
 const FIELD_X = 1;
 const FIELD_Y = 1;
 const RED = 0xFF0000;
@@ -45,11 +43,6 @@ interface PixelBox {
     readonly top: number;
     readonly right: number;
     readonly bottom: number;
-}
-
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
-    const i = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
 }
 
 function renderOpenPicker(): Rendered {

@@ -20,11 +20,11 @@ import {measuredContentOf} from "../../engine/ui/node/uiEntityContent";
 import {UI_INPUT_SYSTEMS} from "../../engine/ui/input/uiInputSystems";
 import {UiOffset} from "../../engine/ui/node/uiOffset";
 import {UI_POPUP_SYSTEMS} from "../../engine/ui/popup/uiPopupDismissSystem";
-import {CellKind, copyCellFrame, NO_COLOR} from "./cellFrame";
+import {CellKind, NO_COLOR} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
-import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
 import {CELLS_UI_PASSES} from "./uiCellPassSystem";
+import {FrameKeeper} from "./testing/frameKeeper";
 
 const COLUMNS = 48;
 const ROWS = 24;
@@ -41,28 +41,6 @@ const SAMPLED_ROW = 2;
 const HEX_LEFT = FIELD_X + DEFAULT_COLOR_SWATCH_COLUMNS + DEFAULT_COLOR_SWATCH_GAP_COLUMNS;
 
 type Halves = readonly [top: number, bottom: number];
-
-class FrameKeeper implements CellPresenter {
-    public lastFrame: CellFrame | undefined;
-
-    public size(): CellPresenterSize {
-        return {columns: COLUMNS, rows: ROWS};
-    }
-
-    public onResize(): () => void {
-        return () => undefined;
-    }
-
-    public start(): void {
-    }
-
-    public stop(): void {
-    }
-
-    public present(frame: CellFrame): void {
-        this.lastFrame = copyCellFrame(frame);
-    }
-}
 
 interface Rendered {
     readonly frame: CellFrame;
@@ -82,7 +60,7 @@ function quantised(rgb: number): number {
 }
 
 function renderOpenPicker(): Rendered {
-    const presenter = new FrameKeeper();
+    const presenter = new FrameKeeper(COLUMNS, ROWS);
     const world = new World({platform: new MemoryPlatform()});
     installCellsBackend(world, presenter, CELLS_UI_PASSES);
     createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_COLOR_FIELD_SYSTEMS]);

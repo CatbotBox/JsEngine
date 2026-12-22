@@ -1,7 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {createSystems} from "../../engine/core/createSystems";
-import {System, Unchanged} from "../../engine/core";
 import {World} from "../../engine/core/world";
 import type {Component, Entity, EntityManager} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
@@ -12,20 +11,16 @@ import {isGlyphColumnLit} from "../../engine/rendering/text/pixelFont";
 import {FULL_COVERAGE} from "../../engine/rendering/text/glyphSource";
 import type {GlyphSource} from "../../engine/rendering/text/glyphSource";
 import {HostGlyphSource} from "../../engine/rendering/text/hostGlyphSource";
-import {Children} from "../../engine/translation/children";
-import {Parent} from "../../engine/translation/parent";
-import type {UiBorderStyle, UiTextAlign, UiTextOverflow} from "../../engine/ui/layout/flexStyle";
+import type {UiBorderStyle} from "../../engine/ui/layout/flexStyle";
 import {UiBox} from "../../engine/ui/node/uiBox";
 import {UI_GLYPH_SOURCES, UiDisplaySettings} from "../../engine/ui/node/uiDisplaySettings";
 import type {UiGlyphSourceKind} from "../../engine/ui/node/uiDisplaySettings";
 import {UiDrawList} from "../../engine/ui/node/uiDrawList";
 import {UiLayout} from "../../engine/ui/node/uiLayout";
 import {UiOffset} from "../../engine/ui/node/uiOffset";
-import {UiScale} from "../../engine/ui/node/uiScale";
 import {UiScaleSnapping} from "../../engine/ui/node/uiScaleSnapping";
 import {UiScroll} from "../../engine/ui/node/uiScroll";
 import {UiSize} from "../../engine/ui/node/uiSize";
-import {UiText} from "../../engine/ui/node/uiText";
 import {UiTextField} from "../../engine/ui/textField/uiTextField";
 import {UiFocus} from "../../engine/ui/input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../../engine/ui/input/uiInputSystems";
@@ -47,15 +42,12 @@ import {UiTooltip} from "../../engine/ui/popup/uiTooltip";
 import {UI_TOOLTIP_SYSTEMS} from "../../engine/ui/popup/uiTooltipSystem";
 import {builtInUiTooltipTheme, UiTooltipTheme} from "../../engine/ui/popup/uiTooltipTheme";
 import {UiList} from "../../engine/ui/list/uiList";
-import {UiListRow} from "../../engine/ui/list/uiListRow";
 import {selectListRows} from "../../engine/ui/list/uiListSelecting";
 import {UI_LIST_SYSTEMS} from "../../engine/ui/list/uiListLookSystem";
 import {builtInUiListTheme, UiListTheme} from "../../engine/ui/list/uiListTheme";
 import {UiTreeSources} from "../../engine/ui/list/uiTreeSources";
-import type {UiTreeSource} from "../../engine/ui/list/uiTreeSources";
 import {UiTreeTheme} from "../../engine/ui/list/uiTreeTheme";
 import {UiTreeView} from "../../engine/ui/list/uiTreeView";
-import type {UiTreeKey} from "../../engine/ui/list/uiTreeView";
 import {setTreeNodeExpanded} from "../../engine/ui/list/uiTreeNodes";
 import {TREE_COLLAPSED_GLYPH, TREE_EXPANDED_GLYPH} from "../../engine/ui/list/uiTreeRowDrawer";
 import {UI_TREE_VIEW_SYSTEMS} from "../../engine/ui/list/uiTreeRenameSystem";
@@ -75,6 +67,10 @@ import {DRAWN_TILE_SIZE_PX} from "./pixelDrawnTiles";
 import {installPixelsBackend} from "./pixelsBackend";
 import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 import {PixelRenderSettings} from "./pixelRenderSettings";
+import {rgbAt, boundsOf} from "./testing/pixelFrames";
+import type {PixelBounds} from "./testing/pixelFrames";
+import {attachChildren, fixedWidth, scaled, fixedSize} from "../../engine/testing/uiTestRig";
+import {colouredText, RowNumberFillSystem, NestedTreeSource} from "../../engine/testing/uiWidgetScenes";
 
 const SIZE = {widthPx: 240, heightPx: 160};
 const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
@@ -99,7 +95,6 @@ const WIDE_TEXT_ROW = 4;
 const ELLIPSIS_ROW = 3;
 const LAST_HELLO_COLUMN = 5;
 const PROBE_PX = 40;
-const RED_SHIFT = 16, GREEN_SHIFT = 8;
 const ALPHA_BYTE = 3;
 const DRAWN = 1;
 
@@ -140,14 +135,6 @@ interface ScaleCase {
     readonly unitHeightPx: number;
 }
 
-interface PixelBounds {
-    readonly left: number;
-    readonly top: number;
-    readonly right: number;
-    readonly bottom: number;
-    readonly pixels: number;
-}
-
 const ANCHORS: readonly AnchorCase[] = [
     {name: "top-left", x: START, y: START},
     {name: "top-right", x: END, y: START},
@@ -181,11 +168,6 @@ interface Rendered {
     readonly world: World;
 }
 
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
-    const i = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
-}
-
 function alphaAt(frame: PixelFrame, x: number, y: number): number {
     return frame.rgba[(y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL + ALPHA_BYTE];
 }
@@ -208,33 +190,6 @@ function rgbsIn(frame: PixelFrame, left: number, top: number, right: number, bot
     return colours;
 }
 
-function text(value: string, foreground: TextColor, alignX: UiTextAlign = "start", overflow: UiTextOverflow = "clip"): UiText {
-    const component = new UiText();
-    component.text = value;
-    component.foreground = foreground;
-    component.alignX = alignX;
-    component.overflow = overflow;
-    return component;
-}
-
-function fixedWidth(width: number): UiSize {
-    const size = new UiSize();
-    size.widthMode = "fixed";
-    size.width = width;
-    return size;
-}
-
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
-
-function uiScale(scale: number): UiScale {
-    const component = new UiScale();
-    component.scale = scale;
-    return component;
-}
-
 function pinTerminalLookThemes(world: World): void {
     for (const theme of [new UiButtonTheme(), new UiToggleTheme(), new UiSliderTheme(), new UiModalTheme(), new UiTooltipTheme(), new UiListTheme()]) world.resources.insert(theme);
 }
@@ -254,7 +209,7 @@ function renderPanel(border: UiBorderStyle = "single", scale: number = 1, corner
     return render(em => {
         const rootLayout = new UiLayout();
         rootLayout.align = "start";
-        const root = em.createEntity("root", [uiScale(scale), rootLayout]);
+        const root = em.createEntity("root", [scaled(scale), rootLayout]);
         const panelLayout = new UiLayout();
         panelLayout.align = "start";
         panelLayout.clip = true;
@@ -264,12 +219,12 @@ function renderPanel(border: UiBorderStyle = "single", scale: number = 1, corner
         box.borderColor = TextColor.BRIGHT_WHITE;
         box.cornerRadius = cornerRadius;
         const panel = em.createEntity("panel", [panelLayout, fixedWidth(PANEL_WIDTH), box]);
-        attach(em, root, [panel]);
-        attach(em, panel, [
-            em.createEntity("hello", [text("Hello", TextColor.YELLOW)]),
-            em.createEntity("centred", [text("ab", TextColor.GREEN, "center"), fixedWidth(CONTENT_WIDTH)]),
-            em.createEntity("ellipsis", [text("abcdefghijkl", TextColor.CYAN, "start", "ellipsis"), fixedWidth(CONTENT_WIDTH)]),
-            em.createEntity("wide", [text("0123456789ABCDEF", TextColor.RED)]),
+        attachChildren(em, root, [panel]);
+        attachChildren(em, panel, [
+            em.createEntity("hello", [colouredText("Hello", TextColor.YELLOW)]),
+            em.createEntity("centred", [colouredText("ab", TextColor.GREEN, "center"), fixedWidth(CONTENT_WIDTH)]),
+            em.createEntity("ellipsis", [colouredText("abcdefghijkl", TextColor.CYAN, "start", "ellipsis"), fixedWidth(CONTENT_WIDTH)]),
+            em.createEntity("wide", [colouredText("0123456789ABCDEF", TextColor.RED)]),
         ]);
     });
 }
@@ -278,23 +233,8 @@ function renderAnchoredLabel(anchor: AnchorCase, displayScale: number): PixelFra
     return render((em, world) => {
         world.resources.insert(new HostGlyphSource(new SolidGlyphSource()));
         world.resources.insert(Object.assign(new UiDisplaySettings(), {scale: displayScale, glyphSource: UI_GLYPH_SOURCES.host}));
-        em.createEntity("fps", [text(LABEL, TextColor.RED), Object.assign(new UiOffset(), {anchorX: anchor.x, anchorY: anchor.y})]);
+        em.createEntity("fps", [colouredText(LABEL, TextColor.RED), Object.assign(new UiOffset(), {anchorX: anchor.x, anchorY: anchor.y})]);
     }).frame;
-}
-
-function boundsOf(frame: PixelFrame, rgb: number): PixelBounds {
-    let left = frame.widthPx, top = frame.heightPx, right = 0, bottom = 0, pixels = 0;
-    for (let y = 0; y < frame.heightPx; y++) {
-        for (let x = 0; x < frame.widthPx; x++) {
-            if (rgbAt(frame, x, y) !== rgb) continue;
-            left = Math.min(left, x);
-            top = Math.min(top, y);
-            right = Math.max(right, x + 1);
-            bottom = Math.max(bottom, y + 1);
-            pixels++;
-        }
-    }
-    return {left, top, right, bottom, pixels};
 }
 
 function labelBoundsAt(anchor: AnchorCase, {unitWidthPx, unitHeightPx}: ScaleCase): PixelBounds {
@@ -400,9 +340,9 @@ describe("UiPixelPassSystem", () => {
         const placedBox = (x: number, y: number, width: number, height: number, background: TextColor): Component[] =>
             [Object.assign(new UiOffset(), {x, y}), Object.assign(new UiSize(), {widthMode: "fixed", width, heightMode: "fixed", height}), Object.assign(new UiBox(), {background})];
         const {frame} = render(em => {
-            const panel = em.createEntity("panel", [...placedBox(PANEL_OFFSET_UNITS, PANEL_OFFSET_UNITS, PANEL_WIDTH, PANEL_HEIGHT, TextColor.BLUE), uiScale(HALF_SCALE)]);
-            attach(em, panel, [em.createEntity("inner", placedBox(INNER_OFFSET_UNITS, INNER_OFFSET_UNITS, INNER_SIZE_UNITS, INNER_SIZE_UNITS, TextColor.RED))]);
-            attach(em, em.createEntity("root", [new UiLayout()]), [panel]);
+            const panel = em.createEntity("panel", [...placedBox(PANEL_OFFSET_UNITS, PANEL_OFFSET_UNITS, PANEL_WIDTH, PANEL_HEIGHT, TextColor.BLUE), scaled(HALF_SCALE)]);
+            attachChildren(em, panel, [em.createEntity("inner", placedBox(INNER_OFFSET_UNITS, INNER_OFFSET_UNITS, INNER_SIZE_UNITS, INNER_SIZE_UNITS, TextColor.RED))]);
+            attachChildren(em, em.createEntity("root", [new UiLayout()]), [panel]);
         });
         const panelLeft = PANEL_OFFSET_UNITS * UNIT_WIDTH_PX, panelTop = PANEL_OFFSET_UNITS * UNIT_HEIGHT_PX;
         const innerLeft = panelLeft + INNER_OFFSET_UNITS * HALF_UNIT_WIDTH_PX, innerTop = panelTop + INNER_OFFSET_UNITS * HALF_UNIT_HEIGHT_PX;
@@ -417,7 +357,7 @@ describe("UiPixelPassSystem", () => {
         const settings = new PixelRenderSettings();
         const {world} = render((em, renderWorld) => {
             renderWorld.resources.insert(settings);
-            em.createEntity("root", [uiScale(UNSNAPPED_SCALE), text("A", TextColor.RED)]);
+            em.createEntity("root", [scaled(UNSNAPPED_SCALE), colouredText("A", TextColor.RED)]);
         });
         expect(world.resources.get(UiDrawList).slotScales).toEqual([SNAPPED_UNIT_WIDTH_PX / PIXELS_PER_SCREEN_UNIT_X]);
         settings.pixelsPerScreenUnitX = SMALLER_PIXELS_PER_SCREEN_UNIT_X;
@@ -428,7 +368,7 @@ describe("UiPixelPassSystem", () => {
     test("on a transparent overlay antialiased text keeps its colour and blends its alpha", () => {
         const overlaysScene = true;
         const {frame} = render(em => {
-            em.createEntity("root", [uiScale(SCALED), text("A", TextColor.RED)]);
+            em.createEntity("root", [scaled(SCALED), colouredText("A", TextColor.RED)]);
         }, overlaysScene);
         const alphas = new Set<number>();
         for (let y = 0; y < SCALED_UNIT_HEIGHT_PX; y++) {
@@ -446,7 +386,7 @@ describe("UiPixelPassSystem", () => {
         const {world} = render(em => {
             const box = new UiBox();
             box.background = TextColor.BLUE;
-            root = em.createEntity("root", [uiScale(1), box]);
+            root = em.createEntity("root", [scaled(1), box]);
         });
         expect(rgbsIn(world.resources.get(PixelFramebuffer).toPixelFrame(), 0, 0, SIZE.widthPx, SIZE.heightPx).has(BLUE_RGB)).toBe(true);
         world.entityManager.destroyEntity(root!);
@@ -458,15 +398,15 @@ describe("UiPixelPassSystem", () => {
         const {frame} = render(em => {
             const rootLayout = new UiLayout();
             rootLayout.align = "start";
-            const root = em.createEntity("root", [uiScale(1), rootLayout]);
+            const root = em.createEntity("root", [scaled(1), rootLayout]);
             const size = fixedWidth(PANEL_WIDTH);
             size.heightMode = "fixed";
             size.height = PANEL_HEIGHT;
             const list = em.createEntity("list", [new UiScroll(), size]);
-            attach(em, root, [list]);
+            attachChildren(em, root, [list]);
             const rows: Entity[] = [];
-            for (let i = 0; i < PANEL_HEIGHT * 2; i++) rows.push(em.createEntity(`row${i}`, [text(`item ${i}`, TextColor.YELLOW)]));
-            attach(em, list, rows);
+            for (let i = 0; i < PANEL_HEIGHT * 2; i++) rows.push(em.createEntity(`row${i}`, [colouredText(`item ${i}`, TextColor.YELLOW)]));
+            attachChildren(em, list, rows);
         });
         const barLeft = (PANEL_WIDTH - 1) * UNIT_WIDTH_PX, thumbBottom = PANEL_HEIGHT / 2 * UNIT_HEIGHT_PX;
         const barRight = PANEL_WIDTH * UNIT_WIDTH_PX, trackBottom = PANEL_HEIGHT * UNIT_HEIGHT_PX;
@@ -481,7 +421,7 @@ describe("UiPixelPassSystem", () => {
             createSystems(world, UI_INPUT_SYSTEMS);
             const rootLayout = new UiLayout();
             rootLayout.align = "start";
-            const root = em.createEntity("root", [uiScale(1), rootLayout]);
+            const root = em.createEntity("root", [scaled(1), rootLayout]);
             const panelLayout = new UiLayout();
             panelLayout.align = "start";
             panelLayout.clip = true;
@@ -492,8 +432,8 @@ describe("UiPixelPassSystem", () => {
             textField.caretColor = TextColor.BRIGHT_YELLOW;
             textField.selectOnFocus = false;
             const field = em.createEntity("field", [textField, fixedWidth(FIELD_WIDTH)]);
-            attach(em, root, [panel]);
-            attach(em, panel, [field]);
+            attachChildren(em, root, [panel]);
+            attachChildren(em, panel, [field]);
             if (focused) world.resources.getOrCreate(UiFocus).focus(field);
         });
     }
@@ -528,7 +468,7 @@ describe("UiPixelPassSystem", () => {
         const rendered = render((em, world) => {
             if (withHostGlyphs) world.resources.insert(new HostGlyphSource(host));
             if (settings !== undefined) world.resources.insert(settings);
-            em.createEntity("root", [uiScale(scale), text("A", TextColor.RED)]);
+            em.createEntity("root", [scaled(scale), colouredText("A", TextColor.RED)]);
         });
         return {rendered, host, settings};
     }
@@ -579,10 +519,10 @@ describe("UiPixelPassSystem text backgrounds", () => {
         const {frame} = render(em => {
             const rootLayout = new UiLayout();
             rootLayout.align = "start";
-            const root = em.createEntity("root", [uiScale(1), rootLayout]);
-            const label = text("ab", TextColor.YELLOW, "center");
+            const root = em.createEntity("root", [scaled(1), rootLayout]);
+            const label = colouredText("ab", TextColor.YELLOW, "center");
             label.background = TextColor.RED;
-            attach(em, root, [em.createEntity("label", [label, fixedWidth(CONTENT_WIDTH)])]);
+            attachChildren(em, root, [em.createEntity("label", [label, fixedWidth(CONTENT_WIDTH)])]);
         });
         const left = RUN_START_COLUMN * UNIT_WIDTH_PX, right = left + RUN_COLUMNS * UNIT_WIDTH_PX;
         const filled = boundsOf(frame, RED_RGB);
@@ -605,10 +545,10 @@ describe("UiPixelPassSystem toggles", () => {
             createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS]);
             const rootLayout = new UiLayout();
             rootLayout.align = "start";
-            const root = em.createEntity("root", [uiScale(1), rootLayout]);
+            const root = em.createEntity("root", [scaled(1), rootLayout]);
             const toggle = Object.assign(new UiToggle(), {on, look, onColor: TextColor.GREEN, offColor: TextColor.RED});
             const button = Object.assign(new UiButton(), {border: "none", paddingX: 0, foreground: TextColor.YELLOW});
-            attach(em, root, [em.createEntity("toggle", [toggle, button, text(TOGGLE_LABEL, TextColor.DEFAULT)])]);
+            attachChildren(em, root, [em.createEntity("toggle", [toggle, button, colouredText(TOGGLE_LABEL, TextColor.DEFAULT)])]);
         }).frame;
     }
 
@@ -648,10 +588,10 @@ describe("UiPixelPassSystem sliders", () => {
             createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_SLIDER_SYSTEMS]);
             const rootLayout = new UiLayout();
             rootLayout.align = "start";
-            const root = em.createEntity("root", [uiScale(1), rootLayout]);
+            const root = em.createEntity("root", [scaled(1), rootLayout]);
             const slider = Object.assign(new UiSlider(), {value, min: 0, max: LAST_VALUE, fillColor: TextColor.GREEN, trackColor: TextColor.BLUE, thumbColor: TextColor.RED});
             const button = Object.assign(new UiButton(), {border: "none", paddingX: 0, foreground: TextColor.YELLOW});
-            attach(em, root, [em.createEntity("slider", [slider, button, text(SLIDER_LABEL, TextColor.DEFAULT)])]);
+            attachChildren(em, root, [em.createEntity("slider", [slider, button, colouredText(SLIDER_LABEL, TextColor.DEFAULT)])]);
         }).frame;
     }
 
@@ -692,12 +632,12 @@ describe("UiPixelPassSystem modals and tooltips", () => {
     function renderModal(fields: Partial<UiModal>): PixelFrame {
         return render((em, world) => {
             createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_MODAL_SYSTEMS]);
-            em.createEntity("page", [uiScale(1), text("behind", TextColor.YELLOW)]);
-            const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: DIALOG_WIDTH, height: DIALOG_HEIGHT});
+            em.createEntity("page", [scaled(1), colouredText("behind", TextColor.YELLOW)]);
+            const size = fixedSize(DIALOG_WIDTH, DIALOG_HEIGHT);
             const dialog = em.createEntity("dialog", [new UiBox(), new UiLayout(), size]);
-            attach(em, dialog, [em.createEntity("question", [text("Sure?", TextColor.WHITE)])]);
-            const modal = em.createEntity("modal", [uiScale(1), Object.assign(new UiModal(), fields)]);
-            attach(em, modal, [dialog]);
+            attachChildren(em, dialog, [em.createEntity("question", [colouredText("Sure?", TextColor.WHITE)])]);
+            const modal = em.createEntity("modal", [scaled(1), Object.assign(new UiModal(), fields)]);
+            attachChildren(em, modal, [dialog]);
         }).frame;
     }
 
@@ -720,8 +660,8 @@ describe("UiPixelPassSystem modals and tooltips", () => {
         em.createEntity("camera", [new Camera()]);
         const rootLayout = new UiLayout();
         rootLayout.align = "start";
-        const root = em.createEntity("root", [uiScale(1), rootLayout]);
-        attach(em, root, [em.createEntity("help", [text("help", TextColor.WHITE), Object.assign(new UiTooltip(), {text: HELP_TIP})])]);
+        const root = em.createEntity("root", [scaled(1), rootLayout]);
+        attachChildren(em, root, [em.createEntity("help", [colouredText("help", TextColor.WHITE), Object.assign(new UiTooltip(), {text: HELP_TIP})])]);
         for (let step = 0; step < SETTLE_STEPS; step++) world.step();
         world.resources.getOrCreate(Input).enqueue({type: "pointerMove", x: 1, y: 0, ...NO_MODIFIERS});
         world.step(NO_TIME_MS);
@@ -732,19 +672,6 @@ describe("UiPixelPassSystem modals and tooltips", () => {
         expect(glyphMatchesFont(presenter.lastFrame!, "O", TIP_TEXT_COLUMN * UNIT_WIDTH_PX, TIP_ROW * UNIT_HEIGHT_PX, foregroundRgb, backgroundRgb)).toBe(true);
     });
 });
-
-class RowNumberFillSystem extends System {
-    private readonly _rows = this.createEntityQuery([UiListRow, UiText]);
-
-    onUpdate() {
-        this._rows.stream({read: {row: UiListRow}, write: {text: UiText}}, {filterLastUpdated: this.lastUpdateStamp}).consume(({row, text}) => {
-            const label = `row ${row.index}`;
-            if (text.text === label) return Unchanged;
-            text.text = label;
-            return undefined;
-        });
-    }
-}
 
 describe("UiPixelPassSystem lists", () => {
     const LIST_WIDTH = 12;
@@ -763,8 +690,8 @@ describe("UiPixelPassSystem lists", () => {
         world.getOrCreateSystem(RowNumberFillSystem);
         const em = world.entityManager;
         em.createEntity("camera", [new Camera()]);
-        const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: LIST_WIDTH, height: LIST_HEIGHT});
-        const list = em.createEntity("names", [uiScale(1), Object.assign(new UiList(), {rowCount: LIST_ROWS, selection: "multi"}), size]);
+        const size = fixedSize(LIST_WIDTH, LIST_HEIGHT);
+        const list = em.createEntity("names", [scaled(1), Object.assign(new UiList(), {rowCount: LIST_ROWS, selection: "multi"}), size]);
         for (let step = 0; step < SETTLE_STEPS; step++) world.step();
         selectListRows(world, list, [SELECTED]);
         em.getComponent<UiScroll>(list, UiScroll)!.scrollY = FIRST_SHOWN;
@@ -780,30 +707,6 @@ describe("UiPixelPassSystem lists", () => {
         expect(rgbsIn(frame, 0, selectedTop, UNIT_WIDTH_PX, selectedTop + UNIT_HEIGHT_PX)).toEqual(new Set([selectedRgb]));
     });
 });
-
-class NestedTreeSource implements UiTreeSource {
-    private readonly _children = new Map<UiTreeKey, readonly UiTreeKey[]>([["root", ["child"]], ["child", ["leaf"]], ["other", ["hidden"]]]);
-
-    public sourcesTreeOf(): boolean {
-        return true;
-    }
-
-    public versionOf(): number {
-        return 0;
-    }
-
-    public rootsOf(): readonly UiTreeKey[] {
-        return ["root", "other"];
-    }
-
-    public childrenOf(_view: Entity, key: UiTreeKey): readonly UiTreeKey[] {
-        return this._children.get(key) ?? [];
-    }
-
-    public labelOf(_view: Entity, key: UiTreeKey): string {
-        return String(key);
-    }
-}
 
 describe("UiPixelPassSystem tree views", () => {
     const TREE_WIDTH = 16;
@@ -829,8 +732,8 @@ describe("UiPixelPassSystem tree views", () => {
             world.resources.getOrCreate(UiTreeSources).add(new NestedTreeSource());
             world.resources.insert(Object.assign(new UiTreeTheme(), {disclosureColor: TextColor.MAGENTA}));
             world.resources.insert(Object.assign(new UiDisplaySettings(), {glyphSource: UI_GLYPH_SOURCES.host}));
-            const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: TREE_WIDTH, height: TREE_HEIGHT});
-            const view = em.createEntity("tree", [uiScale(1), new UiTreeView(), Object.assign(new UiList(), {rowForeground: TextColor.YELLOW}), size]);
+            const size = fixedSize(TREE_WIDTH, TREE_HEIGHT);
+            const view = em.createEntity("tree", [scaled(1), new UiTreeView(), Object.assign(new UiList(), {rowForeground: TextColor.YELLOW}), size]);
             for (let step = 0; step < SETTLE_STEPS; step++) world.step();
             setTreeNodeExpanded(world, view, "other", COLLAPSED);
         });
@@ -865,8 +768,8 @@ describe("UiPixelPassSystem drop indicator", () => {
             createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS]);
             world.resources.getOrCreate(UiTreeSources).add(new NestedTreeSource());
             world.resources.insert(Object.assign(new UiTreeTheme(), {dropOntoBackground: TextColor.GREEN, dropLineColor: TextColor.RED}));
-            const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: TREE_WIDTH, height: TREE_HEIGHT});
-            em.createEntity("tree", [uiScale(1), new UiTreeView(), size, Object.assign(new UiDraggable(), {kind: NODE}), Object.assign(new UiDropTarget(), {accepts: [NODE]})]);
+            const size = fixedSize(TREE_WIDTH, TREE_HEIGHT);
+            em.createEntity("tree", [scaled(1), new UiTreeView(), size, Object.assign(new UiDraggable(), {kind: NODE}), Object.assign(new UiDropTarget(), {accepts: [NODE]})]);
             const input = world.resources.getOrCreate(Input);
             for (let step = 0; step < SETTLE_STEPS; step++) world.step();
             input.enqueue({type: "pointerMove", x: LABEL_X, y: OTHER_ROW + MIDDLE, ...NO_MODIFIERS});
