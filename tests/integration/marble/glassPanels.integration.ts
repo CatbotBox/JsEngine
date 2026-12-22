@@ -39,7 +39,7 @@ function closeWithEscape(session: MarbleSession): void {
 async function checkTitlePanels(session: MarbleSession): Promise<void> {
     log("--- the records, stats, settings and reset panels are glass from the first frame they are laid out");
     const {driver, world} = session;
-    expect(await driver.titleLoaded() && glazed(world, "titlePanel"), "the title panel is glass");
+    expect(await driver.titleLoaded() && glazed(world, "frontPage"), "the title menu is glass");
     for (const [action, name] of [[MarbleMenuAction.OpenRecords, "recordsPanel"], [MarbleMenuAction.OpenStats, "statsPanel"]] as const) {
         open(session, action);
         expect(opensGlazed(session, name), `${name} is glass on its first frame`);
