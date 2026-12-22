@@ -183,6 +183,8 @@ const MASHED_KEYS: readonly Key[] = [Key.Enter, Key.Enter, Key.Escape, Key.S, Ke
 const STATUS_ROW_Y = 0;
 const RESET_DONE = "Records cleared.";
 const SWITCHABLE = true;
+const NEEDS_PLAYER_ACTION = true;
+const SWITCHES_FREELY = false;
 const FULLSCREEN = true;
 const WINDOWED = false;
 
@@ -1339,7 +1341,7 @@ function fullscreenRequestsOf(player: MemoryHostCommandPlayer): boolean[] {
 async function checkFullscreen(): Promise<void> {
     const store = new MemorySaveDataStore(), player = new MemoryHostCommandPlayer(), shop = await openGame(store, player);
     const reportWindow = (fullscreen: boolean) => {
-        shop.world.resources.get(Input).enqueue({type: "windowState", fullscreen, fullscreenSwitchable: SWITCHABLE});
+        shop.world.resources.get(Input).enqueue({type: "windowState", fullscreen, fullscreenSwitchable: SWITCHABLE, fullscreenNeedsPlayerAction: SWITCHES_FREELY});
         shop.step(KEY_FRAMES);
     };
     shop.step(SETTLE_FRAMES);
@@ -1361,10 +1363,34 @@ async function checkFullscreen(): Promise<void> {
     const laterPlayer = new MemoryHostCommandPlayer(), later = await openGame(store, laterPlayer);
     later.step(SETTLE_FRAMES);
     const askedEarly = fullscreenRequestsOf(laterPlayer).length;
-    later.world.resources.get(Input).enqueue({type: "windowState", fullscreen: WINDOWED, fullscreenSwitchable: SWITCHABLE});
+    later.world.resources.get(Input).enqueue({type: "windowState", fullscreen: WINDOWED, fullscreenSwitchable: SWITCHABLE, fullscreenNeedsPlayerAction: SWITCHES_FREELY});
     later.step(SETTLE_FRAMES);
     expect(askedEarly === 0 && fullscreenRequestsOf(laterPlayer).join() === `${FULLSCREEN}`, "the next start asks for fullscreen again, once, when the host says it can switch");
     later.world.stop();
+}
+
+async function checkBrowserFullscreen(): Promise<void> {
+    const store = new MemorySaveDataStore([[DISPLAY_DOCUMENT.key, saveDocumentText(DISPLAY_DOCUMENT.version, {fullscreen: FULLSCREEN})]]);
+    const player = new MemoryHostCommandPlayer(), shop = await openGame(store, player);
+    const reportWindow = (fullscreen: boolean) => {
+        shop.world.resources.get(Input).enqueue({type: "windowState", fullscreen, fullscreenSwitchable: SWITCHABLE, fullscreenNeedsPlayerAction: NEEDS_PLAYER_ACTION});
+        shop.step(SETTLE_FRAMES);
+    };
+    shop.step(SETTLE_FRAMES);
+    reportWindow(WINDOWED);
+    const askedAtLaunch = fullscreenRequestsOf(player).length;
+    moveTo(shop, ShopMenuAction.Settings);
+    shop.tap(Key.Enter);
+    shop.step(KEY_FRAMES);
+    expect(askedAtLaunch === 0 && shop.screen.text().includes(FULLSCREEN_OFF_LABEL), "a browser starts windowed with fullscreen saved: nothing is asked at launch and Settings shows it off");
+    moveTo(shop, ShopMenuAction.ToggleFullscreen);
+    shop.tap(Key.Enter);
+    expect(fullscreenRequestsOf(player).join() === `${FULLSCREEN}`, "the player's own key press asks the browser for fullscreen");
+    reportWindow(FULLSCREEN);
+    const shownOn = shop.screen.text().includes(FULLSCREEN_ON_LABEL);
+    reportWindow(WINDOWED);
+    expect(shownOn && shop.screen.text().includes(FULLSCREEN_OFF_LABEL) && fullscreenRequestsOf(player).join() === `${FULLSCREEN}`, "leaving fullscreen with the browser's own Escape shows it off and asks for nothing");
+    shop.world.stop();
 }
 
 async function checkResetRecords(): Promise<void> {
@@ -2302,7 +2328,7 @@ async function checkFirstRuns(): Promise<void> {
 
 const CHECKS: readonly (() => Promise<void>)[] = [
     checkFirstRuns, checkDifficultyChoice, checkOlderSaves, checkUpgradesAndEvents, checkSaveBeforeUpgrades, checkCoaching, checkCoachingOff,
-    checkHowToPlay, checkSettings, checkFullscreen, checkResetRecords, checkGoals, checkGoalsPage,
+    checkHowToPlay, checkSettings, checkFullscreen, checkBrowserFullscreen, checkResetRecords, checkGoals, checkGoalsPage,
     checkDecorate, checkReactions, checkMoneyAndStockEffects, checkSummaries, checkRushOrders, checkRushFreeSave,
     checkSaveBeforeNotes, checkLateRent, checkTouchLayout, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
 ];
