@@ -1,3 +1,4 @@
+import type {HostedWorker, HostedWorkerFailureListener} from "../../engine/hostedWorlds/hostedWorld";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {NetworkConditions} from "../../engine/network/networkConditions";
 import type {EditorRequest, EditorResultOf} from "../editorProtocol";
@@ -44,11 +45,14 @@ const QUIT_MESSAGE_TYPE = "quit";
 const WORKER_FAILED_TEXT = "the editor worker failed";
 
 type WorkerMessageListener = (event: {readonly data: unknown}) => void;
+type FrameListener = () => void;
 
-export class ProjectWorldWorker {
+export class ProjectWorldWorker implements HostedWorker {
     public readonly sceneViewPort: SceneViewPort;
     private disposed = false;
     private readonly sceneViewListeners = new Set<WorkerMessageListener>();
+    private readonly frameListeners = new Set<FrameListener>();
+    private readonly failureListeners = new Set<HostedWorkerFailureListener>();
 
     private constructor(
         public readonly workerUrl: string,
@@ -88,7 +92,10 @@ export class ProjectWorldWorker {
         return new Promise<ProjectWorldWorker>((resolve, reject) => {
             const fail = (text: string): void => {
                 if (world !== undefined) {
-                    if (!world.disposed) start.onFailed(world, text);
+                    if (!world.disposed) {
+                        world.failed(text);
+                        start.onFailed(world, text);
+                    }
                     return;
                 }
                 if (stopped) return;
@@ -106,8 +113,12 @@ export class ProjectWorldWorker {
                 if (textInput.receive(event.data)) return;
                 const frame = projectWorldFrameOf(event.data, post, bitmapScreenUnit);
                 if (frame !== undefined) {
-                    if (world === undefined || world.disposed) frame.release();
-                    else start.onFrame(world, frame);
+                    if (world === undefined || world.disposed) {
+                        frame.release();
+                    } else {
+                        start.onFrame(world, frame);
+                        world.frameArrived();
+                    }
                     return;
                 }
                 const fields = worldMessageFieldsOf(event.data);
@@ -120,6 +131,26 @@ export class ProjectWorldWorker {
             });
             worker.addEventListener("error", event => fail(event.message ?? WORKER_FAILED_TEXT));
         });
+    }
+
+    public onFrame(listener: FrameListener): () => void {
+        const entry: FrameListener = () => listener();
+        this.frameListeners.add(entry);
+        return () => {
+            this.frameListeners.delete(entry);
+        };
+    }
+
+    public onFailed(listener: HostedWorkerFailureListener): () => void {
+        const entry: HostedWorkerFailureListener = error => listener(error);
+        this.failureListeners.add(entry);
+        return () => {
+            this.failureListeners.delete(entry);
+        };
+    }
+
+    public stop(): void {
+        this.dispose();
     }
 
     public sendInput(events: readonly InputEvent[]): void {
@@ -144,9 +175,20 @@ export class ProjectWorldWorker {
         this.disposed = true;
         this.stopResizing();
         this.sceneViewListeners.clear();
+        this.frameListeners.clear();
+        this.failureListeners.clear();
         this.client.close();
         this.fileServing.dispose();
         this.fetchRelay.dispose();
         this.worker.terminate();
+    }
+
+    private frameArrived(): void {
+        for (const listener of [...this.frameListeners]) listener();
+    }
+
+    private failed(text: string): void {
+        const error = new Error(text);
+        for (const listener of [...this.failureListeners]) listener(error);
     }
 }
