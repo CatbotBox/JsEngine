@@ -9,6 +9,9 @@ const NEXT_DAY = 1;
 
 export function eveningTipOf(world: World): string {
     const state = world.resources.get(ShopState), tips = world.resources.get(ShopConfig).eveningTips;
+    const {risePerDayGold, lateFromDay, lateRisePerDayGold, lateWarningDays} = difficultyOf(world).rent, lateRise = risePerDayGold + lateRisePerDayGold;
+    if (state.day >= lateFromDay) return formatHudText(tips.rentClimbs, {rise: lateRise});
+    if (state.day >= lateFromDay - lateWarningDays) return formatHudText(tips.rentWillClimb, {day: lateFromDay, rise: lateRise});
     const {asks, stormedOut, sentAway, missed} = state.today, rent = rentDueOn(difficultyOf(world), state.day + NEXT_DAY);
     if (state.gold < rent) return formatHudText(tips.rentAhead, {gold: state.gold, rent});
     const missedSales = missed.reduce((total, count) => total + count, NONE);
