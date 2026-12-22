@@ -9,6 +9,10 @@ export class SwarmHud extends Component {
     public status: Entity = NULL_ENTITY;
     public stats: Entity = NULL_ENTITY;
     public banner: Entity = NULL_ENTITY;
+    public gameOver: Entity = NULL_ENTITY;
+    public gameOverText: Entity = NULL_ENTITY;
+    public gameOverMenu: Entity = NULL_ENTITY;
+    public gameOverPrompt: Entity = NULL_ENTITY;
     public bossBar: Entity = NULL_ENTITY;
     public titlePanel: Entity = NULL_ENTITY;
     public selection: Entity = NULL_ENTITY;

@@ -14,6 +14,13 @@ export class SwarmRunRequests extends Resource {
     public startFromTitle = false;
 }
 
+export function takeRestartRequest(world: World): boolean {
+    const requests = world.resources.tryGet(SwarmRunRequests);
+    if (requests === undefined || !requests.restart) return false;
+    requests.restart = false;
+    return true;
+}
+
 export function reloadSwarmState(world: World, state: SwarmState): void {
     const path = dataAssetPathOf(state);
     if (path === undefined || world.resources.get(DataAssets).reload(path) === undefined) {

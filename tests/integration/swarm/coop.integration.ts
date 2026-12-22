@@ -36,6 +36,8 @@ import {Enemy, EnemyShot} from "../../../demo/swarm/scripts/enemies/enemyCompone
 import {Spitter} from "../../../demo/swarm/scripts/enemies/enemyKindComponents";
 import {AimMarker, NETWORK_POSITION_STEP_UNITS, Ship} from "../../../demo/swarm/scripts/player/shipComponents";
 import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
+import {SwarmGameOverAction, SwarmGameOverButton} from "../../../demo/swarm/scripts/ui/gameOver/gameOverComponents";
+import {enabledMenuActionOf} from "../../../demo/swarm/scripts/ui/menuButtons";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/config";
 import {unlockEverySwarmOption} from "../../support/swarm/progress";
 import {fullLogoRow} from "../../support/swarm/screens";
@@ -251,6 +253,10 @@ function focusedPauseActionIn(world: World): SwarmPauseAction | undefined {
     const focused = world.resources.getOrCreate(UiFocus).focused;
     if (!world.entityManager.exists(focused)) return undefined;
     return world.entityManager.getComponent<SwarmPauseButton>(focused, SwarmPauseButton)?.action;
+}
+
+function focusedGameOverActionIn(world: World): SwarmGameOverAction | undefined {
+    return enabledMenuActionOf(world, world.resources.getOrCreate(UiFocus).focused, SwarmGameOverButton);
 }
 
 function restartDisabledIn(world: World): boolean {
@@ -840,6 +846,19 @@ async function main(): Promise<void> {
     expect(restarted && server.state.score === 0 && server.state.lives === firstRunLives, `the player's restart restarts the server's game (${server.state.phase}, score ${server.state.score}, ${server.state.lives} lives)`);
     const restartShown = await session.runUntil(() => first.state.phase === SwarmPhase.Playing && first.state.score === 0 && first.state.lives === firstRunLives);
     expect(restartShown, "the restarted game reaches the player");
+
+    server.state.lives = LAST_LIFE;
+    const overAgain = await session.runUntil(() => first.state.phase === SwarmPhase.GameOver && focusedGameOverActionIn(first.world) === SwarmGameOverAction.Retry);
+    first.tap(Key.Enter);
+    const retried = await session.runUntil(() => server.state.phase === SwarmPhase.Playing && first.state.phase === SwarmPhase.Playing);
+    expect(overAgain && retried, `RETRY on a player's game over screen restarts the server's game like R (${server.state.phase})`);
+    server.state.lives = LAST_LIFE;
+    await session.runUntil(() => first.state.phase === SwarmPhase.GameOver && focusedGameOverActionIn(first.world) === SwarmGameOverAction.Retry);
+    first.tap(Key.D);
+    await session.runUntil(() => focusedGameOverActionIn(first.world) === SwarmGameOverAction.Title);
+    first.tap(Key.Enter);
+    const leftFromGameOver = await session.runUntil(() => first.client.state === NetworkClientState.Disconnected && first.state.phase === SwarmPhase.Title && shipsIn(server.world).length === 0);
+    expect(leftFromGameOver && first.client.closeReason === NetworkCloseReason.ClosedLocally, `TITLE on the game over screen leaves the co-op game cleanly (${first.client.state}, ${first.client.closeReason})`);
 
     log(`first player stats: ${formatNetworkStats(first.stats())}`);
     log(`server stats: ${formatNetworkStats(server.world.resources.getOrCreate(NetworkStats))}`);

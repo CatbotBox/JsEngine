@@ -12,6 +12,7 @@ import {SwarmPauseMenu} from "../ui/pause/pauseComponents";
 import {SwarmArena} from "../arena/arena";
 import {SwarmPhase, SwarmRunOptions, SwarmState} from "../../generated/config";
 import {SWARM_CONFIG_FILE} from "../session";
+import {takeRestartRequest} from "../flow/runTransitions";
 import {SwarmUiDisplaySystem} from "../ui/settings/uiDisplay";
 
 const NEXT_PRESS = 1;
@@ -59,7 +60,7 @@ export class ShipCommandSystem extends System {
         const choosing = phase === SwarmPhase.Choosing && !menuOpen;
         this._aimsAtPointer = input.actionHeld(actions.fireAtPointer);
         this._bombPressed = phase === SwarmPhase.Playing && !menuOpen && input.actionPressed(actions.bomb);
-        this._restartPressed = phase === SwarmPhase.GameOver && input.actionPressed(actions.restart);
+        this._restartPressed = phase === SwarmPhase.GameOver && (takeRestartRequest(this.world) || input.actionPressed(actions.restart));
         this._augmentChoice = choosing ? this.pressedChoice(input, state.augmentChoices.length) : NO_AUGMENT_CHOICE;
         this._rerollPressed = choosing && input.actionPressed(actions.reroll);
         this._skipPressed = choosing && input.actionPressed(actions.skipAugment);

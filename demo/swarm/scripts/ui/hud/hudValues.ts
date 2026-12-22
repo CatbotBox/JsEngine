@@ -11,6 +11,7 @@ const ZERO_DIGIT = "0";
 const NO_MAGAZINE = 0;
 const NO_PICKS: readonly Int[] = [];
 const UNNAMED = "";
+const UNBOUNDED = Number.POSITIVE_INFINITY;
 
 export interface RunNames {
     readonly ship: string;
@@ -23,6 +24,8 @@ export class HudFrame {
     public options: SwarmRunOptions | undefined;
     public names: RunNames = {ship: UNNAMED, difficulty: UNNAMED};
     public ownedPicks: readonly Int[] = NO_PICKS;
+    public columns = UNBOUNDED;
+    public rows = UNBOUNDED;
     public localMagazine = NO_MAGAZINE;
     public localModel = FIRST_SHIP_MODEL;
 
