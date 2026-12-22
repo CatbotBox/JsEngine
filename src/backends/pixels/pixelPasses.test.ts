@@ -14,12 +14,12 @@ import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
 import {LocalPosition, LocalToWorld} from "../../engine/translation";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {PixelPresenterResource} from "./pixelPresenterResource";
-import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import {OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "./pixelPacking";
 import type {PixelFrame} from "./pixelFrame";
 import {TextSpritePixelPassSystem} from "./textSpritePixelPassSystem";
 import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";
 import {SpritePixelPassSystem} from "./2d/spritePixelPassSystem";
+import {rgbAt} from "./testing/pixelFrames";
 
 const SIZE = {widthPx: 64, heightPx: 48};
 const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
@@ -28,12 +28,6 @@ const GREEN_RGB = resolveTextColorRgb(TextColor.GREEN, BACKGROUND_RGB);
 const WHITE_RGB = 0xFFFFFF;
 const SPRITE_PIXEL_SIDE_PX = 8;
 const SETTLE_UPDATES = 2;
-const RED_SHIFT = 16, GREEN_SHIFT = 8;
-
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
-    const i = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
-}
 
 function glyphAt(frame: PixelFrame, character: string, left: number, top: number, litRgb: number): boolean {
     const codePoint = character.codePointAt(0)!;

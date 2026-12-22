@@ -8,12 +8,12 @@ import {TextColor} from "../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
 import type {UiLines} from "../../engine/ui/lines/uiLines";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
-import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {installPixelsBackend} from "./pixelsBackend";
 import {PIXELS_UI_LINES_PASSES} from "./uiLinesPixelPassSystem";
 import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
+import {rgbAt} from "./testing/pixelFrames";
 
 const SIZE = {widthPx: 240, heightPx: 192};
 const SETTLE_STEPS = 3;
@@ -23,8 +23,6 @@ const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
 const BACKGROUND_RGB = 0x000000;
 const RED_RGB = resolveTextColorRgb(TextColor.RED, BACKGROUND_RGB);
 const GREEN_RGB = resolveTextColorRgb(TextColor.GREEN, BACKGROUND_RGB);
-const RED_SHIFT = 16, GREEN_SHIFT = 8;
-const GREEN_BYTE = 1, BLUE_BYTE = 2;
 const THICK = 3;
 const REDRAWN_FRAMES = 1;
 
@@ -41,11 +39,6 @@ function render(draw: (lines: UiLines) => void, panelUnits: ShownSize = LINES_UN
     draw(createLinesScene(world.entityManager, LINES_UNITS, panelUnits));
     for (let step = 0; step < SETTLE_STEPS; step++) world.step();
     return {frame: presenter.lastFrame!, framebuffer: world.resources.get(PixelFramebuffer)};
-}
-
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
-    const at = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[at] << RED_SHIFT) | (frame.rgba[at + GREEN_BYTE] << GREEN_SHIFT) | frame.rgba[at + BLUE_BYTE];
 }
 
 function column(frame: PixelFrame, x: number, from: number, to: number): number[] {

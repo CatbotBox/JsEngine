@@ -5,8 +5,6 @@ import type {Entity, EntityManager, Resource} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
 import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
-import {Children} from "../../engine/translation/children";
-import {Parent} from "../../engine/translation/parent";
 import {UiBox} from "../../engine/ui/node/uiBox";
 import type {UiContentBox} from "../../engine/ui/node/uiContentBox";
 import {UiContentDrawers} from "../../engine/ui/node/uiContentDrawers";
@@ -18,12 +16,13 @@ import type {UiTreeIndex} from "../../engine/ui/node/uiTreeIndex";
 import {UiLayout} from "../../engine/ui/node/uiLayout";
 import {UiOffset} from "../../engine/ui/node/uiOffset";
 import {UiSize} from "../../engine/ui/node/uiSize";
-import {CellKind, copyCellFrame, NO_COLOR} from "./cellFrame";
+import {CellKind, NO_COLOR} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
-import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
 import {CELLS_UI_PASSES} from "./uiCellPassSystem";
 import {SpriteCellPassSettings} from "./2d/spriteCellPassSettings";
+import {FrameKeeper} from "./testing/frameKeeper";
+import {attachChildren} from "../../engine/testing/uiTestRig";
 
 const COLUMNS = 12;
 const ROWS = 6;
@@ -64,28 +63,6 @@ type DrawnCell = readonly [kind: number, top: number, bottom: number];
 type LitCell = readonly [x: number, y: number, cell: DrawnCell];
 
 const EMPTY: DrawnCell = [CellKind.Background, NO_COLOR, NO_COLOR];
-
-class FrameKeeper implements CellPresenter {
-    public lastFrame: CellFrame | undefined;
-
-    public size(): CellPresenterSize {
-        return {columns: COLUMNS, rows: ROWS};
-    }
-
-    public onResize(): () => void {
-        return () => undefined;
-    }
-
-    public start(): void {
-    }
-
-    public stop(): void {
-    }
-
-    public present(frame: CellFrame): void {
-        this.lastFrame = copyCellFrame(frame);
-    }
-}
 
 function cross(): SpriteImage {
     return SpriteImage.fromPattern([" # ", "###", " # "], {"#": WHITE_RGB});
@@ -133,11 +110,6 @@ function offset(x: number, y: number): UiOffset {
     return Object.assign(new UiOffset(), {x, y});
 }
 
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
-
 function fixedSize(width: number, height: number): UiSize {
     return Object.assign(new UiSize(), {widthMode: "fixed", width, heightMode: "fixed", height});
 }
@@ -173,7 +145,7 @@ function spriteSettings(halfBlock: boolean): SpriteCellPassSettings {
 }
 
 function render(build: (entityManager: EntityManager) => void, settings: readonly Resource[] = []): CellFrame {
-    const presenter = new FrameKeeper();
+    const presenter = new FrameKeeper(COLUMNS, ROWS);
     const world = new World({platform: new MemoryPlatform()});
     installCellsBackend(world, presenter, CELLS_UI_PASSES);
     world.entityManager.createEntity("camera", [new Camera()]);
@@ -201,7 +173,7 @@ function renderClippedCross(clipHeight: number): CellFrame {
         size.heightMode = "fixed";
         size.height = clipHeight;
         const clipper = em.createEntity("clipper", [layout, size, offset(IMAGE_X, IMAGE_Y)]);
-        attach(em, clipper, [em.createEntity("cross", [uiImage(cross())])]);
+        attachChildren(em, clipper, [em.createEntity("cross", [uiImage(cross())])]);
     });
 }
 
@@ -287,7 +259,7 @@ describe("UiCellPassSystem images", () => {
             coverSize.width = COVER_SIDE;
             coverSize.heightMode = "fixed";
             coverSize.height = COVER_SIDE;
-            attach(em, panel, [em.createEntity("cross", [uiImage(cross())]), em.createEntity("cover", [cover, coverSize, offset(0, 0)])]);
+            attachChildren(em, panel, [em.createEntity("cross", [uiImage(cross())]), em.createEntity("cover", [cover, coverSize, offset(0, 0)])]);
         });
         expect(cellAt(frame, IMAGE_X + 1, IMAGE_Y)).toEqual([CellKind.Rgb, QUANTISED_WHITE_RGB, QUANTISED_WHITE_RGB]);
         expect(cellAt(frame, IMAGE_X, IMAGE_Y)[0]).toBe(CellKind.Text);

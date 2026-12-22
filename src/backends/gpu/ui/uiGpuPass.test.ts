@@ -25,8 +25,6 @@ import {CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
 import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
 import {TextColor} from "../../../engine/rendering/textColor";
 import {DEFAULT_TEXT_BACKGROUND_RGB, resolveTextColorRgb} from "../../../engine/rendering/textColorPalette";
-import {Children} from "../../../engine/translation/children";
-import {Parent} from "../../../engine/translation/parent";
 import {UiBox} from "../../../engine/ui/node/uiBox";
 import {UiDrawList} from "../../../engine/ui/node/uiDrawList";
 import {UiLayout} from "../../../engine/ui/node/uiLayout";
@@ -75,6 +73,7 @@ import {
     UiGpuInstances,
 } from "./uiGpuInstances";
 import {GPU_UI_PASSES, UiGpuPassSystem} from "./uiGpuPassSystem";
+import {attachChildren} from "../../../engine/testing/uiTestRig";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SIZE = {widthPx: 240, heightPx: 160};
@@ -217,11 +216,6 @@ async function step(world: World, device: FakeGpuDevice): Promise<void> {
     await nextTask();
 }
 
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
-
 function startLayout(): UiLayout {
     const layout = new UiLayout();
     layout.align = "start";
@@ -241,9 +235,9 @@ function createPanel(entityManager: EntityManager): Entity {
     const label = new UiText();
     label.text = "Hello";
     label.foreground = TextColor.YELLOW;
-    attach(entityManager, root, [panel]);
+    attachChildren(entityManager, root, [panel]);
     const labelEntity = entityManager.createEntity("label", [label]);
-    attach(entityManager, panel, [labelEntity]);
+    attachChildren(entityManager, panel, [labelEntity]);
     return labelEntity;
 }
 

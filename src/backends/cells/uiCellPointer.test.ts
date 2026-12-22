@@ -2,13 +2,10 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {createSystems} from "../../engine/core/createSystems";
 import {World} from "../../engine/core/world";
-import type {Entity, EntityManager} from "../../engine/core";
 import {Input} from "../../engine/input/input";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
-import {Children} from "../../engine/translation/children";
-import {Parent} from "../../engine/translation/parent";
 import {UiBox} from "../../engine/ui/node/uiBox";
 import {UI_INPUT_SYSTEMS} from "../../engine/ui/input/uiInputSystems";
 import {UiLayout} from "../../engine/ui/node/uiLayout";
@@ -16,11 +13,10 @@ import {UiOffset} from "../../engine/ui/node/uiOffset";
 import {UiScale} from "../../engine/ui/node/uiScale";
 import {UiSize} from "../../engine/ui/node/uiSize";
 import {UiState} from "../../engine/ui/node/uiState";
-import {copyCellFrame} from "./cellFrame";
-import type {CellFrame} from "./cellFrame";
-import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
 import {CELLS_UI_PASSES} from "./uiCellPassSystem";
+import {FrameKeeper} from "./testing/frameKeeper";
+import {attachChildren} from "../../engine/testing/uiTestRig";
 
 const COLUMNS = 30;
 const ROWS = 10;
@@ -40,36 +36,9 @@ interface Probe {
     readonly drawn: boolean;
 }
 
-class FrameKeeper implements CellPresenter {
-    public lastFrame: CellFrame | undefined;
-
-    public size(): CellPresenterSize {
-        return {columns: COLUMNS, rows: ROWS};
-    }
-
-    public onResize(): () => void {
-        return () => undefined;
-    }
-
-    public start(): void {
-    }
-
-    public stop(): void {
-    }
-
-    public present(frame: CellFrame): void {
-        this.lastFrame = copyCellFrame(frame);
-    }
-}
-
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
-
 describe("UI pointer hits on the cells backend", () => {
     test("a box at fractional units is hit on exactly the cells it fills, fractional pointer positions included", () => {
-        const presenter = new FrameKeeper();
+        const presenter = new FrameKeeper(COLUMNS, ROWS);
         const world = new World({platform: new MemoryPlatform()});
         installCellsBackend(world, presenter, CELLS_UI_PASSES);
         createSystems(world, UI_INPUT_SYSTEMS);
@@ -89,7 +58,7 @@ describe("UI pointer hits on the cells backend", () => {
         const box = new UiBox();
         box.background = TextColor.RED;
         const target = entityManager.createEntity("box", [offset, size, box]);
-        attach(entityManager, root, [target]);
+        attachChildren(entityManager, root, [target]);
         for (let step = 0; step < SETTLE_STEPS; step++) world.step();
         const input = world.resources.getOrCreate(Input);
         const probes: Probe[] = [];

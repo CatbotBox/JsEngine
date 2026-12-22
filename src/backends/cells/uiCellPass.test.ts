@@ -1,13 +1,10 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {createSystems} from "../../engine/core/createSystems";
-import {System, Unchanged} from "../../engine/core";
 import {World} from "../../engine/core/world";
 import type {Entity, EntityManager} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
-import {Children} from "../../engine/translation/children";
-import {Parent} from "../../engine/translation/parent";
 import type {UiBorderStyle, UiTextAlign, UiTextOverflow} from "../../engine/ui/layout/flexStyle";
 import {UiBox} from "../../engine/ui/node/uiBox";
 import {UiDisplaySettings} from "../../engine/ui/node/uiDisplaySettings";
@@ -16,8 +13,6 @@ import {UiOffset} from "../../engine/ui/node/uiOffset";
 import {UiScale} from "../../engine/ui/node/uiScale";
 import {UiScaleSnapping} from "../../engine/ui/node/uiScaleSnapping";
 import {UiScroll} from "../../engine/ui/node/uiScroll";
-import {UiSize} from "../../engine/ui/node/uiSize";
-import {UiText} from "../../engine/ui/node/uiText";
 import {UiTextField} from "../../engine/ui/textField/uiTextField";
 import {UiFocus} from "../../engine/ui/input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../../engine/ui/input/uiInputSystems";
@@ -39,15 +34,12 @@ import {UiTooltip} from "../../engine/ui/popup/uiTooltip";
 import {UI_TOOLTIP_SYSTEMS} from "../../engine/ui/popup/uiTooltipSystem";
 import {builtInUiTooltipTheme} from "../../engine/ui/popup/uiTooltipTheme";
 import {UiList} from "../../engine/ui/list/uiList";
-import {UiListRow} from "../../engine/ui/list/uiListRow";
 import {selectListRows} from "../../engine/ui/list/uiListSelecting";
 import {UI_LIST_SYSTEMS} from "../../engine/ui/list/uiListLookSystem";
 import {builtInUiListTheme} from "../../engine/ui/list/uiListTheme";
 import {UiTreeSources} from "../../engine/ui/list/uiTreeSources";
-import type {UiTreeSource} from "../../engine/ui/list/uiTreeSources";
 import {UiTreeTheme} from "../../engine/ui/list/uiTreeTheme";
 import {UiTreeView} from "../../engine/ui/list/uiTreeView";
-import type {UiTreeKey} from "../../engine/ui/list/uiTreeView";
 import {setTreeNodeExpanded} from "../../engine/ui/list/uiTreeNodes";
 import {UI_TREE_VIEW_SYSTEMS} from "../../engine/ui/list/uiTreeRenameSystem";
 import {UiDraggable} from "../../engine/ui/input/uiDraggable";
@@ -58,11 +50,13 @@ import type {InputEvent} from "../../engine/input/inputEvent";
 import {Input} from "../../engine/input/input";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import {Key} from "../../engine/input/key";
-import {CellKind, copyCellFrame} from "./cellFrame";
+import {CellKind} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
-import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
 import {CELLS_UI_PASSES} from "./uiCellPassSystem";
+import {FrameKeeper} from "./testing/frameKeeper";
+import {attachChildren, fixedWidth, fixedSize} from "../../engine/testing/uiTestRig";
+import {colouredText, RowNumberFillSystem, NestedTreeSource} from "../../engine/testing/uiWidgetScenes";
 
 const COLUMNS = 30;
 const ROWS = 10;
@@ -108,26 +102,9 @@ interface DrawnCell {
     readonly kind: number;
 }
 
-class FrameKeeper implements CellPresenter {
-    public lastFrame: CellFrame | undefined;
-
-    public size(): CellPresenterSize {
-        return {columns: COLUMNS, rows: ROWS};
-    }
-
-    public onResize(): () => void {
-        return () => undefined;
-    }
-
-    public start(): void {
-    }
-
-    public stop(): void {
-    }
-
-    public present(frame: CellFrame): void {
-        this.lastFrame = copyCellFrame(frame);
-    }
+interface Rendered {
+    readonly frame: CellFrame;
+    readonly world: World;
 }
 
 function cellAt(frame: CellFrame, x: number, y: number): DrawnCell {
@@ -141,22 +118,6 @@ function rowText(frame: CellFrame, y: number, fromX: number, toX: number): strin
     return text;
 }
 
-function text(value: string, foreground: TextColor, alignX: UiTextAlign = "start", overflow: UiTextOverflow = "clip"): UiText {
-    const component = new UiText();
-    component.text = value;
-    component.foreground = foreground;
-    component.alignX = alignX;
-    component.overflow = overflow;
-    return component;
-}
-
-function fixedWidth(width: number): UiSize {
-    const size = new UiSize();
-    size.widthMode = "fixed";
-    size.width = width;
-    return size;
-}
-
 function box(background: TextColor, border: UiBorderStyle, borderColor: TextColor): UiBox {
     const component = new UiBox();
     component.background = background;
@@ -165,68 +126,58 @@ function box(background: TextColor, border: UiBorderStyle, borderColor: TextColo
     return component;
 }
 
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
-
-function renderPanel(border: UiBorderStyle = "single", requestedScale: number = 1, cornerRadius: number = SQUARE_CORNERS): {frame: CellFrame, world: World} {
-    const presenter = new FrameKeeper();
+function render(build: (entityManager: EntityManager, world: World) => void): Rendered {
+    const presenter = new FrameKeeper(COLUMNS, ROWS);
     const world = new World({platform: new MemoryPlatform()});
     installCellsBackend(world, presenter, CELLS_UI_PASSES);
-    const em = world.entityManager;
-    em.createEntity("camera", [new Camera()]);
-    const rootLayout = new UiLayout();
-    rootLayout.align = "start";
-    const rootScale = new UiScale();
-    rootScale.scale = requestedScale;
-    const root = em.createEntity("root", [rootScale, rootLayout]);
-    const panelLayout = new UiLayout();
-    panelLayout.align = "start";
-    panelLayout.clip = true;
-    const panel = em.createEntity("panel", [panelLayout, fixedWidth(PANEL_WIDTH), Object.assign(box(TextColor.BLUE, border, TextColor.BRIGHT_WHITE), {cornerRadius})]);
-    attach(em, root, [panel]);
-    attach(em, panel, [
-        em.createEntity("hello", [text("Hello", TextColor.YELLOW)]),
-        em.createEntity("centred", [text("ab", TextColor.GREEN, "center"), fixedWidth(CONTENT_WIDTH)]),
-        em.createEntity("ellipsis", [text("abcdefghijkl", TextColor.CYAN, "start", "ellipsis"), fixedWidth(CONTENT_WIDTH)]),
-        em.createEntity("wide", [text("0123456789ABCDEF", TextColor.RED)]),
-    ]);
+    world.entityManager.createEntity("camera", [new Camera()]);
+    build(world.entityManager, world);
     for (let step = 0; step < SETTLE_STEPS; step++) world.step();
     return {frame: presenter.lastFrame!, world};
 }
 
+function renderPanel(border: UiBorderStyle = "single", requestedScale: number = 1, cornerRadius: number = SQUARE_CORNERS): Rendered {
+    return render(em => {
+        const rootLayout = new UiLayout();
+        rootLayout.align = "start";
+        const rootScale = new UiScale();
+        rootScale.scale = requestedScale;
+        const root = em.createEntity("root", [rootScale, rootLayout]);
+        const panelLayout = new UiLayout();
+        panelLayout.align = "start";
+        panelLayout.clip = true;
+        const panel = em.createEntity("panel", [panelLayout, fixedWidth(PANEL_WIDTH), Object.assign(box(TextColor.BLUE, border, TextColor.BRIGHT_WHITE), {cornerRadius})]);
+        attachChildren(em, root, [panel]);
+        attachChildren(em, panel, [
+            em.createEntity("hello", [colouredText("Hello", TextColor.YELLOW)]),
+            em.createEntity("centred", [colouredText("ab", TextColor.GREEN, "center"), fixedWidth(CONTENT_WIDTH)]),
+            em.createEntity("ellipsis", [colouredText("abcdefghijkl", TextColor.CYAN, "start", "ellipsis"), fixedWidth(CONTENT_WIDTH)]),
+            em.createEntity("wide", [colouredText("0123456789ABCDEF", TextColor.RED)]),
+        ]);
+    });
+}
+
 function renderScrollList(): CellFrame {
-    const presenter = new FrameKeeper();
-    const world = new World({platform: new MemoryPlatform()});
-    installCellsBackend(world, presenter, [...CELLS_UI_PASSES]);
-    const em = world.entityManager;
-    em.createEntity("camera", [new Camera()]);
-    const rootLayout = new UiLayout();
-    rootLayout.align = "start";
-    const root = em.createEntity("root", [rootLayout]);
-    const size = fixedWidth(PANEL_WIDTH);
-    size.heightMode = "fixed";
-    size.height = PANEL_HEIGHT;
-    const list = em.createEntity("list", [new UiScroll(), size]);
-    attach(em, root, [list]);
-    const rows: Entity[] = [];
-    for (let i = 0; i < PANEL_HEIGHT * 2; i++) rows.push(em.createEntity(`row${i}`, [text(`item ${i}`, TextColor.YELLOW)]));
-    attach(em, list, rows);
-    for (let step = 0; step < SETTLE_STEPS; step++) world.step();
-    return presenter.lastFrame!;
+    return render(em => {
+        const rootLayout = new UiLayout();
+        rootLayout.align = "start";
+        const root = em.createEntity("root", [rootLayout]);
+        const size = fixedWidth(PANEL_WIDTH);
+        size.heightMode = "fixed";
+        size.height = PANEL_HEIGHT;
+        const list = em.createEntity("list", [new UiScroll(), size]);
+        attachChildren(em, root, [list]);
+        const rows: Entity[] = [];
+        for (let i = 0; i < PANEL_HEIGHT * 2; i++) rows.push(em.createEntity(`row${i}`, [colouredText(`item ${i}`, TextColor.YELLOW)]));
+        attachChildren(em, list, rows);
+    }).frame;
 }
 
 function renderAnchoredLabel(anchor: AnchorCase, displayScale: number): CellFrame {
-    const presenter = new FrameKeeper();
-    const world = new World({platform: new MemoryPlatform()});
-    installCellsBackend(world, presenter, [...CELLS_UI_PASSES]);
-    const em = world.entityManager;
-    em.createEntity("camera", [new Camera()]);
-    world.resources.insert(Object.assign(new UiDisplaySettings(), {scale: displayScale}));
-    em.createEntity("fps", [text(LABEL, TextColor.YELLOW), Object.assign(new UiOffset(), {anchorX: anchor.x, anchorY: anchor.y})]);
-    for (let step = 0; step < SETTLE_STEPS; step++) world.step();
-    return presenter.lastFrame!;
+    return render((em, world) => {
+        world.resources.insert(Object.assign(new UiDisplaySettings(), {scale: displayScale}));
+        em.createEntity("fps", [colouredText(LABEL, TextColor.YELLOW), Object.assign(new UiOffset(), {anchorX: anchor.x, anchorY: anchor.y})]);
+    }).frame;
 }
 
 function shownGlyph(frame: CellFrame, x: number, y: number): string {
@@ -343,32 +294,27 @@ describe("UiCellPassSystem", () => {
     }
 
     function renderField({focused, caretColor, background, panelWidth = FIELD_WIDTH, caretOnLastGlyph = false}: FieldScene): CellFrame {
-        const presenter = new FrameKeeper();
-        const world = new World({platform: new MemoryPlatform()});
-        installCellsBackend(world, presenter, [...CELLS_UI_PASSES]);
-        createSystems(world, UI_INPUT_SYSTEMS);
-        const em = world.entityManager;
-        em.createEntity("camera", [new Camera()]);
-        const rootLayout = new UiLayout();
-        rootLayout.align = "start";
-        const root = em.createEntity("root", [rootLayout]);
-        const panelLayout = new UiLayout();
-        panelLayout.align = "start";
-        panelLayout.clip = true;
-        const panel = em.createEntity("panel", [panelLayout, fixedWidth(panelWidth)]);
-        const textField = new UiTextField();
-        textField.text = FIELD_TEXT;
-        textField.foreground = TextColor.YELLOW;
-        textField.caretColor = caretColor;
-        textField.selectOnFocus = false;
-        const fieldComponents = background === undefined ? [textField, fixedWidth(FIELD_WIDTH)] : [textField, fixedWidth(FIELD_WIDTH), box(background, "none", TextColor.DEFAULT)];
-        const field = em.createEntity("field", fieldComponents);
-        attach(em, root, [panel]);
-        attach(em, panel, [field]);
-        if (focused) world.resources.getOrCreate(UiFocus).focus(field);
-        if (caretOnLastGlyph) world.resources.getOrCreate(Input).enqueue({type: "keyDown", key: Key.Left, repeat: false, ...NO_MODIFIERS});
-        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
-        return presenter.lastFrame!;
+        return render((em, world) => {
+            createSystems(world, UI_INPUT_SYSTEMS);
+            const rootLayout = new UiLayout();
+            rootLayout.align = "start";
+            const root = em.createEntity("root", [rootLayout]);
+            const panelLayout = new UiLayout();
+            panelLayout.align = "start";
+            panelLayout.clip = true;
+            const panel = em.createEntity("panel", [panelLayout, fixedWidth(panelWidth)]);
+            const textField = new UiTextField();
+            textField.text = FIELD_TEXT;
+            textField.foreground = TextColor.YELLOW;
+            textField.caretColor = caretColor;
+            textField.selectOnFocus = false;
+            const fieldComponents = background === undefined ? [textField, fixedWidth(FIELD_WIDTH)] : [textField, fixedWidth(FIELD_WIDTH), box(background, "none", TextColor.DEFAULT)];
+            const field = em.createEntity("field", fieldComponents);
+            attachChildren(em, root, [panel]);
+            attachChildren(em, panel, [field]);
+            if (focused) world.resources.getOrCreate(UiFocus).focus(field);
+            if (caretOnLastGlyph) world.resources.getOrCreate(Input).enqueue({type: "keyDown", key: Key.Left, repeat: false, ...NO_MODIFIERS});
+        }).frame;
     }
 
     test("the caret inverts its cell: the glyph under it in the field's background over the caret colour", () => {
@@ -397,22 +343,17 @@ describe("UiCellPassSystem", () => {
 
 describe("UiCellPassSystem text backgrounds", () => {
     function renderBackgrounds(): CellFrame {
-        const presenter = new FrameKeeper();
-        const world = new World({platform: new MemoryPlatform()});
-        installCellsBackend(world, presenter, [...CELLS_UI_PASSES]);
-        const em = world.entityManager;
-        em.createEntity("camera", [new Camera()]);
-        const rootLayout = new UiLayout();
-        rootLayout.align = "start";
-        const root = em.createEntity("root", [rootLayout]);
-        const run = (value: string, alignX: UiTextAlign, overflow: UiTextOverflow = "clip") => {
-            const component = text(value, TextColor.YELLOW, alignX, overflow);
-            component.background = TextColor.RED;
-            return em.createEntity(value, [component, fixedWidth(CONTENT_WIDTH)]);
-        };
-        attach(em, root, [run("ab", "start"), run("ab", "center"), run("ab", "end"), run("abcdefghijkl", "start", "ellipsis")]);
-        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
-        return presenter.lastFrame!;
+        return render(em => {
+            const rootLayout = new UiLayout();
+            rootLayout.align = "start";
+            const root = em.createEntity("root", [rootLayout]);
+            const run = (value: string, alignX: UiTextAlign, overflow: UiTextOverflow = "clip") => {
+                const component = colouredText(value, TextColor.YELLOW, alignX, overflow);
+                component.background = TextColor.RED;
+                return em.createEntity(value, [component, fixedWidth(CONTENT_WIDTH)]);
+            };
+            attachChildren(em, root, [run("ab", "start"), run("ab", "center"), run("ab", "end"), run("abcdefghijkl", "start", "ellipsis")]);
+        }).frame;
     }
 
     function backgroundColumns(frame: CellFrame, y: number): number[] {
@@ -442,20 +383,15 @@ describe("UiCellPassSystem toggles", () => {
     const SHOWN_COLUMNS = 7;
 
     function renderToggle(look: UiToggleLookChoice, on: boolean): CellFrame {
-        const presenter = new FrameKeeper();
-        const world = new World({platform: new MemoryPlatform()});
-        installCellsBackend(world, presenter, CELLS_UI_PASSES);
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS]);
-        const em = world.entityManager;
-        em.createEntity("camera", [new Camera()]);
-        const rootLayout = new UiLayout();
-        rootLayout.align = "start";
-        const root = em.createEntity("root", [rootLayout]);
-        const toggle = Object.assign(new UiToggle(), {on, look, onColor: TextColor.GREEN, offColor: TextColor.RED});
-        const button = Object.assign(new UiButton(), {border: "none", paddingX: 0, foreground: TextColor.YELLOW});
-        attach(em, root, [em.createEntity("toggle", [toggle, button, text(TOGGLE_LABEL, TextColor.DEFAULT)])]);
-        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
-        return presenter.lastFrame!;
+        return render((em, world) => {
+            createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS]);
+            const rootLayout = new UiLayout();
+            rootLayout.align = "start";
+            const root = em.createEntity("root", [rootLayout]);
+            const toggle = Object.assign(new UiToggle(), {on, look, onColor: TextColor.GREEN, offColor: TextColor.RED});
+            const button = Object.assign(new UiButton(), {border: "none", paddingX: 0, foreground: TextColor.YELLOW});
+            attachChildren(em, root, [em.createEntity("toggle", [toggle, button, colouredText(TOGGLE_LABEL, TextColor.DEFAULT)])]);
+        }).frame;
     }
 
     function shownRow(frame: CellFrame): string {
@@ -487,20 +423,15 @@ describe("UiCellPassSystem sliders", () => {
     const EMPTY = "\u2591";
 
     function renderSlider(value: number): CellFrame {
-        const presenter = new FrameKeeper();
-        const world = new World({platform: new MemoryPlatform()});
-        installCellsBackend(world, presenter, CELLS_UI_PASSES);
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_SLIDER_SYSTEMS]);
-        const em = world.entityManager;
-        em.createEntity("camera", [new Camera()]);
-        const rootLayout = new UiLayout();
-        rootLayout.align = "start";
-        const root = em.createEntity("root", [rootLayout]);
-        const slider = Object.assign(new UiSlider(), {value, min: 0, max: LAST_VALUE, fillColor: TextColor.GREEN, trackColor: TextColor.BLUE, thumbColor: TextColor.RED});
-        const button = Object.assign(new UiButton(), {border: "none", paddingX: 0, foreground: TextColor.YELLOW});
-        attach(em, root, [em.createEntity("slider", [slider, button, text(SLIDER_LABEL, TextColor.DEFAULT)])]);
-        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
-        return presenter.lastFrame!;
+        return render((em, world) => {
+            createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_SLIDER_SYSTEMS]);
+            const rootLayout = new UiLayout();
+            rootLayout.align = "start";
+            const root = em.createEntity("root", [rootLayout]);
+            const slider = Object.assign(new UiSlider(), {value, min: 0, max: LAST_VALUE, fillColor: TextColor.GREEN, trackColor: TextColor.BLUE, thumbColor: TextColor.RED});
+            const button = Object.assign(new UiButton(), {border: "none", paddingX: 0, foreground: TextColor.YELLOW});
+            attachChildren(em, root, [em.createEntity("slider", [slider, button, colouredText(SLIDER_LABEL, TextColor.DEFAULT)])]);
+        }).frame;
     }
 
     function shownRow(frame: CellFrame): string {
@@ -530,7 +461,7 @@ describe("UiCellPassSystem dropdowns", () => {
     const OPEN_STEPS = 2;
 
     function renderDropdown(opened: boolean): CellFrame {
-        const presenter = new FrameKeeper();
+        const presenter = new FrameKeeper(COLUMNS, ROWS);
         const world = new World({platform: new MemoryPlatform()});
         installCellsBackend(world, presenter, CELLS_UI_PASSES);
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_DROPDOWN_SYSTEMS]);
@@ -542,7 +473,7 @@ describe("UiCellPassSystem dropdowns", () => {
         const dropdown = Object.assign(new UiDropdown(), {options: OPTIONS, selected: MEDIUM});
         const button = Object.assign(new UiButton(), {border: "none", paddingX: 0, foreground: TextColor.YELLOW});
         const quality = em.createEntity("quality", [dropdown, button]);
-        attach(em, root, [quality]);
+        attachChildren(em, root, [quality]);
         for (let step = 0; step < SETTLE_STEPS; step++) world.step();
         if (opened) {
             world.resources.getOrCreate(UiFocus).focus(quality);
@@ -590,20 +521,15 @@ describe("UiCellPassSystem modals and tooltips", () => {
     const TIP_ROW = 1;
 
     function renderModal(fields: Partial<UiModal>): CellFrame {
-        const presenter = new FrameKeeper();
-        const world = new World({platform: new MemoryPlatform()});
-        installCellsBackend(world, presenter, CELLS_UI_PASSES);
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_MODAL_SYSTEMS]);
-        const em = world.entityManager;
-        em.createEntity("camera", [new Camera()]);
-        em.createEntity("page", [text(BEHIND, TextColor.YELLOW)]);
-        const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: DIALOG_WIDTH, height: DIALOG_HEIGHT});
-        const dialog = em.createEntity("dialog", [new UiBox(), new UiLayout(), size]);
-        attach(em, dialog, [em.createEntity("question", [text(QUESTION, TextColor.WHITE)])]);
-        const modal = em.createEntity("modal", [Object.assign(new UiModal(), fields)]);
-        attach(em, modal, [dialog]);
-        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
-        return presenter.lastFrame!;
+        return render((em, world) => {
+            createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_MODAL_SYSTEMS]);
+            em.createEntity("page", [colouredText(BEHIND, TextColor.YELLOW)]);
+            const size = fixedSize(DIALOG_WIDTH, DIALOG_HEIGHT);
+            const dialog = em.createEntity("dialog", [new UiBox(), new UiLayout(), size]);
+            attachChildren(em, dialog, [em.createEntity("question", [colouredText(QUESTION, TextColor.WHITE)])]);
+            const modal = em.createEntity("modal", [Object.assign(new UiModal(), fields)]);
+            attachChildren(em, modal, [dialog]);
+        }).frame;
     }
 
     test("a modal draws its dialog centred in the theme style over a see-through backdrop", () => {
@@ -625,7 +551,7 @@ describe("UiCellPassSystem modals and tooltips", () => {
     });
 
     test("a tooltip draws below its node in the theme colours after the hover delay", () => {
-        const presenter = new FrameKeeper();
+        const presenter = new FrameKeeper(COLUMNS, ROWS);
         const world = new World({platform: new MemoryPlatform()});
         installCellsBackend(world, presenter, CELLS_UI_PASSES);
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS]);
@@ -634,7 +560,7 @@ describe("UiCellPassSystem modals and tooltips", () => {
         const rootLayout = new UiLayout();
         rootLayout.align = "start";
         const root = em.createEntity("root", [rootLayout]);
-        attach(em, root, [em.createEntity(HELP, [text(HELP, TextColor.WHITE), Object.assign(new UiTooltip(), {text: HELP_TIP})])]);
+        attachChildren(em, root, [em.createEntity(HELP, [colouredText(HELP, TextColor.WHITE), Object.assign(new UiTooltip(), {text: HELP_TIP})])]);
         for (let step = 0; step < SETTLE_STEPS; step++) world.step();
         const input = world.resources.getOrCreate(Input);
         input.enqueue({type: "pointerMove", x: 1, y: 0, ...NO_MODIFIERS});
@@ -649,19 +575,6 @@ describe("UiCellPassSystem modals and tooltips", () => {
     });
 });
 
-class RowNumberFillSystem extends System {
-    private readonly _rows = this.createEntityQuery([UiListRow, UiText]);
-
-    onUpdate() {
-        this._rows.stream({read: {row: UiListRow}, write: {text: UiText}}, {filterLastUpdated: this.lastUpdateStamp}).consume(({row, text}) => {
-            const label = `row ${row.index}`;
-            if (text.text === label) return Unchanged;
-            text.text = label;
-            return undefined;
-        });
-    }
-}
-
 describe("UiCellPassSystem lists", () => {
     const LIST_WIDTH = 12;
     const LIST_HEIGHT = 6;
@@ -673,21 +586,16 @@ describe("UiCellPassSystem lists", () => {
     const SCROLLBAR_COLUMN = LIST_WIDTH - 2;
 
     function renderList(): CellFrame {
-        const presenter = new FrameKeeper();
-        const world = new World({platform: new MemoryPlatform()});
-        installCellsBackend(world, presenter, CELLS_UI_PASSES);
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS]);
-        world.getOrCreateSystem(RowNumberFillSystem);
-        const em = world.entityManager;
-        em.createEntity("camera", [new Camera()]);
-        const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: LIST_WIDTH, height: LIST_HEIGHT});
-        const list = em.createEntity("names", [Object.assign(new UiList(), {rowCount: LIST_ROWS, selection: "multi"}), size, Object.assign(new UiBox(), {border: "single"})]);
-        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
-        selectListRows(world, list, [SELECTED]);
-        em.getComponent<UiScroll>(list, UiScroll)!.scrollY = FIRST_SHOWN;
-        world.resources.getOrCreate(UiFocus).focus(list);
-        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
-        return presenter.lastFrame!;
+        return render((em, world) => {
+            createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS]);
+            world.getOrCreateSystem(RowNumberFillSystem);
+            const size = fixedSize(LIST_WIDTH, LIST_HEIGHT);
+            const list = em.createEntity("names", [Object.assign(new UiList(), {rowCount: LIST_ROWS, selection: "multi"}), size, Object.assign(new UiBox(), {border: "single"})]);
+            for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+            selectListRows(world, list, [SELECTED]);
+            em.getComponent<UiScroll>(list, UiScroll)!.scrollY = FIRST_SHOWN;
+            world.resources.getOrCreate(UiFocus).focus(list);
+        }).frame;
     }
 
     test("a scrolled list draws its window of rows inside its border beside the scrollbar, the selected cursor row in the focused theme colours", () => {
@@ -704,30 +612,6 @@ describe("UiCellPassSystem lists", () => {
     });
 });
 
-class NestedTreeSource implements UiTreeSource {
-    private readonly _children = new Map<UiTreeKey, readonly UiTreeKey[]>([["root", ["child"]], ["child", ["leaf"]], ["other", ["hidden"]]]);
-
-    public sourcesTreeOf(): boolean {
-        return true;
-    }
-
-    public versionOf(): number {
-        return 0;
-    }
-
-    public rootsOf(): readonly UiTreeKey[] {
-        return ["root", "other"];
-    }
-
-    public childrenOf(_view: Entity, key: UiTreeKey): readonly UiTreeKey[] {
-        return this._children.get(key) ?? [];
-    }
-
-    public labelOf(_view: Entity, key: UiTreeKey): string {
-        return String(key);
-    }
-}
-
 describe("UiCellPassSystem tree views", () => {
     const TREE_WIDTH = 16;
     const TREE_HEIGHT = 5;
@@ -736,7 +620,7 @@ describe("UiCellPassSystem tree views", () => {
     const COLLAPSED = false;
 
     test("a three-level tree indents each row by its depth and draws an open or closed disclosure before every parent in the tree theme's colour", () => {
-        const presenter = new FrameKeeper();
+        const presenter = new FrameKeeper(COLUMNS, ROWS);
         const world = new World({platform: new MemoryPlatform()});
         installCellsBackend(world, presenter, CELLS_UI_PASSES);
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS]);
@@ -744,7 +628,7 @@ describe("UiCellPassSystem tree views", () => {
         world.resources.insert(Object.assign(new UiTreeTheme(), {disclosureColor: TextColor.MAGENTA}));
         const em = world.entityManager;
         em.createEntity("camera", [new Camera()]);
-        const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: TREE_WIDTH, height: TREE_HEIGHT});
+        const size = fixedSize(TREE_WIDTH, TREE_HEIGHT);
         const view = em.createEntity("tree", [new UiTreeView(), size]);
         for (let step = 0; step < SETTLE_STEPS; step++) world.step();
         setTreeNodeExpanded(world, view, "other", COLLAPSED);
@@ -781,7 +665,7 @@ describe("UiCellPassSystem drop indicator", () => {
     }
 
     test("an accepted drag tints the hovered row's label onto it, an edge line covers the whole label row on cells, and a refused position draws nothing", () => {
-        const presenter = new FrameKeeper();
+        const presenter = new FrameKeeper(COLUMNS, ROWS);
         const world = new World({platform: new MemoryPlatform()});
         installCellsBackend(world, presenter, CELLS_UI_PASSES);
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS]);
@@ -789,7 +673,7 @@ describe("UiCellPassSystem drop indicator", () => {
         world.resources.insert(Object.assign(new UiTreeTheme(), {dropOntoBackground: TextColor.GREEN, dropLineColor: TextColor.RED}));
         const em = world.entityManager;
         em.createEntity("camera", [new Camera()]);
-        const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: TREE_WIDTH, height: TREE_HEIGHT});
+        const size = fixedSize(TREE_WIDTH, TREE_HEIGHT);
         em.createEntity("tree", [new UiTreeView(), size, Object.assign(new UiDraggable(), {kind: NODE}), Object.assign(new UiDropTarget(), {accepts: [NODE]})]);
         const input = world.resources.getOrCreate(Input);
         const settled = (...events: readonly InputEvent[]): CellFrame => {

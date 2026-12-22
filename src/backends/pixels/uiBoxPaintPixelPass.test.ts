@@ -12,15 +12,14 @@ import {UiSize} from "../../engine/ui/node/uiSize";
 import {UI_STATE_FOCUSED, UI_STATE_HOVERED, UiState} from "../../engine/ui/node/uiState";
 import {UiText} from "../../engine/ui/node/uiText";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
-import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {installPixelsBackend} from "./pixelsBackend";
 import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
+import {rgbAt} from "./testing/pixelFrames";
 
 const SIZE = {widthPx: 240, heightPx: 160};
 const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
 const SETTLE_STEPS = 3;
-const RED_SHIFT = 16, GREEN_SHIFT = 8;
 const BOX_X = 2, BOX_Y = 1, BOX_WIDTH = 10, BOX_HEIGHT = 3;
 const LEFT_PX = BOX_X * UNIT_WIDTH_PX, TOP_PX = BOX_Y * UNIT_HEIGHT_PX;
 const RIGHT_PX = LEFT_PX + BOX_WIDTH * UNIT_WIDTH_PX, BOTTOM_PX = TOP_PX + BOX_HEIGHT * UNIT_HEIGHT_PX;
@@ -31,11 +30,6 @@ const HALF_OPACITY = 0.5;
 const HALF_DIMMED_FILL_RGB = 0x101820;
 const BACKGROUND_RGB = 0x000000;
 const THICK_PX = 2;
-
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
-    const i = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
-}
 
 function placedBox(fields: Partial<UiBox> = {}): Component[] {
     return [
