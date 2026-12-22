@@ -8,7 +8,7 @@ import {canHost, hostCoop, hostsSurvival, joinCoop, leaveCoop} from "./coopSessi
 import type {HostedMode, TanksCoopSession} from "./coopSession";
 import type {CoopMenuParts} from "./coopMenuParts";
 import type {CoopAddressInput} from "./coopAddressInput";
-import {pressesDisabledButton, tabMovedFocus} from "../menu/menuInput";
+import {hoveredButtonOf, PointerMoves, pressesDisabledButton, tabMovedFocus, takesFocus} from "../menu/menuInput";
 import {MenuSound, playMenuSound} from "../menu/menuSounds";
 import {clickedCoopAction, submitted} from "./coopMenuEvents";
 
@@ -16,6 +16,9 @@ const CLOSES_MENU = true;
 const KEEPS_MENU = false;
 
 export class CoopMenuInput {
+    private readonly _pointerMoves = new PointerMoves();
+    private _pointerMoved = false;
+
     public constructor(
         private readonly world: World,
         private readonly parts: CoopMenuParts,
@@ -26,6 +29,7 @@ export class CoopMenuInput {
 
     public closes(view: TanksCoopView, session: TanksCoopSession, input: Input): boolean {
         const clicked = clickedCoopAction(this.world), back = input.actionPressed(this.actions.menuBack);
+        this._pointerMoved = this._pointerMoves.follow(input);
         if (view === TanksCoopView.Notice) return this.dismissesNotice(clicked, back, input, session);
         if (view === TanksCoopView.Busy) return this.cancels(clicked, back, input);
         return this.followsJoin(clicked, back, input);
@@ -70,9 +74,13 @@ export class CoopMenuInput {
         return KEEPS_MENU;
     }
 
+    private hoverMovedFocus(): boolean {
+        return this._pointerMoved && takesFocus(this.world, hoveredButtonOf(this.world, this.parts.buttons.values()));
+    }
+
     private keepsMenu(input: Input): boolean {
         if (pressesDisabledButton(this.world, input, this.parts.buttons.values())) playMenuSound(this.world, MenuSound.Denied);
-        else if (tabMovedFocus(this.world, input)) playMenuSound(this.world, MenuSound.Move);
+        else if (tabMovedFocus(this.world, input) || this.hoverMovedFocus()) playMenuSound(this.world, MenuSound.Move);
         return KEEPS_MENU;
     }
 }

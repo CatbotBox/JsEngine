@@ -1,7 +1,9 @@
-import {App} from "../../../src/engine/core";
+import {App, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
 import {GamepadButton, Key} from "../../../src/engine/input";
 import {LocalGameServer, NetworkClient, WebSocketClientTransport} from "../../../src/engine/network";
+import {TextColor} from "../../../src/engine/rendering";
+import {UiBox, uiBoxBackground, UiFocus, UiState} from "../../../src/engine/ui";
 import {consoleOverride} from "../../../src/engine/debugging";
 import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
@@ -12,9 +14,11 @@ import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {BACK_SOUND, CONFIRM_SOUND, DENIED_SOUND, MenuSoundTracker, MOVE_SOUND} from "../../support/tanks/menuSoundTracker";
-import {centerOf, coopButtonOf, menuButtonOf, pressPointer, releasePointer} from "../../support/tanks/menuPointer";
+import {centerOf, coopButtonOf, menuButtonOf, movePointer, pressPointer, releasePointer} from "../../support/tanks/menuPointer";
 import {TanksPhase} from "../../../demo/tanks/generated/config";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
+import {TanksSettingValue} from "../../../demo/tanks/scripts/ui/settings/settingsComponents";
+import {settingOf} from "../../../demo/tanks/scripts/ui/settings/settingWidgets";
 import {TanksCoopAction} from "../../../demo/tanks/scripts/ui/coop/coopComponents";
 import {coopSessionOf} from "../../../demo/tanks/scripts/ui/coop/coopSession";
 
@@ -32,6 +36,13 @@ const BATTLE_SOUNDS: readonly string[] = ["fire.wav", "shellBounce.wav", "crateH
 const NO_PLAYS = 0;
 const FIRST_STAGE = 0;
 const BAD_ADDRESS = "not an address";
+const ONE_COLUMN = 1;
+const RESTING_FRAMES = 30;
+const SCREEN_CORNER = {x: 0, y: 0};
+const RUMBLE_FIELD = "feel.rumble";
+const TITLE_ACTIONS: readonly TanksMenuAction[] = [
+    TanksMenuAction.Play, TanksMenuAction.Mode, TanksMenuAction.Difficulty, TanksMenuAction.Records, TanksMenuAction.Coop, TanksMenuAction.Settings, TanksMenuAction.QuitGame,
+];
 const NOTICE = {heading: "HEADING", message: "message"};
 
 function log(message: string): void {
@@ -103,6 +114,28 @@ class SoundGame {
         await this.driver.step(SETTLE_FRAMES);
         if (this.driver.focusedAction() !== action) expect(false, `the keys reach "${action}"`);
     }
+}
+
+function backgroundOf(world: DebugWorld, entity: Entity): TextColor {
+    const entities = world.entityManager;
+    return uiBoxBackground(entities.getComponent<UiBox>(entity, UiBox)!, entities.getComponent<UiState>(entity, UiState)!.bits);
+}
+
+function settingValueOf(world: DebugWorld, field: string): Entity {
+    let found: Entity | undefined;
+    const query = new EntityQuery(world, [TanksSettingValue]);
+    query.stream({read: {value: TanksSettingValue}}, {includeEntity: true}).forEach(({entity}) => {
+        if (settingOf(world.entityManager, entity)?.field === field) found = entity;
+    });
+    query.dispose();
+    if (found === undefined) throw new Error(`no setting value shows "${field}"`);
+    return found;
+}
+
+function showsOneHighlight(game: SoundGame, action: TanksMenuAction): boolean {
+    const world = game.world, focused = backgroundOf(world, menuButtonOf(world, action));
+    const others = TITLE_ACTIONS.filter(other => other !== action).map(other => backgroundOf(world, menuButtonOf(world, other)));
+    return game.driver.focusedAction() === action && !TextColor.isDefault(focused) && others.every(other => TextColor.isDefault(other));
 }
 
 async function startGame(networking: Networking = Networking.None): Promise<SoundGame> {
@@ -205,6 +238,39 @@ async function checkRun(): Promise<void> {
     game.world.stop();
 }
 
+async function checkHover(): Promise<void> {
+    log("--- a mouse over the menus");
+    const game = await startGame(), driver = game.driver, world = game.world;
+    const settings = centerOf(world, menuButtonOf(world, TanksMenuAction.Settings)), records = centerOf(world, menuButtonOf(world, TanksMenuAction.Records));
+    await game.expectSounds(MOVE_SOUND, "moving the mouse onto SETTINGS moves the focus", () => movePointer(world, settings));
+    expect(showsOneHighlight(game, TanksMenuAction.Settings), "SETTINGS is focused and is the only highlighted button");
+    await game.expectSounds(SILENCE, "moving within SETTINGS is silent", () => movePointer(world, {x: settings.x + ONE_COLUMN, y: settings.y}));
+    await game.tapping(Key.Up, MOVE_SOUND, "Up moves on from under the resting mouse");
+    await driver.step(RESTING_FRAMES);
+    const keyed = driver.focusedAction();
+    expect(keyed !== undefined && keyed !== TanksMenuAction.Settings && showsOneHighlight(game, keyed), `after ${RESTING_FRAMES} frames the keyed button "${keyed}" still has the only highlight`);
+    await game.tapping(Key.Up, MOVE_SOUND, "Up moves again");
+    await game.expectSounds(MOVE_SOUND, "moving the mouse again takes the focus back", () => movePointer(world, settings));
+    expect(showsOneHighlight(game, TanksMenuAction.Settings), "SETTINGS has the only highlight again");
+    await game.expectSounds(SILENCE, "moving onto the disabled CO-OP button changes nothing", () => movePointer(world, centerOf(world, menuButtonOf(world, TanksMenuAction.Coop))));
+    expect(showsOneHighlight(game, TanksMenuAction.Settings), "SETTINGS keeps the focus");
+    await game.expectSounds(MOVE_SOUND, "RECORDS takes the focus from the mouse", () => movePointer(world, records));
+    await game.pressing(menuButtonOf(world, TanksMenuAction.Records), CONFIRM_SOUND, "clicking the hovered RECORDS only confirms");
+    await game.tapping(Key.Escape, BACK_SOUND, "Esc closes the records under the resting mouse");
+    await game.pressing(menuButtonOf(world, TanksMenuAction.Mode), MOVE_SOUND, "clicking MODE without hovering first ticks once");
+    await game.expectSounds(SILENCE, "moving off the buttons is silent", () => movePointer(world, SCREEN_CORNER));
+    expect(showsOneHighlight(game, TanksMenuAction.Mode), "a clicked button keeps the highlight when the mouse leaves");
+    await game.focus(TanksMenuAction.Settings);
+    movePointer(world, settings);
+    await driver.step(SETTLE_FRAMES);
+    await game.tapping(Key.Enter, CONFIRM_SOUND, "SETTINGS opens under the resting mouse without a move sound");
+    const rumble = settingValueOf(world, RUMBLE_FIELD);
+    await game.expectSounds(MOVE_SOUND, "moving onto a setting's value focuses its row", () => movePointer(world, centerOf(world, rumble)));
+    expect(settingOf(world.entityManager, world.resources.getOrCreate(UiFocus).focused)?.field === RUMBLE_FIELD, "the pad rumble row is focused");
+    await game.pressing(rumble, MOVE_SOUND, "clicking the value ticks once");
+    game.world.stop();
+}
+
 async function checkCoopMenu(): Promise<void> {
     log("--- the co-op menu");
     const game = await startGame(Networking.Client), driver = game.driver;
@@ -214,6 +280,8 @@ async function checkCoopMenu(): Promise<void> {
     await game.expectSounds(SILENCE, "typing an address is silent", () => driver.input.enqueue({type: "text", text: BAD_ADDRESS}));
     await game.tapping(Key.Enter, DENIED_SOUND, "joining a bad address is denied");
     await game.pressing(coopButtonOf(game.world, TanksCoopAction.HostCoop), DENIED_SOUND, "pressing the disabled HOST CO-OP is denied");
+    await game.expectSounds(MOVE_SOUND, "moving the mouse onto JOIN focuses it", () => movePointer(game.world, centerOf(game.world, coopButtonOf(game.world, TanksCoopAction.Join))));
+    expect(game.world.resources.getOrCreate(UiFocus).focused === coopButtonOf(game.world, TanksCoopAction.Join), "JOIN is focused");
     driver.connectPad();
     await game.expectSounds(DENIED_SOUND, "North, host co-op, is denied", () => driver.tapPad(GamepadButton.North));
     await game.expectSounds(MOVE_SOUND, "the d-pad edits the address with a tick", () => driver.tapPad(GamepadButton.DPadUp));
@@ -234,6 +302,7 @@ async function main(): Promise<void> {
     await checkLockedDifficulty();
     await checkRecordsAndReset();
     await checkRun();
+    await checkHover();
     await checkCoopMenu();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(recorder);
