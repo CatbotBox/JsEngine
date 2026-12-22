@@ -5,10 +5,13 @@ import type {ReadonlyVec3} from "../math/types/vec";
 import {LocalScale} from "../translation/localScale";
 import {startVectorTween, TweenComponent} from "./tweenComponent";
 import type {TweenStartOptions} from "./tweenComponent";
-import {TweenScaleCurve} from "./tweenScaleCurve";
+import {TweenCurveComponent} from "./tweenCurveComponent";
 
 const IDENTITY_SCALE = 1;
 const NO_START_OPTIONS: TweenStartOptions<ReadonlyVec3> = {};
+
+export class TweenScaleCurve extends TweenCurveComponent {
+}
 
 export class TweenScale extends TweenComponent {
     static readonly requires = [LocalScale];
