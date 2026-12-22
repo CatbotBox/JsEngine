@@ -6,6 +6,6 @@ import {runGameServer} from "@jsengine/hosts/server";
 import {nodePlatform} from "@jsengine/hosts/terminal";
 
 const PROJECT_DIRECTORY = `${__dirname}/..`;
-const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: ["CellRenderSettings", "GpuMeshPassSettings", "GpuPostProcessSettings", "GpuShadowSettings", "GpuSurfaceShader", "MeshCellPassSettings", "MeshPixelPassSettings", "PixelRenderSettings", "SpriteCellPassSettings", "SpritePixelPassSettings"]}];
+const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: ["CellAspectRatio", "CellRenderSettings", "GpuMeshPassSettings", "GpuPostProcessSettings", "GpuShadowSettings", "GpuSurfaceShader", "MeshCellPassSettings", "MeshPixelPassSettings", "PixelRenderSettings", "SpriteCellPassSettings", "SpritePixelPassSettings"]}];
 
 void runGameServer(nodePlatform(), "Network server fixture", {defaultPort: 0}, world => startProject(world, {directory: PROJECT_DIRECTORY, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS}));

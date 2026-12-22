@@ -3,6 +3,7 @@ import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
 import {RootSystemGroup} from "../../engine/core/rootSystemGroup";
 import {System} from "../../engine/core/system";
+import {EntityQuery} from "../../engine/core/entityQuery";
 import {getOwner} from "../../engine/core/ownership";
 import {LocalToWorld} from "../../engine/translation/localToWorld";
 import {Camera} from "../../engine/rendering/camera";
@@ -20,6 +21,7 @@ import type {CellPresenter, CellPresenterSize, CellRepaint} from "./cellPresente
 import {CellKind, copyCellFrame} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
 import {CellRenderSettings} from "./cellRenderSettings";
+import {CellAspectRatio} from "./cellAspectRatio";
 import {MeshCellPassSettings} from "./3d/meshCellPassSettings";
 import {UiCellPassSystem} from "./uiCellPassSystem";
 import {UiText} from "../../engine/ui/node/uiText";
@@ -280,7 +282,7 @@ describe("CellRenderSystemGroup frames", () => {
 });
 
 describe("CellRenderSystemGroup render camera override", () => {
-    test("a disabled override camera renders without a game camera and gets the presenter's size", () => {
+    test("a disabled override camera renders without a game camera, gets no CellAspectRatio and gets the presenter's size", () => {
         const presenter = new RecordingPresenter({columns: 60, rows: 20});
         const world = worldPresentingOn(presenter);
         const em = world.entityManager;
@@ -297,6 +299,7 @@ describe("CellRenderSystemGroup render camera override", () => {
             root.update();
             expect([presenter.frames.length, probe.frames]).toEqual([2, 2]);
             expect(em.isEnabled(camera)).toBe(false);
+            expect(em.getComponent(camera, CellAspectRatio)).toBeUndefined();
             const size = em.getComponent<ScreenSize>(camera, ScreenSize)!;
             expect([size.x, size.y]).toEqual([60, 20]);
         } finally {
@@ -361,6 +364,7 @@ describe("CellRenderSystemGroup render targets", () => {
             expect(scene.frames.map(({frame, repaint}) => [frame.width, frame.height, repaint])).toEqual([[30, 6, "full"], [30, 6, "changes"]]);
             expect(host.frames.map(({frame, repaint}) => [frame.width, frame.height, repaint])).toEqual([[40, 10, "full"], [40, 10, "changes"]]);
             expect([screenSizeOf(world, sceneCamera), screenSizeOf(world, gameCamera)]).toEqual([[30, 6], [40, 10]]);
+            expect(em.getComponent(sceneCamera, CellAspectRatio)).toBeUndefined();
             expect(group.walkCount).toBe(4);
 
             world.resources.insert(new CellRenderTargets([{camera: sceneCamera, presenter: scene}]));
@@ -520,7 +524,17 @@ describe("CellCameraSizingSystem", () => {
         expect([size.x, size.y]).toEqual([120, 40]);
     });
 
-    test("rendering game, override and target cameras makes no structural change", () => {
+    test("a camera gets no CellAspectRatio without the console sizing system", () => {
+        const world = new World({platform: new MemoryPlatform()});
+        const root = world.getOrCreateSystem(RootSystemGroup);
+        const em = world.entityManager;
+        const camera = em.createEntity("camera");
+        em.addComponent(camera, new Camera());
+        root.update();
+        expect(em.getComponent(camera, CellAspectRatio)).toBeUndefined();
+    });
+
+    test("rendering game, override and target cameras without a CellAspectRatio makes no structural change", () => {
         const host = new RecordingPresenter({columns: 40, rows: 10});
         const scene = new RecordingPresenter({columns: 30, rows: 6});
         const world = worldPresentingOn(host);
@@ -544,9 +558,25 @@ describe("CellCameraSizingSystem", () => {
             root.update();
             expect([host.frames.length, scene.frames.length]).toEqual([3, 1]);
             expect(cameras.map((camera, i) => getOwner(world, camera) === archetypesBefore[i])).toEqual([true, true, true]);
+            expect(new EntityQuery(world, [CellAspectRatio]).enabledEntityCount()).toBe(0);
         } finally {
             group.enabled = false;
         }
+    });
+
+    test("keeps a camera's existing CellAspectRatio", () => {
+        const world = worldPresentingOn(new RecordingPresenter());
+        world.getOrCreateSystem(CellCameraSizingSystem);
+        const root = world.getOrCreateSystem(RootSystemGroup);
+        const em = world.entityManager;
+        const camera = em.createEntity("camera");
+        em.addComponent(camera, new Camera());
+        const ratio = new CellAspectRatio();
+        ratio.value = 3;
+        em.addComponent(camera, ratio);
+        root.update();
+        expect(em.getComponent<CellAspectRatio>(camera, CellAspectRatio)!.value).toBe(3);
+        expect(new EntityQuery(world, [CellAspectRatio]).enabledEntityCount()).toBe(1);
     });
 });
 
