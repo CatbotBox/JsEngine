@@ -1,4 +1,4 @@
-import {DEFAULT_LIGHT_RANGE, RangedLight} from "./rangedLight";
+import {DEFAULT_LIGHT_RANGE, RangedLightComponent} from "./rangedLightComponent";
 
 const DEFAULT_INNER_CONE_ANGLE = 0.4;
 const DEFAULT_OUTER_CONE_ANGLE = 0.8;
@@ -8,7 +8,7 @@ function coneAngleOf(radians: number): number {
     return Math.min(WIDEST_SPOT_CONE_ANGLE, Math.max(0, radians));
 }
 
-export class SpotLight extends RangedLight {
+export class SpotLight extends RangedLightComponent {
     private _innerConeAngle = DEFAULT_INNER_CONE_ANGLE;
     private _outerConeAngle = DEFAULT_OUTER_CONE_ANGLE;
 

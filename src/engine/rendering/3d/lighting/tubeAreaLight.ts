@@ -1,9 +1,9 @@
-import {DEFAULT_LIGHT_RANGE, RangedLight} from "./rangedLight";
+import {DEFAULT_LIGHT_RANGE, RangedLightComponent} from "./rangedLightComponent";
 
 const DEFAULT_TUBE_LENGTH = 2;
 const DEFAULT_TUBE_RADIUS = 0.05;
 
-export class TubeAreaLight extends RangedLight {
+export class TubeAreaLight extends RangedLightComponent {
     private _length = DEFAULT_TUBE_LENGTH;
     private _radius = DEFAULT_TUBE_RADIUS;
 
