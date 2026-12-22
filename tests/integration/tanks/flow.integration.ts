@@ -1,5 +1,7 @@
-import {App} from "../../../src/engine/core";
+import {App, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
+import {TextColor} from "../../../src/engine/rendering";
+import {UiText} from "../../../src/engine/ui";
 import {GamepadButton, Key, NO_MODIFIERS} from "../../../src/engine/input";
 import {consoleOverride} from "../../../src/engine/debugging";
 import {originalConsole} from "../../../src/engine/debugging/originalConsole";
@@ -16,6 +18,7 @@ import {TanksPhase} from "../../../demo/tanks/generated/config";
 import type {ArenaConfig, BotSpawnPoint, StageConfig} from "../../../demo/tanks/generated/config";
 import {Crate, Shell, TankRound} from "../../../demo/tanks/scripts/components";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
+import {TanksHud} from "../../../demo/tanks/scripts/hud/hudComponents";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
 
 const TERMINAL_SIZE = {columns: 80, rows: 24};
@@ -28,6 +31,9 @@ const DRIVE_FRAMES = 10;
 const RESUME_FRAMES = 2;
 const FROZEN_CHECK_FRAMES = 30;
 const PHASE_CHANGE_FRAMES = 10;
+const LAST_LIFE_BANNER_FRAMES = 4 * FRAMES_PER_SECOND;
+const ONE_LIFE = 1;
+const FIRST_LINE = 0;
 const MENU_BUTTONS = 4;
 const FIRST_STAGE = 0;
 const SECOND_STAGE = 1;
@@ -159,8 +165,9 @@ async function checkPlay(driver: TanksDriver): Promise<void> {
         && own?.x === arena.spawnPoints[FIRST_SPAWN_POINT].xUnits && own.y === arena.spawnPoints[FIRST_SPAWN_POINT].yUnits,
     `Enter on PLAY loads the first stage's arena (${driver.activeScene()}) with its bot lineup, crates and the player at its spawn point`);
     const stages = driver.config.stages.length, top = rowWith(driver, `STAGE ${FIRST_STAGE_NUMBER}/${stages}`), bottom = rowWith(driver, "Esc pause");
-    expect([`[P1 0/${stage.killsToWin}]`, `BOTS 0/${stage.botKillsToWin}`, "SCORE 0"].every(part => top.includes(part)),
-        `the 80x24 HUD's top row shows the stage, both kill counts and the score: "${top.trim()}"`);
+    expect([`KILLS 0/${stage.killsToWin}`, `LIVES ${stage.botKillsToWin}`, "SCORE 0"].every(part => top.includes(part)),
+        `the 80x24 HUD's top row shows the stage, the kill count, the lives left and the score: "${top.trim()}"`);
+    expect(driver.screenText().includes(`destroy ${stage.killsToWin} tanks`), `the stage intro banner names the goal, destroy ${stage.killsToWin} tanks`);
     expect(["WASD/arrows move   Space fire   Esc pause", `arena: ${arena.name}`].every(part => bottom.includes(part)) && bottom.length <= TERMINAL_SIZE.columns,
         `the 80x24 HUD's bottom row fits the controls and the arena name: "${bottom.trim()}"`);
 }
@@ -204,6 +211,30 @@ async function checkStageClear(driver: TanksDriver): Promise<void> {
         && driver.countOf(TankRound) === ONE_ROUND && own?.x === arena.spawnPoints[FIRST_SPAWN_POINT].xUnits && own.y === arena.spawnPoints[FIRST_SPAWN_POINT].yUnits && own.kills === NO_KILLS,
     `after the banner stage 2 loads ${arena.scene} with its ${second.bots.length} bots, crates, a fresh round and the player at its spawn point`);
     expect(rowWith(driver, `STAGE ${SECOND_STAGE + FIRST_STAGE_NUMBER}/`).includes(`SCORE ${state.score}`), "the HUD shows stage 2 and the run's score");
+}
+
+function livesForeground(driver: TanksDriver): TextColor | undefined {
+    const query = new EntityQuery(driver.world, [TanksHud]);
+    let foreground: TextColor | undefined;
+    query.stream({read: {hud: TanksHud}}).forEach(({hud}) => {
+        foreground = driver.world.entityManager.getComponent<UiText>(hud.botScore, UiText)?.foreground;
+    });
+    query.dispose();
+    return foreground;
+}
+
+async function checkLastLife(driver: TanksDriver): Promise<void> {
+    const stage = stageOf(driver, SECOND_STAGE), look = driver.config.hud;
+    const livesBefore = rowWith(driver, `STAGE ${SECOND_STAGE + FIRST_STAGE_NUMBER}/`), foregroundBefore = livesForeground(driver);
+    driver.setBotKills(stage.botKillsToWin - ONE_LIFE);
+    const warned = await driver.runUntil(() => driver.screenText().includes(look.lastLifeLines[FIRST_LINE]), LAST_LIFE_BANNER_FRAMES);
+    const top = rowWith(driver, `STAGE ${SECOND_STAGE + FIRST_STAGE_NUMBER}/`);
+    expect(livesBefore.includes(`LIVES ${stage.botKillsToWin}`) && foregroundBefore === TextColor.packedRgb(look.textRgb),
+        `stage 2 starts with ${stage.botKillsToWin} lives in the HUD's text colour: "${livesBefore.trim()}"`);
+    expect(warned && top.includes(`LIVES ${ONE_LIFE}`) && livesForeground(driver) === TextColor.packedRgb(look.lastLifeRgb),
+        `one bot kill from the bots' target, LIVES 1 turns the warning colour and a LAST LIFE banner shows: "${top.trim()}"`);
+    const cleared = await driver.runUntil(() => !driver.screenText().includes(look.lastLifeLines[FIRST_LINE]), LAST_LIFE_BANNER_FRAMES);
+    expect(cleared && rowWith(driver, `STAGE ${SECOND_STAGE + FIRST_STAGE_NUMBER}/`).includes(`LIVES ${ONE_LIFE}`), "the LAST LIFE banner goes away while LIVES 1 stays");
 }
 
 async function checkGameOver(driver: TanksDriver): Promise<void> {
@@ -324,6 +355,7 @@ async function main(): Promise<void> {
     await checkPlay(driver);
     await checkPauseFreezes(driver, platform);
     await checkStageClear(driver);
+    await checkLastLife(driver);
     await checkGameOver(driver);
     await checkRetry(driver);
     await checkQuitToTitle(driver, platform);

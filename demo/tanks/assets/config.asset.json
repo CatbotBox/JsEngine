@@ -121,7 +121,12 @@
       "stageFormat": "string",
       "runScoreFormat": "string",
       "soloScoreFormat": "string",
-      "soloBotScoreFormat": "string",
+      "livesFormat": "string",
+      "lastLifeRgb": "rgb",
+      "lastLifeLines": [
+        "string"
+      ],
+      "lastLifeBannerMs": "number",
       "soloStatusFormat": "string",
       "stageIntroLines": [
         "string"
@@ -2184,12 +2189,18 @@
       "bannerScale": 2,
       "stageFormat": "STAGE {stage}/{stages}",
       "runScoreFormat": "SCORE {score}",
-      "soloScoreFormat": "[P{player} {kills}/{target}]",
-      "soloBotScoreFormat": "BOTS {kills}/{target}",
+      "soloScoreFormat": "KILLS {kills}/{killsToWin}",
+      "livesFormat": "LIVES {lives}",
+      "lastLifeRgb": "#ff6040",
+      "lastLifeLines": [
+        "LAST LIFE"
+      ],
+      "lastLifeBannerMs": 1500,
       "soloStatusFormat": "arena: {arena}",
       "stageIntroLines": [
         "STAGE {stage}",
-        "{arena}"
+        "{arena}",
+        "destroy {killsToWin} tanks"
       ],
       "stageClearLines": [
         "STAGE {stage} CLEAR",
@@ -3011,7 +3022,8 @@
         "goalFormat": "LIVES {lives}  SCORE {score}",
         "introLines": [
           "WAVE {wave}",
-          "{arena}"
+          "{arena}",
+          "destroy {killsToWin} tanks"
         ],
         "clearLines": [
           "WAVE {wave} CLEAR",

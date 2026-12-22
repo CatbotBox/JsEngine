@@ -370,9 +370,9 @@ async function checkJoinAndTeam(rig: CoopRig, config: TanksConfig): Promise<Coop
         return tank?.x === point.xUnits && tank.y === point.yUnits && tank.team === PLAYERS_TEAM;
     }), "the players start on the arena's co-op spawn points, on one team");
     const killsToWin = Math.round(stage.killsToWin * (1 + config.coop.killsToWinPerExtraPlayer)), botKillsToWin = Math.round(stage.botKillsToWin * (1 + config.coop.botKillsToWinPerExtraPlayer));
-    const hudShown = await rig.runUntil(() => [first, second].every(client => client.row(TOP_ROW).includes(`TEAM 0/${killsToWin}`) && client.row(TOP_ROW).includes(`BOTS 0/${botKillsToWin}`)
+    const hudShown = await rig.runUntil(() => [first, second].every(client => client.row(TOP_ROW).includes(`TEAM 0/${killsToWin}`) && client.row(TOP_ROW).includes(`LIVES ${botKillsToWin}`)
         && client.row(TOP_ROW).includes(`STAGE 1/${config.stages.length}`) && client.row(TOP_ROW).includes("SCORE 0")));
-    expect(hudShown, `both 80x24 HUDs show the stage, the team's ${killsToWin}-kill target, the bots' ${botKillsToWin} and the shared score: "${first.row(TOP_ROW).trim()}"`);
+    expect(hudShown, `both 80x24 HUDs show the stage, the team's ${killsToWin}-kill target, its ${botKillsToWin} lives and the shared score: "${first.row(TOP_ROW).trim()}"`);
     expect(first.row(BOTTOM_ROW).includes(`co-op as P${FIRST_PLAYER}`) && second.row(BOTTOM_ROW).includes(`co-op as P${SECOND_PLAYER}`), `the bottom rows name each player: "${second.row(BOTTOM_ROW).trim()}"`);
     return [first, second];
 }
@@ -610,11 +610,11 @@ async function checkFourPlayerHud(): Promise<void> {
     setKills(server, botTanksIn(server)[FIRST_ENTRY].entity, botTarget - ONE);
     state.score = WIDE_SCORE;
     const stage = formatHudText(config.hud.stageFormat, {stage: FIRST_STAGE + ONE, stages: config.stages.length});
-    const bots = formatHudText(config.hud.soloBotScoreFormat, {kills: botTarget - ONE, target: botTarget});
+    const bots = formatHudText(config.hud.livesFormat, {lives: ONE});
     const goal = formatHudText(config.coop.hud.goalFormat, {kills: state.stageKills, target: teamTarget, score: WIDE_SCORE});
     const partsOf = (client: CoopClient) => [stage, ...coopScoreSlots(config, FOUR_PLAYERS, client.ownTank()?.player ?? NO_PLAYER, WIDE_PLAYER_KILLS), bots, goal];
     const shown = await rig.runUntil(() => players.every(client => showsInOrder(client.row(TOP_ROW), partsOf(client))));
-    expect(joined && shown, `every player's 80-column top row shows the stage, four score slots, the bots' ${botTarget - ONE}/${botTarget} and the team's goal: "${players[FIRST_ENTRY].row(TOP_ROW).trim()}"`);
+    expect(joined && shown, `every player's 80-column top row shows the stage, four score slots, the team's last life and the team's goal: "${players[FIRST_ENTRY].row(TOP_ROW).trim()}"`);
     for (const client of rig.clients) client.world.stop();
     server.stop();
 }

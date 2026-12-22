@@ -336,7 +336,7 @@ async function checkFirstWave(game: SurvivalGame): Promise<void> {
     const {driver, survival} = game, state = driver.state, arena = game.waveArena(FIRST_WAVE);
     const started = await game.startSurvival();
     const waveBots = waveBotCountOf(survival, FIRST_WAVE, SOLO_TEAM), fieldBots = waveFieldBotsOf(survival, FIRST_WAVE, NO_EXTRA_BOTS, survivalArenaAt(survival, FIRST_WAVE).botPoints.length);
-    const intro = formatHudLines(survival.hud.introLines, {wave: FIRST_WAVE_NUMBER, arena: arena.name});
+    const intro = formatHudLines(survival.hud.introLines, {wave: FIRST_WAVE_NUMBER, arena: arena.name, killsToWin: waveBots});
     expect(started && state.lives === survival.startLives && state.waveBots === waveBots && state.score === NONE && driver.countOf(Crate) === arena.cratePoints.length,
         `wave 1 loads ${arena.scene} with ${survival.startLives} lives, ${waveBots} bots to beat and the arena's crates (power-ups on)`);
     expect(intro.every(line => game.text().includes(line)), `the wave banner shows "${intro.join(" / ")}"`);
