@@ -2,11 +2,11 @@ import type {World} from "@jsengine/engine/core";
 import {TanksConfig, TanksState} from "../generated/config";
 import type {ArenaConfig, BotScaling, BotSpawnPoint, DifficultyConfig, StageConfig} from "../generated/config";
 import {isVersus, playsSurvival, TANKS_CONFIG_FILE} from "./session";
+import {startingDifficultyOf} from "./progress/unlocks";
 import {FIRST_WAVE, survivalArenaAt, waveBotCountOf, waveBotScalingOf, waveFieldBotsOf, waveKillMultiplierOf} from "./survival/survivalWaves";
 import {versusRoundOf} from "./versus/versusState";
 
 const FIRST_STAGE = 0;
-const FIRST_DIFFICULTY = 0;
 const NO_BOT_TEAM_TARGET = Number.POSITIVE_INFINITY;
 const MIN_KILL_TARGET = 1;
 const UNSCALED_MULTIPLIER = 1;
@@ -76,7 +76,8 @@ export function currentStageOf(world: World): StageConfig {
 }
 
 export function currentDifficultyOf(world: World): DifficultyConfig {
-    return difficultyAt(world.resources.get(TanksConfig), world.resources.tryGet(TanksState)?.difficulty ?? FIRST_DIFFICULTY);
+    const config = world.resources.get(TanksConfig);
+    return difficultyAt(config, world.resources.tryGet(TanksState)?.difficulty ?? startingDifficultyOf(config));
 }
 
 export function currentArenaIndexOf(world: World): number {

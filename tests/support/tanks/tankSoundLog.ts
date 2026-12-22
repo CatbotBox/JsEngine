@@ -82,9 +82,13 @@ export class TankSoundLog {
         this.player.clear();
     }
 
-    public playsOf(file: string): PlayedSound[] {
+    public allPlays(): PlayedSound[] {
         this.drain();
-        return this.plays.map(play => ({...play, file: this.clipFiles.get(play.clip) ?? UNMATCHED_FILE})).filter(play => play.file === file);
+        return this.plays.map(play => ({...play, file: this.clipFiles.get(play.clip) ?? UNMATCHED_FILE}));
+    }
+
+    public playsOf(file: string): PlayedSound[] {
+        return this.allPlays().filter(play => play.file === file);
     }
 
     public gainsSetOn(voice: number): readonly number[] {

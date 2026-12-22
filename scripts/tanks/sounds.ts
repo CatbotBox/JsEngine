@@ -7,6 +7,7 @@ import {SeededNoise} from "../audio/synthNoise";
 const SOUNDS_DIRECTORY = "demo/tanks/sounds";
 const NOISE_SEED = 20261209;
 
+const G3_HZ = 196.0;
 const C4_HZ = 261.63;
 const E_FLAT_4_HZ = 311.13;
 const G4_HZ = 392.0;
@@ -124,6 +125,24 @@ const ENGINE_THROB_HZ = 12;
 const ENGINE_THROB_DEPTH = 0.35;
 const HALF = 0.5;
 
+const MENU_MOVE_SECONDS = 0.035;
+const MENU_MOVE_START_HZ = 900;
+const MENU_MOVE_END_HZ = 700;
+const MENU_MOVE_DECAY_SECONDS = 0.012;
+const MENU_MOVE_ENVELOPE: NoteEnvelope = {attackSeconds: 0.001, releaseSeconds: 0.01};
+
+const MENU_CONFIRM_NOTES_HZ: readonly number[] = [C5_HZ, G5_HZ];
+const MENU_CONFIRM_NOTE_SECONDS: readonly number[] = [0.045, 0.08];
+const MENU_CONFIRM_ENVELOPE: NoteEnvelope = {attackSeconds: 0.002, releaseSeconds: 0.05};
+
+const MENU_BACK_NOTES_HZ: readonly number[] = [G4_HZ, C4_HZ];
+const MENU_BACK_NOTE_SECONDS: readonly number[] = [0.045, 0.08];
+const MENU_BACK_ENVELOPE: NoteEnvelope = {attackSeconds: 0.002, releaseSeconds: 0.05};
+
+const MENU_DENIED_NOTES_HZ: readonly number[] = [G3_HZ, G3_HZ];
+const MENU_DENIED_NOTE_SECONDS: readonly number[] = [0.06, 0.09];
+const MENU_DENIED_ENVELOPE: NoteEnvelope = {attackSeconds: 0.002, releaseSeconds: 0.04};
+
 function fireSamples(noise: SeededNoise): Float32Array {
     const samples = new Float32Array(sampleCountOf(FIRE_SECONDS));
     sweptTone(samples, FIRE_BOOM_START_HZ, FIRE_BOOM_END_HZ, FIRE_BOOM_GAIN, FIRE_BOOM_DECAY_SECONDS, sineWave);
@@ -190,6 +209,12 @@ function engineLoopSamples(): Float32Array {
     return normalizeToPeak(samples);
 }
 
+function menuMoveSamples(): Float32Array {
+    const samples = new Float32Array(sampleCountOf(MENU_MOVE_SECONDS));
+    sweptTone(samples, MENU_MOVE_START_HZ, MENU_MOVE_END_HZ, FULL_GAIN, MENU_MOVE_DECAY_SECONDS, triangleWave);
+    return shaped(samples, MENU_MOVE_ENVELOPE);
+}
+
 export function writeTanksSounds(fs: typeof FileSystem): readonly string[] {
     const noise = new SeededNoise(NOISE_SEED);
     const sounds: readonly [string, Float32Array][] = [
@@ -207,6 +232,10 @@ export function writeTanksSounds(fs: typeof FileSystem): readonly string[] {
         ["powerUpExpire.wav", phraseSamples(POWER_UP_EXPIRE_NOTES_HZ, POWER_UP_EXPIRE_NOTE_SECONDS, POWER_UP_EXPIRE_ENVELOPE)],
         ["heavyFire.wav", heavyFireSamples(noise)],
         ["armorHit.wav", armorHitSamples(noise)],
+        ["menuMove.wav", menuMoveSamples()],
+        ["menuConfirm.wav", phraseSamples(MENU_CONFIRM_NOTES_HZ, MENU_CONFIRM_NOTE_SECONDS, MENU_CONFIRM_ENVELOPE)],
+        ["menuBack.wav", phraseSamples(MENU_BACK_NOTES_HZ, MENU_BACK_NOTE_SECONDS, MENU_BACK_ENVELOPE)],
+        ["menuDenied.wav", phraseSamples(MENU_DENIED_NOTES_HZ, MENU_DENIED_NOTE_SECONDS, MENU_DENIED_ENVELOPE)],
     ];
     return sounds.map(([file, samples]) => {
         const path = `${SOUNDS_DIRECTORY}/${file}`;

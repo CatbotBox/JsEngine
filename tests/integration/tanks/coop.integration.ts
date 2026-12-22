@@ -34,7 +34,7 @@ import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
 import {botTeamKillsToWinOf, playerKillsToWinOf} from "../../../demo/tanks/scripts/campaign";
 import {TanksProgress} from "../../../demo/tanks/scripts/progress/progress";
 import {highScoreTableOf} from "../../../demo/tanks/scripts/progress/highScores";
-import {COOP_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
+import {COOP_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, RUN_OPTIONS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
 
 const NETWORK_SEED = 20261210;
 const TICKS_PER_SECOND = 60;
@@ -370,9 +370,9 @@ async function checkJoinAndTeam(rig: CoopRig, config: TanksConfig): Promise<Coop
         return tank?.x === point.xUnits && tank.y === point.yUnits && tank.team === PLAYERS_TEAM;
     }), "the players start on the arena's co-op spawn points, on one team");
     const killsToWin = Math.round(stage.killsToWin * (1 + config.coop.killsToWinPerExtraPlayer)), botKillsToWin = Math.round(stage.botKillsToWin * (1 + config.coop.botKillsToWinPerExtraPlayer));
-    const hudShown = await rig.runUntil(() => [first, second].every(client => client.row(TOP_ROW).includes(`TEAM 0/${killsToWin}`) && client.row(TOP_ROW).includes(`BOTS 0/${botKillsToWin}`)
+    const hudShown = await rig.runUntil(() => [first, second].every(client => client.row(TOP_ROW).includes(`TEAM 0/${killsToWin}`) && client.row(TOP_ROW).includes(`LIVES ${botKillsToWin}`)
         && client.row(TOP_ROW).includes(`STAGE 1/${config.stages.length}`) && client.row(TOP_ROW).includes("SCORE 0")));
-    expect(hudShown, `both 80x24 HUDs show the stage, the team's ${killsToWin}-kill target, the bots' ${botKillsToWin} and the shared score: "${first.row(TOP_ROW).trim()}"`);
+    expect(hudShown, `both 80x24 HUDs show the stage, the team's ${killsToWin}-kill target, its ${botKillsToWin} lives and the shared score: "${first.row(TOP_ROW).trim()}"`);
     expect(first.row(BOTTOM_ROW).includes(`co-op as P${FIRST_PLAYER}`) && second.row(BOTTOM_ROW).includes(`co-op as P${SECOND_PLAYER}`), `the bottom rows name each player: "${second.row(BOTTOM_ROW).trim()}"`);
     return [first, second];
 }
@@ -490,17 +490,24 @@ function coopTableOf(client: CoopClient): number[] {
 
 async function checkGameOver(rig: CoopRig, players: readonly CoopClient[], leaver: CoopClient, config: TanksConfig): Promise<void> {
     log("--- the bots win: GAME OVER, written to each client's co-op records");
+    for (const client of players) client.world.resources.get(SaveData).remove(RUN_OPTIONS_DOCUMENT);
     const bot = botTanksIn(rig.server.world)[FIRST_ENTRY].entity;
     setKills(rig.server.world, bot, Math.round(config.stages[SECOND_STAGE].botKillsToWin * (1 + config.coop.botKillsToWinPerExtraPlayer)));
     const over = await rig.runUntil(() => rig.serverState.phase === TanksPhase.GameOver && players.every(client => client.state.phase === TanksPhase.GameOver
         && client.text().includes("G A M E   O V E R") && client.sounds.playsOf(GAME_OVER_STING).length === ONE));
     const score = rig.serverState.score;
     expect(over && players.every(client => client.text().includes(`score ${score}`)), `both players see GAME OVER with the team's score ${score} and hear the game-over sting`);
+    for (const client of players) client.tap(Key.Escape);
+    await rig.run(SETTLE_TICKS);
+    expect(players.every(client => !client.text().includes("RESUME") && client.text().includes("G A M E   O V E R")), "Esc on GAME OVER opens no pause menu over it");
+    for (const client of players) client.tap(Key.Up);
+    await rig.run(SETTLE_TICKS);
     for (const client of players) await client.world.resources.get(SaveData).flush();
     const recorded = await rig.runUntil(() => players.every(client => coopTableOf(client)[FIRST_ENTRY] === score));
     expect(recorded && players.every(client => client.store.texts.has(COOP_HIGH_SCORES_DOCUMENT.key) && !client.store.texts.has(HIGH_SCORES_DOCUMENT.key)
         && highScoreTableOf(client.progress().highScores, NORMAL).length === NONE),
     "each client writes the run to its own co-op records table and leaves the solo table alone");
+    expect(players.every(client => client.store.texts.get(RUN_OPTIONS_DOCUMENT.key)?.includes(NORMAL) === true), "and saves the difficulty chosen on its own title with the record");
     expect(await rig.runUntil(() => players.every(client => client.text().includes("CO-OP RECORD"))), "the results show the new co-op record");
     expect(coopTableOf(leaver).length === NONE, "the player who left records nothing");
     expect(rig.server.world.resources.tryGet(TanksProgress) === undefined && rig.server.world.resources.tryGet(SaveData) === undefined, "the server writes no records");
@@ -610,11 +617,11 @@ async function checkFourPlayerHud(): Promise<void> {
     setKills(server, botTanksIn(server)[FIRST_ENTRY].entity, botTarget - ONE);
     state.score = WIDE_SCORE;
     const stage = formatHudText(config.hud.stageFormat, {stage: FIRST_STAGE + ONE, stages: config.stages.length});
-    const bots = formatHudText(config.hud.soloBotScoreFormat, {kills: botTarget - ONE, target: botTarget});
+    const bots = formatHudText(config.hud.livesFormat, {lives: ONE});
     const goal = formatHudText(config.coop.hud.goalFormat, {kills: state.stageKills, target: teamTarget, score: WIDE_SCORE});
     const partsOf = (client: CoopClient) => [stage, ...coopScoreSlots(config, FOUR_PLAYERS, client.ownTank()?.player ?? NO_PLAYER, WIDE_PLAYER_KILLS), bots, goal];
     const shown = await rig.runUntil(() => players.every(client => showsInOrder(client.row(TOP_ROW), partsOf(client))));
-    expect(joined && shown, `every player's 80-column top row shows the stage, four score slots, the bots' ${botTarget - ONE}/${botTarget} and the team's goal: "${players[FIRST_ENTRY].row(TOP_ROW).trim()}"`);
+    expect(joined && shown, `every player's 80-column top row shows the stage, four score slots, the team's last life and the team's goal: "${players[FIRST_ENTRY].row(TOP_ROW).trim()}"`);
     for (const client of rig.clients) client.world.stop();
     server.stop();
 }

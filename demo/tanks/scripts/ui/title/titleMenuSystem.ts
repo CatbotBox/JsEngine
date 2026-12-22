@@ -1,5 +1,5 @@
 import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
@@ -8,7 +8,10 @@ import {runRequestsOf} from "../../flow/runTransitions";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {TanksMenuAction} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
-import {stepTitleDifficulty, stepTitleRun, titleChoiceUnlocked, titleMenuOf} from "./titleMenu";
+import {MenuSound, playChoiceSound, playMenuSound} from "../menu/menuSounds";
+import {saveRunOptions} from "../../progress/progress";
+import {FURTHEST_STAGE, stepTitleDifficulty, stepTitleRun, titleChoiceUnlocked, titleMenuOf} from "./titleMenu";
+import {stepTitleStage, titleStageOf} from "./titleStages";
 import {coopSessionOf} from "../coop/coopSession";
 import {TanksTitle} from "./titleComponents";
 import {openTanksSettings, tanksSettingsOpen} from "../settings/settingsMenu";
@@ -17,6 +20,17 @@ const NO_ENTITIES: readonly Entity[] = [];
 const NEXT_CHOICE = 1;
 const PREVIOUS_CHOICE = -1;
 const SAME_CHOICE = 0;
+
+interface SteppedRow {
+    readonly action: TanksMenuAction;
+    readonly step: (world: World, step: number) => void;
+}
+
+const STEPPED_ROWS: readonly SteppedRow[] = [
+    {action: TanksMenuAction.Mode, step: stepTitleRun},
+    {action: TanksMenuAction.Difficulty, step: stepTitleDifficulty},
+    {action: TanksMenuAction.Stage, step: stepTitleStage},
+];
 
 export class TanksTitleMenuSystem extends System {
     private _titles = this.createEntityQuery([TanksTitle]);
@@ -49,7 +63,10 @@ export class TanksTitleMenuSystem extends System {
         const title = this._titles.tryGetSingleton({title: TanksTitle}, INCLUDING_DISABLED)?.title;
         const menuRoot = title?.menu ?? NULL_ENTITY;
         this._panel = title?.panel ?? NULL_ENTITY;
-        if (menuRoot !== this._menu.root) this._menu.bind(menuRoot, NO_ENTITIES, TanksMenuAction.Play);
+        if (menuRoot !== this._menu.root) {
+            this._menu.bind(menuRoot, NO_ENTITIES, TanksMenuAction.Play);
+            titleMenuOf(this.world).stage = FURTHEST_STAGE;
+        }
         if (this.world.resources.get(TanksState).phase !== TanksPhase.Title) return;
         const recordsOpen = titleMenuOf(this.world).recordsOpen, recordsClosed = this._recordsWereOpen && !recordsOpen;
         this._recordsWereOpen = recordsOpen;
@@ -65,19 +82,39 @@ export class TanksTitleMenuSystem extends System {
         if (coopOpen) return;
         const input = this.world.resources.get(Input);
         if (input.actionPressed(this._actions.menuBack)) {
-            if (this._menu.focusedAction(this.world) === TanksMenuAction.QuitGame) this.world.requestQuit();
-            else this._menu.focus(this.world, TanksMenuAction.QuitGame);
+            if (this._menu.backsOutFrom(this.world, TanksMenuAction.QuitGame)) this.world.requestQuit();
             return;
         }
         const action = this._menu.chosenAction(this.world, input, this._actions);
-        const step = this.rowStepOf(input, action, TanksMenuAction.Difficulty), runStep = this.rowStepOf(input, action, TanksMenuAction.Mode);
-        if (step !== SAME_CHOICE) stepTitleDifficulty(this.world, step);
-        if (runStep !== SAME_CHOICE) stepTitleRun(this.world, runStep);
-        if (action === TanksMenuAction.Play && titleChoiceUnlocked(this.world)) runRequestsOf(this.world).start = true;
+        if (this.stepsRow(input, action)) playMenuSound(this.world, MenuSound.Move);
+        else if (action === TanksMenuAction.Play && !titleChoiceUnlocked(this.world)) playMenuSound(this.world, MenuSound.Denied);
+        else if (action !== undefined) this.choose(action);
+    }
+
+    private choose(action: TanksMenuAction): void {
+        playChoiceSound(this.world, action);
+        if (action === TanksMenuAction.Play) this.play();
         else if (action === TanksMenuAction.Records) titleMenuOf(this.world).recordsOpen = true;
         else if (action === TanksMenuAction.Settings && this._panel !== NULL_ENTITY) openTanksSettings(this.world, this._panel);
         else if (action === TanksMenuAction.Coop) coopSessionOf(this.world).menuOpen = true;
         else if (action === TanksMenuAction.QuitGame) this.world.requestQuit();
+    }
+
+    private play(): void {
+        saveRunOptions(this.world);
+        const requests = runRequestsOf(this.world);
+        requests.start = true;
+        requests.startStage = titleStageOf(this.world);
+    }
+
+    private stepsRow(input: Input, action: TanksMenuAction | undefined): boolean {
+        for (const row of STEPPED_ROWS) {
+            const step = this.rowStepOf(input, action, row.action);
+            if (step === SAME_CHOICE) continue;
+            row.step(this.world, step);
+            return true;
+        }
+        return false;
     }
 
     private rowStepOf(input: Input, action: TanksMenuAction | undefined, row: TanksMenuAction): number {
