@@ -3,8 +3,8 @@
   "version": 1,
   "source": {
     "sheet": "sprites/muzzle.png",
-    "frameWidth": 14,
-    "frameHeight": 14
+    "frameWidth": 11,
+    "frameHeight": 11
   },
   "clips": [
     {

@@ -3,8 +3,8 @@
   "version": 1,
   "source": {
     "sheet": "sprites/shockwave25.png",
-    "frameWidth": 108,
-    "frameHeight": 108
+    "frameWidth": 162,
+    "frameHeight": 162
   },
   "clips": [
     {

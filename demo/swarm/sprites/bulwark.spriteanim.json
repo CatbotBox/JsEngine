@@ -3,8 +3,8 @@
   "version": 1,
   "source": {
     "sheet": "sprites/bulwark.png",
-    "frameWidth": 30,
-    "frameHeight": 30
+    "frameWidth": 24,
+    "frameHeight": 24
   },
   "clips": [
     {
