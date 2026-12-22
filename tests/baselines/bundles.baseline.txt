@@ -13915,7 +13915,7 @@ demo/shopkeeper terminal cells main: 504 modules, 537427 bytes minified
   src/hosts/terminalInput/win32BracketedPaste.ts
   src/hosts/terminalInput/win32InputMode.ts
   src/hosts/terminalInput/win32VirtualKeys.ts
-demo/shopkeeper web all bootstrap: 5 modules, 1864 bytes minified
+demo/shopkeeper web all bootstrap: 5 modules, 1861 bytes minified
   demo/shopkeeper/generated/main.web.ts
   src/engine/rendering/renderBackend.ts
   src/hosts/web/devReload.ts
@@ -16373,7 +16373,7 @@ demo/tanks terminal cells main: 740 modules, 919958 bytes minified
   src/hosts/terminalInput/win32BracketedPaste.ts
   src/hosts/terminalInput/win32InputMode.ts
   src/hosts/terminalInput/win32VirtualKeys.ts
-demo/tanks web all bootstrap: 5 modules, 1849 bytes minified
+demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
   demo/tanks/generated/main.web.ts
   src/engine/rendering/renderBackend.ts
   src/hosts/web/devReload.ts
