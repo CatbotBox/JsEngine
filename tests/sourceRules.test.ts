@@ -631,7 +631,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/hosts/web/touchTilt.ts": "tilt math: angle wrapping, screen quarter turns, screen-relative mapping, deadzone and scale, plus the calibration class",
     "src/hosts/web/touchTiltToggle.ts": "TILT toggle class: tap handling, permission request and answer, orientation listener and calibration",
     "src/hosts/web/webAudioPlayer.ts": "Web Audio player class: command dispatch, clip decoding, voices and bus gain",
-    "src/hosts/web/worldPage.ts": "the world page: starting the worker page and leaving it, answering desktop window close requests and guarding unsaved changes",
+    "src/hosts/web/worldPage.ts": "the world page: starting the worker page on a click or by itself and leaving it, answering desktop window close requests and guarding unsaved changes",
     "src/hosts/web/worldWorkerPage.ts": "page side of the world worker: worker and UI host interfaces plus the connect function",
     "src/hosts/web/worldWorkerPlatform.ts": "worker side page connection: presenters, surfaces, UI host, input and messaging in one class",
     "src/hosts/web/worldWorkerProtocol.ts": "page and worker message types with their runtime guards",

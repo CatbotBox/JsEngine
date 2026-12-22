@@ -1,5 +1,5 @@
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
-import {BACKEND_QUERY_PARAMETER} from "./pageQueryParameters";
+import {BACKEND_QUERY_PARAMETER, renderBackendFromQuery} from "./pageQueryParameters";
 
 export const GPU_DEVICE_LOST_NOTICE_KEY = "jsengine.gpuDeviceLostNotice";
 
@@ -45,6 +45,10 @@ export function searchWithPixelsBackend(search: string): string {
     const parameters = new URLSearchParams(search);
     parameters.set(BACKEND_QUERY_PARAMETER, RELOADED_BACKEND);
     return QUERY_START + parameters.toString();
+}
+
+export function asksForPixelsBackend(search: string): boolean {
+    return renderBackendFromQuery(search) === RELOADED_BACKEND;
 }
 
 function keepNotice(storageOrNone: NoticeStorage | undefined, notice: string): void {
