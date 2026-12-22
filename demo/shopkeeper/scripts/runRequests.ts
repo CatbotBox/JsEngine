@@ -9,10 +9,18 @@ export const ShopOpening = {
 
 export type ShopOpening = typeof ShopOpening[keyof typeof ShopOpening];
 
+export const ShopPage = {
+    None: "none",
+    HowToPlay: "howToPlay",
+    Settings: "settings",
+} as const;
+
+export type ShopPage = typeof ShopPage[keyof typeof ShopPage];
+
 export class ShopRunRequests extends Resource {
     public opening: ShopOpening = ShopOpening.None;
     public returnToTitle = false;
-    public howToPlayOpen = false;
+    public page: ShopPage = ShopPage.None;
 }
 
 export function shopRunRequestsOf(world: World): ShopRunRequests {

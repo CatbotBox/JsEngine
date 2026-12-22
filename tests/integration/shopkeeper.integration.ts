@@ -6,6 +6,7 @@ import {AUDIO_CHANNEL_NAME, AudioMixer, readAudioCommand} from "../../src/engine
 import type {AudioClip, AudioCommand} from "../../src/engine/audio";
 import {MUSIC_BUS_NAME, MusicPlayer} from "../../src/engine/audio/music";
 import {HostCommandReader, HostCommands} from "../../src/engine/hostCommands";
+import {HOST_WINDOW_CHANNEL_NAME, readHostWindowCommand} from "../../src/engine/hostWindow";
 import {GamepadButton, Input, Key, NO_MODIFIERS, PointerButton, PointerKind} from "../../src/engine/input";
 import {Random} from "../../src/engine/math";
 import {Sprite} from "../../src/engine/rendering/2d";
@@ -21,11 +22,11 @@ import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {CoachTip, EVERY_COACH_TIP} from "../../demo/shopkeeper/scripts/coaching";
-import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopEffect, ShopEmote, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopTitle, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
+import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopEffect, ShopEmote, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopSettings, ShopTitle, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
 import {customersPerDayOf, highestPriceFactorOf, isRushOrder, NO_EVENT, NO_ITEM, restockCostOf, rollDay, usualRestockCostOf} from "../../demo/shopkeeper/scripts/shopEvents";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
 import {openingAskOf, rentDueOn, rollCustomer, welcomeCustomer} from "../../demo/shopkeeper/scripts/shopRules";
-import {COACHING_DOCUMENT, RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, SHOP_RECORDS_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
+import {COACHING_DOCUMENT, DISPLAY_DOCUMENT, RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, SHOP_RECORDS_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
 import type {SavedCoaching, SavedShop} from "../../demo/shopkeeper/scripts/shopSave";
 import {EFFECTS_BUS} from "../../demo/shopkeeper/scripts/shopSounds";
 import {availableUpgradesOf, isItemUnlocked, shelfCapacityOf} from "../../demo/shopkeeper/scripts/shopUpgrades";
@@ -159,11 +160,18 @@ const PRICE_FACTOR_TOLERANCE = 1e-9;
 const COACH_LINES = 2;
 const CUSTOMER_FEET_ROW = 13.5;
 const LAST_CUSTOMERS = 2;
-const TIPS_ROW_PRESSES = 3;
+const MENU_ROWS_LIMIT = 12;
 const HOW_TO_PLAY = "How to play";
-const HOW_TO_PLAY_ROW_PRESSES = 4;
+const TITLE_BUTTONS_BELOW_NEW_SHOP: readonly ShopMenuAction[] = [ShopMenuAction.HowToPlay, ShopMenuAction.Settings, ShopMenuAction.Quit];
 const TIPS_ON_LABEL = "Shop tips: on";
 const TIPS_OFF_LABEL = "Shop tips: off";
+const FULLSCREEN_ON_LABEL = "Fullscreen: on";
+const FULLSCREEN_OFF_LABEL = "Fullscreen: off";
+const RESET_WARNING = "Reset records?";
+const RESET_DONE = "Records cleared.";
+const SWITCHABLE = true;
+const FULLSCREEN = true;
+const WINDOWED = false;
 
 function log(message: string) {
     process.stdout.write(message + "\n");
@@ -408,6 +416,17 @@ function refuseUntil(shop: Shop, phase: ShopPhase): void {
     shop.waitFor(phase);
 }
 
+function moveTo(shop: Shop, action: ShopMenuAction): void {
+    for (let press = 0; press < MENU_ROWS_LIMIT && shop.focusedMenuAction() !== action; press++) shop.tap(Key.Down);
+    if (shop.focusedMenuAction() !== action) throw new Error(`Down never reached ${action}`);
+}
+
+function openSettingsFromPause(shop: Shop): void {
+    shop.tap(Key.Escape);
+    moveTo(shop, ShopMenuAction.Settings);
+    shop.tap(Key.Enter);
+}
+
 function customerCount(shop: Shop): number {
     return new EntityQuery(shop.world, [Customer]).entityCountIncludingDisabled();
 }
@@ -419,15 +438,15 @@ async function checkTitleAndNewShop(shop: Shop, store: MemorySaveDataStore, conf
         "the title shows the name, the pitch and the menu at 80x24");
     expect(!title.includes("Continue") && !title.includes("Best:"), "without a saved shop or a record the title offers no Continue and shows no best");
     expect(shop.focusedMenuAction() === ShopMenuAction.NewShop && shop.musicTrack() === config.music.title, "New shop has the focus and the title tune plays");
-    shop.tap(Key.Down);
-    const afterDown = shop.focusedMenuAction();
-    shop.tap(Key.Down);
-    const afterTwoDowns = shop.focusedMenuAction();
+    const afterDowns = TITLE_BUTTONS_BELOW_NEW_SHOP.map(() => {
+        shop.tap(Key.Down);
+        return shop.focusedMenuAction();
+    });
     shop.tap(Key.Down);
     const afterWrap = shop.focusedMenuAction();
     const keysHint = showsEveryLine(shop, config.hints.title.keys);
     shop.tapPad(GamepadButton.DPadUp);
-    expect(afterDown === ShopMenuAction.HowToPlay && afterTwoDowns === ShopMenuAction.Quit && afterWrap === ShopMenuAction.NewShop && shop.focusedMenuAction() === ShopMenuAction.Quit, "Down and the D-pad move between the title buttons and wrap");
+    expect(afterDowns.join() === TITLE_BUTTONS_BELOW_NEW_SHOP.join() && afterWrap === ShopMenuAction.NewShop && shop.focusedMenuAction() === ShopMenuAction.Quit, "Down and the D-pad move between the title buttons and wrap");
     expect(keysHint && showsEveryLine(shop, config.hints.title.pad), "the title hint names keys after a key press and pad buttons after a pad press");
     shop.tap(Key.Up);
     shop.tap(Key.Escape);
@@ -467,8 +486,7 @@ function checkPause(shop: Shop, config: ShopConfig): void {
 }
 
 async function checkVolumes(shop: Shop, store: MemorySaveDataStore): Promise<void> {
-    shop.tap(Key.Escape);
-    shop.tap(Key.Down);
+    openSettingsFromPause(shop);
     const slider = component(shop, volumeSlider(shop, ShopVolume.Music), UiRect);
     shop.clickAt(slider.x + SLIDER_TRACK_START_UNITS, slider.y + slider.height * HALF);
     const clickedVolume = shop.busVolume(MUSIC_BUS_NAME);
@@ -480,6 +498,7 @@ async function checkVolumes(shop: Shop, store: MemorySaveDataStore): Promise<voi
     expect(shop.screen.text().includes("30%") && shop.screen.text().includes("90%"), "the sliders show the volumes");
     await shop.world.resources.get(SaveData).flush();
     expect(store.texts.has(VOLUMES_DOCUMENT.key), "volume changes are saved");
+    shop.tap(Key.Escape);
     shop.tap(Key.Escape);
 }
 
@@ -1056,9 +1075,9 @@ function daySummaryIn(shop: Shop): ShopDaySummary {
     return new EntityQuery(shop.world, [ShopDaySummary]).getSingleton({summary: ShopDaySummary}).summary;
 }
 
-function toggleTipsFromPause(shop: Shop): void {
-    shop.tap(Key.Escape);
-    for (let press = 0; press < TIPS_ROW_PRESSES; press++) shop.tap(Key.Down);
+function openTipsSetting(shop: Shop): void {
+    openSettingsFromPause(shop);
+    moveTo(shop, ShopMenuAction.ToggleTips);
 }
 
 async function openShop(store: MemorySaveDataStore, action: ShopMenuAction, audio?: MemoryHostCommandPlayer): Promise<Shop> {
@@ -1129,11 +1148,12 @@ async function checkCoaching(): Promise<void> {
     emptyShelf(continued, POTION);
     nextCustomer(continued, BREAD, TWO_TRIES);
     expect(!eveningAgain && coachText(continued) === undefined, "after a save and Continue no tip is repeated");
-    toggleTipsFromPause(continued);
+    openTipsSetting(continued);
     const onLabel = continued.screen.text().includes(TIPS_ON_LABEL), chosen = continued.focusedMenuAction();
     continued.tap(Key.Enter);
     const offLabel = continued.screen.text().includes(TIPS_OFF_LABEL);
     continued.tapPad(GamepadButton.South);
+    continued.tap(Key.Escape);
     continued.tap(Key.Escape);
     expect(chosen === ShopMenuAction.ToggleTips && onLabel && offLabel && coachText(continued) !== undefined, "with every tip seen, turning the tips off and on again starts them over");
     continued.world.stop();
@@ -1144,10 +1164,11 @@ async function checkCoachingOff(): Promise<void> {
     const shop = await openShop(store, ShopMenuAction.NewShop);
     nextCustomer(shop, POTION, TWO_TRIES);
     const shownBefore = coachText(shop) !== undefined;
-    toggleTipsFromPause(shop);
+    openTipsSetting(shop);
     shop.click(shop.menuButton(ShopMenuAction.ToggleTips));
     shop.tap(Key.Escape);
-    expect(shownBefore && coachText(shop) === undefined, "the pause menu turns the tips off and the one on screen goes away");
+    shop.tap(Key.Escape);
+    expect(shownBefore && coachText(shop) === undefined, "the settings turn the tips off and the one on screen goes away");
     shop.tap(Key.R);
     await shop.world.resources.get(SaveData).flush();
     shop.world.stop();
@@ -1187,7 +1208,7 @@ async function checkHowToPlay(): Promise<void> {
         if (shownHelpPage(shop) !== page.title || !showsEveryLine(shop, page.text)) unread.push(page.title);
         shop.tap(Key.Right);
     }
-    expect(openedOn === pages[0].title && focused === ShopMenuAction.CloseHowToPlay && unread.length === 0, `How to play opens on the goal with Back in focus, and Right shows each page whole at 80x24 (${unread.join(", ")})`);
+    expect(openedOn === pages[0].title && focused === ShopMenuAction.ClosePage && unread.length === 0, `How to play opens on the goal with Back in focus, and Right shows each page whole at 80x24 (${unread.join(", ")})`);
     const keysTable = showsEveryLine(shop, controls.actions) && showsEveryLine(shop, controls.buttons.keys) && showsEveryLine(shop, config.hints.howToPlay.keys);
     shop.tapPad(GamepadButton.LeftBumper);
     const padTable = showsEveryLine(shop, controls.buttons.pad) && showsEveryLine(shop, controls.note.pad);
@@ -1211,12 +1232,12 @@ async function checkHowToPlay(): Promise<void> {
     const clickedNext = shownHelpPage(shop);
     shop.click(shop.menuButton(ShopMenuAction.PreviousPage));
     const clickedPrevious = shownHelpPage(shop);
-    shop.click(shop.menuButton(ShopMenuAction.CloseHowToPlay));
+    shop.click(shop.menuButton(ShopMenuAction.ClosePage));
     expect(clickedNext === pages[1].title && clickedPrevious === pages[0].title && closed(), "the mouse opens it, turns the pages and leaves");
     shop.touch(shop.menuButton(ShopMenuAction.HowToPlay));
     shop.touch(shop.menuButton(ShopMenuAction.NextPage));
     const tappedNext = shownHelpPage(shop);
-    shop.touch(shop.menuButton(ShopMenuAction.CloseHowToPlay));
+    shop.touch(shop.menuButton(ShopMenuAction.ClosePage));
     expect(tappedNext === pages[1].title && closed(), "taps open it, turn the page and leave");
 
     shop.click(shop.menuButton(ShopMenuAction.NewShop));
@@ -1224,7 +1245,7 @@ async function checkHowToPlay(): Promise<void> {
     shop.waitFor(ShopPhase.Haggling);
     const goldBefore = shop.state().gold;
     shop.tap(Key.Escape);
-    for (let press = 0; press < HOW_TO_PLAY_ROW_PRESSES; press++) shop.tap(Key.Down);
+    moveTo(shop, ShopMenuAction.HowToPlay);
     shop.tap(Key.Enter);
     const openedPaused = shownHelpPage(shop) === pages[0].title && shop.paused();
     shop.tap(Key.S);
@@ -1232,6 +1253,134 @@ async function checkHowToPlay(): Promise<void> {
     expect(openedPaused && shownHelpPage(shop) === undefined && shop.paused() && shop.state().gold === goldBefore && shop.focusedMenuAction() === ShopMenuAction.HowToPlay, "the pause menu opens it too, and Start leaves it for the menu while the shop stays paused");
     shop.tap(Key.Escape);
     expect(!shop.state().paused && shop.state().phase === ShopPhase.Haggling, "the next Esc resumes the haggle");
+    shop.world.stop();
+}
+
+function settingsOpen(shop: Shop): boolean {
+    return new EntityQuery(shop.world, [ShopSettings]).entityCountIncludingDisabled() > 0;
+}
+
+function overlaps(left: UiRect, right: UiRect): boolean {
+    return left.x < right.x + right.width && right.x < left.x + left.width && left.y < right.y + right.height && right.y < left.y + left.height;
+}
+
+async function checkSettings(): Promise<void> {
+    const shop = await openGame(new MemorySaveDataStore());
+    shop.step(SETTLE_FRAMES);
+    const config = shop.world.resources.get(ShopConfig), titleButtons = menuEntityCount(shop);
+    const closed = () => !settingsOpen(shop) && menuEntityCount(shop) === titleButtons && shop.focusedMenuAction() === ShopMenuAction.Settings;
+    moveTo(shop, ShopMenuAction.Settings);
+    shop.tap(Key.Enter);
+    const text = shop.screen.text();
+    expect(["Settings", "Music", "Sound", TIPS_ON_LABEL, "Reset records", "Back"].every(row => text.includes(row)) && !text.includes("Fullscreen") && showsEveryLine(shop, config.hints.settings.keys),
+        "Settings opens from the title at 80x24 with every row, and no Fullscreen on a host that cannot switch");
+    expect(shop.focusedMenuAction() === ShopMenuAction.MusicVolume, "Settings starts on the music volume");
+    moveTo(shop, ShopMenuAction.ToggleTips);
+    shop.tap(Key.Right);
+    const offByRight = shop.screen.text().includes(TIPS_OFF_LABEL);
+    shop.tapPad(GamepadButton.DPadLeft);
+    expect(offByRight && shop.screen.text().includes(TIPS_ON_LABEL) && showsEveryLine(shop, config.hints.settings.pad), "Left and Right switch the tips too");
+    shop.tap(Key.Escape);
+    expect(closed() && shop.platform.quitCount === 0, "Esc leaves Settings for the title without quitting");
+    shop.tapPad(GamepadButton.South);
+    const openedByPad = settingsOpen(shop);
+    shop.tapPad(GamepadButton.East);
+    expect(openedByPad && closed(), "the pad opens Settings and East leaves");
+    shop.click(shop.menuButton(ShopMenuAction.Settings));
+    shop.click(shop.menuButton(ShopMenuAction.ClosePage));
+    const clickedBack = closed();
+    shop.touch(shop.menuButton(ShopMenuAction.Settings));
+    const openedByTap = settingsOpen(shop) && showsEveryLine(shop, config.hints.settings.touch);
+    shop.touch(shop.menuButton(ShopMenuAction.ClosePage));
+    expect(clickedBack && openedByTap && closed(), "the mouse and taps open Settings and leave with Back");
+    shop.click(shop.menuButton(ShopMenuAction.NewShop));
+    await shop.enterScene(SHOP_SCENE_FILE);
+    shop.waitFor(ShopPhase.Haggling);
+    openSettingsFromPause(shop);
+    const openedPaused = settingsOpen(shop) && shop.paused();
+    shop.tap(Key.S);
+    shop.tapPad(GamepadButton.Start);
+    expect(openedPaused && !settingsOpen(shop) && shop.paused() && shop.state().phase === ShopPhase.Haggling && shop.focusedMenuAction() === ShopMenuAction.Settings,
+        "Settings opens from the pause menu, Start leaves it for the menu and the shop stays paused");
+    shop.world.stop();
+}
+
+function fullscreenRequestsOf(player: MemoryHostCommandPlayer): boolean[] {
+    const reader = new HostCommandReader(), requests: boolean[] = [];
+    for (const batch of player.batches) {
+        reader.reset(batch);
+        while (reader.next()) {
+            const command = reader.channel === HOST_WINDOW_CHANNEL_NAME ? readHostWindowCommand(reader) : undefined;
+            if (command?.kind === "setFullscreen") requests.push(command.fullscreen);
+        }
+    }
+    return requests;
+}
+
+async function checkFullscreen(): Promise<void> {
+    const store = new MemorySaveDataStore(), player = new MemoryHostCommandPlayer(), shop = await openGame(store, player);
+    const reportWindow = (fullscreen: boolean) => {
+        shop.world.resources.get(Input).enqueue({type: "windowState", fullscreen, fullscreenSwitchable: SWITCHABLE});
+        shop.step(KEY_FRAMES);
+    };
+    shop.step(SETTLE_FRAMES);
+    reportWindow(WINDOWED);
+    moveTo(shop, ShopMenuAction.Settings);
+    shop.tap(Key.Enter);
+    shop.step(KEY_FRAMES);
+    const offered = shop.screen.text().includes(FULLSCREEN_OFF_LABEL);
+    moveTo(shop, ShopMenuAction.ToggleFullscreen);
+    shop.tap(Key.Enter);
+    expect(offered && fullscreenRequestsOf(player).join() === `${FULLSCREEN}` && shop.screen.text().includes(FULLSCREEN_OFF_LABEL), "where the host can switch, Settings offers Fullscreen, asks the host once and shows what the host did");
+    reportWindow(FULLSCREEN);
+    shop.tap(Key.Left);
+    expect(shop.screen.text().includes(FULLSCREEN_ON_LABEL) && fullscreenRequestsOf(player).join() === `${FULLSCREEN},${WINDOWED}`, "a host in fullscreen shows it as on, and Left asks to leave it");
+    await shop.world.resources.get(SaveData).flush();
+    expect((storedData(store, DISPLAY_DOCUMENT.key) as {fullscreen?: boolean}).fullscreen === FULLSCREEN, "the host's last fullscreen state is saved");
+    shop.world.stop();
+
+    const laterPlayer = new MemoryHostCommandPlayer(), later = await openGame(store, laterPlayer);
+    later.step(SETTLE_FRAMES);
+    const askedEarly = fullscreenRequestsOf(laterPlayer).length;
+    later.world.resources.get(Input).enqueue({type: "windowState", fullscreen: WINDOWED, fullscreenSwitchable: SWITCHABLE});
+    later.step(SETTLE_FRAMES);
+    expect(askedEarly === 0 && fullscreenRequestsOf(laterPlayer).join() === `${FULLSCREEN}`, "the next start asks for fullscreen again, once, when the host says it can switch");
+    later.world.stop();
+}
+
+async function checkResetRecords(): Promise<void> {
+    const wins = {[NORMAL_NAME]: [{days: OLDER_RECORD_DAYS, goldLeft: SPARE_GOLD}]};
+    const store = new MemorySaveDataStore([
+        [SHOP_RECORDS_DOCUMENT.key, saveDocumentText(SHOP_RECORDS_DOCUMENT.version, wins)],
+        [SHOP_RECORD_DOCUMENT.key, saveDocumentText(OLDER_RECORD_VERSION, {fewestDaysToDeed: OLDER_RECORD_DAYS})],
+    ]);
+    const shop = await openGame(store), kept = () => storedData(store, SHOP_RECORDS_DOCUMENT.key) !== undefined;
+    shop.step(SETTLE_FRAMES);
+    const bestBefore = shop.screen.text().includes(`Best: the deed in ${OLDER_RECORD_DAYS} days`);
+    moveTo(shop, ShopMenuAction.Settings);
+    shop.tap(Key.Enter);
+    moveTo(shop, ShopMenuAction.ResetRecords);
+    const resetButton = {...component(shop, shop.menuButton(ShopMenuAction.ResetRecords), UiRect)} as UiRect;
+    shop.tap(Key.Enter);
+    const asked = shop.screen.text().includes(RESET_WARNING), focused = shop.focusedMenuAction();
+    expect(asked && focused === ShopMenuAction.CancelReset && !overlaps(resetButton, component(shop, shop.menuButton(ShopMenuAction.ConfirmReset), UiRect)),
+        "Reset records asks first, with keeping them in focus and the clearing button away from where Reset records was");
+    shop.tap(Key.Enter);
+    await shop.world.resources.get(SaveData).flush();
+    expect(settingsOpen(shop) && !shop.screen.text().includes(RESET_WARNING) && kept(), "a second Enter keeps the records");
+    moveTo(shop, ShopMenuAction.ResetRecords);
+    shop.tapPad(GamepadButton.South);
+    shop.tapPad(GamepadButton.East);
+    await shop.world.resources.get(SaveData).flush();
+    expect(settingsOpen(shop) && !shop.screen.text().includes(RESET_WARNING) && kept(), "East leaves the question without clearing");
+    moveTo(shop, ShopMenuAction.ResetRecords);
+    shop.tap(Key.Enter);
+    shop.tap(Key.Down);
+    shop.tap(Key.Enter);
+    await shop.world.resources.get(SaveData).flush();
+    const said = shop.screen.text().includes(RESET_DONE);
+    shop.tap(Key.Escape);
+    expect(bestBefore && said && !kept() && shop.screen.text().includes("No deed bought yet") && !shop.screen.text().includes("Best:"), "choosing to clear them does, says so, and the title shows no best at once");
     shop.world.stop();
 }
 
@@ -1781,6 +1930,9 @@ async function main(): Promise<void> {
     await checkCoaching();
     await checkCoachingOff();
     await checkHowToPlay();
+    await checkSettings();
+    await checkFullscreen();
+    await checkResetRecords();
     await checkReactions();
     await checkMoneyAndStockEffects();
     await checkSummaries();

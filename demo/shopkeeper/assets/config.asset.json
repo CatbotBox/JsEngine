@@ -123,6 +123,8 @@
       "title": "HintText",
       "pause": "HintText",
       "howToPlay": "HintText",
+      "settings": "HintText",
+      "confirmReset": "HintText",
       "sellTip": "HintText",
       "askLessTip": "HintText",
       "askMoreTip": "HintText",
@@ -244,6 +246,7 @@
     "daySummaryPrefab": "asset<prefab>?",
     "salePopupPrefab": "asset<prefab>?",
     "pauseMenuPrefab": "asset<prefab>?",
+    "settingsPrefab": "asset<prefab>?",
     "customerKinds": [
       "CustomerKind"
     ],
@@ -342,6 +345,9 @@
     },
     "pauseMenuPrefab": {
       "path": "prefabs/pauseMenu.prefab.json"
+    },
+    "settingsPrefab": {
+      "path": "prefabs/settings.prefab.json"
     },
     "customerKinds": [
       {
@@ -886,14 +892,24 @@
         "touch": "Tap < or > to change the difficulty\nTap a button to choose"
       },
       "pause": {
-        "keys": "Up/Down: choose   Left/Right: volume\nEnter: select   Esc: resume",
-        "pad": "D-PAD U/D: choose   D-PAD L/R: volume\nSOUTH: select   START: resume",
-        "touch": "Tap a button to choose\nDrag a slider to set the volume"
+        "keys": "Up/Down: choose\nEnter: select   Esc: resume",
+        "pad": "D-PAD: choose\nSOUTH: select   START: resume",
+        "touch": "Tap a button\nto choose"
       },
       "howToPlay": {
         "keys": "Left/Right: turn the page   Enter or Esc: back",
         "pad": "D-PAD L/R: turn the page   SOUTH or EAST: back",
         "touch": "Tap < or > to turn the page"
+      },
+      "settings": {
+        "keys": "Up/Down: choose   Left/Right: change\nEnter: select   Esc: back",
+        "pad": "D-PAD U/D: choose   D-PAD L/R: change\nSOUTH: select   EAST: back",
+        "touch": "Tap a button to choose\nDrag a slider to set the volume"
+      },
+      "confirmReset": {
+        "keys": "Up/Down: choose\nEnter: select   Esc: keep them",
+        "pad": "D-PAD: choose\nSOUTH: select   EAST: keep them",
+        "touch": "Tap a button\nto choose"
       },
       "sellTip": {
         "keys": "Sell at the price the customer offered (S)",
