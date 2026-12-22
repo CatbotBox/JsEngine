@@ -7,7 +7,7 @@ import type {SchemaEntry} from "../scene/schemaEntries";
 import {EASE_CURVE_ASSET_TYPE_NAME} from "./easeCurveAssetType";
 import {EASE_SCHEMA_MEMBERS} from "./easing";
 import {loopModeSchemaMembers} from "./loopModeSchema";
-import type {Tween} from "./tween";
+import type {TweenComponent} from "./tweenComponent";
 import type {TweenCurve} from "./tweenCurve";
 import {TWEEN_END_SCHEMA_MEMBERS} from "./tweenEnd";
 import {TweenPosition} from "./tweenPosition";
@@ -31,11 +31,11 @@ const NON_NEGATIVE: NumberFieldBuildOptions = {min: 0};
 const UNIT_INTERVAL: NumberFieldBuildOptions = {min: 0, max: 1};
 
 interface TweenTimingFieldsBuilder {
-    boolean(key: FieldKey<Tween, boolean>): TweenTimingFieldsBuilder;
+    boolean(key: FieldKey<TweenComponent, boolean>): TweenTimingFieldsBuilder;
 
-    number(key: FieldKey<Tween, number>, options?: NumberFieldBuildOptions): TweenTimingFieldsBuilder;
+    number(key: FieldKey<TweenComponent, number>, options?: NumberFieldBuildOptions): TweenTimingFieldsBuilder;
 
-    enum<V extends EnumValue>(key: FieldKey<Tween, V>, members: Readonly<Record<string, V>>): TweenTimingFieldsBuilder;
+    enum<V extends EnumValue>(key: FieldKey<TweenComponent, V>, members: Readonly<Record<string, V>>): TweenTimingFieldsBuilder;
 }
 
 function withTweenTimingFields<B extends TweenTimingFieldsBuilder>(builder: B): B {

@@ -1,6 +1,6 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
 import * as animation from "../../../engine/animation";
-import {Ease, LoopMode, Tween, TWEEN_POSITION_SYSTEMS, TweenPosition, TweenPositionSystem} from "../../../engine/animation";
+import {Ease, LoopMode, TweenComponent, TWEEN_POSITION_SYSTEMS, TweenPosition, TweenPositionSystem} from "../../../engine/animation";
 import {createSystems} from "../../../engine/core/createSystems";
 import {ComponentType} from "../../../engine/core/componentType";
 import {BeforeTranslationSystemGroup, NULL_ENTITY, System} from "../../../engine/core";
@@ -261,7 +261,7 @@ describe("editor tween preview", () => {
         const registry = new ComponentSchemaRegistry();
         registerEngineComponentSchemas(registry);
         const previewedTypes: ReadonlySet<unknown> = new Set(TWEEN_SYSTEM_LISTS.keys());
-        const tweenNames = registry.schemas.filter(schema => schema.ctor.prototype instanceof Tween).map(schema => schema.name);
+        const tweenNames = registry.schemas.filter(schema => schema.ctor.prototype instanceof TweenComponent).map(schema => schema.name);
         const previewedNames = registry.schemas.filter(schema => previewedTypes.has(schema.ctor)).map(schema => schema.name);
         expect(tweenNames.length).toBe(TWEEN_SYSTEM_LISTS.size);
         expect(previewedNames).toEqual(tweenNames);
