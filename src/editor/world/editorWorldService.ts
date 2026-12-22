@@ -2,6 +2,7 @@ import {DebugWorld, EntityCommandBufferSystem, PlaySessions} from "../../engine/
 import type {ResourceCtor} from "../../engine/core/resource";
 import {FrameRunner} from "../../engine/core/frameRunner";
 import {recreateSystems} from "../../engine/core/recreateSystems";
+import {removeEveryTask} from "../../engine/tasks";
 import type {SystemErrorHandler} from "../../engine/core/debugWorld";
 import type {Entity, RequestedQuitHandling, Resource, System, SystemCtor, World, WorldStoppedEvent} from "../../engine/core";
 import {timerFrameScheduler} from "../../engine/platform";
@@ -1008,7 +1009,7 @@ export class EditorWorldService {
 
     private stop(): void {
         if (this._mode === "edit") return;
-        this.scenes.cancelPendingLoads();
+        removeEveryTask(this.world);
         this.gate.suspend();
         this.options.networkServer?.close();
         this.discardPendingCommands();

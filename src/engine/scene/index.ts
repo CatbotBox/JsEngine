@@ -154,11 +154,13 @@ export {
     SceneInstance,
     withoutSceneMembership,
 } from "./sceneInstance";
-export {SceneLoadCancelledError, SceneManager} from "./sceneManager";
+export {SceneManager} from "./sceneManager";
 export {SceneLoader} from "./sceneLoader";
+export {sceneLoadInProgress, SceneLoadTask, startSceneLoad} from "./sceneLoadTask";
 export type {
     LoadedScene,
     PersistentEntityPolicy,
+    PreparedScene,
     SceneActivation,
     SceneDocumentLoadRequest,
     SceneHandle,
