@@ -1,3 +1,4 @@
+export {CellAspectRatio} from "./cellAspectRatio";
 
 export {CellRenderSystemGroup} from "./cellRenderSystemGroup";
 export {CellCameraSizingSystem} from "./cellCameraSizingSystem";
@@ -24,4 +25,4 @@ export {CELLS_UI_LINES_PASSES} from "./cellsUiLinesPasses";
 export {UiLinesCellPassSystem} from "./uiLinesCellPassSystem";
 export {cellLineGlyph, UiLinesCellPainter} from "./uiLinesCellPainter";
 export {CELLS_STANDARD_PASSES} from "./cellsStandardPasses";
-export {CELL_RENDER_SETTINGS_SCHEMA_ENTRY} from "./schemas";
+export {CELL_ASPECT_RATIO_SCHEMA_ENTRY, CELL_RENDER_SETTINGS_SCHEMA_ENTRY} from "./schemas";
