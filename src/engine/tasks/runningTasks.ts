@@ -41,7 +41,10 @@ function bySequence(a: RegisteredTask, b: RegisteredTask): number {
 
 function rejectionOf(type: ComponentType<TaskComponent>, modeOrNone: RunMode | undefined): Error | undefined {
     if (modeOrNone === undefined) return new Error(`${type.ctor.name} has no RunOptions on its entity: start it with startTask`);
-    if (runCreditsOf(modeOrNone) === NO_RUN_CREDITS) return new Error(`${type.ctor.name} cannot run synchronously: a task waits for a promise, so start it freeRunning or polled`);
+    const taskClass = type.ctor as unknown as typeof TaskComponent;
+    if (runCreditsOf(modeOrNone) === NO_RUN_CREDITS && !taskClass.acceptsSynchronousRuns) {
+        return new Error(`${type.ctor.name} cannot run synchronously: a task waits for a promise, so start it freeRunning or polled`);
+    }
     return undefined;
 }
 

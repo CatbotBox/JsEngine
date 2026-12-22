@@ -7,7 +7,7 @@ import type {EntityWriteOptions} from "../core/entityWriteOptions";
 import {Resource} from "../core/resource";
 import type {World} from "../core/world";
 import {RunOptions} from "./runOptions";
-import type {TaskRunMode} from "./runOptions";
+import type {RunMode, TaskRunMode} from "./runOptions";
 import type {TaskComponent} from "./taskComponent";
 import {TaskSystem} from "./taskSystem";
 
@@ -23,6 +23,10 @@ export function addOrReplaceComponent(writer: EntityWriteOptions, entity: Entity
 }
 
 export function startTask(world: World, writer: EntityWriteOptions, entity: Entity, task: TaskComponent, mode: TaskRunMode): void {
+    startTaskInMode(world, writer, entity, task, mode);
+}
+
+export function startTaskInMode(world: World, writer: EntityWriteOptions, entity: Entity, task: TaskComponent, mode: RunMode): void {
     if (!world.hasSystem(TaskSystem)) {
         throw new Error(`startTask: this world has no TaskSystem to run ${task.constructor.name}; name startTask or a task class in code so the generator adds TASK_SYSTEMS, or call createSystems(world, TASK_SYSTEMS)`);
     }
