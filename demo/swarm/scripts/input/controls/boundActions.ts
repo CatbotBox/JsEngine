@@ -34,6 +34,7 @@ export class SwarmControls extends Resource {
     public revision = 0;
     public shownHints: ControlHints | undefined = undefined;
     public shownHintsBase: ControlHints | undefined = undefined;
+    public shownHintsOfferQuitting = false;
 }
 
 export function shippedActionCodes(action: InputMapAction, device: ControlDevice): readonly ControlCode[] {

@@ -11,6 +11,7 @@ import {fullLogoRow} from "../../support/swarm/screens";
 import {NO_PLAYS, ONE_PLAY, SETTLE_FRAMES, TERMINAL_SIZE} from "../../support/swarm/testConstants";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
 import {SwarmHostCommandLog} from "../../support/swarm/hostCommandLog";
+import {DESKTOP_WINDOW, reportHostWindow} from "../../support/swarm/hostWindow";
 import {checkTitleSelection, quitToTitle, startRunFromTitle} from "../../support/swarm/titleChecks";
 import {checkPadPause, checkPauseFreezes, checkRestartFromPause, checkResume, checkSettingsFromPause, choosePauseAction, openPauseMenu} from "../../support/swarm/pauseChecks";
 import {checkHard, checkRerollAndSkip, checkShipLoadouts} from "../../support/swarm/runOptionChecks";
@@ -27,6 +28,7 @@ async function runPauseAndRunOptions(): Promise<void> {
     unlockEverySwarmOption(world);
     const hostCommands = new SwarmHostCommandLog();
     hostCommands.install(world);
+    reportHostWindow(world, DESKTOP_WINDOW);
     const driver = new SwarmDriver(world, () => {
         screen.write(terminal.text());
         terminal.clear();
