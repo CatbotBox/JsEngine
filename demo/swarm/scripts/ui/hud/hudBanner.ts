@@ -108,7 +108,7 @@ export class HudBanner {
             const menu = titleMenuOf(world);
             return [menu.ship, menu.difficulty, menu.scores, revision, titleTableRows(world, frame.swarmConfig), quitArmed].join(CHOICES_KEY_SEPARATOR);
         }
-        if (banner === "gameOver") return [revision, highScoreModeNow(world), quitArmed].join(CHOICES_KEY_SEPARATOR);
+        if (banner === "gameOver") return [revision, highScoreModeNow(world), state.customRun, quitArmed].join(CHOICES_KEY_SEPARATOR);
         return NO_TEXT;
     }
 

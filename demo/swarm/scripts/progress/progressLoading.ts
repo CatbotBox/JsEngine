@@ -4,7 +4,7 @@ import {SwarmConfig, SwarmRunOptions} from "../../generated/config";
 import {emptyHighScoreBook} from "./highScores";
 import {keepRunOptionsUnlocked, saveDataOf, swarmProgressOf} from "./progress";
 import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SETTINGS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
-import {applySavedSettings} from "../ui/settings/savedSettings";
+import {applySavedSettings, runSettingsOf} from "../ui/settings/savedSettings";
 import {forgetTitleCursor} from "../ui/title/titleMenu";
 import {checkUnlockConditions} from "./unlocks";
 
@@ -24,7 +24,7 @@ export function loadSwarmProgress(world: World): void {
     if (config === undefined) return;
     checkUnlockConditions(config);
     const saveData = saveDataOf(world), progress = swarmProgressOf(world);
-    progress.shippedFirstWave = config.waves.firstWave;
+    progress.shippedRunSettings = runSettingsOf(config);
     progress.unlocks = saveData.load(UNLOCKS_DOCUMENT);
     progress.highScores = saveData.load(HIGH_SCORES_DOCUMENT);
     progress.settings = saveData.load(SETTINGS_DOCUMENT);

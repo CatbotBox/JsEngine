@@ -63,7 +63,7 @@ export class SwarmProgressSystem extends System {
             this._sawPlay = true;
             progress.newHighScore = undefined;
         }
-        if (state.startWave === progress.shippedFirstWave) this.unlockReached(config);
+        if (!state.customRun) this.unlockReached(config);
         if (state.phase === SwarmPhase.GameOver && this._sawPlay) {
             this._sawPlay = false;
             this.record(state, config);
@@ -104,7 +104,7 @@ export class SwarmProgressSystem extends System {
 
     private record(state: SwarmState, config: SwarmConfig): void {
         const difficulty = config.difficulties[state.difficulty];
-        if (difficulty === undefined || state.score < MIN_RECORDED_SCORE) return;
+        if (difficulty === undefined || state.customRun || state.score < MIN_RECORDED_SCORE) return;
         const mode = isNetworked(this.world) ? HighScoreMode.Coop : HighScoreMode.Solo;
         const ship = config.shipModels[this.localShipModel()]?.name ?? UNKNOWN_SHIP;
         const entry = {score: state.score, wave: state.wave, ship, bestCombo: state.bestCombo, date: todayText()};

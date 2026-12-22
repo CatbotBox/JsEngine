@@ -46,6 +46,7 @@ export class SwarmSetting extends Component {
     public decimals: Int = 0;
     public toggledOnValue: Int = 0;
     public choices: TextLines = [];
+    public makesRunCustom = false;
 }
 
 export class SwarmSettingValue extends Component {
