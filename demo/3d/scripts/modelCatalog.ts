@@ -13,15 +13,6 @@ export interface Demo3dModelFiles {
     fetch(prefab: PrefabAsset, onProgress: ModelLoadProgressListener): Promise<void>;
 }
 
-export interface ModelDownload {
-    loadedBytes: number;
-    totalBytes: number;
-    queuedSpawns: number;
-    failure?: string;
-}
-
-export type ModelLoadedListener = (model: CatalogModel, queuedSpawns: number) => void;
-
 export function assetModelFiles(world: World, spawner: PrefabSpawner): Demo3dModelFiles | undefined {
     const files = world.resources.tryGet(AssetFiles)?.files;
     if (files === undefined) return undefined;
@@ -49,17 +40,12 @@ export class CatalogModel {
 
 export class ModelCatalog {
     private _models: CatalogModel[] = [];
-    private readonly _downloads = new Map<string, ModelDownload>();
 
-    public constructor(private readonly spawner: PrefabSpawner, private readonly files: Demo3dModelFiles | undefined) {
+    public constructor(private readonly spawner: PrefabSpawner, public readonly filesOrNone: Demo3dModelFiles | undefined) {
     }
 
     public get models(): readonly CatalogModel[] {
         return this._models;
-    }
-
-    public get downloads(): ReadonlyMap<string, ModelDownload> {
-        return this._downloads;
     }
 
     public refresh(entries: readonly ModelEntry[]): void {
@@ -75,36 +61,17 @@ export class ModelCatalog {
         return this._models.find(model => model.prefab.sourcePath === prefabPath);
     }
 
-    public downloadModelsLoadedUpFront(onLoaded: ModelLoadedListener): void {
-        for (const model of this._models) if (!model.loadOnDemand) this.downloadUnlessLoaded(model, onLoaded);
+    public modelsLoadedUpFront(): CatalogModel[] {
+        return this._models.filter(model => !model.loadOnDemand);
     }
 
-    public downloadUnlessLoaded(model: CatalogModel, onLoaded: ModelLoadedListener): ModelDownload | undefined {
-        const files = this.files;
-        if (model.template !== undefined || files === undefined) return undefined;
-        const path = model.prefab.sourcePath;
-        const running = this._downloads.get(path);
-        if (running !== undefined && running.failure === undefined) return running;
-        const started: ModelDownload = {loadedBytes: 0, totalBytes: 0, queuedSpawns: 0};
-        this._downloads.set(path, started);
-        files.fetch(model.prefab, (loadedBytes, totalBytes) => {
-            started.loadedBytes = loadedBytes;
-            started.totalBytes = totalBytes;
-        }).then(() => {
-            const current = this.modelFrom(path);
-            if (current !== undefined) {
-                current.template ??= this.spawner.templateOf(current.prefab);
-                onLoaded(current, started.queuedSpawns);
-            }
-            this._downloads.delete(path);
-        }).catch(error => {
-            started.failure = error instanceof Error ? error.message : String(error);
-            console.error(`Could not load ${model.name}:`, error);
-        });
-        return started;
+    public loaded(prefabPath: string): CatalogModel | undefined {
+        const model = this.modelFrom(prefabPath);
+        if (model !== undefined) model.template ??= this.spawner.templateOf(model.prefab);
+        return model;
     }
 
     private isReady(prefab: PrefabAsset): boolean {
-        return this.files?.ready(prefab) ?? true;
+        return this.filesOrNone?.ready(prefab) ?? true;
     }
 }
