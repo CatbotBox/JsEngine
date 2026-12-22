@@ -7,7 +7,8 @@ import {bossStatsOf} from "../../bosses/bossWaves";
 import type {LifetimeStats} from "../../progress/lifetimeStats";
 import type {SwarmProgress} from "../../progress/progress";
 import {isUnlocked} from "../../progress/unlocks";
-import {columnLines, evenLines} from "../hud/textColumns";
+import type {TableColumn} from "../hud/hudTable";
+import type {TitleInfo} from "./titleInfo";
 
 export const LIFETIME_PAGE = 0;
 
@@ -17,6 +18,8 @@ const NO_DEFEATS = 0;
 const MINUTES_PER_HOUR = 60;
 const MINUTES_DIGITS = 2;
 const ZERO_DIGIT = "0";
+const VALUE_GAP = "  ";
+const NO_LINES: readonly string[] = [];
 
 export function statsPageCount(config: SwarmConfig): number {
     return LIFETIME_PAGES + Math.ceil(config.medals.length / config.hud.statsPanel.medalsPerPage);
@@ -30,32 +33,36 @@ function bossDefeatsText(config: SwarmConfig, stats: LifetimeStats): string {
     })).join(panel.bossSeparator);
 }
 
-function lifetimeLines(config: SwarmConfig, stats: LifetimeStats): string[] {
-    const panel = config.hud.statsPanel, minutesPlayed = Math.floor(stats.playTimeMs / MS_PER_SECOND / SECONDS_PER_MINUTE);
+function lifetimeColumns(config: SwarmConfig, stats: LifetimeStats): TableColumn[] {
+    const {statsPanel: panel, colors} = config.hud, minutesPlayed = Math.floor(stats.playTimeMs / MS_PER_SECOND / SECONDS_PER_MINUTE);
     const values = {
         runs: stats.runs, kills: stats.kills, bestWave: stats.bestWave, bestCombo: stats.bestCombo, bosses: bossDefeatsText(config, stats),
         hours: Math.floor(minutesPlayed / MINUTES_PER_HOUR), minutes: String(minutesPlayed % MINUTES_PER_HOUR).padStart(MINUTES_DIGITS, ZERO_DIGIT),
     };
-    return columnLines(panel.rows.map(row => ({left: row.label, right: formatHudText(row.value, values)})), panel.labelColumns);
+    return [
+        {lines: panel.rows.map(row => row.label), color: colors.dim},
+        {lines: panel.rows.map(row => VALUE_GAP + formatHudText(row.value, values)), color: colors.text},
+    ];
 }
 
-function medalLines(config: SwarmConfig, earned: ReadonlySet<string>, medalPage: number): string[] {
-    const panel = config.hud.statsPanel, first = medalPage * panel.medalsPerPage;
-    const nameColumns = Math.max(...config.medals.map(medal => medal.name.length));
-    const lines = config.medals.map(medal => formatHudText(panel.medalFormat, {
-        marker: isUnlocked(medal, earned) ? panel.earnedMarker : panel.unearnedMarker,
-        name: medal.name.padEnd(nameColumns),
-        goal: medal.unlock.hint,
+function medalColumns(config: SwarmConfig, earned: ReadonlySet<string>, medalPage: number): TableColumn[] {
+    const {statsPanel: panel, colors} = config.hud, first = medalPage * panel.medalsPerPage;
+    const rows = config.medals.slice(first, first + panel.medalsPerPage).map(medal => ({
+        marker: isUnlocked(medal, earned) ? panel.earnedMarker : panel.unearnedMarker, name: medal.name, goal: medal.unlock.hint,
     }));
-    return evenLines(lines).slice(first, first + panel.medalsPerPage);
+    return panel.medalColumns.map((format, column) => ({lines: rows.map(row => formatHudText(format, row)), color: [colors.gold, colors.text, colors.dim][column] ?? colors.dim}));
 }
 
-export function statsPanelLines(config: SwarmConfig, progress: SwarmProgress, page: number, hints: HudValues): string[] {
-    const panel = config.hud.statsPanel, medals = config.medals, earnedNames = progress.unlocks.medals;
+export function statsPanelInfo(config: SwarmConfig, progress: SwarmProgress, page: number, hints: HudValues): TitleInfo {
+    const panel = config.hud.statsPanel, medals = config.medals, earnedNames = progress.unlocks.medals, onLifetimePage = page === LIFETIME_PAGE;
     const values = {
-        ...hints, page: page + FIRST_PAGE_NUMBER, pages: statsPageCount(config),
+        page: page + FIRST_PAGE_NUMBER, pages: statsPageCount(config),
         earned: medals.filter(medal => isUnlocked(medal, earnedNames)).length, total: medals.length,
     };
-    if (page === LIFETIME_PAGE) return [...formatHudLines(panel.statsTitleLines, values), ...lifetimeLines(config, progress.stats)];
-    return [...formatHudLines(panel.medalsTitleLines, values), ...medalLines(config, earnedNames, page - LIFETIME_PAGES)];
+    return {
+        heading: formatHudLines(onLifetimePage ? panel.statsTitleLines : panel.medalsTitleLines, values),
+        body: NO_LINES,
+        columns: onLifetimePage ? lifetimeColumns(config, progress.stats) : medalColumns(config, earnedNames, page - LIFETIME_PAGES),
+        note: formatHudLines(panel.noteLines, hints),
+    };
 }

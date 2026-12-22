@@ -1,74 +1,53 @@
-import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {WHITE_RGB} from "@jsengine/engine/rendering";
-import {UiImage} from "@jsengine/engine/ui";
-import type {HudValues} from "@jsengine/engine/ui";
-import type {SwarmConfig} from "../../../generated/config";
-import {shipModelAt} from "../../flow/runOptions";
-import {difficultyDetailLines, difficultyPickerText, selectionPromptLines, shipDetailLines, shipPickerText, titleChoiceOf} from "../title/titleText";
-import {ShipPreviewImages} from "../title/shipPreview";
-import type {SwarmHud} from "./hudComponents";
-import {paintButtonLabel, paintLabel, showLabelText} from "./hudLabels";
+import {formatHudText, UI_SIZE_MODES, UiImage, UiSize} from "@jsengine/engine/ui";
+import type {ShipModel, SwarmConfig} from "../../../generated/config";
+import {difficultyAt, shipModelAt} from "../../flow/runOptions";
+import {containedPreviewSize} from "../title/shipPreview";
+import {lockLines, shipStatFractions, titleChoiceOf} from "../title/titleText";
+import type {TitleChoice} from "../title/titleText";
+import {fillTrack} from "./fillBar";
+import type {SwarmShipSelection} from "./hudPanelComponents";
+import {paintButtonLabel, paintLabel, showLabelText, showOptionalLines} from "./hudLabels";
 
-const LINE_SEPARATOR = "\n";
+function showPicker(world: World, picker: Entity, description: Entity, text: string, descriptionText: string, unlocked: boolean, config: SwarmConfig): void {
+    const {color, lockedColor} = config.hud.title;
+    paintButtonLabel(world, picker, unlocked ? color : lockedColor);
+    showLabelText(world, picker, text);
+    paintLabel(world, description, unlocked ? config.hud.colors.dim : lockedColor);
+    showLabelText(world, description, descriptionText);
+}
 
-export class HudTitleSelection {
-    private _root: Entity = NULL_ENTITY;
-    private _shipPicker: Entity = NULL_ENTITY;
-    private _shipText: Entity = NULL_ENTITY;
-    private _difficultyPicker: Entity = NULL_ENTITY;
-    private _difficultyText: Entity = NULL_ENTITY;
-    private _promptText: Entity = NULL_ENTITY;
-    private _shipPreview: Entity = NULL_ENTITY;
-    private _shown: boolean | undefined;
-    private _promptShown: boolean | undefined;
+function showPreview(world: World, nodes: SwarmShipSelection, config: SwarmConfig, ship: ShipModel, unlocked: boolean): void {
+    const entities = world.entityManager, preview = entities.getComponent<UiImage>(nodes.shipPreview, UiImage), title = config.hud.title;
+    if (preview === undefined) return;
+    const tint = unlocked ? WHITE_RGB : title.lockedTint;
+    if (preview.image !== ship.sprite) preview.image = ship.sprite;
+    if (preview.tint !== tint) preview.tint = tint;
+    const frame = entities.getComponent<UiSize>(nodes.shipPreviewFrame, UiSize), size = entities.getComponent<UiSize>(nodes.shipPreview, UiSize);
+    if (ship.sprite === undefined || frame === undefined || size === undefined) return;
+    const contained = containedPreviewSize(ship.sprite, frame, title.shipPreviewScale);
+    size.widthMode = UI_SIZE_MODES.fixed;
+    size.heightMode = UI_SIZE_MODES.fixed;
+    size.width = contained.width;
+    size.height = contained.height;
+}
 
-    public get root(): Entity {
-        return this._root;
-    }
+function showStatBars(world: World, nodes: SwarmShipSelection, config: SwarmConfig, ship: ShipModel, unlocked: boolean): void {
+    const fractions = shipStatFractions(config, ship), color = unlocked ? config.hud.colors.accent : config.hud.title.lockedColor;
+    fillTrack(world, nodes.statTrack, nodes.livesFill, fractions.lives, color);
+    fillTrack(world, nodes.statTrack, nodes.speedFill, fractions.speed, color);
+    fillTrack(world, nodes.statTrack, nodes.fireRateFill, fractions.fireRate, color);
+    fillTrack(world, nodes.statTrack, nodes.bombFill, fractions.bomb, color);
+}
 
-    public bindTo(hud: SwarmHud | undefined): void {
-        this._root = hud?.selection ?? NULL_ENTITY;
-        this._shipPicker = hud?.shipPicker ?? NULL_ENTITY;
-        this._shipText = hud?.shipText ?? NULL_ENTITY;
-        this._difficultyPicker = hud?.difficultyPicker ?? NULL_ENTITY;
-        this._difficultyText = hud?.difficultyText ?? NULL_ENTITY;
-        this._promptText = hud?.promptText ?? NULL_ENTITY;
-        this._shipPreview = hud?.shipPreview ?? NULL_ENTITY;
-        this._shown = undefined;
-        this._promptShown = undefined;
-    }
-
-    public show(world: World, swarmConfig: SwarmConfig, hints: HudValues, quitArmed: boolean, startsOnConfirm: boolean): void {
-        const title = swarmConfig.hud.title, choice = titleChoiceOf(world, swarmConfig);
-        const shipColor = choice.shipUnlocked ? title.color : title.lockedColor, difficultyColor = choice.difficultyUnlocked ? title.color : title.lockedColor;
-        paintButtonLabel(world, this._shipPicker, shipColor);
-        showLabelText(world, this._shipPicker, shipPickerText(swarmConfig, choice));
-        paintLabel(world, this._shipText, shipColor);
-        showLabelText(world, this._shipText, shipDetailLines(swarmConfig, choice).join(LINE_SEPARATOR));
-        paintButtonLabel(world, this._difficultyPicker, difficultyColor);
-        showLabelText(world, this._difficultyPicker, difficultyPickerText(swarmConfig, choice));
-        paintLabel(world, this._difficultyText, difficultyColor);
-        showLabelText(world, this._difficultyText, difficultyDetailLines(swarmConfig, choice).join(LINE_SEPARATOR));
-        paintLabel(world, this._promptText, quitArmed || (choice.shipUnlocked && choice.difficultyUnlocked) ? title.color : title.lockedColor);
-        showLabelText(world, this._promptText, selectionPromptLines(swarmConfig, choice, hints, quitArmed, startsOnConfirm).join(LINE_SEPARATOR));
-        const preview = world.entityManager.getComponent<UiImage>(this._shipPreview, UiImage);
-        if (preview === undefined) return;
-        const sprite = shipModelAt(swarmConfig, choice.ship).sprite, tint = choice.shipUnlocked ? WHITE_RGB : title.lockedTint;
-        const image = sprite === undefined ? undefined : world.resources.getOrCreate(ShipPreviewImages).enlargedOf(sprite, title.shipPreviewScale);
-        if (preview.image !== image) preview.image = image;
-        if (preview.tint !== tint) preview.tint = tint;
-    }
-
-    public setShown(world: World, selectionShown: boolean, promptShown: boolean): void {
-        const buffer = commandBufferOf(world);
-        if (this._root !== NULL_ENTITY && selectionShown !== this._shown) {
-            this._shown = selectionShown;
-            buffer.setEnabledState(this._root, selectionShown);
-        }
-        if (this._promptText !== NULL_ENTITY && promptShown !== this._promptShown) {
-            this._promptShown = promptShown;
-            buffer.setEnabledState(this._promptText, promptShown);
-        }
-    }
+export function showTitleSelection(world: World, nodes: SwarmShipSelection, config: SwarmConfig): TitleChoice {
+    const title = config.hud.title, choice = titleChoiceOf(world, config), ship = shipModelAt(config, choice.ship), difficulty = difficultyAt(config, choice.difficulty);
+    showPicker(world, nodes.shipPicker, nodes.shipText, formatHudText(title.shipPickerFormat, {ship: ship.name}), ship.description, choice.shipUnlocked, config);
+    showOptionalLines(world, nodes.shipLock, lockLines(config, choice.shipUnlocked, ship.unlock.hint));
+    showStatBars(world, nodes, config, ship, choice.shipUnlocked);
+    showPreview(world, nodes, config, ship, choice.shipUnlocked);
+    showPicker(world, nodes.difficultyPicker, nodes.difficultyText, formatHudText(title.difficultyPickerFormat, {difficulty: difficulty.name}), difficulty.description, choice.difficultyUnlocked, config);
+    showOptionalLines(world, nodes.difficultyLock, lockLines(config, choice.difficultyUnlocked, difficulty.unlock.hint));
+    return choice;
 }

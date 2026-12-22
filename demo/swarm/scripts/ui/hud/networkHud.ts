@@ -3,7 +3,7 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {formatNetworkStats, NetworkClient, NetworkStats} from "@jsengine/engine/network";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {Parent} from "@jsengine/engine/translation";
-import {UiOffset, UiText} from "@jsengine/engine/ui";
+import {UiText} from "@jsengine/engine/ui";
 import {SwarmHud} from "./hudComponents";
 import {SwarmConfig} from "../../../generated/config";
 import {isConnectedClient} from "../../session";
@@ -12,8 +12,6 @@ import {SwarmHudSystem} from "./hud";
 import {hostingHudTextOf} from "../coop/hostAddresses";
 
 const NETWORK_LINE_NAME = "swarmNetwork";
-const LEFT_EDGE = 0;
-const BOTTOM_EDGE = 1;
 const REFRESH_NOW_MS = Number.POSITIVE_INFINITY;
 
 export class NetworkStatsHudSystem extends System {
@@ -60,17 +58,14 @@ export class NetworkStatsHudSystem extends System {
 
     private showLine(): void {
         const hud = this._huds.tryGetSingleton({hud: SwarmHud})?.hud;
-        if (hud === undefined || hud.hud === NULL_ENTITY) return;
+        if (hud === undefined || hud.footer === NULL_ENTITY) return;
         const text = new UiText();
         const stats = this.world.entityManager.getComponent<UiText>(hud.stats, UiText);
         if (stats !== undefined) {
             text.foreground = stats.foreground;
             text.background = stats.background;
         }
-        const offset = new UiOffset();
-        offset.anchorX = LEFT_EDGE;
-        offset.anchorY = BOTTOM_EDGE;
-        this._line = commandBufferOf(this.world).createEntity(NETWORK_LINE_NAME, [new Parent(hud.hud), text, offset]);
+        this._line = commandBufferOf(this.world).createEntity(NETWORK_LINE_NAME, [new Parent(hud.footer), text]);
         this._sinceRefreshMs = REFRESH_NOW_MS;
     }
 }

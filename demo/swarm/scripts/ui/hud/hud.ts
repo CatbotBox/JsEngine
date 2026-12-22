@@ -1,31 +1,31 @@
 import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {UI_SIZE_MODES, UiSize, wholeColumnsIn} from "@jsengine/engine/ui";
+import {wholeColumnsIn} from "@jsengine/engine/ui";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER} from "@jsengine/engine/network";
 import type {Int} from "@jsengine/engine/scene";
 import {Boss} from "../../bosses/bossComponents";
 import {Enemy} from "../../enemies/enemyComponents";
 import {FIRST_SHIP_MODEL, Ship} from "../../player/shipComponents";
-import {SwarmHud} from "./hudComponents";
+import {SwarmHud, SwarmHudVitals} from "./hudComponents";
 import {SwarmConfig, SwarmRunOptions, SwarmState} from "../../../generated/config";
 import type {ShipModel} from "../../../generated/config";
 import {ShipContactSystem} from "../../combat/shipContactSystem";
 import {effectivePicksOf} from "../../augments/augmentPicks";
 import {difficultyAt, shipModelAt} from "../../flow/runOptions";
-import {SwarmArena, swarmUiScaleOf} from "../../arena/arena";
-import {screenRowsOf} from "../title/titleLogo";
+import {uiSpaceOf} from "../look/uiSpace";
 import {HudFrame} from "./hudValues";
 import {HudStatusRow} from "./hudStatusRow";
 import {HudBanner} from "./hudBanner";
 import {HudBossBar} from "./hudBossBar";
 
 const NO_MAGAZINE = 0;
-const UNBOUNDED_COLUMNS = Number.POSITIVE_INFINITY;
+const VITALS_ROW = {vitals: SwarmHudVitals};
 const OWN_SHIP_ROWS = {read: {ship: Ship}, optional: {owner: GhostOwner}};
 
 export class SwarmHudSystem extends System {
     private _hud = this.createEntityQuery([SwarmHud]);
+    private _vitals = this.createEntityQuery([SwarmHudVitals]);
     private _enemies = this.createEntityQuery([Enemy]);
     private _ships = this.createEntityQuery([Ship]);
     private _bosses = this.createEntityQuery([Boss, Enemy]);
@@ -61,9 +61,9 @@ export class SwarmHudSystem extends System {
         const model = shipModelAt(frame.swarmConfig, frame.localModel);
         this.refreshOwnedPicks(model);
         frame.names = {ship: model.name, difficulty: difficultyAt(frame.swarmConfig, frame.state.difficulty).name};
-        const uiScale = swarmUiScaleOf(this.world);
-        frame.columns = this.hudColumns(uiScale);
-        frame.rows = this.hudRows(uiScale);
+        const space = uiSpaceOf(this.world, this._hudNode);
+        frame.columns = wholeColumnsIn(space.columns);
+        frame.rows = Math.floor(space.rows);
         this._statusRow.refresh(this.world, frame, this._enemies, frame.columns);
         this._banner.refresh(this.world, frame);
         this._bossBar.refresh(this.world, frame, this._bosses);
@@ -90,20 +90,8 @@ export class SwarmHudSystem extends System {
 
     private bindTo(hud: SwarmHud | undefined): void {
         this._hudNode = hud?.hud ?? NULL_ENTITY;
-        this._bossBar.bindTo(hud?.bossBar ?? NULL_ENTITY);
-        this._statusRow.bindTo(hud?.status ?? NULL_ENTITY, hud?.stats ?? NULL_ENTITY);
+        this._bossBar.bindTo(hud);
+        this._statusRow.bindTo(hud, this._vitals.tryGetSingleton(VITALS_ROW)?.vitals);
         this._banner.bindTo(hud);
-    }
-
-    private hudColumns(uiScale: number): number {
-        const size = this.world.entityManager.getComponent<UiSize>(this._hudNode, UiSize);
-        if (size !== undefined && size.widthMode === UI_SIZE_MODES.fixed) return wholeColumnsIn(size.width);
-        const arena = this.world.resources.tryGet(SwarmArena);
-        return arena !== undefined && arena.viewIsOnScreen ? wholeColumnsIn(arena.view.widthUnits / uiScale) : UNBOUNDED_COLUMNS;
-    }
-
-    private hudRows(uiScale: number): number {
-        const size = this.world.entityManager.getComponent<UiSize>(this._hudNode, UiSize);
-        return Math.floor(size !== undefined && size.heightMode === UI_SIZE_MODES.fixed ? size.height : screenRowsOf(this.world, uiScale));
     }
 }

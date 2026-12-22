@@ -1,8 +1,9 @@
 import {commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {formatHudText, UiText} from "@jsengine/engine/ui";
+import {formatHudText} from "@jsengine/engine/ui";
 import {SwarmHud} from "./hudComponents";
+import {paintLabel, showLabelText} from "./hudLabels";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/config";
 import type {UnlockBannerConfig} from "../../../generated/config";
 import {swarmProgressOf, UnlockedOption} from "../../progress/progress";
@@ -14,10 +15,9 @@ const NO_TIME_LEFT_MS = 0;
 const SHOWN = true;
 const HIDDEN = false;
 
-function noticeText(config: UnlockBannerConfig, notice: UnlockNotice): string {
-    if (notice.option === UnlockedOption.Medal) return formatHudText(config.medalFormat, {name: notice.name});
-    const kind = notice.option === UnlockedOption.Ship ? config.shipKind : config.difficultyKind;
-    return formatHudText(config.format, {kind, name: notice.name});
+function noticeTitle(config: UnlockBannerConfig, notice: UnlockNotice): string {
+    if (notice.option === UnlockedOption.Medal) return config.medalFormat;
+    return formatHudText(config.format, {kind: notice.option === UnlockedOption.Ship ? config.shipKind : config.difficultyKind});
 }
 
 export class SwarmUnlockBannerSystem extends System {
@@ -43,7 +43,7 @@ export class SwarmUnlockBannerSystem extends System {
     }
 
     onUpdate(): void {
-        const banner = this._huds.tryGetSingleton({hud: SwarmHud})?.hud.unlockBanner ?? NULL_ENTITY;
+        const hud = this._huds.tryGetSingleton({hud: SwarmHud})?.hud, banner = hud?.unlockBanner ?? NULL_ENTITY;
         if (banner !== this._banner) {
             this._banner = banner;
             this._remainingMs = NO_TIME_LEFT_MS;
@@ -65,13 +65,11 @@ export class SwarmUnlockBannerSystem extends System {
             this.show(HIDDEN);
         }
         const notice = notices.shift();
-        if (notice === undefined) return;
+        if (notice === undefined || hud === undefined) return;
         const config = this.world.resources.get(SwarmConfig).hud.unlockBanner;
-        const text = this.world.entityManager.getComponent<UiText>(this._banner, UiText);
-        if (text !== undefined) {
-            text.text = noticeText(config, notice);
-            text.foreground = config.color;
-        }
+        paintLabel(this.world, hud.unlockTitle, config.color);
+        showLabelText(this.world, hud.unlockTitle, noticeTitle(config, notice));
+        showLabelText(this.world, hud.unlockName, notice.name);
         this._remainingMs = config.shownMs;
         this.show(SHOWN);
         playUnlockSound(this.world);

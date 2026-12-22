@@ -1,23 +1,29 @@
-import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
+import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
-import {UiLayout} from "@jsengine/engine/ui";
+import {formatHudLines, UiLayout} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
+import {SwarmUiFit} from "../look/lookComponents";
+import {drawsInCells, fittedScale, ownScaleOf} from "../look/uiSpace";
 import type {SwarmHud} from "./hudComponents";
+import {SwarmGameOverTexts} from "./hudPanelComponents";
 import type {HudFrame} from "./hudValues";
-import {gameOverLines} from "./bannerLines";
-import {gameOverScoreTableLines} from "./hudScoreTables";
-import {paintLabel, showLabelText} from "./hudLabels";
-import {nextUnlockLines} from "./nextUnlock";
+import {gameOverContent} from "./gameOverContent";
+import type {GameOverContent} from "./gameOverContent";
+import {scoreColumns} from "./hudScoreTables";
+import {paintLabel, showLabelText, showNode, showOptionalLines} from "./hudLabels";
+import {rowCount, showTable} from "./hudTable";
 
 const LINE_SEPARATOR = "\n";
-const NO_PADDING = 0;
-const BUTTON_ROWS = 1;
+const UNSCALED = 1;
+const BORDER_ROWS = 2;
+const BUTTON_ROWS = 1.4;
 const TOP_AND_BOTTOM = 2;
+const SIDE_COLUMNS = 8;
+const NO_ROWS = 0;
+const FIXED_BLOCKS = 4;
 
 export class HudGameOver {
     private _root: Entity = NULL_ENTITY;
-    private _text: Entity = NULL_ENTITY;
-    private _menu: Entity = NULL_ENTITY;
     private _prompt: Entity = NULL_ENTITY;
     private _shown: boolean | undefined;
 
@@ -27,46 +33,52 @@ export class HudGameOver {
 
     public bindTo(hud: SwarmHud | undefined): void {
         this._root = hud?.gameOver ?? NULL_ENTITY;
-        this._text = hud?.gameOverText ?? NULL_ENTITY;
-        this._menu = hud?.gameOverMenu ?? NULL_ENTITY;
         this._prompt = hud?.gameOverPrompt ?? NULL_ENTITY;
         this._shown = undefined;
     }
 
     public show(world: World, frame: HudFrame, values: HudValues, promptLines: readonly string[]): void {
-        const {color, clearHudRows} = frame.swarmConfig.hud.gameOver;
-        const rows = frame.rows - clearHudRows * TOP_AND_BOTTOM - this.paddingRows(world, this._root) - this.paddingRows(world, this._menu) - BUTTON_ROWS - promptLines.length;
-        paintLabel(world, this._text, color);
-        showLabelText(world, this._text, this.fittedLines(world, frame, values, rows, frame.columns - this.paddingColumns(world)).join(LINE_SEPARATOR));
-        paintLabel(world, this._prompt, color);
+        const nodes = world.entityManager.getComponent<SwarmGameOverTexts>(this._root, SwarmGameOverTexts);
+        if (nodes === undefined) return;
+        const config = frame.swarmConfig.hud, banner = config.gameOver, content = this.fittedContent(world, frame, nodes, values, promptLines);
+        paintLabel(world, nodes.title, banner.color);
+        showLabelText(world, nodes.title, formatHudLines(banner.lines, values).join(LINE_SEPARATOR));
+        showLabelText(world, nodes.score, formatHudLines(banner.scoreLines, values).join(LINE_SEPARATOR));
+        showTable(world, nodes.facts, content.facts);
+        showOptionalLines(world, nodes.augments, content.augments);
+        showOptionalLines(world, nodes.scoresHeading, content.scores.heading);
+        showTable(world, nodes.scores, scoreColumns(config.colors, content.scores.columns));
+        showOptionalLines(world, nodes.nextUnlock, content.nextUnlock);
         showLabelText(world, this._prompt, promptLines.join(LINE_SEPARATOR));
+        const layout = world.entityManager.getComponent<UiLayout>(this._root, UiLayout), gap = content.layout.gapRows;
+        if (layout === undefined || layout.gap === gap) return;
+        layout.gap = gap;
+        layout.paddingTop = gap;
+        layout.paddingBottom = gap;
     }
 
     public setShown(world: World, shown: boolean): void {
         if (this._root === NULL_ENTITY || shown === this._shown) return;
         this._shown = shown;
-        commandBufferOf(world).setEnabledState(this._root, shown);
+        showNode(world, this._root, shown);
     }
 
-    private fittedLines(world: World, frame: HudFrame, values: HudValues, rows: number, columns: number): string[] {
-        const swarmConfig = frame.swarmConfig, banner = swarmConfig.hud.gameOver, state = frame.state;
-        const unlockLines = nextUnlockLines(world, swarmConfig, state, frame.names.difficulty);
-        let lines: string[] = [];
+    private fittedContent(world: World, frame: HudFrame, nodes: SwarmGameOverTexts, values: HudValues, promptLines: readonly string[]): GameOverContent {
+        const banner = frame.swarmConfig.hud.gameOver, inCells = drawsInCells(world);
+        const fit = world.entityManager.getComponent<SwarmUiFit>(this._root, SwarmUiFit), scale = inCells || fit === undefined ? UNSCALED : fittedScale(fit, frame);
+        const rows = (frame.rows - (inCells ? banner.clearHudRows * TOP_AND_BOTTOM : NO_ROWS)) / scale;
+        const headingRows = ownScaleOf(world, nodes.title) + ownScaleOf(world, nodes.score) + (inCells ? UNSCALED : BUTTON_ROWS) + promptLines.length;
+        let content!: GameOverContent;
         for (const layout of banner.layouts) {
-            const scoreLines = gameOverScoreTableLines(world, swarmConfig, frame.names.difficulty, layout.scoreRows);
-            lines = gameOverLines(banner, layout, swarmConfig.augments.list, state, values, scoreLines, unlockLines, columns);
-            if (lines.length <= rows) return lines;
+            content = gameOverContent(world, frame, layout, values, frame.columns / scale - SIDE_COLUMNS);
+            if (headingRows + this.contentRows(content) <= rows) return content;
         }
-        return lines;
+        return content;
     }
 
-    private paddingRows(world: World, entity: Entity): number {
-        const layout = world.entityManager.getComponent<UiLayout>(entity, UiLayout);
-        return layout === undefined ? NO_PADDING : layout.paddingTop + layout.paddingBottom;
-    }
-
-    private paddingColumns(world: World): number {
-        const layout = world.entityManager.getComponent<UiLayout>(this._root, UiLayout);
-        return layout === undefined ? NO_PADDING : layout.paddingLeft + layout.paddingRight;
+    private contentRows({layout, facts, augments, scores, nextUnlock}: GameOverContent): number {
+        const blocks = [rowCount(facts.map(fact => fact.lines)), augments.length, scores.heading.length, rowCount(scores.columns), nextUnlock.length].filter(rows => rows > NO_ROWS);
+        const gaps = FIXED_BLOCKS + blocks.length - 1 + TOP_AND_BOTTOM;
+        return BORDER_ROWS + gaps * layout.gapRows + blocks.reduce((total, rows) => total + rows, NO_ROWS);
     }
 }

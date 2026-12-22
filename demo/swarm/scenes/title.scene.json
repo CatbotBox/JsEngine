@@ -37,12 +37,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 10
-          },
-          "background": {
-            "palette": 0
-          }
+          "foreground": "#d8e8ff"
         },
         "UiOffset": {
           "x": 0,
@@ -62,12 +57,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 2
-          },
-          "background": {
-            "palette": 0
-          }
+          "foreground": "#7f95b8"
         },
         "UiOffset": {
           "x": 0,
@@ -93,17 +83,17 @@
         },
         "UiLayout": {
           "direction": "column",
-          "paddingLeft": 2,
-          "paddingTop": 1,
-          "paddingRight": 2,
-          "paddingBottom": 1,
           "gap": 1,
           "align": "center"
         },
-        "UiBox": {
-          "background": {
-            "palette": 0
-          }
+        "SwarmUiFit": {
+          "columns": 82,
+          "rows": 24,
+          "minScale": 0.75,
+          "maxScale": 1.5
+        },
+        "UiScale": {
+          "scale": 1
         }
       }
     },
@@ -120,7 +110,10 @@
           "gap": 2,
           "align": "start"
         },
-        "SwarmTitleLogo": {}
+        "SwarmTitleLogo": {},
+        "UiScale": {
+          "scale": 1.35
+        }
       }
     },
     {
@@ -229,19 +222,21 @@
       }
     },
     {
-      "id": 6,
-      "name": "swarmBanner",
+      "id": 40,
+      "name": "titleBody",
       "enabled": true,
       "components": {
         "Parent": {
           "entity": 10
         },
-        "UiText": {
-          "text": "",
-          "foreground": {
-            "palette": 14
-          },
-          "alignX": "center"
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "justify": "center"
+        },
+        "UiSize": {
+          "minHeight": 14
         }
       }
     },
@@ -251,12 +246,62 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 10
+          "entity": 40
+        },
+        "UiBox": {
+          "background": "#0b1020",
+          "border": "single",
+          "borderColor": "#2a4a72",
+          "cornerRadius": 1
         },
         "UiLayout": {
           "direction": "row",
+          "paddingLeft": 1,
+          "paddingRight": 1,
           "gap": 2,
           "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 64
+        },
+        "SwarmShipSelection": {
+          "body": 40,
+          "menu": 29,
+          "shipPreviewFrame": 41,
+          "shipPreview": 12,
+          "shipPicker": 27,
+          "shipLock": 44,
+          "shipText": 13,
+          "statTrack": 47,
+          "livesFill": 48,
+          "speedFill": 51,
+          "fireRateFill": 64,
+          "bombFill": 68,
+          "difficultyPicker": 28,
+          "difficultyLock": 56,
+          "difficultyText": 15
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "shipPreviewFrame",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 17,
+          "heightMode": "fixed",
+          "height": 8
         }
       }
     },
@@ -266,7 +311,13 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 11
+          "entity": 41
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 15,
+          "heightMode": "fixed",
+          "height": 6
         },
         "UiImage": {
           "image": {
@@ -296,7 +347,8 @@
             ]
           },
           "tint": "#ffffff",
-          "opacity": 1
+          "opacity": 1,
+          "fit": "stretch"
         }
       }
     },
@@ -309,7 +361,47 @@
           "entity": 11
         },
         "UiLayout": {
-          "direction": "column"
+          "direction": "column",
+          "justify": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 41,
+          "minHeight": 9.5
+        },
+        "SwarmLooseGap": {
+          "rows": 0.4
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "shipRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 43,
+      "name": "shipLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "SHIP",
+          "foreground": "#7f95b8"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11
         }
       }
     },
@@ -319,23 +411,14 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 14
+          "entity": 42
         },
         "UiText": {
-          "text": "SHIP        < INTERCEPTOR >",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "< INTERCEPTOR >"
         },
         "UiButton": {
-          "foreground": {
-            "palette": 14
-          },
-          "background": {
-            "palette": 0
-          },
           "border": "none",
-          "paddingX": 0
+          "paddingX": 1
         },
         "UiFocusable": {
           "tabIndex": -1,
@@ -343,6 +426,20 @@
         },
         "SwarmTitleButton": {
           "action": "Ship"
+        }
+      }
+    },
+    {
+      "id": 44,
+      "name": "shipLock",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffd060"
         }
       }
     },
@@ -355,10 +452,344 @@
           "entity": 14
         },
         "UiText": {
-          "text": "the all-rounder: one focused stream of fire\nLIVES ███░░░  SPEED ████░░  FIRE ████░░  BOMB ███░░░",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "",
+          "foreground": "#d8e8ff",
+          "wrap": "word"
+        }
+      }
+    },
+    {
+      "id": 45,
+      "name": "shipStatsTop",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "livesLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiText": {
+          "text": "LIVES",
+          "foreground": "#7f95b8"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        }
+      }
+    },
+    {
+      "id": 47,
+      "name": "livesTrack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiBox": {
+          "background": "#1a2a48",
+          "cornerRadius": 0.25
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 13,
+          "heightMode": "fixed",
+          "height": 0.5
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 48,
+      "name": "livesFill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 47
+        },
+        "UiBox": {
+          "background": "#40e0ff",
+          "cornerRadius": 0.25
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6,
+          "heightMode": "fixed",
+          "height": 0.5
+        }
+      }
+    },
+    {
+      "id": 60,
+      "name": "shipStatsTopGap",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 3,
+          "heightMode": "fixed",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 49,
+      "name": "speedLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiText": {
+          "text": "SPEED",
+          "foreground": "#7f95b8"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        }
+      }
+    },
+    {
+      "id": 50,
+      "name": "speedTrack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiBox": {
+          "background": "#1a2a48",
+          "cornerRadius": 0.25
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 13,
+          "heightMode": "fixed",
+          "height": 0.5
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 51,
+      "name": "speedFill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 50
+        },
+        "UiBox": {
+          "background": "#40e0ff",
+          "cornerRadius": 0.25
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6,
+          "heightMode": "fixed",
+          "height": 0.5
+        }
+      }
+    },
+    {
+      "id": 61,
+      "name": "shipStatsBottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 62,
+      "name": "fireRateLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 61
+        },
+        "UiText": {
+          "text": "FIRE",
+          "foreground": "#7f95b8"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        }
+      }
+    },
+    {
+      "id": 63,
+      "name": "fireRateTrack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 61
+        },
+        "UiBox": {
+          "background": "#1a2a48",
+          "cornerRadius": 0.25
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 13,
+          "heightMode": "fixed",
+          "height": 0.5
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 64,
+      "name": "fireRateFill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 63
+        },
+        "UiBox": {
+          "background": "#40e0ff",
+          "cornerRadius": 0.25
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6,
+          "heightMode": "fixed",
+          "height": 0.5
+        }
+      }
+    },
+    {
+      "id": 65,
+      "name": "shipStatsBottomGap",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 61
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 3,
+          "heightMode": "fixed",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 66,
+      "name": "bombLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 61
+        },
+        "UiText": {
+          "text": "BOMB",
+          "foreground": "#7f95b8"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        }
+      }
+    },
+    {
+      "id": 67,
+      "name": "bombTrack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 61
+        },
+        "UiBox": {
+          "background": "#1a2a48",
+          "cornerRadius": 0.25
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 13,
+          "heightMode": "fixed",
+          "height": 0.5
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 68,
+      "name": "bombFill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 67
+        },
+        "UiBox": {
+          "background": "#40e0ff",
+          "cornerRadius": 0.25
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6,
+          "heightMode": "fixed",
+          "height": 0.5
+        }
+      }
+    },
+    {
+      "id": 54,
+      "name": "difficultyRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 55,
+      "name": "difficultyLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 54
+        },
+        "UiText": {
+          "text": "DIFFICULTY",
+          "foreground": "#7f95b8"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11
         }
       }
     },
@@ -368,23 +799,14 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 14
+          "entity": 54
         },
         "UiText": {
-          "text": "DIFFICULTY  < NORMAL >",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "< NORMAL >"
         },
         "UiButton": {
-          "foreground": {
-            "palette": 14
-          },
-          "background": {
-            "palette": 0
-          },
           "border": "none",
-          "paddingX": 0
+          "paddingX": 1
         },
         "UiFocusable": {
           "tabIndex": -1,
@@ -392,6 +814,20 @@
         },
         "SwarmTitleButton": {
           "action": "Difficulty"
+        }
+      }
+    },
+    {
+      "id": 56,
+      "name": "difficultyLock",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffd060"
         }
       }
     },
@@ -404,10 +840,179 @@
           "entity": 14
         },
         "UiText": {
-          "text": "the swarm as intended",
-          "foreground": {
-            "palette": 14
-          }
+          "text": "",
+          "foreground": "#d8e8ff",
+          "wrap": "word"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "swarmBanner",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiBox": {
+          "background": "#0b1020",
+          "border": "single",
+          "borderColor": "#2a4a72",
+          "cornerRadius": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1,
+          "gap": 1,
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 64
+        }
+      }
+    },
+    {
+      "id": 70,
+      "name": "bannerTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#40e0ff"
+        },
+        "UiScale": {
+          "scale": 1.25
+        }
+      }
+    },
+    {
+      "id": 71,
+      "name": "bannerBody",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 72,
+      "name": "bannerTable",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 73,
+      "name": "bannerTable.column1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 72
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 74,
+      "name": "bannerTable.column2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 72
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 75,
+      "name": "bannerTable.column3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 72
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 76,
+      "name": "bannerTable.column4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 72
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 77,
+      "name": "bannerTable.column5",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 72
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 78,
+      "name": "bannerTable.column6",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 72
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 79,
+      "name": "bannerNote",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7f95b8"
         }
       }
     },
@@ -417,7 +1022,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 10
+          "entity": 40
         },
         "UiLayout": {
           "direction": "column",
@@ -426,6 +1031,9 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 15
+        },
+        "SwarmLooseGap": {
+          "rows": 0.35
         }
       }
     },
@@ -442,13 +1050,8 @@
           "alignX": "center"
         },
         "UiButton": {
-          "foreground": {
-            "palette": 14
-          },
-          "background": {
-            "palette": 0
-          },
-          "border": "none"
+          "border": "none",
+          "paddingY": 0.2
         },
         "UiFocusable": {
           "tabIndex": -1,
@@ -472,13 +1075,8 @@
           "alignX": "center"
         },
         "UiButton": {
-          "foreground": {
-            "palette": 14
-          },
-          "background": {
-            "palette": 0
-          },
-          "border": "none"
+          "border": "none",
+          "paddingY": 0.2
         },
         "UiFocusable": {
           "tabIndex": -1,
@@ -502,13 +1100,8 @@
           "alignX": "center"
         },
         "UiButton": {
-          "foreground": {
-            "palette": 14
-          },
-          "background": {
-            "palette": 0
-          },
-          "border": "none"
+          "border": "none",
+          "paddingY": 0.2
         },
         "UiFocusable": {
           "tabIndex": -1,
@@ -532,13 +1125,8 @@
           "alignX": "center"
         },
         "UiButton": {
-          "foreground": {
-            "palette": 14
-          },
-          "background": {
-            "palette": 0
-          },
-          "border": "none"
+          "border": "none",
+          "paddingY": 0.2
         },
         "UiFocusable": {
           "tabIndex": -1,
@@ -562,13 +1150,8 @@
           "alignX": "center"
         },
         "UiButton": {
-          "foreground": {
-            "palette": 14
-          },
-          "background": {
-            "palette": 0
-          },
-          "border": "none"
+          "border": "none",
+          "paddingY": 0.2
         },
         "UiFocusable": {
           "tabIndex": -1,
@@ -592,13 +1175,8 @@
           "alignX": "center"
         },
         "UiButton": {
-          "foreground": {
-            "palette": 14
-          },
-          "background": {
-            "palette": 0
-          },
-          "border": "none"
+          "border": "none",
+          "paddingY": 0.2
         },
         "UiFocusable": {
           "tabIndex": -1,
@@ -622,13 +1200,8 @@
           "alignX": "center"
         },
         "UiButton": {
-          "foreground": {
-            "palette": 14
-          },
-          "background": {
-            "palette": 0
-          },
-          "border": "none"
+          "border": "none",
+          "paddingY": 0.2
         },
         "UiFocusable": {
           "tabIndex": -1,
@@ -649,9 +1222,8 @@
         },
         "UiText": {
           "text": "press ENTER to start   W S choose   A D change",
-          "foreground": {
-            "palette": 14
-          }
+          "foreground": "#7f95b8",
+          "alignX": "center"
         }
       }
     },
@@ -665,15 +1237,14 @@
           "status": 4,
           "stats": 5,
           "banner": 6,
+          "bannerTitle": 70,
+          "bannerBody": 71,
+          "bannerTable": 72,
+          "bannerNote": 79,
           "titlePanel": 10,
           "titleLogo": 17,
           "selection": 11,
-          "shipPicker": 27,
-          "shipText": 13,
-          "difficultyPicker": 28,
-          "difficultyText": 15,
-          "promptText": 16,
-          "shipPreview": 12
+          "promptText": 16
         }
       }
     },
