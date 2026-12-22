@@ -6,7 +6,7 @@ const MODULE_SCRIPT_TYPE = "module";
 const GPU_BACKEND = "gpu" satisfies RenderBackendKind;
 const GPU_FALLBACK_BACKEND = "pixels" satisfies RenderBackendKind;
 const NO_GPU_SCRIPT_REASON = "this page has no WebGPU backend";
-export const WEBGPU_UNUSABLE_REASON = "WebGPU is not usable in this browser (no navigator.gpu, no adapter, or no OffscreenCanvas transfer)";
+export const WEBGPU_UNUSABLE_REASON = "WebGPU is not usable in this browser (no navigator.gpu, no hardware adapter, or no OffscreenCanvas transfer)";
 
 export type RenderBackendScripts = Readonly<Record<"cells" | "pixels", string>> & {readonly gpu?: string};
 
@@ -24,8 +24,17 @@ export interface RenderBackendChoice {
     readonly fallbackReason?: string;
 }
 
+export interface WebGpuAdapterInfo {
+    readonly isFallbackAdapter?: boolean;
+}
+
+export interface WebGpuAdapter {
+    readonly info?: WebGpuAdapterInfo;
+    readonly isFallbackAdapter?: boolean;
+}
+
 export interface WebGpuNavigator {
-    readonly gpu?: {requestAdapter(): Promise<unknown>};
+    readonly gpu?: {requestAdapter(): Promise<WebGpuAdapter | null>};
 }
 
 export interface OffscreenTransferCanvas {
@@ -54,10 +63,15 @@ export async function webGpuUsable(nav: WebGpuNavigator, canvas: OffscreenTransf
         if (typeof canvas.transferControlToOffscreen !== "function") return false;
         const gpu = nav.gpu;
         if (gpu === undefined) return false;
-        return await gpu.requestAdapter() !== null;
+        const adapter = await gpu.requestAdapter();
+        return adapter !== null && !isFallbackAdapter(adapter);
     } catch {
         return false;
     }
+}
+
+export function isFallbackAdapter(adapter: WebGpuAdapter): boolean {
+    return adapter.info?.isFallbackAdapter === true || adapter.isFallbackAdapter === true;
 }
 
 export function gpuFallbackWarning(reason: string): string {

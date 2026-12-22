@@ -1,12 +1,15 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {chooseRenderBackend, gpuFallbackWarning, pageDefaultRenderBackend, webGpuUsable} from "./renderBackendBootstrap";
-import type {OffscreenTransferCanvas, WebGpuNavigator} from "./renderBackendBootstrap";
+import type {OffscreenTransferCanvas, WebGpuAdapter, WebGpuNavigator} from "./renderBackendBootstrap";
 
 const TRANSFERABLE_CANVAS: OffscreenTransferCanvas = {transferControlToOffscreen: () => undefined};
 const OLD_CANVAS: OffscreenTransferCanvas = {};
-const AN_ADAPTER = {};
+const AN_ADAPTER: WebGpuAdapter = {};
+const A_HARDWARE_ADAPTER: WebGpuAdapter = {info: {isFallbackAdapter: false}};
+const A_FALLBACK_ADAPTER: WebGpuAdapter = {info: {isFallbackAdapter: true}};
+const AN_OLDER_FALLBACK_ADAPTER: WebGpuAdapter = {isFallbackAdapter: true};
 
-function navigatorWithAdapter(adapter: unknown): WebGpuNavigator {
+function navigatorWithAdapter(adapter: WebGpuAdapter | null): WebGpuNavigator {
     return {gpu: {requestAdapter: () => Promise.resolve(adapter)}};
 }
 
@@ -34,6 +37,12 @@ describe("webGpuUsable", () => {
         expect(await webGpuUsable({}, TRANSFERABLE_CANVAS)).toBe(false);
         expect(await webGpuUsable(navigatorWithAdapter(null), TRANSFERABLE_CANVAS)).toBe(false);
         expect(await webGpuUsable(navigatorWithAdapter(AN_ADAPTER), OLD_CANVAS)).toBe(false);
+    });
+
+    test("a software fallback adapter, named in its info or on the adapter itself, means unusable; a hardware one is usable", async () => {
+        expect(await webGpuUsable(navigatorWithAdapter(A_HARDWARE_ADAPTER), TRANSFERABLE_CANVAS)).toBe(true);
+        expect(await webGpuUsable(navigatorWithAdapter(A_FALLBACK_ADAPTER), TRANSFERABLE_CANVAS)).toBe(false);
+        expect(await webGpuUsable(navigatorWithAdapter(AN_OLDER_FALLBACK_ADAPTER), TRANSFERABLE_CANVAS)).toBe(false);
     });
 
     test("a throwing or rejecting adapter request means unusable, not an error", async () => {
