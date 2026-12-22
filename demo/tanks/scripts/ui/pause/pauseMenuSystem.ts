@@ -1,4 +1,4 @@
-import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {formatHudText, UiInteractable} from "@jsengine/engine/ui";
@@ -18,12 +18,15 @@ import {TanksMenuAction, TanksMenuButton, TanksMenuHint, TanksMenuNote} from "..
 import {MenuNavigator} from "../menu/menuNavigator";
 import {MenuSound, playChoiceSound, playMenuSound} from "../menu/menuSounds";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
+import {canQuitGame, quitGameIfPossible} from "../../quitting";
 import {ControlHintValues} from "../../hud/controlHints";
 import {HudTextMemo, TextMemo} from "../../hud/uiTexts";
 import {openTanksSettings, tanksSettingsOpen} from "../settings/settingsMenu";
+import {TanksPauseMenu} from "./pauseMenuComponents";
 
 const PAUSE_PREFAB_FIELD = "TanksConfig.menu.pausePrefab";
 const FIRST_STAGE_NUMBER = 1;
+const HIDDEN = false;
 const LINE_SEPARATOR = "\n";
 const RESTART_BUTTON_ROWS = {read: {button: TanksMenuButton}, write: {interactable: UiInteractable}};
 
@@ -70,6 +73,7 @@ export class TanksPauseMenuSystem extends System {
 
     private open(state: TanksState): void {
         const spawned = spawnMenuPrefab(this.world, this.world.resources.get(TanksConfig).menu.pausePrefab, PAUSE_PREFAB_FIELD);
+        if (!canQuitGame(this.world)) commandBufferOf(this.world).setEnabledState(spawned.rootComponent(TanksPauseMenu).quitGame, HIDDEN);
         this._menu.bind(spawned.root, spawned.entities, TanksMenuAction.Resume);
         this._noteText.forget();
         this._open = true;
@@ -114,7 +118,7 @@ export class TanksPauseMenuSystem extends System {
                 runRequestsOf(this.world).returnToTitle = true;
                 return;
             case TanksMenuAction.QuitGame:
-                this.world.requestQuit();
+                quitGameIfPossible(this.world);
                 return;
             case TanksMenuAction.Settings:
                 openTanksSettings(this.world, this._menu.root);
