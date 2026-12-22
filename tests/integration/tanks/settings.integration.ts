@@ -71,6 +71,8 @@ const WINDOWED = false;
 const FULLSCREEN = true;
 const SWITCHABLE = true;
 const FIXED_WINDOW = false;
+const SWITCHES_FREELY = false;
+const NEEDS_PLAYER_ACTION = true;
 const IGNORED_WARNING = "ignores the saved setting";
 const CONFIG_ASSET = join(__dirname, "..", "..", "..", "demo", "tanks", "assets", "config.asset.json");
 
@@ -396,6 +398,11 @@ async function checkControlsPage(): Promise<void> {
     game.stop();
 }
 
+interface FullscreenHost {
+    readonly requests: () => string;
+    readonly report: (fullscreen: boolean, fullscreenSwitchable: boolean) => Promise<void>;
+}
+
 function fullscreenToggle(game: SettingsGame): {entity: Entity, on: boolean} | undefined {
     let found: {entity: Entity, on: boolean} | undefined;
     const query = new EntityQuery(game.driver.world, [TanksFullscreenToggle, UiToggle]);
@@ -406,15 +413,21 @@ function fullscreenToggle(game: SettingsGame): {entity: Entity, on: boolean} | u
     return found;
 }
 
+function fullscreenHost(game: SettingsGame, fullscreenNeedsPlayerAction: boolean): FullscreenHost {
+    const {driver} = game, player = new MemoryHostCommandPlayer();
+    driver.world.resources.getOrCreate(HostCommands).player = player;
+    return {
+        requests: () => player.played.filter(command => command.channel === HOST_WINDOW_CHANNEL_NAME && command.opcode === HOST_WINDOW_OPCODES.setFullscreen).map(command => command.fields[0]).join(),
+        report: async (fullscreen, fullscreenSwitchable) => {
+            driver.input.enqueue({type: "windowState", fullscreen, fullscreenSwitchable, fullscreenNeedsPlayerAction});
+            await driver.step(SETTLE_FRAMES);
+        },
+    };
+}
+
 async function checkFullscreen(): Promise<void> {
     log("--- the fullscreen row follows the host window and is not saved");
-    const game = await startGame(storeWith({})), {driver, store} = game, player = new MemoryHostCommandPlayer();
-    driver.world.resources.getOrCreate(HostCommands).player = player;
-    const requests = (): string => player.played.filter(command => command.channel === HOST_WINDOW_CHANNEL_NAME && command.opcode === HOST_WINDOW_OPCODES.setFullscreen).map(command => command.fields[0]).join();
-    const report = async (fullscreen: boolean, fullscreenSwitchable: boolean): Promise<void> => {
-        driver.input.enqueue({type: "windowState", fullscreen, fullscreenSwitchable});
-        await driver.step(SETTLE_FRAMES);
-    };
+    const game = await startGame(storeWith({})), {store} = game, {requests, report} = fullscreenHost(game, SWITCHES_FREELY);
     await openFromTitle(game);
     expect(!game.shows(FULLSCREEN_LABEL) && !await game.focus(TanksMenuAction.Fullscreen, () => game.tap(Key.Down)), "a terminal, which reports no window, has no fullscreen row");
     await report(WINDOWED, FIXED_WINDOW);
@@ -448,6 +461,30 @@ async function checkFullscreen(): Promise<void> {
     game.stop();
 }
 
+async function checkBrowserFullscreen(): Promise<void> {
+    log("--- in a browser fullscreen waits for the player, and a refused request leaves the row off");
+    const game = await startGame(storeWith({})), {requests, report} = fullscreenHost(game, NEEDS_PLAYER_ACTION);
+    await report(WINDOWED, SWITCHABLE);
+    await openFromTitle(game);
+    expect(game.shows(FULLSCREEN_LABEL) && fullscreenToggle(game)?.on === false && requests() === "", "a browser that can switch gets the row, off, and nothing is asked before the player does");
+    const focused = await game.focus(TanksMenuAction.Fullscreen, () => game.tap(Key.Down));
+    await game.tap(Key.Enter);
+    expect(focused && requests() === [REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "Enter asks once, and the row stays off until the browser answers");
+    await report(WINDOWED, SWITCHABLE);
+    expect(requests() === [REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "a refused request leaves the row off and is not repeated");
+    const refused = fullscreenToggle(game);
+    if (refused !== undefined) await game.clickOn(refused.entity);
+    await report(WINDOWED, SWITCHABLE);
+    expect(requests() === [REQUEST_ON, REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "a refused click puts the switch back to off");
+    await game.focus(TanksMenuAction.Fullscreen, () => game.tap(Key.Down));
+    await game.tap(Key.Enter);
+    await report(FULLSCREEN, SWITCHABLE);
+    expect(requests() === [REQUEST_ON, REQUEST_ON, REQUEST_ON].join() && fullscreenToggle(game)?.on === true, "the player can ask again, and the row turns on when the browser agrees");
+    await report(WINDOWED, SWITCHABLE);
+    expect(requests() === [REQUEST_ON, REQUEST_ON, REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "leaving fullscreen in the browser turns it off without a request");
+    game.stop();
+}
+
 async function main(): Promise<void> {
     await checkTitleKeyboardAndPersistence();
     await checkInvalidEntriesDropped();
@@ -456,6 +493,7 @@ async function main(): Promise<void> {
     await checkFitsSmallTerminal();
     await checkControlsPage();
     await checkFullscreen();
+    await checkBrowserFullscreen();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(recorder);
     if (failures > 0) {

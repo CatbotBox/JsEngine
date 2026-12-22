@@ -2,6 +2,7 @@ import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {HostWindow} from "@jsengine/engine/hostWindow";
 import {SwarmConfig} from "../../../generated/config";
+import {swarmProgressOf} from "../../progress/progress";
 import {rememberSetting} from "./savedSettings";
 import {SwarmSettingsMenuSystem} from "./settingsMenu";
 
@@ -24,16 +25,26 @@ export class SwarmFullscreenSystem extends System {
 
     onUpdate(): void {
         const hostWindow = this.world.resources.getOrCreate(HostWindow);
-        if (!hostWindow.fullscreenSwitchable) return;
-        const config = this.world.resources.get(SwarmConfig);
-        if (hostWindow.fullscreenChanged && hostWindow.fullscreen !== config.fullscreen) {
+        const config = this.world.resources.get(SwarmConfig), needsPlayerAction = hostWindow.fullscreenNeedsPlayerAction;
+        if (!hostWindow.fullscreenSwitchable) {
+            if (needsPlayerAction) config.fullscreen = hostWindow.fullscreen;
+            return;
+        }
+        const hostDecided = hostWindow.fullscreenChanged || (needsPlayerAction && hostWindow.fullscreenRefused);
+        if (hostDecided && hostWindow.fullscreen !== config.fullscreen) {
             config.fullscreen = hostWindow.fullscreen;
             this._requested = config.fullscreen;
             rememberSetting(this.world, FULLSCREEN_SETTING_FIELD, config.fullscreen);
             return;
         }
         if (config.fullscreen === this._requested) return;
+        if (needsPlayerAction && !this.playerChose(config.fullscreen)) config.fullscreen = hostWindow.fullscreen;
         this._requested = config.fullscreen;
+        if (needsPlayerAction && config.fullscreen === hostWindow.fullscreen) return;
         hostWindow.requestFullscreen(config.fullscreen);
+    }
+
+    private playerChose(fullscreen: boolean): boolean {
+        return this._requested !== undefined && swarmProgressOf(this.world).settings.get(FULLSCREEN_SETTING_FIELD) === fullscreen;
     }
 }
