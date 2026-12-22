@@ -1,14 +1,13 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {Input, Key} from "@jsengine/engine/input";
 import type {InputEvent, Modifiers, PointerButton} from "@jsengine/engine/input";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {POINTER_FOCUS, UiFocus, UiPointerDowns} from "@jsengine/engine/ui";
 import type {SceneViewModifiers} from "../../model/sceneViewGestures";
 import type {UiViewController} from "../../model/uiViewController";
 import {EditorAppUiView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppUiViewSystem} from "./uiViewPanel";
 import type {EditorAppUiViews} from "./uiViews";
 
@@ -20,17 +19,13 @@ function modifiersOf(event: Modifiers): SceneViewModifiers {
     return {command: event.ctrl || event.meta, shift: event.shift, alt: event.alt};
 }
 
-export class EditorAppUiViewInputSystem extends System {
+export class EditorAppUiViewInputSystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppUiView]);
     private readonly _held = new Set<PointerButton>();
     private _captured = false;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppUiViewSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

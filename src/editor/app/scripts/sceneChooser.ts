@@ -1,11 +1,10 @@
-import {NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {openUiPicker, pickerItem, UiEvents, UiFocus, UiPicker, UiPickerItem, UiPickerState} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {sceneAndPrefabPaths} from "../../model/projectFiles";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppSceneChooser} from "./menuComponents";
 
 export const NO_SCENES_TEXT = "No scenes or prefabs in the project";
@@ -18,20 +17,12 @@ function choicesOf(paths: readonly string[]): UiPickerItem[] {
     return paths.map(path => pickerItem(path));
 }
 
-export class EditorAppSceneChooserSystem extends System {
+export class EditorAppSceneChooserSystem extends EditorAppSystem {
     private readonly _choosers = this.createEntityQuery([EditorAppSceneChooser, UiPicker, UiPickerState]);
     private _paths: readonly string[] = [];
     private _loaded: readonly string[] | undefined;
     private _returnFocus: Entity = NULL_ENTITY;
     private _open = false;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._choosers);

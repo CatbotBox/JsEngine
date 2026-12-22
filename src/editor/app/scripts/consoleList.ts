@@ -1,6 +1,5 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {Unchanged} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {NO_ROW_INDEX, selectListRows, UiEvents, UiList, UiListSelection, UiListState, UiRect, UiScroll} from "@jsengine/engine/ui";
 import type {ConsoleLog} from "../../model/consoleLog";
@@ -12,6 +11,7 @@ import type {ConsoleListLine} from "./consoleLines";
 import {EditorAppConsolePanel} from "./consolePanelState";
 import {actOnConsoleRows} from "./consoleRowActions";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 
 const NO_ENTRY_ID = 0;
 const NOT_SEEN = -1;
@@ -24,7 +24,7 @@ function lastEntryIdOf(log: ConsoleLog): number {
     return entries.length === 0 ? NO_ENTRY_ID : entries[entries.length - 1].id;
 }
 
-export class EditorAppConsoleListSystem extends System {
+export class EditorAppConsoleListSystem extends EditorAppSystem {
     private readonly _lists = this.createEntityQuery([EditorAppConsole, UiList, UiListState, UiListSelection, UiScroll, UiRect]);
     private readonly _follow = new ConsoleFollow();
     private _shownLastId = NOT_SEEN;
@@ -35,10 +35,6 @@ export class EditorAppConsoleListSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppConsoleHeaderSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

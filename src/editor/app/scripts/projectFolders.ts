@@ -1,6 +1,4 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {revealTreeNode, scrollToListRow, selectListRows, setTreeNodeExpanded, UiEvents, UiListSelection, UiTreeSources, UiTreeViewState} from "@jsengine/engine/ui";
 import type {UiTreeRowBadge} from "@jsengine/engine/ui";
@@ -9,6 +7,7 @@ import type {FileTypeIcons} from "../../model/fileTypeIcons";
 import type {ProjectPanel} from "../../model/projectPanel";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppProjectFolders} from "./projectComponents";
 import {filePictureOf, projectImagesOf, treeBadgeOf} from "./projectItemLook";
 import type {PictureBox} from "./projectItemLook";
@@ -32,17 +31,13 @@ function shownFolderOf(panel: ProjectPanel): string | undefined {
     return panel.searching ? undefined : panel.currentFolder;
 }
 
-export class EditorAppProjectFolderSystem extends System {
+export class EditorAppProjectFolderSystem extends EditorAppSystem {
     private readonly _trees = this.createEntityQuery([EditorAppProjectFolders, UiTreeViewState, UiListSelection]);
     private _shown!: EditorAppProjectPanel;
     private _badge: ShownFolderBadge = {iconsVersion: NEVER_SHOWN, thumbnailsArrived: NEVER_SHOWN, pictureOrNone: undefined, badgeOrNone: undefined};
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppProjectPanelSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

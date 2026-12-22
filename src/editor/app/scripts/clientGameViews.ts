@@ -1,8 +1,8 @@
-import {commandBufferOf, System} from "@jsengine/engine/core";
-import type {Component, Entity, SystemCtor} from "@jsengine/engine/core";
+import {commandBufferOf} from "@jsengine/engine/core";
+import type {Component, Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {parentEntityOf} from "@jsengine/engine/scene";
-import {Children, Parent, TranslationSystemGroup} from "@jsengine/engine/translation";
+import {Children, Parent} from "@jsengine/engine/translation";
 import {activatePanel, closePanel, EMPTY_DOCK_LAYOUT, isDockPanelOpen, openPanel, POINTER_FOCUS, stackOfPanel, UiBox, UiDock, UiFocus, UiFocusable, UiFocusScope, UiInteractable, UiLayout, UiSize, UiWorldView} from "@jsengine/engine/ui";
 import type {DockHome} from "@jsengine/engine/ui";
 import {EDITOR_DOCK_RULES} from "../../model/editorDockLayout";
@@ -12,6 +12,7 @@ import type {ClientViewId, DockPanelId} from "../../project/dockPanelIds";
 import {EditorAppDockSystem} from "./appDock";
 import {EditorAppDock, EditorAppGameView, EditorAppPanel} from "./components";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {changeAppDockLayout} from "./editorAppUi";
 import type {AppDockLayout} from "./editorAppUi";
 import {EditorAppLookRole} from "./lookComponents";
@@ -73,16 +74,12 @@ function viewParts(frame: Entity, view: ProjectClientView): readonly Component[]
     ];
 }
 
-export class EditorAppClientGameViewsSystem extends System {
+export class EditorAppClientGameViewsSystem extends EditorAppSystem {
     private readonly _docks = this.createEntityQuery([EditorAppDock, UiDock]);
     private readonly _panels = this.createEntityQuery([EditorAppPanel]);
     private readonly _shown = new Map<ClientViewId, ClientPanel>();
     private _shownViews: readonly ProjectClientView[] = NO_VIEWS;
     private _shownLayout: AppDockLayout | undefined;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
 
     override updateBefore(): readonly SystemCtor<System>[] {
         return [EditorAppDockSystem, RenderingSystemGroup];

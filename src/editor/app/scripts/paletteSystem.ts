@@ -1,25 +1,16 @@
-import {NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {UiEvents, UiFocus, UiPickerState} from "@jsengine/engine/ui";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppCommandPalette} from "./menuComponents";
 
 const PALETTE_COMPONENTS = {read: {state: UiPickerState}};
 const WITH_ENTITY = {includeEntity: true as const};
 
-export class EditorAppCommandPaletteSystem extends System {
+export class EditorAppCommandPaletteSystem extends EditorAppSystem {
     private readonly _palettes = this.createEntityQuery([EditorAppCommandPalette, UiPickerState]);
     private _open = false;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._palettes);

@@ -1,6 +1,5 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {Unchanged} from "@jsengine/engine/core";
+import type {System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {lineWidthUnits, UiBox, UiButton, UiEvents, UiSize, UiText, UiTextField, uiTextMetricsOf, UiToggle} from "@jsengine/engine/ui";
 import type {UiTextMetrics} from "@jsengine/engine/ui";
@@ -21,6 +20,7 @@ import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppConsoleFilterColors, EditorAppConsoleFilterLook} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
 import {editorAppStorageOf} from "./editorAppStorage";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppGameInputSystem} from "./gameInput";
 import {EditorAppProjectWorldSystem} from "./projectWorld";
 import {EditorAppTextPromptSystem} from "./textPrompt";
@@ -61,7 +61,7 @@ function filterColorsOf(filters: EditorAppConsoleFilterLook, shown: boolean): Ed
     return shown ? filters.shown : filters.hidden;
 }
 
-export class EditorAppConsoleHeaderSystem extends System {
+export class EditorAppConsoleHeaderSystem extends EditorAppSystem {
     private readonly _levelToggles = this.createEntityQuery([EditorAppConsoleLevelToggle, UiToggle, UiText]);
     private readonly _collapseToggles = this.createEntityQuery([EditorAppConsoleCollapse, UiToggle]);
     private readonly _levelFilters = this.createEntityQuery([EditorAppConsoleLevelFilter, UiButton, UiText]);
@@ -75,10 +75,6 @@ export class EditorAppConsoleHeaderSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppDockSystem, EditorAppGameInputSystem, EditorAppProjectWorldSystem, EditorAppTextPromptSystem, EditorAppToolbarSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {
