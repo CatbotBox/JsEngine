@@ -98,6 +98,8 @@ export class ShopPauseSystem extends ShopSystem {
     }
 
     private runMenu(state: ShopState, input: Input): void {
+        const requests = shopRunRequestsOf(this.world);
+        if (requests.howToPlayOpen) return;
         const actions = this._actions;
         if (!this.pausable(state) || input.actionPressed(actions.pause) || input.actionPressed(actions.back)) {
             this.close();
@@ -112,7 +114,11 @@ export class ShopPauseSystem extends ShopSystem {
         }
         if (action === ShopMenuAction.BackToTitle) {
             this.close();
-            shopRunRequestsOf(this.world).returnToTitle = true;
+            requests.returnToTitle = true;
+            return;
+        }
+        if (action === ShopMenuAction.HowToPlay) {
+            requests.howToPlayOpen = true;
             return;
         }
         if (action === ShopMenuAction.ToggleTips) toggleCoaching(this.world);

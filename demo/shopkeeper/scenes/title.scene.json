@@ -1230,6 +1230,30 @@
       }
     },
     {
+      "id": 53,
+      "name": "titleHowToPlay",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "How to play",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "HowToPlay"
+        }
+      }
+    },
+    {
       "id": 45,
       "name": "titleQuit",
       "enabled": true,

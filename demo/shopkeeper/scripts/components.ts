@@ -40,6 +40,10 @@ export const ShopMenuAction = {
     PreviousDifficulty: "previousDifficulty",
     NextDifficulty: "nextDifficulty",
     ToggleTips: "toggleTips",
+    HowToPlay: "howToPlay",
+    CloseHowToPlay: "closeHowToPlay",
+    PreviousPage: "previousPage",
+    NextPage: "nextPage",
 } as const;
 
 export type ShopMenuAction = typeof ShopMenuAction[keyof typeof ShopMenuAction];
@@ -57,6 +61,7 @@ export const ShopHintKind = {
     Evening: "evening",
     Title: "title",
     Pause: "pause",
+    HowToPlay: "howToPlay",
     SellTip: "sellTip",
     AskLessTip: "askLessTip",
     AskMoreTip: "askMoreTip",
@@ -186,6 +191,19 @@ export class ShopPauseMenu extends Component {
 
 export class ShopTipsChoice extends Component {
     public static readonly category = SHOP_CATEGORY;
+}
+
+export class ShopHowToPlay extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public title: Entity = NULL_ENTITY;
+    public text: Entity = NULL_ENTITY;
+    public controls: Entity = NULL_ENTITY;
+    public actions: Entity = NULL_ENTITY;
+    public buttons: Entity = NULL_ENTITY;
+    public note: Entity = NULL_ENTITY;
+    public page: Entity = NULL_ENTITY;
+    public back: Entity = NULL_ENTITY;
 }
 
 export class ShopVolumeSlider extends Component {

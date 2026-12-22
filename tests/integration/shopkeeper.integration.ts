@@ -151,6 +151,8 @@ const COACH_LINES = 2;
 const CUSTOMER_FEET_ROW = 13.5;
 const LAST_CUSTOMERS = 2;
 const TIPS_ROW_PRESSES = 3;
+const HOW_TO_PLAY = "How to play";
+const HOW_TO_PLAY_ROW_PRESSES = 4;
 const TIPS_ON_LABEL = "Shop tips: on";
 const TIPS_OFF_LABEL = "Shop tips: off";
 
@@ -183,6 +185,7 @@ interface Shop {
     click(button: Entity): void;
     clickAt(x: number, y: number): void;
     touchAt(x: number, y: number): void;
+    touch(button: Entity): void;
     waitFor(phase: ShopPhase): boolean;
     enterScene(path: string): Promise<boolean>;
     customer(): Customer | undefined;
@@ -231,6 +234,10 @@ async function openGame(store: MemorySaveDataStore, audio?: MemoryHostCommandPla
         input.enqueue({type: "pointerUp", button: PointerButton.Left, x, y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS});
         step(KEY_FRAMES);
     };
+    const middleOf = (button: Entity) => {
+        const rect = world.entityManager.getComponent<UiRect>(button, UiRect)!;
+        return {x: rect.x + rect.width * HALF, y: rect.y + rect.height * HALF};
+    };
     return {
         world, platform, screen, step, state, clickAt, touchAt,
         shopUi: () => shopUis.getSingleton({shopUi: ShopUi}).shopUi,
@@ -247,8 +254,12 @@ async function openGame(store: MemorySaveDataStore, audio?: MemoryHostCommandPla
             step(KEY_FRAMES);
         },
         click: button => {
-            const rect = world.entityManager.getComponent<UiRect>(button, UiRect)!;
-            clickAt(rect.x + rect.width * HALF, rect.y + rect.height * HALF);
+            const {x, y} = middleOf(button);
+            clickAt(x, y);
+        },
+        touch: button => {
+            const {x, y} = middleOf(button);
+            touchAt(x, y);
         },
         waitFor: phase => {
             for (let frame = 0; frame < MAX_WAIT_FRAMES && state().phase !== phase; frame++) step();
@@ -401,10 +412,12 @@ async function checkTitleAndNewShop(shop: Shop, store: MemorySaveDataStore, conf
     shop.tap(Key.Down);
     const afterDown = shop.focusedMenuAction();
     shop.tap(Key.Down);
+    const afterTwoDowns = shop.focusedMenuAction();
+    shop.tap(Key.Down);
     const afterWrap = shop.focusedMenuAction();
     const keysHint = showsEveryLine(shop, config.hints.title.keys);
     shop.tapPad(GamepadButton.DPadUp);
-    expect(afterDown === ShopMenuAction.Quit && afterWrap === ShopMenuAction.NewShop && shop.focusedMenuAction() === ShopMenuAction.Quit, "Down and the D-pad move between the title buttons and wrap");
+    expect(afterDown === ShopMenuAction.HowToPlay && afterTwoDowns === ShopMenuAction.Quit && afterWrap === ShopMenuAction.NewShop && shop.focusedMenuAction() === ShopMenuAction.Quit, "Down and the D-pad move between the title buttons and wrap");
     expect(keysHint && showsEveryLine(shop, config.hints.title.pad), "the title hint names keys after a key press and pad buttons after a pad press");
     shop.tap(Key.Up);
     shop.tap(Key.Escape);
@@ -1138,6 +1151,76 @@ async function checkCoachingOff(): Promise<void> {
     veteran.world.stop();
 }
 
+function shownHelpPage(shop: Shop): string | undefined {
+    const {pages, controls} = shop.world.resources.get(ShopConfig).howToPlay;
+    return [...pages, controls].map(page => page.title).find(title => shop.screen.text().includes(`${HOW_TO_PLAY}: ${title}`));
+}
+
+function menuEntityCount(shop: Shop): number {
+    return new EntityQuery(shop.world, [ShopMenuButton]).entityCountIncludingDisabled();
+}
+
+async function checkHowToPlay(): Promise<void> {
+    const shop = await openGame(new MemorySaveDataStore());
+    shop.step(SETTLE_FRAMES);
+    const config = shop.world.resources.get(ShopConfig), {pages, controls} = config.howToPlay;
+    const titleButtons = menuEntityCount(shop), lastPage = controls.title;
+    const closed = () => shownHelpPage(shop) === undefined && menuEntityCount(shop) === titleButtons && shop.focusedMenuAction() === ShopMenuAction.HowToPlay;
+    shop.tap(Key.Down);
+    shop.tap(Key.Enter);
+    const openedOn = shownHelpPage(shop), focused = shop.focusedMenuAction(), unread: string[] = [];
+    for (const page of pages) {
+        if (shownHelpPage(shop) !== page.title || !showsEveryLine(shop, page.text)) unread.push(page.title);
+        shop.tap(Key.Right);
+    }
+    expect(openedOn === pages[0].title && focused === ShopMenuAction.CloseHowToPlay && unread.length === 0, `How to play opens on the goal with Back in focus, and Right shows each page whole at 80x24 (${unread.join(", ")})`);
+    const keysTable = showsEveryLine(shop, controls.actions) && showsEveryLine(shop, controls.buttons.keys) && showsEveryLine(shop, config.hints.howToPlay.keys);
+    shop.tapPad(GamepadButton.LeftBumper);
+    const padTable = showsEveryLine(shop, controls.buttons.pad) && showsEveryLine(shop, controls.note.pad);
+    shop.touchAt(EMPTY_FLOOR_X, EMPTY_FLOOR_Y);
+    expect(shownHelpPage(shop) === lastPage && keysTable && padTable && showsEveryLine(shop, controls.buttons.touch), "the last page lists the controls of the device in use: keys, pad or touch");
+    shop.tap(Key.Right);
+    const stopsAtEnd = shownHelpPage(shop) === lastPage;
+    shop.tap(Key.Enter);
+    expect(stopsAtEnd && closed(), "the pages stop at the last one, and Enter on Back leaves to the title with How to play in focus");
+
+    shop.tap(Key.Enter);
+    shop.tap(Key.Escape);
+    expect(closed() && shop.platform.quitCount === 0, "Esc leaves it without quitting the game");
+    shop.tapPad(GamepadButton.South);
+    shop.tapPad(GamepadButton.DPadRight);
+    const padPage = shownHelpPage(shop);
+    shop.tapPad(GamepadButton.East);
+    expect(padPage === pages[1].title && closed(), "the pad opens it, turns the page and leaves with East");
+    shop.click(shop.menuButton(ShopMenuAction.HowToPlay));
+    shop.click(shop.menuButton(ShopMenuAction.NextPage));
+    const clickedNext = shownHelpPage(shop);
+    shop.click(shop.menuButton(ShopMenuAction.PreviousPage));
+    const clickedPrevious = shownHelpPage(shop);
+    shop.click(shop.menuButton(ShopMenuAction.CloseHowToPlay));
+    expect(clickedNext === pages[1].title && clickedPrevious === pages[0].title && closed(), "the mouse opens it, turns the pages and leaves");
+    shop.touch(shop.menuButton(ShopMenuAction.HowToPlay));
+    shop.touch(shop.menuButton(ShopMenuAction.NextPage));
+    const tappedNext = shownHelpPage(shop);
+    shop.touch(shop.menuButton(ShopMenuAction.CloseHowToPlay));
+    expect(tappedNext === pages[1].title && closed(), "taps open it, turn the page and leave");
+
+    shop.click(shop.menuButton(ShopMenuAction.NewShop));
+    await shop.enterScene(SHOP_SCENE_FILE);
+    shop.waitFor(ShopPhase.Haggling);
+    const goldBefore = shop.state().gold;
+    shop.tap(Key.Escape);
+    for (let press = 0; press < HOW_TO_PLAY_ROW_PRESSES; press++) shop.tap(Key.Down);
+    shop.tap(Key.Enter);
+    const openedPaused = shownHelpPage(shop) === pages[0].title && shop.paused();
+    shop.tap(Key.S);
+    shop.tapPad(GamepadButton.Start);
+    expect(openedPaused && shownHelpPage(shop) === undefined && shop.paused() && shop.state().gold === goldBefore && shop.focusedMenuAction() === ShopMenuAction.HowToPlay, "the pause menu opens it too, and Start leaves it for the menu while the shop stays paused");
+    shop.tap(Key.Escape);
+    expect(!shop.state().paused && shop.state().phase === ShopPhase.Haggling, "the next Esc resumes the haggle");
+    shop.world.stop();
+}
+
 async function main(): Promise<void> {
     const store = new MemorySaveDataStore();
     const shop = await openGame(store);
@@ -1344,6 +1427,7 @@ async function main(): Promise<void> {
     await checkSaveBeforeUpgrades();
     await checkCoaching();
     await checkCoachingOff();
+    await checkHowToPlay();
 
     if (failures > 0) {
         log(`${failures} shopkeeper check(s) failed`);
