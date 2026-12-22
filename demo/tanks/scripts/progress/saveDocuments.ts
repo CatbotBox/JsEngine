@@ -1,6 +1,8 @@
 import type {SaveDocument} from "@jsengine/engine/saveData";
 import {campaignProgressData, campaignProgressOf, noCampaignProgress} from "./campaignProgress";
 import type {CampaignProgress} from "./campaignProgress";
+import {lifetimeStatsData, lifetimeStatsOf, noLifetimeStats} from "./lifetimeStats";
+import type {LifetimeStats} from "./lifetimeStats";
 import {emptyHighScoreTables, highScoreTablesData, highScoreTablesOf} from "./highScores";
 import type {HighScoreTables} from "./highScores";
 
@@ -142,6 +144,14 @@ export const SEEN_BOT_STYLES_DOCUMENT: SaveDocument<Set<string>> = {
     fallback: () => new Set(),
     read: inFirstVersion(seenBotStylesOf),
     write: styles => ({styles: [...styles]}),
+};
+
+export const STATS_DOCUMENT: SaveDocument<LifetimeStats> = {
+    key: "stats",
+    version: FIRST_VERSION,
+    fallback: noLifetimeStats,
+    read: inFirstVersion(lifetimeStatsOf),
+    write: lifetimeStatsData,
 };
 
 export const SETTINGS_DOCUMENT: SaveDocument<SavedSettings> = {

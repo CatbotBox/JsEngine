@@ -79,7 +79,7 @@ const TABLE_SIZE = 10;
 const LAST_ROW = TABLE_SIZE - 1;
 const TOP_LEFT_CORNER = "╔";
 const BOTTOM_LEFT_CORNER = "╚";
-const RESET_QUESTION = "Erase every record and unlock?";
+const RESET_QUESTION = "Erase all records, unlocks and stats?";
 const RECORDS_HEADING = "R E C O R D S";
 
 function log(message: string): void {
