@@ -160,6 +160,20 @@ Known gaps:
   clears (about 95-110 s).
 - An idle player tucked away on BUNKERS or FORTRESS sometimes outlasts the bots (10 timeouts in 480 idle runs).
 
+## Stars
+
+Clearing a stage alone earns a star for the clear, one for a time under par (`parSeconds`) and one for losing at most
+`starDeaths` lives. `starDeaths` is the skilled policy's mean deaths on NORMAL, rounded down, so about half its clears
+stay within it. The limits are the same on every difficulty. Share of the skilled policy's NORMAL clears that earn each
+star, 60 seeds:
+
+| | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 | Stage 6 | Stage 7 | Stage 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Mean deaths | 1.8 | 1.4 | 1.5 | 1.8 | 2.2 | 3.0 | 4.8 | 4.5 |
+| `starDeaths` | 1 | 1 | 1 | 1 | 2 | 3 | 4 | 4 |
+| Lives star | 38% | 63% | 57% | 48% | 64% | 67% | 40% | 54% |
+| Time star | 47% | 88% | 83% | 95% | 97% | 93% | 55% | 66% |
+
 ## Survival
 
 `survival` in the config: an arena rotation (one wave each: CROSSROADS, CORRIDORS, FORTRESS, PILLARS, BUNKERS,

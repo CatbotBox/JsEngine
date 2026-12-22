@@ -26,7 +26,8 @@ import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
 import {highScoreTableOf} from "../../../demo/tanks/scripts/progress/highScores";
 import type {HighScoreEntry} from "../../../demo/tanks/scripts/progress/highScores";
 import {TanksProgress} from "../../../demo/tanks/scripts/progress/progress";
-import {HIGH_SCORES_DOCUMENT, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
+import {CAMPAIGN_DOCUMENT, HIGH_SCORES_DOCUMENT, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
+import {STARS_PER_STAGE, stageStarsTextOf} from "../../../demo/tanks/scripts/progress/stageStars";
 
 const FRAMES_PER_SECOND = 60;
 const FRAME_MS = 1000 / FRAMES_PER_SECOND;
@@ -71,7 +72,8 @@ const NEW_RECORD_SOUND = "newRecord.wav";
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const LINE_BREAK = "\n";
 const PLACEHOLDER_START = "{";
-const LAST_STAGE_NUMBER = 6;
+const LAST_STAGE_NUMBER = 8;
+const ALL_STARS = {cleared: true, underPar: true, fewDeaths: true};
 const TABLE_SIZE = 10;
 const LAST_ROW = TABLE_SIZE - 1;
 const TOP_LEFT_CORNER = "╔";
@@ -480,10 +482,13 @@ function panelRows(rows: readonly string[]): {top: number, bottom: number} {
 async function checkFitsSmallTerminal(): Promise<void> {
     log("--- the title and the records view fit 80x24 with the widest values");
     const widest = fullTable().map((entry, index) => ({...entry, score: WIDEST_SCORE - index, kills: WIDEST_KILLS, stage: LAST_STAGE_NUMBER}));
-    const store = storeWith([TIPS_SEEN, [UNLOCKS_DOCUMENT, {difficulties: ["HARD", "VETERAN"]}], [HIGH_SCORES_DOCUMENT, {VETERAN: widest}], [RUN_OPTIONS_DOCUMENT, {difficulty: "VETERAN"}]]);
+    const store = storeWith([TIPS_SEEN, [UNLOCKS_DOCUMENT, {difficulties: ["HARD", "VETERAN"]}], [HIGH_SCORES_DOCUMENT, {VETERAN: widest}], [RUN_OPTIONS_DOCUMENT, {difficulty: "VETERAN"}],
+        [CAMPAIGN_DOCUMENT, {VETERAN: {reachedStages: LAST_STAGE_NUMBER, stars: Array.from({length: LAST_STAGE_NUMBER}, () => ALL_STARS)}}]]);
     const game = await startGame(store), title = game.config.hud.title, rows = game.rows(), panel = panelRows(rows);
+    const stages = game.config.stages.length, mostStars = stages * STARS_PER_STAGE;
+    const stageRow = formatHudText(title.stageFormat, {stage: stages, stages, arena: game.config.arenas[game.config.stages[stages - FIRST_STAGE_NUMBER].arena].name, stars: stageStarsTextOf(game.config.hud.stars, ALL_STARS)});
     const modeRow = formatHudText(game.config.survival.hud.modeFormat, {mode: game.config.survival.hud.campaignName});
-    const titleTexts = [title.logoLines[FIRST_ENTRY].trim(), "PLAY", modeRow, game.difficultyRowText(VETERAN), "RECORDS", "CO-OP", "SETTINGS", "QUIT", game.difficulty(VETERAN).description,
+    const titleTexts = [title.logoLines[FIRST_ENTRY].trim(), "PLAY", modeRow, game.difficultyRowText(VETERAN), stageRow, `stars ${mostStars}/${mostStars}`, "RECORDS", "CO-OP", "SETTINGS", "QUIT", game.difficulty(VETERAN).description,
         game.bestRunText(widest[FIRST_ENTRY])];
     const missing = titleTexts.filter(text => !game.text().includes(text));
     expect(panel.top >= 0 && panel.bottom > panel.top && panel.bottom < TERMINAL_SIZE.rows && missing.length === NO_ENTRIES,

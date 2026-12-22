@@ -137,6 +137,7 @@
         "string"
       ],
       "stageClearRgb": "rgb",
+      "stars": "StarsText",
       "pausedNoteFormat": "string",
       "onlinePauseNote": "string",
       "pauseHintFormat": "string",
@@ -285,6 +286,7 @@
       "killsToWin": "integer",
       "botKillsToWin": "integer",
       "parSeconds": "number",
+      "starDeaths": "integer",
       "bots": [
         "BotSpawnPoint"
       ],
@@ -435,6 +437,14 @@
       "lockedFormat": "string",
       "lockedRgb": "rgb",
       "bestRunFormat": "string"
+    },
+    "StarsText": {
+      "earned": "string",
+      "missed": "string",
+      "totalFormat": "string",
+      "clearLines": [
+        "string"
+      ]
     },
     "AttractConfig": {
       "bots": [
@@ -1297,6 +1307,7 @@
         "killsToWin": 22,
         "botKillsToWin": 11,
         "parSeconds": 45,
+        "starDeaths": 1,
         "bots": [
           {
             "xUnits": -14,
@@ -1348,6 +1359,7 @@
         "killsToWin": 26,
         "botKillsToWin": 10,
         "parSeconds": 50,
+        "starDeaths": 1,
         "bots": [
           {
             "xUnits": 33,
@@ -1405,6 +1417,7 @@
         "killsToWin": 28,
         "botKillsToWin": 8,
         "parSeconds": 55,
+        "starDeaths": 1,
         "bots": [
           {
             "xUnits": 0,
@@ -1462,6 +1475,7 @@
         "killsToWin": 30,
         "botKillsToWin": 10,
         "parSeconds": 60,
+        "starDeaths": 1,
         "bots": [
           {
             "xUnits": 33,
@@ -1525,6 +1539,7 @@
         "killsToWin": 32,
         "botKillsToWin": 14,
         "parSeconds": 65,
+        "starDeaths": 2,
         "bots": [
           {
             "xUnits": 33,
@@ -1594,6 +1609,7 @@
         "killsToWin": 36,
         "botKillsToWin": 13,
         "parSeconds": 75,
+        "starDeaths": 3,
         "bots": [
           {
             "xUnits": 0,
@@ -1663,6 +1679,7 @@
         "killsToWin": 38,
         "botKillsToWin": 16,
         "parSeconds": 80,
+        "starDeaths": 4,
         "bots": [
           {
             "xUnits": 33,
@@ -1726,6 +1743,7 @@
         "killsToWin": 36,
         "botKillsToWin": 11,
         "parSeconds": 110,
+        "starDeaths": 4,
         "bots": [
           {
             "xUnits": 28,
@@ -2240,6 +2258,17 @@
         "+{clearPoints} clear  +{quickPoints} speed"
       ],
       "stageClearRgb": "#ffd040",
+      "stars": {
+        "earned": "*",
+        "missed": "-",
+        "totalFormat": "{bestRun}   stars {stars}/{most}",
+        "clearLines": [
+          "{clearedStar} STAGE {stage} CLEAR",
+          "+{clearPoints} clear  +{quickPoints} speed",
+          "{timeStar} time {seconds} s, par {parSeconds} s",
+          "{deathsStar} lives lost {deaths}, max {starDeaths}"
+        ]
+      },
       "pausedNoteFormat": "stage {stage}/{stages}: {arena}",
       "onlinePauseNote": "the online match keeps running",
       "pauseHintFormat": "{select} select   {back} resume",
@@ -2278,8 +2307,8 @@
         ],
         "recordsPlaceholder": "best run: none yet",
         "difficultyFormat": "DIFFICULTY < {difficulty} >",
-        "stageFormat": "STAGE < {stage}/{stages} {arena} >",
-        "onlyStageFormat": "STAGE {stage}/{stages} {arena}",
+        "stageFormat": "STAGE < {stage}/{stages} {arena} > {stars}",
+        "onlyStageFormat": "STAGE {stage}/{stages} {arena} {stars}",
         "lockedFormat": "LOCKED - {hint}",
         "lockedRgb": "#ff6040",
         "bestRunFormat": "best run: {score}   stage {stage}/{stages}"

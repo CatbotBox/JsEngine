@@ -6,13 +6,14 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudLines, UiScale} from "@jsengine/engine/ui";
 import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
 import {playerTintOf} from "../look/playerTints";
-import {arenaAt, currentArenaOf, playerKillsToWinOf, versusArenaIndexAt} from "../campaign";
+import {arenaAt, currentArenaOf, currentStageOf, playerKillsToWinOf, versusArenaIndexAt} from "../campaign";
 import {campaignPhaseOf} from "../flow/runPhases";
-import {isVersus, playsSurvival} from "../session";
+import {isSolo, isVersus, playsSurvival} from "../session";
 import {waveNumberOf} from "../survival/survivalWaves";
 import {VersusMatch, VersusPhase} from "../versus/versusComponents";
 import {HudLives, LAST_LIFE, NO_LIVES, TanksHud} from "./hudComponents";
 import {HudSystem} from "./hudSystem";
+import {soloClearLinesOf} from "./stageStarsBanner";
 import {showUiText, styleUiBox} from "./uiTexts";
 
 const NO_TEXT = "";
@@ -172,9 +173,10 @@ export class BannerSystem extends System {
                 this._text = formatHudLines(look.stageIntroLines, {stage: stage + FIRST_STAGE_NUMBER, arena: currentArenaOf(this.world).name, killsToWin: this._shownKillsToWin}).join(LINE_SEPARATOR);
                 return;
             case BannerKind.StageClear: {
-                const state = this.world.resources.get(TanksState);
+                const state = this.world.resources.get(TanksState), values = {stage: stage + FIRST_STAGE_NUMBER, clearPoints: state.clearPoints, quickPoints: state.quickPoints};
+                const lines = isSolo(this.world) ? soloClearLinesOf(look.stars, currentStageOf(this.world), state) : formatHudLines(look.stageClearLines, values);
                 this._rgb = look.stageClearRgb;
-                this._text = formatHudLines(look.stageClearLines, {stage: stage + FIRST_STAGE_NUMBER, clearPoints: state.clearPoints, quickPoints: state.quickPoints}).join(LINE_SEPARATOR);
+                this._text = lines.join(LINE_SEPARATOR);
                 return;
             }
         }
