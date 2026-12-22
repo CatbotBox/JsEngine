@@ -1,5 +1,4 @@
-﻿import {table as tableFormatFunction} from "../../engine/debugging/table";
-import {originalConsole} from "../../engine/debugging/originalConsole";
+﻿import {originalConsole} from "../../engine/debugging/originalConsole";
 import type {AppendStream} from "./nodeFsShims";
 import {nodeLogHost} from "./nodeLogHost";
 import type {Console as NodeConsole} from "node:console";
@@ -231,8 +230,8 @@ class FileConsole implements Console {
         throw new Error("Method not implemented.");
     }
 
-    table(...args: Parameters<typeof tableFormatFunction>): void {
-        console.log(tableFormatFunction(...args));
+    table(data?: unknown): void {
+        this.log(nodeLogHost().inspect(data));
     }
 
     private _time: Record<ConsoleLabelKey, number> = {};

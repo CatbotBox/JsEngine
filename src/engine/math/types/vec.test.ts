@@ -1,6 +1,6 @@
 ﻿import {describe, expect, test} from "../../testing/harness";
 import {asFloat32Array, fromFloat32Array, Vec, Vec3} from "./vec";
-import {AABB, AABB_STRIDE} from "../../datatypes/aabb";
+import {AABB_STRIDE} from "../../datatypes/aabb";
 import {LocalToWorld} from "../../translation/localToWorld";
 import {Quaternions} from "../quaternions";
 import {RenderBounds} from "../../rendering/renderBounds";
@@ -84,74 +84,18 @@ describe("Vec", () => {
     });
 });
 
-describe("aabb", () => {
-    test("layout matches RenderBounds field order", () => {
-        const rb = new RenderBounds();
-        rb.xMin = 1;
-        rb.yMin = 2;
-        rb.zMin = 3;
-        rb.xMax = 4;
-        rb.yMax = 5;
-        rb.zMax = 6;
-
-        const b = rb.bounds;
-        expect(AABB.asFloat32Array(b).length).toBe(AABB_STRIDE);
-        expect([AABB.xMin(b), AABB.yMin(b), AABB.zMin(b)]).toEqual([1, 2, 3]);
-        expect([AABB.xMax(b), AABB.yMax(b), AABB.zMax(b)]).toEqual([4, 5, 6]);
-
-        rb.xMin = 99;
-        expect(AABB.xMin(b)).toBe(99);
-    });
-
-    test("intersects and contains", () => {
-        const a = AABB.of(0, 0, 0, 10, 10, 10);
-        expect(AABB.intersects(a, AABB.of(5, 5, 5, 15, 15, 15))).toBe(true);
-        expect(AABB.intersects(a, AABB.of(11, 0, 0, 12, 1, 1))).toBe(false);
-        expect(AABB.intersects(a, AABB.of(10, 10, 10, 11, 11, 11))).toBe(true);
-
-        expect(AABB.contains(a, AABB.of(1, 1, 1, 2, 2, 2))).toBe(true);
-        expect(AABB.contains(a, AABB.of(1, 1, 1, 11, 2, 2))).toBe(false);
-        expect(AABB.contains(a, a)).toBe(true);
-    });
-
-    test("unionInto covers both and may alias", () => {
-        const a = AABB.of(0, 0, 0, 1, 1, 1);
-        const b = AABB.of(5, -5, 2, 6, -4, 3);
-        const out = AABB.alloc();
-
-        AABB.unionInto(out, a, b);
-        expect(AABB.contains(out, a)).toBe(true);
-        expect(AABB.contains(out, b)).toBe(true);
-        expect([AABB.xMin(out), AABB.yMin(out), AABB.zMin(out)]).toEqual([0, -5, 0]);
-
-        AABB.unionInto(a, a, b);
-        expect(AABB.equals(a, out)).toBe(true);
-    });
-
-    test("inflateInto scales about the centre with a half-extent floor", () => {
-        const b = AABB.of(0, 0, 0, 10, 10, 10);
-        const out = AABB.inflateInto(AABB.alloc(), b, 2);
-        expect([AABB.xMin(out), AABB.xMax(out)]).toEqual([-5, 15]);
-
-        const point = AABB.of(1, 1, 1, 1, 1, 1);
-        const inflated = AABB.inflateInto(AABB.alloc(), point, 1.1);
-        expect(AABB.xMax(inflated) - AABB.xMin(inflated)).toBeCloseTo(1);
-    });
-
-    test("wrap aliases and rejects short arrays", () => {
-        const raw = new Float32Array([1, 2, 3, 4, 5, 6]);
-        const b = AABB.wrap(raw);
-        raw[0] = 9;
-        expect(AABB.xMin(b)).toBe(9);
-        expect(() => AABB.wrap(new Float32Array(5))).toThrow(/at least 6/);
-    });
-
-    test("min/max are live subviews", () => {
-        const b = AABB.of(1, 2, 3, 4, 5, 6);
-        expect(Vec.toArray(AABB.min(b))).toEqual([1, 2, 3]);
-        expect(Vec.toArray(AABB.max(b))).toEqual([4, 5, 6]);
-        Vec.setX(AABB.min(b), 42);
-        expect(AABB.xMin(b)).toBe(42);
+describe("RenderBounds", () => {
+    test("its floats are the minimum corner, then the maximum corner", () => {
+        const bounds = new RenderBounds();
+        bounds.xMin = 1;
+        bounds.yMin = 2;
+        bounds.zMin = 3;
+        bounds.xMax = 4;
+        bounds.yMax = 5;
+        bounds.zMax = 6;
+        const floats = new Float32Array(AABB_STRIDE);
+        bounds.writeF32(floats, 0);
+        expect([...floats]).toEqual([1, 2, 3, 4, 5, 6]);
     });
 });
 

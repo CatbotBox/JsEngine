@@ -1,92 +1,69 @@
-﻿import {Component} from "../core";
-import {AABB, AABB_STRIDE} from "../datatypes/aabb";
+import {Component} from "../core";
+import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_STRIDE} from "../datatypes/aabb";
 import type {F32Backed} from "../core/componentType";
-import {Vec, Vec3} from "../math/types/vec";
 
 export abstract class AABBComponent extends Component implements F32Backed {
     static readonly f32Width = AABB_STRIDE;
 
-    protected _values: AABB = AABB.alloc();
-
-    get bounds(): AABB {
-        return this._values;
-    }
+    protected _values: Float32Array = new Float32Array(AABB_STRIDE);
 
     get xMin(): number {
-        return AABB.asFloat32Array(this._values)[0];
+        return this._values[AABB_MIN_X];
     }
 
     set xMin(value: number) {
-        AABB.asFloat32Array(this._values)[0] = value;
+        this._values[AABB_MIN_X] = value;
     }
 
     get yMin(): number {
-        return AABB.asFloat32Array(this._values)[1];
+        return this._values[AABB_MIN_Y];
     }
 
     set yMin(value: number) {
-        AABB.asFloat32Array(this._values)[1] = value;
+        this._values[AABB_MIN_Y] = value;
     }
 
     get zMin(): number {
-        return AABB.asFloat32Array(this._values)[2];
+        return this._values[AABB_MIN_Z];
     }
 
     set zMin(value: number) {
-        AABB.asFloat32Array(this._values)[2] = value;
-    }
-
-    get min(): Vec3 {
-        return AABB.min(this._values);
-    }
-
-    set min(value: Vec3) {
-        Vec.copy(AABB.min(this._values), value);
+        this._values[AABB_MIN_Z] = value;
     }
 
     get xMax(): number {
-        return AABB.asFloat32Array(this._values)[3];
+        return this._values[AABB_MAX_X];
     }
 
     set xMax(value: number) {
-        AABB.asFloat32Array(this._values)[3] = value;
+        this._values[AABB_MAX_X] = value;
     }
 
     get yMax(): number {
-        return AABB.asFloat32Array(this._values)[4];
+        return this._values[AABB_MAX_Y];
     }
 
     set yMax(value: number) {
-        AABB.asFloat32Array(this._values)[4] = value;
+        this._values[AABB_MAX_Y] = value;
     }
 
     get zMax(): number {
-        return AABB.asFloat32Array(this._values)[5];
+        return this._values[AABB_MAX_Z];
     }
 
     set zMax(value: number) {
-        AABB.asFloat32Array(this._values)[5] = value;
-    }
-
-    get max(): Vec3 {
-        return AABB.max(this._values);
-    }
-
-    set max(value: Vec3) {
-        Vec.copy(AABB.max(this._values), value);
+        this._values[AABB_MAX_Z] = value;
     }
 
     writeF32(dst: Float32Array, offset: number): void {
-        dst.set(AABB.asFloat32Array(this._values), offset);
+        dst.set(this._values, offset);
     }
 
     bindF32(rowView: Float32Array): void {
-        this._values = AABB.wrap(rowView);
+        this._values = rowView;
     }
 
     detachF32(): void {
-        const own = new Float32Array(AABB_STRIDE);
-        own.set(AABB.asFloat32Array(this._values));
-        this._values = AABB.wrap(own);
+        this._values = this._values.slice();
     }
 }
