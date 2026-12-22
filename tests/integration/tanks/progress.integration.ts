@@ -39,9 +39,10 @@ const PHASE_CHANGE_FRAMES = 10;
 const TITLE_FRAMES = 30;
 const MAX_MENU_PRESSES = 6;
 const EXTRA_FRAMES = 2;
-const NORMAL = 0;
-const HARD = 1;
-const VETERAN = 2;
+const EASY = 0;
+const NORMAL = 1;
+const HARD = 2;
+const VETERAN = 3;
 const FIRST_STAGE = 0;
 const FIRST_STAGE_NUMBER = 1;
 const FIRST_RANK = 1;
@@ -322,6 +323,27 @@ async function checkLockedDifficulty(): Promise<void> {
     game.stop();
 }
 
+async function checkEasy(): Promise<void> {
+    log("--- EASY is open from the start, below the default NORMAL, and clearing it unlocks nothing");
+    const store = storeWith([TIPS_SEEN]), game = await startGame(store), easy = game.difficulty(EASY), normal = game.difficulty(NORMAL);
+    expect(game.options.difficulty === NORMAL && game.text().includes(game.difficultyRowText(NORMAL)), "a new save starts on NORMAL");
+    await game.focus(TanksMenuAction.Difficulty, () => game.tap(Key.Down));
+    await game.tap(Key.Left);
+    expect(game.text().includes(game.difficultyRowText(EASY)) && game.text().includes(easy.description) && game.options.difficulty === EASY, `Left chooses EASY, "${easy.description}"`);
+    expect(easy.name === "EASY" && easy.scoreMultiplier < normal.scoreMultiplier, `EASY multiplies the score by ${easy.scoreMultiplier}, below NORMAL's ${normal.scoreMultiplier}`);
+    const lives = Math.round(game.config.stages[FIRST_STAGE].botKillsToWin * easy.botKillsMultiplier);
+    expect(await game.startRun() && game.driver.state.difficulty === EASY && game.rowWith(`STAGE ${FIRST_STAGE_NUMBER}/`).includes(`LIVES ${lives}`), `PLAY starts the run on EASY with ${lives} lives`);
+    expect(await game.clearCampaign() && game.progress.unlocks.difficulties.size === NO_ENTRIES && game.progress.unlockedThisRun.length === NO_ENTRIES, "clearing the campaign on EASY unlocks nothing");
+    await game.saveData.flush();
+    game.stop();
+    const again = await startGame(store);
+    expect(again.options.difficulty === EASY, "the next session remembers EASY");
+    again.stop();
+    const old = await startGame(storeWith([TIPS_SEEN, [RUN_OPTIONS_DOCUMENT, {difficulty: "NORMAL"}], [HIGH_SCORES_DOCUMENT, {NORMAL: fullTable()}]]));
+    expect(old.options.difficulty === NORMAL && old.text().includes(old.bestRunText(fullTable()[FIRST_ENTRY])), "a save from before EASY keeps its NORMAL choice and records");
+    old.stop();
+}
+
 async function checkUnlockByClearing(): Promise<void> {
     log("--- clearing the campaign on NORMAL unlocks HARD, with a banner, and it stays unlocked");
     const store = storeWith([TIPS_SEEN]);
@@ -570,6 +592,7 @@ async function main(): Promise<void> {
     await checkRecordLandsAndPersists();
     await checkNewRecordMarker();
     await checkLockedDifficulty();
+    await checkEasy();
     await checkUnlockByClearing();
     await checkCorruptSave();
     await checkResetProgress();
