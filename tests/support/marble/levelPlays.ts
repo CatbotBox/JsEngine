@@ -12,6 +12,7 @@ import {
     playSummitToPlateau,
 } from "./levelRoutes";
 import {playClockwork, playSwitchback, playThinIce, playWindmills} from "./world2Routes";
+import {playBreakwater, playCitadel, playHourglass, playNautilus, playSkiJump, playTurnstile} from "./world3Routes";
 
 export type LevelPlay = (driver: MarbleDriver) => boolean;
 
@@ -28,4 +29,10 @@ export const PLAYS_BY_LEVEL: readonly LevelPlay[] = [
     playThinIce,
     playWindmills,
     playClockwork,
+    playNautilus,
+    playTurnstile,
+    playBreakwater,
+    playSkiJump,
+    playHourglass,
+    playCitadel,
 ];

@@ -28,6 +28,7 @@ import {
     SUMMIT_OFF_THE_WALKWAY,
 } from "../../support/marble/levelRoutes";
 import {playClockwork, playSwitchback, playThinIce, playWindmills} from "../../support/marble/world2Routes";
+import {playBreakwater, playCitadel, playHourglass, playNautilus, playSkiJump, playTurnstile} from "../../support/marble/world3Routes";
 import {MarbleScreen} from "../../support/marble/screen";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 
@@ -131,6 +132,12 @@ const LEVEL_PLAYS: readonly LevelPlay[] = [
     {play: playThinIce},
     {play: playWindmills},
     {play: playClockwork},
+    {play: playNautilus},
+    {play: playTurnstile},
+    {play: playBreakwater},
+    {play: playSkiJump},
+    {play: playHourglass},
+    {play: playCitadel},
 ];
 
 async function main(): Promise<void> {
