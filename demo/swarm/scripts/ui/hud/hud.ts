@@ -13,7 +13,7 @@ import type {ShipModel} from "../../../generated/config";
 import {ShipContactSystem} from "../../combat/shipContactSystem";
 import {effectivePicksOf} from "../../augments/augmentPicks";
 import {difficultyAt, shipModelAt} from "../../flow/runOptions";
-import {SwarmArena} from "../../arena/arena";
+import {SwarmArena, swarmUiScaleOf} from "../../arena/arena";
 import {HudFrame} from "./hudValues";
 import {HudStatusRow} from "./hudStatusRow";
 import {HudBanner} from "./hudBanner";
@@ -60,7 +60,7 @@ export class SwarmHudSystem extends System {
         const model = shipModelAt(frame.swarmConfig, frame.localModel);
         this.refreshOwnedPicks(model);
         frame.names = {ship: model.name, difficulty: difficultyAt(frame.swarmConfig, frame.state.difficulty).name};
-        this._statusRow.refresh(this.world, frame, this._enemies, this.hudColumns(frame.swarmConfig.uiScale));
+        this._statusRow.refresh(this.world, frame, this._enemies, this.hudColumns(swarmUiScaleOf(this.world)));
         this._banner.refresh(this.world, frame);
         this._bossBar.refresh(this.world, frame, this._bosses);
     }

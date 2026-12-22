@@ -9,6 +9,7 @@ import {GamepadSettings, MIN_GAMEPAD_POLL_INTERVAL_MS} from "./gamepadSettings";
 import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT} from "./inputEvent";
 import {TouchControls, TouchControlsButton} from "./touchControls";
 import {touchGyroDirectionSchemaMembers, touchGyroStickSchemaMembers} from "./touchControlsGyro";
+import {touchControlsOrientationSchemaMembers} from "./touchControlsOrientation";
 import {touchControlsPlacementSchemaMembers} from "./touchControlsPlacement";
 import {touchControlsVisibilitySchemaMembers} from "./touchControlsVisibility";
 
@@ -79,6 +80,7 @@ function touchControlsSchema(): ResourceSchema<TouchControls> {
         .enum("gyroStick", touchGyroStickSchemaMembers()).number("gyroFullTiltDegrees", NON_NEGATIVE_DEGREES).number("gyroDeadzoneDegrees", NON_NEGATIVE_DEGREES)
         .enum("gyroXDirection", touchGyroDirectionSchemaMembers()).enum("gyroYDirection", touchGyroDirectionSchemaMembers())
         .enum("placement", touchControlsPlacementSchemaMembers()).number("reservedCssPx", NON_NEGATIVE_CSS_PX)
+        .enum("orientation", touchControlsOrientationSchemaMembers())
         .category(ENGINE_COMPONENT_CATEGORIES.settings).build();
 }
 

@@ -23,6 +23,7 @@
     "gyroDeadzoneDegrees": 3,
     "gyroXDirection": "Normal",
     "gyroYDirection": "Normal",
-    "placement": "Beside"
+    "placement": "Beside",
+    "orientation": "Landscape"
   }
 }

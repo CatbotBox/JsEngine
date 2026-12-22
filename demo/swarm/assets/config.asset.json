@@ -313,7 +313,13 @@
       "fallbackScreenRows": "number",
       "widthUnits": "number",
       "heightUnits": "number",
-      "scaling": "ArenaScalingConfig"
+      "scaling": "ArenaScalingConfig",
+      "smallScreen": "SmallScreenConfig"
+    },
+    "SmallScreenConfig": {
+      "belowPixelsPerUnit": "integer",
+      "minArenaFraction": "number",
+      "uiScaleMultiplier": "number"
     },
     "ControlHint": {
       "keys": "string",
@@ -724,6 +730,11 @@
         "escortExponent": 1,
         "patternExponent": 1,
         "patternTimeExponent": 0.6
+      },
+      "smallScreen": {
+        "belowPixelsPerUnit": 4,
+        "minArenaFraction": 0.75,
+        "uiScaleMultiplier": 2
       }
     },
     "ship": {

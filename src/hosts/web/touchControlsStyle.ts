@@ -27,11 +27,17 @@ export const TOUCH_CONTROLS_CLASSES = {
     tilt: "jsengine-touch-tilt",
     tiltOn: "jsengine-touch-tilt-on",
     tiltUnavailable: "jsengine-touch-tilt-unavailable",
+    notice: "jsengine-touch-portrait-notice",
+    noticeShown: "jsengine-touch-portrait-notice-shown",
+    noticeTitle: "jsengine-touch-portrait-notice-title",
+    noticeDetail: "jsengine-touch-portrait-notice-detail",
+    noticeDismiss: "jsengine-touch-portrait-notice-dismiss",
 } as const;
 
 export const KNOB_DIAMETER_FRACTION = 0.44;
 
 const OVERLAY_Z_INDEX = 5;
+const NOTICE_Z_INDEX = OVERLAY_Z_INDEX + 1;
 const LABEL_MIN_PX = 9;
 const LABEL_VIEWPORT_PERCENT = 2.6;
 const LABEL_MAX_PX = 13;
@@ -109,6 +115,45 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.45);
     pointer-events: none;
+}
+.${TOUCH_CONTROLS_CLASSES.notice} {
+    position: fixed;
+    inset: 0;
+    z-index: ${NOTICE_Z_INDEX};
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 2rem;
+    box-sizing: border-box;
+    background: rgba(5, 7, 11, 0.94);
+    color: #d8dee9;
+    font: 1rem / 1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+    text-align: center;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.${TOUCH_CONTROLS_CLASSES.notice}.${TOUCH_CONTROLS_CLASSES.noticeShown} {
+    display: flex;
+}
+.${TOUCH_CONTROLS_CLASSES.noticeTitle} {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: #fff;
+}
+.${TOUCH_CONTROLS_CLASSES.noticeDetail} {
+    color: #aab4c3;
+}
+.${TOUCH_CONTROLS_CLASSES.noticeDismiss} {
+    margin-top: 0.5rem;
+    padding: 0.6rem 1.4rem;
+    border: ${BORDER_PX}px solid rgba(255, 255, 255, 0.5);
+    border-radius: ${PILL_RADIUS_PX}px;
+    color: #fff;
+    font-weight: 600;
 }
 .${TOUCH_CONTROLS_CLASSES.stickLabel} {
     position: absolute;
