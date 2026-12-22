@@ -1,4 +1,4 @@
-import type {Part} from "./painter";
+import type {Part} from "./shading";
 import {bothSides, capsule, circle, ellipse, polygon, turned, union} from "./shapes";
 
 export interface CreatureArt {
