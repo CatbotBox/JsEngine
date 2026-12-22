@@ -6,6 +6,7 @@ import {sceneAndPrefabPaths} from "../../model/projectFiles";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppSceneChooser} from "./menuComponents";
+import {returnLostFocus} from "./uiTrees";
 
 export const NO_SCENES_TEXT = "No scenes or prefabs in the project";
 
@@ -34,17 +35,19 @@ export class EditorAppSceneChooserSystem extends EditorAppSystem {
         if (project.dialogs.take("sceneChooser") && workspace !== undefined) this.load(workspace);
         const chooser = this._choosers.tryGetSingleton(CHOOSER_COMPONENTS, WITH_ENTITY);
         if (chooser === undefined) return;
-        const focus = this.world.resources.getOrCreate(UiFocus);
         const loaded = this._loaded;
         if (loaded !== undefined) {
             this._loaded = undefined;
             this._paths = loaded;
             chooser.picker.items = choicesOf(loaded);
-            this._returnFocus = focus.focused;
+            this._returnFocus = this.world.resources.getOrCreate(UiFocus).focused;
             openUiPicker(this.world, chooser.entity);
         }
         const open = chooser.state.popup !== NULL_ENTITY;
-        if (!open && this._open) this.returnFocus(focus, chooser.entity);
+        if (!open && this._open) {
+            returnLostFocus(this.world, this._returnFocus, chooser.entity);
+            this._returnFocus = NULL_ENTITY;
+        }
         this._open = open;
         for (const submit of this.world.resources.tryGet(UiEvents)?.of("submit") ?? []) {
             const path = submit.target === chooser.entity ? this._paths[submit.index] : undefined;
@@ -56,12 +59,5 @@ export class EditorAppSceneChooserSystem extends EditorAppSystem {
         workspace.session.files.list()
             .then(entries => this._loaded = sceneAndPrefabPaths(entries))
             .catch(error => workspace.reportError(error));
-    }
-
-    private returnFocus(focus: UiFocus, chooser: Entity): void {
-        const target = this._returnFocus;
-        this._returnFocus = NULL_ENTITY;
-        const lost = focus.focused === NULL_ENTITY || focus.focused === chooser || !this.entityManager.exists(focus.focused);
-        if (lost && target !== NULL_ENTITY && this.entityManager.exists(target)) focus.focus(target, focus.focusVisible);
     }
 }
