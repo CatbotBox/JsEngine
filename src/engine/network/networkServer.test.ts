@@ -3,11 +3,11 @@ import {Component} from "../core/component";
 import type {World} from "../core";
 import {componentSchema} from "../scene/componentSchemaBuilder";
 import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
-import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import type {Int} from "../scene/fieldTypeAliases";
 import {prefabSpawnerOf} from "../scene/prefabSpawner";
 import {platformSceneAssetLoader} from "../scene/sceneAssets";
 import {connectionIdsIn, NetworkSessions} from "../testing/networkSessions";
+import {engineRegistry} from "../testing/engineRegistry";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkClientState} from "./networkClient";
 import {NO_NETWORK_CONNECTION_ID} from "./networkConnection";
@@ -53,12 +53,6 @@ function emptyLayoutHash(): number {
 
 function emptyInputCommandHash(): number {
     return inputCommandLayoutOf(undefined, undefined).hash;
-}
-
-function engineRegistry(): ComponentSchemaRegistry {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
-    return registry;
 }
 
 function registryWithHealth(): ComponentSchemaRegistry {

@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
+import {engineRegistry} from "../testing/engineRegistry";
 import {makeEntityHandle, NULL_ENTITY} from "../core/entity";
 import {Vec, Vec3, Vec4} from "../math/types/vec";
 import {TextColor} from "../rendering/textColor";
@@ -13,8 +14,6 @@ import type {FieldSchema} from "./fieldSchema";
 import type {SceneAssetLoader} from "./sceneAssets";
 import type {SceneJsonValue} from "./sceneDocument";
 import {decodeBase64, encodeBase64} from "./base64";
-import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
-import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 
 const PATH = "entities[2].components.Thing.value";
 const TRIANGLE_OBJ = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
@@ -28,12 +27,6 @@ const UNKNOWN_SCENE_ID = 99;
 const LONGEST_BASE64_TEST_LENGTH = 10;
 const BYTE_VALUES = 256;
 const ENGINE_REGISTRY = engineRegistry();
-
-function engineRegistry(): ComponentSchemaRegistry {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
-    return registry;
-}
 
 const field = {
     number: {key: "value", kind: "number"},
