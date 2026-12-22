@@ -23,6 +23,7 @@ import * as cameraControllers3d from "../../engine/cameraControllers/3d";
 import * as core from "../../engine/core";
 import {RootSystemGroup} from "../../engine/core/rootSystemGroup";
 import type {System, SystemCtor} from "../../engine/core/system";
+import * as hostedWorlds from "../../engine/hostedWorlds";
 import * as hostWindow from "../../engine/hostWindow";
 import * as input from "../../engine/input";
 import * as math from "../../engine/math";
@@ -135,6 +136,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/rendering", exports: rendering},
     {entryPoint: "engine/scene", exports: scene},
     {entryPoint: "engine/tasks", exports: tasks},
+    {entryPoint: "engine/hostedWorlds", exports: hostedWorlds},
     {entryPoint: "engine/translation", exports: translation},
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
@@ -441,7 +443,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: tasks.TASK_SYSTEMS,
         broughtBy: [],
-        broughtByCode: [tasks.startTask, tasks.TaskComponent, scene.SceneLoadTask, scene.startSceneLoad],
+        broughtByCode: [tasks.startTask, tasks.TaskComponent, scene.SceneLoadTask, scene.startSceneLoad, hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask],
     },
 ];
 
