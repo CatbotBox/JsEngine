@@ -1,28 +1,18 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import type {Entity} from "@jsengine/engine/core";
 import {closeUiModal, KEYBOARD_FOCUS, UiEvents, UiFocus, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import type {EditorAppDialogKind} from "./editorAppDialogs";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 
 export interface ShownDialog {
     readonly modal: Entity;
     readonly firstFocus: Entity;
 }
 
-export abstract class EditorAppDialogSystem<Shown extends ShownDialog> extends System {
+export abstract class EditorAppDialogSystem<Shown extends ShownDialog> extends EditorAppSystem {
     protected abstract readonly kind: EditorAppDialogKind;
     private _shown: Shown | undefined;
     private _spawned = false;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected get shown(): Shown | undefined {
         return this._shown;

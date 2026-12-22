@@ -1,13 +1,12 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {SystemCtor, World} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {Unchanged} from "@jsengine/engine/core";
+import type {World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {DEFAULT_UI_SCALE, UI_GLYPH_SOURCES, UiBox, UiButton, UiDisplaySettings, UiDropdown, UiScaleSnapping, UiText, UiTextField} from "@jsengine/engine/ui";
 import {installUiBoxPaint} from "@jsengine/engine/ui/boxPaint";
 import {installUiCheckboxes} from "@jsengine/engine/ui/checkbox";
 import {installUiFontText, UiFontTextSettings} from "@jsengine/engine/ui/font";
 import {editorAppLookOf} from "./editorAppLook";
+import {EditorAppSystem} from "./editorAppSystem";
 import {WINDOW_UI_FONT} from "./editorCssFont";
 import type {EditorAppButtonColors, EditorAppLook, EditorAppTextFieldLook} from "./editorAppLook";
 import {EditorAppLookRole} from "./lookComponents";
@@ -40,7 +39,7 @@ export function installWindowLook(world: World): void {
     installUiCheckboxes(world);
 }
 
-export class EditorAppLookSystem extends System {
+export class EditorAppLookSystem extends EditorAppSystem {
     private readonly _boxes = this.createEntityQuery([EditorAppLookRole, UiBox]);
     private readonly _buttons = this.createEntityQuery([EditorAppLookRole, UiButton]);
     private readonly _texts = this.createEntityQuery([EditorAppLookRole, UiText]);
@@ -48,14 +47,6 @@ export class EditorAppLookSystem extends System {
     private readonly _dropdowns = this.createEntityQuery([UiDropdown, UiButton]);
     private readonly _engineTextField = new UiTextField();
     private _installed = false;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     onUpdate(): void {
         const look = editorAppLookOf(this.world);

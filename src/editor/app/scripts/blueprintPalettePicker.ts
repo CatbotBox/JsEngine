@@ -1,6 +1,5 @@
-import {NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {openUiPicker, UiEvents, UiFocus, UiKeyHandlers, UiOffset, UiPicker, UiPickerState} from "@jsengine/engine/ui";
 import {addPaletteNode, graphPaletteOf, paletteChoices} from "../../model/blueprints";
@@ -11,12 +10,13 @@ import {EditorAppBlueprintPaletteKeys} from "./blueprintPaletteKeys";
 import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
 import type {EditorAppBlueprints, PendingBlueprintPalette} from "./editorAppBlueprints";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 
 const PICKER_COMPONENTS = {read: {state: UiPickerState}, write: {picker: UiPicker, offset: UiOffset}};
 const WITH_ENTITY = {includeEntity: true as const};
 const EVERY_ENTRY = "";
 
-export class EditorAppBlueprintPaletteSystem extends System {
+export class EditorAppBlueprintPaletteSystem extends EditorAppSystem {
     private readonly _pickers = this.createEntityQuery([EditorAppBlueprintPalette, UiPicker, UiPickerState, UiOffset]);
     private readonly _browser = new BlueprintPaletteBrowser();
     private _keys!: EditorAppBlueprintPaletteKeys;
@@ -25,10 +25,6 @@ export class EditorAppBlueprintPaletteSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppBlueprintViewSystem, EditorAppBlueprintInputSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

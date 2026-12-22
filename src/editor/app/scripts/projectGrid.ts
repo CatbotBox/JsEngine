@@ -1,10 +1,10 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {Unchanged} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {scrollToListRow, selectListRows, UiEvents, UiKeyHandlers, UiList, UiListSelection} from "@jsengine/engine/ui";
 import type {ProjectPanel} from "../../model/projectPanel";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppProjectItems} from "./projectComponents";
 import {gridIndicesOf, gridSelectionPaths} from "./projectGridSelection";
 import {EditorAppProjectKeys} from "./projectKeys";
@@ -15,16 +15,12 @@ const GRID_COMPONENTS = {read: {selection: UiListSelection}, write: {list: UiLis
 const WITH_ENTITY = {includeEntity: true as const};
 const NO_ROWS = 0;
 
-export class EditorAppProjectGridSystem extends System {
+export class EditorAppProjectGridSystem extends EditorAppSystem {
     private readonly _grids = this.createEntityQuery([EditorAppProjectItems, UiList, UiListSelection]);
     private _keys!: EditorAppProjectKeys;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppProjectPanelSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

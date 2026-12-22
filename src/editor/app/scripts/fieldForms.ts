@@ -1,10 +1,9 @@
-import {Resource, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {Resource} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {dragSessionOf, UiDropValidators, UiEvents, UiFoldout} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import type {FieldForm} from "./fieldForm";
 import {FieldBindingDrops} from "./inspectorDrops";
 import {widgetOf} from "./inspectorDrawer";
@@ -23,16 +22,8 @@ export class EditorAppFieldForms extends Resource {
     }
 }
 
-export class EditorAppFieldFormSystem extends System {
+export class EditorAppFieldFormSystem extends EditorAppSystem {
     private _drops!: FieldBindingDrops;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireResourceForUpdate(EditorAppFieldForms);
