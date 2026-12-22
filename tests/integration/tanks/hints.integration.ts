@@ -4,14 +4,13 @@ import {DEFAULT_STICK_DEADZONE_FRACTION} from "../../../src/engine/input/gamepad
 import {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {formatHudLines, formatHudText} from "../../../src/engine/ui";
 import type {HudValues} from "../../../src/engine/ui";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {insertSaveData, tipsSeenStore} from "../../support/tanks/tanksSaves";
+import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {TanksPhase} from "../../../demo/tanks/generated/config";
 import type {HintText, TanksControlHints} from "../../../demo/tanks/generated/config";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
@@ -35,24 +34,7 @@ const UNBOUND_TOUCH_BUTTON = GamepadButton.North;
 const PAUSE_LABEL = "PAUSE";
 const UNBOUND_KEY = Key.Z;
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-recorder.warn = () => undefined;
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole();
 
 type HintSide = (hint: HintText) => string;
 
@@ -204,14 +186,7 @@ async function main(): Promise<void> {
     await checkPlayFollowsDevice();
     await checkTouchPause();
     await checkTipsFollowDevice();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks hints integration failures`);
-        process.exit(1);
-    }
-    log("tanks hints integration test OK");
-    process.exit(0);
+    finishTest("tanks hints integration test");
 }
 
 void main();

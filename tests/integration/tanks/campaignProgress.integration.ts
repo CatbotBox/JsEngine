@@ -3,8 +3,6 @@ import type {DebugWorld} from "../../../src/engine/core";
 import {GamepadButton, Key} from "../../../src/engine/input";
 import type {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import {formatHudText, UiInteractable} from "../../../src/engine/ui";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
@@ -14,6 +12,7 @@ import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData, storeOnNormalWith, TIPS_SEEN} from "../../support/tanks/tanksSaves";
 import type {SavedDocument} from "../../support/tanks/tanksSaves";
+import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {TanksPhase, TanksRunOptions} from "../../../demo/tanks/generated/config";
 import type {TanksConfig, TanksState} from "../../../demo/tanks/generated/config";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
@@ -51,25 +50,7 @@ const RETRY_LABEL = "RETRY";
 const HARD_UNLOCKED: SavedDocument = [UNLOCKS_DOCUMENT, {difficulties: [HARD]}];
 const TWO_CAMPAIGNS: SavedDocument = [CAMPAIGN_DOCUMENT, {[NORMAL]: {reachedStages: REACHED_ON_NORMAL}, [HARD]: {reachedStages: REACHED_ON_HARD}}];
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const warnings: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-recorder.warn = (...data: unknown[]) => warnings.push(data.map(String).join(" "));
-consoleOverride.addConsoleEventListener(recorder);
+const {warnings} = recordConsole();
 
 class CampaignGame {
     public readonly sounds = new TankSoundLog();
@@ -334,14 +315,7 @@ async function main(): Promise<void> {
     await checkRetry();
     await checkStars();
     await checkSavedData();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks campaign progress integration failures`);
-        process.exit(1);
-    }
-    log("tanks campaign progress integration test OK");
-    process.exit(0);
+    finishTest("tanks campaign progress integration test");
 }
 
 void main();

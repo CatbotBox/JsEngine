@@ -7,8 +7,6 @@ import {Sprite} from "../../../src/engine/rendering/2d";
 import {PrefabSpawner} from "../../../src/engine/scene";
 import type {PrefabAsset, SpawnedPrefab} from "../../../src/engine/scene";
 import {LocalPosition} from "../../../src/engine/translation";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import type {MemoryNetworkConditions} from "../../../src/engine/testing/memoryNetwork";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
@@ -19,6 +17,7 @@ import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {startTanksServer} from "../../support/tanks/tanksServer";
+import {expect, finishTest, recordConsole} from "../../support/integrationReport";
 import {ServerMode, TanksPhase} from "../../../demo/tanks/generated/config";
 import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions";
 import {isAlive, isProtectedAt, NO_PLAYER, Shell, Tank} from "../../../demo/tanks/scripts/components";
@@ -66,23 +65,7 @@ const ONLINE_START_X = -30;
 const ONLINE_KILL_FRAMES = FRAMES_PER_SECOND;
 const FX_PREFAB_FOLDER = "prefabs/fx/";
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole();
 
 function closeTo(actual: number, expected: number): boolean {
     return Math.abs(actual - expected) <= SHAKE_TOLERANCE;
@@ -490,14 +473,7 @@ class HeldKeys {
 async function main(): Promise<void> {
     await checkSolo();
     await checkOnline();
-    expect(errors.length === NONE, `no errors logged${errors.length > NONE ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > NONE) {
-        console.error(`${failures} tanks juice integration failures`);
-        process.exit(1);
-    }
-    log("tanks juice integration test OK");
-    process.exit(0);
+    finishTest("tanks juice integration test");
 }
 
 void main();
