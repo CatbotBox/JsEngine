@@ -1,5 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {PointerButton} from "../../engine/input/pointerButton";
+import {HALF} from "../../engine/math/units";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import type {EditorUiBox, EditorUiNode, EditorUiOffset, EditorUiViewInfo} from "../editorProtocol";
 import type {EditorWorkspace} from "./editorWorkspace";
@@ -17,6 +18,7 @@ import type {UiResizeHandle} from "./uiViewGeometry";
 import {uiBoxContains, uiNodeOf} from "./uiViewNodes";
 import {fittingZoom, isSizedExtent, overlayBoxOf, overlayPointAt, pannedBy, screenPlacementOf, screenUnitsOf, UNZOOMED_PAN, unitDeltaOf, unitsAt, zoomedAbout} from "./uiViewPlacement";
 import type {UiScreenPlacement, UiScreenUnits, UiViewExtent, UiViewPan} from "./uiViewPlacement";
+import type {UiViewZoomAction} from "./uiViewZoom";
 import type {ScreenPoint, ScreenSegment} from "./viewProjection";
 
 export interface UiViewMetrics {
@@ -34,6 +36,8 @@ export interface UiViewHost {
     zoomAfter(zoom: number, notches: number): number;
 
     initialZoom(fitting: number): number;
+
+    zoomFitting(fitting: number): number;
 
     nowMs(): number;
 
@@ -78,6 +82,8 @@ export const RESIZE_LABEL = "Resize UI Node";
 
 const FIXED_MODE = "fixed";
 const DRAG_NONE: UiDragKind = "none";
+const NOTCH_IN = 1;
+const NOTCH_OUT = -1;
 const NO_HANDLES: readonly UiResizeHandle[] = [];
 const COALESCE_PREFIX = "uiView:";
 const NOT_FOR_ENTITY_PICK = false;
@@ -196,8 +202,30 @@ export class UiViewController {
         return screenPlacementOf(panel, frame, this.pan);
     }
 
+    public get zoom(): number {
+        return this.pan.zoom;
+    }
+
     public resetView(): void {
         this.panChosen = false;
+    }
+
+    public zoomBy(action: UiViewZoomAction): void {
+        const panel = this.host.panel(), frame = this.host.frame();
+        if (!isSizedExtent(panel) || !isSizedExtent(frame)) return;
+        switch (action) {
+            case "in":
+            case "out":
+                this.wheel(action === "in" ? NOTCH_IN : NOTCH_OUT, {x: panel.width * HALF, y: panel.height * HALF});
+                return;
+            case "actual":
+                this.panChosen = true;
+                this.pan = UNZOOMED_PAN;
+                return;
+            case "fit":
+                this.panChosen = true;
+                this.pan = {...UNZOOMED_PAN, zoom: this.host.zoomFitting(fittingZoom(panel, frame))};
+        }
     }
 
     public tick(): void {
