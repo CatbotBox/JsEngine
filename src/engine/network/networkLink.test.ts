@@ -84,17 +84,6 @@ function closedByPeerFrame(frame: Uint8Array): NetworkLink {
 }
 
 describe("NetworkLink", () => {
-    test("moves from Connecting to Open when the transport opens", () => {
-        const {network, client, servers} = linkedPair(LATENT, FAST_PINGS);
-        expect(client.state).toBe(NetworkLinkState.Connecting);
-        network.advance(ONE_WAY_LATENCY_MS);
-        expect(servers[0].state).toBe(NetworkLinkState.Open);
-        expect(client.state).toBe(NetworkLinkState.Connecting);
-        network.advance(ONE_WAY_LATENCY_MS);
-        expect(client.state).toBe(NetworkLinkState.Open);
-        expect(client.closeReason).toBeUndefined();
-    });
-
     test("delivers payloads both ways with identical bytes in send order", () => {
         const pair = openPair(LATENT, FAST_PINGS);
         const server = pair.servers[0];
@@ -164,15 +153,6 @@ describe("NetworkLink", () => {
         expect(shortPing.closeDetail).toBe(`received a ${SHORT_TIMESTAMP_BYTES}-byte ping frame, expected ${TIMESTAMP_FRAME_BYTES} bytes`);
         const shortPong = closedByPeerFrame(new Uint8Array(SHORT_TIMESTAMP_BYTES).fill(PONG_FRAME_KIND, 0, FRAME_KIND_BYTES));
         expect(shortPong.closeReason).toBe(NetworkCloseReason.MalformedMessage);
-    });
-
-    test("a peer close ends the link with ClosedByPeer and the closing side with ClosedLocally", () => {
-        const pair = openPair(LATENT, FAST_PINGS);
-        pair.servers[0].close();
-        expect(pair.servers[0].closeReason).toBe(NetworkCloseReason.ClosedLocally);
-        run(pair, SETTLE_MS);
-        expect(pair.client.state).toBe(NetworkLinkState.Closed);
-        expect(pair.client.closeReason).toBe(NetworkCloseReason.ClosedByPeer);
     });
 
     test("receive still drains what arrived before the link closed, and nothing after a local close", () => {

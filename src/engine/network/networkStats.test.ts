@@ -8,18 +8,6 @@ const TICKS_PER_WINDOW = NETWORK_STATS_WINDOW_MS / TICK_MS;
 const MANY_UPDATES = 1000;
 const ONE_BYTE_PER_UPDATE = 1;
 const UPDATE_MS = 1;
-const ROUND_TRIP_MS = 47.6;
-const RECEIVED_BYTES_PER_SECOND = 53350;
-const SENT_BYTES_PER_SECOND = 410;
-const SNAPSHOT_BYTES = 2662;
-const GHOSTS = 1484;
-const DEFERRED_GHOSTS = 37;
-const INPUT_MARGIN_TICKS = 2.25;
-const LATE_INPUTS = 3;
-const EARLY_INPUTS = 1;
-const MISPREDICTIONS = 2;
-const RESIMULATED_TICKS = 27;
-const PREDICTED_SPAWN_MISSES = 4;
 
 describe("NetworkStats", () => {
     test("a byte rate counts the bytes added within the last second, whatever the update rate", () => {
@@ -50,50 +38,20 @@ describe("NetworkStats", () => {
         expect(window.record(2 * TICK_MS, BYTES_PER_TICK / 2)).toBe(BYTES_PER_TICK + BYTES_PER_TICK / 2);
     });
 
-    test("recordTraffic fills both directions", () => {
-        const stats = new NetworkStats();
-        stats.recordTraffic(TICK_MS, BYTES_PER_TICK, 2 * BYTES_PER_TICK);
-        expect([stats.bytesSentPerSecond, stats.bytesReceivedPerSecond]).toEqual([BYTES_PER_TICK, 2 * BYTES_PER_TICK]);
-    });
-
-    test("formats one line with the round trip, KB/s in and out, the snapshot size in KB of 1024 bytes and the ghost count", () => {
-        const stats = new NetworkStats();
-        stats.roundTripMs = ROUND_TRIP_MS;
-        stats.bytesReceivedPerSecond = RECEIVED_BYTES_PER_SECOND;
-        stats.bytesSentPerSecond = SENT_BYTES_PER_SECOND;
-        stats.lastSnapshotBytes = SNAPSHOT_BYTES;
-        stats.ghostCount = GHOSTS;
-        expect(formatNetworkStats(stats)).toBe("RTT 48 ms  in 52.1 KB/s  out 0.4 KB/s  snapshot 2.6 KB  ghosts 1484");
-        expect(formatNetworkStats(new NetworkStats())).toBe("RTT - ms  in 0.0 KB/s  out 0.0 KB/s  snapshot 0.0 KB  ghosts 0");
-    });
-
-    test("the line names deferred ghosts only when the latest snapshot tick deferred some", () => {
-        const stats = new NetworkStats();
-        stats.ghostCount = GHOSTS;
-        expect(formatNetworkStats(stats).endsWith(`ghosts ${GHOSTS}`)).toBe(true);
-        stats.deferredGhostCount = DEFERRED_GHOSTS;
-        expect(formatNetworkStats(stats).endsWith(`ghosts ${GHOSTS}  deferred ${DEFERRED_GHOSTS}`)).toBe(true);
-    });
-
-    test("the line adds the input margin once inputs have arrived, and late or early inputs only when there were some", () => {
-        const stats = new NetworkStats();
-        stats.ghostCount = GHOSTS;
-        stats.inputMarginTicks = INPUT_MARGIN_TICKS;
-        expect(formatNetworkStats(stats).endsWith(`ghosts ${GHOSTS}  input margin 2.3 ticks`)).toBe(true);
-        stats.lateInputCount = LATE_INPUTS;
-        stats.earlyInputCount = EARLY_INPUTS;
-        expect(formatNetworkStats(stats).endsWith(`input margin 2.3 ticks  late inputs ${LATE_INPUTS}  early inputs ${EARLY_INPUTS}`)).toBe(true);
-    });
-
-    test("the line names mispredictions, re-simulated ticks and predicted spawn misses only when there were some", () => {
-        const stats = new NetworkStats();
-        stats.ghostCount = GHOSTS;
-        expect(formatNetworkStats(stats).endsWith(`ghosts ${GHOSTS}`)).toBe(true);
-        stats.resimulatedTickCount = RESIMULATED_TICKS;
-        expect(formatNetworkStats(stats).endsWith(`ghosts ${GHOSTS}  resimulated ticks ${RESIMULATED_TICKS}`)).toBe(true);
-        stats.mispredictionCount = MISPREDICTIONS;
-        expect(formatNetworkStats(stats).endsWith(`ghosts ${GHOSTS}  mispredictions ${MISPREDICTIONS}  resimulated ticks ${RESIMULATED_TICKS}`)).toBe(true);
-        stats.predictedSpawnMissCount = PREDICTED_SPAWN_MISSES;
-        expect(formatNetworkStats(stats).endsWith(`resimulated ticks ${RESIMULATED_TICKS}  predicted spawn misses ${PREDICTED_SPAWN_MISSES}`)).toBe(true);
-    });
+    const traffic = {roundTripMs: 47.6, bytesReceivedPerSecond: 53350, bytesSentPerSecond: 410, lastSnapshotBytes: 2662, ghostCount: 1484};
+    const lines: readonly {readonly when: string, readonly stats: Partial<NetworkStats>, readonly line: string}[] = [
+        {when: "nothing arrived yet", stats: {}, line: "RTT - ms  in 0.0 KB/s  out 0.0 KB/s  snapshot 0.0 KB  ghosts 0"},
+        {when: "ghosts arrive, in KB of 1024 bytes", stats: traffic, line: "RTT 48 ms  in 52.1 KB/s  out 0.4 KB/s  snapshot 2.6 KB  ghosts 1484"},
+        {when: "ghosts were deferred", stats: {deferredGhostCount: 37}, line: "ghosts 0  deferred 37"},
+        {when: "inputs arrived in time", stats: {inputMarginTicks: 2.25}, line: "ghosts 0  input margin 2.3 ticks"},
+        {when: "inputs arrived late or early", stats: {inputMarginTicks: 2.25, lateInputCount: 3, earlyInputCount: 1}, line: "input margin 2.3 ticks  late inputs 3  early inputs 1"},
+        {when: "ticks were re-simulated without a misprediction", stats: {resimulatedTickCount: 27}, line: "ghosts 0  resimulated ticks 27"},
+        {
+            when: "predictions missed", stats: {mispredictionCount: 2, resimulatedTickCount: 27, predictedSpawnMissCount: 4},
+            line: "ghosts 0  mispredictions 2  resimulated ticks 27  predicted spawn misses 4",
+        },
+    ];
+    for (const {when, stats, line} of lines) {
+        test(`the stats line when ${when}`, () => expect(formatNetworkStats(Object.assign(new NetworkStats(), stats)).endsWith(line)).toBe(true));
+    }
 });

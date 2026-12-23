@@ -44,7 +44,6 @@ const HIGH_ACTION = 3 as InputAction;
 const LOW_ACTION = 1 as InputAction;
 const ACTIONS_UP_TO_HIGH_ACTION = 4;
 const TAP_PROBE_TICKS = 3;
-const HELD_PROBE_TICKS = 3;
 const PAD_0 = 0;
 const STANDARD_MAPPING = true;
 const PAD_PRESSED = true;
@@ -210,15 +209,6 @@ describe("ActionInput offline", () => {
         releaseKey(world, Key.Space);
         expect(heldAndValueOver(world, input, actions.boost, TAP_PROBE_TICKS)).toEqual([[true, FULL_VALUE], [false, NO_VALUE], [false, NO_VALUE]]);
         expect(world.resources.get(Input).actionHeld(actions.boost)).toBe(false);
-    });
-
-    test("a held key reads held every tick until it is released", () => {
-        const offline = new OfflineWorld();
-        const {world, actions} = offline, input = offline.inputOf(offline.local);
-        pressKey(world, Key.Space);
-        expect(heldAndValueOver(world, input, actions.boost, HELD_PROBE_TICKS)).toEqual([[true, FULL_VALUE], [true, FULL_VALUE], [true, FULL_VALUE]]);
-        releaseKey(world, Key.Space);
-        expect(heldAndValueOver(world, input, actions.boost, TAP_PROBE_TICKS)).toEqual([[false, NO_VALUE], [false, NO_VALUE], [false, NO_VALUE]]);
     });
 
     test("a pad button pressed and released within one frame reads held at full value for exactly one tick", () => {

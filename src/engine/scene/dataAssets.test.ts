@@ -8,7 +8,7 @@ import {NULL_ENTITY} from "../core/entity";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {componentSchema, resourceSchema, structFields} from "./componentSchemaBuilder";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, dataAssetPathOf, parseDataAssetDocument} from "./dataAssetDocument";
-import {DataAssets, dataAssetsOf, serializeDataAsset} from "./dataAssets";
+import {DataAssets, dataAssetsOf, encodeDataAssetFields, serializeDataAsset} from "./dataAssets";
 import type {DataAssetReloaded, DataAssetSchemaChanges, DataAssetsSettings} from "./dataAssets";
 import {describeSchemaChange} from "./schemaChanges";
 import {SceneManager} from "./sceneManager";
@@ -108,7 +108,7 @@ describe("DataAssets", () => {
             files.set(MISSING_PATH, text);
             expect(() => assets.load(MISSING_PATH)).toThrow(message);
         }
-        expect(() => serializeDataAsset(schemas, new Focus())).toThrow("Focus has entity fields");
+        for (const save of [serializeDataAsset, encodeDataAssetFields]) expect(() => save(schemas, new Focus())).toThrow("Focus has entity fields");
         expect(() => serializeDataAsset(schemas, new Unregistered())).toThrow("Unregistered has no registered resource schema");
     });
 
@@ -168,6 +168,7 @@ describe("DataAssets", () => {
         expect(JSON.parse(text)).toEqual({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Tuning", fields: {speed: SAVED_SPEED, limit: "Infinity", waves: [4, 5], spread: {min: 0, max: 4}}});
         files.set(MISSING_PATH, text);
         expect(assets.load(MISSING_PATH, Tuning).waves).toEqual([4, 5]);
+        expect(encodeDataAssetFields(schemas, tuning)).toEqual(JSON.parse(text).fields);
     });
 
     test("a document needs a type name and may leave its fields out", () => {

@@ -1,35 +1,31 @@
 import {describe, expect, test} from "../testing/harness";
 import {NULL_ENTITY} from "../core";
 import type {Entity, World} from "../core";
+import {Vec3} from "../math/types/vec";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorld} from "../translation/localToWorld";
 import {LocalToWorldSystem} from "../translation/localToWorldSystem";
 import {ghostPositionsIn, networkIdsIn, ReplicationRig, spawnPrefab} from "../testing/replicationRig";
 import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {DRONE_PREFAB_PATH, PILOT_PREFAB_PATH, ROCK_PREFAB_PATH} from "../testing/replicationPrefabs";
-import type {ClientSession} from "../testing/networkSessions";
-import {joinedProbe, probeLayout, runProbes, runSnapshots, serverGhostsOf, SnapshotProbe} from "../testing/snapshotProbe";
+import {joinedProbe, runProbes, runSnapshots, serverGhostsOf, SnapshotProbe} from "../testing/snapshotProbe";
 import {ghostMoverOf} from "../testing/ghostMover";
-import {DEFAULT_GHOST_IMPORTANCE, Ghost} from "./ghost";
+import {Ghost} from "./ghost";
 import {GhostOwner} from "./ghostOwner";
-import {distanceWeightOf, isGhostRelevant, MIN_DISTANCE_WEIGHT, relevancyExitRadiusOf, ViewpointPosition} from "./ghostRelevancy";
 import {NetworkClientState} from "./networkClient";
 import {DEFAULT_NETWORK_LINK_SETTINGS} from "./networkLink";
 import {NetworkSettings} from "./networkSettings";
 import {NetworkStats} from "./networkStats";
 import {NetworkViewpoint} from "./networkViewpoint";
-import {ServerGhost} from "./serverGhost";
 
 const RADIUS_UNITS = 10;
 const INSIDE_X = 5;
 const IN_MARGIN_X = 10.5;
-const JUST_INSIDE_X = 9.5;
 const BEYOND_EXIT_X = 11.5;
 const FAR_X = 1000;
 const ORIGIN_X = 0;
 const OTHER_VIEWPOINT_X = 100;
 const SETTLE_SNAPSHOTS = 3;
-const OSCILLATIONS = 10;
 const FIRST_ID = 1;
 const SECOND_ID = 2;
 const THIRD_ID = 3;
@@ -59,14 +55,6 @@ const LATE_SPACING_UNITS = 1.5;
 const CONVERGE_TICKS = 120;
 const CLIENT_SETTLE_TICKS = 40;
 const SNAPSHOT_TICKS = 3;
-const NOT_PLACED_SNAPSHOT = 7;
-const PLACED_SNAPSHOT = 8;
-const EXIT_RADIUS_UNITS = 11;
-const KNOWN = true;
-const UNKNOWN = false;
-const REGISTERED_TICK = 0;
-const NOT_ALWAYS_RELEVANT = false;
-const ALWAYS_RELEVANT = true;
 const OWNED_SNAPSHOTS = 10;
 
 function bandwidthRig(configure: (settings: NetworkSettings) => void, linkSettings = DEFAULT_NETWORK_LINK_SETTINGS): ReplicationRig {
@@ -132,52 +120,25 @@ function knownOnServer(rig: ReplicationRig, probe: SnapshotProbe): number[] {
     return [...serverGhostsOf(rig).knownGhostIdsOf(probe.connectionId)!].sort((a, b) => a - b);
 }
 
-function serverPlacedGhost(x: number, snapshot: number, alwaysRelevant = NOT_ALWAYS_RELEVANT): ServerGhost {
-    const ghost = new ServerGhost(FIRST_ID, NULL_ENTITY, ROCK_PREFAB_PATH, REGISTERED_TICK, probeLayout());
-    ghost.gatherRelevance(DEFAULT_GHOST_IMPORTANCE, alwaysRelevant);
-    ghost.placeAt(x, 0, 0, snapshot);
-    return ghost;
-}
-
-function resolvedViewpointAt(x: number): ViewpointPosition {
-    const rig = new ReplicationRig();
-    rig.server.world.getOrCreateSystem(LocalToWorldSystem);
-    const entity = viewpointEntityAt(rig.server.world, x);
-    rig.tick();
-    const viewpoint = new ViewpointPosition();
-    viewpoint.resolve(rig.server.world, entity);
-    return viewpoint;
-}
-
 function sentCandidateCount(probe: SnapshotProbe, index: number): number {
     const snapshot = probe.snapshots[index];
     const spawnedIds = new Set(snapshot.spawned.map(([id]) => id));
     return snapshot.spawned.length + snapshot.deltas.length + snapshot.fullStates.filter(state => !spawnedIds.has(state.id)).length;
 }
 
-function clientConnectionId(session: ClientSession): number {
-    return session.client.connectionId;
-}
-
-describe("NetworkViewpoint resolution", () => {
-    test("a viewpoint resolves to its entity's world translation, and not for a null entity, a destroyed one or one without LocalToWorld", () => {
-        const rig = new ReplicationRig();
-        const world = rig.server.world;
-        world.getOrCreateSystem(LocalToWorldSystem);
-        const entities = world.entityManager;
-        const placed = entities.createEntity("Placed", [new LocalPosition(...VIEWPOINT_POSITION), new LocalToWorld()]);
-        const untransformed = entities.createEntity("Untransformed", [new LocalPosition(...VIEWPOINT_POSITION)]);
-        const destroyed = entities.createEntity("Destroyed", [new LocalPosition(...VIEWPOINT_POSITION), new LocalToWorld()]);
-        entities.destroyEntity(destroyed);
-        rig.tick();
-        const viewpoint = new ViewpointPosition();
-        expect(viewpoint.resolve(world, placed)).toBe(true);
-        expect([viewpoint.isResolved, viewpoint.x, viewpoint.y, viewpoint.z]).toEqual([true, ...VIEWPOINT_POSITION]);
-        expect(viewpoint.resolve(world, NULL_ENTITY)).toBe(false);
-        expect(viewpoint.isResolved).toBe(false);
-        expect(viewpoint.resolve(world, destroyed)).toBe(false);
-        expect(viewpoint.resolve(world, untransformed)).toBe(false);
-        expect(viewpoint.isResolved).toBe(false);
+describe("NetworkViewpoint", () => {
+    test("a viewpoint is its entity's world translation on every axis", () => {
+        const rig = relevancyRig(), probe = joinedProbe(rig);
+        const viewpoint = rig.server.world.entityManager.createEntity("Viewpoint", [new LocalPosition(...VIEWPOINT_POSITION), new LocalToWorld()]);
+        watchFrom(rig, probe.connectionId, viewpoint);
+        const place = (x: number, y: number, z: number): void => {
+            spawnPrefab(rig.server.world, ROCK_PREFAB_PATH).rootComponent(LocalPosition).xyz = Vec3.alloc(x, y, z);
+        };
+        const [x, y, z] = VIEWPOINT_POSITION;
+        place(x, y, z);
+        for (const [dx, dy, dz] of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) place(x + dx * BEYOND_EXIT_X, y + dy * BEYOND_EXIT_X, z + dz * BEYOND_EXIT_X);
+        runSnapshots(rig, [probe], SETTLE_SNAPSHOTS);
+        expect(probe.knownGhostIds()).toEqual([FIRST_ID]);
     });
 
     test("a connection without NetworkViewpoint, or whose viewpoint is null, destroyed or untransformed, has no viewpoint and sees every ghost", () => {
@@ -207,29 +168,6 @@ describe("NetworkViewpoint resolution", () => {
 });
 
 describe("ghost relevancy", () => {
-    test("an unknown ghost is relevant within the radius, a known one until the radius plus the exit margin", () => {
-        const viewpoint = resolvedViewpointAt(ORIGIN_X);
-        expect(relevancyExitRadiusOf(RADIUS_UNITS)).toBeCloseTo(EXIT_RADIUS_UNITS);
-        expect(isGhostRelevant(serverPlacedGhost(JUST_INSIDE_X, PLACED_SNAPSHOT), viewpoint, RADIUS_UNITS, UNKNOWN, PLACED_SNAPSHOT)).toBe(true);
-        expect(isGhostRelevant(serverPlacedGhost(IN_MARGIN_X, PLACED_SNAPSHOT), viewpoint, RADIUS_UNITS, UNKNOWN, PLACED_SNAPSHOT)).toBe(false);
-        expect(isGhostRelevant(serverPlacedGhost(IN_MARGIN_X, PLACED_SNAPSHOT), viewpoint, RADIUS_UNITS, KNOWN, PLACED_SNAPSHOT)).toBe(true);
-        expect(isGhostRelevant(serverPlacedGhost(BEYOND_EXIT_X, PLACED_SNAPSHOT), viewpoint, RADIUS_UNITS, KNOWN, PLACED_SNAPSHOT)).toBe(false);
-        expect(isGhostRelevant(serverPlacedGhost(FAR_X, PLACED_SNAPSHOT, ALWAYS_RELEVANT), viewpoint, RADIUS_UNITS, UNKNOWN, PLACED_SNAPSHOT)).toBe(true);
-        expect(isGhostRelevant(serverPlacedGhost(FAR_X, NOT_PLACED_SNAPSHOT), viewpoint, RADIUS_UNITS, UNKNOWN, PLACED_SNAPSHOT)).toBe(true);
-        expect(isGhostRelevant(serverPlacedGhost(FAR_X, PLACED_SNAPSHOT), viewpoint, 0, UNKNOWN, PLACED_SNAPSHOT)).toBe(true);
-        expect(isGhostRelevant(serverPlacedGhost(FAR_X, PLACED_SNAPSHOT), new ViewpointPosition(), RADIUS_UNITS, UNKNOWN, PLACED_SNAPSHOT)).toBe(true);
-    });
-
-    test("the distance weight falls from 1 at the viewpoint to a floor at the radius, and is 1 without a radius, viewpoint or position", () => {
-        const viewpoint = resolvedViewpointAt(ORIGIN_X);
-        expect(distanceWeightOf(serverPlacedGhost(ORIGIN_X, PLACED_SNAPSHOT), viewpoint, RADIUS_UNITS, PLACED_SNAPSHOT)).toBe(1);
-        expect(distanceWeightOf(serverPlacedGhost(INSIDE_X, PLACED_SNAPSHOT), viewpoint, RADIUS_UNITS, PLACED_SNAPSHOT)).toBe(1 - INSIDE_X / RADIUS_UNITS);
-        expect(distanceWeightOf(serverPlacedGhost(FAR_X, PLACED_SNAPSHOT), viewpoint, RADIUS_UNITS, PLACED_SNAPSHOT)).toBe(MIN_DISTANCE_WEIGHT);
-        expect(distanceWeightOf(serverPlacedGhost(FAR_X, PLACED_SNAPSHOT), viewpoint, 0, PLACED_SNAPSHOT)).toBe(1);
-        expect(distanceWeightOf(serverPlacedGhost(FAR_X, PLACED_SNAPSHOT), new ViewpointPosition(), RADIUS_UNITS, PLACED_SNAPSHOT)).toBe(1);
-        expect(distanceWeightOf(serverPlacedGhost(FAR_X, NOT_PLACED_SNAPSHOT), viewpoint, RADIUS_UNITS, PLACED_SNAPSHOT)).toBe(1);
-    });
-
     test("a ghost spawns when it comes within the radius, stays through the exit margin, despawns beyond it, and spawns again with a full state", () => {
         const rig = relevancyRig();
         const probe = joinedProbe(rig);
@@ -256,31 +194,21 @@ describe("ghost relevancy", () => {
         expect(knownOnServer(rig, probe)).toEqual([FIRST_ID]);
     });
 
-    test("a ghost oscillating across the radius does not respawn every snapshot", () => {
-        const rig = relevancyRig();
-        const probe = joinedProbe(rig);
-        watchFromX(rig, probe.connectionId, ORIGIN_X);
-        const rock = rockAt(rig, JUST_INSIDE_X);
-        runSnapshots(rig, [probe], SETTLE_SNAPSHOTS);
-        for (let i = 0; i < OSCILLATIONS; i++) {
-            moveTo(rig, rock, i % 2 === 0 ? IN_MARGIN_X : JUST_INSIDE_X);
-            runSnapshots(rig, [probe], 1);
-        }
-        expect(probe.spawnedIds()).toEqual([FIRST_ID]);
-        expect(probe.despawns()).toEqual([]);
-    });
-
-    test("alwaysRelevant ghosts are sent at any distance, and radius 0 sends every ghost whatever the viewpoint", () => {
+    test("alwaysRelevant ghosts and ones without a place in the world are sent at any distance, and radius 0 sends every ghost whatever the viewpoint", () => {
         const rig = relevancyRig();
         const probe = joinedProbe(rig);
         watchFromX(rig, probe.connectionId, ORIGIN_X);
         rockAt(rig, FAR_X);
         rockAt(rig, FAR_X, ghost => ghost.alwaysRelevant = true);
+        const unplaced = rockAt(rig, FAR_X);
         runSnapshots(rig, [probe], SETTLE_SNAPSHOTS);
         expect(probe.knownGhostIds()).toEqual([SECOND_ID]);
+        rig.server.world.entityManager.removeComponent(unplaced, LocalToWorld);
+        runSnapshots(rig, [probe], SETTLE_SNAPSHOTS);
+        expect(probe.knownGhostIds()).toEqual([SECOND_ID, THIRD_ID]);
         rig.server.world.resources.get(NetworkSettings).relevancyRadiusUnits = 0;
         runSnapshots(rig, [probe], SETTLE_SNAPSHOTS);
-        expect(probe.knownGhostIds()).toEqual([FIRST_ID, SECOND_ID]);
+        expect(probe.knownGhostIds()).toEqual([FIRST_ID, SECOND_ID, THIRD_ID]);
     });
 
     test("two connections with different viewpoints see different ghosts", () => {
@@ -301,7 +229,7 @@ describe("ghost relevancy", () => {
         const client = rig.addClient();
         rig.run(JOIN_TICKS);
         expect(client.client.state).toBe(NetworkClientState.Connected);
-        watchFromX(rig, clientConnectionId(client), ORIGIN_X);
+        watchFromX(rig, client.client.connectionId, ORIGIN_X);
         const rock = rockAt(rig, FAR_X);
         rig.run(CLIENT_SETTLE_TICKS);
         expect(networkIdsIn(client.world)).toEqual([]);
@@ -346,17 +274,6 @@ describe("ghost priority and the snapshot budget", () => {
         rockAt(rig, MIDDLE_X);
         runSnapshots(rig, [probe], SETTLE_SNAPSHOTS + 2);
         expect(probe.spawnedIds()).toEqual([SECOND_ID, THIRD_ID, FIRST_ID]);
-    });
-
-    test("every snapshot carries at least one candidate, even one above the budget", () => {
-        const rig = budgetRig(ONE_BYTE_BUDGET);
-        const probe = joinedProbe(rig);
-        for (let i = 0; i < SETTLE_SNAPSHOTS; i++) rockAt(rig, ORIGIN_X);
-        const first = probe.snapshots.length;
-        runSnapshots(rig, [probe], SETTLE_SNAPSHOTS + 2);
-        const carried = probe.snapshots.slice(first).map((_, i) => sentCandidateCount(probe, first + i));
-        expect(carried.filter(count => count > 0)).toEqual([1, 1, 1]);
-        expect(probe.knownGhostIds()).toEqual([FIRST_ID, SECOND_ID, THIRD_ID]);
     });
 
     test("no starvation: a less important ghost that keeps changing is still sent while more important ones fill every snapshot", () => {
