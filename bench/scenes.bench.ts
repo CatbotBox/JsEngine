@@ -45,7 +45,7 @@ interface SceneResult {
     readonly openMs: number | undefined;
     readonly meanMegacycles?: number;
     readonly meanMegainstructions?: number;
-    readonly medianMs: number;
+    readonly meanMs: number;
     readonly p95Ms: number;
     readonly medianMegacycles: number;
     readonly p95Megacycles: number;
@@ -111,7 +111,7 @@ async function measure(name: string): Promise<void> {
     }
     const result: SceneResult = {
         name, openMs: game.openMs,
-        medianMs: shareOf(frames, "threadMs", MIDDLE), p95Ms: shareOf(frames, "threadMs", P95),
+        meanMs: mean(frames.map(frame => frame.threadMs)), p95Ms: shareOf(frames, "threadMs", P95),
         medianMegacycles: shareOf(frames, "megacycles", MIDDLE), p95Megacycles: shareOf(frames, "megacycles", P95),
         megainstructions: mean(frames.map(frame => frame.megainstructions)), entities: game.entities, lastFrame: game.lastFrameText(),
     };
@@ -185,9 +185,9 @@ function gainOf(before: readonly SceneResult[], now: readonly SceneResult[], fie
 async function report(): Promise<void> {
     const only = new RegExp(optionOf("--only") ?? "."), rounds = Number(optionOf("--rounds") ?? DEFAULT_ROUNDS), against = optionOf("--against");
     const cases = sceneCases().filter(each => only.test(each.name)), all: Record<string, unknown>[] = [];
-    const compared = process.platform !== "darwin" ? "medianMs" : process.argv.includes(NODE_FLAG) ? "meanMegacycles" : "medianMegacycles";
+    const compared = process.platform !== "darwin" ? "meanMs" : process.argv.includes(NODE_FLAG) ? "meanMegacycles" : "medianMegacycles";
     console.log(`${optionOf(NODE_FLAG) ?? runtimeLabel()}, ${rounds} rounds of ${MEASURED_FRAMES} frames, millions of cycles and thread CPU time per frame${against === undefined ? "" : `, before = ${against}`}`);
-    console.log(`${"scene".padEnd(NAME_COLUMN)}${["Mcycles", "spread", "Minstr", "p95", "ms", "p95 ms", "open ms", "entities", ...(against === undefined ? [] : ["before", "spread", "gain", "instr gain"])].map(title => column(title)).join("")}`);
+    console.log(`${"scene".padEnd(NAME_COLUMN)}${[compared === "meanMs" ? "ms" : "Mcycles", "spread", "Minstr", "p95", "ms", "p95 ms", "open ms", "entities", ...(against === undefined ? [] : ["before", "spread", "gain", "instr gain"])].map(title => column(title)).join("")}`);
     for (const {name, scene} of cases) {
         const now: SceneResult[] = [], before: SceneResult[] = [];
         for (let round = 0; round < rounds; round++) {
@@ -197,7 +197,7 @@ async function report(): Promise<void> {
         }
         const last = now[0];
         const row = [middle(now, compared), spreadOf(now.map(result => result[compared]!)), middle(now, "meanMegainstructions"), process.argv.includes(NODE_FLAG) ? UNKNOWN : middle(now, "p95Megacycles"),
-            middle(now, "medianMs"), middle(now, "p95Ms"), last.openMs === undefined ? UNKNOWN : middle(now, "openMs"), String(last.entities)];
+            middle(now, "meanMs"), middle(now, "p95Ms"), last.openMs === undefined ? UNKNOWN : middle(now, "openMs"), String(last.entities)];
         if (against !== undefined) {
             row.push(middle(before, compared), spreadOf(before.map(result => result[compared]!)), gainOf(before, now, compared), gainOf(before, now, "meanMegainstructions"));
             if (before[0].lastFrame !== last.lastFrame) row.push(`  other content: ${before[0].lastFrame} before, ${last.lastFrame} now`);
