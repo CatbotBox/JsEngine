@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {nextTask} from "../../engine/testing/promises";
 import type {Entity, World} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
 import {Sprite} from "../../engine/rendering/2d/sprite";
@@ -54,7 +55,6 @@ const TEXTURE_BINDER: GpuWorldViewBinder<GPUTexture> = {bind: texture => texture
 function ignore(): void {
 }
 
-const nextTask = (): Promise<void> => new Promise<void>(done => setTimeout(done, 0));
 
 class FakeBitmap {
     public closed = false;

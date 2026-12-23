@@ -4,7 +4,7 @@ import {pauseToggleTarget, playStateText, playToggleLabel, playToggleProblem, pl
 const STOP_ERROR = "boom";
 const STOPPED_REASON = "World stopped: boom. Load a scene to reset it.";
 
-describe("play mode rules shared by both editors", () => {
+describe("play mode rules", () => {
     test("the play state shows the gameplay tick outside edit mode", () => {
         expect(playStateText({mode: "edit", gameplayTicks: 0})).toBe("Editing");
         expect(playStateText({mode: "play", gameplayTicks: 3})).toBe("Playing (tick 3)");

@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {waitUntil} from "../../engine/testing/promises";
 import type {Entity} from "../../engine/core";
 import type {ProjectEntry, ProjectFileSystem} from "../project/projectFileSystem";
 import {ConsoleLog} from "./consoleLog";
@@ -15,23 +16,12 @@ const FILES = {rootLabel: "fixture", list: () => Promise.resolve(NO_ENTRIES)} as
 const NO_REMAP: EntityRemap = new Map();
 const PLAY_TICKS = 3;
 const FAILED_NODE = {graph: "Mover", path: "blueprints/mover.blueprint.json", nodeId: "advance"};
-const WAIT_LIMIT_MS = 2000;
-const POLL_MS = 1;
 
 const hosts: ProjectWorldWorkspace[] = [];
 
 afterEach(() => {
     for (const host of hosts.splice(0)) host.dispose();
 });
-
-async function waitUntil(condition: () => boolean): Promise<boolean> {
-    const deadline = Date.now() + WAIT_LIMIT_MS;
-    while (!condition()) {
-        if (Date.now() > deadline) return false;
-        await new Promise(done => setTimeout(done, POLL_MS));
-    }
-    return true;
-}
 
 function hostOver(consoleLog: ConsoleLog = new ConsoleLog()): ProjectWorldWorkspace {
     const host = new ProjectWorldWorkspace({storage: new MemoryEditorStorage(), prompts: new RecordingEditorPrompts(), consoleLog});

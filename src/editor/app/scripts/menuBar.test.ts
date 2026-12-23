@@ -1,4 +1,4 @@
-import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {afterEach, beforeEach, describe, expect, MemoryPlatform, nextTask, test} from "@jsengine/engine/testing";
 import {App, createSystems, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {UiDock, UiEvents, UiLayout, UiMenuBar} from "@jsengine/engine/ui";
@@ -31,10 +31,6 @@ interface ItemLook {
     readonly reason: string | undefined;
 }
 
-function settled(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
-}
-
 describe("EditorAppMenuBarSystem (menus built from the command registry)", () => {
     let world: World;
     let project: EditorAppProject;
@@ -55,7 +51,7 @@ describe("EditorAppMenuBarSystem (menus built from the command registry)", () =>
     async function choose(menuLabel: string, label: string): Promise<void> {
         world.resources.getOrCreate(UiEvents).emit("choose", bar, bar, NO_POSITION, NO_POSITION).id = itemNamed(menuLabel, label).id;
         world.step();
-        await settled();
+        await nextTask();
         world.step();
     }
 

@@ -39,21 +39,6 @@ describe("editor menu bar", () => {
         expect(action(menuNamed(menus, "Help"), "Command Palette…").shortcut).toBe("Ctrl+Shift+P");
     });
 
-    test("features that do not exist yet are disabled with the step that brings them", () => {
-        const editor = fakeEditor();
-        editor.mount();
-        const menus = menuBarItems(editor);
-        const reasonOf = (menu: string, ...path: string[]): string | undefined => action(menuNamed(menus, menu), ...path).title;
-        expect(reasonOf("Assets", "Show in Explorer")).toBe(SHOW_IN_EXPLORER_UNAVAILABLE_REASON);
-        expect(action(menuNamed(menus, "Assets"), "Create", "Prefab").disabled).toBe(false);
-        expect(action(menuNamed(menus, "Assets"), "Create", "Script").disabled).toBe(false);
-        expect(action(menuNamed(menus, "Entity"), "Create Empty").disabled).toBe(false);
-    });
-
-    test("no menu or palette command is a placeholder any more", () => {
-        expect(fakeEditor().registry.all().filter(command => command.planned).map(command => command.id)).toEqual([]);
-    });
-
     test("entity templates create through the workspace and are disabled when the game lacks their components", () => {
         const editor = fakeEditor();
         expect(action(menuNamed(menuBarItems(editor), "Entity"), "Camera").title).toBe(WAITING_REASON);

@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {rejectionOf} from "../../engine/testing/promises";
 import {NULL_ENTITY} from "../../engine/core";
 import {errorFrames} from "../../engine/debugging/errorStack";
 import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
@@ -23,15 +24,6 @@ class RecordingChannel implements EditorChannel {
     public answer(data: unknown): void {
         this.listener?.({data});
     }
-}
-
-async function rejectionOf(promise: Promise<unknown>): Promise<Error> {
-    try {
-        await promise;
-    } catch (error) {
-        return error as Error;
-    }
-    throw new Error("expected the promise to reject");
 }
 
 describe("EditorClient", () => {

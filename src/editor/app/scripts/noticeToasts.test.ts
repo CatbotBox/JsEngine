@@ -1,4 +1,4 @@
-import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {afterEach, beforeEach, describe, expect, MemoryPlatform, nextTask, test} from "@jsengine/engine/testing";
 import {createSystems, EntityQuery, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UiText} from "@jsengine/engine/ui";
@@ -21,10 +21,6 @@ interface ShownToast {
     readonly text: string;
     readonly foreground: TextColor;
     readonly durationMs: number;
-}
-
-function settled(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
 }
 
 describe("EditorAppNoticeToastSystem (workspace and project notices as toasts)", () => {
@@ -63,7 +59,7 @@ describe("EditorAppNoticeToastSystem (workspace and project notices as toasts)",
         session.editorSession = editorSessionOf({client: new FakeEditorWorld().client, events: project.workspaceHost.events}, {files: FILES, project: PROJECT});
         project.session = session;
         project.worldChanged("started");
-        await settled();
+        await nextTask();
         project.workspace!.notice("warn", "Undo is not available while the game runs; stop it first");
         settle();
         expect(shown()).toEqual([{text: "Undo is not available while the game runs; stop it first", foreground: TextColor.BRIGHT_YELLOW, durationMs: WARNING_TOAST_MS}]);
