@@ -15,6 +15,7 @@ import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {StreamingFetch} from "../project/serverEvents";
 import {editorSessionOf} from "./editorSession";
 import type {EditorEventSource, EditorNoticeLevel, EditorPlaySessions, EditorSession, EntityRemap} from "./editorSession";
+import type {GameCodeBuild} from "./gameCodeReport";
 import {gameTargetLabelText, switchedTargetSummary} from "./gameTargetNames";
 import {RELOAD_FAILED_SUMMARY, RELOADING_SUMMARY, reloadIntoSession, reloadNotices} from "./hotReload";
 import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
@@ -60,9 +61,10 @@ export interface ProjectWorldSessionOptions extends ProjectWorldHost {
     readonly onEvent?: (event: EditorEvent) => void;
     readonly onWorldChanged?: (change: ProjectWorldChange, remap: EntityRemap) => void;
     readonly loadEditorExtensions?: (bundleUrlOrNone: string | undefined) => Promise<void>;
+    readonly onGameCodeBuilt?: (build: GameCodeBuild) => void;
 }
 
-interface BuiltWorld {
+interface BuiltWorld extends GameCodeBuild {
     readonly workerUrl: string;
     readonly editorExtensionsUrl?: string;
     readonly gameTarget: GameTarget;
@@ -185,6 +187,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         project.events.on(PROJECT_EVENT_BUILD_FAILED, data => {
             if (isBuildFailedEvent(data)) this.report("error", `The game code did not build:${LINE_BREAK}${data.errors.join(LINE_BREAK)}`);
         });
+        this.options.onGameCodeBuilt?.(project);
         await this.startWorld(project, project);
         return !this.disposed;
     }
@@ -323,6 +326,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     private rebuilt(built: BuiltWorld): void {
         const project = this.project;
         if (this.disposed || project === undefined) return;
+        this.options.onGameCodeBuilt?.(built);
         if (this.starting || this.reloading) this.queued = built;
         else if (this.current === undefined) void this.startWorld(project, built);
         else void this.reload(project, this.current, built);

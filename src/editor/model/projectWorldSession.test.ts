@@ -42,6 +42,7 @@ const VIEW_HEIGHT_PX = 48;
 const PIXEL_BYTES = 4;
 const SECOND_FRAME_BYTE = 255;
 const APP_WORKER_URL = "http://localhost:4000/editor-app/main.web-pixels.worker.js";
+const TYPE_ERROR = "scripts/hud.ts:2:7 Type 'string' is not assignable to type 'number'.";
 const SERVER_ORIGIN = "http://localhost:4000";
 
 async function waitUntil(condition: () => boolean): Promise<boolean> {
@@ -62,6 +63,7 @@ interface Opened {
     readonly events: EditorEvent[];
     readonly changes: ProjectWorldChange[];
     readonly remaps: EntityRemap[];
+    readonly typeErrors: (readonly string[] | undefined)[];
 }
 
 function extendedBuild(workerUrl: string, editorExtensionsUrl: string): RebuiltEvent {
@@ -82,6 +84,7 @@ function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer 
     const events: EditorEvent[] = [];
     const changes: ProjectWorldChange[] = [];
     const remaps: EntityRemap[] = [];
+    const typeErrors: (readonly string[] | undefined)[] = [];
     const session = new ProjectWorldSession({
         projectPath: PROJECT_PATH,
         backend: PROJECT_WORLD_BACKEND,
@@ -101,8 +104,9 @@ function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer 
         },
         ...(stackMapperOrNone === undefined ? {} : {stackMapper: stackMapperOrNone}),
         loadEditorExtensions,
+        onGameCodeBuilt: build => typeErrors.push(build.typeDiagnostics),
     });
-    return {server, session, lines, spawned, opening: session.open(), events, changes, remaps};
+    return {server, session, lines, spawned, opening: session.open(), events, changes, remaps, typeErrors};
 }
 
 describe("ProjectWorldSession (the editor app's run of the edited project's world)", () => {
@@ -167,6 +171,20 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         server.send(PROJECT_EVENT_BUILD_FAILED, {errors: ["syntax error"]});
         expect(await waitUntil(() => lines.includes("error: The game code did not build:\nsyntax error"))).toBe(true);
         expect(spawned.length).toBe(2);
+        session.dispose();
+    });
+
+    test("the opening build and each rebuild for the shown target tell their type errors", async () => {
+        const server = new FakeProjectServer();
+        server.buildResult = {...rebuiltEvent(FIRST_WORKER_URL), typeDiagnostics: [TYPE_ERROR]};
+        const {opening, session, typeErrors, lines} = openSession(AUTO_READY, server);
+        await opening;
+        expect(typeErrors).toEqual([[TYPE_ERROR]]);
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+        server.send(PROJECT_EVENT_REBUILT, {...rebuiltEvent(FIRST_WORKER_URL, TERMINAL_CELLS), typeDiagnostics: [TYPE_ERROR]});
+        server.send(PROJECT_EVENT_REBUILT, {...rebuiltEvent(SECOND_WORKER_URL), typeDiagnostics: []});
+        expect(await waitUntil(() => lines.includes(RELOADED_LINE))).toBe(true);
+        expect(typeErrors).toEqual([[TYPE_ERROR], []]);
         session.dispose();
     });
 

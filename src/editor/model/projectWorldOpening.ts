@@ -7,6 +7,7 @@ import type {BuildProjectResult} from "../project/projectServerApi";
 import {ProjectServerClient} from "../project/projectServerClient";
 import type {ServerEventStream, StreamingFetch} from "../project/serverEvents";
 import type {EditorNoticeLevel} from "./editorSession";
+import type {GameCodeBuild} from "./gameCodeReport";
 import {projectServerServicesOf} from "./projectServerServices";
 import type {ProjectServerServices} from "./projectServerServices";
 import {errorText} from "../../engine/debugging/errorText";
@@ -15,7 +16,7 @@ export type ProjectWorldReport = (level: EditorNoticeLevel, text: string) => voi
 
 export type ProjectWorldTargetChoice = (rememberedOrNone: GameTarget | undefined) => GameTarget;
 
-export interface OpenedProjectWorld {
+export interface OpenedProjectWorld extends GameCodeBuild {
     readonly id: string;
     readonly name: string;
     readonly startScene: string | null;
@@ -74,7 +75,7 @@ export async function openProjectWorld(fetch: HttpFetch & StreamingFetch, projec
     const services = projectServerServicesOf(server, opened.id, opened.path, name);
     return {
         id: opened.id, name, startScene: validation.manifest.startScene ?? null, gameTarget: built.gameTarget, workerUrl: built.workerUrl, events, files: server.files(opened.id, name, events), services,
-        role: server.role,
+        role: server.role, warnings: built.warnings, typeDiagnostics: built.typeDiagnostics,
         ...(built.editorExtensionsUrl === undefined ? {} : {editorExtensionsUrl: built.editorExtensionsUrl}),
         build: target => server.build(opened.id, target),
     };
