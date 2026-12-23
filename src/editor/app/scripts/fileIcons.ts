@@ -15,6 +15,7 @@ import type {FileIconsModal, FileTypeRowParts, FileTypeRows, PictureChoice, RowP
 import {filePictureOf, iconRgbOf, projectImagesOf, showPictureIn} from "./projectItemLook";
 import {EditorAppProjectPanel} from "./projectPanelResource";
 import {destroyUiTrees} from "./uiTrees";
+import {enteredWithKey} from "./textFieldEntry";
 
 const NOT_SHOWN = -1;
 const NO_ROWS = undefined;
@@ -69,7 +70,7 @@ export class EditorAppFileIconsSystem extends EditorAppDialogSystem<FileIconsMod
         this.focusAdded();
         for (const row of this._rows?.rows ?? []) this.followRow(row, events, icons);
         if (events.clicked(shown.resetAll)) icons.resetAll();
-        const enterOnSuffix = events.submitted(shown.addSuffix) && !events.of("blur").some(blur => blur.target === shown.addSuffix);
+        const enterOnSuffix = enteredWithKey(events, shown.addSuffix);
         if (events.clicked(shown.add) || enterOnSuffix) this.addTyped(shown, icons);
         this.showChoices(project);
         const thumbnails = this.world.resources.getOrCreate(EditorAppProjectPanel).thumbnailsArrived;

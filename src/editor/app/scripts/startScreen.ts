@@ -11,6 +11,7 @@ import {editedProjectPathOf} from "./projectWorld";
 import {spawnStartScreenModal} from "./startScreenModal";
 import type {StartScreenModal} from "./startScreenModal";
 import {showStartScreenState} from "./startScreenState";
+import {enteredWithKey} from "./textFieldEntry";
 
 const NOT_SHOWN = undefined;
 
@@ -68,11 +69,11 @@ export class EditorAppStartScreenSystem extends EditorAppSystem {
             if (events.clicked(slot.open)) void start.open(listed.path, project.opener);
             if (events.clicked(slot.forget)) start.forget(listed.path);
         }
-        if (events.submitted(shown.folder) || events.clicked(shown.openFolder)) {
+        if (enteredWithKey(events, shown.folder) || events.clicked(shown.openFolder)) {
             void start.open(this.entityManager.getComponent<UiTextField>(shown.folder, UiTextField)?.text ?? NO_TEXT, project.opener);
         }
         if (events.clicked(shown.newProject)) start.openNewProject();
-        if (events.submitted(shown.pairingCode) || events.clicked(shown.pair)) {
+        if (enteredWithKey(events, shown.pairingCode) || events.clicked(shown.pair)) {
             void start.pair(this.entityManager.getComponent<UiTextField>(shown.pairingCode, UiTextField)?.text ?? NO_TEXT, project.opener);
         }
     }

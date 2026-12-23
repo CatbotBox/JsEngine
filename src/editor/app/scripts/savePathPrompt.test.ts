@@ -56,6 +56,17 @@ describe("EditorAppSavePathPromptSystem (Save As and untitled saves in the edito
         expect([answer, app.modalCount]).toEqual([{folder: "scenes/levels", name: "taken"}, 0]);
     });
 
+    test("a typed name waits for its folder: pressing the folder list or Cancel does not save", async () => {
+        await app.frame({type: "text", text: "level1"});
+        await app.click(app.named("savePathPrompt.folder"));
+        expect([answer, app.modalCount]).toEqual([NOT_ANSWERED, 1]);
+        await app.press(Key.Escape);
+        await app.focus(app.named("savePathPrompt.name"));
+        await app.frame({type: "text", text: "level2"});
+        await app.click(app.named("savePathPrompt.cancel"));
+        expect([answer, app.modalCount]).toEqual([undefined, 0]);
+    });
+
     test("Cancel and Escape answer nothing", async () => {
         await app.click(app.named("savePathPrompt.cancel"));
         expect([answer, app.modalCount]).toEqual([undefined, 0]);

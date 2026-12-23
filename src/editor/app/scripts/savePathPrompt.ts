@@ -8,6 +8,7 @@ import type {EditorAppPrompts, PendingSavePathPrompt} from "./editorAppPrompts";
 import {EditorAppPromptSystem} from "./promptSystem";
 import {spawnSavePathPromptModal} from "./savePathPromptModal";
 import type {SavePathPromptModal} from "./savePathPromptModal";
+import {enteredWithKey} from "./textFieldEntry";
 
 const NO_ANSWER = undefined;
 
@@ -25,7 +26,7 @@ export class EditorAppSavePathPromptSystem extends EditorAppPromptSystem<ChosenS
     }
 
     protected follow(prompt: PendingSavePathPrompt, modal: SavePathPromptModal, events: UiEvents): void {
-        if (events.submitted(modal.name) || events.clicked(modal.confirm)) this.accept(prompt, modal);
+        if (enteredWithKey(events, modal.name) || events.clicked(modal.confirm)) this.accept(prompt, modal);
         else if (events.clicked(modal.cancel)) this.close(NO_ANSWER);
     }
 

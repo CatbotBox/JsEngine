@@ -128,6 +128,15 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         expect([opener.asked, app.modalCount, text("problem")]).toEqual([["notes"], 1, NOT_A_PROJECT]);
     });
 
+    test("a typed folder does not open when another button is pressed", async () => {
+        start("");
+        await app.settle();
+        await app.frame({type: "text", text: "notes"});
+        await app.click(app.named("startScreen.newProject"));
+        await app.settle();
+        expect([opener.asked, app.shownTexts().includes(NEW_PROJECT_TITLE)]).toEqual([[], true]);
+    });
+
     test("a shared server that wants pairing brings the screen with the pairing row, and a typed code opens the shared project", async () => {
         opener.shared = true;
         start("");
@@ -201,6 +210,18 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         expect([app.modalCount, app.shownTexts().includes(NEW_PROJECT_TITLE)]).toEqual([1, false]);
         await openNewProjectForm();
         expect([app.modalCount, formText("problem")]).toEqual([2, ""]);
+    });
+
+    test("a typed name makes nothing until Enter or Create: it may be left for the folder, or cancelled", async () => {
+        start("");
+        await openNewProjectForm();
+        await app.focus(app.named("newProject.name"));
+        await app.frame({type: "text", text: "Pong"});
+        await app.focus(app.named("newProject.parentFolder"));
+        await app.frame({type: "text", text: "/games"});
+        await app.click(app.named("newProject.cancel"));
+        await app.settle();
+        expect([opener.created, app.modalCount]).toEqual([[], 1]);
     });
 
     test("an editor whose opener cannot create says how to make a project instead", async () => {
