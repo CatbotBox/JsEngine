@@ -2526,7 +2526,7 @@ async function checkAnsweredCustomer(way: ReturnWay): Promise<void> {
         }
     }
     const store = veteranStore(), broke = await way.comeBack(await shopWithAnswer(store, CUSTOMER_ANSWERS[1], {name: "", last: true, goldAtClosing: () => NO_GOLD, nextPhase: ShopPhase.Bankrupt}), store);
-    const bankrupt = broke.waitFor(ShopPhase.Bankrupt), forgotten = broke.world.resources.get(SaveData).load(SHOP_DOCUMENT).shop === undefined;
+    const bankrupt = broke.waitFor(ShopPhase.Bankrupt), forgotten = broke.world.resources.get(SaveData).load(SHOP_DOCUMENT) === undefined;
     expect(bankrupt && broke.screen.text().includes("bankrupt") && summaryCount(broke) === 1 && forgotten, `${way.name} after the last refusal cannot dodge a rent the shop cannot pay, and the save is forgotten`);
     broke.world.stop();
 }

@@ -1,6 +1,6 @@
 import {HostWindow} from "@jsengine/engine/hostWindow";
 import type {World} from "@jsengine/engine/core";
-import {SaveData} from "@jsengine/engine/saveData";
+import {saveDataOf} from "@jsengine/engine/saveData";
 import {DISPLAY_DOCUMENT} from "./shopSave";
 import {ShopSystem} from "./shopSystem";
 
@@ -22,7 +22,7 @@ export class ShopFullscreenSystem extends ShopSystem {
     onUpdate(): void {
         const hostWindow = this.world.resources.getOrCreate(HostWindow);
         if (!hostWindow.fullscreenSwitchable) return;
-        const saveData = this.world.resources.getOrCreate(SaveData);
+        const saveData = saveDataOf(this.world);
         if (hostWindow.fullscreenChanged) saveData.save(DISPLAY_DOCUMENT, {fullscreen: hostWindow.fullscreen});
         if (this._restored) return;
         this._restored = true;

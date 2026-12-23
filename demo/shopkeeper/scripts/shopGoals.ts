@@ -1,6 +1,6 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {SaveData} from "@jsengine/engine/saveData";
+import {saveDataOf} from "@jsengine/engine/saveData";
 import {formatHudText} from "@jsengine/engine/ui";
 import {CONFIG_FILE} from "./configFile";
 import {difficultyOf} from "./runOptions";
@@ -16,7 +16,7 @@ const ANY_DAY = 0;
 type GoalTest = (goal: ShopGoal) => boolean;
 
 export class ShopGoals extends Resource {
-    public readonly earned = new Set<string>();
+    public earned = new Set<string>();
     public readonly unannounced: string[] = [];
 }
 
@@ -27,8 +27,8 @@ function withinDays(days: number, goal: ShopGoal): boolean {
 export function shopGoalsOf(world: World): ShopGoals {
     const loaded = world.resources.tryGet(ShopGoals);
     if (loaded !== undefined) return loaded;
-    const goals = world.resources.insert(new ShopGoals()), saved = world.resources.getOrCreate(SaveData).load(GOALS_DOCUMENT);
-    for (const id of saved?.earned ?? []) goals.earned.add(id);
+    const goals = world.resources.insert(new ShopGoals());
+    goals.earned = saveDataOf(world).load(GOALS_DOCUMENT).earned;
     return goals;
 }
 
@@ -43,7 +43,7 @@ function earnGoals(world: World, isReached: GoalTest): void {
         goals.earned.add(goal.id);
         goals.unannounced.push(goal.id);
     }
-    world.resources.getOrCreate(SaveData).save(GOALS_DOCUMENT, {earned: [...goals.earned]});
+    saveDataOf(world).save(GOALS_DOCUMENT, goals);
 }
 
 export function earnSaleGoals(world: World, {goods, kind: visitorKind}: Readonly<Visit>, priceGold: number): void {
