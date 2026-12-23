@@ -1,17 +1,17 @@
 import {WHITE_RGB} from "../../../engine/rendering/packedRgb";
 import type {PixelFramebuffer} from "../pixelFramebuffer";
+import {RUN_END, RUN_FIELDS, RUN_KIND, RUN_START, SOLID} from "./readyPicture";
+import type {ReadyPicture, SpritePixelSource} from "./readyPicture";
+import type {ReadyPictures} from "./readyPictures";
 import {SpriteSourceRow} from "./spriteSourceRow";
 
+export type {SpritePixelSource} from "./readyPicture";
+
 const NO_LOADED_SOURCE_ROW = -1;
+const ONE_COLUMN = 1;
 
 export interface SpritePixelRasterizerConfig {
     maxDepthFade: number;
-}
-
-export interface SpritePixelSource {
-    readonly sizeX: number;
-    readonly sizeY: number;
-    readonly rgba: Uint8Array;
 }
 
 export interface SpritePixelClip {
@@ -32,10 +32,12 @@ export class SpritePixelRasterizer {
     private config!: SpritePixelRasterizerConfig;
     private sourceColumns = new Int32Array(0);
     private readonly sourceRow = new SpriteSourceRow();
+    private readyPictures: ReadyPictures | undefined;
 
-    public beginFrame(framebuffer: PixelFramebuffer, config: SpritePixelRasterizerConfig): void {
+    public beginFrame(framebuffer: PixelFramebuffer, config: SpritePixelRasterizerConfig, readyPictures?: ReadyPictures): void {
         this.framebuffer = framebuffer;
         this.config = config;
+        this.readyPictures = config.maxDepthFade === Number.POSITIVE_INFINITY ? readyPictures : undefined;
     }
 
     public blitSprite(
@@ -51,7 +53,13 @@ export class SpritePixelRasterizer {
         const left = Math.max(0, xPx, clip.left), right = Math.min(framebufferWidthPx, xPx + destinationWidthPx, clip.right);
         const top = Math.max(0, yPx, clip.top), bottom = Math.min(framebuffer.heightPx, yPx + destinationHeightPx, clip.bottom);
         if (left >= right || top >= bottom) return;
-        framebuffer.markDrawn(left, top, right, bottom);
+        const inFront = framebuffer.isInFrontOfEverything(depth);
+        framebuffer.markDrawnAt(depth, left, top, right, bottom);
+        const ready = inFront && sizeX > ONE_COLUMN && Number.isInteger(xPx) && Number.isInteger(yPx) ? this.readyPictures?.pictureOrUndefined(image, destinationWidthPx, tint) : undefined;
+        if (ready !== undefined) {
+            this.blitReady(ready, xPx, yPx, destinationHeightPx, left, top, right, bottom, depth, opacity);
+            return;
+        }
 
         const spanPx = Math.ceil(right - left);
         if (this.sourceColumns.length < spanPx) this.sourceColumns = new Int32Array(spanPx);
@@ -94,6 +102,20 @@ export class SpritePixelRasterizer {
                 if (depths[index] < depth) continue;
                 depths[index] = depth;
                 pixels[index] = rowPixels[column];
+            }
+        }
+    }
+
+    private blitReady(picture: ReadyPicture, xPx: number, yPx: number, destinationHeightPx: number, left: number, top: number, right: number, bottom: number, depth: number, opacity: number): void {
+        const {pixels, runs, firstRunOfRow, widthPx, rows} = picture, framebuffer = this.framebuffer, framebufferWidthPx = framebuffer.widthPx;
+        const firstColumn = left - xPx, endColumn = right - xPx;
+        for (let y = top; y < bottom; y++) {
+            const row = Math.floor((y - yPx) * rows / destinationHeightPx), from = row * widthPx, to = y * framebufferWidthPx + xPx, endRun = firstRunOfRow[row + 1];
+            for (let run = firstRunOfRow[row]; run < endRun; run += RUN_FIELDS) {
+                const start = Math.max(firstColumn, runs[run + RUN_START]), end = Math.min(endColumn, runs[run + RUN_END]);
+                if (start >= end) continue;
+                if (opacity >= 1 && runs[run + RUN_KIND] === SOLID) framebuffer.copyPixels(to + start, depth, pixels, from + start, from + end);
+                else framebuffer.blendPixels(to + start, depth, pixels, from + start, from + end, opacity);
             }
         }
     }
