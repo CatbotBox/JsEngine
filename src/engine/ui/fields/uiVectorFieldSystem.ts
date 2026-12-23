@@ -8,7 +8,7 @@ import {acceptsUiInput} from "../input/uiInputTarget";
 import {UiNumberField} from "./uiNumberField";
 import {UiNumberFieldSystem} from "./uiNumberFieldSystem";
 import {steppedNumber} from "./uiNumberValue";
-import {draggedSteps, SCRUB_THRESHOLD_UNITS, UiStepGesture} from "./uiStepGesture";
+import {UiScrub, UiStepGesture} from "./uiStepGesture";
 import {UiVectorField} from "./uiVectorField";
 import {isVectorAxisMixed, setVectorAxisValue, vectorAxisBit, vectorAxisCount, vectorAxisValue} from "./uiVectorFieldAxes";
 import {UI_VECTOR_FIELD_PART_ROLES, UiVectorFieldPart} from "./uiVectorFieldPart";
@@ -22,8 +22,7 @@ import type {SystemCtor} from "../../core/system";
 export class UiVectorFieldSystem extends System {
     private readonly _fields = this.createEntityQuery([UiVectorField, UiVectorFieldState]);
     private _scrubbedLabel: Entity = NULL_ENTITY;
-    private _scrubbing = false;
-    private _scrubStartX = 0;
+    private readonly _scrub = new UiScrub();
     private _scrubStartValue = 0;
     private _scrubsMixed = false;
     private readonly _mixedScrub = new UiStepGesture();
@@ -81,8 +80,7 @@ export class UiVectorFieldSystem extends System {
         const vector = part === undefined ? undefined : this.vectorOf(part);
         if (part === undefined || vector === undefined) return;
         this._scrubbedLabel = press.target;
-        this._scrubbing = false;
-        this._scrubStartX = press.x;
+        this._scrub.press(press.x);
         this._scrubStartValue = this.valueFieldOf(part)?.value ?? vectorAxisValue(vector, part.axis);
         this._scrubsMixed = isVectorAxisMixed(vector, part.axis);
         this._mixedScrub.start();
@@ -95,10 +93,8 @@ export class UiVectorFieldSystem extends System {
             this._scrubbedLabel = NULL_ENTITY;
             return;
         }
-        const distance = drag.x - this._scrubStartX;
-        if (!this._scrubbing && Math.abs(distance) < SCRUB_THRESHOLD_UNITS) return;
-        this._scrubbing = true;
-        const steps = draggedSteps(distance);
+        if (!this._scrub.passesThreshold(drag)) return;
+        const steps = this._scrub.stepsAt(drag);
         if (this._scrubsMixed) {
             this._mixedScrub.dragTo(events, {target: part.field, index: part.axis}, drag, steps);
             return;
