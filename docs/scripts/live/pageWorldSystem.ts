@@ -136,7 +136,13 @@ export class ReaderPageWorldSystem extends ReaderSystem {
             const {x, y} = this.entityManager.getComponent<UiOffset>(button, UiOffset)!, {width, height} = this.entityManager.getComponent<UiSize>(button, UiSize)!;
             return {x, y: y + down, columns: width, rows: height};
         });
-        return form === "page" ? [...this.solidsOf(shown), ...buttons] : buttons;
+        return form === "page" ? [...this.solidsOf(shown), ...this.menuButtonOver(shown), ...buttons] : buttons;
+    }
+
+    private menuButtonOver({article, layout: {kind, sideMenu}}: ShownPage): readonly SolidPlace[] {
+        if (kind !== "wide" || sideMenu === "shown") return [];
+        const {x, y, width, height} = this.rectOf(this.shell.menuShow), page = this.rectOf(article);
+        return [{x: x - page.x, y: y - page.y, columns: width, rows: height}];
     }
 
     private solidsOf({article, built: {blocks}, layout: {text}}: ShownPage): readonly SolidPlace[] {

@@ -9,6 +9,7 @@ import {WorldAction} from "../../docs/scripts/live/components";
 import {ENABLED_ENTITIES} from "../../docs/scripts/live/sceneView";
 import {screenRectOf} from "../../docs/scripts/look/screenRect";
 import {mostScroll} from "../../docs/scripts/page/pagePosition";
+import {ReaderShell} from "../../docs/scripts/shell/components";
 import {stopExampleWorlds} from "./exampleRun";
 import {runReader} from "./testing/readerRun";
 import type {ReaderRunOptions, ScreenPoint} from "./testing/readerRun";
@@ -164,6 +165,20 @@ describe("the page as a meadow", () => {
             expect(placesOf(run, "Wandering").filter(sheep => texts.some(text => isTouching(sheep, text)))).toEqual([]);
             expect(texts.some(({x, y, heightUnits}) => Math.abs(onScreen(run, {x, y: y + heightUnits * HALF}).y - run.reading.pointIn(code, HALF, 1).y) < 1)).toBe(true);
         }
+    }, RUN_TIMEOUT_MS);
+
+    test("the sheep keep off the button that shows the menu", async () => {
+        const run = await openFlock(LAPTOP, "&menu=hidden"), {world, shown} = run.reading;
+        const [{menuShow}] = run.reading.shownWith(ReaderShell).map(entity => run.reading.component(entity, ReaderShell));
+        const button = run.reading.middleOf(menuShow);
+        const isOverButton = ({x, y, widthUnits, heightUnits}: Area): boolean => {
+            const least = onScreen(run, {x: x - widthUnits * HALF, y: y - heightUnits * HALF}), most = onScreen(run, {x: x + widthUnits * HALF, y: y + heightUnits * HALF});
+            return least.x < button.x && button.x < most.x && least.y < button.y && button.y < most.y;
+        };
+        expect(areasOf(run, "Obstacle").filter(isOverButton).length).toBe(1);
+        run.reading.reader.wantedRows = mostScroll(world, shown.scroller);
+        await run.run(TICKS_WATCHED);
+        expect(areasOf(run, "Obstacle").filter(isOverButton).length).toBe(1);
     }, RUN_TIMEOUT_MS);
 
     test("the flock is there when the page opens at a heading", async () => {
