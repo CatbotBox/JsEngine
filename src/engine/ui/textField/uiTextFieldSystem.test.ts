@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {attachChildren, componentOf, createUiTestWorld, focusOn, namedEvents, pointerAt, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import {attachChildren, componentOf, createUiTestWorld, CTRL, CTRL_SHIFT, focusOn, namedEvents, pointerAt, SHIFT, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
@@ -26,9 +26,6 @@ const SCREEN_HEIGHT = 12;
 const DOUBLE_SCALE = 2;
 const PAST_DOUBLE_CLICK_MS = 1000;
 const NO_FOCUS = "none";
-const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
-const CTRL_SHIFT: Modifiers = {...NO_MODIFIERS, ctrl: true, shift: true};
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const FIELD_EVENT_TYPES: ReadonlySet<string> = new Set(["change", "submit", "cancel", "focus", "blur", "shortcut"]);
 
 function down(x: number, y: number, modifiers: Modifiers = NO_MODIFIERS, button: PointerButton = PointerButton.Left): InputEvent {

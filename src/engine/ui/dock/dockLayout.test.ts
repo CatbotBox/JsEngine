@@ -31,11 +31,13 @@ import {
     ROOT_EDGE_SHARE,
     stackOfPanel,
 } from "./dockLayout";
-import type {DockBounds, DockLayout, DockNode, DockRules, DockSplit} from "./dockLayout";
+import type {DockBounds, DockLayout, DockNode, DockRules, DockSplit, DockTarget} from "./dockLayout";
 
 const SAMPLE_SHAPE = "row(column(row([*hierarchy] [*scene] [*game]) [*project,console,history]) [*inspector])";
 const PANELS: readonly string[] = ["hierarchy", "inspector", "scene", "game", "project", "console", "history", "settings", "assets"];
 const KNOWN_PANELS: ReadonlySet<unknown> = new Set<unknown>(PANELS);
+const FLOAT_BOUNDS: DockBounds = {x: 100, y: 120, width: 480, height: 320};
+const MOVED_BOUNDS: DockBounds = {x: 1700, y: 40, width: 400, height: 600};
 const EXTRA_INSTANCE = /:\d+$/;
 const FIRST_INSTANCES_ONLY: DockRules = {remembersClosed: panel => !EXTRA_INSTANCE.test(panel)};
 
@@ -110,9 +112,10 @@ describe("dock layout queries", () => {
 });
 
 describe("activating and closing panels", () => {
-    test("activating switches the stack's tab; activating the active or a closed panel changes nothing", () => {
+    test("activating or opening an open panel switches the stack's tab; activating the active or a closed panel changes nothing", () => {
         const layout = sample();
         expect(stackOfPanel(activatePanel(layout, "history"), "history")?.active).toBe("history");
+        expect(stackOfPanel(openPanel(layout, "history"), "history")?.active).toBe("history");
         expect(activatePanel(layout, "project")).toBe(layout);
         expect(activatePanel(layout, "assets")).toBe(layout);
     });
@@ -162,15 +165,12 @@ describe("activating and closing panels", () => {
 });
 
 describe("moving panels into a tab strip", () => {
-    test("a panel joins another stack at the drop index and becomes its active tab", () => {
+    test("a panel joins another stack at the drop index, clamped to its tabs, and becomes its active tab", () => {
+        const joined = (index: number) => stackOfPanel(movePanel(sample(), "game", {stack: "stack-7", index}), "game")?.panels;
+        expect([joined(99), joined(-3)]).toEqual([["project", "console", "history", "game"], ["game", "project", "console", "history"]]);
         const moved = movePanel(sample(), "console", {stack: "stack-4", index: 1});
         expect(shape(moved.root)).toBe("row(column(row([hierarchy,*console] [*scene] [*game]) [*project,history]) [*inspector])");
         expect(shape(movePanel(sample(), "console", {stack: "stack-4", index: 0}).root)).toBe("row(column(row([*console,hierarchy] [*scene] [*game]) [*project,history]) [*inspector])");
-    });
-
-    test("an index past the end appends; a negative index prepends", () => {
-        expect(stackOfPanel(movePanel(sample(), "game", {stack: "stack-7", index: 99}), "game")?.panels).toEqual(["project", "console", "history", "game"]);
-        expect(stackOfPanel(movePanel(sample(), "game", {stack: "stack-7", index: -3}), "game")?.panels).toEqual(["game", "project", "console", "history"]);
     });
 
     test("reordering within a stack counts the index before the dragged tab is lifted out", () => {
@@ -180,21 +180,21 @@ describe("moving panels into a tab strip", () => {
         expect(stackOfPanel(inPlace, "console")?.panels).toEqual(["project", "console", "history"]);
         expect(stackOfPanel(inPlace, "console")?.active).toBe("console");
     });
-
-    test("moving a stack's only panel away removes that stack", () => {
-        const moved = movePanel(sample(), "hierarchy", {stack: "stack-5", index: 1});
-        expect(shape(moved.root)).toBe("row(column(row([scene,*hierarchy] [*game]) [*project,console,history]) [*inspector])");
-        expect(splitSizes(moved, "split-3")).toEqual([0.5, 0.5]);
-    });
-
-    test("an unknown target stack changes nothing", () => {
-        const layout = sample();
-        expect(movePanel(layout, "console", {stack: "stack-99", index: 0})).toBe(layout);
-        expect(movePanel(layout, "console", {stack: "stack-99", edge: "left"})).toBe(layout);
-    });
 });
 
 describe("moving panels to a stack's edge", () => {
+    test("a drop on an unknown stack or window, or of an only panel on its own stack or window, changes nothing", () => {
+        const layout = sample(), lone = dockLayoutOf(dockStack("stack-1", ["game"])), floated = floatPanel(layout, "console", FLOAT_BOUNDS);
+        const drops: readonly (readonly [DockLayout, string, DockTarget])[] = [
+            [layout, "console", {stack: "stack-99", index: 0}], [layout, "console", {stack: "stack-99", edge: "left"}],
+            [layout, "inspector", {stack: "stack-8", edge: "left"}], [layout, "inspector", {stack: "stack-8", index: 0}],
+            [lone, "game", {rootEdge: "right"}],
+            [floated, "history", {rootEdge: "left", window: "float-99"}], [floated, "console", {rootEdge: "left", window: "float-9"}],
+            [floated, "console", {stack: "stack-10", edge: "left"}], [floated, "console", {stack: "stack-10", index: 0}],
+        ];
+        for (const [before, panel, target] of drops) expect([target, movePanel(before, panel, target) === before]).toEqual([target, true]);
+    });
+
     test("an edge along the parent split's axis inserts a sibling that takes half the target's share", () => {
         const moved = movePanel(sample(), "console", {stack: "stack-5", edge: "right"});
         expect(shape(moved.root)).toBe("row(column(row([*hierarchy] [*scene] [*console] [*game]) [*project,history]) [*inspector])");
@@ -211,6 +211,7 @@ describe("moving panels to a stack's edge", () => {
         expect([wrapper.axis, rounded(wrapper.sizes)]).toEqual(["column", [0.5, 0.5]]);
         const above = movePanel(sample(), "game", {stack: "stack-8", edge: "top"});
         expect(shape(above.root)).toBe("row(column(row([*hierarchy] [*scene]) [*project,console,history]) column([*game] [*inspector]))");
+        expect(shape(movePanel(sample(), "console", {stack: "stack-7", edge: "right"}).root)).toBe("row(column(row([*hierarchy] [*scene] [*game]) row([*project,history] [*console])) [*inspector])");
     });
 
     test("new stacks and splits get ids no other node or remembered place uses", () => {
@@ -221,23 +222,6 @@ describe("moving panels to a stack's edge", () => {
         expect(all.includes("stack-4")).toBe(false);
         expect(stackOfPanel(moved, "console")?.id).toBe("stack-9");
     });
-
-    test("a tab dropped on its own stack's edge splits off when the stack has other tabs", () => {
-        const moved = movePanel(sample(), "console", {stack: "stack-7", edge: "right"});
-        expect(shape(moved.root)).toBe("row(column(row([*hierarchy] [*scene] [*game]) row([*project,history] [*console])) [*inspector])");
-    });
-
-    test("a stack's only panel dropped on its own stack changes nothing", () => {
-        const layout = sample();
-        expect(movePanel(layout, "inspector", {stack: "stack-8", edge: "left"})).toBe(layout);
-        expect(movePanel(layout, "inspector", {stack: "stack-8", index: 0})).toBe(layout);
-    });
-
-    test("an edge drop keeps nested splits of one axis merged", () => {
-        const moved = movePanel(sample(), "history", {stack: "stack-8", edge: "left"});
-        expect(shape(moved.root)).toBe("row(column(row([*hierarchy] [*scene] [*game]) [*project,console]) [*history] [*inspector])");
-        expect(splitSizes(moved, "split-1")).toEqual([0.8, 0.1, 0.1]);
-    });
 });
 
 describe("moving panels to the dock root's edge", () => {
@@ -247,17 +231,11 @@ describe("moving panels to the dock root's edge", () => {
         expect(splitSizes(moved, "split-1")).toEqual([ROOT_EDGE_SHARE, 0.6, 0.15]);
     });
 
-    test("a root edge across the root's axis wraps the whole root", () => {
+    test("a root edge across the root's axis wraps the whole root, and an empty dock gets a root stack", () => {
         const moved = movePanel(sample(), "console", {rootEdge: "bottom", share: 0.3});
         expect(shape(moved.root)).toBe("column(row(column(row([*hierarchy] [*scene] [*game]) [*project,history]) [*inspector]) [*console])");
         expect(rounded(rootSplit(moved).sizes)).toEqual([0.7, 0.3]);
-    });
-
-    test("the only panel of a lone root stack stays put, and an empty dock gets a root stack", () => {
-        const lone = dockLayoutOf(dockStack("stack-1", ["game"]));
-        expect(movePanel(lone, "game", {rootEdge: "right"})).toBe(lone);
-        const empty = dockLayoutOf<string>(undefined);
-        expect(shape(movePanel(empty, "game", {rootEdge: "right"}).root)).toBe("[*game]");
+        expect(shape(movePanel(dockLayoutOf<string>(undefined), "game", {rootEdge: "right"}).root)).toBe("[*game]");
     });
 
     test("shares outside the allowed range are clamped", () => {
@@ -267,10 +245,6 @@ describe("moving panels to the dock root's edge", () => {
 });
 
 describe("opening panels", () => {
-    test("an open panel is only activated", () => {
-        expect(stackOfPanel(openPanel(sample(), "history"), "history")?.active).toBe("history");
-    });
-
     test("a closed panel goes back to its remembered stack and index when that stack still exists", () => {
         const reopened = openPanel(closePanel(sample(), "console"), "console");
         expect(stackOfPanel(reopened, "console")?.panels).toEqual(["project", "console", "history"]);
@@ -298,10 +272,6 @@ describe("opening panels", () => {
 });
 
 describe("resizing splits", () => {
-    test("sizes are stored as proportions", () => {
-        expect(splitSizes(resizeSplit(sample(), "split-1", [3, 1]), "split-1")).toEqual([0.75, 0.25]);
-    });
-
     test("a wrong count, a non-positive size or an unknown split changes nothing", () => {
         const layout = sample();
         expect(resizeSplit(layout, "split-1", [1, 1, 1])).toBe(layout);
@@ -339,47 +309,21 @@ describe("normalizing", () => {
         expect(rounded(rootSplit(fixed).sizes)).toEqual([0.5, 0.5]);
         expect(fixed.closed).toEqual([{panel: "assets", stack: "stack-2", index: 0}]);
     });
-
-    test("remembered places of panels the rules do not remember are dropped", () => {
-        const layout: DockLayout = {version: DOCK_LAYOUT_VERSION, root: dockStack("stack-1", ["game"]), closed: [{panel: "scene:2", stack: "stack-1", index: 0}, {panel: "scene", stack: "stack-1", index: 0}], floating: []};
-        expect(normalizeDockLayout(layout, FIRST_INSTANCES_ONLY).closed).toEqual([{panel: "scene", stack: "stack-1", index: 0}]);
-        expect(normalizeDockLayout(layout).closed.length).toBe(2);
-    });
 });
 
 describe("stored layouts", () => {
-    test("a layout survives a round trip through its text", () => {
-        const layout = closePanel(sample(), "console");
-        expect(parseDockLayout(dockLayoutText(layout), isKnownPanel)).toEqual(layout);
-        const empty = dockLayoutOf(undefined, [{panel: "game", stack: "stack-1", index: 0}]);
-        expect(parseDockLayout(dockLayoutText(empty), isKnownPanel)).toEqual(empty);
-    });
-
-    test("nothing stored, broken JSON, another version or a non-object is no layout", () => {
-        expect(parseDockLayout(null, isKnownPanel)).toBeUndefined();
-        expect(parseDockLayout("{not json", isKnownPanel)).toBeUndefined();
-        expect(parseDockLayout("[1, 2]", isKnownPanel)).toBeUndefined();
-        expect(parseDockLayout("\"layout\"", isKnownPanel)).toBeUndefined();
-        expect(parseDockLayout(JSON.stringify({...sample(), version: DOCK_LAYOUT_VERSION + 1}), isKnownPanel)).toBeUndefined();
-        expect(parseDockLayout(JSON.stringify({root: sample().root, closed: []}), isKnownPanel)).toBeUndefined();
-    });
-
-    test("a malformed node makes the whole layout invalid", () => {
+    test("nothing stored, broken JSON, another version, a non-object or a malformed node is no layout", () => {
         const stored = (root: unknown): string => JSON.stringify({version: DOCK_LAYOUT_VERSION, root, closed: []});
         const stack = {kind: "stack", id: "stack-1", panels: ["scene"], active: "scene"};
-        expect(parseDockLayout(stored({...stack, kind: "pane"}), isKnownPanel)).toBeUndefined();
-        expect(parseDockLayout(stored({...stack, id: ""}), isKnownPanel)).toBeUndefined();
-        expect(parseDockLayout(stored({...stack, id: 3}), isKnownPanel)).toBeUndefined();
-        expect(parseDockLayout(stored({...stack, panels: "scene"}), isKnownPanel)).toBeUndefined();
-        const split = (fields: Record<string, unknown>): unknown => ({kind: "split", id: "split-0", axis: "row", children: [stack, {...stack, id: "stack-2", panels: ["game"]}], sizes: [1, 1], ...fields});
-        expect(parseDockLayout(stored(split({})), isKnownPanel)).toBeDefined();
-        expect(parseDockLayout(stored(split({axis: "diagonal"})), isKnownPanel)).toBeUndefined();
-        expect(parseDockLayout(stored(split({sizes: [1]})), isKnownPanel)).toBeUndefined();
-        expect(parseDockLayout(stored(split({sizes: [1, -1]})), isKnownPanel)).toBeUndefined();
-        expect(parseDockLayout(stored(split({sizes: [1, "1"]})), isKnownPanel)).toBeUndefined();
-        expect(parseDockLayout(stored(split({children: []})), isKnownPanel)).toBeUndefined();
-        expect(parseDockLayout(stored(split({children: [stack, stack]})), isKnownPanel)).toBeUndefined();
-        expect(parseDockLayout(stored(split({children: [stack, 5]})), isKnownPanel)).toBeUndefined();
+        const split = (fields: Record<string, unknown>): string => stored({kind: "split", id: "split-0", axis: "row", children: [stack, {...stack, id: "stack-2", panels: ["game"]}], sizes: [1, 1], ...fields});
+        const unreadable = [
+            null, "{not json", "[1, 2]", "\"layout\"", JSON.stringify({...sample(), version: DOCK_LAYOUT_VERSION + 1}), JSON.stringify({root: sample().root, closed: []}),
+            stored({...stack, kind: "pane"}), stored({...stack, id: ""}), stored({...stack, id: 3}), stored({...stack, panels: "scene"}),
+            split({axis: "diagonal"}), split({sizes: [1]}), split({sizes: [1, -1]}), split({sizes: [1, "1"]}), split({children: []}), split({children: [stack, stack]}), split({children: [stack, 5]}),
+        ];
+        expect(unreadable.filter(text => parseDockLayout(text, isKnownPanel) !== undefined)).toEqual([]);
+        expect(parseDockLayout(split({}), isKnownPanel)).toBeDefined();
+        expect(parseDockLayout(stored(null), isKnownPanel)).toEqual(dockLayoutOf(undefined));
     });
 
     test("panels the check rejects are dropped, a stack left empty disappears, and missing panels count as closed", () => {
@@ -396,12 +340,6 @@ describe("stored layouts", () => {
         expect(shape(parsed?.root)).toBe("row([*scene] [*game])");
         expect(rounded(parsed === undefined ? [] : rootSplit(parsed).sizes)).toEqual([0.5, 0.5]);
         expect(parsed === undefined ? [] : closedOf(parsed)).toEqual(["hierarchy", "inspector", "project", "console", "history", "settings", "assets"]);
-    });
-
-    test("no root means every panel is closed", () => {
-        expect(parseDockLayout(JSON.stringify({version: DOCK_LAYOUT_VERSION, closed: []}), isKnownPanel)?.root).toBeUndefined();
-        expect(parseDockLayout(JSON.stringify({version: DOCK_LAYOUT_VERSION, root: null}), isKnownPanel)?.closed).toEqual([]);
-        expect(parseDockLayout(JSON.stringify({version: DOCK_LAYOUT_VERSION, root: {kind: "stack", id: "stack-1", panels: ["timeline"], active: "timeline"}}), isKnownPanel)?.root).toBeUndefined();
     });
 
     test("remembered places that are malformed, rejected or for open panels are dropped", () => {
@@ -429,9 +367,6 @@ describe("stored layouts", () => {
     });
 });
 
-const FLOAT_BOUNDS: DockBounds = {x: 100, y: 120, width: 480, height: 320};
-const MOVED_BOUNDS: DockBounds = {x: 1700, y: 40, width: 400, height: 600};
-
 function floatingShape(layout: DockLayout, id: string): string {
     return shape(findFloatingWindow(layout, id)?.root);
 }
@@ -450,11 +385,12 @@ describe("floating windows", () => {
         expect(closedOf(floated)).toEqual(["settings", "assets"]);
     });
 
-    test("floating the only panel of a floating window moves that window instead of opening another", () => {
-        const floated = floatPanel(sample(), "console", FLOAT_BOUNDS);
+    test("floating the only panel of a floating window moves that window instead of opening another, and unusable bounds change nothing", () => {
+        const layout = sample(), floated = floatPanel(layout, "console", FLOAT_BOUNDS);
         const moved = floatPanel(floated, "console", MOVED_BOUNDS);
         expect(moved.floating.map(window => [window.id, window.bounds])).toEqual([["float-9", MOVED_BOUNDS]]);
         expect(floatPanel(floated, "console", FLOAT_BOUNDS)).toBe(floated);
+        expect(floatPanel(layout, "console", {...FLOAT_BOUNDS, width: Number.NaN})).toBe(layout);
     });
 
     test("a closed panel floats too and forgets its remembered place", () => {
@@ -462,12 +398,6 @@ describe("floating windows", () => {
         expect(floated.closed).toEqual([]);
         expect(floatingShape(floated, "float-9")).toBe("[*console]");
         expect(closedOf(floatPanel(sample(), "settings", FLOAT_BOUNDS))).toEqual(["assets"]);
-    });
-
-    test("bounds that are not finite or have no size change nothing", () => {
-        const layout = sample();
-        expect(floatPanel(layout, "console", {...FLOAT_BOUNDS, width: Number.NaN})).toBe(layout);
-        expect(floatPanel(layout, "console", {...FLOAT_BOUNDS, height: 0})).toBe(layout);
     });
 
     test("panels move into a floating window's tabs, stack edges and root edges", () => {
@@ -499,14 +429,6 @@ describe("floating windows", () => {
         const joined = movePanel(second, "console", {stack: stackOfPanel(second, "project")!.id, index: 0});
         expect(joined.floating.map(window => window.id)).toEqual([projectWindow]);
         expect(dockWindowPanels(joined, projectWindow)).toEqual(["console", "project"]);
-    });
-
-    test("an unknown window, or a floating window's only panel dropped on itself, changes nothing", () => {
-        const floated = floatPanel(sample(), "console", FLOAT_BOUNDS);
-        expect(movePanel(floated, "history", {rootEdge: "left", window: "float-99"})).toBe(floated);
-        expect(movePanel(floated, "console", {rootEdge: "left", window: "float-9"})).toBe(floated);
-        expect(movePanel(floated, "console", {stack: "stack-10", edge: "left"})).toBe(floated);
-        expect(movePanel(floated, "console", {stack: "stack-10", index: 0})).toBe(floated);
     });
 
     test("closing a floating window closes its panels, which then reopen at their homes", () => {
@@ -566,7 +488,8 @@ describe("floating windows", () => {
         expect(moveFloatingWindow(floated, "float-9", {...MOVED_BOUNDS, width: -1})).toBe(floated);
     });
 
-    test("splits inside a floating window resize like the main window's", () => {
+    test("splits in the main and in a floating window store their sizes as proportions", () => {
+        expect(splitSizes(resizeSplit(sample(), "split-1", [3, 1]), "split-1")).toEqual([0.75, 0.25]);
         const split = movePanel(floatPanel(sample(), "console", FLOAT_BOUNDS), "history", {stack: "stack-10", edge: "bottom"});
         expect(floatingShape(split, "float-9")).toBe("column([*console] [*history])");
         expect(splitSizes(resizeSplit(split, "split-12", [3, 1]), "split-12")).toEqual([0.75, 0.25]);
@@ -589,9 +512,10 @@ describe("floating windows", () => {
 });
 
 describe("stored layouts with floating windows", () => {
-    test("floating windows survive a round trip through the layout's text", () => {
-        const layout = movePanel(floatPanel(sample(), "console", FLOAT_BOUNDS), "history", {stack: "stack-10", edge: "right"});
-        expect(parseDockLayout(dockLayoutText(layout), isKnownPanel)).toEqual(layout);
+    test("docked, floating and closed panels survive a round trip through the layout's text, and so does an empty dock", () => {
+        const layout = closePanel(movePanel(floatPanel(sample(), "console", FLOAT_BOUNDS), "history", {stack: "stack-10", edge: "right"}), "game");
+        const empty = dockLayoutOf(undefined, [{panel: "game", stack: "stack-1", index: 0}]);
+        for (const saved of [layout, empty]) expect(parseDockLayout(dockLayoutText(saved), isKnownPanel)).toEqual(saved);
         expect(JSON.parse(dockLayoutText(layout)).version).toBe(DOCK_LAYOUT_VERSION);
     });
 

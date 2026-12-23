@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {componentOf, createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, CTRL, CTRL_SHIFT, SHIFT, stepWith, tapKey} from "../../testing/uiTestRig";
 import {BeforeTranslationSystemGroup, createSystems, ENTITIES_INCLUDING_DISABLED, EntityQuery, NULL_ENTITY, System, Unchanged, World} from "../../core";
 import type {Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
@@ -59,9 +59,6 @@ const SCROLL_STRIDE_ROWS = 37;
 const FRUITS = ["apple", "banana", "cherry", "date", "elderberry"];
 const ROW_PREFAB_PATH = "prefabs/row.prefab.json";
 const ROW_PREFAB_PADDING = 2;
-const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
-const CTRL_SHIFT: Modifiers = {...NO_MODIFIERS, ctrl: true, shift: true};
 const ENABLED_ONLY = {includeEntity: true as const};
 
 function fruitLabel(index: number): string {

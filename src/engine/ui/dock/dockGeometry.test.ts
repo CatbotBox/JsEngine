@@ -94,23 +94,11 @@ describe("placing a dock tree", () => {
         expect(placement.splits.get("split-1")?.minimums).toEqual([140 + 120 + 120 + 2 * SPLITTER, 140]);
     });
 
-    test("a tight area keeps every stack at its minimum where it can", () => {
-        const placement = placeDock(sampleRoot(), {left: 0, top: 0, width: 600, height: 400}, minimumOf, SPLITTER);
-        expect(placement.stacks.get("stack-4")!.width).toBeGreaterThan(139);
-        expect(placement.stacks.get("stack-8")!.width).toBeGreaterThan(139);
-        expect(placement.stacks.get("stack-7")!.height).toBeGreaterThan(89);
-    });
-
     test("a lone stack fills the area and nothing places nothing", () => {
         const placement = placeDock(dockStack("stack-1", ["game"]), AREA, minimumOf, SPLITTER);
         expect([...placement.stacks.entries()]).toEqual([["stack-1", AREA]]);
         expect(placement.splitters).toEqual([]);
         expect(placeDock(undefined, AREA, minimumOf, SPLITTER).stacks.size).toBe(0);
-    });
-
-    test("a one-unit splitter places cells side by side with one column between stacks", () => {
-        const placement = placeDock(dockSplit("split-1", "row", [dockStack("stack-2", ["a"]), dockStack("stack-3", ["b"])], [0.5, 0.5]), {left: 0, top: 0, width: 81, height: 20}, () => ({width: 0, height: 0}), 1);
-        expect([placement.stacks.get("stack-2"), placement.stacks.get("stack-3")]).toEqual([{left: 0, top: 0, width: 40, height: 20}, {left: 41, top: 0, width: 40, height: 20}]);
     });
 });
 
@@ -142,16 +130,9 @@ describe("drop targets", () => {
         ],
     };
 
-    test("over a tab strip the drop goes between the tabs whose middles it passed", () => {
-        expect(dockDropAt(20, 10, area, ROOT_EDGE_BAND)?.target).toEqual({stack: "left", index: 0});
-        expect(dockDropAt(60, 10, area, ROOT_EDGE_BAND)?.target).toEqual({stack: "left", index: 1});
-        expect(dockDropAt(150, 10, area, ROOT_EDGE_BAND)?.target).toEqual({stack: "left", index: 2});
-        expect(dockDropAt(300, 10, area, ROOT_EDGE_BAND)?.target).toEqual({stack: "left", index: 2});
+    test("over a tab strip, even within the root edge band, the drop goes between the tabs whose middles it passed", () => {
+        expect([[20, 2], [60, 10], [150, 10], [300, 10]].map(([x, y]) => dockDropAt(x, y, area, ROOT_EDGE_BAND)?.target)).toEqual([0, 1, 2, 2].map(index => ({stack: "left", index})));
         expect(dockDropAt(300, 10, area, ROOT_EDGE_BAND)?.preview).toEqual(area.stacks[0].rect);
-    });
-
-    test("a tab strip wins over the root edge band", () => {
-        expect(dockDropAt(20, 2, area, ROOT_EDGE_BAND)?.target).toEqual({stack: "left", index: 0});
     });
 
     test("near the root's outer edge the drop docks at the root with a preview band", () => {

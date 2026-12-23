@@ -1,10 +1,10 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, fixedWidth, focusOn, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, CTRL, fixedWidth, focusOn, SHIFT, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
 import {Children} from "../../translation/children";
@@ -29,8 +29,6 @@ const ROW_Y = 0;
 const PRESS_X = 2;
 const STEP = 0.25;
 const SCRUB_STEPS = 2;
-const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const QUARTERS: Partial<UiNumberField> = {value: 1, min: 0, max: 10, step: STEP, decimals: 2};
 
 function pointer(type: "pointerDown" | "pointerUp" | "pointerMove", x: number): InputEvent {

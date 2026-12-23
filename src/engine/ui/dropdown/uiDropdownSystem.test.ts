@@ -1,12 +1,11 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {FAKE_TEXT_METRICS, NARROW_ADVANCE, RescalableFakeTextMetrics, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
-import {centreOf, componentOf, createUiTestWorld, drawnTextsOf, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {ALT, centreOf, componentOf, createUiTestWorld, drawnTextsOf, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
 import type {DrawnText} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
-import {NO_MODIFIERS} from "../../input/inputEvent";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {TextColor} from "../../rendering/textColor";
 import {Children} from "../../translation/children";
@@ -55,7 +54,6 @@ const VISIBLE_ROWS = 4;
 const EMPTY_X = 35;
 const EMPTY_Y = 11;
 const DROPDOWN_ROW_Y = 0;
-const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
 
 function typed(text: string): InputEvent {
     return {type: "text", text};

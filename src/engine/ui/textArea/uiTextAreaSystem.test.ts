@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
-import {attachChildren, componentOf, createUiTestWorld, fixedSize, focusOn, namedEvents, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import {attachChildren, componentOf, createUiTestWorld, CTRL, CTRL_SHIFT, fixedSize, focusOn, namedEvents, SHIFT, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
@@ -29,9 +29,6 @@ const SCREEN_HEIGHT = 12;
 const AREA_WIDTH = 10;
 const AREA_ROWS = 3;
 const PAST_DOUBLE_CLICK_MS = 1000;
-const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
-const CTRL_SHIFT: Modifiers = {...NO_MODIFIERS, ctrl: true, shift: true};
 const FIELD_EVENT_TYPES: ReadonlySet<string> = new Set(["change", "submit", "cancel"]);
 
 function click(x: number, y: number, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {

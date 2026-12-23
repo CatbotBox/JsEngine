@@ -1,14 +1,13 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {centreOf, componentOf, createUiTestWorld, drawnTextsOf, stepWith, tapKey} from "../../testing/uiTestRig";
+import {attachChildren, centreOf, clickAt, componentOf, createUiTestWorld, CTRL, drawnTextsOf, labelled, stepWith, tapKey} from "../../testing/uiTestRig";
 import type {DrawnText} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
 import type {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
@@ -33,11 +32,6 @@ const SCREEN_HEIGHT = 8;
 const NARROW_WIDTH = 16;
 const SHORT_MS = 16;
 const CELL_CENTRE = 0.5;
-const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
-
-function clickAt(x: number, y: number, button: PointerButton = PointerButton.Left): InputEvent[] {
-    return [{type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button, x, y, ...NO_MODIFIERS}, {type: "pointerUp", button, x, y, ...NO_MODIFIERS}];
-}
 
 describe("UiTabs", () => {
     let world: World;
@@ -79,13 +73,13 @@ describe("UiTabs", () => {
 
     function createTabs(titles: string[], closable: boolean): void {
         pages = titles.map(label => entityManager.createEntity(`page${label}`, [
-            Object.assign(new UiText(), {text: `${label} page`}),
+            labelled(`${label} page`),
             Object.assign(new UiSize(), {widthMode: "fill", heightMode: "fill"}),
             new UiInteractable(),
             new UiFocusable(),
         ]));
-        tabs = entityManager.createEntity("tabs", [Object.assign(new UiTabs(), {titles, closable}), new Children(...pages)]);
-        for (const page of pages) entityManager.addComponent(page, new Parent(tabs));
+        tabs = entityManager.createEntity("tabs", [Object.assign(new UiTabs(), {titles, closable})]);
+        attachChildren(entityManager, tabs, pages);
         settle();
         settle();
     }
