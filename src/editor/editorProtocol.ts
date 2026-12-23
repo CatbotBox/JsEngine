@@ -103,6 +103,8 @@ export interface CreateEntityRequest {
     readonly name?: string;
     readonly parent?: Entity;
     readonly components?: EditorComponentValues;
+    readonly recordId?: number;
+    readonly scene?: EditorSceneRef;
 }
 
 export interface DestroyEntityRequest {
@@ -141,9 +143,9 @@ export interface SerializeEntitiesRequest {
     readonly entities: readonly Entity[];
 }
 
-export interface GetEntityLinksRequest {
-    readonly op: "getEntityLinks";
-    readonly entities: readonly Entity[];
+export interface CaptureEntitiesRequest {
+    readonly op: "captureEntities";
+    readonly groups: readonly (readonly Entity[])[];
 }
 
 export interface EditorSceneRef {
@@ -277,6 +279,7 @@ export interface ImportSnapshotRequest {
     readonly gameplayTicks?: number;
     readonly unlistedResources?: UnlistedResources;
     readonly recordIds?: readonly EditorRecordId[];
+    readonly nextRecordIds?: readonly EditorNextRecordId[];
     readonly editSnapshotRecordIds?: readonly EditorRecordId[];
 }
 
@@ -385,7 +388,7 @@ export type EditorRequest =
     | SetParentRequest
     | RenumberSubtreeRequest
     | SerializeEntitiesRequest
-    | GetEntityLinksRequest
+    | CaptureEntitiesRequest
     | InstantiateEntitiesRequest
     | GetPrefabOverridesRequest
     | GetEntitySystemsRequest
@@ -545,9 +548,15 @@ export interface EditorEntitySummary {
     readonly sceneId: number;
 }
 
+export interface EditorNextRecordId {
+    readonly sceneId: number;
+    readonly nextRecordId: number;
+}
+
 export interface ListEntitiesResult {
     readonly entities: readonly EditorEntitySummary[];
     readonly scenes: readonly EditorSceneRef[];
+    readonly nextRecordIds: readonly EditorNextRecordId[];
     readonly activeSceneId: number;
     readonly editedSceneIds: readonly number[];
 }
@@ -645,6 +654,17 @@ export interface EditorEntityLinks {
     readonly resources: readonly EditorLinkedResource[];
 }
 
+export interface EditorCapturedEntities {
+    readonly documentText: string;
+    readonly entities: readonly Entity[];
+    readonly recordIds: readonly EditorRecordId[];
+    readonly links: EditorEntityLinks;
+}
+
+export interface CaptureEntitiesResult {
+    readonly groups: readonly EditorCapturedEntities[];
+}
+
 export interface InstantiateEntitiesResult {
     readonly roots: readonly Entity[];
     readonly entities: readonly Entity[];
@@ -652,9 +672,15 @@ export interface InstantiateEntitiesResult {
     readonly report: SceneLoadReport;
 }
 
+export interface EditorPrefabEntity {
+    readonly entity: Entity;
+    readonly id: number;
+}
+
 export interface PrefabOverridesResult {
     readonly sourcePath: string;
     readonly overrides: readonly string[];
+    readonly entities: readonly EditorPrefabEntity[];
 }
 
 export type EditorComponentAccess = "write" | "read" | "optional" | "required";
@@ -735,6 +761,7 @@ export interface EditorSystemDetails extends EditorSystemRunState {
 
 export interface ApplyPrefabInstanceResult {
     readonly documentText: string;
+    readonly entities: readonly EditorPrefabEntity[];
 }
 
 export interface UpdatePrefabInstancesResult {
@@ -869,6 +896,7 @@ export interface ExportSnapshotResult {
     readonly gameplayTicks: number;
     readonly entities: readonly Entity[];
     readonly records: readonly (EditorRecordRef | null)[];
+    readonly nextRecordIds: readonly EditorNextRecordId[];
     readonly editSnapshotText?: string;
     readonly editSnapshotRecords?: readonly number[];
     readonly editSnapshotRecordIds?: readonly EditorRecordId[];
@@ -937,7 +965,7 @@ export interface EditorResultByOp {
     readonly setParent: EditorEntityDetails;
     readonly renumberSubtree: RenumberSubtreeResult;
     readonly serializeEntities: SerializeEntitiesResult;
-    readonly getEntityLinks: EditorEntityLinks;
+    readonly captureEntities: CaptureEntitiesResult;
     readonly instantiateEntities: InstantiateEntitiesResult;
     readonly getPrefabOverrides: PrefabOverridesResult;
     readonly getEntitySystems: EntitySystemsResult;
@@ -1035,8 +1063,21 @@ export interface EditorBlueprintTraceEvent {
     readonly hitBreakpoint?: string;
 }
 
+export interface EditorNoticeEvent {
+    readonly kind: "notice";
+    readonly level: "info" | "warn";
+    readonly text: string;
+}
+
+export interface EditorPrefabsOutdatedEvent {
+    readonly kind: "prefabsOutdated";
+    readonly sourcePaths: readonly string[];
+}
+
 export type EditorEvent =
     | EditorConsoleEvent
+    | EditorNoticeEvent
+    | EditorPrefabsOutdatedEvent
     | EditorWorldStoppedEvent
     | EditorModeChangedEvent
     | EditorGameCameraChangedEvent

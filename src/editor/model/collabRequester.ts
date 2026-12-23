@@ -60,7 +60,7 @@ interface SubtreeBeforeMove {
 }
 
 const READ_ONLY_OPS: ReadonlySet<EditorOp> = new Set<EditorOp>([
-    "describeSchemas", "listEntities", "getEntity", "getField", "serializeEntities", "getEntityLinks", "getPrefabOverrides", "getEntitySystems", "listSystems", "getSystem",
+    "describeSchemas", "listEntities", "getEntity", "getField", "serializeEntities", "captureEntities", "getPrefabOverrides", "getEntitySystems", "listSystems", "getSystem",
     "pickEntities", "setEditorCamera", "getViewInfo", "pickUiNodes", "getUiViewInfo", "setSelection", "exportSnapshot", "describeAssetTypes", "getTickStats", "getResource", "listSettings",
     "defaultResourceFields", "getNetworkStats", "setBlueprintDebug", "clearBlueprintDebug",
 ]);
@@ -282,24 +282,12 @@ export class CollabRequester implements EditorRequester {
         await records.ensure();
         const path = this.pathForNewRoots(request.parent ?? null, undefined);
         if (path === undefined) return await this.forwardedStructural(request);
-        const recordIds = await this.sink.allocateRecordIds(path, 1);
-        const created = await this.forwardedStructural(request);
-        const root = await this.renumbered(path, created.entity, recordIds);
-        return await this.world.raw.request({op: "getEntity", entity: root});
-    }
-
-    private async renumbered(path: string, root: Entity, recordIds: readonly CollabRecordId[]): Promise<Entity> {
-        const {records, raw} = this.world;
-        const serialized = await raw.request({op: "serializeEntities", entities: [root]});
-        await records.refresh();
-        const summary = records.summaryOf(root);
+        const [recordId] = await this.sink.allocateRecordIds(path, 1);
         const sceneId = records.sceneIdOf(path);
-        if (summary === undefined || sceneId === undefined) return root;
-        await this.forwardedStructural({op: "destroyEntity", entity: root});
-        const placed: InstantiateEntitiesRequest = {op: "instantiateEntities", documentText: serialized.documentText, parent: summary.parent, siblingIndex: summary.siblingIndex, recordIds};
-        const created = await this.forwardedStructural(summary.parent === null ? {...placed, scene: {id: sceneId, path}} : placed);
-        await this.sendInstantiated(path, serialized.documentText, created, summary.parent, null);
-        return created.roots[FIRST];
+        const created = await this.forwardedStructural(sceneId === undefined ? {...request, recordId} : {...request, recordId, scene: {id: sceneId, path}});
+        const {documentText, entities, recordIds} = await this.world.raw.request({op: "serializeEntities", entities: [created.entity]});
+        await this.sendInstantiated(path, documentText, {roots: [created.entity], entities, recordIds}, request.parent ?? null, null);
+        return created;
     }
 
     private async instantiate(request: InstantiateEntitiesRequest): Promise<InstantiateEntitiesResult> {
@@ -319,7 +307,7 @@ export class CollabRequester implements EditorRequester {
         return created;
     }
 
-    private async sendInstantiated(path: string, documentText: string, created: InstantiateEntitiesResult, parent: Entity | null, prefabSourcePath: string | null): Promise<void> {
+    private async sendInstantiated(path: string, documentText: string, created: Pick<InstantiateEntitiesResult, "roots" | "entities" | "recordIds">, parent: Entity | null, prefabSourcePath: string | null): Promise<void> {
         const {records} = this.world;
         const recordIds = assignedRecordIds(created.recordIds);
         const first = created.roots[FIRST];
@@ -348,7 +336,7 @@ export class CollabRequester implements EditorRequester {
         await this.sink.sentInServerOrder(ref.path, {kind: "revertPrefab", target: ref.recordId, paths: request.paths ?? null, documentText, recordIds});
         await records.ensure();
         const root = records.entityOf(ref.path, ref.recordId);
-        return root === undefined ? {sourcePath, overrides: []} : await raw.request({op: "getPrefabOverrides", entity: root});
+        return root === undefined ? {sourcePath, overrides: [], entities: []} : await raw.request({op: "getPrefabOverrides", entity: root});
     }
 
     private async updatePrefabInstances(request: UpdatePrefabInstancesRequest): Promise<UpdatePrefabInstancesResult> {

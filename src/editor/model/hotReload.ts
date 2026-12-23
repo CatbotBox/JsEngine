@@ -69,6 +69,7 @@ export function importSnapshotRequest(exported: ExportSnapshotResult): ImportSna
         mode: exported.mode,
         gameplayTicks: exported.gameplayTicks,
         recordIds: recordIdsOfRecords(exported.records),
+        nextRecordIds: exported.nextRecordIds,
         editSnapshotRecordIds: exported.editSnapshotRecordIds,
     };
 }

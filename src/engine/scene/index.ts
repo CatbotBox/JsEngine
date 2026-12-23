@@ -142,7 +142,7 @@ export {
 } from "./inputMapSchema";
 export {inferComponentSchema} from "./inferredSchema";
 export {EditorOnly} from "./editorOnly";
-export {PrefabInstance} from "./prefabInstance";
+export {PrefabInstance, PrefabInstanceEntity} from "./prefabInstance";
 export {
     ACTIVE_SCENE_RESOURCE_NAME,
     ActiveScene,
@@ -189,6 +189,7 @@ export {
     sceneDocumentText,
     sceneJsonEquals,
 } from "./sceneDocument";
+export {nextEntityIdOf, nextIdAfter, withNextEntityId} from "./nextEntityId";
 export type {SceneDocument, SceneEntityRecord, SceneFieldValues, SceneJsonObject, SceneJsonValue} from "./sceneDocument";
 export {platformSceneAssetLoader} from "./sceneAssets";
 export {assetReferencePreloads, preloadAssetReferences} from "./assetPreload";
@@ -196,7 +197,7 @@ export {assetReferencesOfEditedFields, assetReferencesOfFields, LOAD_ON_DEMAND_F
 export type {DataAssetSource, SceneAssetKind, SceneAssetLoader} from "./sceneAssets";
 export type {AssetPreload} from "./assetPreload";
 export type {SceneAssetReference} from "./sceneAssetReferences";
-export {serializeEntities, serializeWorld} from "./sceneSerialization";
+export {serializeEntities, serializeEntityGroups, serializeWorld} from "./sceneSerialization";
 export {encodeSavedFields, savedFieldJson} from "./savedFields";
 export {deserializeInto, instantiateDocument} from "./sceneDeserialization";
 export {PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY} from "./sceneDocumentPaths";

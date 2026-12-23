@@ -1,18 +1,21 @@
 import {isSceneJsonObject, PARENT_COMPONENT_NAME, refersToEntities, SCENE_INSTANCE_COMPONENT_NAME} from "../../engine/scene";
 import type {ComponentSchemaRegistry, FieldType, SceneDocument, SceneFieldValues, SceneJsonObject, SceneJsonValue} from "../../engine/scene";
-import {componentOverridePath, fieldOverridePath} from "../model/prefabInstancePaths";
-import {childEntityPath, documentTree, entityPathsOf, entityPropertyPath, ROOT_ENTITY_PATH} from "./prefabDocumentTree";
+import {componentOverridePath, entityPropertyPath, fieldOverridePath, prefabIdInPath, ROOT_ENTITY_PATH} from "../model/prefabInstancePaths";
+import {indicesParentsFirst, prefabEntityPath} from "./prefabDocumentTree";
 import type {DocumentTree} from "./prefabDocumentTree";
+import {matchPrefabEntities, overridesRecordedIn, PREFAB_INSTANCE_COMPONENT_NAME} from "./prefabMatching";
 
-export const PREFAB_INSTANCE_COMPONENT_NAME = "PrefabInstance";
 export const ROOT_DEFAULT_OVERRIDE_TYPES: readonly string[] = ["LocalPosition", "LocalRotation"];
 export const ENTITY_NAME_PROPERTY = "@name";
 export const ENTITY_ENABLED_PROPERTY = "@enabled";
+export const ENTITY_REMOVED_PROPERTY = "@removed";
+export const CHILDREN_ADDED_PROPERTY = "@added";
 const OUTSIDE_REFERENCE = "<outside>";
+const NO_REFERENCE = null;
 
 export function isComparedComponent(typeName: string, isRoot: boolean): boolean {
-    if (typeName === PARENT_COMPONENT_NAME || typeName === PREFAB_INSTANCE_COMPONENT_NAME || typeName === SCENE_INSTANCE_COMPONENT_NAME) return false;
-    return !isRoot || !ROOT_DEFAULT_OVERRIDE_TYPES.includes(typeName);
+    if (typeName === PREFAB_INSTANCE_COMPONENT_NAME || typeName === SCENE_INSTANCE_COMPONENT_NAME) return false;
+    return !isRoot || (typeName !== PARENT_COMPONENT_NAME && !ROOT_DEFAULT_OVERRIDE_TYPES.includes(typeName));
 }
 
 function nearlyEqual(a: SceneJsonValue, b: SceneJsonValue): boolean {
@@ -25,19 +28,14 @@ function nearlyEqual(a: SceneJsonValue, b: SceneJsonValue): boolean {
     return keys.every(key => b[key] !== undefined && nearlyEqual(a[key], b[key]));
 }
 
-class DocumentView {
-    public readonly tree: DocumentTree;
-    public readonly pathByIndex: Map<number, string>;
-
-    public constructor(public readonly document: SceneDocument) {
-        this.tree = documentTree(document);
-        this.pathByIndex = entityPathsOf(document, this.tree);
+class ComparedDocument {
+    public constructor(private readonly tree: DocumentTree, private readonly referenceTo: (index: number) => string | null) {
     }
 
     public referencedPath(value: SceneJsonValue): SceneJsonValue {
         if (typeof value !== "number") return value;
         const index = this.tree.indexById.get(value);
-        return index === undefined ? OUTSIDE_REFERENCE : this.pathByIndex.get(index) ?? OUTSIDE_REFERENCE;
+        return index === undefined ? OUTSIDE_REFERENCE : this.referenceTo(index);
     }
 
     public withReferencedPaths(type: FieldType, value: SceneJsonValue): SceneJsonValue {
@@ -62,15 +60,15 @@ class DocumentView {
 }
 
 function fieldValuesDiffer(
-    registry: ComponentSchemaRegistry | undefined,
+    registry: ComponentSchemaRegistry,
     typeName: string,
     key: string,
-    prefab: DocumentView,
+    prefab: ComparedDocument,
     prefabValue: SceneJsonValue,
-    instance: DocumentView,
+    instance: ComparedDocument,
     instanceValue: SceneJsonValue,
 ): boolean {
-    const field = registry?.byName(typeName)?.fields.find(candidate => candidate.key === key);
+    const field = registry.byName(typeName)?.fields.find(candidate => candidate.key === key);
     if (field !== undefined && refersToEntities(field)) {
         return !nearlyEqual(prefab.withReferencedPaths(field, prefabValue), instance.withReferencedPaths(field, instanceValue));
     }
@@ -78,12 +76,12 @@ function fieldValuesDiffer(
 }
 
 function diffComponents(
-    registry: ComponentSchemaRegistry | undefined,
+    registry: ComponentSchemaRegistry,
     path: string,
     isRoot: boolean,
-    prefab: DocumentView,
+    prefab: ComparedDocument,
     prefabComponents: {readonly [typeName: string]: SceneFieldValues},
-    instance: DocumentView,
+    instance: ComparedDocument,
     instanceComponents: {readonly [typeName: string]: SceneFieldValues},
     overrides: string[],
 ): void {
@@ -106,29 +104,33 @@ function diffComponents(
     }
 }
 
-export function diffPrefabOverrides(prefabDocument: SceneDocument, instanceDocument: SceneDocument, registry?: ComponentSchemaRegistry): string[] {
-    const prefab = new DocumentView(prefabDocument);
-    const instance = new DocumentView(instanceDocument);
+export function diffPrefabOverrides(prefabDocument: SceneDocument, instanceDocument: SceneDocument, registry: ComponentSchemaRegistry): string[] {
+    const match = matchPrefabEntities(prefabDocument, instanceDocument);
+    const {prefabTree, instanceTree, instanceIndexOf, prefabIndexOf, leftoverPrefabIdOf} = match;
+    const pathOf = (prefabIndex: number) => prefabEntityPath(prefabDocument, prefabTree, prefabIndex);
+    const prefab = new ComparedDocument(prefabTree, index => instanceIndexOf.has(index) ? pathOf(index) : NO_REFERENCE);
+    const instance = new ComparedDocument(instanceTree, index => {
+        const prefabIndex = prefabIndexOf.get(index);
+        return prefabIndex === undefined ? OUTSIDE_REFERENCE : pathOf(prefabIndex);
+    });
     const overrides: string[] = [];
-    const visit = (prefabIndex: number | undefined, instanceIndex: number | undefined, path: string) => {
-        if (prefabIndex === undefined || instanceIndex === undefined) {
-            overrides.push(path);
-            return;
-        }
+    for (const prefabIndex of indicesParentsFirst(prefabTree)) {
+        const path = pathOf(prefabIndex);
         const isRoot = path === ROOT_ENTITY_PATH;
         const prefabRecord = prefabDocument.entities[prefabIndex];
+        const instanceIndex = instanceIndexOf.get(prefabIndex);
+        if (instanceIndex === undefined) {
+            if (match.listedPrefabIds.has(prefabRecord.id)) overrides.push(entityPropertyPath(path, ENTITY_REMOVED_PROPERTY));
+            continue;
+        }
         const instanceRecord = instanceDocument.entities[instanceIndex];
         if (!isRoot && prefabRecord.name !== instanceRecord.name) overrides.push(entityPropertyPath(path, ENTITY_NAME_PROPERTY));
         if (prefabRecord.enabled !== instanceRecord.enabled) overrides.push(entityPropertyPath(path, ENTITY_ENABLED_PROPERTY));
         diffComponents(registry, path, isRoot, prefab, prefabRecord.components, instance, instanceRecord.components, overrides);
-        const prefabChildren = prefab.tree.childrenOf(prefabIndex);
-        const instanceChildren = instance.tree.childrenOf(instanceIndex);
-        const count = Math.max(prefabChildren.length, instanceChildren.length);
-        for (let child = 0; child < count; child++) visit(prefabChildren[child], instanceChildren[child], childEntityPath(path, child));
-    };
-    const prefabRoot = prefab.tree.roots[0];
-    const instanceRoot = instance.tree.roots[0];
-    if (prefabRoot === undefined || instanceRoot === undefined) return prefabRoot === instanceRoot ? [] : [ROOT_ENTITY_PATH];
-    visit(prefabRoot, instanceRoot, ROOT_ENTITY_PATH);
-    return overrides;
+        const hasAdded = instanceTree.childrenOf(instanceIndex).some(child => !prefabIndexOf.has(child) && !leftoverPrefabIdOf.has(child));
+        if (hasAdded) overrides.push(entityPropertyPath(path, CHILDREN_ADDED_PROPERTY));
+    }
+    const leftoverIds = new Set(leftoverPrefabIdOf.values());
+    const recorded = overridesRecordedIn(instanceDocument.entities[instanceTree.roots[0]]);
+    return [...overrides, ...recorded.filter(path => leftoverIds.has(prefabIdInPath(path)))];
 }

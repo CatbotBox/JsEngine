@@ -13,7 +13,7 @@ function summary(entity: number, name: string | null, parent: number | null, sib
 }
 
 function listing(sceneId: number, entities: readonly EditorEntitySummary[]): ListEntitiesResult {
-    return {entities, scenes: [{id: sceneId, path: LEVEL}], activeSceneId: sceneId, editedSceneIds: []};
+    return {entities, scenes: [{id: sceneId, path: LEVEL}], nextRecordIds: [], activeSceneId: sceneId, editedSceneIds: []};
 }
 
 describe("selection across a scene reload", () => {

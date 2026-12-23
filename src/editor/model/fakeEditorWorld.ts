@@ -50,7 +50,7 @@ export class FakeEditorWorld {
     protected answer(request: EditorRequest): EditorResult {
         switch (request.op) {
             case "listEntities":
-                return {entities: [...this.entities.keys()].map(entity => this.summaryOf(entity)), scenes: [], activeSceneId: FAKE_SCENE_ID, editedSceneIds: []};
+                return {entities: [...this.entities.keys()].map(entity => this.summaryOf(entity)), scenes: [], nextRecordIds: [], activeSceneId: FAKE_SCENE_ID, editedSceneIds: []};
             case "describeSchemas":
                 return {components: [], resources: []};
             case "describeAssetTypes":

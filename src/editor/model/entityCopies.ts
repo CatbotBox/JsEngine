@@ -10,11 +10,12 @@ export interface CopiedEntities {
     readonly links: SubtreeLinks;
 }
 
-export async function copiedEntities(context: UndoContext & LinkShapes, roots: readonly Entity[]): Promise<CopiedEntities> {
-    const {documentText, entities} = await context.client.request({op: "serializeEntities", entities: roots});
-    const links = await context.client.request({op: "getEntityLinks", entities: roots});
-    const refs = entities.map(entity => context.refs.refOf(entity));
-    return {documentText, entities: refs, links: linksOwnedBy(storedLinksOf(context.refs, links, context), new Set(refs))};
+export async function copiedEntityGroups(context: UndoContext & LinkShapes, groups: readonly (readonly Entity[])[]): Promise<CopiedEntities[]> {
+    const captured = await context.client.request({op: "captureEntities", groups});
+    return captured.groups.map(({documentText, entities, links}) => {
+        const refs = entities.map(entity => context.refs.refOf(entity));
+        return {documentText, entities: refs, links: linksOwnedBy(storedLinksOf(context.refs, links, context), new Set(refs))};
+    });
 }
 
 export class CreatedHandles {

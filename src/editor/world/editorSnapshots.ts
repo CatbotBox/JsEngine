@@ -32,6 +32,7 @@ export function exportWorldSnapshot(world: World, registry: ComponentSchemaRegis
         gameplayTicks: state.gameplayTicks,
         entities: saved.entities,
         records: recordIds.recordRefsOf(saved.entities),
+        nextRecordIds: recordIds.nextRecordIds(),
     };
     if (state.mode === "edit" || state.editSnapshot === undefined) return exported;
     const recordByEntity = new Map<Entity, number>();

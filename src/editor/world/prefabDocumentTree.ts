@@ -1,9 +1,7 @@
 import {isSceneJsonObject, PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY} from "../../engine/scene";
 import type {SceneDocument, SceneEntityRecord} from "../../engine/scene";
+import {ROOT_ENTITY_PATH} from "../model/prefabInstancePaths";
 
-export const ROOT_ENTITY_PATH = "";
-
-const PATH_SEPARATOR = "/";
 const UNORDERED_SIBLING = Number.POSITIVE_INFINITY;
 
 export interface DocumentTree {
@@ -45,47 +43,23 @@ export function documentTree(document: SceneDocument): DocumentTree {
     return {roots, indexById, childrenOf: index => children.get(index) ?? NO_CHILDREN};
 }
 
-export function childEntityPath(parentPath: string, childIndex: number): string {
-    return parentPath === ROOT_ENTITY_PATH ? `${childIndex}` : `${parentPath}${PATH_SEPARATOR}${childIndex}`;
-}
-
-export function entityPropertyPath(entityPath: string, property: string): string {
-    return `${entityPath}${PATH_SEPARATOR}${property}`;
-}
-
-export function entityPathsOf(document: SceneDocument, tree: DocumentTree = documentTree(document)): Map<number, string> {
-    const paths = new Map<number, string>();
-    const root = tree.roots[0];
-    if (root === undefined) return paths;
-    const visit = (index: number, path: string) => {
-        if (paths.has(index)) return;
-        paths.set(index, path);
-        tree.childrenOf(index).forEach((child, childIndex) => visit(child, childEntityPath(path, childIndex)));
-    };
-    visit(root, ROOT_ENTITY_PATH);
-    return paths;
-}
-
-export function subtreeRecordIndices(document: SceneDocument, rootIndex: number): number[] {
-    const tree = documentTree(document);
-    const included = new Set<number>();
-    const visit = (index: number) => {
-        if (included.has(index)) return;
-        included.add(index);
+export function indicesParentsFirst(tree: DocumentTree): number[] {
+    const ordered = new Set<number>();
+    const visit = (index: number): void => {
+        if (ordered.has(index)) return;
+        ordered.add(index);
         for (const child of tree.childrenOf(index)) visit(child);
     };
-    visit(rootIndex);
-    return [...included].sort((a, b) => a - b);
+    if (tree.roots.length > 0) visit(tree.roots[0]);
+    return [...ordered];
 }
 
-export function subtreeDocument(document: SceneDocument, rootIndex: number): SceneDocument {
-    const included = subtreeRecordIndices(document, rootIndex);
-    const entities = included.map(index => {
-        const record = document.entities[index];
-        if (index !== rootIndex) return record;
-        const components = {...record.components};
-        delete components[PARENT_COMPONENT_NAME];
-        return {id: record.id, name: record.name, enabled: record.enabled, components};
-    });
-    return {format: document.format, version: document.version, entities};
+export function prefabEntityPath(document: SceneDocument, tree: DocumentTree, index: number): string {
+    return index === tree.roots[0] ? ROOT_ENTITY_PATH : `${document.entities[index].id}`;
+}
+
+export function withoutParent(record: SceneEntityRecord): SceneEntityRecord {
+    const components = {...record.components};
+    delete components[PARENT_COMPONENT_NAME];
+    return {id: record.id, name: record.name, enabled: record.enabled, components};
 }
