@@ -68,8 +68,4 @@ export class PixelDrawnTiles implements PixelFrameDrawnTiles {
         const endRow = bottomPx >= this._heightPx ? this._rows : Math.max(0, bottomPx) >> DRAWN_TILE_SHIFT;
         for (let row = firstRow; row < endRow; row++) this._drawn.fill(NOT_DRAWN, row * this._columns + firstColumn, row * this._columns + Math.max(firstColumn, endColumn));
     }
-
-    public markAll(): void {
-        this._drawn.fill(DRAWN);
-    }
 }

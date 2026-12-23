@@ -29,10 +29,10 @@ describe("PixelDrawnTiles", () => {
         expect(drawnTileList(tiles)).toEqual([0, 1, COLUMNS * ROWS - 1]);
     });
 
-    test("the next frame starts with nothing drawn and its own background, and markAll covers everything", () => {
+    test("the next frame starts with nothing drawn and its own background", () => {
         const tiles = new PixelDrawnTiles();
         tiles.begin(WIDTH_PX, HEIGHT_PX, BACKGROUND_PIXEL);
-        tiles.markAll();
+        tiles.mark(0, 0, WIDTH_PX, HEIGHT_PX);
         expect(drawnTileList(tiles).length).toBe(COLUMNS * ROWS);
         const drawn = tiles.drawn;
         tiles.begin(WIDTH_PX, HEIGHT_PX, OTHER_BACKGROUND_PIXEL);

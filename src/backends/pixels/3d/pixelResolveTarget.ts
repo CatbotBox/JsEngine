@@ -23,18 +23,26 @@ export class PixelResolveTarget implements RasterTarget {
     }
 
     public composite({width, height, supersampleX, supersampleY, sums}: SubsampleLayers): void {
-        const framebuffer = this.framebuffer, framebufferHeightPx = framebuffer.heightPx, blockPx = this.framebufferPixelsPerRasterPixel;
-        const averages = this.averagesFor(supersampleX * supersampleY);
-        framebuffer.markAllDrawn();
-        for (let row = 0, top = 0; row < height && top < framebufferHeightPx; row++, top += blockPx) {
-            const bottom = Math.min(framebufferHeightPx, top + blockPx);
-            for (let y = top; y < bottom; y++) this.blendRow(sums, row * width, averages, y);
+        const framebuffer = this.framebuffer, {widthPx, heightPx} = framebuffer, blockPx = this.framebufferPixelsPerRasterPixel, {nearestDepth} = sums;
+        const averages = this.averagesFor(supersampleX * supersampleY), nothingBehind = framebuffer.nothingDrawn;
+        for (let row = 0, top = 0; row < height && top < heightPx; row++, top += blockPx) {
+            const rowStart = row * width;
+            let first = rowStart, end = rowStart + width;
+            while (first < end && nearestDepth[first] === Number.POSITIVE_INFINITY) first++;
+            if (first === end) continue;
+            while (nearestDepth[end - 1] === Number.POSITIVE_INFINITY) end--;
+
+            const left = (first - rowStart) * blockPx, right = Math.min(widthPx, (end - rowStart) * blockPx), bottom = Math.min(heightPx, top + blockPx);
+            this.blendRow(sums, first, averages, top, left, right);
+            if (nothingBehind) framebuffer.repeatRow(left, top, right, bottom);
+            else for (let y = top + 1; y < bottom; y++) this.blendRow(sums, first, averages, y, left, right);
+            framebuffer.markDrawn(left, top, right, bottom);
         }
     }
 
-    private blendRow({nearestDepth, redAndBlue, greenAndUncovered}: SampleSums, firstSum: number, averages: Uint8Array, y: number): void {
-        const {widthPx, pixels, depth: depths} = this.framebuffer, blockPx = this.framebufferPixelsPerRasterPixel, rowEnd = (y + 1) * widthPx;
-        for (let left = y * widthPx, sum = firstSum; left < rowEnd; left += blockPx, sum++) {
+    private blendRow({nearestDepth, redAndBlue, greenAndUncovered}: SampleSums, firstSum: number, averages: Uint8Array, y: number, leftPx: number, rightPx: number): void {
+        const {widthPx, pixels, depth: depths} = this.framebuffer, blockPx = this.framebufferPixelsPerRasterPixel, rowEnd = y * widthPx + rightPx;
+        for (let left = y * widthPx + leftPx, sum = firstSum; left < rowEnd; left += blockPx, sum++) {
             const depth = nearestDepth[sum];
             if (depth === Number.POSITIVE_INFINITY) continue;
             const redAndBlueSum = redAndBlue[sum], greenAndUncoveredSum = greenAndUncovered[sum], uncovered = greenAndUncoveredSum >> UNCOVERED_COUNT_SHIFT;

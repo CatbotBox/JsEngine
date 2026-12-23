@@ -82,6 +82,19 @@ describe("PixelResolveTarget", () => {
         expect([0, 1].map(y => [0, 1].map(x => buffer.depthAt(x, y)))).toEqual([[MIDDLE, MIDDLE], [NEAR, MIDDLE]]);
     });
 
+    test("only the tiles it covers count as drawn, and the next frame clears every one of them", () => {
+        const columns = 24, rows = 8, block = 2, buffer = framebuffer(columns * block, rows * block), target = new PixelResolveTarget();
+        const isCovered = (cell: number): boolean => cell === 3 * columns + 7 || cell === 3 * columns + 8 || cell === 5 * columns + 1;
+        const depths = Array.from({length: columns * rows}, (_, cell) => isCovered(cell) ? NEAR : INF);
+        target.begin(buffer, block);
+        target.composite(layers(columns, rows, 1, 1, depths, new Array(columns * rows).fill(RED_RGB)));
+        expect(Array.from(buffer.drawnTiles.drawn)).toEqual([1, 1, 0]);
+        expect(Array.from(buffer.depth, depth => depth === NEAR)).toEqual(Array.from(buffer.pixels, (_, i) => isCovered(Math.floor(i / buffer.widthPx / block) * columns + Math.floor(i % buffer.widthPx / block))));
+        buffer.beginFrame({widthPx: buffer.widthPx, heightPx: buffer.heightPx}, BACKGROUND_RGB, 1);
+        expect(new Set(buffer.pixels).size).toBe(1);
+        expect(new Set(buffer.depth)).toEqual(new Set([INF]));
+    });
+
     test("merges flushes: a later batch only wins where it is nearer or ties", () => {
         const buffer = framebuffer(2, 1);
         const target = new PixelResolveTarget();
