@@ -31,11 +31,16 @@ export class AppUiTestWorld {
         return found;
     }
 
-    public entityNamed(name: string): Entity {
-        let found: Entity | undefined;
+    public entitiesNamed(name: string): Entity[] {
+        const found: Entity[] = [];
         new EntityQuery(this.world, [UiRect]).stream({}, EVERY_ENTITY).forEach(({entity}) => {
-            if (this.world.entityManager.nameOf(entity) === name) found = entity;
+            if (this.world.entityManager.nameOf(entity) === name) found.push(entity);
         });
+        return found;
+    }
+
+    public entityNamed(name: string): Entity {
+        const found = this.entitiesNamed(name).at(-1);
         if (found === undefined) throw new Error(`no UI entity is named ${name}`);
         return found;
     }

@@ -3,7 +3,7 @@ import {EASE_CURVE_FILE_FORMAT, EASE_CURVE_FILE_VERSION} from "@jsengine/engine/
 import type {EaseCurveKey} from "@jsengine/engine/animation";
 import {AUDIO_OPCODES, audioClipSidecarPathOf} from "@jsengine/engine/audio";
 import type {Entity} from "@jsengine/engine/core";
-import {UiInteractable, UiToggle} from "@jsengine/engine/ui";
+import {UiInteractable, UiRect, UiText, UiToggle} from "@jsengine/engine/ui";
 import {CURVE_PRESETS, UiCurveGraph} from "@jsengine/engine/ui/curve";
 import {curveFileKeys} from "../../model/curveEditing";
 import type {EditorSessionExtras} from "../../model/editorSession";
@@ -15,6 +15,7 @@ import {AUDIO_PREVIEW_TEST_SYSTEMS, AudioTestPlayer} from "./audioTestPlayer";
 import {dragCurveKey} from "./curveGraphTestInput";
 import {FieldFormTestWorld} from "./fieldFormTestHarness";
 import {EditorAppFileInspectorSystem} from "./fileInspector";
+import {schema} from "./inspectorFixtures";
 import {INSPECTOR_PANEL_NAME, INSPECTOR_PANEL_SCHEMAS} from "./inspectorPanelTestSchemas";
 
 const SCREEN_WIDTH = 60;
@@ -31,9 +32,11 @@ const [LINEAR] = CURVE_PRESETS;
 describe("the Inspector's file page", () => {
     let app: FieldFormTestWorld;
     let files: MemoryProjectTree;
+    let inspected: FakeInspectedWorld;
 
     beforeEach(() => {
         files = new MemoryProjectTree();
+        inspected = new FakeInspectedWorld();
         app = new FieldFormTestWorld(new MemoryPlatform(), {
             panelName: INSPECTOR_PANEL_NAME, schemas: INSPECTOR_PANEL_SCHEMAS, systems: [...AUDIO_PREVIEW_TEST_SYSTEMS, EditorAppFileInspectorSystem], screenWidth: SCREEN_WIDTH, screenHeight: SCREEN_HEIGHT,
         });
@@ -43,12 +46,16 @@ describe("the Inspector's file page", () => {
 
     async function inspect(path: string, text: string, extras: EditorSessionExtras = {}): Promise<void> {
         await files.write(path, text);
-        openFakeWorkspace(app.project, new FakeInspectedWorld().client, files, extras);
+        openFakeWorkspace(app.project, inspected.client, files, extras);
         await app.settle();
         await app.project.workspace!.openProjectFile(path);
         await app.settle();
     }
 
+    const textAt = (name: string): string | undefined => {
+        const {entityManager} = app.world, text = app.entitiesNamed(`fileInspector.${name}`)[0];
+        return text === undefined ? undefined : entityManager.getComponent<UiText>(text, UiText)?.text;
+    };
     const graph = (): Entity => app.entityNamed("fileInspector.curveGraph");
     const shownKeys = (): readonly EaseCurveKey[] | undefined => app.component(graph(), UiCurveGraph).curve?.keys;
     const savedKeys = (): readonly EaseCurveKey[] => curveFileKeys(files.text(HOP_PATH)!);
@@ -91,6 +98,41 @@ describe("the Inspector's file page", () => {
         files.announce([HOP_PATH]);
         await app.settle();
         expect([app.world.entityManager.isEnabled(graph()), shownKeys()]).toEqual([true, HOP_KEYS]);
+    });
+
+    test("a script shows its types and exports with their lines, and which components the running project knows", async () => {
+        inspected.schemas.push(schema("Spin", []));
+        await inspect("scripts/spin.ts", [
+            `componentSchema(Spin, "Spin").build();`,
+            `componentSchema(Lost, "LostThing").build();`,
+            `export class SpinSystem extends System {}`,
+            `export function spin(): void {}`,
+        ].join("\n"));
+        const rowOf = (name: string) => ["name", "type", "category", "line"].map(part => textAt(`outline-${name}-${part}`));
+        expect([textAt("outline-component"), rowOf("component-Spin"), rowOf("component-Lost")]).toEqual(["Components (2)", ["Spin", undefined, "Game", ":1"], ["Lost", `"LostThing"`, "not registered", ":2"]]);
+        expect([rowOf("system-SpinSystem"), rowOf("function-spin")]).toEqual([["SpinSystem", undefined, undefined, ":3"], ["spin", undefined, undefined, ":4"]]);
+    });
+
+    test("an image shows its picture as large as fits and its size, and follows a change of the file", async () => {
+        const pixels = (width: number, height: number) => `P6\n${width} ${height}\n255\n${"abc".repeat(width * height)}`;
+        await inspect("sprites/dot.ppm", pixels(2, 1));
+        const pictureBox = () => app.component(app.entityNamed("fileInspector.picture"), UiRect);
+        expect([app.shownTexts().includes("2 × 1"), pictureBox().height > 1]).toEqual([true, true]);
+        await files.write("sprites/dot.ppm", pixels(1, 3));
+        files.announce(["sprites/dot.ppm"]);
+        await app.settle();
+        expect([app.shownTexts().includes("1 × 3"), pictureBox().height]).toEqual([true, 14]);
+    });
+
+    test("a text file shows its first lines, a scene how many entities it has, and a broken or huge file says so", async () => {
+        await inspect("docs/long.md", Array.from({length: 40}, (_, line) => `line ${line}`).join("\r\n"));
+        expect(app.shownTexts().filter(text => text.startsWith("line")).length).toBe(12);
+        await inspect("scenes/one.scene.json", `{"format": "jsengine-scene", "version": 3, "entities": [{"id": 1, "name": "A", "enabled": true, "components": {}}, {"id": 2, "name": "B", "enabled": true, "components": {"Parent": {"entity": 1}}}]}`);
+        expect(["factEntitiesValue", "factRoot entitiesValue"].map(textAt)).toEqual(["2", "1"]);
+        await inspect("scenes/broken.scene.json", "{");
+        expect(app.shownTexts().some(text => text.includes("scenes/broken.scene.json"))).toBe(true);
+        await inspect("docs/huge.md", "x".repeat(70_000));
+        expect(app.shownTexts().includes("Larger than 64.0 KB, so its contents are not shown.")).toBe(true);
     });
 
     const preload = (): Entity => app.entityNamed("fileInspector.clipPreload");
