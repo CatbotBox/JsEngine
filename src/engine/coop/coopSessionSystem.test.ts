@@ -64,6 +64,16 @@ describe("CoopSessionSystem", () => {
         expect([client.state, session.stage, session.notice, takeCoopEnded(world)]).toEqual([NetworkClientState.Disconnected, CoopStage.Idle, undefined, true]);
     });
 
+    test("an ending nobody took is forgotten when the next session begins", () => {
+        const {world, session, server, sessions} = joinedPlayer();
+        leaveCoop(world);
+        sessions.run(SETTLE_MS);
+        expect(session.ended).toBe(true);
+        joinCoop(world, {url: server.url, address: ADDRESS, port: PORT});
+        sessions.run(SETTLE_MS);
+        expect([session.stage, takeCoopEnded(world)]).toEqual([CoopStage.Connected, false]);
+    });
+
     test("an address nothing answers at is explained, isn't remembered and ends no session", () => {
         const {world, session, sessions} = playerBesideServer();
         joinCoop(world, {url: memoryNetworkUrl(UNUSED_PORT), address: ADDRESS, port: UNUSED_PORT});

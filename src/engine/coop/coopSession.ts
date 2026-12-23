@@ -54,12 +54,17 @@ export function isHostingCoop(world: World): boolean {
     return session !== undefined && session.role === CoopRole.Hosting && session.stage !== CoopStage.Idle;
 }
 
-function begin(session: CoopSession, stage: CoopStage, role: CoopRole, address: string, port: number): void {
+function follow(session: CoopSession, stage: CoopStage, role: CoopRole, address: string, port: number): void {
     session.stage = stage;
     session.role = role;
     session.address = address;
     session.port = port;
     session.leaving = false;
+}
+
+function begin(session: CoopSession, stage: CoopStage, role: CoopRole, address: string, port: number): void {
+    session.ended = false;
+    follow(session, stage, role, address, port);
 }
 
 export function joinCoop(world: World, target: JoinTarget): void {
@@ -88,19 +93,22 @@ export function connectToOwnServer(world: World, session: CoopSession, port: num
 }
 
 export function finishCoop(session: CoopSession): void {
-    begin(session, CoopStage.Idle, CoopRole.Joining, NO_JOIN_ADDRESS, NO_JOIN_PORT);
+    follow(session, CoopStage.Idle, CoopRole.Joining, NO_JOIN_ADDRESS, NO_JOIN_PORT);
 }
 
 export function leaveCoop(world: World): void {
-    const session = coopSessionOf(world), local = world.resources.tryGet(LocalGameServer);
+    const session = coopSessionOf(world), local = world.resources.tryGet(LocalGameServer), client = world.resources.tryGet(NetworkClient);
     if (session.stage === CoopStage.StartingServer) {
         local?.stop();
         finishCoop(session);
         return;
     }
-    if (session.stage === CoopStage.Idle) adoptConnection(session);
+    if (session.stage === CoopStage.Idle) {
+        if (client === undefined || client.state === NetworkClientState.Disconnected) return;
+        adoptConnection(session);
+    }
     session.leaving = true;
-    world.resources.tryGet(NetworkClient)?.disconnect();
+    client?.disconnect();
     if (session.role === CoopRole.Hosting) local?.stop();
 }
 
