@@ -31,6 +31,12 @@ export const NetworkClientState = {
 
 export type NetworkClientState = typeof NetworkClientState[keyof typeof NetworkClientState];
 
+export interface ClientGameMessageHandlers {
+    joined(link: NetworkLink): void;
+    received(payload: Uint8Array): void;
+    disconnected(): void;
+}
+
 const NO_SCENE_PATH = "";
 const NO_DETAIL = "";
 const DISCONNECTED_BEFORE_CONNECTING_DETAIL = "disconnected before the connection was made";
@@ -42,6 +48,7 @@ const CONNECTED_COUNT = 1;
 const DISCONNECTED_COUNT = 0;
 
 export class NetworkClient extends Resource {
+    public gameMessages: ClientGameMessageHandlers | undefined;
     private _state: NetworkClientState = NetworkClientState.Disconnected;
     private _connectionId = NO_NETWORK_CONNECTION_ID;
     private _closeReason: NetworkCloseReason | undefined;
@@ -196,7 +203,7 @@ export class NetworkClient extends Resource {
 
     private receive(link: NetworkLink, commands: EntityCommandBuffer, scenes: SceneLoader | undefined): void {
         for (let payload = link.receive(); payload !== undefined; payload = link.receive()) {
-            const message = decodedOrClosed(this.codec, link, payload);
+            const message = decodedOrClosed(this.codec, link, payload, this.gameMessages);
             if (message === undefined || !this.handle(link, message, commands, scenes)) return;
         }
     }
@@ -209,6 +216,7 @@ export class NetworkClient extends Resource {
                 this._connectionId = message.connectionId;
                 this.entity = commands.createEntity(CLIENT_CONNECTION_ENTITY_NAME, [new NetworkConnection(message.connectionId)]);
                 this.loadScene(scenes, message.scenePath);
+                this.gameMessages?.joined(link);
                 return true;
             case NetworkMessageKind.LoadScene:
                 if (this._state !== NetworkClientState.Connected) return this.closeMalformed(link, `received LoadScene while ${this._state}`);
@@ -223,6 +231,9 @@ export class NetworkClient extends Resource {
                 if (this._state !== NetworkClientState.Connected) return this.closeMalformed(link, `received Snapshot while ${this._state}`);
                 this.snapshots.push(message.payload);
                 this.snapshotMessages.push(message);
+                return true;
+            case NetworkMessageKind.GameMessage:
+                this.gameMessages!.received(message.payload);
                 return true;
             case NetworkMessageKind.Hello:
                 return this.closeMalformed(link, "received Hello, which only clients send");
@@ -261,5 +272,6 @@ export class NetworkClient extends Resource {
         this._connectionId = NO_NETWORK_CONNECTION_ID;
         this._closeReason = reason;
         this._closeDetail = detail;
+        this.gameMessages?.disconnected();
     }
 }

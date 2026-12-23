@@ -88,7 +88,7 @@ export const REPLACED_BY_REJOINING = "joined again over another connection";
 
 export const GREETING_TOO_LARGE = "the room's greeting does not fit in a message";
 
-const FRAME_KIND_BYTES = 1;
+const FRAME_AND_MESSAGE_KIND_BYTES = 2;
 const LARGEST_ENTRY_OVERHEAD_BYTES = 512;
 const LARGEST_UTF8_BYTES_PER_UNIT = 3;
 const NO_REJOIN_TIME_MS = 0;
@@ -130,7 +130,7 @@ export class NetworkRoom<Presence, Role extends string, Received = never, Sent =
         private readonly nowMs: () => number = Date.now,
     ) {
         this.colors = settings.colors ?? DEFAULT_ROOM_COLORS;
-        this.maxPayloadBytes = settings.maxPayloadBytes ?? DEFAULT_NETWORK_LINK_SETTINGS.maxMessageBytes - FRAME_KIND_BYTES;
+        this.maxPayloadBytes = settings.maxPayloadBytes ?? DEFAULT_NETWORK_LINK_SETTINGS.maxMessageBytes - FRAME_AND_MESSAGE_KIND_BYTES;
         this.maxPresenceBytes = settings.maxPresenceBytes ?? DEFAULT_MAX_PRESENCE_BYTES;
         this.maxNameLength = settings.maxNameLength ?? DEFAULT_MAX_NAME_LENGTH;
         this.maxChatLength = settings.maxChatLength ?? DEFAULT_MAX_CHAT_LENGTH;

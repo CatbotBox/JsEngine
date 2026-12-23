@@ -250,7 +250,7 @@ describe("the network room", () => {
         game.greeting = "x".repeat(300_000);
         expect(new Peer(room).join("Ben").refusal()).toEqual([true, GREETING_TOO_LARGE]);
         expect(ana.names()).toEqual(["Ana"]);
-        expect(() => gameRoom({maxPresenceBytes: 100_000})).toThrow("above the 262143-byte message cap");
+        expect(() => gameRoom({maxPresenceBytes: 100_000})).toThrow("above the 262142-byte message cap");
     });
 
     test("a member joins before anything else, with the room's version, a key and while there is room", () => {

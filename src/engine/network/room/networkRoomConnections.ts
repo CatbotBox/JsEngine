@@ -7,6 +7,11 @@ import type {NetworkRoomClient, NetworkRoomClientConnection} from "./networkRoom
 
 const LOSSES: ReadonlySet<NetworkCloseReason> = new Set([NetworkCloseReason.TimedOut, NetworkCloseReason.TransportError]);
 
+export function endMembership(membership: NetworkRoomMembership | undefined, reason: NetworkCloseReason): void {
+    if (LOSSES.has(reason)) membership?.lost();
+    else membership?.leave();
+}
+
 export function roomAcceptor<Presence, Role extends string, Received, Sent>(
     room: NetworkRoom<Presence, Role, Received, Sent>,
     options: NetworkRoomJoinOptions<Role>,
@@ -17,7 +22,7 @@ export function roomAcceptor<Presence, Role extends string, Received, Sent>(
         const link: NetworkMessageLink = NetworkMessageLink.accept(connection, {
             opened: () => membership = room.join({send: payload => link.send(payload), close: () => link.close()}, options),
             received: payload => membership?.receive(payload),
-            closed: reason => LOSSES.has(reason) ? membership?.lost() : membership?.leave(),
+            closed: reason => endMembership(membership, reason),
         }, linkOptions);
         return link;
     };

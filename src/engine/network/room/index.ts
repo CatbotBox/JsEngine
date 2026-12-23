@@ -12,6 +12,7 @@ export type {
 export {NetworkRoomArrival, NetworkRoomClient} from "./networkRoomClient";
 export type {NetworkRoomClientConnection, NetworkRoomClientHandlers, NetworkRoomClientSettings} from "./networkRoomClient";
 export {connectToRoom, roomAcceptor} from "./networkRoomConnections";
+export {hostRoomInGame, joinRoomInGame} from "./networkRoomInGame";
 export type {
     Check,
     NetworkRoomChatMessage,
