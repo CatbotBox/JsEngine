@@ -1,7 +1,7 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import type {Entity} from "@jsengine/engine/core";
 import {Children} from "@jsengine/engine/translation";
-import {UiFoldout, UiInteractable, UiNumberField, UiText, UiTextField} from "@jsengine/engine/ui";
+import {UiFoldout, UiInteractable, UiNumberField, UiText, UiTextField, UiTooltip} from "@jsengine/engine/ui";
 import {CollabRole} from "../../project/collabProtocol";
 import {addSampleEntity, INSPECTED_SCHEMAS, SPRITE} from "./inspectorFixtures";
 import {InspectorTestWorld} from "./inspectorTestHarness";
@@ -29,6 +29,11 @@ describe("a read-only guest's Inspector in the editor app", () => {
         const trailing = inspector.component(inspector.component(foldout, UiFoldout).trailing, Children).children;
         const menu = trailing[trailing.length - 1];
         expect([inspector.component(menu, UiInteractable).disabled, inspector.panel.menuButtons.has(menu)]).toEqual([true, false]);
+    });
+
+    test("a field's label tells its full name and nothing about dragging", () => {
+        const [label] = [...inspector.panel.fieldLabels].find(([, field]) => field.typeName === SPRITE && field.key === "opacity")!;
+        expect(inspector.component(label, UiTooltip).text).toBe("opacity");
     });
 
     test("the name field and enabled toggle are disabled, so a typed name changes nothing", async () => {
