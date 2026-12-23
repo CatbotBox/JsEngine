@@ -7,7 +7,7 @@ demo/2d web pixels page: 42 modules, 39720 bytes minified
 demo/2d web pixels worker: 348 modules, 367502 bytes minified
 demo/2d web gpu page: 43 modules, 40206 bytes minified
 demo/2d web gpu worker: 404 modules, 460118 bytes minified
-demo/3d terminal cells main: 440 modules, 520883 bytes minified
+demo/3d terminal cells main: 440 modules, 520881 bytes minified
 demo/3d web all bootstrap: 5 modules, 1925 bytes minified
 demo/3d web cells page: 32 modules, 37965 bytes minified
 demo/3d web cells worker: 436 modules, 525533 bytes minified
@@ -31,7 +31,7 @@ demo/widgets web pixels page: 43 modules, 45113 bytes minified
 demo/widgets web pixels worker: 674 modules, 716094 bytes minified
 demo/widgets web gpu page: 44 modules, 45607 bytes minified
 demo/widgets web gpu worker: 720 modules, 796059 bytes minified
-demo/audio terminal cells main: 306 modules, 338749 bytes minified
+demo/audio terminal cells main: 306 modules, 338763 bytes minified
 demo/audio web all bootstrap: 5 modules, 1934 bytes minified
 demo/audio web cells page: 43 modules, 50956 bytes minified
 demo/audio web cells worker: 303 modules, 344004 bytes minified
@@ -63,10 +63,10 @@ demo/tanks web pixels page: 71 modules, 78024 bytes minified
 demo/tanks web pixels worker: 840 modules, 1043743 bytes minified
 demo/tanks web gpu page: 72 modules, 78515 bytes minified
 demo/tanks web gpu worker: 896 modules, 1137687 bytes minified
-src/editor/app terminal cells main: 1481 modules, 1889221 bytes minified
+src/editor/app terminal cells main: 1482 modules, 1891645 bytes minified
 src/editor/app web all bootstrap: 5 modules, 1840 bytes minified
 src/editor/app web cells page: 56 modules, 59817 bytes minified
-src/editor/app web cells worker: 1480 modules, 1885651 bytes minified
+src/editor/app web cells worker: 1481 modules, 1888386 bytes minified
 src/editor/app web pixels page: 58 modules, 54338 bytes minified
 src/editor/app web pixels worker: 1495 modules, 1902728 bytes minified
 src/editor/app web gpu page: 60 modules, 54989 bytes minified
@@ -900,6 +900,7 @@ src/editor/app web gpu worker: 1538 modules, 1980185 bytes minified
   src/backends/cells/cellRenderSettings.ts: 1,4,9,12,17,20,25,28,33,36,41,44,49,52,57,60,65,68
   src/backends/cells/cellRenderSystemGroup.ts: 1,4,9,12,17,20,25,28,33,36,41,44,49,52,57,60,65,68
   src/backends/cells/cellsBackend.ts: 1,4,9,12,17,20,25,28,33,36,41,44,49,52,57,60,65,68
+  src/backends/cells/fittedCellFrame.ts: 65,68
   src/backends/cells/hostedCellPresenter.ts: 65,68
   src/backends/cells/schemas.ts: 9,12,41,44
   src/backends/cells/screenBuffer.ts: 1,4,9,12,17,20,25,28,33,36,41,44,49,52,57,60,65,68
