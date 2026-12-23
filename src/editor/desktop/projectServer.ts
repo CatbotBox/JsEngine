@@ -1,4 +1,4 @@
-import {randomBytes} from "crypto";
+import {createHash} from "crypto";
 import {existsSync, statSync, watch} from "fs";
 import type {FSWatcher} from "fs";
 import {mkdir, readFile, readdir, realpath, rename, rm, stat} from "fs/promises";
@@ -30,6 +30,8 @@ import type {EditorSettings, GameTarget} from "../project/editorSettings";
 import {
     EDITOR_EXTENSIONS_BUNDLE_FILE,
     EDITOR_SETTINGS_UPDATE_METHOD,
+    HTTP_FORBIDDEN,
+    HTTP_NOT_FOUND,
     isBuildSuccess,
     PROJECT_API_PREFIX,
     PROJECT_EDITOR_SETTINGS_ROUTE,
@@ -130,13 +132,12 @@ export const GUEST_WRITES_REFUSED = "a read-only guest reads the project and fol
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
-const HTTP_FORBIDDEN = 403;
-const HTTP_NOT_FOUND = 404;
 const HTTP_METHOD_NOT_ALLOWED = 405;
 const HTTP_CONFLICT = 409;
 const HTTP_INTERNAL_ERROR = 500;
 const HTTP_SERVICE_UNAVAILABLE = 503;
-const PROJECT_ID_BYTES = 12;
+const ADDRESS_HASH = "sha256";
+const ADDRESS_HEX_DIGITS = 24;
 const DIRECTORY_SIZE = 0;
 const CHANGE_DEBOUNCE_MS = 200;
 const REBUILD_DEBOUNCE_MS = 250;
@@ -197,7 +198,6 @@ interface OpenProject {
     readonly pendingChanges: Set<string>;
     readonly folderWatchers: FSWatcher[];
     readonly inputWatchers: Map<string, FSWatcher>;
-    version: number;
     latestBuild: BuiltProject | undefined;
     bundlePath: string | undefined;
     editorExtensionsPath: string | undefined;
@@ -319,6 +319,14 @@ function isWriting(request: Request, action: string): boolean {
 
 function isHiddenDirectory(name: string): boolean {
     return HIDDEN_DIRECTORY_PREFIXES.some(prefix => name.startsWith(prefix));
+}
+
+function shortHashOf(contents: Uint8Array | string): string {
+    return createHash(ADDRESS_HASH).update(contents).digest("hex").slice(0, ADDRESS_HEX_DIGITS);
+}
+
+async function versionedUrl(url: string, bundlePath: string): Promise<string> {
+    return `${url}?v=${shortHashOf(await readFile(bundlePath))}`;
 }
 
 function localUserNameOrNone(): string | undefined {
@@ -524,7 +532,7 @@ export class ProjectServer {
                 return json({});
             case "build":
                 requireMethod(request, "POST");
-                return json(await this.build(project, await requestedGameTarget(request)));
+                return json(await this.buildForEveryone(project, await requestedGameTarget(request)));
             case PROJECT_GENERATE_ROUTE:
                 requireMethod(request, "POST");
                 return json(await this.generate(project));
@@ -761,7 +769,7 @@ export class ProjectServer {
         const key = folderKey(folder);
         const known = this.idsByFolder.get(key);
         if (known !== undefined) return this.projects.get(known)!;
-        const id = randomBytes(PROJECT_ID_BYTES).toString("hex");
+        const id = shortHashOf(key);
         const project: OpenProject = {
             id,
             folder,
@@ -775,7 +783,6 @@ export class ProjectServer {
             pendingChanges: new Set(),
             folderWatchers: [],
             inputWatchers: new Map(),
-            version: 0,
             latestBuild: undefined,
             bundlePath: undefined,
             editorExtensionsPath: undefined,
@@ -845,6 +852,13 @@ export class ProjectServer {
         const run = project.buildChain.then(() => this.runBuild(project, chosen));
         project.buildChain = run.catch(() => undefined);
         return run;
+    }
+
+    private async buildForEveryone(project: OpenProject, requested: GameTarget | undefined): Promise<BuildProjectResult> {
+        const formerUrl = project.latestBuild?.workerUrl;
+        const result = await this.build(project, requested);
+        if (isBuildSuccess(result) && result.workerUrl !== formerUrl) project.events.send(PROJECT_EVENT_REBUILT, result);
+        return result;
     }
 
     private generate(project: OpenProject): Promise<GenerateProjectReport> {
@@ -920,12 +934,10 @@ export class ProjectServer {
         project.bundlePath = outcome.bundlePath;
         project.editorExtensionsPath = outcome.editorExtensionsPath;
         project.inputs = new Set(outcome.inputs.map(input => this.pathKey(input)));
-        project.version++;
         if (project.events.subscriberCount > 0) this.watchInputs(project, outcome.inputs);
         const projectRoute = `${PROJECT_API_PREFIX}${encodeURIComponent(project.id)}`;
-        const version = `?v=${project.version}`;
-        const editorExtensionsUrl = outcome.editorExtensionsPath === undefined ? {} : {editorExtensionsUrl: `${projectRoute}/${EDITOR_EXTENSIONS_BUNDLE_FILE}${version}`};
-        const built: BuiltProject = {workerUrl: `${projectRoute}/${PROJECT_WORKER_FILE}${version}`, gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings, typeDiagnostics: outcome.typeDiagnostics ?? []};
+        const editorExtensionsUrl = outcome.editorExtensionsPath === undefined ? {} : {editorExtensionsUrl: await versionedUrl(`${projectRoute}/${EDITOR_EXTENSIONS_BUNDLE_FILE}`, outcome.editorExtensionsPath)};
+        const built: BuiltProject = {workerUrl: await versionedUrl(`${projectRoute}/${PROJECT_WORKER_FILE}`, outcome.bundlePath), gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings, typeDiagnostics: outcome.typeDiagnostics ?? []};
         project.latestBuild = built;
         return built;
     }

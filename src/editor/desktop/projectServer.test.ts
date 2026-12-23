@@ -11,8 +11,9 @@ import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {STARTER_SCENE_FILE} from "../project/newProjectTemplates";
 import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
 import type {GameTarget, NetworkPlaySettings} from "../project/editorSettings";
-import {EDITOR_SETTINGS_UPDATE_METHOD, PROJECT_EVENT_FILES_CHANGED} from "../project/projectServerApi";
+import {EDITOR_SETTINGS_UPDATE_METHOD, PROJECT_API_PREFIX, PROJECT_EVENT_FILES_CHANGED, PROJECT_EVENT_REBUILT, projectApiUrl} from "../project/projectServerApi";
 import {ServerEventParser} from "../project/serverEventParser";
+import {ServerEventStream} from "../project/serverEvents";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody} from "../project/projectFileVersions";
 import type {BlueprintReport} from "../project/blueprintReportApi";
@@ -722,6 +723,39 @@ describe("project server toolchain server", () => {
         expect(before.status).toBe(HTTP_NOT_FOUND);
         const built = await buildProject(project.id, {gameTarget: WINDOW_GPU});
         expect(await (await request(`${project.id}/latest-build`)).json()).toEqual(built);
+    });
+
+    test("a server started again knows the project and the same game code by the same addresses, and changed game code by another", async () => {
+        const bundle = writeBundle();
+        const answer: ToolchainServerAnswer = (request, fake) => replyTo(request, fake, builtReport(bundle));
+        serverWithToolchainServer(answer);
+        const project = await createProject("Lasting");
+        const built = await buildProject(project.id, {gameTarget: WINDOW_GPU});
+        server.close();
+        serverWithToolchainServer(answer);
+        expect((await opened(project.path)).id).toBe(project.id);
+        expect(await buildProject(project.id, {gameTarget: WINDOW_GPU})).toEqual(built);
+        fs.writeFileSync(bundle, "export const changed = true;");
+        const changed = await buildProject(project.id, {gameTarget: WINDOW_GPU});
+        expect("workerUrl" in changed && "workerUrl" in built && changed.workerUrl !== built.workerUrl).toBe(true);
+    });
+
+    test("a build one editor asked for reaches the others when it gave other game code", async () => {
+        const bundle = writeBundle();
+        serverWithToolchainServer((request, fake) => replyTo(request, fake, builtReport(bundle)));
+        const project = await createProject("Told");
+        const events = new ServerEventStream(projectApiUrl(`${project.id}/events`), {fetch: (url, init) => request(url.slice(PROJECT_API_PREFIX.length), init)});
+        const told: unknown[] = [];
+        let connected = false;
+        events.onConnection(connection => void (connected = connection.kind === "open"));
+        events.on(PROJECT_EVENT_REBUILT, data => told.push(data));
+        expect(await becomesTrue(() => connected, SOURCE_CHANGE_NOTICE_MS)).toBe(true);
+        const first = await buildProject(project.id), same = await buildProject(project.id);
+        fs.writeFileSync(bundle, "export const changed = true;");
+        const changed = await buildProject(project.id);
+        expect(await becomesTrue(() => told.length === 2, SOURCE_CHANGE_NOTICE_MS)).toBe(true);
+        expect([same, told]).toEqual([first, [first, changed]]);
+        events.close();
     });
 
     test("a toolchain server that dies or cannot start fails the request with the reason and what it printed", async () => {
