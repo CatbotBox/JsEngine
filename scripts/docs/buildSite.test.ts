@@ -11,6 +11,7 @@ import type {SearchEntry} from "../../docs/scripts/text/pageSearch";
 const SECRET_WORD = "marmalade";
 const STRAY_WORD = "periwinkle";
 const ADDRESS_ATTRIBUTE = /(?:href|src)="([^"]*)"/g;
+const EMBEDDED_PICTURE = "data:image/";
 const TWIN_FOLDER = "play/";
 
 function filesUnder(folder: string): string[] {
@@ -32,7 +33,7 @@ function brokenAddresses(outputFolder: string): string[] {
     return pages.flatMap(page => {
         const html = readFileSync(join(outputFolder, page), "utf8");
         return [...html.matchAll(ADDRESS_ATTRIBUTE)].map(match => match[1]).filter(address => {
-            if (address.startsWith("https://") || address.includes(TWIN_FOLDER)) return false;
+            if (address.startsWith("https://") || address.startsWith(EMBEDDED_PICTURE) || address.includes(TWIN_FOLDER)) return false;
             const [path, anchor] = address.split("#");
             const target = path === "" ? join(outputFolder, page) : join(outputFolder, dirname(page), path);
             if (path.startsWith("/") || !existsSync(target)) return true;
