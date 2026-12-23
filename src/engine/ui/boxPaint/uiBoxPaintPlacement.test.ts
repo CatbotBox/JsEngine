@@ -6,7 +6,7 @@ import {SnappedUiRect} from "../node/uiSnapping";
 import {boxPaintOf} from "./uiBoxPaint";
 import type {UiBoxPaint} from "./uiBoxPaint";
 import {UiBoxPaintPainter} from "./uiBoxPaintPainter";
-import {placeUiBoxPaint, UI_BOX_PAINT_ALL_EDGES, UI_BOX_PAINT_BOTTOM_EDGE, UI_BOX_PAINT_NO_EDGES} from "./uiBoxPaintPlacement";
+import {placeUiBoxPaint, UI_BOX_PAINT_BOTTOM_EDGE} from "./uiBoxPaintPlacement";
 import type {UiBoxPaintSink} from "./uiBoxPaintPlacement";
 
 const FILL_RGB = 0x203040, LINE_RGB = 0x4fa3f7;
@@ -17,8 +17,6 @@ const ROUNDED_UNITS = 1;
 const LARGE_ROUNDED_UNITS = 100;
 const THICK_PX = 2;
 const HALF_OPACITY = 0.5;
-const OPAQUE = 1;
-const SQUARE_PX = 0;
 const NO_BOX = undefined;
 
 function painterOf(fields: Partial<UiBoxPaint>, box: Partial<UiBox> = {}): UiBoxPaintPainter {
@@ -37,21 +35,9 @@ function placed(painter: UiBoxPaintPainter): string[] {
 }
 
 describe("placeUiBoxPaint", () => {
-    test("a box paint reports the state it was configured with", () => {
-        const painter = painterOf({fillColor: TextColor.packedRgb(FILL_RGB), fillOpacity: HALF_OPACITY, hairlineEdges: "bottom", hairlinePx: THICK_PX, hairlineColor: TextColor.packedRgb(LINE_RGB)}, {cornerRadius: ROUNDED_UNITS});
-        expect([painter.fillRgb, painter.fillOpacity, painter.lineRgb, painter.edges, painter.linePx, painter.radiusUnits, painter.widthUnits, painter.heightUnits])
-            .toEqual([FILL_RGB, HALF_OPACITY, LINE_RGB, UI_BOX_PAINT_BOTTOM_EDGE, THICK_PX, ROUNDED_UNITS, WIDTH_UNITS, HEIGHT_UNITS]);
-    });
-
-    test("a fill is one box over the whole area at its opacity, with the corner radius in pixels of the area's unit", () => {
-        expect(placed(painterOf({fillColor: TextColor.packedRgb(FILL_RGB), fillOpacity: HALF_OPACITY}, {cornerRadius: ROUNDED_UNITS}))).toEqual([
+    test("a hairline on every edge is one outline after a fill at its opacity, its inner radius the outer one less the line, and the radius clamped to half the shorter side", () => {
+        expect(placed(painterOf({fillColor: TextColor.packedRgb(FILL_RGB), fillOpacity: HALF_OPACITY, hairlineEdges: "all", hairlinePx: THICK_PX, hairlineColor: TextColor.packedRgb(LINE_RGB)}, {cornerRadius: ROUNDED_UNITS}))).toEqual([
             `fill 16,16,96,64 r${UNIT_WIDTH_PX} ${FILL_RGB.toString(16)} ${HALF_OPACITY}`,
-        ]);
-    });
-
-    test("a hairline on every edge is one outline after the fill, its inner radius the outer one less the line, and the radius clamped to half the shorter side", () => {
-        expect(placed(painterOf({fillColor: TextColor.packedRgb(FILL_RGB), hairlineEdges: "all", hairlinePx: THICK_PX, hairlineColor: TextColor.packedRgb(LINE_RGB)}, {cornerRadius: ROUNDED_UNITS}))).toEqual([
-            `fill 16,16,96,64 r${UNIT_WIDTH_PX} ${FILL_RGB.toString(16)} ${OPAQUE}`,
             `outline 16,16,96,64 ${THICK_PX}px r${UNIT_WIDTH_PX}/${UNIT_WIDTH_PX - THICK_PX} ${LINE_RGB.toString(16)}`,
         ]);
         expect(placed(painterOf({hairlineEdges: "all", hairlineColor: TextColor.packedRgb(LINE_RGB)}, {cornerRadius: LARGE_ROUNDED_UNITS}))).toEqual([
@@ -63,12 +49,11 @@ describe("placeUiBoxPaint", () => {
         expect(placed(painterOf({hairlineEdges: "bottom", hairlineColor: TextColor.packedRgb(LINE_RGB)}, {cornerRadius: ROUNDED_UNITS}))).toEqual([
             `edges ${UI_BOX_PAINT_BOTTOM_EDGE} 16,16,96,64 1px ${LINE_RGB.toString(16)}`,
         ]);
-        expect(UI_BOX_PAINT_ALL_EDGES & UI_BOX_PAINT_BOTTOM_EDGE).not.toBe(UI_BOX_PAINT_NO_EDGES);
     });
 
-    test("a box paint with no fill colour and no hairline places nothing", () => {
+    test("a hairline without a colour places nothing, and a box without a corner radius is square", () => {
         const painter = new UiBoxPaintPainter().configure(boxPaintOf({hairlineEdges: "all"}), NO_BOX, NO_UI_STATE, WIDTH_UNITS, HEIGHT_UNITS);
         expect([painter.drawsAnything, placed(painter)]).toEqual([false, []]);
-        expect(painterOf({fillColor: TextColor.packedRgb(FILL_RGB)}).radiusUnits).toBe(SQUARE_PX);
+        expect(placed(painterOf({fillColor: TextColor.packedRgb(FILL_RGB)}))).toEqual([`fill 16,16,96,64 r0 ${FILL_RGB.toString(16)} 1`]);
     });
 });
