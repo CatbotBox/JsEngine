@@ -400,6 +400,7 @@
     "salePopupPrefab": "asset<prefab>?",
     "pauseMenuPrefab": "asset<prefab>?",
     "settingsPrefab": "asset<prefab>?",
+    "resetConfirmPrefab": "asset<prefab>?",
     "goalsPrefab": "asset<prefab>?",
     "decoratePrefab": "asset<prefab>?",
     "customerKinds": [
@@ -532,6 +533,9 @@
     },
     "settingsPrefab": {
       "path": "prefabs/settings.prefab.json"
+    },
+    "resetConfirmPrefab": {
+      "path": "prefabs/resetConfirm.prefab.json"
     },
     "goalsPrefab": {
       "path": "prefabs/goals.prefab.json"

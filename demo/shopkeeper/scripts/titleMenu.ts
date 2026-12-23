@@ -1,27 +1,24 @@
-import {NULL_ENTITY} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import {INCLUDING_DISABLED} from "@jsengine/engine/core";
 import {quittingOffered, quitWhereOffered} from "@jsengine/engine/hostWindow";
 import {Input} from "@jsengine/engine/input";
-import {NOT_IN_TREE, showUiNode, UiFocus, UiTreeIndex, writeUiText} from "@jsengine/engine/ui";
-import {ShopMenuAction, ShopTitle} from "./components";
-import {clickedMenuAction, focusedMenuAction, focusFirstMenuButton, moveMenuFocus} from "./menuButtons";
-import {menuStepOf, NO_MENU_STEP} from "./menuInput";
+import {showUiNode, writeUiText} from "@jsengine/engine/ui";
+import {GameMenu} from "@jsengine/engine/ui/gameMenu";
+import {ShopMenuAction, ShopMenuButton, ShopTitle} from "./components";
 import {cycledDifficulty, difficultyAt} from "./runOptions";
 import {ShopOpening, ShopPage, shopRunRequestsOf} from "./runRequests";
 import {emptyShopRecordBook} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
 import {bestDaysIn, daysText, NO_RECORD} from "./shopRules";
 import {applySavedRunOptions, loadShopRecords, savedShopDifficulty, saveRunOptions} from "./shopSave";
-import {playShopSound} from "./shopSounds";
 import {ShopSystem} from "./shopSystem";
+import {clickedArrowStep, sideStepsOf} from "./stepArrows";
 import {ShopConfig, ShopRunOptions, ShopState} from "../generated/config";
 import type {Difficulty} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const TITLE_ROWS = {title: ShopTitle};
-const PREVIOUS_DIFFICULTY = -1;
-const NEXT_DIFFICULTY = 1;
+const SAME_DIFFICULTY = 0;
 const NO_GUARD = 0;
 const ASKS = true;
 const SETTLED = false;
@@ -36,12 +33,10 @@ function termsOf(difficulty: Difficulty): string {
 
 export class ShopTitleSystem extends ShopSystem {
     private readonly _titles = this.createEntityQuery([ShopTitle]);
-    private readonly _buttonOrder: Entity[] = [];
+    private readonly _menu = new GameMenu(this, ShopMenuButton);
     private _actions!: ProjectInputActions;
     private _records: ShopRecordBook = emptyShopRecordBook();
-    private _shownMenu: Entity = NULL_ENTITY;
-    private _focusPending = false;
-    private _continueShown = false;
+    private _shopIsSaved = false;
     private _pageOpened = false;
     private _asksToGiveUp = false;
     private _giveUpGuardMs = NO_GUARD;
@@ -50,56 +45,40 @@ export class ShopTitleSystem extends ShopSystem {
         this.requireResourceForUpdate(ShopConfig);
         this.requireResourceForUpdate(ShopState);
         this.requireResourceForUpdate(ShopRunOptions);
-        this.requireAnyForUpdate(this._titles);
         this._actions = projectInputActionsOf(this.world);
         applySavedRunOptions(this.world);
     }
 
     onUpdate(): void {
-        const title = this._titles.tryGetSingleton(TITLE_ROWS)?.title;
+        const title = this._titles.tryGetSingleton(TITLE_ROWS, INCLUDING_DISABLED)?.title;
         if (title === undefined) return;
         if (shopRunRequestsOf(this.world).page !== ShopPage.None) {
             this._pageOpened = true;
             return;
         }
         if (this._pageOpened) this.showRecordsAgain(title);
-        showUiNode(this.world, title.quitButton, quittingOffered(this.world));
-        if (title.menu !== this._shownMenu) {
-            this.show(title);
-            return;
-        }
-        if (this._focusPending && this.laidOutAsShown(title) && focusFirstMenuButton(this.world, title.menu, this._buttonOrder)) this._focusPending = false;
+        if (title.menu !== this._menu.root) this.show(title);
         this._giveUpGuardMs = Math.max(NO_GUARD, this._giveUpGuardMs - this.world.time.deltaTimeMs);
-        const input = this.world.resources.get(Input), actions = this._actions;
-        const action = clickedMenuAction(this.world) ?? (input.actionPressed(actions.confirm) ? focusedMenuAction(this.world) : undefined);
-        if (action !== undefined) {
-            playShopSound(this.world, this.world.resources.get(ShopConfig).sounds.menuConfirm);
-            this.activate(action, title);
+        if (this.world.resources.get(Input).actionPressed(this._actions.menuBack)) {
+            this.backOut();
             return;
         }
-        if (input.actionPressed(actions.back)) {
-            this.backOut(title);
-            return;
-        }
-        const steps = menuStepOf(this.world, actions.navigateUp, actions.navigateDown);
-        if (steps !== NO_MENU_STEP) {
-            this.askToGiveUp(title, SETTLED);
-            moveMenuFocus(this.world, title.menu, steps, this._buttonOrder);
-        }
-        const difficultySteps = menuStepOf(this.world, actions.navigateLeft, actions.navigateRight);
-        if (difficultySteps !== NO_MENU_STEP) this.stepDifficulty(title, difficultySteps);
+        const action = this._menu.run(), steps = sideStepsOf(this.world, this._actions) + clickedArrowStep(this.world);
+        if (steps !== SAME_DIFFICULTY) this.stepDifficulty(title, steps);
+        if (steps !== SAME_DIFFICULTY || this._menu.focusedAction() !== ShopMenuAction.NewShop) this.askToGiveUp(SETTLED);
+        if (action !== undefined) this.choose(action);
     }
 
     private show(title: ShopTitle): void {
-        this._shownMenu = title.menu;
+        const savedDifficulty = savedShopDifficulty(this.world), menu = this._menu;
+        this._shopIsSaved = savedDifficulty !== undefined;
         this._asksToGiveUp = false;
-        this._focusPending = true;
         this._records = loadShopRecords(this.world);
         this.showDifficulty(title);
-        const savedDifficulty = savedShopDifficulty(this.world), entityManager = this.entityManager;
-        this._continueShown = entityManager.exists(title.continueButton) && savedDifficulty !== undefined;
-        if (savedDifficulty !== undefined) writeUiText(this.world, title.continueButton, `Continue (${difficultyAt(this.world.resources.get(ShopConfig), savedDifficulty).name})`);
-        showUiNode(this.world, title.continueButton, this._continueShown);
+        menu.adopt(title.menu);
+        menu.focus(this._shopIsSaved ? ShopMenuAction.Continue : ShopMenuAction.NewShop);
+        showUiNode(this.world, menu.buttonOf(ShopMenuAction.Continue), this._shopIsSaved);
+        if (savedDifficulty !== undefined) writeUiText(this.world, menu.buttonOf(ShopMenuAction.Continue), `Continue (${difficultyAt(this.world.resources.get(ShopConfig), savedDifficulty).name})`);
     }
 
     private showRecordsAgain(title: ShopTitle): void {
@@ -123,60 +102,41 @@ export class ShopTitleSystem extends ShopSystem {
         this.showDifficulty(title);
     }
 
-    private laidOutAsShown(title: ShopTitle): boolean {
-        const tree = this.world.resources.tryGet(UiTreeIndex);
-        return tree !== undefined && (tree.indexOf(title.continueButton) !== NOT_IN_TREE) === this._continueShown;
-    }
-
-    private askToGiveUp(title: ShopTitle, asks: boolean): void {
+    private askToGiveUp(asks: boolean): void {
         if (this._asksToGiveUp === asks) return;
         this._asksToGiveUp = asks;
         this._giveUpGuardMs = asks ? this.world.resources.get(ShopConfig).repeatGuardMs : NO_GUARD;
-        writeUiText(this.world, title.newShopButton, asks ? GIVE_UP_LABEL : NEW_SHOP_LABEL);
+        writeUiText(this.world, this._menu.buttonOf(ShopMenuAction.NewShop), asks ? GIVE_UP_LABEL : NEW_SHOP_LABEL);
     }
 
-    private activate(action: ShopMenuAction, title: ShopTitle): void {
-        if (action === ShopMenuAction.NewShop && this._continueShown && !this._asksToGiveUp) {
-            this.askToGiveUp(title, ASKS);
-            return;
-        }
-        if (this._giveUpGuardMs > NO_GUARD && action === ShopMenuAction.NewShop) return;
-        this.askToGiveUp(title, SETTLED);
+    private choose(action: ShopMenuAction): void {
+        const requests = shopRunRequestsOf(this.world);
         switch (action) {
             case ShopMenuAction.Continue:
-                shopRunRequestsOf(this.world).opening = ShopOpening.Continue;
+                requests.opening = ShopOpening.Continue;
                 return;
             case ShopMenuAction.NewShop:
-                shopRunRequestsOf(this.world).opening = ShopOpening.NewShop;
+                if (this._shopIsSaved && !this._asksToGiveUp) this.askToGiveUp(ASKS);
+                else if (this._giveUpGuardMs === NO_GUARD) requests.opening = ShopOpening.NewShop;
                 return;
             case ShopMenuAction.HowToPlay:
-                shopRunRequestsOf(this.world).page = ShopPage.HowToPlay;
+                requests.page = ShopPage.HowToPlay;
                 return;
             case ShopMenuAction.Goals:
-                shopRunRequestsOf(this.world).page = ShopPage.Goals;
+                requests.page = ShopPage.Goals;
                 return;
             case ShopMenuAction.Settings:
-                shopRunRequestsOf(this.world).page = ShopPage.Settings;
+                requests.page = ShopPage.Settings;
                 return;
             case ShopMenuAction.Quit:
                 quitWhereOffered(this.world);
                 return;
-            case ShopMenuAction.PreviousDifficulty:
-                this.stepDifficulty(title, PREVIOUS_DIFFICULTY);
-                return;
-            case ShopMenuAction.NextDifficulty:
-                this.stepDifficulty(title, NEXT_DIFFICULTY);
-                return;
         }
     }
 
-    private backOut(title: ShopTitle): void {
-        if (!quittingOffered(this.world)) {
-            this.askToGiveUp(title, SETTLED);
-            return;
-        }
-        const focus = this.world.resources.getOrCreate(UiFocus);
-        if (focus.focused === title.quitButton) this.world.requestQuit();
-        else if (this.entityManager.exists(title.quitButton)) focus.focus(title.quitButton);
+    private backOut(): void {
+        if (!quittingOffered(this.world)) this.askToGiveUp(SETTLED);
+        else if (this._menu.focusedAction() === ShopMenuAction.Quit) this.world.requestQuit();
+        else this._menu.focus(ShopMenuAction.Quit);
     }
 }

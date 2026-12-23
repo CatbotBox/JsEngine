@@ -2,7 +2,6 @@ import type {World} from "@jsengine/engine/core";
 import {Random} from "@jsengine/engine/math";
 import {NOT_RANKED} from "@jsengine/engine/saveData";
 import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
-import {beginCoachingFirstShop} from "./coaching";
 import {CustomerMood} from "./components";
 import type {Customer} from "./components";
 import {goodsCountOf, stockChangedBy, stockOf} from "./goods";
@@ -274,7 +273,6 @@ export function resetShopRecords(world: World): void {
 
 export function startNewShop(world: World, difficulty: number): void {
     reloadShopState(world);
-    beginCoachingFirstShop(world);
     const config = world.resources.get(ShopConfig), people = world.resources.get(ShopPeople), state = world.resources.get(ShopState), random = world.resources.getOrCreate(Random);
     state.gold = difficultyAt(config, difficulty).startingGold;
     state.difficulty = difficulty;

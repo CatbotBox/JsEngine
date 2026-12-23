@@ -110,12 +110,12 @@ export class ShopActionSystem extends ShopSystem {
         const sideSteps = menuStepOf(this.world, actions.navigateLeft, actions.navigateRight);
         if (rowSteps !== NO_MENU_STEP) moveFocusAmong(this.world, summaryRoot, rowSteps, this._summaryOrder, isEnabledShopButton);
         else if (sideSteps % SUMMARY_BUTTON_COUNT !== NO_MENU_STEP) focus.focus(focus.focused === summary.button ? summary.backButton : summary.button);
-        if (pressedOverPanel(this.world, actions.back)) {
+        if (pressedOverPanel(this.world, actions.menuBack)) {
             if (focus.focused === summary.backButton) this.press(summary.backButton);
             else focus.focus(summary.backButton);
             return;
         }
-        if (input.actionPressed(actions.confirm)) this.press(isEnabledShopButton(this.world, focus.focused) ? focus.focused : summary.button);
+        if (input.actionPressed(actions.menuConfirm)) this.press(isEnabledShopButton(this.world, focus.focused) ? focus.focused : summary.button);
     }
 
     private press(button: Entity): void {

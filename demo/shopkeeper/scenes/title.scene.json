@@ -861,10 +861,33 @@
       }
     },
     {
+      "id": 71,
+      "name": "title",
+      "enabled": true,
+      "components": {
+        "UiLayout": {},
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "ShopTitle": {
+          "menu": 42,
+          "difficulty": 50,
+          "difficultyTerms": 52,
+          "record": 41
+        }
+      }
+    },
+    {
       "id": 30,
       "name": "titleHeader",
       "enabled": true,
       "components": {
+        "Parent": {
+          "entity": 71
+        },
         "UiOffset": {
           "x": 0,
           "y": 1,
@@ -875,15 +898,6 @@
           "direction": "column",
           "align": "center",
           "gap": 1
-        },
-        "ShopTitle": {
-          "menu": 42,
-          "difficulty": 50,
-          "difficultyTerms": 52,
-          "record": 41,
-          "continueButton": 43,
-          "newShopButton": 44,
-          "quitButton": 45
         }
       }
     },
@@ -898,8 +912,7 @@
         "UiText": {
           "text": "S H O P K E E P E R",
           "foreground": "#f0c060"
-        },
-        "ShopBehindPage": {}
+        }
       }
     },
     {
@@ -950,8 +963,7 @@
           "foreground": {
             "palette": 15
           }
-        },
-        "ShopBehindPage": {}
+        }
       }
     },
     {
@@ -959,6 +971,9 @@
       "name": "titleMenu",
       "enabled": true,
       "components": {
+        "Parent": {
+          "entity": 71
+        },
         "UiOffset": {
           "x": 0,
           "y": 0,
@@ -978,7 +993,6 @@
           "paddingRight": 3
         },
         "UiFocusScope": {},
-        "ShopBehindPage": {},
         "ShopTouchGap": {
           "gap": 0.5
         }
@@ -1180,8 +1194,8 @@
           "tabIndex": -1,
           "focusOnClick": false
         },
-        "ShopMenuButton": {
-          "action": "PreviousDifficulty"
+        "ShopStepArrow": {
+          "step": -1
         },
         "ShopTouchButton": {
           "paddingX": 2,
@@ -1231,8 +1245,8 @@
           "tabIndex": -1,
           "focusOnClick": false
         },
-        "ShopMenuButton": {
-          "action": "NextDifficulty"
+        "ShopStepArrow": {
+          "step": 1
         },
         "ShopTouchButton": {
           "paddingX": 2,
@@ -1451,7 +1465,8 @@
         },
         "ShopTouchButton": {
           "paddingY": 0.5
-        }
+        },
+        "QuitOffer": {}
       }
     },
     {
@@ -1469,6 +1484,28 @@
         },
         "ShopHintText": {
           "hint": "Title"
+        },
+        "QuitOffer": {}
+      }
+    },
+    {
+      "id": 72,
+      "name": "titleHintWithoutQuit",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#9a8a78"
+        },
+        "ShopHintText": {
+          "hint": "TitleWithoutQuit"
+        },
+        "QuitOffer": {
+          "shownWhereOffered": false
         }
       }
     }

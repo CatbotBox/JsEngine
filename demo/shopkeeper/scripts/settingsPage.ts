@@ -1,155 +1,56 @@
-import {INCLUDING_DISABLED, NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import {SettingRow, settingValueOf} from "@jsengine/engine/gameSettings";
+import {requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
-import {showUiNode, steppedNumber, UiEvents, UiFocus, UiSlider, UiText, writeUiText} from "@jsengine/engine/ui";
-import type {UiChangeEvent} from "@jsengine/engine/ui";
-import {beginCoachingFirstShop, shopCoachingOf, toggleCoaching} from "./coaching";
-import {ShopHintKind, ShopHintText, ShopMenuAction, ShopSettings, ShopVolume, ShopVolumeSlider} from "./components";
-import {fullscreenSwitchable, isFullscreen, toggleFullscreen} from "./fullscreen";
-import {enabledMenuActionOf} from "./menuButtons";
-import {NO_MENU_STEP} from "./menuInput";
+import {writeUiText} from "@jsengine/engine/ui";
+import {GameMenu, MenuAxis} from "@jsengine/engine/ui/gameMenu";
+import {ShopMenuAction, ShopMenuButton, ShopSettingsNotice} from "./components";
+import {CONFIG_FILE} from "./configFile";
+import {SETTINGS_PREFAB_FIELD} from "./loadedSettings";
 import {ShopPageSystem} from "./menuPage";
-import type {PageInput} from "./menuPage";
 import {ShopPage} from "./runRequests";
 import {resetShopRecords} from "./shopRules";
-import {setVolume, volumeOf} from "./volumes";
 import {ShopConfig} from "../generated/config";
 
-const PANELS = {panel: ShopSettings};
-const NO_CHANGES: readonly UiChangeEvent[] = [];
-const PERCENT = 100;
-const VOLUME_ROWS = {read: {row: ShopVolumeSlider}, write: {slider: UiSlider, label: UiText}};
-const SLIDERS = {read: {row: ShopVolumeSlider, slider: UiSlider}};
-const SETTINGS_TITLE = "Settings";
-const RESET_TITLE = "Reset records?";
-const NOTHING_DONE = "";
+const RESET_CONFIRM_PREFAB_FIELD = "ShopConfig.resetConfirmPrefab";
+const NO_TEXT = "";
 const RESET_DONE = "Records cleared.";
 
-function volumeOfAction(action: ShopMenuAction | undefined): ShopVolume | undefined {
-    if (action === ShopMenuAction.MusicVolume) return ShopVolume.Music;
-    return action === ShopMenuAction.SoundVolume ? ShopVolume.Sound : undefined;
-}
-
-function switchText(name: string, on: boolean): string {
-    return `${name}: ${on ? "on" : "off"}`;
-}
-
 export class ShopSettingsSystem extends ShopPageSystem {
-    private readonly _panels = this.createEntityQuery([ShopSettings]);
-    private readonly _volumeRows = this.createEntityQuery([ShopVolumeSlider, UiSlider, UiText]);
-    private _confirming = false;
-    private _notice = NOTHING_DONE;
+    private readonly _resetConfirm = new GameMenu(this, ShopMenuButton, MenuAxis.Both);
 
     protected page(): ShopPage {
         return ShopPage.Settings;
     }
 
-    protected prefabField(): string {
-        return "ShopConfig.settingsPrefab";
+    protected prefab({settingsPrefab}: ShopConfig): PrefabAsset {
+        return requirePrefab(settingsPrefab, SETTINGS_PREFAB_FIELD, CONFIG_FILE);
     }
 
-    protected prefabOrUndefined(config: ShopConfig): PrefabAsset | undefined {
-        return config.settingsPrefab;
+    override onUpdate(): void {
+        if (this._resetConfirm.isOpen) this.answerReset();
+        else super.onUpdate();
     }
 
-    protected firstFocusRoot(): Entity {
-        return this.panel()?.choices ?? NULL_ENTITY;
+    protected run(action: ShopMenuAction | undefined): void {
+        this.showSwitches();
+        if (action !== ShopMenuAction.ResetRecords) return;
+        this.menu.write(ShopSettingsNotice, NO_TEXT);
+        this._resetConfirm.openOver(requirePrefab(this.world.resources.get(ShopConfig).resetConfirmPrefab, RESET_CONFIRM_PREFAB_FIELD, CONFIG_FILE), ShopMenuAction.CancelReset);
     }
 
-    protected override opened(): void {
-        beginCoachingFirstShop(this.world);
-        this._confirming = false;
-        this._notice = NOTHING_DONE;
+    private answerReset(): void {
+        const answer = this._resetConfirm.run(ShopMenuAction.CancelReset);
+        if (answer === undefined) return;
+        this._resetConfirm.close();
+        if (answer !== ShopMenuAction.ConfirmReset) return;
+        resetShopRecords(this.world);
+        this.menu.write(ShopSettingsNotice, RESET_DONE);
     }
 
-    protected override back(): void {
-        if (this._confirming) this.leaveConfirmation(NOTHING_DONE);
-        else this.close();
-    }
-
-    protected run({action, rowSteps, sideSteps}: PageInput): void {
-        const panel = this.panel();
-        if (panel === undefined) return;
-        this.applySliderChanges();
-        if (action !== undefined) this.choose(action, panel);
-        this.moveFocus(this._confirming ? panel.confirmation : panel.choices, rowSteps);
-        if (this._confirming) this.moveFocus(panel.confirmation, sideSteps);
-        else this.stepFocused(sideSteps);
-        this.show(panel);
-    }
-
-    private panel(): Readonly<ShopSettings> | undefined {
-        return this._panels.tryGetSingleton(PANELS, INCLUDING_DISABLED)?.panel;
-    }
-
-    private choose(action: ShopMenuAction, panel: Readonly<ShopSettings>): void {
-        switch (action) {
-            case ShopMenuAction.ToggleTips:
-                toggleCoaching(this.world);
-                return;
-            case ShopMenuAction.ToggleFullscreen:
-                toggleFullscreen(this.world);
-                return;
-            case ShopMenuAction.ResetRecords:
-                this._confirming = true;
-                this.focusWithin(panel.confirmation);
-                return;
-            case ShopMenuAction.ConfirmReset:
-                resetShopRecords(this.world);
-                this.leaveConfirmation(RESET_DONE);
-                return;
-            case ShopMenuAction.CancelReset:
-                this.leaveConfirmation(NOTHING_DONE);
-                return;
+    private showSwitches(): void {
+        for (const entity of this.menu.entities) {
+            const row = this.entityManager.getComponent<SettingRow>(entity, SettingRow);
+            if (row !== undefined && row.onText !== NO_TEXT) writeUiText(this.world, entity, settingValueOf(this.world, row.field) === true ? row.onText : row.offText);
         }
-    }
-
-    private leaveConfirmation(notice: string): void {
-        this._confirming = false;
-        this._notice = notice;
-        this.focusWithin(this.panel()?.choices ?? NULL_ENTITY);
-    }
-
-    private show(panel: Readonly<ShopSettings>): void {
-        writeUiText(this.world, panel.title, this._confirming ? RESET_TITLE : SETTINGS_TITLE);
-        showUiNode(this.world, panel.choices, !this._confirming);
-        showUiNode(this.world, panel.confirmation, this._confirming);
-        showUiNode(this.world, panel.fullscreen, fullscreenSwitchable(this.world));
-        writeUiText(this.world, panel.tips, switchText("Shop tips", shopCoachingOf(this.world).on));
-        writeUiText(this.world, panel.fullscreen, switchText("Fullscreen", isFullscreen(this.world)));
-        writeUiText(this.world, panel.notice, this._notice);
-        const hint = this.entityManager.getComponent<ShopHintText>(panel.hint, ShopHintText), kind = this._confirming ? ShopHintKind.ConfirmReset : ShopHintKind.Settings;
-        if (hint !== undefined && hint.hint !== kind) hint.hint = kind;
-        this.showVolumes();
-    }
-
-    private stepFocused(steps: number): void {
-        if (steps === NO_MENU_STEP) return;
-        const action = enabledMenuActionOf(this.world, this.world.resources.getOrCreate(UiFocus).focused), volume = volumeOfAction(action);
-        if (action === ShopMenuAction.ToggleTips) toggleCoaching(this.world);
-        if (action === ShopMenuAction.ToggleFullscreen) toggleFullscreen(this.world);
-        if (volume === undefined) return;
-        this._volumeRows.stream(SLIDERS).consume(({row, slider}) => {
-            if (row.volume === volume) setVolume(this.world, volume, steppedNumber(volumeOf(this.world, volume), steps, slider));
-        });
-    }
-
-    private applySliderChanges(): void {
-        const changes = this.world.resources.tryGet(UiEvents)?.of("change") ?? NO_CHANGES, entityManager = this.entityManager;
-        for (let i = 0; i < changes.length; i++) {
-            const target = changes[i].target;
-            const row = entityManager.getComponent<ShopVolumeSlider>(target, ShopVolumeSlider), slider = entityManager.getComponent<UiSlider>(target, UiSlider);
-            if (row !== undefined && slider !== undefined) setVolume(this.world, row.volume, slider.value);
-        }
-    }
-
-    private showVolumes(): void {
-        this._volumeRows.stream(VOLUME_ROWS).consume(({row, slider, label}) => {
-            const value = volumeOf(this.world, row.volume), text = `${Math.round(value * PERCENT)}%`;
-            if (slider.value === value && label.text === text) return Unchanged;
-            slider.value = value;
-            label.text = text;
-            return undefined;
-        });
     }
 }

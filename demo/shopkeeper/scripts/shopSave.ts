@@ -18,8 +18,6 @@ const PEOPLE_COACHING_VERSION = 2;
 const NOTHING_YET = 0;
 const LAST_TRY = 1;
 const LEAST_GOLD = 1;
-const SILENT = 0;
-const FULL_VOLUME = 1;
 const UNNAMED_DIFFICULTY = "";
 const LIST_GAP = "|";
 
@@ -82,18 +80,14 @@ const SHOP = savedRecord({
     recentWords: TEXTS,
 });
 
-const VOLUME = savedGuard("a volume from 0 to 1", (data): data is number => typeof data === "number" && data >= SILENT && data <= FULL_VOLUME);
-
 export type SavedShop = SavedIn<typeof SHOP>;
 
 export const SHOP_DOCUMENT = savedDocument("shop", savedOptional(SHOP), () => undefined, SPECIALS_VERSION);
 export const SHOP_RECORDS_DOCUMENT = savedDocument("shopRecords", SHOP_RECORD_BOOK, emptyShopRecordBook);
 export const RUN_OPTIONS_DOCUMENT = savedDocument("runOptions", savedRecord({difficulty: SAVED_TEXT}), () => ({difficulty: UNNAMED_DIFFICULTY}));
-export const COACHING_DOCUMENT = savedDocument("coaching", savedOptional(savedRecord({on: SAVED_FLAG, seen: savedSet(SAVED_TEXT)})), () => undefined, PEOPLE_COACHING_VERSION);
+export const COACHING_DOCUMENT = savedDocument("coaching", savedRecord({seen: savedSet(SAVED_TEXT)}), () => ({seen: new Set<string>()}), PEOPLE_COACHING_VERSION);
 export const GOALS_DOCUMENT = savedDocument("goals", savedRecord({earned: savedSet(SAVED_TEXT)}), () => ({earned: new Set<string>()}));
 export const DECOR_DOCUMENT = savedDocument("decor", savedMap(SAVED_TEXT), () => new Map());
-export const DISPLAY_DOCUMENT = savedDocument("display", savedRecord({fullscreen: SAVED_FLAG}), () => ({fullscreen: false}));
-export const VOLUMES_DOCUMENT = savedDocument("volumes", savedOptional(savedRecord({musicVolume: VOLUME, soundVolume: VOLUME})), () => undefined);
 
 function contentsOf(world: World): string {
     const {items, customerKinds, dailyEvents} = world.resources.get(ShopConfig), {manners, regulars, advice, specials} = world.resources.get(ShopPeople);

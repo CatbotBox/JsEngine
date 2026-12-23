@@ -1,19 +1,19 @@
-import {INCLUDING_DISABLED, NULL_ENTITY} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import {INCLUDING_DISABLED} from "@jsengine/engine/core";
 import {hintTextFor, lastInputDeviceOf} from "@jsengine/engine/input";
+import {requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
 import {showUiNode, writeUiText} from "@jsengine/engine/ui";
-import {ShopHowToPlay, ShopMenuAction} from "./components";
+import {ShopHowToPlay} from "./components";
+import {CONFIG_FILE} from "./configFile";
 import {ShopPageSystem} from "./menuPage";
-import type {PageInput} from "./menuPage";
 import {ShopPage} from "./runRequests";
+import {clickedArrowStep, sideStepsOf} from "./stepArrows";
 import {ShopConfig} from "../generated/config";
 
+const PREFAB_FIELD = "ShopConfig.howToPlay.prefab";
 const PANELS = {panel: ShopHowToPlay};
 const FIRST_PAGE = 0;
 const CONTROLS_PAGES = 1;
-const PREVIOUS_PAGE = -1;
-const NEXT_PAGE = 1;
 const PAGE_NUMBER_OFFSET = 1;
 
 export class ShopHowToPlaySystem extends ShopPageSystem {
@@ -24,33 +24,18 @@ export class ShopHowToPlaySystem extends ShopPageSystem {
         return ShopPage.HowToPlay;
     }
 
-    protected prefabField(): string {
-        return "ShopConfig.howToPlay.prefab";
-    }
-
-    protected prefabOrUndefined(config: ShopConfig): PrefabAsset | undefined {
-        return config.howToPlay.prefab;
-    }
-
-    protected firstFocusRoot(): Entity {
-        return this.panel()?.back ?? NULL_ENTITY;
+    protected prefab({howToPlay}: ShopConfig): PrefabAsset {
+        return requirePrefab(howToPlay.prefab, PREFAB_FIELD, CONFIG_FILE);
     }
 
     protected override opened(): void {
         this._page = FIRST_PAGE;
     }
 
-    protected run({action, sideSteps}: PageInput): void {
-        const panel = this.panel();
-        if (panel === undefined) return;
-        this.turnPages(sideSteps);
-        if (action === ShopMenuAction.PreviousPage) this.turnPages(PREVIOUS_PAGE);
-        if (action === ShopMenuAction.NextPage) this.turnPages(NEXT_PAGE);
-        this.showPage(panel);
-    }
-
-    private panel(): Readonly<ShopHowToPlay> | undefined {
-        return this._panels.tryGetSingleton(PANELS, INCLUDING_DISABLED)?.panel;
+    protected run(): void {
+        this.turnPages(sideStepsOf(this.world, this.actions) + clickedArrowStep(this.world));
+        const panel = this._panels.tryGetSingleton(PANELS, INCLUDING_DISABLED)?.panel;
+        if (panel !== undefined) this.showPage(panel);
     }
 
     private pageCount(): number {

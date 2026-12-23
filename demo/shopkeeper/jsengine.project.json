@@ -23,6 +23,10 @@
       "path": "assets/runOptions.asset.json"
     },
     {
+      "type": "ShopSettings",
+      "path": "assets/settings.asset.json"
+    },
+    {
       "type": "AudioMixer",
       "path": "assets/audio.asset.json"
     },
