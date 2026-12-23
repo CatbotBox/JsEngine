@@ -1,7 +1,14 @@
 import type {Command, CommandRegistry} from "./commandRegistry";
 import {PLAY_CATEGORY} from "./playCommands";
 
-export type WorldTrouble = {readonly kind: "hangs", readonly silentMs: number, readonly restartsItself: boolean} | {readonly kind: "stopped"};
+export interface WorldHang {
+    readonly kind: "hangs";
+    readonly silentMs: number;
+    readonly restartsItself: boolean;
+    readonly systemOrNone: string | undefined;
+}
+
+export type WorldTrouble = WorldHang | {readonly kind: "stopped"};
 
 export interface WorldTroubleControls {
     readonly trouble: WorldTrouble | undefined;
@@ -26,7 +33,8 @@ const MS_PER_SECOND = 1_000;
 
 export function worldTroubleText(trouble: WorldTrouble): string {
     if (trouble.kind === "stopped") return GAME_STOPPED_TEXT;
-    const silent = `The game has not answered for ${Math.floor(trouble.silentMs / MS_PER_SECOND)} s.`;
+    const seconds = Math.floor(trouble.silentMs / MS_PER_SECOND), system = trouble.systemOrNone;
+    const silent = `The game has not answered for ${seconds} s${system === undefined ? "" : `, ${system} is still running`}.`;
     return trouble.restartsItself ? `${silent} It is started again soon, with your scene as it was.` : silent;
 }
 

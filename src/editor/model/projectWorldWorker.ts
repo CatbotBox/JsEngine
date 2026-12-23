@@ -18,6 +18,7 @@ import type {ProjectWorldCanvasFactory} from "./projectWorldMessages";
 import type {ProjectScreenUnit, ProjectWorldFrame, ProjectWorldFrames} from "./projectWorldFrames";
 import type {ProjectWorker, ProjectWorkerFactory} from "./projectWorker";
 import {ProjectWorldTextInput} from "./projectWorldTextInput";
+import {RunningSystemReader} from "./runningSystem";
 import type {SceneViewPort} from "./sceneViewLink";
 import {pulseIdOf, pulseMessage} from "./worldPulseMessages";
 
@@ -78,6 +79,7 @@ export class ProjectWorldWorker implements HostedWorker {
         public readonly client: EditorClient,
         public readonly events: WorkerEditorEvents,
         public readonly textInput: ProjectWorldTextInput,
+        public readonly runningSystem: RunningSystemReader,
     ) {
         this.sceneViewPort = {
             postMessage: (message, transfer) => {
@@ -96,6 +98,7 @@ export class ProjectWorldWorker implements HostedWorker {
         const fileServing = serveProjectFiles(worker, start.files);
         const fetchRelay = serveFetchRelay(worker, start.fetch);
         const textInput = new ProjectWorldTextInput();
+        const runningSystem = new RunningSystemReader();
         const hostCommands = start.openHostCommandScope?.();
         let world: ProjectWorldWorker | undefined, bitmapScreenUnit: ProjectScreenUnit | undefined;
         let stopped = false;
@@ -132,7 +135,7 @@ export class ProjectWorldWorker implements HostedWorker {
                 if (world !== undefined && !world.disposed) for (const listener of [...world.sceneViewListeners]) listener(event);
                 const screenUnit = screenUnitMessageOf(event.data);
                 if (screenUnit !== undefined) bitmapScreenUnit = screenUnit;
-                if (textInput.receive(event.data)) return;
+                if (textInput.receive(event.data) || runningSystem.receive(event.data)) return;
                 const pulse = pulseIdOf(event.data);
                 if (pulse !== undefined) {
                     world?.pulseAnswered(pulse);
@@ -155,7 +158,7 @@ export class ProjectWorldWorker implements HostedWorker {
                 }
                 const fields = worldMessageFieldsOf(event.data);
                 if (fields.type === READY_MESSAGE_TYPE && world === undefined && !stopped) {
-                    world = new ProjectWorldWorker(start.workerUrl, worker, fileServing, fetchRelay, stopResizing, hostCommands, new EditorClient(worker, {timeoutMs: PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events, textInput);
+                    world = new ProjectWorldWorker(start.workerUrl, worker, fileServing, fetchRelay, stopResizing, hostCommands, new EditorClient(worker, {timeoutMs: PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events, textInput, runningSystem);
                     resolve(world);
                 } else if (fields.type === GRAPHICS_LOST_MESSAGE_TYPE) {
                     graphicsLost(String(fields.message));

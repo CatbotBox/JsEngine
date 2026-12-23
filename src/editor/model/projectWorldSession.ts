@@ -113,8 +113,9 @@ function alwaysShown(): boolean {
     return true;
 }
 
-function hangText(silentMs: number): string {
-    return `the game code did not answer for ${Math.round(silentMs / MS_PER_SECOND)} s`;
+function hangText(silentMs: number, systemOrNone: string | undefined): string {
+    const text = `the game code did not answer for ${Math.round(silentMs / MS_PER_SECOND)} s`;
+    return systemOrNone === undefined ? text : `${text}; ${systemOrNone} was running`;
 }
 
 function staysStoppedText(name: string): string {
@@ -165,7 +166,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
 
     public get trouble(): WorldTrouble | undefined {
         const watch = this.watch;
-        if (watch !== undefined) return watch.hangs ? {kind: "hangs", silentMs: watch.silentMs, restartsItself: watch.restartsItself} : undefined;
+        if (watch !== undefined) return watch.hangs ? {kind: "hangs", silentMs: watch.silentMs, restartsItself: watch.restartsItself, systemOrNone: this.current?.runningSystem.nameOrNone} : undefined;
         return this.startedBuild === undefined || this.starting !== undefined || this.disposed ? undefined : {kind: "stopped"};
     }
 
@@ -331,7 +332,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
             isEditing: () => this.mode === EDIT_MODE,
             requestsTakeLong: () => world.client.busyWithLongRequest,
             ask: pulse => world.askForPulse(pulse),
-            restart: silentMs => this.worldFailed(project, world, hangText(silentMs), watch.lastAnsweredMs),
+            restart: silentMs => this.worldFailed(project, world, hangText(silentMs, world.runningSystem.nameOrNone), watch.lastAnsweredMs),
         });
         world.onPulseAnswered(pulse => {
             const hung = watch.hangs;

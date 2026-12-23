@@ -7,13 +7,15 @@ import {FAKE_PROJECT_NAME, FakeProjectServer, fakeWorkerUrl, rebuiltEvent} from 
 import {FakeProjectWorker} from "./fakeProjectWorker";
 import type {ProjectWorldChange} from "./projectPlayWorld";
 import {ProjectWorldSession} from "./projectWorldSession";
+import {runningSystemMemory, RunningSystemWriter} from "./runningSystem";
 import {HANG_LIMITS, PULSE_INTERVAL_MS} from "./worldHangWatch";
 import {REPEATED_FAILURE_MS} from "./worldRestarts";
 
 const ENTITY_COUNT = 2;
 const FAILURE = "no more memory";
 const STOPPED_LINE = `error: ${FAKE_PROJECT_NAME} stopped: ${FAILURE}`;
-const HUNG_LINE = `error: ${FAKE_PROJECT_NAME} stopped: the game code did not answer for 10 s`;
+const RUNNING_SYSTEM = "LoopingSystem";
+const HUNG_LINE = `error: ${FAKE_PROJECT_NAME} stopped: the game code did not answer for 10 s; ${RUNNING_SYSTEM} was running`;
 const STAYS_STOPPED = "stopped again right after it was started";
 const FAKE_CANVAS = {} as OffscreenCanvas;
 
@@ -163,9 +165,10 @@ describe("a project world that stops is started again", () => {
     });
 
     test("one that hangs while editing is noticed, then started again after 10 s", async () => {
+        new RunningSystemWriter<string>(runningSystemMemory(), message => latest().send(message)).running(RUNNING_SYSTEM, name => name);
         latest().hanging = true;
         pass(PULSE_INTERVAL_MS + HANG_LIMITS.noticeMs);
-        expect([session.trouble, wakes > 0]).toEqual([{kind: "hangs", silentMs: HANG_LIMITS.noticeMs, restartsItself: true}, true]);
+        expect([session.trouble, wakes > 0]).toEqual([{kind: "hangs", silentMs: HANG_LIMITS.noticeMs, restartsItself: true, systemOrNone: RUNNING_SYSTEM}, true]);
         pass(HANG_LIMITS.restartMs - HANG_LIMITS.noticeMs);
         await startedAgain(2);
         expect([lines.includes(HUNG_LINE), spawned[0].terminated, session.trouble]).toEqual([true, true, undefined]);
@@ -184,7 +187,7 @@ describe("a project world that stops is started again", () => {
         modeIs("play");
         latest().hanging = true;
         pass(PULSE_INTERVAL_MS + 3 * HANG_LIMITS.restartMs);
-        expect([spawned.length, session.trouble]).toEqual([1, {kind: "hangs", silentMs: 3 * HANG_LIMITS.restartMs, restartsItself: false}]);
+        expect([spawned.length, session.trouble]).toEqual([1, {kind: "hangs", silentMs: 3 * HANG_LIMITS.restartMs, restartsItself: false, systemOrNone: undefined}]);
         session.keepWaiting();
         expect(session.trouble).toBeUndefined();
         session.restart();
