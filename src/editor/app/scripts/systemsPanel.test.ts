@@ -22,7 +22,7 @@ const NODES: readonly EditorSystemNode[] = [
     {name: "TranslationAgain", depth: 1, isGroup: false, ...RUNNING, rerunOf: "TranslationSystemGroup"},
 ];
 const MOVE_DETAILS: EditorSystemDetails = {
-    name: "MoveSystem", isGroup: false, ...PAUSED, groupPath: ["TranslationSystemGroup"], updateAfter: ["InputSystem"], updateBefore: NO_NAMES, averageMs: 0.25,
+    name: "MoveSystem", isGroup: false, ...PAUSED, groupPath: ["TranslationSystemGroup"], updateAfter: ["InputSystem"], updateBefore: NO_NAMES, updateLast: false, averageMs: 0.25,
     accessRecorded: false, queries: [{required: ["Velocity"], excluded: [], streams: [{write: ["LocalPosition"], read: [], optional: []}]}],
 };
 const ENTITY_SYSTEMS: readonly EditorEntitySystem[] = [

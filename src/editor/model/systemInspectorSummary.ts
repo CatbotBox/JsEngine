@@ -4,7 +4,7 @@ import {averageMsText, directChildNames, isRunningSystem, systemKindText, system
 
 export type SystemSummaryRow =
     | {readonly kind: "state", readonly label: string, readonly text: string, readonly running: boolean}
-    | {readonly kind: "timing", readonly label: string, readonly text: string}
+    | {readonly kind: "text", readonly label: string, readonly text: string}
     | {readonly kind: "links", readonly label: string, readonly names: readonly string[]};
 
 export interface SystemInspectorSummary {
@@ -34,6 +34,7 @@ export const NO_QUERIES_TEXT = "No queries.";
 export const CHILDREN_SECTION_TITLE = "Children";
 export const QUERIES_SECTION_TITLE = "Queries";
 
+const UPDATED_LAST_ROW: SystemSummaryRow = {kind: "text", label: "Last", text: "after all others in its group"};
 const FIRST_QUERY_NUMBER = 1;
 const NO_CHILDREN: readonly string[] = [];
 
@@ -49,10 +50,11 @@ export function systemInspectorSummary(details: EditorSystemDetails, tree: reado
         kindLinkOrNone: details.rerunOf,
         rows: [
             {kind: "state", label: "State", text: systemStateText(details), running: isRunningSystem(details)},
-            {kind: "timing", label: "Average", text: averageMsText(details.averageMs)},
+            {kind: "text", label: "Average", text: averageMsText(details.averageMs)},
             {kind: "links", label: "Group", names: details.groupPath},
             {kind: "links", label: "After", names: details.updateAfter},
             {kind: "links", label: "Before", names: details.updateBefore},
+            ...(details.updateLast ? [UPDATED_LAST_ROW] : []),
         ],
         childrenOrNone: details.isGroup ? directChildNames(tree ?? [], details.name) : undefined,
         showsQueries: !details.isGroup || details.queries.length > 0,

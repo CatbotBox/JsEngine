@@ -26,6 +26,6 @@ export class FakeSystemsEditorWorld extends FakeEditorWorld {
         const node = this.systems.find(candidate => candidate.name === name);
         if (node === undefined) throw new EditorRequestError("getSystem", `No system ${name} in this world`);
         const {name: nodeName, isGroup, enabled, running, suspendedWhileEditing} = node;
-        return {name: nodeName, isGroup, enabled, running, suspendedWhileEditing, groupPath: NO_NAMES, updateAfter: NO_NAMES, updateBefore: NO_NAMES, accessRecorded: false, queries: []};
+        return {name: nodeName, isGroup, enabled, running, suspendedWhileEditing, groupPath: NO_NAMES, updateAfter: NO_NAMES, updateBefore: NO_NAMES, updateLast: false, accessRecorded: false, queries: []};
     }
 }

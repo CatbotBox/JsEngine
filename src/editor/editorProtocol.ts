@@ -696,6 +696,7 @@ export interface EditorSystemDetails extends EditorSystemRunState {
     readonly rerunOf?: string;
     readonly updateAfter: readonly string[];
     readonly updateBefore: readonly string[];
+    readonly updateLast: boolean;
     readonly averageMs?: number;
     readonly accessRecorded: boolean;
     readonly queries: readonly EditorSystemQuery[];
