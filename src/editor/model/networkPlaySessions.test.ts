@@ -1,6 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {nextTask} from "../../engine/testing/promises";
-import type {NetworkConditions} from "../../engine/network/networkConditions";
 import type {EditorNetworkStats, EditorRequest, EditorResultOf} from "../editorProtocol";
 import type {EditorNoticeLevel} from "./editorSession";
 import type {NetworkPlaySettings} from "../project/editorSettings";
