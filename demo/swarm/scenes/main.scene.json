@@ -357,7 +357,7 @@
           "paddingBottom": 0.125
         },
         "SwarmGlass": {
-          "fillOpacity": 0.0,
+          "fillOpacity": 0,
           "edgePx": 1
         }
       }
