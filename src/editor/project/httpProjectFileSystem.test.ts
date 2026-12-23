@@ -1,9 +1,12 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {errorFrames} from "../../engine/debugging/errorStack";
+import {nextTask} from "../../engine/testing/promises";
+import {NOTHING_UPDATED} from "./projectFileMoves";
 import {HttpProjectFileSystem} from "./httpProjectFileSystem";
 import type {ProjectEventSource} from "./httpProjectFileSystem";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
 import type {ProjectFileChange} from "./projectFileSystem";
+import {PROJECT_EVENT_FILES_CHANGED} from "./projectServerApi";
 import {IF_MATCH_HEADER, ProjectFileConflictError} from "./projectFileVersions";
 
 interface RecordedRequest {
@@ -44,16 +47,32 @@ class ScriptedEvents implements ProjectEventSource {
 }
 
 describe("HttpProjectFileSystem", () => {
+    test("a move that updated files ends once the change of its new paths was announced, so what follows sees them; others end at once", async () => {
+        const events = new ScriptedEvents(), updated = [{path: "a.scene.json", version: "1", alreadyNamed: []}], ended: string[] = [];
+        const {fetch} = recordingFetch(({body}) => response(200, JSON.stringify({updated: (body as string).includes("used") ? updated : []})));
+        const files = new HttpProjectFileSystem({projectId: "p1", rootLabel: "game", fetch, events});
+        const announce = (paths: readonly string[]): void => events.listeners.get(PROJECT_EVENT_FILES_CHANGED)?.({paths});
+        const moved = files.move({moves: [{from: "used.obj", to: "b.obj"}, {from: "c.obj", to: "d.obj"}], updates: {}}).then(result => ended.push(`used ${result.updated.length}`));
+        await nextTask();
+        announce(["b.obj"]);
+        await nextTask();
+        expect(ended).toEqual([]);
+        announce(["a.scene.json", "d.obj"]);
+        await moved;
+        await files.move({moves: [{from: "free.obj", to: "e.obj"}], updates: {}});
+        expect([ended, events.listeners.size]).toEqual([["used 1"], 0]);
+    });
+
     test("maps each operation onto the project routes, encoding path segments", async () => {
         const {fetch, requests} = recordingFetch(request => request.url.endsWith("/files")
             ? response(200, JSON.stringify([{path: "a b.png", kind: "file", size: 3, mtimeMs: 4}]))
-            : response(200, request.method === "GET" ? "abc" : "{}"));
+            : response(200, request.method === "GET" ? "abc" : JSON.stringify(NOTHING_UPDATED)));
         const files = new HttpProjectFileSystem({projectId: "p1", rootLabel: "game", fetch, events: new ScriptedEvents()});
         expect(await files.list()).toEqual([{path: "a b.png", kind: "file", size: 3, mtimeMs: 4}]);
         expect(await files.readText("dir/a b.png")).toBe("abc");
         await files.write("scenes/main.scene.json", "{}");
         await files.remove("old.txt");
-        await files.rename("a.txt", "dir/b.txt");
+        await files.move({moves: [{from: "a.txt", to: "dir/b.txt"}]});
         await files.makeDirectory("new/folder");
         await files.openExternally("src/game.ts");
         await files.usesOf(["art", "a.png"]);
@@ -68,7 +87,7 @@ describe("HttpProjectFileSystem", () => {
             "POST /__project/p1/file-uses",
         ]);
         expect(requests[2].body).toBe("{}");
-        expect(JSON.parse(requests[4].body as string)).toEqual({from: "a.txt", to: "dir/b.txt"});
+        expect(JSON.parse(requests[4].body as string)).toEqual({moves: [{from: "a.txt", to: "dir/b.txt"}]});
         expect(JSON.parse(requests[7].body as string)).toEqual({paths: ["art", "a.png"]});
         expect(JSON.parse(requests[5].body as string)).toEqual({path: "new/folder"});
         expect(JSON.parse(requests[6].body as string)).toEqual({path: "src/game.ts"});

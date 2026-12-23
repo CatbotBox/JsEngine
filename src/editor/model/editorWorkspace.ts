@@ -304,6 +304,7 @@ export class EditorWorkspace implements UndoContext {
                 this.scenes.pathDeleted(path);
             },
             written: (path, version) => this.fileVersions.remember(path, version),
+            updated: paths => this.scenes.updatedOnDisk(paths).catch(error => this.reportError(error)),
             changed: () => this.emit("files"),
         });
         this.refresh = new EditorRefresh({

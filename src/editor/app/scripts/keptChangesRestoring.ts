@@ -4,13 +4,10 @@ import {saveDataOf} from "@jsengine/engine/saveData";
 import {ChangeKeeping} from "../../model/changeKeeping";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {KeptChangeRecords} from "../../model/keptChangeRecords";
-import type {ChangedDocuments, KeptProjectSettings} from "../../model/keptChanges";
+import type {KeptProjectSettings} from "../../model/keptChanges";
+import {changedDocumentsOf} from "./changedDocuments";
 import {EditorAppProject} from "./editorAppProject";
 
-function changedDocumentsOf(project: EditorAppProject, workspace: EditorWorkspace): ChangedDocuments {
-    const settings = project.projectSettings ?? {changesToKeep: () => project.keptSettings};
-    return {workspace, blueprints: project.blueprints.editors(), dataAssets: project.dataAssets, settings};
-}
 
 export class EditorAppKeptChangesSystem extends System {
     private _followed: EditorWorkspace | undefined;

@@ -449,9 +449,7 @@ export class SceneDocuments {
     }
 
     public pathRenamed(from: string, to: string): void {
-        const renamedStart = this.start === null ? undefined : renamedUnder(this.start, from, to);
         if (this.tabs.renamePaths(from, to)) this.changed();
-        if (renamedStart !== undefined) void this.workspace.run(() => this.writeStartScene(renamedStart));
     }
 
     public pathDeleted(path: string): void {
@@ -472,6 +470,13 @@ export class SceneDocuments {
             const tab = this.tabs.tabHolding(normalized);
             if (tab !== undefined) await this.reloadPending(tab);
         });
+    }
+
+    public async updatedOnDisk(paths: readonly string[]): Promise<void> {
+        for (const path of paths) this.tabs.tabHolding(path)?.pendingReloadPaths.add(normalizeProjectPath(path));
+        if (this.tabs.active.pendingReloadPaths.size === 0) return;
+        await this.files().list();
+        await this.reloadPending(this.tabs.active);
     }
 
     public async savedWithEditsElsewhere(path: string): Promise<void> {
@@ -1042,7 +1047,7 @@ export class SceneDocuments {
         }
         entry.loaded = true;
         markUnchanged(entry);
-        tab.history.undo.clear();
+        tab.history.undo.clearSceneSteps();
         this.loadedFromDisk(path, onDisk.version);
         await this.rememberUneditedContents(tab);
         if (replacesWorld) this.workspace.worldReplaced();

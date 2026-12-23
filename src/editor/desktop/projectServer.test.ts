@@ -376,7 +376,7 @@ describe("project server", () => {
         expect((await request(`${id}/file/assets/a%20b.txt`, {method: "PUT", body: "hello"})).status).toBe(HTTP_OK);
         expect((await post(`${id}/mkdir`, {path: "empty/inner"})).status).toBe(HTTP_OK);
         expect(await (await request(`${id}/file/assets/a%20b.txt`)).text()).toBe("hello");
-        expect((await post(`${id}/rename`, {from: "assets/a b.txt", to: "moved/c.txt"})).status).toBe(HTTP_OK);
+        expect((await post(`${id}/rename`, {moves: [{from: "assets/a b.txt", to: "moved/c.txt"}]})).status).toBe(HTTP_OK);
         const listing = await (await request(`${id}/files`)).json() as {path: string, kind: string, size: number}[];
         expect(listing.map(entry => `${entry.kind} ${entry.path} ${entry.size}`)).toEqual([
             "directory assets 0",
@@ -397,7 +397,7 @@ describe("project server", () => {
             fs.writeFileSync(path.join(folder, name), text);
         }
         const {id} = await opened(folder);
-        const uses = {dataFiles: ["scenes/a.scene.json"], codeLines: [{path: "scripts/a.ts", line: 2}]};
+        const version = await projectFileVersionOf(fs.readFileSync(path.join(folder, "scenes/a.scene.json"))), uses = {dataFiles: [{path: "scenes/a.scene.json", version}], codeLines: [{path: "scripts/a.ts", line: 2}]};
         expect(await Promise.all([[CUBE], ["models"], ["scenes"]].map(async paths => await (await post(`${id}/file-uses`, {paths})).json()))).toEqual([uses, uses, {dataFiles: [], codeLines: []}]);
         expect((await post(`${id}/file-uses`, {paths: CUBE})).status).toBe(HTTP_BAD_REQUEST);
     });
@@ -440,6 +440,60 @@ describe("project server", () => {
         });
     });
 
+    describe("renaming with updates", () => {
+        const CUBE = "models/cube.obj", BOX = "models/box.obj", SCENES = ["scenes/a.scene.json", "scenes/b.scene.json"];
+        const moves = [{from: CUBE, to: BOX}];
+
+        function textOf(name: string): string {
+            return fs.readFileSync(path.join(folder, name), "utf8");
+        }
+
+        function writeCubeAndScenes(): void {
+            for (const [name, text] of [[CUBE, "cube"], ...SCENES.map(scene => [scene, `{"mesh": "${CUBE}"}`])]) {
+                fs.mkdirSync(path.dirname(path.join(folder, name)), {recursive: true});
+                fs.writeFileSync(path.join(folder, name), text);
+            }
+        }
+
+        test("writes the files that use it, answers which, and tells the editors all of it at once", async () => {
+            writeCubeAndScenes();
+            const {id} = await opened(folder), changes = await changesOf(id);
+            const expectedOrAny = (await (await post(`${id}/file-uses`, {paths: [CUBE]})).json()).dataFiles;
+            const answer = await post(`${id}/rename`, {moves, updates: {expectedOrAny}});
+            const version = await projectFileVersionOf(`{"mesh": "${BOX}"}`);
+            expect([answer.status, await answer.json()]).toEqual([HTTP_OK, {updated: SCENES.map(scene => ({path: scene, version, alreadyNamed: []}))}]);
+            expect([textOf(BOX), fs.existsSync(path.join(folder, CUBE)), ...SCENES.map(textOf)]).toEqual(["cube", false, `{"mesh": "${BOX}"}`, `{"mesh": "${BOX}"}`]);
+            const announced = await changes.next();
+            expect([CUBE, BOX, ...SCENES].filter(name => !announced.includes(name))).toEqual([]);
+        }, WATCHING_TEST_TIMEOUT_MS);
+
+        test("writes and moves nothing when a file changed after the search, and names it", async () => {
+            writeCubeAndScenes();
+            const {id} = await opened(folder);
+            const expectedOrAny = (await (await post(`${id}/file-uses`, {paths: [CUBE]})).json()).dataFiles;
+            fs.writeFileSync(path.join(folder, SCENES[1]), `{"mesh": "${CUBE}", "new": 1}`);
+            const answer = await post(`${id}/rename`, {moves, updates: {expectedOrAny}});
+            expect([answer.status, (await answer.json()).error]).toEqual([HTTP_CONFLICT, `${SCENES[1]} changed in the meantime; nothing was renamed`]);
+            expect([textOf(CUBE), fs.existsSync(path.join(folder, BOX)), textOf(SCENES[0])]).toEqual(["cube", false, `{"mesh": "${CUBE}"}`]);
+        });
+
+        test("refuses names that are taken, missing or given twice, and a folder moved into itself, before anything is written", async () => {
+            writeCubeAndScenes();
+            const {id} = await opened(folder), updates = {};
+            const refused = [
+                [{from: CUBE, to: SCENES[0]}],
+                [{from: "models/gone.obj", to: BOX}],
+                [{from: CUBE, to: BOX}, {from: SCENES[1], to: BOX}],
+                [{from: "models", to: "models/inner"}],
+                [],
+            ];
+            const answers = [];
+            for (const each of refused) answers.push((await post(`${id}/rename`, {moves: each, updates})).status);
+            expect(answers).toEqual([HTTP_CONFLICT, HTTP_NOT_FOUND, HTTP_BAD_REQUEST, HTTP_BAD_REQUEST, HTTP_BAD_REQUEST]);
+            expect([textOf(CUBE), ...SCENES.map(textOf)]).toEqual(["cube", ...SCENES.map(() => `{"mesh": "${CUBE}"}`)]);
+        });
+    });
+
     test("file reads carry a content version; a write or delete with a stale If-Match answers 409 with the current version", async () => {
         const {id} = await opened(folder);
         const route = `${id}/file/scenes/main.scene.json`;
@@ -471,7 +525,7 @@ describe("project server", () => {
             expect((await request(route, {method: "PUT", body: "x"})).status).toBe(HTTP_BAD_REQUEST);
         }
         expect((await request(`${id}/file/a/%2E%2E/%2E%2E/escape.txt`, {method: "PUT", body: "x"})).ok).toBe(false);
-        expect((await post(`${id}/rename`, {from: "a.txt", to: "../b.txt"})).status).toBe(HTTP_BAD_REQUEST);
+        expect((await post(`${id}/rename`, {moves: [{from: "a.txt", to: "../b.txt"}]})).status).toBe(HTTP_BAD_REQUEST);
         expect(fs.existsSync(path.join(folder, "..", "escape.txt"))).toBe(false);
     });
 
@@ -919,6 +973,24 @@ describe("project server toolchain server", () => {
             expect(await becomesTrue(() => started[0].requests.length === 2, SAVE_NOTICE_MS)).toBe(true);
             await new Promise(resolveWait => setTimeout(resolveWait, SETTLE_AFTER_BUILD_MS));
             expect(started[0].requests.map(each => each.op)).toEqual(["build-editor", "build-editor"]);
+        }, WATCHING_TEST_TIMEOUT_MS);
+
+        test("that is renamed with every file that uses it rebuilds the game once", async () => {
+            const USERS = 12;
+            const bundle = writeBundle(), started = serverWithToolchainServer((request, fake) => replyTo(request, fake, request.op === "generate" ? {ok: true, written: [], unchanged: [], warnings: []} : builtReport(bundle)));
+            const project = await createProject("Renamed"), users = Array.from({length: USERS}, (_, index) => `blueprints/user${index}.blueprint.json`);
+            fs.mkdirSync(path.join(folder, path.dirname(BLUEPRINT_FILE)), {recursive: true});
+            for (const [name, text] of [[BLUEPRINT_FILE, "{}"], ...users.map(user => [user, `{"calls": "${BLUEPRINT_FILE}"}`])]) fs.writeFileSync(path.join(folder, name), text);
+            await changesOf(project.id);
+            expect("workerUrl" in await buildProject(project.id)).toBe(true);
+            await new Promise(resolveWait => setTimeout(resolveWait, SETTLE_AFTER_BUILD_MS));
+            const before = started[0].requests.length;
+            const answer = await post(`${project.id}/rename`, {moves: [{from: BLUEPRINT_FILE, to: "blueprints/walker.blueprint.json"}], updates: {}});
+            expect((await answer.json()).updated.length).toBe(USERS);
+
+            expect(await becomesTrue(() => started[0].requests.length > before, SAVE_NOTICE_MS)).toBe(true);
+            await new Promise(resolveWait => setTimeout(resolveWait, SETTLE_AFTER_BUILD_MS));
+            expect(started[0].requests.slice(before).map(each => each.op)).toEqual(["build-editor"]);
         }, WATCHING_TEST_TIMEOUT_MS);
     });
 

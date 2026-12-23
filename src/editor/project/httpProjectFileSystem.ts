@@ -1,6 +1,7 @@
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "./projectFileSystem";
 import {changedPathsBetween} from "./projectListingChanges";
 import {requireProjectRelativePath} from "../../engine/project/projectPaths";
+import type {MoveFilesRequest, MoveFilesResult} from "./projectFileMoves";
 import type {ProjectFileUses} from "./projectFileUses";
 import {
     isFilesChangedEvent,
@@ -13,7 +14,7 @@ import {
     projectApiUrl,
     projectFileRoute,
 } from "./projectServerApi";
-import type {FileUsesRequest, MakeDirectoryRequest, OpenExternallyRequest, RenameRequest, ShowInFolderRequest} from "./projectServerApi";
+import type {FileUsesRequest, MakeDirectoryRequest, OpenExternallyRequest, ShowInFolderRequest} from "./projectServerApi";
 import {responseFailure} from "./httpFetch";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
 import {entityTagOf, IF_MATCH_HEADER, isProjectFileConflictBody, ProjectFileConflictError} from "./projectFileVersions";
@@ -31,7 +32,13 @@ export interface HttpProjectFileSystemOptions {
     readonly showInFolder?: boolean;
 }
 
+interface AnnouncedChange {
+    readonly stop: () => void;
+    readonly within: (limitMs: number) => Promise<void>;
+}
+
 const PROJECT_ROOT_PATH = "";
+const ANNOUNCEMENT_LIMIT_MS = 3_000;
 const JSON_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "application/json"};
 const BINARY_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "application/octet-stream"};
 const NO_STORE: RequestCache = "no-store";
@@ -96,9 +103,17 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
         await this.request(`remove ${path}`, this.fileRoute(path), {method: "DELETE"});
     }
 
-    public async rename(from: string, to: string): Promise<void> {
-        const body: RenameRequest = {from: requireProjectRelativePath(from), to: requireProjectRelativePath(to)};
-        await this.request(`rename ${from} to ${to}`, "rename", {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
+    public async move(request: MoveFilesRequest): Promise<MoveFilesResult> {
+        const moves = request.moves.map(({from, to}) => ({from: requireProjectRelativePath(from), to: requireProjectRelativePath(to)}));
+        const body: MoveFilesRequest = {...request, moves}, announced = this.changeAnnounced(moves.map(({to}) => to));
+        try {
+            const response = await this.request(`rename ${moves.map(({from}) => from).join(", ")}`, "rename", {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
+            const result = JSON.parse(await response.text()) as MoveFilesResult;
+            if (result.updated.length > 0) await announced.within(ANNOUNCEMENT_LIMIT_MS);
+            return result;
+        } finally {
+            announced.stop();
+        }
     }
 
     public async makeDirectory(path: string): Promise<void> {
@@ -120,6 +135,24 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
     private async requestShowInFolder(path: string): Promise<void> {
         const body: ShowInFolderRequest = {path: path === PROJECT_ROOT_PATH ? PROJECT_ROOT_PATH : requireProjectRelativePath(path)};
         await this.request(`show ${path === PROJECT_ROOT_PATH ? "the project folder" : path} in its folder`, PROJECT_SHOW_IN_FOLDER_ROUTE, {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
+    }
+
+    private changeAnnounced(paths: readonly string[]): AnnouncedChange {
+        const awaited = new Set(paths);
+        let resolve: () => void = () => undefined;
+        const seen = new Promise<void>(done => resolve = done);
+        const stop = this.onChange(change => {
+            for (const path of change.paths) awaited.delete(path);
+            if (awaited.size === 0) resolve();
+        });
+        return {
+            stop,
+            within: async limitMs => {
+                const timer = setTimeout(resolve, limitMs);
+                await seen;
+                clearTimeout(timer);
+            },
+        };
     }
 
     public onChange(listener: (change: ProjectFileChange) => void): () => void {
