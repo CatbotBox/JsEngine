@@ -157,11 +157,14 @@ describe("system selection in the workspace", () => {
         workspace.selectSystem("LocalToWorldSystem");
         await settle();
         const kept = worldWith(SYSTEMS);
-        await workspace.replaceSession(sessionOver(kept), NO_REMAP);
+        const keeping = sessionOver(kept), dropping = sessionOver(worldWith(SYSTEMS.slice(0, 1)));
+        workspace.scenes.carriedInto(keeping);
+        await workspace.replaceSession(keeping, NO_REMAP);
         await settle();
         expect(workspace.selectedSystem).toBe("LocalToWorldSystem");
         expect(opsOf(kept).includes("getSystem")).toBe(true);
-        await workspace.replaceSession(sessionOver(worldWith(SYSTEMS.slice(0, 1))), NO_REMAP);
+        workspace.scenes.carriedInto(dropping);
+        await workspace.replaceSession(dropping, NO_REMAP);
         await settle();
         expect(workspace.selectedSystem).toBeUndefined();
         expect(workspace.status.text).toBe("");

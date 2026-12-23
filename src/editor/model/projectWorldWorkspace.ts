@@ -37,7 +37,9 @@ export class ProjectWorldWorkspace {
                 await workspace.scenes.openStartScene();
             });
         }
-        return this.enqueue(() => change === "reloaded" ? existing.replaceSession(session, remap) : existing.startInNewWorld(session));
+        if (change !== "reloaded") return this.enqueue(() => existing.startInNewWorld(session));
+        existing.scenes.carriedInto(session);
+        return this.enqueue(() => existing.replaceSession(session, remap));
     }
 
     public close(): void {
