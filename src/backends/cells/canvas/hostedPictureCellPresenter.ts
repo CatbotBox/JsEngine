@@ -1,6 +1,6 @@
 import type {World} from "../../../engine/core";
-import {context2dOf, HostedCanvasFrames, newOffscreenCanvas} from "../../../engine/hostedWorlds/hostedCanvasFrames";
-import type {OffscreenCanvasFactory} from "../../../engine/hostedWorlds/hostedCanvasFrames";
+import {HostedPictureFrames} from "../../../engine/hostedWorlds/hostedPictureFrames";
+import type {HostedPicture} from "../../../engine/hostedWorlds/hostedPictureFrames";
 import type {HostedWorldFrames} from "../../../engine/hostedWorlds/hostedWorldFrames";
 import {FrameRedraw} from "../../../engine/rendering/frameRedraw";
 import type {RenderPassCtor} from "../../../engine/rendering/renderPasses";
@@ -10,6 +10,8 @@ import type {CellFrame} from "../cellFrame";
 import type {CellPresenter, CellPresenterSize, CellRepaint} from "../cellPresenter";
 import {installCellsBackend} from "../cellsBackend";
 import {CanvasCellPresenter, DEFAULT_CANVAS_CELL_FONT} from "./canvasCellPresenter";
+import {newOffscreenCanvas, readableContextOf} from "./hostedCellCanvas";
+import type {OffscreenCanvasFactory} from "./hostedCellCanvas";
 
 interface FittedCells extends CellPresenterSize {
     readonly fontScale: number;
@@ -18,6 +20,8 @@ interface FittedCells extends CellPresenterSize {
 const UNSCALED_FONT = 1;
 const LEAST_CELL_PX = 1;
 const LEAST_CELLS = 1;
+const RELEASED_CANVAS_PX = 0;
+const NO_CELLS_PAINTED = 0;
 const NO_CELLS: FittedCells = {columns: 0, rows: 0, fontScale: UNSCALED_FONT};
 
 function largestCellPx(viewPx: number, leastCells: number): number {
@@ -29,16 +33,21 @@ function cellCount(viewPx: number, fontCellPx: number, fontScale: number, leastC
     return Math.max(LEAST_CELLS, leastCells, Math.floor(viewPx / cellPx));
 }
 
-export class HostedCanvasCellPresenter implements CellPresenter {
+export class HostedPictureCellPresenter implements CellPresenter {
     private readonly _cells: CanvasCellPresenter<OffscreenCanvas>;
-    private readonly _shown: HostedCanvasFrames;
+    private readonly _shown: HostedPictureFrames;
     private readonly _fontBox: FontBox;
+    private readonly _canvases: readonly OffscreenCanvas[];
+    private readonly _context: OffscreenCanvasRenderingContext2D;
+    private _picture: HostedPicture | undefined;
 
     public constructor(private readonly frames: HostedWorldFrames, createCanvas: OffscreenCanvasFactory = newOffscreenCanvas) {
-        const canvas = createCanvas(), atlasCanvas = createCanvas(), context = context2dOf(canvas);
+        const canvas = createCanvas(), atlasCanvas = createCanvas(), context = readableContextOf(canvas);
+        this._canvases = [canvas, atlasCanvas];
+        this._context = context;
         this._cells = new CanvasCellPresenter<OffscreenCanvas>({canvas, context, atlasCanvas, devicePixelRatio: UNSCALED_FONT});
         this._fontBox = measuredFontBox(context, DEFAULT_CANVAS_CELL_FONT.sizeCssPx);
-        this._shown = new HostedCanvasFrames(frames, canvas, [atlasCanvas]);
+        this._shown = new HostedPictureFrames(frames, () => this.forgetPicture());
     }
 
     public size(): CellPresenterSize {
@@ -66,7 +75,19 @@ export class HostedCanvasCellPresenter implements CellPresenter {
         this._cells.setDevicePixelRatio(this.fittedCells().fontScale);
         this._cells.resize(frame.width, frame.height);
         this._cells.present(frame, repaint);
-        this._shown.show({x: width / frame.width, y: height / frame.height});
+        if (this._cells.takePaintedCells() === NO_CELLS_PAINTED && this._shown.shows(this._picture)) return;
+        this._picture = this.paintedPicture();
+        this._shown.show(this._picture, {x: width / frame.width, y: height / frame.height});
+    }
+
+    private paintedPicture(): HostedPicture {
+        const {width, height} = this._canvases[0];
+        return {width, height, rgba: this._context.getImageData(0, 0, width, height).data};
+    }
+
+    private forgetPicture(): void {
+        this._picture = undefined;
+        for (const canvas of this._canvases) canvas.width = canvas.height = RELEASED_CANVAS_PX;
     }
 
     private fittedCells(): FittedCells {
@@ -84,6 +105,6 @@ export class HostedCanvasCellPresenter implements CellPresenter {
 }
 
 export function drawHostedCells(child: World, frames: HostedWorldFrames, passes: readonly RenderPassCtor[], createCanvas?: OffscreenCanvasFactory): void {
-    installCellsBackend(child, new HostedCanvasCellPresenter(frames, createCanvas), passes);
+    installCellsBackend(child, new HostedPictureCellPresenter(frames, createCanvas), passes);
     frames.onResize(() => child.resources.getOrCreate(FrameRedraw).request());
 }

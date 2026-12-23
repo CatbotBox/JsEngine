@@ -1,7 +1,7 @@
 export {GPU_BUFFER_USAGE, GPU_SHADER_STAGE, GPU_TEXTURE_USAGE} from "./gpuTypes";
 export type {GpuBufferDevice, GpuCanvasContext, GpuCanvasSurface, GpuDevice, GpuQueue, GpuShader, GpuTextureDevice} from "./gpuTypes";
 export {GpuDeviceResource} from "./gpuDeviceResource";
-export type {GpuCanvasAttacher, GpuEntryPoint, GpuRepeatedFrameSkipping, GpuRepeatedFrameSkippingFactory, OpenedGpuDevice} from "./gpuDeviceResource";
+export type {GpuDrawingTarget, GpuEntryPoint, GpuRepeatedFrameSkipping, GpuRepeatedFrameSkippingFactory, GpuTargetAttacher, OpenedGpuDevice} from "./gpuDeviceResource";
 export {GpuFrame, DEPTH_FORMAT, FRAME_FINISHED, FRAME_REPEATED, clearColorOf} from "./gpuFrame";
 export type {GpuFrameFinish, GpuFrameRepeats} from "./gpuFrame";
 export {repeatedFrameSkipping} from "./gpuRepeatedFrames";

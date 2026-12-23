@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../src/engine/testing/harness";
 import {EntityQuery, World} from "../src/engine/core";
-import type {OffscreenCanvasFactory} from "../src/engine/hostedWorlds/hostedCanvasFrames";
+import type {HostedPicture} from "../src/engine/hostedWorlds/hostedPictureFrames";
 import {HostedWorldDrawers} from "../src/engine/hostedWorlds/hostedWorldRendering";
 import type {HostedWorldBackendInstaller, HostedWorldDrawerLoaders} from "../src/engine/hostedWorlds/hostedWorldRendering";
 import type {HostedWorldViewOptions} from "../src/engine/hostedWorlds/hostedWorldView";
@@ -14,6 +14,7 @@ import {pointerDown, pointerUp} from "../src/engine/testing/inputEvents";
 import {MemoryPlatform} from "../src/engine/testing/memoryPlatform";
 import type {ShownSize} from "../src/engine/testing/worldViewScene";
 import {drawHostedCells} from "../src/backends/cells/canvas";
+import type {OffscreenCanvasFactory} from "../src/backends/cells/canvas/hostedCellCanvas";
 import {CellPresenterResource} from "../src/backends/cells/cellPresenterResource";
 import {CELLS_UI_PASSES} from "../src/backends/cells/uiCellPassSystem";
 import {drawHostedPixels} from "../src/backends/pixels/canvas";
@@ -26,6 +27,7 @@ import {GpuCanvasPixelPresenter} from "../src/backends/gpu/gpuCanvasPixelPresent
 import {GpuDeviceResource} from "../src/backends/gpu/gpuDeviceResource";
 import {GpuFrame} from "../src/backends/gpu/gpuFrame";
 import type {GpuWorldViewFrame} from "../src/backends/gpu/gpuWorldViewFrame";
+import {WORLD_VIEW_NAME} from "../src/backends/gpu/gpuWorldViewTargets";
 import {HostedGpuWorlds} from "../src/backends/gpu/hostedGpuWorlds";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "../src/backends/gpu/testing/fakeGpuDevice";
 import {consoleRecorderPerTest} from "../src/backends/gpu/testing/consoleRecording";
@@ -61,7 +63,7 @@ class DrawingContext {
     public fillStyle: unknown = "";
     public textBaseline = "";
     public readonly texts: string[] = [];
-    public puts = 0;
+    public reads = 0;
     public fills = 0;
 
     public readonly clearRect = ignore;
@@ -85,12 +87,9 @@ class DrawingContext {
         return {width: sizePx * GLYPH_WIDTH_PER_EM, fontBoundingBoxAscent: sizePx * ASCENT_PER_EM, fontBoundingBoxDescent: sizePx * DESCENT_PER_EM};
     }
 
-    public createImageData(width: number, height: number): {readonly width: number, readonly height: number, readonly data: Uint8ClampedArray} {
-        return {width, height, data: new Uint8ClampedArray(width * height * RGBA_BYTES)};
-    }
-
-    public putImageData(): void {
-        this.puts++;
+    public getImageData(_x: number, _y: number, width: number, height: number): {readonly data: Uint8ClampedArray} {
+        this.reads++;
+        return {data: new Uint8ClampedArray(width * height * RGBA_BYTES).fill(this.reads)};
     }
 }
 
@@ -121,8 +120,8 @@ class Page {
             this.canvases.push(canvas);
             return canvas as unknown as OffscreenCanvas;
         };
-        const drawnWith = (draw: typeof drawHostedCells): HostedWorldBackendInstaller => (child, frames, passes) => draw(child, frames, passes, createCanvas);
-        return {cells: async () => drawnWith(drawHostedCells), pixels: () => drawnWith(drawHostedPixels)};
+        const drawCells: HostedWorldBackendInstaller = (child, frames, passes) => drawHostedCells(child, frames, passes, createCanvas);
+        return {cells: async () => drawCells, pixels: () => drawHostedPixels};
     }
 
     public loseDevice(): void {
@@ -131,10 +130,14 @@ class Page {
     }
 
     public copiedSizes(): (readonly [unknown, unknown])[] {
-        return this.device.queue.externalImageCopies.map(({size}) => {
+        return this.worldViewWrites().map(({size}) => {
             const {width, height} = size as GPUExtent3DDictStrict;
             return [width, height];
         });
+    }
+
+    public worldViewWrites(): FakeGpuDevice["queue"]["textureWrites"] {
+        return this.device.queue.textureWrites.filter(({texture}) => texture.descriptor.label === WORLD_VIEW_NAME);
     }
 
     private presentation(): GpuPresentation {
@@ -187,17 +190,17 @@ function screenOf({scene: {child: {world}}}: DrawnScene): number[] {
 
 describe("a hosted world drawn by another renderer on the graphics card", () => {
     for (const kind of DRAWN_KINDS) {
-        test(`a world on ${kind} renders with its own kind, and the page copies its canvas once per frame that changed`, async () => {
-            const drawn = await drawnScene(kind), {page, scene} = drawn, {queue} = page.device;
+        test(`a world on ${kind} renders with its own kind, and the page uploads its picture once per frame that changed`, async () => {
+            const drawn = await drawnScene(kind), {page, scene} = drawn;
             expect([scene.view.state, scene.view.error, activeRenderBackend(scene.child.world), activeRenderBackend(page.world)]).toEqual(["running", undefined, kind, "gpu"]);
             expect([scene.child.world.resources.tryGet(GpuDeviceResource), page.world.resources.get(HostedGpuWorlds).count]).toEqual([undefined, 0]);
-            const [canvas] = page.canvases, before = shownFrame(drawn), copies = queue.externalImageCopies.length;
-            expect([before.bitmap === (canvas as unknown), queue.externalImageCopies.at(-1)!.source.source === (canvas as unknown)]).toEqual([true, true]);
+            const before = shownFrame(drawn), uploads = page.worldViewWrites().length, {rgba} = before.bitmap as HostedPicture;
+            expect([[...page.worldViewWrites().at(-1)!.data as Uint8ClampedArray].every((byte, at) => byte === rgba[at]), page.device.queue.externalImageCopies.length]).toEqual([true, 0]);
             await framesOn(drawn);
-            expect([shownFrame(drawn) === before, queue.externalImageCopies.length]).toEqual([true, copies]);
+            expect([shownFrame(drawn) === before, page.worldViewWrites().length]).toEqual([true, uploads]);
             scene.child.show("changed");
             await framesOn(drawn);
-            expect([shownFrame(drawn) === before, shownFrame(drawn).bitmap === before.bitmap, queue.externalImageCopies.length]).toEqual([false, true, copies + 1]);
+            expect([shownFrame(drawn) === before, page.worldViewWrites().length]).toEqual([false, uploads + 1]);
         });
 
         test(`a world on ${kind} keeps its picture when the page gets a new device`, async () => {
@@ -228,7 +231,7 @@ describe("a hosted world drawn by another renderer on the graphics card", () => 
             await sceneOn(page, kind).frames(SETTLE_FRAMES);
             bunOrNone.gc(COLLECT_NOW);
             const alive = closed[0].map((_, part) => closed.filter(parts => parts[part].deref() !== undefined).length);
-            expect(alive.map(count => count <= MOST_VIEWS_ON_THE_STACK)).toEqual(kind === "cells" ? [true, true, true, true] : [true, true, true]);
+            expect(alive.map(count => count <= MOST_VIEWS_ON_THE_STACK)).toEqual(kind === "cells" ? [true, true, true, true] : [true, true]);
         });
     }
 
@@ -251,7 +254,7 @@ describe("a hosted world drawn by another renderer on the graphics card", () => 
         const usual = await drawnScene("pixels");
         expect([screenOf(usual), shownSizes(usual)]).toEqual([[80, 25], {canvas: [640, 400], view: [640, 400], unit: [8, 16]}]);
         const drawn = await drawnScene("pixels", {pixelSize: 4}), {page, scene} = drawn;
-        expect([screenOf(drawn), shownSizes(drawn), page.canvases[0].context.puts > 0]).toEqual([[20, 6.25], {canvas: [160, 100], view: [640, 400], unit: [32, 64]}, true]);
+        expect([screenOf(drawn), shownSizes(drawn), page.canvases.length]).toEqual([[20, 6.25], {canvas: [160, 100], view: [640, 400], unit: [32, 64]}, 0]);
         scene.child.takeEvents();
         await scene.frames(SETTLE_FRAMES, [pointerDown(PointerButton.Left, 40, 12), pointerUp(PointerButton.Left, 40, 12)]);
         expect(scene.child.takeEvents()).toEqual([pointerDown(PointerButton.Left, 10, 3), pointerUp(PointerButton.Left, 10, 3)]);
@@ -290,7 +293,7 @@ async function openedAndClosed(page: Page, kind: DrawnKind): Promise<WeakRef<obj
     expect([scene.view.state, scene.view.frames.frame === undefined]).toEqual(["running", false]);
     const {world} = scene.child, held = [world, world.resources.get<CellPresenterResource | PixelPresenterResource>(PRESENTERS[kind]).presenter, ...page.canvases];
     page.canvases = [];
-    page.device.queue.externalImageCopies.length = 0;
+    page.device.queue.textureWrites.length = 0;
     page.world.entityManager.destroyEntity(scene.entity);
     await framesOn({page, scene});
     return held.map(part => new WeakRef<object>(part));

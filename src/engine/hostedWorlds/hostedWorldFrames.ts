@@ -106,13 +106,17 @@ export class HostedWorldFrames implements UiWorldViewSource {
         return listen(this._resizeListeners, listener);
     }
 
-    public close(): void {
-        this._closed = true;
-        this._size = HIDDEN_SIZE;
+    public withdraw(): void {
         this.releaseReplaced();
         this._newest?.release();
         this._newest = undefined;
         this._newestShown = false;
+    }
+
+    public close(): void {
+        this._closed = true;
+        this._size = HIDDEN_SIZE;
+        this.withdraw();
         this._resizeListeners.clear();
         this._newFrameListeners.clear();
     }

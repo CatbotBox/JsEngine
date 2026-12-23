@@ -7,36 +7,26 @@ import {installGpuBackend, replaceGpuPresentation} from "./gpuBackend";
 import type {GpuPresentation} from "./gpuBackend";
 import {GpuCanvasPixelPresenter} from "./gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "./gpuDeviceResource";
+import {GpuTextureSurface} from "./gpuTextureSurface";
 import type {GpuWorldViewFrame} from "./gpuWorldViewFrame";
 
-const FIRST_CANVAS_PX = 1;
-
-export type HostedCanvasFactory = () => OffscreenCanvas;
-
-function newCanvas(): OffscreenCanvas {
-    return new OffscreenCanvas(FIRST_CANVAS_PX, FIRST_CANVAS_PX);
-}
-
-function presentationInView(parentGpu: GpuDeviceResource, frames: HostedWorldFrames, canvas: OffscreenCanvas): GpuPresentation {
-    const device = new GpuDeviceResource(parentGpu.device, parentGpu.frameOn(canvas), undefined, other => parentGpu.frameOn(other));
+function presentationInView(parentGpu: GpuDeviceResource, frames: HostedWorldFrames): GpuPresentation {
+    const drawn = new GpuTextureSurface(parentGpu.device, parentGpu.format);
+    const device = new GpuDeviceResource(parentGpu.device, parentGpu.frameOn(drawn), undefined, other => parentGpu.frameOn(other));
     const surface = {
         size: () => ({widthPx: frames.size.width, heightPx: frames.size.height}),
         onResize: (listener: () => void) => frames.onResize(listener),
     };
     const presenter = new GpuCanvasPixelPresenter(surface, device, (x, y) => {
         const {width: widthPx, height: heightPx} = frames.size;
-        const bitmap = canvas.transferToImageBitmap(), frame: GpuWorldViewFrame = {bitmap, widthPx, heightPx};
-        frames.receive({frame, screenUnit: {x, y}, release: () => bitmap.close()});
+        const {picture, release} = drawn.hold(), frame: GpuWorldViewFrame = {bitmap: picture, widthPx, heightPx};
+        frames.receive({frame, screenUnit: {x, y}, release});
     });
     return {device, presenter};
 }
 
 export class HostedGpuWorlds extends Resource {
     private readonly _framesByChild = new Map<World, HostedWorldFrames>();
-
-    public constructor(private readonly createCanvas: HostedCanvasFactory = newCanvas) {
-        super();
-    }
 
     public get count(): number {
         return this._framesByChild.size;
@@ -54,11 +44,14 @@ export class HostedGpuWorlds extends Resource {
     }
 
     public moveToDeviceOf(parent: World): void {
-        for (const [child, frames] of this._framesByChild) replaceGpuPresentation(child, () => this.presentationOn(parent, frames));
+        for (const [child, frames] of this._framesByChild) {
+            frames.withdraw();
+            replaceGpuPresentation(child, () => this.presentationOn(parent, frames));
+        }
     }
 
     private presentationOn(parent: World, frames: HostedWorldFrames): GpuPresentation {
-        return presentationInView(GpuDeviceResource.deviceOf(parent), frames, this.createCanvas());
+        return presentationInView(GpuDeviceResource.deviceOf(parent), frames);
     }
 }
 
