@@ -4,14 +4,10 @@
   "type": "UiModalTheme",
   "fields": {
     "backdrop": "default",
-    "background": {
-      "palette": 0
-    },
-    "border": "double",
-    "borderColor": {
-      "palette": 14
-    },
-    "cornerRadius": 0,
+    "background": "#0b1020",
+    "border": "single",
+    "borderColor": "#2a4a72",
+    "cornerRadius": 1,
     "paddingX": 2,
     "paddingY": 0,
     "gap": 1

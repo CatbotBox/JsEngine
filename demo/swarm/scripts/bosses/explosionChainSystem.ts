@@ -1,12 +1,15 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, System} from "@jsengine/engine/core";
+import {WHITE_RGB} from "@jsengine/engine/rendering";
 import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {ExplosionChain} from "./bossComponents";
 import {SwarmConfig} from "../../generated/config";
-import {spawnExplosionAt} from "../combat/combatEffects";
+import {spawnEffectAt} from "../fx/effects";
+import {scatterDebris} from "../looks/motes";
 import {BossLookSystem} from "./bossLookSystem";
 
 const GOLDEN_ANGLE_RAD = Math.PI * (3 - Math.sqrt(5));
 const FIRST_EXPLOSION = 1;
+const BOSS_EXPLOSION_FIELD = "SwarmConfig.explosion.bossPrefab";
 const CHAIN_ROWS = {write: {chain: ExplosionChain}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 
@@ -45,7 +48,9 @@ export class ExplosionChainSystem extends System {
         const total = chain.fired + chain.remaining;
         const distance = chain.radiusUnits * Math.sqrt((chain.fired + FIRST_EXPLOSION) / total);
         const angle = chain.fired * GOLDEN_ANGLE_RAD;
-        spawnExplosionAt(this._buffer, this.world, chain.xUnits + Math.cos(angle) * distance, chain.yUnits + Math.sin(angle) * distance);
+        const x = chain.xUnits + Math.cos(angle) * distance, y = chain.yUnits + Math.sin(angle) * distance, config = this.world.resources.get(SwarmConfig);
+        spawnEffectAt(this._buffer, this.world, config.explosion.bossPrefab, BOSS_EXPLOSION_FIELD, x, y);
+        scatterDebris(this.world, x, y, config.motes.shardsPerBossExplosion, WHITE_RGB);
         chain.fired++;
         chain.remaining--;
     }

@@ -1,4 +1,5 @@
 import {createHash} from "crypto";
+import {hudOf, hudVitalsOf, nodeText} from "../../support/swarm/hudNodes";
 import {App, EntityQuery, NULL_ENTITY} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
@@ -108,8 +109,8 @@ const RAISED_UI_SCALE = 1.75;
 const LOWERED_UI_SCALE = 1.25;
 const UI_SCALE_DECIMALS = 2;
 const SCALED_UNIT_WIDTH_PX = 12;
-const HUD_ROOTS_ON_TITLE = 2;
-const SETTINGS_ROOTS_WITH_MENU = 2;
+const HUD_ROOTS_ON_TITLE = 1;
+const SETTINGS_ROOTS_WITH_MENU = 1;
 const ROOTS_ON_TITLE_WITH_MENU = HUD_ROOTS_ON_TITLE + SETTINGS_ROOTS_WITH_MENU;
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
@@ -409,11 +410,9 @@ class SettingsDriver {
     }
 
     public hudStatus(): string {
-        let status = "";
-        this.huds.stream({read: {hud: SwarmHud}}).forEach(({hud}) => {
-            status = this.world.entityManager.getComponent<UiText>(hud.status, UiText)?.text ?? "";
-        });
-        return status;
+        const hud = hudOf(this.world), vitals = hudVitalsOf(this.world);
+        if (hud === undefined || vitals === undefined) return "";
+        return nodeText(this.world, hud.status) || nodeText(this.world, vitals.run);
     }
 
     public hudShown(): boolean {
@@ -496,7 +495,7 @@ function screenLineWith(text: string | undefined, label: string): string {
 }
 
 function projectPlatform(): MemoryPlatform {
-    return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)});
+    return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED), inflate: nodePlatform().inflate});
 }
 
 function exerciseTooltips(driver: SettingsDriver, backend: DrivenBackend, isCells: boolean): void {
@@ -672,8 +671,8 @@ async function exercise(backend: DrivenBackend): Promise<void> {
 
     driver.click(titleButtonOf(driver.world, SwarmTitleAction.Settings));
     expect(driver.menuOpen(), `${backend.label}: clicking the title SETTINGS button opens the menu`);
-    driver.click(titleButtonOf(driver.world, SwarmTitleAction.Settings));
-    expect(driver.menuCount() === SINGLE_MENU, `${backend.label}: only one menu opens at a time`);
+    const titleIsHidden = driver.world.resources.get(UiTreeIndex).indexOf(titleButtonOf(driver.world, SwarmTitleAction.Settings)) === NOT_IN_TREE;
+    expect(driver.menuCount() === SINGLE_MENU && titleIsHidden, `${backend.label}: one menu opens and the title is hidden behind it`);
     exerciseTooltips(driver, backend, isCells);
 
     const livesSlider = driver.valueOf(LIVES_FIELD);

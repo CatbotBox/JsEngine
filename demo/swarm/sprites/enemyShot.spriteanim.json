@@ -1,0 +1,20 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/enemyShot.png",
+    "frameWidth": 15,
+    "frameHeight": 15
+  },
+  "clips": [
+    {
+      "name": "heading0",
+      "frames": [
+        0,
+        1
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    }
+  ]
+}

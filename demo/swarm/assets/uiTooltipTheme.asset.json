@@ -3,12 +3,8 @@
   "version": 1,
   "type": "UiTooltipTheme",
   "fields": {
-    "background": {
-      "palette": 8
-    },
-    "foreground": {
-      "palette": 15
-    },
+    "background": "#1a2a48",
+    "foreground": "#d8e8ff",
     "border": "none",
     "borderColor": "default",
     "paddingX": 1,

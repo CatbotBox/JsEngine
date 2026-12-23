@@ -1,5 +1,4 @@
 import {formatHudLines, formatHudText} from "@jsengine/engine/ui";
-import type {HudValues} from "@jsengine/engine/ui";
 import type {HighScoresConfig} from "../../generated/config";
 import {highScoreTable, HighScoreMode} from "./highScores";
 import type {HighScoreBook, HighScoreEntry} from "./highScores";
@@ -15,43 +14,17 @@ interface RankedEntry {
     readonly index: number;
 }
 
-interface ColumnWidths {
-    readonly rank: number;
-    readonly score: number;
-    readonly wave: number;
-    readonly ship: number;
-    readonly bestCombo: number;
+export interface HighScoreText {
+    readonly heading: readonly string[];
+    readonly columns: readonly (readonly string[])[];
 }
 
-function widestOf(rows: readonly RankedEntry[], width: (row: RankedEntry) => number): number {
-    let widest = 0;
-    for (const row of rows) widest = Math.max(widest, width(row));
-    return widest;
-}
-
-function columnWidthsOf(rows: readonly RankedEntry[]): ColumnWidths {
-    return {
-        rank: widestOf(rows, row => String(row.index + FIRST_RANK).length),
-        score: widestOf(rows, row => String(row.entry.score).length),
-        wave: widestOf(rows, row => String(row.entry.wave).length),
-        ship: widestOf(rows, row => row.entry.ship.length),
-        bestCombo: widestOf(rows, row => String(row.entry.bestCombo).length),
-    };
-}
-
-function rowLines(format: string, rows: readonly RankedEntry[], newEntry: number, marker: string): string[] {
-    const widths = columnWidthsOf(rows);
-    const lines = rows.map(({entry, index}) => formatHudText(format, {
-        rank: String(index + FIRST_RANK).padStart(widths.rank),
-        score: String(entry.score).padStart(widths.score),
-        wave: String(entry.wave).padEnd(widths.wave),
-        ship: entry.ship.padEnd(widths.ship),
-        bestCombo: String(entry.bestCombo).padEnd(widths.bestCombo),
-        date: entry.date,
-        marker: index === newEntry ? marker : NO_MARKER,
-    }).trimEnd());
-    const widest = Math.max(...lines.map(line => line.length));
-    return lines.map(line => line.padEnd(widest));
+function rowColumns(config: HighScoresConfig, formats: readonly string[], rows: readonly RankedEntry[], newEntry: number): (readonly string[])[] {
+    if (rows.length === 0) return [config.emptyLines];
+    return formats.map(format => rows.map(({entry, index}) => formatHudText(format, {
+        rank: index + FIRST_RANK, score: entry.score, wave: entry.wave, ship: entry.ship, bestCombo: entry.bestCombo, date: entry.date,
+        marker: index === newEntry ? config.newEntryMarker : NO_MARKER,
+    })));
 }
 
 function modeName(config: HighScoresConfig, mode: HighScoreMode): string {
@@ -65,18 +38,12 @@ function shownRows(table: readonly HighScoreEntry[], limit: number, newEntry: nu
     return rows;
 }
 
-export function titleScoreLines(config: HighScoresConfig, book: HighScoreBook, mode: HighScoreMode, difficulty: string, rowLimit: number, hints: HudValues): string[] {
-    const rows = shownRows(highScoreTable(book, mode, difficulty), rowLimit, NO_NEW_ENTRY), values = {...hints, mode: modeName(config, mode), difficulty};
-    const table = rows.length === 0 ? formatHudLines(config.emptyLines, values) : rowLines(config.titleRowFormat, rows, NO_NEW_ENTRY, NO_MARKER);
-    return [...formatHudLines(config.titleLines, values), ...table];
+export function titleScoreText(config: HighScoresConfig, book: HighScoreBook, mode: HighScoreMode, difficulty: string, rowLimit: number): HighScoreText {
+    const rows = shownRows(highScoreTable(book, mode, difficulty), rowLimit, NO_NEW_ENTRY);
+    return {heading: formatHudLines(config.titleLines, {mode: modeName(config, mode), difficulty}), columns: rowColumns(config, config.titleColumns, rows, NO_NEW_ENTRY)};
 }
 
-export function customRunScoreLines(config: HighScoresConfig, mode: HighScoreMode, difficulty: string): string[] {
-    return formatHudLines(config.customRunLines, {mode: modeName(config, mode), difficulty});
-}
-
-export function gameOverScoreLines(config: HighScoresConfig, book: HighScoreBook, mode: HighScoreMode, difficulty: string, newEntry: number, rowLimit: number): string[] {
-    const rows = shownRows(highScoreTable(book, mode, difficulty), rowLimit, newEntry), values = {mode: modeName(config, mode), difficulty};
-    const table = rows.length === 0 ? formatHudLines(config.emptyLines, values) : rowLines(config.gameOverRowFormat, rows, newEntry, config.newEntryMarker);
-    return [...formatHudLines(config.gameOverLines, values), ...table];
+export function gameOverScoreText(config: HighScoresConfig, book: HighScoreBook, mode: HighScoreMode, difficulty: string, newEntry: number, rowLimit: number): HighScoreText {
+    const rows = shownRows(highScoreTable(book, mode, difficulty), rowLimit, newEntry);
+    return {heading: formatHudLines(config.gameOverLines, {mode: modeName(config, mode), difficulty}), columns: rowColumns(config, config.gameOverColumns, rows, newEntry)};
 }

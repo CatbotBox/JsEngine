@@ -64,7 +64,7 @@ export class SwarmControlsMenuSystem extends System {
         this._capture.forgetReleasedKey();
         if (this._capture.target !== undefined) this.followCapture();
         else if (!this.followMenu()) return;
-        fitControlsList(this.world, found.root, found.menu.rows, this._rows.enabledEntityCount());
+        fitControlsList(this.world, found.menu.panel, found.menu.rows, this._rows.enabledEntityCount());
         this._texts.refreshCells();
         this._texts.showNotice(found.menu.notice, this._notice);
     }

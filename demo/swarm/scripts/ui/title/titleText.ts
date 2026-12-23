@@ -1,15 +1,13 @@
 import type {World} from "@jsengine/engine/core";
 import {formatHudLines, formatHudText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
-import type {ShipModel, ShipStatBars, StatRange, SwarmConfig} from "../../../generated/config";
-import {difficultyAt, shipModelAt} from "../../flow/runOptions";
+import type {ShipModel, StatRange, SwarmConfig} from "../../../generated/config";
 import {swarmProgressOf} from "../../progress/progress";
 import {titleMenuOf} from "./titleMenu";
 import {isDifficultyUnlocked, isShipUnlocked} from "../../progress/unlocks";
 
-const NOT_LOCKED = "";
+const NO_LINES: readonly string[] = [];
 const NO_SPAN = 0;
-const NO_CELLS = 0;
 const FULL_FRACTION = 1;
 
 export interface TitleChoice {
@@ -29,44 +27,30 @@ export function titleChoiceOf(world: World, config: SwarmConfig): TitleChoice {
     };
 }
 
-function lockedText(lockedFormat: string, unlocked: boolean, hint: string): string {
-    return unlocked ? NOT_LOCKED : formatHudText(lockedFormat, {hint});
-}
-
-function statBar(bars: ShipStatBars, range: StatRange, value: number): string {
+function statFraction(range: StatRange, value: number): number {
     const span = range.max - range.min;
-    const fraction = span > NO_SPAN ? (value - range.min) / span : FULL_FRACTION;
-    const filled = Math.min(bars.cells, Math.max(NO_CELLS, Math.round(bars.cells * fraction)));
-    return bars.filled.repeat(filled) + bars.empty.repeat(bars.cells - filled);
+    return span > NO_SPAN ? (value - range.min) / span : FULL_FRACTION;
 }
 
-export function shipStatsText(config: SwarmConfig, model: ShipModel): string {
-    const bars = config.hud.shipStats;
-    return formatHudText(bars.format, {
-        lives: statBar(bars, bars.lives, config.ship.startLives + model.maxLivesAdded),
-        speed: statBar(bars, bars.speed, model.moveSpeedMultiplier),
-        fireRate: statBar(bars, bars.fireRate, model.fireRateMultiplier),
-        bomb: statBar(bars, bars.bomb, model.bombRadiusMultiplier),
-    });
+export interface ShipStatFractions {
+    readonly lives: number;
+    readonly speed: number;
+    readonly fireRate: number;
+    readonly bomb: number;
 }
 
-export function shipPickerText(config: SwarmConfig, choice: TitleChoice): string {
-    const title = config.hud.title, model = shipModelAt(config, choice.ship);
-    return formatHudText(title.shipPickerFormat, {ship: model.name, locked: lockedText(title.lockedFormat, choice.shipUnlocked, model.unlock.hint)});
+export function shipStatFractions(config: SwarmConfig, model: ShipModel): ShipStatFractions {
+    const ranges = config.hud.shipStats;
+    return {
+        lives: statFraction(ranges.lives, config.ship.startLives + model.maxLivesAdded),
+        speed: statFraction(ranges.speed, model.moveSpeedMultiplier),
+        fireRate: statFraction(ranges.fireRate, model.fireRateMultiplier),
+        bomb: statFraction(ranges.bomb, model.bombRadiusMultiplier),
+    };
 }
 
-export function shipDetailLines(config: SwarmConfig, choice: TitleChoice): string[] {
-    const model = shipModelAt(config, choice.ship);
-    return formatHudLines(config.hud.title.shipLines, {shipDescription: model.description, shipStats: shipStatsText(config, model)});
-}
-
-export function difficultyPickerText(config: SwarmConfig, choice: TitleChoice): string {
-    const title = config.hud.title, difficulty = difficultyAt(config, choice.difficulty);
-    return formatHudText(title.difficultyPickerFormat, {difficulty: difficulty.name, locked: lockedText(title.lockedFormat, choice.difficultyUnlocked, difficulty.unlock.hint)});
-}
-
-export function difficultyDetailLines(config: SwarmConfig, choice: TitleChoice): string[] {
-    return formatHudLines(config.hud.title.difficultyLines, {difficultyDescription: difficultyAt(config, choice.difficulty).description});
+export function lockLines(config: SwarmConfig, unlocked: boolean, hint: string): readonly string[] {
+    return unlocked ? NO_LINES : [formatHudText(config.hud.title.lockedFormat, {hint})];
 }
 
 export function selectionPromptLines(config: SwarmConfig, choice: TitleChoice, hints: HudValues, quitArmed: boolean, startsOnConfirm: boolean): string[] {
