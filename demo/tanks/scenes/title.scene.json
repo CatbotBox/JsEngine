@@ -617,6 +617,17 @@
           "note": 51
         }
       }
+    },
+    {
+      "id": 106,
+      "name": "coopMenuPlace",
+      "components": {
+        "CoopMenuPlace": {
+          "prefab": {
+            "path": "prefabs/coopMenu.prefab.json"
+          }
+        }
+      }
     }
   ],
   "resources": {

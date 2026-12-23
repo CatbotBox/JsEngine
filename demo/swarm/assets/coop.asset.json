@@ -17,6 +17,19 @@
     "versionMismatch": "{address} runs a different version of Swarm. Both players need the same build.",
     "failed": "The connection to {address} failed: {detail}",
     "hostEnded": "The host ended the game.",
-    "connectionLost": "Lost the connection to the host: {detail}"
+    "connectionLost": "Lost the connection to the host: {detail}",
+    "textColumns": 48,
+    "padCharacters": "0123456789.:abcdefghijklmnopqrstuvwxyz-",
+    "addressSeparator": ", ",
+    "recent": "recent: {addresses}",
+    "hostNote": {
+      "keys": "{host} starts a server on port {port} that friends on your network can join",
+      "pad": "NORTH starts a server on port {port} that friends on your network can join",
+      "touch": "{host} starts a server on port {port} that friends on your network can join"
+    },
+    "hostUnavailable": "HOST is unavailable here: {reason}",
+    "noLocalServer": "this build cannot run a server; host from the terminal game under bun, or run the swarm server",
+    "startingServer": "starting a server on port {port}...",
+    "connecting": "connecting to {address}..."
   }
 }

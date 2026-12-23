@@ -1,4 +1,4 @@
-import {hostedJoinAddressesOf} from "@jsengine/engine/coop";
+import {coopSettingsOf, hostedJoinAddressesOf} from "@jsengine/engine/coop";
 import {commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {formatNetworkStats, NetworkClient, NetworkStats} from "@jsengine/engine/network";
@@ -57,7 +57,7 @@ export class NetworkStatsHudSystem extends System {
     }
 
     private hostingText(): string {
-        const {addressSeparator, hostHudFormat, lanAddressesShown} = this.world.resources.get(SwarmConfig).coop.menu, addresses = hostedJoinAddressesOf(this.world);
+        const {hostHudFormat, lanAddressesShown} = this.world.resources.get(SwarmConfig).coop, {addressSeparator} = coopSettingsOf(this.world), addresses = hostedJoinAddressesOf(this.world);
         return addresses.length === 0 ? NO_TEXT : formatHudText(hostHudFormat, {addresses: addresses.slice(0, lanAddressesShown).join(addressSeparator)});
     }
 

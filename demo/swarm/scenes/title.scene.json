@@ -1156,8 +1156,7 @@
           "focusOnClick": false
         },
         "SwarmTitleButton": {
-          "action": "Coop",
-          "cue": "None"
+          "action": "Coop"
         }
       }
     },
@@ -1358,6 +1357,17 @@
         },
         "LocalToWorld": {},
         "SwarmAttract": {}
+      }
+    },
+    {
+      "id": 82,
+      "name": "coopMenuPlace",
+      "components": {
+        "CoopMenuPlace": {
+          "prefab": {
+            "path": "prefabs/coopMenu.prefab.json"
+          }
+        }
       }
     }
   ],

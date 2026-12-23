@@ -12,6 +12,7 @@ import * as lightingSchemas from "../rendering/3d/lighting/schemas";
 import {FIELD_OF_VIEW_SCHEMA_ENTRY, MESH_ASSET_TYPE_ENTRY, MESH_RENDER_SETTINGS_SCHEMA_ENTRY, RENDER_MESH_SCHEMA_ENTRY} from "../rendering/3d/schemas";
 import * as renderingSchemas from "../rendering/schemas";
 import * as translationSchemas from "../translation/schemas";
+import * as coopMenuSchemas from "../coop/menu/coopMenuSchemas";
 import * as uiSchemas from "../ui/schemas";
 import {UI_AUDIO_PREVIEW_SCHEMA_ENTRY} from "../ui/audio/uiAudioPreviewSchema";
 import {UI_CURVE_GRAPH_SCHEMA_ENTRY, UI_CURVE_GRAPH_STATE_SCHEMA_ENTRY} from "../ui/curve/uiCurveGraphSchema";
@@ -135,6 +136,11 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     uiSchemas.UI_BIND_BUTTON_SCHEMA_ENTRY,
     CONTROL_HINT_TEXT_SCHEMA_ENTRY,
     QUIT_OFFER_SCHEMA_ENTRY,
+    coopMenuSchemas.COOP_MENU_PLACE_SCHEMA_ENTRY,
+    coopMenuSchemas.COOP_MENU_PANEL_SCHEMA_ENTRY,
+    coopMenuSchemas.COOP_MENU_TEXT_SCHEMA_ENTRY,
+    coopMenuSchemas.COOP_MENU_ADDRESS_SCHEMA_ENTRY,
+    coopMenuSchemas.COOP_MENU_BUTTON_SCHEMA_ENTRY,
     UI_GRID_SCHEMA_ENTRY,
     UI_LINES_SCHEMA_ENTRY,
     UI_AUDIO_PREVIEW_SCHEMA_ENTRY,

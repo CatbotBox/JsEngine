@@ -14,7 +14,6 @@ export class TanksTitleMenu extends Resource {
     public difficulty = NO_CHOICE;
     public stage = FURTHEST_STAGE;
     public recordsOpen = false;
-    public coopOpen = false;
     public recordTable: RecordTable = RecordTable.Solo;
 }
 

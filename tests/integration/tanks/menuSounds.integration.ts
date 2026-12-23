@@ -18,7 +18,7 @@ import {TanksPhase} from "../../../demo/tanks/generated/config";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {TanksSettingValue} from "../../../demo/tanks/scripts/ui/settings/settingsComponents";
 import {settingOf} from "../../../demo/tanks/scripts/ui/settings/settingWidgets";
-import {TanksCoopAction, TanksCoopAddress} from "../../../demo/tanks/scripts/ui/coop/coopComponents";
+import {CoopMenuAction, CoopMenuAddress} from "../../../src/engine/coop/menu";
 import {coopSessionOf} from "../../../src/engine/coop";
 
 const FRAMES_PER_SECOND = 60;
@@ -125,7 +125,7 @@ function showsOneHighlight(game: SoundGame, action: TanksMenuAction): boolean {
 
 function addressFocused(world: DebugWorld): boolean {
     const focused = world.resources.getOrCreate(UiFocus).focused;
-    return world.entityManager.exists(focused) && world.entityManager.hasComponent(focused, TanksCoopAddress);
+    return world.entityManager.exists(focused) && world.entityManager.hasComponent(focused, CoopMenuAddress);
 }
 
 async function startGame(networking: Networking = Networking.None): Promise<SoundGame> {
@@ -273,19 +273,19 @@ async function checkCoopMenu(): Promise<void> {
     await game.tapping(Key.Enter, CONFIRM_SOUND, "CO-OP confirms, and focusing the address adds nothing");
     await game.expectSounds(SILENCE, "typing an address is silent", () => driver.input.enqueue({type: "text", text: BAD_ADDRESS}));
     await game.tapping(Key.Enter, DENIED_SOUND, "joining a bad address is denied");
-    await game.pressing(coopButtonOf(game.world, TanksCoopAction.HostCoop), DENIED_SOUND, "pressing the disabled HOST CO-OP is denied");
-    await game.expectSounds(SILENCE, "moving the mouse onto JOIN while the address is focused is silent", () => movePointer(game.world, centerOf(game.world, coopButtonOf(game.world, TanksCoopAction.Join))));
+    await game.pressing(coopButtonOf(game.world, CoopMenuAction.Host), DENIED_SOUND, "pressing the disabled HOST CO-OP is denied");
+    await game.expectSounds(SILENCE, "moving the mouse onto JOIN while the address is focused is silent", () => movePointer(game.world, centerOf(game.world, coopButtonOf(game.world, CoopMenuAction.Join))));
     expect(addressFocused(game.world), "and the address keeps the focus");
     movePointer(game.world, SCREEN_CORNER);
     await driver.step(SETTLE_FRAMES);
-    game.world.resources.getOrCreate(UiFocus).focus(coopButtonOf(game.world, TanksCoopAction.Back));
-    await game.expectSounds(MOVE_SOUND, "with a button focused, moving the mouse onto JOIN focuses it", () => movePointer(game.world, centerOf(game.world, coopButtonOf(game.world, TanksCoopAction.Join))));
-    expect(game.world.resources.getOrCreate(UiFocus).focused === coopButtonOf(game.world, TanksCoopAction.Join), "JOIN is focused");
+    game.world.resources.getOrCreate(UiFocus).focus(coopButtonOf(game.world, CoopMenuAction.Back));
+    await game.expectSounds(MOVE_SOUND, "with a button focused, moving the mouse onto JOIN focuses it", () => movePointer(game.world, centerOf(game.world, coopButtonOf(game.world, CoopMenuAction.Join))));
+    expect(game.world.resources.getOrCreate(UiFocus).focused === coopButtonOf(game.world, CoopMenuAction.Join), "JOIN is focused");
     driver.connectPad();
     await game.expectSounds(DENIED_SOUND, "North, host co-op, is denied", () => driver.tapPad(GamepadButton.North));
     await game.expectSounds(MOVE_SOUND, "the d-pad edits the address with a tick", () => driver.tapPad(GamepadButton.DPadUp));
     await game.tapping(Key.Tab, MOVE_SOUND, "Tab moves the focus");
-    await game.pressing(coopButtonOf(game.world, TanksCoopAction.Back), BACK_SOUND, "BACK goes back");
+    await game.pressing(coopButtonOf(game.world, CoopMenuAction.Back), BACK_SOUND, "BACK goes back");
     await game.tapping(Key.Enter, CONFIRM_SOUND, "CO-OP opens again");
     await game.tapping(Key.Escape, BACK_SOUND, "Esc goes back");
     const session = coopSessionOf(game.world);
