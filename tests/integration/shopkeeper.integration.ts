@@ -1,6 +1,7 @@
 import {App, EntityQuery, NULL_ENTITY} from "../../src/engine/core";
 import type {Component, DebugWorld, Entity} from "../../src/engine/core";
-import {readFileSync} from "fs";
+import {readdirSync, readFileSync} from "fs";
+import {basename, dirname, join} from "path";
 import {SpriteAnimator, TweenUiOffset} from "../../src/engine/animation";
 import {AUDIO_CHANNEL_NAME, AudioMixer, readAudioCommand} from "../../src/engine/audio";
 import type {AudioClip, AudioCommand} from "../../src/engine/audio";
@@ -100,6 +101,7 @@ const MIDDLE_ASK_GOLD = 10;
 const TWO_STEPS = 2;
 const PAD_SALE_OFFER_GOLD = 4;
 const PAST_LAST_ITEM_PRESSES = LANTERN + 2;
+const TAKE_NUMBER = /\d(?=\.wav$)/;
 const DEED_SOUND_FILE = "demo/shopkeeper/sounds/deed.wav";
 const SALE_SOUND_FILE = "demo/shopkeeper/sounds/sale.wav";
 const DOOR_BELL_SOUND_FILE = "demo/shopkeeper/sounds/doorBell.wav";
@@ -455,12 +457,17 @@ function audioCommandsOf(player: MemoryHostCommandPlayer): AudioCommand[] {
     return commands;
 }
 
+function takesOf(soundFile: string): Uint8Array[] {
+    const folder = dirname(soundFile);
+    return readdirSync(folder).filter(file => file.replace(TAKE_NUMBER, "") === basename(soundFile)).map(file => new Uint8Array(readFileSync(join(folder, file))));
+}
+
 function playsOf(player: MemoryHostCommandPlayer, soundFile: string): number {
-    const sound = new Uint8Array(readFileSync(soundFile));
+    const takes = takesOf(soundFile);
     const soundClips = new Set<number>();
     let plays = 0;
     for (const command of audioCommandsOf(player)) {
-        if (command.kind === "loadClip" && sameBytes(new Uint8Array(command.bytes), sound)) soundClips.add(command.clip);
+        if (command.kind === "loadClip" && takes.some(take => sameBytes(new Uint8Array(command.bytes), take))) soundClips.add(command.clip);
         else if (command.kind === "play" && soundClips.has(command.clip)) plays++;
     }
     return plays;

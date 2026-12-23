@@ -1,5 +1,5 @@
 import {PlaySessions, System} from "@jsengine/engine/core";
-import {AudioOneShot, AudioSource, NO_AUDIO_VOICE} from "@jsengine/engine/audio";
+import {AudioSource, NO_AUDIO_VOICE, playVariedSound} from "@jsengine/engine/audio";
 import type {AudioClip, AudioVoice} from "@jsengine/engine/audio";
 import {Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, ContactEvents, Trigger} from "@jsengine/engine/physics";
@@ -15,7 +15,6 @@ const SILENT = 0;
 const FULL = 1;
 const NO_SESSIONS_ENDED = 0;
 const AUDIBLE_CHANGE = 0.02;
-const FIRST_TAKE = 0;
 const LOOPING = {volume: SILENT, loop: true, bus: EFFECTS_BUS};
 const MARBLE_ROWS = {read: {velocity: Velocity}, write: {marble: Marble}};
 
@@ -27,7 +26,7 @@ export class MarbleAudioSystem extends System {
     private rollVolume = SILENT;
     private rollPitch = FULL;
     private sessionsEnded = NO_SESSIONS_ENDED;
-    private bumpTake = FIRST_TAKE;
+    private readonly bumpOptions = {bus: EFFECTS_BUS, volume: SILENT};
     private _speed = SILENT;
     private _impact = SILENT;
 
@@ -66,9 +65,8 @@ export class MarbleAudioSystem extends System {
     private bump(bump: BumpSound, impact: number, sounds: MarbleSounds): void {
         const loudness = fractionBetween(impact, bump.minImpactUnitsPerSecond, bump.fullVolumeImpactUnitsPerSecond);
         if (loudness === SILENT) return;
-        const clip = this.bumpTake === FIRST_TAKE ? sounds.bump : sounds.bumpVariations[this.bumpTake - 1];
-        this.bumpTake = (this.bumpTake + 1) % (sounds.bumpVariations.length + 1);
-        if (clip !== undefined) AudioOneShot.play(this.world, clip, {volume: bump.volume * loudness, bus: EFFECTS_BUS});
+        this.bumpOptions.volume = bump.volume * loudness;
+        playVariedSound(this.world, sounds.bump, this.bumpOptions);
     }
 
     private roll(roll: RollSound, speed: number, clip: AudioClip | undefined): void {
