@@ -39,7 +39,7 @@ export const REVERT_DATA_ASSET_TITLE = "Discard your edits and load the file aga
 export const REFRESH_DATA_ASSETS_TEXT = "Refresh";
 export const REFRESH_DATA_ASSETS_TITLE = "List the project's data assets again";
 
-const NOTHING_SELECTED_TEXT = "Select a data asset on the left. Create one from the Project panel: right-click a folder, then Create > Data Asset.";
+const NOTHING_SELECTED_TEXT = "Select a data asset in the list. Create one from the Project panel: right-click a folder, then Create > Data Asset.";
 const NO_DATA_ASSETS_TEXT = "No *.asset.json files in the project yet.";
 const LOADING_TEXT = "Loading…";
 const UNREADABLE_GROUP_TEXT = "Not a data asset";
