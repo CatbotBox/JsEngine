@@ -78,6 +78,10 @@ export class UiNodes {
         return this.text("label", parent, Object.assign(new UiText(), {text, overflow: "ellipsis"}, look), columns, this.metrics.smallScale, [Ink.of({text: ink})]);
     }
 
+    public colouredLabel(parent: Entity, spans: readonly UiRichTextSpan[], columns: number): Entity {
+        return this.text("label", parent, Object.assign(new UiRichText(), {spans, wrap: "none"}), columns, this.metrics.smallScale, []);
+    }
+
     public button(parent: Entity, text: string, {columns, rows}: NodeSize, more: readonly Component[]): ButtonNodes {
         const entity = this.create("button", parent, [
             Object.assign(new UiLayout(), {direction: "row", align: "center"}), Object.assign(new UiBox(), {cornerRadius: this.metrics.cornerRadius}), Ink.of(BUTTON_INK),

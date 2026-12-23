@@ -47,7 +47,7 @@ export class ReaderWordSystem extends ReaderSystem {
     private link({article}: ShownPage, registry: ComponentSchemaRegistry, chosen: string): boolean {
         const tree = this.world.resources.tryGet(UiTreeIndex), top = tree?.indexOf(article) ?? NOT_IN_TREE;
         if (tree === undefined || top === NOT_IN_TREE) return false;
-        const {accent, line, raised} = paletteOf(this.world), entities: Entity[] = [];
+        const {accent, marked, line, raised} = paletteOf(this.world), entities: Entity[] = [];
         this._texts.stream({}, {includeEntity: true}).consume(({entity}) => {
             const node = tree.indexOf(entity);
             if (node > top && node < tree.subtreeEnd[top]) entities.push(entity);
@@ -56,7 +56,7 @@ export class ReaderWordSystem extends ReaderSystem {
             const text = this.entityManager.getComponent<UiRichText>(entity, UiRichText)!;
             if (text.wrap === UNWRAPPED || !text.spans.some(span => this.namesComponent(span, registry))) continue;
             text.spans = text.spans.map((span): UiRichTextSpan => this.namesComponent(span, registry)
-                ? {...span, link: componentLinkTo(span.text), foreground: accent, background: span.text === chosen ? line : raised}
+                ? {...span, link: componentLinkTo(span.text), ...(span.text === chosen ? {foreground: marked, background: line} : {foreground: accent, background: raised})}
                 : span);
         }
         return true;

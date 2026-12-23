@@ -22,10 +22,10 @@ import {ReaderWorldListSystem} from "./worldListSystem";
 const MOST_MARKS = 100;
 const MARK_PADDING_COLUMNS = 0.2;
 const MARK_PADDING_ROWS = 0.1;
-const WORD_MARK: MarkStyle = {shape: "frame", ink: "accent", thickness: 1, shadeThickness: 3};
-const WRITTEN_WORD_MARK: MarkStyle = {shape: "underline", ink: "accent", thickness: 1, shadeThickness: 0};
-const CHOSEN_MARK: MarkStyle = {shape: "frame", ink: "accent", thickness: 2, shadeThickness: 4};
-const PAGE_MARK: MarkStyle = {shape: "frame", ink: "accent", thickness: 2, shadeThickness: 0};
+const WORD_MARK: MarkStyle = {shape: "frame", ink: "marked", thickness: 1, shadeThickness: 3};
+const WRITTEN_WORD_MARK: MarkStyle = {shape: "underline", ink: "marked", thickness: 1, shadeThickness: 0};
+const CHOSEN_MARK: MarkStyle = {shape: "frame", ink: "marked", thickness: 2, shadeThickness: 4};
+const PAGE_MARK: MarkStyle = {shape: "frame", ink: "marked", thickness: 2, shadeThickness: 0};
 const KEYS_MARK: MarkStyle = {shape: "frame", ink: "accent", thickness: 2, shadeThickness: 0};
 const FOCUS_MARK: MarkStyle = {shape: "frame", ink: "link", thickness: 2, shadeThickness: 0};
 

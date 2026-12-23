@@ -1,12 +1,15 @@
 import {describe, expect, test} from "../../src/engine/testing/harness";
 import {System} from "../../src/engine/core";
 import type {World} from "../../src/engine/core";
-import {Key, PointerKind} from "../../src/engine/input";
+import {Input, Key, PointerKind} from "../../src/engine/input";
+import {ScreenSize} from "../../src/engine/rendering";
 import {LocalPosition} from "../../src/engine/translation";
 import type {MemoryPixelPresenter} from "../../src/backends/pixels";
 import {UiImage, UiText} from "../../src/engine/ui";
+import {UiRichText} from "../../src/engine/ui/richText";
+import {paletteOf} from "../../docs/scripts/look/readerLook";
 import {screenRectOf} from "../../docs/scripts/look/screenRect";
-import {DirectionButton, StageAction} from "../../docs/scripts/stage/components";
+import {DirectionButton, StageAction, StageButton} from "../../docs/scripts/stage/components";
 import {CLICK_MESSAGE, KEYS_MESSAGE, TOUCH_MESSAGE} from "../../docs/scripts/stage/stageTexts";
 import type {PixelExampleRun} from "./exampleRun";
 import {runReader} from "./testing/readerRun";
@@ -28,6 +31,8 @@ const TICKS_OF_A_REFRESH = 15;
 const PROBLEM = "the sheep are gone";
 const SHEEP = 40;
 const FEWER_SHEEP = 12;
+const FIELD_CELLS = {columns: 80, rows: 24};
+const ROUNDING_COLUMNS = 0.001;
 const TOWER_CRATES = 35;
 const MARK_ROOM_PX = 8;
 const BALL_ROOM_PART = 0.35;
@@ -164,6 +169,19 @@ for (const backend of BACKENDS) {
             expect(Math.abs(stage.child.time.tickCount - tickCount - TICKS_WATCHED)).toBeLessThan(2);
         }, RUN_TIMEOUT_MS);
 
+        test("the names of the sliders take the other colours too", async () => {
+            const stage = await openStage(backend, FLOCK), name = (): readonly unknown[] => {
+                const label = stage.reading.shownWith(UiRichText).find(entity => stage.reading.world.entityManager.nameOf(entity) === "control name")!;
+                return stage.reading.component(label, UiRichText).spans.map(({text, foreground}) => [text, foreground]);
+            };
+            const expected = (): readonly unknown[] => [["Flock · ", paletteOf(stage.reading.world).quiet], ["size", paletteOf(stage.reading.world).text]];
+            const dark = expected();
+            expect(name()).toEqual(dark);
+            stage.reading.press(Key.T);
+            await stage.run(TICKS_OF_A_REFRESH);
+            expect([name(), expected() === dark]).toEqual([expected(), false]);
+        }, RUN_TIMEOUT_MS);
+
         test("another page ends the world of the example", async () => {
             const stage = await openStage(backend, FLOCK), run = stage.slot.example.running!;
             stage.reading.press(Key.N);
@@ -243,6 +261,16 @@ function shownTexts(stage: StageRun): readonly string[] {
     return stage.reading.shownWith(UiText).map(entity => stage.reading.component(entity, UiText).text);
 }
 
+describe("the stage on few cells", () => {
+    test("the whole field is shown, and the pointer is where it points", async () => {
+        const stage = await openStage("cells", FLOCK), {width, height} = stage.slot.example.running!.hosted.frames.size;
+        const {x, y} = stage.child.entityManager.getComponent<ScreenSize>(stage.with("Camera")[0], ScreenSize)!, input = stage.child.resources.get(Input);
+        expect([width < FIELD_CELLS.columns, height < FIELD_CELLS.rows, x >= FIELD_CELLS.columns, y >= FIELD_CELLS.rows]).toEqual([true, true, true, true]);
+        await stage.hover(stage.slot.frame);
+        expect([Math.abs(input.pointerX - x / 2) <= x / width, Math.abs(input.pointerY - y / 2) <= y / height]).toEqual([true, true]);
+    }, RUN_TIMEOUT_MS);
+});
+
 describe("what the stage draws", () => {
     test("the mark sits on an entity in a flat world", async () => {
         const stage = await openStage("pixels", FIRST_GAME);
@@ -309,6 +337,12 @@ describe("the stage on a phone", () => {
         await stage.pressButton(StageAction.BackToText);
         await stage.run(TICKS_WATCHED);
         expect(stage.slot.visiblePart).toBe(wasSeen);
+    }, RUN_TIMEOUT_MS);
+
+    test("the buttons end where the picture ends", async () => {
+        const {reading, slot} = new StageRun(await runReader("pixels", {...PHONE, query: `page=${FLOCK}`}));
+        const picture = screenRectOf(reading.world, slot.frame), last = screenRectOf(reading.world, reading.shownWith(StageButton).find(entity => reading.component(entity, StageButton).action === StageAction.StartAgain)!);
+        expect(last.x + last.width <= picture.x + picture.width + ROUNDING_COLUMNS).toBe(true);
     }, RUN_TIMEOUT_MS);
 
     test("it says nothing about keys", async () => {

@@ -11,6 +11,7 @@ import {resizeNode} from "../shell/shellSize";
 
 const SLOW_SPEED = 0.25;
 const LEAST_TEXT_ROW_PX = 18;
+const EXAMPLE_CELLS = {width: 80, height: 24};
 
 export type EntityChoice = Readonly<{includeEntity: true, includeDisabled: boolean}>;
 
@@ -38,7 +39,7 @@ export class ExampleRun {
     public constructor(private readonly parent: World, place: Entity, project: string, {columns, rows}: ViewSize) {
         this._clock = new HostedWorldClock(() => parent.platform.now());
         this.child = hostedProjectWorld(parent, {clock: this._clock});
-        this.hosted = new HostedWorldView({world: this.child, backends: parent.resources.get(HostedProjects).backendsOf(project)});
+        this.hosted = new HostedWorldView({world: this.child, backends: parent.resources.get(HostedProjects).backendsOf(project), leastCells: EXAMPLE_CELLS});
         this.view = parent.entityManager.createEntity("running example", [
             new Parent(place),
             this.hosted,

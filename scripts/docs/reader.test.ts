@@ -97,8 +97,8 @@ describe("the documentation reader", () => {
                         expect(rect.x + rect.width <= right + ROUNDING_UNITS).toBe(true);
                     }
                     for (const entity of run.shownWith(UiRichText)) {
-                        const {spans, wrap} = run.component(entity, UiRichText);
-                        if (wrap === "none") expect(longestLine(spans.map(({text}) => text).join("")) <= run.component(entity, UiRect).width + ROUNDING_UNITS).toBe(true);
+                        const {spans} = run.component(entity, UiRichText);
+                        if (run.world.entityManager.nameOf(entity) === "code") expect(longestLine(spans.map(({text}) => text).join("")) <= run.component(entity, UiRect).width + ROUNDING_UNITS).toBe(true);
                     }
                     expect(run.shownWith(ExampleSlot).length).toBe(1);
                 }

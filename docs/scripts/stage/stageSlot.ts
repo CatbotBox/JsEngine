@@ -2,6 +2,7 @@ import type {Entity, World} from "@jsengine/engine/core";
 import {destroyWithDescendants, setParent} from "@jsengine/engine/translation";
 import {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {UI_HIT_TEST_MODES, UI_IMAGE_FITS, UiFocus, UiFocusable, UiHitTest, UiImage, UiInteractable, UiLayout, UiRect, UiSize} from "@jsengine/engine/ui";
+import {readerLookOf} from "../look/readerLook";
 import {drawsShapes, readerMetricsOf} from "../look/readerMetrics";
 import {textWidthOf} from "../look/textWidth";
 import {fixedSize, NO_SIZE, UiNodes} from "../look/uiNodes";
@@ -55,7 +56,7 @@ export class StageSlot {
     }
 
     public fit(place: Entity, measures: StageMeasures, room: ViewSize): void {
-        const {world} = this, key = JSON.stringify([measures, room]);
+        const {world} = this, key = JSON.stringify([measures, room, readerLookOf(world).theme]);
         if (place !== this._place) setParent(world.entityManager, this.entity, place);
         this._place = place;
         if (key === this._fit?.key) return;

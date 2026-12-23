@@ -9,6 +9,7 @@ import {codeSpansOf} from "../../docs/scripts/text/codeLines";
 import {columnWidths} from "../../docs/scripts/text/columnWidths";
 import {linkTargetOf} from "../../docs/scripts/text/linkTarget";
 import {DOCS_FOLDER} from "./docsFiles";
+import {contrast, LEAST_CONTRAST} from "./testing/contrast";
 
 const WITH_EXAMPLE = true;
 const WITHOUT_EXAMPLE = false;
@@ -16,6 +17,10 @@ const ROWS = 40;
 const REPOSITORY = "https://example.org/engine";
 const HANGING_COLUMNS = 1;
 const LIGHT_AND_DARK = /--(?:code-)?([a-z]+): light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\)/g;
+
+function readerColours(): Record<"light" | "dark", Record<string, string>> {
+    return JSON.parse(readFileSync(join(DOCS_FOLDER, "assets", "colours.asset.json"), "utf8")).fields;
+}
 
 function areBeside(left: ShellArea, right: ShellArea): boolean {
     return left.x + left.width <= right.x;
@@ -95,10 +100,15 @@ describe("the reader's history", () => {
 
 describe("the reader's colours", () => {
     test("they are the plain website's", () => {
-        const {fields} = JSON.parse(readFileSync(join(DOCS_FOLDER, "assets", "colours.asset.json"), "utf8")) as {fields: Record<"light" | "dark", Record<string, string>>};
+        const themes = readerColours();
         const style = readFileSync(join(__dirname, "site", "site.css"), "utf8");
         const colours = [...style.matchAll(LIGHT_AND_DARK)];
         expect(colours.length).toBe(11);
-        for (const [, name, light, dark] of colours) expect({name, light: fields.light[name], dark: fields.dark[name]}).toEqual({name, light, dark});
+        for (const [, name, light, dark] of colours) expect({name, light: themes.light[name], dark: themes.dark[name]}).toEqual({name, light, dark});
+    });
+
+    test("the colour of the marks can be read on the page", () => {
+        const {light, dark} = readerColours();
+        for (const {marked, page} of [light, dark]) expect(contrast(marked.slice(1), page.slice(1))).toBeGreaterThan(LEAST_CONTRAST);
     });
 });
