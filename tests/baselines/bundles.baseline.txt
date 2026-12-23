@@ -39,14 +39,14 @@ demo/audio web pixels page: 41 modules, 43085 bytes minified
 demo/audio web pixels worker: 319 modules, 355238 bytes minified
 demo/audio web gpu page: 42 modules, 43558 bytes minified
 demo/audio web gpu worker: 376 modules, 449013 bytes minified
-demo/marble terminal cells main: 653 modules, 813786 bytes minified
+demo/marble terminal cells main: 704 modules, 881734 bytes minified
 demo/marble web all bootstrap: 5 modules, 1849 bytes minified
 demo/marble web cells page: 69 modules, 81576 bytes minified
-demo/marble web cells worker: 651 modules, 819207 bytes minified
+demo/marble web cells worker: 702 modules, 887190 bytes minified
 demo/marble web pixels page: 69 modules, 75716 bytes minified
-demo/marble web pixels worker: 675 modules, 840189 bytes minified
+demo/marble web pixels worker: 726 modules, 908538 bytes minified
 demo/marble web gpu page: 70 modules, 76189 bytes minified
-demo/marble web gpu worker: 735 modules, 939950 bytes minified
+demo/marble web gpu worker: 786 modules, 1011680 bytes minified
 demo/shopkeeper terminal cells main: 565 modules, 617942 bytes minified
 demo/shopkeeper web all bootstrap: 5 modules, 1861 bytes minified
 demo/shopkeeper web cells page: 69 modules, 81579 bytes minified
@@ -153,6 +153,8 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/audio/generated/systems.ts: 33,36,38,40
   demo/audio/scripts/audioDemo.ts: 33,36,38,40
   demo/audio/scripts/components.ts: 33,36,38,40
+  demo/marble/backend/gpu/marbleSurfaces.ts: 48
+  demo/marble/backend/pixels/worldBackground.ts: 46
   demo/marble/generated/config.ts: 41,44,46,48
   demo/marble/generated/game.ts: 41,44,46,48
   demo/marble/generated/inputActions.ts: 41,44,46,48
@@ -175,6 +177,18 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/marble/scripts/attractPlayback.ts: 41,44,46,48
   demo/marble/scripts/audioBuses.ts: 41,44,46,48
   demo/marble/scripts/bestDelta.ts: 41,44,46,48
+  demo/marble/scripts/board/bevelledTop.ts: 41,44,46,48
+  demo/marble/scripts/board/boardMeshSystem.ts: 41,44,46,48
+  demo/marble/scripts/board/boardMeshes.ts: 41,44,46,48
+  demo/marble/scripts/board/boardPlan.ts: 41,44,46,48
+  demo/marble/scripts/board/floorLightMap.ts: 41,44,46,48
+  demo/marble/scripts/board/floorTexturing.ts: 41,44,46,48
+  demo/marble/scripts/board/footprints.ts: 41,44,46,48
+  demo/marble/scripts/board/mergedCells.ts: 41,44,46,48
+  demo/marble/scripts/board/placedBox.ts: 41,44,46,48
+  demo/marble/scripts/board/rampFaces.ts: 41,44,46,48
+  demo/marble/scripts/board/sideFaces.ts: 41,44,46,48
+  demo/marble/scripts/board/worldMeshBuilder.ts: 41,44,46,48
   demo/marble/scripts/boardPalette.ts: 41,44,46,48
   demo/marble/scripts/boostPads.ts: 41,44,46,48
   demo/marble/scripts/bumpers.ts: 41,44,46,48
@@ -192,8 +206,6 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/marble/scripts/endingFireworks.ts: 41,44,46,48
   demo/marble/scripts/endingPanel.ts: 41,44,46,48
   demo/marble/scripts/endingTexts.ts: 41,44,46,48
-  demo/marble/scripts/floorTileMesh.ts: 41,44,46,48
-  demo/marble/scripts/floorTiles.ts: 41,44,46,48
   demo/marble/scripts/fractions.ts: 41,44,46,48
   demo/marble/scripts/fullscreen.ts: 41,44,46,48
   demo/marble/scripts/gates.ts: 41,44,46,48
@@ -202,15 +214,46 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/marble/scripts/ghostRun.ts: 41,44,46,48
   demo/marble/scripts/ghostSplits.ts: 41,44,46,48
   demo/marble/scripts/ghostTrack.ts: 41,44,46,48
+  demo/marble/scripts/glassHud.ts: 41,44,46,48
   demo/marble/scripts/glassPanel.ts: 41,44,46,48
   demo/marble/scripts/goalPad.ts: 41,44,46,48
   demo/marble/scripts/hudPace.ts: 41,44,46,48
+  demo/marble/scripts/hudValues.ts: 41,44,46,48
   demo/marble/scripts/jumpLandingMark.ts: 41,44,46,48
   demo/marble/scripts/jumpPadLooks.ts: 41,44,46,48
   demo/marble/scripts/jumpPads.ts: 41,44,46,48
+  demo/marble/scripts/levelAwards.ts: 41,44,46,48
   demo/marble/scripts/levelCells.ts: 41,44,46,48
   demo/marble/scripts/levelSets.ts: 41,44,46,48
   demo/marble/scripts/levels.ts: 41,44,46,48
+  demo/marble/scripts/lookParts.ts: 41,44,46,48
+  demo/marble/scripts/looks/bellowsLooks.ts: 41,44,46,48
+  demo/marble/scripts/looks/beltLooks.ts: 41,44,46,48
+  demo/marble/scripts/looks/boostLooks.ts: 41,44,46,48
+  demo/marble/scripts/looks/brightMeshes.ts: 41,44,46,48
+  demo/marble/scripts/looks/bumperLooks.ts: 41,44,46,48
+  demo/marble/scripts/looks/checkpointLooks.ts: 41,44,46,48
+  demo/marble/scripts/looks/countdownLooks.ts: 41,44,46,48
+  demo/marble/scripts/looks/dressMovers.ts: 41,44,46,48
+  demo/marble/scripts/looks/dressPads.ts: 41,44,46,48
+  demo/marble/scripts/looks/dressSolids.ts: 41,44,46,48
+  demo/marble/scripts/looks/dressSwitches.ts: 41,44,46,48
+  demo/marble/scripts/looks/flagWaves.ts: 41,44,46,48
+  demo/marble/scripts/looks/followingLooks.ts: 41,44,46,48
+  demo/marble/scripts/looks/gateLooks.ts: 41,44,46,48
+  demo/marble/scripts/looks/gemLooks.ts: 41,44,46,48
+  demo/marble/scripts/looks/goalLooks.ts: 41,44,46,48
+  demo/marble/scripts/looks/levelFloor.ts: 41,44,46,48
+  demo/marble/scripts/looks/lookComponents.ts: 41,44,46,48
+  demo/marble/scripts/looks/partAssembler.ts: 41,44,46,48
+  demo/marble/scripts/looks/partLayouts.ts: 41,44,46,48
+  demo/marble/scripts/looks/piece.ts: 41,44,46,48
+  demo/marble/scripts/looks/pieceDressing.ts: 41,44,46,48
+  demo/marble/scripts/looks/pieceLookSystem.ts: 41,44,46,48
+  demo/marble/scripts/looks/ripples.ts: 41,44,46,48
+  demo/marble/scripts/looks/sweeperLooks.ts: 41,44,46,48
+  demo/marble/scripts/looks/switchCapLooks.ts: 41,44,46,48
+  demo/marble/scripts/looks/visuals.ts: 41,44,46,48
   demo/marble/scripts/marathon.ts: 41,44,46,48
   demo/marble/scripts/marathonChoice.ts: 41,44,46,48
   demo/marble/scripts/marathonCourses.ts: 41,44,46,48
@@ -220,7 +263,9 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/marble/scripts/marbleHud.ts: 41,44,46,48
   demo/marble/scripts/marbleLook.ts: 41,44,46,48
   demo/marble/scripts/marbleShadow.ts: 41,44,46,48
+  demo/marble/scripts/medalPictures.ts: 41,44,46,48
   demo/marble/scripts/menuComponents.ts: 41,44,46,48
+  demo/marble/scripts/menuSelection.ts: 41,44,46,48
   demo/marble/scripts/menuSounds.ts: 41,44,46,48
   demo/marble/scripts/menus.ts: 41,44,46,48
   demo/marble/scripts/music.ts: 41,44,46,48
@@ -240,6 +285,7 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/marble/scripts/savedSettings.ts: 41,44,46,48
   demo/marble/scripts/sceneFlow.ts: 41,44,46,48
   demo/marble/scripts/settingFields.ts: 41,44,46,48
+  demo/marble/scripts/settingMeters.ts: 41,44,46,48
   demo/marble/scripts/settingsComponents.ts: 41,44,46,48
   demo/marble/scripts/settingsDisplay.ts: 41,44,46,48
   demo/marble/scripts/settingsInput.ts: 41,44,46,48
@@ -257,9 +303,13 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/marble/scripts/titleLevelSets.ts: 41,44,46,48
   demo/marble/scripts/titleMenu.ts: 41,44,46,48
   demo/marble/scripts/titlePanels.ts: 41,44,46,48
+  demo/marble/scripts/uiPictures.ts: 41,44,46,48
   demo/marble/scripts/uiSize.ts: 41,44,46,48
+  demo/marble/scripts/uiTheme.ts: 41,44,46,48
+  demo/marble/scripts/unlockedSets.ts: 41,44,46,48
   demo/marble/scripts/viewShake.ts: 41,44,46,48
   demo/marble/scripts/volumes.ts: 41,44,46,48
+  demo/marble/scripts/worldTabs.ts: 41,44,46,48
   demo/shopkeeper/generated/config.ts: 49,52,54,56
   demo/shopkeeper/generated/game.ts: 49,52,54,56
   demo/shopkeeper/generated/inputActions.ts: 49,52,54,56
@@ -2033,8 +2083,8 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   src/engine/rendering/schemas.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/screenSize.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/screenUnits.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/rendering/shaderAssetType.ts: 9,12,14,16
-  src/engine/rendering/shaderSource.ts: 9,12,14,16,65,68,70,72
+  src/engine/rendering/shaderAssetType.ts: 9,12,14,16,41,44,46,48
+  src/engine/rendering/shaderSource.ts: 9,12,14,16,41,44,46,48,65,68,70,72
   src/engine/rendering/text/asciiPixelFont.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/text/canvasFontFace.ts: 6,8,14,16,22,24,30,32,38,40,46,48,54,56,62,64-65,68,70,72
   src/engine/rendering/text/fontFaceGlyphs.ts: 6,8,14,16,22,24,30,32,38,40,46,48,54,56,62,64-65,68,70,72
@@ -2145,7 +2195,7 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   src/engine/ui/checkbox/uiCheckboxDrawer.ts: 22,24,30,32,46,48,62,64-65,68,70,72
   src/engine/ui/checkbox/uiCheckboxPainter.ts: 22,24,30,32,46,48,62,64-65,68,70,72
   src/engine/ui/checkbox/uiCheckboxSystem.ts: 22,24,30,32,46,48,62,64-65,68,70,72
-  src/engine/ui/checkbox/uiCheckboxTheme.ts: 22,24,30,32,46,48,62,64-65,68,70,72
+  src/engine/ui/checkbox/uiCheckboxTheme.ts: 22,24,30,32,41,44,46,48,62,64-65,68,70,72
   src/engine/ui/checkbox/uiSwitchPainter.ts: 22,24,30,32,46,48,62,64-65,68,70,72
   src/engine/ui/controls/uiButton.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/controls/uiButtonSystem.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72

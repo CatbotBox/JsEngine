@@ -1,28 +1,35 @@
 import type * as FileSystem from "fs";
-import {encodePng} from "../src/engine/assets/image/png";
-import {nodeDeflate} from "../src/hosts/terminal";
+import {clamp01, smoothstep} from "./marble/boards/noise";
+import {blended, paintedJpeg, shaded} from "./marble/boards/surfaceImage";
+import type {Rgb, SurfacePoint} from "./marble/boards/surfaceImage";
 
 const MODEL_DIRECTORY = "demo/marble/models/marble";
 const OBJ_FILE = `${MODEL_DIRECTORY}/marble.obj`;
 const MTL_FILE = `${MODEL_DIRECTORY}/marble.mtl`;
-const TEXTURE_FILE = `${MODEL_DIRECTORY}/marble.png`;
+const TEXTURE_FILE = `${MODEL_DIRECTORY}/marble.jpg`;
 const MTL_NAME = "marble.mtl";
-const TEXTURE_NAME = "marble.png";
+const TEXTURE_NAME = "marble.jpg";
 
-const SEGMENTS = 24;
+const SEGMENTS = 28;
 const RINGS = 16;
-const DECIMALS = 6;
+const DECIMALS = 3;
 
-const TEXTURE_WIDTH_PIXELS = 128;
-const TEXTURE_HEIGHT_PIXELS = 64;
-const RGBA_CHANNELS = 4;
-const OPAQUE_ALPHA = 255;
-const GLOW = 0.3;
-const GLASS = [236, 238, 244];
-const SWIRL_COLORS = [[230, 92, 52], [52, 150, 214], [246, 196, 64]];
-const SWIRLS = SWIRL_COLORS.length;
-const SWIRL_TWIST_TURNS = 0.75;
-const SWIRL_HALF_WIDTH_TURNS = 0.07;
+const TEXTURE_WIDTH_PIXELS = 256;
+const TEXTURE_HEIGHT_PIXELS = 128;
+const TEXTURE_QUALITY = 88;
+const SPECULAR = 0.9;
+const SHININESS = 64;
+const GLOW = 0.22;
+const GLASS: Rgb = [0.6, 0.7, 0.8];
+const RIBBON_ORANGE: Rgb = [1, 0.36, 0.14];
+const RIBBON_BLUE: Rgb = [0.13, 0.5, 0.98];
+const RIBBON_GOLD: Rgb = [1, 0.78, 0.18];
+const RIBBON_COLORS: readonly Rgb[] = [RIBBON_ORANGE, RIBBON_BLUE, RIBBON_GOLD];
+const RIBBON_TWIST_RADIANS = 0.95;
+const RIBBON_CORE_TURNS = 0.05;
+const RIBBON_EDGE_TURNS = 0.09;
+const POLE_GLASS_RADIUS = 0.3;
+const HALF = 0.5;
 const TWO_PI = 2 * Math.PI;
 
 function format(value: number): string {
@@ -58,34 +65,30 @@ function sphereObj(): string {
     return lines.join("\n") + "\n";
 }
 
-function swirlColorAt(u: number, v: number): readonly number[] {
-    const twisted = u + SWIRL_TWIST_TURNS * v;
-    for (let swirl = 0; swirl < SWIRLS; swirl++) {
-        const center = swirl / SWIRLS;
-        const offset = Math.abs(twisted - center - Math.round(twisted - center));
-        if (offset < SWIRL_HALF_WIDTH_TURNS) return SWIRL_COLORS[swirl];
-    }
-    return GLASS;
+function materialText(): string {
+    return [
+        "newmtl Marble",
+        "Kd 1.0 1.0 1.0",
+        `Ks ${SPECULAR} ${SPECULAR} ${SPECULAR}`,
+        `Ke ${GLOW} ${GLOW} ${GLOW}`,
+        `Ns ${SHININESS}`,
+        `map_Kd ${TEXTURE_NAME}`,
+    ].join("\n") + "\n";
 }
 
-function swirlTexture(): Uint8Array {
-    const rgba = new Uint8Array(TEXTURE_WIDTH_PIXELS * TEXTURE_HEIGHT_PIXELS * RGBA_CHANNELS);
-    for (let y = 0; y < TEXTURE_HEIGHT_PIXELS; y++) {
-        for (let x = 0; x < TEXTURE_WIDTH_PIXELS; x++) {
-            const color = swirlColorAt(x / TEXTURE_WIDTH_PIXELS, y / TEXTURE_HEIGHT_PIXELS);
-            const i = (y * TEXTURE_WIDTH_PIXELS + x) * RGBA_CHANNELS;
-            rgba[i] = color[0];
-            rgba[i + 1] = color[1];
-            rgba[i + 2] = color[2];
-            rgba[i + 3] = OPAQUE_ALPHA;
-        }
-    }
-    return rgba;
+function ribbonPoint(u: number, v: number): SurfacePoint {
+    const polar = Math.PI * (1 - v);
+    const sector = (u + Math.cos(polar) * RIBBON_TWIST_RADIANS / TWO_PI + 1) * RIBBON_COLORS.length;
+    const fromRibbon = Math.abs(sector - Math.floor(sector) - HALF) / RIBBON_COLORS.length;
+    const sheet = 1 - smoothstep(RIBBON_CORE_TURNS, RIBBON_EDGE_TURNS, fromRibbon);
+    const ribbon = sheet * smoothstep(0, POLE_GLASS_RADIUS, Math.sin(polar));
+    const glass = shaded(GLASS, 1 - HALF * clamp01(fromRibbon / RIBBON_EDGE_TURNS - 1));
+    return {color: blended(glass, RIBBON_COLORS[Math.floor(sector) % RIBBON_COLORS.length], ribbon), height: 0};
 }
 
 const fs = require("fs") as typeof FileSystem;
 fs.mkdirSync(MODEL_DIRECTORY, {recursive: true});
 fs.writeFileSync(OBJ_FILE, sphereObj());
-fs.writeFileSync(MTL_FILE, `newmtl Marble\nKd 1.0 1.0 1.0\nKs 0.9 0.9 0.9\nKe ${GLOW} ${GLOW} ${GLOW}\nNs 64\nmap_Kd ${TEXTURE_NAME}\n`);
-fs.writeFileSync(TEXTURE_FILE, encodePng(TEXTURE_WIDTH_PIXELS, TEXTURE_HEIGHT_PIXELS, swirlTexture(), nodeDeflate));
+fs.writeFileSync(MTL_FILE, materialText());
+fs.writeFileSync(TEXTURE_FILE, paintedJpeg(TEXTURE_WIDTH_PIXELS, TEXTURE_HEIGHT_PIXELS, ribbonPoint, TEXTURE_QUALITY));
 console.log(`wrote ${OBJ_FILE} (${SEGMENTS}x${RINGS} sphere), ${MTL_FILE} and ${TEXTURE_FILE} (${TEXTURE_WIDTH_PIXELS}x${TEXTURE_HEIGHT_PIXELS})`);

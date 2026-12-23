@@ -1,0 +1,209 @@
+newmtl table
+Kd 1 0.604 0.902
+Ke 0.1 0.06 0.09
+Ks 0.7 0.7 0.7
+Ns 70
+newmtl star
+Kd 0.984 0.384 0.839
+Ke 0.098 0.038 0.084
+Ks 0.7 0.7 0.7
+Ns 70
+newmtl kiteLight
+Kd 0.941 0.235 0.776
+Ke 0.094 0.024 0.078
+Ks 0.7 0.7 0.7
+Ns 70
+newmtl beltLight
+Kd 1 0.525 0.886
+Ke 0.1 0.053 0.089
+Ks 0.7 0.7 0.7
+Ns 70
+newmtl beltDark
+Kd 0.553 0.063 0.463
+Ke 0.055 0.006 0.046
+Ks 0.7 0.7 0.7
+Ns 70
+newmtl pavilionLight
+Kd 0.753 0.141 0.612
+Ke 0.075 0.014 0.061
+Ks 0.7 0.7 0.7
+Ns 70
+newmtl pavilionDark
+Kd 0.455 0.063 0.373
+Ke 0.045 0.006 0.037
+Ks 0.7 0.7 0.7
+Ns 70
+newmtl kiteDark
+Kd 0.749 0.122 0.612
+Ke 0.075 0.012 0.061
+Ks 0.7 0.7 0.7
+Ns 70
+newmtl halo
+Kd 1 1 1
+Ke 0.4 0.4 0.4
+newmtl column
+Kd 0.541 0.541 0.541
+Ke 0.054 0.054 0.054
+newmtl skirt
+Kd 0.722 0.722 0.722
+Ks 0.3 0.3 0.3
+Ns 24
+newmtl steelEdge
+Kd 0.875 0.902 0.933
+Ks 0.55 0.55 0.55
+Ns 28
+newmtl steel
+Kd 0.702 0.741 0.788
+Ks 0.55 0.55 0.55
+Ns 28
+newmtl steelSide
+Kd 0.471 0.514 0.561
+Ks 0.25 0.25 0.25
+Ns 14
+newmtl cap
+Kd 0.933 0.29 0.204
+Ke 0.131 0.041 0.029
+Ks 0.5 0.5 0.5
+Ns 30
+newmtl capTop
+Kd 0.761 0.184 0.122
+Ke 0.107 0.026 0.017
+Ks 0.5 0.5 0.5
+Ns 30
+newmtl cream
+Kd 1 0.949 0.824
+Ke 0.32 0.304 0.264
+newmtl boostPlate
+Kd 0.169 0.184 0.227
+Ks 0.3 0.3 0.3
+Ns 24
+newmtl amber
+Kd 0.91 0.541 0.078
+Ke 0.109 0.065 0.009
+newmtl well
+Kd 0.106 0.129 0.169
+newmtl bolt
+Kd 0.91 0.929 0.949
+Ks 0.55 0.55 0.55
+Ns 28
+newmtl chevron
+Kd 0.957 0.957 0.957
+Ke 0.115 0.115 0.115
+newmtl plate
+Kd 0.455 0.455 0.455
+Ks 0.2 0.2 0.2
+Ns 24
+newmtl groove
+Kd 0.278 0.278 0.278
+newmtl mark
+Kd 1 1 1
+Ke 0.35 0.35 0.35
+newmtl checkLight
+Kd 0.871 0.871 0.871
+Ke 0.052 0.052 0.052
+Ks 0.3 0.3 0.3
+Ns 24
+newmtl checkDark
+Kd 0.337 0.337 0.337
+Ks 0.3 0.3 0.3
+Ns 24
+newmtl brass
+Kd 0.902 0.71 0.322
+Ks 0.55 0.55 0.55
+Ns 28
+newmtl clothLight
+Kd 0.965 1 0.949
+Ke 0.338 0.35 0.332
+newmtl clothDark
+Kd 0.122 0.635 0.29
+Ke 0.036 0.191 0.087
+newmtl beltTop
+Kd 0.847 0.847 0.847
+newmtl beltSide
+Kd 0.549 0.549 0.549
+newmtl beltRib
+Kd 1 1 1
+Ke 0.12 0.12 0.12
+newmtl dark
+Kd 0.224 0.259 0.31
+Ks 0.25 0.25 0.25
+Ns 14
+newmtl beltArrow
+Kd 0.957 0.957 0.957
+Ke 0.096 0.096 0.096
+newmtl plankEdge
+Kd 0.561 0.561 0.561
+newmtl plank
+Kd 1 1 1
+Ks 0.12 0.12 0.12
+Ns 24
+newmtl plankAlternate
+Kd 0.886 0.886 0.886
+Ks 0.12 0.12 0.12
+Ns 24
+newmtl platformSkirt
+Kd 0.541 0.541 0.541
+newmtl hazardYellow
+Kd 1 0.776 0.122
+Ke 0.12 0.093 0.015
+Ks 0.25 0.25 0.25
+Ns 14
+newmtl hazardBlack
+Kd 0.133 0.145 0.173
+Ks 0.25 0.25 0.25
+Ns 14
+newmtl unlit
+Kd 0.188 0.188 0.188
+Ks 0.3 0.3 0.3
+Ns 24
+newmtl lit
+Kd 0.902 0.902 0.902
+Ke 0.054 0.054 0.054
+newmtl darkEdge
+Kd 0.337 0.384 0.451
+Ks 0.25 0.25 0.25
+Ns 14
+newmtl symbolLit
+Kd 0.941 0.941 0.941
+Ke 0.094 0.094 0.094
+newmtl symbolUnlit
+Kd 0.204 0.204 0.204
+newmtl lamp
+Kd 1 1 1
+Ke 0.5 0.5 0.5
+Ks 0.6 0.6 0.6
+Ns 24
+newmtl dash
+Kd 1 1 1
+Ke 0.25 0.25 0.25
+newmtl targetGlow
+Kd 0.929 0.929 0.929
+Ke 0.112 0.112 0.112
+newmtl targetDark
+Kd 0.173 0.204 0.149
+newmtl targetLip
+Kd 0.49 0.541 0.447
+Ks 0.3 0.3 0.3
+Ns 24
+newmtl shade
+Kd 0.239 0.361 0.133
+newmtl fold
+Kd 0.576 0.851 0.29
+Ke 0.086 0.128 0.044
+newmtl landingGlow
+Kd 1 1 1
+Ke 0.5 0.5 0.5
+newmtl ripple
+Kd 1 1 1
+Ke 0.15 0.15 0.15
+newmtl spark
+Kd 1 1 1
+Ke 0.4 0.4 0.4
+newmtl ghostShell
+Kd 0.812 0.753 1
+Ke 0.179 0.166 0.22
+Ks 0.7 0.7 0.7
+Ns 30
+newmtl ghostBand
+Kd 1 1 1
+Ke 0.5 0.5 0.5

@@ -44,15 +44,22 @@
             "palette": 0
           },
           "border": "double",
-          "borderColor": {
-            "palette": 14
-          }
+          "borderColor": "#5a6aa0"
         },
         "UiFocusScope": {},
         "GlassPanel": {
-          "fillOpacity": 0.9,
-          "outlinePx": 2,
-          "cornerRadius": 1
+          "fillOpacity": 0.88,
+          "outlinePx": 1,
+          "cornerRadius": 1.5
+        },
+        "UiScale": {
+          "scale": 1.25
+        },
+        "WindowLayout": {
+          "width": 64,
+          "gap": 1,
+          "paddingX": 3,
+          "paddingY": 1.25
         }
       }
     },
@@ -66,10 +73,11 @@
         },
         "UiText": {
           "text": "M A R A T H O N",
-          "foreground": {
-            "palette": 14
-          },
+          "foreground": "#ffcf6b",
           "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 1.5
         }
       }
     },
@@ -86,7 +94,10 @@
           "gap": 0,
           "align": "start"
         },
-        "MarathonTable": {}
+        "MarathonTable": {},
+        "WindowLayout": {
+          "gap": 0.25
+        }
       }
     },
     {
@@ -114,9 +125,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "start"
         },
         "UiSize": {
@@ -135,9 +144,7 @@
         },
         "UiText": {
           "text": "LEVELS",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "end"
         },
         "UiSize": {
@@ -156,9 +163,7 @@
         },
         "UiText": {
           "text": "BEST",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "end"
         },
         "UiSize": {
@@ -177,9 +182,7 @@
         },
         "UiText": {
           "text": "MEDAL",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "start"
         },
         "UiSize": {
@@ -198,9 +201,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "alignX": "center"
         },
         "MarathonChoiceDetail": {}
@@ -237,9 +238,7 @@
         },
         "UiText": {
           "text": "Arrows: choose   Enter: start   Esc: back",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "center"
         },
         "ControlHint": {

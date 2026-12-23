@@ -1,0 +1,372 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "hudGlass",
+      "enabled": true,
+      "components": {}
+    },
+    {
+      "id": 2,
+      "name": "hudClock",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiOffset": {
+          "x": 1.5,
+          "y": 0.75,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 0.5,
+          "paddingRight": 2,
+          "paddingBottom": 0.5,
+          "gap": 0,
+          "align": "start",
+          "justify": "start"
+        },
+        "UiBox": {
+          "background": "#0d1530",
+          "borderColor": "#3f4d7a"
+        },
+        "GlassPanel": {
+          "fillOpacity": 1,
+          "outlinePx": 1,
+          "cornerRadius": 1.5
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "hudTime",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#eef2fb",
+          "alignX": "start"
+        },
+        "UiScale": {
+          "scale": 2.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12.5
+        },
+        "HudValue": {
+          "value": "Time"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "hudTarget",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 0,
+          "paddingTop": 0,
+          "paddingRight": 0,
+          "paddingBottom": 0,
+          "gap": 1,
+          "align": "center",
+          "justify": "start"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "hudTargetMedal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 2.5,
+          "heightMode": "fixed",
+          "height": 1.25
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "Medal",
+          "columns": 2.5
+        },
+        "HudValue": {
+          "value": "TargetMedal"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "hudTargetText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#93a0c0",
+          "alignX": "start"
+        },
+        "HudValue": {
+          "value": "Target"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "hudLevel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiOffset": {
+          "x": -1.5,
+          "y": 0.75,
+          "anchorX": 1,
+          "anchorY": 0
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 0.5,
+          "paddingRight": 2,
+          "paddingBottom": 0.5,
+          "gap": 0.25,
+          "align": "end",
+          "justify": "start"
+        },
+        "UiBox": {
+          "background": "#0d1530",
+          "borderColor": "#3f4d7a"
+        },
+        "GlassPanel": {
+          "fillOpacity": 1,
+          "outlinePx": 1,
+          "cornerRadius": 1.5
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "hudLevelNumber",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#93a0c0",
+          "alignX": "end"
+        },
+        "HudValue": {
+          "value": "LevelNumber"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "hudLevelName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#eef2fb",
+          "alignX": "end"
+        },
+        "UiScale": {
+          "scale": 1.375
+        },
+        "HudValue": {
+          "value": "LevelName"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "hudCounts",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 0,
+          "paddingTop": 0,
+          "paddingRight": 0,
+          "paddingBottom": 0,
+          "gap": 2,
+          "align": "center",
+          "justify": "start"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "hudFalls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#93a0c0",
+          "alignX": "end"
+        },
+        "HudValue": {
+          "value": "Falls"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "hudGems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 0,
+          "paddingTop": 0,
+          "paddingRight": 0,
+          "paddingBottom": 0,
+          "gap": 0.75,
+          "align": "center",
+          "justify": "start"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "hudGemIcon",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 2.5,
+          "heightMode": "fixed",
+          "height": 1.25
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "Gem",
+          "columns": 2.5
+        },
+        "HudValue": {
+          "value": "GemIcon"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "hudGemCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#eef2fb",
+          "alignX": "start"
+        },
+        "HudValue": {
+          "value": "Gems"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "hudBanner",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0.75,
+          "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 0.5,
+          "paddingRight": 2,
+          "paddingBottom": 0.5,
+          "gap": 0,
+          "align": "start",
+          "justify": "start"
+        },
+        "UiBox": {
+          "background": "#0d1530",
+          "borderColor": "#3f4d7a"
+        },
+        "GlassPanel": {
+          "fillOpacity": 1,
+          "outlinePx": 1,
+          "cornerRadius": 1.5
+        },
+        "HudBannerPill": {}
+      }
+    },
+    {
+      "id": 16,
+      "name": "hudBannerText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 15
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#eef2fb",
+          "alignX": "center"
+        },
+        "HudValue": {
+          "value": "Banner"
+        }
+      }
+    }
+  ]
+}
