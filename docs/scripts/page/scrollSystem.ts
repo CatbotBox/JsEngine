@@ -9,7 +9,7 @@ import {readerOf} from "../shell/reader";
 import {ReaderSystem} from "../shell/readerSystem";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
-import {mostScroll, scrollOf, scrollTo} from "./pagePosition";
+import {mostScroll, rectOf, scrollOf, scrollTo} from "./pagePosition";
 import {SmoothScroll} from "./smoothScroll";
 
 const LINE_STEP_ROWS = 2;
@@ -36,7 +36,7 @@ export class ReaderScrollSystem extends ReaderSystem {
         if (isInterrupted) this._smooth.stop();
         this._scroller = shown.scroller;
         const {deltaTimeMs} = world.time, input = world.resources.get(Input), actions = this._actions ??= projectInputActionsOf(world);
-        if (panel === "none") this.takeKeys(input, actions, shown.scroller, scroll.scrollY, shown.layout.page.height);
+        if (panel === "none") this.takeKeys(input, actions, shown.scroller, scroll.scrollY, rectOf(world, shown.scroller)?.height ?? shown.layout.page.height);
         if (reader.wantedRows !== undefined) this.moveTo(shown.scroller, scroll.scrollY, reader.wantedRows);
         reader.wantedRows = undefined;
         const glide = panel === "none" && liveWorldsOf(world).withKeys === undefined ? input.actionValue(actions.glideDown) - input.actionValue(actions.glideUp) : 0;

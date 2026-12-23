@@ -2,7 +2,7 @@ import type {World} from "@jsengine/engine/core";
 import {pageWorldsOf} from "../page/pageWorlds";
 import type {PageWorld} from "../page/pageWorlds";
 import type {ReaderPage} from "../text/pageTexts";
-import {showsWholePages} from "./drawings";
+import {showsPageScenes} from "./drawings";
 import type {FrameTime} from "./frameTime";
 import {LiveWorld} from "./liveWorld";
 import type {WorldPlace} from "./worldPlace";
@@ -12,7 +12,7 @@ export class LivePage {
     public readonly worlds: readonly LiveWorld[];
 
     public constructor(world: World, public readonly page: ReaderPage, time: FrameTime) {
-        this.plans = pageWorldsOf(page.blocks, showsWholePages(world));
+        this.plans = pageWorldsOf(page.blocks, showsPageScenes(world));
         this.worlds = this.plans.map(plan => new LiveWorld(world, plan, time));
     }
 

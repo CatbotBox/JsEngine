@@ -18,6 +18,7 @@ function isPointerEvent(event: InputEvent): event is Extract<InputEvent, {readon
 
 export class WorldPointing {
     private readonly _events: InputEvent[] = [];
+    private readonly _touchMoves: InputEvent[] = [];
     private readonly _keys = new Set<InputEvent>();
     private readonly _buttons = new Set<PointerButton>();
     private _pressed: LiveWorld | undefined;
@@ -42,6 +43,7 @@ export class WorldPointing {
 
     private readInput(events: readonly InputEvent[]): void {
         this._events.length = 0;
+        this._touchMoves.length = 0;
         this._keys.clear();
         this._isPointerUp = false;
         for (const event of events) {
@@ -50,6 +52,7 @@ export class WorldPointing {
                 this._isPointerUp ||= event.type === "pointerUp";
                 if (event.type !== "pointerMove") this._isPointerHeld = event.type === "pointerDown";
                 if (event.type === "pointerDown") this._tappedAt = event;
+                if (this._isTouch && event.type !== "pointerUp") this._touchMoves.push({...event, type: "pointerMove"});
                 if (this._isTouch) continue;
             }
             if (event.type === "keyDown" && event.key !== Key.Escape && !isTabTraversal(event)) this._keys.add(event);
@@ -75,7 +78,7 @@ export class WorldPointing {
             this._pressed = live;
             this._buttons.add(button);
             live.touch();
-            if (live.isWholePage) continue;
+            if (live.form !== "box") continue;
             live.hasKeys = true;
             focus.focus(target, POINTER_FOCUS);
         }
@@ -95,7 +98,7 @@ export class WorldPointing {
         if (this._isPointerUp) return;
         for (const {target} of events.of("click")) {
             const live = this.worldOf(worlds, target);
-            if (live?.isWholePage === false) live.hasKeys = true;
+            if (live?.form === "box") live.hasKeys = true;
         }
     }
 
@@ -113,7 +116,8 @@ export class WorldPointing {
     }
 
     private forward(live: LiveWorld, surface: Entity, hasKeys: boolean): void {
-        const {run} = live, state = this.world.entityManager.getComponent<UiState>(surface, UiState), isHovered = !this._isTouch && (live.isWholePage || state?.hovered === true);
+        const {run} = live, state = this.world.entityManager.getComponent<UiState>(surface, UiState), isTouched = this._isTouch && live === this._tapped && live.form === "strip";
+        const isHovered = isTouched || !this._isTouch && (live.form === "page" || state?.hovered === true);
         if (run === undefined || !run.isLive) return;
         const isFed = isHovered || hasKeys || !this._isTouch && state?.pressed === true || run.input.isFed && this._isPointerHeld;
         if (!isFed && !run.input.isFed) return;
@@ -122,7 +126,7 @@ export class WorldPointing {
         if (frame === undefined) return;
         if (hasKeys && this._keys.size > 0) live.touch();
         run.input.forward({
-            ...frame, events: this._events, hovered: isHovered, focused: hasKeys, acceptedKeys: this._keys,
+            ...frame, events: isTouched ? this._touchMoves : this._events, hovered: isHovered, focused: hasKeys, acceptedKeys: this._keys,
             pressedButtons: live === this._pressed ? this._buttons : NO_BUTTONS,
         });
     }

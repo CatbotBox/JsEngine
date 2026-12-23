@@ -33,9 +33,11 @@ const TABLES: Readonly<Record<OtherKind, () => Promise<HostedProjectTable>>> = {
 
 const EXAMPLES_PARAMETER = "examples";
 const BOXED = "boxed";
+const ON_PAGE = "page";
 
-export function showsWholePages({resources}: World): boolean {
-    return resources.tryGet(HostedWorldRendering)?.kind === "gpu" && resources.tryGet(LaunchParameters)?.get(EXAMPLES_PARAMETER) !== BOXED;
+export function showsPageScenes({resources}: World): boolean {
+    const asked = resources.tryGet(LaunchParameters)?.get(EXAMPLES_PARAMETER);
+    return asked === ON_PAGE || asked !== BOXED && resources.tryGet(HostedWorldRendering)?.kind === "gpu";
 }
 
 function isOtherKind(kind: RenderBackendKind): kind is OtherKind {

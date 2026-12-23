@@ -11,24 +11,28 @@
           "xyz": [
             0,
             0,
-            0
+            1
           ]
         },
         "Sprite": {
           "image": {
             "rows": [
-              "g g",
-              "ggg"
+              "     g        ",
+              "  g  g  g     ",
+              "  gg g gg   g ",
+              "g  ggggg  g g ",
+              " gg ggggg gg  "
             ],
             "palette": [
               {
                 "char": "g",
-                "rgb": "#8a78a8"
+                "rgb": "#63a878"
               }
-            ]
+            ],
+            "pixelsPerUnit": 2
           },
           "tint": "#ffffff",
-          "opacity": 0.35
+          "opacity": 0.45
         },
         "LocalToWorld": {},
         "Tuft": {}

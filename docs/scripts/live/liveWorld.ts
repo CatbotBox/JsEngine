@@ -7,6 +7,7 @@ import {Ink} from "../look/ink";
 import {BUTTON_INK, RAISED_BUTTON_INK} from "../look/uiNodes";
 import {readerLookOf} from "../look/readerLook";
 import {writeInto} from "../look/writeInto";
+import type {PageForm} from "../page/pageForm";
 import type {PageWorld} from "../page/pageWorlds";
 import {setShown} from "../shell/shellSize";
 import type {LiveName} from "../text/exampleMarker";
@@ -38,8 +39,8 @@ const STOPPED = "The example has stopped";
 const REASON_SEPARATOR = ": ";
 const TOO_SLOW = "it got too slow for this page";
 
-function scenePlanOf(world: World, {marker: {folder, scene: boxedScene, drawings, pageScene}, isWholePage}: PageWorld): ScenePlan {
-    const scene = isWholePage ? pageScene : boxedScene;
+function scenePlanOf(world: World, {marker: {folder, scene: boxedScene, drawings, pageScene}, belongsToPage}: PageWorld): ScenePlan {
+    const scene = belongsToPage ? pageScene : boxedScene;
     return {project: folder, startScene: scene === undefined ? undefined : SCENES_FOLDER + scene + SCENE_SUFFIX, drawings: drawingsSideBySide(world, drawings)};
 }
 
@@ -54,9 +55,10 @@ function stoppedText(problem: unknown): string {
 
 export class LiveWorld {
     public readonly sides: SideBySide | undefined;
-    public readonly isWholePage: boolean;
+    public readonly belongsToPage: boolean;
     public hasKeys = false;
     public isPaused = false;
+    public isFolded = false;
     private readonly _plan: ScenePlan;
     private readonly _values = new Map<string, LiveValue>();
     private readonly _valueList: LiveValue[] = [];
@@ -77,13 +79,17 @@ export class LiveWorld {
 
     public constructor(private readonly world: World, page: PageWorld, private readonly time: FrameTime) {
         this._plan = scenePlanOf(world, page);
-        this.isWholePage = page.isWholePage;
-        this.isPaused = page.isWholePage && readerLookOf(world).movesLess;
+        this.belongsToPage = page.belongsToPage;
+        this.isPaused = page.belongsToPage && readerLookOf(world).movesLess;
         this.sides = this._plan.drawings.length === 0 ? undefined : new SideBySide(this._plan.drawings.length);
     }
 
     public get place(): WorldPlace | undefined {
         return this._place;
+    }
+
+    public get form(): PageForm {
+        return this._place?.form ?? "box";
     }
 
     public get run(): SceneRun | undefined {
@@ -214,8 +220,8 @@ export class LiveWorld {
     private runOn(isSeen: boolean, movesLess: boolean): void {
         const {_run: run} = this;
         if (run === undefined) return;
-        this._conditions.isSeen = isSeen;
-        this._conditions.isHeld = this.isWholePage ? this.isPaused : movesLess && !this._isAwake && !this.canBeReset;
+        this._conditions.isSeen = isSeen && !this.isFolded;
+        this._conditions.isHeld = this.form !== "box" ? this.isPaused : movesLess && !this._isAwake && !this.canBeReset;
         run.update(this._conditions, this._valueList);
         if (run.hasStopped) {
             this.stopWith(run.problem);
@@ -242,7 +248,7 @@ export class LiveWorld {
         this._stoppedRevision = this.valueRevision;
     }
 
-    private get valueRevision(): number {
+    public get valueRevision(): number {
         return this._valueList.reduce((total, {revision}) => total + revision, 0);
     }
 
@@ -273,7 +279,7 @@ export class LiveWorld {
         for (const {entity} of place.dividers) setShown(world, entity, isDrawn);
         setShown(world, place.reset, this.canBeReset);
         setShown(world, place.message, this._problem !== undefined);
-        writeInto(world, place.reset, Ink, this._problem === undefined && !this.isWholePage ? BUTTON_INK : RAISED_BUTTON_INK);
+        writeInto(world, place.reset, Ink, this._problem === undefined && this.form === "box" ? BUTTON_INK : RAISED_BUTTON_INK);
         if (this._problem !== undefined) writeInto(world, place.messageText, UiText, {text: this._problem});
         if (place.directions === undefined || this._takesDirections || this._run?.isReady !== true) return;
         this._takesDirections = DIRECTIONS.every(([action]) => this.keyOf(action) !== undefined);

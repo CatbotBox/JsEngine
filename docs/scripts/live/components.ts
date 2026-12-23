@@ -6,6 +6,7 @@ export enum WorldAction {
     ShowDrawing = "showDrawing",
     Hold = "hold",
     Pause = "pause",
+    Fold = "fold",
 }
 
 export class WorldSurface extends Component {

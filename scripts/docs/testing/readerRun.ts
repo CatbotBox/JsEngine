@@ -82,6 +82,14 @@ export class ReaderRun {
         this.run.runTicks(TICKS_TO_ANSWER);
     }
 
+    public clickWithinTicks({x, y}: ScreenPoint, ticksHeld: number): void {
+        const pointer = {button: PointerButton.Left, x, y, ...NO_MODIFIERS};
+        this.run.input.enqueue({type: "pointerMove", ...pointer});
+        this.run.input.enqueue({type: "pointerDown", ...pointer});
+        if (ticksHeld > 0) this.run.runTicks(ticksHeld);
+        this.run.input.enqueue({type: "pointerUp", ...pointer});
+    }
+
     public tapWithinOneTick({x, y}: ScreenPoint): void {
         const pointer = {button: PointerButton.Left, x, y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS};
         this.run.input.enqueue({type: "pointerDown", ...pointer});

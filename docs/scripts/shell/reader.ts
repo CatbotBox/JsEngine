@@ -10,7 +10,7 @@ import type {BuiltPage} from "../page/pageBuilder";
 import {readTarget} from "../text/linkTarget";
 import {pageTextsOf} from "../text/pageTexts";
 import type {PageTexts, ReaderPage} from "../text/pageTexts";
-import type {ShellLayout} from "./shellLayout";
+import type {ShellLayout, TextArea} from "./shellLayout";
 
 export type ReaderPanel = "none" | "menu" | "search";
 
@@ -18,6 +18,7 @@ export interface ShownPage {
     readonly page: ReaderPage | undefined;
     readonly entry: HistoryEntry;
     readonly layout: ShellLayout;
+    readonly widest: TextArea;
     readonly scroller: Entity;
     readonly article: Entity;
     readonly controls: Entity;
