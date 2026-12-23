@@ -6,10 +6,14 @@ import {activeRenderBackend} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {BossLookSystem} from "../bosses/bossLookSystem";
+import {DasherLookSystem} from "../enemies/dasherLookSystem";
+import {SwarmMotionSystem} from "../flow/motionSystem";
 import {HitFlashes} from "../fx/hitFlashes";
 import {HitFlashSystem} from "../fx/hitFlashSystem";
+import {AimMarkerSystem} from "../player/aimMarkerSystem";
 import {Ship} from "../player/shipComponents";
 import {simulationStepMs} from "../session";
+import {TitleAttractSystem} from "../ui/title/attract";
 import {ShipArtSystem} from "./shipArtSystem";
 import {ANIMATED_POSE, Facing, TurningArt} from "./turningArt";
 import {headingFrameOf, turnedToward} from "./turning";
@@ -32,7 +36,7 @@ export class TurningArtSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [HitFlashSystem, BossLookSystem, ShipArtSystem];
+        return [HitFlashSystem, BossLookSystem, ShipArtSystem, TitleAttractSystem, AimMarkerSystem, SwarmMotionSystem, DasherLookSystem];
     }
 
     protected onCreate(): void {

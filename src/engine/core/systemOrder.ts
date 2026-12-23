@@ -20,7 +20,7 @@ interface StatedEdges {
     readonly successors: readonly number[][];
 }
 
-function statedEdgesOf(scope: OrderScope): StatedEdges {
+export function statedEdgesOf(scope: OrderScope): StatedEdges {
     const members = scope.members;
     const positions = new Map(members.map((system, index): [System, number] => [system, index]));
     const predecessors: number[][] = members.map(() => []);
@@ -62,26 +62,6 @@ export function resolveOrder(scope: OrderScope): System[] {
         for (const successor of successors[next]) waiting[successor]--;
     }
     return resolved;
-}
-
-export class StatedOrder {
-    private readonly followers = new Map<System, ReadonlySet<System>>();
-
-    public constructor(scope: OrderScope) {
-        const {successors} = statedEdgesOf(scope), members = scope.members;
-        for (const system of resolveOrder(scope).reverse()) {
-            const after = new Set<System>();
-            for (const index of successors[members.indexOf(system)]) {
-                after.add(members[index]);
-                for (const follower of this.followers.get(members[index])!) after.add(follower);
-            }
-            this.followers.set(system, after);
-        }
-    }
-
-    public puts(first: System, second: System): boolean {
-        return this.followers.get(first)?.has(second) === true;
-    }
 }
 
 export function throwIfOrderedFromOutside(scope: OrderScope, systemInstance: System, worldSystems: Iterable<System>): void {
