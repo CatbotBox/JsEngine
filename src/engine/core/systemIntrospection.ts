@@ -27,6 +27,7 @@ export interface SystemDescription {
 }
 
 const NO_STREAMS: readonly StreamAccess[] = [];
+const NOTHING_RECORDED = 0;
 const ROLE_SEPARATOR = "|";
 const ID_SEPARATOR = ",";
 
@@ -57,9 +58,14 @@ function updatingSystemIn(group: SystemGroup | undefined): System | undefined {
 export class QueryAccessRecorder {
     private readonly streams = new WeakMap<EntityQuery, Map<string, StreamAccess>>();
     private readonly runners = new WeakMap<StreamAccess, System>();
+    private recorded = NOTHING_RECORDED;
     private readonly observe = (query: EntityQuery, spec: QueryStreamSpec): void => this.record(query, spec);
 
     public constructor(private readonly world: World) {
+    }
+
+    public get recordedAccesses(): number {
+        return this.recorded;
     }
 
     public attach(): void {
@@ -78,6 +84,7 @@ export class QueryAccessRecorder {
         if (byKey.has(key)) return;
         const access = {read: tokensOf(spec.read), write: tokensOf(spec.write), optional: tokensOf(spec.optional)};
         byKey.set(key, access);
+        this.recorded++;
         const runner = updatingSystemIn(this.world.rootSystemGroup);
         if (runner !== undefined) this.runners.set(access, runner);
     }

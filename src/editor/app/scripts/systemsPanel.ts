@@ -1,8 +1,9 @@
 import {Resource, Unchanged} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {revealTreeNode, selectListRows, UiEvents, UiListSelection, UiText, UiTreeSources, UiTreeViewState} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {systemTreePlaceholderText} from "../../model/systemTree";
+import {EditorAppLookSystem} from "./editorAppLookSystem";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
 import {entitiesIncludingDisabled, showIf} from "./shownEntities";
@@ -40,6 +41,10 @@ export class EditorAppSystemsSystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppSystemTree, UiTreeViewState, UiListSelection]);
     private readonly _placeholders = this.createEntityQuery([EditorAppSystemsPlaceholder, UiText]);
     private _panel!: EditorAppSystemsPanel;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), EditorAppLookSystem];
+    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._views);

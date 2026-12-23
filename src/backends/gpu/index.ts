@@ -1,7 +1,7 @@
 export {GPU_BUFFER_USAGE, GPU_SHADER_STAGE, GPU_TEXTURE_USAGE} from "./gpuTypes";
 export type {GpuBufferDevice, GpuCanvasContext, GpuCanvasSurface, GpuDevice, GpuQueue, GpuShader, GpuTextureDevice} from "./gpuTypes";
 export {GpuDeviceResource} from "./gpuDeviceResource";
-export type {GpuCanvasAttacher, GpuEntryPoint, GpuRepeatedFrameSkipping, GpuRepeatedFrameSkippingFactory} from "./gpuDeviceResource";
+export type {GpuCanvasAttacher, GpuEntryPoint, GpuRepeatedFrameSkipping, GpuRepeatedFrameSkippingFactory, OpenedGpuDevice} from "./gpuDeviceResource";
 export {GpuFrame, DEPTH_FORMAT, FRAME_FINISHED, FRAME_REPEATED, clearColorOf} from "./gpuFrame";
 export type {GpuFrameFinish, GpuFrameRepeats} from "./gpuFrame";
 export {repeatedFrameSkipping} from "./gpuRepeatedFrames";
@@ -96,7 +96,8 @@ export {GpuSurfaceShader, LIT_SURFACE_SHADER, NO_SURFACE_SHADER_PARAMS, SURFACE_
 export {assembleSurfaceShader, BASIC_LIT, LIT_SURFACE_WGSL, SURFACE_FUNCTION_SIGNATURE} from "./shaders/basicLitShader";
 export {OVERLAY} from "./shaders/overlayShader";
 export {GPU_HOST_SCHEMAS, GPU_SCHEMAS, registerGpuComponentSchemas} from "./gpuComponentSchemas";
-export {installGpuBackend} from "./gpuBackend";
+export {installGpuBackend, pauseGpuRendering, replaceGpuPresentation} from "./gpuBackend";
+export type {GpuPresentation} from "./gpuBackend";
 export {
     GPU_MESH_PASS_SETTINGS_SCHEMA_ENTRY,
     GPU_POST_PROCESS_SETTINGS_SCHEMA_ENTRY,

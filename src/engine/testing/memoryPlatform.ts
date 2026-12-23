@@ -1,4 +1,5 @@
 import type {FileSource, FileStat, FrameScheduler, Inflate, LeaveConfirmation, Platform, QuitRequestAnswer, WorkerFactory} from "../platform/platform";
+import {QuitHolds} from "../platform/quitHolds";
 import {normalizePath} from "../platform/paths";
 
 const DEFAULT_COLUMNS = 80;
@@ -165,6 +166,7 @@ export class MemoryPlatform implements Platform {
     public readonly frameScheduler?: FrameScheduler;
     public readonly quitRequestAnswers: QuitRequestAnswer[] = [];
     public readonly leaveConfirmations: LeaveConfirmation[] = [];
+    public readonly reloadHolds = new QuitHolds();
 
     private readonly _inflate?: Inflate;
     private readonly _hardwareConcurrency: number;
@@ -232,6 +234,8 @@ export class MemoryPlatform implements Platform {
     public readonly answerQuitRequest = (answer: QuitRequestAnswer): void => {
         this.quitRequestAnswers.push(answer);
     };
+
+    public readonly holdReloadUntil = (settled: () => Promise<unknown>): (() => void) => this.reloadHolds.hold(settled);
 
     public readonly confirmLeaving = (confirmation: LeaveConfirmation): void => {
         this.leaveConfirmations.push(confirmation);

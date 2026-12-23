@@ -1,4 +1,5 @@
 import {Unchanged} from "@jsengine/engine/core";
+import type {System, SystemCtor} from "@jsengine/engine/core";
 import type {LaunchParameters} from "@jsengine/engine/project";
 import {UiWorldView} from "@jsengine/engine/ui";
 import {PROJECT_QUERY_PARAMETER} from "../../project/projectServerApi";
@@ -6,6 +7,7 @@ import {EditorAppGameView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {editorAppStorageOf} from "./editorAppStorage";
 import {EditorAppSystem} from "./editorAppSystem";
+import {EditorAppGameInputSystem} from "./gameInput";
 import {projectOpenerOf} from "./projectSessionOpening";
 import {rescaledWorldView, worldViewPixelScaleFor} from "./uiDensity";
 
@@ -20,6 +22,10 @@ export function editedProjectPathOf(parameters: LaunchParameters | undefined): s
 export class EditorAppProjectWorldSystem extends EditorAppSystem {
     private readonly _gameViews = this.createEntityQuery([EditorAppGameView, UiWorldView]);
     private _project!: EditorAppProject;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), EditorAppGameInputSystem];
+    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._gameViews);

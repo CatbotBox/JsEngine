@@ -3,9 +3,10 @@ import type {System, SystemCtor, World} from "../../engine/core";
 import {isRerunSystem} from "../../engine/core/debugWorld";
 import type {ComponentSchemaRegistry} from "../../engine/scene";
 import type {AnyCT} from "../../engine/util/tokenUtils";
-import type {EditorSystemDetails, EditorSystemNode, EditorSystemQuery, EditorSystemRunState, SystemTreeResult} from "../editorProtocol";
+import type {EditorSystemDetails, EditorSystemNode, EditorSystemQuery, EditorSystemRunState, EditorUnorderedSystem, SystemTreeResult} from "../editorProtocol";
 import {componentTypeName, orderedComponentTypes} from "./entityInspection";
 import type {GameplaySystemGate} from "./gameplaySystemGate";
+import type {CheckedSystemOrder, SystemOrderCheck, UnorderedPeer} from "./systemOrderCheck";
 import {describeSystems, isRunningInHierarchy} from "../../engine/core/systemIntrospection";
 import type {QueryAccessRecorder, QueryDescription, SystemDescription} from "../../engine/core/systemIntrospection";
 
@@ -48,13 +49,32 @@ function systemQuery(registry: ComponentSchemaRegistry, query: QueryDescription)
     };
 }
 
-export function systemTree(world: World, recorder: QueryAccessRecorder, gate: GameplaySystemGate): SystemTreeResult {
-    const systems = describeSystems(world, recorder).map((description): EditorSystemNode => ({
+function unorderedNames(order: CheckedSystemOrder, system: System): Pick<EditorSystemNode, "unorderedWith"> {
+    const peers = order.peersOf(system);
+    return peers.length === 0 ? {} : {unorderedWith: peers.map(peer => systemName(peer.system))};
+}
+
+function unorderedSystem(registry: ComponentSchemaRegistry, {system, runsFirst, shared}: UnorderedPeer): EditorUnorderedSystem {
+    const sharedByType = new Map(shared.map(component => [component.type, component]));
+    return {
+        name: systemName(system),
+        runsFirst,
+        shared: orderedComponentTypes(registry, [...sharedByType.keys()]).map(type => {
+            const {firstWrites, secondWrites} = sharedByType.get(type)!;
+            return {typeName: componentTypeName(registry, type), writes: firstWrites, otherWrites: secondWrites};
+        }),
+    };
+}
+
+export function systemTree(world: World, recorder: QueryAccessRecorder, gate: GameplaySystemGate, orderCheck: SystemOrderCheck): SystemTreeResult {
+    const descriptions = describeSystems(world, recorder), order = orderCheck.orderOf(descriptions.map(description => description.system));
+    const systems = descriptions.map((description): EditorSystemNode => ({
         name: systemName(description.system),
         depth: description.groupPath.length,
         isGroup: description.system instanceof SystemGroup,
         ...systemRunState(gate, description),
         ...optionalSystemFields(world, description.system),
+        ...unorderedNames(order, description.system),
     }));
     return {systems};
 }
@@ -64,11 +84,12 @@ export function systemDetails(
     registry: ComponentSchemaRegistry,
     recorder: QueryAccessRecorder,
     gate: GameplaySystemGate,
+    orderCheck: SystemOrderCheck,
     name: string,
 ): EditorSystemDetails {
-    const description = describeSystems(world, recorder).find(described => systemName(described.system) === name);
+    const descriptions = describeSystems(world, recorder), description = descriptions.find(described => systemName(described.system) === name);
     if (description === undefined) throw new Error(`No system ${name} in this world`);
-    const {system, groupPath, queries} = description;
+    const {system, groupPath, queries} = description, order = orderCheck.orderOf(descriptions.map(described => described.system));
     return {
         name,
         groupPath: groupPath.map(systemName),
@@ -79,6 +100,8 @@ export function systemDetails(
         ...systemRunState(gate, description),
         ...optionalSystemFields(world, system),
         accessRecorded: queries.some(query => query.streams.length > 0),
+        orderChecked: !order.notSeenRunning.has(system),
+        unordered: order.peersOf(system).map(peer => unorderedSystem(registry, peer)),
         queries: queries.map(query => systemQuery(registry, query)),
     };
 }

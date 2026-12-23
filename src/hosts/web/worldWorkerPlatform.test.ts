@@ -182,6 +182,20 @@ describe("PageConnection (the world worker's platform)", () => {
         expect(scope.posted.every(isWorldToPageMessage)).toBe(true);
     });
 
+    test("the page hears of a lost graphics device, which reloads it, once what holds a reload and then what holds a quit has settled", async () => {
+        const {scope, connection} = await opened(), order: string[] = [];
+        const holding = (name: string) => async (): Promise<void> => {
+            await nextTask();
+            order.push(name);
+        };
+        connection.platform.holdQuitUntil!(holding("quit"));
+        connection.platform.holdReloadUntil!(holding("reload"));
+        connection.reportGpuDeviceLost("gone");
+        expect(scope.posted).toEqual([]);
+        for (let task = 0; task < 4; task++) await nextTask();
+        expect([order, scope.posted]).toEqual([["reload", "quit"], [{type: "gpuDeviceLost", message: "gone"}]]);
+    });
+
     test("raster workers come from the browser only in a cross-origin isolated worker", async () => {
         const hosts = [fakeBrowserHost(), fakeBrowserHost({crossOriginIsolated: true, SharedArrayBuffer})];
         const connections = await Promise.all(hosts.map(host => openConnection(new FakeScope(host))));

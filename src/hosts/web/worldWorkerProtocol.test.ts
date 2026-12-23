@@ -64,6 +64,7 @@ describe("messages from the page to the world", () => {
         ["input is a list of engine input events, each one validated", "inputEvents", [{events: [UP_PRESSED, TYPED_X]}, {events: []}], [{}, {events: "keyDown"}, {events: [UP_PRESSED, {...UP_PRESSED, key: "hyper"}]}]],
         ["presented may return an ArrayBuffer", "presented", [{}, {returnedBuffer: new ArrayBuffer(8)}], [{returnedBuffer: new Uint8ClampedArray(8)}, {returnedBuffer: null}]],
         ["a data asset reload carries the project paths, each a string", "reloadDataAssets", [{paths: ["assets/config.asset.json"]}, {paths: []}], [{}, {paths: "assets/config.asset.json"}, {paths: [7]}]],
+        ["a new gpu canvas is an OffscreenCanvas", "gpuCanvas", [{canvas: offscreenCanvas()}], [{}, {canvas: {}}, {canvas: null}]],
         ["a polled world's host sends triggers", "trigger", [{}], []],
     ]);
 });

@@ -14,6 +14,9 @@ export class EditorAppSystemRowState extends EditorAppComponent {
 export class EditorAppSystemRowTiming extends EditorAppComponent {
 }
 
+export class EditorAppSystemRowWarning extends EditorAppComponent {
+}
+
 export class EditorAppEntitySystems extends EditorAppComponent {
 }
 

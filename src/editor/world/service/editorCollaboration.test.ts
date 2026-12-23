@@ -1,9 +1,9 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
-import {Resource} from "../../../engine/core";
+import {Component, Resource} from "../../../engine/core";
 import type {Entity} from "../../../engine/core";
 import {NULL_ENTITY} from "../../../engine/core/entity";
 import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
-import {parseSceneDocument, resourceSchema, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
+import {componentSchema, parseSceneDocument, resourceSchema, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
 import {MemoryCollabLink} from "../../project/collabChannels";
 import {CollabRole, MAX_CHAT_TEXT_LENGTH, SESSION_EDITORS_EVENT} from "../../project/collabProtocol";
 import type {CollabEditorsEvent} from "../../project/collabProtocol";
@@ -41,6 +41,8 @@ const CRATE_TEXT = JSON.stringify({
 const PROJECT_NAME = "Game";
 const WEATHER = "Weather";
 const WIND = "wind";
+const FOCUS = "focus";
+const SWITCH = "Switch";
 const SOLO = 1;
 const PAIR = 2;
 const REJOIN_TIMEOUT_MS = 10_000;
@@ -79,9 +81,14 @@ interface JoinOptions {
 }
 
 class Weather extends Resource {
-    public static readonly schema = resourceSchema(Weather, WEATHER).number(WIND).entity("focus").build();
+    public static readonly schema = resourceSchema(Weather, WEATHER).number(WIND).entity(FOCUS).build();
     public wind = 0;
     public focus: Entity = NULL_ENTITY;
+}
+
+class Switch extends Component {
+    public static readonly schema = componentSchema(Switch, SWITCH).entity("lights", {nullable: false}).build();
+    public lights: Entity = NULL_ENTITY;
 }
 
 class EditorCountAnnouncer implements CollabPresenceSource {
@@ -118,7 +125,12 @@ function sharedProject(): FakeProjectServer {
 }
 
 async function join(server: FakeProjectServer, room: CollabRoom, name: string, options: JoinOptions = {}): Promise<Client> {
-    const harnessed = editorWorld(() => undefined, {register: registry => registry.registerResourceClasses([Weather])});
+    const harnessed = editorWorld(() => undefined, {
+        register: registry => {
+            registry.registerResourceClasses([Weather]);
+            registry.registerComponentClass(Switch);
+        },
+    });
     const events = new ServerEventStream(projectApiUrl(`${FAKE_PROJECT_ID}/events`), {fetch: server.fetch, retryDelayMs: EVENT_RETRY_DELAY_MS});
     const files = new HttpProjectFileSystem({projectId: FAKE_PROJECT_ID, rootLabel: ROOT_LABEL, fetch: server.fetch, events});
     const role = options.role ?? CollabRole.Editor;
@@ -496,6 +508,26 @@ describe("per-user undo, relayed gaps, rejoin, display names and solo editing", 
         await expectConverged([a, b]);
         expect(await namesIn(b)).toEqual(["Level", "Lamp", "Door"]);
         expect(errorsOf(a)).toEqual([]);
+    });
+
+    test("undoing a delete restores the links to and from the deleted entity in both editors", async () => {
+        const {a, b} = await twoClients();
+        const [door, lamp] = [await entityNamed(a, "Door"), await entityNamed(a, "Lamp")];
+        await a.workspace.addComponent([door], SWITCH, {lights: lamp});
+        await a.workspace.addComponent([lamp], SWITCH, {lights: door});
+        await a.workspace.addResource(WEATHER);
+        await a.workspace.setResourceField(WEATHER, FOCUS, lamp);
+        await a.workspace.destroy([lamp]);
+        await expectConverged([a, b]);
+        await a.workspace.undoLast();
+        await expectConverged([a, b]);
+        for (const client of [a, b]) {
+            const [restoredDoor, restoredLamp] = [await entityNamed(client, "Door"), await entityNamed(client, "Lamp")];
+            expect(fieldsOf(await ask(client.harnessed, {op: "getEntity", entity: restoredDoor}), SWITCH)).toEqual({lights: restoredLamp});
+            expect(fieldsOf(await ask(client.harnessed, {op: "getEntity", entity: restoredLamp}), SWITCH)).toEqual({lights: restoredDoor});
+            expect((await ask(client.harnessed, {op: "getResource", typeName: WEATHER})).fields[FOCUS]).toBe(restoredLamp);
+            expect(errorsOf(client)).toEqual([]);
+        }
     });
 
     test("scene resource edits reach the other editor, and undoing one somebody changed since is skipped", async () => {

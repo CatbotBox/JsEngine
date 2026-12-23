@@ -1,15 +1,16 @@
 import {commandBufferOf, Resource} from "@jsengine/engine/core";
 import type {Component, Entity} from "@jsengine/engine/core";
+import type {TextColor} from "@jsengine/engine/rendering";
 import {lineWidthUnits, UiInteractable, UiLayout, uiTextMetricsOf} from "@jsengine/engine/ui";
 import type {UiTextMetrics, UiTextOverflow} from "@jsengine/engine/ui";
-import type {EditorSystemDetails} from "../../editorProtocol";
+import type {EditorSystemDetails, EditorUnorderedSystem} from "../../editorProtocol";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
-import {ACCESS_NOT_RECORDED_TEXT} from "../../model/entitySystemsPanel";
 import {
-    CHILDREN_SECTION_TITLE, NO_LINKED_SYSTEMS_TEXT, NO_QUERIES_TEXT, QUERIES_SECTION_TITLE, SYSTEM_DETAILS_LOADING_TEXT, systemInspectorKey, systemInspectorSummary, systemQueryLines, systemQueryTitle,
+    CHILDREN_SECTION_TITLE, NO_LINKED_SYSTEMS_TEXT, NO_QUERIES_TEXT, ORDER_BLIND_SPOTS_TEXT, QUERIES_SECTION_TITLE, queriesNoteOf, SYSTEM_DETAILS_LOADING_TEXT, systemInspectorKey, systemInspectorSummary,
+    systemQueryLines, systemQueryTitle, unorderedSystemLines, UNSTATED_ORDER_SECTION_TITLE,
 } from "../../model/systemInspectorSummary";
-import type {SystemSummaryRow} from "../../model/systemInspectorSummary";
-import {columnLayout, fillWidth, fixedWidth, rowLayout, textOf} from "./dialogTree";
+import type {SharedUseLine, SystemSummaryRow} from "../../model/systemInspectorSummary";
+import {columnLayout, fillWidth, fixedWidth, rowLayout, textOf, wrappedTextParts} from "./dialogTree";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
@@ -17,7 +18,7 @@ import {EditorAppSystem} from "./editorAppSystem";
 import {inspectorSubjectOf} from "./inspectorSubject";
 import {entitiesIncludingDisabled, showIf} from "./shownEntities";
 import {EditorAppInspectorEntityParts, EditorAppSystemInspector, EditorAppSystemLink} from "./systemsComponents";
-import {addChipLines, chipLines, contentWidthOf, showPadding, topDividerParts, wrapByWidth} from "./systemsLayout";
+import {addChipLines, chipLines, chipWidth, contentWidthOf, showPadding, topDividerParts, wrapByWidth} from "./systemsLayout";
 import {systemsLookOf} from "./systemsLook";
 import type {EditorAppSystemsLook} from "./systemsLook";
 import {destroyUiTrees} from "./uiTrees";
@@ -88,6 +89,7 @@ export class EditorAppSystemInspectorSystem extends EditorAppSystem {
         const kindLink = summary.kindLinkOrNone;
         tree.add(header, "kind", kindLink === undefined ? [textOf(summary.kindText, appLook.note)] : systemLinkParts(kindLink, summary.kindText, look));
         const built = [header, ...summary.rows.map((row, index) => this.summaryRow(build, inspector, row, index))];
+        if (details.unordered.length > 0) built.push(this.unstatedOrderSection(build, inspector, details.unordered));
         if (summary.childrenOrNone !== undefined) built.push(this.childrenSection(build, inspector, summary.childrenOrNone));
         if (summary.showsQueries) built.push(this.queriesSection(build, inspector, details));
         return built;
@@ -127,12 +129,37 @@ export class EditorAppSystemInspectorSystem extends EditorAppSystem {
         });
     }
 
-    private section(build: InspectorBuild, inspector: Entity, name: string, title: string): {readonly outer: Entity, readonly body: Entity} {
-        const {tree, look, appLook} = build;
+    private section(build: InspectorBuild, inspector: Entity, name: string, title: string, titleColor: TextColor = build.appLook.note): {readonly outer: Entity, readonly body: Entity} {
+        const {tree, look} = build;
         const outer = tree.add(inspector, name, [Object.assign(columnLayout(NO_GAP), {paddingTop: look.inspectorSectionMarginTop}), fillWidth()]);
         const body = tree.add(outer, `${name}Body`, [Object.assign(columnLayout(NO_GAP), {paddingTop: look.inspectorSectionPaddingTop}), fillWidth(), ...topDividerParts(look.inspectorSectionDividerOrNone)]);
-        tree.add(body, `${name}Title`, [textOf(look.sectionTitleText(title), appLook.note)]);
+        tree.add(body, `${name}Title`, [textOf(look.sectionTitleText(title), titleColor)]);
         return {outer, body};
+    }
+
+    private unstatedOrderSection(build: InspectorBuild, inspector: Entity, unordered: readonly EditorUnorderedSystem[]): Entity {
+        const {tree, look, appLook} = build;
+        const {outer, body} = this.section(build, inspector, "unordered", UNSTATED_ORDER_SECTION_TITLE, appLook.warning);
+        unordered.map(unorderedSystemLines).forEach((other, index) => {
+            const name = `unordered${index}`;
+            const header = tree.add(body, name, [Object.assign(rowLayout(look.linkGap), {paddingTop: look.inspectorQueryGap}), fillWidth()]);
+            tree.add(header, `${name}Link`, [...systemLinkParts(other.name, other.name, look)]);
+            tree.add(header, `${name}Order`, [textOf(other.orderText, appLook.note)]);
+            other.uses.forEach((use, useIndex) => this.sharedUse(build, body, `${name}Use${useIndex}`, use));
+        });
+        tree.add(body, "orderBlindSpots", [...wrappedTextParts(ORDER_BLIND_SPOTS_TEXT, build.width, appLook.note), Object.assign(new UiLayout(), {paddingTop: look.inspectorQueryGap})]);
+        return outer;
+    }
+
+    private sharedUse(build: InspectorBuild, parent: Entity, name: string, use: SharedUseLine): void {
+        const {tree, look, appLook, metrics} = build;
+        const besideLabel = build.width - lineWidthUnits(use.label, metrics) - look.inspectorColumnGap;
+        const fitsBeside = use.chips.every(chip => chipWidth(chip, look, metrics) <= besideLabel);
+        const layout = fitsBeside ? rowLayout(look.inspectorColumnGap, "start", "start") : columnLayout(look.entryLineGap);
+        const outer = tree.add(parent, name, [Object.assign(layout, {paddingTop: look.inspectorRowGap}), fillWidth()]);
+        tree.add(outer, `${name}Label`, [textOf(use.label, appLook.note)]);
+        const chips = tree.add(outer, `${name}Chips`, [columnLayout(look.entryLineGap)]);
+        addChipLines(tree, chips, `${name}Chip`, chipLines(use.chips, fitsBeside ? besideLabel : build.width, look, metrics), look, appLook);
     }
 
     private childrenSection(build: InspectorBuild, inspector: Entity, children: readonly string[]): Entity {
@@ -157,7 +184,8 @@ export class EditorAppSystemInspectorSystem extends EditorAppSystem {
                 addChipLines(tree, chips, `${name}Line${lineIndex}Chip`, chipLines(line.chips, this.valueWidth(build), look, metrics), look, appLook);
             });
         });
-        if (!details.accessRecorded) tree.add(section, "accessNote", [textOf(ACCESS_NOT_RECORDED_TEXT, appLook.note)]);
+        const note = queriesNoteOf(details);
+        if (note !== undefined) tree.add(section, "accessNote", [textOf(note, appLook.note)]);
         return outer;
     }
 }
