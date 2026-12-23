@@ -41,6 +41,62 @@
       }
     },
     {
+      "id": 80,
+      "name": "leftFade",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 3
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 0,
+          "heightMode": "fill"
+        },
+        "UiImage": {
+          "image": {
+            "path": "sprites/fadeLeft.png"
+          },
+          "fit": "stretch"
+        },
+        "SwarmEdgeFade": {}
+      }
+    },
+    {
+      "id": 81,
+      "name": "rightFade",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 3
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 0,
+          "heightMode": "fill"
+        },
+        "UiImage": {
+          "image": {
+            "path": "sprites/fadeRight.png"
+          },
+          "fit": "stretch"
+        },
+        "SwarmEdgeFade": {}
+      }
+    },
+    {
       "id": 4,
       "name": "swarmStatus",
       "enabled": true,

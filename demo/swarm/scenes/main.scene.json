@@ -332,7 +332,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": "#d8e8ff"
+          "foreground": "#ffffff"
         }
       }
     },
@@ -346,7 +346,8 @@
         },
         "UiBox": {
           "background": "#2a4a72",
-          "cornerRadius": 0.35
+          "cornerRadius": 0.35,
+          "borderColor": "#7fa0d0"
         },
         "UiLayout": {
           "direction": "row",
@@ -354,6 +355,10 @@
           "paddingRight": 0.25,
           "paddingTop": 0.125,
           "paddingBottom": 0.125
+        },
+        "SwarmGlass": {
+          "fillOpacity": 0.0,
+          "edgePx": 1
         }
       }
     },
@@ -376,6 +381,10 @@
         },
         "UiLayout": {
           "direction": "row"
+        },
+        "SwarmGlass": {
+          "fillOpacity": 0.3,
+          "edgePx": 0
         }
       }
     },
@@ -395,6 +404,10 @@
           "width": 0,
           "heightMode": "fixed",
           "height": 0.6
+        },
+        "SwarmGlass": {
+          "fillOpacity": 0.5,
+          "edgePx": 0
         }
       }
     },
@@ -639,9 +652,9 @@
           "entity": 54
         },
         "UiBox": {
-          "background": "#0b1020",
+          "background": "#060a14",
           "border": "single",
-          "borderColor": "#2a4a72",
+          "borderColor": "#ffd060",
           "cornerRadius": 1
         },
         "UiLayout": {
@@ -649,6 +662,10 @@
           "paddingLeft": 2,
           "paddingRight": 2,
           "gap": 3
+        },
+        "SwarmGlass": {
+          "fillOpacity": 0.5,
+          "edgePx": 1
         }
       }
     },
@@ -676,7 +693,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": "#d8e8ff"
+          "foreground": "#ffffff"
         }
       }
     },
@@ -689,9 +706,9 @@
           "entity": 54
         },
         "UiBox": {
-          "background": "#0b1020",
+          "background": "#060a14",
           "border": "single",
-          "borderColor": "#2a4a72",
+          "borderColor": "#40e0ff",
           "cornerRadius": 1
         },
         "UiLayout": {
@@ -699,6 +716,10 @@
           "paddingLeft": 2,
           "paddingRight": 2,
           "gap": 2
+        },
+        "SwarmGlass": {
+          "fillOpacity": 0.5,
+          "edgePx": 1
         }
       }
     },
@@ -726,7 +747,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": "#d8e8ff",
+          "foreground": "#ffffff",
           "alignX": "center"
         }
       }
@@ -828,7 +849,7 @@
           "entity": 4
         },
         "UiBox": {
-          "background": "#0b1020",
+          "background": "#060a14",
           "border": "single",
           "borderColor": "#ff5060",
           "cornerRadius": 1
@@ -859,6 +880,10 @@
           "text": "",
           "foreground": "#ff5060",
           "alignX": "center"
+        },
+        "SwarmGlass": {
+          "fillOpacity": 0.5,
+          "edgePx": 1
         }
       }
     },
