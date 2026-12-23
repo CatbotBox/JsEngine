@@ -5,13 +5,20 @@ import {HALF} from "@jsengine/engine/math";
 import type {InputEvent} from "@jsengine/engine/input";
 import {Parent} from "@jsengine/engine/translation";
 import {KEYBOARD_FOCUS, UiFocus, UiRect, UiText} from "@jsengine/engine/ui";
+import {projectFileVersionOf} from "../../project/projectFileVersions";
 
 const SETTLE_STEPS = 4;
+const NO_BYTES = new Uint8Array(0);
 const ENABLED_ENTITIES = {includeEntity: true as const};
 const EVERY_ENTITY = {includeEntity: true as const, includeDisabled: true as boolean};
 
-function settled(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
+async function startedFileDigestsDone(): Promise<void> {
+    await projectFileVersionOf(NO_BYTES);
+}
+
+async function settled(): Promise<void> {
+    await startedFileDigestsDone();
+    await new Promise(done => setTimeout(done, 0));
 }
 
 export class AppUiTestWorld {
