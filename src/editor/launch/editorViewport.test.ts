@@ -206,6 +206,10 @@ class FakeGpuCanvas implements SessionGpuCanvas {
         return {} as OffscreenCanvas;
     }
 
+    public transferNewCanvas(): OffscreenCanvas {
+        return this.transferCanvas();
+    }
+
     public showScreenUnit(pixelsPerScreenUnitX: number, pixelsPerScreenUnitY: number): void {
         this.screenUnits.push([pixelsPerScreenUnitX, pixelsPerScreenUnitY]);
     }
