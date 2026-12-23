@@ -71,7 +71,7 @@ describe("ProjectWorldWorkspace (the editor app's one workspace over the project
         expect([host.workspace, workspace.session, workspace.selection]).toEqual([workspace, reloaded, [carried]]);
     });
 
-    test("a world started again after it stopped is rebound with unchanged handles, like the DOM editor's second mount", async () => {
+    test("a world started again after it stopped is rebound with unchanged handles", async () => {
         const host = hostOver();
         const first = new FakeEditorWorld(), second = new FakeEditorWorld();
         const entity = first.add("entity");

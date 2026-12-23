@@ -5,7 +5,6 @@ import {blueprintNamingOf, freeBlueprintNameOf, newBlueprintNameProblem, newBlue
 import {blueprintComponentNameOf} from "./blueprints/blueprintComponentNames";
 import {freshNodeId} from "./blueprints/blueprintGraphJson";
 import {CREATE_TEXT, createProjectFile} from "./projectCreations";
-import {BLUEPRINTS_OPEN_IN_APP_EDITOR_TEXT} from "./projectOpening";
 import type {ProjectPanelState} from "./projectPanelState";
 
 export const FALLBACK_BLUEPRINT_CATEGORY = "Blueprints";
@@ -49,6 +48,5 @@ export async function createProjectBlueprint(panel: ProjectPanelState, folder: s
     const path = newBlueprintPathOf(folder, name);
     const document = newBlueprintDocument(blueprintComponentNameOf(name), newBlueprintCategoryOf(workspace.session.project.name));
     if (!await createProjectFile(panel, CREATE_BLUEPRINT_LABEL, path, blueprintFileText(document))) return;
-    if (panel.services.openBlueprint === undefined) workspace.notice("info", `Created ${path}; ${BLUEPRINTS_OPEN_IN_APP_EDITOR_TEXT}`);
-    else panel.services.openBlueprint(path);
+    panel.services.openBlueprint(path);
 }

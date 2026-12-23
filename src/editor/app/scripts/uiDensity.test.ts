@@ -40,7 +40,7 @@ describe("the window look at the host's device pixel ratio", () => {
         expect([uiScaleOf(world), appliedUiScale(world)]).toEqual([PREFERENCE * base * MOVED_RATIO, PREFERENCE]);
     });
 
-    test("game and scene views show nested frames at the rounded ratio, as the DOM editor's views do", () => {
+    test("game and scene views show nested frames at the rounded ratio", () => {
         expect(worldViewPixelScaleFor(densityWorld("gpu", HIDPI_RATIO), NO_PROJECT_SCALE)).toBe(ROUNDED_HIDPI_VIEW_SCALE);
         expect(worldViewPixelScaleFor(densityWorld("pixels", SLIGHTLY_DENSE_RATIO), NO_PROJECT_SCALE)).toBe(UNSCALED);
         const view = new UiWorldView();

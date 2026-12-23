@@ -36,7 +36,7 @@ export interface EditorAppSystemsLook {
     sectionTitleText(title: string): string;
 }
 
-export const SYSTEMS_REM = {
+const SYSTEMS_REM = {
     entryPaddingY: 0.3,
     entryPaddingX: 0.6,
     accessGap: 0.25,
@@ -59,7 +59,7 @@ export const SYSTEMS_REM = {
     timingMinWidth: 4.5,
 } as const;
 
-export const SYSTEMS_PX = {
+const SYSTEMS_PX = {
     chipRadius: 3,
 } as const;
 
@@ -77,7 +77,7 @@ function plainTitle(title: string): string {
     return title;
 }
 
-export const WINDOW_SYSTEMS_LOOK: EditorAppSystemsLook = {
+const WINDOW_SYSTEMS_LOOK: EditorAppSystemsLook = {
     runningColor: WINDOW_DETAIL_COLORS.runningSystemState,
     rerunColor: colors.prefab,
     linkColor: colors.accent,

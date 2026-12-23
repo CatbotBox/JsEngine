@@ -19,7 +19,7 @@ export const HOME_FOLDER = "~";
 export const PARENT_FOLDER_NOTE = "A folder path, absolute, relative to the repo root, or under ~ (your home folder). The project gets a new folder inside it.";
 export const NEW_PROJECT_NAME_NEEDED = `Type a name for the project first: ${PROJECT_MANIFEST_FILE} needs a non-empty "name", and the folder is named after it`;
 export const PARENT_FOLDER_NEEDED = "Type the folder to make the project in first, e.g. ~ for your home folder";
-export const NO_PROJECT_CREATION = "This editor cannot make projects: it has no project server to write the files. Start it with jsengine edit --app, or run jsengine new <folder> in a terminal and open that folder";
+export const NO_PROJECT_CREATION = "This editor cannot make projects: it has no project server to write the files. Start it with jsengine edit, or run jsengine new <folder> in a terminal and open that folder";
 
 const FOLDER_NAME_UNSAFE = /[^\p{L}\p{Nd}]+/gu;
 const FOLDER_NAME_SEPARATOR = "-";

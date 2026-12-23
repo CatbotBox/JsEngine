@@ -5,8 +5,6 @@ import {acceptsFolderDrop, assetDragPayload, movedPathsFor} from "./projectDrops
 import {projectFileKind} from "./projectFiles";
 import {projectKeyAction} from "./projectKeys";
 import {projectCrumbs} from "./projectListing";
-import {ProjectPanel} from "./projectPanel";
-import {BLUEPRINTS_OPEN_IN_APP_EDITOR_TEXT} from "./projectOpening";
 import {projectPanelFixture} from "./projectPanelTestHarness";
 import type {ProjectPanelFixture} from "./projectPanelTestHarness";
 
@@ -26,7 +24,6 @@ const DELETE_CONFIRMED = true;
 const BLUEPRINT_PATH = "blueprints/mover.blueprint.json";
 const SCRIPT_PATH = "scripts/mover.ts";
 const IMAGE_PATH = "art/hero.png";
-const NO_REBUILDS = false;
 
 const fixtures: ProjectPanelFixture[] = [];
 
@@ -84,25 +81,12 @@ describe("ProjectPanel listing", () => {
         expect(fixture.workspace.inspectedFile?.path).toBe("README.md");
     });
 
-    test("without a blueprint editor in the host, activating a blueprint says it opens in the engine-drawn editor, a script opens externally and an image opens nothing", async () => {
+    test("activating a blueprint opens it in the Blueprint panel, a script opens externally and an image opens nothing", async () => {
         const fixture = await opened();
         const openedExternally: string[] = [];
         Object.assign(fixture.files, {openExternally: async (path: string) => void openedExternally.push(path)});
-        fixture.panel.activate(BLUEPRINT_PATH, projectFileKind(BLUEPRINT_PATH));
-        const blueprintStatus = fixture.workspace.status;
-        for (const path of [SCRIPT_PATH, IMAGE_PATH]) fixture.panel.activate(path, projectFileKind(path));
-        expect([openedExternally, blueprintStatus]).toEqual([[SCRIPT_PATH], {level: "info", text: BLUEPRINTS_OPEN_IN_APP_EDITOR_TEXT}]);
-    });
-
-    test("with a blueprint editor in the host, activating a blueprint opens it there while a script still opens externally", async () => {
-        const fixture = await opened();
-        const openedExternally: string[] = [], openedBlueprints: string[] = [];
-        Object.assign(fixture.files, {openExternally: async (path: string) => void openedExternally.push(path)});
-        const panel = new ProjectPanel(fixture.workspace, {prompts: fixture.prompts, rebuildsOnCodeChange: NO_REBUILDS, openBlueprint: path => openedBlueprints.push(path)});
-        for (const path of [BLUEPRINT_PATH, SCRIPT_PATH]) panel.activate(path, projectFileKind(path));
-        await Promise.resolve();
-        panel.dispose();
-        expect([openedBlueprints, openedExternally]).toEqual([[BLUEPRINT_PATH], [SCRIPT_PATH]]);
+        for (const path of [BLUEPRINT_PATH, SCRIPT_PATH, IMAGE_PATH]) fixture.panel.activate(path, projectFileKind(path));
+        expect([fixture.openedBlueprints, openedExternally]).toEqual([[BLUEPRINT_PATH], [SCRIPT_PATH]]);
     });
 });
 
@@ -235,7 +219,7 @@ describe("project drag payloads and keys", () => {
         expect([acceptsFolderDrop({kind: "entities", entities: [ENTITY]}, "art"), acceptsFolderDrop({kind: "entities", entities: []}, "art")]).toEqual([true, false]);
     });
 
-    test("Delete, F2, Enter, Ctrl+D and Ctrl+A map to the panel's key actions, by DOM or engine key name", () => {
+    test("Delete, F2, Enter, Ctrl+D and Ctrl+A map to the panel's key actions, by the engine's key names or the browser's", () => {
         const plain = false, command = true;
         expect([projectKeyAction("delete", plain), projectKeyAction("f2", plain), projectKeyAction("return", plain)]).toEqual(["remove", "rename", "activate"]);
         expect([projectKeyAction("Delete", plain), projectKeyAction("Delete", command), projectKeyAction("F2", plain), projectKeyAction("Enter", plain), projectKeyAction("D", command), projectKeyAction("a", command), projectKeyAction("a", plain)])

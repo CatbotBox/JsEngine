@@ -45,7 +45,7 @@ function strokeAt(lines: UiLines, stroke: number): number[] {
 }
 
 describe("the window look's drawn chevrons", () => {
-    test("a chevron is two strokes meeting below the centre of its one-column cell, as wide and tall as the DOM select's arrow", () => {
+    test("a chevron is two strokes meeting below the centre of its one-column cell", () => {
         const lines = new UiLines();
         drawChevron(lines, WINDOW_COLORS.text);
         const halfWidth = pxAcross(CHEVRON_HALF_WIDTH_PX), halfHeight = pxDown(CHEVRON_HALF_HEIGHT_PX);

@@ -35,7 +35,7 @@ function settled(): Promise<void> {
     return new Promise(done => setTimeout(done, 0));
 }
 
-describe("EditorAppMenuBarSystem (the DOM editor's menu bar, built from the shared command registry)", () => {
+describe("EditorAppMenuBarSystem (menus built from the command registry)", () => {
     let world: World;
     let project: EditorAppProject;
     let bar: Entity;
@@ -69,7 +69,7 @@ describe("EditorAppMenuBarSystem (the DOM editor's menu bar, built from the shar
 
     afterEach(() => project.dispose());
 
-    test("the menus follow the DOM editor's layout with shortcut texts, and unavailable commands are disabled with their reasons", () => {
+    test("the menus show shortcut texts, and unavailable commands are disabled with their reasons", () => {
         const menus = world.entityManager.getComponent<UiMenuBar>(bar, UiMenuBar)!.menus;
         expect(menus.map(menu => menu.label)).toEqual(["File", "Edit", "Assets", "Entity", "Blueprint", "Window", "Help"]);
         expect(menus[1].items.map(item => item.kind === "separator" ? SEPARATOR_LABEL : item.label)).toEqual([

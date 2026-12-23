@@ -2,7 +2,7 @@ import {WINDOW_FONT, WINDOW_ROW_PX} from "./windowFont";
 import {pxAcross, pxDown} from "./windowLengths";
 import {WINDOW_SHAPES_PX} from "./windowShapes";
 
-export const WINDOW_SPACING_REM = {
+const WINDOW_SPACING_REM = {
     menuBarHeight: 1.9,
     menuBarPaddingX: 0.5,
     menuBarItemPaddingY: 0.1,
@@ -91,7 +91,7 @@ export const WINDOW_SPACING_REM = {
     addComponentButtonMinWidth: 12,
 } as const;
 
-export const WINDOW_SPACING_PX = {
+const WINDOW_SPACING_PX = {
     hierarchyIndentPerLevel: 14,
     hierarchyBaseIndent: 4,
     menuBarTitleGap: 1,

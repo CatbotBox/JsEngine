@@ -39,8 +39,8 @@ export const NATIVE_DARK_INPUT_COLORS = {
     placeholder: TextColor.packedRgb(0x757575),
 } as const;
 
-export const DISABLED_BUTTON_OPACITY = 0.45;
-export const DOCK_DROP_PREVIEW_OPACITY = 0.22;
+const DISABLED_BUTTON_OPACITY = 0.45;
+const DOCK_DROP_PREVIEW_OPACITY = 0.22;
 
 const BLUE_SHIFT = 0;
 const FULL_OPACITY = 1;

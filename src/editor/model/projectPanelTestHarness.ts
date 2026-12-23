@@ -9,7 +9,6 @@ import {ProjectPanel} from "./projectPanel";
 
 const PROJECT = {name: "Panel fixture", startScene: "scenes/main.scene.json"};
 const ROOT_LABEL = "fixture";
-const NO_REBUILDS = false;
 const NO_EVENTS = {onEvent: (_listener: (event: EditorEvent) => void) => () => undefined};
 
 export interface ProjectPanelFixture {
@@ -17,6 +16,7 @@ export interface ProjectPanelFixture {
     readonly prompts: RecordingEditorPrompts;
     readonly workspace: EditorWorkspace;
     readonly panel: ProjectPanel;
+    readonly openedBlueprints: readonly string[];
 }
 
 export async function projectPanelFixture(texts: Readonly<Record<string, string>>, directories: readonly string[] = []): Promise<ProjectPanelFixture> {
@@ -27,8 +27,9 @@ export async function projectPanelFixture(texts: Readonly<Record<string, string>
     const prompts = new RecordingEditorPrompts();
     const session = editorSessionOf({client: new FakeEditorWorld().client, events: NO_EVENTS}, {files, project: PROJECT});
     const workspace = new EditorWorkspace(session, {storage: new MemoryEditorStorage(), prompts});
-    const panel = new ProjectPanel(workspace, {prompts, rebuildsOnCodeChange: NO_REBUILDS});
+    const openedBlueprints: string[] = [];
+    const panel = new ProjectPanel(workspace, {prompts, openBlueprint: path => openedBlueprints.push(path)});
     panel.bind();
     await panel.reload();
-    return {files, prompts, workspace, panel};
+    return {files, prompts, workspace, panel, openedBlueprints};
 }
