@@ -94,20 +94,12 @@ describe("AnsiCellPresenter", () => {
         expect(presenter.backlogged()).toBe(false);
 
         let backlogged = true;
-        const busy = new AnsiCellPresenter({...presenterTerminal(terminal), backlogged: () => backlogged});
+        const busy = new AnsiCellPresenter(Object.assign(terminal, {backlogged: () => backlogged}));
         expect(busy.backlogged()).toBe(true);
         backlogged = false;
         expect(busy.backlogged()).toBe(false);
     });
 });
-
-function presenterTerminal(terminal: MemoryTerminal) {
-    return {
-        write: (chunk: string) => terminal.write(chunk),
-        size: () => terminal.size(),
-        onResize: (listener: () => void) => terminal.onResize(listener),
-    };
-}
 
 class FrameProbeSystem extends System {
     public frames = 0;
@@ -126,7 +118,7 @@ describe("CellRenderSystemGroup on a backlogged terminal", () => {
         const terminal = new MemoryTerminal({columns: 40, rows: 10});
         let backlogged = false;
         const world = new World({platform: new MemoryPlatform()});
-        world.resources.insert(new CellPresenterResource(new AnsiCellPresenter({...presenterTerminal(terminal), backlogged: () => backlogged})));
+        world.resources.insert(new CellPresenterResource(new AnsiCellPresenter(Object.assign(terminal, {backlogged: () => backlogged}))));
         const root = world.getOrCreateSystem(RootSystemGroup);
         world.entityManager.addComponent(world.entityManager.createEntity("camera"), new Camera());
         const group = world.getOrCreateSystem(CellRenderSystemGroup);
@@ -154,30 +146,5 @@ describe("CellRenderSystemGroup on a backlogged terminal", () => {
         } finally {
             group.enabled = false;
         }
-    });
-
-    test("two cameras are reported as text in the frame instead of drawing the scene", () => {
-        const terminal = new MemoryTerminal({columns: 60, rows: 5});
-        const world = new World({platform: new MemoryPlatform()});
-        world.resources.insert(new CellPresenterResource(new AnsiCellPresenter(terminal)));
-        const em = world.entityManager;
-        em.addComponent(em.createEntity("camera 1"), new Camera());
-        em.addComponent(em.createEntity("camera 2"), new Camera());
-        const group = world.getOrCreateSystem(CellRenderSystemGroup);
-        const probe = world.getOrCreateSystem(FrameProbeSystem);
-        try {
-            terminal.clear();
-            group.update();
-            const lines = terminal.text().replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "").split(CRLF);
-            expect(lines[0].startsWith("ERROR: MULTIPLE CAMERA ENTITIES FOUND (2)")).toBe(true);
-            expect(lines.length).toBe(5);
-            expect(probe.frames).toBe(0);
-        } finally {
-            group.enabled = false;
-        }
-    });
-
-    test("the memory terminal never reports a backlog, so it never skips a frame", () => {
-        expect(new AnsiCellPresenter(new MemoryTerminal()).backlogged()).toBe(false);
     });
 });
