@@ -1,7 +1,8 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import type {Entity} from "@jsengine/engine/core";
-import {UiFoldout, UiFoldoutState, UiInteractable, UiTextField, UiToggle} from "@jsengine/engine/ui";
+import {UiFoldout, UiFoldoutState, UiInteractable, UiTextField, UiToggle, UiTooltip} from "@jsengine/engine/ui";
 import {FIELD_SCHEMAS, WAYPOINTS} from "./inspectorFieldFixtures";
+import {NUMBER_DRAG_HINT} from "./inspectorFoldoutParts";
 import {InspectorTestWorld} from "./inspectorTestHarness";
 
 const STOPS = [{label: "a", wait: 1}, {label: "b", wait: 2}];
@@ -69,6 +70,11 @@ describe("the editor app's Inspector list and struct drawers", () => {
         inspector.component(label, UiTextField).text = "c";
         await inspector.binding(WAYPOINTS, "stops").edited(label, "submit");
         expect(fieldOf("stops")).toEqual([STOPS[0], {label: "c", wait: 2}]);
+    });
+
+    test("a label tells the whole path of its field, and for a number that it can be dragged", () => {
+        const tooltipOf = (name: string): string => inspector.component(inspector.entityNamed(name), UiTooltip).text;
+        expect([tooltipOf("Waypoints.stops[1].label/label"), tooltipOf("Waypoints.stops[1].wait/label")]).toEqual(["stops[1].label", `stops[1].wait\n${NUMBER_DRAG_HINT}`]);
     });
 
     test("an item's struct starts closed, and a nested foldout opened by the user stays open when the inspector rebuilds", async () => {
