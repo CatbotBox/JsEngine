@@ -179,6 +179,17 @@ describe("CellRenderSystemGroup frames", () => {
         expect([presenter.shownText(), presenter.sizesAndRepaints().at(-1), rendered]).toEqual([RENDER_CAMERA_OVERRIDE_ERROR, [70, 4, "full"], []]);
     });
 
+    test("a world that starts with two cameras says so, and draws at the presenter's size once one of them goes", () => {
+        const presenter = new RecordingPresenter(70, 4), {camera, update, em, renderedCameras, screenSizeOf} = rendering(presenter), rendered = renderedCameras();
+        const kept = camera(), other = camera();
+        update();
+        update();
+        expect([presenter.shownText(), rendered]).toEqual([TWO_CAMERAS_ERROR, []]);
+        em.destroyEntity(other);
+        update();
+        expect([rendered.length, screenSizeOf(kept)]).toEqual([1, [70, 4]]);
+    });
+
     test("nothing renders without a game camera until an override names a camera, which may be disabled and gets the presenter's size as it resizes", () => {
         const presenter = new RecordingPresenter(60, 20);
         const {disabledCamera, update, resources, em, renderedCameras, screenSizeOf} = rendering(presenter);

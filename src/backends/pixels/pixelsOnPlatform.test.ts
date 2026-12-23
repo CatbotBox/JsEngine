@@ -188,6 +188,17 @@ describe("PixelRenderSystemGroup frames", () => {
         expect([walks.length, showsOnlyACameraError(presenter)]).toEqual([1, true]);
     });
 
+    test("a world that starts with two cameras says so, and draws at the presenter's size once one of them goes", () => {
+        const presenter = presenterOf(640, 384), {camera, em, update, passWalks, screenSizeOf} = rendering(presenter), walks = passWalks();
+        const kept = camera(), other = camera();
+        update();
+        update();
+        expect([walks.length, showsOnlyACameraError(presenter)]).toEqual([0, true]);
+        em.destroyEntity(other);
+        update();
+        expect([walks.length, screenSizeOf(kept)]).toEqual([1, [80, 24]]);
+    });
+
     test("an override that names no live camera is written into the frame in the pixel font and skips the passes", () => {
         const presenter = presenterOf(400, 48), {disabledCamera, em, update, resources, passWalks} = rendering(presenter), walks = passWalks();
         const camera = disabledCamera();
