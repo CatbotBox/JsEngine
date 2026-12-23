@@ -1,4 +1,4 @@
-import {createSystems, World} from "../core";
+import {createSystems, EntityQuery, World} from "../core";
 import type {Component, Entity, EntityManager, System, SystemCtor} from "../core";
 import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
@@ -12,14 +12,25 @@ import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import {UiEvents} from "../ui/input/uiEvents";
 import {UiFocus} from "../ui/input/uiFocus";
-import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y} from "../ui/node/uiDrawList";
+import {UiListRow} from "../ui/list/uiListRow";
+import {
+    UI_DRAW_CLIP_BOTTOM, UI_DRAW_CLIP_LEFT, UI_DRAW_CLIP_RIGHT, UI_DRAW_CLIP_TOP, UI_DRAW_FLOATS, UI_DRAW_HEIGHT, UI_DRAW_TEXT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y,
+} from "../ui/node/uiDrawList";
 import type {UiDrawList} from "../ui/node/uiDrawList";
+import {UiLayout} from "../ui/node/uiLayout";
 import {UiRect} from "../ui/node/uiRect";
 import {UiScale} from "../ui/node/uiScale";
 import {UiSize} from "../ui/node/uiSize";
 import {UiSortOrder} from "../ui/node/uiSortOrder";
 import {UiText} from "../ui/node/uiText";
 import {MemoryPlatform} from "./memoryPlatform";
+
+const LIST_SETTLE_STEPS = 3;
+
+export const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
+export const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
+export const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
+export const CTRL_SHIFT: Modifiers = {...CTRL, shift: true};
 
 export interface UiTestWorld {
     readonly world: World;
@@ -32,6 +43,13 @@ export interface DrawnText {
     readonly y: number;
     readonly color: number;
     readonly text: string;
+}
+
+export interface DrawnCommand extends DrawnText {
+    readonly kind: number;
+    readonly width: number;
+    readonly height: number;
+    readonly clip: readonly number[];
 }
 
 export function createUiTestWorld(systems: readonly SystemCtor<System>[], screenWidth: number, screenHeight: number): UiTestWorld {
@@ -50,6 +68,10 @@ export function stepWith(world: World, events: readonly InputEvent[], stepMs?: n
     world.step(stepMs);
 }
 
+export function settleList(world: World): void {
+    for (let step = 0; step < LIST_SETTLE_STEPS; step++) world.step();
+}
+
 export function focusOn(world: World, entity: Entity): void {
     world.resources.getOrCreate(UiFocus).focus(entity);
     world.step();
@@ -59,6 +81,11 @@ export function namedEvents(world: World, types: ReadonlySet<string>): string[] 
     return world.resources.get(UiEvents).events
         .filter(event => types.has(event.type))
         .map(event => `${event.type} ${world.entityManager.nameOf(event.target)}`);
+}
+
+export function changesAfter(world: World, events: readonly InputEvent[]): string[] {
+    stepWith(world, events);
+    return world.resources.get(UiEvents).of("change").map(event => `change ${world.entityManager.nameOf(event.target)}`);
 }
 
 export function componentOf<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
@@ -72,6 +99,26 @@ export function attachChildren(entityManager: EntityManager, parent: Entity, chi
     if (entityManager.hasComponent(parent, Children)) entityManager.setComponent(parent, ordered);
     else entityManager.addComponent(parent, ordered);
     for (const child of children) entityManager.addComponent(child, new Parent(parent));
+}
+
+export function spawnRoot(entityManager: EntityManager, children: readonly Entity[], layout: Partial<UiLayout> = {}): Entity {
+    const root = entityManager.createEntity("root", [Object.assign(new UiLayout(), {align: "start"}, layout)]);
+    attachChildren(entityManager, root, children);
+    return root;
+}
+
+export function shownListRow(world: World, list: Entity, index: number): Entity {
+    let found: Entity | undefined;
+    new EntityQuery(world, [UiListRow]).stream({read: {row: UiListRow}}, {includeEntity: true}).forEach(({entity, row}) => {
+        if (row.list === list && row.index === index) found = entity;
+    });
+    if (found === undefined) throw new Error(`no shown row holds index ${index}`);
+    return found;
+}
+
+export function rectOf(entityManager: EntityManager, entity: Entity): [number, number, number, number] {
+    const rect = componentOf(entityManager, entity, UiRect);
+    return [rect.x, rect.y, rect.width, rect.height];
 }
 
 export function centreOf(entityManager: EntityManager, entity: Entity): [number, number] {
@@ -118,13 +165,26 @@ export function pointerAt(type: "pointerDown" | "pointerUp" | "pointerMove", x: 
     return {type, button, x, y, ...NO_MODIFIERS};
 }
 
+export function clickAt(x: number, y: number, button: PointerButton = PointerButton.Left, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
+    return [{type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button, x, y, ...modifiers}, {type: "pointerUp", button, x, y, ...modifiers}];
+}
+
+export function drawnCommandsOf(list: UiDrawList): DrawnCommand[] {
+    return Array.from({length: list.count}, (_, command) => {
+        const base = command * UI_DRAW_FLOATS, geometry = list.geometry, start = list.glyphStarts[command];
+        return {
+            kind: list.kinds[command],
+            x: geometry[base + UI_DRAW_X],
+            y: geometry[base + UI_DRAW_Y],
+            width: geometry[base + UI_DRAW_WIDTH],
+            height: geometry[base + UI_DRAW_HEIGHT],
+            color: list.colors[command],
+            clip: [UI_DRAW_CLIP_LEFT, UI_DRAW_CLIP_TOP, UI_DRAW_CLIP_RIGHT, UI_DRAW_CLIP_BOTTOM].map(side => geometry[base + side]),
+            text: String.fromCodePoint(...list.glyphs.subarray(start, start + list.glyphCounts[command])),
+        };
+    });
+}
+
 export function drawnTextsOf(list: UiDrawList, kind: number = UI_DRAW_TEXT): DrawnText[] {
-    const texts: DrawnText[] = [];
-    for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== kind) continue;
-        const base = command * UI_DRAW_FLOATS, start = list.glyphStarts[command];
-        const text = String.fromCodePoint(...list.glyphs.subarray(start, start + list.glyphCounts[command]));
-        texts.push({x: list.geometry[base + UI_DRAW_X], y: list.geometry[base + UI_DRAW_Y], color: list.colors[command], text});
-    }
-    return texts;
+    return drawnCommandsOf(list).filter(command => command.kind === kind).map(({x, y, color, text}) => ({x, y, color, text}));
 }

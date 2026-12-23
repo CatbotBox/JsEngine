@@ -74,15 +74,9 @@ function boxOf(world: World, entity: Entity): UiBox {
 }
 
 describe("UI looks", () => {
-    test("a world without a render backend draws the terminal look", () => {
-        const world = newWorld(undefined);
-        expect(uiLookOf(world)).toBe(UI_LOOKS.terminal);
-        for (const theme of LOOK_THEMES) expect([theme.name, theme.themeOf(world)]).toEqual([theme.name, theme.builtIn(UI_LOOKS.terminal)]);
-    });
-
-    test("cells draw the terminal look, pixels and gpu the window look, for every widget theme", () => {
-        for (const kind of RENDER_BACKEND_KINDS) {
-            const world = newWorld(kind), look = EXPECTED_LOOKS[kind];
+    test("cells and a world without a render backend draw the terminal look, pixels and gpu the window look, for every widget theme", () => {
+        for (const kind of [undefined, ...RENDER_BACKEND_KINDS]) {
+            const world = newWorld(kind), look = kind === undefined ? UI_LOOKS.terminal : EXPECTED_LOOKS[kind];
             expect([kind, uiLookOf(world)]).toEqual([kind, look]);
             for (const theme of LOOK_THEMES) expect(theme.themeOf(world) === theme.builtIn(look)).toBe(true);
         }
