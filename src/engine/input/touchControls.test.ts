@@ -7,6 +7,7 @@ import {World} from "../core/world";
 import {HostCommandReader} from "../hostCommands/hostCommandReader";
 import {HostCommands} from "../hostCommands/hostCommands";
 import {GamepadButton} from "./gamepadButton";
+import {GAMEPAD_SLOT_LIMIT} from "./inputEvent";
 import type {InputEvent} from "./inputEvent";
 import {Input} from "./input";
 import {Key} from "./key";
@@ -90,6 +91,10 @@ function stepWith(world: World, ...events: InputEvent[]): void {
 }
 
 describe("TouchControlsSystem", () => {
+    test("the touch pad is the last gamepad slot, so browser pads keep their own slots", () => {
+        expect(TOUCH_CONTROLS_PAD).toBe(GAMEPAD_SLOT_LIMIT - 1);
+    });
+
     test("without a TouchControls resource it sends nothing", () => {
         const {world, player} = touchWorld();
         stepFrames(world, QUIET_FRAMES);

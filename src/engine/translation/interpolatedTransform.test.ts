@@ -65,11 +65,14 @@ function capture(values: Float32Array, localToWorld: Float32Array, tick: number,
     InterpolatedTransform.captureAt(values, START, localToWorld, START, tick, restart);
 }
 
-function capturedMove(from: Pose, to: Pose): {component: InterpolatedTransform, values: Float32Array, localToWorld: Float32Array} {
-    const {component, values} = boundComponent();
+function captureMoveTo(values: Float32Array, localToWorld: Float32Array, from: Pose = START_POSE): void {
     capture(values, matrixOf(from), FIRST_TICK);
-    const localToWorld = matrixOf(to);
     capture(values, localToWorld, SECOND_TICK);
+}
+
+function capturedMove(from: Pose, to: Pose): {component: InterpolatedTransform, values: Float32Array, localToWorld: Float32Array} {
+    const {component, values} = boundComponent(), localToWorld = matrixOf(to);
+    captureMoveTo(values, localToWorld, from);
     return {component, values, localToWorld};
 }
 
@@ -103,42 +106,52 @@ describe("LocalToWorld.decomposeAt", () => {
 });
 
 describe("InterpolatedTransform blending", () => {
-    test("the first capture has no previous tick, so the transform is not blended", () => {
-        const {values} = boundComponent();
-        const localToWorld = matrixOf(END_POSE);
-        capture(values, localToWorld, FIRST_TICK);
-        expect(blend(values, localToWorld, FIRST_TICK, HALF_TICK)).toBe(false);
-        expect(Array.from(localToWorld)).toEqual(Array.from(matrixOf(END_POSE)));
-    });
+    const nlerpedQuarter = 2 * Math.atan2(QUARTER_TICK * Math.sin(RIGHT_ANGLE * HALF), (1 - QUARTER_TICK) + QUARTER_TICK * Math.cos(RIGHT_ANGLE * HALF));
+    const blends: readonly (readonly [string, Pose, Pose, number, Pose])[] = [
+        ["halfway between ticks lerps position and scale and turns halfway", START_POSE, END_POSE, HALF_TICK, {x: 5, y: -2, z: 1, angleZ: RIGHT_ANGLE * HALF, scale: [2, 2, 2]}],
+        ["a quarter of the way normalizes the lerped quaternion", START_POSE, END_POSE, QUARTER_TICK, {x: 2.5, y: -1, z: 0.5, angleZ: nlerpedQuarter, scale: [1.5, 1.5, 1.5]}],
+        ["no progress into the next tick shows the previous tick", START_POSE, END_POSE, NO_PROGRESS, START_POSE],
+        ["rotation blends along the shorter arc", {...START_POSE, angleZ: WIDE_ANGLE}, {...START_POSE, angleZ: -WIDE_ANGLE}, HALF_TICK, {...START_POSE, angleZ: STRAIGHT_ANGLE}],
+    ];
+    for (const [name, from, to, tickAlpha, presented] of blends) {
+        test(name, () => {
+            const {values, localToWorld} = capturedMove(from, to);
+            expect(blend(values, localToWorld, SECOND_TICK, tickAlpha)).toBe(true);
+            expectMatrixClose(localToWorld, matrixOf(presented));
+        });
+    }
 
-    test("halfway between ticks lerps position and scale and turns halfway", () => {
-        const {values, localToWorld} = capturedMove(START_POSE, END_POSE);
-        expect(blend(values, localToWorld, SECOND_TICK, HALF_TICK)).toBe(true);
-        expectMatrixClose(localToWorld, matrixOf({x: 5, y: -2, z: 1, angleZ: RIGHT_ANGLE * HALF, scale: [2, 2, 2]}));
-    });
-
-    test("a quarter of the way normalizes the lerped quaternion", () => {
-        const {values, localToWorld} = capturedMove(START_POSE, END_POSE);
-        blend(values, localToWorld, SECOND_TICK, QUARTER_TICK);
-        const halfEnd = RIGHT_ANGLE * HALF;
-        const nlerpedAngle = 2 * Math.atan2(QUARTER_TICK * Math.sin(halfEnd), (1 - QUARTER_TICK) + QUARTER_TICK * Math.cos(halfEnd));
-        expectMatrixClose(localToWorld, matrixOf({x: 2.5, y: -1, z: 0.5, angleZ: nlerpedAngle, scale: [1.5, 1.5, 1.5]}));
-    });
-
-    test("no progress into the next tick shows the previous tick", () => {
-        const {values, localToWorld} = capturedMove(START_POSE, END_POSE);
-        blend(values, localToWorld, SECOND_TICK, NO_PROGRESS);
-        expectMatrixClose(localToWorld, matrixOf(START_POSE));
-    });
-
-    test("rotation blends along the shorter arc", () => {
-        const {values, localToWorld} = capturedMove(
-            {...START_POSE, angleZ: WIDE_ANGLE},
-            {...START_POSE, angleZ: -WIDE_ANGLE},
-        );
-        blend(values, localToWorld, SECOND_TICK, HALF_TICK);
-        expectMatrixClose(localToWorld, matrixOf({...START_POSE, angleZ: STRAIGHT_ANGLE}));
-    });
+    const unblended: readonly (readonly [string, (values: Float32Array, component: InterpolatedTransform, localToWorld: Float32Array) => void, number, number])[] = [
+        ["the first capture has no previous tick", (values, _, localToWorld) => capture(values, localToWorld, FIRST_TICK), FIRST_TICK, HALF_TICK],
+        ["a tick missed between captures restarts the history", (values, _, localToWorld) => {
+            capture(values, matrixOf(START_POSE), FIRST_TICK);
+            capture(values, localToWorld, THIRD_TICK);
+        }, THIRD_TICK, HALF_TICK],
+        ["a capture told to restart, as a snap tag does, starts the history over", (values, _, localToWorld) => {
+            capture(values, matrixOf(START_POSE), FIRST_TICK);
+            capture(values, localToWorld, SECOND_TICK, RESTART);
+        }, SECOND_TICK, HALF_TICK],
+        ["snap after the capture holds for the rest of the tick", (values, component, localToWorld) => {
+            captureMoveTo(values, localToWorld);
+            component.snap();
+        }, SECOND_TICK, HALF_TICK],
+        ["a matrix changed after its tick was captured is presented as it is", (values, _, localToWorld) => {
+            captureMoveTo(values, localToWorld);
+            localToWorld[MAT4_TRANSLATION_X] += HALF;
+        }, SECOND_TICK, HALF_TICK],
+        ["a complete tick fraction presents the current tick", (values, _, localToWorld) => captureMoveTo(values, localToWorld), SECOND_TICK, COMPLETE_TICK],
+        ["an unknown tick fraction presents the current tick", (values, _, localToWorld) => captureMoveTo(values, localToWorld), SECOND_TICK, Number.NaN],
+    ];
+    for (const [name, prepare, tick, tickAlpha] of unblended) {
+        test(`not blended: ${name}`, () => {
+            const {component, values} = boundComponent();
+            const localToWorld = matrixOf(END_POSE);
+            prepare(values, component, localToWorld);
+            const current = Array.from(localToWorld);
+            expect(blend(values, localToWorld, tick, tickAlpha)).toBe(false);
+            expect(Array.from(localToWorld)).toEqual(current);
+        });
+    }
 
     test("restoring puts back the captured matrix exactly, once", () => {
         const {values, localToWorld} = capturedMove(START_POSE, END_POSE);
@@ -159,22 +172,6 @@ describe("InterpolatedTransform blending", () => {
         expect(Array.from(presented)).toEqual(Array.from(sheared));
     });
 
-    test("a tick missed between captures restarts the history", () => {
-        const {values} = boundComponent();
-        capture(values, matrixOf(START_POSE), FIRST_TICK);
-        const localToWorld = matrixOf(END_POSE);
-        capture(values, localToWorld, THIRD_TICK);
-        expect(blend(values, localToWorld, THIRD_TICK, HALF_TICK)).toBe(false);
-    });
-
-    test("a capture told to restart, as a snap tag does, starts the history over", () => {
-        const {values} = boundComponent();
-        capture(values, matrixOf(START_POSE), FIRST_TICK);
-        const localToWorld = matrixOf(END_POSE);
-        capture(values, localToWorld, SECOND_TICK, RESTART);
-        expect(blend(values, localToWorld, SECOND_TICK, HALF_TICK)).toBe(false);
-    });
-
     test("snap before the capture restarts the history, so the next tick blends from the snapped transform", () => {
         const {component, values} = boundComponent();
         capture(values, matrixOf(START_POSE), FIRST_TICK);
@@ -188,33 +185,12 @@ describe("InterpolatedTransform blending", () => {
         expectMatrixClose(moved, matrixOf({...END_POSE, x: END_POSE.x + 1}));
     });
 
-    test("snap after the capture draws the captured transform for the rest of the tick", () => {
-        const {component, values, localToWorld} = capturedMove(START_POSE, END_POSE);
-        component.snap();
-        expect(blend(values, localToWorld, SECOND_TICK, HALF_TICK)).toBe(false);
-    });
-
     test("a disabled interpolation is not blended but keeps its history for when it is enabled again", () => {
         const {component, values, localToWorld} = capturedMove(START_POSE, END_POSE);
         component.enabled = INTERPOLATION_OFF;
         expect(blend(values, localToWorld, SECOND_TICK, HALF_TICK)).toBe(false);
         component.enabled = true;
         expect(blend(values, localToWorld, SECOND_TICK, HALF_TICK)).toBe(true);
-    });
-
-    test("a matrix changed after its tick was captured is presented as it is", () => {
-        const {values, localToWorld} = capturedMove(START_POSE, END_POSE);
-        localToWorld[MAT4_TRANSLATION_X] += HALF;
-        const changed = Float32Array.from(localToWorld);
-        expect(blend(values, localToWorld, SECOND_TICK, HALF_TICK)).toBe(false);
-        expect(Array.from(localToWorld)).toEqual(Array.from(changed));
-    });
-
-    test("a complete or unknown tick fraction presents the current tick", () => {
-        const {values, localToWorld} = capturedMove(START_POSE, END_POSE);
-        expect(blend(values, localToWorld, SECOND_TICK, COMPLETE_TICK)).toBe(false);
-        expect(blend(values, localToWorld, SECOND_TICK, Number.NaN)).toBe(false);
-        expect(Array.from(localToWorld)).toEqual(Array.from(matrixOf(END_POSE)));
     });
 });
 

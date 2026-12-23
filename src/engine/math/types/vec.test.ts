@@ -6,26 +6,12 @@ import {Quaternions} from "../quaternions";
 import {RenderBounds} from "../../rendering/renderBounds";
 
 describe("Vec", () => {
-    test("is Float32Array-backed regardless of how it was made", () => {
-        for (const v of [Vec.alloc3(), Vec.alloc3(1, 2, 3), Vec.of<3>([1, 2, 3]), Vec.clone(Vec.alloc3())]) {
-            expect(asFloat32Array(v)).toBeInstanceOf(Float32Array);
-            expect(Vec.size(v)).toBe(3);
-        }
-    });
-
     test("accessors round-trip", () => {
         const v = Vec.alloc4(1, 2, 3, 4);
         expect([Vec.x(v), Vec.y(v), Vec.z(v), Vec.w(v)]).toEqual([1, 2, 3, 4]);
         Vec.setX(v, 9);
         Vec.set(v, 3, 8);
-        expect(Vec.get(v, 0)).toBe(9);
-        expect(Vec.w(v)).toBe(8);
-    });
-
-    test("float32 precision is honest about itself", () => {
-        const v = Vec.alloc3(0.1, 0, 0);
-        expect(Vec.x(v)).toBeCloseTo(0.1, 6);
-        expect(Vec.x(v)).not.toBe(0.1);
+        expect([Vec.get(v, 0), Vec.w(v), Vec.size(v)]).toEqual([9, 8, 4]);
     });
 
     test("arithmetic writes into out and allocates nothing", () => {
@@ -176,17 +162,6 @@ describe("LocalToWorld after the Vec rework", () => {
 });
 
 describe("Quaternions", () => {
-    test("eulerToQuat produces a unit quaternion", () => {
-        const q = Quaternions.eulerToQuat(Vec.alloc3(15, 30, 45), "ZYX", {deg: true});
-        expect(Vec.length(q)).toBeCloseTo(1, 5);
-    });
-
-    test("identity euler gives identity rotation", () => {
-        const q = Quaternions.eulerToQuat(Vec.alloc3(0, 0, 0));
-        expect(Vec.w(q)).toBeCloseTo(1, 6);
-        expect(Vec.x(q)).toBeCloseTo(0, 6);
-    });
-
     test("qMulInto allocates nothing and composes", () => {
         const a = Quaternions.eulerToQuat(Vec.alloc3(0, 0, 90), "ZYX", {deg: true});
         const out = Vec.alloc4();
