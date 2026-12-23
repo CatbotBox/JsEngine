@@ -84,6 +84,7 @@ const EMPTY_SCENE_TEXT = sceneDocumentText({format: SCENE_DOCUMENT_FORMAT, versi
 const RESET_UNLISTED_RESOURCES: UnlistedResources = "reset";
 const SAVE_CHOICES = [{label: "Save", value: "save" as const, primary: true}, {label: "Don't save", value: "discard" as const}];
 const SAVED = "saved";
+const NOTHING_STASHED_MS = 0;
 const NOTHING_STEPPED_BACK: readonly UndoCommand[] = [];
 const UNFINISHED_EDIT_TEXT = "The edit it was applying when it stopped is lost; make it again";
 
@@ -157,8 +158,8 @@ export class SceneDocuments {
         return this.versionsSeen;
     }
 
-    public async stashShown(): Promise<void> {
-        if (this.showsWorld) await this.stash(this.tabs.active);
+    public async stashShown(): Promise<number> {
+        return this.showsWorld ? await this.stash(this.tabs.active) : NOTHING_STASHED_MS;
     }
 
     public editUnfinished(): void {
@@ -748,14 +749,15 @@ export class SceneDocuments {
         await this.stash(tab);
     }
 
-    private async stash(tab: EditorSceneTab): Promise<void> {
+    private async stash(tab: EditorSceneTab): Promise<number> {
         const exporting = this.workspace.request({op: "exportSnapshot"});
         const {undo, refs} = tab.history;
         const state = {scenes: tab.scenes.map(entry => this.stashedScene(entry)), history: undo.mark(), refs: refs.mark(), sharedPositionOrNone: this.workspace.collaboration?.position};
-        const {documentText, entities, records, nextRecordIds, mode} = await exporting;
-        if (mode !== "edit") return;
+        const {documentText, entities, records, nextRecordIds, mode, tookMs} = await exporting;
+        if (mode !== "edit") return tookMs;
         tab.olderStash = tab.stash;
         tab.stash = {documentText, entities, records, nextRecordIds, ...state};
+        return tookMs;
     }
 
     private stashedScene(entry: SceneEntry): StashedScene {
@@ -915,6 +917,7 @@ export class SceneDocuments {
         markUnchanged(entry);
         entry.savedContentOrUnknown = await sceneContentOf(result.sceneText);
         this.versionsSeen++;
+        this.workspace.keepShownSceneSoon();
         this.warnedVersions.delete(path);
         if (tab.kind !== "prefab") this.rememberRecent(path);
         this.workspace.collaboration?.sceneSaved(path);

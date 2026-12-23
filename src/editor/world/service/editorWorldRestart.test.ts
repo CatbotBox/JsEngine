@@ -462,6 +462,12 @@ describe("a world that starts again after the game stopped", () => {
             expect([names, workspace.mode, labels(workspace)]).toEqual([["Changed", "Door"], "edit", ["[level *]"]]);
         });
 
+        test("a snapshot tells what it cost the game, not how long its answer was waited for", async () => {
+            const {first} = await openedEditor(), startedMs = performance.now();
+            const {tookMs} = await ask(first, {op: "exportSnapshot"});
+            expect(tookMs > 0 && tookMs <= performance.now() - startedMs).toBe(true);
+        });
+
         test("it is kept by itself while the workspace runs", async () => {
             const editor = await openedEditor(), {workspace, first} = editor;
             await rename(workspace, first, "Level", "Changed");
