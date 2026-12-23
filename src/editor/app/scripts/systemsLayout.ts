@@ -29,7 +29,7 @@ export function contentWidthOf(world: World, entity: Entity, insetX: number): nu
     return rect === undefined ? NO_WIDTH : Math.max(NO_WIDTH, rect.width - SIDES * insetX - SCROLLBAR_THICKNESS_UNITS);
 }
 
-export function chipColor(access: ChipAccess, look: EditorAppSystemsLook, appLook: EditorAppLook): TextColor {
+function chipColor(access: ChipAccess, look: EditorAppSystemsLook, appLook: EditorAppLook): TextColor {
     if (access === "write") return look.writeColor;
     return access === "read" ? appLook.text : appLook.note;
 }

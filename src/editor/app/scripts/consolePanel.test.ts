@@ -184,7 +184,7 @@ describe("the editor app's Console panel", () => {
         expect([selection.selected, texts()]).toEqual([[], ["fresh"]]);
     });
 
-    test("level toggles, search, Collapse and Clear filter the rows the way the DOM console does", () => {
+    test("level toggles, search, Collapse and Clear filter the rows", () => {
         log("log", "loaded scene");
         log("warn", "scene missing camera");
         log("warn", "scene missing camera");

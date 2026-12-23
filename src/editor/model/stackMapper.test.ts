@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {BundleStackMapper, REMEMBERED_BUNDLE_LIMIT} from "./stackMapper";
 
-const PAGE_URL = "http://localhost:4000/editor.html?project=demo";
+const PAGE_URL = "http://localhost:4000/?project=demo";
 const FIRST_WORKER = "api/projects/demo/editor.worker.js?v=1";
 const SECOND_WORKER = "api/projects/demo/editor.worker.js?v=2";
 const FIRST_WORKER_URL = "http://localhost:4000/api/projects/demo/editor.worker.js?v=1";

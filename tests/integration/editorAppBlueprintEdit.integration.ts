@@ -29,7 +29,6 @@ const CHOSEN_ROLES = "Server";
 const REQUIRED_COMPONENT = "Mover";
 const REPORT_TIMEOUT_MS = 60_000;
 const FIRST_WIDGET = 0;
-const NO_REBUILDS = false;
 
 interface SavedGraph {
     readonly component: {readonly name: string, readonly category: string, readonly requires: readonly string[]};
@@ -70,7 +69,7 @@ async function verifyNewBlueprintEditing(server: ProjectServer, folder: string):
         session.services = projectServerServicesOf(client, opened.id, folder, PROJECT_NAME);
         await app.settle();
         const workspace = app.project.workspace!, prompts = app.project.prompts;
-        panel = new ProjectPanel(workspace, {prompts, rebuildsOnCodeChange: NO_REBUILDS, openBlueprint: path => app.project.blueprints.open(path)});
+        panel = new ProjectPanel(workspace, {prompts, openBlueprint: path => app.project.blueprints.open(path)});
         panel.bind();
         const creating = panel.createBlueprint(FOLDER);
         const asked = await appWaitsFor(app, () => prompts.pending.length > 0, REPORT_TIMEOUT_MS);

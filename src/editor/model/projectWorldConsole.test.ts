@@ -22,7 +22,7 @@ describe("ProjectWorldConsole (the project world's console output and the sessio
         ]);
     });
 
-    test("a stopped world is an error entry like the DOM editor's, and other events add nothing", () => {
+    test("a stopped world is an error entry, and other events add nothing", () => {
         const projectConsole = new ProjectWorldConsole(() => NOW_MS);
         projectConsole.receive({kind: "worldStopped", error: "boom", stack: "at system.ts:9"});
         projectConsole.receive({kind: "modeChanged", mode: "play", gameplayTicks: 0});

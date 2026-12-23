@@ -15,9 +15,8 @@ export type ProjectPanelTopic = "listing" | "selection" | "reveal";
 
 export interface ProjectPanelServices {
     readonly prompts: EditorPrompts;
-    readonly rebuildsOnCodeChange: boolean;
 
-    openBlueprint?(path: string): void;
+    openBlueprint(path: string): void;
 }
 
 const NO_SEARCH = "";

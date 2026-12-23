@@ -63,7 +63,7 @@ function fixture() {
 }
 
 describe("EditorAppCommandKeys (editor shortcuts through the shared command registry)", () => {
-    test("engine keys become the registry's key names, arrows spelled the DOM's way", () => {
+    test("engine keys become the registry's key names, arrows spelled the browser's way", () => {
         expect(commandKeyOf(keyDown(Key.Z, CTRL))).toEqual({key: "z", ctrlKey: true, metaKey: false, shiftKey: false, altKey: false});
         expect([Key.Up, Key.F2, Key.Delete].map(key => commandKeyOf(keyDown(key)).key)).toEqual(["ArrowUp", "f2", "delete"]);
     });

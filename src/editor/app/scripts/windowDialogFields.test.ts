@@ -28,7 +28,7 @@ interface Placed {
     readonly bottom: number;
 }
 
-describe("dialog fields in the window look (labels above full-width controls, as the DOM's .editor-modal-field)", () => {
+describe("dialog fields in the window look (labels above full-width controls)", () => {
     let app: DialogTestWorld;
 
     function placed(entity: Entity): Placed {
@@ -45,7 +45,7 @@ describe("dialog fields in the window look (labels above full-width controls, as
 
     afterEach(() => app.dispose());
 
-    test("Save As stacks Folder and Name above controls as wide as the DOM dialog's content, the extension after the name", async () => {
+    test("Save As stacks Folder and Name above controls as wide as the dialog's content, the extension after the name", async () => {
         await openSavePath("pixels");
         const folderLabel = placed(app.named("savePathPrompt.folderLabel")), folder = placed(app.named("savePathPrompt.folder"));
         const nameLabel = placed(app.named("savePathPrompt.nameLabel")), name = placed(app.named("savePathPrompt.name")), extension = placed(app.named("savePathPrompt.extension"));
@@ -59,7 +59,7 @@ describe("dialog fields in the window look (labels above full-width controls, as
         expect([folderLabel.y >= folder.y && folderLabel.bottom <= folder.bottom, folder.x > folderLabel.x]).toEqual([true, true]);
     });
 
-    test("Preferences closes with the DOM's primary button, accent-bordered on the primary blue; the cells look keeps a plain button", async () => {
+    test("Preferences closes with a primary button, accent-bordered on the primary blue; the cells look keeps a plain button", async () => {
         app = new DialogTestWorld(new MemoryPlatform(), [EditorAppPreferencesSystem]);
         insertRenderBackendMarker(app.world, "pixels");
         app.project.ui.openDialog("preferences");

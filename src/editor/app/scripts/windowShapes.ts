@@ -1,7 +1,7 @@
 import {TextColor} from "@jsengine/engine/rendering";
 import {pxAcross, pxDown, remAcross, remDown} from "./windowLengths";
 
-export const WINDOW_SHAPES_REM = {
+const WINDOW_SHAPES_REM = {
     buttonRadius: 0.3,
     buttonPaddingX: 0.65,
     fieldRadius: 0.25,
