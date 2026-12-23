@@ -1,10 +1,11 @@
-import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
+import {describe, expect, test} from "../../engine/testing/harness";
 import {BlueprintTrace} from "../../engine/blueprints";
 import {World} from "../../engine/core";
 import {consoleOverride} from "../../engine/debugging";
 import {originalConsole} from "../../engine/debugging/originalConsole";
 import type {Component, System, SystemCtor} from "../../engine/core";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
+import {traceBlueprintsInEachTest} from "../testing/blueprintGraphs";
 import {Scorer, ScorerSystem} from "./fixtures/generated/functions";
 import {Caller, CallerSystem} from "./fixtures/generated/scripts";
 
@@ -12,16 +13,7 @@ const ANNOUNCED = "scored";
 const NO_POINTS = 0;
 const MESSAGE_ARGUMENT = 0;
 
-let tracedBefore: boolean | undefined;
-
-beforeEach(() => {
-    tracedBefore = globalThis.JSENGINE_BLUEPRINT_TRACE;
-    globalThis.JSENGINE_BLUEPRINT_TRACE = true;
-});
-
-afterEach(() => {
-    globalThis.JSENGINE_BLUEPRINT_TRACE = tracedBefore;
-});
+traceBlueprintsInEachTest();
 
 function failingNode(systemClass: SystemCtor<System>, owner: Component): [string | undefined, string | undefined] {
     const world = new World({platform: new MemoryPlatform()});

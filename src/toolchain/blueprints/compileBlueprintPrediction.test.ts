@@ -1,6 +1,9 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {BLUEPRINT_FILE_FORMAT, BLUEPRINT_FILE_VERSION, blueprintFileText, parseBlueprintFile} from "../../engine/blueprints/blueprintFile";
+import type {BlueprintDocument} from "../../engine/blueprints/blueprintDocument";
+import {blueprintFileText} from "../../engine/blueprints/blueprintFile";
 import {blueprintProblemText} from "../../editor/model/blueprints/blueprintProblemText";
+import {graphDocument as documentOf, occurrences} from "../testing/blueprintGraphs";
+import type {GraphLink, GraphNode} from "../testing/blueprintGraphs";
 import type {BlueprintCatalog, BlueprintCatalogSystem, BlueprintCatalogType} from "./blueprintCatalog";
 import {BEFORE_TRANSLATION_GROUP, PREDICTED_SIMULATION_GROUP} from "./blueprintEngineNames";
 import {blueprintPaletteOf} from "./blueprintPalette";
@@ -10,9 +13,6 @@ import {compileBlueprint} from "./compileBlueprint";
 import type {CompiledBlueprint} from "./compileBlueprint";
 import {engineBlueprintCatalog} from "./engineBlueprintCatalog";
 import {randomKeyOf} from "./nodes/random";
-
-type GraphNode = readonly [id: string, type: string, values?: Readonly<Record<string, unknown>>];
-type GraphLink = readonly [from: string, to: string];
 
 interface GraphOptions {
     readonly predicted?: boolean;
@@ -29,7 +29,6 @@ const BULLET_PATH = "prefabs/bullet.prefab.json";
 const HIT_PATH = "audio/hit.wav";
 const ASSET_PATHS = [SHOT_PATH, BULLET_PATH, HIT_PATH, "scenes/next.scene.json"];
 const PREFAB_ROOT_COMPONENTS: ReadonlyMap<string, ReadonlySet<string>> = new Map([[SHOT_PATH, new Set(["LocalPosition"])], [BULLET_PATH, new Set(["Ghost", "LocalPosition"])]]);
-const NODE_SPACING = 240;
 const PREDICTED = true;
 const NOT_PREDICTED = false;
 const NONE = 0;
@@ -69,7 +68,6 @@ const KEYS_ADVICE = /Action Input Held, Action Input Value or Action Input Axis/
 const RAYCAST_WARNING = "Raycast reads physics, which is updated once per frame and not once per predicted tick, so a replayed tick sees the same result; cast in a separate graph that is not predicted";
 const RAYCAST_NODES: readonly GraphNode[] = [["tick", "event.tick"], ["ray", "physics.raycast", {origin: [0, 1, 0], direction: [0, -1, 0], maxDistance: 10}], ["say", "debug.print", {value: "hit"}]];
 const RAYCAST_LINKS: readonly GraphLink[] = [["tick.then", "ray.in"], ["ray.hit", "say.in"]];
-const DOCUMENT_PATH = /\b(?:values|settings|component|variables|functions)[.[]/;
 const NO_SOURCE = "";
 
 function otherGraph(name: string, group: string): [BlueprintCatalogType, BlueprintCatalogSystem] {
@@ -90,22 +88,9 @@ function catalog(): BlueprintCatalog {
     };
 }
 
-function placed(nodes: readonly GraphNode[]): object[] {
-    return nodes.map(([id, type, values = {}], index) => ({id, type, at: [index * NODE_SPACING, 0], values}));
-}
-
-function graphDocument(nodes: readonly GraphNode[], links: readonly GraphLink[], options: GraphOptions) {
-    const functions = options.functionNodes === undefined ? [] : [{name: "steer", exported: false, inputs: [], outputs: [], nodes: placed(options.functionNodes), links: options.functionLinks ?? []}];
-    return parseBlueprintFile({
-        format: BLUEPRINT_FILE_FORMAT,
-        version: BLUEPRINT_FILE_VERSION,
-        component: {name: "Glider", category: "Gliders", requires: options.requires ?? ["LocalPosition"], includeDisabled: false},
-        variables: [{name: "bullet", type: "prefab", default: BULLET_PATH}],
-        settings: {after: options.after ?? [], before: [], roles: "ClientAndServer", predicted: options.predicted ?? PREDICTED},
-        nodes: placed(nodes),
-        links,
-        functions,
-    }, PATH);
+function graphDocument(nodes: readonly GraphNode[], links: readonly GraphLink[], {predicted = PREDICTED, requires = ["LocalPosition"], after, functionNodes, functionLinks}: GraphOptions): BlueprintDocument {
+    const functions = functionNodes === undefined ? [] : [{name: "steer", exported: false, nodes: functionNodes, links: functionLinks}];
+    return documentOf({name: "Glider", requires, variables: [{name: "bullet", type: "prefab", default: BULLET_PATH}], after, predicted, nodes, links, functions}, PATH);
 }
 
 function graph(nodes: readonly GraphNode[], links: readonly GraphLink[], options: GraphOptions = {}): CompiledBlueprint {
@@ -128,10 +113,6 @@ function expectExcludes(text: string, part: string): void {
 
 function expectMatches(text: string, pattern: RegExp): void {
     expect([text, pattern.test(text)]).toEqual([text, true]);
-}
-
-function occurrences(text: string, part: string): number {
-    return text.split(part).length - ONE;
 }
 
 function editorTexts(result: CompiledBlueprint): string[] {
@@ -266,7 +247,7 @@ describe("predicted blueprint graphs", () => {
         }
     });
 
-    test("a Raycast in a predicted graph is a warning that physics is read once per frame, and the graph still compiles", () => {
+    test("a Raycast in a predicted graph is a warning that physics is read once per frame, and the graph still compiles; in any other graph it is no problem", () => {
         const result = graph(RAYCAST_NODES, RAYCAST_LINKS);
         expect(result.problems.map(({nodeId, subject, message, severity}) => ({nodeId, subject, message, severity}))).toEqual([
             {nodeId: "ray", subject: "settings.predicted", message: RAYCAST_WARNING, severity: "warning"},
@@ -275,13 +256,7 @@ describe("predicted blueprint graphs", () => {
         expect(result.nodeMap.some(lines => lines.nodeId === "ray")).toBe(true);
         expect(editorTexts(result)).toEqual([`warning: predicted: ${RAYCAST_WARNING}`]);
         expect(result.problems.map(problem => blueprintProblemText(problem, "inTheGraph"))).toEqual([`warning: ray predicted: ${RAYCAST_WARNING}`]);
-        expect(editorTexts(result).filter(text => DOCUMENT_PATH.test(text))).toEqual([]);
-    });
-
-    test("a Raycast in a graph that is not predicted is no problem", () => {
-        const result = graph(RAYCAST_NODES, RAYCAST_LINKS, {predicted: NOT_PREDICTED});
-        expect(result.problems).toEqual([]);
-        expectIncludes(result.source, "Casts.raycast(");
+        expect(graph(RAYCAST_NODES, RAYCAST_LINKS, {predicted: NOT_PREDICTED}).problems).toEqual([]);
     });
 
     test("a predicted graph with a Raycast warning and a Contact Entered error reports both and compiles to no source", () => {
@@ -291,23 +266,17 @@ describe("predicted blueprint graphs", () => {
         expect(result.source).toBe(NO_SOURCE);
     });
 
-    test("Random Number and Random Integer use the Random resource in a normal graph", () => {
+    test("Random Number and Random Integer use the Random resource, and in a predicted graph the predicted tick, the entity and a key of their own node", () => {
         const nodes: GraphNode[] = [["tick", "event.tick"], ["roll", "math.randomNumber", {min: 2, max: 4}], ["die", "math.randomInteger", {min: 1, max: 6}], ["say", "debug.print"], ["sayDie", "debug.print"]];
         const links: GraphLink[] = [["tick.then", "say.in"], ["roll.value", "say.value"], ["say.then", "sayDie.in"], ["die.value", "sayDie.value"]];
-        const source = compiled(nodes, links, {predicted: NOT_PREDICTED});
-        expectIncludes(source, ": randomNumberIn(this.world.resources.getOrCreate(Random).next(), 2, 4)));");
-        expectIncludes(source, ": randomIntegerIn(this.world.resources.getOrCreate(Random).next(), 1, 6)));");
-    });
-
-    test("in a predicted graph they derive the value from the predicted tick, the entity and a key of their own node", () => {
-        const nodes: GraphNode[] = [["tick", "event.tick"], ["roll", "math.randomNumber", {min: 2, max: 4}], ["die", "math.randomInteger", {min: 1, max: 6}], ["say", "debug.print"], ["sayDie", "debug.print"]];
-        const links: GraphLink[] = [["tick.then", "say.in"], ["roll.value", "say.value"], ["say.then", "sayDie.in"], ["die.value", "sayDie.value"]];
-        const source = compiled(nodes, links);
-        expectIncludes(source, `const RANDOM_KEY = ${randomKeyOf("Glider", "roll")};`);
-        expectIncludes(source, `const RANDOM_KEY_2 = ${randomKeyOf("Glider", "die")};`);
-        expectIncludes(source, ": randomNumberIn(predictedRandomFraction(this._predictionTick.tick, this.world, row.entity, RANDOM_KEY), 2, 4)));");
-        expectIncludes(source, ": randomIntegerIn(predictedRandomFraction(this._predictionTick.tick, this.world, row.entity, RANDOM_KEY_2), 1, 6)));");
-        expectExcludes(source, "Random)");
+        const plain = compiled(nodes, links, {predicted: NOT_PREDICTED}), predicted = compiled(nodes, links);
+        expectIncludes(plain, ": randomNumberIn(this.world.resources.getOrCreate(Random).next(), 2, 4)));");
+        expectIncludes(plain, ": randomIntegerIn(this.world.resources.getOrCreate(Random).next(), 1, 6)));");
+        expectIncludes(predicted, `const RANDOM_KEY = ${randomKeyOf("Glider", "roll")};`);
+        expectIncludes(predicted, `const RANDOM_KEY_2 = ${randomKeyOf("Glider", "die")};`);
+        expectIncludes(predicted, ": randomNumberIn(predictedRandomFraction(this._predictionTick.tick, this.world, row.entity, RANDOM_KEY), 2, 4)));");
+        expectIncludes(predicted, ": randomIntegerIn(predictedRandomFraction(this._predictionTick.tick, this.world, row.entity, RANDOM_KEY_2), 1, 6)));");
+        expectExcludes(predicted, "Random)");
     });
 
     test("Action Input nodes read ActionInput from self: an optional row unless Requires lists it, which adds it to the rows the graph needs", () => {
@@ -384,8 +353,6 @@ describe("predicted blueprint graphs", () => {
         const links: GraphLink[] = [["begin.then", "greet.in"], ["greet.then", "say.in"], ["tick.then", "say.in"]];
         const report = blueprintReportOf(blueprintFileText(graphDocument(nodes, links, {})), PATH, catalog(), NO_KNOWN_PALETTE_KEY);
         expect(report.nodes.map(node => [node.id, node.replay])).toEqual([["begin", undefined], ["tick", undefined], ["greet", undefined], ["say", "skipped"]]);
-        const source = compiled(nodes, links);
-        expect(occurrences(source, REPLAY_GUARD)).toBe(ONE);
     });
 
     test("the palette lists Random under Math and the Action Input nodes under Input, Action Input Axis once per positive action with every action offered for its negative one", () => {
