@@ -7,6 +7,7 @@ import {SpriteBoundsSystem} from "../../../engine/rendering/2d/spriteBoundsSyste
 import {PixelFramebuffer} from "../pixelFramebuffer";
 import {PixelRenderSystemGroup} from "../pixelRenderSystemGroup";
 import {UiPixelPassSystem} from "../uiPixelPassSystem";
+import {readyPicturesOf} from "./readyPictures";
 import {SpriteDrawList} from "./spriteDrawList";
 import type {SpriteBlit} from "./spriteDrawList";
 import {SpritePixelPassSettings} from "./spritePixelPassSettings";
@@ -52,7 +53,7 @@ export class SpritePixelPassSystem extends FlatObjectPassSystem<Sprite> {
         this._unitPx = framebuffer.pixelsPerScreenUnitX;
         this._drawList.begin();
         this.drawObjectsIn(view);
-        this._rasterizer.beginFrame(framebuffer, this.world.resources.get(SpritePixelPassSettings).toRasterizerConfig());
+        this._rasterizer.beginFrame(framebuffer, this.world.resources.get(SpritePixelPassSettings).toRasterizerConfig(), readyPicturesOf(this.world));
         this._drawList.blitBackToFront(this._blitSprite);
     }
 
