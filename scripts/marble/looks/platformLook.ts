@@ -19,14 +19,19 @@ const RAIL = {half: 0.035, height: 0.05};
 
 export function plankMesh(paint: "plank" | "plankAlternate"): PaintedMesh {
     const mesh = new PaintedMesh("Plank", PLANK_TINTS);
-    inlay(mesh, "plankEdge", -PLANK_BEVEL, rectangle([-HALF, -HALF], [HALF, HALF]));
-    inlay(mesh, paint, 0, rectangle([-HALF, -HALF + 2 * PLANK_BEVEL], [HALF, HALF - 2 * PLANK_BEVEL]));
+    const edge = HALF - 2 * PLANK_BEVEL;
+    inlay(mesh, "plankEdge", 0, rectangle([-HALF, -HALF], [HALF, -edge]));
+    inlay(mesh, "plankEdge", 0, rectangle([-HALF, edge], [HALF, HALF]));
+    inlay(mesh, paint, 0, rectangle([-HALF, -edge], [HALF, edge]));
     return mesh;
 }
 
 export function skirtMesh(): PaintedMesh {
     const mesh = new PaintedMesh("Skirt", PLANK_TINTS);
-    block(mesh, {low: [-1, -1, -1], high: [1, 1, 1], bevel: 0, top: "plankEdge", side: "platformSkirt"});
+    for (const side of [-1, 1]) {
+        mesh.flat("platformSkirt", [side, 0, 0], [[side, -1, -1], [side, 1, -1], [side, 1, 1], [side, -1, 1]]);
+        mesh.flat("platformSkirt", [0, 0, side], [[-1, -1, side], [1, -1, side], [1, 1, side], [-1, 1, side]]);
+    }
     return mesh;
 }
 
