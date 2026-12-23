@@ -1,11 +1,12 @@
 import {Resource} from "@jsengine/engine/core";
-import type {EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
+import type {EditorConsoleLevel, EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {noPreviewAudioContext} from "../../model/audioClipPreview";
 import type {DataAssetsPanel} from "../../model/dataAssetsPanel";
 import type {EditorNoticeLevel, EditorPlaySessions, EntityRemap} from "../../model/editorSession";
 import type {EditorStorage} from "../../model/editorStorage";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {FileTypeIcons} from "../../model/fileTypeIcons";
+import {GameCodeReport} from "../../model/gameCodeReport";
 import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
 import {NO_CLIENT, ProjectSessionGameView} from "../../model/projectGameView";
 import type {ProjectGameView} from "../../model/projectGameView";
@@ -48,6 +49,11 @@ const NO_CLIENT_VIEWS: readonly ProjectClientView[] = [];
 export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public readonly console = new ProjectWorldConsole(Date.now);
     public readonly notices = new EditorAppNotices();
+    public readonly gameCode = new GameCodeReport({
+        log: (level, text) => this.log(level, text),
+        toast: (level, text) => this.notices.add(level, text),
+        notice: (level, text) => this.notice(level, text),
+    });
     public readonly play = new ProjectPlay(this, (level, text) => this.notice(level, text), () => this.workspaceHost.whenSettled());
     public readonly gameInput = new ProjectWorldInput();
     public readonly prompts = new EditorAppPrompts();
@@ -152,6 +158,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         this.uiView.dispose();
         this.session?.dispose();
         this.session = undefined;
+        this.gameCode.forget();
         this.stackMapper = undefined;
         this.projectPanel?.dispose();
         this.projectPanel = undefined;
@@ -168,5 +175,11 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public dispose(): void {
         this.close();
         this.workspaceHost.dispose();
+    }
+
+    private log(level: EditorConsoleLevel, text: string): void {
+        const workspace = this.workspace;
+        if (workspace !== undefined && !workspace.closed) workspace.log(level, text);
+        else this.console.log.add(level, text, Date.now());
     }
 }
