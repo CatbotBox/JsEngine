@@ -8,6 +8,7 @@ import {FakeProjectWorker} from "./fakeProjectWorker";
 import type {ProjectWorldChange} from "./projectPlayWorld";
 import {ProjectWorldSession} from "./projectWorldSession";
 import {runningSystemMemory, RunningSystemWriter} from "./runningSystem";
+import {troubleIsNoticed} from "./worldTrouble";
 import {HANG_LIMITS, PULSE_INTERVAL_MS} from "./worldHangWatch";
 import {REPEATED_FAILURE_MS} from "./worldRestarts";
 
@@ -17,6 +18,7 @@ const STOPPED_LINE = `error: ${FAKE_PROJECT_NAME} stopped: ${FAILURE}`;
 const RUNNING_SYSTEM = "LoopingSystem";
 const HUNG_LINE = `error: ${FAKE_PROJECT_NAME} stopped: the game code did not answer for 10 s; ${RUNNING_SYSTEM} was running`;
 const STAYS_STOPPED = "stopped again right after it was started";
+const REQUEST_TIMEOUT_MS = 50;
 const FAKE_CANVAS = {} as OffscreenCanvas;
 
 describe("a project world that stops is started again", () => {
@@ -30,6 +32,7 @@ describe("a project world that stops is started again", () => {
     let starts: (worker: FakeProjectWorker) => void;
     let broughtBack: () => Promise<void>;
     let wakes: number;
+    let shown: boolean;
 
     beforeEach(async () => {
         server = new FakeProjectServer();
@@ -38,6 +41,7 @@ describe("a project world that stops is started again", () => {
         lines = [];
         nowMs = 0;
         wakes = 0;
+        shown = true;
         ticks = new Set();
         starts = worker => worker.ready();
         broughtBack = () => Promise.resolve();
@@ -58,6 +62,8 @@ describe("a project world that stops is started again", () => {
                 return change === "stopped" ? undefined : broughtBack();
             },
             wake: () => wakes++,
+            isShown: () => shown,
+            requestTimeoutMs: REQUEST_TIMEOUT_MS,
             pulseClock: {
                 now: () => nowMs,
                 every: (_intervalMs, tick) => {
@@ -168,7 +174,7 @@ describe("a project world that stops is started again", () => {
         new RunningSystemWriter<string>(runningSystemMemory(), message => latest().send(message)).running(RUNNING_SYSTEM, name => name);
         latest().hanging = true;
         pass(PULSE_INTERVAL_MS + HANG_LIMITS.noticeMs);
-        expect([session.trouble, wakes > 0]).toEqual([{kind: "hangs", silentMs: HANG_LIMITS.noticeMs, restartsItself: true, systemOrNone: RUNNING_SYSTEM}, true]);
+        expect([session.trouble, wakes > 0]).toEqual([{kind: "hangs", silentMs: HANG_LIMITS.noticeMs, restartsItself: true, systemOrNone: RUNNING_SYSTEM, newCodeWaits: false, noticeIsDue: true}, true]);
         pass(HANG_LIMITS.restartMs - HANG_LIMITS.noticeMs);
         await startedAgain(2);
         expect([lines.includes(HUNG_LINE), spawned[0].terminated, session.trouble]).toEqual([true, true, undefined]);
@@ -187,9 +193,9 @@ describe("a project world that stops is started again", () => {
         modeIs("play");
         latest().hanging = true;
         pass(PULSE_INTERVAL_MS + 3 * HANG_LIMITS.restartMs);
-        expect([spawned.length, session.trouble]).toEqual([1, {kind: "hangs", silentMs: 3 * HANG_LIMITS.restartMs, restartsItself: false, systemOrNone: undefined}]);
+        expect([spawned.length, session.trouble]).toEqual([1, {kind: "hangs", silentMs: 3 * HANG_LIMITS.restartMs, restartsItself: false, systemOrNone: undefined, newCodeWaits: false, noticeIsDue: true}]);
         session.keepWaiting();
-        expect(session.trouble).toBeUndefined();
+        expect(troubleIsNoticed(session.trouble)).toBe(false);
         session.restart();
         await startedAgain(2);
         expect([changes, spawned[0].terminated]).toEqual([["started", "stopped", "started"], true]);
@@ -204,6 +210,68 @@ describe("a project world that stops is started again", () => {
         await startedAgain(3);
         expect([spawned.map(worker => [worker.url, worker.terminated]), changes]).toEqual([[[fakeWorkerUrl(1), true], [fakeWorkerUrl(2), true], [fakeWorkerUrl(2), false]], ["started", "stopped", "started"]]);
         expect(lines.some(line => line.includes("Hot reload failed"))).toBe(false);
+    });
+
+    async function hangsWithNewCode(mode: EditorMode): Promise<void> {
+        modeIs(mode);
+        latest().hanging = true;
+        pass(PULSE_INTERVAL_MS + HANG_LIMITS.noticeMs);
+        session.keepWaiting();
+        wakes = 0;
+        server.send(PROJECT_EVENT_REBUILT, rebuiltEvent(fakeWorkerUrl(2)));
+        expect(await waitUntil(() => wakes > 0)).toBe(true);
+        expect([spawned.length, session.trouble]).toEqual([1, {kind: "hangs", silentMs: HANG_LIMITS.noticeMs, restartsItself: mode === "edit", systemOrNone: undefined, newCodeWaits: true, noticeIsDue: true}]);
+    }
+
+    test("new game code for one that hangs during play asks again at once, and starts when someone restarts it", async () => {
+        await hangsWithNewCode("play");
+        pass(HANG_LIMITS.restartMs);
+        expect(spawned.length).toBe(1);
+        session.restart();
+        await startedAgain(2);
+        expect([spawned.map(worker => worker.url), changes, session.trouble]).toEqual([[fakeWorkerUrl(1), fakeWorkerUrl(2)], ["started", "stopped", "started"], undefined]);
+    });
+
+    test("new game code for one that hangs while editing starts after the 10 s, whoever chose to wait before", async () => {
+        await hangsWithNewCode("edit");
+        pass(HANG_LIMITS.restartMs - HANG_LIMITS.noticeMs);
+        await startedAgain(2);
+        expect([latest().url, changes]).toEqual([fakeWorkerUrl(2), ["started", "stopped", "started"]]);
+    });
+
+    test("new game code for one that hangs and then answers is loaded with the scene as it is", async () => {
+        await hangsWithNewCode("play");
+        latest().answerAgain();
+        expect(await waitUntil(() => changes.length === 2)).toBe(true);
+        expect([latest().url, changes, session.trouble]).toEqual([fakeWorkerUrl(2), ["started", "reloaded"], undefined]);
+    });
+
+    test("new game code for one that is silent in a hidden tab waits for its answer without a word", async () => {
+        shown = false;
+        latest().hanging = true;
+        pass(PULSE_INTERVAL_MS + HANG_LIMITS.noticeMs);
+        server.send(PROJECT_EVENT_REBUILT, rebuiltEvent(fakeWorkerUrl(2)));
+        expect(await waitUntil(() => wakes > 0)).toBe(true);
+        expect([spawned.length, session.trouble]).toEqual([1, undefined]);
+        latest().answerAgain();
+        await startedAgain(2);
+        expect(latest().url).toBe(fakeWorkerUrl(2));
+    });
+
+    test("new game code is not lost when the game began to hang just before its hot reload", async () => {
+        modeIs("play");
+        pass(REPEATED_FAILURE_MS);
+        latest().hanging = true;
+        pass(PULSE_INTERVAL_MS);
+        server.send(PROJECT_EVENT_REBUILT, rebuiltEvent(fakeWorkerUrl(2)));
+        expect(await waitUntil(() => spawned.length === 2)).toBe(true);
+        pass(HANG_LIMITS.noticeMs);
+        expect(await waitUntil(() => spawned[1].terminated)).toBe(true);
+        await nextTask();
+        expect([spawned.length, lines.filter(line => line.startsWith("error"))]).toEqual([2, []]);
+        session.restart();
+        await startedAgain(3);
+        expect(latest().url).toBe(fakeWorkerUrl(2));
     });
 
     test("one that cannot start again stays stopped and can be started by hand", async () => {
