@@ -61,7 +61,10 @@
           "alignX": "center",
           "foreground": "#ffd040"
         },
-        "TanksMenuHeading": {}
+        "TanksMenuHeading": {},
+        "UiScale": {
+          "scale": 1.5
+        }
       }
     },
     {
@@ -102,85 +105,785 @@
         "Parent": {
           "entity": 5
         },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "matchOverRankHeaderRank",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
         "UiText": {
           "text": "",
-          "alignX": "center",
+          "alignX": "start",
           "foreground": "#7d8794"
         },
-        "VersusRankRow": {
-          "rank": 0
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 3
+        },
+        "VersusRankCell": {
+          "rank": 0,
+          "firstColumn": 0,
+          "columns": 3
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "matchOverRankHeaderName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start",
+          "foreground": "#7d8794"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 10
+        },
+        "VersusRankCell": {
+          "rank": 0,
+          "firstColumn": 3,
+          "columns": 10
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "matchOverRankHeaderWins",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#7d8794"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "VersusRankCell": {
+          "rank": 0,
+          "firstColumn": 13,
+          "columns": 4
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "matchOverRankHeaderKills",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#7d8794"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "VersusRankCell": {
+          "rank": 0,
+          "firstColumn": 17,
+          "columns": 6
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "matchOverRankHeaderDeaths",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#7d8794"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 7
+        },
+        "VersusRankCell": {
+          "rank": 0,
+          "firstColumn": 23,
+          "columns": 7
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "matchOverRankHeaderAccuracy",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#7d8794"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 5
+        },
+        "VersusRankCell": {
+          "rank": 0,
+          "firstColumn": 30,
+          "columns": 5
         }
       }
     },
     {
       "id": 7,
       "name": "matchOverRank1",
-      "enabled": false,
+      "enabled": true,
       "components": {
         "Parent": {
           "entity": 5
         },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "matchOverRank1Rank",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
         "UiText": {
           "text": "",
-          "alignX": "center",
+          "alignX": "start",
           "foreground": "#d8dee6"
         },
-        "VersusRankRow": {
-          "rank": 1
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 3
+        },
+        "VersusRankCell": {
+          "rank": 1,
+          "firstColumn": 0,
+          "columns": 3
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "matchOverRank1Name",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 10
+        },
+        "VersusRankCell": {
+          "rank": 1,
+          "firstColumn": 3,
+          "columns": 10
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "matchOverRank1Wins",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "VersusRankCell": {
+          "rank": 1,
+          "firstColumn": 13,
+          "columns": 4
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "matchOverRank1Kills",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "VersusRankCell": {
+          "rank": 1,
+          "firstColumn": 17,
+          "columns": 6
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "matchOverRank1Deaths",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 7
+        },
+        "VersusRankCell": {
+          "rank": 1,
+          "firstColumn": 23,
+          "columns": 7
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "matchOverRank1Accuracy",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 5
+        },
+        "VersusRankCell": {
+          "rank": 1,
+          "firstColumn": 30,
+          "columns": 5
         }
       }
     },
     {
       "id": 8,
       "name": "matchOverRank2",
-      "enabled": false,
+      "enabled": true,
       "components": {
         "Parent": {
           "entity": 5
         },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "matchOverRank2Rank",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
         "UiText": {
           "text": "",
-          "alignX": "center",
+          "alignX": "start",
           "foreground": "#d8dee6"
         },
-        "VersusRankRow": {
-          "rank": 2
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 3
+        },
+        "VersusRankCell": {
+          "rank": 2,
+          "firstColumn": 0,
+          "columns": 3
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "matchOverRank2Name",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 10
+        },
+        "VersusRankCell": {
+          "rank": 2,
+          "firstColumn": 3,
+          "columns": 10
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "matchOverRank2Wins",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "VersusRankCell": {
+          "rank": 2,
+          "firstColumn": 13,
+          "columns": 4
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "matchOverRank2Kills",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "VersusRankCell": {
+          "rank": 2,
+          "firstColumn": 17,
+          "columns": 6
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "matchOverRank2Deaths",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 7
+        },
+        "VersusRankCell": {
+          "rank": 2,
+          "firstColumn": 23,
+          "columns": 7
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "matchOverRank2Accuracy",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 5
+        },
+        "VersusRankCell": {
+          "rank": 2,
+          "firstColumn": 30,
+          "columns": 5
         }
       }
     },
     {
       "id": 9,
       "name": "matchOverRank3",
-      "enabled": false,
+      "enabled": true,
       "components": {
         "Parent": {
           "entity": 5
         },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "matchOverRank3Rank",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
         "UiText": {
           "text": "",
-          "alignX": "center",
+          "alignX": "start",
           "foreground": "#d8dee6"
         },
-        "VersusRankRow": {
-          "rank": 3
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 3
+        },
+        "VersusRankCell": {
+          "rank": 3,
+          "firstColumn": 0,
+          "columns": 3
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "matchOverRank3Name",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 10
+        },
+        "VersusRankCell": {
+          "rank": 3,
+          "firstColumn": 3,
+          "columns": 10
+        }
+      }
+    },
+    {
+      "id": 36,
+      "name": "matchOverRank3Wins",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "VersusRankCell": {
+          "rank": 3,
+          "firstColumn": 13,
+          "columns": 4
+        }
+      }
+    },
+    {
+      "id": 37,
+      "name": "matchOverRank3Kills",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "VersusRankCell": {
+          "rank": 3,
+          "firstColumn": 17,
+          "columns": 6
+        }
+      }
+    },
+    {
+      "id": 38,
+      "name": "matchOverRank3Deaths",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 7
+        },
+        "VersusRankCell": {
+          "rank": 3,
+          "firstColumn": 23,
+          "columns": 7
+        }
+      }
+    },
+    {
+      "id": 39,
+      "name": "matchOverRank3Accuracy",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 5
+        },
+        "VersusRankCell": {
+          "rank": 3,
+          "firstColumn": 30,
+          "columns": 5
         }
       }
     },
     {
       "id": 10,
       "name": "matchOverRank4",
-      "enabled": false,
+      "enabled": true,
       "components": {
         "Parent": {
           "entity": 5
         },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 40,
+      "name": "matchOverRank4Rank",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
         "UiText": {
           "text": "",
-          "alignX": "center",
+          "alignX": "start",
           "foreground": "#d8dee6"
         },
-        "VersusRankRow": {
-          "rank": 4
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 3
+        },
+        "VersusRankCell": {
+          "rank": 4,
+          "firstColumn": 0,
+          "columns": 3
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "matchOverRank4Name",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 10
+        },
+        "VersusRankCell": {
+          "rank": 4,
+          "firstColumn": 3,
+          "columns": 10
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "matchOverRank4Wins",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "VersusRankCell": {
+          "rank": 4,
+          "firstColumn": 13,
+          "columns": 4
+        }
+      }
+    },
+    {
+      "id": 43,
+      "name": "matchOverRank4Kills",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "VersusRankCell": {
+          "rank": 4,
+          "firstColumn": 17,
+          "columns": 6
+        }
+      }
+    },
+    {
+      "id": 44,
+      "name": "matchOverRank4Deaths",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 7
+        },
+        "VersusRankCell": {
+          "rank": 4,
+          "firstColumn": 23,
+          "columns": 7
+        }
+      }
+    },
+    {
+      "id": 45,
+      "name": "matchOverRank4Accuracy",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 5
+        },
+        "VersusRankCell": {
+          "rank": 4,
+          "firstColumn": 30,
+          "columns": 5
         }
       }
     },

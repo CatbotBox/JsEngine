@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 325 modules, 337724 bytes minified
+demo/2d terminal cells main: 325 modules, 337685 bytes minified
 demo/2d web all bootstrap: 5 modules, 1925 bytes minified
 demo/2d web cells page: 41 modules, 44506 bytes minified
 demo/2d web cells worker: 322 modules, 341861 bytes minified
@@ -7,31 +7,31 @@ demo/2d web pixels page: 41 modules, 38661 bytes minified
 demo/2d web pixels worker: 341 modules, 358662 bytes minified
 demo/2d web gpu page: 42 modules, 39128 bytes minified
 demo/2d web gpu worker: 397 modules, 452200 bytes minified
-demo/3d terminal cells main: 438 modules, 517696 bytes minified
+demo/3d terminal cells main: 438 modules, 517657 bytes minified
 demo/3d web all bootstrap: 5 modules, 1925 bytes minified
 demo/3d web cells page: 32 modules, 37842 bytes minified
 demo/3d web cells worker: 433 modules, 521261 bytes minified
 demo/3d web pixels page: 32 modules, 32003 bytes minified
 demo/3d web pixels worker: 449 modules, 535532 bytes minified
 demo/3d web gpu page: 33 modules, 32473 bytes minified
-demo/3d web gpu worker: 515 modules, 641189 bytes minified
-demo/swarm terminal cells main: 823 modules, 951574 bytes minified
+demo/3d web gpu worker: 515 modules, 641187 bytes minified
+demo/swarm terminal cells main: 823 modules, 951952 bytes minified
 demo/swarm web all bootstrap: 5 modules, 1934 bytes minified
 demo/swarm web cells page: 69 modules, 81569 bytes minified
-demo/swarm web cells worker: 817 modules, 952656 bytes minified
+demo/swarm web cells worker: 817 modules, 953065 bytes minified
 demo/swarm web pixels page: 69 modules, 75709 bytes minified
-demo/swarm web pixels worker: 848 modules, 978072 bytes minified
+demo/swarm web pixels worker: 848 modules, 978482 bytes minified
 demo/swarm web gpu page: 70 modules, 76181 bytes minified
-demo/swarm web gpu worker: 899 modules, 1069143 bytes minified
-demo/widgets terminal cells main: 642 modules, 675709 bytes minified
+demo/swarm web gpu worker: 899 modules, 1069552 bytes minified
+demo/widgets terminal cells main: 642 modules, 676120 bytes minified
 demo/widgets web all bootstrap: 5 modules, 1940 bytes minified
 demo/widgets web cells page: 41 modules, 48936 bytes minified
-demo/widgets web cells worker: 638 modules, 679250 bytes minified
+demo/widgets web cells worker: 638 modules, 679700 bytes minified
 demo/widgets web pixels page: 41 modules, 43089 bytes minified
-demo/widgets web pixels worker: 666 modules, 701437 bytes minified
+demo/widgets web pixels worker: 666 modules, 701887 bytes minified
 demo/widgets web gpu page: 42 modules, 43564 bytes minified
-demo/widgets web gpu worker: 712 modules, 782251 bytes minified
-demo/audio terminal cells main: 303 modules, 334033 bytes minified
+demo/widgets web gpu worker: 712 modules, 782701 bytes minified
+demo/audio terminal cells main: 303 modules, 333994 bytes minified
 demo/audio web all bootstrap: 5 modules, 1934 bytes minified
 demo/audio web cells page: 41 modules, 48932 bytes minified
 demo/audio web cells worker: 299 modules, 338083 bytes minified
@@ -39,38 +39,38 @@ demo/audio web pixels page: 41 modules, 43085 bytes minified
 demo/audio web pixels worker: 319 modules, 355238 bytes minified
 demo/audio web gpu page: 42 modules, 43558 bytes minified
 demo/audio web gpu worker: 376 modules, 449013 bytes minified
-demo/marble terminal cells main: 704 modules, 881734 bytes minified
+demo/marble terminal cells main: 704 modules, 881974 bytes minified
 demo/marble web all bootstrap: 5 modules, 1849 bytes minified
 demo/marble web cells page: 69 modules, 81576 bytes minified
-demo/marble web cells worker: 702 modules, 887190 bytes minified
+demo/marble web cells worker: 702 modules, 887465 bytes minified
 demo/marble web pixels page: 69 modules, 75716 bytes minified
-demo/marble web pixels worker: 726 modules, 908538 bytes minified
+demo/marble web pixels worker: 726 modules, 908813 bytes minified
 demo/marble web gpu page: 70 modules, 76189 bytes minified
-demo/marble web gpu worker: 786 modules, 1011680 bytes minified
-demo/shopkeeper terminal cells main: 565 modules, 617942 bytes minified
+demo/marble web gpu worker: 786 modules, 1011956 bytes minified
+demo/shopkeeper terminal cells main: 565 modules, 618305 bytes minified
 demo/shopkeeper web all bootstrap: 5 modules, 1861 bytes minified
 demo/shopkeeper web cells page: 69 modules, 81579 bytes minified
-demo/shopkeeper web cells worker: 563 modules, 623442 bytes minified
+demo/shopkeeper web cells worker: 563 modules, 623850 bytes minified
 demo/shopkeeper web pixels page: 69 modules, 75719 bytes minified
-demo/shopkeeper web pixels worker: 584 modules, 640930 bytes minified
+demo/shopkeeper web pixels worker: 584 modules, 641332 bytes minified
 demo/shopkeeper web gpu page: 70 modules, 76196 bytes minified
-demo/shopkeeper web gpu worker: 641 modules, 735514 bytes minified
-demo/tanks terminal cells main: 777 modules, 947456 bytes minified
+demo/shopkeeper web gpu worker: 641 modules, 735916 bytes minified
+demo/tanks terminal cells main: 807 modules, 1006126 bytes minified
 demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
 demo/tanks web cells page: 69 modules, 81569 bytes minified
-demo/tanks web cells worker: 771 modules, 948555 bytes minified
+demo/tanks web cells worker: 801 modules, 1007219 bytes minified
 demo/tanks web pixels page: 69 modules, 75709 bytes minified
-demo/tanks web pixels worker: 804 modules, 973351 bytes minified
+demo/tanks web pixels worker: 834 modules, 1032096 bytes minified
 demo/tanks web gpu page: 70 modules, 76181 bytes minified
-demo/tanks web gpu worker: 860 modules, 1068268 bytes minified
-src/editor/app terminal cells main: 1280 modules, 1626402 bytes minified
+demo/tanks web gpu worker: 890 modules, 1126981 bytes minified
+src/editor/app terminal cells main: 1280 modules, 1626772 bytes minified
 src/editor/app web all bootstrap: 5 modules, 1840 bytes minified
 src/editor/app web cells page: 41 modules, 44497 bytes minified
-src/editor/app web cells worker: 1278 modules, 1623472 bytes minified
+src/editor/app web cells worker: 1278 modules, 1623881 bytes minified
 src/editor/app web pixels page: 43 modules, 39009 bytes minified
-src/editor/app web pixels worker: 1291 modules, 1634771 bytes minified
+src/editor/app web pixels worker: 1291 modules, 1635182 bytes minified
 src/editor/app web gpu page: 45 modules, 39639 bytes minified
-src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
+src/editor/app web gpu worker: 1337 modules, 1714238 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -636,6 +636,29 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/tanks/generated/systems.ts: 57,60,62,64
   demo/tanks/scripts/arenaBlocks.ts: 57,60,62,64
   demo/tanks/scripts/arenaSpawns.ts: 57,60,62,64
+  demo/tanks/scripts/art/arenaArt.ts: 57,60,62,64
+  demo/tanks/scripts/art/arenaThemes.ts: 57,60,62,64
+  demo/tanks/scripts/art/artCanvas.ts: 57,60,62,64
+  demo/tanks/scripts/art/artKit.ts: 57,60,62,64
+  demo/tanks/scripts/art/artNoise.ts: 57,60,62,64
+  demo/tanks/scripts/art/artParts.ts: 57,60,62,64
+  demo/tanks/scripts/art/artScale.ts: 57,60,62,64
+  demo/tanks/scripts/art/artShapes.ts: 57,60,62,64
+  demo/tanks/scripts/art/decalArt.ts: 57,60,62,64
+  demo/tanks/scripts/art/effectArt.ts: 57,60,62,64
+  demo/tanks/scripts/art/groundArt.ts: 57,60,62,64
+  demo/tanks/scripts/art/groundParts.ts: 57,60,62,64
+  demo/tanks/scripts/art/outsideParts.ts: 57,60,62,64
+  demo/tanks/scripts/art/plateArt.ts: 57,60,62,64
+  demo/tanks/scripts/art/popupArt.ts: 57,60,62,64
+  demo/tanks/scripts/art/propArt.ts: 57,60,62,64
+  demo/tanks/scripts/art/tankArt.ts: 57,60,62,64
+  demo/tanks/scripts/art/tankBlueprints.ts: 57,60,62,64
+  demo/tanks/scripts/art/tankDamage.ts: 57,60,62,64
+  demo/tanks/scripts/art/tankImageSet.ts: 57,60,62,64
+  demo/tanks/scripts/art/tanksArt.ts: 57,60,62,64
+  demo/tanks/scripts/art/wallArt.ts: 57,60,62,64
+  demo/tanks/scripts/art/wallParts.ts: 57,60,62,64
   demo/tanks/scripts/audio/engineSoundSystem.ts: 57,60,62,64
   demo/tanks/scripts/audio/musicSystem.ts: 57,60,62,64
   demo/tanks/scripts/audio/recordSoundSystem.ts: 57,60,62,64
@@ -661,6 +684,7 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/tanks/scripts/fx/crateEventsSystem.ts: 57,60,62,64
   demo/tanks/scripts/fx/decalSystem.ts: 57,60,62,64
   demo/tanks/scripts/fx/decals.ts: 57,60,62,64
+  demo/tanks/scripts/fx/effectArtSystem.ts: 57,60,62,64
   demo/tanks/scripts/fx/effectClock.ts: 57,60,62,64
   demo/tanks/scripts/fx/effects.ts: 57,60,62,64
   demo/tanks/scripts/fx/hitStop.ts: 57,60,62,64
@@ -688,6 +712,7 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/tanks/scripts/look/arenaImages.ts: 57,60,62,64
   demo/tanks/scripts/look/arenaLookSystem.ts: 57,60,62,64
   demo/tanks/scripts/look/crateImages.ts: 57,60,62,64
+  demo/tanks/scripts/look/fineLook.ts: 57,60,62,64
   demo/tanks/scripts/look/imageOutline.ts: 57,60,62,64
   demo/tanks/scripts/look/lookComponents.ts: 57,60,62,64
   demo/tanks/scripts/look/lookSystem.ts: 57,60,62,64
@@ -696,6 +721,7 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/tanks/scripts/look/playerTints.ts: 57,60,62,64
   demo/tanks/scripts/look/tankImages.ts: 57,60,62,64
   demo/tanks/scripts/look/tankShape.ts: 57,60,62,64
+  demo/tanks/scripts/look/themedFloor.ts: 57,60,62,64
   demo/tanks/scripts/offlineCleanupSystem.ts: 57,60,62,64
   demo/tanks/scripts/online/crewChoices.ts: 57,60,62,64
   demo/tanks/scripts/online/crewCommandSystem.ts: 57,60,62,64
@@ -773,6 +799,10 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/tanks/scripts/ui/settings/settingsComponents.ts: 57,60,62,64
   demo/tanks/scripts/ui/settings/settingsMenu.ts: 57,60,62,64
   demo/tanks/scripts/ui/settings/settingsMenuSystem.ts: 57,60,62,64
+  demo/tanks/scripts/ui/skin/plateParts.ts: 57,60,62,64
+  demo/tanks/scripts/ui/skin/uiPlatePlacementSystem.ts: 57,60,62,64
+  demo/tanks/scripts/ui/skin/uiPlates.ts: 57,60,62,64
+  demo/tanks/scripts/ui/skin/uiSkinSystem.ts: 57,60,62,64
   demo/tanks/scripts/ui/stats/statsComponents.ts: 57,60,62,64
   demo/tanks/scripts/ui/stats/statsPage.ts: 57,60,62,64
   demo/tanks/scripts/ui/stats/statsText.ts: 57,60,62,64

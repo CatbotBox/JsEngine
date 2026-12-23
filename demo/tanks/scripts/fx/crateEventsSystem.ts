@@ -8,6 +8,9 @@ import type {BurstConfig} from "../../generated/config";
 import {Crate} from "../components";
 import {CrateLook} from "../look/lookComponents";
 import {TankSoundPlayer} from "../audio/tankSoundPlayer";
+import {fineArtOf} from "../art/tanksArt";
+import {DecalKind, Decals} from "./decals";
+import type {DecalPool} from "./decals";
 import {TanksEffects} from "./effects";
 import {SightingLog, UNSEEN_VALUE} from "./sightingLog";
 import {tickSecondsOf} from "../session";
@@ -30,6 +33,8 @@ export class CrateEventsSystem extends System {
     private _sounds!: TankSoundPlayer;
     private _config!: TanksConfig;
     private _buffer!: EntityCommandBuffer;
+    private _splinters!: DecalPool;
+    private _pilesPlaced = 0;
     private _elapsedMs = NO_TIME;
     private _effectStepMs = NO_TIME;
     private _crateReachUnits = NO_REACH;
@@ -50,6 +55,7 @@ export class CrateEventsSystem extends System {
         this.requireResourceForUpdate(TanksConfig);
         this._effects = this.world.resources.getOrCreate(TanksEffects);
         this._sounds = this.world.resources.getOrCreate(TankSoundPlayer);
+        this._splinters = this.world.resources.getOrCreate(Decals).of(DecalKind.Splinters);
     }
 
     onUpdate(): void {
@@ -70,6 +76,7 @@ export class CrateEventsSystem extends System {
             if (!log.isGoneAt(index)) continue;
             if (log.values[index] <= LAST_HIT_POINT) {
                 this.burst(this._config.effects.crateDebris, log.xs[index], log.ys[index]);
+                this.scatterSplinters(log.xs[index], log.ys[index]);
                 this._sounds.playAt(this.world, this._config.sounds.crateBreak, log.xs[index], log.ys[index]);
                 if (impacts.takeNear(log.xs[index], log.ys[index], reach)) rumbleEveryPad(this.world, this._config.feel.crateBreakRumble);
             }
@@ -86,6 +93,11 @@ export class CrateEventsSystem extends System {
         look.wobbleRemainingMs = this._config.feel.crateWobble.durationMs;
         this.burst(this._config.effects.crateHit, x, y);
         this._sounds.playAt(this.world, this._config.sounds.crateHit, x, y);
+    }
+
+    private scatterSplinters(x: number, y: number): void {
+        const art = fineArtOf(this.world);
+        if (art !== undefined) this._splinters.place(this.world, this._buffer, this._config.effects.splinters, x, y, art.splinterPile(this._pilesPlaced++));
     }
 
     private burst(bursts: readonly BurstConfig[], x: number, y: number): void {
