@@ -1,11 +1,10 @@
 import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
-import {AudioOneShot} from "@jsengine/engine/audio";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {UiText} from "@jsengine/engine/ui";
 import {cueMenu, GameMenu, MenuAxis, MenuCue} from "@jsengine/engine/ui/gameMenu";
 import {MarbleConfig, MarblePhase, MarbleState, TitlePanel} from "../generated/config";
-import {EFFECT_OPTIONS} from "./audioBuses";
+import {playEffect} from "./effectSounds";
 import {EndingFireworks} from "./endingFireworks";
 import {endingLineText} from "./endingTexts";
 import {startMarathon} from "./marathon";
@@ -62,8 +61,7 @@ export class MarbleEndingSystem extends System {
         this._menu.openOver(requirePrefab(config.ending.prefab, ENDING_PREFAB_FIELD, MARBLE_CONFIG_FILE), MarbleMenuAction.CloseEnding);
         this._fillPending = true;
         this._fireworks.start();
-        const jingle = config.sounds.newBest;
-        if (jingle !== undefined) AudioOneShot.play(this.world, jingle, EFFECT_OPTIONS);
+        playEffect(this.world, config.sounds.newBest);
     }
 
     private fill(config: MarbleConfig): void {

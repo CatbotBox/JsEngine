@@ -1,11 +1,9 @@
 import {System, Unchanged} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {AudioOneShot} from "@jsengine/engine/audio";
-import type {AudioClip} from "@jsengine/engine/audio";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {AfterPhysicsSystemGroup, ContactEvents} from "@jsengine/engine/physics";
 import type {ReadonlyContactList} from "@jsengine/engine/physics";
-import {EFFECTS_BUS} from "./audioBuses";
+import {playEffect} from "./effectSounds";
 import {Marble} from "./components";
 import {FloorSwitch, LATCHING_SWITCH_MS} from "./pieceComponents";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
@@ -43,7 +41,7 @@ export class FloorSwitchSystem extends System {
         this._deltaMs = this.world.time.deltaTimeMs;
         this._ticks = NO_TICKS;
         this.switches.stream(SWITCH_ROWS).consume(this.countDown);
-        if (this._ticks > NO_TICKS) this.play(config.sounds.switchTick, config.switches.tickVolume);
+        if (this._ticks > NO_TICKS) playEffect(this.world, config.sounds.switchTick);
     }
 
     private press(touching: ReadonlyContactList, config: MarbleConfig): void {
@@ -56,11 +54,7 @@ export class FloorSwitchSystem extends System {
         floorSwitch.remainingMs = floorSwitch.openMs;
         if (floorSwitch.pressed) return;
         floorSwitch.pressed = true;
-        this.play(config.sounds.switchOn, config.switches.volume);
-    }
-
-    private play(clip: AudioClip | undefined, volume: number): void {
-        if (clip !== undefined) AudioOneShot.play(this.world, clip, {volume, bus: EFFECTS_BUS});
+        playEffect(this.world, config.sounds.switchOn);
     }
 
     private readonly countDown = ({floorSwitch}: {floorSwitch: FloorSwitch}): typeof Unchanged | undefined => {

@@ -1,8 +1,7 @@
 import {BeforeTranslationSystemGroup, System, Unchanged} from "@jsengine/engine/core";
-import {AudioOneShot} from "@jsengine/engine/audio";
 import {AngularVelocity} from "@jsengine/engine/motion";
 import {ContactEvents} from "@jsengine/engine/physics";
-import {EFFECTS_BUS} from "./audioBuses";
+import {playEffect} from "./effectSounds";
 import {Marble} from "./components";
 import {SweeperArm, SweeperPace, TurnDirection} from "./pieceComponents";
 import {MarbleConfig, MarbleState} from "../generated/config";
@@ -37,8 +36,7 @@ export class SweeperArmSystem extends System {
         const config = this.world.resources.get(MarbleConfig), entered = this.hits.update().entered;
         this._tuning = config.sweepers;
         this.arms.stream(ARM_ROWS).consume(this.turn);
-        const clip = config.sounds.sweeperHit;
-        if (entered.count > NO_HITS && clip !== undefined && !this.world.resources.get(MarbleState).paused) AudioOneShot.play(this.world, clip, {volume: this._tuning.hitVolume, bus: EFFECTS_BUS});
+        if (entered.count > NO_HITS && !this.world.resources.get(MarbleState).paused) playEffect(this.world, config.sounds.sweeperHit);
     }
 
     private readonly turn = ({arm, spin}: {arm: Readonly<Pick<SweeperArm, "pace" | "direction">>; spin: AngularVelocity}): typeof Unchanged | undefined => {

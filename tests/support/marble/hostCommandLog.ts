@@ -13,7 +13,7 @@ import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCom
 
 const SOUNDS_DIRECTORY = resolve(__dirname, "..", "..", "..", "demo", "marble", "sounds");
 const SOUND_EXTENSIONS = [".wav", ".ogg"];
-const TAKE_NUMBER = /^bump\d(?=\.wav$)/;
+const TAKE_NUMBER = /\d(?=\.wav$)/;
 const NOTHING = 0;
 const UNKNOWN_FILE = "?";
 const NO_GAINS: readonly number[] = [];
@@ -138,6 +138,6 @@ export class MarbleHostCommandLog {
     }
 
     private fileOf(bytes: Uint8Array): string {
-        return this.soundFiles.find(sound => sound.bytes.length === bytes.length && sound.bytes.every((byte, i) => byte === bytes[i]))?.file.replace(TAKE_NUMBER, "bump") ?? UNKNOWN_FILE;
+        return this.soundFiles.find(sound => sound.bytes.length === bytes.length && sound.bytes.every((byte, i) => byte === bytes[i]))?.file.replace(TAKE_NUMBER, "") ?? UNKNOWN_FILE;
     }
 }
