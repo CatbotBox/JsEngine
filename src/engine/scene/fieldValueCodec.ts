@@ -263,7 +263,7 @@ export function encodeFieldValue(field: FieldType, value: unknown, context: Fiel
         case "number":
             if (field.nullable === true && value === undefined) return null;
             if (field.nullable === true && typeof value !== "number") throw fieldValueError(path, "a number or undefined", value);
-            return encodeNumber(value, path);
+            return encodeNumber(field.float32 === true && typeof value === "number" ? shortestFloat32(value) : value, path);
         case "integer":
             if (field.nullable === true && value === undefined) return null;
             if (field.nullable === true && (typeof value !== "number" || !Number.isInteger(value))) throw fieldValueError(path, "a whole number or undefined", value);

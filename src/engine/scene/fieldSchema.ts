@@ -34,6 +34,7 @@ export interface NumberFieldType {
     readonly kind: "number";
     readonly nullable?: boolean;
     readonly uncapped?: boolean;
+    readonly float32?: boolean;
     readonly typeName?: string;
     readonly options?: NumberFieldOptions;
 }
