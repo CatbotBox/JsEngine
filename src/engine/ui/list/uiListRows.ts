@@ -28,10 +28,6 @@ export function viewportRowCapacity(rowHeight: number, viewportHeight: number, o
     return shown + OVERSCANNED_SIDES * overscanRows;
 }
 
-export function pooledRowCount(rowCount: number, rowHeight: number, viewportHeight: number, overscanRows: number): number {
-    return Math.min(rowCount, viewportRowCapacity(rowHeight, viewportHeight, overscanRows));
-}
-
 export function firstPooledRow(scrollY: number, rowHeight: number, overscanRows: number, rowCount: number, pooled: number): number {
     const firstShown = Math.floor(Math.max(0, scrollY) / rowHeight);
     return Math.max(NO_ROWS, Math.min(firstShown - overscanRows, rowCount - pooled));
