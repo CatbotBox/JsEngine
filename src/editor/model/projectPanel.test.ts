@@ -140,6 +140,17 @@ describe("ProjectPanel file operations, each one undo step", () => {
         expect([fixture.files.files.has("art/hero.png"), fixture.files.files.has("README.md")]).toEqual([true, true]);
     });
 
+    test("a folder that is or holds another project is not duplicated and says why; what is selected with it is", async () => {
+        const fixture = await opened();
+        await fixture.files.makeDirectory("art/sprites/inner");
+        fixture.files.otherProjects.add("art/sprites/inner");
+        await fixture.panel.reload();
+        await fixture.panel.duplicate(["art", "README.md"]);
+        await fixture.panel.duplicate(["art/sprites/inner"]);
+        expect([fixture.panel.selectedPaths, [...fixture.files.directories].filter(path => path.includes(" 1"))]).toEqual([["README 1.md"], []]);
+        expect(fixture.workspace.status).toEqual({level: "warn", text: "art/sprites/inner is not duplicated: art/sprites/inner is another project"});
+    });
+
     test("deleting the shown folder shows its parent", async () => {
         const fixture = await opened();
         fixture.panel.openFolder("art/sprites");

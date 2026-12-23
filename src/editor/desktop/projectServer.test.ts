@@ -401,8 +401,8 @@ describe("project server", () => {
 
         test("is listed as a folder without its files", async () => {
             const {id} = await opened(folder);
-            const listing = await (await request(`${id}/files`)).json() as {path: string}[];
-            expect(listing.map(entry => entry.path)).toEqual(["games", "games/inner", "games/notes.txt"]);
+            const listing = await (await request(`${id}/files`)).json() as {path: string, isOtherProject?: boolean}[];
+            expect(listing.map(entry => [entry.path, entry.isOtherProject])).toEqual([["games", undefined], ["games/inner", true], ["games/notes.txt", undefined]]);
         });
 
         test("is not deleted with a folder around it, nor by itself; what is around it is", async () => {

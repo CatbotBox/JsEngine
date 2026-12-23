@@ -744,9 +744,9 @@ export class ProjectServer {
                 const absolute = join(directory, child.name);
                 if (child.isDirectory()) {
                     if (IGNORED_LISTING_DIRECTORIES.has(child.name)) continue;
-                    const info = await stat(absolute);
-                    entries.push({path, kind: "directory", size: DIRECTORY_SIZE, mtimeMs: info.mtimeMs});
-                    if (!await pathExists(join(absolute, PROJECT_MANIFEST_FILE))) await walk(absolute, path);
+                    const info = await stat(absolute), isOtherProject = await pathExists(join(absolute, PROJECT_MANIFEST_FILE));
+                    entries.push({path, kind: "directory", size: DIRECTORY_SIZE, mtimeMs: info.mtimeMs, ...isOtherProject ? {isOtherProject} : {}});
+                    if (!isOtherProject) await walk(absolute, path);
                 } else if (child.isFile()) {
                     const info = await stat(absolute);
                     entries.push({path, kind: "file", size: info.size, mtimeMs: info.mtimeMs});

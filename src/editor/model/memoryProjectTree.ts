@@ -14,6 +14,7 @@ function inside(root: string, path: string): boolean {
 export class MemoryProjectTree implements ProjectFileSystem {
     public readonly files = new Map<string, Uint8Array>();
     public readonly directories = new Set<string>();
+    public readonly otherProjects = new Set<string>();
     public readonly log: string[] = [];
     private readonly listeners = new Set<(change: ProjectFileChange) => void>();
 
@@ -22,7 +23,7 @@ export class MemoryProjectTree implements ProjectFileSystem {
 
     public async list(): Promise<readonly ProjectEntry[]> {
         return [
-            ...[...this.directories].map((path): ProjectEntry => ({path, kind: "directory", size: NO_SIZE, mtimeMs: NO_MTIME_MS})),
+            ...[...this.directories].map((path): ProjectEntry => ({path, kind: "directory", size: NO_SIZE, mtimeMs: NO_MTIME_MS, ...this.otherProjects.has(path) ? {isOtherProject: true} : {}})),
             ...[...this.files].map(([path, contents]): ProjectEntry => ({path, kind: "file", size: contents.length, mtimeMs: NO_MTIME_MS})),
         ];
     }
