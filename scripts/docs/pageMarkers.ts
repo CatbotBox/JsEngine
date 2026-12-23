@@ -1,14 +1,17 @@
-import {readdirSync, readFileSync} from "fs";
-import {extname, join, posix} from "path";
-import type {MarkdownBlock} from "../../src/engine/markdown";
-import {PROJECT_MANIFEST_FILE} from "../../src/engine/project/projectManifest";
-import {exampleMarkerOf, isExampleMarker} from "../../docs/scripts/text/exampleMarker";
-import type {ExampleMarker} from "../../docs/scripts/text/exampleMarker";
+import {readFileSync} from "fs";
+import {extname, join} from "path";
+import type {MarkdownBlock, MarkdownSpan} from "../../src/engine/markdown";
+import {codeMarkerOf} from "../../docs/scripts/text/codeMarker";
+import type {CodeMarker} from "../../docs/scripts/text/codeMarker";
+import {exampleMarkerOf, liveNameText} from "../../docs/scripts/text/exampleMarker";
+import type {ExampleMarker, LiveName} from "../../docs/scripts/text/exampleMarker";
+import {liveCodeValues} from "../../docs/scripts/text/liveCode";
+import {isLiveComment, liveSpansOf} from "../../docs/scripts/text/liveSentence";
 import {isPublicDocsFile} from "./docsFiles";
-import {withInnerBlocks} from "./docsPages";
-import {changeableFieldsOfClass, declarationText} from "./sourceDeclarations";
+import {ownSpansOf, withInnerBlocks} from "./docsPages";
+import {ExampleValues} from "./exampleValues";
+import {declarationText} from "./sourceDeclarations";
 
-const CODE_MARKER = /^code:\s*(\S.*)$/s;
 const NAME_SEPARATOR = /\s*,\s*/;
 const TYPESCRIPT_EXTENSION = ".ts";
 const JSON_EXTENSION = ".json";
@@ -17,32 +20,36 @@ const LINE_BREAK_WITH_INDENTATION = /\s+/g;
 const JSON_INDENTATION_SPACES = 2;
 const LINE_BREAKS = /\r\n/g;
 const FINAL_LINE_BREAKS = /\n+$/;
-const FOLDERS_WITHOUT_SCRIPTS: ReadonlySet<string> = new Set(["generated", "node_modules", ".jsengine"]);
+const SECTION_LEVEL = 2;
 
-export {exampleMarkerOf} from "../../docs/scripts/text/exampleMarker";
+type JsonObject = Readonly<Record<string, unknown>>;
 
-export interface CodeMarker {
-    readonly file: string;
-    readonly part: string | undefined;
+function isJsonObject(value: unknown): value is JsonObject {
+    return typeof value === "object" && value !== null;
 }
 
-export function codeMarkerOf(commentText: string): CodeMarker | undefined {
-    const target = CODE_MARKER.exec(commentText)?.[1].trim();
-    if (target === undefined) return undefined;
-    const partStart = target.indexOf("#");
-    return partStart < 0 ? {file: target, part: undefined} : {file: target.slice(0, partStart), part: target.slice(partStart + 1)};
-}
-
-function jsonPart(file: string, text: string, pointer: string): string {
+function jsonValueAt(file: string, root: unknown, pointer: string): unknown {
     if (!pointer.startsWith("/")) throw new Error(`${file}#${pointer}: a part of a JSON file is written #/key/0/key`);
     const keys = pointer.slice(1).split("/").map(key => key.replaceAll("~1", "/").replaceAll("~0", "~"));
-    let value: unknown = JSON.parse(text);
-    for (const key of keys) {
-        const isPresent = typeof value === "object" && value !== null && Object.hasOwn(value, key);
-        if (!isPresent) throw new Error(`${file} has nothing at ${pointer} (no "${key}")`);
-        value = (value as Record<string, unknown>)[key];
-    }
-    return JSON.stringify(value, null, JSON_INDENTATION_SPACES).replace(LIST_OF_NUMBERS, list => list.replace(LINE_BREAK_WITH_INDENTATION, "").replaceAll(",", ", "));
+    return keys.reduce<unknown>((value, key) => {
+        if (!isJsonObject(value) || !Object.hasOwn(value, key)) throw new Error(`${file} has nothing at ${pointer} (no "${key}")`);
+        return value[key];
+    }, root);
+}
+
+function withOnlyKeys(file: string, value: unknown, keys: readonly string[]): unknown {
+    if (keys.length === 0) return value;
+    if (!isJsonObject(value) || Array.isArray(value)) throw new Error(`the code marker of ${file} picks keys, but the code is not a JSON object`);
+    return Object.fromEntries(keys.map(key => {
+        if (!Object.hasOwn(value, key)) throw new Error(`the code of ${file} has no key "${key}"`);
+        return [key, value[key]];
+    }));
+}
+
+function jsonCode(text: string, {file, part, keys}: CodeMarker): string {
+    const root: unknown = JSON.parse(text);
+    const shown = withOnlyKeys(file, part === undefined ? root : jsonValueAt(file, root, part), keys);
+    return JSON.stringify(shown, null, JSON_INDENTATION_SPACES).replace(LIST_OF_NUMBERS, list => list.replace(LINE_BREAK_WITH_INDENTATION, "").replaceAll(",", ", "));
 }
 
 function declarationsPart(file: string, text: string, names: string): string {
@@ -53,32 +60,15 @@ function declarationsPart(file: string, text: string, names: string): string {
     }).join("\n\n");
 }
 
-export function markedCode(docsFolder: string, {file, part}: CodeMarker): string {
+export function markedCode(docsFolder: string, marker: CodeMarker): string {
+    const {file, part, keys} = marker, extension = extname(file);
     if (!isPublicDocsFile(docsFolder, file)) throw new Error(`the code marker names ${file}, which is not a public file of the documentation`);
+    if (keys.length > 0 && extension !== JSON_EXTENSION) throw new Error(`the code marker of ${file} picks keys, but only ${JSON_EXTENSION} files have them`);
     const text = readFileSync(join(docsFolder, file), "utf8").replace(LINE_BREAKS, "\n");
-    if (part === undefined) return text.replace(FINAL_LINE_BREAKS, "");
-    switch (extname(file)) {
-        case TYPESCRIPT_EXTENSION: return declarationsPart(file, text, part);
-        case JSON_EXTENSION: return jsonPart(file, text, part);
-        default: throw new Error(`${file}#${part}: only ${TYPESCRIPT_EXTENSION} and ${JSON_EXTENSION} files have named parts`);
-    }
-}
-
-function scriptFilesUnder(folder: string): readonly string[] {
-    return readdirSync(folder, {withFileTypes: true}).flatMap(entry => {
-        const full = join(folder, entry.name);
-        if (entry.isDirectory()) return FOLDERS_WITHOUT_SCRIPTS.has(entry.name) ? [] : scriptFilesUnder(full);
-        return entry.name.endsWith(TYPESCRIPT_EXTENSION) ? [full] : [];
-    });
-}
-
-function exampleProblems(docsFolder: string, {folder, fields}: ExampleMarker): readonly string[] {
-    if (!isPublicDocsFile(docsFolder, posix.join(folder, PROJECT_MANIFEST_FILE))) return [`the example ${folder} has no ${PROJECT_MANIFEST_FILE}`];
-    const files = scriptFilesUnder(join(docsFolder, folder));
-    return fields.flatMap(({component, field}) => {
-        const fieldsOfComponent = files.flatMap(file => changeableFieldsOfClass(file, readFileSync(file, "utf8"), component) ?? []);
-        return fieldsOfComponent.includes(field) ? [] : [`the example ${folder} has no field ${component}.${field} that can be changed`];
-    });
+    if (part === undefined && keys.length === 0) return text.replace(FINAL_LINE_BREAKS, "");
+    if (extension === JSON_EXTENSION) return jsonCode(text, marker);
+    if (extension === TYPESCRIPT_EXTENSION) return declarationsPart(file, text, part!);
+    throw new Error(`${file}#${part}: only ${TYPESCRIPT_EXTENSION} and ${JSON_EXTENSION} files have named parts`);
 }
 
 function problemsOf(check: () => readonly string[]): readonly string[] {
@@ -89,28 +79,123 @@ function problemsOf(check: () => readonly string[]): readonly string[] {
     }
 }
 
-function markerProblemsAt(docsFolder: string, comment: string, next: MarkdownBlock | undefined): readonly string[] {
-    return problemsOf(() => {
-        const code = codeMarkerOf(comment);
-        if (code !== undefined) {
-            if (next?.kind !== "code") return [`the code marker of ${code.file} is not directly before a code fence`];
-            markedCode(docsFolder, code);
-        }
-        const example = exampleMarkerOf(comment);
-        if (example === undefined) return [];
+function isSameValue(one: string, other: string): boolean {
+    return one === other || Number(one) === Number(other);
+}
+
+function isMarker(block: MarkdownBlock): boolean {
+    return block.kind === "comment" && (codeMarkerOf(block.text) !== undefined || exampleMarkerOf(block.text) !== undefined);
+}
+
+class PageMarkers {
+    private readonly _values = new Map<ExampleMarker, ExampleValues>();
+    private readonly _examples: readonly (ExampleMarker | undefined)[];
+
+    public constructor(private readonly docsFolder: string, private readonly blocks: readonly MarkdownBlock[]) {
+        this._examples = blocks.map(block => {
+            try {
+                return block.kind === "comment" ? exampleMarkerOf(block.text) : undefined;
+            } catch {
+                return undefined;
+            }
+        });
+    }
+
+    public problems(): readonly string[] {
+        return this.blocks.flatMap((block, index) => [
+            ...block.kind === "comment" ? problemsOf(() => this.commentProblems(block.text, index)) : [],
+            ...withInnerBlocks([block]).flatMap(ownSpansOf).flatMap((span, at, spans) => problemsOf(() => this.sentenceProblems(spans[at - 1], span, index))),
+            ...withInnerBlocks([block]).slice(1).flatMap(inner => problemsOf(() => isMarker(inner) ? ["a marker stands inside a list or a quote; put it at the top level of the page"] : [])),
+        ]);
+    }
+
+    private commentProblems(comment: string, index: number): readonly string[] {
+        if (isLiveComment(comment)) return [`the comment "${comment}" stands outside a sentence`];
+        const code = codeMarkerOf(comment), example = exampleMarkerOf(comment);
+        if (code !== undefined) return this.codeProblems(code, index);
+        return example === undefined ? [] : this.exampleProblems(example, index);
+    }
+
+    private codeProblems(code: CodeMarker, index: number): readonly string[] {
+        const next = this.blocks[index + 1];
+        if (next?.kind !== "code") return [`the code marker of ${code.file} is not directly before a code fence`];
+        const shown = liveCodeValues(next.language, markedCode(this.docsFolder, code), code.live).map(({name}) => name);
+        const world = this.worldAt(index);
+        return code.live.flatMap(name => {
+            if (!shown.includes(name)) return [`the code of ${code.file} shows no value for ${liveNameText(name)}`];
+            return world === undefined ? [this.missingWorld(liveNameText(name))] : this.fieldProblems(world, name);
+        });
+    }
+
+    private exampleProblems(example: ExampleMarker, index: number): readonly string[] {
+        const next = this.blocks[index + 1];
         const isBeforePlainImage = next?.kind === "image" && next.link === undefined;
-        return [...isBeforePlainImage ? [] : [`the example marker of ${example.folder} is not directly before an image without a link`], ...exampleProblems(docsFolder, example)];
-    });
+        return [
+            ...isBeforePlainImage ? [] : [`the example marker of ${example.folder} is not directly before an image without a link`],
+            ...problemsOf(() => {
+                this.valuesIn(example);
+                return example.values.flatMap(name => this.fieldProblems(example, name));
+            }),
+        ];
+    }
+
+    private sentenceProblems(before: MarkdownSpan | undefined, comment: MarkdownSpan, index: number): readonly string[] {
+        if (comment.kind !== "comment" || !isLiveComment(comment.text)) return [];
+        const live = liveSpansOf([...before === undefined ? [] : [before], comment]).at(-1);
+        if (live?.kind !== "value" && live?.kind !== "press") return [`nothing that can be changed or pressed stands directly before the comment "${comment.text}"`];
+        const world = this.worldAt(index);
+        if (world === undefined) return [this.missingWorld(comment.text)];
+        if (live.kind === "press") return this.valuesIn(world).hasAction(live.action) ? [] : [`the example ${world.folder} has no action ${live.action}`];
+        const missing = this.fieldProblems(world, live.name);
+        if (missing.length > 0) return missing;
+        const codeValue = this.valueInCodeOfSection(live.name, index);
+        const values = codeValue === undefined ? this.valuesIn(world).valuesOf(live.name) : [codeValue];
+        const isTrue = values.length > 0 && values.every(value => isSameValue(value, live.text));
+        return isTrue ? [] : [`the page says ${liveNameText(live.name)} is ${live.text}, but in the example it is ${values.join(" and ") || "unknown"}`];
+    }
+
+    private missingWorld(live: string): string {
+        return `"${live}" has no example in its section`;
+    }
+
+    private fieldProblems(world: ExampleMarker, name: LiveName): readonly string[] {
+        return this.valuesIn(world).hasField(name) ? [] : [`the example ${world.folder} has no field ${liveNameText(name)} that can be changed`];
+    }
+
+    private valueInCodeOfSection(name: LiveName, index: number): string | undefined {
+        const [start, end] = this.sectionAround(index);
+        for (let at = start; at < end; at++) {
+            const block = this.blocks[at], next = this.blocks[at + 1];
+            const code = block.kind === "comment" ? codeMarkerOf(block.text) : undefined;
+            if (code === undefined || next?.kind !== "code" || !code.live.some(live => liveNameText(live) === liveNameText(name))) continue;
+            const text = markedCode(this.docsFolder, code), [value] = liveCodeValues(next.language, text, [name]);
+            if (value !== undefined) return text.slice(value.start, value.end);
+        }
+        return undefined;
+    }
+
+    private worldAt(index: number): ExampleMarker | undefined {
+        const [start, end] = this.sectionAround(index);
+        const isExample = (example: ExampleMarker | undefined) => example !== undefined;
+        return this._examples.slice(start, index).findLast(isExample) ?? this._examples.slice(index, end).find(isExample);
+    }
+
+    private sectionAround(index: number): readonly [start: number, end: number] {
+        const startsSection = (block: MarkdownBlock) => block.kind === "heading" && block.level <= SECTION_LEVEL;
+        const start = this.blocks.findLastIndex((block, at) => at <= index && startsSection(block));
+        const end = this.blocks.findIndex((block, at) => at > index && startsSection(block));
+        return [Math.max(start, 0), end < 0 ? this.blocks.length : end];
+    }
+
+    private valuesIn(world: ExampleMarker): ExampleValues {
+        let values = this._values.get(world);
+        if (values === undefined) this._values.set(world, values = new ExampleValues(this.docsFolder, world));
+        return values;
+    }
 }
 
 export function markerProblems(docsFolder: string, blocks: readonly MarkdownBlock[]): readonly string[] {
-    const atTopLevel = new Set(blocks);
-    const nested = withInnerBlocks(blocks).filter(block => !atTopLevel.has(block));
-    const nestedMarkers = nested.filter(block => block.kind === "comment" && (CODE_MARKER.test(block.text) || isExampleMarker(block.text)));
-    return [
-        ...blocks.flatMap((block, index) => block.kind === "comment" ? markerProblemsAt(docsFolder, block.text, blocks[index + 1]) : []),
-        ...nestedMarkers.map(() => "a marker stands inside a list or a quote; put it at the top level of the page"),
-    ];
+    return new PageMarkers(docsFolder, blocks).problems();
 }
 
 export function staleCodeMarkers(docsFolder: string, blocks: readonly MarkdownBlock[]): readonly CodeMarker[] {

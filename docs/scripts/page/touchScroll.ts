@@ -1,42 +1,64 @@
 import {NULL_ENTITY, Resource} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
+import {UNIT_ASPECT} from "../look/readerMetrics";
+
+export type TouchTurn = "undecided" | "scrolls" | "sideways";
+
+export interface TouchedPlace {
+    readonly scroller: Entity;
+    readonly holdsSideways: boolean;
+}
 
 const DRAG_START_ROWS = 0.4;
 const SPEED_KEPT_PER_SECOND = 0.05;
 const LEAST_SPEED_ROWS_PER_SECOND = 1;
 const NEWEST_SPEED_PART = 0.6;
 
+export const NOWHERE: TouchedPlace = {scroller: NULL_ENTITY, holdsSideways: false};
+
 export class TouchScroll extends Resource {
-    public scroller: Entity = NULL_ENTITY;
     public isTouching = false;
-    public isDragging = false;
+    private _place = NOWHERE;
+    private _turn: TouchTurn = "undecided";
+    private _pressedX = 0;
     private _pressedY = 0;
     private _lastY = 0;
     private _movedRows = 0;
     private _speed = 0;
 
-    public press(scroller: Entity, y: number): void {
-        this.scroller = scroller;
-        this.isDragging = false;
+    public get scroller(): Entity {
+        return this._place.scroller;
+    }
+
+    public get isDragging(): boolean {
+        return this._turn === "scrolls";
+    }
+
+    public get isSideways(): boolean {
+        return this._turn === "sideways";
+    }
+
+    public press(place: TouchedPlace, x: number, y: number): void {
+        this._place = place;
+        this._turn = "undecided";
+        this._pressedX = x;
         this._pressedY = y;
         this._lastY = y;
         this._movedRows = 0;
         this._speed = 0;
+        this.isTouching = true;
     }
 
-    public move(y: number): void {
-        if (!this.isDragging && Math.abs(y - this._pressedY) < DRAG_START_ROWS) return;
-        this.isDragging = true;
+    public move(x: number, y: number): void {
+        if (this._turn === "undecided") this._turn = this.turnAt(Math.abs(x - this._pressedX) * UNIT_ASPECT, Math.abs(y - this._pressedY));
+        if (this._turn !== "scrolls") return;
         this._movedRows += this._lastY - y;
         this._lastY = y;
     }
 
-    public letGo(): void {
-        this.scroller = NULL_ENTITY;
-        this.isDragging = false;
-        this._movedRows = 0;
-        this._speed = 0;
+    public forgetTurn(): void {
+        this._turn = "undecided";
     }
 
     public takeMovedRows(deltaTimeMs: number): number {
@@ -59,5 +81,10 @@ export class TouchScroll extends Resource {
 
     public stop(): void {
         this._speed = 0;
+    }
+
+    private turnAt(acrossRows: number, downRows: number): TouchTurn {
+        if (Math.max(acrossRows, downRows) < DRAG_START_ROWS) return "undecided";
+        return this._place.holdsSideways && acrossRows > downRows ? "sideways" : "scrolls";
     }
 }

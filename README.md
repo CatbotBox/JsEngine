@@ -152,3 +152,8 @@ the network.
 - `src/editor/app/scripts/fileIconPictureAlphas.ts`: icons from [Lucide](https://lucide.dev)
   v1.94.0 (`lucide-static`), ISC License (`assets/editor/fileIcons/LICENSE`), rasterised to opacity maps
   by `scripts/generateFileIconPictures.ts`.
+- `docs/assets/fonts`: the fonts of the documentation, cut down to the characters it needs, each under the SIL Open Font
+  License 1.1 with the licence next to it: [Gabarito](https://github.com/naipefoundry/gabarito) by the Gabarito Project
+  Authors, and [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) and
+  [Atkinson Hyperlegible Mono](https://github.com/googlefonts/atkinson-hyperlegible-next-mono) by the Atkinson
+  Hyperlegible project authors.

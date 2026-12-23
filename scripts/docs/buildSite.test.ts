@@ -13,6 +13,7 @@ const STRAY_WORD = "periwinkle";
 const ADDRESS_ATTRIBUTE = /(?:href|src)="([^"]*)"/g;
 const EMBEDDED_PICTURE = "data:image/";
 const TWIN_FOLDER = "play/";
+const FONT_FILES = readdirSync(join(__dirname, "..", "..", "docs", "assets", "fonts")).map(font => `fonts/${font}`);
 
 function filesUnder(folder: string): string[] {
     return readdirSync(folder, {withFileTypes: true, recursive: true})
@@ -46,7 +47,7 @@ describe("docs site", () => {
     test("is one file per shown page with the index, style, script, search index and pictures", () => {
         withDocs({"docs/start/one.md": "# One\n\n![A counter](counter.png)"}, ({docsFolder, outputFolder}) => {
             const {files} = buildDocsSite({docsFolder, outputFolder});
-            expect(files).toEqual(["guides/two.html", "index.html", SEARCH_FILE, STYLE_FILE, SCRIPT_FILE, "start/counter.png", "start/one.html"].sort());
+            expect(files).toEqual([...FONT_FILES, "guides/two.html", "index.html", SEARCH_FILE, STYLE_FILE, SCRIPT_FILE, "start/counter.png", "start/one.html"].sort());
             expect(filesUnder(outputFolder)).toEqual([...files, SITE_FILES_FILE].sort());
             expect(readFileSync(join(outputFolder, "start", "one.html"), "utf8").includes(`<img src="../start/counter.png" alt="A counter" width="${PICTURE_WIDTH_PX}" height="${PICTURE_HEIGHT_PX}">`)).toBe(true);
         });
@@ -80,7 +81,7 @@ describe("docs site", () => {
                 [`docs/${MENU_FILE}`]: menuText([{title: "Start", pages: [shownFixturePage("start/one", "Page one")]}]),
             });
             buildDocsSite({docsFolder, outputFolder});
-            expect(filesUnder(outputFolder)).toEqual(["index.html", "play/index.html", SEARCH_FILE, SITE_FILES_FILE, STYLE_FILE, SCRIPT_FILE, "start/one.html"].sort());
+            expect(filesUnder(outputFolder)).toEqual([...FONT_FILES, "index.html", "play/index.html", SEARCH_FILE, SITE_FILES_FILE, STYLE_FILE, SCRIPT_FILE, "start/one.html"].sort());
         });
     });
 
@@ -96,13 +97,13 @@ describe("docs site", () => {
             expect(one.includes("<p>The first page. See <a href=\"../guides/two.html#deep-part\">two</a>.</p>")).toBe(true);
             expect(one.includes("<li><a href=\"../start/one.html\" aria-current=\"page\">Page one</a></li>")).toBe(true);
             expect(one.includes("<li><a href=\"../guides/two.html\">Page &lt;two&gt;</a></li>")).toBe(true);
-            expect(one.includes("<a href=\"../play/?page=start/one\">Read this page inside the engine</a>")).toBe(true);
+            expect(one.includes("<a href=\"../play/?page=start/one\">Open the interactive version</a>")).toBe(true);
             expect(one.includes("<a class=\"next\" rel=\"next\" href=\"../guides/two.html\"><span>Next</span>Page &lt;two&gt;</a>")).toBe(true);
             expect(one.includes("rel=\"prev\"")).toBe(false);
             expect(two.includes("rel=\"prev\"")).toBe(true);
             expect(two.includes("<li class=\"deeper\"><a href=\"#deeper\">Deeper</a></li>")).toBe(true);
             expect(two.includes("<a href=\"#deepest\">")).toBe(false);
-            expect(index.includes("<a href=\"play/\">Read this page inside the engine</a>")).toBe(true);
+            expect(index.includes("<a href=\"play/\">Open the interactive version</a>")).toBe(true);
             expect(index.includes("aria-current")).toBe(false);
         });
     });
@@ -131,9 +132,25 @@ describe("docs site", () => {
         });
     });
 
-    test("the picture of an example leads to the page's interactive version", () => {
-        builtPages({"docs/start/one.md": "# One\n\n<!-- example: examples/counter Counter.count -->\n![A counter](counter.png)"}, pageHtml => {
+    test("the style finds its fonts in the site", () => {
+        builtPages({}, (pageHtml, outputFolder) => {
+            const fonts = [...pageHtml(STYLE_FILE).matchAll(/url\("([^"]+)"\)/g)].map(([, address]) => address);
+            expect([fonts.length, fonts.filter(font => !existsSync(join(outputFolder, font)))]).toEqual([3, []]);
+        });
+    });
+
+    test("live values and press words are plain text", () => {
+        const page = "# One\n\n<!-- example: examples/counter -->\n![A counter](counter.png)\n\nIt is `1`<!-- live: Counter.count --> or 1<!-- live: Counter.count -->, `a` **b**.";
+        builtPages({"docs/start/one.md": page}, pageHtml => {
+            expect(pageHtml("start/one.html").includes("<p>It is 1 or 1, <code>a</code> <strong>b</strong>.</p>")).toBe(true);
+        });
+    });
+
+    test("the picture of an example leads to its heading in the interactive version", () => {
+        const example = "<!-- example: examples/counter Counter.count -->\n![A counter](counter.png)";
+        builtPages({"docs/start/one.md": `# One\n\n${example}\n\n## A part\n\n${example}`}, pageHtml => {
             const html = pageHtml("start/one.html");
+            expect(html.includes("<figure><a href=\"../play/?page=start/one&amp;heading=a-part\"><img src=\"../start/counter.png\"")).toBe(true);
             expect(html.includes("<figure><a href=\"../play/?page=start/one\"><img src=\"../start/counter.png\"")).toBe(true);
             expect(html.includes("<span>Play with this example</span></a></figure>")).toBe(true);
         });

@@ -10,10 +10,6 @@
   "fields": {
     "siteName": "JsEngine",
     "repositoryUrl": "https://github.com/CatbotBox/JsEngine",
-    "pictures": [
-      {"path": "images/first-game.png"},
-      {"path": "images/flock.png"},
-      {"path": "images/crate-tower.png"}
-    ]
+    "pictures": []
   }
 }

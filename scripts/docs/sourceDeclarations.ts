@@ -47,12 +47,23 @@ export function declarationText(file: string, text: string, name: string): strin
     return withoutCommonIndentation(nodes.map(node => textWithIndentation(source, node)).join("\n"));
 }
 
-function isChangeableField(member: ts.ClassElement): boolean {
+function isChangeableField(member: ts.PropertyDeclaration): boolean {
     const hidden = ts.ModifierFlags.Private | ts.ModifierFlags.Protected | ts.ModifierFlags.Static | ts.ModifierFlags.Readonly;
-    return ts.isPropertyDeclaration(member) && (ts.getCombinedModifierFlags(member) & hidden) === 0;
+    return (ts.getCombinedModifierFlags(member) & hidden) === 0;
 }
 
-export function changeableFieldsOfClass(file: string, text: string, className: string): readonly string[] | undefined {
-    const found = parsedSource(file, text).statements.filter(ts.isClassDeclaration).find(statement => statement.name?.text === className);
-    return found?.members.filter(isChangeableField).flatMap(member => memberName(member) ?? []);
+function initialText(source: ts.SourceFile, value: ts.Expression | undefined): string | undefined {
+    if (value === undefined) return undefined;
+    if (ts.isStringLiteral(value)) return value.text;
+    if (!ts.isIdentifier(value)) return value.getText();
+    const constants = source.statements.filter(ts.isVariableStatement).flatMap(statement => [...statement.declarationList.declarations]);
+    return initialText(source, constants.find(constant => constant.name.getText() === value.text)?.initializer);
+}
+
+export function changeableFieldsOfClass(file: string, text: string, className: string): ReadonlyMap<string, string | undefined> | undefined {
+    const source = parsedSource(file, text);
+    const found = source.statements.filter(ts.isClassDeclaration).find(statement => statement.name?.text === className);
+    if (found === undefined) return undefined;
+    const fields = found.members.filter(ts.isPropertyDeclaration).filter(isChangeableField);
+    return new Map(fields.map(field => [field.name.getText(), initialText(source, field.initializer)]));
 }

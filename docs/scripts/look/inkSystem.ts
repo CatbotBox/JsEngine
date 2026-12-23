@@ -1,10 +1,8 @@
 import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UiBox, UiScroll, UiText, UiTextField} from "@jsengine/engine/ui";
-import {UiRichTextTheme} from "@jsengine/engine/ui/richText";
 import {ReaderSearchSystem} from "../search/searchSystem";
 import {ReaderSystem} from "../shell/readerSystem";
-import {ReaderMarkSystem} from "../stage/markSystem";
 import type {DocsPalette} from "../../generated/config";
 import {Ink} from "./ink";
 import {inkOf, paletteOf} from "./readerLook";
@@ -22,7 +20,7 @@ export class ReaderInkSystem extends ReaderSystem {
     private _paintedStamp = 0;
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [ReaderSearchSystem, ReaderMarkSystem];
+        return [ReaderSearchSystem];
     }
 
     onUpdate(): void {
@@ -33,7 +31,6 @@ export class ReaderInkSystem extends ReaderSystem {
         this._scrolls.stream({read: {scroll: UiScroll}}, {...filter, includeEntity: true, includeDisabled: true}).forEach(({entity}) => void scrolls.push(entity));
         for (const [entity, ink] of inks) this.paint(entity, ink, palette);
         for (const entity of scrolls) paintInto(this.entityManager.getComponent<UiScroll>(entity, UiScroll)!, {trackColor: palette.page, thumbColor: palette.line});
-        if (palette !== this._painted) this.paintLinks(palette);
         this._painted = palette;
         this._paintedStamp = this.world.changeStamps.advance();
     }
@@ -47,17 +44,5 @@ export class ReaderInkSystem extends ReaderSystem {
         if (box === undefined) return;
         const active = inkOf(palette, ink.activeFill) ?? TextColor.DEFAULT;
         paintInto(box, {background: inkOf(palette, ink.fill) ?? TextColor.DEFAULT, hoveredBackground: active, pressedBackground: active, focusedBackground: active});
-    }
-
-    private paintLinks(palette: Readonly<DocsPalette>): void {
-        paintInto(this.world.resources.getOrCreate(UiRichTextTheme), {
-            linkForeground: palette.link,
-            hoveredLinkForeground: palette.strong,
-            pressedLinkForeground: palette.strong,
-            focusedLinkForeground: palette.page,
-            hoveredLinkBackground: palette.hovered,
-            pressedLinkBackground: palette.line,
-            focusedLinkBackground: palette.link,
-        });
     }
 }

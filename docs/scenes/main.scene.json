@@ -36,19 +36,24 @@
           "bar": 5,
           "barTitle": 7,
           "page": 3,
-          "stage": 4,
           "backdrop": 11,
           "menu": 12,
           "menuClose": 16,
           "menuList": 19,
           "menuKeys": 21,
+          "menuPlain": 32,
           "menuTheme": 23,
           "search": 24,
           "searchField": 27,
           "searchStatus": 30,
           "searchResults": 31,
           "notice": 9,
-          "noticeText": 10
+          "noticeText": 10,
+          "barMenu": 6,
+          "barSearch": 8,
+          "menuSearch": 18,
+          "searchClose": 28,
+          "menuThemeText": 39
         }
       }
     },
@@ -56,26 +61,6 @@
       "id": 3,
       "name": "page",
       "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 2
-        },
-        "UiOffset": {},
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 1,
-          "heightMode": "fixed",
-          "height": 1
-        },
-        "UiLayout": {
-          "clip": true
-        }
-      }
-    },
-    {
-      "id": 4,
-      "name": "stage",
-      "enabled": false,
       "components": {
         "Parent": {
           "entity": 2
@@ -129,23 +114,43 @@
         "Parent": {
           "entity": 5
         },
-        "UiText": {
-          "text": " Menu "
-        },
         "UiBox": {
-          "cornerRadius": 0.3
+          "cornerRadius": 0.8
         },
         "Ink": {
-          "text": "link",
-          "fill": "raised",
-          "activeFill": "line"
+          "fill": "page",
+          "activeFill": "hovered"
         },
         "UiInteractable": {},
         "UiFocusable": {},
         "ReaderButton": {
           "action": "ToggleMenu"
         },
-        "UiSize": {}
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "barMenuText",
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "Menu"
+        },
+        "Ink": {
+          "text": "link"
+        }
       }
     },
     {
@@ -177,23 +182,43 @@
         "Parent": {
           "entity": 5
         },
-        "UiText": {
-          "text": " Search "
-        },
         "UiBox": {
-          "cornerRadius": 0.3
+          "cornerRadius": 0.8
         },
         "Ink": {
-          "text": "link",
-          "fill": "raised",
-          "activeFill": "line"
+          "fill": "page",
+          "activeFill": "hovered"
         },
         "UiInteractable": {},
         "UiFocusable": {},
         "ReaderButton": {
           "action": "OpenSearch"
         },
-        "UiSize": {}
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "barSearchText",
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "Search"
+        },
+        "Ink": {
+          "text": "link"
+        }
       }
     },
     {
@@ -316,7 +341,7 @@
         },
         "UiBox": {},
         "Ink": {
-          "fill": "raised"
+          "fill": "page"
         }
       }
     },
@@ -332,7 +357,8 @@
           "direction": "row",
           "paddingLeft": 2,
           "paddingRight": 1,
-          "justify": "spaceBetween"
+          "justify": "spaceBetween",
+          "align": "center"
         }
       }
     },
@@ -364,23 +390,43 @@
         "Parent": {
           "entity": 14
         },
-        "UiText": {
-          "text": " Close "
-        },
         "UiBox": {
-          "cornerRadius": 0.3
+          "cornerRadius": 0.8
         },
         "Ink": {
-          "text": "link",
           "fill": "raised",
-          "activeFill": "line"
+          "activeFill": "hovered"
         },
         "UiInteractable": {},
         "UiFocusable": {},
         "ReaderButton": {
           "action": "ClosePanel"
         },
-        "UiSize": {}
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 36,
+      "name": "menuCloseText",
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiText": {
+          "text": "Close"
+        },
+        "Ink": {
+          "text": "link"
+        }
       }
     },
     {
@@ -406,16 +452,12 @@
         "Parent": {
           "entity": 17
         },
-        "UiText": {
-          "text": " Search  / "
-        },
         "UiBox": {
-          "cornerRadius": 0.3
+          "cornerRadius": 0.8
         },
         "Ink": {
-          "text": "quiet",
-          "fill": "page",
-          "activeFill": "line"
+          "fill": "raised",
+          "activeFill": "hovered"
         },
         "UiInteractable": {},
         "UiFocusable": {},
@@ -423,7 +465,33 @@
           "action": "OpenSearch"
         },
         "UiSize": {
-          "widthMode": "fill"
+          "widthMode": "fill",
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 37,
+      "name": "menuSearchText",
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiText": {
+          "text": "Search  /"
+        },
+        "Ink": {
+          "text": "quiet"
+        },
+        "UiScale": {
+          "scale": 0.886
         }
       }
     },
@@ -463,7 +531,7 @@
           "direction": "column",
           "paddingLeft": 2,
           "paddingRight": 2,
-          "gap": 1
+          "gap": 0.5
         }
       }
     },
@@ -476,7 +544,7 @@
           "entity": 20
         },
         "UiText": {
-          "text": "/ search, T colours\nN next, P previous\nAlt+Left goes back\nK pause, Period step\nL slow, R start again",
+          "text": "/ search, T colours\nN next, P previous\nAlt+Left goes back",
           "wrap": "word"
         },
         "Ink": {
@@ -487,7 +555,70 @@
           "width": 19
         },
         "UiScale": {
-          "scale": 0.88
+          "scale": 0.886
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "menuPlainRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "menuPlain",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 33
+        },
+        "UiBox": {
+          "cornerRadius": 0.8
+        },
+        "Ink": {
+          "fill": "raised",
+          "activeFill": "hovered"
+        },
+        "UiInteractable": {},
+        "UiFocusable": {},
+        "ReaderButton": {
+          "action": "OpenPlainPage"
+        },
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 38,
+      "name": "menuPlainText",
+      "components": {
+        "Parent": {
+          "entity": 32
+        },
+        "UiText": {
+          "text": "Read as plain page"
+        },
+        "Ink": {
+          "text": "link"
+        },
+        "UiScale": {
+          "scale": 0.886
         }
       }
     },
@@ -512,23 +643,46 @@
         "Parent": {
           "entity": 22
         },
-        "UiText": {
-          "text": ""
-        },
         "UiBox": {
-          "cornerRadius": 0.3
+          "cornerRadius": 0.8
         },
         "Ink": {
-          "text": "link",
           "fill": "raised",
-          "activeFill": "line"
+          "activeFill": "hovered"
         },
         "UiInteractable": {},
         "UiFocusable": {},
         "ReaderButton": {
           "action": "SwitchTheme"
         },
-        "UiSize": {}
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 39,
+      "name": "menuThemeText",
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiText": {
+          "text": ""
+        },
+        "Ink": {
+          "text": "link"
+        },
+        "UiScale": {
+          "scale": 0.886
+        }
       }
     },
     {
@@ -551,7 +705,7 @@
           "clip": true
         },
         "UiBox": {
-          "cornerRadius": 0.3
+          "cornerRadius": 0.8
         },
         "Ink": {
           "fill": "line"
@@ -581,10 +735,10 @@
           "clip": true
         },
         "UiBox": {
-          "cornerRadius": 0.3
+          "cornerRadius": 0.8
         },
         "Ink": {
-          "fill": "raised"
+          "fill": "page"
         }
       }
     },
@@ -601,7 +755,8 @@
           "paddingLeft": 2,
           "paddingRight": 1,
           "paddingBottom": 1,
-          "gap": 1
+          "gap": 1,
+          "align": "center"
         }
       }
     },
@@ -619,15 +774,21 @@
           "maxLength": 80,
           "selectOnFocus": true
         },
-        "UiBox": {},
+        "UiBox": {
+          "cornerRadius": 0.8
+        },
         "Ink": {
           "text": "strong",
-          "fill": "page"
+          "fill": "raised"
         },
         "UiSize": {
           "widthMode": "fill"
         },
-        "UiFocusable": {}
+        "UiFocusable": {},
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
       }
     },
     {
@@ -638,23 +799,43 @@
         "Parent": {
           "entity": 26
         },
-        "UiText": {
-          "text": " Close "
-        },
         "UiBox": {
-          "cornerRadius": 0.3
+          "cornerRadius": 0.8
         },
         "Ink": {
-          "text": "link",
           "fill": "raised",
-          "activeFill": "line"
+          "activeFill": "hovered"
         },
         "UiInteractable": {},
         "UiFocusable": {},
         "ReaderButton": {
           "action": "ClosePanel"
         },
-        "UiSize": {}
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 40,
+      "name": "searchCloseText",
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": "Close"
+        },
+        "Ink": {
+          "text": "link"
+        }
       }
     },
     {

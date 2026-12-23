@@ -1,4 +1,4 @@
-import {copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "fs";
+import {copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {dirname, join, resolve} from "path";
 import {gzipSync} from "zlib";
 import {pathInside} from "./docsFiles";
@@ -14,6 +14,8 @@ export const SITE_FILES_FILE = "site-files.json";
 const REPOSITORY_FOLDER = resolve(__dirname, "..", "..");
 export const DEFAULT_OUTPUT_FOLDER = join(REPOSITORY_FOLDER, "dist", "docs");
 export const DEFAULT_INTERACTIVE_FOLDER_NAME = "play";
+const FONTS_FOLDER = join(REPOSITORY_FOLDER, "docs", "assets", "fonts");
+const BUILT_FONTS_FOLDER = "fonts";
 const OUTPUT_OPTION = "--out";
 const BYTES_PER_KIB = 1024;
 
@@ -40,10 +42,10 @@ function writeSiteFile(outputFolder: string, file: string, text: string): void {
     writeFileSync(path, text);
 }
 
-function copySiteFile(sourceFolder: string, outputFolder: string, file: string): void {
+function copySiteFile(source: string, outputFolder: string, file: string): void {
     const path = join(outputFolder, file);
     mkdirSync(dirname(path), {recursive: true});
-    copyFileSync(join(sourceFolder, file), path);
+    copyFileSync(source, path);
 }
 
 function removeFilesOfLastBuild(outputFolder: string): void {
@@ -70,13 +72,17 @@ export function buildDocsSite({outputFolder, interactiveFolderName = DEFAULT_INT
         [SEARCH_FILE, JSON.stringify(content.pages.flatMap(searchEntriesOf))],
     ]);
     const images = [...new Set(rendered.flatMap(({imageFiles}) => imageFiles))];
-    const files = [...texts.keys(), ...images].sort();
+    const copies = new Map([
+        ...images.map((image): [string, string] => [image, join(content.menu.docsFolder, image)]),
+        ...readdirSync(FONTS_FOLDER).map((font): [string, string] => [`${BUILT_FONTS_FOLDER}/${font}`, join(FONTS_FOLDER, font)]),
+    ]);
+    const files = [...texts.keys(), ...copies.keys()].sort();
     const inInteractiveFolder = files.find(file => file.split("/")[0] === interactiveFolderName);
     if (inInteractiveFolder !== undefined) throw new Error(`${inInteractiveFolder} would be written into the folder of the interactive version`);
 
     removeFilesOfLastBuild(outputFolder);
     for (const [file, text] of texts) writeSiteFile(outputFolder, file, text);
-    for (const image of images) copySiteFile(content.menu.docsFolder, outputFolder, image);
+    for (const [file, source] of copies) copySiteFile(source, outputFolder, file);
     writeSiteFile(outputFolder, SITE_FILES_FILE, JSON.stringify(files));
     return {outputFolder, files};
 }

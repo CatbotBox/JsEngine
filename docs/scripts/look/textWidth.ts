@@ -1,16 +1,28 @@
 import type {World} from "@jsengine/engine/core";
-import {uiTextMetricsOf} from "@jsengine/engine/ui";
+import {glyphColumnsOf, UI_HEADING_FACE, UI_PROSE_FACE, uiTextMetricsOf} from "@jsengine/engine/ui";
+import type {UiRichTextFont} from "@jsengine/engine/ui/richText";
 import type {ReaderMetrics} from "./readerMetrics";
 
 const SIDES = 2;
 
 export type TextWidth = (text: string) => number;
+export type FontWidths = Readonly<Record<UiRichTextFont, TextWidth>>;
 
-export function textWidthOf(world: World): TextWidth {
-    const metrics = uiTextMetricsOf(world);
-    return text => [...text].reduce((total, character) => total + metrics.advanceOf(character.codePointAt(0)!), 0);
+function widthOf(text: string, advanceOf: (codePoint: number) => number): number {
+    let total = 0;
+    for (const character of text) total += advanceOf(character.codePointAt(0)!);
+    return total;
 }
 
-export function buttonColumnsOf(widthOf: TextWidth, {smallScale, buttonPaddingColumns}: ReaderMetrics, text: string): number {
-    return Math.ceil(widthOf(text) * smallScale) + SIDES * buttonPaddingColumns;
+export function fontWidthsOf(world: World): FontWidths {
+    const metrics = uiTextMetricsOf(world);
+    return {
+        prose: text => widthOf(text, codePoint => metrics.advanceOf(codePoint, UI_PROSE_FACE)),
+        heading: text => widthOf(text, codePoint => metrics.advanceOf(codePoint, UI_HEADING_FACE)),
+        code: text => widthOf(text, glyphColumnsOf),
+    };
+}
+
+export function buttonColumnsOf({prose}: FontWidths, {smallScale, buttonPaddingColumns}: ReaderMetrics, text: string): number {
+    return Math.ceil(prose(text) * smallScale) + SIDES * buttonPaddingColumns;
 }

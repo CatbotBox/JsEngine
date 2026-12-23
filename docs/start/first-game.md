@@ -4,7 +4,7 @@ In this page you make a small game: a square that you move with the arrow keys, 
 it up. It takes about ten minutes. You need the engine's folder with its packages installed, and
 [bun](https://bun.sh). Run all commands from the engine's folder.
 
-<!-- example: examples/first-game PlayerMovement.speedUnitsPerSecond Coin.value -->
+<!-- example: examples/first-game 5:3 PlayerMovement.speedUnitsPerSecond Coin.value -->
 ![The finished game: a blue square, a yellow coin and the score in the corner](../images/first-game.png)
 
 This is the finished game. Move with the arrow keys or WASD. The square has a component named `PlayerMovement`, and the coin

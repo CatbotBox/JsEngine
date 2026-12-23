@@ -1,4 +1,7 @@
+import {readFileSync} from "fs";
+import {dirname, join} from "path";
 import {describe, expect, test} from "../../src/engine/testing/harness";
+import {decodePng} from "../../src/engine/assets/image/png";
 import {World} from "../../src/engine/core";
 import {HostedProject, hostedProjectWorld, HostedProjects, installHostedProjects} from "../../src/engine/hostedWorlds";
 import type {HostedProjectTable, HostedWorldBackend} from "../../src/engine/hostedWorlds";
@@ -8,11 +11,11 @@ import {sceneEntitiesInCreationOrder} from "../../src/engine/scene";
 import {nodePlatform} from "../../src/hosts/terminal";
 import {generatedCellsHostedProjects} from "../../docs/generated/projects.cells";
 import {generatedPixelsHostedProjects} from "../../docs/generated/projects.pixels";
+import {exampleMarkerOf} from "../../docs/scripts/text/exampleMarker";
 import {hostedProjectPathsOf} from "../../src/toolchain/project";
 import {everyPage, readDocsContent, withInnerBlocks} from "./docsPages";
 import type {DocsContent} from "./docsPages";
 import {DOCS_FOLDER} from "./docsFiles";
-import {exampleMarkerOf} from "./pageMarkers";
 
 const TICKS_PER_SECOND = 60;
 const TICK_MS = MS_PER_SECOND / TICKS_PER_SECOND;
@@ -39,6 +42,17 @@ describe("the examples in the documentation", () => {
     test("the project of the documentation can run exactly the examples its pages show", () => {
         const content = readDocsContent();
         expect([...hostedProjectPathsOf(content.menu.docsFolder)].sort()).toEqual(shownExamples(content));
+    });
+
+    test("the picture of an example has the shape of its live world", () => {
+        for (const {address, blocks} of everyPage(readDocsContent())) {
+            blocks.forEach((block, index) => {
+                const marker = block.kind === "comment" ? exampleMarkerOf(block.text) : undefined, image = blocks[index + 1];
+                if (marker === undefined || image.kind !== "image") return;
+                const {width, height} = decodePng(readFileSync(join(DOCS_FOLDER, dirname(address), image.path)), {inflate: nodePlatform().inflate});
+                expect([image.path, width / height]).toEqual([image.path, marker.shape.width / marker.shape.height]);
+            });
+        }
     });
 
     for (const table of TABLES) {

@@ -20,8 +20,8 @@ export interface ReaderRunOptions {
 
 const READER_PROJECT = ".";
 const DEFAULT_ROWS = 40;
-const DRAWN_COLUMN_PX = 11;
-const DRAWN_ROW_PX = 22;
+const DRAWN_COLUMN_PX = 10;
+const DRAWN_ROW_PX = 20;
 const TICKS_TO_OPEN = 5;
 const TICKS_TO_ANSWER = 12;
 const HALF = 0.5;
