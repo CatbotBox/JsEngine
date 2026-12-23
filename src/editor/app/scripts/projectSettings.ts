@@ -37,7 +37,8 @@ export class EditorAppProjectSettingsSystem extends EditorAppDialogSystem<Projec
     private _closing = false;
 
     protected spawn(project: EditorAppProject): ProjectSettingsModal {
-        const model = this._model = project.projectSettings = new ProjectSettingsModel(projectSettingsServicesOf(project));
+        const model = this._model = project.projectSettings = new ProjectSettingsModel(projectSettingsServicesOf(project), project.keptSettings);
+        project.keptSettings = undefined;
         this._stopFollowingFiles = project.workspace?.session.files.onChange(change => void model.filesChanged(change.paths)) ?? nothingToStop;
         this._shownRoots = NO_ROOTS;
         this._shownTab = this._shownRevision = NOT_SHOWN;

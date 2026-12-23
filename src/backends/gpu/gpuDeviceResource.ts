@@ -13,6 +13,11 @@ const NO_OTHER_CANVASES = "This GpuDeviceResource draws on one canvas only: make
 
 export type GpuEntryPoint = Pick<GPU, "requestAdapter" | "getPreferredCanvasFormat">;
 
+export interface OpenedGpuDevice {
+    readonly device: GPUDevice;
+    readonly format: GPUTextureFormat;
+}
+
 export type GpuCanvasAttacher = (canvas: OffscreenCanvas) => GpuFrame;
 
 export interface GpuRepeatedFrameSkipping {
@@ -50,10 +55,18 @@ export class GpuDeviceResource extends Resource {
     public static async request(
         canvas: OffscreenCanvas, gpu: GpuEntryPoint, onLost: (message: string) => void, repeatedFrameSkippingOrNone?: GpuRepeatedFrameSkippingFactory,
     ): Promise<GpuDeviceResource> {
+        return GpuDeviceResource.drawingOn(canvas, await GpuDeviceResource.open(gpu), onLost, repeatedFrameSkippingOrNone);
+    }
+
+    public static async open(gpu: GpuEntryPoint): Promise<OpenedGpuDevice> {
         const adapter = await gpu.requestAdapter();
         if (adapter === null) throw new Error("no WebGPU adapter is available");
-        const device = await adapter.requestDevice();
-        const format = gpu.getPreferredCanvasFormat();
+        return {device: await adapter.requestDevice(), format: gpu.getPreferredCanvasFormat()};
+    }
+
+    public static drawingOn(
+        canvas: OffscreenCanvas, {device, format}: OpenedGpuDevice, onLost: (message: string) => void, repeatedFrameSkippingOrNone?: GpuRepeatedFrameSkippingFactory,
+    ): GpuDeviceResource {
         const configure = (target: OffscreenCanvas): GPUCanvasContext => {
             const context = target.getContext("webgpu");
             if (context === null) throw new Error("the canvas has no webgpu context");

@@ -17,12 +17,12 @@ import type {
     CollabRevertPrefab,
     CollabSetFields,
     CollabSetResource,
-    CollabTransformValues,
     CollabUpdatePrefab,
 } from "../project/collabProtocol";
 import {EditorClientClosedError} from "./editorClient";
 import type {CollabRecords} from "./collabRecords";
 import {isInlineAssetSummary} from "./fieldValueText";
+import {applyTransform, transformOf} from "./entityTransforms";
 import {HOLDS_NO_ENTITIES, IS_ENTITY} from "./undoStack";
 import type {EditorRequester, EntityValueShape, EntityValueShapes} from "./undoStack";
 
@@ -54,7 +54,6 @@ export interface AppliedOperation {
     readonly droppedEdits: number;
 }
 
-export const TRANSFORM_TYPE_NAMES: readonly string[] = ["LocalPosition", "LocalRotation", "LocalScale"];
 export const NO_INVERSE: readonly CollabPathedOperation[] = [];
 
 const ONE_EDIT = 1;
@@ -126,33 +125,6 @@ export function documentRootIndex(document: SceneDocument): number {
     return index === NOT_FOUND ? FIRST : index;
 }
 
-export async function transformOf(world: CollabWorld, entity: Entity): Promise<CollabTransformValues> {
-    const details = await world.raw.request({op: "getEntity", entity});
-    const transform: Record<string, SceneJsonObject | null> = {};
-    for (const typeName of TRANSFORM_TYPE_NAMES) {
-        const component = details.components.find(candidate => candidate.typeName === typeName);
-        transform[typeName] = component === undefined ? null : sendableFields(component.fields);
-    }
-    return transform;
-}
-
-async function applyTransform(world: CollabWorld, entity: Entity, transform: CollabTransformValues): Promise<void> {
-    const details = await world.raw.request({op: "getEntity", entity});
-    for (const [typeName, values] of Object.entries(transform)) {
-        const present = details.components.some(component => component.typeName === typeName);
-        if (values === null) {
-            if (present) await world.raw.request({op: "removeComponent", entity, typeName});
-            continue;
-        }
-        if (!present) {
-            await world.raw.request({op: "addComponent", entity, typeName, values});
-            continue;
-        }
-        const edits: EditorFieldEdit[] = Object.entries(values).map(([key, value]) => ({entity, typeName, key, value}));
-        if (edits.length > 0) await world.raw.request({op: "setFields", edits});
-    }
-}
-
 export async function destroyInverseOf(world: CollabWorld, path: string, entity: Entity): Promise<readonly CollabPathedOperation[]> {
     const {records} = world;
     const serialized = await world.raw.request({op: "serializeEntities", entities: [entity]});
@@ -178,7 +150,7 @@ export async function reparentInverseOf(world: CollabWorld, path: string, entity
         target,
         parent: parent === null ? null : records.recordIdIn(path, parent),
         after: records.afterOf(entity),
-        transform: await transformOf(world, entity),
+        transform: await transformOf(world.raw, entity),
     };
     return onPath(path, [restore]);
 }
@@ -196,7 +168,7 @@ export async function moveBackOf(world: CollabWorld, path: string, entity: Entit
         parent: parent === null ? null : records.recordIdIn(path, parent),
         after: records.afterOf(entity),
         recordIds,
-        transform: await transformOf(world, entity),
+        transform: await transformOf(world.raw, entity),
     };
     return [{path: movedTo, op: back}];
 }
@@ -341,7 +313,7 @@ async function applyReparent(world: CollabWorld, path: string, op: CollabReparen
         const siblingIndex = records.siblingIndexFor(path, parent, op.after, entity);
         const request: SetParentRequest = siblingIndex === undefined ? {op: "setParent", entity, parent} : {op: "setParent", entity, parent, siblingIndex};
         await world.raw.request(request);
-        await applyTransform(world, entity, op.transform);
+        await applyTransform(world.raw, entity, op.transform);
         records.invalidate();
         return {inverse, droppedEdits: 0};
     } catch (error) {
@@ -366,7 +338,7 @@ async function applyMoveToScene(world: CollabWorld, path: string, op: CollabMove
         const placed: SetParentRequest = parent === null ? {op: "setParent", entity, parent, scene: {id: sceneId, path: op.scene}} : {op: "setParent", entity, parent};
         await world.raw.request(siblingIndex === undefined ? placed : {...placed, siblingIndex});
         await world.raw.request({op: "renumberSubtree", entity, recordIds: op.recordIds});
-        await applyTransform(world, entity, op.transform);
+        await applyTransform(world.raw, entity, op.transform);
         records.invalidate();
         return {inverse, droppedEdits: 0};
     } catch (error) {

@@ -1,11 +1,13 @@
 import type {Entity} from "@jsengine/engine/core";
 import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {Children} from "@jsengine/engine/translation";
-import {listThemeOf, UiBox, UiListSelection, UiTreeViewState} from "@jsengine/engine/ui";
+import {listThemeOf, UiBox, UiLayout, UiListSelection, UiTooltip, UiTreeViewState} from "@jsengine/engine/ui";
 import type {EditorEntitySystem, EditorSystemDetails, EditorSystemNode} from "../../editorProtocol";
 import {ACCESS_NOT_RECORDED_TEXT, SELECT_ONE_ENTITY_TEXT} from "../../model/entitySystemsPanel";
-import {NO_SYSTEMS_TEXT, rerunLabelText, SYSTEMS_LOADING_TEXT} from "../../model/systemTree";
+import {NOTHING_RECORDED_TEXT, ORDER_BLIND_SPOTS_TEXT, RUNS_BEFORE_TEXT, UNSTATED_ORDER_SECTION_TITLE} from "../../model/systemInspectorSummary";
+import {NO_SYSTEMS_TEXT, rerunLabelText, SYSTEMS_LOADING_TEXT, unorderedWarningText} from "../../model/systemTree";
 import {CELLS_APP_LOOK} from "./cellsAppLook";
+import {UNORDERED_MARKER_TEXT} from "./systemRowFill";
 import {CELLS_SYSTEMS_LOOK} from "./systemsLook";
 import {SystemsTestWorld} from "./systemsTestHarness";
 import type {SystemsPanelName} from "./systemsTestHarness";
@@ -13,6 +15,7 @@ import type {SystemsPanelName} from "./systemsTestHarness";
 const RUNNING = {enabled: true, running: true, suspendedWhileEditing: false};
 const PAUSED = {enabled: true, running: false, suspendedWhileEditing: true};
 const NO_NAMES: readonly string[] = [];
+const LONG_NAME_REPEATS = 9;
 const NODES: readonly EditorSystemNode[] = [
     {name: "InputSystem", depth: 0, isGroup: false, ...RUNNING, averageMs: 0.5},
     {name: "TranslationSystemGroup", depth: 0, isGroup: true, ...RUNNING},
@@ -23,7 +26,7 @@ const NODES: readonly EditorSystemNode[] = [
 ];
 const MOVE_DETAILS: EditorSystemDetails = {
     name: "MoveSystem", isGroup: false, ...PAUSED, groupPath: ["TranslationSystemGroup"], updateAfter: ["InputSystem"], updateBefore: NO_NAMES, updateLast: false, averageMs: 0.25,
-    accessRecorded: false, queries: [{required: ["Velocity"], excluded: [], streams: [{write: ["LocalPosition"], read: [], optional: []}]}],
+    accessRecorded: false, orderChecked: false, unordered: [], queries: [{required: ["Velocity"], excluded: [], streams: [{write: ["LocalPosition"], read: [], optional: []}]}],
 };
 const ENTITY_SYSTEMS: readonly EditorEntitySystem[] = [
     {name: "MoveSystem", groupPath: ["TranslationSystemGroup"], ...PAUSED, accessRecorded: false, components: [{typeName: "LocalPosition", access: "write"}, {typeName: "Velocity", access: "read"}]},
@@ -61,6 +64,24 @@ describe("the editor app's System Hierarchy panel", () => {
         expect([input.state, input.timing, move.state, move.timing]).toEqual(["running", "0.50 ms", "paused while editing", "—"]);
         expect([move.label.foreground, systems.rowLabeled(rerunLabelText("TranslationSystemGroup")).label.foreground]).toEqual([CELLS_APP_LOOK.note, CELLS_SYSTEMS_LOOK.rerunColor]);
         expect(input.label.trailingColumns).toBeGreaterThan("running".length);
+    });
+
+    test("marks a system that shares component data without a stated order and names the other one in its tooltip, until the order is stated", async () => {
+        const systems = await opened("systemsPanel"), unorderedWith = ["PhysicsStepSystem"];
+        const input = systems.rowLabeled("InputSystem"), trailing = input.label.trailingColumns;
+        expect([input.warning, systems.component(input.row, UiTooltip).text]).toEqual(["", ""]);
+        systems.editorWorld.systems = NODES.map(node => node.name === "InputSystem" ? {...node, unorderedWith} : node);
+        systems.workspace.systems.poll();
+        await systems.settle();
+        const marked = systems.rowLabeled("InputSystem");
+        expect([marked.warning, systems.component(marked.row, UiTooltip).text]).toEqual([UNORDERED_MARKER_TEXT, unorderedWarningText({unorderedWith})!]);
+        expect(marked.label.trailingColumns).toBeGreaterThan(trailing);
+        expect(systems.shownSystemRows().filter(row => row.warning.length > 0).map(row => row.label.text)).toEqual(["InputSystem"]);
+        systems.editorWorld.systems = NODES;
+        systems.workspace.systems.poll();
+        await systems.settle();
+        const stated = systems.rowLabeled("InputSystem");
+        expect([stated.warning, systems.component(stated.row, UiTooltip).text, stated.label.trailingColumns]).toEqual(["", "", trailing]);
     });
 
     test("says it is loading until the tree arrives and when the world has no systems", async () => {
@@ -150,8 +171,32 @@ describe("the editor app's system Inspector", () => {
         await systems.settle();
         await systems.settle();
         expect([systems.shown("inspectorEntityParts"), systems.shown("systemInspector")]).toEqual([false, true]);
-        const expected = ["MoveSystem", "System", "State", "paused while editing", "Average", "0.25 ms", "Group", "TranslationSystemGroup", "After", "InputSystem", "Before", "none", "Queries", "Query 1", "requires", "Velocity", "stream", "LocalPosition", ACCESS_NOT_RECORDED_TEXT];
+        const expected = ["MoveSystem", "System", "State", "paused while editing", "Average", "0.25 ms", "Group", "TranslationSystemGroup", "After", "InputSystem", "Before", "none", "Queries", "Query 1", "requires", "Velocity", "stream", "LocalPosition", NOTHING_RECORDED_TEXT];
         expect(missingTexts(systems, expected)).toEqual([]);
+    });
+
+    test("a system without a stated order shows the other system, which of the two runs first and the component data they share", async () => {
+        const systems = await opened("inspectorPanel");
+        systems.workspace.selectSystem("MoveSystem");
+        await systems.settle();
+        await systems.settle();
+        expect(missingTexts(systems, [UNSTATED_ORDER_SECTION_TITLE])).toEqual([UNSTATED_ORDER_SECTION_TITLE]);
+        const unordered = [{name: "PhysicsStepSystem", runsFirst: true, shared: [{typeName: "Friction", writes: false, otherWrites: true}]}];
+        systems.editorWorld.systemDetails.set(MOVE_DETAILS.name, {...MOVE_DETAILS, unordered});
+        systems.workspace.systems.poll();
+        await systems.settle();
+        await systems.settle();
+        expect(missingTexts(systems, [UNSTATED_ORDER_SECTION_TITLE, "PhysicsStepSystem", RUNS_BEFORE_TEXT, "the other writes", "Friction", ORDER_BLIND_SPOTS_TEXT])).toEqual([]);
+        const layoutOf = (name: string) => systems.component(systems.builtNamed(`systemInspector.${name}`), UiLayout).direction;
+        expect(layoutOf("unordered0Use0")).toBe("row");
+        const longName = "Friction".repeat(LONG_NAME_REPEATS);
+        systems.editorWorld.systemDetails.set(MOVE_DETAILS.name, {...MOVE_DETAILS, unordered: [{...unordered[0], shared: [{typeName: longName, writes: false, otherWrites: true}]}]});
+        systems.workspace.systems.poll();
+        await systems.settle();
+        await systems.settle();
+        expect([layoutOf("unordered0Use0"), missingTexts(systems, [longName])]).toEqual(["column", []]);
+        await systems.click(systems.builtNamed("systemInspector.unordered0Link"));
+        expect(systems.workspace.selectedSystem).toBe("PhysicsStepSystem");
     });
 
     test("a link selects the linked system, and selecting an entity brings the entity Inspector back", async () => {

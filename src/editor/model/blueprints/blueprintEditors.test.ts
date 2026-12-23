@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
+import {FILE_CONFLICT_TITLE} from "../fileConflicts";
 import {BlueprintEditors, UNSAVED_BLUEPRINT_TITLE} from "./blueprintEditors";
 import {setLiteral} from "./blueprintGraphActions";
 import {GRAPH_PATH, sampleText} from "./blueprintTestGraph";
@@ -72,5 +73,20 @@ describe("the open blueprints", () => {
         await editors.whenSettled();
         const removals = notices.filter(notice => notice.includes("removed"));
         expect([editors.paths, other.dirty, other.changedOnDisk, removals]).toEqual([[OTHER_PATH], true, true, [`info: ${GRAPH_PATH} was removed from the project, so its graph closed`]]);
+    });
+
+    test("unsaved graphs kept for a reload come back as unsaved, and one whose file changed in between says so", async () => {
+        const before = await editorsFixture(), after = await editorsFixture();
+        const graph = await before.editors.open(GRAPH_PATH), other = await before.editors.open(OTHER_PATH);
+        await before.editors.open(THIRD_PATH);
+        setLiteral(graph, "add", "b", 3);
+        setLiteral(other, "add", "b", 4);
+        await after.files.write(OTHER_PATH, sampleText().replace("\"a\": 2", "\"a\": 9"));
+        for (const kept of before.editors.changesToKeep()) await after.editors.restoreChanges(kept);
+        const restored = await after.editors.open(GRAPH_PATH), changed = await after.editors.open(OTHER_PATH);
+        expect([after.editors.paths, restored.dirty, restored.changedOnDisk, changed.dirty, changed.changedOnDisk]).toEqual([[GRAPH_PATH, OTHER_PATH], true, false, true, true]);
+        expect([restored.text, changed.text]).toEqual([graph.text, other.text]);
+        await after.editors.saveAll();
+        expect([after.files.text(GRAPH_PATH), after.prompts.askedTitles]).toEqual([graph.text, [FILE_CONFLICT_TITLE]]);
     });
 });

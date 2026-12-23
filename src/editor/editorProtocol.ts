@@ -146,6 +146,11 @@ export interface SerializeEntitiesRequest {
     readonly entities: readonly Entity[];
 }
 
+export interface GetEntityLinksRequest {
+    readonly op: "getEntityLinks";
+    readonly entity: Entity;
+}
+
 export interface EditorSceneRef {
     readonly id: number;
     readonly path: string | null;
@@ -386,6 +391,7 @@ export type EditorRequest =
     | RenumberSubtreeRequest
     | DuplicateEntitiesRequest
     | SerializeEntitiesRequest
+    | GetEntityLinksRequest
     | InstantiateEntitiesRequest
     | GetPrefabOverridesRequest
     | GetEntitySystemsRequest
@@ -629,6 +635,25 @@ export interface SerializeEntitiesResult {
     readonly report: SceneSaveReport;
 }
 
+export interface EditorLinkedComponent {
+    readonly entity: Entity;
+    readonly typeName: string;
+    readonly values: SceneJsonObject;
+    readonly linkingKeys: readonly string[];
+    readonly lostWithoutLinks: boolean;
+}
+
+export interface EditorLinkedResource {
+    readonly typeName: string;
+    readonly key: string;
+    readonly value: SceneJsonValue;
+}
+
+export interface EditorEntityLinks {
+    readonly components: readonly EditorLinkedComponent[];
+    readonly resources: readonly EditorLinkedResource[];
+}
+
 export interface InstantiateEntitiesResult {
     readonly roots: readonly Entity[];
     readonly entities: readonly Entity[];
@@ -671,6 +696,19 @@ export interface EditorSystemNode extends EditorSystemRunState {
     readonly isGroup: boolean;
     readonly rerunOf?: string;
     readonly averageMs?: number;
+    readonly unorderedWith?: readonly string[];
+}
+
+export interface EditorSharedComponent {
+    readonly typeName: string;
+    readonly writes: boolean;
+    readonly otherWrites: boolean;
+}
+
+export interface EditorUnorderedSystem {
+    readonly name: string;
+    readonly runsFirst: boolean;
+    readonly shared: readonly EditorSharedComponent[];
 }
 
 export interface SystemTreeResult {
@@ -699,6 +737,8 @@ export interface EditorSystemDetails extends EditorSystemRunState {
     readonly updateLast: boolean;
     readonly averageMs?: number;
     readonly accessRecorded: boolean;
+    readonly orderChecked: boolean;
+    readonly unordered: readonly EditorUnorderedSystem[];
     readonly queries: readonly EditorSystemQuery[];
 }
 
@@ -907,6 +947,7 @@ export interface EditorResultByOp {
     readonly renumberSubtree: RenumberSubtreeResult;
     readonly duplicateEntities: DuplicateEntitiesResult;
     readonly serializeEntities: SerializeEntitiesResult;
+    readonly getEntityLinks: EditorEntityLinks;
     readonly instantiateEntities: InstantiateEntitiesResult;
     readonly getPrefabOverrides: PrefabOverridesResult;
     readonly getEntitySystems: EntitySystemsResult;

@@ -15,6 +15,7 @@ export interface Platform {
     readonly answerQuitRequest?: (answer: QuitRequestAnswer) => void;
     readonly confirmLeaving?: (confirmation: LeaveConfirmation) => void;
     readonly holdQuitUntil?: (settled: () => Promise<unknown>) => () => void;
+    readonly holdReloadUntil?: (settled: () => Promise<unknown>) => () => void;
     readonly frameScheduler?: FrameScheduler;
 }
 

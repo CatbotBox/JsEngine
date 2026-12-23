@@ -105,6 +105,14 @@ describe("recreateSystems", () => {
         expect(kept.runs).toBe(RUNS_BEFORE_RECREATION);
     });
 
+    test("makes the change it is given once the old systems are gone and before the new ones are there", () => {
+        const world = freshWorld();
+        createSystems(world, [FirstListedSystem, KeptSystem]);
+        const seen: boolean[] = [];
+        recreateSystems(world, [FirstListedSystem], () => seen.push(world.hasSystem(FirstListedSystem), world.hasSystem(KeptSystem)));
+        expect([seen, world.hasSystem(FirstListedSystem)]).toEqual([[false, true], true]);
+    });
+
     test("keeps the update order when recreated systems share a group with kept ones", () => {
         const world = freshWorld();
         createSystems(world, [FirstListedSystem, KeptSystem, SecondListedSystem, OrderedAfterKeptSystem]);

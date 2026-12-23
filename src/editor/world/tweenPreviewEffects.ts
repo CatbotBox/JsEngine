@@ -21,6 +21,7 @@ export const TWEEN_PREVIEW_EFFECTS: Readonly<Record<EditorOp, TweenPreviewEffect
     renumberSubtree: "rejects",
     duplicateEntities: "rejects",
     serializeEntities: "ends",
+    getEntityLinks: "ends",
     instantiateEntities: "rejects",
     getPrefabOverrides: "keeps",
     getEntitySystems: "keeps",

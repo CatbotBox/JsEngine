@@ -7,6 +7,7 @@ import type {EditorStorage} from "../../model/editorStorage";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {FileTypeIcons} from "../../model/fileTypeIcons";
 import {GameCodeReport} from "../../model/gameCodeReport";
+import type {KeptProjectSettings} from "../../model/keptChanges";
 import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
 import {NO_CLIENT, ProjectSessionGameView} from "../../model/projectGameView";
 import type {ProjectGameView} from "../../model/projectGameView";
@@ -90,6 +91,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public projectPanel: ProjectPanel | undefined = undefined;
     public dataAssets: DataAssetsPanel | undefined = undefined;
     public projectSettings: ProjectSettingsModel | undefined = undefined;
+    public keptSettings: KeptProjectSettings | undefined = undefined;
     public stackMapper: StackMapper | undefined = undefined;
     public start: ProjectStart | undefined = undefined;
     private _sessionGameView: ProjectSessionGameView | undefined = undefined;
