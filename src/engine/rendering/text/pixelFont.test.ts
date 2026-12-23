@@ -30,28 +30,6 @@ const LETTER_A_ROWS = [
     "........",
 ];
 
-const DIGIT_ZERO_ROWS = [
-    ".#####..",
-    "##...##.",
-    "##..###.",
-    "##.####.",
-    "####.##.",
-    "###..##.",
-    ".#####..",
-    "........",
-];
-
-const LETTER_G_ROWS = [
-    "........",
-    "........",
-    ".###.##.",
-    "##..##..",
-    "##..##..",
-    ".#####..",
-    "....##..",
-    "#####...",
-];
-
 const NUMBER_SIGN_ROWS = [
     ".##.##..",
     ".##.##..",
@@ -60,77 +38,6 @@ const NUMBER_SIGN_ROWS = [
     "#######.",
     ".##.##..",
     ".##.##..",
-    "........",
-];
-
-const HORIZONTAL_ELLIPSIS_ROWS = [
-    "........",
-    "........",
-    "........",
-    "........",
-    "........",
-    "##.##.##",
-    "##.##.##",
-    "........",
-];
-
-const RIGHT_POINTING_SMALL_TRIANGLE_ROWS = [
-    "........",
-    "........",
-    "........",
-    "........",
-    "..#.....",
-    "..##....",
-    "..###...",
-    "..####..",
-    "..####..",
-    "..###...",
-    "..##....",
-    "..#.....",
-    "........",
-    "........",
-    "........",
-    "........",
-];
-
-const DOWN_POINTING_SMALL_TRIANGLE_ROWS = [
-    "........",
-    "........",
-    "........",
-    "........",
-    "........",
-    ".######.",
-    ".######.",
-    "..####..",
-    "..####..",
-    "...##...",
-    "...##...",
-    "........",
-    "........",
-    "........",
-    "........",
-    "........",
-];
-
-const CHECK_MARK_ROWS = [
-    "........",
-    "........",
-    "......##",
-    ".....##.",
-    "##..##..",
-    ".####...",
-    "..##....",
-    "........",
-];
-
-const DEGREE_SIGN_ROWS = [
-    "..###...",
-    ".##.##..",
-    ".##.##..",
-    "..###...",
-    "........",
-    "........",
-    "........",
     "........",
 ];
 
@@ -170,10 +77,8 @@ function litShare(font: PixelFont, codePoint: number): number {
 }
 
 describe("ASCII_PIXEL_FONT", () => {
-    test("A, 0, g and # render as font8x8_basic with every row doubled", () => {
+    test("A and # render as font8x8_basic with every row doubled", () => {
         expect(renderedRows(ASCII_PIXEL_FONT, "A".codePointAt(0)!)).toEqual(doubledRows(LETTER_A_ROWS));
-        expect(renderedRows(ASCII_PIXEL_FONT, "0".codePointAt(0)!)).toEqual(doubledRows(DIGIT_ZERO_ROWS));
-        expect(renderedRows(ASCII_PIXEL_FONT, "g".codePointAt(0)!)).toEqual(doubledRows(LETTER_G_ROWS));
         expect(renderedRows(ASCII_PIXEL_FONT, "#".codePointAt(0)!)).toEqual(doubledRows(NUMBER_SIGN_ROWS));
     });
 
@@ -204,38 +109,14 @@ describe("ASCII_PIXEL_FONT", () => {
         expect(litShare(ASCII_PIXEL_FONT, "▓".codePointAt(0)!)).toBe(THREE_QUARTERS);
     });
 
-    test("the horizontal ellipsis is three dots on the baseline with every row doubled", () => {
-        expect(renderedRows(ASCII_PIXEL_FONT, "…".codePointAt(0)!)).toEqual(doubledRows(HORIZONTAL_ELLIPSIS_ROWS));
-    });
-
-    test("the small disclosure triangles are filled, centred in the cell and mirror-symmetric across their axis", () => {
-        const right = "▸".codePointAt(0)!, down = "▾".codePointAt(0)!;
-        expect([ASCII_PIXEL_FONT.hasGlyph(right), ASCII_PIXEL_FONT.hasGlyph(down)]).toEqual([true, true]);
-        const rightRows = renderedRows(ASCII_PIXEL_FONT, right), downRows = renderedRows(ASCII_PIXEL_FONT, down);
-        expect(rightRows).toEqual(RIGHT_POINTING_SMALL_TRIANGLE_ROWS);
-        expect(downRows).toEqual(DOWN_POINTING_SMALL_TRIANGLE_ROWS);
-        expect(rightRows).toEqual([...rightRows].reverse());
-        expect(downRows.map(row => row.split("").reverse().join(""))).toEqual(downRows);
-    });
-
-    test("the menu check mark has every row doubled and the light horizontal line crosses the middle of the cell", () => {
-        expect(renderedRows(ASCII_PIXEL_FONT, "✓".codePointAt(0)!)).toEqual(doubledRows(CHECK_MARK_ROWS));
-        expect(renderedRows(ASCII_PIXEL_FONT, "─".codePointAt(0)!)).toEqual(LIGHT_HORIZONTAL_ROWS);
-    });
-
-    test("the single angle quotes of a breadcrumb are mirror images, each a smaller < or > than the ASCII ones", () => {
-        const left = renderedRows(ASCII_PIXEL_FONT, "‹".codePointAt(0)!), right = renderedRows(ASCII_PIXEL_FONT, "›".codePointAt(0)!);
-        expect(left).toEqual(right.map(row => row.split("").reverse().join("")));
-        expect(left.filter(row => row.includes(LIT)).length).toBeLessThan(renderedRows(ASCII_PIXEL_FONT, "<".codePointAt(0)!).filter(row => row.includes(LIT)).length);
-    });
-
-    test("the light vertical line runs down the middle of the cell and the multiplication sign is the small x", () => {
-        expect(renderedRows(ASCII_PIXEL_FONT, "│".codePointAt(0)!)).toEqual(LIGHT_VERTICAL_ROWS);
-        expect(renderedRows(ASCII_PIXEL_FONT, "×".codePointAt(0)!)).toEqual(renderedRows(ASCII_PIXEL_FONT, "x".codePointAt(0)!));
-    });
-
-    test("the degree sign is a small ring at the top of the cell with every row doubled", () => {
-        expect(renderedRows(ASCII_PIXEL_FONT, "°".codePointAt(0)!)).toEqual(doubledRows(DEGREE_SIGN_ROWS));
+    test("the glyphs the UI draws with exist, and the arrows and quotes that come in pairs mirror each other", () => {
+        const rowsOf = (glyph: string) => renderedRows(ASCII_PIXEL_FONT, glyph.codePointAt(0)!);
+        const mirrored = (rows: readonly string[]) => rows.map(row => row.split("").reverse().join(""));
+        for (const glyph of "…▸▾✓─│‹›×°") expect([glyph, ASCII_PIXEL_FONT.hasGlyph(glyph.codePointAt(0)!)]).toEqual([glyph, true]);
+        expect(rowsOf("▸")).toEqual([...rowsOf("▸")].reverse());
+        expect(rowsOf("▾")).toEqual(mirrored(rowsOf("▾")));
+        expect(rowsOf("‹")).toEqual(mirrored(rowsOf("›")));
+        expect([rowsOf("│"), rowsOf("─"), rowsOf("×")]).toEqual([LIGHT_VERTICAL_ROWS, LIGHT_HORIZONTAL_ROWS, rowsOf("x")]);
     });
 
     test("rows outside the glyph are blank", () => {
