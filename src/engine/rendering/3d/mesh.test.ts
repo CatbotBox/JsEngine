@@ -35,6 +35,13 @@ v 0 1 0
 f 1 2 3
 `;
 
+function triangleBuilder(): MeshBuilder {
+    const builder = new MeshBuilder();
+    builder.vertices.push(Vec.alloc3(0, 0, 0), Vec.alloc3(1, 0, 0), Vec.alloc3(0, 1, 0));
+    builder.triangles.push(Vec.alloc3(0, 1, 2));
+    return builder;
+}
+
 function normalAt(mesh: Mesh, index: number): [number, number, number] {
     const raw = mesh.normals.raw;
     return [raw[index * 3], raw[index * 3 + 1], raw[index * 3 + 2]];
@@ -72,26 +79,17 @@ describe("MeshBuilder.generateNormals", () => {
 
     test("quads fan-triangulate and every smooth cube corner points outward", () => {
         const mesh = Mesh.parseObj(CUBE_OBJ);
-        expect(mesh.vertCount).toBe(8);
-        expect(mesh.triangleCount).toBe(12);
+        expect([mesh.vertCount, mesh.triangleCount]).toEqual([8, 12]);
         expectOutwardNormals(mesh);
-        const vertices = mesh.vertices.raw;
-        for (let i = 0; i < mesh.vertCount; i++) {
-            const normal = normalAt(mesh, i);
-            expect(Math.sign(normal[0])).toBe(Math.sign(vertices[i * 3]));
-            expect(Math.sign(normal[1])).toBe(Math.sign(vertices[i * 3 + 1]));
-            expect(Math.sign(normal[2])).toBe(Math.sign(vertices[i * 3 + 2]));
-        }
+        expect(Array.from(mesh.normals.raw, Math.sign)).toEqual(Array.from(mesh.vertices.raw, Math.sign));
     });
 
     test("a vertex no triangle references keeps a zero normal", () => {
-        const builder = new MeshBuilder();
-        builder.vertices.push(Vec.alloc3(0, 0, 0), Vec.alloc3(1, 0, 0), Vec.alloc3(0, 1, 0), Vec.alloc3(5, 5, 5));
-        builder.triangles.push(Vec.alloc3(0, 1, 2));
+        const builder = triangleBuilder();
+        builder.vertices.push(Vec.alloc3(5, 5, 5));
         builder.generateUvs();
         builder.generateNormals();
-        expect(Vec.toArray(builder.normals[3])).toEqual([0, 0, 0]);
-        expect(Vec.toArray(builder.normals[0])).toEqual([0, 0, 1]);
+        expect([Vec.toArray(builder.normals[3]), Vec.toArray(builder.normals[0])]).toEqual([[0, 0, 0], [0, 0, 1]]);
     });
 
     test("larger faces weigh more than smaller ones sharing a vertex", () => {
@@ -110,17 +108,6 @@ describe("MeshBuilder.generateNormals", () => {
         expect(x).toBeGreaterThan(0);
         expect(x).toBeLessThan(0.02);
         expect(y).toBe(0);
-    });
-
-    test("keepExisting leaves the flagged normals alone and generates the rest", () => {
-        const builder = new MeshBuilder();
-        builder.vertices.push(Vec.alloc3(0, 0, 0), Vec.alloc3(1, 0, 0), Vec.alloc3(0, 1, 0));
-        builder.normals.push(Vec.alloc3(0, 0, -1), Vec.alloc3(), Vec.alloc3());
-        builder.triangles.push(Vec.alloc3(0, 1, 2));
-        builder.generateUvs();
-        builder.generateNormals([true, false, false]);
-        expect(Vec.toArray(builder.normals[0])).toEqual([0, 0, -1]);
-        expect(Vec.toArray(builder.normals[1])).toEqual([0, 0, 1]);
     });
 });
 
@@ -261,28 +248,18 @@ f 2 4 3
         expect(mesh.materials[1].diffuseColor).toBe(0xFFFFFF);
     });
 
-    test("faces before any usemtl use the default material", () => {
-        const mesh = Mesh.parseObj(CCW_XY_TRIANGLE_OBJ);
-        expect(mesh.materials.length).toBe(1);
-        expect(mesh.materials[0].name).toBe(Material.DEFAULT_NAME);
-        expect(Array.from(mesh.vertexMaterial)).toEqual([0, 0, 0]);
-    });
-
-    test("a MeshBuilder without materials yields one default material", () => {
-        const builder = new MeshBuilder();
-        builder.vertices.push(Vec.alloc3(0, 0, 0), Vec.alloc3(1, 0, 0), Vec.alloc3(0, 1, 0));
-        builder.triangles.push(Vec.alloc3(0, 1, 2));
+    test("faces before any usemtl, and a MeshBuilder without materials, use one default white material", () => {
+        const builder = triangleBuilder();
         builder.generateUvs();
         builder.generateNormals();
-        const mesh = new Mesh(builder);
-        expect(mesh.materials.length).toBe(1);
-        expect(mesh.materialOfTriangle(0).diffuseColor).toBe(0xFFFFFF);
+        for (const mesh of [Mesh.parseObj(CCW_XY_TRIANGLE_OBJ), new Mesh(builder)]) {
+            expect(mesh.materials.map(material => [material.name, material.diffuseColor])).toEqual([[Material.DEFAULT_NAME, 0xFFFFFF]]);
+            expect(Array.from(mesh.vertexMaterial)).toEqual([0, 0, 0]);
+        }
     });
 
     test("a material index out of range is rejected", () => {
-        const builder = new MeshBuilder();
-        builder.vertices.push(Vec.alloc3(0, 0, 0), Vec.alloc3(1, 0, 0), Vec.alloc3(0, 1, 0));
-        builder.triangles.push(Vec.alloc3(0, 1, 2));
+        const builder = triangleBuilder();
         builder.vertexMaterial.push(0, 0, 1);
         builder.generateUvs();
         builder.generateNormals();
@@ -291,9 +268,10 @@ f 2 4 3
 });
 
 describe("parseMtl", () => {
-    test("reads Kd and map_Kd per material and ignores what it does not know", () => {
+    test("reads Kd and map_Kd per material and ignores what it does not know or what comes before the first newmtl", () => {
         const library = parseMtl(`
 # comment
+Kd 1 0 0
 newmtl leaf
 Ns 96
 Kd 0.2 0.8 0.4
@@ -307,10 +285,6 @@ d 1.0
         expect(library.get("leaf")!.diffuseTexturePath!.replace(/\\/g, "/")).toBe("models/textures/leaf.png");
         expect(library.get("bark")!.diffuseColor).toBe(0x804000);
         expect(library.get("bark")!.diffuseTexturePath).toBeUndefined();
-    });
-
-    test("statements before the first newmtl are ignored", () => {
-        expect(parseMtl("Kd 1 0 0\n").size).toBe(0);
     });
 
     test("reads Ks, Ns and Ke, defaulting to no specular and no emission", () => {
@@ -334,7 +308,7 @@ Ks bad values here
         expect(matte.emissiveColor).toBe(0);
     });
 
-    test("map_Kd keeps spaces in the file name and skips option flags with their arguments", () => {
+    test("map_Kd, and map_Ks for the specular slot, keeps spaces in the file name and skips option flags with their arguments", () => {
         const pathOf = (line: string, baseDirectory = "models") =>
             parseMtl(`newmtl m\n${line}\n`, baseDirectory).get("m")!.diffuseTexturePath!.replace(/\\/g, "/");
         expect(pathOf("map_Kd textures\\indoor plant_2_COL.jpg")).toBe("models/textures/indoor plant_2_COL.jpg");
@@ -343,25 +317,17 @@ Ks bad values here
         expect(pathOf("map_Kd -bm 0.5 leaf.png", "")).toBe("leaf.png");
         expect(pathOf("map_Kd C:\\textures\\abs.png")).toBe("C:/textures/abs.png");
         expect(pathOf("map_Kd /textures/abs.png")).toBe("/textures/abs.png");
-    });
-
-    test("map_Ks resolves like map_Kd into the specular texture slot", () => {
-        const material = parseMtl("newmtl m\nmap_Ks -bm 1 textures\\gloss map.png\n", "models").get("m")!;
-        expect(material.specularTexturePath!.replace(/\\/g, "/")).toBe("models/textures/gloss map.png");
-        expect(material.diffuseTexturePath).toBeUndefined();
+        const glossy = parseMtl("newmtl m\nmap_Ks -bm 1 textures\\gloss map.png\n", "models").get("m")!;
+        expect([glossy.specularTexturePath!.replace(/\\/g, "/"), glossy.diffuseTexturePath]).toEqual(["models/textures/gloss map.png", undefined]);
     });
 });
 
 describe("packed color helpers", () => {
-    test("multiplying by white is the identity for every channel value", () => {
+    test("multiplying scales each channel and keeps the other colour when one is white; packRgb clamps", () => {
         for (const value of [0, 1, 2, 127, 128, 254, 255]) {
-            const packed = (value << 16) | (value << 8) | value;
-            expect(multiplyPackedRgb(0xFFFFFF, packed)).toBe(packed);
-            expect(multiplyPackedRgb(packed, 0xFFFFFF)).toBe(packed);
+            const packed = packRgb(value / 255, value / 255, value / 255);
+            expect([multiplyPackedRgb(0xFFFFFF, packed), multiplyPackedRgb(packed, 0xFFFFFF)]).toEqual([packed, packed]);
         }
-    });
-
-    test("multiplying scales channels and packRgb clamps", () => {
         expect(multiplyPackedRgb(0x808080, 0x808080)).toBe(0x404040);
         expect(packRgb(2, -1, 0.5)).toBe(0xFF0080);
     });

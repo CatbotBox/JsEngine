@@ -65,27 +65,14 @@ describe("Texture", () => {
 });
 
 describe("loadMaterialTextures", () => {
-    test("loads the checker texture referenced by the demo cube material", () => {
-        const material = new Material("Material", 0xFFFFFF, "./demo/3d/models/cube/checker.png");
-        loadMaterialTextures([material], disk);
-        expect(material.diffuseTexture).toBeDefined();
-        expect(material.diffuseTexture!.width).toBe(64);
-        expect(material.diffuseTexture!.levels.length).toBe(7);
-    });
-
-    test("shares one Texture between materials that name the same file", () => {
-        const a = new Material("a", 0xFFFFFF, "./demo/3d/models/cube/checker.png");
-        const b = new Material("b", 0xFFFFFF, "./demo/3d/models/cube/checker.png");
+    test("one Texture fills the diffuse and specular slots of every material that names its file", () => {
+        const path = "./demo/3d/models/cube/checker.png";
+        const a = new Material("a", 0xFFFFFF, path), b = new Material("b", 0xFFFFFF, path);
+        b.specularTexturePath = path;
         loadMaterialTextures([a, b], disk);
-        expect(a.diffuseTexture).toBe(b.diffuseTexture);
-    });
-
-    test("fills the specular slot too and shares the file with the diffuse slot", () => {
-        const material = new Material("m", 0xFFFFFF, "./demo/3d/models/cube/checker.png");
-        material.specularTexturePath = "./demo/3d/models/cube/checker.png";
-        loadMaterialTextures([material], disk);
-        expect(material.specularTexture).toBeDefined();
-        expect(material.specularTexture).toBe(material.diffuseTexture);
+        expect([a.diffuseTexture!.width, a.diffuseTexture!.levels.length]).toEqual([64, 7]);
+        expect(b.diffuseTexture).toBe(a.diffuseTexture);
+        expect(b.specularTexture).toBe(a.diffuseTexture);
     });
 
     test("a missing file leaves the material untextured instead of throwing", () => {
