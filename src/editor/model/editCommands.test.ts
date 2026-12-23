@@ -11,11 +11,6 @@ import type {EditorRequester, UndoCommand} from "./undoStack";
 import {NOTHING_SELECTED_REASON, WAITING_REASON, WorkspaceCommandScope} from "./workspaceCommandScope";
 
 const SELECTED = 5 as Entity;
-const NO_HISTORY_REASON = "no History panel here";
-const NO_SCENE_VIEW_REASON = "no Scene view here";
-const NO_PREFERENCES_REASON = "no Preferences here";
-const PLANNED_HOOKS = true;
-const RUN_HOOKS = false;
 const OUTSIDE_TEXT = {inTextEntry: false, textEdited: false};
 const FOCUSED_STEP_LABEL = "Move Nodes";
 
@@ -27,14 +22,13 @@ interface Fixture {
     mounted: boolean;
 }
 
-function fixture(planned: boolean): Fixture {
+function fixture(): Fixture {
     const calls: string[] = [];
     const registry = new CommandRegistry();
-    const hook = (name: string, reason: string) => planned ? {plannedReason: reason} : {run: () => calls.push(name)};
     const hooks: EditCommandHooks = {
-        showHistory: hook("history", NO_HISTORY_REASON),
-        frameSelection: hook("frame", NO_SCENE_VIEW_REASON),
-        openPreferences: hook("preferences", NO_PREFERENCES_REASON),
+        showHistory: () => calls.push("history"),
+        frameSelection: () => calls.push("frame"),
+        openPreferences: () => calls.push("preferences"),
         beginRename: entity => calls.push(`rename ${entity}`),
         textSelected: () => false,
         entityKeysFocused: () => true,
@@ -54,18 +48,8 @@ function fixture(planned: boolean): Fixture {
 }
 
 describe("edit commands", () => {
-    test("hooks the host lacks become planned commands that keep their shortcut and explain themselves", () => {
-        const {registry, calls} = fixture(PLANNED_HOOKS);
-        const frame = registry.get("edit.frameSelected")!;
-        expect(registry.commandFor(keyChordOf({key: "f", ctrlKey: false, metaKey: false, shiftKey: false, altKey: false}))).toBe(frame);
-        expect([frame.planned, frame.stateAlone().reason, frame.runAlone()]).toEqual([true, NO_SCENE_VIEW_REASON, false]);
-        expect(registry.get("edit.undoHistory")!.stateAlone().reason).toBe(NO_HISTORY_REASON);
-        expect(registry.get("edit.preferences")!.stateAlone().reason).toBe(NO_PREFERENCES_REASON);
-        expect(calls).toEqual([]);
-    });
-
-    test("hooks the host has run, and Rename starts on the primary selection through the host's rename hook", () => {
-        const editor = fixture(RUN_HOOKS);
+    test("Undo History and Preferences run the host's hooks, and Rename starts on the primary selection through the host's rename hook", () => {
+        const editor = fixture();
         expect(editor.registry.get("edit.rename")!.stateAlone().reason).toBe(NOTHING_SELECTED_REASON);
         editor.selection = [SELECTED];
         const resolution = editor.registry.resolveKey(keyChordOf({key: "F2", ctrlKey: false, metaKey: false, shiftKey: false, altKey: false}), OUTSIDE_TEXT);
@@ -80,7 +64,7 @@ describe("edit commands", () => {
         const stack = new UndoStack({client: {} as EditorRequester, refs: new EntityRefs(), files: {} as ProjectFileOperations});
         const step: UndoCommand = {label: FOCUSED_STEP_LABEL, undo: async () => void steps.push("undo"), redo: async () => void steps.push("redo")};
         let focused: UndoStack | undefined = stack;
-        registerEditCommands(new WorkspaceCommandScope(registry, () => undefined), {...fixture(RUN_HOOKS).hooks, focusedUndo: () => focused});
+        registerEditCommands(new WorkspaceCommandScope(registry, () => undefined), {...fixture().hooks, focusedUndo: () => focused});
         stack.push(step);
         const undo = registry.get("edit.undo")!, redo = registry.get("edit.redo")!;
         expect([undo.stateAlone().label, undo.stateAlone().enabled, redo.stateAlone().reason]).toEqual([`Undo ${FOCUSED_STEP_LABEL}`, true, "Nothing to redo"]);
@@ -92,7 +76,7 @@ describe("edit commands", () => {
     });
 
     test("before a workspace exists every edit command waits for the game", () => {
-        const editor = fixture(RUN_HOOKS);
+        const editor = fixture();
         editor.mounted = false;
         const ids = ["edit.undo", "edit.cut", "edit.paste", "edit.rename", "edit.selectAll"];
         expect(ids.map(id => editor.registry.get(id)!.stateAlone().reason)).toEqual(ids.map(() => WAITING_REASON));

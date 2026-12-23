@@ -14,7 +14,6 @@ import type {KeyContext, KeyEventLike, KeyResolution} from "./commandRegistry";
 const OUTSIDE_TEXT: KeyContext = {inTextEntry: false, textEdited: false};
 const IN_UNEDITED_TEXT: KeyContext = {inTextEntry: true, textEdited: false};
 const IN_EDITED_TEXT: KeyContext = {inTextEntry: true, textEdited: true};
-const PLANNED_REASON = "arrives later";
 
 function key(text: string, modifiers: Partial<Omit<KeyEventLike, "key">> = {}): KeyEventLike {
     return {key: text, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...modifiers};
@@ -73,19 +72,11 @@ describe("command state and running", () => {
         let reason: string | undefined = "Nothing is selected";
         let runs = 0;
         const command = registry.add({id: "delete", category: "Edit", label: "Delete", shortcuts: ["Delete"], disabledReason: () => reason, run: () => runs++});
-        expect(command.stateAlone()).toEqual({label: "Delete", enabled: false, reason: "Nothing is selected", checked: undefined, shortcutText: "Del", planned: false});
+        expect(command.stateAlone()).toEqual({label: "Delete", enabled: false, reason: "Nothing is selected", checked: undefined, shortcutText: "Del"});
         expect(command.runAlone()).toBe(false);
         reason = undefined;
         expect(command.runAlone()).toBe(true);
         expect(runs).toBe(1);
-    });
-
-    test("a planned command is always disabled with its reason, and its shortcut still resolves so the reason can be shown", () => {
-        const registry = new CommandRegistry();
-        const command = registry.addPlanned({id: "saveAs", category: "File", label: "Save As…", shortcuts: ["Ctrl+Shift+S"], reason: PLANNED_REASON});
-        expect(command.stateAlone()).toEqual({label: "Save As…", enabled: false, reason: PLANNED_REASON, checked: undefined, shortcutText: "Ctrl+Shift+S", planned: true});
-        expect(command.runAlone()).toBe(false);
-        expect(boundId(registry.resolveKey(keyChordOf(key("S", {ctrlKey: true, shiftKey: true})), OUTSIDE_TEXT))).toBe("saveAs");
     });
 
     test("a targeted command acts on its target alone and on an explicit argument from a context menu", () => {
@@ -125,15 +116,14 @@ describe("command state and running", () => {
         expect(chosen).toEqual([1]);
     });
 
-    test("planned commands always explain a blocked shortcut; others only when their predicate says so", () => {
+    test("a command explains a blocked shortcut only while its predicate says so", () => {
         const registry = new CommandRegistry();
         let playing = false;
         const quiet = registry.add({id: "quiet", category: "Edit", label: "Quiet", run: () => undefined});
         const loud = registry.add({id: "loud", category: "Edit", label: "Loud", explainsWhenDisabled: () => playing, run: () => undefined});
-        const planned = registry.addPlanned({id: "planned", category: "Edit", label: "Planned", reason: PLANNED_REASON});
-        expect([quiet.explainsWhenDisabled(), loud.explainsWhenDisabled(), planned.explainsWhenDisabled()]).toEqual([false, false, true]);
+        expect([quiet.explainsWhenDisabled(), loud.explainsWhenDisabled()]).toEqual([false, false]);
         playing = true;
-        expect(loud.explainsWhenDisabled()).toBe(true);
+        expect([quiet.explainsWhenDisabled(), loud.explainsWhenDisabled()]).toEqual([false, true]);
     });
 });
 

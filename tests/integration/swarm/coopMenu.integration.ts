@@ -456,16 +456,6 @@ async function checkHostingOnTakenPort(): Promise<void> {
     blocked.world.stop();
 }
 
-async function checkHostingUnavailable(): Promise<void> {
-    const client = await startClient(new MemorySaveDataStore(), inProcessHosting(ANY_FREE_PORT));
-    await client.openMenu();
-    await client.step(SETTLE_FRAMES);
-    const text = client.text();
-    expect(text.includes("HOST is unavailable here: hosting a game needs") && text.includes("the bun runtime, and this game runs under node") && panelFits(client),
-        "under node the co-op screen shows HOST disabled with the reason, still fitting 80x24");
-    client.world.stop();
-}
-
 async function checkBrowserQuitKey(): Promise<void> {
     log("--- Ctrl+C in a browser, where it does not quit");
     const client = await startClient(new MemorySaveDataStore());
@@ -501,10 +491,8 @@ async function main(): Promise<void> {
         killProcessTree(child);
     }
     client.world.stop();
-    if (RUNS_UNDER_BUN) {
-        await checkHosting();
-        await checkHostingOnTakenPort();
-    } else await checkHostingUnavailable();
+    await checkHosting();
+    await checkHostingOnTakenPort();
     expect(quitRequests === NONE, `no step asked the game to quit (${quitRequests})`);
     await checkBrowserQuitKey();
     finishSwarmTest("swarm co-op menu integration test");

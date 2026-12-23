@@ -7,7 +7,8 @@ import type {CommandResult} from "./command";
 export const USAGE = `jsengine <command> [options] (runs under bun)
 
   run       [--project <dir>] [--target web|window|terminal|server] [--backend cells|pixels|gpu]
-            [--node] [--watch]                  terminal only
+            [--node]                            terminal and server only: runs the game under node instead of bun
+            [--watch]                           terminal only
             [--join <url>]                      terminal only: joins the game server at that URL (ws://host:port)
             [--no-build]                        web and window only
             [--smoke] [--screenshot <png>]      window only
