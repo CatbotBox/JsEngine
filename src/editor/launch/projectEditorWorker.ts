@@ -6,15 +6,12 @@ import {activeRenderBackend} from "../../engine/rendering/renderBackend";
 import {DataAssets} from "../../engine/scene/dataAssets";
 import {Input} from "../../engine/input";
 import type {GpuCanvasPresenterFactory} from "../../backends/gpu/gpuCanvasPixelPresenter";
-import {TerminalInput} from "../../hosts/terminalInput/terminalInput";
-import type {KeyReporting} from "../../hosts/terminalInput/terminalInput";
 import {insertHostGlyphSource} from "../../hosts/web/canvasGlyphSource";
 import {MESSAGE_PORT_SERVER_URL} from "../../hosts/web/messagePortClientTransport";
 import {PageConnection} from "../../hosts/web/worldWorkerPlatform";
 import type {WorldWorkerScope} from "../../hosts/web/worldWorkerPlatform";
 import {GameViewBitmaps} from "./gameViewBitmaps";
 import type {GameViewScope} from "./gameViewBitmaps";
-import {TerminalInputChannel} from "./terminalInputChannel";
 import {NetworkSessionChannel} from "./networkSessionChannel";
 import type {NetworkSessionScope} from "./networkSessionChannel";
 import {SceneViewChannel} from "./sceneViewChannel";
@@ -45,8 +42,6 @@ export interface EditorBackend {
 export type EditorBackendInstaller = (world: DebugWorld, page: PageConnection, gameView: GameViewBitmaps) => Promise<EditorBackend | void>;
 
 const SKIPPED_UNKNOWN_TYPES = "skip";
-const TERMINAL_MOUSE_REPORTING = true;
-const TERMINAL_KEY_REPORTING: KeyReporting = "legacy";
 const REPORTED_SCHEMA_CHANGES = "report";
 const QUIT_WITHOUT_EDITOR: RequestedQuitHandling = "proceed";
 
@@ -70,16 +65,8 @@ async function startProjectWorld(
     const networkClient = joining === undefined ? undefined : world.resources.insert(new NetworkClient(joining, () => world.platform.now()));
     const backendSystems = systemLists.backend;
     await files.whenListed();
-    const input = world.resources.getOrCreate(Input);
-    page.connectInput(input);
+    page.connectInput(world.resources.getOrCreate(Input));
     insertHostGlyphSource(world);
-    new TerminalInput({
-        terminal: new TerminalInputChannel(scope),
-        platform: page.platform,
-        sink: input,
-        mouse: TERMINAL_MOUSE_REPORTING,
-        keyReporting: TERMINAL_KEY_REPORTING,
-    }).start();
     const assetFiles = new SetupStatusAssetFiles(files, page);
     const preloadAssets = (paths: readonly string[]) => preloadProjectAssets(files, world.resources.get(DataAssets).assets, paths);
     const game = await startProject(world, {

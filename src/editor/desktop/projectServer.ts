@@ -1,7 +1,7 @@
 import {randomBytes} from "crypto";
 import {existsSync, statSync, watch} from "fs";
 import type {FSWatcher} from "fs";
-import {copyFile, mkdir, readFile, readdir, realpath, rename, rm, stat} from "fs/promises";
+import {mkdir, readFile, readdir, realpath, rename, rm, stat} from "fs/promises";
 import {homedir, userInfo} from "os";
 import {basename, dirname, isAbsolute, join, relative, resolve, sep} from "path";
 import {BLUEPRINT_FILE_SUFFIX, isBlueprintFile} from "../../engine/blueprints/blueprintFile";
@@ -31,7 +31,6 @@ import {
     EDITOR_SETTINGS_UPDATE_METHOD,
     isBuildSuccess,
     PROJECT_API_PREFIX,
-    PROJECT_EDITOR_EXTENSIONS_COPY_PATH,
     PROJECT_EDITOR_SETTINGS_ROUTE,
     PROJECT_EVENT_BUILD_FAILED,
     PROJECT_EVENT_FILES_CHANGED,
@@ -44,7 +43,6 @@ import {
     PROJECT_SHOW_IN_FOLDER_ROUTE,
     PROJECT_TARGET_REPORT_ROUTE,
     PROJECT_WORKER_FILE,
-    projectBuildCopyPath,
 } from "../project/projectServerApi";
 import type {
     BrowsedDirectory,
@@ -967,8 +965,6 @@ export class ProjectServer {
         project.editorExtensionsPath = outcome.editorExtensionsPath;
         project.inputs = new Set(outcome.inputs.map(input => this.pathKey(input)));
         project.version++;
-        await this.copyBundleIntoProject(project, outcome.bundlePath, projectBuildCopyPath(gameTarget));
-        await this.copyEditorExtensionsIntoProject(project, outcome.editorExtensionsPath);
         if (project.events.subscriberCount > 0) this.watchInputs(project, outcome.inputs);
         const projectRoute = `${PROJECT_API_PREFIX}${encodeURIComponent(project.id)}`;
         const version = `?v=${project.version}`;
@@ -976,29 +972,6 @@ export class ProjectServer {
         const built: BuiltProject = {workerUrl: `${projectRoute}/${PROJECT_WORKER_FILE}${version}`, gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings, typeDiagnostics: outcome.typeDiagnostics ?? []};
         project.latestBuild = built;
         return built;
-    }
-
-    private async copyBundleIntoProject(project: OpenProject, bundlePath: string, copyPath: string): Promise<void> {
-        const target = join(project.folder, ...copyPath.split("/"));
-        try {
-            await mkdir(dirname(target), RECURSIVE);
-            await copyFile(bundlePath, target);
-        } catch (error) {
-            console.warn(`Could not copy ${basename(bundlePath)} into ${target}: ${errorText(error)}`);
-        }
-    }
-
-    private async copyEditorExtensionsIntoProject(project: OpenProject, bundlePath: string | undefined): Promise<void> {
-        if (bundlePath !== undefined) {
-            await this.copyBundleIntoProject(project, bundlePath, PROJECT_EDITOR_EXTENSIONS_COPY_PATH);
-            return;
-        }
-        const stale = join(project.folder, ...PROJECT_EDITOR_EXTENSIONS_COPY_PATH.split("/"));
-        try {
-            await rm(stale, {force: true});
-        } catch (error) {
-            console.warn(`Could not remove the stale ${stale}: ${errorText(error)}`);
-        }
     }
 
     private async workerBundle(project: OpenProject): Promise<Response> {

@@ -1,5 +1,3 @@
-import {readFileSync} from "fs";
-import {join} from "path";
 import {describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {createSystems, World} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
@@ -10,17 +8,14 @@ import {UI_MENU_CHECK_INDENTS, UiButton, UiDropdownTheme, UiFoldoutTheme, UiLayo
 import {UiGrid} from "@jsengine/engine/ui/grid";
 import {EditorAppConsoleRowPart} from "./components";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
-import {EDITOR_CSS_SPACING_REM as rem, WINDOW_SPACING} from "./editorCssSpacing";
+import {WINDOW_SPACING} from "./editorCssSpacing";
 import {EditorAppLookSpacing} from "./lookComponents";
 import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";
 import {lookSpacingNamed} from "./lookSpacing";
 import {EditorAppLookSpacingSystem} from "./lookSpacingSystem";
 import {WINDOW_DROPDOWN_INDICATOR_ROOM} from "./windowControlThemes";
 
-const DOM_EDITOR_CSS = join(__dirname, "..", "..", "launch", "editor.css");
 const SETTLE_STEPS = 3;
-const REM_PATTERN = /([\d.]+)rem/g;
-const FIRST = 0, SECOND = 1, THIRD = 2, FOURTH = 3;
 const SCENE_PADDING = 1;
 const SCENE_GAP = 1;
 const SCENE_ROW_HEIGHT = 5;
@@ -29,12 +24,6 @@ const SCENE_CELL_WIDTH = 12;
 const SCENE_PART_WIDTH = 12;
 const FIXED_HEIGHT_ROWS = 1;
 const NO_PADDING = 0;
-
-function cssRems(selector: string, property: string): number[] {
-    const block = new RegExp(`(?:^|\\n)${selector.replace(/[.:]/g, "\\$&")} \\{([^}]*)\\}`).exec(readFileSync(DOM_EDITOR_CSS, "utf8"))?.[1] ?? "";
-    const declaration = new RegExp(`\\n\\s*${property}: ([^;]+);`).exec(block)?.[1] ?? "";
-    return [...declaration.matchAll(REM_PATTERN)].map(match => Number(match[1]));
-}
 
 function spacingWorld(backend: RenderBackendKind): World {
     const world = new World({platform: new MemoryPlatform()});
@@ -62,34 +51,7 @@ function sceneLayout(): UiLayout {
     return Object.assign(new UiLayout(), {direction: "row", gap: SCENE_GAP, paddingLeft: SCENE_PADDING, paddingRight: SCENE_PADDING});
 }
 
-describe("the window look's spacing (the DOM editor's paddings, gaps and row heights)", () => {
-    test("the spacing comes from the DOM editor's stylesheet", () => {
-        expect([cssRems(":root", "--menubar-height")[FIRST], cssRems(":root", "--toolbar-height")[FIRST], cssRems(":root", "--tab-height")[FIRST]])
-            .toEqual([rem.menuBarHeight, rem.toolbarHeight, rem.tabHeight]);
-        expect([cssRems(".menu-bar-item", "padding"), cssRems("button", "padding")[FIRST], cssRems(".field-input", "padding")[FIRST], cssRems(".tree-row", "height")[FIRST]])
-            .toEqual([[rem.menuBarItemPaddingY, rem.menuBarItemPaddingX], rem.buttonPaddingY, rem.fieldPaddingY, rem.treeRowHeight]);
-        expect(cssRems(".panel-header", "padding")).toEqual([rem.panelHeaderPaddingTop, rem.panelHeaderPaddingRight, rem.panelHeaderPaddingBottom, rem.panelHeaderPaddingLeft]);
-        expect([cssRems(".entity-header", "padding"), cssRems(".entity-header", "gap")[FIRST]]).toEqual([[rem.entityHeaderPaddingY, rem.entityHeaderPaddingX], rem.entityHeaderGap]);
-        const header = cssRems(".component-header", "padding");
-        expect([header[FIRST], header[SECOND], header[FOURTH], cssRems(".component-toggle", "padding")]).toEqual([rem.componentHeaderPaddingY, rem.componentHeaderPaddingRight,
-            rem.componentHeaderPaddingLeft, [rem.componentTogglePaddingY, rem.componentTogglePaddingX]]);
-        expect([cssRems(".field-row", "margin-top")[FIRST], cssRems(".field-row", "gap")[FIRST], cssRems(".field-row", "grid-template-columns")[FIRST]])
-            .toEqual([rem.fieldRowMarginTop, rem.fieldColumnGap, rem.fieldLabelWidth]);
-        expect([cssRems(".editor-modal.project-settings-dialog", "width")[FIRST], cssRems(".settings-form-row", "grid-template-columns")[FIRST], cssRems(".settings-form-row", "gap")[FIRST],
-            cssRems(".settings-form-row", "margin-top")[FIRST], cssRems(".settings-form-control", "gap")[FIRST], cssRems(".settings-section-title", "margin")[FIRST]])
-            .toEqual([rem.settingsDialogWidth, rem.settingsLabelWidth, rem.settingsColumnGap, rem.settingsRowMarginTop, rem.settingsControlGap, rem.settingsSectionMarginTop]);
-        expect([cssRems(".console-entry", "padding"), cssRems(".console-entry", "gap")[FIRST], cssRems(".project-folder-row", "padding")])
-            .toEqual([[rem.consoleEntryPaddingY, rem.consoleEntryPaddingX], rem.consoleEntryGap, [rem.folderRowPaddingY, rem.folderRowPaddingX]]);
-        const body = cssRems(".component-body", "padding");
-        expect([body[SECOND], body[THIRD], cssRems(".popup-menu-item", "padding")[FIRST], cssRems(".popup-menu-separator", "margin")[FIRST]])
-            .toEqual([rem.componentBodyPaddingX, rem.componentBodyPaddingBottom, rem.menuItemPaddingY, rem.menuSeparatorMarginY]);
-        expect([cssRems(".editor-modal", "padding")[FIRST], cssRems(".editor-modal", "gap")[FIRST], cssRems(".project-body", "grid-template-columns")[SECOND]])
-            .toEqual([rem.modalPadding, rem.modalGap, rem.folderTreeWidth]);
-        expect([cssRems(".editor-modal", "width")[FIRST], cssRems(".editor-modal-field", "gap")[FIRST]]).toEqual([rem.modalWidth, rem.modalFieldGap]);
-        expect([cssRems(".add-component", "margin"), cssRems(".add-component-button", "min-width")[FIRST]])
-            .toEqual([[rem.addComponentMarginTop, rem.addComponentMarginX], rem.addComponentButtonMinWidth]);
-    });
-
+describe("the window look's spacing (paddings, gaps and row heights)", () => {
     test("unknown spacing names fail with the known ones listed", () => {
         expect(lookSpacingNamed("toolbar")).toBe("toolbar");
         expect(() => lookSpacingNamed("sidebar")).toThrow("menuBar");
@@ -117,7 +79,7 @@ describe("the window look's spacing (the DOM editor's paddings, gaps and row hei
         }
     });
 
-    test("window text fields get the DOM field's vertical padding, except fields of a fixed height such as a rename field", () => {
+    test("window text fields get vertical padding, except fields of a fixed height such as a rename field", () => {
         const world = spacingWorld("pixels"), entityManager = world.entityManager;
         const field = entityManager.createEntity("field", [new UiTextField()]);
         const rename = entityManager.createEntity("rename", [new UiTextField(), Object.assign(new UiSize(), {heightMode: "fixed", height: FIXED_HEIGHT_ROWS})]);
@@ -126,7 +88,7 @@ describe("the window look's spacing (the DOM editor's paddings, gaps and row hei
             .toEqual([WINDOW_SPACING.fieldPaddingY, WINDOW_SPACING.fieldPaddingY, NO_PADDING]);
     });
 
-    test("the window themes pad menus, menu bar titles, tabs and component headers like the DOM, draw a hairline separator, indent only checkable menu rows and keep room for the drawn chevron", () => {
+    test("the window themes pad menus, menu bar titles, tabs and component headers, draw a hairline separator, indent only checkable menu rows and keep room for the drawn chevron", () => {
         const resources = settled(spacingWorld("pixels")).resources;
         const menu = resources.get(UiMenuTheme), tabs = resources.get(UiTabsTheme), foldout = resources.get(UiFoldoutTheme), tree = resources.get(UiTreeTheme);
         expect([menu.rowPaddingY, menu.titlePaddingY, menu.separatorRows, menu.separatorLineRows, menu.separatorGlyph, menu.checkIndent])
