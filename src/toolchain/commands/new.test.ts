@@ -13,6 +13,8 @@ import {writeNewProject} from "../newProject/newProjectFolder";
 import {STARTER_INPUT_MAP_FILE} from "../newProject/starterInputMaps";
 import {GIT_IGNORE_FILE, starterProjectFiles} from "../newProject/starterProjectFiles";
 import {STARTER_CUBE_NAME, STARTER_PLAYER_NAME} from "../newProject/starterScenes";
+import {MENU_ACTION_NAMES} from "../../engine/ui/gameMenu/gameMenu";
+import {MENU_PREFAB_FILES, MENUS_SCRIPT_FILE, STARTER_CONFIG} from "../newProject/starterMenus";
 import {QUIT_SCRIPT_FILE} from "../newProject/starterQuitScript";
 import {cliFailureOf} from "../testing/cliFailures";
 import {newCommand} from "./new";
@@ -21,7 +23,7 @@ const FIXTURE_PREFIX = join(tmpdir(), "jsengine-new-");
 const PLAYER_SCRIPT = "scripts/playerMovement.ts";
 const SPIN_SCRIPT = "scripts/spin.ts";
 const QUIT_ACTION = "quit";
-const MOVEMENT_ACTIONS = ["moveUp", "moveDown", "moveLeft", "moveRight", QUIT_ACTION];
+const TWO_D_ACTIONS = ["moveUp", "moveDown", "moveLeft", "moveRight", ...Object.values(MENU_ACTION_NAMES), QUIT_ACTION];
 
 let root = "";
 
@@ -50,7 +52,7 @@ describe("starter project files", () => {
         }
     });
 
-    test("empty holds a scene with just a camera and a quit script on its input map; 2D adds a player sprite, movement and its script; 3D a light, a cube and its script", () => {
+    test("empty holds a scene with just a camera and a quit script on its input map; 2D adds a player sprite, movement and its script, and the menus with their settings; 3D a light, a cube and its script", () => {
         const empty = filesOf("empty");
         expect([...empty.keys()].sort()).toEqual([GIT_IGNORE_FILE, PROJECT_MANIFEST_FILE, QUIT_SCRIPT_FILE, STARTER_INPUT_MAP_FILE, STARTER_SCENE_FILE].sort());
         expect(entityNames(empty.get(STARTER_SCENE_FILE))).toEqual(["Camera"]);
@@ -59,7 +61,8 @@ describe("starter project files", () => {
         const twoD = filesOf("2d");
         expect(entityNames(twoD.get(STARTER_SCENE_FILE))).toEqual(["Camera", STARTER_PLAYER_NAME]);
         expect(twoD.get(PLAYER_SCRIPT)?.includes("export class PlayerMovementSystem extends System {")).toBe(true);
-        expect(actionNames(twoD.get(STARTER_INPUT_MAP_FILE))).toEqual(MOVEMENT_ACTIONS);
+        expect(actionNames(twoD.get(STARTER_INPUT_MAP_FILE))).toEqual(TWO_D_ACTIONS);
+        expect([STARTER_CONFIG.path, MENUS_SCRIPT_FILE, ...Object.values(MENU_PREFAB_FILES)].every(path => twoD.has(path))).toBe(true);
         const threeD = filesOf("3d");
         expect(entityNames(threeD.get(STARTER_SCENE_FILE))).toEqual(["Camera", "Directional Light", STARTER_CUBE_NAME]);
         expect(threeD.get(SPIN_SCRIPT)?.includes("export class SpinSystem extends System {")).toBe(true);

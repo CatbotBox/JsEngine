@@ -139,20 +139,7 @@
       "touch": "string"
     },
     "ControlHints": {
-      "help": "HintText",
-      "start": "HintText",
-      "pause": "HintText",
-      "results": "HintText",
-      "title": "HintText",
-      "titleInBrowser": "HintText",
-      "levels": "HintText",
-      "settings": "HintText",
-      "records": "HintText",
-      "marathons": "HintText",
-      "panel": "HintText",
-      "interstitial": "HintText",
-      "attract": "HintText",
-      "ending": "HintText"
+      "start": "HintText"
     },
     "RumbleConfig": {
       "durationMs": "number",
@@ -164,26 +151,9 @@
       "fullImpactUnitsPerSecond": "number",
       "rumble": "RumbleConfig"
     },
-    "SettingRange": {
-      "min": "integer",
-      "max": "integer",
-      "step": "integer"
-    },
     "SettingsTexts": {
-      "percentText": "string",
-      "onText": "string",
-      "offText": "string",
       "progressResetText": "string",
-      "fullEffectsText": "string",
-      "reducedEffectsText": "string",
       "tipsResetText": "string"
-    },
-    "SettingRanges": {
-      "musicVolumePercent": "SettingRange",
-      "effectsVolumePercent": "SettingRange",
-      "tiltSensitivityPercent": "SettingRange",
-      "uiSizePercent": "SettingRange",
-      "screenShakePercent": "SettingRange"
     },
     "ReducedEffects": {
       "sparkleFraction": "number"
@@ -645,7 +615,6 @@
     "fallRumble": "RumbleConfig",
     "settingsPrefab": "asset<prefab>",
     "resetConfirmPrefab": "asset<prefab>",
-    "settingRanges": "SettingRanges",
     "settingsTexts": "SettingsTexts",
     "reducedEffects": "ReducedEffects",
     "shadow": "BlobShadow",
@@ -1111,75 +1080,10 @@
       "paceText": "{medal} {time} s"
     },
     "hints": {
-      "help": {
-        "keys": "Tilt: WASD / arrows   Restart: R   Pause: Esc / P",
-        "pad": "Tilt: left stick / D-pad   Restart: Y   Pause: Start",
-        "touch": "Tilt: the stick or TILT the phone"
-      },
       "start": {
         "keys": "WASD or the arrows tilt the board: roll the marble to the checkered flag",
         "pad": "The left stick tilts the board: roll the marble to the checkered flag",
         "touch": "Stick or TILT the phone: roll to the checkered flag"
-      },
-      "pause": {
-        "keys": "Enter: select   Esc: resume",
-        "pad": "A: select   B: resume",
-        "touch": "Tap a button   PAUSE: resume"
-      },
-      "results": {
-        "keys": "Enter: select   R: retry",
-        "pad": "A: select   Y: retry",
-        "touch": "Tap a button"
-      },
-      "title": {
-        "keys": "Arrows: choose   Enter: select   Esc: quit",
-        "pad": "D-pad: choose   A: select",
-        "touch": "Tap a button to choose"
-      },
-      "titleInBrowser": {
-        "keys": "Arrows: choose   Enter: select",
-        "pad": "D-pad: choose   A: select",
-        "touch": "Tap a button to choose"
-      },
-      "levels": {
-        "keys": "Arrows: choose   Left/Right: world   Esc: back",
-        "pad": "D-pad: choose and change world   B: back",
-        "touch": "Tap a level to play   Tap the world name for more"
-      },
-      "settings": {
-        "keys": "Arrows: choose and change   Esc: back",
-        "pad": "D-pad: choose and change   B: back",
-        "touch": "Tap a setting or drag a slider"
-      },
-      "records": {
-        "keys": "Left/Right: level   Esc: back",
-        "pad": "D-pad: level   B: back",
-        "touch": "Tap Previous or Next"
-      },
-      "marathons": {
-        "keys": "Arrows: choose   Enter: start   Esc: back",
-        "pad": "D-pad: choose   A: start   B: back",
-        "touch": "Tap a marathon to start it"
-      },
-      "panel": {
-        "keys": "Enter / Esc: back",
-        "pad": "A / B: back",
-        "touch": "Tap Back"
-      },
-      "interstitial": {
-        "keys": "Enter: continue now",
-        "pad": "A: continue now",
-        "touch": "Tap Continue"
-      },
-      "attract": {
-        "keys": "Press any key",
-        "pad": "Press any button",
-        "touch": "Tap the screen"
-      },
-      "ending": {
-        "keys": "Left/Right: choose   Enter: select   Esc: back",
-        "pad": "D-pad: choose   A: select   B: back",
-        "touch": "Tap a button"
       }
     },
     "checkpointText": "Checkpoint!",
@@ -1377,40 +1281,8 @@
     "resetConfirmPrefab": {
       "path": "prefabs/resetConfirm.prefab.json"
     },
-    "settingRanges": {
-      "musicVolumePercent": {
-        "min": 0,
-        "max": 100,
-        "step": 10
-      },
-      "effectsVolumePercent": {
-        "min": 0,
-        "max": 100,
-        "step": 10
-      },
-      "tiltSensitivityPercent": {
-        "min": 50,
-        "max": 150,
-        "step": 10
-      },
-      "uiSizePercent": {
-        "min": 75,
-        "max": 150,
-        "step": 25
-      },
-      "screenShakePercent": {
-        "min": 0,
-        "max": 100,
-        "step": 10
-      }
-    },
     "settingsTexts": {
-      "percentText": "{percent}%",
-      "onText": "On",
-      "offText": "Off",
       "progressResetText": "Progress reset",
-      "fullEffectsText": "Full",
-      "reducedEffectsText": "Reduced",
       "tipsResetText": "Tips will show again"
     },
     "reducedEffects": {

@@ -1,13 +1,12 @@
 import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, EntityManager, SystemCtor, World} from "@jsengine/engine/core";
-import {lastInputDeviceOf} from "@jsengine/engine/input";
+import {hintTextFor, lastInputDeviceOf} from "@jsengine/engine/input";
 import type {InputDevice} from "@jsengine/engine/input";
 import {AfterPhysicsSystemGroup, PhysicsWorld} from "@jsengine/engine/physics";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition, Parent} from "@jsengine/engine/translation";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {BoostPad, Bumper, Checkpoint, Gem, Marble, MovingPlatform} from "./components";
-import {hintTextFor} from "./controlHints";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {ConveyorBelt, FloorSurface, FloorSwitch, JumpPad, LATCHING_SWITCH_MS, Ramp, SurfaceKind, SweeperArm, SwitchGate} from "./pieceComponents";
 import {markTipSeen, tipSeen} from "./progress";

@@ -1,4 +1,4 @@
-import {Component} from "@jsengine/engine/core";
+import {MenuButtonComponent} from "@jsengine/engine/ui/gameMenu";
 import {SWARM_CATEGORY} from "../../componentConventions";
 
 export const SwarmGameOverAction = {
@@ -8,7 +8,7 @@ export const SwarmGameOverAction = {
 
 export type SwarmGameOverAction = typeof SwarmGameOverAction[keyof typeof SwarmGameOverAction];
 
-export class SwarmGameOverButton extends Component {
+export class SwarmGameOverButton extends MenuButtonComponent {
     public static readonly category = SWARM_CATEGORY;
 
     public action: SwarmGameOverAction = SwarmGameOverAction.Retry;

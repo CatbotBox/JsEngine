@@ -1,6 +1,6 @@
 import {commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {lastInputDeviceOf} from "@jsengine/engine/input";
+import {hintValuesFor, lastInputDeviceOf} from "@jsengine/engine/input";
 import type {InputDevice} from "@jsengine/engine/input";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER} from "@jsengine/engine/network";
@@ -15,7 +15,6 @@ import {isPlayPhase} from "../../session";
 import {markTipsSeen, swarmProgressOf} from "../../progress/progress";
 import {SwarmProgressSystem} from "../../progress/progressSystem";
 import {shipLoadoutOf} from "../../augments/shipLoadouts";
-import {hintValuesFor} from "../../input/controlHints";
 import {controlHintsOf} from "../../input/controls/reboundHints";
 
 const SwarmTip = {

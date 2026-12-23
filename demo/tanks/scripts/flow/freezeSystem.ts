@@ -1,7 +1,9 @@
-import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
+import {TweenSpriteOpacitySystem, TweenSpriteTintSystem} from "@jsengine/engine/animation";
+import {BeforeTranslationSystemGroup, HeldSystems, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {LifetimeSystem, MotionSystem} from "@jsengine/engine/motion";
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
+import {PhysicsSystemGroup} from "@jsengine/engine/physics";
 import {TanksPhase, TanksState} from "../../generated/config";
 import {Pickup, Shell, Tank} from "../components";
 import {TankBot} from "../bots/tankBot";
@@ -9,8 +11,11 @@ import {TankBotSystem} from "../bots/tankBotSystem";
 import {PlayerTankSystem} from "../playerTankSystem";
 import {isSolo} from "../session";
 import {TanksGameFlowSystem} from "./gameFlowSystem";
-import {FreezeLevel, SimulationFreeze} from "./simulationFreeze";
 import {HeldTicks} from "./heldTicks";
+import {RoundSystem} from "../roundSystem";
+import {ShellHitSystem} from "../shellHitSystem";
+import {PickupSystem} from "../powerUps/pickupSystem";
+import {SurvivalWaveSystem} from "../survival/survivalWaveSystem";
 import {HitStop} from "../fx/hitStop";
 
 const NO_TICK = 0;
@@ -19,6 +24,20 @@ const TANK_ROWS = {write: {tank: Tank}};
 const SHELL_ROWS = {write: {shell: Shell}};
 const PICKUP_ROWS = {write: {pickup: Pickup}};
 const BOT_ROWS = {write: {bot: TankBot}};
+
+const FreezeLevel = {
+    None: 0,
+    Gameplay: 1,
+    Everything: 2,
+} as const;
+
+type FreezeLevel = typeof FreezeLevel[keyof typeof FreezeLevel];
+
+function heldSystemsOf(): Readonly<Record<FreezeLevel, readonly SystemCtor<System>[]>> {
+    const gameplay = [PredictedSimulationGroup, TankBotSystem, PlayerTankSystem, SurvivalWaveSystem, RoundSystem, ShellHitSystem, PickupSystem];
+    const motion = [MotionSystem, LifetimeSystem, TweenSpriteTintSystem, TweenSpriteOpacitySystem, PhysicsSystemGroup];
+    return {[FreezeLevel.None]: [], [FreezeLevel.Gameplay]: gameplay, [FreezeLevel.Everything]: [...gameplay, ...motion]};
+}
 
 function shifted(tick: number, ticks: number): number {
     return tick > NO_TICK ? tick + ticks : tick;
@@ -34,7 +53,9 @@ export class SimulationFreezeSystem extends System {
     private _shells = this.createEntityQuery([Shell]);
     private _pickups = this.createEntityQuery([Pickup]);
     private _bots = this.createEntityQuery([TankBot]);
-    private readonly _freeze = new SimulationFreeze();
+    private readonly _held = new HeldSystems();
+    private readonly _heldAt = heldSystemsOf();
+    private _level: FreezeLevel = FreezeLevel.None;
     private _frozenAtTick = NO_TICK;
     private _shiftTicks = NO_TICK;
 
@@ -58,12 +79,13 @@ export class SimulationFreezeSystem extends System {
         const solo = isSolo(this.world), hitStop = this.world.resources.getOrCreate(HitStop);
         if (!solo) hitStop.cancel();
         const level = hitStop.advanceFrame() ? FreezeLevel.Everything : solo ? freezeLevelOf(this.world.resources.get(TanksState)) : FreezeLevel.None;
-        const wasEverything = this._freeze.level === FreezeLevel.Everything, tick = this.world.time.tickCount;
+        const wasEverything = this._level === FreezeLevel.Everything, tick = this.world.time.tickCount;
         if (level !== FreezeLevel.None) this.world.resources.getOrCreate(HeldTicks).hold(ONE_TICK);
-        if (level === this._freeze.level) return;
+        if (level === this._level) return;
         if (level === FreezeLevel.Everything) this._frozenAtTick = tick;
         else if (wasEverything) this.shiftDeadlines(tick - this._frozenAtTick);
-        this._freeze.apply(this.world, level);
+        this._level = level;
+        this._held.holdOnly(this.world, this._heldAt[level]);
     }
 
     private shiftDeadlines(ticks: number): void {

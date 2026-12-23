@@ -86,6 +86,22 @@ describe("UiFocusSystem", () => {
         focus = world.resources.getOrCreate(UiFocus);
     });
 
+    test("focus waiting for a hidden node is placed before the keys of the first frame after it is shown, unless something else took the focus", () => {
+        const first = button("first"), second = button("second");
+        root("root", [first, second]);
+        entityManager.setEnabledState(second, DISABLED);
+        world.step();
+        focus.focusWhenShown(second);
+        world.step();
+        entityManager.setEnabledState(second, !DISABLED);
+        world.step();
+        expect([focusedName(), ...tab(1, true)]).toEqual([NO_FOCUS, "first"]);
+        focus.focusWhenShown(second);
+        focus.focus(first);
+        world.step();
+        expect(focusedName()).toBe("first");
+    });
+
     test("a press on a focusable focuses it without the focus ring, and a press outside every focusable blurs", () => {
         const first = button("first"), second = button("second");
         root("root", [first, second]);

@@ -7,7 +7,7 @@ import {MS_PER_SECOND, Vec} from "@jsengine/engine/math";
 import type {ReadonlyVec} from "@jsengine/engine/math";
 import {AngularVelocity, Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, ContactEvents} from "@jsengine/engine/physics";
-import {SceneLoader} from "@jsengine/engine/scene";
+import {reloadDataAsset, SceneLoader, worldSceneLoading} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {EFFECT_OPTIONS} from "./audioBuses";
 import {Checkpoint, Goal, Marble, StartPad} from "./components";
@@ -18,7 +18,7 @@ import {showCheckpointSplit, showFinishSplit} from "./ghostSplits";
 import {rumbleOnFall} from "./rumble";
 import {spawnSparkles} from "./sparkles";
 import type {BurstOrigin} from "./sparkles";
-import {loadMarbleLevel, marbleSceneLoading, reloadMarbleState} from "./sceneFlow";
+import {loadMarbleLevel} from "./sceneFlow";
 import {BannerTone, MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
@@ -73,7 +73,7 @@ export class MarbleFlowSystem extends System {
         switch (state.phase) {
             case MarblePhase.Loading:
             case MarblePhase.Starting:
-                if (!marbleSceneLoading(this.world)) this.startLevel(state, config);
+                if (!worldSceneLoading(this.world)) this.startLevel(state, config);
                 return;
             case MarblePhase.Won:
                 this.brakeMarbles(config.goalCelebration.marbleBrakePerSecond);
@@ -98,7 +98,7 @@ export class MarbleFlowSystem extends System {
 
     private startLevel(state: MarbleState, config: MarbleConfig): void {
         const levelIndex = levelIndexOfScene(config, this.world.resources.get(SceneLoader).active()?.path, state.levelIndex);
-        reloadMarbleState(this.world, state);
+        reloadDataAsset(this.world, state);
         state.levelIndex = levelIndex;
         this.zones.update();
         Vec.copy(state.checkpointUnits, this.levelStart());

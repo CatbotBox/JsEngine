@@ -1,5 +1,6 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
+import {wrappedIndex} from "@jsengine/engine/math";
 import {TanksConfig, TanksRun, TanksRunOptions} from "../../../generated/config";
 import {RecordTable, saveRunOptions, tanksProgressOf} from "../../progress/progress";
 import {isDifficultyUnlocked, startingDifficultyOf} from "../../progress/unlocks";
@@ -37,13 +38,13 @@ export function stepTitleRun(world: World, step: number): void {
     const options = world.resources.tryGet(TanksRunOptions);
     if (options === undefined) return;
     const count = RUN_KINDS.length, index = RUN_KINDS.indexOf(options.run);
-    options.run = RUN_KINDS[(((index + step) % count) + count) % count];
+    options.run = RUN_KINDS[wrappedIndex(index + step, count)];
     saveRunOptions(world);
 }
 
 export function stepTitleDifficulty(world: World, step: number): void {
     const config = world.resources.get(TanksConfig), menu = titleMenuOf(world), count = config.difficulties.length;
-    menu.difficulty = (((menu.difficulty + step) % count) + count) % count;
+    menu.difficulty = wrappedIndex(menu.difficulty + step, count);
     const options = world.resources.tryGet(TanksRunOptions);
     if (options === undefined || options.difficulty === menu.difficulty || !titleChoiceUnlocked(world)) return;
     options.difficulty = menu.difficulty;

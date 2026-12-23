@@ -1,33 +1,42 @@
-import type {World} from "@jsengine/engine/core";
 import {AudioOneShot} from "@jsengine/engine/audio";
 import type {AudioClip} from "@jsengine/engine/audio";
+import {System} from "@jsengine/engine/core";
+import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
+import {MenuCue, MenuCues} from "@jsengine/engine/ui/gameMenu";
 import {EFFECT_OPTIONS} from "./audioBuses";
 import {MarbleConfig} from "../generated/config";
 import type {MarbleSounds} from "../generated/config";
 
-export const MenuSound = {
-    Move: "move",
-    Confirm: "confirm",
-    Back: "back",
-    Denied: "denied",
-} as const;
-
-export type MenuSound = typeof MenuSound[keyof typeof MenuSound];
-
-function clipOf(sounds: MarbleSounds, sound: MenuSound): AudioClip | undefined {
-    switch (sound) {
-        case MenuSound.Move:
+function clipOf(sounds: MarbleSounds, cue: MenuCue): AudioClip | undefined {
+    switch (cue) {
+        case MenuCue.Move:
             return sounds.menuMove;
-        case MenuSound.Confirm:
+        case MenuCue.Confirm:
             return sounds.menuConfirm;
-        case MenuSound.Back:
+        case MenuCue.Back:
             return sounds.menuBack;
-        case MenuSound.Denied:
+        case MenuCue.Denied:
             return sounds.menuDenied;
+        case MenuCue.None:
+            return undefined;
     }
 }
 
-export function playMenuSound(world: World, sound: MenuSound): void {
-    const clip = clipOf(world.resources.get(MarbleConfig).sounds, sound);
-    if (clip !== undefined) AudioOneShot.play(world, clip, EFFECT_OPTIONS);
+export class MarbleMenuSoundSystem extends System {
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(MarbleConfig);
+        this.world.resources.getOrCreate(MenuCues);
+    }
+
+    onUpdate(): void {
+        const sounds = this.world.resources.get(MarbleConfig).sounds;
+        for (const cue of this.world.resources.getOrCreate(MenuCues).take()) {
+            const clip = clipOf(sounds, cue);
+            if (clip !== undefined) AudioOneShot.play(this.world, clip, EFFECT_OPTIONS);
+        }
+    }
 }

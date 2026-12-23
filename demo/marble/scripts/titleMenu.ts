@@ -1,22 +1,20 @@
 import {BeforeTranslationSystemGroup, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import {quitWhereOffered} from "@jsengine/engine/hostWindow";
 import {Input} from "@jsengine/engine/input";
 import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText, UiButton, UiFocus, UiInteractable, UiText} from "@jsengine/engine/ui";
+import {cueMenu, GameMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
 import {MarbleConfig, MarblePhase, MarbleState, TitleLanding, TitlePanel} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {FIRST_LEVEL_INDEX, LEVEL_NUMBER_OFFSET, levelNumberText, secondsText} from "./levels";
 import {cellColorOf, cellTextOf, gemTotalTextOf} from "./levelCells";
 import {levelSetCount, levelSetOf, NO_LEVEL, wrappedSet} from "./levelSets";
-import {CompleteParts} from "./completeParts";
 import {FrontDetailText, GemTotalText, LevelCell, LevelDetailText, LevelSelect, LevelSetHeading, LevelSlot, MarbleMenuAction, MarbleMenuButton, NO_SET_CHOSEN, ShownWhenComplete, TitlePage, TitlePageBody} from "./menuComponents";
-import {backPressed, chosenMenuButton, enabledMenuButtonOf, MenuButtonFinder, MenuStep, navigateMenu, pressedLockedMenuButton} from "./menus";
-import {MenuSound, playMenuSound} from "./menuSounds";
 import {attractPlaybackOf} from "./attractPlayback";
 import {anyMarathonOpen, firstMarathonLockText} from "./marathonCourses";
 import {clearedLevelCount, everyLevelCleared, gemCountTotal, isLevelUnlocked, marbleProgressOf, mostGemsTotal} from "./progress";
-import {quitUnlessInBrowser} from "./quitting";
 import type {MarbleProgressData} from "./saveDocument";
 import {loadMarbleLevel} from "./sceneFlow";
 import {setLockedTextOf, TitleLevelSets} from "./titleLevelSets";
@@ -55,27 +53,28 @@ function highestUnlockedLevel(config: MarbleConfig, progress: MarbleProgressData
     return highest;
 }
 
+export function closeTitlePanel(state: MarbleState, panel: TitlePanel, menu: GameMenu<MarbleMenuButton>): void {
+    menu.close();
+    if (state.titlePanel === panel) state.titlePanel = TitlePanel.None;
+}
+
 export class MarbleTitleSystem extends System {
     private readonly _selects = this.createEntityQuery([LevelSelect]);
     private readonly _pages = this.createEntityQuery([TitlePageBody]);
-    private readonly _menuButtons = this.createEntityQuery([MarbleMenuButton]);
     private readonly _styledButtons = this.createEntityQuery([MarbleMenuButton, UiText, UiInteractable, UiButton]);
     private readonly _cells = this.createEntityQuery([LevelCell, UiText]);
     private readonly _levelDetails = this.createEntityQuery([LevelDetailText, UiText]);
     private readonly _frontDetails = this.createEntityQuery([FrontDetailText, UiText]);
     private readonly _gemTotals = this.createEntityQuery([GemTotalText, UiText]);
-    private readonly _finder = new MenuButtonFinder(this._menuButtons);
+    private readonly _menu = new GameMenu(this, MarbleMenuButton);
     private readonly _sets = new TitleLevelSets(this.createEntityQuery([LevelSlot, MarbleMenuButton]), this.createEntityQuery([LevelSlot, LevelCell]), this.createEntityQuery([LevelSetHeading, UiText]));
-    private readonly _completeParts = new CompleteParts(this.createEntityQuery([ShownWhenComplete]));
-    private readonly _focusOrder: Entity[] = [];
+    private readonly _completeParts = this.createEntityQuery([ShownWhenComplete]);
     private readonly _pagesToShow: Entity[] = [];
     private readonly _pagesToHide: Entity[] = [];
     private _actions!: ProjectInputActions;
     private _select: LevelSelect | undefined;
     private _selectEntity: Entity = NULL_ENTITY;
     private _page: TitlePage = TitlePage.Front;
-    private _focusAction: MarbleMenuAction = MarbleMenuAction.Play;
-    private _focusLevel = ANY_LEVEL;
     private _detailAction: string = NO_DETAIL;
     private _detailLevel = NO_LEVEL;
     private _detail = NO_TEXT;
@@ -108,12 +107,12 @@ export class MarbleTitleSystem extends System {
         if (attract.playing || attract.waking) return;
         const select = this.findSelect();
         if (select === undefined) return;
+        this._menu.adopt(this._selectEntity);
         if (select.setIndex === NO_SET_CHOSEN) select.setIndex = levelSetOf(this._config, this.focusTarget(state));
         if (!select.pageChosen) this.land(select, state);
         if (select.shownProgressRevision !== progress.revision || select.shownSetIndex !== select.setIndex) this.showSet(select, progress.revision);
-        if (!select.focusPlaced) select.focusPlaced = this.placeFocus();
-        if (this.leftPage(input, select)) return;
-        this.runMenu(input, select, state, progress.revision);
+        if (this.quits(input, select)) return;
+        this.runMenu(select, state, progress.revision);
         this.showDetail(select, state);
     }
 
@@ -140,10 +139,7 @@ export class MarbleTitleSystem extends System {
 
     private showPage(select: LevelSelect, page: TitlePage, focusAction: MarbleMenuAction, focusLevel: number): void {
         select.page = page;
-        select.focusPlaced = false;
         this._page = page;
-        this._focusAction = focusAction;
-        this._focusLevel = focusLevel;
         this._detailAction = NO_DETAIL;
         this._pagesToShow.length = 0;
         this._pagesToHide.length = 0;
@@ -152,18 +148,16 @@ export class MarbleTitleSystem extends System {
         for (const entity of this._pagesToShow) entityManager.setEnabledState(entity, SHOWN);
         for (const entity of this._pagesToHide) entityManager.setEnabledState(entity, HIDDEN);
         this.world.resources.getOrCreate(UiFocus).blur();
+        this.focus(focusAction, focusLevel);
     }
 
-    private placeFocus(): boolean {
-        const button = this._finder.entityOf(this._focusAction, this._focusLevel);
-        if (enabledMenuButtonOf(this.world, button) === undefined) return false;
-        this.world.resources.getOrCreate(UiFocus).focus(button);
-        return true;
+    private focus(action: MarbleMenuAction, levelIndex: number): void {
+        this._menu.focus(button => button.action === action && (levelIndex === ANY_LEVEL || button.levelIndex === levelIndex));
     }
 
     private showSet(select: LevelSelect, revision: number): void {
         this._sets.show(this.entityManager, this._config, select.setIndex);
-        this._completeParts.show(this.entityManager, everyLevelCleared(this._config, this._progress));
+        this.entityManager.setEnabledStateForQuery(this._completeParts, everyLevelCleared(this._config, this._progress));
         this.refreshRows();
         select.shownProgressRevision = revision;
         select.shownSetIndex = select.setIndex;
@@ -189,40 +183,25 @@ export class MarbleTitleSystem extends System {
         return isLevelUnlocked(this._config, this._progress, state.levelIndex) ? state.levelIndex : highestUnlockedLevel(this._config, this._progress);
     }
 
-    private leftPage(input: Input, select: LevelSelect): boolean {
-        const actions = this._actions;
-        if (select.page === TitlePage.Levels) {
-            if (!backPressed(input, actions)) return false;
-            this.closeLevels(select);
-            return true;
-        }
-        if (!input.actionPressed(actions.quitFromTitle)) return false;
-        quitUnlessInBrowser(this.world);
+    private quits(input: Input, select: LevelSelect): boolean {
+        if (select.page === TitlePage.Levels || !input.actionPressed(this._actions.quitFromTitle)) return false;
+        quitWhereOffered(this.world);
         return true;
     }
 
-    private runMenu(input: Input, select: LevelSelect, state: MarbleState, revision: number): void {
-        const actions = this._actions;
-        if (select.page === TitlePage.Levels) input.claimTap();
-        const chosen = chosenMenuButton(this.world, input, actions.menuConfirm);
+    private runMenu(select: LevelSelect, state: MarbleState, revision: number): void {
+        const onLevels = select.page === TitlePage.Levels;
+        const chosen = this._menu.run(onLevels ? MarbleMenuAction.CloseLevels : undefined);
         if (chosen !== undefined) {
             this.choose(chosen, select, state, revision);
             return;
         }
-        if (select.page === TitlePage.Levels) {
-            const setSteps = this._sets.stepsRequested(this.world, input, actions);
-            if (setSteps !== NO_STEPS && levelSetCount(this._config) > ONE_SET) {
-                this.turnSet(select, state, setSteps, revision);
-                return;
-            }
-        }
-        if (pressedLockedMenuButton(this.world, input)) playMenuSound(this.world, MenuSound.Denied);
-        if (input.actionPressed(actions.navigateDown)) navigateMenu(this.world, this._selectEntity, MenuStep.Next, this._focusOrder);
-        else if (input.actionPressed(actions.navigateUp)) navigateMenu(this.world, this._selectEntity, MenuStep.Previous, this._focusOrder);
+        const setSteps = onLevels ? this._sets.stepsRequested(this.world, this._actions) : NO_STEPS;
+        if (setSteps !== NO_STEPS && levelSetCount(this._config) > ONE_SET) this.turnSet(select, state, setSteps, revision);
     }
 
-    private choose(chosen: MarbleMenuButton, select: LevelSelect, state: MarbleState, revision: number): void {
-        switch (chosen.action) {
+    private choose(chosen: MarbleMenuAction, select: LevelSelect, state: MarbleState, revision: number): void {
+        switch (chosen) {
             case MarbleMenuAction.Play:
                 this.startLevel(this.focusTarget(state));
                 return;
@@ -233,41 +212,52 @@ export class MarbleTitleSystem extends System {
                 this.closeLevels(select);
                 return;
             case MarbleMenuAction.StartLevel:
-                if (isLevelUnlocked(this._config, this._progress, chosen.levelIndex)) this.startLevel(chosen.levelIndex);
+                this.startLevel(this.entityManager.getComponent<MarbleMenuButton>(this._menu.chosen, MarbleMenuButton)?.levelIndex ?? this.focusTarget(state));
                 return;
             case MarbleMenuAction.OpenMarathons:
-                if (!anyMarathonOpen(this._config, this._progress)) playMenuSound(this.world, MenuSound.Denied);
+                this.openMarathons(state);
+                return;
+            case MarbleMenuAction.OpenRecords:
+                state.titlePanel = TitlePanel.Records;
+                return;
+            case MarbleMenuAction.OpenStats:
+                state.titlePanel = TitlePanel.Stats;
+                return;
+            case MarbleMenuAction.OpenEnding:
+                state.titlePanel = TitlePanel.Ending;
+                return;
+            case MarbleMenuAction.OpenSettings:
+                state.settingsOpen = true;
                 return;
         }
     }
 
+    private openMarathons(state: MarbleState): void {
+        const open = anyMarathonOpen(this._config, this._progress);
+        if (open) state.titlePanel = TitlePanel.Marathons;
+        cueMenu(this.world, open ? MenuCue.Confirm : MenuCue.Denied);
+    }
+
     private openLevels(select: LevelSelect, state: MarbleState, revision: number): void {
-        playMenuSound(this.world, MenuSound.Confirm);
         const target = this.focusTarget(state);
         select.setIndex = levelSetOf(this._config, target);
         this.showPage(select, TitlePage.Levels, MarbleMenuAction.StartLevel, target);
         this.showSet(select, revision);
-        select.focusPlaced = this.placeFocus();
     }
 
     private closeLevels(select: LevelSelect): void {
-        playMenuSound(this.world, MenuSound.Back);
         this.showPage(select, TitlePage.Front, MarbleMenuAction.OpenLevels, ANY_LEVEL);
-        select.focusPlaced = this.placeFocus();
     }
 
     private turnSet(select: LevelSelect, state: MarbleState, steps: number, revision: number): void {
-        playMenuSound(this.world, MenuSound.Move);
+        cueMenu(this.world, MenuCue.Move);
         select.setIndex = wrappedSet(this._config, select.setIndex + steps);
         this.showSet(select, revision);
-        const focus = this.world.resources.getOrCreate(UiFocus), focused = enabledMenuButtonOf(this.world, focus.focused);
-        if (focused !== undefined && focused.action !== MarbleMenuAction.StartLevel) return;
+        const focused = this._menu.focusedAction();
+        if (focused !== undefined && focused !== MarbleMenuAction.StartLevel) return;
         const target = this.levelToFocusIn(select.setIndex, state.levelIndex);
-        focus.blur();
-        if (target === NO_LEVEL) return;
-        this._focusAction = MarbleMenuAction.StartLevel;
-        this._focusLevel = target;
-        select.focusPlaced = this.placeFocus();
+        this.world.resources.getOrCreate(UiFocus).blur();
+        if (target !== NO_LEVEL) this.focus(MarbleMenuAction.StartLevel, target);
     }
 
     private levelToFocusIn(setIndex: number, preferredLevel: number): number {
@@ -280,7 +270,6 @@ export class MarbleTitleSystem extends System {
     }
 
     private startLevel(levelIndex: number): void {
-        playMenuSound(this.world, MenuSound.Confirm);
         loadMarbleLevel(this.world, levelIndex);
     }
 
@@ -290,12 +279,12 @@ export class MarbleTitleSystem extends System {
     }
 
     private showDetail(select: LevelSelect, state: MarbleState): void {
-        const focused = enabledMenuButtonOf(this.world, this.world.resources.getOrCreate(UiFocus).focused);
+        const focused = this._menu.focusedButton();
         if (select.page === TitlePage.Levels) this.showLevelsDetail(focused, select, state);
         else this.showFrontDetail(focused, state);
     }
 
-    private showFrontDetail(focusedOrNone: MarbleMenuButton | undefined, state: MarbleState): void {
+    private showFrontDetail(focusedOrNone: Readonly<MarbleMenuButton> | undefined, state: MarbleState): void {
         const action = focusedOrNone?.action ?? MarbleMenuAction.Play;
         const levelIndex = action === MarbleMenuAction.Play ? this.focusTarget(state) : NO_LEVEL;
         if (!this.detailChanged(action, levelIndex)) return;
@@ -303,7 +292,7 @@ export class MarbleTitleSystem extends System {
         this._frontDetails.stream(DETAIL_ROWS).consume(this.showDetailText);
     }
 
-    private showLevelsDetail(focusedOrNone: MarbleMenuButton | undefined, select: LevelSelect, state: MarbleState): void {
+    private showLevelsDetail(focusedOrNone: Readonly<MarbleMenuButton> | undefined, select: LevelSelect, state: MarbleState): void {
         const levelFocused = focusedOrNone?.action === MarbleMenuAction.StartLevel;
         if (levelFocused) state.levelIndex = focusedOrNone.levelIndex;
         const setLocked = !levelFocused && !setHasUnlockedLevel(this._config, this._progress, select.setIndex);

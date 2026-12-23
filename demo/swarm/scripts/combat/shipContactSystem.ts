@@ -1,13 +1,14 @@
 import {commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import {rumbleEveryPad} from "@jsengine/engine/input";
+import {shakeCamera} from "@jsengine/engine/cameraControllers/2d";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup, PhysicsWorld, SphereCollider} from "@jsengine/engine/physics";
 import {Ship} from "../player/shipComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
 import {presentsEffects} from "../session";
 import {playGameOverSound} from "../audio/sounds";
-import {rumbleOnShipHit} from "../fx/rumble";
 import {breakCombo} from "../fx/killScoring";
-import {startHitStop, startShake} from "../fx/impactFeel";
+import {startHitStop} from "../fx/impactFeel";
 import {bossOf} from "../bosses/bossActions";
 import {BombSystem} from "./bombSystem";
 import {liveEnemyOf, removeEnemy, spendShot} from "./enemyDamage";
@@ -75,19 +76,19 @@ export class ShipContactSystem extends System {
         ship.hitsTaken += NEXT_COUNT;
         breakCombo(state);
         if (effects) {
-            rumbleOnShipHit(world);
+            rumbleEveryPad(world, config.shipHitRumble);
             startHitStop(state, feel.hitStop.lifeLostMs);
         }
         if (state.lives > 0) {
             ship.invulnerableRemainingMs = config.ship.invulnerabilityMs;
             if (!effects) return;
-            startShake(state, feel.shake.lifeLost);
+            shakeCamera(world, feel.shake.lifeLost);
             spawnShipHit(buffer, world, ship.xUnits, ship.yUnits);
             return;
         }
         state.phase = SwarmPhase.GameOver;
         if (!effects) return;
-        startShake(state, feel.shake.gameOver);
+        shakeCamera(world, feel.shake.gameOver);
         playGameOverSound(world);
         spawnSparks(buffer, world, sparks, ship.xUnits, ship.yUnits, sparks.shipDestroyedCount, sparks.shipDestroyedReachUnits);
     }

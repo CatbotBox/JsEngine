@@ -15,8 +15,7 @@
           "direction": "column",
           "justify": "center",
           "align": "center"
-        },
-        "TanksMenu": {}
+        }
       }
     },
     {
@@ -52,10 +51,10 @@
           "entity": 2
         },
         "UiText": {
-          "text": "",
-          "alignX": "center"
+          "text": "H O W   T O   P L A Y",
+          "alignX": "center",
+          "foreground": "#ffd040"
         },
-        "TanksMenuHeading": {},
         "UiScale": {
           "scale": 1.5
         }
@@ -70,10 +69,15 @@
           "entity": 2
         },
         "UiText": {
-          "text": "",
-          "alignX": "center"
+          "text": "WASD/arrows drive and turn   Space fire\nshells bank off walls: shoot round cover\ncrates break after a few hits and may drop power-ups\nheavy tanks are slow but take several hits\na blinking tank has just spawned and is immune",
+          "alignX": "center",
+          "foreground": "#d8dee6"
         },
-        "TanksMenuNote": {}
+        "ControlHintText": {
+          "keys": "WASD/arrows drive and turn   Space fire\nshells bank off walls: shoot round cover\ncrates break after a few hits and may drop power-ups\nheavy tanks are slow but take several hits\na blinking tank has just spawned and is immune",
+          "pad": "L-STICK/D-PAD drive and turn   SOUTH/RB fire\nshells bank off walls: shoot round cover\ncrates break after a few hits and may drop power-ups\nheavy tanks are slow but take several hits\na blinking tank has just spawned and is immune",
+          "touch": "STICK drive and turn   FIRE fire\nshells bank off walls: shoot round cover\ncrates break after a few hits and may drop power-ups\nheavy tanks are slow but take several hits\na blinking tank has just spawned and is immune"
+        }
       }
     },
     {
@@ -85,10 +89,15 @@
           "entity": 2
         },
         "UiText": {
-          "text": "",
-          "alignX": "center"
+          "text": "press any key to start",
+          "alignX": "center",
+          "foreground": "#7d8794"
         },
-        "TanksMenuHighlight": {}
+        "ControlHintText": {
+          "keys": "press any key to start",
+          "pad": "press any button to start",
+          "touch": "press anywhere to start"
+        }
       }
     }
   ]

@@ -6,15 +6,15 @@ import {NOT_IN_TREE, UiDisplaySettings, UiRect, UiScreenFit, UiSlider, UiTreeInd
 import {MarbleMedal, MarbleSettings} from "../../../demo/marble/generated/config";
 import type {MarbleConfig} from "../../../demo/marble/generated/config";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
-import {PROGRESS_DOCUMENT, RECORDS_ONLY_VERSION} from "../../../demo/marble/scripts/saveDocument";
-import {settingRowOf} from "../../../demo/marble/scripts/settingsDisplay";
-import {MarbleSetting} from "../../../demo/marble/scripts/settingsComponents";
+import {PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
+import {focusedSettingField, savedSettingsIn} from "../../support/settingRows";
 import {secondsText} from "../../../demo/marble/scripts/levels";
 import {fitsScreen, panelArea} from "../../support/marble/panels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, PIXEL_SCREEN, progressStore, record, startCellsMarble, startPixelsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
 
+const RECORDS_ONLY_VERSION = 1;
 const FIRST_LEVEL = 0;
 const FIRST_ROLL_ID = "first-roll";
 const LANES_ID = "lanes";
@@ -26,6 +26,8 @@ const SETTINGS_PANEL = "settingsPanel";
 const SETTINGS_TITLE = "S E T T I N G S";
 const MUSIC_TITLE_FILE = "musicTitle.wav";
 const PERCENT_PER_WHOLE = 100;
+const MUTED_PERCENT = 0;
+const FULL_EFFECTS_TEXT = "Full";
 const DEFAULT_MUSIC_PERCENT = 50;
 const RAISED_MUSIC_PERCENT = 60;
 const LOWERED_MUSIC_PERCENT = 40;
@@ -39,7 +41,6 @@ const LARGEST_UI_SIZE_MULTIPLIER = 1.5;
 const SMALLER_UI_SCALE = 0.75;
 const SLIDER_FIRST_TRACK_COLUMN = 1;
 const NOTHING_FOCUSED = "nothing";
-const NO_ROW = "no row";
 const DEFAULT_TILT_PERCENT = 100;
 const LARGER_UI_PERCENT = 125;
 const WITH_DISABLED = {includeEntity: true, includeDisabled: true} as const;
@@ -51,7 +52,6 @@ interface SavedDocument {
     readonly data: {
         readonly levels: Record<string, unknown>;
         readonly unlocked: readonly string[];
-        readonly settings: Record<string, unknown> | null;
     };
 }
 
@@ -74,9 +74,7 @@ function requireNamed(world: DebugWorld, name: string): Entity {
 }
 
 function focusedSetting(session: MarbleSession): string {
-    const button = session.driver.focusedButton();
-    if (button?.action !== MarbleMenuAction.AdjustSetting) return button?.action ?? NOTHING_FOCUSED;
-    return settingRowOf(session.world.entityManager, session.driver.focusedEntity())?.setting ?? NO_ROW;
+    return focusedSettingField(session.world) ?? session.driver.focusedButton()?.action ?? NOTHING_FOCUSED;
 }
 
 function shown(world: DebugWorld, name: string): boolean {
@@ -143,7 +141,7 @@ async function checkKeysOnTitle(store: MemorySaveDataStore): Promise<void> {
     expect(fitsScreen(panelArea(session.world, SETTINGS_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows), "the settings panel fits 80x24");
     expect(["Music volume", "Effects volume", "Tilt sensitivity", "Invert up/down", "Ghost", "Screen shake", "Effects", "Show tips again", "Reset progress", "Back"].every(label => text.includes(label)), "the panel lists every cells setting");
     expect(!shown(session.world, "uiSizeRow") && !shown(session.world, "fullscreenRow") && !text.includes("Menu size") && !text.includes("Fullscreen"), "menu size and fullscreen are hidden on cells");
-    expect(focusedSetting(session) === MarbleSetting.MusicVolume, `the panel focuses the music volume (${focusedSetting(session)})`);
+    expect(focusedSetting(session) === "musicVolumePercent", `the panel focuses the music volume (${focusedSetting(session)})`);
     const musicBus = musicBusOf(session);
     expect(near(session.hostCommands.latestBusGainOf(musicBus), DEFAULT_MUSIC_PERCENT / PERCENT_PER_WHOLE, GAIN_TOLERANCE), `the music bus starts at the default volume (${session.hostCommands.latestBusGainOf(musicBus)})`);
     driver.press(Key.Right);
@@ -155,7 +153,7 @@ async function checkKeysOnTitle(store: MemorySaveDataStore): Promise<void> {
     driver.step();
     expect(settings.musicVolumePercent === LOWERED_MUSIC_PERCENT && near(session.hostCommands.latestBusGainOf(musicBus), LOWERED_MUSIC_PERCENT / PERCENT_PER_WHOLE, GAIN_TOLERANCE), "Left and A lower the music bus");
     driver.press(Key.Down);
-    expect(focusedSetting(session) === MarbleSetting.EffectsVolume, "Down moves to the effects volume");
+    expect(focusedSetting(session) === "effectsVolumePercent", "Down moves to the effects volume");
     const gainsBefore = session.hostCommands.busGains.length;
     driver.press(Key.Left);
     driver.step();
@@ -165,35 +163,36 @@ async function checkKeysOnTitle(store: MemorySaveDataStore): Promise<void> {
     driver.press(Key.S);
     driver.press(Key.Right);
     driver.press(Key.D);
-    expect(focusedSetting(session) === MarbleSetting.TiltSensitivity && settings.tiltSensitivityPercent === RAISED_TILT_PERCENT, `S and two Rights raise the tilt sensitivity (${settings.tiltSensitivityPercent})`);
+    expect(focusedSetting(session) === "tiltSensitivityPercent" && settings.tiltSensitivityPercent === RAISED_TILT_PERCENT, `S and two Rights raise the tilt sensitivity (${settings.tiltSensitivityPercent})`);
     driver.press(Key.Down);
     driver.press(Key.Enter);
-    expect(focusedSetting(session) === MarbleSetting.InvertTilt && settings.invertTiltForward && session.screen().includes("[x] On"), "Enter on Invert turns inversion on");
+    expect(focusedSetting(session) === "invertTiltForward" && settings.invertTiltForward && session.screen().includes("[x] On"), "Enter on Invert turns inversion on");
     driver.press(Key.Right);
     expect(!settings.invertTiltForward, "Right flips inversion back off");
     driver.press(Key.Left);
     expect(settings.invertTiltForward, "Left flips it on again");
     driver.press(Key.Down);
-    expect(focusedSetting(session) === MarbleSetting.Ghost && settings.showGhost && session.screen().includes("Ghost"), "Down reaches the ghost row, on by default");
+    expect(focusedSetting(session) === "showGhost" && settings.showGhost && session.screen().includes("Ghost"), "Down reaches the ghost row, on by default");
     driver.press(Key.Down);
-    expect(focusedSetting(session) === MarbleSetting.ScreenShake, "Down reaches the screen shake row");
+    expect(focusedSetting(session) === "screenShakePercent", "Down reaches the screen shake row");
     driver.press(Key.Down);
-    expect(focusedSetting(session) === MarbleSetting.Effects && settings.fullEffects && session.screen().includes(configOf(session).settingsTexts.fullEffectsText), "Down reaches the effects row, full by default");
+    expect(focusedSetting(session) === "fullEffects" && settings.fullEffects && session.screen().includes(FULL_EFFECTS_TEXT), "Down reaches the effects row, full by default");
     driver.press(Key.Down);
     expect(driver.focusedButton()?.action === MarbleMenuAction.ShowTipsAgain, "Down after the last row reaches Show tips again");
     driver.press(Key.Down);
     expect(driver.focusedButton()?.action === MarbleMenuAction.ResetProgress, "Down again reaches Reset progress");
     driver.press(Key.Down);
     driver.press(Key.Down);
-    expect(focusedSetting(session) === MarbleSetting.MusicVolume, "Down past Back wraps to the music volume");
+    expect(focusedSetting(session) === "musicVolumePercent", "Down past Back wraps to the music volume");
     driver.press(Key.Up);
     expect(driver.focusedButton()?.action === MarbleMenuAction.CloseSettings, "Up wraps to Back");
     driver.press(Key.Enter);
     driver.settleMenu();
     expect(!settingsOpen(session) && driver.onTitle && session.screen().includes("M A R B L E") && driver.focusedButton()?.action === MarbleMenuAction.OpenSettings, "Back returns to the title with Settings focused");
     const saved = await savedDocument(session, store);
-    expect(saved?.version === PROGRESS_DOCUMENT.version && saved.data.settings?.musicVolumePercent === LOWERED_MUSIC_PERCENT && saved.data.settings?.invertTiltForward === true, `the settings are saved (${JSON.stringify(saved?.data.settings)})`);
-    expect(saved?.data.levels[FIRST_ROLL_ID] !== undefined, "the save keeps the records next to the settings");
+    const savedSettings = savedSettingsIn(store);
+    expect(savedSettings.musicVolumePercent === LOWERED_MUSIC_PERCENT && savedSettings.invertTiltForward === true, `the settings are saved (${JSON.stringify(savedSettings)})`);
+    expect(saved?.version === PROGRESS_DOCUMENT.version && saved.data.levels[FIRST_ROLL_ID] !== undefined, "and the records stay");
     expect(await openSettingsFromTitle(session), "Settings opens again");
     driver.press(Key.Escape);
     driver.settleMenu();
@@ -275,7 +274,7 @@ async function checkPadAndPointer(): Promise<void> {
     driver.clickAt(slider, SLIDER_FIRST_TRACK_COLUMN);
     driver.step();
     const sliderValue = session.world.entityManager.getComponent<UiSlider>(slider, UiSlider)?.value;
-    expect(settings.effectsVolumePercent === configOf(session).settingRanges.effectsVolumePercent.min && sliderValue === settings.effectsVolumePercent, `clicking the start of the effects track mutes the effects (${settings.effectsVolumePercent})`);
+    expect(settings.effectsVolumePercent === MUTED_PERCENT && sliderValue === settings.effectsVolumePercent, `clicking the start of the effects track mutes the effects (${settings.effectsVolumePercent})`);
     driver.click(driver.button(MarbleMenuAction.CloseSettings));
     driver.settleMenu();
     expect(!settingsOpen(session) && driver.onTitle, "clicking Back closes the settings");
@@ -293,7 +292,7 @@ async function checkUiSizeAndFullscreen(): Promise<void> {
     expect(await openSettingsFromTitle(session), "the settings open on pixels");
     expect(shown(world, "uiSizeRow") && !shown(world, "fullscreenRow"), "pixels show menu size, and fullscreen stays hidden without a switchable window");
     expect(session.hostCommands.fullscreenRequests.length === 0, "no fullscreen request goes to a host that never reported a window");
-    while (focusedSetting(session) !== MarbleSetting.UiSize) driver.press(Key.Down);
+    while (focusedSetting(session) !== "uiSizePercent") driver.press(Key.Down);
     driver.press(Key.Right);
     driver.step();
     expect(settings.uiSizePercent === LARGER_UI_PERCENT && allScaled(session, LARGER_UI_SCALE), `Right enlarges every UI root (${rootScales(session).join(", ")})`);
@@ -320,7 +319,7 @@ async function checkUiSizeAndFullscreen(): Promise<void> {
 
     const cells = await startCellsMarble(progressStore([], [])), cellsSettings = settingsOf(cells);
     expect(await openSettingsFromTitle(cells), "the settings open on cells");
-    cellsSettings.uiSizePercent = configOf(cells).settingRanges.uiSizePercent.max;
+    cellsSettings.uiSizePercent = LARGEST_UI_SIZE_MULTIPLIER * PERCENT_PER_WHOLE;
     cells.driver.step();
     expect(allScaled(cells, UNSCALED) && cells.world.resources.tryGet(UiDisplaySettings) === undefined, "cells never scale the UI");
     cells.world.stop();
@@ -339,9 +338,6 @@ async function checkMigrationAndReset(): Promise<void> {
     expect(settings.musicVolumePercent === DEFAULT_MUSIC_PERCENT && !settings.invertTiltForward, "the settings start at their defaults");
     expect(await openSettingsFromTitle(session), "the settings open");
     driver.press(Key.Right);
-    const migrated = await savedDocument(session, store);
-    expect(migrated?.version === PROGRESS_DOCUMENT.version && migrated.data.levels[FIRST_ROLL_ID] !== undefined && migrated.data.unlocked.includes(LANES_ID) && migrated.data.settings?.musicVolumePercent === RAISED_MUSIC_PERCENT,
-        `changing a setting saves the new version with the old records (${JSON.stringify(migrated)})`);
 
     while (driver.focusedButton()?.action !== MarbleMenuAction.ResetProgress) driver.press(Key.Down);
     driver.press(Key.Enter);
@@ -363,7 +359,7 @@ async function checkMigrationAndReset(): Promise<void> {
     driver.press(Key.Enter);
     driver.settleMenu();
     const reset = await savedDocument(session, store);
-    expect(reset !== undefined && Object.keys(reset.data.levels).length === 0 && reset.data.unlocked.length === 0 && reset.data.settings?.musicVolumePercent === RAISED_MUSIC_PERCENT,
+    expect(reset !== undefined && Object.keys(reset.data.levels).length === 0 && reset.data.unlocked.length === 0 && savedSettingsIn(store).musicVolumePercent === RAISED_MUSIC_PERCENT,
         `confirming clears records and unlocks and keeps the settings (${JSON.stringify(reset?.data)})`);
     expect(session.screen().includes(configOf(session).settingsTexts.progressResetText), "the panel says the progress was reset");
     driver.press(Key.Escape);

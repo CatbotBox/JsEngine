@@ -1,14 +1,12 @@
 import {Unchanged} from "@jsengine/engine/core";
 import type {Entity, EntityManager, EntityQuery, World} from "@jsengine/engine/core";
-import {PointerButton} from "@jsengine/engine/input";
-import type {Input} from "@jsengine/engine/input";
+import {actionSteps, PointerButton} from "@jsengine/engine/input";
 import {formatHudText, UiEvents, UiText} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import type {MarbleConfig} from "../generated/config";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {firstLevelOfSet, levelInSetSlot, NO_LEVEL} from "./levelSets";
 import {LevelCell, LevelSetHeading, LevelSlot, MarbleMenuButton} from "./menuComponents";
-import {actionSteps} from "./menus";
 import {WorldTab} from "./worldTabs";
 
 const NO_TEXT = "";
@@ -52,8 +50,8 @@ export class TitleLevelSets {
         this.headings.stream(HEADING_ROWS).consume(this.showHeading);
     }
 
-    public stepsRequested(world: World, input: Input, actions: ProjectInputActions): number {
-        let steps = actionSteps(world, input, actions.navigateRight) - actionSteps(world, input, actions.navigateLeft);
+    public stepsRequested(world: World, actions: ProjectInputActions): number {
+        let steps = actionSteps(world, actions.navigateRight) - actionSteps(world, actions.navigateLeft);
         const clicks = world.resources.tryGet(UiEvents)?.of("click") ?? NO_CLICKS, entities = world.entityManager;
         for (let i = 0; i < clicks.length; i++) {
             if (clicks[i].button !== PointerButton.Left || !entities.exists(clicks[i].target)) continue;

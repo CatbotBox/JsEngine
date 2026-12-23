@@ -1,15 +1,16 @@
 import {commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import {rumbleEveryPad} from "@jsengine/engine/input";
+import {shakeCamera} from "@jsengine/engine/cameraControllers/2d";
 import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup, PhysicsWorld} from "@jsengine/engine/physics";
 import {Ship, ShipCommand} from "../player/shipComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
 import {presentsEffects} from "../session";
 import {playBombSound} from "../audio/sounds";
-import {rumbleOnBomb} from "../fx/rumble";
 import {shipLoadoutOf} from "../augments/shipLoadouts";
 import {KillCause, scoreKill} from "../fx/killScoring";
 import {presentBombPopup} from "../fx/popups";
-import {startHitStop, startShake} from "../fx/impactFeel";
+import {startHitStop} from "../fx/impactFeel";
 import {bossOf} from "../bosses/bossActions";
 import {BulletHitSystem} from "./bulletHitSystem";
 import {liveEnemyOf, removeEnemy, spendShot, woundEnemy} from "./enemyDamage";
@@ -60,12 +61,12 @@ export class BombSystem extends System {
         const state = this._state, world = this.world, buffer = this._buffer, physics = this._physics;
         state.bombs--;
         ship.bombsDropped += NEXT_COUNT;
-        const effects = presentsEffects(world);
+        const effects = presentsEffects(world), config = world.resources.get(SwarmConfig);
         if (effects) {
             playBombSound(world);
-            rumbleOnBomb(world);
+            rumbleEveryPad(world, config.bombRumble);
         }
-        const radius = shipLoadoutOf(world, ship.model).bombRadiusUnits, bossDamage = world.resources.get(SwarmConfig).bosses.bombDamage;
+        const radius = shipLoadoutOf(world, ship.model).bombRadiusUnits, bossDamage = config.bosses.bombDamage;
         const touching = physics.overlapSphere(ship.xUnits, ship.yUnits, SHIP_PLANE_Z, radius);
         const hits = physics.hits;
         let points = 0, kills = 0;
@@ -86,9 +87,9 @@ export class BombSystem extends System {
             removeEnemy(buffer, world, entity, enemy);
         }
         if (!effects) return;
-        const feel = world.resources.get(SwarmConfig).feel;
+        const feel = config.feel;
         startHitStop(state, feel.hitStop.bombMs);
-        startShake(state, feel.shake.bomb);
+        shakeCamera(world, feel.shake.bomb);
         presentBombPopup(world, points, kills, ship.xUnits, ship.yUnits);
         spawnShockwave(buffer, world, ship.xUnits, ship.yUnits, radius);
     }

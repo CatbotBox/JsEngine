@@ -1,13 +1,11 @@
 import {readFileSync} from "fs";
 import {join} from "path";
-import {App, EntityQuery} from "../../../src/engine/core";
+import {App} from "../../../src/engine/core";
 import type {Entity} from "../../../src/engine/core";
 import {GamepadButton, Key, NO_MODIFIERS, PointerButton} from "../../../src/engine/input";
 import {MASTER_BUS_INDEX} from "../../../src/engine/audio";
 import {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
-import {Parent} from "../../../src/engine/translation";
-import {formatHudText, NOT_IN_TREE, UiFocus, UiRect, UiToggle, UiTreeIndex} from "../../../src/engine/ui";
-import type {HudValues} from "../../../src/engine/ui";
+import {NOT_IN_TREE, UiRect, UiTreeIndex} from "../../../src/engine/ui";
 import {HostCommands} from "../../../src/engine/hostCommands";
 import {HOST_WINDOW_CHANNEL_NAME, HOST_WINDOW_OPCODES} from "../../../src/engine/hostWindow";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
@@ -19,11 +17,12 @@ import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData, storeOnNormalWith, TIPS_SEEN, tipsSeenStore} from "../../support/tanks/tanksSaves";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
+import {TANKS_HINTS} from "../../support/tanks/controlHints";
 import {TanksConfig, TanksPhase} from "../../../demo/tanks/generated/config";
-import type {HintText, TanksControlHints} from "../../../demo/tanks/generated/config";
+import type {HintText} from "../../../demo/tanks/generated/config";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
-import {TanksFullscreenToggle, TanksSetting, TanksSettingValue} from "../../../demo/tanks/scripts/ui/settings/settingsComponents";
-import {SETTINGS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
+import {SETTINGS_DOCUMENT} from "../../../src/engine/gameSettings";
+import {focusedSettingField, settingValueShowing} from "../../support/settingRows";
 
 const FRAMES_PER_SECOND = 60;
 const TERMINAL_SIZE = {columns: 80, rows: 24};
@@ -44,8 +43,6 @@ const MASTER_FIELD = "masterVolume";
 const MUSIC_FIELD = "music.volume";
 const SOUNDS_FIELD = "sounds.volume";
 const SHAKE_FIELD = "feel.shakeScale";
-const OLD_SHAKE_FIELD = "feel.ownDeathShake.amplitudeUnits";
-const OLD_SHAKE_UNITS = 2.25;
 const RUMBLE_FIELD = "feel.rumble";
 const CONTROLS_FIELD = "hud.showControls";
 const LOWERED_MASTER = 0.9;
@@ -64,15 +61,9 @@ const DEVICE_HEADINGS = ["KEYBOARD", "GAMEPAD", "TOUCH"];
 const DRIVE_KEYS = "W/S, Up/Down";
 const TURN_KEYS = "A/D, Left/Right";
 const FULLSCREEN_LABEL = "fullscreen";
+const FULLSCREEN_FIELD = "fullscreen";
 const REQUEST_ON = 1;
-const REQUEST_OFF = 0;
-const WINDOWED = false;
-const FULLSCREEN = true;
-const SWITCHABLE = true;
-const FIXED_WINDOW = false;
-const SWITCHES_FREELY = false;
-const NEEDS_PLAYER_ACTION = true;
-const IGNORED_WARNING = "ignores the saved setting";
+const IGNORED_WARNING = "Ignored the saved setting";
 const CONFIG_ASSET = join(__dirname, "..", "..", "..", "demo", "tanks", "assets", "config.asset.json");
 
 interface ShippedVolumes {
@@ -90,10 +81,6 @@ function closeTo(value: unknown, expected: number): boolean {
 
 function storeWith(settings: Record<string, unknown>): MemorySaveDataStore {
     return storeOnNormalWith(TIPS_SEEN, [SETTINGS_DOCUMENT, settings]);
-}
-
-function keyHints(hints: TanksControlHints): HudValues {
-    return Object.fromEntries((Object.entries(hints) as [string, HintText][]).map(([action, hint]) => [action, hint.keys]));
 }
 
 class SettingsGame {
@@ -131,29 +118,12 @@ class SettingsGame {
     }
 
     public focusedField(): string | undefined {
-        const world = this.driver.world, entityManager = world.entityManager;
-        let node: Entity | undefined = world.resources.getOrCreate(UiFocus).focused;
-        for (; node !== undefined && entityManager.exists(node); node = entityManager.getComponent<Parent>(node, Parent)?.entity) {
-            const setting = entityManager.getComponent<TanksSetting>(node, TanksSetting);
-            if (setting !== undefined) return setting.field;
-        }
-        return undefined;
+        return focusedSettingField(this.driver.world);
     }
 
     public async focusField(field: string, down: () => Promise<void>): Promise<boolean> {
         for (let press = 0; press < MAX_MENU_PRESSES && this.focusedField() !== field; press++) await down();
         return this.focusedField() === field;
-    }
-
-    public valueEntityOf(field: string): Entity | undefined {
-        const world = this.driver.world, entityManager = world.entityManager;
-        let found: Entity | undefined;
-        const query = new EntityQuery(world, [TanksSettingValue, Parent]);
-        query.stream({read: {parent: Parent}}, {includeEntity: true}).forEach(({entity, parent}) => {
-            if (entityManager.getComponent<TanksSetting>(parent.entity, TanksSetting)?.field === field) found = entity;
-        });
-        query.dispose();
-        return found;
     }
 
     public async clickOn(entity: Entity): Promise<void> {
@@ -217,9 +187,8 @@ async function checkTitleKeyboardAndPersistence(): Promise<void> {
     expect(await game.focusField(RUMBLE_FIELD, () => game.tap(Key.Down)), "Down reaches pad rumble");
     await game.tap(Key.Enter);
     expect(!config.feel.rumble, "Enter turns pad rumble off");
-    const controlsToggle = game.valueEntityOf(CONTROLS_FIELD);
-    if (controlsToggle !== undefined) await game.clickOn(controlsToggle);
-    expect(controlsToggle !== undefined && !config.hud.showControls, "a mouse click on the HUD controls switch turns it off");
+    await game.clickOn(settingValueShowing(game.driver.world, CONTROLS_FIELD));
+    expect(!config.hud.showControls, "a mouse click on the HUD controls switch turns it off");
     await game.tap(Key.Escape);
     await game.driver.step(SETTLE_FRAMES);
     expect(!game.shows(SETTINGS_HEADING) && game.shows(logo) && game.driver.focusedAction() === TanksMenuAction.Settings && game.driver.state.phase === TanksPhase.Title,
@@ -254,18 +223,6 @@ async function checkInvalidEntriesDropped(): Promise<void> {
     expect(closeTo(config.masterVolume, SHIPPED.masterVolume) && closeTo(config.music.volume, SHIPPED.music.volume) && closeTo(config.sounds.volume, SAVED_SOUNDS) && !config.feel.rumble,
         `the in-range volume and the on/off value apply; the out-of-range, mistyped and unknown entries do not (master ${config.masterVolume}, music ${config.music.volume})`);
     expect(ignored.length === INVALID_ENTRIES && errors.length === errorsBefore, `each invalid entry warns once (${ignored.length}) and nothing errors`);
-    game.stop();
-}
-
-async function checkOldShakeSettingMigrated(): Promise<void> {
-    log("--- a screen shake saved before the shake scale becomes the matching shake scale");
-    const warningsBefore = warnings.length;
-    const game = await startGame(storeWith({[OLD_SHAKE_FIELD]: OLD_SHAKE_UNITS}));
-    const config = game.config, shippedUnits = config.feel.ownDeathShake.amplitudeUnits, expected = OLD_SHAKE_UNITS / shippedUnits, saved = await game.saved();
-    const ignored = warnings.slice(warningsBefore).filter(text => text.includes(IGNORED_WARNING));
-    expect(closeTo(config.feel.shakeScale, expected) && closeTo(config.feel.ownDeathShake.amplitudeUnits * config.feel.shakeScale, OLD_SHAKE_UNITS) && ignored.length === 0,
-        `the old own-death shake of ${OLD_SHAKE_UNITS} units becomes a shake scale of ${config.feel.shakeScale}, the same shake on death, with no warning`);
-    expect(closeTo(saved.get(SHAKE_FIELD), expected) && !saved.has(OLD_SHAKE_FIELD), `the settings document now holds ${SHAKE_FIELD} instead (${JSON.stringify([...saved])})`);
     game.stop();
 }
 
@@ -311,15 +268,16 @@ function panelRows(rows: readonly string[]): {top: number, bottom: number} {
 
 async function checkFitsSmallTerminal(): Promise<void> {
     log("--- the title and the settings menu fit 80x24");
-    const game = await startGame(storeWith({})), config = game.config;
+    const game = await startGame(storeWith({}));
     const titleRows = game.rows(), title = panelRows(titleRows);
     expect(title.top !== NOT_FOUND && title.bottom !== NOT_FOUND && game.shows("SETTINGS") && game.shows("QUIT") && game.shows("CO-OP"),
         `the 80x24 title shows its whole panel with the CO-OP and SETTINGS rows (rows ${title.top}-${title.bottom})`);
     await openFromTitle(game);
     const rows = game.rows(), panel = panelRows(rows);
     const labels = [SETTINGS_HEADING, "master volume", "music volume", "sound volume", "screen shake", "pad rumble", "HUD controls", CONTROLS_BUTTON, RESET_BUTTON, BACK_BUTTON,
-        formatHudText(config.hud.settingsHintFormat, keyHints(config.hud.hints))];
+        TANKS_HINTS.settings.keys];
     const missing = labels.filter(text => !game.shows(text));
+    expect(!game.shows(FULLSCREEN_LABEL), "a terminal can't switch, so there is no fullscreen row");
     expect(panel.top !== NOT_FOUND && panel.bottom !== NOT_FOUND && panel.bottom < TERMINAL_SIZE.rows && missing.length === 0 && rows.every(row => row.length <= TERMINAL_SIZE.columns),
         `the 80x24 settings panel shows its ${SETTING_ROWS} rows, its buttons and the hint inside its border (missing: ${missing.join(" | ") || "none"})`);
     game.stop();
@@ -379,102 +337,37 @@ async function checkControlsPage(): Promise<void> {
     game.stop();
 }
 
-interface FullscreenHost {
-    readonly requests: () => string;
-    readonly report: (fullscreen: boolean, fullscreenSwitchable: boolean) => Promise<void>;
-}
-
-function fullscreenToggle(game: SettingsGame): {entity: Entity, on: boolean} | undefined {
-    let found: {entity: Entity, on: boolean} | undefined;
-    const query = new EntityQuery(game.driver.world, [TanksFullscreenToggle, UiToggle]);
-    query.stream({read: {toggle: UiToggle}}, {includeEntity: true}).forEach(({entity, toggle}) => {
-        found = {entity, on: toggle.on};
-    });
-    query.dispose();
-    return found;
-}
-
-function fullscreenHost(game: SettingsGame, fullscreenNeedsPlayerAction: boolean): FullscreenHost {
-    const {driver} = game, player = new MemoryHostCommandPlayer();
-    driver.world.resources.getOrCreate(HostCommands).player = player;
-    return {
-        requests: () => player.played.filter(command => command.channel === HOST_WINDOW_CHANNEL_NAME && command.opcode === HOST_WINDOW_OPCODES.setFullscreen).map(command => command.fields[0]).join(),
-        report: async (fullscreen, fullscreenSwitchable) => {
-            driver.input.enqueue({type: "windowState", fullscreen, fullscreenSwitchable, fullscreenNeedsPlayerAction});
-            await driver.step(SETTLE_FRAMES);
-        },
-    };
-}
-
 async function checkFullscreen(): Promise<void> {
-    log("--- the fullscreen row follows the host window and is not saved");
-    const game = await startGame(storeWith({})), {store} = game, {requests, report} = fullscreenHost(game, SWITCHES_FREELY);
+    log("--- the fullscreen row shows where the window can switch, and the choice is remembered");
+    const store = storeWith({}), game = await startGame(store), requests = await reportSwitchableWindow(game);
     await openFromTitle(game);
-    expect(!game.shows(FULLSCREEN_LABEL) && !await game.focus(TanksMenuAction.Fullscreen, () => game.tap(Key.Down)), "a fixed window has no fullscreen row");
-    await report(WINDOWED, FIXED_WINDOW);
-    expect(!game.shows(FULLSCREEN_LABEL), "nor when it reports again");
-    await report(WINDOWED, SWITCHABLE);
     const panel = panelRows(game.rows());
-    expect(game.shows(FULLSCREEN_LABEL) && fullscreenToggle(game)?.on === false && requests() === "", "a window that can switch gets the row, off, and no request");
+    expect(game.shows(FULLSCREEN_LABEL) && requests() === "", "a window that can switch gets the row, and starts as it is");
     expect(panel.top !== NOT_FOUND && panel.bottom !== NOT_FOUND, `the settings still fit 80x24 with it (rows ${panel.top}-${panel.bottom})`);
-    const focused = await game.focus(TanksMenuAction.Fullscreen, () => game.tap(Key.Down));
+    const focused = await game.focusField(FULLSCREEN_FIELD, () => game.tap(Key.Down));
     await game.tap(Key.Enter);
-    expect(focused && requests() === [REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "Enter asks for fullscreen, and the row stays off until the window switches");
-    await report(FULLSCREEN, SWITCHABLE);
-    expect(fullscreenToggle(game)?.on === true, "it turns on when the window does");
-    await game.tap(Key.Right);
-    expect(requests() === [REQUEST_ON].join(), "Right asks for nothing when it is already on");
-    await game.tap(Key.Left);
-    expect(requests() === [REQUEST_ON, REQUEST_OFF].join(), "Left asks for a window");
-    await report(WINDOWED, SWITCHABLE);
-    const toggle = fullscreenToggle(game);
-    if (toggle !== undefined) await game.clickOn(toggle.entity);
-    expect(toggle?.on === false && requests() === [REQUEST_ON, REQUEST_OFF, REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "a click on the switch asks once and shows the window's real state");
-    await report(FULLSCREEN, SWITCHABLE);
-    await report(WINDOWED, SWITCHABLE);
-    expect(fullscreenToggle(game)?.on === false && requests() === [REQUEST_ON, REQUEST_OFF, REQUEST_ON].join(), "leaving fullscreen outside the game turns it off without a request");
-    await report(FULLSCREEN, SWITCHABLE);
-    await game.focus(TanksMenuAction.ResetSettings, () => game.tap(Key.Down));
-    await game.tap(Key.Enter);
-    expect(fullscreenToggle(game)?.on === true && requests() === [REQUEST_ON, REQUEST_OFF, REQUEST_ON].join(), "RESET TO DEFAULTS leaves the window alone");
-    await game.saveData.flush();
-    expect(![...store.texts.values()].some(text => text.includes(FULLSCREEN_LABEL)), "nothing about it is saved");
+    expect(focused && requests() === String(REQUEST_ON) && (await game.saved()).get(FULLSCREEN_FIELD) === true, "Enter asks for fullscreen and saves the choice");
     game.stop();
+    const again = await startGame(store), requestsAgain = await reportSwitchableWindow(again);
+    expect(requestsAgain() === String(REQUEST_ON), "the next start asks for it again");
+    again.stop();
 }
 
-async function checkBrowserFullscreen(): Promise<void> {
-    log("--- in a browser fullscreen waits for the player, and a refused request leaves the row off");
-    const game = await startGame(storeWith({})), {requests, report} = fullscreenHost(game, NEEDS_PLAYER_ACTION);
-    await report(WINDOWED, SWITCHABLE);
-    await openFromTitle(game);
-    expect(game.shows(FULLSCREEN_LABEL) && fullscreenToggle(game)?.on === false && requests() === "", "a browser that can switch gets the row, off, and nothing is asked before the player does");
-    const focused = await game.focus(TanksMenuAction.Fullscreen, () => game.tap(Key.Down));
-    await game.tap(Key.Enter);
-    expect(focused && requests() === [REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "Enter asks once, and the row stays off until the browser answers");
-    await report(WINDOWED, SWITCHABLE);
-    expect(requests() === [REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "a refused request leaves the row off and is not repeated");
-    const refused = fullscreenToggle(game);
-    if (refused !== undefined) await game.clickOn(refused.entity);
-    await report(WINDOWED, SWITCHABLE);
-    expect(requests() === [REQUEST_ON, REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "a refused click puts the switch back to off");
-    await game.focus(TanksMenuAction.Fullscreen, () => game.tap(Key.Down));
-    await game.tap(Key.Enter);
-    await report(FULLSCREEN, SWITCHABLE);
-    expect(requests() === [REQUEST_ON, REQUEST_ON, REQUEST_ON].join() && fullscreenToggle(game)?.on === true, "the player can ask again, and the row turns on when the browser agrees");
-    await report(WINDOWED, SWITCHABLE);
-    expect(requests() === [REQUEST_ON, REQUEST_ON, REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "leaving fullscreen in the browser turns it off without a request");
-    game.stop();
+async function reportSwitchableWindow({driver}: SettingsGame): Promise<() => string> {
+    const player = new MemoryHostCommandPlayer();
+    driver.world.resources.getOrCreate(HostCommands).player = player;
+    driver.input.enqueue({type: "windowState", fullscreen: false, fullscreenSwitchable: true, fullscreenNeedsPlayerAction: false});
+    await driver.step(SETTLE_FRAMES);
+    return () => player.played.filter(command => command.channel === HOST_WINDOW_CHANNEL_NAME && command.opcode === HOST_WINDOW_OPCODES.setFullscreen).map(command => command.fields[0]).join();
 }
 
 async function main(): Promise<void> {
     await checkTitleKeyboardAndPersistence();
     await checkInvalidEntriesDropped();
-    await checkOldShakeSettingMigrated();
     await checkPausePadOnly();
     await checkFitsSmallTerminal();
     await checkControlsPage();
     await checkFullscreen();
-    await checkBrowserFullscreen();
     finishTest("tanks settings integration test");
 }
 

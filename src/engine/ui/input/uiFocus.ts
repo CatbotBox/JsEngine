@@ -8,6 +8,7 @@ export class UiFocus extends Resource {
     private _focused: Entity = NULL_ENTITY;
     private _focusVisible = false;
     private _trap: Entity = NULL_ENTITY;
+    private _awaited: Entity = NULL_ENTITY;
 
     public get focused(): Entity {
         return this._focused;
@@ -21,7 +22,16 @@ export class UiFocus extends Resource {
         return this._trap;
     }
 
+    public get awaited(): Entity {
+        return this._awaited;
+    }
+
+    public focusWhenShown(entity: Entity): void {
+        this._awaited = entity;
+    }
+
     public focus(entity: Entity, focusVisible: boolean = KEYBOARD_FOCUS): void {
+        this._awaited = NULL_ENTITY;
         this._focused = entity;
         this._focusVisible = entity !== NULL_ENTITY && focusVisible;
     }

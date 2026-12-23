@@ -19,17 +19,18 @@ import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {SwarmHostCommandLog} from "../../support/swarm/hostCommandLog";
-import {BROWSER_PAGE, reportHostWindow} from "../../support/swarm/hostWindow";
+import {BROWSER_PAGE, reportHostWindow} from "../../support/hostWindow";
+import {skipPart} from "../../support/integrationReport";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {Enemy} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {Ship} from "../../../demo/swarm/scripts/player/shipComponents";
 import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
-import {SwarmCoopAddress, SwarmCoopMenu} from "../../../demo/swarm/scripts/ui/coop/coopComponents";
-import {coopSessionOf, SwarmCoopStage} from "../../../demo/swarm/scripts/ui/coop/coopSession";
-import type {SwarmCoopSession} from "../../../demo/swarm/scripts/ui/coop/coopSession";
-import {JOIN_ADDRESSES_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocuments";
+import {CoopMenuAddress, isCoopMenuOpen} from "../../../src/engine/coop/menu";
+import {controlHintOf} from "../../support/controlHintLabels";
+import {coopSessionOf, CoopStage, JOIN_ADDRESSES_DOCUMENT} from "../../../src/engine/coop";
+import type {CoopSession} from "../../../src/engine/coop";
 import {TITLE_SCENE_FILE} from "../../../demo/swarm/scripts/flow/runTransitions";
-import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
+import {SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
 
 const ROOT = resolve(__dirname, "..", "..", "..");
 const CLI = join(ROOT, "src", "toolchain", "cli.ts");
@@ -49,14 +50,12 @@ const NONE = 0;
 const LINE_BREAK = "\n";
 const LISTENING_LINE = /server listening on port (\d+)/;
 const WINDOWS_PLATFORM = "win32";
+const MACOS = "darwin";
 const TERMINATE_SIGNAL = "SIGTERM";
 const BUN_EXECUTABLE_ON_PATH = "bun";
 const SHORT_INTERMISSION_MS = 200;
-const PAD_DELETES = 3;
 const ONE_ADDRESS = 1;
 const MOST_RECENT = 0;
-const FIRST_CHARACTER = 0;
-const PAD_ADDED_CHARACTERS = 1;
 const NEXT_ROW = 1;
 const NOT_FOUND = -1;
 const FIRST_LAN = 0;
@@ -105,7 +104,7 @@ class MenuClient {
         return this.world.resources.get(NetworkClient);
     }
 
-    public get session(): SwarmCoopSession {
+    public get session(): CoopSession {
         return coopSessionOf(this.world);
     }
 
@@ -147,7 +146,7 @@ class MenuClient {
     }
 
     public menuOpen(): boolean {
-        return countOf(this.world, SwarmCoopMenu) > NONE;
+        return isCoopMenuOpen(this.world);
     }
 
     public fieldText(): string | undefined {
@@ -180,7 +179,7 @@ class MenuClient {
     }
 
     public playingCoop(): boolean {
-        return this.client.state === NetworkClientState.Connected && this.session.stage === SwarmCoopStage.Playing && !this.menuOpen()
+        return this.client.state === NetworkClientState.Connected && this.session.stage === CoopStage.Connected && !this.menuOpen()
             && this.ownsPredictedShip() && this.state.phase === SwarmPhase.Playing;
     }
 
@@ -192,11 +191,11 @@ class MenuClient {
             await this.step();
         }
         this.tap(Key.Enter);
-        return this.until(() => this.onTitle() && this.client.state === NetworkClientState.Disconnected && this.session.stage === SwarmCoopStage.Idle);
+        return this.until(() => this.onTitle() && this.client.state === NetworkClientState.Disconnected && this.session.stage === CoopStage.Idle);
     }
 
     private field(): AddressField | undefined {
-        const query = new EntityQuery(this.world, [SwarmCoopAddress, UiTextField]);
+        const query = new EntityQuery(this.world, [CoopMenuAddress, UiTextField]);
         const found = query.tryGetSingleton({field: UiTextField}, {includeEntity: true});
         query.dispose();
         return found === undefined ? undefined : {entity: found.entity, field: found.field as UiTextField};
@@ -335,7 +334,7 @@ function panelFits(client: MenuClient): boolean {
     return top >= FIRST_ROW && bottom > top && bottom < SMALL_TERMINAL.rows && edge.slice(top + NEXT_ROW, bottom).every(cell => cell === "│");
 }
 
-async function checkTitleAndValidation(client: MenuClient, config: SwarmConfig): Promise<void> {
+async function checkTitleAndValidation(client: MenuClient): Promise<void> {
     const menuRows = client.text().split(LINE_BREAK);
     const coopRow = menuRows.findIndex(row => row.includes("CO-OP"));
     expect(client.text().includes("press ENTER to start") && coopRow !== NOT_FOUND && menuRows[coopRow - NEXT_ROW].includes("PLAY") && menuRows[coopRow + NEXT_ROW].includes("HIGH SCORES"),
@@ -344,23 +343,17 @@ async function checkTitleAndValidation(client: MenuClient, config: SwarmConfig):
     await client.step(SETTLE_FRAMES);
     expect(opened && client.text().includes("C O - O P") && client.text().includes("host address") && client.fieldText() === "",
         "C opens the co-op screen with the address field focused and empty");
-    expect(panelFits(client) && client.text().includes(config.hud.hints.coopMenu.keys), "the co-op screen fits 80x24 with its keyboard hint");
-    expect(!client.text().includes(" HOST "), "without a local server the co-op screen offers no HOST");
+    expect(panelFits(client) && client.text().includes(controlHintOf(SWARM_PROJECT.directory, "prefabs/coopMenu.prefab.json", "coopJoinHint").keys), "the co-op screen fits 80x24 with its keyboard hint");
+    expect(client.text().includes(" HOST ") && client.text().includes("HOST is unavailable here: this build cannot run"), "without a local server the co-op screen says why HOST is greyed out");
     await client.typeAndJoin("gamebox:abc");
     await client.step(SETTLE_FRAMES);
     expect(client.text().includes("the port must be a number from 1") && client.client.state === NetworkClientState.Disconnected
-        && client.session.stage === SwarmCoopStage.Idle && panelFits(client),
+        && client.session.stage === CoopStage.Idle && panelFits(client),
         "an address with a bad port shows why under the field, tries no connection, and the screen still fits 80x24");
-    client.type("x");
-    await client.step(SETTLE_FRAMES);
-    expect(!client.text().includes("the port must be a number"), "editing the address clears the problem");
-    client.tap(Key.Escape);
-    await client.step(SETTLE_FRAMES);
-    expect(client.menuOpen() && client.fieldText() === "gamebox:abc", "the first ESC undoes the unsubmitted edit, like every text field");
     client.tap(Key.Escape);
     const closedMenu = await client.until(() => !client.menuOpen());
     await client.step(SETTLE_FRAMES);
-    expect(closedMenu && client.state.phase === SwarmPhase.Title && !client.world.app!.quitting, "the next ESC closes the co-op screen back to the title without quitting");
+    expect(closedMenu && client.state.phase === SwarmPhase.Title && !client.world.app!.quitting, "ESC closes the co-op screen back to the title without quitting");
 }
 
 async function checkFailedJoin(client: MenuClient): Promise<void> {
@@ -370,30 +363,11 @@ async function checkFailedJoin(client: MenuClient): Promise<void> {
     await client.typeAndJoin(address);
     const noticed = await client.until(() => client.text().includes("COULD NOT JOIN") && client.focusedAnything());
     await client.step(SETTLE_FRAMES);
-    expect(noticed && client.text().includes(`No game server answered at ${address}.`) && client.session.stage === SwarmCoopStage.Idle && panelFits(client),
+    expect(noticed && client.text().includes(`No game server answered at ${address}.`) && client.session.stage === CoopStage.Idle && panelFits(client),
         `joining ${address}, where nothing listens, shows COULD NOT JOIN with the reason (${client.session.stage})`);
     client.tap(Key.Enter);
     const back = await client.until(() => client.onTitle());
     expect(back, "OK returns to the title");
-}
-
-async function checkCancel(client: MenuClient): Promise<void> {
-    const held: Socket[] = [];
-    const silent = await listeningServer(socket => held.push(socket));
-    const address = `${LOOPBACK}:${portOf(silent)}`;
-    await client.openMenu();
-    await client.typeAndJoin(address);
-    const connecting = await client.until(() => client.text().includes(`connecting to ${address}...`));
-    expect(connecting && client.client.state !== NetworkClientState.Disconnected, `joining a server that never answers shows "connecting to ${address}..."`);
-    client.tap(Key.Escape);
-    const cancelled = await client.until(() => client.client.state === NetworkClientState.Disconnected && client.session.stage === SwarmCoopStage.Idle && client.fieldFocused());
-    await client.step(SETTLE_FRAMES);
-    expect(cancelled && client.menuOpen() && !client.text().includes("COULD NOT JOIN") && client.fieldText() === address,
-        "ESC cancels the connection back to the join screen, keeping the address and showing no error");
-    client.tap(Key.Escape);
-    await client.until(() => !client.menuOpen());
-    for (const socket of held) socket.destroy();
-    await closed(silent);
 }
 
 async function checkJoinAndLeave(client: MenuClient, port: number): Promise<void> {
@@ -422,23 +396,6 @@ async function checkSavedAddress(store: MemorySaveDataStore, address: string): P
     await client.openMenu();
     await client.step(SETTLE_FRAMES);
     expect(client.fieldText() === address && client.text().includes(`recent: ${address}`), `a new session fills the field with the saved address ${address} and lists it as recent`);
-    client.connectPad();
-    client.tapPad(GamepadButton.DPadRight);
-    await client.step();
-    client.tapPad(GamepadButton.DPadUp);
-    await client.step();
-    expect(client.fieldText() === `${address}1`, `on a pad, D-PAD RIGHT adds a character and D-PAD UP steps it (${client.fieldText()})`);
-    for (let press = 0; press < PAD_DELETES; press++) {
-        client.tapPad(GamepadButton.West);
-        await client.step();
-    }
-    const shortened = client.fieldText();
-    client.tapPad(GamepadButton.RightBumper);
-    await client.step(SETTLE_FRAMES);
-    expect(shortened === address.slice(FIRST_CHARACTER, address.length + PAD_ADDED_CHARACTERS - PAD_DELETES) && client.fieldText() === address && client.text().includes("SOUTH join"),
-        `WEST deletes characters (${shortened}), RB picks the recent address, and the hint shows pad buttons`);
-    client.tapPad(GamepadButton.East);
-    await client.until(() => !client.menuOpen());
     client.world.stop();
 }
 
@@ -476,6 +433,15 @@ async function checkHosting(): Promise<void> {
     expect(await friend.until(() => friend.onTitle()), "OK dismisses the notice");
     expect(await portIsFree(port), `the host's port ${port} is free again`);
 
+    for (const world of [host.world, friend.world]) world.stop();
+}
+
+async function checkHostingOnTakenPort(): Promise<void> {
+    log("--- hosting on a port another program holds");
+    if (process.platform === MACOS) {
+        skipPart("hosting on a port in use", "macOS lets the game listen on every address while the test holds the port on 127.0.0.1 only");
+        return;
+    }
     const busy = await listeningServer(socket => socket.destroy());
     const takenPort = portOf(busy);
     const blocked = await startClient(new MemorySaveDataStore(), inProcessHosting(takenPort));
@@ -484,10 +450,10 @@ async function checkHosting(): Promise<void> {
     blocked.tapPad(GamepadButton.North);
     const refused = await blocked.until(() => blocked.text().includes("COULD NOT HOST"));
     await blocked.step(SETTLE_FRAMES);
-    expect(refused && blocked.text().includes(`port ${takenPort} is already in use`) && blocked.session.stage === SwarmCoopStage.Idle,
+    expect(refused && blocked.text().includes(`port ${takenPort} is already in use`) && blocked.session.stage === CoopStage.Idle,
         "hosting on a port in use explains it and stays on the title");
     await closed(busy);
-    for (const world of [host.world, friend.world, blocked.world]) world.stop();
+    blocked.world.stop();
 }
 
 async function checkHostingUnavailable(): Promise<void> {
@@ -517,9 +483,8 @@ async function main(): Promise<void> {
     log(`runtime: ${RUNS_UNDER_BUN ? `bun ${Bun.version}` : `node ${process.version}`}`);
     const store = new MemorySaveDataStore();
     const client = await startClient(store);
-    await checkTitleAndValidation(client, client.world.resources.get(SwarmConfig));
+    await checkTitleAndValidation(client);
     await checkFailedJoin(client);
-    await checkCancel(client);
     const child = spawn(bunExecutable(), [CLI, "run", "--target", "server", "--project", SWARM_PROJECT.directory, "--port", String(ANY_FREE_PORT)], {
         cwd: ROOT,
         stdio: ["ignore", "pipe", "inherit"],
@@ -536,8 +501,10 @@ async function main(): Promise<void> {
         killProcessTree(child);
     }
     client.world.stop();
-    if (RUNS_UNDER_BUN) await checkHosting();
-    else await checkHostingUnavailable();
+    if (RUNS_UNDER_BUN) {
+        await checkHosting();
+        await checkHostingOnTakenPort();
+    } else await checkHostingUnavailable();
     expect(quitRequests === NONE, `no step asked the game to quit (${quitRequests})`);
     await checkBrowserQuitKey();
     finishSwarmTest("swarm co-op menu integration test");

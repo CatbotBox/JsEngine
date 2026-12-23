@@ -7,6 +7,7 @@ import {secondsText} from "../../../demo/marble/scripts/levels";
 import {EVERY_SET, marathonFirstLevel, marathonMedalTimes, marathonName} from "../../../demo/marble/scripts/marathonCourses";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {fitsScreen, panelArea, panelShown} from "../../support/marble/panels";
+import {MARBLE_HINTS} from "../../support/marble/controlHints";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, progressStore, record, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
@@ -78,7 +79,7 @@ async function checkKeys(): Promise<void> {
     press(session, Key.Enter);
     const text = session.screen();
     expect(choiceOpen(session) && plays(session, CONFIRM_FILE) === confirms + ONE_LEVEL, "Enter opens the choice in place of the title with the confirm sound");
-    expect(fitsScreen(panelArea(world, CHOICE_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows) && text.includes(config.hints.marathons.keys), "it fits 80x24 with its key hint");
+    expect(fitsScreen(panelArea(world, CHOICE_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows) && text.includes(MARBLE_HINTS.marathons.keys), "it fits 80x24 with its key hint");
     expect([...config.levelSets.map(set => set.name), texts.everySetName].every(name => text.includes(name)), "it lists every world and all worlds");
     const thirdLock = formatHudText(texts.lockedRowText, {goal: config.levelSets[THIRD_WORLD].name, cleared: ONE_LEVEL, count: config.levelSets[THIRD_WORLD].levelCount});
     expect(text.includes(thirdLock) && driver.isDisabled(driver.marathonRow(THIRD_WORLD)) && driver.isDisabled(driver.marathonRow(EVERY_SET)), `locked rows say what opens them ("${thirdLock}")`);
@@ -107,18 +108,18 @@ async function checkKeys(): Promise<void> {
 
 async function checkPadAndTouch(): Promise<void> {
     log("--- a pad and touch choose a marathon, each with its own hint");
-    const session = await startWithCleared(config => config.levels.length), {driver, world} = session, {config} = driver;
+    const session = await startWithCleared(config => config.levels.length), {driver, world} = session;
     driver.connectPad();
     driver.focusButton(MarbleMenuAction.OpenMarathons);
     driver.tapPad(GamepadButton.South);
     driver.settleMenu();
-    expect(choiceOpen(session) && session.screen().includes(config.hints.marathons.pad), "A opens the choice with the pad hint");
+    expect(choiceOpen(session) && session.screen().includes(MARBLE_HINTS.marathons.pad), "A opens the choice with the pad hint");
     driver.tapPad(GamepadButton.East);
     driver.settleMenu();
     expect(backOnMarathon(session), "B goes back to Marathon");
     expect(driver.click(driver.button(MarbleMenuAction.OpenMarathons), PointerKind.Touch), "Marathon takes a tap");
     driver.settleMenu();
-    expect(choiceOpen(session) && session.screen().includes(config.hints.marathons.touch), "the tap opens the choice with the touch hint");
+    expect(choiceOpen(session) && session.screen().includes(MARBLE_HINTS.marathons.touch), "the tap opens the choice with the touch hint");
     driver.touchAt(FAR_CORNER, FAR_CORNER);
     driver.settleMenu();
     expect(choiceOpen(session) && driver.state.phase === MarblePhase.Title, "a tap beside the rows starts nothing");

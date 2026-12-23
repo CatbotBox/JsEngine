@@ -609,7 +609,8 @@
         },
         "MarbleMenuButton": {
           "action": "OpenEnding",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "None"
         }
       }
     },
@@ -668,8 +669,10 @@
           "foreground": "#6f7ca0",
           "alignX": "center"
         },
-        "ControlHint": {
-          "hint": "Results"
+        "ControlHintText": {
+          "keys": "Enter: select   R: retry",
+          "pad": "A: select   Y: retry",
+          "touch": "Tap a button"
         }
       }
     }
