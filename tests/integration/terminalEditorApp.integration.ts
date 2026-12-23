@@ -19,10 +19,9 @@ import {createTerminalProjectServer, terminalProjectWorldHost} from "../../src/t
 import {TERMINAL_EDITOR_MAIN} from "../../src/toolchain/launch/terminalEditorLaunch";
 import {copyProjectSources, withServedProject} from "../support/editorProjectServer";
 import {waitUntil} from "../support/waiting";
-import {expect, finishTest, skipFile} from "../support/integrationReport";
+import {expect, finishTest, skippedWithoutProjectBuilds} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
-const DIST_FLAG = "--dist";
 const SOURCE_PROJECT = join(ROOT, "demo", "2d");
 const FIXTURE_PREFIX = "terminalEditorApp-";
 const PROJECT_NAME = "JsEngine 2D demo";
@@ -148,14 +147,7 @@ async function verifyTerminalEditor(server: ProjectServer, folder: string): Prom
 }
 
 async function main(): Promise<void> {
-    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function" || process.versions.bun === undefined) {
-        skipFile("the terminal editor runs its project worker under bun only");
-        return;
-    }
-    if (process.argv.includes(DIST_FLAG)) {
-        skipFile("a built site holds no project bundles");
-        return;
-    }
+    if (skippedWithoutProjectBuilds()) return;
     await withServedProject({prefix: FIXTURE_PREFIX, label: "terminal editor app", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createTerminalProjectServer(), verifyTerminalEditor);
     finishTest("terminal editor app");
 }

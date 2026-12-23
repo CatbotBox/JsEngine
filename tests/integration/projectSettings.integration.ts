@@ -30,9 +30,8 @@ import {ProjectSettingsModel} from "../../src/editor/model/projectSettingsModel"
 import type {EditorNoticeLevel} from "../../src/editor/model/editorSession";
 import {createBuildingProjectServer, postJson, serverFetch, withServedProject, writeProjectFiles} from "../support/editorProjectServer";
 import {sleep, waiterWithin} from "../support/waiting";
-import {expect, finishTest, skipFile} from "../support/integrationReport";
+import {expect, finishTest, skippedWithoutProjectBuilds} from "../support/integrationReport";
 
-const DIST_FLAG = "--dist";
 const FIXTURE_PREFIX = "projectSettings-fixture-";
 const SURFACE: PixelPresenterSize = {widthPx: 320, heightPx: 192};
 const WEB_PIXELS: GameTarget = {target: "web", backend: "pixels"};
@@ -214,18 +213,7 @@ async function verifyProjectSettingsSave(server: ProjectServer, folder: string):
 }
 
 async function main(): Promise<void> {
-    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") {
-        skipFile("this runtime has no Web Worker global");
-        return;
-    }
-    if (process.argv.includes(DIST_FLAG)) {
-        skipFile("a built site holds no project bundles");
-        return;
-    }
-    if (process.versions.bun === undefined) {
-        skipFile("building project workers needs bun");
-        return;
-    }
+    if (skippedWithoutProjectBuilds()) return;
     await withServedProject({prefix: FIXTURE_PREFIX, label: "project settings", fill: writeFixture}, createBuildingProjectServer(), verifyProjectSettingsSave);
     finishTest("project settings");
 }

@@ -12,10 +12,9 @@ import {ProjectWorldSession} from "../../src/editor/model/projectWorldSession";
 import {GAME_VIEW_ID} from "../../src/editor/project/dockPanelIds";
 import {BundleWorkers, copyProjectSources, createBuildingProjectServer, noCanvas, serverFetch, withServedProject} from "../support/editorProjectServer";
 import {waitUntil} from "../support/waiting";
-import {expect, finishTest, skipFile} from "../support/integrationReport";
+import {expect, finishTest, skippedWithoutProjectBuilds} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
-const DIST_FLAG = "--dist";
 const SOURCE_PROJECT = join(ROOT, "demo", "swarm");
 const FIXTURE_PREFIX = "editorAppNetworkPlay-";
 const LOADED_LINE = /^info: Loaded (.+): (\d+) entities$/;
@@ -121,18 +120,7 @@ async function verifyNetworkPlay(server: ProjectServer, folder: string): Promise
 }
 
 async function main(): Promise<void> {
-    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") {
-        skipFile("this runtime has no Web Worker global");
-        return;
-    }
-    if (process.argv.includes(DIST_FLAG)) {
-        skipFile("a built site holds no project bundles");
-        return;
-    }
-    if (process.versions.bun === undefined) {
-        skipFile("building project workers needs bun");
-        return;
-    }
+    if (skippedWithoutProjectBuilds()) return;
     await withServedProject({prefix: FIXTURE_PREFIX, label: "editor app network play", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createBuildingProjectServer(), verifyNetworkPlay);
     finishTest("editor app network play");
 }
