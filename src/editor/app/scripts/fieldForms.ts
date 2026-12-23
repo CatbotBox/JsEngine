@@ -6,7 +6,7 @@ import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
 import type {FieldForm} from "./fieldForm";
 import {FieldBindingDrops} from "./inspectorDrops";
-import {widgetOf} from "./inspectorDrawer";
+import {drawerEventOf, widgetOf} from "./inspectorDrawer";
 import type {InspectorFieldBinding} from "./inspectorFieldBinding";
 import {draggedPayloadOf} from "./projectDragPayload";
 
@@ -46,9 +46,10 @@ export class EditorAppFieldFormSystem extends EditorAppSystem {
                 const binding = forms.bindingOf(event.target);
                 if (binding !== undefined && drag !== undefined) binding.dropped(event.target, drag).catch(error => this.report(workspace, error));
             }
-            if (event.type !== "change" && event.type !== "submit" && event.type !== "click") continue;
+            const edit = drawerEventOf(event);
+            if (edit === undefined) continue;
             const binding = forms.bindingOf(event.target);
-            if (binding !== undefined) binding.edited(event.target, event.type).catch(error => this.report(workspace, error));
+            if (binding !== undefined) binding.edited(event.target, edit).catch(error => this.report(workspace, error));
             else if (event.type === "change") this.foldoutToggled(forms, event.target);
         }
         for (const form of forms.forms) form.refresh();
