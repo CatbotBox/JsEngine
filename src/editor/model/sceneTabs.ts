@@ -3,6 +3,7 @@ import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
 import type {EditorRecordRef, EditorSceneRef} from "../editorProtocol";
 import {isAncestorFolder, normalizeProjectPath, stemOf} from "./projectFiles";
 import type {SceneContent} from "./sceneContent";
+import type {HistoryPosition} from "./undoStack";
 
 export type SceneTabKind = "scene" | "prefab";
 
@@ -13,6 +14,7 @@ export interface SceneEntry {
     loaded: boolean;
     dirty: boolean;
     savedContentOrUnknown: SceneContent | undefined;
+    readonly savedAt: Set<HistoryPosition>;
 }
 
 export interface TabStash {
@@ -33,6 +35,11 @@ export function sceneEntryName(entry: Pick<SceneEntry, "path">): string {
 
 export function sceneRefOf(entry: SceneEntry): EditorSceneRef {
     return {id: entry.sceneId ?? NO_SCENE_ID, path: entry.path};
+}
+
+export function markUnchanged(entry: SceneEntry): void {
+    entry.dirty = false;
+    entry.savedAt.clear();
 }
 
 export function renamedUnder(path: string, from: string, to: string): string | undefined {
@@ -77,6 +84,10 @@ export class SceneTab<H> {
         return this.scenes.filter(entry => entry.loaded);
     }
 
+    public unchangedScenes(): SceneEntry[] {
+        return this.scenes.filter(entry => entry.loaded && !entry.dirty);
+    }
+
     public entryWithPath(path: string): SceneEntry | undefined {
         const normalized = normalizeProjectPath(path);
         return this.scenes.find(entry => entry.path !== null && normalizeProjectPath(entry.path) === normalized);
@@ -92,11 +103,15 @@ export class SceneTab<H> {
         entry.sceneId = sceneId === NO_SCENE_ID ? null : sceneId;
     }
 
-    public markEdited(sceneIds: readonly number[]): boolean {
+    public markEdited(sceneIds: readonly number[], position: HistoryPosition): boolean {
+        const edited = new Set(sceneIds.map(sceneId => this.entryOfScene(sceneId)));
         let changed = false;
-        for (const sceneId of sceneIds) {
-            const entry = this.entryOfScene(sceneId);
-            if (entry === undefined || entry.dirty) continue;
+        for (const entry of this.unchangedScenes()) {
+            if (!edited.has(entry)) {
+                entry.savedAt.clear();
+                continue;
+            }
+            if (entry.savedAt.size === 0) entry.savedAt.add(position);
             entry.dirty = true;
             changed = true;
         }
@@ -145,7 +160,7 @@ export class SceneTabs<H> {
     }
 
     public entry(path: string | null, sceneId: number | null, loaded = true): SceneEntry {
-        return {key: this.nextKey++, sceneId, path: path === null ? null : normalizeProjectPath(path), loaded, dirty: false, savedContentOrUnknown: undefined};
+        return {key: this.nextKey++, sceneId, path: path === null ? null : normalizeProjectPath(path), loaded, dirty: false, savedContentOrUnknown: undefined, savedAt: new Set()};
     }
 
     public activate(tab: SceneTab<H>): void {

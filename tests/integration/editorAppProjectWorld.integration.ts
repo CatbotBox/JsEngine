@@ -30,7 +30,7 @@ import type {SceneGizmoHandle} from "../../src/editor/model/sceneGizmos";
 import {FIRST_SCENE_VIEW} from "../../src/editor/project/dockPanelIds";
 import {BundleWorkers, copyProjectSources, createBuildingProjectServer, noCanvas, serverFetch, withServedProject} from "../support/editorProjectServer";
 import {sleep, waitUntil} from "../support/waiting";
-import {expect, finishTest, log} from "../support/integrationReport";
+import {expect, finishTest, skipFile} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -627,15 +627,15 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
 
 async function main(): Promise<void> {
     if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") {
-        log("editor app project world check: skipped, this runtime has no Web Worker global");
+        skipFile("this runtime has no Web Worker global");
         return;
     }
     if (process.argv.includes(DIST_FLAG)) {
-        log("editor app project world check: skipped, a built site holds no project bundles");
+        skipFile("a built site holds no project bundles");
         return;
     }
     if (process.versions.bun === undefined) {
-        log("editor app project world check: skipped, building project workers needs bun");
+        skipFile("building project workers needs bun");
         return;
     }
     await withServedProject({prefix: FIXTURE_PREFIX, label: "editor app project world", fill: copyProject}, createBuildingProjectServer(), verifyProjectWorld);

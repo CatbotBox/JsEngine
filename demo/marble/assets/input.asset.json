@@ -21,7 +21,8 @@
             "direction": "Negative",
             "threshold": 0.15
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "tiltBack",
@@ -40,7 +41,8 @@
             "direction": "Positive",
             "threshold": 0.15
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "tiltLeft",
@@ -59,7 +61,8 @@
             "direction": "Negative",
             "threshold": 0.15
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "tiltRight",
@@ -78,7 +81,8 @@
             "direction": "Positive",
             "threshold": 0.15
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "restart",
@@ -90,7 +94,8 @@
         "gamepadButtons": [
           "North"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "pause",
@@ -103,7 +108,8 @@
         "gamepadButtons": [
           "Start"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "menuBack",
@@ -113,7 +119,8 @@
         "gamepadButtons": [
           "East"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "navigateUp",
@@ -132,7 +139,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "navigateDown",
@@ -151,7 +159,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "navigateLeft",
@@ -170,7 +179,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "navigateRight",
@@ -189,7 +199,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "menuConfirm",
@@ -210,7 +221,8 @@
         "chords": [],
         "buttons": [],
         "gamepadButtons": [],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "quit",
@@ -226,7 +238,8 @@
         ],
         "buttons": [],
         "gamepadButtons": [],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       }
     ]
   }

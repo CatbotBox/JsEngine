@@ -50,7 +50,7 @@ import type {RenderBackendKind} from "../../src/engine/rendering/renderBackend";
 import {HALF} from "../../src/engine/math/units";
 import {createBuildingProjectServer, postJson, serverFetch} from "../support/editorProjectServer";
 import {sleep, waiterWithin} from "../support/waiting";
-import {expect, finishTest, log} from "../support/integrationReport";
+import {expect, finishTest, skipFile} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -1052,15 +1052,15 @@ async function verifyCameraLessScene(server: ProjectServer, folder: string): Pro
 
 async function main(): Promise<void> {
     if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") {
-        log("editor worker check: skipped, this runtime has no Web Worker global");
+        skipFile("this runtime has no Web Worker global");
         return;
     }
     if (process.argv.includes(DIST_FLAG)) {
-        log("editor worker check: skipped, the editor builds project workers on demand, so a built site holds none to run");
+        skipFile("the editor builds project workers on demand, so a built site holds none to run");
         return;
     }
     if (process.versions.bun === undefined) {
-        log("editor worker check: skipped, building project workers needs bun");
+        skipFile("building project workers needs bun");
         return;
     }
 

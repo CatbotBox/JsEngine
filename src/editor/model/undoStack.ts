@@ -54,6 +54,10 @@ export class EntityRefs {
         return created;
     }
 
+    public holds(ref: EntityRef): boolean {
+        return this.byHandle.get(ref.handle) === ref;
+    }
+
     public liveRefs(): IterableIterator<EntityRef> {
         return this.byHandle.values();
     }
@@ -176,6 +180,19 @@ export function storedValueOf(refs: EntityRefs, value: SceneJsonValue, shape: En
         if (member !== undefined) members.set(key, storedValueOf(refs, member, memberShape));
     }
     return {kind: "struct", value, members};
+}
+
+export function entityRefsIn(stored: StoredValue): EntityRef[] {
+    switch (stored.kind) {
+        case "json":
+            return [];
+        case "entity":
+            return stored.ref === null ? [] : [stored.ref];
+        case "list":
+            return stored.items.flatMap(entityRefsIn);
+        case "struct":
+            return [...stored.members.values()].flatMap(entityRefsIn);
+    }
 }
 
 export type HandleOrNullOf = (ref: EntityRef) => Entity | null;
@@ -542,10 +559,13 @@ export interface UndoHistory {
 
 const INITIAL_DEPTH = 0;
 
+export type HistoryPosition = object;
+
 export class UndoStack {
     private readonly done: UndoEntry[] = [];
     private readonly undone: UndoEntry[] = [];
     private readonly listeners = new Set<() => void>();
+    private oldestPosition: HistoryPosition = {};
 
     public constructor(private readonly context: UndoContext, private readonly limit: number = MAX_UNDO_ENTRIES) {
     }
@@ -568,6 +588,10 @@ export class UndoStack {
 
     public get depth(): number {
         return this.done.length;
+    }
+
+    public get position(): HistoryPosition {
+        return this.done[this.done.length - 1]?.command ?? this.oldestPosition;
     }
 
     public get history(): UndoHistory {
@@ -593,7 +617,7 @@ export class UndoStack {
             top.command = mergeCommands(top.command, command);
         } else {
             this.done.push({command, coalesceKey, skipped: false});
-            if (this.done.length > this.limit) this.done.splice(0, this.done.length - this.limit);
+            for (const dropped of this.done.splice(0, this.done.length - this.limit)) this.oldestPosition = dropped.command;
         }
         this.undone.length = 0;
         this.changed();
@@ -649,6 +673,7 @@ export class UndoStack {
     public clear(): void {
         this.done.length = 0;
         this.undone.length = 0;
+        this.oldestPosition = {};
         this.context.refs.clear();
         this.changed();
     }

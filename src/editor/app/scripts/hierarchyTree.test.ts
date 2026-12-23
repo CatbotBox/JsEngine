@@ -47,7 +47,7 @@ function workspaceOf(scenes: FakeScenes): EditorWorkspace {
 function fixture(): FakeScenes {
     return {
         entities: [summary(HERO, "hero", null, MAIN_ID), summary(HAT, "hat", HERO, MAIN_ID, ["Sprite"]), summary(DOOR, null, null, LEVEL_ID)],
-        entries: [{key: MAIN_ENTRY_KEY, sceneId: MAIN_ID, path: MAIN_PATH, loaded: true, dirty: true, savedContentOrUnknown: undefined}, {key: LEVEL_ENTRY_KEY, sceneId: LEVEL_ID, path: LEVEL_PATH, loaded: true, dirty: false, savedContentOrUnknown: undefined}],
+        entries: [{key: MAIN_ENTRY_KEY, sceneId: MAIN_ID, path: MAIN_PATH, loaded: true, dirty: true, savedContentOrUnknown: undefined, savedAt: new Set()}, {key: LEVEL_ENTRY_KEY, sceneId: LEVEL_ID, path: LEVEL_PATH, loaded: true, dirty: false, savedContentOrUnknown: undefined, savedAt: new Set()}],
         worldScenes: {scenes: [], activeSceneId: MAIN_ID},
     };
 }

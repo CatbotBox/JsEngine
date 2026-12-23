@@ -16,6 +16,7 @@ import type {HashedBackend, HashedDemo} from "../support/demoFrameHashLaunch";
 import {DEMO_FRAME_HASH_SCRIPTS, pendingWorkSettled, ScriptedInput} from "../support/demoFrameHashScripts";
 import {DeterministicRuntime} from "../support/deterministicRuntime";
 import {discardingOutput} from "../support/discardingOutput";
+import {useOpenEditorProject} from "../support/editorAppUse";
 import {expect, finishTest, recordConsole} from "../support/integrationReport";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../support/demoProjects";
 import {seededSwarmPlatform, startSwarmServerWorld} from "../support/swarm/coopWorlds";
@@ -43,6 +44,11 @@ const KNOWN_PAIRS: ReadonlySet<string> = new Set([
     "PredictionCorrectionDrawSystem before RenderMeshBoundsSystem",
     "PredictionCorrectionDrawSystem before SceneLightsGatherSystem",
     "DasherLookSystem before EnemyLookSystem",
+]);
+const PAIRS_OF_SEPARATELY_IMPORTED_UI_FEATURES: ReadonlySet<string> = new Set([
+    "UiDockBuildSystem before UiFoldoutLookSystem",
+    "UiModalLookSystem before UiDockBuildSystem",
+    "UiTreeRowSystem before UiPickerRowSystem",
 ]);
 
 recordConsole();
@@ -178,8 +184,9 @@ async function main(): Promise<void> {
         await checkSwarmCoop(backend);
     }
     for (const backend of BACKENDS) {
-        const {unordered} = await playedUnorderedSystems(EDITOR_APP, backend, "regenerate");
-        expect(unordered.length === 0, `the editor app on ${backend}: systems that share component data have a stated order${unordered.map(({first, second}) => `\n     ${first} before ${second}`).join("")}`);
+        const {unordered} = await playedUnorderedSystems(EDITOR_APP, backend, "regenerate", useOpenEditorProject);
+        const unstated = unordered.map(({first, second}) => `${first} before ${second}`).filter(pair => !PAIRS_OF_SEPARATELY_IMPORTED_UI_FEATURES.has(pair));
+        expect(unstated.length === 0, `the editor app with an open project on ${backend}: systems that share component data have a stated order, unless a game can import one without the other${unstated.map(pair => `\n     ${pair}`).join("")}`);
     }
     finishTest("system order");
 }

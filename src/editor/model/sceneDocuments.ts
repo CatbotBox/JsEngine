@@ -35,7 +35,7 @@ import type {WorldScenes} from "./sceneHierarchy";
 import {selectionAfterReload} from "./sceneReloadSelection";
 import {sceneContentOf} from "./sceneContent";
 import type {SceneContent} from "./sceneContent";
-import {renamedUnder, sceneEntryName, sceneRefOf, SceneTabs} from "./sceneTabs";
+import {markUnchanged, renamedUnder, sceneEntryName, sceneRefOf, SceneTabs} from "./sceneTabs";
 import type {SceneEntry, SceneTab} from "./sceneTabs";
 import {entityRemapOf, recordIdsOfRecords} from "./snapshotEntityPairing";
 import type {EntityRefs, UndoStack} from "./undoStack";
@@ -98,8 +98,9 @@ export class SceneDocuments {
     }
 
     public acceptListing(result: ListEntitiesResult): void {
+        const tab = this.tabs.active;
         this.worldScenes = {scenes: result.scenes, activeSceneId: result.activeSceneId};
-        if (this.tabs.active.markEdited(result.editedSceneIds)) this.changed();
+        if (tab.markEdited(result.editedSceneIds, tab.history.undo.position)) this.changed();
     }
 
     public recentScenes(): string[] {
@@ -274,7 +275,7 @@ export class SceneDocuments {
             }
             entry.sceneId = null;
             entry.loaded = false;
-            entry.dirty = false;
+            markUnchanged(entry);
             if (removed || entry.path === null) tab.removeEntry(entry);
             await this.rememberUneditedContents(tab);
             this.changed();
@@ -360,7 +361,7 @@ export class SceneDocuments {
     }
 
     public async changesToKeep(): Promise<KeptSceneTab[]> {
-        await this.unmarkScenesBackAtSaved();
+        await this.unmarkScenesBackAtSaved(this.tabs.active, this.tabs.active.loadedScenes());
         const shown = this.tabs.active, kept: KeptSceneTab[] = [];
         for (const tab of [...this.tabs.tabs]) {
             if (!tab.dirty) continue;
@@ -506,7 +507,7 @@ export class SceneDocuments {
     private async markEditedScenes(tab: EditorSceneTab): Promise<void> {
         const listed = await this.workspace.request({op: "listEntities"});
         this.worldScenes = {scenes: listed.scenes, activeSceneId: listed.activeSceneId};
-        if (tab.markEdited(listed.editedSceneIds)) this.changed();
+        if (tab.markEdited(listed.editedSceneIds, tab.history.undo.position)) this.changed();
     }
 
     private async rememberUneditedContents(tab: EditorSceneTab): Promise<void> {
@@ -518,14 +519,26 @@ export class SceneDocuments {
         await this.rememberUneditedContents(this.tabs.active);
     }
 
-    public async unmarkScenesBackAtSaved(): Promise<void> {
+    public leavingHistoryPosition(): void {
         const tab = this.tabs.active;
+        for (const entry of tab.unchangedScenes()) entry.savedAt.add(tab.history.undo.position);
+    }
+
+    public async historyMoved(): Promise<void> {
+        const tab = this.tabs.active;
+        const position = tab.history.undo.position;
+        const candidates = tab.loadedScenes().filter(entry => entry.savedAt.has(position));
+        if (candidates.length > 0) await this.unmarkScenesBackAtSaved(tab, candidates);
+        else if (tab.unchangedScenes().length > 0) await this.markEditedScenes(tab);
+    }
+
+    private async unmarkScenesBackAtSaved(tab: EditorSceneTab, candidates: readonly SceneEntry[]): Promise<void> {
         await this.markEditedScenes(tab);
         let unmarked = false;
-        for (const entry of tab.loadedScenes()) {
+        for (const entry of candidates) {
             if (!entry.dirty || entry.savedContentOrUnknown === undefined) continue;
             if (await this.contentInWorld(tab, entry) !== entry.savedContentOrUnknown) continue;
-            entry.dirty = false;
+            markUnchanged(entry);
             unmarked = true;
         }
         if (unmarked) this.changed();
@@ -546,7 +559,7 @@ export class SceneDocuments {
             if (!tab.scenes.includes(entry)) tab.scenes.push(entry);
             tab.bindScene(entry, loaded.sceneId);
             entry.loaded = true;
-            entry.dirty = false;
+            markUnchanged(entry);
             this.loadedFromDisk(path, onDisk.version);
             await this.rememberUneditedContents(tab);
             this.rememberRecent(path);
@@ -660,7 +673,7 @@ export class SceneDocuments {
     private async finishSave(tab: EditorSceneTab, entry: SceneEntry, path: string, result: SaveSceneResult): Promise<void> {
         tab.bindScene(entry, result.sceneId);
         entry.path = path;
-        entry.dirty = false;
+        markUnchanged(entry);
         entry.savedContentOrUnknown = await sceneContentOf(result.sceneText);
         this.warnedVersions.delete(path);
         if (tab.kind === "prefab") this.tabs.queuePrefabUpdate(path);
@@ -680,7 +693,7 @@ export class SceneDocuments {
         if (!contentMayMatch || tab !== this.tabs.active || this.workspace.mode !== "edit" || !entry.dirty) return;
         const result = await this.workspace.request({op: "saveScene", scene: {id: entry.sceneId ?? NO_SCENE_ID, path}});
         if (await projectFileVersionOf(result.sceneText) !== version) return;
-        entry.dirty = false;
+        markUnchanged(entry);
         entry.savedContentOrUnknown = await sceneContentOf(result.sceneText);
         this.changed();
     }
@@ -736,7 +749,7 @@ export class SceneDocuments {
             if (wasActive) tab.bindScene(entry, (await this.workspace.request({op: "setActiveScene", scene: sceneRefOf(entry)})).sceneId);
         }
         entry.loaded = true;
-        entry.dirty = false;
+        markUnchanged(entry);
         tab.history.undo.clear();
         this.loadedFromDisk(path, onDisk.version);
         await this.rememberUneditedContents(tab);

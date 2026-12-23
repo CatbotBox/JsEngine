@@ -49,6 +49,7 @@ const ERROR_MESSAGE_TYPE = "error";
 const QUIT_MESSAGE_TYPE = "quit";
 const GRAPHICS_UNAVAILABLE_MESSAGE_TYPE = "gpuUnavailable";
 const GRAPHICS_LOST_MESSAGE_TYPE = "gpuDeviceLost";
+export const PIXELS_TARGET_ADVICE = "choose a Pixels target in the toolbar to run it without WebGPU";
 const WORKER_FAILED_TEXT = "the editor worker failed";
 
 type WorkerMessageListener = (event: {readonly data: unknown}) => void;
@@ -149,7 +150,9 @@ export class ProjectWorldWorker implements HostedWorker {
                     graphicsLost(String(fields.message));
                 } else if (fields.type === QUIT_MESSAGE_TYPE) {
                     fail(PROJECT_WORLD_QUIT_TEXT);
-                } else if (fields.type === ERROR_MESSAGE_TYPE || fields.type === GRAPHICS_UNAVAILABLE_MESSAGE_TYPE) {
+                } else if (fields.type === GRAPHICS_UNAVAILABLE_MESSAGE_TYPE) {
+                    fail(`${String(fields.message)}; ${PIXELS_TARGET_ADVICE}`);
+                } else if (fields.type === ERROR_MESSAGE_TYPE) {
                     fail(String(fields.message));
                 }
             });

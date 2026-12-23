@@ -3,6 +3,15 @@
   "version": 1,
   "type": "NetworkSettings",
   "fields": {
-    "positionQuantizeStep": 0.03125
+    "maxMessageBytes": 262144,
+    "pingIntervalMs": 1000,
+    "timeoutMs": 10000,
+    "snapshotsPerSecond": 20,
+    "interpolationDelaySnapshots": 2,
+    "positionQuantizeStep": 0.03125,
+    "relevancyRadiusUnits": 0,
+    "snapshotBudgetBytes": 0,
+    "correctionSmoothingMs": 100,
+    "correctionSnapDistanceUnits": 10
   }
 }

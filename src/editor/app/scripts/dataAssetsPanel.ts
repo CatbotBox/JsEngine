@@ -12,6 +12,7 @@ import {EditorAppPanel} from "./components";
 import {showDisabled, showText} from "./dialogTree";
 import {showDataAssetDetails} from "./dataAssetDetails";
 import {EditorAppDataAssetsAction, EditorAppDataAssetsDetails, EditorAppDataAssetsList, EditorAppDataAssetsNote} from "./dataAssetsComponents";
+import {layDataAssetsOut} from "./dataAssetsLayout";
 import {dataAssetLinesOf, EditorAppDataAssetsPanel, NOT_SHOWN} from "./dataAssetsPanelState";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
@@ -55,6 +56,8 @@ export class EditorAppDataAssetsSystem extends EditorAppSystem {
         const panel = project.dataAssets;
         const list = entitiesIncludingDisabled(this._lists)[0];
         if (workspace === undefined || panel === undefined || list === undefined) return;
+        const details = entitiesIncludingDisabled(this._details)[0];
+        if (details !== undefined) layDataAssetsOut(this.world, list, details);
         if (workspace.session !== this._boundSession) {
             this._boundSession = workspace.session;
             panel.rebind();

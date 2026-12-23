@@ -28,6 +28,8 @@ import {unorderedSystemsReport} from "./unorderedSystemsReport";
 import type {UnorderedSystemsReport} from "./unorderedSystemsReport";
 
 export type HeadlessBackend = "cells" | "pixels";
+export type StepTicks = (ticks: number) => void;
+export type PlayStartedWorld = (world: DebugWorld, step: StepTicks) => void | Promise<void>;
 
 export const HEADLESS_BACKENDS: readonly HeadlessBackend[] = ["cells", "pixels"];
 export const DEFAULT_HEADLESS_BACKEND: HeadlessBackend = "cells";
@@ -35,7 +37,10 @@ export const DEFAULT_HEADLESS_BACKEND: HeadlessBackend = "cells";
 const CELL_SIZE = {columns: 120, rows: 40};
 const PIXEL_SIZE = {widthPx: 640, heightPx: 384};
 const RECORDED_TICKS = 120;
+const NO_TICKS = 0;
 const TICK_MS = 1000 / 60;
+
+const playRecordedTicks: PlayStartedWorld = (_, step) => step(RECORDED_TICKS);
 
 interface BackendModules {
     readonly systems: readonly SystemCtor<System>[];
@@ -57,7 +62,7 @@ function installHeadlessBackend(world: DebugWorld, backend: HeadlessBackend, pas
     else installPixelsBackend(world, new MemoryPixelPresenter(PIXEL_SIZE), passes);
 }
 
-async function readFromStartedWorld<T>(folder: string, backend: HeadlessBackend, use: GeneratedFilesUse, prepare: (world: DebugWorld) => () => T): Promise<T> {
+async function readFromStartedWorld<T>(folder: string, backend: HeadlessBackend, use: GeneratedFilesUse, prepare: (world: DebugWorld) => () => T | Promise<T>): Promise<T> {
     prepareGeneratedFiles(folder, use);
     const entry = readProjectManifest(folder).entry ?? DEFAULT_ENTRY_FILE;
     const startProject = projectModuleExport(folder, entry, START_PROJECT_EXPORT) as StartProject;
@@ -68,7 +73,7 @@ async function readFromStartedWorld<T>(folder: string, backend: HeadlessBackend,
     try {
         installHeadlessBackend(world, backend, modules.passes);
         await startProject(world, {directory: folder, backendSystems: modules.systems, hostSchemas: modules.schemas, splash: NO_SPLASH});
-        return read();
+        return await read();
     } finally {
         world.stop();
     }
@@ -78,14 +83,21 @@ export async function startedSystemOrder(folder: string, backend: HeadlessBacken
     return readFromStartedWorld(folder, backend, use, world => () => systemOrderEntries(world.rootSystemGroup!));
 }
 
-export async function playedUnorderedSystems(folder: string, backend: HeadlessBackend, use: GeneratedFilesUse): Promise<UnorderedSystemsReport> {
+export async function playedUnorderedSystems(folder: string, backend: HeadlessBackend, use: GeneratedFilesUse, play: PlayStartedWorld = playRecordedTicks): Promise<UnorderedSystemsReport> {
     return readFromStartedWorld(folder, backend, use, world => {
         const recorder = new QueryAccessRecorder(world);
+        let played = NO_TICKS;
         recorder.attach();
-        return () => {
-            for (let tick = 0; tick < RECORDED_TICKS; tick++) world.step(TICK_MS);
-            recorder.detach();
-            return unorderedSystemsReport(world, recorder, RECORDED_TICKS);
+        return async () => {
+            try {
+                await play(world, ticks => {
+                    for (let tick = 0; tick < ticks; tick++) world.step(TICK_MS);
+                    played += ticks;
+                });
+            } finally {
+                recorder.detach();
+            }
+            return unorderedSystemsReport(world, recorder, played);
         };
     });
 }
