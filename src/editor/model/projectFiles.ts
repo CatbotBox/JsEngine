@@ -239,6 +239,13 @@ export interface ProjectItemRef {
 
 export const PROJECT_ITEM_KIND_TITLES: Readonly<Record<ProjectItemKind, string>> = {folder: "Folder", ...PROJECT_FILE_KIND_TITLES};
 
+const START_SCENE_NOTE = " (the start scene)";
+const NO_NOTE = "";
+
+export function projectItemTitle({path, kind}: ProjectItemRef, startSceneOrNull: string | null): string {
+    return `${PROJECT_ITEM_KIND_TITLES[kind]}: ${path}${path === startSceneOrNull ? START_SCENE_NOTE : NO_NOTE}`;
+}
+
 const DUPLICATE_NUMBER_SUFFIX = / \d+$/;
 
 export function projectItemsOf(entries: readonly ProjectEntry[]): ProjectItemRef[] {
