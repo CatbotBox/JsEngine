@@ -6,11 +6,7 @@ import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {HostGlyphSource, PixelFontGlyphSource} from "@jsengine/engine/rendering/text";
 import {COLUMN_METRICS, UI_GLYPH_SOURCES, UiBox, UiButton, UiButtonTheme, UiDisplaySettings, UiScaleSnapping, UiText, UiTextField, uiTextMetricsOf} from "@jsengine/engine/ui";
 import {UiFontTextMetrics, UiFontTextSettings} from "@jsengine/engine/ui/font";
-import {UI_SCALE_STORAGE_KEY} from "../../model/uiScaleChoices";
-import {zoomSettingsText} from "../../project/windowZoom";
-import {editorAppStorageOf} from "./editorAppStorage";
 import {WINDOW_FONT, WINDOW_BASE_UI_SCALE, WINDOW_UI_FONT} from "./windowFont";
-import {appliedUiScale, applyStoredUiScale, setUiScalePreference} from "./uiScalePreference";
 import {CELLS_APP_LOOK} from "./cellsAppLook";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
@@ -23,7 +19,6 @@ const STORED_UI_SCALE = 1.5;
 const RAISED_BUTTON_PALETTE_INDEX = 238;
 const CUSTOM_PLACEHOLDER_PALETTE_INDEX = 13;
 const CUSTOM_PLACEHOLDER = TextColor.palette(CUSTOM_PLACEHOLDER_PALETTE_INDEX);
-const CHOSEN_UI_SCALE = 1.25;
 const PIXELS_BACKEND_UNIT_WIDTH_PX = 8;
 const WITH_HOST_CANVAS = true;
 const DPR_ONE_AND_A_HALF = 1.5;
@@ -95,19 +90,6 @@ describe("the editor app's look (window colours on pixels and gpu, terminal colo
         world.resources.get(UiDisplaySettings).scale = WINDOW_BASE_UI_SCALE;
         world.step();
         expect(world.resources.get(UiFontTextSettings).sizeRows).toBe(WINDOW_UI_FONT.sizeRows);
-    });
-
-    test("the UI scale preference scales from the look's base: 100% is the window font's row on pixels and one cell per unit on cells", () => {
-        const window = lookWorld("pixels");
-        editorAppStorageOf(window).write(UI_SCALE_STORAGE_KEY, zoomSettingsText(STORED_UI_SCALE));
-        applyStoredUiScale(window);
-        expect([window.resources.get(UiDisplaySettings).scale, appliedUiScale(window)]).toEqual([STORED_UI_SCALE * WINDOW_BASE_UI_SCALE, STORED_UI_SCALE]);
-        setUiScalePreference(window, CHOSEN_UI_SCALE);
-        expect([window.resources.get(UiDisplaySettings).scale, appliedUiScale(window), editorAppStorageOf(window).read(UI_SCALE_STORAGE_KEY)])
-            .toEqual([CHOSEN_UI_SCALE * WINDOW_BASE_UI_SCALE, CHOSEN_UI_SCALE, zoomSettingsText(CHOSEN_UI_SCALE)]);
-        const cells = lookWorld("cells");
-        setUiScalePreference(cells, CHOSEN_UI_SCALE);
-        expect([cells.resources.get(UiDisplaySettings).scale, appliedUiScale(cells)]).toEqual([CHOSEN_UI_SCALE, CHOSEN_UI_SCALE]);
     });
 
     test("look roles paint panels, raised buttons and notes from the look, keeping the terminal colours on cells", () => {

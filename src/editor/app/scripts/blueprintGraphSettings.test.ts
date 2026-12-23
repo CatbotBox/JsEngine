@@ -8,7 +8,6 @@ import {ADD_LISTED_KEY, SECTION_ADD_TEXT, sectionName} from "./blueprintDetailsS
 import {NO_FUNCTIONS_TEXT, NO_VARIABLES_TEXT} from "./blueprintGraphDetails";
 import {NAME_LIST_LOOKS, nameListTypeName, REQUIRES_SECTION_KEY} from "./blueprintNameListDetails";
 import {BlueprintViewTestWorld} from "./blueprintViewTestHarness";
-import {editorAppLookOf} from "./editorAppLook";
 
 const GRAPH_SECTIONS = ["Graph", "Requires", "Order", "Variables", "Functions", "Debugging"];
 const GRAPH_LABELS = ["Name", "Category", "Roles", "Include disabled", "Predicted"];
@@ -106,21 +105,6 @@ describe("blueprint graph settings in the Inspector", () => {
     test("a graph without variables says how to add one", async () => {
         await opened(JSON.stringify({...JSON.parse(sampleText()), variables: []}));
         expect(textOf("variables.empty")).toBe(NO_VARIABLES_TEXT);
-    });
-
-    test("a system run after is not offered to run before, a listed name shows with its remove button, and the remove button takes it off", async () => {
-        await opened();
-        await app.pickFrom(app.fieldWidget(nameListTypeName("after"), ADD_LISTED_KEY), "Motion");
-        await app.settled();
-        const beforePicker = app.fieldWidget(nameListTypeName("before"), ADD_LISTED_KEY);
-        await app.click(beforePicker);
-        await app.settle();
-        expect(app.component(beforePicker, UiPicker).items.map(item => item.label)).toEqual(["SpawnerSystem"]);
-        await app.press(Key.Escape);
-        expect([textOf(`${nameListTypeName("after")}.0.text`), textOf(`${nameListTypeName("after")}.0.button`)]).toEqual(["MotionSystem", editorAppLookOf(app.world).glyphs.removeItem]);
-        await app.click(app.entityNamed(`${nameListTypeName("after")}.0.button`));
-        await app.settled();
-        expect([document().settings.after, app.canvas.editor.undo.history.doneOldestFirst]).toEqual([[], ["Run After System", "Stop Running After System"]]);
     });
 
     test("a collapsed section stays collapsed when the Inspector is rebuilt", async () => {

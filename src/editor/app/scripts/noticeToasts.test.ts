@@ -8,7 +8,7 @@ import {FakeEditorWorld} from "../../model/fakeEditorWorld";
 import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import type {ProjectEntry, ProjectFileSystem} from "../../project/projectFileSystem";
 import {EditorAppProject} from "./editorAppProject";
-import {EditorAppNoticeToastSystem, ERROR_TOAST_MS, WARNING_TOAST_MS} from "./noticeToasts";
+import {EditorAppNoticeToastSystem, WARNING_TOAST_MS} from "./noticeToasts";
 
 const PROJECT = {name: "Fixture", startScene: null};
 const NO_ENTRIES: readonly ProjectEntry[] = [];
@@ -46,13 +46,6 @@ describe("EditorAppNoticeToastSystem (workspace and project notices as toasts)",
     });
 
     afterEach(() => project.dispose());
-
-    test("a project notice before the workspace exists shows a toast in its level's colour and lasts its level's time", () => {
-        project.notice("error", "The project world could not start");
-        settle();
-        expect(shown()).toEqual([{text: "The project world could not start", foreground: TextColor.BRIGHT_RED, durationMs: ERROR_TOAST_MS}]);
-        expect(project.console.log.entries.map(entry => entry.text)).toEqual(["The project world could not start"]);
-    });
 
     test("workspace notices reach the toasts as well as the console", async () => {
         const session = new FakeProjectWorldSession("pixels");

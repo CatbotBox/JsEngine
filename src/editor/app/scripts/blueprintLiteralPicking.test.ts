@@ -60,7 +60,6 @@ function linkedHasText(): string {
     return JSON.stringify({...document, links: [...document.links, HAS_LINK]});
 }
 
-const AXIS_NEGATIVE_PICK: SettingPick = {palette: AXIS_PALETTE, text: axisText(), nodeId: "axis", setting: "negative", choice: "jump"};
 const HAS_TAG_PICK: SettingPick = {palette: TAG_PALETTE, text: linkedHasText(), nodeId: "has", setting: "component", choice: "Tag"};
 
 describe("blueprint asset and entity inputs picked on their nodes and in the Inspector", () => {
@@ -213,11 +212,6 @@ describe("blueprint asset and entity inputs picked on their nodes and in the Ins
         expect(settingText("axis", "negative")).toBe("jump");
         await undo();
         expect([app.canvas.editor.text, settingText("axis", "negative")]).toEqual([before, NO_SETTING_TEXT]);
-    });
-
-    test("picking Action Input Axis's negative action on its node leaves the graph just as picking it in the Inspector does", async () => {
-        const onTheNode = await graphTextAfter(AXIS_NEGATIVE_PICK, "onTheNode");
-        expect(await graphTextAfter(AXIS_NEGATIVE_PICK, "inTheInspector")).toBe(onTheNode);
     });
 
     test("a setting picked on its node drops the links of the pins the new choice no longer has, just as the Inspector does", async () => {

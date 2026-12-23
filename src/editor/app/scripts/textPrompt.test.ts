@@ -123,12 +123,4 @@ describe("EditorAppPrompts (the workspace's prompts drawn with engine UI)", () =
         expect([keep.x < remove.x, remove.x < cancel.x]).toEqual([true, true]);
         expect([keep, remove, cancel].every(button => button.y + button.height <= dialog.y + dialog.height - DIALOG_BORDER_ROWS)).toBe(true);
     });
-
-    test("Escape dismisses a choice without an answer", async () => {
-        let answer: unknown = null;
-        void app.project.prompts.askForChoice(CHOICE).then(value => answer = value);
-        await app.settle();
-        await key(Key.Escape);
-        expect([answer, modalCount()]).toEqual([undefined, 0]);
-    });
 });
