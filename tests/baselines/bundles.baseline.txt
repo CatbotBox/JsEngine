@@ -63,14 +63,14 @@ demo/tanks web pixels page: 71 modules, 78009 bytes minified
 demo/tanks web pixels worker: 837 modules, 1037587 bytes minified
 demo/tanks web gpu page: 72 modules, 78557 bytes minified
 demo/tanks web gpu worker: 895 modules, 1134604 bytes minified
-src/editor/app terminal cells main: 1447 modules, 1850050 bytes minified
+src/editor/app terminal cells main: 1448 modules, 1852486 bytes minified
 src/editor/app web all bootstrap: 5 modules, 1840 bytes minified
 src/editor/app web cells page: 49 modules, 56019 bytes minified
-src/editor/app web cells worker: 1446 modules, 1846759 bytes minified
+src/editor/app web cells worker: 1447 modules, 1849190 bytes minified
 src/editor/app web pixels page: 51 modules, 50534 bytes minified
-src/editor/app web pixels worker: 1459 modules, 1857979 bytes minified
+src/editor/app web pixels worker: 1460 modules, 1860412 bytes minified
 src/editor/app web gpu page: 53 modules, 51243 bytes minified
-src/editor/app web gpu worker: 1504 modules, 1938918 bytes minified
+src/editor/app web gpu worker: 1505 modules, 1941348 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -1496,6 +1496,7 @@ src/editor/app web gpu worker: 1504 modules, 1938918 bytes minified
   src/editor/model/editorTools.ts: 65,68,70,72
   src/editor/model/editorWorkspace.ts: 65,68,70,72
   src/editor/model/entityCommands.ts: 65,68,70,72
+  src/editor/model/entityCopies.ts: 65,68,70,72
   src/editor/model/entitySystemsPanel.ts: 65,68,70,72
   src/editor/model/entityTemplates.ts: 65,68,70,72
   src/editor/model/entityTransforms.ts: 65,68,70,72
