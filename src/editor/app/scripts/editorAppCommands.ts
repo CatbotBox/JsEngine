@@ -42,6 +42,7 @@ import type {DockPanelKind} from "../../project/dockPanelIds";
 import {appOtherDocuments} from "./appOtherDocuments";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
 import type {EditorAppUiHooks} from "./editorAppUi";
+import {RefusedRename} from "./refusedRename";
 import type {EditorAppSceneViews} from "./sceneViews";
 
 const QUIT_COMMAND = {id: "file.quit", category: FILE_CATEGORY, label: "Quit", shortcuts: ["Ctrl+Q"], inTextEntry: "allowed"} as const;
@@ -93,6 +94,7 @@ export class EditorAppCommands implements EditorCommands {
     public readonly quit: Command<void>;
     public readonly gameTarget: GameTargetCommand;
     public readonly blueprint: BlueprintCommands;
+    public readonly refusedRename = new RefusedRename();
     public renameRequest: Entity | undefined = undefined;
     public entityKeysFocused = ENTITY_KEYS_FOCUSED;
 
