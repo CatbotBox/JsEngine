@@ -161,6 +161,13 @@ describe("UiTabs", () => {
         expect(settle(...tapKey(Key.Right))).toEqual([]);
     });
 
+    test("Ctrl+PageDown with the focus outside every tabs switches nothing", () => {
+        createTabs(["One", "Two"], false);
+        world.resources.getOrCreate(UiFocus).focus(entityManager.createEntity("outside", [new UiBox()]));
+        expect(settle(...tapKey(Key.PageDown, CTRL))).toEqual([]);
+        expect(active()).toBe(0);
+    });
+
     test("an overflowing strip scrolls to keep the active tab in view and the wheel scrolls it", () => {
         screenSize.x = NARROW_WIDTH;
         createTabs(["One", "Two", "Three", "Four"], false);

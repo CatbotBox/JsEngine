@@ -41,6 +41,14 @@ describe("EaseCurve", () => {
         expect(curve.evaluate(0.7)).toBeGreaterThan(1);
     });
 
+    test("between any two of many keys the curve follows those two", () => {
+        const values = [0, 3, -1, 2, 2, 5], slopeAfter = (i: number) => (values[i + 1] - values[i]) * (values.length - 1);
+        const curve = new EaseCurve(values.map((value, i) => key(i / (values.length - 1), value, i > 0 ? slopeAfter(i - 1) : 0, i < values.length - 1 ? slopeAfter(i) : 0)));
+        for (let i = 0; i < values.length - 1; i++) {
+            for (const part of [QUARTER, THREE_QUARTERS]) expect(curve.evaluate((i + part) / (values.length - 1))).toBeCloseTo(values[i] + (values[i + 1] - values[i]) * part, DIGITS);
+        }
+    });
+
     test("the keys are a frozen copy", () => {
         const keys = [key(0, 0), key(1, 1)];
         const curve = new EaseCurve(keys);

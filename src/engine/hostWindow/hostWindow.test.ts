@@ -23,6 +23,7 @@ const FREELY = false;
 const FULLSCREEN = true;
 const WINDOWED = false;
 const NO_PLAYER = null;
+const UNKNOWN_OPCODE = 99;
 
 interface WindowWorld {
     readonly world: World;
@@ -66,6 +67,13 @@ describe("HostWindow", () => {
             world.resources.get(HostCommands).playBack();
         });
         expect([hostWindow.reported, hostWindow.pointerHidden, warnings]).toEqual([false, false, []]);
+    });
+
+    test("a window command with an unknown opcode is refused", () => {
+        const {world, player} = windowWorld(), commands = world.resources.get(HostCommands);
+        commands.beginRecord(commands.channel(HOST_WINDOW_CHANNEL_NAME), UNKNOWN_OPCODE);
+        commands.playBack();
+        expect(() => playedCommands(player!)).toThrow(`${UNKNOWN_OPCODE} is not a window opcode`);
     });
 
     test("window state events are validated like every input event", () => {

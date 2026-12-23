@@ -295,6 +295,16 @@ describe("GpuMeshPassSystem", () => {
         expect([paramsOf(0), paramsOf(2)]).toEqual([TOON_PARAMS, new Array(SURFACE_SHADER_PARAMS).fill(0)]);
     });
 
+    test("neighbours share a batch only while their GpuSurfaceShaders have the same name and params", async () => {
+        const mesh = quad(), otherParams = [...TOON_PARAMS.slice(0, -1), 0], rig = await settledPass(world => {
+            world.resources.getOrCreate(GpuShaderLibrary).register(TOON, TOON_SOURCE);
+            for (const params of [TOON_PARAMS, TOON_PARAMS, otherParams]) addQuads(world, 1, {mesh, shader: () => new GpuSurfaceShader(TOON, params)});
+        }, 1);
+        await settle(rig);
+        const params = writesTo(rig.device, "instances").at(-1)!;
+        expect([0, 1, 2].map(instance => params[instance * INSTANCE_FLOATS + INSTANCE_PARAMS_OFFSET + SURFACE_SHADER_PARAMS - 1])).toEqual([TOON_PARAMS.at(-1)!, TOON_PARAMS.at(-1)!, 0]);
+    });
+
     test("the frame uniforms carry the seconds elapsed since the pass was created", async () => {
         const rig = await settledPass(world => addQuads(world, 1), 1);
         await new Promise<void>(done => setTimeout(done, CLOCK_ADVANCE_MS));
