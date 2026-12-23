@@ -29,6 +29,7 @@ export const TWEEN_PREVIEW_EFFECTS: Readonly<Record<EditorOp, TweenPreviewEffect
     getSystem: "keeps",
     revertPrefabInstance: "rejects",
     applyPrefabInstance: "rejects",
+    checkPrefabInstances: "ends",
     updatePrefabInstances: "ends",
     pickEntities: "keeps",
     setEditorCamera: "keeps",

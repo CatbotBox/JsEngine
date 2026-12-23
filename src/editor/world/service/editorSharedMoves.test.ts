@@ -20,6 +20,7 @@ import type {Harnessed} from "./editorServiceTestHarness";
 
 const SKIN = "art/hero.png";
 const NEW_SKIN = "art/player.png";
+const SKIN_PREFAB = "prefabs/hat.prefab.json";
 const TUNING = "data/tuning.asset.json";
 const ARENA_PATH = "scenes/arena.scene.json";
 const EVENT_RETRY_DELAY_MS = 5;
@@ -156,6 +157,21 @@ describe("renaming files in a shared session", () => {
         await settled(late);
         expect(await Promise.all([ana, ben, late].map(each => pictureOf(each, "Foe")))).toEqual(["art/rival.png", "art/rival.png", "art/rival.png"]);
         expect([ana, ben, late].map(saysSavedMeanwhile)).toEqual([false, false, false]);
+    });
+
+    test("placed prefabs that use the file follow it without leaving unsaved edits, so it can be undone", async () => {
+        const project = sharedProject(), ana = await join(project, "Ana"), ben = await join(project, "Ben"), saved = [SKIN_PREFAB, LEVEL_PATH];
+        project.server.files.set(SKIN_PREFAB, new TextEncoder().encode(savedSceneText(skinned("Hat", SKIN))));
+        await ana.workspace.instantiateAsset(SKIN_PREFAB, {target: {parent: null, before: null}});
+        await ana.workspace.scenes.save();
+        await settled(ana, ben);
+        const before = saved.map(path => project.server.text(path));
+        await ana.panel.rename(SKIN);
+        expect([await pictureOf(ana, "Hat"), await showsPicture(ben, "Hat", NEW_SKIN)]).toEqual([NEW_SKIN, true]);
+        await settled(ana, ben);
+        expect([project.room.loggedOperationCount(LEVEL_PATH), ana.workspace.scenes.dirty, ben.workspace.scenes.dirty]).toEqual([0, false, false]);
+        await ana.workspace.undoLast();
+        expect([await pictureOf(ana, "Hat"), await showsPicture(ben, "Hat", SKIN), saved.map(path => project.server.text(path))]).toEqual([SKIN, true, before]);
     });
 
     test("is refused while somebody else has unsaved edits in a scene that uses the file, naming who and where, before anything is asked; also for undo", async () => {

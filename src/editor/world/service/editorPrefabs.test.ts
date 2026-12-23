@@ -149,6 +149,60 @@ describe("editor prefabs", () => {
         expect((await ask(harnessed, {op: "listEntities"})).entities.filter(entity => entity.name === "Scope")).toEqual([]);
     });
 
+    test("checkPrefabInstances names the outdated instances, which can still be updated; without any, reverting brings the new prefab's values", async () => {
+        let root = 0 as Entity;
+        const harnessed = editorWorld(world => {
+            root = enemy(world);
+        });
+        const documentText = await prefabText(harnessed, root);
+        const instantiated = async () => (await ask(harnessed, {op: "instantiateEntities", documentText, prefabSourcePath: ENEMY_PREFAB})).roots[0];
+        const moved = await instantiated(), follower = await instantiated(), [movedGun] = childrenOf(harnessed.world, moved), [followingGun] = childrenOf(harnessed.world, follower);
+        const gunAt = (x: number) => editedPrefab(documentText, document => {
+            document.entities[1].components.LocalPosition = {xyz: [x, 0, 0]};
+        });
+        const outdatedFor = async (changed: string) => (await ask(harnessed, {op: "checkPrefabInstances", sourcePath: ENEMY_PREFAB, documentText: changed})).outdated;
+        const positionOf = async (entity: Entity) => fieldsOf(await ask(harnessed, {op: "getEntity", entity}), "LocalPosition")?.xyz;
+        await ask(harnessed, {op: "setField", entity: movedGun, typeName: "LocalPosition", key: "xyz", value: [5, 5, 5]});
+        expect([await outdatedFor(gunAt(2)), await positionOf(followingGun)]).toEqual([[follower], [1, 0, 0]]);
+        await ask(harnessed, {op: "updatePrefabInstances", sourcePath: ENEMY_PREFAB, documentText: gunAt(2)});
+        expect(await positionOf(followingGun)).toEqual([2, 0, 0]);
+        await ask(harnessed, {op: "destroyEntity", entity: follower});
+        expect([await outdatedFor(gunAt(3)), await positionOf(movedGun)]).toEqual([[], [5, 5, 5]]);
+        await ask(harnessed, {op: "revertPrefabInstance", entity: moved});
+        expect(await positionOf(movedGun)).toEqual([3, 0, 0]);
+        const withScope = editedPrefab(gunAt(3), document => {
+            document.entities.push({id: 3, name: "Scope", enabled: true, components: {LocalPosition: {xyz: [0, 1, 0]}, Parent: {entity: 1}}});
+        });
+        const scopeFirst = editedPrefab(withScope, document => {
+            document.entities.splice(1, 0, ...document.entities.splice(2, 1));
+        });
+        await ask(harnessed, {op: "updatePrefabInstances", sourcePath: ENEMY_PREFAB, documentText: withScope});
+        expect([await outdatedFor(scopeFirst), childrenOf(harnessed.world, moved).indexOf(movedGun)]).toEqual([[moved], 0]);
+        await ask(harnessed, {op: "updatePrefabInstances", sourcePath: ENEMY_PREFAB, documentText: scopeFirst});
+        expect([childrenOf(harnessed.world, moved).indexOf(movedGun), harnessed.events.filter(({kind}) => kind === "notice")]).toEqual([1, []]);
+    });
+
+    test("an instance that was outdated when its scene opened tracks overrides again once checkPrefabInstances finds it follows the prefab", async () => {
+        let root = 0 as Entity;
+        const harnessed = editorWorld(world => {
+            root = enemy(world);
+        });
+        const documentText = await prefabText(harnessed, root);
+        await ask(harnessed, {op: "instantiateEntities", documentText, prefabSourcePath: ENEMY_PREFAB});
+        const {sceneText: opened} = await ask(harnessed, {op: "readScene", scene: {id: (await ask(harnessed, {op: "listEntities"})).activeSceneId, path: null}});
+        (harnessed.world.platform.files as MemoryFileSource).set(ENEMY_PREFAB, editedPrefab(documentText, document => {
+            document.entities[1].name = "Rifle";
+        }));
+        await ask(harnessed, {op: "loadScene", sceneText: opened});
+        const [instance, gun] = (await ask(harnessed, {op: "listEntities"})).entities.map(({entity}) => entity);
+        const overridesOnceRenamed = async (name: string) => {
+            await ask(harnessed, {op: "renameEntity", entity: gun, name});
+            return (await ask(harnessed, {op: "getPrefabOverrides", entity: instance})).overrides;
+        };
+        expect((await ask(harnessed, {op: "checkPrefabInstances", sourcePath: ENEMY_PREFAB, documentText})).outdated).toEqual([]);
+        expect(await overridesOnceRenamed("Cannon")).toEqual(["2/@name"]);
+    });
+
     test("reloadPrefab refetches a prefab the game loaded, so its next spawn in play and after Stop uses the file's new content", async () => {
         const game = boltGame();
         await ask(game.harnessed, {op: "setMode", mode: "play"});

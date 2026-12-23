@@ -576,6 +576,8 @@ export class EditorWorldService {
                 const {document, entities} = this.prefabs.apply(request.entity);
                 return {documentText: sceneDocumentText(document), entities};
             }
+            case "checkPrefabInstances":
+                return {outdated: this.prefabs.rememberUnlessOutdated(request.sourcePath, parseSceneDocument(request.documentText))};
             case "updatePrefabInstances":
                 return await this.updatePrefabInstances(request);
             case "pickEntities":
