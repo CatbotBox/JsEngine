@@ -1450,7 +1450,7 @@
           "skyTint": "#ffe8d8",
           "lightTint": "#fff0d0",
           "lightOpacity": 0.75,
-          "lampOpacity": 0.2
+          "lampOpacity": 0
         },
         {
           "dayShare": 0.35,

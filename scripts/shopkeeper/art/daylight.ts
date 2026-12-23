@@ -19,9 +19,9 @@ const WINDOW_HEIGHT_PX = 30;
 const WARM_LIGHT_RGB = 0xffe8b0;
 const LIGHT_BANDS = 4;
 const LIGHT_BAND_ALPHA = 14;
-const GLOW_SIZE_PX = 72;
+const GLOW_SIZE_PX = 54;
 const GLOW_RINGS = 6;
-const GLOW_RING_ALPHA = 9;
+const GLOW_RING_ALPHA = 11;
 
 function sky(canvas: Canvas, heightPx: number): void {
     const bands = 6;

@@ -6,7 +6,7 @@ import {Parent} from "@jsengine/engine/translation";
 import {UI_LOOKS, UiButton, UiDrawListSystem, UiImage, UiLayoutSystem, uiLookOf, UiRect, UiSize} from "@jsengine/engine/ui";
 import {boxPaintOf, installUiBoxPaint, UI_HAIRLINE_EDGES} from "@jsengine/engine/ui/boxPaint";
 import {ShopConfig} from "../../generated/config";
-import {ShopBoard} from "../components";
+import {BoardSide, ShopBoard} from "../components";
 import {boardPicture} from "./boardPicture";
 
 const BOARDS = {read: {board: ShopBoard}, optional: {parent: Parent}, write: {image: UiImage, size: UiSize}};
@@ -61,21 +61,22 @@ export class ShopBoardSystem extends System {
         if (resized) this._layout.update();
     }
 
-    private fit({picture, cornerPx}: Readonly<ShopBoard>, host: Entity, image: UiImage, size: UiSize): boolean {
+    private fit({side, picture, cornerPx}: Readonly<ShopBoard>, host: Entity, image: UiImage, size: UiSize): boolean {
         if (picture === undefined) return false;
         if (cornerPx === WHOLE_PICTURE) return show(image, size, picture, picture.widthUnits, picture.heightUnits / SCREEN_UNIT_HEIGHT_PER_WIDTH);
         const rect = this.entityManager.exists(host) ? this.entityManager.getComponent<UiRect>(host, UiRect) : undefined;
         if (rect === undefined || rect.width <= NO_WIDTH) return false;
         const widthPx = Math.round(rect.width * picture.pixelsPerUnit), heightPx = Math.round(rect.height * SCREEN_UNIT_HEIGHT_PER_WIDTH * picture.pixelsPerUnit);
-        return show(image, size, this.pictureOf(picture, cornerPx, widthPx, heightPx), rect.width, rect.height);
+        const shown = this.pictureOf(picture, side, cornerPx, widthPx, heightPx), acrossTop = side === BoardSide.Top || side === BoardSide.Bottom;
+        return show(image, size, shown, acrossTop ? rect.width : shown.widthUnits, shown.heightUnits / SCREEN_UNIT_HEIGHT_PER_WIDTH);
     }
 
-    private pictureOf(source: SpriteImage, cornerPx: number, widthPx: number, heightPx: number): SpriteImage {
+    private pictureOf(source: SpriteImage, side: BoardSide, cornerPx: number, widthPx: number, heightPx: number): SpriteImage {
         let sizes = this._pictures.get(source);
         if (sizes === undefined) this._pictures.set(source, sizes = new Map());
-        const key = `${widthPx}x${heightPx}`;
+        const key = `${side} ${widthPx}x${heightPx}`;
         let picture = sizes.get(key);
-        if (picture === undefined) sizes.set(key, picture = boardPicture(source, cornerPx, widthPx, heightPx));
+        if (picture === undefined) sizes.set(key, picture = boardPicture(source, side, cornerPx, widthPx, heightPx));
         return picture;
     }
 

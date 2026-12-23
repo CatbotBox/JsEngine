@@ -47,14 +47,14 @@ demo/marble web pixels page: 69 modules, 75716 bytes minified
 demo/marble web pixels worker: 726 modules, 908813 bytes minified
 demo/marble web gpu page: 70 modules, 76189 bytes minified
 demo/marble web gpu worker: 786 modules, 1011956 bytes minified
-demo/shopkeeper terminal cells main: 565 modules, 618305 bytes minified
+demo/shopkeeper terminal cells main: 583 modules, 637452 bytes minified
 demo/shopkeeper web all bootstrap: 5 modules, 1861 bytes minified
 demo/shopkeeper web cells page: 69 modules, 81579 bytes minified
-demo/shopkeeper web cells worker: 563 modules, 623850 bytes minified
+demo/shopkeeper web cells worker: 581 modules, 642974 bytes minified
 demo/shopkeeper web pixels page: 69 modules, 75719 bytes minified
-demo/shopkeeper web pixels worker: 584 modules, 641332 bytes minified
+demo/shopkeeper web pixels worker: 601 modules, 660323 bytes minified
 demo/shopkeeper web gpu page: 70 modules, 76196 bytes minified
-demo/shopkeeper web gpu worker: 641 modules, 735916 bytes minified
+demo/shopkeeper web gpu worker: 653 modules, 751567 bytes minified
 demo/tanks terminal cells main: 807 modules, 1006126 bytes minified
 demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
 demo/tanks web cells page: 69 modules, 81569 bytes minified
@@ -347,6 +347,14 @@ src/editor/app web gpu worker: 1337 modules, 1714238 bytes minified
   demo/shopkeeper/scripts/goldCounter.ts: 49,52,54,56
   demo/shopkeeper/scripts/hagglingCustomer.ts: 49,52,54,56
   demo/shopkeeper/scripts/howToPlay.ts: 49,52,54,56
+  demo/shopkeeper/scripts/look/boardPicture.ts: 49,52,54,56
+  demo/shopkeeper/scripts/look/boardSystem.ts: 49,52,54,56
+  demo/shopkeeper/scripts/look/customerClips.ts: 49,52,54,56
+  demo/shopkeeper/scripts/look/customerLookSystem.ts: 49,52,54,56
+  demo/shopkeeper/scripts/look/daylight.ts: 49,52,54,56
+  demo/shopkeeper/scripts/look/daylightSystem.ts: 49,52,54,56
+  demo/shopkeeper/scripts/look/doorSystem.ts: 49,52,54,56
+  demo/shopkeeper/scripts/look/shopkeeperLookSystem.ts: 49,52,54,56
   demo/shopkeeper/scripts/menuButtons.ts: 49,52,54,56
   demo/shopkeeper/scripts/menuInput.ts: 49,52,54,56
   demo/shopkeeper/scripts/menuPage.ts: 49,52,54,56
@@ -1679,7 +1687,7 @@ src/editor/app web gpu worker: 1337 modules, 1714238 bytes minified
   src/engine/animation/tweenOpacity.ts: 25,28,30,32,57,60,62,64
   src/engine/animation/tweenPosition.ts: 49,52,54,56
   src/engine/animation/tweenPositionSystem.ts: 49,52,54,56
-  src/engine/animation/tweenRgb.ts: 1,4,6,8,17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64
+  src/engine/animation/tweenRgb.ts: 1,4,6,8,17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/animation/tweenSchemas.ts: 1,4,6,8,25,28,30,32,49,52,54,56-57,60,62,64
   src/engine/animation/tweenSpriteOpacity.ts: 57,60,62,64
   src/engine/animation/tweenSpriteOpacitySystem.ts: 57,60,62,64
@@ -2212,14 +2220,14 @@ src/editor/app web gpu worker: 1337 modules, 1714238 bytes minified
   src/engine/translation/translationSystemGroup.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/translation/turnEulerAngles.ts: 9,12,14,16
   src/engine/translation/vec3Component.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/ui/boxPaint/boxPaintColors.ts: 8,16-17,20,22,24,32,40-41,44,46,48,56,64-65,68,70,72
-  src/engine/ui/boxPaint/roundedRows.ts: 6,8,14,16-17,20,22,24,30,32,38,40-41,44,46,48,54,56,62,64-65,68,70,72
-  src/engine/ui/boxPaint/uiBoxPaint.ts: 17,20,22,24,41,44,46,48,65,68,70,72
-  src/engine/ui/boxPaint/uiBoxPaintDrawer.ts: 17,20,22,24,41,44,46,48,65,68,70,72
-  src/engine/ui/boxPaint/uiBoxPaintPainter.ts: 8,16-17,20,22,24,32,40-41,44,46,48,56,64-65,68,70,72
-  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts: 8,16-17,20,22,24,32,40-41,44,46,48,56,64-65,68,70,72
-  src/engine/ui/boxPaint/uiBoxPaintRows.ts: 8,16-17,20,22,24,32,40-41,44,46,48,56,64-65,68,70,72
-  src/engine/ui/boxPaint/uiBoxPaintSystem.ts: 17,20,22,24,41,44,46,48,65,68,70,72
+  src/engine/ui/boxPaint/boxPaintColors.ts: 8,16-17,20,22,24,32,40-41,44,46,48-49,52,54,56,64-65,68,70,72
+  src/engine/ui/boxPaint/roundedRows.ts: 6,8,14,16-17,20,22,24,30,32,38,40-41,44,46,48-49,52,54,56,62,64-65,68,70,72
+  src/engine/ui/boxPaint/uiBoxPaint.ts: 17,20,22,24,41,44,46,48-49,52,54,56,65,68,70,72
+  src/engine/ui/boxPaint/uiBoxPaintDrawer.ts: 17,20,22,24,41,44,46,48-49,52,54,56,65,68,70,72
+  src/engine/ui/boxPaint/uiBoxPaintPainter.ts: 8,16-17,20,22,24,32,40-41,44,46,48-49,52,54,56,64-65,68,70,72
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts: 8,16-17,20,22,24,32,40-41,44,46,48-49,52,54,56,64-65,68,70,72
+  src/engine/ui/boxPaint/uiBoxPaintRows.ts: 8,16-17,20,22,24,32,40-41,44,46,48-49,52,54,56,64-65,68,70,72
+  src/engine/ui/boxPaint/uiBoxPaintSystem.ts: 17,20,22,24,41,44,46,48-49,52,54,56,65,68,70,72
   src/engine/ui/checkbox/checkboxLook.ts: 22,24,30,32,46,48,62,64-65,68,70,72
   src/engine/ui/checkbox/checkboxShapes.ts: 22,24,30,32,46,48,62,64-65,68,70,72
   src/engine/ui/checkbox/uiCheckboxDrawer.ts: 22,24,30,32,46,48,62,64-65,68,70,72
@@ -2474,7 +2482,7 @@ src/editor/app web gpu worker: 1337 modules, 1714238 bytes minified
   src/engine/ui/node/uiNodeComponent.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiNodeParenting.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/node/uiOffset.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/ui/node/uiPixelPaintTarget.ts: 8,16-17,20,22,24,30,32,40-41,44,46,48,56,62,64-65,68,70,72
+  src/engine/ui/node/uiPixelPaintTarget.ts: 8,16-17,20,22,24,30,32,40-41,44,46,48-49,52,54,56,62,64-65,68,70,72
   src/engine/ui/node/uiRect.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiRootOrder.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiRootSettings.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72

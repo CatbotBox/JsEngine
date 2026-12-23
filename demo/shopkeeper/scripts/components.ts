@@ -86,6 +86,16 @@ export const DaylightSurface = {
 
 export type DaylightSurface = typeof DaylightSurface[keyof typeof DaylightSurface];
 
+export const BoardSide = {
+    Whole: "whole",
+    Top: "top",
+    Bottom: "bottom",
+    Left: "left",
+    Right: "right",
+} as const;
+
+export type BoardSide = typeof BoardSide[keyof typeof BoardSide];
+
 export const ShopHintKind = {
     Answers: "answers",
     Restock: "restock",
@@ -150,6 +160,7 @@ export class ShopDaylight extends Component {
 export class ShopBoard extends Component {
     public static readonly category = SHOP_CATEGORY;
 
+    public side: BoardSide = BoardSide.Whole;
     public picture: SpriteImage | undefined = undefined;
     public cornerPx: Int = 0;
 }
