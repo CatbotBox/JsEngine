@@ -2291,6 +2291,65 @@
       }
     },
     {
+      "id": 143,
+      "name": "gameCameraNotice",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppGameCameraNotice": {}
+      }
+    },
+    {
+      "id": 144,
+      "name": "gameCameraNoticeTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 143
+        },
+        "UiText": {
+          "text": "No camera in scene"
+        }
+      }
+    },
+    {
+      "id": 145,
+      "name": "gameCameraNoticeHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 143
+        },
+        "UiText": {
+          "text": "Add an entity with a Camera component to see the game here",
+          "wrap": "word",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
       "id": 94,
       "name": "hierarchyHeading",
       "enabled": true,
