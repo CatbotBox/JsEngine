@@ -4,8 +4,7 @@ import {existsSync, readFileSync, writeFileSync} from "fs";
 import {join} from "path";
 import {ISOLATION_HEADERS} from "../../hosts/desktop";
 import {desktopFullscreenStateOfText, desktopFullscreenStateText} from "../../engine/hostWindow";
-import {clampedScreenBounds} from "../project/dockWindows";
-import {defaultWindowedBounds, GAME_WINDOW_FILE, isFullscreenShortcut, placementOfText, placementText} from "../project/gameWindowPlacement";
+import {clampedScreenBounds, defaultWindowedBounds, GAME_WINDOW_FILE, isFullscreenShortcut, placementOfText, placementText} from "../project/gameWindowPlacement";
 import type {GameWindowPlacement} from "../project/gameWindowPlacement";
 import {askPageBeforeClosing} from "./windowCloseRequests";
 

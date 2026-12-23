@@ -52,7 +52,7 @@ const ALLOWED_LAYERS: Readonly<Record<string, readonly string[]>> = {
     [EDITOR_PROTOCOL]: ["engine", "editor project", EDITOR_PROTOCOL],
     [EDITOR_MODEL]: EDITOR_MODEL_IMPORTS,
     "editor": ["engine", ...BACKENDS, "editor project", EDITOR_PROTOCOL, EDITOR_MODEL, "editor"],
-    "editor launch": ["engine", ...BACKENDS, TERMINAL_INPUT, "hosts/web", "editor project", EDITOR_PROTOCOL, EDITOR_MODEL, "editor", "editor launch"],
+    "editor launch": ["engine", ...BACKENDS, "hosts/web", "editor project", EDITOR_PROTOCOL, EDITOR_MODEL, "editor", "editor launch"],
     "editor desktop": ["engine", ...BACKENDS, "editor project", "hosts/desktop", "editor desktop"],
     [EDITOR_APP]: EDITOR_APP_IMPORTS,
     "editor app backend cells": ["engine", "backends/cells", EDITOR_APP, "editor app backend cells"],
@@ -331,13 +331,13 @@ describe("source rules", () => {
         expect([...layers].filter(layer => ALLOWED_LAYERS[layer] === undefined)).toEqual([]);
     }, SOURCE_SCAN_TIMEOUT_MS);
 
-    test("terminal input imports only the engine, so the terminal host and the editor's terminal simulation share it", () => {
+    test("terminal input imports only the engine, so a host for another kind of terminal could use it", () => {
         expect(ALLOWED_LAYERS[TERMINAL_INPUT]).toEqual(["engine", TERMINAL_INPUT]);
-        expect(ALLOWED_LAYERS["hosts/terminal"].includes(TERMINAL_INPUT) && ALLOWED_LAYERS["editor launch"].includes(TERMINAL_INPUT)).toBe(true);
+        expect(ALLOWED_LAYERS["hosts/terminal"].includes(TERMINAL_INPUT)).toBe(true);
         expect(NODE_API_HOSTS.some(host => `src/${TERMINAL_INPUT}/`.startsWith(host))).toBe(false);
     }, SOURCE_SCAN_TIMEOUT_MS);
 
-    test("src/editor/model imports only the engine, src/editor/project, the editor protocol and itself, so the page, desktop, launch, world, hosts and backends stay out of it", () => {
+    test("src/editor/model imports only the engine, src/editor/project, the editor protocol and itself, so desktop, launch, world, hosts and backends stay out of it", () => {
         expect(ALLOWED_LAYERS[EDITOR_MODEL]).toEqual(EDITOR_MODEL_IMPORTS);
         expect(typeScriptFilesUnder(SRC).some(file => layerOf(file) === EDITOR_MODEL)).toBe(true);
         expect(typeScriptFilesUnder(SRC).some(file => layerOf(file) === EDITOR_PROTOCOL)).toBe(true);

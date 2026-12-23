@@ -1,5 +1,6 @@
-import type {HistoryStepState} from "../project/editorUiHooks";
 import type {UndoHistory} from "./undoStack";
+
+type HistoryStepState = "done" | "current" | "undone";
 
 export interface UndoHistoryRow {
     readonly depth: number;

@@ -8,7 +8,8 @@ import type {Entity} from "../../../engine/core";
 import {Vec3} from "../../../engine/math/types/vec";
 import type {SceneJsonValue} from "../../../engine/scene";
 import {LocalPosition} from "../../../engine/translation/localPosition";
-import {curveFileTextWithKeys, curvePreset, EASE_IN_PRESET_NAME, inlineCurveValue, LINEAR_PRESET_NAME, withKeyMoved} from "../../model/curveEditing";
+import {CURVE_PRESETS, withKeyMoved} from "../../../engine/ui/curve/curveKeys";
+import {curveFileTextWithKeys, inlineCurveValue} from "../../model/curveEditing";
 import type {EditorSession} from "../../model/editorSession";
 import {EditorWorkspace} from "../../model/editorWorkspace";
 import {memoryWorkspaceServices} from "../../model/editorWorkspaceTestHarness";
@@ -37,9 +38,13 @@ const MISSING_PATH = "curves/missing.curve.json";
 const CLOSE_DIGITS = 6;
 const UNCHANGED_TEXT = (text: string): string => text;
 
-const LINEAR = curvePreset(LINEAR_PRESET_NAME)!.keys;
-const EASE_IN = curvePreset(EASE_IN_PRESET_NAME)!.keys;
+const LINEAR = presetKeys("Linear");
+const EASE_IN = presetKeys("Ease In");
 const HOP_FILE_TEXT = JSON.stringify({format: EASE_CURVE_FILE_FORMAT, version: EASE_CURVE_FILE_VERSION, keys: LINEAR}, null, "\t") + "\n";
+
+function presetKeys(name: string): readonly EaseCurveKey[] {
+    return CURVE_PRESETS.find(preset => preset.name === name)!.keys;
+}
 
 class MemoryProjectFiles implements ProjectFileSystem {
     public readonly rootLabel = "curves";

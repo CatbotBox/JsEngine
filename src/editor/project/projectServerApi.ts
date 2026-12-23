@@ -3,7 +3,7 @@ import type {PlatformFeature} from "../../engine/platform/platform";
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
 import {isProjectTarget} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
-import {gameTargetKey, isGameTarget} from "./editorSettings";
+import {isGameTarget} from "./editorSettings";
 import type {NewProjectTemplate} from "./newProjectTemplates";
 import type {GameTarget} from "./editorSettings";
 
@@ -14,7 +14,6 @@ export const PROJECT_EVENT_FILES_CHANGED = "files-changed";
 export const PROJECT_EVENT_REBUILT = "rebuilt";
 export const PROJECT_EVENT_BUILD_FAILED = "build-failed";
 export const PROJECT_WORKER_FILE = "worker.js";
-export const PROJECT_BUILD_FOLDER = ".jsengine/build";
 export const PROJECT_OPEN_EXTERNALLY_ROUTE = "open-external";
 export const PROJECT_SHOW_IN_FOLDER_ROUTE = "show-in-folder";
 export const PROJECT_EDITOR_SETTINGS_ROUTE = "editor-settings";
@@ -207,12 +206,6 @@ export interface PackageResult {
 export function projectApiUrl(route: string): string {
     return PROJECT_API_PREFIX + route;
 }
-
-export function projectBuildCopyPath(gameTarget: GameTarget): string {
-    return `${PROJECT_BUILD_FOLDER}/editor.${gameTargetKey(gameTarget)}.worker.js`;
-}
-
-export const PROJECT_EDITOR_EXTENSIONS_COPY_PATH = `${PROJECT_BUILD_FOLDER}/${EDITOR_EXTENSIONS_BUNDLE_FILE}`;
 
 export function projectFileRoute(path: string): string {
     return path.split("/").map(encodeURIComponent).join("/");

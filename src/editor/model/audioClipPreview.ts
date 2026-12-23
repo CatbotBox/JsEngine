@@ -1,8 +1,9 @@
 import type {WebAudioBuffer, WebAudioBufferSourceNode, WebAudioContext} from "../../engine/audio/webAudioContext";
-import type {AudioPreviewState} from "../project/editorUiHooks";
 import {errorText} from "../../engine/debugging/errorText";
 
 export type PreviewAudioContextFactory = () => WebAudioContext | undefined;
+
+type AudioPreviewState = "idle" | "loading" | "playing" | "failed";
 
 export interface ClipBytesSource {
     read(path: string): Promise<Uint8Array>;

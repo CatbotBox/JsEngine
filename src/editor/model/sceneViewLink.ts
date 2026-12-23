@@ -35,7 +35,6 @@ export interface SceneViewLinkOptions {
     readonly view: FramedViewId;
     readonly shown: boolean;
     readonly frameInfo?: (info: EditorFrameInfo) => void;
-    readonly accepts?: (message: unknown) => boolean;
 }
 
 const READY_MESSAGE_TYPE = "ready";
@@ -70,7 +69,7 @@ export function linkSceneView(sink: SceneViewSink, port: SceneViewPort, options:
     };
     const receive = (event: {readonly data: unknown}): void => {
         if (closed) return;
-        const fields = options.accepts === undefined || options.accepts(event.data) ? sceneViewWorkerFieldsOf(event.data) : undefined;
+        const fields = sceneViewWorkerFieldsOf(event.data);
         if (fields === undefined) {
             if (isReadyMessage(event.data)) sink.ready();
             return;

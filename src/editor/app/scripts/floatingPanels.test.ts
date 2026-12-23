@@ -12,11 +12,11 @@ import {dockStacks, findDockSplit, findDockStack, isDockPanelOpen, stackOfPanel,
 import type {DockLayout} from "@jsengine/engine/ui";
 import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import type {DockPanelId} from "../../project/dockPanelIds";
-import {DOCK_LAYOUT_STORAGE_KEY} from "../../project/dockWindows";
 import editorScene from "../scenes/editor.scene.json";
 import {EditorAppDockSystem} from "./appDock";
 import {editorAppDockLayout} from "./appDockLayout";
 import {EditorAppDock, EditorAppGameView, EditorAppPanel} from "./components";
+import {DOCK_LAYOUT_STORAGE_KEY} from "./dockLayoutMemory";
 import {EditorAppProject} from "./editorAppProject";
 import {editorAppStorageOf} from "./editorAppStorage";
 import {EditorAppFloatingPanelPart, FLOATING_PANEL_PARTS} from "./floatingPanelComponents";
