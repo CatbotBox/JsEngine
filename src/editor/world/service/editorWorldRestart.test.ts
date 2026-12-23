@@ -73,6 +73,33 @@ test("a hot reload that carried the scene over still saves it", async () => {
     expect(files.text(LEVEL_PATH)?.includes("Changed")).toBe(true);
 });
 
+test("a tab shown while the reloaded game was starting is not saved with the scene of the tab before", async () => {
+    const {host, workspace, files, first} = await openedEditor();
+    await workspace.scenes.openScene(OTHER_PATH);
+    await rename(workspace, first, "Other", "Changed");
+    const second = editorWorld(), {remap} = await reloadIntoSession(first.client, async () => {
+        await workspace.scenes.activate(workspace.scenes.tabs.tabs[0]);
+        return {client: second.client, dispose: () => undefined};
+    });
+    await host.sessionChanged("reloaded", sessionOver(second, files), remap);
+    await workspace.scenes.save();
+    expect([await entityNames(second), labels(workspace), files.text(LEVEL_PATH) === LEVEL_TEXT, files.text(OTHER_PATH) === OTHER_TEXT]).toEqual([["Level", "Door"], ["[level]", "other *"], true, true]);
+    await workspace.scenes.activate(workspace.scenes.tabs.tabs[1]);
+    expect(await entityNames(second)).toEqual(["Changed"]);
+});
+
+test("an edit made while the reloaded game was starting is in it, and can be undone", async () => {
+    const {host, workspace, files, first} = await openedEditor();
+    const second = editorWorld(), {remap} = await reloadIntoSession(first.client, async () => {
+        await rename(workspace, first, "Level", "Changed");
+        return {client: second.client, dispose: () => undefined};
+    });
+    await host.sessionChanged("reloaded", sessionOver(second, files), remap);
+    expect([await entityNames(second), labels(workspace)]).toEqual([["Changed", "Door"], ["[level *]"]]);
+    await workspace.undoLast();
+    expect(await entityNames(second)).toEqual(["Level", "Door"]);
+});
+
 describe("a world that starts again after the game stopped", () => {
     test("the shown tab's scene is opened in it from its file, its lost changes are named, and saving writes that scene", async () => {
         const {host, workspace, files, first} = await openedEditor();

@@ -2,6 +2,7 @@ import {adoptStackFrames} from "../../engine/debugging/errorStack";
 import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
 import {isEditorResponseMessage} from "../editorProtocolGuards";
 import type {EditorOp, EditorRequest, EditorRequestMessage, EditorResult, EditorResultOf} from "../editorProtocol";
+import {isReadOnlyOp} from "./readOnlyOps";
 
 export interface EditorChannel {
     postMessage(message: EditorRequestMessage): void;
@@ -52,6 +53,7 @@ interface PendingRequest {
 export class EditorClient {
     private nextRequestId = FIRST_REQUEST_ID;
     private closed = false;
+    private changes = 0;
     private readonly pending = new Map<number, PendingRequest>();
     private readonly timeoutMs: number;
 
@@ -64,9 +66,14 @@ export class EditorClient {
         return this.pending.size;
     }
 
+    public get changesRequested(): number {
+        return this.changes;
+    }
+
     public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
         const op = request.op;
         if (this.closed) return Promise.reject(new EditorClientClosedError(op));
+        if (!isReadOnlyOp(op)) this.changes++;
         const requestId = this.nextRequestId++;
         return new Promise<EditorResultOf<R>>((resolve, reject) => {
             const timer = setTimeout(() => {
