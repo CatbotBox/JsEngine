@@ -171,6 +171,10 @@ export class CanvasCellPresenter<Image> implements CellPresenter {
         if (ratio === this.ratio) return;
         this.ratio = ratio;
         this.geometry = this.geometryFor(ratio);
+        this.restoreCanvases();
+    }
+
+    public restoreCanvases(): void {
         this.atlas = new CanvasGlyphAtlas(this.atlasCanvas, this.geometry, this.colors);
         this.applyCanvasSize();
     }

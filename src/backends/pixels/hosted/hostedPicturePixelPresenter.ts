@@ -1,7 +1,8 @@
 import type {World} from "../../../engine/core";
 import {HostedPictureFrames} from "../../../engine/hostedWorlds/hostedPictureFrames";
-import type {HostedPicture} from "../../../engine/hostedWorlds/hostedPictureFrames";
+import type {HostedPicture, HostedPictureRelease} from "../../../engine/hostedWorlds/hostedPictureFrames";
 import type {HostedWorldFrames} from "../../../engine/hostedWorlds/hostedWorldFrames";
+import {redrawOnResize} from "../../../engine/hostedWorlds/redrawOnResize";
 import {FrameRedraw} from "../../../engine/rendering/frameRedraw";
 import type {RenderPassCtor} from "../../../engine/rendering/renderPasses";
 import type {PixelFrame} from "../pixelFrame";
@@ -24,11 +25,12 @@ export class HostedPicturePixelPresenter implements PixelPresenter {
     private readonly _shown: HostedPictureFrames;
     private _picture: HostedPicture | undefined;
 
-    public constructor(private readonly frames: HostedWorldFrames) {
+    public constructor(private readonly frames: HostedWorldFrames, onPictureLost: HostedPictureRelease) {
         const {pixelSize} = frames;
         if (!Number.isInteger(pixelSize) || pixelSize < LEAST_PIXEL_SIZE) throw new Error(`pixelSize is a whole number from ${LEAST_PIXEL_SIZE} up, not ${pixelSize}`);
         this._shown = new HostedPictureFrames(frames, () => {
             this._picture = undefined;
+            onPictureLost();
         });
     }
 
@@ -62,6 +64,6 @@ export class HostedPicturePixelPresenter implements PixelPresenter {
 }
 
 export function drawHostedPixels(child: World, frames: HostedWorldFrames, passes: readonly RenderPassCtor[]): void {
-    installPixelsBackend(child, new HostedPicturePixelPresenter(frames), passes);
-    frames.onResize(() => child.resources.getOrCreate(FrameRedraw).request());
+    installPixelsBackend(child, new HostedPicturePixelPresenter(frames, () => child.resources.getOrCreate(FrameRedraw).request()), passes);
+    redrawOnResize(child, frames);
 }

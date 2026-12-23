@@ -115,7 +115,7 @@ export class PixelRenderSystemGroup extends SystemGroup {
         else framebuffer.beginRedraw(changedArea, backgroundRgb, backgroundAlpha);
         if (cameraError === undefined) {
             this._walkCount++;
-            this._drawnPasses.remember(this.runningList.systems);
+            this._drawnPasses.remember(this.passesInOrder());
             super.onUpdate();
             this.rememberDrawn(presenter, size.widthPx, size.heightPx, backgroundRgb, pixelsPerScreenUnitX, backgroundAlpha);
         } else {
@@ -127,8 +127,7 @@ export class PixelRenderSystemGroup extends SystemGroup {
     }
 
     private changedAreaOfPasses(widthPx: number, heightPx: number, pixelsPerScreenUnitX: number): SnappedUiRect | undefined {
-        if (!this.runningList.walking) this.applyOrderChanges();
-        const passes = this.runningList.systems;
+        const passes = this.passesInOrder();
         if (!this._drawnPasses.sameAsLastFrame(passes)) return undefined;
         const changed = this._changedArea.set(widthPx, heightPx, 0, 0);
         for (const pass of passes) {
@@ -141,8 +140,12 @@ export class PixelRenderSystemGroup extends SystemGroup {
     }
 
     private passesDrawSameAsLastFrame(): boolean {
+        return this._drawnPasses.drawSameAsLastFrame(this.passesInOrder());
+    }
+
+    private passesInOrder(): readonly System[] {
         if (!this.runningList.walking) this.applyOrderChanges();
-        return this._drawnPasses.drawSameAsLastFrame(this.runningList.systems);
+        return this.runningList.systems;
     }
 
     private rememberDrawn(presenter: PixelPresenter, widthPx: number, heightPx: number, backgroundRgb: number, pixelsPerScreenUnitX: number, backgroundAlpha: number): void {

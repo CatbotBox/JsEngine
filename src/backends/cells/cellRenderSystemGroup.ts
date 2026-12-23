@@ -99,7 +99,7 @@ export class CellRenderSystemGroup extends SystemGroup {
         if (!Array.isArray(camera)) {
             screenBuffer.beginFrame(camera, backgroundStyle);
             this._walkCount++;
-            this._drawnPasses.remember(this.runningList.systems);
+            this._drawnPasses.remember(this.passesInOrder());
             super.onUpdate();
             this.rememberDrawn(presenter, camera, backgroundStyle);
             presenter.present(screenBuffer.toCellFrame(), this._repaint);
@@ -118,8 +118,12 @@ export class CellRenderSystemGroup extends SystemGroup {
         const sameFrame = screenSize.x === this._drawnColumns && screenSize.y === this._drawnRows && backgroundStyle.glyph === drawn.glyph
             && backgroundStyle.foreground === drawn.foreground && backgroundStyle.background === drawn.background;
         if (!sameFrame) return false;
+        return this._drawnPasses.drawSameAsLastFrame(this.passesInOrder());
+    }
+
+    private passesInOrder(): readonly System[] {
         if (!this.runningList.walking) this.applyOrderChanges();
-        return this._drawnPasses.drawSameAsLastFrame(this.runningList.systems);
+        return this.runningList.systems;
     }
 
     private rememberDrawn(presenter: CellPresenter, camera: CellCamera, backgroundStyle: MutableBackgroundStyle): void {

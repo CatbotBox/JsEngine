@@ -1,7 +1,8 @@
 import type {World} from "../../../engine/core";
 import {HostedPictureFrames} from "../../../engine/hostedWorlds/hostedPictureFrames";
-import type {HostedPicture} from "../../../engine/hostedWorlds/hostedPictureFrames";
+import type {HostedPicture, HostedPictureRelease} from "../../../engine/hostedWorlds/hostedPictureFrames";
 import type {HostedWorldFrames} from "../../../engine/hostedWorlds/hostedWorldFrames";
+import {redrawOnResize} from "../../../engine/hostedWorlds/redrawOnResize";
 import {FrameRedraw} from "../../../engine/rendering/frameRedraw";
 import type {RenderPassCtor} from "../../../engine/rendering/renderPasses";
 import {measuredFontBox} from "../../../engine/rendering/text/measuredFontBox";
@@ -40,8 +41,9 @@ export class HostedPictureCellPresenter implements CellPresenter {
     private readonly _canvases: readonly OffscreenCanvas[];
     private readonly _context: OffscreenCanvasRenderingContext2D;
     private _picture: HostedPicture | undefined;
+    private _canvasesReleased = false;
 
-    public constructor(private readonly frames: HostedWorldFrames, createCanvas: OffscreenCanvasFactory = newOffscreenCanvas) {
+    public constructor(private readonly frames: HostedWorldFrames, private readonly onPictureLost: HostedPictureRelease, createCanvas: OffscreenCanvasFactory = newOffscreenCanvas) {
         const canvas = createCanvas(), atlasCanvas = createCanvas(), context = readableContextOf(canvas);
         readableContextOf(atlasCanvas);
         this._canvases = [canvas, atlasCanvas];
@@ -73,6 +75,7 @@ export class HostedPictureCellPresenter implements CellPresenter {
     public present(frame: CellFrame, repaint: CellRepaint): void {
         const {size: {width, height}, hidden} = this.frames;
         if (hidden) return;
+        this.restoreReleasedCanvases();
         this._cells.setDevicePixelRatio(this.fittedCells().fontScale);
         this._cells.resize(frame.width, frame.height);
         this._cells.present(frame, repaint);
@@ -88,7 +91,15 @@ export class HostedPictureCellPresenter implements CellPresenter {
 
     private forgetPicture(): void {
         this._picture = undefined;
+        this._canvasesReleased = true;
         for (const canvas of this._canvases) canvas.width = canvas.height = RELEASED_CANVAS_PX;
+        this.onPictureLost();
+    }
+
+    private restoreReleasedCanvases(): void {
+        if (!this._canvasesReleased) return;
+        this._canvasesReleased = false;
+        this._cells.restoreCanvases();
     }
 
     private fittedCells(): FittedCells {
@@ -106,6 +117,6 @@ export class HostedPictureCellPresenter implements CellPresenter {
 }
 
 export function drawHostedCells(child: World, frames: HostedWorldFrames, passes: readonly RenderPassCtor[], createCanvas?: OffscreenCanvasFactory): void {
-    installCellsBackend(child, new HostedPictureCellPresenter(frames, createCanvas), passes);
-    frames.onResize(() => child.resources.getOrCreate(FrameRedraw).request());
+    installCellsBackend(child, new HostedPictureCellPresenter(frames, () => child.resources.getOrCreate(FrameRedraw).request(), createCanvas), passes);
+    redrawOnResize(child, frames);
 }
