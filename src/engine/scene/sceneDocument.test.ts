@@ -28,6 +28,13 @@ describe("versioned documents", () => {
         expect(() => read({format: FORMAT, version: VERSION - 1})).toThrow(`${LABEL}: version ${VERSION - 1} is older than the supported version ${VERSION}`);
     });
 
+    test("scene records need unique whole ids, and everything else in a record has a default", () => {
+        const parsed = (...entities: readonly object[]) => parseSceneDocument({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities}).entities;
+        expect(() => parsed({id: 1}, {id: 1})).toThrow("entities[1].id 1 repeats the id of entities[0]");
+        expect(() => parsed({id: 0})).toThrow("entities[0].id must be a whole number >= 1");
+        expect(parsed({id: 4})).toEqual([{id: 4, name: null, enabled: true, components: {}}]);
+    });
+
     test("scene and data asset errors name the file", () => {
         expect(() => parseSceneDocument({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION - 1, entities: []}, SCENE_PATH))
             .toThrow(`Scene document "${SCENE_PATH}": version ${SCENE_DOCUMENT_VERSION - 1} is older than the supported version ${SCENE_DOCUMENT_VERSION}`);
