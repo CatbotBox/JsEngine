@@ -17,7 +17,7 @@ const CAMERA_SPEC = {camera: Camera, localToWorld: LocalToWorld, fov: FieldOfVie
 export class MeshPixelPassSystem extends SoftwareMeshPassSystem {
     public static readonly renderPass: RenderPassKind = "meshes";
 
-    private _cameraQuery = this.createEntityQuery([Camera, LocalToWorld, FieldOfView]);
+    protected override readonly cameraQuery = this.createEntityQuery([Camera, LocalToWorld, FieldOfView]);
     private _resolveTarget = new PixelResolveTarget();
 
     override systemGroup() {
@@ -31,12 +31,20 @@ export class MeshPixelPassSystem extends SoftwareMeshPassSystem {
     protected override onCreate() {
         super.onCreate();
         this.requireResourceForUpdate(MeshPixelPassSettings);
-        this.requireQueryOrResourceForUpdate(this._cameraQuery, RenderCameraOverride);
+        this.requireQueryOrResourceForUpdate(this.cameraQuery, RenderCameraOverride);
+    }
+
+    protected override passSettings(): MeshPixelPassSettings | undefined {
+        return this.world.resources.tryGet(MeshPixelPassSettings);
+    }
+
+    protected override rasterPixelHeightPerWidth(): number {
+        return SQUARE_PIXEL_HEIGHT_PER_WIDTH;
     }
 
     protected override draw(): void {
         const settings = this.world.resources.get(MeshPixelPassSettings);
-        const camera = renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC);
+        const camera = renderCameraComponents(this.world, this.cameraQuery, CAMERA_SPEC);
         if (camera === undefined) return;
 
         const framebuffer = this.world.resources.tryGet(PixelFramebuffer);
@@ -46,7 +54,7 @@ export class MeshPixelPassSystem extends SoftwareMeshPassSystem {
         this._resolveTarget.begin(framebuffer, framebufferPixelsPerRasterPixel);
         // ceil: a partial block at the right/bottom edge still covers the framebuffer's last pixels (the resolve clips it).
         const width = Math.ceil(framebuffer.widthPx / framebufferPixelsPerRasterPixel), height = Math.ceil(framebuffer.heightPx / framebufferPixelsPerRasterPixel);
-        this.drawScene(camera, settings, settings.lodTrianglesPerPixel, this._resolveTarget, width, height, SQUARE_PIXEL_HEIGHT_PER_WIDTH);
+        this.drawScene(camera, settings, settings.lodTrianglesPerPixel, this._resolveTarget, width, height, this.rasterPixelHeightPerWidth());
     }
 }
 
