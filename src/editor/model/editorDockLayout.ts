@@ -13,11 +13,6 @@ export function withoutClientViews(layout: DockLayout<DockPanelId>): DockLayout<
     return openDockPanels(layout).filter(isClientViewId).reduce((current, view) => closePanel(current, view, EDITOR_DOCK_RULES), layout);
 }
 
-export function closedDockPanels(layout: DockLayout<DockPanelId>): DockPanelId[] {
-    const open = new Set(openDockPanels(layout));
-    return DOCK_PANEL_KINDS.filter(panel => !open.has(panel));
-}
-
 export function addableDockPanels(layout: DockLayout<DockPanelId>): DockPanelId[] {
     const open = new Set(openDockPanels(layout));
     return DOCK_PANEL_KINDS.flatMap((kind): DockPanelId[] => {

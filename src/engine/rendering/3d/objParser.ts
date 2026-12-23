@@ -10,10 +10,13 @@ const OBJ_FACE = "f ";
 const OBJ_USE_MATERIAL = "usemtl ";
 const OBJ_MATERIAL_LIBRARY = "mtllib ";
 const OBJ_COMMENT = '#';
+const PART_SEPARATOR = '/';
 const MIN_FACE_CORNERS = 3;
 const DECIMAL = 10;
 
 const UNASSIGNED_INDEX = -1;
+const NO_CORNER = -1;
+const NOT_FOUND = -1;
 
 export class ObjParser {
     public readonly materialLibraryNames: string[] = [];
@@ -22,7 +25,10 @@ export class ObjParser {
     private readonly filePositions: Vec3[] = [];
     private readonly fileUvs: Vec2[] = [];
     private readonly fileNormals: Vec3[] = [];
-    private readonly cornerIndexByKey = new Map<string, number>();
+    private readonly newestCornerAt: number[] = [];
+    private readonly olderCornerThere: number[] = [];
+    private readonly cornerUvs: number[] = [];
+    private readonly cornerNormals: number[] = [];
     private readonly cornerHasFileNormal: boolean[] = [];
     private readonly materialIndexByName = new Map<string, number>();
     private currentMaterialIndex = UNASSIGNED_INDEX;
@@ -94,11 +100,12 @@ export class ObjParser {
 
         const cornerIndices: number[] = new Array(corners.length);
         for (let i = 0; i < corners.length; i++) {
-            const [positionToken, uvToken, normalToken] = corners[i].split('/');
-            const positionIndex = parseObjIndex(positionToken, this.filePositions.length);
-            const uvIndex = parseObjIndex(uvToken, this.fileUvs.length);
-            const normalIndex = parseObjIndex(normalToken, this.fileNormals.length);
-            cornerIndices[i] = this.cornerIndexFor(positionIndex, uvIndex, normalIndex);
+            const corner = corners[i], firstSeparator = corner.indexOf(PART_SEPARATOR), secondSeparator = firstSeparator === NOT_FOUND ? NOT_FOUND : corner.indexOf(PART_SEPARATOR, firstSeparator + 1);
+            cornerIndices[i] = this.cornerIndexFor(
+                objIndexAt(corner, 0, this.filePositions.length),
+                firstSeparator === NOT_FOUND ? UNASSIGNED_INDEX : objIndexAt(corner, firstSeparator + 1, this.fileUvs.length),
+                secondSeparator === NOT_FOUND ? UNASSIGNED_INDEX : objIndexAt(corner, secondSeparator + 1, this.fileNormals.length),
+            );
         }
 
         for (let i = 2; i < cornerIndices.length; i++) {
@@ -107,11 +114,11 @@ export class ObjParser {
     }
 
     private cornerIndexFor(positionIndex: number, uvIndex: number, normalIndex: number): number {
-        const key = `${positionIndex}/${uvIndex}/${normalIndex}/${this.currentMaterialIndex}`;
-        const existing = this.cornerIndexByKey.get(key);
-        if (existing !== undefined) return existing;
+        const builder = this.builder, newest = this.newestCornerAt[positionIndex] ?? NO_CORNER;
+        for (let corner = newest; corner !== NO_CORNER; corner = this.olderCornerThere[corner]) {
+            if (this.cornerUvs[corner] === uvIndex && this.cornerNormals[corner] === normalIndex && builder.vertexMaterial[corner] === this.currentMaterialIndex) return corner;
+        }
 
-        const builder = this.builder;
         const index = builder.vertices.length;
         const position = this.filePositions[positionIndex];
         if (position === undefined) throw new Error(`Invalid face: vertex index ${positionIndex + 1} is not defined`);
@@ -122,7 +129,10 @@ export class ObjParser {
         builder.normals.push(normal === undefined ? Vec.alloc3() : Vec.normalizeInto(Vec.alloc3(), normal));
         this.cornerHasFileNormal.push(normal !== undefined);
         builder.vertexMaterial.push(this.currentMaterialIndex);
-        this.cornerIndexByKey.set(key, index);
+        this.newestCornerAt[positionIndex] = index;
+        this.olderCornerThere.push(newest);
+        this.cornerUvs.push(uvIndex);
+        this.cornerNormals.push(normalIndex);
         return index;
     }
 
@@ -140,9 +150,8 @@ function parseNumberList(line: string, prefixLength: number): number[] {
     return line.substring(prefixLength).trim().split(/\s+/).map(Number.parseFloat);
 }
 
-function parseObjIndex(token: string | undefined, definedCount: number): number {
-    if (token === undefined || token.length === 0) return UNASSIGNED_INDEX;
-    const oneBased = Number.parseInt(token, DECIMAL);
+function objIndexAt(corner: string, start: number, definedCount: number): number {
+    const oneBased = Number.parseInt(start === 0 ? corner : corner.substring(start), DECIMAL);
     if (Number.isNaN(oneBased)) return UNASSIGNED_INDEX;
     return oneBased > 0 ? oneBased - 1 : definedCount + oneBased;
 }

@@ -1,10 +1,9 @@
-import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {createSystems, EntityQuery, World} from "@jsengine/engine/core";
+import {afterEach, describe, expect, MemoryPlatform, nextTask, test} from "@jsengine/engine/testing";
+import {EntityQuery, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {ComponentSchemaRegistry, parseSceneDocument, platformSceneAssetLoader, prefabSpawnerOf, registerEngineComponentSchemas, registerSchemaEntries} from "@jsengine/engine/scene";
 import {Parent} from "@jsengine/engine/translation";
-import {stackOfPanel, UI_DOCK_SYSTEMS, UI_DRAG_DROP_SYSTEMS, UI_INPUT_SYSTEMS, UI_SPLIT_SYSTEMS, UI_TABS_SYSTEMS, UiDock, UiDockState, UiLayout} from "@jsengine/engine/ui";
+import {stackOfPanel, UiDock, UiDockState} from "@jsengine/engine/ui";
 import type {DockLayout} from "@jsengine/engine/ui";
 import {FakeEditorWorld} from "../../model/fakeEditorWorld";
 import type {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
@@ -13,27 +12,18 @@ import {SCENE_VIEW_CAMERAS_STORAGE_KEY, storedSceneViewCamera, withSceneViewCame
 import type {DockPanelId} from "../../project/dockPanelIds";
 import sceneViewPrefab from "../prefabs/sceneView.prefab.json";
 import editorScene from "../scenes/editor.scene.json";
-import {EditorAppDockSystem} from "./appDock";
 import {openFakeWorkspace} from "./appTestWorkspace";
-import {EditorAppDock, EditorAppPanel, EditorAppSceneProblem, EditorAppSceneView} from "./components";
+import {EditorAppPanel, EditorAppSceneProblem, EditorAppSceneView} from "./components";
+import {dockScenePanels} from "./dockTestHarness";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSceneViewSystem} from "./sceneViewPanel";
 import {EditorAppSceneViewPanelsSystem} from "./sceneViewPanels";
 
-const SCREEN_WIDTH = 160;
-const SCREEN_HEIGHT = 48;
 const SECOND_VIEW = "scene:2";
 const THIRD_VIEW = "scene:3";
-const PANEL_COMPONENT = "EditorAppPanel";
 const SCENE_VIEW_NAME = "sceneView";
 const PARENT_COMPONENT = "Parent";
 const STORED_CAMERA = {kind: "2d" as const, position: [0, 0, 0] as const, rotation: [0, 0, 0, 1] as const};
-const HIDDEN = false;
-
-interface ScenePanel {
-    readonly panel: string;
-    readonly title: string;
-}
 
 class SceneViewDockWorld {
     public readonly world = new World({platform: new MemoryPlatform()});
@@ -42,8 +32,8 @@ class SceneViewDockWorld {
     public readonly dock: Entity;
 
     public constructor() {
-        const world = this.world, entityManager = world.entityManager;
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SPLIT_SYSTEMS, ...UI_TABS_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, ...UI_DOCK_SYSTEMS, EditorAppDockSystem, EditorAppSceneViewPanelsSystem, EditorAppSceneViewSystem]);
+        const world = this.world;
+        this.dock = dockScenePanels(world, [EditorAppSceneViewPanelsSystem, EditorAppSceneViewSystem]).dock;
         const registry = new ComponentSchemaRegistry();
         registerEngineComponentSchemas(registry);
         registerSchemaEntries(registry, [
@@ -51,14 +41,6 @@ class SceneViewDockWorld {
             {kind: "component", ctor: EditorAppSceneProblem, name: EditorAppSceneProblem.name, fields: []},
         ]);
         prefabSpawnerOf(world, registry, platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate}));
-        const screenSize = entityManager.getComponent<ScreenSize>(entityManager.createEntity("camera", [new Camera()]), ScreenSize)!;
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
-        const root = entityManager.createEntity("root", [new UiLayout()]);
-        this.dock = entityManager.createEntity("dock", [new UiDock(), new EditorAppDock(), new Parent(root)]);
-        const holder = entityManager.createEntity("holder", [new UiLayout(), new Parent(root)]);
-        entityManager.setEnabledState(holder, HIDDEN);
-        for (const {panel, title} of scenePanels()) entityManager.createEntity(panel, [new UiLayout(), Object.assign(new EditorAppPanel(), {panel, title}), new Parent(holder)]);
         this.project = world.resources.getOrCreate(EditorAppProject);
         this.project.ui.bind(world);
         this.session = openFakeWorkspace(this.project, new FakeEditorWorld().client, new MemoryProjectTree());
@@ -70,7 +52,7 @@ class SceneViewDockWorld {
 
     public async settle(): Promise<void> {
         for (let step = 0; step < SETTLE_STEPS; step++) {
-            await new Promise(done => setTimeout(done, 0));
+            await nextTask();
             this.world.step();
         }
     }
@@ -91,13 +73,6 @@ class SceneViewDockWorld {
 }
 
 const SETTLE_STEPS = 6;
-
-function scenePanels(): ScenePanel[] {
-    return editorScene.entities.flatMap(entity => {
-        const panel = (entity.components as Record<string, unknown>)[PANEL_COMPONENT] as ScenePanel | undefined;
-        return panel === undefined ? [] : [panel];
-    });
-}
 
 const worlds: SceneViewDockWorld[] = [];
 

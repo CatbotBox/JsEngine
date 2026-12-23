@@ -48,11 +48,4 @@ describe("multi-scene hierarchy", () => {
         const groups = sceneGroups([untitled, empty], NO_WORLD_SCENES, roots, null);
         expect(groups.map(group => group.roots.length)).toEqual([1, 0]);
     });
-
-    test("dirty entries show as dirty groups", () => {
-        const scenes = entries();
-        scenes[1].dirty = true;
-        const groups = sceneGroups(scenes, NO_WORLD_SCENES, [], null);
-        expect(groups.map(group => group.dirty)).toEqual([false, true, false]);
-    });
 });

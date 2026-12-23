@@ -2,7 +2,6 @@ import {createSystems, EntityQuery, World} from "@jsengine/engine/core";
 import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {Key} from "@jsengine/engine/input";
 import type {Platform} from "@jsengine/engine/platform";
-import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
 import {UI_BUTTON_SYSTEMS, UI_DROPDOWN_SYSTEMS, UI_INPUT_SYSTEMS, UI_MODAL_SYSTEMS, UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TOOLTIP_SYSTEMS, UiDropdown, UiModal} from "@jsengine/engine/ui";
 import {editorSessionOf} from "../../model/editorSession";
@@ -10,7 +9,7 @@ import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {FakeEditorWorld} from "../../model/fakeEditorWorld";
 import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import type {ProjectEntry, ProjectFileSystem} from "../../project/projectFileSystem";
-import {AppUiTestWorld} from "./appUiTestWorld";
+import {addScreen, AppUiTestWorld} from "./appUiTestWorld";
 import {EditorAppProject} from "./editorAppProject";
 
 const PROJECT = {name: "Fixture", startScene: null};
@@ -25,9 +24,7 @@ const ALSO_DISABLED = {includeEntity: true as const, includeDisabled: INCLUDE_DI
 function dialogWorld(platform: Platform, systems: readonly SystemCtor<System>[], screenWidth: number): World {
     const world = new World({platform});
     createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_MODAL_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_DROPDOWN_SYSTEMS, ...systems]);
-    const screen = world.entityManager.getComponent<ScreenSize>(world.entityManager.createEntity("camera", [new Camera()]), ScreenSize)!;
-    screen.x = screenWidth;
-    screen.y = SCREEN_HEIGHT;
+    addScreen(world, screenWidth, SCREEN_HEIGHT);
     return world;
 }
 

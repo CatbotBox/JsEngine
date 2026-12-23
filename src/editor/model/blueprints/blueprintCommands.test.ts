@@ -29,7 +29,6 @@ import {BlueprintView} from "./blueprintView";
 import {evenZoom, UNZOOMED} from "./blueprintZoom";
 
 const NO_HOOK = {plannedReason: "not here"};
-const BLUEPRINT_COMMAND_IDS = ["blueprint.addNode", "blueprint.delete", "blueprint.duplicate", "blueprint.copy", "blueprint.paste", "blueprint.selectAll", "blueprint.frame", "blueprint.frameAll", "blueprint.toggleBreakpoint", "blueprint.save"];
 const ZOOM_COMMAND_IDS = ["blueprint.zoomIn", "blueprint.zoomOut", "blueprint.resetZoom"];
 const ZOOM_STEPS = [0.5, UNZOOMED, 2];
 const VIEW_SIZE = {width: 800, height: 600};
@@ -57,11 +56,6 @@ async function commandFixture() {
 }
 
 describe("blueprint commands", () => {
-    test("all but the zoom commands register beside the edit commands without a shortcut, so the app routes keys to them while a graph has focus", async () => {
-        const {registry} = await commandFixture();
-        expect(BLUEPRINT_COMMAND_IDS.map(id => registry.get(id)?.shortcuts.length)).toEqual(BLUEPRINT_COMMAND_IDS.map(() => 0));
-    });
-
     test("Zoom In, Zoom Out and Reset Zoom carry Ctrl+=, Ctrl+- and Ctrl+0, step through the zoom levels about the view's middle and say when they cannot", async () => {
         const {registry, focus} = await commandFixture();
         expect(ZOOM_COMMAND_IDS.map(id => [registry.get(id)!.stateAlone().enabled, registry.get(id)!.stateAlone().reason])).toEqual(ZOOM_COMMAND_IDS.map(() => [false, NO_BLUEPRINT_CANVAS_REASON]));

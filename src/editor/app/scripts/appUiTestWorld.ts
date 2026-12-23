@@ -3,6 +3,7 @@ import type {Component, ComponentCtor, Entity, World} from "@jsengine/engine/cor
 import {Input, Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
 import type {InputEvent} from "@jsengine/engine/input";
+import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
 import {KEYBOARD_FOCUS, UiFocus, UiRect, UiText} from "@jsengine/engine/ui";
 import {projectFileVersionOf} from "../../project/projectFileVersions";
@@ -19,6 +20,11 @@ async function startedFileDigestsDone(): Promise<void> {
 async function settled(): Promise<void> {
     await startedFileDigestsDone();
     await new Promise(done => setTimeout(done, 0));
+}
+
+export function addScreen(world: World, width: number, height: number): void {
+    const camera = world.entityManager.createEntity("camera", [new Camera()]);
+    Object.assign(world.entityManager.getComponent<ScreenSize>(camera, ScreenSize)!, {x: width, y: height});
 }
 
 export class AppUiTestWorld {

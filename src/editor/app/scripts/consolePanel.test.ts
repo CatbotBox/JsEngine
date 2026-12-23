@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {beforeEach, describe, expect, MemoryPlatform, nextTask, test} from "@jsengine/engine/testing";
 import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
 import {Input, Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import type {InputEvent} from "@jsengine/engine/input";
@@ -34,10 +34,6 @@ class AnsweringStackMapper implements StackMapper {
     public answerAll(): void {
         for (const answer of this.answers.splice(0)) answer([]);
     }
-}
-
-function settled(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
 }
 
 describe("the editor app's Console panel", () => {
@@ -136,7 +132,7 @@ describe("the editor app's Console panel", () => {
         expect(consoleWorld.shownRows()[0].parts.marker).toBe(EXPANDED_STACK_MARKER);
         expect(consoleWorld.shownRows()[2].textColor).toBe(TextColor.BRIGHT_BLACK);
         mapper.answerAll();
-        await settled();
+        await nextTask();
         consoleWorld.settle();
         expect(texts()).toEqual(["boom", "Error: boom", MAPPED_FRAME, "after"]);
         pressKey(Key.Enter);

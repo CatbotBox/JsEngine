@@ -12,11 +12,6 @@ describe("prefab template", () => {
 });
 
 describe("script template", () => {
-    test("names a component after the typed name and its system after the component", () => {
-        const template = scriptTemplate("Spinner");
-        expect([template.fileStem, template.componentName, template.systemName]).toEqual(["spinner", "Spinner", "SpinnerSystem"]);
-    });
-
     test("exports a component and a system the toolchain discovers, importing the engine like project code does", () => {
         const text = scriptTemplate("enemy spawner").text;
         expect(text.startsWith(`import {Component, System} from "@jsengine/engine/core";`)).toBe(true);

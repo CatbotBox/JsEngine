@@ -1,14 +1,14 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
 import type {Entity} from "../../../engine/core";
-import {ask, childrenOf, failureOf, fieldsOf} from "./editorServiceTestHarness";
-import {componentOf, disposePages, entityNamed, openedPage, OTHER_PATH, savedContent} from "./linkedSceneTestHarness";
+import {ask, childrenOf, disposeEditorWorlds, failureOf, fieldsOf, OTHER_PATH} from "./editorServiceTestHarness";
+import {componentOf, entityNamed, openedPage, savedContent} from "./linkedSceneTestHarness";
 import type {Page} from "./linkedSceneTestHarness";
 
 const PREFABS = "prefabs";
 const DOOR_PREFAB = "prefabs/Door.prefab.json";
 const GUARD_PREFAB = "prefabs/Guard.prefab.json";
 
-afterEach(disposePages);
+afterEach(disposeEditorWorlds);
 
 function named(page: Page, ...names: readonly string[]): Promise<Entity[]> {
     return Promise.all(names.map(name => entityNamed(page, name)));

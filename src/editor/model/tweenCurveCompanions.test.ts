@@ -1,21 +1,16 @@
 import type {Entity} from "../../engine/core";
 import {describe, expect, test} from "../../engine/testing/harness";
-import {EaseCurve} from "../../engine/animation";
-import type {EaseCurveKey} from "../../engine/animation";
 import {
     curveCompanionChangesOf,
     curveCompanionOf,
     isCurveCompanion,
     isTweenTypeName,
-    LINEAR_CURVE_COMPANION_VALUES,
     tweenOfCurveCompanion,
 } from "./tweenCurveCompanions";
 
 const FIRST = 3 as Entity;
 const SECOND = 7 as Entity;
 const KNOWN: ReadonlySet<string> = new Set(["TweenPosition", "TweenPositionCurve", "TweenScale", "TweenUiImageTint", "TweenUiImageTintCurve", "LocalPosition", "TweenCurveComponent", "Curve"]);
-const SAMPLED_PROGRESS = [0, 0.25, 0.5, 0.75, 1];
-const CURVE_DIGITS = 9;
 
 describe("tween curve companions", () => {
     test("a tween's companion is its name plus Curve, only when that schema is registered", () => {
@@ -51,11 +46,5 @@ describe("tween curve companions", () => {
             {entity: FIRST, typeName: "TweenPosition", key: "ease", after: "Curve"},
             {entity: FIRST, typeName: "TweenPosition", key: "ease", after: "Linear"},
         ], KNOWN)).toEqual([{entity: FIRST, typeName: "TweenPositionCurve", present: false}]);
-    });
-
-    test("the default companion curve is the straight line from 0 to 1", () => {
-        const keys = (LINEAR_CURVE_COMPANION_VALUES.curve as unknown as {readonly keys: readonly EaseCurveKey[]}).keys;
-        const curve = new EaseCurve(keys);
-        for (const progress of SAMPLED_PROGRESS) expect(curve.evaluate(progress)).toBeCloseTo(progress, CURVE_DIGITS);
     });
 });

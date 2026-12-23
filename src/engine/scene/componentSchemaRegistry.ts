@@ -384,7 +384,8 @@ export class ComponentSchemaRegistry implements FieldTypeResolver {
         const nullable = type.nullable === true ? {nullable: true} : {};
         if ((alias.kind ?? type.kind) === "integer") return {kind: "integer", ...nullable, typeName, options};
         const uncapped = type.kind === "number" && type.uncapped === true ? {uncapped: true} : {};
-        return {kind: "number", ...nullable, ...uncapped, typeName, options};
+        const float32 = type.kind === "number" && type.float32 === true ? {float32: true} : {};
+        return {kind: "number", ...nullable, ...uncapped, ...float32, typeName, options};
     }
 
     private validateCreatedInstance(schema: FieldHolderSchema, label: string): void {

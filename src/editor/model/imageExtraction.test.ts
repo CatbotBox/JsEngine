@@ -5,11 +5,8 @@ import {inflate} from "../../engine/assets/image/inflate";
 import {parseSpritePatternFile} from "../../engine/rendering/2d/spritePatternFile";
 import {parseSpriteImageSidecar} from "../../engine/rendering/2d/spriteImageSidecar";
 import {encodeBase64} from "../../engine/scene/base64";
-import type {EditorComponentDetails, EditorRequest} from "../editorProtocol";
-import type {ProjectEntry} from "../project/projectFileSystem";
-import type {ProjectFileOperations} from "./fileUndo";
+import type {EditorRequest} from "../editorProtocol";
 import {
-    extractableImageFieldKeys,
     extractedImagePath,
     extractedImagePathProblem,
     imageExtraction,
@@ -19,12 +16,11 @@ import {
     inlineImagePng,
     inlinePatternOf,
     PATTERN_IMAGE_FILE,
-    patternFileFieldKeys,
-    patternFilePathOf,
     patternFileText,
     patternInlining,
     PNG_IMAGE_FILE,
 } from "./imageExtraction";
+import {MemoryProjectTree} from "./memoryProjectTree";
 import {EntityRefs, FieldsCommand} from "./undoStack";
 import type {EditorRequester, UndoContext} from "./undoStack";
 
@@ -37,42 +33,13 @@ const PATH = "assets/Player.png";
 const PATTERN_PATH = "assets/Player.pattern.json";
 const INLINE_PATTERN = {rows: ["#o", "oo"], palette: [{char: "#", rgb: "#ff0000"}, {char: "o", rgb: "#00ff00"}]};
 
-class MemoryFiles implements ProjectFileOperations {
-    public readonly files = new Map<string, Uint8Array>();
-
-    public async list(): Promise<readonly ProjectEntry[]> {
-        return [...this.files].map(([path, contents]): ProjectEntry => ({path, kind: "file", size: contents.length, mtimeMs: 0}));
-    }
-
-    public async read(path: string): Promise<Uint8Array> {
-        const contents = this.files.get(path);
-        if (contents === undefined) throw new Error(`no file ${path}`);
-        return contents;
-    }
-
-    public async write(path: string, contents: Uint8Array | string): Promise<void> {
-        this.files.set(path, typeof contents === "string" ? new TextEncoder().encode(contents) : contents);
-    }
-
-    public async remove(path: string): Promise<void> {
-        this.files.delete(path);
-    }
-
-    public async rename(): Promise<void> {
-        throw new Error("not used");
-    }
-
-    public async makeDirectory(): Promise<void> {
-    }
-}
-
-function recordingContext(): {readonly context: UndoContext, readonly requests: EditorRequest[], readonly files: MemoryFiles} {
+function recordingContext(): {readonly context: UndoContext, readonly requests: EditorRequest[], readonly files: MemoryProjectTree} {
     const requests: EditorRequest[] = [];
     const client = {request: async (request: EditorRequest) => {
         requests.push(request);
         return {values: []};
     }} as unknown as EditorRequester;
-    const files = new MemoryFiles();
+    const files = new MemoryProjectTree();
     return {context: {client, refs: new EntityRefs(), files}, requests, files};
 }
 
@@ -124,20 +91,6 @@ describe("inline image extraction", () => {
         expect(inlinePatternOf(null)).toBeUndefined();
     });
 
-    test("inline image and pattern fields of an inspectable component are offered for extraction, pattern file fields for inlining", () => {
-        const component: EditorComponentDetails = {
-            typeName: "Sprite", inspectable: true, inferred: false,
-            fields: {image: {inline: {width: WIDTH, height: HEIGHT}}, mask: {path: PATH}, outline: INLINE_PATTERN, shadow: {path: PATTERN_PATH}, tint: "#ffffff"},
-        };
-        expect(extractableImageFieldKeys(component)).toEqual(["image", "outline"]);
-        expect(extractableImageFieldKeys({...component, inspectable: false})).toEqual([]);
-        expect(extractableImageFieldKeys(undefined)).toEqual([]);
-        expect(patternFileFieldKeys(component)).toEqual(["shadow"]);
-        expect(patternFileFieldKeys({...component, inspectable: false})).toEqual([]);
-        expect(patternFilePathOf({path: "art/Ship.PATTERN.JSON"})).toBe("art/Ship.PATTERN.JSON");
-        expect(patternFilePathOf({path: PATH})).toBeUndefined();
-    });
-
     test("the edit swaps the inline value for the file, and undo restores the pixels before removing the file", async () => {
         const extraction = imageExtraction(ENTITY, "Sprite", "image", INLINE, PATH, PNG_IMAGE_FILE);
         expect(extraction.change.before).toEqual(INLINE);
@@ -171,11 +124,6 @@ describe("inline image extraction", () => {
         expect(imageExtraction(ENTITY, "Sprite", "image", INLINE, PATH, PNG_IMAGE_FILE).files.map(file => file.path)).toEqual([PATH]);
     });
 
-    test("extracting a value that is not an inline image fails naming the field", () => {
-        expect(() => imageExtraction(ENTITY, "Sprite", "image", {path: PATH}, PATH, PNG_IMAGE_FILE)).toThrow("Sprite.image does not hold an inline image to save as PNG");
-        expect(() => imageExtraction(ENTITY, "Sprite", "image", INLINE, PATTERN_PATH, PATTERN_IMAGE_FILE)).toThrow("Sprite.image does not hold an inline image to save as sprite pattern");
-    });
-
     test("an inline pattern extracts to a pattern file that reads back to the same pattern, and undo restores the pattern before removing the file", async () => {
         const extraction = imageExtraction(ENTITY, "Sprite", "image", INLINE_PATTERN, PATTERN_PATH, PATTERN_IMAGE_FILE);
         expect(extraction.contents).toBe(patternFileText(inlinePatternOf(INLINE_PATTERN)!));
@@ -190,7 +138,7 @@ describe("inline image extraction", () => {
         expect(files.files.has(PATTERN_PATH)).toBe(false);
 
         await command.redo(context);
-        expect(new TextDecoder().decode(files.files.get(PATTERN_PATH)!)).toBe(extraction.contents);
+        expect(files.text(PATTERN_PATH)).toBe(extraction.contents);
     });
 });
 

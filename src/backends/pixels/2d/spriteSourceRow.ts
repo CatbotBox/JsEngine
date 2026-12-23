@@ -14,7 +14,7 @@ function depthFadeOf(depth: number, maxDepthFade: number): number {
 
 export class SpriteSourceRow {
     public rgb = new Int32Array(0);
-    public pixels = new Uint32Array(0);
+    public pixels = new Int32Array(0);
     public alpha = new Float64Array(0);
     private tinted = false;
     private tintR = 1;
@@ -26,7 +26,7 @@ export class SpriteSourceRow {
     public begin(sizeX: number, tint: number, opacity: number, depth: number, maxDepthFade: number): void {
         if (this.alpha.length < sizeX) {
             this.rgb = new Int32Array(sizeX);
-            this.pixels = new Uint32Array(sizeX);
+            this.pixels = new Int32Array(sizeX);
             this.alpha = new Float64Array(sizeX);
         }
         this.tinted = tint !== WHITE_RGB;

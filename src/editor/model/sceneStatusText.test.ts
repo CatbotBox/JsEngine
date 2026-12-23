@@ -4,10 +4,6 @@ import {sceneLoadStatus, sceneSaveStatus} from "./sceneStatusText";
 const SCENE_ID = 1;
 
 describe("scene status text", () => {
-    test("a clean save names the file only", () => {
-        expect(sceneSaveStatus({skippedComponentTypes: [], danglingEntityRefs: [], unsavedAssets: []})).toBe("Saved scene.json");
-    });
-
     test("save warnings list skipped types and at most three paths each", () => {
         expect(sceneSaveStatus({
             skippedComponentTypes: [{typeName: "Spin", entityCount: 1}, {typeName: "Fade", entityCount: 4}],

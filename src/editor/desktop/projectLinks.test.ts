@@ -41,6 +41,11 @@ function linkPackage(folder: string, packageName: string, target: string): void 
     fs.symlinkSync(target, link, DIRECTORY_LINK_TYPE);
 }
 
+function linkEngine(folder: string, checkout: string): void {
+    linkPackage(folder, ENGINE_PACKAGE, path.join(checkout, ENGINE_WORKSPACE));
+    linkPackage(folder, HOSTS_PACKAGE, path.join(checkout, HOSTS_WORKSPACE));
+}
+
 beforeEach(() => {
     scratch = fs.mkdtempSync(path.join(os.tmpdir(), "jsengine-links-"));
 });
@@ -50,48 +55,19 @@ afterEach(() => {
 });
 
 describe("project links", () => {
-    test("a project whose node_modules link every engine workspace of the checkout is linked", async () => {
-        const checkout = makeCheckout("checkout");
-        const project = makeProject("game");
-        linkPackage(project, ENGINE_PACKAGE, path.join(checkout, ENGINE_WORKSPACE));
-        linkPackage(project, HOSTS_PACKAGE, path.join(checkout, HOSTS_WORKSPACE));
-        expect(await isLinkedToCheckout(project, checkout)).toBe(true);
+    test("a project is linked to the checkout its node_modules link every engine workspace of, and to no other", async () => {
+        const checkout = makeCheckout("checkout"), other = makeCheckout("other"), project = makeProject("game"), incomplete = makeProject("incomplete");
+        linkEngine(project, checkout);
+        linkPackage(incomplete, ENGINE_PACKAGE, path.join(checkout, ENGINE_WORKSPACE));
+        expect([await isLinkedToCheckout(project, checkout), await isLinkedToCheckout(project, other)]).toEqual([true, false]);
+        expect([await isLinkedToCheckout(incomplete, checkout), await isLinkedToCheckout(makeProject("bare"), checkout)]).toEqual([false, false]);
     });
 
-    test("a project missing one engine package is not linked", async () => {
-        const checkout = makeCheckout("checkout");
-        const project = makeProject("game");
-        linkPackage(project, ENGINE_PACKAGE, path.join(checkout, ENGINE_WORKSPACE));
-        expect(await isLinkedToCheckout(project, checkout)).toBe(false);
-        expect(await isLinkedToCheckout(makeProject("bare"), checkout)).toBe(false);
-    });
-
-    test("a project linked to another checkout is not linked to this one", async () => {
-        const checkout = makeCheckout("checkout");
-        const other = makeCheckout("other");
-        const project = makeProject("game");
-        linkPackage(project, ENGINE_PACKAGE, path.join(other, ENGINE_WORKSPACE));
-        linkPackage(project, HOSTS_PACKAGE, path.join(other, HOSTS_WORKSPACE));
-        expect(await isLinkedToCheckout(project, checkout)).toBe(false);
-        expect(await isLinkedToCheckout(project, other)).toBe(true);
-    });
-
-    test("packages resolve through an enclosing folder's node_modules, as they do for the projects inside the checkout", async () => {
-        const checkout = makeCheckout("checkout");
-        linkPackage(checkout, ENGINE_PACKAGE, path.join(checkout, ENGINE_WORKSPACE));
-        linkPackage(checkout, HOSTS_PACKAGE, path.join(checkout, HOSTS_WORKSPACE));
-        const nested = path.join(checkout, "demo", "game");
-        fs.mkdirSync(nested, {recursive: true});
+    test("packages resolve through an enclosing folder's node_modules, as for the projects inside the checkout, but a nearer stale link hides them", async () => {
+        const checkout = makeCheckout("checkout"), nested = makeProject("checkout/demo/game");
+        linkEngine(checkout, checkout);
         expect(await isLinkedToCheckout(nested, checkout)).toBe(true);
-    });
-
-    test("the nearest node_modules wins, so a project's own stale link hides the enclosing checkout's", async () => {
-        const checkout = makeCheckout("checkout");
-        const other = makeCheckout("other");
-        linkPackage(checkout, ENGINE_PACKAGE, path.join(checkout, ENGINE_WORKSPACE));
-        linkPackage(checkout, HOSTS_PACKAGE, path.join(checkout, HOSTS_WORKSPACE));
-        const nested = path.join(checkout, "demo", "game");
-        linkPackage(nested, ENGINE_PACKAGE, path.join(other, ENGINE_WORKSPACE));
+        linkPackage(nested, ENGINE_PACKAGE, path.join(makeCheckout("other"), ENGINE_WORKSPACE));
         expect(await isLinkedToCheckout(nested, checkout)).toBe(false);
     });
 });

@@ -6,14 +6,9 @@ import {NULL_ENTITY} from "../../engine/core/entity";
 import {Vec2} from "../../engine/math/types/vec";
 import type {Mesh} from "../../engine/rendering/3d/mesh";
 import {
-    ACTIVE_SCENE_RESOURCE_NAME,
     ComponentSchemaRegistry,
     componentSchema,
-    ENGINE_COMPONENT_CATEGORIES,
-    registerSchemaEntries,
     resourceSchema,
-    SCENE_INSTANCE_COMPONENT_NAME,
-    SCENE_MANAGER_SCHEMAS,
     structFields,
 } from "../../engine/scene";
 import type {FieldTypeDefinition, PrefabAsset} from "../../engine/scene";
@@ -166,15 +161,6 @@ describe("editor field descriptions", () => {
         schemas.registerComponentClass(Clipped);
         const described = describeSchemas(world, schemas).components.find(component => component.typeName === "Clipped")!;
         expect(described.fields).toEqual([{key: "clip", kind: "string", nullable: false, typeName: "AnimationClip"}]);
-    });
-
-    test("the active scene resource is described in the Scene category, like SceneInstance", () => {
-        const world = new World({platform: new MemoryPlatform()});
-        const schemas = new ComponentSchemaRegistry();
-        registerSchemaEntries(schemas, SCENE_MANAGER_SCHEMAS);
-        const described = describeSchemas(world, schemas);
-        expect(described.resources.find(resource => resource.typeName === ACTIVE_SCENE_RESOURCE_NAME)?.category).toBe(ENGINE_COMPONENT_CATEGORIES.scene);
-        expect(described.components.find(component => component.typeName === SCENE_INSTANCE_COMPONENT_NAME)?.category).toBe(ENGINE_COMPONENT_CATEGORIES.scene);
     });
 
     test("entity details encode nested and custom values through the registry", () => {

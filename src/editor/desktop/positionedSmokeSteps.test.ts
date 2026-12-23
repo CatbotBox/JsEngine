@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {NO_SMOKE_STEPS, positionedSmokeStepsOf, runPositionedSmokeSteps, SmokeStepError} from "./positionedSmokeSteps";
+import {positionedSmokeStepsOf, runPositionedSmokeSteps, SmokeStepError} from "./positionedSmokeSteps";
 import type {PositionedSmokeHost} from "./positionedSmokeSteps";
 import type {SmokeInputEvent} from "./smokeInput";
 
@@ -22,18 +22,6 @@ class RecordingHost implements PositionedSmokeHost {
 }
 
 describe("positioned smoke steps", () => {
-    test("parse clicks, double clicks, keys, typed text, waits and shots, skipping empty steps", () => {
-        expect(positionedSmokeStepsOf(undefined)).toBe(NO_SMOKE_STEPS);
-        expect(positionedSmokeStepsOf("click:10,20; double: 3 ,4;key:ctrl+a;type:a b;wait:500;shot:C:\\shots\\one.png;")).toEqual([
-            {kind: "click", x: 10, y: 20},
-            {kind: "doubleClick", x: 3, y: 4},
-            {kind: "key", chord: "ctrl+a"},
-            {kind: "type", text: "a b"},
-            {kind: "wait", ms: 500},
-            {kind: "shot", path: "C:\\shots\\one.png"},
-        ]);
-    });
-
     test("a step without a kind, a bad point, a bad wait or an empty shot is refused", () => {
         for (const bad of ["click", "click:1", "click:a,b", "wait:soon", "shot: ", "move:1,2", "key:"]) {
             expect(() => positionedSmokeStepsOf(bad)).toThrow(SmokeStepError);

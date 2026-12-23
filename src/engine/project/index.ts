@@ -36,9 +36,7 @@ export {
     targetSettingsOf,
 } from "./projectTargets";
 export {
-    joinProjectPath,
     projectFileExtension,
-    projectPathSegments,
     projectRelativePath,
     requireProjectRelativePath,
 } from "./projectPaths";

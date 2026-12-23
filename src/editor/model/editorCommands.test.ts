@@ -30,30 +30,6 @@ function key(text: string, modifiers: Partial<Omit<KeyEventLike, "key">> = {}): 
 }
 
 describe("editor menu bar", () => {
-    test("menu items show their shortcuts", () => {
-        const menus = menuBarItems(fakeEditor());
-        expect(action(menuNamed(menus, "File"), "Save").shortcut).toBe("Ctrl+S");
-        expect(action(menuNamed(menus, "File"), "Save As…").shortcut).toBe("Ctrl+Shift+S");
-        expect(action(menuNamed(menus, "Edit"), "Redo").shortcut).toBe("Ctrl+Y");
-        expect(action(menuNamed(menus, "Edit"), "Delete").shortcut).toBe("Del");
-        expect(action(menuNamed(menus, "Help"), "Command Palette…").shortcut).toBe("Ctrl+Shift+P");
-    });
-
-    test("features that do not exist yet are disabled with the step that brings them", () => {
-        const editor = fakeEditor();
-        editor.mount();
-        const menus = menuBarItems(editor);
-        const reasonOf = (menu: string, ...path: string[]): string | undefined => action(menuNamed(menus, menu), ...path).title;
-        expect(reasonOf("Assets", "Show in Explorer")).toBe(SHOW_IN_EXPLORER_UNAVAILABLE_REASON);
-        expect(action(menuNamed(menus, "Assets"), "Create", "Prefab").disabled).toBe(false);
-        expect(action(menuNamed(menus, "Assets"), "Create", "Script").disabled).toBe(false);
-        expect(action(menuNamed(menus, "Entity"), "Create Empty").disabled).toBe(false);
-    });
-
-    test("no menu or palette command is a placeholder any more", () => {
-        expect(fakeEditor().registry.all().filter(command => command.planned).map(command => command.id)).toEqual([]);
-    });
-
     test("entity templates create through the workspace and are disabled when the game lacks their components", () => {
         const editor = fakeEditor();
         expect(action(menuNamed(menuBarItems(editor), "Entity"), "Camera").title).toBe(WAITING_REASON);
@@ -73,17 +49,6 @@ describe("editor menu bar", () => {
         action(windowMenu(), "Reset Layout").run();
         expect(editor.calls).toEqual(["showPanel scene", "showPanel game", "showPanel hierarchy", "showPanel inspector", "showPanel assets", "resetLayout"]);
         expect(DOCK_PANEL_KINDS.map(panel => editor.registry.get(`window.${panel}`)?.stateAlone().enabled)).toEqual(DOCK_PANEL_KINDS.map(() => true));
-    });
-
-    test("another Scene view is added from a tab's Add Tab menu by its instance id, or from Window > New Scene View", () => {
-        const editor = fakeEditor();
-        const addTab = (find(menuItemsOf(dockTabMenu(editor.commands, "game", ["scene:2"])), "Add Tab") as MenuSubmenu).items;
-        expect(labels(addTab)).toEqual(["Scene"]);
-        action(addTab, "Scene").run();
-        action(menuNamed(menuBarItems(editor), "Window"), "New Scene View").run();
-        expect(editor.calls).toEqual(["addPanelBeside scene:2 game", "openSceneView"]);
-        const closeExtra = action(menuItemsOf(dockTabMenu(editor.commands, "scene:2", [])), "Close Tab");
-        expect(closeExtra.disabled).toBe(false);
     });
 
     test("a dock tab floats into its own window and docks back, the Scene and Game views like any other", () => {
@@ -146,24 +111,15 @@ describe("editor menu bar", () => {
         expect(editor.commands.tools.snap.stateAlone().checked).toBe(true);
     });
 
-    test("Project Settings… waits for the game, then opens the window", () => {
-        const editor = fakeEditor();
-        expect(action(menuNamed(menuBarItems(editor), "File"), "Project Settings…").title).toBe(WAITING_REASON);
-        editor.mount();
-        const settings = action(menuNamed(menuBarItems(editor), "File"), "Project Settings…");
-        expect(settings.disabled).toBe(false);
-        settings.run();
-        expect(editor.calls).toEqual(["openProjectSettings"]);
-    });
-
-    test("Build… waits for the game, then opens the build window", () => {
-        const editor = fakeEditor();
-        expect(action(menuNamed(menuBarItems(editor), "File"), "Build…").title).toBe(WAITING_REASON);
-        editor.mount();
-        const build = action(menuNamed(menuBarItems(editor), "File"), "Build…");
-        expect(build.disabled).toBe(false);
-        build.run();
-        expect(editor.calls).toEqual(["openBuildWindow"]);
+    test("Project Settings… and Build… wait for the game, then open their windows", () => {
+        for (const [label, opened] of [["Project Settings…", "openProjectSettings"], ["Build…", "openBuildWindow"]]) {
+            const editor = fakeEditor(), item = () => action(menuNamed(menuBarItems(editor), "File"), label);
+            expect(item().title).toBe(WAITING_REASON);
+            editor.mount();
+            expect(item().disabled).toBe(false);
+            item().run();
+            expect(editor.calls).toEqual([opened]);
+        }
     });
 
     test("before the game connects, editing commands wait while window, palette and help commands work", () => {

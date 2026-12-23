@@ -1,14 +1,14 @@
 import {AUDIO_OPCODES, LOOPING, NOT_LOOPING} from "../../engine/audio/audioCommands";
-import {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {audioBatch, audioRecord, FakeAudioContext, settled} from "../../engine/testing/webAudioFakes";
 import type {GamepadSource} from "./gamepadSource";
 import {GAMEPAD_WATCH_INTERVAL_MS, watchPlayerInput} from "./playerInputWatch";
 import type {PlayerInputWindow} from "./playerInputWatch";
+import {connectedPage} from "./testing/fakeWorldWorker";
 import {createWebAudioPageFeature} from "./webAudioPageFeature";
-import type {WebAudioPlayer} from "./webAudioPlayer";
 
 const CLIP = 1;
+const CLIP_BYTES = 4;
 const MUSIC_VOICE = 1;
 const STOPPED_MUSIC_VOICE = 2;
 const FIRST_EFFECT_VOICE = 3;
@@ -68,12 +68,6 @@ function pad(pressed: boolean): GamepadSource {
     return {index: 0, id: "pad", mapping: "standard", connected: true, axes: [], buttons: [{pressed, value: Number(pressed)}]};
 }
 
-function play(player: WebAudioPlayer, ...records: (readonly number[])[]): void {
-    const reader = new HostCommandReader();
-    reader.reset(audioBatch(records, [new ArrayBuffer(4)]));
-    while (reader.next()) player.play(reader);
-}
-
 function voice(id: number, loop: number): number[] {
     return audioRecord(AUDIO_OPCODES.play, id, CLIP, 0, 1, 0, 1, loop);
 }
@@ -84,18 +78,20 @@ async function startedPage(allowed: boolean) {
     const feature = createWebAudioPageFeature(() => context, onInput => watchPlayerInput(view, onInput));
     feature.unlockOnceAllowed();
     await settled();
-    const player = feature.player!;
-    play(player, audioRecord(AUDIO_OPCODES.loadClip, CLIP, 0));
+    const {worker, page} = connectedPage();
+    feature.install({container: {} as HTMLElement, page});
+    const play = (...records: (readonly number[])[]): void => worker.emit({type: "hostCommands", ...audioBatch(records, [new ArrayBuffer(CLIP_BYTES)])});
+    play(audioRecord(AUDIO_OPCODES.loadClip, CLIP, 0));
     context.decodes[0].resolve(BUFFER);
     await settled();
-    return {context, view, player};
+    return {context, view, play};
 }
 
 describe("the sound of an autostarted page", () => {
     test("is unlocked at the start where the browser allows it, and nothing keeps listening", async () => {
-        const {context, view, player} = await startedPage(true);
+        const {context, view, play} = await startedPage(true);
         expect([context.resumes, view.listeners.size, view.intervals.size]).toEqual([1, 0, 0]);
-        play(player, voice(FIRST_EFFECT_VOICE, NOT_LOOPING));
+        play(voice(FIRST_EFFECT_VOICE, NOT_LOOPING));
         expect(context.sources.length).toBe(1);
     });
 
@@ -127,41 +123,41 @@ describe("the sound of an autostarted page", () => {
     });
 
     test("effects asked for while locked are dropped; the music still wanted starts at the unlock, and later effects play", async () => {
-        const {context, view, player} = await startedPage(false);
-        play(player, voice(MUSIC_VOICE, LOOPING), voice(STOPPED_MUSIC_VOICE, LOOPING), audioRecord(AUDIO_OPCODES.stop, STOPPED_MUSIC_VOICE));
-        for (let effect = 0; effect < EFFECTS; effect++) play(player, voice(FIRST_EFFECT_VOICE + effect, NOT_LOOPING));
-        expect([context.sources.length, player.voiceCount]).toEqual([0, 1]);
+        const {context, view, play} = await startedPage(false);
+        play(voice(MUSIC_VOICE, LOOPING), voice(STOPPED_MUSIC_VOICE, LOOPING), audioRecord(AUDIO_OPCODES.stop, STOPPED_MUSIC_VOICE));
+        for (let effect = 0; effect < EFFECTS; effect++) play(voice(FIRST_EFFECT_VOICE + effect, NOT_LOOPING));
+        expect(context.sources.length).toBe(0);
         context.allowed = true;
         view.listeners.get("keydown")!();
         await settled();
         expect(context.sources.map(source => [source.loop, source.starts])).toEqual([[true, 1]]);
-        play(player, voice(LATER_EFFECT_VOICE, NOT_LOOPING));
+        play(voice(LATER_EFFECT_VOICE, NOT_LOOPING));
         expect(context.sources.length).toBe(2);
     });
 
     test("a loop turned off while locked does not play at the unlock, and one whose clip decodes later starts then", async () => {
-        const {context, view, player} = await startedPage(false);
+        const {context, view, play} = await startedPage(false);
         const lateClip = CLIP + 1;
-        play(player, voice(MUSIC_VOICE, LOOPING), audioRecord(AUDIO_OPCODES.update, MUSIC_VOICE, 0, 1, 0, 1, NOT_LOOPING));
-        play(player, audioRecord(AUDIO_OPCODES.loadClip, lateClip, 0), audioRecord(AUDIO_OPCODES.play, STOPPED_MUSIC_VOICE, lateClip, 0, 1, 0, 1, LOOPING));
+        play(voice(MUSIC_VOICE, LOOPING), audioRecord(AUDIO_OPCODES.update, MUSIC_VOICE, 0, 1, 0, 1, NOT_LOOPING));
+        play(audioRecord(AUDIO_OPCODES.loadClip, lateClip, 0), audioRecord(AUDIO_OPCODES.play, STOPPED_MUSIC_VOICE, lateClip, 0, 1, 0, 1, LOOPING));
         context.allowed = true;
         view.listeners.get("keydown")!();
         await settled();
-        expect([context.sources.length, player.voiceCount]).toEqual([0, 1]);
+        expect(context.sources.length).toBe(0);
         context.decodes[1].resolve(BUFFER);
         await settled();
         expect(context.sources.map(source => source.starts)).toEqual([1]);
     });
 
     test("a game that suspended its sound while locked stays suspended after the unlock", async () => {
-        const {context, view, player} = await startedPage(false);
-        play(player, audioRecord(AUDIO_OPCODES.suspend));
+        const {context, view, play} = await startedPage(false);
+        play(audioRecord(AUDIO_OPCODES.suspend));
         expect(context.suspends).toBe(0);
         context.allowed = true;
         view.listeners.get("keydown")!();
         await settled();
         expect([context.suspends, context.state, view.listeners.size]).toEqual([1, "suspended", 0]);
-        play(player, audioRecord(AUDIO_OPCODES.resume));
+        play(audioRecord(AUDIO_OPCODES.resume));
         expect(context.state).toBe("running");
     });
 });

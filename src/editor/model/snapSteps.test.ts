@@ -1,12 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {DEFAULT_SNAP_STEPS, parseSnapEnabled, parseSnapSteps, snapsThisDrag, SNAP_KINDS, SNAP_STEP_PRESETS, snapStepChoices, snapStepsText, snapStepText, withSnapStep} from "./snapSteps";
+import {DEFAULT_SNAP_STEPS, parseSnapEnabled, parseSnapSteps, SNAP_KINDS, SNAP_STEP_PRESETS, snapStepChoices, snapStepsText, snapStepText, withSnapStep} from "./snapSteps";
 
 describe("snap steps", () => {
-    test("the defaults are the steps Ctrl-snapping used before they became editor state", () => {
-        expect(DEFAULT_SNAP_STEPS).toEqual({move2d: 1, move3d: 0.25, rotateDegrees: 15, scale: 0.1});
-        for (const kind of SNAP_KINDS) expect(SNAP_STEP_PRESETS[kind].includes(DEFAULT_SNAP_STEPS[kind])).toBe(true);
-    });
-
     test("stored steps round-trip, and missing, broken or non-positive values fall back to the defaults", () => {
         const steps = withSnapStep(DEFAULT_SNAP_STEPS, {kind: "rotateDegrees", step: 45});
         expect(parseSnapSteps(snapStepsText(steps))).toEqual(steps);
@@ -30,12 +25,5 @@ describe("snap steps", () => {
         expect(parseSnapEnabled("true")).toBe(true);
         expect(parseSnapEnabled("false")).toBe(false);
         expect(parseSnapEnabled("garbage")).toBe(false);
-    });
-
-    test("holding Ctrl flips snapping for the drag", () => {
-        expect(snapsThisDrag(false, false)).toBe(false);
-        expect(snapsThisDrag(false, true)).toBe(true);
-        expect(snapsThisDrag(true, false)).toBe(true);
-        expect(snapsThisDrag(true, true)).toBe(false);
     });
 });

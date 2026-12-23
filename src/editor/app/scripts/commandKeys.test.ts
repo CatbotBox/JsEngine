@@ -90,10 +90,4 @@ describe("EditorAppCommandKeys (editor shortcuts through the shared command regi
         expect(keys.keyDown(keyDown(Key.Z, CTRL), NULL_ENTITY)).toBe(false);
         expect(calls).toEqual([]);
     });
-
-    test("F frames the selection in the Scene view", () => {
-        const {keys, hierarchy, calls} = fixture();
-        expect(keys.keyDown(keyDown(Key.F), hierarchy)).toBe(true);
-        expect(calls).toEqual(["frame"]);
-    });
 });

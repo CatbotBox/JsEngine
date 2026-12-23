@@ -6,15 +6,13 @@ import type {FramebufferFit, PixelCanvasDisplayOptions} from "./framebufferFit";
 import type {PixelWorldDisplay} from "./worldDisplay";
 import type {PixelSurfaceSize} from "./worldWorkerProtocol";
 
-const VISIBLE = true;
-
 export class PixelCanvasDisplay extends FramebufferCanvasDisplay<PixelFrame> implements PixelWorldDisplay {
     private readonly presenter: CanvasPixelPresenter<ImageData>;
 
-    public constructor(container: HTMLElement, options: PixelCanvasDisplayOptions = {}, visible: boolean = VISIBLE) {
+    public constructor(container: HTMLElement, options: PixelCanvasDisplayOptions = {}) {
         super(container, options);
         this.presenter = new CanvasPixelPresenter<ImageData>({canvas: this.canvas, context: this.shell.context2d()});
-        this.shell.mount(this.fit, visible);
+        this.shell.mount(this.fit);
     }
 
     public override surfaceSize(): PixelSurfaceSize {
@@ -45,10 +43,10 @@ export class PixelCanvasDisplay extends FramebufferCanvasDisplay<PixelFrame> imp
     }
 }
 
-export function pixelCanvasDisplayFromQuery(container: HTMLElement, search: string, visible: boolean = VISIBLE, defaultPixelScale?: number): PixelCanvasDisplay {
-    return new PixelCanvasDisplay(container, pixelCanvasDisplayOptionsFromQuery(search, defaultPixelScale), visible);
+export function pixelCanvasDisplayFromQuery(container: HTMLElement, search: string, defaultPixelScale?: number): PixelCanvasDisplay {
+    return new PixelCanvasDisplay(container, pixelCanvasDisplayOptionsFromQuery(search, defaultPixelScale));
 }
 
 export function pixelCanvasDisplayScaledBy(pixelScale: number): (container: HTMLElement, search: string) => PixelCanvasDisplay {
-    return (container, search) => pixelCanvasDisplayFromQuery(container, search, VISIBLE, pixelScale);
+    return (container, search) => pixelCanvasDisplayFromQuery(container, search, pixelScale);
 }

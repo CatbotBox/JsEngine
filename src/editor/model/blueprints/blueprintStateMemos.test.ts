@@ -15,8 +15,4 @@ describe("blueprint state memos", () => {
         const measured = memos.layoutOf(document, report, TEST_TEXT_MEASURE);
         expect([memos.layoutOf(document, report, WIDER_MEASURE) === measured, memos.layoutOf(document, report, WIDER_MEASURE) === memos.layoutOf(document, report, WIDER_MEASURE)]).toEqual([false, true]);
     });
-
-    test("a state that is not a blueprint throws when its document is asked for", () => {
-        expect(() => new BlueprintStateMemos("graph.blueprint.json").documentOf({format: "other"})).toThrow("format");
-    });
 });

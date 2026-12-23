@@ -9,8 +9,6 @@ import {
     bindingText,
     CAPTURE_AXIS_DEFLECTION,
     EMPTY_INPUT_MAP,
-    INPUT_BUTTON_NAMES,
-    INPUT_KEY_NAMES,
     INPUT_PAD_BUTTON_NAMES,
     INPUT_PAD_STICK_CHOICES,
     inputMapProblems,
@@ -19,7 +17,6 @@ import {
     isModifierKey,
     NEW_ACTION_NAME,
     openInputMapDraft,
-    padStickBinding,
     padStickText,
     sameBinding,
     uniqueActionName,
@@ -143,17 +140,6 @@ describe("input map drafts", () => {
         expect(actionsOf(draft)).toEqual([{name: "jump", keys: ["Space"], chords: [], buttons: [], ...NO_PAD_BINDINGS}]);
     });
 
-    test("pad buttons and sticks round-trip after the mouse buttons, unknown action fields kept", () => {
-        let draft = withBinding(opened(), 0, {kind: "gamepadButton", button: "South"});
-        draft = withBinding(draft, 0, padStickBinding({axis: "RightX", direction: "Positive"}));
-        const text = inputMapText(draft);
-        expect(actionsOf(draft)).toEqual([
-            {name: "moveUp", keys: ["W", "Up"], chords: [], buttons: [], gamepadButtons: ["South"], gamepadAxes: [{axis: "RightX", direction: "Positive", threshold: DEFAULT_GAMEPAD_AXIS_THRESHOLD}]},
-            {name: "quit", keys: ["Escape"], chords: [{key: "C", ctrl: true, alt: false, shift: false, meta: false}], buttons: ["Right"], ...QUIT_PAD_BINDINGS, deadZone: 0.25},
-        ]);
-        expect(inputMapText(opened(text))).toBe(text);
-    });
-
     test("an axis binding's threshold changes in place, and only axis bindings take one", () => {
         const draft = opened();
         const changed = withBindingThreshold(draft, 1, 4, 0.3);
@@ -245,15 +231,6 @@ describe("input map drafts", () => {
         expect(problems.get(2)?.length).toBe(3);
         expect(problems.get(3)?.[0]).toBe(`"fire" is already the name of action 3; action names must be unique`);
         expect(inputMapProblems(opened()).size).toBe(0);
-    });
-
-    test("the key and button names are the engine's enum member names", () => {
-        expect(INPUT_KEY_NAMES.includes("Escape") && INPUT_KEY_NAMES.includes("Num1") && INPUT_KEY_NAMES.includes("F12")).toBe(true);
-        expect(INPUT_KEY_NAMES.includes("escape")).toBe(false);
-        expect(INPUT_BUTTON_NAMES).toEqual(["Left", "Middle", "Right"]);
-        expect(INPUT_PAD_BUTTON_NAMES[0]).toBe("South");
-        expect(INPUT_PAD_BUTTON_NAMES[INPUT_PAD_BUTTON_NAMES.length - 1]).toBe("Home");
-        expect(INPUT_PAD_STICK_CHOICES.length).toBe(8);
     });
 
     test("unknown pad buttons, axes and directions and thresholds outside 0 to 1 keep the file from opening", () => {
