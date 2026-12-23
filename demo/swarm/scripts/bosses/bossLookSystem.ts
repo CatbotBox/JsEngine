@@ -11,6 +11,7 @@ import type {BossesConfig} from "../../generated/config";
 import {isConnectedClient, presentsEffects, simulationStepMs} from "../session";
 import {HitFlashes} from "../fx/hitFlashes";
 import {EnemyLookSystem} from "../fx/enemyLookSystem";
+import {BossBoundsSystem} from "./bossBoundsSystem";
 import {BossPhaseSystem} from "./bossPhaseSystem";
 import {bossStatsOf} from "./bossWaves";
 import {JuggernautSystem} from "./juggernaut";
@@ -33,7 +34,7 @@ export class BossLookSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [EnemyLookSystem, BossPhaseSystem, JuggernautSystem, TwinLancerSystem];
+        return [EnemyLookSystem, BossPhaseSystem, JuggernautSystem, TwinLancerSystem, BossBoundsSystem];
     }
 
     protected onCreate(): void {
