@@ -14,6 +14,7 @@ import {showDataAssetDetails} from "./dataAssetDetails";
 import {EditorAppDataAssetsAction, EditorAppDataAssetsDetails, EditorAppDataAssetsList, EditorAppDataAssetsNote} from "./dataAssetsComponents";
 import {layDataAssetsOut} from "./dataAssetsLayout";
 import {dataAssetLinesOf, EditorAppDataAssetsPanel, NOT_SHOWN} from "./dataAssetsPanelState";
+import {showDockPanelTitle} from "./dockPanelTitle";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppFieldForms} from "./fieldForms";
@@ -121,10 +122,6 @@ export class EditorAppDataAssetsSystem extends EditorAppSystem {
             const kind = widgetOf(this.world, action, EditorAppDataAssetsAction)?.action;
             showDisabled(this.world, action, kind === "save" ? !toolbar.saveEnabled : kind === "revert" ? !toolbar.revertEnabled : false);
         }
-        const title = DOCK_PANEL_TITLES.assets + (panel.dirty ? DATA_ASSET_DIRTY_MARKER : "");
-        for (const entity of entitiesIncludingDisabled(this._panels)) {
-            const shown = widgetOf(this.world, entity, EditorAppPanel);
-            if (shown !== undefined && shown.panel === ASSETS_PANEL && shown.title !== title) shown.title = title;
-        }
+        showDockPanelTitle(this.world, this._panels, ASSETS_PANEL, DOCK_PANEL_TITLES.assets + (panel.dirty ? DATA_ASSET_DIRTY_MARKER : ""));
     }
 }
