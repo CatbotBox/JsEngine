@@ -882,8 +882,9 @@ export class SceneDocuments {
             recordIds: recordIdsOfRecords(stash.records),
             nextRecordIds: stash.nextRecordIds,
         });
-        const remap = entityRemapOf(stash, imported);
-        tab.history.refs.remap(remap);
+        const remap = entityRemapOf(stash, imported), {refs} = tab.history;
+        refs.remap(remap);
+        if (tab.stash === stash) tab.stash = {...stash, entities: imported.entities, records: imported.records, refs: refs.mark()};
         this.nowHolds(tab);
         await this.refreshWorldScenes();
         return remap;
