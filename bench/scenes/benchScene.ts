@@ -40,6 +40,7 @@ export interface BenchScene {
     readonly name: string;
     readonly backends: readonly BenchBackend[];
     readonly crowd?: number;
+    readonly warmUpFrames?: number;
     start(backend: BenchBackend, crowd?: number): Promise<BenchRun>;
 }
 
