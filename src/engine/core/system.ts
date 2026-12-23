@@ -73,6 +73,10 @@ export abstract class System extends WorldSource {
         queries.length = 0;
     }
 
+    public get updating(): boolean {
+        return this._updateDepth > 0;
+    }
+
     public updateBefore(): readonly SystemCtor<System>[] {
         return NO_ORDER_EDGES;
     }

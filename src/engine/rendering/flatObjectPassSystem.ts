@@ -23,11 +23,13 @@ export abstract class FlatObjectPassSystem<T extends Component> extends System {
     private readonly _boundsToken = WorldSpaceRenderBounds.type();
     private readonly _localToWorldToken = LocalToWorld.type();
     private readonly _view = new WorldViewRect();
+    private readonly _access;
 
     protected constructor(objectType: ComponentCtor<T>, private readonly boundsSystem: SystemCtor<System>) {
         super();
         this._objectQuery = this.createEntityQuery([objectType, WorldSpaceRenderBounds]);
         this._objectToken = ComponentType.of(objectType);
+        this._access = {read: {object: this._objectToken, bounds: this._boundsToken}, optional: {localToWorld: this._localToWorldToken}};
     }
 
     protected onCreate(): void {
@@ -46,6 +48,7 @@ export abstract class FlatObjectPassSystem<T extends Component> extends System {
     }
 
     protected drawObjectsIn(view: WorldViewRect): void {
+        this._objectQuery.noteAccess(this._access);
         const {xMin: viewLeft, xMax: viewRight, yMin: viewTop, yMax: viewBottom} = view;
         for (const arch of this._objectQuery.archetypes) {
             const bounds = arch.getColumn(this._boundsToken)?.f32Data;

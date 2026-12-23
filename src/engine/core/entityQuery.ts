@@ -115,6 +115,10 @@ export class EntityQuery<
         return this.getCachedArchetypes().values();
     }
 
+    public noteAccess(spec: QueryStreamSpec): void {
+        if (streamObserver !== undefined) streamObserver(this as unknown as EntityQuery, spec);
+    }
+
     public track(): void {
         if (this._tracked) return;
         const archetypes = this.getCachedArchetypes();
@@ -207,6 +211,7 @@ export class EntityQuery<
     ): any {
         const spec = toTokenSpec(specOrConstructors);
         const keys = Object.keys(spec);
+        if (keys.length > 0) this.noteAccess({read: specOrConstructors});
         let rowData: any = undefined;
         for (const arch of this.archetypes) {
             const entityCount = options?.includeDisabled ? arch.entityCountIncludingDisabled : arch.enabledEntityCount;
@@ -296,7 +301,7 @@ export class EntityQuery<
         spec: { read?: R; write?: W; optional?: O },
         options?: EntityStreamOptions<IncludeEntity>
     ): EntityQueryStream<R, W, O, IncludeEntity> {
-        if (streamObserver !== undefined) streamObserver(this as unknown as EntityQuery, spec);
+        this.noteAccess(spec);
         return new EntityQueryStream<R, W, O, IncludeEntity>(this.archetypes, spec, options);
     }
 }
