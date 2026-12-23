@@ -16,7 +16,7 @@ import {browserWorkerFactory} from "../../src/hosts/web/worker";
 import {AnsiCellEncoder, nodePlatform} from "../../src/hosts/terminal";
 import type {WorkerFactory} from "../../src/engine/platform";
 import {WHITE_RGB, PACKED_RGB_MASK} from "../../src/engine/rendering/packedRgb";
-import {expect, finishTest, skipPart} from "../support/integrationReport";
+import {expect, finishTest, log} from "../support/integrationReport";
 import {waitUntil} from "../support/waiting";
 
 registerBuiltinImageDecoders();
@@ -30,7 +30,7 @@ const FALLBACK_MESH_PATH = "./demo/3d/models/blender_monkey/blender_monkey.obj";
 const HALF_FOV_RAD = Math.PI / 6;
 const CELL_ASPECT_RATIO = 2;
 const SHADE_RGB = 0xF7A44F;
-const NO_SUPERSAMPLING = 1;
+const ONE_SAMPLE = 1, FOUR_SAMPLES = 2;
 const MESH_Z = 8;
 const MESH_SCALE = 3;
 const PITCH_RAD_PER_FRAME = 0.05, YAW_RAD_PER_FRAME = 0.03;
@@ -65,6 +65,7 @@ interface RasterPass {
     readonly lit: boolean;
     readonly textured: boolean;
     readonly halfBlock: boolean;
+    readonly supersample: number;
 }
 
 interface ThreadConfig {
@@ -75,10 +76,10 @@ interface ThreadConfig {
 const THREADED: ThreadConfig = {workerCount: WORKERS, threadTriangleThreshold: 1};
 const SINGLE_THREADED: ThreadConfig = {workerCount: 0, threadTriangleThreshold: Number.MAX_SAFE_INTEGER};
 const PASSES: readonly RasterPass[] = [
-    {name: "unlit", lit: false, textured: false, halfBlock: false},
-    {name: "lit", lit: true, textured: false, halfBlock: false},
-    {name: "lit and textured", lit: true, textured: true, halfBlock: false},
-    {name: "lit and textured in half blocks", lit: true, textured: true, halfBlock: true},
+    {name: "unlit", lit: false, textured: false, halfBlock: false, supersample: ONE_SAMPLE},
+    {name: "lit", lit: true, textured: false, halfBlock: false, supersample: ONE_SAMPLE},
+    {name: "lit and textured", lit: true, textured: true, halfBlock: false, supersample: FOUR_SAMPLES},
+    {name: "lit and textured in half blocks", lit: true, textured: true, halfBlock: true, supersample: FOUR_SAMPLES},
 ];
 const FULL_PASS = PASSES[PASSES.length - 1];
 
@@ -94,7 +95,7 @@ function renderFrame(rasterizer: MeshRasterizer, frame: number, pass: RasterPass
     rasterizer.beginFrame(resolveTarget, WIDTH, HEIGHT, {
         maxDepthFade: 15,
         colorQuantMask: PACKED_RGB_MASK,
-        supersample: NO_SUPERSAMPLING,
+        supersample: pass.supersample,
         workerCount: threads.workerCount,
         threadTriangleThreshold: threads.threadTriangleThreshold,
         threadAreaThreshold: Number.POSITIVE_INFINITY,
@@ -130,7 +131,7 @@ async function expectThreadedEqualsSingleThreaded(workersName: string, workers: 
 
 async function main(): Promise<void> {
     for (const pass of PASSES) await expectThreadedEqualsSingleThreaded("terminal workers", nodePlatform().workers!, pass);
-    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") skipPart("browser worker factory", "this runtime has no Web Worker global");
+    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") log("browser worker factory: skipped, this runtime has no Web Worker global");
     else await expectThreadedEqualsSingleThreaded("browser workers", browserWorkerFactory(), FULL_PASS);
     finishTest("threaded raster");
 }

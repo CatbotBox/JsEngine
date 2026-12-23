@@ -141,3 +141,43 @@ export function rasterizeTriangleBand(
         }
     }
 }
+
+export function sumSamples(
+    depthLayer: Float32Array,
+    colorLayer: Int32Array,
+    nearestDepth: Float32Array,
+    redAndBlueSums: Int32Array,
+    greenAndUncoveredSums: Int32Array,
+    width: number,
+    samplesX: number,
+    samplesY: number,
+    yStart: number,
+    yEnd: number,
+): void {
+    const redAndBlueBits = 0xff00ff, greenBits = 0x00ff00, oneUncovered = 1 << 20;
+    const rowStride = width * samplesX, nextSampleRow = rowStride - samplesX;
+    let sum = (yStart / samplesY | 0) * width;
+
+    for (let y = yStart; y < yEnd; y += samplesY) {
+        const rowStart = y * rowStride, rowEnd = rowStart + rowStride;
+        for (let left = rowStart; left < rowEnd; left += samplesX, sum++) {
+            let nearest = Infinity, redAndBlue = 0, greenAndUncovered = 0, sample = left;
+            for (let row = 0; row < samplesY; row++, sample += nextSampleRow) {
+                for (let column = 0; column < samplesX; column++, sample++) {
+                    const depth = depthLayer[sample];
+                    if (depth === Infinity) {
+                        greenAndUncovered += oneUncovered;
+                        continue;
+                    }
+                    if (depth < nearest) nearest = depth;
+                    const color = colorLayer[sample];
+                    redAndBlue += color & redAndBlueBits;
+                    greenAndUncovered += color & greenBits;
+                }
+            }
+            nearestDepth[sum] = nearest;
+            redAndBlueSums[sum] = redAndBlue;
+            greenAndUncoveredSums[sum] = greenAndUncovered;
+        }
+    }
+}

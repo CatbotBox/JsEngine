@@ -1,9 +1,10 @@
 export {MeshRasterizer, NEAR_PLANE_Z, clampSupersample} from "./meshRasterizer";
 export type {MeshRasterizerConfig} from "./meshRasterizer";
-export type {RasterTarget, SubsampleLayers} from "./rasterTarget";
+export {BLUE_SUM_MASK, GREEN_SUM_MASK, GREEN_SUM_SHIFT, RED_SUM_SHIFT, UNCOVERED_COUNT_SHIFT} from "./rasterTarget";
+export type {RasterTarget, SampleSums, SubsampleLayers} from "./rasterTarget";
 export {TextureStore} from "./textureStore";
 export {RasterWorkerPool} from "./rasterWorkerPool";
-export {rasterizeTriangleBand, TRI_STRIDE} from "./rasterKernel";
+export {rasterizeTriangleBand, sumSamples, TRI_STRIDE} from "./rasterKernel";
 export {MeshSceneDrawer} from "./meshSceneDrawer";
 export type {MeshSceneFrame, MeshSceneQueries, StreamableQuery} from "./meshSceneDrawer";
 export {resolveRasterWorkerCount} from "./rasterWorkerCount";
