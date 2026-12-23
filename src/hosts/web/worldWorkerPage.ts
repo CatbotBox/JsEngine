@@ -47,8 +47,6 @@ export interface WorldWorkerPage {
     onQuitAnswer(listener: (answer: QuitRequestAnswer) => void): () => void;
     onLeaveConfirmation(listener: (confirmation: LeaveConfirmation) => void): () => void;
     onClose(listener: () => void): () => void;
-
-    close(): void;
 }
 
 export const STOPPED_STATUS = "Stopped. Reload the page to restart.";
@@ -269,6 +267,5 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
             if (closed) listener();
             return subscribe(closeListeners, listener);
         },
-        close,
     };
 }

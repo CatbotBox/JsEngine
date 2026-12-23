@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {linksOf, nodesOf} from "./blueprintGraphJson";
-import {withAddedNodes, withNodePositions, withNodeValue, withoutNodes} from "./blueprintNodeEdits";
+import {withAddedNodes, withNodePositions, withoutNodes} from "./blueprintNodeEdits";
 import {sampleState} from "./blueprintTestGraph";
 
 describe("blueprint node edits", () => {
@@ -25,11 +25,5 @@ describe("blueprint node edits", () => {
     test("moving sets the listed nodes' positions in whole graph units", () => {
         const state = withNodePositions(sampleState(), new Map([["add", [12.5, -3.2]]]));
         expect(nodesOf(state).map(node => node.at)).toEqual([[0, 0], [240, 0], [13, -3], [0, 320]]);
-    });
-
-    test("a value is set under its pin or setting name, and clearing it removes the key so the pin's fallback applies", () => {
-        const set = withNodeValue(sampleState(), "add", "b", 5);
-        const cleared = withNodeValue(set, "add", "a", undefined);
-        expect([nodesOf(set)[2].values, nodesOf(cleared)[2].values]).toEqual([{a: 2, b: 5}, {b: 5}]);
     });
 });

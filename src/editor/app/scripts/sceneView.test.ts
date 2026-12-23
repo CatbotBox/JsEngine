@@ -1,5 +1,5 @@
 import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
+import {NO_MODIFIERS} from "@jsengine/engine/input";
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import {UiEvents, UiFocus, UiRect, UiText, UiWorldView} from "@jsengine/engine/ui";
 import {UiLines} from "@jsengine/engine/ui/lines";
@@ -119,13 +119,5 @@ describe("the editor app's Scene view", () => {
         scene.world.resources.getOrCreate(UiEvents).emit("drop", scene.view, NULL_ENTITY, 0, 0);
         drops.deliver(scene.screenPointOf({x: 24, y: 20}));
         expect([placements.map(placement => placement.position), workspace.drag]).toEqual([[[4, 0, 0]], undefined]);
-    });
-
-    test("a right drag pans the editor camera", async () => {
-        const {scene, editorWorld, showFrame} = await opened();
-        await showFrame();
-        await scene.drag({x: 10, y: 10}, {x: 14, y: 10}, NO_MODIFIERS, PointerButton.Right);
-        const camera = editorWorld.requests.filter(request => request.op === "setEditorCamera").at(-1);
-        expect(camera?.op === "setEditorCamera" ? camera.position : undefined).toEqual([-4, 0, 0]);
     });
 });

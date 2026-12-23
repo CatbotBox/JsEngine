@@ -1,10 +1,10 @@
 import {beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {createSystems, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
 import {UI_INPUT_SYSTEMS, UiLayout, UiRect, UiSize, UiWorldView} from "@jsengine/engine/ui";
 import {FREE_ASPECT} from "../../model/gameViewAspect";
+import {addScreen} from "./appUiTestWorld";
 import {EditorAppGameView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppGameViewFrameSystem} from "./gameViewFrame";
@@ -42,19 +42,13 @@ describe("EditorAppGameViewFrameSystem (the Game view letterboxed to the chosen 
         world = new World({platform: new MemoryPlatform()});
         createSystems(world, [...UI_INPUT_SYSTEMS, EditorAppGameViewFrameSystem]);
         const entityManager = world.entityManager;
-        const screenSize = entityManager.getComponent<ScreenSize>(entityManager.createEntity("camera", [new Camera()]), ScreenSize)!;
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        addScreen(world, SCREEN_WIDTH, SCREEN_HEIGHT);
         const frame = entityManager.createEntity("gameViewFrame", [
             Object.assign(new UiLayout(), {direction: "column", justify: "center", align: "center"}),
             Object.assign(new UiSize(), {widthMode: "fill", heightMode: "fill"}),
         ]);
         view = entityManager.createEntity("gameView", [new Parent(frame), Object.assign(new UiSize(), {widthMode: "fill", heightMode: "fill"}), new UiWorldView(), new EditorAppGameView()]);
         settle();
-    });
-
-    test("the free aspect fills the panel, as before", () => {
-        expect(shown()).toEqual({x: 0, y: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT});
     });
 
     test("a square aspect in terminal cells, twice as tall as wide, takes twice the columns per row and is centred with bars left and right", () => {

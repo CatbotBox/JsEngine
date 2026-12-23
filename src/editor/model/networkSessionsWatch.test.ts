@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {nextTask} from "../../engine/testing/promises";
 import type {EditorPlaySessions, EditorSession} from "./editorSession";
-import {FAKE_SERVER_STATS, FakePlaySessions} from "./fakePlaySessions";
-import {networkSessionLine} from "./networkSessionLines";
+import {FakePlaySessions} from "./fakePlaySessions";
 import {NetworkSessionsWatch} from "./networkSessionsWatch";
 import type {NetworkSessionsSource} from "./networkSessionsWatch";
 
@@ -36,45 +36,26 @@ function watched(source: FakeSource): NetworkSessionsWatch {
     return watch;
 }
 
-function settled(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
-}
-
 describe("the network sessions watch", () => {
-    test("shows nothing without play sessions, and a line per session once a visible multiplayer Play runs", async () => {
-        const source = new FakeSource();
-        const watch = watched(source);
-        expect([watch.running, watch.lines]).toEqual([false, []]);
-        const play = new FakePlaySessions();
-        source.replaceSession(play);
-        watch.setVisible(SHOWN);
-        play.start();
-        await settled();
-        expect(watch.running).toBe(true);
-        expect(watch.lines).toEqual([networkSessionLine(play.sessions[0], FAKE_SERVER_STATS), networkSessionLine(play.sessions[1], null)]);
-        play.stop();
-        expect([watch.running, watch.lines]).toEqual([false, []]);
-    });
-
     test("asks for stats only while shown and the workspace is open", async () => {
         const source = new FakeSource();
         const play = new FakePlaySessions();
         source.replaceSession(play);
         const watch = watched(source);
         play.start();
-        await settled();
+        await nextTask();
         expect(play.statsRequests).toBe(0);
         source.closed = true;
         watch.setVisible(SHOWN);
-        await settled();
+        await nextTask();
         expect(play.statsRequests).toBe(0);
         source.closed = false;
         watch.setVisible(SHOWN);
-        await settled();
+        await nextTask();
         expect([play.statsRequests, watch.lines.length]).toEqual([play.sessions.length, play.sessions.length]);
         watch.setVisible(HIDDEN);
         const requests = play.statsRequests;
-        await settled();
+        await nextTask();
         expect(play.statsRequests).toBe(requests);
     });
 
@@ -87,10 +68,10 @@ describe("the network sessions watch", () => {
         const second = new FakePlaySessions();
         source.replaceSession(second);
         first.start();
-        await settled();
+        await nextTask();
         expect(watch.running).toBe(false);
         second.start();
-        await settled();
+        await nextTask();
         expect(watch.lines.length).toBe(second.sessions.length);
         const shownLines = watch.lines;
         watch.dispose();

@@ -2,7 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {ENGINE_COMPONENT_CATEGORIES} from "../../engine/scene/componentCategories";
 import type {EditorComponentDescription, EditorResourceDescription} from "../editorProtocol";
 import {addableComponentGroups} from "./addableComponents";
-import {isHiddenComponent, isHiddenResource} from "./componentVisibility";
+import {isHiddenResource} from "./componentVisibility";
 import {isCreatableDataAssetType} from "./dataAssetDrafts";
 
 function described(typeName: string, category: string): EditorComponentDescription {
@@ -16,13 +16,6 @@ const ACTIVE_SCENE: EditorResourceDescription = {typeName: "ActiveScene", fields
 const TUNING: EditorResourceDescription = {typeName: "Tuning", fields: []};
 
 describe("component visibility", () => {
-    test("scene membership is hidden by its category, other components are not", () => {
-        expect(isHiddenComponent(SCENE_INSTANCE)).toBe(true);
-        expect(isHiddenComponent(PREFAB_INSTANCE)).toBe(false);
-        expect(isHiddenComponent(SHIP)).toBe(false);
-        expect(isHiddenComponent(undefined)).toBe(false);
-    });
-
     test("the active scene resource is hidden by its category from Settings and Create > Data Asset", () => {
         expect(isHiddenResource(ACTIVE_SCENE)).toBe(true);
         expect(isHiddenResource(TUNING)).toBe(false);

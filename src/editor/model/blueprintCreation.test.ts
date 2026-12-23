@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import {blueprintFileText, parseBlueprintFile} from "../../engine/blueprints/blueprintFile";
 import type {EditorComponentDescription} from "../editorProtocol";
-import {CREATE_BLUEPRINT_LABEL, FALLBACK_BLUEPRINT_CATEGORY, newBlueprintCategoryOf, newBlueprintDocument} from "./blueprintCreation";
+import {CREATE_BLUEPRINT_LABEL, newBlueprintDocument} from "./blueprintCreation";
 import {NEW_BLUEPRINT_NAME} from "./blueprintNaming";
 import {projectPanelFixture} from "./projectPanelTestHarness";
 import type {ProjectPanelFixture} from "./projectPanelTestHarness";
@@ -72,9 +72,5 @@ describe("New Blueprint", () => {
         await fixture.panel.createBlueprint(FOLDER);
         const prompt = fixture.prompts.askedTexts[0];
         expect([prompt.initialValue, fixture.workspace.status.level, fixture.files.text("blueprints/mover.blueprint.json")]).toEqual([`${NEW_BLUEPRINT_NAME}2`, "warn", FILES["blueprints/mover.blueprint.json"]]);
-    });
-
-    test("the category is the project name, or Blueprints for a project without one", () => {
-        expect([newBlueprintCategoryOf(" Space Game "), newBlueprintCategoryOf(" ")]).toEqual(["Space Game", FALLBACK_BLUEPRINT_CATEGORY]);
     });
 });

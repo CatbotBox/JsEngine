@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
+import {sceneText} from "../../../engine/testing/sceneDocuments";
 import type {Entity, World} from "../../../engine/core";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {LocalToWorld} from "../../../engine/translation/localToWorld";
@@ -7,36 +8,20 @@ import {
     EditorOnly,
     NO_SCENE_ID,
     parseSceneDocument,
-    SCENE_DOCUMENT_FORMAT,
-    SCENE_DOCUMENT_VERSION,
     SceneLoadTask,
     SceneManager,
     startSceneLoad,
 } from "../../../engine/scene";
 import {createSystems} from "../../../engine/core";
 import {RunOptions, runningTasksOf, TASK_SYSTEMS, worldTaskEntityOf} from "../../../engine/tasks";
-import {ask, byName, childrenOf, disposeEditorWorlds, editorWorld, failureOf, framesPass} from "./editorServiceTestHarness";
+import {ask, byName, childrenOf, disposeEditorWorlds, editorWorld, entityNames, failureOf, framesPass, LEVEL_PATH, LEVEL_TEXT, OTHER_PATH, placed, savedSceneText} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
-const LEVEL_PATH = "scenes/level.scene.json";
-const OTHER_PATH = "scenes/other.scene.json";
 const ENEMY_PREFAB = "prefabs/enemy.prefab.json";
 const MEMBERSHIP_NAMES = ["SceneInstance", "ActiveScene"];
 
-const LEVEL_TEXT = JSON.stringify({
-    format: SCENE_DOCUMENT_FORMAT,
-    version: SCENE_DOCUMENT_VERSION,
-    entities: [
-        {id: 1, name: "Level", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}},
-        {id: 2, name: "Door", enabled: true, components: {LocalPosition: {xyz: [1, 0, 0]}, Parent: {entity: 1}}},
-    ],
-}, null, 2);
 
-const OTHER_TEXT = JSON.stringify({
-    format: SCENE_DOCUMENT_FORMAT,
-    version: SCENE_DOCUMENT_VERSION,
-    entities: [{id: 1, name: "Elsewhere", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}}],
-});
+const OTHER_TEXT = savedSceneText(placed("Elsewhere", 0));
 
 afterEach(disposeEditorWorlds);
 
@@ -46,10 +31,6 @@ function scenesOf(harnessed: Harnessed): SceneManager {
 
 function mentionsMembership(text: string): boolean {
     return MEMBERSHIP_NAMES.some(name => text.includes(name));
-}
-
-async function entityNames(harnessed: Harnessed): Promise<(string | null)[]> {
-    return (await ask(harnessed, {op: "listEntities"})).entities.map(entity => entity.name);
 }
 
 async function componentNames(harnessed: Harnessed, entity: Entity): Promise<string[]> {
@@ -140,7 +121,7 @@ describe("editor scenes", () => {
 const THIRD_PATH = "scenes/third.scene.json";
 const STOP_FIRST_TEXT = "stop it first";
 const RENAMED_PATH = "scenes/renamed.scene.json";
-const EMPTY_TEXT = JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: []});
+const EMPTY_TEXT = sceneText();
 
 function listing(harnessed: Harnessed) {
     return ask(harnessed, {op: "listEntities"});

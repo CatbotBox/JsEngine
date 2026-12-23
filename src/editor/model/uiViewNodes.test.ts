@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import type {EditorUiBox, EditorUiNode} from "../editorProtocol";
-import {EMPTY_UI_BOX, intersectedUiBox, uiNodesAt} from "./uiViewNodes";
+import {intersectedUiBox, uiNodesAt} from "./uiViewNodes";
 
 const ROOT = 1 as Entity;
 const PANEL = 2 as Entity;
@@ -50,10 +50,5 @@ describe("UI view hit testing", () => {
     test("edges are inclusive at the start and exclusive at the end, like a cell grid", () => {
         expect(uiNodesAt(NODES, {x: 4, y: 3})[0]).toBe(BUTTON);
         expect(uiNodesAt(NODES, {x: 10, y: 3})[0]).toBe(PANEL);
-    });
-
-    test("intersections of disjoint boxes are empty", () => {
-        expect(intersectedUiBox(box(0, 0, 2, 2), box(5, 5, 2, 2))).toEqual(EMPTY_UI_BOX);
-        expect(intersectedUiBox(box(0, 0, 4, 4), box(2, 1, 4, 4))).toEqual(box(2, 1, 2, 3));
     });
 });

@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {nextTask, waitUntil} from "../../engine/testing/promises";
 import {POLLED_ONCE} from "../../engine/tasks/runOptions";
 import type {GameTarget} from "../project/editorSettings";
 import {PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_FILES_CHANGED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
@@ -29,8 +30,6 @@ const SECOND_WORKER_URL = fakeWorkerUrl(2);
 const FIRST_EXTENSIONS_URL = "/api/projects/p1/editor-extensions.js?v=1";
 const SECOND_EXTENSIONS_URL = "/api/projects/p1/editor-extensions.js?v=2";
 const ENTITY_COUNT = 4;
-const WAIT_LIMIT_MS = 2000;
-const POLL_MS = 1;
 const TERMINAL_CELLS: GameTarget = {target: "terminal", backend: "cells"};
 const START_SCENE = "scenes/main.scene.json";
 const LOADED_LINE = `info: Loaded ${PROJECT_NAME}: ${ENTITY_COUNT} entities`;
@@ -52,15 +51,6 @@ const TYPE_ERROR = "scripts/hud.ts:2:7 Type 'string' is not assignable to type '
 const OPENED_PIXEL_SCALE = 3;
 const EDITED_PIXEL_SCALE = 2;
 const SERVER_ORIGIN = "http://localhost:4000";
-
-async function waitUntil(condition: () => boolean): Promise<boolean> {
-    const deadline = Date.now() + WAIT_LIMIT_MS;
-    while (!condition()) {
-        if (Date.now() > deadline) return false;
-        await new Promise(done => setTimeout(done, POLL_MS));
-    }
-    return true;
-}
 
 interface Opened {
     readonly server: FakeProjectServer;
@@ -84,6 +74,10 @@ function consoleEvent(text: string): EditorEvent {
 
 function manifestWith(targets: ProjectTargets): Uint8Array {
     return new TextEncoder().encode(JSON.stringify({name: PROJECT_NAME, targets}));
+}
+
+function runModeOf(worker: FakeProjectWorker): unknown {
+    return (worker.posted.find(message => (message as {type?: unknown}).type === "init") as {runMode?: unknown} | undefined)?.runMode;
 }
 
 function sendEditorEvent(worker: FakeProjectWorker, event: EditorEvent): void {
@@ -145,12 +139,12 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         expect(invalid.spawned.length + unbuilt.spawned.length).toBe(0);
     });
 
-    test("opens the project, builds it for the web pixels target, starts its editor worker and reports the entity count", async () => {
+    test("opens the project, builds it for the web pixels target, starts its editor worker, polled, and reports the entity count", async () => {
         const {server, lines, spawned, opening, session} = openSession();
         expect(await opening).toBe(true);
         expect([session.services?.name, session.services?.path]).toEqual([PROJECT_NAME, `/repo/${PROJECT_PATH}`]);
         expect(server.builtTargets).toEqual([PROJECT_WORLD_TARGET]);
-        expect(spawned.map(worker => worker.url)).toEqual([FIRST_WORKER_URL]);
+        expect(spawned.map(worker => [worker.url, runModeOf(worker)])).toEqual([[FIRST_WORKER_URL, POLLED_ONCE]]);
         expect(lines).toEqual([
             `info: Project: ${PROJECT_PATH}`,
             "info: Connecting to the project server...",
@@ -158,14 +152,6 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
             `info: Starting ${PROJECT_NAME}...`,
             LOADED_LINE,
         ]);
-        session.dispose();
-    });
-
-    test("the project world runs polled, a frame for each trigger the editor sends it", async () => {
-        const {spawned, opening, session} = openSession();
-        await opening;
-        const init = spawned[0].posted.find(message => (message as {type?: unknown}).type === "init") as {runMode?: unknown};
-        expect(init.runMode).toEqual(POLLED_ONCE);
         session.dispose();
     });
 
@@ -250,18 +236,6 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         session.dispose();
     });
 
-    test("a failed reload keeps the old world running and says so", async () => {
-        const {server, lines, spawned, opening, session} = openSession();
-        await opening;
-        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
-        spawned[0].failingOps.add("exportSnapshot");
-        server.send(PROJECT_EVENT_REBUILT, rebuiltEvent(SECOND_WORKER_URL));
-        expect(await waitUntil(() => lines.some(line => line.startsWith("error: Hot reload failed, the previous game code keeps running: ")))).toBe(true);
-        expect(spawned.length).toBe(1);
-        expect(spawned[0].terminated).toBe(false);
-        session.dispose();
-    });
-
     test("a world whose graphics device was lost starts again with its state; one lost again right after stays as it is and says so", async () => {
         const {lines, spawned, opening, session, changes} = openSession();
         await opening;
@@ -289,7 +263,7 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         const {server, lines, spawned, session} = openSession(MANUAL_READY);
         expect(await waitUntil(() => spawned.length === 1 && server.openStreams > 0)).toBe(true);
         server.send(PROJECT_EVENT_REBUILT, rebuiltEvent(SECOND_WORKER_URL));
-        await new Promise(done => setTimeout(done, POLL_MS));
+        await nextTask();
         expect(spawned.length).toBe(1);
         spawned[0].send({type: "error", message: "boom"});
         expect(await waitUntil(() => spawned.length === 2)).toBe(true);

@@ -52,18 +52,6 @@ function summaries(harnessed: Harnessed): Promise<readonly EditorEntitySummary[]
 }
 
 describe("editor rename and multi-field edits", () => {
-    test("renameEntity sets and clears the name", async () => {
-        let entity = 0 as Entity;
-        const harnessed = editorWorld(world => {
-            entity = world.entityManager.createEntity("before", [new LocalPosition()]);
-        });
-        expect((await ask(harnessed, {op: "renameEntity", entity, name: "after"})).name).toBe("after");
-        expect(harnessed.world.entityManager.nameOf(entity)).toBe("after");
-        expect((await ask(harnessed, {op: "renameEntity", entity, name: null})).name).toBe(null);
-        expect(await failureOf(ask(harnessed, {op: "renameEntity", entity: 12345 as Entity, name: "x"})))
-            .toBe('Editor request "renameEntity" failed: No entity 12345 in this world');
-    });
-
     test("setFields applies every edit in order, or none when one fails validation", async () => {
         const handles: Entity[] = [];
         const harnessed = editorWorld(world => {

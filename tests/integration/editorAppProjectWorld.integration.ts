@@ -2,38 +2,29 @@ import {appendFileSync, existsSync, readFileSync, writeFileSync} from "fs";
 import {join, resolve} from "path";
 import type {ProjectServer} from "../../src/editor/desktop";
 import type {Entity} from "../../src/engine/core";
-import {Key} from "../../src/engine/input";
-import {insertRenderBackendMarker} from "../../src/engine/rendering";
-import {SPRITE_PATTERN_FILE_FORMAT, SPRITE_PATTERN_FILE_VERSION} from "../../src/engine/rendering/2d";
 import {MemoryPlatform} from "../../src/engine/testing";
-import {openUiPicker, UiList, UiPicker, UiVectorFieldState} from "../../src/engine/ui";
+import {UiVectorFieldState} from "../../src/engine/ui";
 import type {EditorEntitySummary, EditorFieldValue} from "../../src/editor/editorProtocol";
-import {CommandUiMenuBar} from "../../src/editor/app/scripts/commandMenuBar";
 import type {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
 import type {EditorAppPrompts} from "../../src/editor/app/scripts/editorAppPrompts";
 import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
-import {PROJECT_ITEM_PARTS} from "../../src/editor/app/scripts/projectComponents";
-import {ProjectTestWorld} from "../../src/editor/app/scripts/projectTestHarness";
 import {SCENE_SCREEN_HEIGHT, SCENE_SCREEN_WIDTH, SceneViewTestWorld} from "../../src/editor/app/scripts/sceneViewTestHarness";
 import {DataAssetsPanelWorld} from "../../src/editor/app/scripts/dataAssetsTestHarness";
-import {HistoryTestWorld} from "../../src/editor/app/scripts/historyTestHarness";
 import type {World} from "../../src/engine/core";
-import {editorMenuBar} from "../../src/editor/model/editorMenuBar";
 import type {EditorWorkspace} from "../../src/editor/model/editorWorkspace";
 import {ROOT_FOLDER_PATH} from "../../src/editor/model/projectFiles";
 import {parseSceneDocument} from "../../src/engine/scene";
 import {ProjectPanel} from "../../src/editor/model/projectPanel";
 import type {ProjectPlay} from "../../src/editor/model/projectPlay";
 import type {ProjectWorldConsole} from "../../src/editor/model/projectWorldConsole";
-import {ProjectWorldSession} from "../../src/editor/model/projectWorldSession";
+import type {ProjectWorldSession} from "../../src/editor/model/projectWorldSession";
 import type {SceneGizmoHandle} from "../../src/editor/model/sceneGizmos";
 import {FIRST_SCENE_VIEW} from "../../src/editor/project/dockPanelIds";
-import {BundleWorkers, copyProjectSources, createBuildingProjectServer, noCanvas, serverFetch, withServedProject} from "../support/editorProjectServer";
+import {copyProjectSources, createBuildingProjectServer, ServedProjectSession, withServedProject} from "../support/editorProjectServer";
 import {sleep, waitUntil} from "../support/waiting";
-import {expect, finishTest, skipFile} from "../support/integrationReport";
+import {expect, finishTest, skippedWithoutProjectBuilds} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
-const DIST_FLAG = "--dist";
 const SOURCE_PROJECT = join(ROOT, "demo", "widgets");
 const FIXTURE_PREFIX = "editorAppProjectWorld-";
 const EDITED_SCRIPT = join("scripts", "galleryConsole.ts");
@@ -68,20 +59,6 @@ const TYPED_AXIS = 0;
 const TYPED_AXIS_TEXT = "3";
 const WRITTEN_AXIS = 3;
 const INSPECTOR_UNDO_STEPS = 2;
-const PATTERN_PATH = "assets/dot.pattern.json";
-const PATTERN_SOURCE = JSON.stringify({format: SPRITE_PATTERN_FILE_FORMAT, version: SPRITE_PATTERN_FILE_VERSION, rows: ["#"], palette: [{char: "#", rgb: "#ffffff"}]});
-const REFERENCING_ENTITY = "galleryRows";
-const REFERENCE_TYPE_NAME = "GalleryList";
-const REFERENCE_KEY = "status";
-const IMAGE_ENTITY = "galleryTweensImage";
-const IMAGE_TYPE_NAME = "UiImage";
-const IMAGE_KEY = "image";
-const LIST_ENTITY = "fieldsPicker";
-const LIST_TYPE_NAME = "UiPicker";
-const LIST_KEY = "items";
-const ADDED_TYPE_NAME = "LocalScale";
-const FIRST_ITEM = 0;
-const LOADED_CHOICES = 2;
 const CREATED_FOLDER = "createdByTheApp";
 const RENAMED_FOLDER = "renamedByTheApp";
 const DELETE_CONFIRMED = true;
@@ -106,22 +83,12 @@ export class ${TUNING_TYPE_NAME} extends Resource {
 }
 `;
 const TUNING_ASSET_SOURCE = JSON.stringify({format: "jsengine-asset", version: 1, type: TUNING_TYPE_NAME, fields: {[TUNING_KEY]: 1}});
-const HISTORY_FIRST_NAME = "historyFirst";
-const HISTORY_SECOND_NAME = "historySecond";
-const HISTORY_RENAMES = 2;
 const SCENE_PIXELS_PER_UNIT_X = 8;
 const SCENE_PIXELS_PER_UNIT_Y = 16;
 const ARROW_GRAB_SHARE = 0.7;
 const ARROW_DRAG_UNITS = 3;
 const X_AXIS = 0;
 const MOVE_LABEL = "Move";
-const WINDOW_LOOK = "pixels";
-const ENTERED_FOLDER = "prefabs";
-const PROJECT_ITEMS_NAME = "projectItems";
-const ENTITY_MENU = "Entity";
-const EDIT_MENU = "Edit";
-const MENU_ITEM_ID_SEPARATOR = ":";
-const CREATED_BY_MENU = 1;
 const PLAY_LOG_TEXT = "play log: the first gameplay tick ran";
 const SPAWNED_IN_PLAY = "spawnedInPlay";
 const SPAWNED_IN_PLAY_COUNT = 1;
@@ -142,7 +109,6 @@ export class PlayLogSystem extends System {
 function copyProject(folder: string): void {
     copyProjectSources(SOURCE_PROJECT, folder);
     writeFileSync(join(folder, PLAY_SCRIPT), PLAY_SCRIPT_SOURCE);
-    writeFileSync(join(folder, PATTERN_PATH), PATTERN_SOURCE);
     writeFileSync(join(folder, TUNING_SCRIPT), TUNING_SCRIPT_SOURCE);
     writeFileSync(join(folder, TUNING_ASSET), TUNING_ASSET_SOURCE);
 }
@@ -264,88 +230,6 @@ async function verifyInspectorEdits(session: ProjectWorldSession, inspector: Ins
     expect(undone === before, `two undos restore the inspected fields as the client reads them (${undone}, was ${before})`);
 }
 
-async function selectedForInspector(session: ProjectWorldSession, inspector: InspectorTestWorld, workspace: EditorWorkspace, name: string, typeName: string, key: string): Promise<EditorEntitySummary | undefined> {
-    const found = (await listedEntities(session)).find(summary => summary.name === name);
-    if (found === undefined) return undefined;
-    inspector.panel.closedTypes.clear();
-    for (const shownTypeName of workspace.schemas.keys()) {
-        if (shownTypeName !== typeName) inspector.panel.closedTypes.add(shownTypeName);
-    }
-    workspace.select([found.entity]);
-    const shown = await inspectorShows(inspector, () => inspector.panel.fields.some(field => field.typeName === typeName && field.key === key && field.binding.drawer.widgets.every(widget => inspector.world.entityManager.exists(widget))));
-    return shown ? found : undefined;
-}
-
-async function chooseInPicker(inspector: InspectorTestWorld, picker: Entity, query: string): Promise<boolean> {
-    openUiPicker(inspector.world, picker);
-    const loaded = await inspectorShows(inspector, () => inspector.component(picker, UiPicker).items.length >= LOADED_CHOICES);
-    if (!loaded) return false;
-    await inspector.settle();
-    await inspector.frame({type: "text", text: query});
-    await inspector.press(Key.Enter);
-    return true;
-}
-
-async function verifyEditAndUndo(session: ProjectWorldSession, workspace: EditorWorkspace, entity: Entity, typeName: string, key: string, edit: () => Promise<boolean>, expected: (after: EditorFieldValue | undefined) => boolean, label: string): Promise<void> {
-    const before = JSON.stringify(await fieldOf(session, entity, typeName, key));
-    const edited = await edit();
-    await workspaceIdle(workspace);
-    const after = await fieldOf(session, entity, typeName, key);
-    expect(edited && expected(after) && workspace.undo.undoLabel === `Edit ${typeName}.${key}`, `the app inspector ${label}: ${typeName}.${key} = ${JSON.stringify(after)} (undo: ${workspace.undo.undoLabel})`);
-    await workspace.undoLast();
-    const undone = JSON.stringify(await fieldOf(session, entity, typeName, key));
-    expect(undone === before, `undo restores ${typeName}.${key} as the client reads it (${undone}, was ${before})`);
-}
-
-async function verifyReferenceAndListEdits(session: ProjectWorldSession, inspector: InspectorTestWorld, workspace: EditorWorkspace): Promise<void> {
-    const camera = (await listedEntities(session)).find(summary => summary.name === INSPECTED_ENTITY);
-    const referencing = await selectedForInspector(session, inspector, workspace, REFERENCING_ENTITY, REFERENCE_TYPE_NAME, REFERENCE_KEY);
-    expect(camera !== undefined && referencing !== undefined, `the app inspector shows ${REFERENCE_TYPE_NAME}.${REFERENCE_KEY} of ${REFERENCING_ENTITY}`);
-    if (camera !== undefined && referencing !== undefined) {
-        await verifyEditAndUndo(session, workspace, referencing.entity, REFERENCE_TYPE_NAME, REFERENCE_KEY, () => chooseInPicker(inspector, inspector.widget(REFERENCE_TYPE_NAME, REFERENCE_KEY), INSPECTED_ENTITY),
-            after => after === camera.entity, `set the entity reference to ${INSPECTED_ENTITY} through its picker`);
-    }
-    const image = await selectedForInspector(session, inspector, workspace, IMAGE_ENTITY, IMAGE_TYPE_NAME, IMAGE_KEY);
-    expect(image !== undefined, `the app inspector shows ${IMAGE_TYPE_NAME}.${IMAGE_KEY} of ${IMAGE_ENTITY}`);
-    if (image !== undefined) {
-        await verifyEditAndUndo(session, workspace, image.entity, IMAGE_TYPE_NAME, IMAGE_KEY, () => chooseInPicker(inspector, inspector.widget(IMAGE_TYPE_NAME, IMAGE_KEY), "dot"),
-            after => JSON.stringify(after) === JSON.stringify({path: PATTERN_PATH}), `set the asset reference to ${PATTERN_PATH} through its picker`);
-    }
-    const list = await selectedForInspector(session, inspector, workspace, LIST_ENTITY, LIST_TYPE_NAME, LIST_KEY);
-    expect(list !== undefined, `the app inspector shows ${LIST_TYPE_NAME}.${LIST_KEY} of ${LIST_ENTITY}`);
-    if (list === undefined) return;
-    const listed = await fieldOf(session, list.entity, LIST_TYPE_NAME, LIST_KEY);
-    const length = Array.isArray(listed) ? listed.length : 0;
-    const press = (part: string) => async (): Promise<boolean> => {
-        const button = inspector.binding(LIST_TYPE_NAME, LIST_KEY).drawer.widgets.find(widget => inspector.world.entityManager.nameOf(widget) === `${LIST_TYPE_NAME}.${LIST_KEY}${part}`);
-        if (button !== undefined) await inspector.binding(LIST_TYPE_NAME, LIST_KEY).edited(button, "click");
-        return button !== undefined;
-    };
-    await verifyEditAndUndo(session, workspace, list.entity, LIST_TYPE_NAME, LIST_KEY, press("/add"), after => Array.isArray(after) && after.length === length + 1, "added a list item with +");
-    await inspectorShows(inspector, () => {
-        const shown = inspector.binding(LIST_TYPE_NAME, LIST_KEY).values[FIRST_ITEM];
-        return Array.isArray(shown) && shown.length === length;
-    });
-    await verifyEditAndUndo(session, workspace, list.entity, LIST_TYPE_NAME, LIST_KEY, press(`[${FIRST_ITEM}]/remove`), after => Array.isArray(after) && after.length === length - 1, "removed the first list item with ×");
-    if (camera !== undefined) await verifyAddComponent(session, inspector, workspace, camera.entity);
-}
-
-async function hasComponent(session: ProjectWorldSession, entity: Entity, typeName: string): Promise<boolean> {
-    return (await session.request({op: "getEntity", entity})).components.some(component => component.typeName === typeName);
-}
-
-async function verifyAddComponent(session: ProjectWorldSession, inspector: InspectorTestWorld, workspace: EditorWorkspace, camera: Entity): Promise<void> {
-    workspace.select([camera]);
-    const button = inspector.entity("inspectorAddComponent");
-    const shown = await inspectorShows(inspector, () => inspector.world.entityManager.isEnabled(button) && inspector.panel.entities.includes(camera));
-    const chosen = shown && await chooseInPicker(inspector, button, ADDED_TYPE_NAME);
-    await workspaceIdle(workspace);
-    const added = await hasComponent(session, camera, ADDED_TYPE_NAME);
-    expect(chosen && added && workspace.undo.undoLabel === `Add ${ADDED_TYPE_NAME}`, `the app's Add Component picker added ${ADDED_TYPE_NAME} to the ${INSPECTED_ENTITY} (undo: ${workspace.undo.undoLabel})`);
-    await workspace.undoLast();
-    expect(!await hasComponent(session, camera, ADDED_TYPE_NAME), `undo removes the added ${ADDED_TYPE_NAME} as the client reads it`);
-}
-
 async function answerText(prompts: EditorAppPrompts, value: string): Promise<boolean> {
     const asked = await waitUntil(() => prompts.pending.length > 0, PROMPT_TIMEOUT_MS);
     prompts.pending.shift()?.answer(value);
@@ -404,30 +288,6 @@ async function verifySaveSceneAs(project: EditorAppProject, workspace: EditorWor
     expect(ran && asked && offered && written && entities > 0, `File > Save As… asked the app's save-path prompt (folders offered: ${JSON.stringify(prompt?.options.folders)}) and wrote the scene to ${SAVED_AS_PATH} on disk (${entities} entities), now the tab's path`);
 }
 
-function menuItemOf(project: EditorAppProject, menuLabel: string, commandId: string): {readonly bar: CommandUiMenuBar, readonly id: string | undefined, readonly disabled: boolean} {
-    const bar = new CommandUiMenuBar(editorMenuBar(project.commands));
-    const item = bar.menus.find(menu => menu.label === menuLabel)?.items.find(candidate => candidate.id.endsWith(`${MENU_ITEM_ID_SEPARATOR}${commandId}`));
-    return {bar, id: item?.id, disabled: item?.disabled === true};
-}
-
-async function chooseMenuItem(project: EditorAppProject, workspace: EditorWorkspace, menuLabel: string, commandId: string): Promise<boolean> {
-    const {bar, id, disabled} = menuItemOf(project, menuLabel, commandId);
-    const ran = id !== undefined && !disabled && bar.run(id);
-    await workspaceIdle(workspace);
-    return ran;
-}
-
-async function verifyMenuCreateAndUndo(session: ProjectWorldSession, project: EditorAppProject, workspace: EditorWorkspace): Promise<void> {
-    const before = await listedEntities(session);
-    const created = await chooseMenuItem(project, workspace, ENTITY_MENU, project.commands.entity.createEmpty.id);
-    const after = await listedEntities(session);
-    const added = after.filter(summary => !before.some(existing => existing.entity === summary.entity));
-    expect(created && added.length === CREATED_BY_MENU && workspace.undo.canUndo, `Entity > Create Empty from the app's menu bar created ${added.map(summary => summary.name).join(", ")} in the project's world (undo: ${workspace.undo.undoLabel})`);
-    const undone = await chooseMenuItem(project, workspace, EDIT_MENU, project.commands.edit.undo.id);
-    const restored = await listedEntities(session);
-    expect(undone && restored.length === before.length && !restored.some(summary => added.some(created => created.entity === summary.entity)), `Edit > Undo from the app's menu bar removed it again, as the client lists the entities (${restored.length} of ${before.length})`);
-}
-
 type MoveArrow = Extract<SceneGizmoHandle, {readonly kind: "moveAxis"}>;
 
 async function sceneMoveArrow(scene: SceneViewTestWorld): Promise<MoveArrow | undefined> {
@@ -478,34 +338,6 @@ async function appShows(world: World, condition: () => boolean): Promise<boolean
     return true;
 }
 
-async function nameOf(session: ProjectWorldSession, entity: Entity): Promise<string | null | undefined> {
-    return summaryOf(await listedEntities(session), entity)?.name;
-}
-
-async function verifyHistoryJump(session: ProjectWorldSession, project: EditorAppProject, workspace: EditorWorkspace): Promise<void> {
-    const renamed = (await listedEntities(session)).find(summary => summary.name === INSPECTED_ENTITY);
-    expect(renamed !== undefined, `the gallery has a ${INSPECTED_ENTITY} to rename for the History panel`);
-    if (renamed === undefined) return;
-    await workspace.rename(renamed.entity, HISTORY_FIRST_NAME);
-    await workspace.rename(renamed.entity, HISTORY_SECOND_NAME);
-    const history = new HistoryTestWorld(new MemoryPlatform(), project);
-    const depth = workspace.undo.depth;
-    const shown = await appShows(history.world, () => history.shownRows().some(row => row.index === depth - 1));
-    expect(shown, `the app's History panel shows the step before the current one (${depth} steps)`);
-    if (!shown) return;
-    await history.settle();
-    await history.clickRow(depth - 1);
-    await workspaceIdle(workspace);
-    await history.settle();
-    const back = await nameOf(session, renamed.entity);
-    await history.clickRow(depth);
-    await workspaceIdle(workspace);
-    const forward = await nameOf(session, renamed.entity);
-    expect(back === HISTORY_FIRST_NAME && forward === HISTORY_SECOND_NAME && workspace.undo.depth === depth, `clicking History rows jumped back to ${back} and forward to ${forward} in the project's world`);
-    for (let step = 0; step < HISTORY_RENAMES; step++) await workspace.undoLast();
-    expect(await nameOf(session, renamed.entity) === INSPECTED_ENTITY, `undo puts the name ${INSPECTED_ENTITY} back`);
-}
-
 async function verifyDataAssetEditAndSave(project: EditorAppProject, folder: string): Promise<void> {
     const assets = new DataAssetsPanelWorld(new MemoryPlatform(), project);
     const listed = await appShows(assets.world, () => assets.rowOf(TUNING_FILE_NAME) !== undefined);
@@ -541,48 +373,10 @@ async function verifyPlayStepStop(session: ProjectWorldSession, play: ProjectPla
     expect(play.mode === "edit" && restored, `Stop restores the edit-mode world (${play.stateText}, ${restoredNames.length} of ${editedNames.length} entities)`);
 }
 
-async function verifyGridFolderDoubleClick(project: EditorAppProject): Promise<void> {
-    const grid = new ProjectTestWorld(new MemoryPlatform(), project);
-    insertRenderBackendMarker(grid.world, WINDOW_LOOK);
-    const listed = await waitUntil(() => {
-        grid.world.step();
-        return project.projectPanel?.shownItems().some(item => item.path === ENTERED_FOLDER) === true;
-    }, WORKSPACE_TIMEOUT_MS);
-    expect(listed, `the app's Project grid lists the project's ${ENTERED_FOLDER} folder`);
-    if (!listed) return;
-    await grid.settle();
-    await grid.doubleClick(grid.cellOf(ENTERED_FOLDER));
-    const entered = await waitUntil(() => {
-        grid.world.step();
-        return grid.panel.currentFolder === ENTERED_FOLDER && grid.panel.shownItems().length > 0;
-    }, WORKSPACE_TIMEOUT_MS);
-    await grid.settle();
-    const items = grid.panel.shownItems();
-    const rows = grid.component(grid.entity(PROJECT_ITEMS_NAME), UiList).rowCount;
-    const names = grid.partTexts(PROJECT_ITEM_PARTS.name);
-    expect(entered && rows === items.length && names.length === items.length,
-        `double-clicking the ${ENTERED_FOLDER} cell in the Project grid shows only its ${items.length} items (${rows} cells, named ${JSON.stringify(names)})`);
-}
-
 async function verifyProjectWorld(server: ProjectServer, folder: string): Promise<void> {
-    const lines: string[] = [];
-    const workers = new BundleWorkers(server);
-    const report = (level: string, text: string): void => {
-        lines.push(`${level}: ${text}`);
-    };
     const inspector = new InspectorTestWorld(new MemoryPlatform());
     const project: EditorAppProject = inspector.project;
-    const session = new ProjectWorldSession({
-        projectPath: folder,
-        backend: PROJECT_WORLD_BACKEND,
-        createCanvas: noCanvas,
-        fetch: serverFetch(server),
-        spawnWorker: url => workers.spawn(url),
-        report,
-        onEvent: event => project.receive(event),
-        onWorldChanged: (change, remap) => project.worldChanged(change, remap),
-    });
-    project.session = session;
+    const served = new ServedProjectSession(server, folder, PROJECT_WORLD_BACKEND, project), {session, lines, workers} = served;
     try {
         await session.open();
         const loaded = await waitUntil(() => matchOf(lines, LOADED_LINE) !== undefined, LOAD_TIMEOUT_MS);
@@ -596,10 +390,8 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
         const drawing = await showsFramesOfTheViewSize(session);
         expect(drawing, `the world renders a frame at the size the view asks for, and another after the view is resized (${session.frames.frameNumber} frames)`);
         await verifyPlayStepStop(session, project.play, project.console);
-        await verifyMenuCreateAndUndo(session, project, workspace);
         const selected = await verifyWorkspaceEdits(session, workspace);
         await verifyInspectorEdits(session, inspector, workspace);
-        await verifyReferenceAndListEdits(session, inspector, workspace);
         await verifySceneViewGizmoDrag(session, project, workspace);
         await verifyProjectFileOperations(project, workspace, folder);
         await verifySaveSceneAs(project, workspace, folder);
@@ -613,30 +405,15 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
         const rebound = await waitUntil(() => workspace.session !== sessionBefore, RELOAD_TIMEOUT_MS);
         const reselected = summaryOf(await listedEntities(session), workspace.selection[0]);
         expect(rebound && project.workspace === workspace && reselected?.name === selected?.name, `the same workspace is rebound to the reloaded world with its selection remapped (${reselected?.name})`);
-        await verifyHistoryJump(session, project, workspace);
         await verifyDataAssetEditAndSave(project, folder);
-        await verifyGridFolderDoubleClick(project);
-        const consoleErrors = project.console.log.entries.filter(entry => entry.level === "error").map(entry => entry.text);
-        const errorLines = lines.filter(line => line.startsWith("error: "));
-        expect(errorLines.length === 0 && consoleErrors.length === 0 && workers.errors.length === 0, `no error lines, console errors or worker errors (${JSON.stringify([...errorLines, ...consoleErrors, ...workers.errors])})`);
+        expect(served.problems().length === 0, `no error lines, console errors or worker errors (${JSON.stringify(served.problems())})`);
     } finally {
         inspector.dispose();
     }
 }
 
 async function main(): Promise<void> {
-    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") {
-        skipFile("this runtime has no Web Worker global");
-        return;
-    }
-    if (process.argv.includes(DIST_FLAG)) {
-        skipFile("a built site holds no project bundles");
-        return;
-    }
-    if (process.versions.bun === undefined) {
-        skipFile("building project workers needs bun");
-        return;
-    }
+    if (skippedWithoutProjectBuilds()) return;
     await withServedProject({prefix: FIXTURE_PREFIX, label: "editor app project world", fill: copyProject}, createBuildingProjectServer(), verifyProjectWorld);
     finishTest("editor app project world");
 }

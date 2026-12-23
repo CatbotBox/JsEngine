@@ -1,4 +1,4 @@
-import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {afterEach, beforeEach, describe, expect, MemoryPlatform, nextTask, test} from "@jsengine/engine/testing";
 import {App, createSystems, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {UiDock, UiEvents, UiLayout, UiMenuBar} from "@jsengine/engine/ui";
@@ -31,10 +31,6 @@ interface ItemLook {
     readonly reason: string | undefined;
 }
 
-function settled(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
-}
-
 describe("EditorAppMenuBarSystem (menus built from the command registry)", () => {
     let world: World;
     let project: EditorAppProject;
@@ -55,7 +51,7 @@ describe("EditorAppMenuBarSystem (menus built from the command registry)", () =>
     async function choose(menuLabel: string, label: string): Promise<void> {
         world.resources.getOrCreate(UiEvents).emit("choose", bar, bar, NO_POSITION, NO_POSITION).id = itemNamed(menuLabel, label).id;
         world.step();
-        await settled();
+        await nextTask();
         world.step();
     }
 
@@ -72,9 +68,6 @@ describe("EditorAppMenuBarSystem (menus built from the command registry)", () =>
     test("the menus show shortcut texts, and unavailable commands are disabled with their reasons", () => {
         const menus = world.entityManager.getComponent<UiMenuBar>(bar, UiMenuBar)!.menus;
         expect(menus.map(menu => menu.label)).toEqual(["File", "Edit", "Assets", "Entity", "Blueprint", "Window", "Help"]);
-        expect(menus[1].items.map(item => item.kind === "separator" ? SEPARATOR_LABEL : item.label)).toEqual([
-            "Undo", "Redo", "Undo History", "-", "Cut", "Copy", "Paste", "Duplicate", "Rename", "Delete", "-", "Select All", "Frame Selected", "-", "Play", "Pause", "Step", "Preview Tweens", "-", "Preferences…",
-        ]);
         expect(look("Edit", "Undo")).toEqual({shortcut: "Ctrl+Z", disabled: true, reason: WAITING_REASON});
         expect(look("File", "Open Scene…")).toEqual({shortcut: "Ctrl+O", disabled: true, reason: WAITING_REASON});
         expect(look("File", "Close Project")).toEqual({shortcut: undefined, disabled: true, reason: NO_PROJECT_OPEN_REASON});

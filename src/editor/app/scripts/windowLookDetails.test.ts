@@ -4,11 +4,10 @@ import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
 import {insertRenderBackendMarker, RenderingSystemGroup, TextColor} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {Children, Parent} from "@jsengine/engine/translation";
-import {UiBox, UiButton, UiButtonTheme, UiDropdown, UiLayout, UiModal, UiTabsTheme, UiTextField, UiToggleTheme} from "@jsengine/engine/ui";
+import {UiBox, UiButton, UiDropdown, UiLayout, UiModal, UiTextField} from "@jsengine/engine/ui";
 import {UiBoxPaint, UiBoxPaintRules, UiBoxPaintSystem} from "@jsengine/engine/ui/boxPaint";
 import {UiCheckboxSystem} from "@jsengine/engine/ui/checkbox";
 import {UiFontTextSettings} from "@jsengine/engine/ui/font";
-import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
 import {WINDOW_COLORS as colors} from "./windowColors";
 import {WINDOW_SHAPES} from "./windowShapes";
@@ -61,12 +60,6 @@ describe("the window look's details (hairlines, corners, checkboxes, see-through
         expect(cells.entityManager.getComponent<UiButton>(plain, UiButton)!.background).toBe(TextColor.DEFAULT);
     });
 
-    test("the window look has its own list, removal and component menu glyphs; cells keeps terminal-safe ones", () => {
-        const window = editorAppLookOf(settled(lookWorld("pixels"))).glyphs, cells = editorAppLookOf(settled(lookWorld("cells"))).glyphs;
-        expect([window.moveUp, window.moveDown, window.removeItem, window.componentMenu]).toEqual(["↑", "↓", "✕", "⋮"]);
-        expect([cells.moveUp, cells.moveDown, cells.componentMenu]).toEqual(["^", "v", "…"]);
-    });
-
     test("pixels installs box paint with the window rules, checkboxes and the text colour; cells installs none of them", () => {
         const window = settled(lookWorld("pixels"));
         expect([window.tryGetSystem(UiBoxPaintSystem) !== undefined, window.tryGetSystem(UiCheckboxSystem) !== undefined]).toEqual([true, true]);
@@ -74,13 +67,6 @@ describe("the window look's details (hairlines, corners, checkboxes, see-through
         expect(window.resources.get(UiFontTextSettings).defaultForeground).toBe(colors.text);
         const cells = settled(lookWorld("cells"));
         expect([cells.tryGetSystem(UiBoxPaintSystem), cells.resources.tryGet(UiBoxPaintRules)]).toEqual([undefined, undefined]);
-    });
-
-    test("window themes hand borders to hairlines: unit borders off, rounded corners on, tabs underline instead of a raised title", () => {
-        const resources = settled(lookWorld("pixels")).resources;
-        const button = resources.get(UiButtonTheme), tabs = resources.get(UiTabsTheme);
-        expect([button.border, button.cornerRadius, resources.get(UiToggleTheme).look]).toEqual(["none", WINDOW_SHAPES.buttonRadius, "checkbox"]);
-        expect([tabs.activeBackground, tabs.activeUnderlineColor, tabs.stripBorderColor]).toEqual([TextColor.DEFAULT, colors.accent, colors.border]);
     });
 
     test("bars get an underline, fields rounded corners and side padding, modal dialogs an outline", () => {

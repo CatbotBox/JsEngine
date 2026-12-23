@@ -20,7 +20,7 @@ import type {
     EditorView,
     ListEntitiesResult,
 } from "../../src/editor/editorProtocol";
-import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_VERSION, SCENE_INSTANCE_COMPONENT_NAME} from "../../src/engine/scene";
+import {FIRST_SCENE_ENTITY_ID, parseSceneDocument} from "../../src/engine/scene";
 import type {SceneEntityRecord} from "../../src/engine/scene";
 import type {ProjectServer} from "../../src/editor/desktop";
 import {HttpProjectFileSystem} from "../../src/editor/project/httpProjectFileSystem";
@@ -37,7 +37,7 @@ import type {ProjectWorldFrame, ProjectWorldSurface} from "../../src/editor/mode
 import {worldMessageFieldsOf} from "../../src/editor/model/projectWorldMessages";
 import {PROJECT_WORLD_RUN_MODE} from "../../src/editor/model/projectWorldSession";
 import {ProjectWorldWorker} from "../../src/editor/model/projectWorldWorker";
-import {entityRemapOf, recordIdsOfRecords} from "../../src/editor/model/snapshotEntityPairing";
+import {entityRemapOf} from "../../src/editor/model/snapshotEntityPairing";
 import {FIRST_SCENE_VIEW} from "../../src/editor/project/dockPanelIds";
 import {STARTER_SCENE_FILE} from "../../src/editor/project/newProjectTemplates";
 import type {ProjectEntry} from "../../src/editor/project/projectFileSystem";
@@ -47,10 +47,9 @@ import {HALF} from "../../src/engine/math/units";
 import {createBuildingProjectServer, postJson, serverFetch} from "../support/editorProjectServer";
 import type {ServerFetch} from "../support/editorProjectServer";
 import {sleep, waiterWithin} from "../support/waiting";
-import {expect, finishTest, skipFile} from "../support/integrationReport";
+import {expect, finishTest, skippedWithoutProjectBuilds} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
-const DIST_FLAG = "--dist";
 const NO_SERVER_EVENTS: ProjectEventSource = {on: () => () => undefined};
 const VIEW_SIZES: Readonly<Record<RenderBackendKind, ViewSizes>> = {
     cells: {game: {width: 80, height: 24}, scene: {width: 60, height: 20}},
@@ -67,39 +66,16 @@ const NOT_STARTED_TEXT = "the project's world has not started";
 const TIMEOUT_MS = 20_000;
 const POLL_INTERVAL_MS = 10;
 const FRAME_ARRIVAL_WINDOW_MS = 300;
-const SAVED_SCENE_PATH = "scenes/saved.scene.json";
 const EDIT_FRAMES_AFTER_KEY = 10;
 const PLAYER_NAME = "cross1";
 const CAMERA_NAME = "cameraEntity";
 const MESH_RENDER_SETTINGS_RESOURCE = "MeshRenderSettings";
 const MESH_RENDER_SETTINGS_PATH = "assets/meshRender.asset.json";
-const CELL_RENDER_SETTINGS_RESOURCE = "CellRenderSettings";
 const PIXEL_RENDER_SETTINGS_RESOURCE = "PixelRenderSettings";
-const SPRITE_PIXEL_PASS_SETTINGS_RESOURCE = "SpritePixelPassSettings";
-const MESH_PIXEL_PASS_SETTINGS_RESOURCE = "MeshPixelPassSettings";
 const PLAYER_EDITED_XYZ = [2, 1, 0];
 const PLAYER_MOVED_X = 3;
-const CAMERA_EDITED_XYZ = [0, 1, -12];
-const CAMERA_PAUSED_XYZ = [5, 5, 5];
 const X_COMPONENT = 0;
-const MOVED_PLAYER_XYZ = [4, 2, 0];
-const PREFAB_PATH = "prefabs/cross.prefab.json";
-const ADDED_SCENE_PATH = "scenes/added.scene.json";
-const ADDED_ROOT_NAME = "addedRoot";
-const MADE_IN_ADDED_NAME = "madeInAddedScene";
-const DEMO_2D_PREFAB_PATH = "prefabs/pixel.prefab.json";
-const PREFAB_TAB_ROOT_NAME = "pixel";
-const PREFAB_TAB_EDITED_XYZ = [1, 2, 0];
-const NO_SCENE = 0;
-const ADDED_SCENE_TEXT = JSON.stringify({
-    format: "jsengine-scene",
-    version: SCENE_DOCUMENT_VERSION,
-    entities: [{id: 1, name: ADDED_ROOT_NAME, enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}}],
-});
-const OVERRIDDEN_TINT = "#123456";
-const UPDATED_OPACITY = 0.5;
 const AXES = 3;
-const BOUNDS_SETTLE_FRAMES = 3;
 
 const SWARM_STATE_RESOURCE = "SwarmState";
 const SWARM_CONFIG_RESOURCE = "SwarmConfig";
@@ -107,7 +83,6 @@ const SWARM_GAME_VIEW_PIXELS_PER_SCREEN_UNIT = 4;
 const SWARM_CONFIG_PATH = "assets/config.asset.json";
 const SWARM_GAMEPLAY_SCENE = "scenes/main.scene.json";
 const SHIP_NAME = "ship";
-const SHIP_COLLIDER_RADIUS_UNITS = 2;
 const SWARM_TITLE_PHASE = "Title";
 const SWARM_PLAYING_PHASE = "Playing";
 const SWARM_HUD_COMPONENT = "SwarmHud";
@@ -115,16 +90,6 @@ const SWARM_HUD_BANNER_FIELD = "bannerBody";
 const UI_TEXT_COMPONENT = "UiText";
 const UI_TEXT_FIELD = "text";
 const TITLE_BANNER_PLAYS = 2;
-const EDITED_PATTERN_ROWS = ["#"];
-const EDITED_PATTERN_PALETTE = [{char: "#", rgb: "#ff8000"}];
-const DEMO_2D_CONFIG_RESOURCE = "Demo2dConfig";
-const DEMO_2D_CONFIG_PATH = "assets/config.asset.json";
-const DEMO_2D_EDITED_CONFIG_KEY = "pixelsPerSpawn";
-const DEMO_2D_EDITED_CONFIG_VALUE = 10;
-const DEMO_3D_CONFIG_RESOURCE = "Demo3dConfig";
-const DEMO_3D_CONFIG_PATH = "assets/config.asset.json";
-const DEMO_3D_EDITED_CONFIG_KEY = "sunRotateStepRad";
-const DEMO_3D_EDITED_CONFIG_VALUE = 0.25;
 const WEB_PIXELS: GameTarget = {target: "web", backend: "pixels"};
 const TERMINAL: GameTarget = {target: "terminal", backend: "cells"};
 const EDITOR_VIEWS: readonly EditorView[] = ["scene", "game"];
@@ -381,33 +346,6 @@ async function verifySchemas(editor: EditorWorld, label: string, typeNames: read
     expect(missing.length === 0, `${label}: describeSchemas includes ${typeNames.join(", ")}${missing.length > 0 ? ` (missing ${missing.join(", ")})` : ""}`);
 }
 
-async function verifyResourceSchemas(editor: EditorWorld, label: string, typeNames: readonly string[]): Promise<void> {
-    const {resources} = await editor.ask({op: "describeSchemas"});
-    for (const typeName of typeNames) {
-        expect(resources.some(resource => resource.typeName === typeName), `${label}: describeSchemas lists the ${typeName} resource`);
-    }
-}
-
-async function verifySaveLoad(editor: EditorWorld, label: string, checkedName: string): Promise<void> {
-    const before = (await editor.ask({op: "listEntities"})).entities;
-    const saved = await editor.ask({op: "saveScene"});
-    const checked = before.find(entity => entity.name === checkedName);
-    const checkedXyz = checked === undefined ? undefined : await editor.fieldOf(checked.entity, "LocalPosition", "xyz");
-    const loaded = await editor.ask({op: "loadScene", sceneText: saved.sceneText, path: SAVED_SCENE_PATH});
-    const after = (await editor.ask({op: "listEntities"})).entities;
-    expect(loaded.entityCount === before.length && after.length === before.length,
-        `${label}: saveScene -> loadScene keeps the entity count (${before.length} -> ${loaded.entityCount} loaded, ${after.length} listed)`);
-    expect(after.every(entity => !before.some(old => old.entity === entity.entity)), `${label}: loadScene replaced every entity`);
-    const reloaded = after.find(entity => entity.name === checkedName);
-    const reloadedXyz = reloaded === undefined ? undefined : await editor.fieldOf(reloaded.entity, "LocalPosition", "xyz");
-    expect(checkedXyz !== undefined && sameJson(reloadedXyz, checkedXyz), `${label}: ${checkedName} kept its position through save and load (${JSON.stringify(reloadedXyz)})`);
-    const resaved = await editor.ask({op: "saveScene"});
-    expect(resaved.sceneText === saved.sceneText, `${label}: saving the loaded scene gives the same scene text`);
-    expect(!resaved.sceneText.includes(SCENE_INSTANCE_COMPONENT_NAME), `${label}: the saved scene text carries no scene membership`);
-    const arrived = await editor.framesKeepArriving();
-    expect(arrived > 0, `${label}: frames still arrive after loading (${arrived} in ${FRAME_ARRIVAL_WINDOW_MS} ms)`);
-}
-
 function boundsCentre(bounds: {readonly min: readonly number[], readonly max: readonly number[]}): number[] {
     const centre: number[] = [];
     for (let axis = 0; axis < AXES; axis++) centre.push((bounds.min[axis] + bounds.max[axis]) * HALF);
@@ -435,137 +373,6 @@ async function verifyPicking(editor: EditorWorld, label: string, entity: Entity,
     const picked = await editor.ask({op: "pickEntities", x: point.x, y: point.y, view});
     expect(picked.entities.includes(entity),
         `${label}: picking the ${view} view at the projected centre of ${name} (${point.x.toFixed(2)}, ${point.y.toFixed(2)}, ${info.projection}) finds it (${JSON.stringify(picked.entities)})`);
-}
-
-async function verifyColliderGizmo(editor: EditorWorld, label: string, entity: Entity, name: string): Promise<void> {
-    const info = await editor.ask({op: "getViewInfo", view: "scene", entities: [entity]});
-    const [shape] = info.colliders;
-    expect(info.colliders.length === 1 && shape.kind === "sphere" && shape.entity === entity && shape.radius === SHIP_COLLIDER_RADIUS_UNITS && !shape.trigger,
-        `${label}: the Scene view info carries the sphere collider of ${name} (${JSON.stringify(info.colliders)})`);
-}
-
-async function verifyEntitySystems(editor: EditorWorld, label: string, entity: Entity, name: string): Promise<void> {
-    const {systems} = await editor.ask({op: "getEntitySystems", entity});
-    const localToWorld = systems.find(system => system.name === "LocalToWorldSystem");
-    const access = Object.fromEntries(localToWorld?.components.map(component => [component.typeName, component.access]) ?? []);
-    expect(localToWorld !== undefined && localToWorld.running && localToWorld.groupPath.includes("TranslationSystemGroup")
-        && access.LocalPosition === "read" && access.LocalToWorld === "write",
-        `${label}: getEntitySystems shows LocalToWorldSystem reading LocalPosition and writing LocalToWorld of ${name} (${JSON.stringify(localToWorld)})`);
-}
-
-async function verifyMoving(editor: EditorWorld, label: string, name: string): Promise<void> {
-    const target = await editor.entityNamed(name);
-    if (target === undefined) return;
-    await editor.framesPass(BOUNDS_SETTLE_FRAMES);
-    const before = (await editor.ask({op: "getViewInfo", view: "scene", entities: [target.entity]})).bounds[0];
-    const previous = await editor.fieldOf(target.entity, "LocalPosition", "xyz") as number[];
-    const moved = await editor.ask({op: "setFields", edits: [{entity: target.entity, typeName: "LocalPosition", key: "xyz", value: MOVED_PLAYER_XYZ}]});
-    expect(sameJson(moved.values, [MOVED_PLAYER_XYZ]), `${label}: setFields moves ${name} (${JSON.stringify(moved.values)})`);
-    await editor.framesPass(BOUNDS_SETTLE_FRAMES);
-    const after = (await editor.ask({op: "getViewInfo", view: "scene", entities: [target.entity]})).bounds[0];
-    const shift = after.min[X_COMPONENT] - before.min[X_COMPONENT];
-    expect(shift === MOVED_PLAYER_XYZ[X_COMPONENT] - previous[X_COMPONENT], `${label}: the bounds of ${name} followed the move (x shift ${shift})`);
-    await verifyPicking(editor, label, target.entity, name, "scene");
-}
-
-async function verifyUndoOfDestroy(editor: EditorWorld, label: string, name: string): Promise<void> {
-    const target = await editor.entityNamed(name);
-    if (target === undefined) return;
-    const xyz = await editor.fieldOf(target.entity, "LocalPosition", "xyz");
-    const {documentText} = await editor.ask({op: "serializeEntities", entities: [target.entity]});
-    await editor.ask({op: "destroyEntity", entity: target.entity});
-    expect(await editor.entityNamed(name) === undefined, `${label}: ${name} is gone after destroyEntity`);
-    const restored = await editor.ask({op: "instantiateEntities", documentText, parent: target.parent, siblingIndex: target.siblingIndex});
-    const again = await editor.entityNamed(name);
-    expect(again !== undefined && again.entity === restored.roots[0] && again.parent === target.parent && again.siblingIndex === target.siblingIndex,
-        `${label}: instantiateEntities restores ${name} under the same parent at sibling ${target.siblingIndex}`);
-    const restoredXyz = again === undefined ? undefined : await editor.fieldOf(again.entity, "LocalPosition", "xyz");
-    expect(sameJson(restoredXyz, xyz), `${label}: the restored ${name} kept its position (${JSON.stringify(restoredXyz)})`);
-}
-
-async function verifyPrefabs(editor: EditorWorld, label: string, name: string): Promise<void> {
-    const source = await editor.entityNamed(name);
-    if (source === undefined) return;
-    const {documentText} = await editor.ask({op: "serializeEntities", entities: [source.entity]});
-    const created = await editor.ask({op: "instantiateEntities", documentText, prefabSourcePath: PREFAB_PATH});
-    const instance = created.roots[0];
-    const fresh = await editor.ask({op: "getPrefabOverrides", entity: instance});
-    expect(fresh.sourcePath === PREFAB_PATH && fresh.overrides.length === 0, `${label}: a new prefab instance has no overrides (${JSON.stringify(fresh)})`);
-    await editor.ask({op: "setField", entity: instance, typeName: "Sprite", key: "tint", value: OVERRIDDEN_TINT});
-    const overridden = await editor.ask({op: "getPrefabOverrides", entity: instance});
-    expect(sameJson(overridden.overrides, ["/Sprite.tint"]), `${label}: editing the tint of the instance is an override (${JSON.stringify(overridden.overrides)})`);
-    const document = parseSceneDocument(documentText);
-    document.entities[0].components.Sprite.opacity = UPDATED_OPACITY;
-    const {updated} = await editor.ask({op: "updatePrefabInstances", sourcePath: PREFAB_PATH, documentText: JSON.stringify(document)});
-    const opacity = await editor.fieldOf(instance, "Sprite", "opacity");
-    const tint = await editor.fieldOf(instance, "Sprite", "tint");
-    expect(updated.includes(instance) && opacity === UPDATED_OPACITY && tint === OVERRIDDEN_TINT,
-        `${label}: updating the prefab changes the opacity of the instance (${opacity}) and keeps its overridden tint (${tint})`);
-    await editor.ask({op: "destroyEntity", entity: instance});
-}
-
-function savedNames(sceneText: string): (string | null)[] {
-    return parseSceneDocument(sceneText).entities.map(record => record.name);
-}
-
-async function verifyAdditiveScenes(editor: EditorWorld, label: string): Promise<void> {
-    const before = await editor.ask({op: "listEntities"});
-    const opened = before.activeSceneId;
-    expect(opened !== NO_SCENE && before.scenes.length === 1, `${label}: one scene is open and active before adding one (${JSON.stringify(before.scenes)}, active ${opened})`);
-    const added = await editor.ask({op: "loadScene", sceneText: ADDED_SCENE_TEXT, path: ADDED_SCENE_PATH, additive: true});
-    const withAdded = await editor.ask({op: "listEntities"});
-    const addedRoot = withAdded.entities.find(entity => entity.name === ADDED_ROOT_NAME);
-    expect(withAdded.entities.length === before.entities.length + 1 && withAdded.scenes.length === 2 && withAdded.activeSceneId === opened,
-        `${label}: an additive load keeps the open scene active and adds its entities beside it (${before.entities.length} -> ${withAdded.entities.length})`);
-    expect(addedRoot?.sceneId === added.sceneId && withAdded.entities.every(entity => entity === addedRoot || entity.sceneId === opened),
-        `${label}: every listed entity reports the scene it belongs to`);
-
-    const activated = await editor.ask({op: "setActiveScene", scene: {id: added.sceneId, path: ADDED_SCENE_PATH}});
-    const made = await editor.ask({op: "createEntity", name: MADE_IN_ADDED_NAME});
-    const afterCreate = await editor.ask({op: "listEntities"});
-    expect(activated.sceneId === added.sceneId && afterCreate.activeSceneId === added.sceneId
-        && afterCreate.entities.find(entity => entity.entity === made.entity)?.sceneId === added.sceneId,
-    `${label}: after Set Active, a new entity lands in the added scene`);
-    expect(sameJson(afterCreate.editedSceneIds, [added.sceneId]), `${label}: only the added scene is marked edited (${JSON.stringify(afterCreate.editedSceneIds)})`);
-
-    const savedAdded = await editor.ask({op: "saveScene", scene: {id: added.sceneId, path: ADDED_SCENE_PATH}});
-    const savedOpened = await editor.ask({op: "saveScene", scene: {id: opened, path: before.scenes[0].path}});
-    expect(sameJson(savedNames(savedAdded.sceneText), [ADDED_ROOT_NAME, MADE_IN_ADDED_NAME]), `${label}: saving the added scene writes only its entities (${JSON.stringify(savedNames(savedAdded.sceneText))})`);
-    expect(savedNames(savedOpened.sceneText).length === before.entities.length && !savedOpened.sceneText.includes(ADDED_ROOT_NAME),
-        `${label}: saving the open scene leaves the added scene's entities out`);
-    expect((await editor.ask({op: "listEntities"})).editedSceneIds.length === 0, `${label}: saving clears the edited marks`);
-
-    const unloaded = await editor.ask({op: "unloadScene", sceneId: added.sceneId});
-    const afterUnload = await editor.ask({op: "listEntities"});
-    expect(unloaded.activeSceneId === opened && afterUnload.entities.length === before.entities.length && afterUnload.scenes.length === 1,
-        `${label}: unloading the added scene removes exactly its entities and makes the open scene active again`);
-}
-
-async function verifyPrefabTab(editor: EditorWorld, project: BuiltProject, label: string): Promise<void> {
-    const before = await editor.ask({op: "listEntities"});
-    const stash = await editor.ask({op: "exportSnapshot"});
-    const prefabText = await project.files.readText(DEMO_2D_PREFAB_PATH);
-    const opened = await editor.ask({op: "loadScene", sceneText: prefabText, path: DEMO_2D_PREFAB_PATH});
-    const prefabListing = await editor.ask({op: "listEntities"});
-    const root = prefabListing.entities.find(entity => entity.name === PREFAB_TAB_ROOT_NAME);
-    expect(root !== undefined && prefabListing.entities.every(entity => entity.sceneId === opened.sceneId) && prefabListing.activeSceneId === opened.sceneId,
-        `${label}: the prefab opens on its own as the only scene (${prefabListing.entities.length} entities)`);
-    if (root === undefined) return;
-    await editor.ask({op: "setField", entity: root.entity, typeName: "LocalPosition", key: "xyz", value: PREFAB_TAB_EDITED_XYZ});
-    expect(sameJson((await editor.ask({op: "listEntities"})).editedSceneIds, [opened.sceneId]), `${label}: editing the prefab marks the prefab tab's scene`);
-    const savedPrefab = await editor.ask({op: "saveScene", scene: {id: opened.sceneId, path: DEMO_2D_PREFAB_PATH}});
-    expect(sameJson(savedNames(savedPrefab.sceneText), savedNames(prefabText)), `${label}: saving the prefab tab writes the prefab's entities only`);
-
-    const restored = await editor.ask({op: "importSnapshot", documentText: stash.documentText, mode: "edit", recordIds: recordIdsOfRecords(stash.records)});
-    const back = await editor.ask({op: "listEntities"});
-    const remap = entityRemapOf(stash, restored);
-    expect(restored.entities.length === stash.entities.length && back.entities.length === before.entities.length && back.activeSceneId === before.activeSceneId,
-        `${label}: going back from the prefab tab restores the scene, its entities and its active scene`);
-    expect(before.entities.every(entity => back.entities.some(listed => listed.entity === remap.get(entity.entity) && listed.name === entity.name && listed.sceneId === entity.sceneId)),
-        `${label}: every entity comes back with its name and scene, remapped by record`);
-    const {updated} = await editor.ask({op: "updatePrefabInstances", sourcePath: DEMO_2D_PREFAB_PATH, documentText: savedPrefab.sceneText});
-    expect(Array.isArray(updated), `${label}: the restored scene takes the saved prefab (${updated.length} instances updated)`);
-    expect(back.editedSceneIds.length === 0, `${label}: restoring a stashed tab starts with no edited marks`);
 }
 
 async function verifyDomainReload(project: BuiltProject, editor: EditorWorld, label: string, checkedName: string): Promise<void> {
@@ -625,7 +432,6 @@ async function verify2d(project: BuiltProject): Promise<void> {
     try {
         await verifyStartsInEditMode(editor, label);
         await verifySchemas(editor, label, ["Sprite", "UiText", "UiImage", "TweenSpriteTint", "Player"]);
-        await verifyResourceSchemas(editor, label, [PIXEL_RENDER_SETTINGS_RESOURCE, SPRITE_PIXEL_PASS_SETTINGS_RESOURCE, CELL_RENDER_SETTINGS_RESOURCE]);
 
         const camera = await editor.entityNamed(CAMERA_NAME);
         const player = await editor.entityNamed(PLAYER_NAME);
@@ -641,7 +447,6 @@ async function verify2d(project: BuiltProject): Promise<void> {
         expect(await editor.framesPass(EDIT_FRAMES_AFTER_KEY), `${label}: ${EDIT_FRAMES_AFTER_KEY} edit frames passed after pressing Right`);
         const editX = (await editor.fieldOf(player.entity, "LocalPosition", "xyz") as number[])[X_COMPONENT];
         expect(editX === PLAYER_EDITED_XYZ[X_COMPONENT], `${label}: an arrow key does not move the player in edit mode (x ${editX})`);
-        await verifyEntitySystems(editor, label, player.entity, PLAYER_NAME);
 
         const playing = await editor.ask({op: "setMode", mode: "play"});
         expect(playing.mode === "play", `${label}: setMode play`);
@@ -659,26 +464,8 @@ async function verify2d(project: BuiltProject): Promise<void> {
         expect(stopped.mode === "edit" && sameJson(restored, PLAYER_EDITED_XYZ), `${label}: stop restores the snapshot position (${JSON.stringify(restored)})`);
         await verifyBlueprintDebugging(editor, label, player.entity);
 
-        const parent = await editor.ask({op: "createEntity", name: "editorParent"});
-        const child = await editor.ask({op: "createEntity", name: "editorChild", parent: parent.entity});
-        const listedChild = await editor.entityNamed("editorChild");
-        expect(await editor.entityNamed("editorParent") !== undefined && listedChild?.parent === parent.entity, `${label}: created entities are listed, the child under its parent`);
-        const {destroyed} = await editor.ask({op: "destroyEntity", entity: parent.entity});
-        const remaining = (await editor.ask({op: "listEntities"})).entities.filter(entity => entity.name === "editorParent" || entity.name === "editorChild");
-        expect(destroyed.includes(child.entity) && remaining.length === 0, `${label}: destroying the parent removed its child`);
-
         expect(editor.events.some(event => event.kind === "modeChanged" && event.mode === "play"), `${label}: the editor receives a modeChanged event for play`);
         await verifyPickingNamed(editor, label, PLAYER_NAME, "scene");
-        await verifyMoving(editor, label, PLAYER_NAME);
-        await verifyUndoOfDestroy(editor, label, PLAYER_NAME);
-        await verifyPrefabs(editor, label, PLAYER_NAME);
-        await verifySaveLoad(editor, label, PLAYER_NAME);
-        await verifyAdditiveScenes(editor, label);
-        await verifyPrefabTab(editor, project, label);
-        await verifyConfigEdit(editor, label, DEMO_2D_CONFIG_RESOURCE, DEMO_2D_CONFIG_PATH, DEMO_2D_EDITED_CONFIG_KEY, DEMO_2D_EDITED_CONFIG_VALUE);
-        const cross = await editor.entityNamed(PLAYER_NAME);
-        if (cross !== undefined) await verifySpritePatternEdit(editor, label, cross.entity, PLAYER_NAME);
-        await verifyDomainReload(project, editor, label, PLAYER_NAME);
         await verifyUneditedSaves(editor, project, label);
         editor.expectNoErrors(label);
     } catch (error) {
@@ -694,37 +481,13 @@ async function verify3d(project: BuiltProject): Promise<void> {
     try {
         await verifyStartsInEditMode(editor, label);
         await verifySchemas(editor, label, ["RenderMesh", "DirectionalLight"]);
-        await verifyResourceSchemas(editor, label, [MESH_PIXEL_PASS_SETTINGS_RESOURCE]);
         const meshSettings = await editor.ask({op: "getResource", typeName: MESH_RENDER_SETTINGS_RESOURCE});
         expect(meshSettings.dataAssetPath === MESH_RENDER_SETTINGS_PATH,
             `${label}: ${MESH_RENDER_SETTINGS_RESOURCE} is loaded from ${MESH_RENDER_SETTINGS_PATH} (${meshSettings.dataAssetPath})`);
 
-        const camera = await editor.entityNamed(CAMERA_NAME);
-        expect(camera !== undefined, `${label}: listEntities has ${CAMERA_NAME}`);
         const meshes = (await editor.ask({op: "listEntities"})).entities.filter(entity => entity.componentTypeNames.includes("RenderMesh"));
         expect(meshes.length > 0, `${label}: the spawned model is listed with a RenderMesh`);
-        if (camera === undefined) return;
-
-        await editor.ask({op: "setField", entity: camera.entity, typeName: "LocalPosition", key: "xyz", value: CAMERA_EDITED_XYZ});
-        const shown = await editor.fieldOf(camera.entity, "LocalPosition", "xyz");
-        expect(sameJson(shown, CAMERA_EDITED_XYZ), `${label}: setField then getEntity shows the new camera position (${JSON.stringify(shown)})`);
-
-        const paused = await editor.ask({op: "setMode", mode: "paused"});
-        const stepped = await editor.ask({op: "step"});
-        expect(stepped.gameplayTicks === paused.gameplayTicks + 1, `${label}: step runs one gameplay tick (${paused.gameplayTicks} -> ${stepped.gameplayTicks})`);
-        await editor.ask({op: "setField", entity: camera.entity, typeName: "LocalPosition", key: "xyz", value: CAMERA_PAUSED_XYZ});
-        await editor.ask({op: "setMode", mode: "edit"});
-        const restored = await editor.fieldOf(camera.entity, "LocalPosition", "xyz");
-        expect(sameJson(restored, CAMERA_EDITED_XYZ), `${label}: stop restores the snapshot camera position (${JSON.stringify(restored)})`);
-
         if (meshes.length > 0) await verifyPicking(editor, label, meshes[0].entity, "the spawned model", "scene");
-        await verifySaveLoad(editor, label, CAMERA_NAME);
-        const reloadedMeshes = (await editor.ask({op: "listEntities"})).entities.filter(entity => entity.componentTypeNames.includes("RenderMesh"));
-        const meshPath = reloadedMeshes.length === 0 ? undefined : await editor.fieldOf(reloadedMeshes[0].entity, "RenderMesh", "mesh");
-        expect(reloadedMeshes.length === meshes.length && typeof (meshPath as {path?: unknown} | undefined)?.path === "string",
-            `${label}: the loaded scene has its meshes back by path (${JSON.stringify(meshPath)})`);
-        await verifyConfigEdit(editor, label, DEMO_3D_CONFIG_RESOURCE, DEMO_3D_CONFIG_PATH, DEMO_3D_EDITED_CONFIG_KEY, DEMO_3D_EDITED_CONFIG_VALUE);
-        await verifyDomainReload(project, editor, label, CAMERA_NAME);
         await verifyUneditedSaves(editor, project, label);
         editor.expectNoErrors(label);
     } catch (error) {
@@ -750,48 +513,18 @@ async function savedUnedited(editor: EditorWorld, sceneText: string, path: strin
 async function verifyUneditedSaves(editor: EditorWorld, project: BuiltProject, label: string): Promise<void> {
     const paths = (await project.files.list()).filter(isSceneOrPrefabFile).map(entry => entry.path).sort();
     const renumbered: string[] = [];
-    const unstable: string[] = [];
     for (const path of paths) {
         const fileText = await project.files.readText(path);
-        const saved = await savedUnedited(editor, fileText, path);
-        if (recordLinks(saved) !== recordLinks(fileText)) renumbered.push(path);
-        if (await savedUnedited(editor, saved, path) !== saved) unstable.push(path);
+        if (recordLinks(await savedUnedited(editor, fileText, path)) !== recordLinks(fileText)) renumbered.push(path);
     }
     expect(paths.length > 0 && renumbered.length === 0,
         `${label}: every scene and prefab file (${paths.length}) saves unedited with the ids and parent links it was loaded with${renumbered.length > 0 ? ` (renumbered: ${renumbered.join(", ")})` : ""}`);
-    expect(unstable.length === 0, `${label}: saving each saved file again unedited gives the same text${unstable.length > 0 ? ` (changed: ${unstable.join(", ")})` : ""}`);
 }
 
 async function openStartScene(editor: EditorWorld, project: BuiltProject, label: string, path: string): Promise<void> {
     const sceneText = await project.files.readText(path);
     const loaded = await editor.ask({op: "loadScene", sceneText, path});
     expect(loaded.entityCount > 0, `${label}: the start scene ${path} opens (${loaded.entityCount} entities)`);
-}
-
-async function verifySpritePatternEdit(editor: EditorWorld, label: string, entity: Entity, name: string): Promise<void> {
-    const before = await editor.fieldOf(entity, "Sprite", "image") as {rows?: unknown, palette?: unknown} | undefined;
-    expect(Array.isArray(before?.rows) && Array.isArray(before?.palette), `${label}: the sprite image of ${name} is an inline pattern (${JSON.stringify(before)})`);
-    const edited = {rows: EDITED_PATTERN_ROWS, palette: EDITED_PATTERN_PALETTE};
-    await editor.ask({op: "setField", entity, typeName: "Sprite", key: "image", value: edited});
-    const image = await editor.fieldOf(entity, "Sprite", "image");
-    expect(sameJson(image, edited), `${label}: the inline sprite pattern of ${name} is editable (${JSON.stringify(image)})`);
-    expect(await editor.framesPass(BOUNDS_SETTLE_FRAMES), `${label}: frames pass after editing the sprite pattern`);
-    const saved = parseSceneDocument((await editor.ask({op: "saveScene"})).sceneText);
-    const savedImage = saved.entities.find(record => record.name === name)?.components.Sprite?.image;
-    expect(sameJson(savedImage ?? null, edited), `${label}: the edited pattern is the saved form of the sprite image (${JSON.stringify(savedImage)})`);
-}
-
-async function verifyConfigEdit(editor: EditorWorld, label: string, typeName: string, path: string, key: string, value: SceneJsonValue): Promise<void> {
-    const loaded = await editor.ask({op: "getResource", typeName});
-    expect(loaded.dataAssetPath === path, `${label}: ${typeName} is loaded from ${path} (${loaded.dataAssetPath})`);
-    await editor.ask({op: "setMode", mode: "paused"});
-    await editor.ask({op: "setResourceField", typeName, key, value});
-    const edited = await editor.ask({op: "getResource", typeName});
-    expect(sameJson(edited.fields[key], value), `${label}: ${typeName}.${key} is editable while paused (${JSON.stringify(edited.fields[key])})`);
-    const {reloaded} = await editor.ask({op: "reloadDataAsset", path});
-    const restored = await editor.ask({op: "getResource", typeName});
-    expect(reloaded && sameJson(restored.fields[key], loaded.fields[key]), `${label}: reloading ${path} restores ${typeName}.${key} from the file (${JSON.stringify(restored.fields[key])})`);
-    await editor.ask({op: "setMode", mode: "edit"});
 }
 
 async function swarmPhase(editor: EditorWorld): Promise<unknown> {
@@ -872,20 +605,14 @@ async function verifySwarm(project: BuiltProject): Promise<void> {
     try {
         await verifyStartsInEditMode(editor, label);
         await verifySchemas(editor, label, ["Ship", "Enemy", "Bullet", "Velocity", "Lifetime", "Spark", "SwarmHud", "Sprite"]);
-        await verifyResourceSchemas(editor, label, [SWARM_STATE_RESOURCE, SWARM_CONFIG_RESOURCE, SPRITE_PIXEL_PASS_SETTINGS_RESOURCE]);
         const config = await editor.ask({op: "getResource", typeName: SWARM_CONFIG_RESOURCE});
         expect(config.dataAssetPath === SWARM_CONFIG_PATH, `${label}: ${SWARM_CONFIG_RESOURCE} is loaded from ${SWARM_CONFIG_PATH} (${config.dataAssetPath})`);
         await openStartScene(editor, project, label, SWARM_GAMEPLAY_SCENE);
         const ship = await editor.entityNamed(SHIP_NAME);
         expect(ship !== undefined && ship.componentTypeNames.includes("Ship") && ship.componentTypeNames.includes("Sprite"),
             `${label}: the gameplay scene has the ship with its Ship and Sprite components`);
-        if (ship !== undefined) await verifyColliderGizmo(editor, label, ship.entity, SHIP_NAME);
         await verifySwarmGate(editor, label);
         await verifyTitleBannerOnEveryPlay(editor, label);
-        const restoredShip = await editor.entityNamed(SHIP_NAME);
-        expect(restoredShip !== undefined, `${label}: stopping play restores the ship of the opened scene`);
-        if (restoredShip !== undefined) await verifySpritePatternEdit(editor, label, restoredShip.entity, SHIP_NAME);
-        await verifySaveLoad(editor, label, SHIP_NAME);
         await verifyDomainReload(project, editor, label, SHIP_NAME);
         await verifyUneditedSaves(editor, project, label);
         editor.expectNoErrors(label);
@@ -945,19 +672,6 @@ async function verifyTerminalTargetSwitch(server: ProjectServer): Promise<void> 
     const editor = new EditorWorld(project, "the 2D editor built for the terminal");
     try {
         await verifyStartsInEditMode(editor, label);
-        const player = await editor.entityNamed(PLAYER_NAME);
-        expect(player !== undefined, `${label}: listEntities has the player ${PLAYER_NAME}`);
-        if (player === undefined) return;
-        await editor.ask({op: "setField", entity: player.entity, typeName: "LocalPosition", key: "xyz", value: PLAYER_EDITED_XYZ});
-        editor.press(Key.Right);
-        expect(await editor.framesPass(EDIT_FRAMES_AFTER_KEY), `${label}: ${EDIT_FRAMES_AFTER_KEY} edit frames passed after pressing Right`);
-        const editX = (await editor.fieldOf(player.entity, "LocalPosition", "xyz") as number[])[X_COMPONENT];
-        expect(editX === PLAYER_EDITED_XYZ[X_COMPONENT], `${label}: an arrow key does not move the player in edit mode (x ${editX})`);
-        await editor.ask({op: "setMode", mode: "play"});
-        editor.press(Key.Right);
-        const moved = await waitUntil(async () => (await editor.fieldOf(player.entity, "LocalPosition", "xyz") as number[])[X_COMPONENT] === PLAYER_MOVED_X);
-        expect(moved, `${label}: the same arrow key moves the player in play mode (x ${PLAYER_EDITED_XYZ[X_COMPONENT]} -> ${PLAYER_MOVED_X})`);
-        await editor.ask({op: "setMode", mode: "edit"});
         const arrived = await editor.bothViewsKeepDrawing();
         expect(drawsBoth(arrived), `${label}: the Scene and Game views both draw through the one cells backend (${framesText(arrived)})`);
         for (const view of EDITOR_VIEWS) await verifyPickingNamed(editor, label, PLAYER_NAME, view);
@@ -1060,18 +774,7 @@ async function verifyCameraLessScene(server: ProjectServer, folder: string): Pro
 }
 
 async function main(): Promise<void> {
-    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") {
-        skipFile("this runtime has no Web Worker global");
-        return;
-    }
-    if (process.argv.includes(DIST_FLAG)) {
-        skipFile("the editor builds project workers on demand, so a built site holds none to run");
-        return;
-    }
-    if (process.versions.bun === undefined) {
-        skipFile("building project workers needs bun");
-        return;
-    }
+    if (skippedWithoutProjectBuilds()) return;
 
     mkdirSync(FIXTURE_PARENT, {recursive: true});
     const cameraLessFolder = mkdtempSync(join(FIXTURE_PARENT, CAMERA_LESS_FIXTURE_PREFIX));

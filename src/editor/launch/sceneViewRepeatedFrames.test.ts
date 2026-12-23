@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {nextTask} from "../../engine/testing/promises";
 import type {Entity, World} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
 import {Sprite} from "../../engine/rendering/2d/sprite";
@@ -28,6 +29,7 @@ import type {Harnessed} from "../world/service/editorServiceTestHarness";
 import {SceneViewChannel} from "./sceneViewChannel";
 import type {SceneViewScope} from "./sceneViewChannel";
 import type {SceneViewPageMessage, SceneViewWorkerMessage} from "./sceneViewProtocol";
+import {framedViewHost, withOffscreenCanvas} from "./sceneViewTestHarness";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SCENE_SURFACE: PixelSurfaceSize = {kind: "pixels", widthPx: 80, heightPx: 60};
@@ -52,42 +54,6 @@ function releaseNothing(): void {
 const TEXTURE_BINDER: GpuWorldViewBinder<GPUTexture> = {bind: texture => texture, unbind: releaseNothing};
 
 function ignore(): void {
-}
-
-const nextTask = (): Promise<void> => new Promise<void>(done => setTimeout(done, 0));
-
-class FakeBitmap {
-    public closed = false;
-
-    public constructor(public readonly width: number, public readonly height: number) {
-    }
-
-    public close(): void {
-        this.closed = true;
-    }
-}
-
-class FakeOffscreenCanvas implements GpuCanvasSurface {
-    public constructor(public width: number, public height: number) {
-    }
-
-    public transferToImageBitmap(): FakeBitmap {
-        return new FakeBitmap(this.width, this.height);
-    }
-}
-
-type BrowserGlobals = {OffscreenCanvas?: unknown};
-
-async function withOffscreenCanvas(body: () => Promise<void>): Promise<void> {
-    const scope = globalThis as BrowserGlobals;
-    const previous = scope.OffscreenCanvas;
-    scope.OffscreenCanvas = FakeOffscreenCanvas;
-    try {
-        await body();
-    } finally {
-        if (previous === undefined) delete scope.OffscreenCanvas;
-        else scope.OffscreenCanvas = previous;
-    }
 }
 
 class SceneViewBridge implements SceneViewPort {
@@ -157,16 +123,9 @@ function sceneRig(repeatedFrames: RepeatedFrames): SceneRig {
     const harnessed = editorWorld(world => {
         sprite = populated(world, device, repeatedFrames);
     }, {drivenFrames: false});
-    const service = harnessed.service;
     const gpu = harnessed.world.resources.get(GpuDeviceResource);
     const bridge = new SceneViewBridge();
-    new SceneViewChannel(bridge.worker).attach({
-        backend: "gpu",
-        canvasPresenter: gpuCanvasPresenterFactory(gpu),
-        open: (view, presenter) => service.showFramedView(view, presenter),
-        close: view => service.closeFramedView(view),
-        frameInfo: view => service.framedViewInfo(view),
-    });
+    new SceneViewChannel(bridge.worker).attach(framedViewHost(harnessed.service, "gpu", gpuCanvasPresenterFactory(gpu)));
     const infos: EditorFrameInfo[] = [];
     const sceneView = new ProjectSceneView(FIRST_SCENE_VIEW, PROJECT_NAME, "gpu", ignore, info => infos.push(info));
     sceneView.frames.show(SCENE_SURFACE.widthPx, SCENE_SURFACE.heightPx);

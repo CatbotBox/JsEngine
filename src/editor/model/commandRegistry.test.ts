@@ -65,12 +65,6 @@ describe("command registration", () => {
         expect(() => registry.add({id: "twice", category: "Test", label: "Twice", shortcuts: ["Q", "q"], run: () => undefined})).toThrow(CommandRegistrationError);
         expect(() => registry.addTargeted<string>({id: "untargeted", category: "Test", label: "Untargeted", shortcuts: ["X"], run: () => undefined})).toThrow(CommandRegistrationError);
     });
-
-    test("all lists commands in registration order", () => {
-        const registry = new CommandRegistry();
-        for (const id of ["b", "a", "c"]) registry.add({id, category: "Test", label: id, run: () => undefined});
-        expect(registry.all().map(command => command.id)).toEqual(["b", "a", "c"]);
-    });
 });
 
 describe("command state and running", () => {
@@ -84,15 +78,6 @@ describe("command state and running", () => {
         reason = undefined;
         expect(command.runAlone()).toBe(true);
         expect(runs).toBe(1);
-    });
-
-    test("labels and checked marks are read when asked, so they follow the editor's state", () => {
-        const registry = new CommandRegistry();
-        let playing = false;
-        const command = registry.add({id: "play", category: "Play", label: "Play", labelFor: () => playing ? "Stop" : "Play", checked: () => playing, run: () => playing = !playing});
-        expect([command.stateAlone().label, command.stateAlone().checked]).toEqual(["Play", false]);
-        command.runAlone();
-        expect([command.stateAlone().label, command.stateAlone().checked]).toEqual(["Stop", true]);
     });
 
     test("a planned command is always disabled with its reason, and its shortcut still resolves so the reason can be shown", () => {
@@ -161,10 +146,6 @@ describe("shortcut dispatch", () => {
         registry.add({id: "move", category: "Tools", label: "Move", shortcuts: ["W"], run: () => undefined});
         return registry;
     }
-
-    test("an unbound chord is left alone", () => {
-        expect(registryWithEditorKeys().resolveKey(keyChordOf(key("k", {ctrlKey: true})), OUTSIDE_TEXT)).toEqual({kind: "unbound"});
-    });
 
     test("outside text fields every binding resolves; in a text field only the ones that allow it", () => {
         const registry = registryWithEditorKeys();

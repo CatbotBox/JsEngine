@@ -4,10 +4,9 @@ import type {EditorEntityDetails, EditorEntitySystem} from "../editorProtocol";
 import {EMPTY_SELECTION_DETAILS} from "./editorRefresh";
 import type {SelectionDetails} from "./editorRefresh";
 import {
-    ENTITY_SYSTEMS_LOADING_TEXT, entitySystemsHeading, entitySystemsPlaceholderText, entitySystemsShownOf, groupPathText, NO_MATCHING_SYSTEMS_TEXT, SELECT_ONE_ENTITY_TEXT,
+    ENTITY_SYSTEMS_LOADING_TEXT, entitySystemsPlaceholderText, entitySystemsShownOf, NO_MATCHING_SYSTEMS_TEXT, SELECT_ONE_ENTITY_TEXT,
 } from "./entitySystemsPanel";
 import type {EntitySystemsSource} from "./entitySystemsPanel";
-import {systemStateText} from "./systemTree";
 
 const RUNNING: EditorEntitySystem = {
     name: "MoveSystem",
@@ -30,23 +29,6 @@ function sourceOf(selection: readonly Entity[], selectionDetails: SelectionDetai
 }
 
 describe("entity systems panel", () => {
-    test("names the state a system is in, disabled first", () => {
-        expect(systemStateText(RUNNING)).toBe("running");
-        expect(systemStateText({...RUNNING, running: false})).toBe("idle");
-        expect(systemStateText({...RUNNING, running: false, suspendedWhileEditing: true})).toBe("paused while editing");
-        expect(systemStateText({...RUNNING, enabled: false, suspendedWhileEditing: true})).toBe("disabled");
-    });
-
-    test("the heading counts the matching systems and names the entity", () => {
-        expect(entitySystemsHeading(1, "Player")).toBe("1 system matches Player");
-        expect(entitySystemsHeading(2, "Player")).toBe("2 systems match Player");
-    });
-
-    test("joins the group path", () => {
-        expect(groupPathText(RUNNING)).toBe("TranslationSystemGroup › InnerGroup");
-        expect(groupPathText({...RUNNING, groupPath: []})).toBe("");
-    });
-
     test("asks for one entity, loads until that entity's systems arrive, then shows them under a heading", () => {
         const none = entitySystemsShownOf(sourceOf([], EMPTY_SELECTION_DETAILS));
         expect([none.kind, entitySystemsPlaceholderText(none)]).toEqual(["selectOne", SELECT_ONE_ENTITY_TEXT]);

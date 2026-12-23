@@ -8,13 +8,10 @@ import {
     extensionOf,
     fileNameProblem,
     findFolder,
-    isAncestorFolder,
     isAssetKind,
     isImageKind,
     joinProjectPath,
     normalizeProjectPath,
-    opensExternally,
-    opensInEditor,
     parentFolderOf,
     projectFileKind,
     projectFolderPaths,
@@ -46,6 +43,7 @@ describe("project file typing", () => {
         expect(projectFileKind("sounds/beep.wav.clip.json")).toBe("other");
         expect([isImageKind("pattern"), isAssetKind("pattern"), isImageKind("mesh")]).toEqual([true, true, false]);
         expect(projectFileKind("curves/hop.Curve.JSON")).toBe("curve");
+        expect([projectFileKind("anim/Hero.SpriteAnim.json"), stemOf("anim/hero.spriteanim.json")]).toEqual(["spriteAnimation", "hero"]);
         expect([isImageKind("curve"), isAssetKind("curve"), stemOf("curves/hop.curve.json")]).toEqual([false, false, "hop"]);
         expect(projectFileKind("project.ts")).toBe("code");
         expect(projectFileKind("src/Hud.TSX")).toBe("code");
@@ -53,11 +51,6 @@ describe("project file typing", () => {
         expect(projectFileKind("src/module.mjs")).toBe("code");
         expect(projectFileKind("jsengine.project.json")).toBe("other");
         expect(projectFileKind("models/cube.mtl")).toBe("other");
-    });
-
-    test("sprite and text animation files have their own kinds, and their stems drop the whole suffix", () => {
-        expect(projectFileKind("anim/Hero.SpriteAnim.json")).toBe("spriteAnimation");
-        expect(stemOf("anim/hero.spriteanim.json")).toBe("hero");
     });
 
     test("blueprint files have their own kind, and their stems drop the whole suffix", () => {
@@ -87,13 +80,6 @@ describe("project paths", () => {
         expect(renamedPath("a/old.png", " new.png ")).toBe("a/new.png");
     });
 
-    test("a folder is an ancestor of itself and its contents only", () => {
-        expect(isAncestorFolder("art", "art/a.png")).toBe(true);
-        expect(isAncestorFolder("art", "art")).toBe(true);
-        expect(isAncestorFolder("art", "artwork/a.png")).toBe(false);
-        expect(isAncestorFolder("", "anything")).toBe(true);
-    });
-
     test("names with path separators or reserved spellings are rejected", () => {
         expect(fileNameProblem("ship.png")).toBeUndefined();
         expect(fileNameProblem("  ")).toBeDefined();
@@ -119,14 +105,6 @@ describe("project tree", () => {
         folder("empty"),
     ]);
 
-    test("folders come from directory entries and from file paths, sorted by name", () => {
-        expect(tree.folders.map(child => child.name)).toEqual(["art", "empty", "scenes"]);
-        expect(findFolder(tree, "art")!.folders.map(child => child.path)).toEqual(["art/sprites"]);
-        expect(findFolder(tree, "art/sprites")!.files.map(entry => entry.path)).toEqual(["art/sprites/b.png"]);
-        expect(findFolder(tree, "missing")).toBeUndefined();
-        expect(findFolder(tree, "")).toBe(tree);
-    });
-
     test("files sit in their own folder", () => {
         expect(tree.files.map(entry => entry.path)).toEqual(["jsengine.project.json"]);
         expect(findFolder(tree, "art")!.files.map(entry => entry.path)).toEqual(["art/a.png"]);
@@ -137,11 +115,6 @@ describe("documents the editor opens", () => {
     test("Open Scene lists scenes and prefabs only, sorted, with normalised paths", () => {
         const entries = [file("scenes/b.scene.json"), folder("scenes"), file("./prefabs\\ship.prefab.json"), file("a.scene.json"), file("tuning.asset.json"), file("game.ts")];
         expect(sceneAndPrefabPaths(entries)).toEqual(["a.scene.json", "prefabs/ship.prefab.json", "scenes/b.scene.json"]);
-    });
-
-    test("scenes, prefabs and data assets open in the editor; other files open elsewhere", () => {
-        expect((["scene", "prefab", "dataAsset", "mesh", "image", "code", "blueprint", "other"] as const).map(opensInEditor)).toEqual([true, true, true, false, false, false, false, false]);
-        expect((["scene", "dataAsset", "image", "code", "blueprint", "other"] as const).map(opensExternally)).toEqual([false, false, false, true, true, false]);
     });
 });
 

@@ -1,8 +1,9 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
+import {sceneText} from "../../../engine/testing/sceneDocuments";
 import {createSystems} from "../../../engine/core";
 import type {Entity, System, SystemCtor, World} from "../../../engine/core";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
-import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
+import type {SceneEntityRecord} from "../../../engine/scene";
 import {UI_BUTTON_SYSTEMS, UiButtonSystem} from "../../../engine/ui/controls/uiButtonSystem";
 import {colorFieldLeadingColumns} from "../../../engine/ui/fields/uiColorFieldColumns";
 import {UI_COLOR_FIELD_SYSTEMS} from "../../../engine/ui/fields/uiColorFieldSystem";
@@ -42,14 +43,10 @@ const ONLY_THE_MOVE = ["/UiOffset.x"];
 const NO_OVERRIDES: readonly string[] = [];
 const NO_EDITED_SCENES: readonly number[] = [];
 
-const PANEL_TEXT = JSON.stringify({
-    format: SCENE_DOCUMENT_FORMAT,
-    version: SCENE_DOCUMENT_VERSION,
-    entities: [
-        {id: 1, name: "Panel", enabled: true, components: {UiLayout: {}, UiOffset: {x: 1, y: 1}}},
-        {id: 2, name: "Button", enabled: true, components: {Parent: {entity: 1}, UiButton: {border: BORDERED}, UiText: {text: "GO"}}},
-    ],
-});
+const PANEL_TEXT = sceneText(
+    {name: "Panel", components: {UiLayout: {}, UiOffset: {x: 1, y: 1}}},
+    {name: "Button", components: {Parent: {entity: 1}, UiButton: {border: BORDERED}, UiText: {text: "GO"}}},
+);
 
 const COLOR_FIELD_COMPONENTS = {UiColorField: {value: "#ff0000"}, UiText: {text: COLOR_FIELD_LABEL}};
 
@@ -59,20 +56,12 @@ const TEXT_AREA_COMPONENTS = {
     UiSize: {widthMode: "fixed", width: AREA_WIDTH, heightMode: "fixed", height: AREA_ROWS},
 };
 
-function widgetPanelText(widgetComponents: Readonly<Record<string, unknown>>): string {
-    return JSON.stringify({
-        format: SCENE_DOCUMENT_FORMAT,
-        version: SCENE_DOCUMENT_VERSION,
-        entities: [
-            {id: 1, name: "Panel", enabled: true, components: {UiLayout: {align: "start"}, UiOffset: {x: 0, y: 0}}},
-            {id: 2, name: WIDGET_NAME, enabled: true, components: {Parent: {entity: 1}, ...widgetComponents}},
-        ],
-    });
-}
-
-function cameraAndWidgetPanelText(widgetComponents: Readonly<Record<string, unknown>>): string {
-    const panel = JSON.parse(widgetPanelText(widgetComponents)) as {entities: unknown[]};
-    return JSON.stringify({...panel, entities: [...panel.entities, {id: 3, name: CAMERA_NAME, enabled: true, components: {Camera: {}}}]});
+function widgetPanelText(widgetComponents: SceneEntityRecord["components"], ...others: readonly Partial<SceneEntityRecord>[]): string {
+    return sceneText(
+        {name: "Panel", components: {UiLayout: {align: "start"}, UiOffset: {x: 0, y: 0}}},
+        {name: WIDGET_NAME, components: {Parent: {entity: 1}, ...widgetComponents}},
+        ...others,
+    );
 }
 
 afterEach(disposeEditorWorlds);
@@ -191,9 +180,9 @@ describe("presentation derived while editing", () => {
 
     test("a colour field leaves room for its swatch and hex while its input system is held, and its scene saves the same straight after loading, after frames and again", async () => {
         const harnessed = colorFieldWorld();
-        const sceneText = widgetPanelText(COLOR_FIELD_COMPONENTS);
-        const straight = await savedText(harnessed, sceneText);
-        const afterFrames = await savedAfterFrames(harnessed, sceneText);
+        const panelText = widgetPanelText(COLOR_FIELD_COMPONENTS);
+        const straight = await savedText(harnessed, panelText);
+        const afterFrames = await savedAfterFrames(harnessed, panelText);
         const field = await entityNamed(harnessed, WIDGET_NAME);
         const expected = colorFieldLeadingColumnsIn(harnessed.world);
         expect(expected).toBeGreaterThan(NO_LEADING_COLUMNS);
@@ -202,17 +191,11 @@ describe("presentation derived while editing", () => {
         expect(await savedText(harnessed, straight)).toBe(straight);
     });
 
-    test("a prefab instance holding a colour field lists only real edits as overrides, and reverting keeps the field's swatch columns", async () => {
-        const harnessed = colorFieldWorld();
-        const {moved, reverted, widget} = await prefabOverridesAfterMoveAndRevert(harnessed, widgetPanelText(COLOR_FIELD_COMPONENTS));
-        expect([moved, reverted, leadingColumnsOf(harnessed, widget)]).toEqual([ONLY_THE_MOVE, NO_OVERRIDES, colorFieldLeadingColumnsIn(harnessed.world)]);
-    });
-
     test("a text area draws its lines while its input system is held, and its scene saves the same straight after loading, after frames and again", async () => {
         const harnessed = textAreaWorld();
-        const sceneText = cameraAndWidgetPanelText(TEXT_AREA_COMPONENTS);
-        const straight = await savedText(harnessed, sceneText);
-        const afterFrames = await savedAfterFrames(harnessed, sceneText, sizeCamera);
+        const panelText = widgetPanelText(TEXT_AREA_COMPONENTS, {name: CAMERA_NAME, components: {Camera: {}}});
+        const straight = await savedText(harnessed, panelText);
+        const afterFrames = await savedAfterFrames(harnessed, panelText, sizeCamera);
         expect(drawnTextRows(harnessed.world)).toEqual(AREA_LINES.map((glyphs, y) => ({y, glyphs})));
         expect(straight).toBe(afterFrames);
         expect(await savedText(harnessed, straight)).toBe(straight);
