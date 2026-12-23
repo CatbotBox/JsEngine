@@ -1,6 +1,5 @@
 import type {Entity, World} from "@jsengine/engine/core";
 import {isVectorAxisMixed, NO_MIXED_AXES, UiVectorField, UiVectorFieldState, vectorAxisBit, vectorAxisValue} from "@jsengine/engine/ui";
-import {isShownRounding} from "./numberLimits";
 import {focusedOrPressed, widgetOf} from "./inspectorDrawer";
 
 export interface ShownVector {
@@ -30,9 +29,7 @@ export function showVector(world: World, entity: Entity, shown: ShownVector): bo
 export function editedVectorAxes(vector: Readonly<UiVectorField>, shown: ShownVector): number[] {
     const edited: number[] = [];
     shown.values.forEach((value, axis) => {
-        const now = vectorAxisValue(vector, axis);
-        const wasMixed = isVectorAxisMixed(shown, axis);
-        const changed = wasMixed ? !isVectorAxisMixed(vector, axis) : now !== value && !isShownRounding(now, value, vector.decimals);
+        const changed = isVectorAxisMixed(shown, axis) ? !isVectorAxisMixed(vector, axis) : vectorAxisValue(vector, axis) !== value;
         if (changed) edited.push(axis);
     });
     return edited;

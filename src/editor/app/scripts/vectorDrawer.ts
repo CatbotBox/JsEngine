@@ -1,4 +1,5 @@
 import type {Entity} from "@jsengine/engine/core";
+import {shortestFloat32} from "@jsengine/engine/math";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
 import {UiVectorField, vectorAxisValue} from "@jsengine/engine/ui";
 import type {EditorFieldValue} from "../../editorProtocol";
@@ -13,6 +14,7 @@ import {editedVectorAxes, showVector, shownVectorOf, vectorEditing} from "./vect
 import type {ShownVector} from "./vectorDrawerAxes";
 
 const VECTOR_STEP = 0.1;
+const EXACT = true;
 const UNUSED_AXIS_VALUE = 0;
 
 function shownVectorOfValues(values: readonly EditorFieldValue[], length: number): ShownVector {
@@ -20,7 +22,7 @@ function shownVectorOfValues(values: readonly EditorFieldValue[], length: number
     for (let axis = 0; axis < length; axis++) {
         const shared = sharedVectorAxis(values, axis);
         mixed.push(shared === undefined && values.length > 0);
-        numbers.push(numericOf(shared ?? componentOfIndex(values, axis)[0]));
+        numbers.push(shortestFloat32(numericOf(shared ?? componentOfIndex(values, axis)[0])));
     }
     return shownVectorOf(numbers, mixed);
 }
@@ -34,7 +36,7 @@ class VectorDrawer implements InspectorDrawer {
     public constructor(private readonly context: DrawerContext, private readonly length: number, values: readonly EditorFieldValue[]) {
         this.shown = shownVectorOfValues(values, length);
         const [x = UNUSED_AXIS_VALUE, y = UNUSED_AXIS_VALUE, z = UNUSED_AXIS_VALUE] = this.shown.values;
-        const field = Object.assign(new UiVectorField(), {axes: length, x, y, z, mixedAxes: this.shown.mixedAxes, step: VECTOR_STEP, decimals: NUMBER_DECIMALS});
+        const field = Object.assign(new UiVectorField(), {axes: length, x, y, z, mixedAxes: this.shown.mixedAxes, step: VECTOR_STEP, decimals: NUMBER_DECIMALS, exact: EXACT});
         this.vector = context.spawn("vector", [field, fillWidth()]);
         this.widgets = [this.vector];
     }

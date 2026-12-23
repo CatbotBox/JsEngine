@@ -45,6 +45,7 @@ export const PALETTE_INDEX_LIMIT = 256;
 export const DEFAULT_PALETTE_INDEX = 7;
 export const DEFAULT_RGB_TEXT = "#ffffff";
 export const EULER_DISPLAY_DECIMALS = 3;
+export const STORED_DEGREE_DECIMALS = 4;
 export const NO_ENTITY_OPTION_VALUE = "";
 export const NULL_STRING_PLACEHOLDER = "(none)";
 
@@ -127,12 +128,16 @@ export function parseIntegerText(text: string): ParsedFieldText {
     return valid(parsed + 0);
 }
 
+function storedDegrees(degrees: number): number {
+    return Number(degrees.toFixed(STORED_DEGREE_DECIMALS)) + 0;
+}
+
 export function eulerDegreesOfQuaternion(value: EditorFieldValue): EulerDegrees {
     if (!Array.isArray(value) || value.length !== QUATERNION_COMPONENT_COUNT) return UNREADABLE_ROTATION;
     const [x, y, z, w] = value.map(numberOfWire);
     if (x === undefined || y === undefined || z === undefined || w === undefined) return UNREADABLE_ROTATION;
     const euler = asFloat32Array(Quaternions.quatToEulerZYXInto(Vec3.alloc(), Vec4.alloc(x, y, z, w), IN_DEGREES));
-    return [euler[0], euler[1], euler[2]];
+    return [storedDegrees(euler[0]), storedDegrees(euler[1]), storedDegrees(euler[2])];
 }
 
 export function quaternionOfEulerDegrees(degrees: EulerDegrees): SceneJsonValue {

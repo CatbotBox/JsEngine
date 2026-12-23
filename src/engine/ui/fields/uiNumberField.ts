@@ -12,4 +12,5 @@ export class UiNumberField extends UiNodeComponent implements UiNumberValue {
     public max = DEFAULT_NUMBER_MAX;
     public step = 1;
     public decimals = 0;
+    public exact = false;
 }
