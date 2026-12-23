@@ -3,7 +3,7 @@ import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
-import {UiFocus} from "@jsengine/engine/ui";
+import {showUiNode, UiFocus} from "@jsengine/engine/ui";
 import {ShopBehindPage, ShopMenuAction} from "./components";
 import {CONFIG_FILE} from "./configFile";
 import {clickedMenuAction, focusedMenuAction, focusFirstMenuButton, moveMenuFocus} from "./menuButtons";
@@ -13,7 +13,6 @@ import {ShopPage, shopRunRequestsOf} from "./runRequests";
 import {playShopSound} from "./shopSounds";
 import {ShopSystem} from "./shopSystem";
 import {ShopTitleSystem} from "./titleMenu";
-import {setUiShown} from "./uiWrites";
 import {ShopConfig} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
@@ -113,6 +112,6 @@ export abstract class ShopPageSystem extends ShopSystem {
     }
 
     private showBehindPage(shown: boolean): void {
-        this._behindPage.stream(BEHIND_PAGE, ENTITIES_INCLUDING_DISABLED).forEach(({entity}) => setUiShown(this.world, entity, shown));
+        this._behindPage.stream(BEHIND_PAGE, ENTITIES_INCLUDING_DISABLED).forEach(({entity}) => showUiNode(this.world, entity, shown));
     }
 }

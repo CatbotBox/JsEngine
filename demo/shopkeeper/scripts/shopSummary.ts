@@ -1,8 +1,8 @@
 import type {World} from "@jsengine/engine/core";
+import {hintTextFor} from "@jsengine/engine/input";
 import type {InputDevice} from "@jsengine/engine/input";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {NOT_RANKED} from "@jsengine/engine/saveData";
-import {hintTextFor} from "./controlHints";
 import {difficultyOf} from "./runOptions";
 import {FIRST_RANK} from "./shopRecords";
 import {NO_ITEM, unitsIn} from "./goods";

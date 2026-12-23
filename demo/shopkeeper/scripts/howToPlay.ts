@@ -1,13 +1,12 @@
 import {INCLUDING_DISABLED, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {lastInputDeviceOf} from "@jsengine/engine/input";
+import {hintTextFor, lastInputDeviceOf} from "@jsengine/engine/input";
 import type {PrefabAsset} from "@jsengine/engine/scene";
+import {showUiNode, writeUiText} from "@jsengine/engine/ui";
 import {ShopHowToPlay, ShopMenuAction} from "./components";
-import {hintTextFor} from "./controlHints";
 import {ShopPageSystem} from "./menuPage";
 import type {PageInput} from "./menuPage";
 import {ShopPage} from "./runRequests";
-import {setUiShown, showUiText} from "./uiWrites";
 import {ShopConfig} from "../generated/config";
 
 const PANELS = {panel: ShopHowToPlay};
@@ -65,14 +64,14 @@ export class ShopHowToPlaySystem extends ShopPageSystem {
     private showPage(panel: Readonly<ShopHowToPlay>): void {
         const {pages, controls} = this.world.resources.get(ShopConfig).howToPlay, page = pages[this._page], device = lastInputDeviceOf(this.world);
         const showsControls = page === undefined;
-        showUiText(this.world, panel.title, `How to play: ${page?.title ?? controls.title}`);
-        showUiText(this.world, panel.text, page?.text ?? "");
-        showUiText(this.world, panel.page, `Page ${this._page + PAGE_NUMBER_OFFSET} of ${this.pageCount()}`);
-        showUiText(this.world, panel.actions, controls.actions);
-        showUiText(this.world, panel.buttons, hintTextFor(controls.buttons, device));
-        showUiText(this.world, panel.note, hintTextFor(controls.note, device));
-        setUiShown(this.world, panel.text, !showsControls);
-        setUiShown(this.world, panel.controls, showsControls);
-        setUiShown(this.world, panel.note, showsControls);
+        writeUiText(this.world, panel.title, `How to play: ${page?.title ?? controls.title}`);
+        writeUiText(this.world, panel.text, page?.text ?? "");
+        writeUiText(this.world, panel.page, `Page ${this._page + PAGE_NUMBER_OFFSET} of ${this.pageCount()}`);
+        writeUiText(this.world, panel.actions, controls.actions);
+        writeUiText(this.world, panel.buttons, hintTextFor(controls.buttons, device));
+        writeUiText(this.world, panel.note, hintTextFor(controls.note, device));
+        showUiNode(this.world, panel.text, !showsControls);
+        showUiNode(this.world, panel.controls, showsControls);
+        showUiNode(this.world, panel.note, showsControls);
     }
 }

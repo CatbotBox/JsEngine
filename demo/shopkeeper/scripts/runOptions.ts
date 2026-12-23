@@ -1,6 +1,6 @@
 import type {World} from "@jsengine/engine/core";
+import {wrappedIndex} from "@jsengine/engine/math";
 import {CONFIG_FILE} from "./configFile";
-import {wrappedIndex} from "./wrappedIndex";
 import {ShopConfig, ShopState} from "../generated/config";
 import type {Difficulty} from "../generated/config";
 
