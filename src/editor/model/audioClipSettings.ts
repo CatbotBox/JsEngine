@@ -14,10 +14,6 @@ export async function settingsFilePreloads(files: Pick<ProjectFileOperations, "l
     return parseAudioClipSidecar(new TextDecoder().decode(await files.read(settingsPath)), settingsPath).preload;
 }
 
-export function clipPreloads(files: Pick<ProjectFileOperations, "list" | "read">, clipPath: string): Promise<boolean> {
-    return settingsFilePreloads(files, normalizeProjectPath(audioClipSidecarPathOf(normalizeProjectPath(clipPath))));
-}
-
 export function writeClipPreload(files: ProjectFileOperations, clipPath: string, preload: boolean): Promise<UndoCommand> {
     return writeFileForUndo(files, clipPreloadLabel(clipPath, preload), audioClipSidecarPathOf(normalizeProjectPath(clipPath)), serializeAudioClipSidecar({preload}));
 }

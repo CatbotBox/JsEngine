@@ -76,6 +76,9 @@ const BLUEPRINT_REPORT: BlueprintReport = {
 const TOOLCHAIN_SERVER_EXITED = "jsengine toolchain-server exited with 1";
 const SOURCE_CHANGE_NOTICE_MS = 5_000;
 const POLL_INTERVAL_MS = 20;
+const WATCH_MARKER = "watched";
+const WATCH_MARKER_INTERVAL_MS = 500;
+const WATCHING_TEST_TIMEOUT_MS = 20_000;
 const UNFINISHED_SAVE = ".jsengine-0123456789abcdef.saving";
 const LONG_AGO = new Date(0);
 const SIMULTANEOUS_SAVE_ROUNDS = 10;
@@ -248,6 +251,28 @@ function changedPathsOf(response: Response): {next(): Promise<readonly string[]>
             return changes.shift()!;
         },
     };
+}
+
+async function changesOf(id: string): Promise<{next(): Promise<readonly string[]>}> {
+    const changes = changedPathsOf(await request(`${id}/events`));
+    const markers: string[] = [];
+    const reported = new Set<string>();
+    const writeMarker = () => {
+        markers.push(`${WATCH_MARKER}${markers.length}`);
+        fs.writeFileSync(path.join(folder, markers[markers.length - 1]), "");
+    };
+    const readReport = async () => {
+        for (const changed of await changes.next()) reported.add(changed);
+    };
+    writeMarker();
+    const repeating = setInterval(writeMarker, WATCH_MARKER_INTERVAL_MS);
+    try {
+        while (!markers.some(marker => reported.has(marker))) await readReport();
+    } finally {
+        clearInterval(repeating);
+    }
+    while (!reported.has(markers[markers.length - 1])) await readReport();
+    return changes;
 }
 
 async function packaged(id: string): Promise<PackageResult> {
@@ -481,15 +506,17 @@ describe("project server", () => {
         fs.mkdirSync(path.dirname(path.join(folder, STARTER_SCENE_FILE)));
         for (const file of saved) fs.writeFileSync(path.join(folder, file), "{}");
         const {id} = await opened(folder);
-        const changes = changedPathsOf(await request(`${id}/events`));
+        const changes = await changesOf(id);
+        const listedPaths = async () => (await (await request(`${id}/files`)).json() as {path: string}[]).map(entry => entry.path).sort();
+        const listedBefore = await listedPaths();
+        expect([...saved, path.dirname(STARTER_SCENE_FILE)].filter(file => !listedBefore.includes(file))).toEqual([]);
         fs.writeFileSync(path.join(folder, UNFINISHED_SAVE), "{");
         for (const file of saved) {
             await request(`${id}/file/${file}`, {method: "PUT", body: SAVED_TEXT});
             expect(await changes.next()).toEqual([file]);
         }
-        const listed = await (await request(`${id}/files`)).json() as {path: string}[];
-        expect(listed.map(entry => entry.path).sort()).toEqual([PROJECT_MANIFEST_FILE, path.dirname(STARTER_SCENE_FILE), STARTER_SCENE_FILE].sort());
-    });
+        expect(await listedPaths()).toEqual(listedBefore);
+    }, WATCHING_TEST_TIMEOUT_MS);
 
     test("requests from another origin or host are refused", async () => {
         const {id} = await opened(folder);
@@ -796,33 +823,32 @@ describe("project server toolchain server", () => {
             });
         }
 
-        async function builtAndWatched(name: string): Promise<OpenProjectResult> {
+        async function watchAndBuild(name: string): Promise<void> {
             const project = await createProject(name);
             writeSystems(SYSTEMS_WITHOUT_PHYSICS);
+            await changesOf(project.id);
             expect("workerUrl" in await buildProject(project.id)).toBe(true);
-            await request(`${project.id}/events`);
-            return project;
         }
 
         test("regenerates, and a changed generated file rebuilds the game", async () => {
             const started = serverRegeneratingTo(SYSTEMS_WITH_PHYSICS, writeBundle());
-            await builtAndWatched("Collider");
+            await watchAndBuild("Collider");
             fs.writeFileSync(path.join(folder, STARTER_SCENE_FILE), SCENE_WITH_COLLIDER);
 
             expect(await becomesTrue(() => opsOf(started[0]).length === 3, SAVE_NOTICE_MS)).toBe(true);
             expect(opsOf(started[0])).toEqual(["build-editor", "generate", "build-editor"]);
-        });
+        }, WATCHING_TEST_TIMEOUT_MS);
 
         test("regenerates, and generated files that stay the same rebuild nothing", async () => {
             const started = serverRegeneratingTo(SYSTEMS_WITHOUT_PHYSICS, writeBundle());
-            await builtAndWatched("Plain");
+            await watchAndBuild("Plain");
             fs.writeFileSync(path.join(folder, STARTER_SCENE_FILE), SCENE_WITHOUT_COLLIDER);
 
             expect(await becomesTrue(() => opsOf(started[0]).includes("generate"), SAVE_NOTICE_MS)).toBe(true);
             await new Promise(resolveWait => setTimeout(resolveWait, SETTLE_AFTER_GENERATE_MS));
             expect(opsOf(started[0])).toEqual(["build-editor", "generate"]);
             expect(fs.readFileSync(path.join(folder, SYSTEMS_FILE), "utf8")).toBe(SYSTEMS_WITHOUT_PHYSICS);
-        });
+        }, WATCHING_TEST_TIMEOUT_MS);
     });
 
     describe("saving a blueprint", () => {
@@ -841,15 +867,15 @@ describe("project server toolchain server", () => {
                 replyTo(request, fake, {...builtReport(bundle) as object, generatedFiles: [BLUEPRINT_MODULE]});
             });
             const project = await createProject("Blueprint");
+            await changesOf(project.id);
             expect("workerUrl" in await buildProject(project.id)).toBe(true);
-            await request(`${project.id}/events`);
             fs.mkdirSync(path.join(folder, path.dirname(BLUEPRINT_FILE)), {recursive: true});
             fs.writeFileSync(path.join(folder, BLUEPRINT_FILE), "{}");
 
             expect(await becomesTrue(() => started[0].requests.length === 2, SAVE_NOTICE_MS)).toBe(true);
             await new Promise(resolveWait => setTimeout(resolveWait, SETTLE_AFTER_BUILD_MS));
             expect(started[0].requests.map(each => each.op)).toEqual(["build-editor", "build-editor"]);
-        });
+        }, WATCHING_TEST_TIMEOUT_MS);
     });
 
     test("blueprint-report sends the graph's project path and unsaved text to the toolchain server and answers its report", async () => {

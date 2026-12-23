@@ -48,6 +48,8 @@ const HTTP_OK = 200;
 const HTTP_NOT_FOUND = 404;
 const SHARED_PORT = 8090;
 const SCENE_TEXT = "{\"entities\": []}\n";
+const EDITOR_SITE = "app";
+const EDITOR_PAGE = `${EDITOR_SITE}/?backend=gpu`;
 const EDITOR_PAGE_TEXT = "<!doctype html><title>editor</title>";
 const EVENT_TIMEOUT_MS = 5_000;
 const CODE = {code: "ABCDEFGHJKMN", expiresAtMs: 0};
@@ -89,7 +91,8 @@ beforeEach(async () => {
     fs.writeFileSync(path.join(folder, PROJECT_MANIFEST_FILE), JSON.stringify({name: "Listened"}));
     fs.mkdirSync(path.join(folder, "scenes"));
     fs.writeFileSync(path.join(folder, "scenes", "main.scene.json"), SCENE_TEXT);
-    fs.writeFileSync(path.join(dist, "editor.html"), EDITOR_PAGE_TEXT);
+    fs.mkdirSync(path.join(dist, EDITOR_SITE));
+    fs.writeFileSync(path.join(dist, EDITOR_SITE, "index.html"), EDITOR_PAGE_TEXT);
     server = createProjectServer({bun: {unavailableReason: "no bun in tests"}, browse: false});
     projectId = (await server.openProject(folder)).id;
     share = new ProjectShare({server, projectId, builds: SharedBuilds.Refused, isLocalAddress: () => false});
@@ -105,7 +108,7 @@ afterEach(() => {
 
 describe("the share listener", () => {
     test("serves the web editor's files to anyone and the project API only to paired clients", async () => {
-        const page = await fetch(`${base()}/editor.html`);
+        const page = await fetch(`${base()}/${EDITOR_PAGE}`);
         expect([page.status, await page.text()]).toEqual([HTTP_OK, EDITOR_PAGE_TEXT]);
         expect((await fetch(`${base()}/missing.js`)).status).toBe(HTTP_NOT_FOUND);
         expect((await fetch(`${base()}/__project/${projectId}/files`)).status).toBe(HTTP_UNAUTHORIZED);
@@ -137,9 +140,9 @@ describe("the share listener", () => {
         try {
             const origin = `${HTTPS_SCHEME}://${LOOPBACK}:${secure.port}`;
             expect(secure.scheme).toBe(HTTPS_SCHEME);
-            expect(await httpsText(`${origin}/editor.html`, tls.certificate)).toEqual({status: HTTP_OK, text: EDITOR_PAGE_TEXT});
+            expect(await httpsText(`${origin}/${EDITOR_PAGE}`, tls.certificate)).toEqual({status: HTTP_OK, text: EDITOR_PAGE_TEXT});
             expect((await httpsText(`${origin}/__project/${projectId}/files`, tls.certificate)).status).toBe(HTTP_UNAUTHORIZED);
-            const untrusted = await fetch(`${origin}/editor.html`).then(() => "answered", () => "refused");
+            const untrusted = await fetch(`${origin}/${EDITOR_PAGE}`).then(() => "answered", () => "refused");
             expect(untrusted).toBe("refused");
             expect(certificateFingerprint(tls.certificate)).toBe(TLS_FINGERPRINT);
         } finally {
@@ -166,11 +169,11 @@ describe("the share banner", () => {
     });
 
     test("names the URLs, the connect command, both codes, the builds and warns that traffic is unencrypted", () => {
-        const lines = shareBannerLines({projectName: "Game", baseUrls: ["http://192.168.1.20:8090"], pagePathOrNone: "editor.html", code: CODE, guestCode: GUEST_CODE, builds: SharedBuilds.Refused, laterCodes: LaterPairingCodes.Printed});
+        const lines = shareBannerLines({projectName: "Game", baseUrls: ["http://192.168.1.20:8090"], pagePathOrNone: EDITOR_PAGE, code: CODE, guestCode: GUEST_CODE, builds: SharedBuilds.Refused, laterCodes: LaterPairingCodes.Printed});
         expect(lines.slice(0, 5)).toEqual([
             "Sharing Game with editors on other machines:",
-            "  web editor:    http://192.168.1.20:8090/editor.html",
-            "  other editors: jsengine edit --target terminal|window --connect http://192.168.1.20:8090 --code ABCD-EFGH-JKMN",
+            `  web editor:    http://192.168.1.20:8090/${EDITOR_PAGE}`,
+            "  other editors: jsengine edit --target window --backend gpu --connect http://192.168.1.20:8090 --code ABCD-EFGH-JKMN",
             "  pairing code:  ABCD-EFGH-JKMN (one use, for 10 minutes; a new code prints here after each use)",
             "  guest code:    PQRS-TUVW-XYZ2 (read-only: a guest follows the session, chats and plays locally but changes nothing; one use, for 10 minutes; a new code prints here after each use)",
         ]);
@@ -183,9 +186,21 @@ describe("the share banner", () => {
         expect(terminal.some(line => line.includes("may build, generate and package"))).toBe(true);
     });
 
+    test("offers the editors that can show the sharing editor's build, and every editor once they may build", () => {
+        const offered = (pagePathOrNone: string | undefined, builds: SharedBuilds): string | undefined =>
+            shareBannerLines({projectName: "Game", baseUrls: ["http://192.168.1.20:8090"], pagePathOrNone, code: CODE, guestCode: GUEST_CODE, builds, laterCodes: NO_RENEWALS})
+                .find(line => line.includes("other editors"))?.split(" --connect")[0];
+        expect([offered("app/?backend=cells", SharedBuilds.Refused), offered("app/?backend=pixels", SharedBuilds.Refused), offered("app/?backend=gpu", SharedBuilds.Allowed), offered(undefined, SharedBuilds.Refused)]).toEqual([
+            "  other editors: jsengine edit --target terminal|window --backend cells",
+            "  other editors: jsengine edit --target window --backend pixels",
+            "  other editors: jsengine edit --target terminal|window",
+            "  other editors: jsengine edit --target terminal",
+        ]);
+    });
+
     test("over TLS it prints the certificate fingerprint and puts the pin into the connect command", () => {
         const lines = shareBannerLines({projectName: "Game", baseUrls: ["https://192.168.1.20:8090"], code: CODE, guestCode: GUEST_CODE, builds: SharedBuilds.Refused, laterCodes: NO_RENEWALS, fingerprintOrNone: TLS_FINGERPRINT});
-        expect(lines.includes(`  other editors: jsengine edit --target terminal|window --connect https://192.168.1.20:8090 --code ABCD-EFGH-JKMN --fingerprint ${TLS_FINGERPRINT}`)).toBe(true);
+        expect(lines.includes(`  other editors: jsengine edit --target terminal --connect https://192.168.1.20:8090 --code ABCD-EFGH-JKMN --fingerprint ${TLS_FINGERPRINT}`)).toBe(true);
         expect(lines.includes(`  TLS:           HTTPS and WSS; certificate SHA-256 fingerprint ${TLS_FINGERPRINT}`)).toBe(true);
         expect(lines.some(line => line.includes("not encrypted"))).toBe(false);
     });

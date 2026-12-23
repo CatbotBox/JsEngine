@@ -3,7 +3,6 @@ import type {EditorNetworkStats} from "../editorProtocol";
 import type {EditorPlaySession, EditorPlaySessionRole} from "./editorSession";
 
 export interface NetworkSessionLine {
-    readonly role: EditorPlaySessionRole;
     readonly connected: boolean;
     readonly text: string;
 }
@@ -43,9 +42,8 @@ function connectionText(role: EditorPlaySessionRole, connectionCount: number): s
 }
 
 export function networkSessionLine(session: Pick<EditorPlaySession, "label" | "role">, stats: EditorNetworkStats | null): NetworkSessionLine {
-    if (stats === null) return {role: session.role, connected: false, text: [session.label, STARTING_TEXT].join(SEPARATOR)};
+    if (stats === null) return {connected: false, text: [session.label, STARTING_TEXT].join(SEPARATOR)};
     return {
-        role: session.role,
         connected: stats.connectionCount > NO_CONNECTIONS,
         text: [session.label, connectionText(session.role, stats.connectionCount), formatNetworkStats(networkStatsOf(stats))].join(SEPARATOR),
     };

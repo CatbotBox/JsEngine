@@ -10,9 +10,6 @@ export type FieldCommitOutcome =
     | {readonly kind: "failed"}
     | {readonly kind: "stored", readonly values: readonly EditorFieldValue[]};
 
-export const TYPING = true;
-export const NOT_TYPING = false;
-
 const UNCHANGED: FieldCommitOutcome = {kind: "unchanged"};
 const FAILED: FieldCommitOutcome = {kind: "failed"};
 
@@ -33,8 +30,8 @@ export function numericOf(value: EditorFieldValue | undefined): number {
     return numberOfWire(value as SceneJsonValue) ?? Number.NaN;
 }
 
-export function showsStoredValues(editing: boolean, coalesceKey: string | undefined, typing: boolean): boolean {
-    return !editing || (coalesceKey !== undefined && !typing);
+export function showsStoredValues(editing: boolean, coalesceKey: string | undefined): boolean {
+    return !editing || coalesceKey !== undefined;
 }
 
 export class FieldValueEdits {
@@ -48,9 +45,9 @@ export class FieldValueEdits {
         return !editing;
     }
 
-    public async commit(mapped: readonly SceneJsonValue[], coalesceKey: string | undefined, typing: boolean): Promise<FieldCommitOutcome> {
+    public async commit(mapped: readonly SceneJsonValue[], coalesceKey: string | undefined): Promise<FieldCommitOutcome> {
         const unchanged = mapped.every((value, index) => fieldValuesEqual(value, this.values[index]));
-        if (unchanged && (typing || coalesceKey === undefined)) return UNCHANGED;
+        if (unchanged && coalesceKey === undefined) return UNCHANGED;
         const before = this.values;
         this.values = mapped;
         const stored = await this.commitValues(before, mapped, coalesceKey);

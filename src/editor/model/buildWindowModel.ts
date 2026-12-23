@@ -21,7 +21,6 @@ export interface RunningBuild {
 }
 
 export interface FeatureProblemView {
-    readonly bundle: string;
     readonly feature: string;
     readonly symbol: string;
     readonly location: string;
@@ -52,7 +51,7 @@ const PACKAGE_COMMAND = `jsengine package --target ${PACKAGED_TARGET}`;
 const MANIFEST_PROBLEM = `${PROJECT_MANIFEST_FILE} has problems, so every target is listed; fix it in Project Settings`;
 const MANIFEST_UNREADABLE = `Could not read ${PROJECT_MANIFEST_FILE}, so every target is listed`;
 
-export function buildCommandText(target: ProjectTarget): string {
+function buildCommandText(target: ProjectTarget): string {
     return `jsengine build --target ${target}`;
 }
 
@@ -63,9 +62,8 @@ export function buildTargetsOf(manifestText: string | undefined): BuildTargetLis
     return {targets: declaredTargets(validation.manifest.targets)};
 }
 
-function problemView(bundle: string, problem: FeatureProblem): FeatureProblemView {
+function problemView(problem: FeatureProblem): FeatureProblemView {
     return {
-        bundle,
         feature: missingFeaturesText(problem.missing),
         symbol: problem.symbol,
         location: [problem.file, problem.line, problem.column].join(LOCATION_SEPARATOR),
@@ -81,7 +79,7 @@ function reportSummary(report: TargetFeatureReport, problemCount: number): strin
 }
 
 export function targetReportView(report: TargetFeatureReport): TargetReportView {
-    const problems = report.bundles.flatMap(bundle => bundle.problems.map(problem => problemView(bundle.bundle, problem)));
+    const problems = report.bundles.flatMap(bundle => bundle.problems.map(problemView));
     return {target: report.target, ok: report.ok, summary: reportSummary(report, problems.length), problems, errors: report.errors};
 }
 
@@ -89,10 +87,6 @@ export function featureProblemText(target: ProjectTarget, problem: FeatureProble
     const importers = problem.chain.slice(0, -1);
     const via = importers.length === 0 ? "" : `, via ${importers.join(CHAIN_SEPARATOR)}`;
     return `${target} lacks ${problem.feature}: ${problem.location} uses ${problem.symbol}${via}`;
-}
-
-export function chainText(chain: readonly string[]): string {
-    return chain.join(CHAIN_SEPARATOR);
 }
 
 export function targetReportConsoleLines(result: TargetReportResult): ConsoleLine[] {
@@ -125,14 +119,8 @@ export class BuildWindowModel {
     public running: RunningBuild | undefined;
     public packaged: boolean | undefined;
     private readonly reports = new Map<ProjectTarget, TargetReportView>();
-    private readonly listeners = new Set<() => void>();
 
     public constructor(private readonly services: BuildWindowServices) {
-    }
-
-    public onChange(listener: () => void): () => void {
-        this.listeners.add(listener);
-        return () => this.listeners.delete(listener);
     }
 
     public reportOf(target: ProjectTarget): TargetReportView | undefined {
@@ -145,7 +133,6 @@ export class BuildWindowModel {
         this.targets = list.targets;
         this.targetsProblem = list.problem;
         this.loaded = true;
-        this.changed();
     }
 
     public async build(target: ProjectTarget): Promise<void> {
@@ -165,41 +152,31 @@ export class BuildWindowModel {
     private async exclusively(work: () => Promise<void>): Promise<void> {
         if (this.busy) return;
         this.busy = true;
-        this.changed();
         try {
             await work();
         } finally {
             this.busy = false;
             this.running = undefined;
-            this.changed();
         }
     }
 
     private async runBuild(target: ProjectTarget): Promise<void> {
         this.running = {target, action: "build"};
-        this.changed();
         this.services.log("info", `${buildCommandText(target)}…`);
         const result = await this.services.targetReport(target).catch(error => failedTargetReport(target, error));
         this.reports.set(target, targetReportView(result.report));
         this.logLines(targetReportConsoleLines(result));
-        this.changed();
     }
 
     private async runPackage(): Promise<void> {
         this.running = {target: PACKAGED_TARGET, action: "package"};
-        this.changed();
         this.services.log("info", `${PACKAGE_COMMAND}…`);
         const result = await this.services.packageProject().catch((error): PackageResult => ({ok: false, output: [errorText(error)]}));
         this.packaged = result.ok;
         this.logLines(packageConsoleLines(result));
-        this.changed();
     }
 
     private logLines(lines: readonly ConsoleLine[]): void {
         for (const line of lines) this.services.log(line.level, line.text);
-    }
-
-    private changed(): void {
-        for (const listener of this.listeners) listener();
     }
 }

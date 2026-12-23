@@ -86,14 +86,8 @@ export class ProjectSettingsModel {
     public readonly changedOnDisk = new Set<ProjectSettingsDocument>();
     public saving = false;
     public revision = 0;
-    private readonly listeners = new Set<() => void>();
 
     public constructor(private readonly services: ProjectSettingsServices, private keptOrNone?: KeptProjectSettings) {
-    }
-
-    public onChange(listener: () => void): () => void {
-        this.listeners.add(listener);
-        return () => this.listeners.delete(listener);
     }
 
     public get manifestDirty(): boolean {
@@ -149,7 +143,6 @@ export class ProjectSettingsModel {
         await this.loadInputMap();
         await this.loadNetwork();
         this.restoreKept();
-        this.changed();
     }
 
     public changesToKeep(): KeptProjectSettings | undefined {
@@ -166,27 +159,23 @@ export class ProjectSettingsModel {
         const network = this.network;
         if (network.kind !== "loaded") return;
         this.network = {...network, draft};
-        this.changed();
     }
 
     public setManifestDraft(draft: ManifestDraft): void {
         const manifest = this.manifest;
         if (manifest?.kind !== "loaded") return;
         this.manifest = {...manifest, draft};
-        this.changed();
     }
 
     public setInputMapDraft(draft: InputMapDraft): void {
         const inputMap = this.inputMap;
         if (inputMap.kind !== "loaded") return;
         this.inputMap = {...inputMap, draft};
-        this.changed();
     }
 
     public async save(): Promise<boolean> {
         if (!this.savable) return false;
         this.saving = true;
-        this.changed();
         try {
             if (this.networkDirty) await this.saveNetwork();
             if (this.inputMapDirty) await this.saveInputMap();
@@ -198,7 +187,6 @@ export class ProjectSettingsModel {
             return false;
         } finally {
             this.saving = false;
-            this.changed();
         }
     }
 
@@ -230,7 +218,6 @@ export class ProjectSettingsModel {
         if (changed.has(PROJECT_MANIFEST_FILE)) await this.manifestChangedOnDisk();
         const inputMap = this.inputMap;
         if (inputMap.kind !== "unbound" && changed.has(inputMap.path)) await this.inputMapChangedOnDisk();
-        this.changed();
     }
 
     private restoreKept(): void {
@@ -251,10 +238,6 @@ export class ProjectSettingsModel {
             else lost.push("network");
         }
         for (const tab of lost) this.services.report("warn", `The unsaved changes on the ${PROJECT_SETTINGS_TAB_LABELS[tab]} tab were dropped, because its settings could not be read`);
-    }
-
-    private changed(): void {
-        for (const listener of [...this.listeners]) listener();
     }
 
     private async refreshFiles(): Promise<void> {
@@ -372,7 +355,6 @@ export class ProjectSettingsModel {
         this.revision++;
         this.changedOnDisk.delete("manifest");
         this.services.report("info", `Saved ${PROJECT_MANIFEST_FILE}`);
-        this.changed();
     }
 
     private async afterManifestSaved(): Promise<void> {

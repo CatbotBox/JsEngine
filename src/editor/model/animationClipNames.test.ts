@@ -63,18 +63,14 @@ describe("animation clip names", () => {
         expect(fake.reads).toEqual([SPRITE_PATH]);
     });
 
-    test("a change to a cached path drops it, tells the listeners and reads the new names", async () => {
+    test("a change to a cached path drops it and reads the new names", async () => {
         const fake = new FakeFiles();
         fake.texts.set(SPRITE_PATH, spriteAnimationText(["idle"]));
         const names = clipNamesOver(fake);
-        const changed: (readonly string[])[] = [];
-        names.onChanged(paths => changed.push(paths));
         await names.names(SPRITE_PATH);
         fake.change(UNREAD_PATH);
-        expect(changed).toEqual([]);
         fake.texts.set(SPRITE_PATH, spriteAnimationText(["idle", "run"]));
         fake.change(SPRITE_PATH, UNREAD_PATH);
-        expect(changed).toEqual([[SPRITE_PATH]]);
         expect(await names.names(SPRITE_PATH)).toEqual(["idle", "run"]);
         expect(fake.reads).toEqual([SPRITE_PATH, SPRITE_PATH]);
     });

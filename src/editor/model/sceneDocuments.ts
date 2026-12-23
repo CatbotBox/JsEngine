@@ -509,10 +509,6 @@ export class SceneDocuments {
         for (const entry of tab.loadedScenes()) if (!entry.dirty) entry.savedContentOrUnknown = await this.contentInWorld(tab, entry);
     }
 
-    public async instancesUpdated(): Promise<void> {
-        await this.rememberUneditedContents(this.tabs.active);
-    }
-
     public leavingHistoryPosition(): void {
         const tab = this.tabs.active;
         for (const entry of tab.unchangedScenes()) entry.savedAt.add(tab.history.undo.position);

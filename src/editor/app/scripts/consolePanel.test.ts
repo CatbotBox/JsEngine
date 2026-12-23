@@ -28,7 +28,7 @@ class AnsweringStackMapper implements StackMapper {
     private readonly answers: ((lines: readonly StackLine[]) => void)[] = [];
 
     public mapStack(stack: string): Promise<readonly StackLine[]> {
-        return new Promise(resolve => this.answers.push(resolve)).then(() => stack.split("\n").map(line => line === BUNDLE_FRAME ? {text: MAPPED_FRAME, bundleFrame: line} : {text: line, bundleFrame: undefined}));
+        return new Promise(resolve => this.answers.push(resolve)).then(() => stack.split("\n").map(line => line === BUNDLE_FRAME ? {text: MAPPED_FRAME} : {text: line}));
     }
 
     public answerAll(): void {
@@ -184,7 +184,7 @@ describe("the editor app's Console panel", () => {
         expect([selection.selected, texts()]).toEqual([[], ["fresh"]]);
     });
 
-    test("level toggles, search, Collapse and Clear filter the rows the way the DOM console does", () => {
+    test("level toggles, search, Collapse and Clear filter the rows", () => {
         log("log", "loaded scene");
         log("warn", "scene missing camera");
         log("warn", "scene missing camera");

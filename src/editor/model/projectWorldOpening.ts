@@ -33,7 +33,7 @@ export interface OpenedProjectWorld extends GameCodeBuild {
     build(gameTarget: GameTarget): Promise<BuildProjectResult>;
 }
 
-export const NO_PROJECT_SERVER = "No project server answers here: the editor app opens projects under jsengine edit --app";
+export const NO_PROJECT_SERVER = "No project server answers here: the editor opens projects under jsengine edit";
 
 const PROBLEM_SEPARATOR = "; ";
 const LINE_BREAK = "\n";

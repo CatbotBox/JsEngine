@@ -25,8 +25,3 @@ export function addableDockPanels(layout: DockLayout<DockPanelId>): DockPanelId[
         return isInstancedDockPanelKind(kind) ? [nextDockPanelInstance(kind, open)] : [];
     });
 }
-
-export function releasedDockPanels(layout: DockLayout<DockPanelId>, panels: Iterable<DockPanelId>): DockPanelId[] {
-    const open = new Set(openDockPanels(layout));
-    return [...panels].filter(panel => !isFirstDockPanelInstance(panel) && !open.has(panel));
-}

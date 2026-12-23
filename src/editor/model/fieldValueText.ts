@@ -6,13 +6,13 @@ import {isSceneJsonObject} from "../../engine/scene/sceneDocument";
 import type {NumberFieldOptions, SceneJsonValue} from "../../engine/scene";
 import type {EditorFieldValue, InlineSpriteImageSummary, StructFieldDescription} from "../editorProtocol";
 
-export type ParsedFieldText =
+type ParsedFieldText =
     | {readonly valid: true, readonly value: SceneJsonValue}
     | {readonly valid: false, readonly reason: string};
 
 export type EulerDegrees = readonly [x: number, y: number, z: number];
 
-export type TextColorMode = "default" | "palette" | "rgb";
+type TextColorMode = "default" | "palette" | "rgb";
 
 export const TEXT_COLOR_MODES: readonly TextColorMode[] = ["default", "palette", "rgb"];
 export const TEXT_COLOR_PLACEHOLDERS: Readonly<Record<TextColorMode, string>> = {default: "", palette: "0-255", rgb: "#rrggbb"};
@@ -31,11 +31,6 @@ export interface InlineImageSize {
     readonly height: number;
 }
 
-export interface SliderRange {
-    readonly min: number;
-    readonly max: number;
-}
-
 export const VEC3_COMPONENT_COUNT = 3;
 export const QUATERNION_COMPONENT_COUNT = 4;
 export const NOT_A_NUMBER_WIRE = "NaN";
@@ -46,7 +41,6 @@ export const DEFAULT_PALETTE_INDEX = 7;
 export const DEFAULT_RGB_TEXT = "#ffffff";
 export const EULER_DISPLAY_DECIMALS = 3;
 export const STORED_DEGREE_DECIMALS = 4;
-export const NO_ENTITY_OPTION_VALUE = "";
 export const NULL_STRING_PLACEHOLDER = "(none)";
 
 const DEFAULT_TEXT_COLOR_WIRE = "default";
@@ -99,35 +93,6 @@ export function numberText(value: EditorFieldValue): string {
     return fallbackText(value);
 }
 
-// Stored values are float32: show the shortest decimal that rounds back to the same float32, not its float64 expansion.
-export function float32Text(value: number): string {
-    return String(shortestFloat32(value));
-}
-
-export function parseNumberText(text: string): ParsedFieldText {
-    const trimmed = text.trim();
-    if (NON_FINITE_BY_WIRE.has(trimmed)) return valid(trimmed);
-    const parsed = Number(trimmed);
-    if (trimmed.length === 0 || !Number.isFinite(parsed)) {
-        return invalid(`"${trimmed}" is not a number (digits, ${NOT_A_NUMBER_WIRE}, ${POSITIVE_INFINITY_WIRE} or ${NEGATIVE_INFINITY_WIRE})`);
-    }
-    return valid(parsed + 0);
-}
-
-export function parseFiniteNumberText(text: string): ParsedFieldText {
-    const trimmed = text.trim();
-    const parsed = Number(trimmed);
-    if (trimmed.length === 0 || !Number.isFinite(parsed)) return invalid(`"${trimmed}" is not a finite number`);
-    return valid(parsed + 0);
-}
-
-export function parseIntegerText(text: string): ParsedFieldText {
-    const trimmed = text.trim();
-    const parsed = Number(trimmed);
-    if (trimmed.length === 0 || !Number.isInteger(parsed)) return invalid(`"${trimmed}" is not a whole number`);
-    return valid(parsed + 0);
-}
-
 function storedDegrees(degrees: number): number {
     return Number(degrees.toFixed(STORED_DEGREE_DECIMALS)) + 0;
 }
@@ -159,7 +124,7 @@ export function rgbText(value: EditorFieldValue): string {
     return typeof value === "string" ? normalizedHexColor(value) ?? FALLBACK_RGB_TEXT : FALLBACK_RGB_TEXT;
 }
 
-export function parseRgbText(text: string): ParsedFieldText {
+function parseRgbText(text: string): ParsedFieldText {
     const hex = normalizedHexColor(text);
     return hex === undefined ? invalid(`"${text.trim()}" is not a "#rrggbb" colour`) : valid(hex);
 }
@@ -218,14 +183,6 @@ export function parseTextLinesText(text: string): SceneJsonValue {
     return text.length === 0 ? [] : text.split(LINE_BREAK);
 }
 
-export function entityOptionValue(value: EditorFieldValue): string {
-    return typeof value === "number" ? String(value) : NO_ENTITY_OPTION_VALUE;
-}
-
-export function parseEntityOptionValue(text: string): SceneJsonValue {
-    return text === NO_ENTITY_OPTION_VALUE ? null : Number(text);
-}
-
 export function isInlineAssetSummary(value: EditorFieldValue): value is InlineSpriteImageSummary {
     if (!isSceneJsonObject(value)) return false;
     const inline = value.inline;
@@ -262,23 +219,6 @@ export function clampToRange(value: number, options: NumberFieldOptions | undefi
     const min = options?.min, max = options?.max;
     const atLeastMin = min !== undefined && Number.isFinite(min) ? Math.max(min, value) : value;
     return max !== undefined && Number.isFinite(max) ? Math.min(max, atLeastMin) : atLeastMin;
-}
-
-export function clampedWire(parsed: ParsedFieldText, options: NumberFieldOptions | undefined, keepsInfinity: boolean): ParsedFieldText {
-    if (!parsed.valid) return parsed;
-    const number = numberOfWire(parsed.value);
-    return number === undefined ? parsed : valid(wireNumber(clampToRange(number, options, keepsInfinity)));
-}
-
-export function sliderRangeOf(options: NumberFieldOptions | undefined): SliderRange | undefined {
-    const min = options?.min, max = options?.max;
-    const usable = options?.slider === true && min !== undefined && max !== undefined && Number.isFinite(min) && Number.isFinite(max) && min < max;
-    return usable ? {min, max} : undefined;
-}
-
-export function parseAssetPathText(text: string): SceneJsonValue {
-    const path = text.trim();
-    return path.length === 0 ? null : {path};
 }
 
 export function jsonFieldText(value: EditorFieldValue): string {

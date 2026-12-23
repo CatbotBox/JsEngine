@@ -7,7 +7,7 @@ import type {ChipAccess} from "../../model/entitySystemsPanel";
 import type {SystemQueryChip} from "../../model/systemInspectorSummary";
 import {rowLayout, textOf} from "./dialogTree";
 import type {EditorAppLook} from "./editorAppLook";
-import {EDITOR_CSS_PX} from "./editorCssShapes";
+import {WINDOW_SHAPES_PX} from "./windowShapes";
 import type {EditorAppSystemsLook} from "./systemsLook";
 import type {UiTreeBuilder} from "./uiTreeBuilder";
 
@@ -29,7 +29,7 @@ export function contentWidthOf(world: World, entity: Entity, insetX: number): nu
     return rect === undefined ? NO_WIDTH : Math.max(NO_WIDTH, rect.width - SIDES * insetX - SCROLLBAR_THICKNESS_UNITS);
 }
 
-export function chipColor(access: ChipAccess, look: EditorAppSystemsLook, appLook: EditorAppLook): TextColor {
+function chipColor(access: ChipAccess, look: EditorAppSystemsLook, appLook: EditorAppLook): TextColor {
     if (access === "write") return look.writeColor;
     return access === "read" ? appLook.text : appLook.note;
 }
@@ -66,7 +66,7 @@ function chipParts(chip: SystemQueryChip, look: EditorAppSystemsLook, appLook: E
     const outline = look.chipOutlineOrNone;
     if (outline === undefined) return parts;
     const hairlineColor = chip.access === "write" ? look.writeColor : outline;
-    return [...parts, Object.assign(new UiBox(), {cornerRadius: look.chipCornerRadius}), boxPaintOf({hairlineEdges: OUTLINE_EDGES, hairlinePx: EDITOR_CSS_PX.hairline, hairlineColor})];
+    return [...parts, Object.assign(new UiBox(), {cornerRadius: look.chipCornerRadius}), boxPaintOf({hairlineEdges: OUTLINE_EDGES, hairlinePx: WINDOW_SHAPES_PX.hairline, hairlineColor})];
 }
 
 export function addChipLines(tree: UiTreeBuilder, parent: Entity, name: string, lines: readonly (readonly SystemQueryChip[])[], look: EditorAppSystemsLook, appLook: EditorAppLook): void {
@@ -77,9 +77,9 @@ export function addChipLines(tree: UiTreeBuilder, parent: Entity, name: string, 
 }
 
 export function dividerParts(colorOrNone: TextColor | undefined): Component[] {
-    return colorOrNone === undefined ? [] : [boxPaintOf({hairlineEdges: UNDERLINE_EDGES, hairlinePx: EDITOR_CSS_PX.hairline, hairlineColor: colorOrNone})];
+    return colorOrNone === undefined ? [] : [boxPaintOf({hairlineEdges: UNDERLINE_EDGES, hairlinePx: WINDOW_SHAPES_PX.hairline, hairlineColor: colorOrNone})];
 }
 
 export function topDividerParts(colorOrNone: TextColor | undefined): Component[] {
-    return colorOrNone === undefined ? [] : [boxPaintOf({hairlineEdges: OVERLINE_EDGES, hairlinePx: EDITOR_CSS_PX.hairline, hairlineColor: colorOrNone})];
+    return colorOrNone === undefined ? [] : [boxPaintOf({hairlineEdges: OVERLINE_EDGES, hairlinePx: WINDOW_SHAPES_PX.hairline, hairlineColor: colorOrNone})];
 }

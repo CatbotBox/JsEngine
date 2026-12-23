@@ -112,7 +112,7 @@ describe("EditorAppGameInputSystem (input to the project's world while the Game 
         expect(frame(key(Key.A))).toEqual([]);
     });
 
-    test("entering play mode moves focus to the Game view, like the DOM editor", () => {
+    test("entering play mode moves focus to the Game view", () => {
         expect(focused()).toBe(NULL_ENTITY);
         world.resources.getOrCreate(EditorAppProject).receive({kind: "modeChanged", mode: "play", gameplayTicks: 0});
         expect(frame()).toEqual([FOCUS_IN]);

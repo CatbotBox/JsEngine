@@ -1,9 +1,6 @@
-import {readFileSync} from "fs";
-import {join} from "path";
 import {beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
 import {EntityQuery} from "@jsengine/engine/core";
-import {TextColor} from "@jsengine/engine/rendering";
 import {UiBox, UiButton, UiListRow, UiSize, UiText, UiTextField, uiTextMetricsOf, UiToggle} from "@jsengine/engine/ui";
 import {UI_HAIRLINE_EDGES, UiBoxPaint, UiBoxPaintRules} from "@jsengine/engine/ui/boxPaint";
 import {AppUiTestWorld} from "./appUiTestWorld";
@@ -12,19 +9,12 @@ import {EditorAppConsolePanel} from "./consolePanelState";
 import {ConsoleTestWorld} from "./consoleTestHarness";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppConsoleFilterLook} from "./editorAppLook";
-import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS, NATIVE_DARK_INPUT_COLORS} from "./editorCssColors";
-import {EDITOR_CSS_SPACING_REM as rem, WINDOW_SPACING} from "./editorCssSpacing";
+import {WINDOW_COLORS as colors, WINDOW_DETAIL_COLORS, NATIVE_DARK_INPUT_COLORS} from "./windowColors";
+import {WINDOW_SPACING} from "./windowSpacing";
 import {EditorAppProject} from "./editorAppProject";
 
-const DOM_EDITOR_CSS = join(__dirname, "..", "..", "launch", "editor.css");
 const LOGGED_MS = 1_700_000_000_000;
 const NO_UI_HOST = undefined;
-const DIVIDER_RULE = /\n\.console-entry \{[^}]*border-bottom: 1px solid #([0-9a-f]{6});/;
-const HEX_RADIX = 16;
-
-function cssRuleOf(selector: string): string {
-    return new RegExp(`\\n${selector.replace(/[.:]/g, "\\$&")} \\{([^}]*)\\}`).exec(readFileSync(DOM_EDITOR_CSS, "utf8"))?.[1] ?? "";
-}
 
 describe("the editor app's Console header and rows in the window look", () => {
     let consoleWorld: ConsoleTestWorld;
@@ -52,14 +42,6 @@ describe("the editor app's Console header and rows in the window look", () => {
         await app.settle();
     });
 
-    test("the DOM's console filter and count rules give the window look's sizes", () => {
-        expect([cssRuleOf(".console-filter").includes(`gap: ${rem.consoleFilterGap}rem`), cssRuleOf(".console-count").includes(`min-width: ${rem.consoleCountMinWidth}rem`),
-            cssRuleOf(".console-count").includes(`padding: 0 ${rem.consoleCountPaddingX}rem`), cssRuleOf(".console-count").includes(`font-size: ${rem.consoleCountFontSize}em`),
-            cssRuleOf(".console-search").includes(`flex: 0 1 ${rem.consoleSearchWidth}rem`), cssRuleOf(".console-search").includes(`min-width: ${rem.consoleSearchMinWidth}rem`)])
-            .toEqual([true, true, true, true, true, true]);
-        expect(parseInt(DIVIDER_RULE.exec(readFileSync(DOM_EDITOR_CSS, "utf8"))?.[1] ?? "", HEX_RADIX)).toBe(TextColor.rgbOf(EDITOR_CSS_RULE_COLORS.consoleEntryBorder));
-    });
-
     test("level filters are buttons with their count in a pill after the label; the cells look's toggles are hidden", async () => {
         log("warn", "careful");
         log("warn", "careful again");
@@ -68,13 +50,13 @@ describe("the editor app's Console header and rows in the window look", () => {
         const warnings = consoleWorld.entity("consoleFilterWarnings"), count = consoleWorld.entity("consoleFilterWarningsCount"), pill = consoleWorld.entity("consoleFilterWarningsPill");
         const width = consoleCountWidth(2, filters, uiTextMetricsOf(consoleWorld.world));
         expect([component(warnings, UiText).text, component(warnings, UiText).trailingColumns]).toEqual(["Warnings", filters.countGap + width]);
-        expect([component(count, UiText).text, component(count, UiText).foreground, component(count, UiSize).width]).toEqual(["2", css.warning, width]);
-        expect([component(pill, UiBox).background, component(pill, UiSize).width, component(pill, UiSize).height]).toEqual([css.background, width, WINDOW_SPACING.consoleCountHeight]);
+        expect([component(count, UiText).text, component(count, UiText).foreground, component(count, UiSize).width]).toEqual(["2", colors.warning, width]);
+        expect([component(pill, UiBox).background, component(pill, UiSize).width, component(pill, UiSize).height]).toEqual([colors.background, width, WINDOW_SPACING.consoleCountHeight]);
         expect(["consoleLevelWarnings", "consoleCollapse"].map(name => entityManager.isEnabled(consoleWorld.entity(name)))).toEqual([false, false]);
         expect([entityManager.isEnabled(warnings), entityManager.isEnabled(consoleWorld.entity("consoleCollapseButton"))]).toEqual([true, true]);
     });
 
-    test("a filter click hides its level and dims the whole button, as the DOM's 55 % opacity does; a click on its count pill counts too", async () => {
+    test("a filter click hides its level and dims the whole button; a click on its count pill counts too", async () => {
         log("log", "loaded");
         log("error", "boom");
         await app.settle();
@@ -100,18 +82,18 @@ describe("the editor app's Console header and rows in the window look", () => {
         expect([consoleWorld.shownRows().map(row => `${row.parts.text}${row.parts.count}`), component(collapse, UiButton).foreground]).toEqual([["same2"], filters.shown.foreground]);
     });
 
-    test("the search field keeps the DOM's 12rem on the right of the header", async () => {
+    test("the search field keeps a fixed width on the right of the header", async () => {
         const search = consoleWorld.entity("consoleSearch"), size = component(search, UiSize);
         expect([size.widthMode, size.width, size.minWidth]).toEqual(["fixed", WINDOW_SPACING.consoleSearchWidth, WINDOW_SPACING.consoleSearchMinWidth]);
         expect(component(consoleWorld.entity("consoleSearchSpacer"), UiSize).widthMode).toBe("fill");
     });
 
-    test("the search field has the native dark input's grey background, border and placeholder the DOM page shows", async () => {
+    test("the search field has a dark input's grey background, border and placeholder", async () => {
         const search = consoleWorld.entity("consoleSearch");
         expect([component(search, UiBox).background, component(search, UiTextField).placeholderColor])
             .toEqual([NATIVE_DARK_INPUT_COLORS.background, NATIVE_DARK_INPUT_COLORS.placeholder]);
         const paints = consoleWorld.world.resources.get(UiBoxPaintRules).rules.filter(rule => consoleWorld.world.entityManager.hasComponent(search, rule.type));
-        expect([paints[0].paint.hairlineColor, paints[0].paint.focusedHairlineColor]).toEqual([NATIVE_DARK_INPUT_COLORS.border, css.accent]);
+        expect([paints[0].paint.hairlineColor, paints[0].paint.focusedHairlineColor]).toEqual([NATIVE_DARK_INPUT_COLORS.border, colors.accent]);
     });
 
     test("a thin divider ends each entry, after its last line rather than between the lines of one message", async () => {
@@ -120,7 +102,7 @@ describe("the editor app's Console header and rows in the window look", () => {
         await app.settle();
         const entityManager = consoleWorld.world.entityManager, dividers = new Map<number, string>();
         new EntityQuery(consoleWorld.world, [UiListRow, UiBoxPaint]).stream({read: {row: UiListRow, paint: UiBoxPaint}}, {includeEntity: true}).forEach(({entity, row, paint}) => {
-            if (entityManager.isEnabled(entity) && row.index >= 0) dividers.set(row.index, `${paint.hairlineEdges} ${paint.hairlineColor === EDITOR_CSS_RULE_COLORS.consoleEntryBorder}`);
+            if (entityManager.isEnabled(entity) && row.index >= 0) dividers.set(row.index, `${paint.hairlineEdges} ${paint.hairlineColor === WINDOW_DETAIL_COLORS.consoleEntryBorder}`);
         });
         expect([dividers.get(0), dividers.get(1), dividers.get(2)]).toEqual([`${UI_HAIRLINE_EDGES.none} true`, `${UI_HAIRLINE_EDGES.bottom} true`, `${UI_HAIRLINE_EDGES.bottom} true`]);
     });

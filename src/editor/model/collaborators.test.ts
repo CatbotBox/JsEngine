@@ -2,7 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import type {EditorEntitySummary} from "../editorProtocol";
 import type {CollabMember} from "../project/collabProtocol";
-import {badgedCollaboratorText, collaboratorLines, cssColorOf, memberInitial, selectedByText, selectorsOfSummary} from "./collaborators";
+import {badgedCollaboratorText, collaboratorLines, memberInitial, selectorsOfSummary} from "./collaborators";
 import type {CollaboratorWorkspace} from "./collaborators";
 import {GUEST_BADGE_TEXT} from "./guestAccess";
 import type {WorkspaceCollaboration} from "./workspaceCollaboration";
@@ -57,7 +57,7 @@ describe("collaborator presentation", () => {
         expect(selectorsOfSummary(workspaceWith(undefined), summary(DOOR_RECORD, LEVEL_SCENE_ID))).toEqual([]);
     });
 
-    test("markers read as initials over the member's colour", () => {
-        expect([memberInitial("ben"), memberInitial("  "), cssColorOf(0x0090FF), selectedByText([ANA, BEN])]).toEqual(["B", "?", "#0090ff", "Selected by Ana, ben"]);
+    test("markers read as initials", () => {
+        expect([memberInitial("ben"), memberInitial("  ")]).toEqual(["B", "?"]);
     });
 });

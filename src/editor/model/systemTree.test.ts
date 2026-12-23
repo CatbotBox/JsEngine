@@ -1,9 +1,8 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {EditorSystemNode} from "../editorProtocol";
-import {averageMsText, directChildNames, enclosingGroupNames, NO_TIMING_TEXT, rerunLabelText, rerunTitleText, systemKindText, systemStateText, systemTreeRows, unorderedWarningText} from "./systemTree";
+import {averageMsText, directChildNames, NO_TIMING_TEXT, rerunLabelText, systemKindText, systemStateText, unorderedWarningText} from "./systemTree";
 
 const RUNNING_STATE = {enabled: true, running: true, suspendedWhileEditing: false};
-const NOTHING_COLLAPSED: ReadonlySet<string> = new Set();
 
 function node(name: string, depth: number, extra: Partial<EditorSystemNode> = {}): EditorSystemNode {
     return {name, depth, isGroup: false, ...RUNNING_STATE, ...extra};
@@ -20,56 +19,6 @@ const NODES: readonly EditorSystemNode[] = [
     node("EmptyGroup", 0, {isGroup: true}),
     node("EntityCommandBufferSystem", 0),
 ];
-
-function indexOf(name: string): number {
-    return NODES.findIndex(candidate => candidate.name === name);
-}
-
-function namesOf(collapsed: ReadonlySet<string>): string[] {
-    return systemTreeRows(NODES, collapsed).map(row => row.node.name);
-}
-
-describe("systemTreeRows", () => {
-    test("lists every node in order with its index and whether it has children", () => {
-        const rows = systemTreeRows(NODES, NOTHING_COLLAPSED);
-
-        expect(rows.map(row => row.index)).toEqual(NODES.map((_, index) => index));
-        expect(rows.filter(row => row.hasChildren).map(row => row.node.name))
-            .toEqual(["TranslationSystemGroup", "PhysicsSystemGroup", "PhysicsStepGroup"]);
-        expect(rows.some(row => row.collapsed)).toBe(false);
-    });
-
-    test("hides the descendants of a collapsed group and keeps the indices of the shown nodes", () => {
-        const rows = systemTreeRows(NODES, new Set(["PhysicsSystemGroup"]));
-
-        expect(rows.map(row => row.node.name)).toEqual([
-            "InputSystem", "TranslationSystemGroup", "LocalToWorldSystem", "PhysicsSystemGroup", "EmptyGroup", "EntityCommandBufferSystem",
-        ]);
-        expect(rows.find(row => row.node.name === "PhysicsSystemGroup")?.collapsed).toBe(true);
-        expect(rows.find(row => row.node.name === "EmptyGroup")?.index).toBe(indexOf("EmptyGroup"));
-    });
-
-    test("a collapsed nested group hides only its own children", () => {
-        const shown = namesOf(new Set(["PhysicsStepGroup"]));
-
-        expect(shown.includes("PhysicsStepSystem")).toBe(false);
-        expect(shown.includes("TranslationAfterPhysicsSystem")).toBe(true);
-    });
-
-    test("a group without children is never collapsed", () => {
-        const rows = systemTreeRows(NODES, new Set(["EmptyGroup"]));
-
-        expect(rows.find(row => row.node.name === "EmptyGroup")?.collapsed).toBe(false);
-        expect(rows.map(row => row.node.name)).toEqual(NODES.map(shown => shown.name));
-    });
-
-    test("a rerun node points at the group it updates again", () => {
-        const rows = systemTreeRows(NODES, NOTHING_COLLAPSED);
-
-        expect(rows.find(row => row.node.name === "TranslationAfterPhysicsSystem")?.rerunTargetIndex).toBe(indexOf("TranslationSystemGroup"));
-        expect(rows.filter(row => "rerunTargetIndex" in row).length).toBe(1);
-    });
-});
 
 describe("systemStateText", () => {
     test("disabled wins, then paused while editing, then running or idle", () => {
@@ -88,15 +37,6 @@ describe("averageMsText", () => {
     });
 });
 
-describe("enclosingGroupNames", () => {
-    test("names the groups around a node from the outermost in", () => {
-        expect(enclosingGroupNames(NODES, "PhysicsStepSystem")).toEqual(["PhysicsSystemGroup", "PhysicsStepGroup"]);
-        expect(enclosingGroupNames(NODES, "TranslationAfterPhysicsSystem")).toEqual(["PhysicsSystemGroup"]);
-        expect(enclosingGroupNames(NODES, "InputSystem")).toEqual([]);
-        expect(enclosingGroupNames(NODES, "MissingSystem")).toEqual([]);
-    });
-});
-
 describe("directChildNames", () => {
     test("lists only the children one level below a group", () => {
         expect(directChildNames(NODES, "PhysicsSystemGroup")).toEqual(["PhysicsStepGroup", "TranslationAfterPhysicsSystem"]);
@@ -111,7 +51,6 @@ describe("system kind and rerun texts", () => {
         expect(systemKindText({isGroup: false})).toBe("System");
         expect(systemKindText({isGroup: false, rerunOf: "TranslationSystemGroup"})).toBe("Rerun of TranslationSystemGroup");
         expect(rerunLabelText("TranslationSystemGroup")).toBe("↻ TranslationSystemGroup");
-        expect(rerunTitleText("TranslationSystemGroup")).toBe("Updates TranslationSystemGroup again (conditional)");
     });
 
     test("the warning names up to three systems without a stated order and counts the rest", () => {

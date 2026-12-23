@@ -2,9 +2,11 @@ import {readFile} from "fs/promises";
 import {networkInterfaces} from "os";
 import type {NetworkInterfaceInfo} from "os";
 import {basename} from "path";
+import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {CollabRole} from "../project/collabProtocol";
 import {DEFAULT_SHARE_HOST, DEFAULT_SHARE_PORT, FINGERPRINT_PARAMETER} from "../project/projectServerApi";
 import {certificateFingerprint} from "./certificateFingerprints";
+import {requestedRenderBackend} from "./pageBackend";
 import type {ProjectServer} from "./projectServer";
 import {SharedBuilds} from "./projectServer";
 import {PAIRING_CODE_LIFETIME_MINUTES, ProjectShare, shownPairingCode} from "./projectShare";
@@ -21,6 +23,11 @@ export const SHARE_PROJECT_FLAG = "share-project";
 export const SHARE_PAGE_FLAG = "share-page";
 export const SHARE_TLS_CERT_FLAG = "share-tls-cert";
 export const SHARE_TLS_KEY_FLAG = "share-tls-key";
+
+const TERMINAL_BACKEND: RenderBackendKind = "cells";
+const TERMINAL_EDITOR_OPTION = "--target terminal";
+const WINDOW_EDITOR_OPTION = "--target window";
+const ANY_EDITOR_OPTION = "--target terminal|window";
 
 export const LaterPairingCodes = {
     Printed: "printed",
@@ -109,6 +116,13 @@ function securityLines(fingerprintOrNone: string | undefined): string[] {
     ];
 }
 
+function otherEditorOptions(pagePathOrNone: string | undefined, builds: SharedBuilds): string {
+    if (pagePathOrNone === undefined) return TERMINAL_EDITOR_OPTION;
+    const backend = requestedRenderBackend(pagePathOrNone);
+    if (builds === SharedBuilds.Allowed || backend === undefined) return ANY_EDITOR_OPTION;
+    return `${backend === TERMINAL_BACKEND ? ANY_EDITOR_OPTION : WINDOW_EDITOR_OPTION} --backend ${backend}`;
+}
+
 export function shareBannerLines(banner: ShareBanner): string[] {
     const code = shownPairingCode(banner.code.code);
     const guestCode = shownPairingCode(banner.guestCode.code);
@@ -119,7 +133,7 @@ export function shareBannerLines(banner: ShareBanner): string[] {
     return [
         `Sharing ${banner.projectName} with editors on other machines:`,
         ...(pagePath === undefined ? [] : banner.baseUrls.map(url => `  web editor:    ${url}/${pagePath}`)),
-        `  other editors: jsengine edit --target terminal|window --connect ${firstUrl} --code ${code}${pin}`,
+        `  other editors: jsengine edit ${otherEditorOptions(pagePath, banner.builds)} --connect ${firstUrl} --code ${code}${pin}`,
         `  pairing code:  ${code} (${codeNote(banner.laterCodes)})`,
         `  guest code:    ${guestCode} (read-only: a guest follows the session, chats and plays locally but changes nothing; ${codeNote(banner.laterCodes)})`,
         banner.builds === SharedBuilds.Allowed

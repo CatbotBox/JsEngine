@@ -36,7 +36,7 @@ interface ConsoleMessage {
 const RATIO_REPORT_SCRIPT = `(() => {
     const ratio = window.devicePixelRatio;
     const shown = canvas => canvas.width > 0 && canvas.height > 0 && canvas.style.display !== "none" && canvas.parentElement !== null && canvas.parentElement.getBoundingClientRect().width > 0;
-    const canvases = [...document.querySelectorAll("#terminal canvas, [data-editor-viewport] canvas")].filter(shown).map(canvas => {
+    const canvases = [...document.querySelectorAll("#terminal canvas")].filter(shown).map(canvas => {
         const container = canvas.parentElement.getBoundingClientRect();
         const scale = Math.max(1, Math.round(parseFloat(canvas.style.width) * ratio / canvas.width));
         return {

@@ -174,7 +174,7 @@ async function createProjectSession(project: EditorAppProject, launch: ProjectSe
 }
 
 function sharedServerCreationProblem(origin: string): string {
-    return `This editor edits the project ${origin} shares, so it cannot make projects on that machine; make the project there, or start your own editor with jsengine edit --app`;
+    return `This editor edits the project ${origin} shares, so it cannot make projects on that machine; make the project there, or start your own editor with jsengine edit`;
 }
 
 function failedOpening(project: EditorAppProject, problem: string): Promise<ProjectOpening> {

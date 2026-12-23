@@ -12,13 +12,6 @@ import {buildArguments, watchAndRebuild, watchedDirectories, watchedLabel} from 
 import {DevSiteGenerator} from "./devSiteGenerator";
 import {errorText} from "../../engine/debugging/errorText";
 
-export const SourceChangeHandling = {
-    RebuildAndReloadPages: "rebuildAndReloadPages",
-    KeepPages: "keepPages",
-} as const;
-
-export type SourceChangeHandling = typeof SourceChangeHandling[keyof typeof SourceChangeHandling];
-
 export const ServedReach = {
     ThisComputer: "thisComputer",
     LocalNetwork: "localNetwork",
@@ -26,14 +19,17 @@ export const ServedReach = {
 
 export type ServedReach = typeof ServedReach[keyof typeof ServedReach];
 
+export interface ServedEditor {
+    readonly sharingOrNone: ProjectSharingSettings | undefined;
+}
+
 export interface DevServerOptions {
     readonly prod: boolean;
     readonly build: boolean;
     readonly isolated: boolean;
     readonly open?: string;
     readonly project?: string;
-    readonly sourceChanges?: SourceChangeHandling;
-    readonly share?: ProjectSharingSettings;
+    readonly editor?: ServedEditor;
     readonly reach?: ServedReach;
 }
 
@@ -84,10 +80,10 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     if (!existsSync(dist)) throw new CliError(`${dist} does not exist; build it first (drop --no-build)`);
     if (options.project !== undefined) builtProjectSite(dist, options.project);
 
-    const projectServer = dev
-        ? createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: true, allowedHostnames: LOOPBACK_HOSTNAMES})
-        : undefined;
-    const followsSources = dev && options.sourceChanges !== SourceChangeHandling.KeepPages;
+    const projectServer = options.editor === undefined
+        ? undefined
+        : createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: true, allowedHostnames: LOOPBACK_HOSTNAMES});
+    const followsSources = dev && options.editor === undefined;
     const devEvents = dev ? new ServerSentEventChannel() : undefined;
     const respond = async (request: Request): Promise<Response> => {
         const url = new URL(request.url);
@@ -134,7 +130,8 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
         }
     };
 
-    if (options.share !== undefined) await shareSite(options.share, projectServer, respond);
+    const sharing = options.editor?.sharingOrNone;
+    if (projectServer !== undefined && sharing !== undefined) await shareSite(sharing, projectServer, respond);
     const servesLocalNetwork = options.reach === ServedReach.LocalNetwork;
     const boundAddresses = (servesLocalNetwork ? [ALL_INTERFACES] : LOOPBACK_ADDRESSES).filter(serveOn);
     if (boundAddresses.length === 0) throw new CliError(`nothing could listen on port ${port}; free it or set PORT to another one`);
@@ -144,12 +141,11 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     const sourceWatching = followsSources ? `watching ${watchedDirectories(options.project).map(watchedLabel).join(", ")} to rebuild and reload game pages` : "source changes leave the pages as they are";
     const reach = servesLocalNetwork ? "other devices on the network can open it" : "only this computer can open it (--lan serves the network)";
     console.log(`bound to ${boundAddresses.join(" and ")}: ${reach}`);
-    if (dev) console.log(`dev: ${sourceWatching}; editor at ${siteUrl}editor.html`);
+    if (dev) console.log(`dev: ${sourceWatching}`);
     if (options.open !== undefined) Bun.spawn(browserOpenCommand(siteUrl + options.open));
 }
 
-async function shareSite(share: ProjectSharingSettings, projectServer: ProjectServer | undefined, respond: SiteResponder): Promise<void> {
-    if (projectServer === undefined) throw new CliError("sharing needs the dev server's project server; drop --prod");
+async function shareSite(share: ProjectSharingSettings, projectServer: ProjectServer, respond: SiteResponder): Promise<void> {
     try {
         await startProjectSharing(projectServer, share, respond, {print: line => console.log(line), laterCodes: LaterPairingCodes.Printed});
     } catch (error) {

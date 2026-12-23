@@ -263,6 +263,6 @@ describe("toolchain server client", () => {
         expect(isRuntimeSourceFile(ENGINE_SOURCE)).toBe(true);
         expect(isRuntimeSourceFile("C:\\repo\\src\\toolchain\\cli.ts")).toBe(true);
         expect(isRuntimeSourceFile("/repo/src/engine/core/world.test.ts")).toBe(false);
-        expect(isRuntimeSourceFile("/repo/src/editor/launch/editor.css")).toBe(false);
+        expect(isRuntimeSourceFile("/repo/src/editor/app/scenes/editor.scene.json")).toBe(false);
     });
 });
