@@ -1,4 +1,5 @@
 import {lerpPackedRgb} from "@jsengine/engine/animation";
+import type {System, SystemCtor} from "@jsengine/engine/core";
 import {BLACK_RGB} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {LocalPosition} from "@jsengine/engine/translation";
@@ -8,6 +9,7 @@ import {switchLitColor} from "../switchLooks";
 import {GateSlotPart} from "./lookComponents";
 import {PieceLookSystem} from "./pieceLookSystem";
 import {MarbleConfig} from "../../generated/config";
+import {FloorSwitchSystem} from "../switches";
 
 const COVERED_UNITS = 0.01;
 const SLOT_ROWS = {write: {part: GateSlotPart, mesh: RenderMesh}};
@@ -34,4 +36,8 @@ export class GateLookSystem extends PieceLookSystem {
         const lit = this.openColors.get(gate.channel) ?? switchChannelOf(this.world.resources.get(MarbleConfig), gate.channel)?.color ?? BLACK_RGB;
         mesh.color = lerpPackedRgb(BLACK_RGB, lit, this.looks.gateSlotShade);
     };
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [...super.updateBefore(), FloorSwitchSystem];
+    }
 }

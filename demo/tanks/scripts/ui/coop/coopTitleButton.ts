@@ -3,6 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {NetworkClient} from "@jsengine/engine/network";
 import {UiInteractable} from "@jsengine/engine/ui";
 import {TanksMenuAction, TanksMenuButton} from "../menu/menuComponents";
+import {TanksPauseMenuSystem} from "../pause/pauseMenuSystem";
 import {TanksTitleMenuSystem} from "../title/titleMenuSystem";
 
 const BUTTON_ROWS = {read: {button: TanksMenuButton}, write: {interactable: UiInteractable}};
@@ -20,7 +21,7 @@ export class TanksCoopTitleButtonSystem extends System {
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [TanksTitleMenuSystem];
+        return [TanksTitleMenuSystem, TanksPauseMenuSystem];
     }
 
     protected onCreate(): void {

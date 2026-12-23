@@ -12,6 +12,7 @@ import type {AimMarkerConfig} from "../../generated/config";
 import {HIDDEN_OPACITY} from "../componentConventions";
 import {presentsEffects} from "../session";
 import {isShipModel} from "../flow/runOptions";
+import {ShipEventEffectsSystem} from "../fx/shipEventEffectsSystem";
 import {AimMarker, Ship, ShipCommand} from "./shipComponents";
 import {isAiming, shipAimInto} from "./shipAim";
 import type {ShipAim} from "./shipAim";
@@ -116,7 +117,7 @@ export class AimMarkerSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [ShipLookSystem];
+        return [ShipLookSystem, ShipEventEffectsSystem];
     }
 
     protected onCreate(): void {

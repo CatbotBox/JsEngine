@@ -1,4 +1,5 @@
 import {System} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
 import {MS_PER_SECOND, Vec} from "@jsengine/engine/math";
 import {AngularVelocity, Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, ContactEvents, PhysicsSettings} from "@jsengine/engine/physics";
@@ -7,6 +8,7 @@ import {Marble} from "./components";
 import {FloorSurface, SurfaceKind} from "./pieceComponents";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import type {SurfaceTuning} from "../generated/config";
+import {MarbleFlowSystem} from "./marbleFlow";
 
 const FULL_STEER = 1;
 const KEPT_WHOLE = 1;
@@ -24,6 +26,10 @@ export class FloorSurfaceSystem extends System {
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [MarbleFlowSystem];
     }
 
     protected onCreate(): void {

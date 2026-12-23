@@ -19,7 +19,7 @@ import {MarblePauseSystem} from "./pauseMenu";
 import {marbleProgressOf, medalFor} from "./progress";
 import {MedalPicture, MedalPictures} from "./medalPictures";
 import {FIRST_PLACE} from "./rankedRuns";
-import {medalTextOf, nextMedalTextOf, rankTextOf, recordTextOf} from "./resultsPanel";
+import {MarbleResultsSystem, medalTextOf, nextMedalTextOf, rankTextOf, recordTextOf} from "./resultsPanel";
 import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow";
 import {UiPicture} from "./uiPictures";
 
@@ -58,6 +58,10 @@ export class MarbleMarathonSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [MarblePauseSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [MarbleResultsSystem];
     }
 
     protected onCreate(): void {
