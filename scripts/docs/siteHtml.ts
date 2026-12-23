@@ -13,6 +13,7 @@ export const HTML_SUFFIX = ".html";
 export const STYLE_FILE = "site.css";
 export const SCRIPT_FILE = "site.js";
 
+const ACCENT_BLOCK_ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Cpath fill='%23ffb347' d='M.5 0h1v2h-1z'/%3E%3C/svg%3E";
 const SITE_NAME = "JsEngine";
 const MENU_HEADING_LEVELS: readonly number[] = [2, 3];
 const DESCRIPTION_CHARACTERS = 160;
@@ -86,6 +87,7 @@ class PageHtml {
 <title>${escaped(documentTitle)}</title>
 <meta name="description" content="${escaped(descriptionOf(page))}">
 <link rel="stylesheet" href="${this._root}${STYLE_FILE}">
+<link rel="icon" href="${ACCENT_BLOCK_ICON}">
 <script src="${this._root}${SCRIPT_FILE}"></script>
 </head>
 <body>
