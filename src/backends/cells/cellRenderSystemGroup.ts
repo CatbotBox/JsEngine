@@ -13,7 +13,6 @@ import {cameraComponentsOf, multipleCamerasError, RenderCameraOverride, renderCa
 import {CellPresenterResource, CellRenderTargets} from "./cellPresenterResource";
 import type {CellRenderTarget} from "./cellPresenterResource";
 import type {CellPresenter, CellRepaint} from "./cellPresenter";
-import {TransformInterpolationRestoreSystem} from "../../engine/rendering/transformInterpolationRestoreSystem";
 import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
 import {WorldSpaceRenderBoundsComputeSystem} from "../../engine/rendering/worldSpaceRenderBoundsComputeSystem";
 import type {System, SystemCtor} from "../../engine/core/system";
@@ -64,10 +63,6 @@ export class CellRenderSystemGroup extends SystemGroup {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [CellCameraSizingSystem, WorldSpaceRenderBoundsComputeSystem, UiDrawListSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [TransformInterpolationRestoreSystem];
     }
 
     protected onCreate() {
