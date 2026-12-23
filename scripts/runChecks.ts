@@ -13,6 +13,7 @@ interface CheckStep {
     readonly script: string;
     readonly runtime: Runtime;
     readonly args?: readonly string[];
+    readonly endsWithCounts?: boolean;
 }
 
 const STEPS: readonly CheckStep[] = [
@@ -21,8 +22,8 @@ const STEPS: readonly CheckStep[] = [
     {label: "typecheck", script: "typecheck", runtime: "any"},
     {label: "unit tests (bun)", script: "test", runtime: "bun"},
     {label: "unit tests (node)", script: "test:node", runtime: "node"},
-    {label: "integration tests (bun)", script: "test:integration", runtime: "bun"},
-    {label: "integration tests (node)", script: "test:integration:node", runtime: "node"},
+    {label: "integration tests (bun)", script: "test:integration", runtime: "bun", endsWithCounts: true},
+    {label: "integration tests (node)", script: "test:integration:node", runtime: "node", endsWithCounts: true},
     {label: "frame hashes (bun)", script: "test:frame-hashes", runtime: "bun"},
     {label: "frame hashes (node)", script: "test:frame-hashes:node", runtime: "node"},
     {label: "demo frame hashes (bun)", script: "test:demo-frame-hashes", runtime: "bun"},
@@ -64,7 +65,8 @@ async function runStep(step: CheckStep): Promise<Outcome> {
     const [stdout, stderr, exitCode] = await Promise.all([new Response(child.stdout).text(), new Response(child.stderr).text(), child.exited]);
     const elapsed = seconds(performance.now() - started);
     if (exitCode === 0) {
-        console.log(`PASS     ${step.label} (${elapsed})`);
+        const counts = step.endsWithCounts === true ? `: ${stdout.trimEnd().split(/\r?\n/).at(-1)}` : "";
+        console.log(`PASS     ${step.label} (${elapsed})${counts}`);
         return "PASS";
     }
     console.log(`FAIL     ${step.label} (exit ${exitCode}, ${elapsed}): bun run ${[step.script, ...(step.args ?? [])].join(" ")}`);

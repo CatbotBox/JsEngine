@@ -22,7 +22,7 @@ import type {RenderBackendKind} from "../../src/engine/rendering";
 import {EntityQuery, NULL_ENTITY} from "../../src/engine/core";
 import type {Entity} from "../../src/engine/core";
 import {appWaitsFor, copyProjectSources, createBuildingProjectServer, serverFetch, withServedProject} from "../support/editorProjectServer";
-import {expect, finishTest, log} from "../support/integrationReport";
+import {expect, finishTest, skipFile} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -296,11 +296,11 @@ async function verifyZoomedEditing(server: ProjectServer, folder: string): Promi
 
 async function main(): Promise<void> {
     if (process.argv.includes(DIST_FLAG)) {
-        log("editor app blueprint check: skipped, a built site holds no project bundles");
+        skipFile("a built site holds no project bundles");
         return;
     }
     if (process.versions.bun === undefined) {
-        log("editor app blueprint check: skipped, building projects needs bun");
+        skipFile("building projects needs bun");
         return;
     }
     await withServedProject({prefix: FIXTURE_PREFIX, label: "editor app blueprint", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createBuildingProjectServer(), async (server, folder) => {
