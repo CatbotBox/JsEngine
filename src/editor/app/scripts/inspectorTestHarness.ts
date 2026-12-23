@@ -1,5 +1,5 @@
 import {createSystems, World} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import type {Platform} from "@jsengine/engine/platform";
 import {
     UI_BUTTON_SYSTEMS, UI_COLOR_FIELD_SYSTEMS, UI_DROPDOWN_SYSTEMS, UI_FOLDOUT_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_MENU_SYSTEMS, UI_NUMBER_FIELD_SYSTEMS,
@@ -30,6 +30,7 @@ const INSPECTOR_SCREEN_HEIGHT = 40;
 const PROJECT = {name: "Fixture", startScene: null};
 const PROJECT_WORLD_BACKEND = "pixels";
 const FIRST_WIDGET = 0;
+const NO_SYSTEMS: readonly SystemCtor<System>[] = [];
 const NO_EXTRAS: EditorSessionExtras = {};
 
 export class InspectorTestWorld extends AppUiTestWorld {
@@ -38,13 +39,13 @@ export class InspectorTestWorld extends AppUiTestWorld {
     public readonly files = new InspectorTestFiles();
     private readonly named: ReadonlyMap<string, Entity>;
 
-    public constructor(platform: Platform) {
+    public constructor(platform: Platform, extraSystems: readonly SystemCtor<System>[] = NO_SYSTEMS) {
         super(new World({platform}));
         const world = this.world;
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS,
             ...UI_MENU_SYSTEMS, ...UI_NUMBER_FIELD_SYSTEMS, ...UI_VECTOR_FIELD_SYSTEMS, ...UI_DROPDOWN_SYSTEMS, ...UI_COLOR_FIELD_SYSTEMS, ...UI_FOLDOUT_SYSTEMS,
             ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS, ...UI_TEXT_AREA_SYSTEMS, ...UI_CURVE_GRAPH_SYSTEMS, EditorAppInspectorEditSystem, EditorAppInspectorHeaderSystem, EditorAppInspectorSystem, EditorAppInspectorMenuSystem,
-            EditorAppInspectorAddComponentSystem]);
+            EditorAppInspectorAddComponentSystem, ...extraSystems]);
         this.named = loadAppPanel(world, {panelName: INSPECTOR_PANEL_NAME, schemas: INSPECTOR_PANEL_SCHEMAS, screenWidth: INSPECTOR_SCREEN_WIDTH, screenHeight: INSPECTOR_SCREEN_HEIGHT});
         this.project = world.resources.getOrCreate(EditorAppProject);
     }

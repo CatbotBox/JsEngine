@@ -6,6 +6,7 @@ import {fileFactsOf} from "../../model/fileFacts";
 import {baseNameOf, projectFileKind} from "../../model/projectFiles";
 import type {ProjectFileKind} from "../../model/projectFiles";
 import type {ProjectEntry} from "../../project/projectFileSystem";
+import {audioFileSection} from "./audioFileSection";
 import {curveFileSection} from "./curveFileSection";
 import {columnLayout, fillWidth, fixedWidth, rowLayout, showText, textOf} from "./dialogTree";
 import {editorAppLookOf} from "./editorAppLook";
@@ -21,7 +22,7 @@ import {systemsLookOf} from "./systemsLook";
 import {destroyUiTrees} from "./uiTrees";
 import {UiTreeBuilder} from "./uiTreeBuilder";
 
-const SECTIONS: Partial<Record<ProjectFileKind, FileSectionFactory>> = {curve: curveFileSection};
+const SECTIONS: Partial<Record<ProjectFileKind, FileSectionFactory>> = {audio: audioFileSection, curve: curveFileSection};
 const NO_PARTS: readonly Entity[] = [];
 
 export class EditorAppFileInspectorSystem extends EditorAppSystem {
