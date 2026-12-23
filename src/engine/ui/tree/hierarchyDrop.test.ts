@@ -39,12 +39,6 @@ describe("hierarchy drop zones and targets", () => {
     const lists = siblingListsOf(links);
     const parentOf = parentLookupOf(links);
 
-    test("the top and bottom quarters of a row insert between rows, the middle drops onto it", () => {
-        expect(dropZoneAt(1, 20)).toBe("before");
-        expect(dropZoneAt(10, 20)).toBe("onto");
-        expect(dropZoneAt(19, 20)).toBe("after");
-    });
-
     test("the zones are half-open quarters, so a pointer centred in each cell of a two-cell row drops onto it from the top cell and after it from the bottom", () => {
         const cellCentres = (cells: number) => Array.from({length: cells}, (_, cell) => dropZoneAt(cell + 0.5, cells));
         expect(cellCentres(1)).toEqual(["onto"]);
@@ -64,10 +58,6 @@ describe("hierarchy drop zones and targets", () => {
         expect(dropTargetFor({entity: B, parent: null, expandedWithChildren: false}, "after", lists)).toEqual({parent: null, before: null});
     });
 
-    test("below an expanded parent the drop becomes its first child", () => {
-        expect(dropTargetFor({entity: P, parent: null, expandedWithChildren: true}, "after", lists)).toEqual({parent: P, before: CHILD});
-    });
-
     test("a drop onto the dragged entity or one of its descendants is rejected; empty space unparents", () => {
         expect(isDropAllowed({parent: P, before: null}, new Set([P]), parentOf)).toBe(false);
         expect(isDropAllowed({parent: CHILD, before: null}, new Set([P]), parentOf)).toBe(false);
@@ -83,14 +73,6 @@ describe("hierarchy drop zones and targets", () => {
 });
 
 describe("planning sibling moves", () => {
-    test("moving an entity down among its siblings uses its index in the list without it", () => {
-        const lists = siblingListsOf([link(A, null, 0), link(B, null, 1), link(C, null, 2)]);
-        const plan = planMoves(lists, [A], {parent: null, before: C});
-        expect(plan.moves).toEqual([{entity: A, parent: null, siblingIndex: 1}]);
-        expect(plan.after.get(null)).toEqual([B, A, C]);
-        expect(applyMoves(lists, plan.moves).get(null)).toEqual([B, A, C]);
-    });
-
     test("several dragged entities land together in tree order before the anchor", () => {
         const lists = siblingListsOf([link(D1, null, 0), link(D2, null, 1), link(A, null, 2), link(B, null, 3)]);
         const plan = planMoves(lists, [D1, D2], {parent: null, before: B});

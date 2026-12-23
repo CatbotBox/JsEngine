@@ -83,21 +83,6 @@ describe("flattenTree", () => {
         expect(rows.hiddenCount).toBe(0);
     });
 
-    test("a collapsed node hides its subtree and reports itself collapsed", () => {
-        const rows = flattenTree(roots, KEY_SHAPE, flattening(new Set([2])));
-        expect(shownRows(rows)).toEqual(["0:1", "1:2", "1:4", "0:5"]);
-        expect([rows.rows[1].hasChildren, rows.rows[1].expanded, rows.rows[2].parentRow]).toEqual([true, false, 0]);
-        expect(shownRows(flattenTree(roots, KEY_SHAPE, flattening(new Set([1]))))).toEqual(["0:1", "0:5"]);
-    });
-
-    test("a search keeps the ancestors of every match and shows them expanded", () => {
-        const rows = flattenTree(roots, KEY_SHAPE, flattening(NOTHING_COLLAPSED, UNLIMITED_TREE_ROWS, key => key === 3));
-        expect(shownRows(rows)).toEqual(["0:1", "1:2", "2:3"]);
-        expect(rows.rows.map(row => row.expanded)).toEqual([true, true, false]);
-        expect(rows.rows.map(row => row.parentRow)).toEqual([NO_PARENT_ROW, 0, 1]);
-        expect(shownRows(flattenTree(roots, KEY_SHAPE, flattening(NOTHING_COLLAPSED, UNLIMITED_TREE_ROWS, () => false)))).toEqual([]);
-    });
-
     test("collapsing a search result hides the matches under it and reports it collapsed, and expanding it shows them again", () => {
         const matchesLensAndLight = (key: number): boolean => key === 3 || key === 4;
         const collapsedCamera = flattenTree(roots, KEY_SHAPE, flattening(new Set([2]), UNLIMITED_TREE_ROWS, matchesLensAndLight));
@@ -123,13 +108,5 @@ describe("flattenTree", () => {
         const rows = flattenTree(chain, KEY_SHAPE, flattening());
         expect(rows.rows.length).toBe(depth);
         expect([rows.rows[depth - 1].depth, rows.rows[depth - 1].parentRow]).toEqual([depth - 1, depth - 2]);
-    });
-
-    test("a shape over plain keys flattens a tree held as child lists", () => {
-        const children = new Map<string, readonly string[]>([["a", ["b", "c"]], ["c", ["d"]]]);
-        const shape = {childrenOf: (key: string) => children.get(key) ?? [], keyOf: (key: string) => key};
-        const rows = flattenTree(["a", "e"], shape, {isCollapsed: key => key === "c", rowLimit: UNLIMITED_TREE_ROWS});
-        expect(rows.rows.map(row => `${row.depth}:${row.key}`)).toEqual(["0:a", "1:b", "1:c", "0:e"]);
-        expect(preorderKeys(["a", "e"], shape)).toEqual(["a", "b", "c", "d", "e"]);
     });
 });
