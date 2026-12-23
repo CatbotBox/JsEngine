@@ -7,7 +7,7 @@ export {UiOffset} from "./node/uiOffset";
 export {UiText} from "./node/uiText";
 export {UI_IMAGE_FITS, UiImage} from "./node/uiImage";
 export type {UiImageFit} from "./node/uiImage";
-export {UiWorldView, UNSCALED_WORLD_VIEW, worldViewPixelScaleOf} from "./node/uiWorldView";
+export {UiWorldView, UNSCALED_WORLD_VIEW, UNZOOMED_WORLD_VIEW, worldViewPixelScaleOf} from "./node/uiWorldView";
 export type {ReadonlyUiWorldView} from "./node/uiWorldView";
 export type {UiWorldViewSource} from "./node/uiWorldViewSource";
 export {UiWorldViewDrawer} from "./node/uiWorldViewDrawer";

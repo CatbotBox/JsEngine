@@ -1,6 +1,6 @@
 import type {UiDrawPainter} from "../../engine/ui/node/uiDrawList";
 import {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
-import {UiWorldViewShownFrame, worldViewPixelScaleOf} from "../../engine/ui/node/uiWorldView";
+import {magnifiedWorldViewPx, UiWorldViewShownFrame, worldViewMagnificationOf} from "../../engine/ui/node/uiWorldView";
 import type {ReadonlyUiWorldView} from "../../engine/ui/node/uiWorldView";
 import type {UiWorldViewDrawer} from "../../engine/ui/node/uiWorldViewDrawer";
 import {isGpuWorldViewFrame} from "./gpuWorldViewFrame";
@@ -9,7 +9,8 @@ import type {GpuWorldViewFrame} from "./gpuWorldViewFrame";
 export interface GpuWorldViewPlacement {
     readonly view: object;
     readonly frame: GpuWorldViewFrame;
-    readonly pixelScale: number;
+    readonly widthPx: number;
+    readonly heightPx: number;
     readonly leftPx: number;
     readonly topPx: number;
     readonly visibleLeftPx: number;
@@ -18,12 +19,12 @@ export interface GpuWorldViewPlacement {
     readonly visibleBottomPx: number;
 }
 
-export function visibleWorldViewOf(area: SnappedUiRect, clip: SnappedUiRect, frameWidthPx: number, frameHeightPx: number, pixelScale: number, visible: SnappedUiRect): SnappedUiRect {
+export function visibleWorldViewOf(area: SnappedUiRect, clip: SnappedUiRect, widthPx: number, heightPx: number, visible: SnappedUiRect): SnappedUiRect {
     return visible.set(
         Math.max(area.left, clip.left),
         Math.max(area.top, clip.top),
-        Math.min(area.right, clip.right, area.left + frameWidthPx * pixelScale),
-        Math.min(area.bottom, clip.bottom, area.top + frameHeightPx * pixelScale),
+        Math.min(area.right, clip.right, area.left + widthPx),
+        Math.min(area.bottom, clip.bottom, area.top + heightPx),
     );
 }
 
@@ -47,12 +48,13 @@ export class UiWorldViewGpuPainter implements UiDrawPainter {
         this._drawer.painted(view, area.right - area.left, area.bottom - area.top);
         const frame = source.frame;
         if (!isGpuWorldViewFrame(frame)) return undefined;
-        const pixelScale = worldViewPixelScaleOf(view);
-        const visible = visibleWorldViewOf(area, clip, frame.widthPx, frame.heightPx, pixelScale, this._visible);
+        const magnification = worldViewMagnificationOf(view);
+        const widthPx = magnifiedWorldViewPx(frame.widthPx, magnification), heightPx = magnifiedWorldViewPx(frame.heightPx, magnification);
+        const visible = visibleWorldViewOf(area, clip, widthPx, heightPx, this._visible);
         source.frameShown();
         if (visible.isEmpty) return undefined;
         return {
-            view, frame, pixelScale, leftPx: area.left, topPx: area.top, visibleLeftPx: visible.left, visibleTopPx: visible.top, visibleRightPx: visible.right, visibleBottomPx: visible.bottom,
+            view, frame, widthPx, heightPx, leftPx: area.left, topPx: area.top, visibleLeftPx: visible.left, visibleTopPx: visible.top, visibleRightPx: visible.right, visibleBottomPx: visible.bottom,
         };
     }
 }
