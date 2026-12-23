@@ -166,6 +166,17 @@ describe("CellRenderSystemGroup frames", () => {
         expect(presenter.frames[2].frame.backgroundStyle).toEqual(CellRenderSettings.DEFAULT_BACKGROUND_STYLE);
     });
 
+    test("a screen resized and back again between two frames has lost its picture, so the next frame is a full repaint though its size is the same", () => {
+        const presenter = new RecordingPresenter(12, 6), {camera, update} = rendering(presenter);
+        camera();
+        update();
+        presenter.resize(14, 6);
+        presenter.resize(12, 6);
+        update();
+        update();
+        expect(presenter.sizesAndRepaints()).toEqual([[12, 6, "full"], [12, 6, "full"]]);
+    });
+
     test("a duplicated camera or an override that names no live camera is written into the frame as text, and the passes are skipped", () => {
         const presenter = new RecordingPresenter(70, 4);
         const {camera, group, resources, em, renderedCameras} = rendering(presenter);
@@ -202,7 +213,7 @@ describe("CellRenderSystemGroup frames", () => {
         expect([rendered, screenSizeOf(camera), em.isEnabled(camera), getOwner(em.world, camera) === owner]).toEqual([[camera], [60, 20], false, true]);
         presenter.resize(100, 30);
         update();
-        expect([screenSizeOf(camera), presenter.sizesAndRepaints().at(-1)]).toEqual([[100, 30], [100, 30, "changes"]]);
+        expect([screenSizeOf(camera), presenter.sizesAndRepaints().at(-1)]).toEqual([[100, 30], [100, 30, "full"]]);
     });
 });
 
