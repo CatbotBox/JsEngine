@@ -1,3 +1,5 @@
+import type {SchemaKeyAnswer, SchemaKeyOptions} from "./schemaKeyPrompt";
+
 export interface TextPromptOptions {
     readonly title: string;
     readonly label: string;
@@ -40,4 +42,6 @@ export interface EditorPrompts {
     askForSavePath(options: SavePathOptions): Promise<ChosenSavePath | undefined>;
 
     askForChoice<T>(options: ChoiceOptions<T>): Promise<T | undefined>;
+
+    askForSchemaKey(options: SchemaKeyOptions): Promise<SchemaKeyAnswer | undefined>;
 }

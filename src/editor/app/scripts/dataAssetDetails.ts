@@ -12,6 +12,7 @@ import {columnLayout, rowLayout, textOf} from "./dialogTree";
 import type {EditorAppDataAssetsPanel} from "./dataAssetsPanelState";
 import {editorAppLookOf} from "./editorAppLook";
 import {FieldFormBuilder} from "./fieldFormBuilder";
+import {SchemaSectionBuilder} from "./schemaSectionBuild";
 import {destroyUiTrees} from "./uiTrees";
 
 const DETAILS_GAP = 0;
@@ -19,14 +20,18 @@ const HEADER_GAP = 2;
 const WORD_WRAP = "word";
 const KEY_SEPARATOR = "|";
 
+function schemaKeyOf(draft: DataAssetDraft): string {
+    return JSON.stringify([draft.schema, draft.types]);
+}
+
 function detailsKeyOf(view: DataAssetDetailsView): string {
     switch (view.kind) {
         case "message":
             return [view.kind, view.text, String(view.warning)].join(KEY_SEPARATOR);
         case "unregistered":
-            return [view.kind, view.draft.path, view.text].join(KEY_SEPARATOR);
+            return [view.kind, view.draft.path, view.text, schemaKeyOf(view.draft)].join(KEY_SEPARATOR);
         case "fields":
-            return [view.kind, view.draft.path, view.editableKey, ...view.warnings].join(KEY_SEPARATOR);
+            return [view.kind, view.draft.path, view.editableKey, schemaKeyOf(view.draft), ...view.warnings].join(KEY_SEPARATOR);
     }
 }
 
@@ -59,10 +64,15 @@ export function showDataAssetDetails(world: World, state: EditorAppDataAssetsPan
     };
     if (view.kind === "message") parts.push(builder.child(root, "dataAssets.message", [wrappedTextOf(view.text, view.warning ? look.warning : look.note)]));
     else header(view.draft);
-    if (view.kind === "unregistered") parts.push(builder.child(root, "dataAssets.warning", [wrappedTextOf(view.text, look.warning)]));
+    const warnings = view.kind === "unregistered" ? [view.text] : view.kind === "fields" ? view.warnings : [];
+    warnings.forEach((text, index) => parts.push(builder.child(root, `dataAssets.warning${index}`, [wrappedTextOf(text, look.warning)])));
+    if (view.kind !== "message") {
+        const sections = new SchemaSectionBuilder(world, builder, state, panel.workspace.readOnly ? "readOnly" : "allowed");
+        const openByDefault = view.kind === "unregistered" || view.editable.length === 0;
+        for (const section of state.schemaSectionsOrNone?.of(view.draft, view.draft.fields) ?? []) parts.push(sections.section(root, section, openByDefault));
+    }
     if (view.kind === "fields") {
         const {draft} = view;
-        view.warnings.forEach((text, index) => parts.push(builder.child(root, `dataAssets.warning${index}`, [wrappedTextOf(text, look.warning)])));
         parts.push(...builder.rows(root, `dataAssets.${draft.type}`, {
             typeName: draft.type,
             fields: view.editable,

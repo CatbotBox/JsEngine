@@ -4,6 +4,7 @@ import {parseDataAssetDocumentWithSchema} from "../../engine/scene/dataAssetSche
 import {askForConfigAsset, configAssetText, configTypeNameProblem, createConfigAsset, manifestResourceTypes} from "./configAssetCreation";
 import type {ChoiceOptions, ChosenSavePath, EditorPrompts, SavePathOptions, TextPromptOptions} from "./editorPrompts";
 import {MemoryProjectFiles, undoStackOver} from "./projectFilesTestHarness";
+import type {SchemaKeyAnswer, SchemaKeyOptions} from "./schemaKeyPrompt";
 
 const MANIFEST_TEXT = `{\n  "name": "Fixture",\n  "resources": [\n    {"type": "InputMap", "path": "assets/input.asset.json"}\n  ]\n}\n`;
 const CONFIG_PATH = "assets/tuning.asset.json";
@@ -25,6 +26,10 @@ class AnsweringPrompts implements EditorPrompts {
     }
 
     public askForChoice<T>(_options: ChoiceOptions<T>): Promise<T | undefined> {
+        return Promise.resolve(undefined);
+    }
+
+    public askForSchemaKey(_options: SchemaKeyOptions): Promise<SchemaKeyAnswer | undefined> {
         return Promise.resolve(undefined);
     }
 }

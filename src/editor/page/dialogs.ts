@@ -3,6 +3,8 @@ import {MODAL_ACTION_HOOK, MODAL_HOOK, MODAL_INPUT_HOOK} from "../project/editor
 import type {ModalAction, ModalKind} from "../project/editorUiHooks";
 import type {ChoiceOptions, ChosenSavePath, EditorPrompts, SavePathOptions, TextPromptOptions} from "../model/editorPrompts";
 import {savePathAnswerOf, savePathFolderLabels} from "../model/savePathAnswers";
+import type {SchemaKeyAnswer, SchemaKeyOptions} from "../model/schemaKeyPrompt";
+import {askForSchemaKey} from "./schemaKeyDialog";
 
 const CANCEL_TEXT = "Cancel";
 const CONFIRM_ACTION: ModalAction = "confirm";
@@ -188,5 +190,9 @@ export class DialogPrompts implements EditorPrompts {
 
     public askForChoice<T>(options: ChoiceOptions<T>): Promise<T | undefined> {
         return askForChoice(this.dialogDocument(), options);
+    }
+
+    public askForSchemaKey(options: SchemaKeyOptions): Promise<SchemaKeyAnswer | undefined> {
+        return askForSchemaKey(this.dialogDocument(), options);
     }
 }
