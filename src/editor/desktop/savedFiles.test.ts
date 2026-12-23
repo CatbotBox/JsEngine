@@ -16,7 +16,8 @@ const READ_ONLY = 0o444;
 const HAS_POSIX_PERMISSIONS = process.platform !== "win32";
 const ABANDONED_SAVE = ".jsengine-0123456789abcdef.saving";
 const RECENT_SAVE = ".jsengine-fedcba9876543210.saving";
-const NOT_OUR_SAVES: readonly string[] = [".jsengine-0123456789abcdef.saving.txt", ".jsengine-0123.saving", "jsengine-0123456789abcdef.saving", ".jsengine-0123456789ABCDEF.saving", "notes.saving"];
+const NOT_OUR_SAVES: readonly string[] = [".jsengine-0123456789abcdef.saving.txt", ".jsengine-0123.saving", "jsengine-0123456789abcdef.saving", "notes.saving"];
+const CAPITALS_SAVE = ".jsengine-0123456789ABCDEF.saving";
 const MS_PER_SECOND = 1000;
 const ONE_MINUTE_MS = 60_000;
 const DISK_FULL = "ENOSPC: no space left on device";
@@ -143,6 +144,6 @@ describe("saving a project file", () => {
         await removeAbandonedSaves(folder, nowMs);
         expect(readdirSync(folder).sort()).toEqual([SCENE, "scenes", ".jsengine", "node_modules", RECENT_SAVE, ...NOT_OUR_SAVES].sort());
         expect([["scenes"], ["scenes", "caves"], [".jsengine"], ["node_modules"]].map(folders => readdirSync(join(folder, ...folders)).sort())).toEqual([[ABANDONED_SAVE, "caves"], [], [], [ABANDONED_SAVE]]);
-        expect(NOT_OUR_SAVES.filter(isUnfinishedSave)).toEqual([]);
+        expect([...NOT_OUR_SAVES, CAPITALS_SAVE].filter(isUnfinishedSave)).toEqual([]);
     });
 });
