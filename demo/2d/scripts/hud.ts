@@ -1,11 +1,11 @@
 import {TweenSpriteTint, TweenSpriteTintSystem} from "@jsengine/engine/animation";
 import {commandBufferOf, INCLUDING_DISABLED, NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {PresentationStats, RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {FrameRate, RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
 import {Sprite} from "@jsengine/engine/rendering/2d";
-import {formatHudText, UiText} from "@jsengine/engine/ui";
+import {formatHudText, writeUiText} from "@jsengine/engine/ui";
 import {BYTES_PER_KB} from "@jsengine/engine/math";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {Demo2dHud} from "./components";
@@ -48,7 +48,7 @@ export class Demo2dHudSystem extends System {
         if (!this._visible) return;
         const config = this.world.resources.get(Demo2dConfig).hud;
         this._fps.addFrame(this.world.time.frameDeltaTimeMs, config.fpsWindowMs);
-        this.showText(hud?.fpsCounter ?? NULL_ENTITY, formatHudText(config.fpsFormat, {fps: this._fps.perSecond.toFixed(config.fpsDecimals)}));
+        writeUiText(this.world, hud?.fpsCounter ?? NULL_ENTITY, formatHudText(config.fpsFormat, {fps: this._fps.perSecond.toFixed(config.fpsDecimals)}));
         const lines = [this.world.tryGetSystem(TweenSpriteTintSystem) === undefined
             ? config.fadeSystemInactiveText
             : formatHudText(config.fadingPixelsFormat, {fading: this._fading.enabledEntityCount()})];
@@ -60,12 +60,7 @@ export class Demo2dHudSystem extends System {
                 upload: (this._uploadedBytes.deltaPer(this._submits) / BYTES_PER_KB).toFixed(config.presentationDecimals),
             }));
         }
-        this.showText(hud?.entityCounter ?? NULL_ENTITY, lines.join(LINE_SEPARATOR));
-    }
-
-    private showText(entity: Entity, text: string): void {
-        const label = this.world.entityManager.getComponent<UiText>(entity, UiText);
-        if (label !== undefined && label.text !== text) label.text = text;
+        writeUiText(this.world, hud?.entityCounter ?? NULL_ENTITY, lines.join(LINE_SEPARATOR));
     }
 
     private measurePresentation(stats: PresentationStats, windowMs: number): void {

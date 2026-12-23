@@ -35,6 +35,10 @@
       "path": "assets/network.asset.json"
     },
     {
+      "type": "CoopSettings",
+      "path": "assets/coop.asset.json"
+    },
+    {
       "type": "AudioMixer",
       "path": "assets/audio.asset.json"
     }
@@ -44,7 +48,6 @@
       "ArenaBlocks",
       "ArtScale",
       "BotPaths",
-      "CameraShake",
       "OwnShellImpacts",
       "PickupContacts",
       "ShellContacts",
@@ -56,8 +59,8 @@
       "TanksProgress",
       "TanksRunRequests",
       "TanksSettingsMenuState",
+      "TanksTeamRequests",
       "TanksTitleMenu",
-      "TanksCoopSession",
       "TanksVersus",
       "VersusTankHits"
     ]

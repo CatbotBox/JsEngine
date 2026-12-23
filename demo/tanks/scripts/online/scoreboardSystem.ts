@@ -1,23 +1,16 @@
 import {commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
-import {NetworkServer} from "@jsengine/engine/network";
+import {copyFields, NetworkServer} from "@jsengine/engine/network";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {TanksConfig, TanksState} from "../../generated/config";
 import {isServerHost, TANKS_CONFIG_FILE} from "../session";
 import {RoundSystem} from "../roundSystem";
-import {TanksScoreboard} from "./onlineComponents";
+import {SCOREBOARD_FIELDS, TanksScoreboard} from "./onlineComponents";
 
 const SCOREBOARD_PREFAB_FIELD = "TanksConfig.online.scoreboardPrefab";
 const NO_SCOREBOARDS = 0;
 const SCOREBOARD_ROWS = {write: {scoreboard: TanksScoreboard}};
-
-function showsState(scoreboard: Readonly<TanksScoreboard>, state: Readonly<TanksState>): boolean {
-    return scoreboard.mode === state.mode && scoreboard.phase === state.phase && scoreboard.stage === state.stage && scoreboard.difficulty === state.difficulty
-        && scoreboard.score === state.score && scoreboard.kills === state.kills && scoreboard.stageKills === state.stageKills && scoreboard.teamSize === state.teamSize
-        && scoreboard.clearPoints === state.clearPoints && scoreboard.quickPoints === state.quickPoints && scoreboard.survival === state.survival && scoreboard.wave === state.wave
-        && scoreboard.lives === state.lives && scoreboard.waveBots === state.waveBots && scoreboard.gainedLives === state.gainedLives;
-}
 
 export class ScoreboardSystem extends System {
     private _scoreboards = this.createEntityQuery([TanksScoreboard]);
@@ -49,25 +42,6 @@ export class ScoreboardSystem extends System {
             return;
         }
         this._state = this.world.resources.get(TanksState);
-        this._scoreboards.stream(SCOREBOARD_ROWS).consume(({scoreboard}) => {
-            const state = this._state;
-            if (showsState(scoreboard, state)) return Unchanged;
-            scoreboard.mode = state.mode;
-            scoreboard.phase = state.phase;
-            scoreboard.stage = state.stage;
-            scoreboard.difficulty = state.difficulty;
-            scoreboard.score = state.score;
-            scoreboard.kills = state.kills;
-            scoreboard.stageKills = state.stageKills;
-            scoreboard.teamSize = state.teamSize;
-            scoreboard.clearPoints = state.clearPoints;
-            scoreboard.quickPoints = state.quickPoints;
-            scoreboard.survival = state.survival;
-            scoreboard.wave = state.wave;
-            scoreboard.lives = state.lives;
-            scoreboard.waveBots = state.waveBots;
-            scoreboard.gainedLives = state.gainedLives;
-            return undefined;
-        });
+        this._scoreboards.stream(SCOREBOARD_ROWS).consume(({scoreboard}) => copyFields(this._state, scoreboard, SCOREBOARD_FIELDS) ? undefined : Unchanged);
     }
 }

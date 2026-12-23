@@ -36,12 +36,7 @@
     "bestCombo": "integer",
     "runTimeMs": "number",
     "simulationTimeScale": "number",
-    "hitStopRemainingMs": "number",
-    "shakeAmplitudeUnits": "number",
-    "shakeDurationMs": "number",
-    "shakeRemainingMs": "number",
-    "shakeOffsetX": "number",
-    "shakeOffsetY": "number"
+    "hitStopRemainingMs": "number"
   },
   "fields": {
     "phase": "Title",
@@ -70,11 +65,6 @@
     "bestCombo": 0,
     "runTimeMs": 0,
     "simulationTimeScale": 1,
-    "hitStopRemainingMs": 0,
-    "shakeAmplitudeUnits": 0,
-    "shakeDurationMs": 0,
-    "shakeRemainingMs": 0,
-    "shakeOffsetX": 0,
-    "shakeOffsetY": 0
+    "hitStopRemainingMs": 0
   }
 }

@@ -5,7 +5,7 @@ import {joinPath, normalizePath} from "../../src/engine/platform";
 import type {FileSource, FileStat} from "../../src/engine/platform";
 import {SWARM_CONFIG_FILE} from "../../demo/swarm/scripts/session";
 import {DEMO_3D_CONFIG_FILE} from "../../demo/3d/scripts/modelCatalog";
-import {FixedCalendarDate} from "../../demo/marble/scripts/calendarDate";
+import {FixedCalendarDate} from "../../src/engine/saveData";
 import {markEveryTipSeen} from "../../demo/marble/scripts/tips";
 import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, MARBLE_PROJECT, startCellsDemo, startPixelsDemo, SWARM_PROJECT, TANKS_PROJECT, WIDGETS_PROJECT} from "./demoProjects";
 import type {DemoProject} from "./demoProjects";

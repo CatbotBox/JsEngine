@@ -1,15 +1,9 @@
 import type {World} from "@jsengine/engine/core";
-import {ANY_PAD, Gamepads} from "@jsengine/engine/input";
+import {rumbleEveryPad} from "@jsengine/engine/input";
 import {fractionBetween} from "./fractions";
 import {MarbleConfig} from "../generated/config";
-import type {RumbleConfig} from "../generated/config";
 
 const NO_RUMBLE = 0;
-const FULL_STRENGTH = 1;
-
-function rumbleEveryPad(world: World, rumble: RumbleConfig, strength: number): void {
-    world.resources.getOrCreate(Gamepads).rumble(ANY_PAD, rumble.durationMs, rumble.strongMagnitude * strength, rumble.weakMagnitude * strength);
-}
 
 export function rumbleOnBump(world: World, impactUnitsPerSecond: number): void {
     const bump = world.resources.get(MarbleConfig).bumpRumble;
@@ -18,5 +12,5 @@ export function rumbleOnBump(world: World, impactUnitsPerSecond: number): void {
 }
 
 export function rumbleOnFall(world: World): void {
-    rumbleEveryPad(world, world.resources.get(MarbleConfig).fallRumble, FULL_STRENGTH);
+    rumbleEveryPad(world, world.resources.get(MarbleConfig).fallRumble);
 }

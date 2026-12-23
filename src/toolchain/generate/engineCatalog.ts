@@ -20,10 +20,13 @@ import * as audio from "../../engine/audio";
 import * as audioMusic from "../../engine/audio/music";
 import * as cameraControllers2d from "../../engine/cameraControllers/2d";
 import * as cameraControllers3d from "../../engine/cameraControllers/3d";
+import * as coop from "../../engine/coop";
+import * as coopMenu from "../../engine/coop/menu";
 import * as core from "../../engine/core";
 import {RootSystemGroup} from "../../engine/core/rootSystemGroup";
 import type {System, SystemCtor} from "../../engine/core/system";
 import * as hostedWorlds from "../../engine/hostedWorlds";
+import * as gameSettings from "../../engine/gameSettings";
 import * as hostWindow from "../../engine/hostWindow";
 import * as input from "../../engine/input";
 import * as math from "../../engine/math";
@@ -47,6 +50,7 @@ import * as translation from "../../engine/translation";
 import * as ui from "../../engine/ui";
 import * as uiAudio from "../../engine/ui/audio";
 import * as uiCurve from "../../engine/ui/curve";
+import * as uiGameMenu from "../../engine/ui/gameMenu";
 import * as uiGrid from "../../engine/ui/grid";
 import * as uiLines from "../../engine/ui/lines";
 import * as uiNotice from "../../engine/ui/notice";
@@ -126,10 +130,13 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/animation", exports: animation},
     {entryPoint: "engine/cameraControllers/2d", exports: cameraControllers2d},
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
+    {entryPoint: "engine/coop", exports: coop},
+    {entryPoint: "engine/coop/menu", exports: coopMenu},
     {entryPoint: "engine/core", exports: core},
     {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/audio/music", exports: audioMusic},
     {entryPoint: "engine/input", exports: input},
+    {entryPoint: "engine/gameSettings", exports: gameSettings},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/math", exports: math},
     {entryPoint: "engine/motion", exports: motion},
@@ -144,6 +151,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/audio", exports: uiAudio},
     {entryPoint: "engine/ui/curve", exports: uiCurve},
+    {entryPoint: "engine/ui/gameMenu", exports: uiGameMenu},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
     {entryPoint: "engine/ui/lines", exports: uiLines},
     {entryPoint: "engine/ui/notice", exports: uiNotice},
@@ -191,13 +199,17 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/audio", exports: uiAudio},
     {entryPoint: "engine/ui/curve", exports: uiCurve},
+    {entryPoint: "engine/ui/gameMenu", exports: uiGameMenu},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
     {entryPoint: "engine/ui/notice", exports: uiNotice},
     {entryPoint: "engine/ui/richText", exports: uiRichText},
     {entryPoint: "engine/ui/textArea", exports: uiTextArea},
     {entryPoint: "engine/input", exports: input},
+    {entryPoint: "engine/gameSettings", exports: gameSettings},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/network", exports: network},
+    {entryPoint: "engine/coop", exports: coop},
+    {entryPoint: "engine/coop/menu", exports: coopMenu},
     {entryPoint: "engine/tasks", exports: tasks},
     {entryPoint: "engine/hostedWorlds", exports: hostedWorlds},
 ];
@@ -227,6 +239,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtBy: [motion.ANGULAR_VELOCITY_SCHEMA_ENTRY],
     },
     {systems: cameraControllers2d.PAN_CAMERA_SYSTEMS, broughtBy: [cameraControllers2d.PAN_CAMERA_SCHEMA_ENTRY]},
+    {systems: cameraControllers2d.CAMERA_SHAKE_SYSTEMS, broughtBy: [], broughtByCode: [cameraControllers2d.CameraShake, cameraControllers2d.shakeCamera]},
     {systems: cameraControllers3d.FLY_CAMERA_SYSTEMS, broughtBy: [cameraControllers3d.FLY_CAMERA_SCHEMA_ENTRY]},
     {
         systems: ui.UI_INPUT_SYSTEMS,
@@ -332,6 +345,18 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtBy: [uiGrid.UI_GRID_SCHEMA_ENTRY],
     },
     {
+        systems: ui.CONTROL_HINT_SYSTEMS,
+        broughtBy: [ui.CONTROL_HINT_TEXT_SCHEMA_ENTRY],
+    },
+    {
+        systems: uiGameMenu.QUIT_OFFER_SYSTEMS,
+        broughtBy: [uiGameMenu.QUIT_OFFER_SCHEMA_ENTRY],
+    },
+    {
+        systems: gameSettings.GAME_SETTINGS_SYSTEMS,
+        broughtBy: [gameSettings.SETTING_ROW_SCHEMA_ENTRY],
+    },
+    {
         systems: uiNotice.UI_TOAST_SYSTEMS,
         broughtBy: [uiNotice.UI_TOAST_SCHEMA_ENTRY],
     },
@@ -435,7 +460,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: input.GAMEPAD_SYSTEMS,
         broughtBy: [input.GAMEPAD_SETTINGS_SCHEMA_ENTRY, input.GAMEPAD_LAYOUTS_SCHEMA_ENTRY, ui.UI_BIND_BUTTON_SCHEMA_ENTRY],
-        broughtByCode: [input.Gamepads],
+        broughtByCode: [input.Gamepads, input.rumbleEveryPad],
         broughtByData: [{typeName: input.INPUT_MAP_RESOURCE_NAME, matches: input.inputMapFieldsBindGamepad}],
     },
     {
@@ -445,13 +470,13 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: input.LAST_INPUT_DEVICE_SYSTEMS,
-        broughtBy: [],
-        broughtByCode: [input.LastInputDevice, input.lastInputDeviceOf],
+        broughtBy: [ui.CONTROL_HINT_TEXT_SCHEMA_ENTRY, coopMenu.COOP_MENU_PLACE_SCHEMA_ENTRY],
+        broughtByCode: [input.LastInputDevice, input.lastInputDeviceOf, input.ShownHintValues],
     },
     {
         systems: hostWindow.HOST_WINDOW_SYSTEMS,
-        broughtBy: [],
-        broughtByCode: [hostWindow.HostWindow],
+        broughtBy: [uiGameMenu.QUIT_OFFER_SCHEMA_ENTRY, gameSettings.SETTING_ROW_SCHEMA_ENTRY],
+        broughtByCode: [hostWindow.HostWindow, hostWindow.quittingOffered, hostWindow.quitWhereOffered],
     },
     {
         systems: network.NETWORK_SYSTEMS,
@@ -470,9 +495,18 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtByCode: [network.LagCompensated],
     },
     {
+        systems: coop.COOP_SYSTEMS,
+        broughtBy: [coop.COOP_SETTINGS_SCHEMA_ENTRY, coopMenu.COOP_MENU_PLACE_SCHEMA_ENTRY],
+        broughtByCode: [coop.CoopSession, coop.coopSessionOf],
+    },
+    {
+        systems: coopMenu.COOP_MENU_SYSTEMS,
+        broughtBy: [coopMenu.COOP_MENU_PLACE_SCHEMA_ENTRY],
+    },
+    {
         systems: tasks.TASK_SYSTEMS,
         broughtBy: [],
-        broughtByCode: [tasks.startTask, tasks.TaskComponent, scene.SceneLoadTask, scene.startSceneLoad, hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask, hostedWorlds.HostedWorldView],
+        broughtByCode: [tasks.startTask, tasks.TaskComponent, scene.SceneLoadTask, scene.startSceneLoad, scene.loadWorldScene, hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask, hostedWorlds.HostedWorldView],
     },
     {
         systems: hostedWorlds.HOSTED_WORLD_SYSTEMS,
@@ -618,6 +652,7 @@ export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_PICKER_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, uiNotice.UI_TOAST_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, uiRichText.UI_RICH_TEXT_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, coop.COOP_SETTINGS_SCHEMA_ENTRY, NAMED_BY_CODE),
 ];
 
 function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {

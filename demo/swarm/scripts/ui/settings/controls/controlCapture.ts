@@ -2,7 +2,7 @@ import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {ANY_PAD, GamepadButton, Gamepads, Input} from "@jsengine/engine/input";
 import type {Key} from "@jsengine/engine/input";
-import {closeUiModal, UiModal, UiText, WITHOUT_CANCEL} from "@jsengine/engine/ui";
+import {closeUiModal, UiModal, WITHOUT_CANCEL, writeUiText} from "@jsengine/engine/ui";
 import {ControlDevice, PAD_BUTTONS, padCodeOf} from "../../../input/controls/controlCodes";
 import type {ControlCode} from "../../../input/controls/controlCodes";
 import {SwarmControlPrompt} from "./controlsComponents";
@@ -49,8 +49,7 @@ export class ControlCapture {
 
     public showPrompt(text: string): void {
         const entityManager = this._world.entityManager;
-        const label = entityManager.getComponent<UiText>(entityManager.getComponent<SwarmControlPrompt>(this._prompt, SwarmControlPrompt)?.text ?? NULL_ENTITY, UiText);
-        if (label !== undefined && label.text !== text) label.text = text;
+        writeUiText(this._world, entityManager.getComponent<SwarmControlPrompt>(this._prompt, SwarmControlPrompt)?.text ?? NULL_ENTITY, text);
     }
 
     public pressedCode(): ControlCode | undefined {

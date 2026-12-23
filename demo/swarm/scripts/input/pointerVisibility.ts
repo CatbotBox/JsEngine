@@ -6,7 +6,6 @@ import type {InputEvent} from "@jsengine/engine/input";
 import {SwarmPhase, SwarmState} from "../../generated/config";
 import {SwarmPauseMenu} from "../ui/pause/pauseComponents";
 import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
-import {SwarmCoopMenu} from "../ui/coop/coopComponents";
 
 function pointerActivityOf(event: InputEvent, settings: GamepadSettings): boolean | undefined {
     switch (event.type) {
@@ -28,7 +27,6 @@ function pointerActivityOf(event: InputEvent, settings: GamepadSettings): boolea
 export class SwarmPointerVisibilitySystem extends System {
     private _pauseMenus = this.createEntityQuery([SwarmPauseMenu]);
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
-    private _coopMenus = this.createEntityQuery([SwarmCoopMenu]);
     private readonly _defaultSettings = new GamepadSettings();
     private _pointerInUse = true;
 
@@ -55,6 +53,6 @@ export class SwarmPointerVisibilitySystem extends System {
     private inPlay(): boolean {
         const state = this.world.resources.tryGet(SwarmState);
         if (state === undefined || state.phase !== SwarmPhase.Playing || state.paused) return false;
-        return !this._pauseMenus.hasEntity() && !this._settingsMenus.hasEntity() && !this._coopMenus.hasEntity();
+        return !this._pauseMenus.hasEntity() && !this._settingsMenus.hasEntity();
     }
 }

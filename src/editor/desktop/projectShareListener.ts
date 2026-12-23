@@ -23,6 +23,7 @@ export interface ShareListenerOptions {
     readonly share: ProjectShare;
     readonly respondToSite: SiteResponder;
     readonly tlsOrNone?: ShareTlsCredentials;
+    readonly unreadBodyTimeLimitMs?: number;
 }
 
 export interface ShareListener {
@@ -33,6 +34,7 @@ export interface ShareListener {
 
 export const HTTP_SCHEME = "http";
 export const HTTPS_SCHEME = "https";
+export const UNREAD_BODY_TIME_LIMIT_MS = 10_000;
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_BAD_REQUEST = 400;
@@ -41,6 +43,11 @@ const BODYLESS_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD"]);
 const SCHEME_SEPARATOR = "://";
 const UNKNOWN_ADDRESS = "";
 const CLOSE_EVENT = "close";
+const DATA_EVENT = "data";
+const END_EVENT = "end";
+const ERROR_EVENT = "error";
+const READ_ON_DEMAND: QueuingStrategy<Uint8Array> = {highWaterMark: 0};
+const REQUEST_CUT_OFF = "the connection closed before the whole request arrived";
 const UPGRADE_EVENT = "upgrade";
 const TEXT_CONTENT_TYPE = "text/plain; charset=utf-8";
 const NEVER_ABORTED = new AbortController().signal;
@@ -59,17 +66,49 @@ function headersOf(incoming: IncomingHttpHeaders): Headers {
     return headers;
 }
 
-async function bodyOf(incoming: IncomingMessage): Promise<Uint8Array<ArrayBuffer>> {
-    const chunks: Uint8Array[] = [];
-    for await (const chunk of incoming) chunks.push(chunk as Uint8Array);
-    return new Uint8Array(Buffer.concat(chunks));
+function bodyStreamOf(incoming: IncomingMessage): ReadableStream<Uint8Array> {
+    return new ReadableStream<Uint8Array>({
+        start: controller => {
+            let settled = false;
+            const settle = (finish: () => void): void => {
+                if (settled) return;
+                settled = true;
+                finish();
+            };
+            incoming.on(DATA_EVENT, (chunk: Uint8Array) => {
+                if (settled) return;
+                controller.enqueue(new Uint8Array(chunk));
+                incoming.pause();
+            });
+            incoming.on(END_EVENT, () => settle(() => controller.close()));
+            incoming.on(CLOSE_EVENT, () => settle(() => controller.error(new Error(REQUEST_CUT_OFF))));
+            incoming.on(ERROR_EVENT, error => settle(() => controller.error(error)));
+            incoming.pause();
+        },
+        pull: () => void incoming.resume(),
+    }, READ_ON_DEMAND);
 }
 
-async function requestOf(incoming: IncomingMessage, signal: AbortSignal, origin: ListenerOrigin): Promise<Request> {
-    const method = incoming.method ?? "GET";
+function headOf(incoming: IncomingMessage, signal: AbortSignal, origin: ListenerOrigin): Request {
     const url = new URL(incoming.url ?? "/", `${origin.scheme}${SCHEME_SEPARATOR}${incoming.headers.host ?? origin.fallbackHost}`);
-    const body = BODYLESS_METHODS.has(method) ? undefined : await bodyOf(incoming);
-    return new Request(url, {method, headers: headersOf(incoming.headers), body, signal});
+    return new Request(url, {method: incoming.method ?? "GET", headers: headersOf(incoming.headers), signal});
+}
+
+function carriesBody(incoming: IncomingMessage): boolean {
+    return !BODYLESS_METHODS.has(incoming.method ?? "GET");
+}
+
+function withBody(head: Request, incoming: IncomingMessage): Request {
+    return carriesBody(incoming) ? new Request(head, {body: bodyStreamOf(incoming), duplex: "half"} as RequestInit) : head;
+}
+
+function dropUnreadBody(incoming: IncomingMessage, timeLimitMs: number): void {
+    if (!carriesBody(incoming) || incoming.readableEnded) return;
+    const cutOff = setTimeout(() => incoming.socket.destroy(), timeLimitMs);
+    incoming.on(END_EVENT, () => clearTimeout(cutOff));
+    incoming.on(CLOSE_EVENT, () => clearTimeout(cutOff));
+    incoming.removeAllListeners(DATA_EVENT);
+    incoming.resume();
 }
 
 async function writeResponse(response: Response, outgoing: ServerResponse, signal: AbortSignal): Promise<void> {
@@ -116,32 +155,34 @@ function serverFor(tlsOrNone: ShareTlsCredentials | undefined, listener: Request
 export function listenForSharedEditors(options: ShareListenerOptions): Promise<ShareListener> {
     const scheme = options.tlsOrNone === undefined ? HTTP_SCHEME : HTTPS_SCHEME;
     const origin: ListenerOrigin = {scheme, fallbackHost: `${options.host}:${options.port}`};
+    const unreadBodyTimeLimitMs = options.unreadBodyTimeLimitMs ?? UNREAD_BODY_TIME_LIMIT_MS;
+    const responseTo = async (incoming: IncomingMessage, signal: AbortSignal): Promise<Response> => {
+        let head: Request;
+        try {
+            head = headOf(incoming, signal, origin);
+        } catch (error) {
+            return plainResponse(HTTP_BAD_REQUEST, errorText(error));
+        }
+        try {
+            if (!new URL(head.url).pathname.startsWith(PROJECT_API_PREFIX)) return await options.respondToSite(head);
+            return await options.share.handle(withBody(head, incoming), incoming.socket.remoteAddress ?? UNKNOWN_ADDRESS);
+        } catch (error) {
+            return plainResponse(HTTP_INTERNAL_ERROR, errorText(error));
+        }
+    };
     const respond = async (incoming: IncomingMessage, outgoing: ServerResponse): Promise<void> => {
         const abort = new AbortController();
         outgoing.on(CLOSE_EVENT, () => abort.abort());
-        let request: Request;
-        try {
-            request = await requestOf(incoming, abort.signal, origin);
-        } catch (error) {
-            await writeResponse(plainResponse(HTTP_BAD_REQUEST, errorText(error)), outgoing, abort.signal);
-            return;
-        }
-        let response: Response;
-        try {
-            const clientAddress = incoming.socket.remoteAddress ?? UNKNOWN_ADDRESS;
-            response = new URL(request.url).pathname.startsWith(PROJECT_API_PREFIX) ? await options.share.handle(request, clientAddress) : await options.respondToSite(request);
-        } catch (error) {
-            response = plainResponse(HTTP_INTERNAL_ERROR, errorText(error));
-        }
+        const response = await responseTo(incoming, abort.signal);
         await writeResponse(response, outgoing, abort.signal).catch(() => outgoing.destroy());
+        dropUnreadBody(incoming, unreadBodyTimeLimitMs);
     };
     const upgradedSockets = new Set<Duplex>();
     const upgrade = async (incoming: IncomingMessage, socket: Duplex, head: Buffer): Promise<void> => {
         upgradedSockets.add(socket);
         socket.once(CLOSE_EVENT, () => upgradedSockets.delete(socket));
         try {
-            const request = await requestOf(incoming, NEVER_ABORTED, origin);
-            const join = options.share.sessionJoin(request, incoming.socket.remoteAddress ?? UNKNOWN_ADDRESS);
+            const join = options.share.sessionJoin(headOf(incoming, NEVER_ABORTED, origin), incoming.socket.remoteAddress ?? UNKNOWN_ADDRESS);
             if (join instanceof Response) await refuseUpgradeWith(socket, join);
             else joinOverWebSocket(incoming.headers, socket, head, join);
         } catch (error) {

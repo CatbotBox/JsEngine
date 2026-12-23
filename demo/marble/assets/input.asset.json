@@ -211,7 +211,7 @@
           "South"
         ],
         "gamepadAxes": [],
-        "taps": true
+        "taps": false
       },
       {
         "name": "quitFromTitle",

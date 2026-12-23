@@ -1,6 +1,7 @@
 import {EntityQuery} from "../../src/engine/core";
 import {Key} from "../../src/engine/input";
 import {Velocity} from "../../src/engine/motion";
+import {worldSceneLoading} from "../../src/engine/scene";
 import {LocalPosition} from "../../src/engine/translation";
 import {steeringKeys, steeringPush} from "../../tests/support/marble/driver";
 import type {Waypoint} from "../../tests/support/marble/driver";
@@ -11,7 +12,7 @@ import {ModelGrid} from "../../demo/3d/scripts/components";
 import {sessionOf} from "../../demo/3d/scripts/session";
 import {MarblePhase, MarbleState} from "../../demo/marble/generated/config";
 import {Marble} from "../../demo/marble/scripts/components";
-import {loadMarbleLevel, marbleSceneLoading} from "../../demo/marble/scripts/sceneFlow";
+import {loadMarbleLevel} from "../../demo/marble/scripts/sceneFlow";
 import {markEveryTipSeen} from "../../demo/marble/scripts/tips";
 import {ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
@@ -78,7 +79,7 @@ export async function playTanksStage(game: PlayedGame): Promise<BeforeFrame> {
 export async function playMarbleBumpers(game: PlayedGame): Promise<BeforeFrame> {
     const world = game.world, state = world.resources.get(MarbleState), marbles = new EntityQuery(world, [Marble, LocalPosition, Velocity]);
     markEveryTipSeen(world);
-    await game.runUntil(() => !marbleSceneLoading(world), "Marble's title");
+    await game.runUntil(() => !worldSceneLoading(world), "Marble's title");
     await game.run(TITLE_FRAMES);
     loadMarbleLevel(world, BUMPER_ALLEY_LEVEL);
     await game.runUntil(() => state.phase === MarblePhase.Playing, "Bumper Alley");

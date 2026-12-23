@@ -2,6 +2,7 @@ import {NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER} from "@jsengine/engine/network";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
+import {todayText} from "@jsengine/engine/saveData";
 import {Boss} from "../bosses/bossComponents";
 import {Enemy} from "../enemies/enemyComponents";
 import {FIRST_SHIP_MODEL, Ship} from "../player/shipComponents";
@@ -20,7 +21,6 @@ import {NO_WAVE_CLEARED, RunTracker} from "./runTracker";
 import type {TeamCounts} from "./runTracker";
 import {countsEveryRun, isUnlocked, unlockConditionMet} from "./unlocks";
 import type {Unlockable, UnlockObservation} from "./unlocks";
-import {todayText} from "./calendarDate";
 
 const MIN_RECORDED_SCORE = 1;
 const NO_HIT_POINTS = 0;
@@ -148,7 +148,7 @@ export class SwarmProgressSystem extends System {
         const difficulty = config.difficulties[state.difficulty];
         if (difficulty === undefined || state.customRun || state.score < MIN_RECORDED_SCORE) return;
         const mode = isNetworked(this.world) ? HighScoreMode.Coop : HighScoreMode.Solo;
-        const entry = {score: state.score, wave: state.wave, ship: this.localShipName(config), bestCombo: state.bestCombo, date: todayText()};
+        const entry = {score: state.score, wave: state.wave, ship: this.localShipName(config), bestCombo: state.bestCombo, date: todayText(this.world)};
         recordHighScore(this.world, mode, difficulty.name, entry, config.hud.highScores.tableSize);
     }
 

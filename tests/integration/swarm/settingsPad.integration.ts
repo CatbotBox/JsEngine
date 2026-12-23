@@ -6,8 +6,8 @@ import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {UiDropdownState, UiFocus, UiRect, UiScroll, UiTextField} from "../../../src/engine/ui";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {SwarmConfig} from "../../../demo/swarm/generated/config";
-import {SETTINGS_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocuments";
-import {settingOf} from "../../../demo/swarm/scripts/ui/settings/settingRows";
+import {SETTINGS_DOCUMENT} from "../../../src/engine/gameSettings";
+import {focusedSettingField} from "../../support/settingRows";
 import {SwarmSettingAction, SwarmSettingButton} from "../../../demo/swarm/scripts/ui/settings/settingsComponents";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {TerminalScreen} from "../../support/terminalScreen";
@@ -27,7 +27,7 @@ const SEED_FIELD = "randomSeed";
 const LIVES_FIELD = "ship.startLives";
 const BOMBS_FIELD = "bomb.startBombs";
 const ROW_ORDER: readonly string[] = [
-    VOLUME_FIELD, "music.volume", "sounds.volume", "fullscreen", SCALE_FIELD, FONT_FIELD, FPS_FIELD, PILOT_FIELD,
+    VOLUME_FIELD, "music.volume", "sounds.volume", SCALE_FIELD, FONT_FIELD, FPS_FIELD, PILOT_FIELD,
     SEED_FIELD, LIVES_FIELD, "ship.speedUnitsPerSecond", "ship.invulnerabilityMs", "weapon.fireRateShotsPerSecond", "weapon.bulletSpeedUnitsPerSecond",
     BOMBS_FIELD, "bomb.maxBombs", "bomb.radiusUnits", "waves.firstWave", "waves.intermissionMs", "waves.enemySpeedJitterFraction",
 ];
@@ -89,7 +89,7 @@ function focusedEntity(run: PadRun): Entity {
 function focusedName(run: PadRun): string {
     const entityManager = run.world.entityManager, focused = focusedEntity(run);
     if (!entityManager.exists(focused)) return NOWHERE;
-    return entityManager.getComponent<SwarmSettingButton>(focused, SwarmSettingButton)?.action ?? settingOf(entityManager, focused)?.field ?? NOWHERE;
+    return focusedSettingField(run.world) ?? entityManager.getComponent<SwarmSettingButton>(focused, SwarmSettingButton)?.action ?? NOWHERE;
 }
 
 function focusedText(run: PadRun): string | undefined {

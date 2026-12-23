@@ -5,13 +5,14 @@ import type * as Path from "path";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {AUTHORIZATION_HEADER, BEARER_SCHEME, HTTP_UNAUTHORIZED, SHARE_TOKEN_QUERY_PARAMETER} from "../project/projectServerApi";
 import type {OpenProjectResult, PairResult, ProjectCapabilities} from "../project/projectServerApi";
-import {COLLAB_PROTOCOL_VERSION, CollabRole} from "../project/collabProtocol";
+import {COLLAB_PROTOCOL_VERSION, CollabRole, MAX_COLLAB_MESSAGE_BYTES} from "../project/collabProtocol";
 import {GUEST_EDITS_REFUSED} from "../project/collabRoom";
 import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
 import {createProjectServer, GUEST_WRITES_REFUSED, SHARED_BUILDS_REFUSED, SHARED_OWNER_ROUTE, SHARED_PROJECT_ONLY, SharedBuilds} from "./projectServer";
 import type {ProjectServer} from "./projectServer";
 import {isLoopbackAddress, MAX_WRONG_CODES, normalizedPairingCode, PAIRING_CODE_ALPHABET, PAIRING_CODE_LIFETIME_MS, ProjectShare, shownPairingCode, UNPAIRED_CLIENT, WRONG_PAIRING_CODE} from "./projectShare";
 import type {IssuedPairingCode, PairingCodeRenewal} from "./projectShare";
+import {HTTP_PAYLOAD_TOO_LARGE} from "./requestBodies";
 
 const fs = require("fs") as typeof Fs;
 const os = require("os") as typeof Os;
@@ -299,6 +300,19 @@ describe("a shared project server", () => {
         expect((await post({type: "op", opId: 1, path: "scenes/main.scene.json", op: {kind: "rename", target: 1, name: "Hacked"}})).status).toBe(HTTP_OK);
         await readUntil(GUEST_EDITS_REFUSED);
         expect(received.includes(GUEST_EDITS_REFUSED)).toBe(true);
+        await reader.cancel();
+    });
+
+    test("a message posted over the streamed session holds at most the largest collaboration message", async () => {
+        const token = await pairedToken();
+        const stream = await remote(`${shared.id}/session`, authorized(token));
+        const reader = stream.body!.getReader();
+        const decoder = new TextDecoder();
+        let received = "";
+        while (!received.includes("\"key\"")) received += decoder.decode((await reader.read()).value, {stream: true});
+        const key = /"key":"([0-9a-f]+)"/.exec(received)?.[1] ?? "";
+        const tooLong = await remote(`${shared.id}/session?member=${key}`, authorized(token, {method: "POST", body: new Uint8Array(MAX_COLLAB_MESSAGE_BYTES + 1)}));
+        expect(tooLong.status).toBe(HTTP_PAYLOAD_TOO_LARGE);
         await reader.cancel();
     });
 

@@ -215,3 +215,4 @@ export {LagCompensatedPosition} from "./lagCompensatedPosition";
 export {LagCompensationHistory} from "./lagCompensationHistory";
 export {LAG_COMPENSATION_SYSTEMS, LagCompensationHistorySystem} from "./lagCompensationHistorySystem";
 export {extrapolatedViewTick, isUnsentPredictedTick, lagCompensatedPositionOf} from "./lagCompensation";
+export {copyFields} from "./copyFields";

@@ -16,6 +16,7 @@ import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData, storeOnNormalWith, TIPS_SEEN} from "../../support/tanks/tanksSaves";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
+import {TANKS_HINTS} from "../../support/tanks/controlHints";
 import {ServerMode, TanksConfig, TanksPhase, TanksRunOptions} from "../../../demo/tanks/generated/config";
 import type {DifficultyConfig} from "../../../demo/tanks/generated/config";
 import {NO_PLAYER, Tank, TankRound} from "../../../demo/tanks/scripts/components";
@@ -27,6 +28,7 @@ import {TanksProgress} from "../../../demo/tanks/scripts/progress/progress";
 import {CAMPAIGN_DOCUMENT, HIGH_SCORES_DOCUMENT, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
 import {STARS_PER_STAGE, stageStarsTextOf} from "../../../demo/tanks/scripts/progress/stageStars";
 
+const TIPS_HEADING = "H O W   T O   P L A Y";
 const FRAMES_PER_SECOND = 60;
 const FRAME_MS = 1000 / FRAMES_PER_SECOND;
 const TERMINAL_SIZE = {columns: 80, rows: 24};
@@ -417,26 +419,25 @@ async function checkResetProgress(): Promise<void> {
 async function checkFirstRunTips(): Promise<void> {
     log("--- the first run opens with the tips, once");
     const store = new MemorySaveDataStore();
-    const game = await startGame(store), driver = game.driver, tips = game.config.tips;
-    const dismissHint = formatHudText(tips.dismissHint, {anyButton: game.config.hud.hints.anyButton.keys});
-    expect(await game.startRun() && game.text().includes(tips.heading) && game.text().includes(dismissHint), `the first stage of the first run shows "${tips.heading}" and "${dismissHint}"`);
+    const game = await startGame(store), driver = game.driver, dismissHint = TANKS_HINTS.tipsDismiss.keys;
+    expect(await game.startRun() && game.text().includes(TIPS_HEADING) && game.text().includes(dismissHint), `the first stage of the first run shows "${TIPS_HEADING}" and "${dismissHint}"`);
     const tick = driver.tick();
     await driver.step(MAX_SCENE_FRAMES);
     expect(driver.state.paused && driver.ownTank() === undefined && driver.tick() === tick, "the stage waits frozen behind the tips, with no tank spawned yet");
     await game.tap(Key.Escape);
     await driver.step(SETTLE_FRAMES);
-    expect(!game.text().includes(tips.heading) && !driver.menuShows(TanksMenuAction.Resume) && !driver.state.paused && driver.ownTank() !== undefined,
+    expect(!game.text().includes(TIPS_HEADING) && !driver.menuShows(TanksMenuAction.Resume) && !driver.state.paused && driver.ownTank() !== undefined,
         "any key (Esc here) dismisses the tips without opening the pause menu, and the stage starts");
     expect(game.progress.seenTips && (await game.savedKeys()).has(TIPS_DOCUMENT.key), "the tips are saved as seen");
     expect(await game.endRunWithScore(WORSE_SCORE), "the run ends");
     driver.tap(Key.Enter);
     await driver.runUntil(() => driver.state.phase === TanksPhase.Playing && driver.ownTank() !== undefined, MAX_SCENE_FRAMES);
     await driver.step(SETTLE_FRAMES);
-    expect(!game.text().includes(tips.heading) && !driver.state.paused, "RETRY starts without the tips");
+    expect(!game.text().includes(TIPS_HEADING) && !driver.state.paused, "RETRY starts without the tips");
     await game.saveData.flush();
     game.stop();
     const later = await startGame(store);
-    expect(await later.startRun() && !later.text().includes(tips.heading) && !later.driver.state.paused, "a later session on the same save shows no tips");
+    expect(await later.startRun() && !later.text().includes(TIPS_HEADING) && !later.driver.state.paused, "a later session on the same save shows no tips");
     later.stop();
 }
 

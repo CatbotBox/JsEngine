@@ -15,8 +15,7 @@
           "direction": "column",
           "justify": "center",
           "align": "center"
-        },
-        "ResetConfirm": {}
+        }
       }
     },
     {
@@ -148,7 +147,8 @@
         },
         "MarbleMenuButton": {
           "action": "CancelReset",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "Back"
         }
       }
     }

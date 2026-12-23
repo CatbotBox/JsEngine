@@ -7,7 +7,7 @@ import {HALF} from "../../../src/engine/math/units";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
 import {SwarmGameOverAction, SwarmGameOverButton} from "../../../demo/swarm/scripts/ui/gameOver/gameOverComponents";
-import {enabledMenuActionOf} from "../../../demo/swarm/scripts/ui/menuButtons";
+import {enabledMenuButtonOf} from "../../../src/engine/ui/gameMenu";
 import {HighScoreMode} from "../../../demo/swarm/scripts/progress/highScores";
 import {recordHighScore, UnlockedOption, unlockOption} from "../../../demo/swarm/scripts/progress/progress";
 import {TerminalScreen} from "../../support/terminalScreen";
@@ -99,7 +99,7 @@ function pressButton(run: GameOverRun, action: SwarmGameOverAction, pointerKind:
 }
 
 function focusedAction(world: DebugWorld): SwarmGameOverAction | undefined {
-    return enabledMenuActionOf(world, world.resources.getOrCreate(UiFocus).focused, SwarmGameOverButton);
+    return enabledMenuButtonOf(world, world.resources.getOrCreate(UiFocus).focused, SwarmGameOverButton)?.action;
 }
 
 function holdRepeating(driver: SwarmDriver, key: Key, frames: number): void {
@@ -187,9 +187,8 @@ async function checkButtons(): Promise<void> {
     expect(state.phase === SwarmPhase.Playing, "a tap on RETRY restarts");
     endRunPastDelay(run);
     pressPointerAt(world, driver, EMPTY_SPACE_UNITS, EMPTY_SPACE_UNITS, PointerKind.Touch);
-    expect(state.phase === SwarmPhase.Playing, "a tap beside the buttons restarts as before");
+    expect(state.phase === SwarmPhase.GameOver, "a tap beside the buttons restarts nothing");
 
-    endRunPastDelay(run);
     pressButton(run, SwarmGameOverAction.Title, PointerKind.Touch);
     expect(await reachesTitle(driver), `a tap on TITLE returns to the title without restarting (${state.phase})`);
     await startRunFromTitle(driver);

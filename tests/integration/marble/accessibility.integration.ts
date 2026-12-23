@@ -3,10 +3,8 @@ import {Quaternions, Vec} from "../../../src/engine/math";
 import type {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {MarbleSettings} from "../../../demo/marble/generated/config";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
-import {PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
 import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
-import {settingRowOf} from "../../../demo/marble/scripts/settingsDisplay";
-import {MarbleSetting} from "../../../demo/marble/scripts/settingsComponents";
+import {focusedSettingField, savedSettingsIn} from "../../support/settingRows";
 import {startShake} from "../../../demo/marble/scripts/viewShake";
 import type {MarbleDriver, Waypoint} from "../../support/marble/driver";
 import {bumperColorOf, goalPadColor, markerColorsOf, pivotRotation, sparkleCount} from "../../support/marble/effects";
@@ -21,6 +19,8 @@ const BUMPER_ALLEY_LEVEL = 5;
 const UNLOCKED_LEVELS = ["lanes", "bumper-alley"];
 const NO_SHAKE = 0;
 const NO_SHAKE_PERCENT = 0;
+const FULL_SHAKE_PERCENT = 100;
+const REDUCED_EFFECTS_TEXT = "Reduced";
 const NO_YAW_RAD = 0;
 const NO_PLAYS = 0;
 const PITCH_THEN_ROLL = "XYZ";
@@ -32,18 +32,10 @@ const BUMPER_SOUND = "bumper.wav";
 const BUMPER_NAME = "bumperSouthA";
 const BUMPER_AT: Waypoint = [-1.8, -3.85];
 const NOTHING_FOCUSED = "nothing";
-const NO_ROW = "no row";
 const MAX_CELEBRATION_FRAMES = 600;
 
-interface SavedSettingsDocument {
-    readonly version: number;
-    readonly data: {readonly settings: Record<string, unknown> | null};
-}
-
 function focusedSetting(session: MarbleSession): string {
-    const button = session.driver.focusedButton();
-    if (button?.action !== MarbleMenuAction.AdjustSetting) return button?.action ?? NOTHING_FOCUSED;
-    return settingRowOf(session.world.entityManager, session.driver.focusedEntity())?.setting ?? NO_ROW;
+    return focusedSettingField(session.world) ?? NOTHING_FOCUSED;
 }
 
 function sameRotation(first: readonly number[], second: readonly number[]): boolean {
@@ -56,33 +48,26 @@ function unshakenRotation(driver: MarbleDriver): readonly number[] {
     return [Vec.x(rotation), Vec.y(rotation), Vec.z(rotation), Vec.w(rotation)];
 }
 
-async function savedSettings(session: MarbleSession, store: MemorySaveDataStore): Promise<SavedSettingsDocument | undefined> {
-    await session.saveData.flush();
-    const text = store.texts.get(PROGRESS_DOCUMENT.key);
-    return text === undefined ? undefined : JSON.parse(text) as SavedSettingsDocument;
-}
-
 async function checkSettingsSaved(store: MemorySaveDataStore): Promise<void> {
     log("--- screen shake and effects are settings, saved with the others");
     const session = await startCellsMarble(store), {driver} = session, settings = session.world.resources.get(MarbleSettings);
-    const ranges = driver.config.settingRanges, texts = driver.config.settingsTexts;
     expect(await driver.titleLoaded(), "the title loads");
-    expect(settings.screenShakePercent === ranges.screenShakePercent.max && settings.fullEffects, "shake starts full and effects start full");
+    expect(settings.screenShakePercent === FULL_SHAKE_PERCENT && settings.fullEffects, "shake starts full and effects start full");
     while (driver.focusedButton()?.action !== MarbleMenuAction.OpenSettings) driver.press(Key.Down);
     driver.press(Key.Enter);
     driver.settleMenu();
-    while (focusedSetting(session) !== MarbleSetting.ScreenShake) driver.press(Key.Down);
-    for (let percent = ranges.screenShakePercent.max; percent > ranges.screenShakePercent.min; percent -= ranges.screenShakePercent.step) driver.press(Key.Left);
+    while (focusedSetting(session) !== "screenShakePercent") driver.press(Key.Down);
+    while (settings.screenShakePercent > NO_SHAKE_PERCENT) driver.press(Key.Left);
     driver.press(Key.Left);
     expect(settings.screenShakePercent === NO_SHAKE_PERCENT, `Left turns the screen shake down to ${settings.screenShakePercent}%`);
     driver.press(Key.Down);
     driver.press(Key.Enter);
-    expect(focusedSetting(session) === MarbleSetting.Effects && !settings.fullEffects && session.screen().includes(texts.reducedEffectsText), "Enter on Effects switches to reduced effects");
+    expect(focusedSetting(session) === "fullEffects" && !settings.fullEffects && session.screen().includes(REDUCED_EFFECTS_TEXT), "Enter on Effects switches to reduced effects");
     driver.press(Key.Escape);
     driver.settleMenu();
-    const saved = await savedSettings(session, store);
-    expect(saved?.version === PROGRESS_DOCUMENT.version && saved.data.settings?.screenShakePercent === NO_SHAKE_PERCENT && saved.data.settings?.fullEffects === false,
-        `both are saved (${JSON.stringify(saved?.data.settings)})`);
+    await session.saveData.flush();
+    const saved = savedSettingsIn(store);
+    expect(saved.screenShakePercent === NO_SHAKE_PERCENT && saved.fullEffects === false, `both are saved (${JSON.stringify(saved)})`);
     session.world.stop();
 }
 

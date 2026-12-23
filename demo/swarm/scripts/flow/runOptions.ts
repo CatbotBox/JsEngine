@@ -1,4 +1,5 @@
 import type {World} from "@jsengine/engine/core";
+import {wrappedIndex} from "@jsengine/engine/math";
 import {SwarmConfig, SwarmState} from "../../generated/config";
 import type {DifficultyConfig, ShipModel} from "../../generated/config";
 import {SWARM_CONFIG_FILE} from "../session";
@@ -40,5 +41,5 @@ export function killPointsOf(world: World, points: number, comboMultiplier: numb
 
 export function cycledOption(index: number, step: number, count: number, listName: string): number {
     if (count <= NO_OPTIONS) throw new Error(`SwarmConfig.${listName} is empty: list at least one in ${SWARM_CONFIG_FILE}`);
-    return (((index + step) % count) + count) % count;
+    return wrappedIndex(index + step, count);
 }

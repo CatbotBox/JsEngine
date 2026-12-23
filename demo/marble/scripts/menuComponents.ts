@@ -1,5 +1,6 @@
 import {Component} from "@jsengine/engine/core";
 import type {Int} from "@jsengine/engine/scene";
+import {MenuButtonComponent} from "@jsengine/engine/ui/gameMenu";
 import {MARBLE_CATEGORY} from "./components";
 
 export const MarbleMenuAction = {
@@ -123,7 +124,7 @@ export const EndingLine = {
 
 export type EndingLine = typeof EndingLine[keyof typeof EndingLine];
 
-export class MarbleMenuButton extends Component {
+export class MarbleMenuButton extends MenuButtonComponent {
     public static readonly category = MARBLE_CATEGORY;
 
     public action: MarbleMenuAction = MarbleMenuAction.Resume;
@@ -162,7 +163,6 @@ export class LevelSelect extends Component {
     public static readonly category = MARBLE_CATEGORY;
 
     public shownProgressRevision: Int = NO_PROGRESS_SHOWN;
-    public focusPlaced = false;
     public setIndex: Int = NO_SET_CHOSEN;
     public shownSetIndex: Int = NO_SET_CHOSEN;
     public page: TitlePage = TitlePage.Front;
