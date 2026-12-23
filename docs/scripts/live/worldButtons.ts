@@ -52,6 +52,7 @@ export class WorldButtons {
         if (button === undefined || live === undefined) return;
         if (button.action === WorldAction.Reset) this.reset(live, target);
         if (button.action === WorldAction.Pause) live.isPaused = !live.isPaused;
+        if (button.action === WorldAction.Fold) live.isFolded = !live.isFolded;
         if (button.action !== WorldAction.ShowDrawing) return;
         live.wake();
         live.sides?.choose(live.drawings.findIndex(drawing => drawing === button.subject), readerLookOf(this.world).movesLess ? "atOnce" : "glides");

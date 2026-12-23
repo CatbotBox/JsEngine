@@ -34,7 +34,7 @@ export interface ShellLayout {
     readonly opening: TextArea;
 }
 
-const SCROLLBAR_COLUMNS = 1;
+export const SCROLLBAR_COLUMNS = 1;
 const NOTICE_ROWS = 1;
 const TOP = 0;
 const LEFT = 0;

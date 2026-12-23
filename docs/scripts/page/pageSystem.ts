@@ -4,6 +4,8 @@ import {UiInteractable, UiLayout, UiOffset, UiScroll, uiTextMetricsOf} from "@js
 import type {UiTextMetrics} from "@jsengine/engine/ui";
 import {provideDrawers} from "../live/drawings";
 import {liveWorldsOf} from "../live/liveWorlds";
+import {stripRowsOf} from "../live/strip";
+import {numberTypedByTouch} from "../live/typingByTouch";
 import {deviceGridOf} from "../look/deviceGrid";
 import {pictureFinderOf} from "../look/pictures";
 import {paletteOf, readerLookOf} from "../look/readerLook";
@@ -22,6 +24,7 @@ import {DocsReader} from "../../generated/config";
 import type {DocsPalette} from "../../generated/config";
 import {addPageEnd} from "./pageEnd";
 import {addPageProblem} from "./pageProblem";
+import {pageFormOf, widestAreaOf} from "./pageForm";
 import {PageBuilder} from "./pageBuilder";
 import type {BuiltPage} from "./pageBuilder";
 import {isLaidOut, positionIn, rowsOfEntry, scrollTo} from "./pagePosition";
@@ -29,7 +32,8 @@ import {ReaderScrollSystem} from "./scrollSystem";
 
 const OUT_OF_SIGHT_COLUMNS = 10000;
 const IN_PLACE = 0;
-const NOTHING_BUILT: BuiltPage = {blocks: [], worlds: [], pageWorld: undefined, texts: [], keys: new Map()};
+const NO_ROWS = 0;
+const NOTHING_BUILT: BuiltPage = {blocks: [], worlds: [], texts: [], keys: new Map()};
 const END_GAPS = 4;
 const PHONE_SCROLLBAR = "never";
 const WIDE_SCROLLBAR = "auto";
@@ -64,7 +68,7 @@ export class ReaderPageSystem extends ReaderSystem {
         const content = pageTextsOf(this.world).pageOrPending(entry.place.address);
         if (size === undefined || content === undefined) return;
         const drawn = this._drawn;
-        if (drawn !== undefined && this.isUpToDate(drawn, content, size)) {
+        if (drawn !== undefined && this.isUpToDate(drawn, content, this.sizeWhileTyping(drawn.shown, size))) {
             if (drawn.shown.entry !== entry) this.moveWithin(reader, drawn, entry);
             return;
         }
@@ -81,6 +85,11 @@ export class ReaderPageSystem extends ReaderSystem {
         const metrics = uiTextMetricsOf(this.world);
         return content === wanted && palette === paletteOf(this.world) && textMetrics === metrics && textVersion === metrics.version && sameSize(shown.layout.size, size)
             && shown.layout.sideMenu === readerLookOf(this.world).sideMenu;
+    }
+
+    private sizeWhileTyping(shown: ShownPage, size: ShellSize): ShellSize {
+        const {size: before} = shown.layout;
+        return size.columns === before.columns && numberTypedByTouch(this.world, shown) !== undefined ? before : size;
     }
 
     private moveWithin(reader: Reader, drawn: Drawing, entry: HistoryEntry): void {
@@ -105,12 +114,14 @@ export class ReaderPageSystem extends ReaderSystem {
     private draw(parent: Entity, entry: HistoryEntry, content: ReaderPage | PageFailure, size: ShellSize): Drawing {
         const {world} = this, palette = paletteOf(world), nodes = uiNodesOf(world), {metrics} = nodes, widths = fontWidthsOf(world), textMetrics = uiTextMetricsOf(world);
         const page = isPageFailure(content) ? undefined : content, layout = shellLayoutOf(size, metrics, readerLookOf(world).sideMenu), {text, opening} = layout, isByTouch = layout.kind !== "wide";
-        const scroller = this.createScroller(parent, layout);
+        const live = page === undefined ? undefined : liveWorldsOf(world).pageFor(page), ofPage = live?.worlds.find(({belongsToPage}) => belongsToPage);
+        const widest = widestAreaOf(layout, page?.blocks ?? [], metrics), form = ofPage === undefined ? "box" : pageFormOf(layout, widest);
+        const scroller = this.createScroller(parent, layout, form === "strip" ? stripRowsOf(ofPage!) : NO_ROWS);
         const controls = nodes.name(nodes.layer(parent, "page controls", {columns: layout.page.width, rows: layout.page.height}, {x: OUT_OF_SIGHT_COLUMNS, y: 0}, [new UiLayout()]), "page controls");
         const article = nodes.name(nodes.column(scroller, layout.page.width, {paddingTop: metrics.topRows, paddingBottom: metrics.topRows + metrics.blockGapRows * END_GAPS}), "article");
-        const built = page === undefined ? NOTHING_BUILT : new PageBuilder({
+        const built = page === undefined || live === undefined ? NOTHING_BUILT : new PageBuilder({
             world, nodes, widths, palette, page,
-            live: liveWorldsOf(world).pageFor(page),
+            live, form, widest,
             repositoryUrl: world.resources.get(DocsReader).repositoryUrl,
             pictureAt: pictureFinderOf(world),
             isByTouch,
@@ -120,17 +131,17 @@ export class ReaderPageSystem extends ReaderSystem {
         if (page === undefined) addPageProblem({nodes, widths, palette, text}, article, (content as PageFailure).problem);
         else addPageEnd({nodes, widths, palette, text, texts: pageTextsOf(world), hasPlainPages: readerOf(world).hasPlainPages}, article, page);
         const ring = nodes.drawing(article, "focus ring");
-        return {content, palette, textMetrics, textVersion: textMetrics.version, shown: {page, entry, layout, scroller, article, controls, ring, built}};
+        return {content, palette, textMetrics, textVersion: textMetrics.version, shown: {page, entry, layout, widest, scroller, article, controls, ring, built}};
     }
 
-    private createScroller(parent: Entity, {kind, page: {width, height}}: ShellLayout): Entity {
+    private createScroller(parent: Entity, {kind, page: {width, height}}: ShellLayout, rowsBelow: number): Entity {
         return this.entityManager.createEntity("scroller", [
             new Parent(parent),
             Object.assign(new UiLayout(), {direction: "column"}),
             Object.assign(new UiScroll(), {scrollbar: kind === "phone" ? PHONE_SCROLLBAR : WIDE_SCROLLBAR}),
             Object.assign(new UiInteractable(), {click: false, wheel: true}),
             Object.assign(new UiOffset(), {x: OUT_OF_SIGHT_COLUMNS}),
-            fixedSize(width, height),
+            fixedSize(width, height - rowsBelow),
         ]);
     }
 }

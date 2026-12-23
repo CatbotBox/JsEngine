@@ -4,6 +4,7 @@ import type {PrefabAsset} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {MotionSystem} from "@jsengine/engine/motion";
 import {FreeGround, FreeGroundSystem} from "./freeGround";
+import {isInQuietPlace, QuietPlace} from "./quietPlace";
 
 const PATCH_WIDTH = 26;
 const PATCH_HEIGHT = 22;
@@ -26,6 +27,7 @@ function remainder(value: number, size: number): number {
 
 export class GrassSystem extends System {
     private readonly _grass = this.createEntityQuery([Grass]);
+    private readonly _quietPlaces = this.createEntityQuery([QuietPlace, LocalPosition]);
     private readonly _tufts = this.createEntityQuery([Tuft, LocalPosition]);
 
     protected override systemGroup() {
@@ -49,7 +51,7 @@ export class GrassSystem extends System {
             const column = firstColumn + index % columns, row = firstRow + Math.floor(index / columns);
             index++;
             const x = Math.floor(column * PATCH_WIDTH + remainder(column * STEP_ACROSS + row * STEP_PER_ROW, PLACES_ACROSS)), y = Math.floor(row * PATCH_HEIGHT + remainder(row * STEP_DOWN + column * STEP_PER_ROW, PLACES_DOWN));
-            const isFree = ground.isFree(x, y);
+            const isFree = ground.isFree(x, y) && !isInQuietPlace(this._quietPlaces, x, y);
             position.x = isFree ? x : -Infinity;
             position.y = y;
         });

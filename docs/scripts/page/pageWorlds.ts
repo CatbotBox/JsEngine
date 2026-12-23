@@ -8,7 +8,7 @@ export interface PageWorld {
     readonly marker: ExampleMarker;
     readonly image: MarkdownImage;
     readonly block: number;
-    readonly isWholePage: boolean;
+    readonly belongsToPage: boolean;
 }
 
 const SECTION_LEVEL = 2;
@@ -24,17 +24,17 @@ function sectionAround(blocks: readonly MarkdownBlock[], index: number): readonl
     return [Math.max(start, PAGE_START), end < 0 ? blocks.length : end];
 }
 
-export function pageWorldsOf(blocks: readonly MarkdownBlock[], allowsWholePage: boolean): readonly PageWorld[] {
+export function pageWorldsOf(blocks: readonly MarkdownBlock[], allowsPageScenes: boolean): readonly PageWorld[] {
     return blocks.flatMap((image, block) => {
         const before = blocks[block - 1];
         const marker = image.kind === "image" && before?.kind === "comment" ? exampleMarkerOf(before.text) : undefined;
-        return marker === undefined ? [] : [{marker, image: image as MarkdownImage, block, isWholePage: allowsWholePage && marker.pageScene !== undefined}];
+        return marker === undefined ? [] : [{marker, image: image as MarkdownImage, block, belongsToPage: allowsPageScenes && marker.pageScene !== undefined}];
     });
 }
 
 export function worldNear(blocks: readonly MarkdownBlock[], worlds: readonly PageWorld[], index: number): number {
-    const wholePage = worlds.findIndex(({isWholePage}) => isWholePage);
-    if (wholePage >= 0) return wholePage;
+    const ofPage = worlds.findIndex(({belongsToPage}) => belongsToPage);
+    if (ofPage >= 0) return ofPage;
     const [start, end] = sectionAround(blocks, index);
     const above = worlds.findLastIndex(({block}) => block >= start && block <= index);
     return above >= 0 ? above : worlds.findIndex(({block}) => block > index && block < end);

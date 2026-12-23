@@ -3,14 +3,16 @@ import type {MarkdownBlock} from "@jsengine/engine/markdown";
 import type {FlowText} from "../flow/flowText";
 import type {LiveKey} from "../live/liveKey";
 import {addPageWorld} from "../live/pageWorldPlace";
-import type {PageWorldPlace} from "../live/pageWorldPlace";
+import {addStrip} from "../live/strip";
 import type {WorldPlace} from "../live/worldPlace";
 import type {PictureFinder} from "../look/pictures";
 import type {NodeSize} from "../look/uiNodes";
 import {BlockBuilder} from "./blockBuilder";
 import {codeAreaOf} from "./codeArea";
+import type {PageForm} from "./pageForm";
 import {PageParts} from "./pageParts";
 import type {PartsPlan} from "./pageParts";
+import type {TextArea} from "../shell/shellLayout";
 import {WorldObjectBuilder} from "./worldObject";
 import type {JoinedCode, WorldRoom} from "./worldObject";
 
@@ -18,6 +20,8 @@ export interface PagePlan extends PartsPlan {
     readonly view: NodeSize;
     readonly pictureAt: PictureFinder;
     readonly room: WorldRoom;
+    readonly form: PageForm;
+    readonly widest: TextArea;
 }
 
 export type SolidText = {readonly kind: "lines", readonly texts: readonly FlowText[]} | {readonly kind: "box", readonly left: number, readonly columns: number};
@@ -32,12 +36,10 @@ export interface BuiltBlock {
 export interface BuiltPage {
     readonly blocks: readonly BuiltBlock[];
     readonly worlds: readonly WorldPlace[];
-    readonly pageWorld: PageWorldPlace | undefined;
     readonly texts: readonly FlowText[];
     readonly keys: ReadonlyMap<Entity, LiveKey>;
 }
 
-const CLEARING_ROWS = 2;
 const NO_GAP_ROWS = 0;
 const NO_WORLD_AT = -1;
 
@@ -56,14 +58,16 @@ export class PageBuilder {
     }
 
     public build(article: Entity, controls: Entity): BuiltPage {
-        const {page: {blocks}, live, room: {text}} = this.plan, wholePage = live.plans.findIndex(({isWholePage}) => isWholePage);
-        const pageWorld = wholePage < 0 ? undefined : addPageWorld(this.plan, article, controls, wholePage);
-        if (pageWorld !== undefined) this._worlds.push(pageWorld);
+        const {page: {blocks}, live, form, room: {text}} = this.plan, ofPage = form === "box" ? NO_WORLD_AT : live.plans.findIndex(({belongsToPage}) => belongsToPage);
+        const placeOfPage = ofPage === NO_WORLD_AT ? undefined : form === "strip" ? addStrip(this.plan, controls, ofPage) : addPageWorld(this.plan, article, controls, ofPage);
         const joinedBlocks = new Set<number>();
         blocks.forEach((block, index) => {
             if (block.kind === "comment" || joinedBlocks.has(index)) return;
             const world = live.plans.findIndex(({block: at}) => at === index);
-            if (world >= 0 && world === wholePage) return;
+            if (placeOfPage !== undefined && world === ofPage) {
+                this._worlds.push(placeOfPage);
+                return;
+            }
             this._parts.startBlock(index);
             if (world === NO_WORLD_AT) {
                 const {left, columns} = block.kind === "code" ? codeAreaOf(this.plan.room, block.text, this.plan.nodes.metrics) : text;
@@ -75,7 +79,7 @@ export class PageBuilder {
             if (joined !== undefined) joinedBlocks.add(joined.block);
             this._worlds.push(this._objects.add(this.placeFor(article, block, this._objects.leftOf(world, joined), text.columns), world, joined));
         });
-        return {blocks: this._blocks, worlds: this._worlds, pageWorld, texts: this._parts.texts, keys: this._parts.keys};
+        return {blocks: this._blocks, worlds: this._worlds, texts: this._parts.texts, keys: this._parts.keys};
     }
 
     private joinedAfter(index: number): JoinedCode | undefined {
@@ -97,12 +101,6 @@ export class PageBuilder {
     }
 
     private gapBefore(block: MarkdownBlock): number {
-        const {live, isByTouch} = this.plan, isRoomy = !isByTouch || !live.plans.some(({isWholePage}) => isWholePage);
-        const isBesideClearing = block.kind === "heading" || block.kind === "code" || this._previous?.kind === "code";
-        return this.plainGapBefore(block) + (isRoomy || !isBesideClearing || this._previous === undefined ? NO_GAP_ROWS : CLEARING_ROWS);
-    }
-
-    private plainGapBefore(block: MarkdownBlock): number {
         const {headingGapRows, afterHeadingRows, worldGapRows, blockGapRows} = this.plan.nodes.metrics, {_previous: previous} = this;
         if (previous === undefined) return NO_GAP_ROWS;
         if (block.kind === "heading") return headingGapRows[Math.min(block.level, headingGapRows.length) - 1];
