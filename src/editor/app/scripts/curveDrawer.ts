@@ -12,13 +12,14 @@ import {shownChoiceOf} from "./choiceDrawers";
 import {CompoundDrawer, WHOLE_VALUE_PART} from "./compoundDrawer";
 import {clearCurveGraph, curveGraphParts, curvePresetRows, isDraggingCurve, showCurveKeys, shownCurveKeys} from "./curveGraphParts";
 import type {CurveGraphAccess} from "./curveGraphParts";
-import {buttonParts, columnLayout, fillWidth, NO_TEXT, showText, textOf} from "./dialogTree";
+import {buttonParts, columnLayout, fillWidth, NO_TEXT, showText} from "./dialogTree";
 import {editorAppLookOf} from "./editorAppLook";
 import {NO_EDIT, sameValueForAll, valuesEdit, widgetOf} from "./inspectorDrawer";
 import type {DrawerContext, DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
 import {rowLayout} from "./inspectorFoldoutParts";
 import {foldoutPathOf, partName} from "./nestedFieldRows";
 import {showIf} from "./shownEntities";
+import {wrapMessageToColumn, wrappedMessageParts} from "./wrappedMessage";
 
 export const NEW_CURVE_TEXT = "New Curve";
 export const EDIT_CURVE_FILE_TEXT = "Edit Curve File";
@@ -30,6 +31,7 @@ const CURVE_FIELD_GRAPH_ROWS = 9;
 type ShownCurve = CurveFieldReading | {readonly kind: "mixed"};
 
 interface CurveDrawerWidgets {
+    readonly block: Entity;
     readonly graph: Entity;
     readonly message: Entity;
     readonly presetRows: readonly Entity[];
@@ -65,6 +67,7 @@ class CurveDrawer extends CompoundDrawer {
 
     public override update(): void {
         super.update();
+        wrapMessageToColumn(this.context.world, this.curve.message, this.curve.block);
         if (this.shown.kind === "file" && this.context.services.curveFile(this.shown.path) !== this.shownFile) this.render();
     }
 
@@ -141,7 +144,7 @@ export function curveDrawer(context: DrawerContext, picker: (context: DrawerCont
     };
     const pickerDrawer = picker({...context, spawn: inBlock});
     const graph = inBlock("curveGraph", curveGraphParts(world, CURVE_FIELD_GRAPH_ROWS));
-    const message = inBlock("curveMessage", [Object.assign(textOf(NO_TEXT, look.note), {wrap: "word"}), fillWidth()]);
+    const message = inBlock("curveMessage", wrappedMessageParts(look.note));
     const presets = new Map<Entity, CurvePreset>();
     const presetRows = curvePresetRows().map((rowPresets, rowIndex) => {
         const {row, buttons} = buttonRow(`curvePresets${rowIndex}`, rowPresets.map(preset => [`curvePreset${preset.name}`, preset.name, `Replace this curve with ${preset.name}`]));
@@ -154,5 +157,5 @@ export function curveDrawer(context: DrawerContext, picker: (context: DrawerCont
         ["makeCurveInline", MAKE_CURVE_INLINE_TEXT, `Copy the keys of the curve file into ${field.key} so they can be edited here`],
     ]).buttons;
     services.adopt(block, blockItems);
-    return new CurveDrawer(pickerDrawer, context, {graph, message, presetRows, presets, newCurve, editFile, makeInline}, values);
+    return new CurveDrawer(pickerDrawer, context, {block, graph, message, presetRows, presets, newCurve, editFile, makeInline}, values);
 }
