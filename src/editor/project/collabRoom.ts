@@ -115,6 +115,13 @@ export class CollabRoom implements NetworkRoomApplication<CollabPresence, Collab
         });
     }
 
+    public async changedOnDisk(paths: readonly string[], versionOf: (path: string) => Promise<CollabFileVersion | null>): Promise<void> {
+        for (const path of paths) {
+            const log = this.scenes.get(path), version = log === undefined ? null : await versionOf(path);
+            if (version !== null) log?.earlierBases.delete(version);
+        }
+    }
+
     public acceptor(options: CollabJoinOptions): NetworkTransportAcceptor {
         return roomAcceptor(this.room, options, {settings: this.options.linkSettings ?? COLLAB_LINK_SETTINGS});
     }

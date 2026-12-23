@@ -1121,18 +1121,22 @@ export class ProjectServer {
         if (project.changeTimer !== undefined) clearTimeout(project.changeTimer);
         project.changeTimer = setTimeout(() => {
             project.changeTimer = undefined;
-            if (project.holdsChanges) return;
-            const paths = [...project.pendingChanges].filter(changed => !isInInnerProject(project.folder, changed)).sort();
-            const moves = project.pendingMoves.splice(0);
-            project.pendingChanges.clear();
-            if (paths.length === 0) return;
-            const event: FilesChangedEvent = moves.length === 0 ? {paths} : {paths, moves};
-            project.events.send(PROJECT_EVENT_FILES_CHANGED, event);
-            if (project.bundlePath === undefined) return;
-            const codePaths = paths.filter(isBuildInput);
-            if (codePaths.length > 0) void this.rebuildForCodeChanges(project, codePaths);
-            if (paths.some(isProjectDataDocument)) void this.regenerateForDataChanges(project);
+            if (!project.holdsChanges) void this.announceChanges(project);
         }, CHANGE_DEBOUNCE_MS);
+    }
+
+    private async announceChanges(project: OpenProject): Promise<void> {
+        const paths = [...project.pendingChanges].filter(changed => !isInInnerProject(project.folder, changed)).sort();
+        const moves = project.pendingMoves.splice(0);
+        project.pendingChanges.clear();
+        if (paths.length === 0) return;
+        await project.room.changedOnDisk(paths, path => currentFileVersion(join(project.folder, path)).catch(() => null));
+        const event: FilesChangedEvent = moves.length === 0 ? {paths} : {paths, moves};
+        project.events.send(PROJECT_EVENT_FILES_CHANGED, event);
+        if (project.bundlePath === undefined) return;
+        const codePaths = paths.filter(isBuildInput);
+        if (codePaths.length > 0) void this.rebuildForCodeChanges(project, codePaths);
+        if (paths.some(isProjectDataDocument)) void this.regenerateForDataChanges(project);
     }
 
     private async regenerateForDataChanges(project: OpenProject): Promise<void> {
