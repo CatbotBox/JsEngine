@@ -1,12 +1,11 @@
-import {commandBufferOf} from "../../src/engine/core";
 import {Random} from "../../src/engine/math";
+import {ParticleEffect, ParticleRange, ParticleStart, particlesOf} from "../../src/engine/particles";
 import {worldSceneLoading} from "../../src/engine/scene";
 import {FixedCalendarDate} from "../../src/engine/saveData";
 import {SparkleShape} from "../../demo/marble/generated/config";
 import type {SparkleBurst} from "../../demo/marble/generated/config";
 import {spawnSparkles} from "../../demo/marble/scripts/sparkles";
 import {SwarmConfig} from "../../demo/swarm/generated/config";
-import {spawnSparks} from "../../demo/swarm/scripts/combat/combatEffects";
 import {ALL_BACKENDS} from "./benchOutput";
 import type {BenchBackend} from "./benchOutput";
 import {FRAME_MS, openDemo} from "./benchScene";
@@ -20,7 +19,9 @@ const MAX_LIFETIME_MS = 1500;
 const MEAN_LIFETIME_FRAMES = (MIN_LIFETIME_MS + MAX_LIFETIME_MS) / 2 / FRAME_MS;
 const FIELD_HALF_WIDTH_UNITS = 40;
 const FIELD_HALF_HEIGHT_UNITS = 20;
-const REACH_UNITS = 6;
+const SLOWEST_UNITS_PER_SECOND = 3;
+const FASTEST_UNITS_PER_SECOND = 9;
+const MOST_ALIVE = 20_000;
 const MARBLE_DATE = "2026-11-16";
 
 const SPARKLE_FIELD_HALF_UNITS = 6;
@@ -45,13 +46,14 @@ function perFrame(alive: number): number {
 async function startSparks(backend: BenchBackend, alive: number = PARTICLES): Promise<BenchRun> {
     const game = await openDemo({demo: "swarm", backend}), {world} = game, random = new Random(SEED);
     await game.run(TITLE_FRAMES);
-    const sparks = {...world.resources.get(SwarmConfig).sparks, minLifetimeMs: MIN_LIFETIME_MS, maxLifetimeMs: MAX_LIFETIME_MS};
+    const start = Object.assign(new ParticleStart(), {speedUnitsPerSecond: new ParticleRange(SLOWEST_UNITS_PER_SECOND, FASTEST_UNITS_PER_SECOND)});
+    const layer = {...world.resources.get(SwarmConfig).effects.shipDestroyed!.layers[0], burst: 1, lifetimeMs: new ParticleRange(MIN_LIFETIME_MS, MAX_LIFETIME_MS), start, forces: undefined};
+    const sparks = Object.assign(new ParticleEffect(), {maxPerLayer: MOST_ALIVE, layers: [layer]});
     return {
         game,
         beforeFrame: () => {
-            const buffer = commandBufferOf(world);
             for (let n = 0; n < perFrame(alive); n++) {
-                spawnSparks(buffer, world, sparks, random.between(-FIELD_HALF_WIDTH_UNITS, FIELD_HALF_WIDTH_UNITS), random.between(-FIELD_HALF_HEIGHT_UNITS, FIELD_HALF_HEIGHT_UNITS), 1, REACH_UNITS);
+                particlesOf(world).burst(sparks, random.between(-FIELD_HALF_WIDTH_UNITS, FIELD_HALF_WIDTH_UNITS), random.between(-FIELD_HALF_HEIGHT_UNITS, FIELD_HALF_HEIGHT_UNITS));
             }
         },
     };

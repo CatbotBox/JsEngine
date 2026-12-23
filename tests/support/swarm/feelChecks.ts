@@ -1,6 +1,7 @@
 import {EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
+import {particleSpots} from "../particleSpots";
 import {expect} from "./report";
 import {Camera, TextColor, TextSprite} from "../../../src/engine/rendering";
 import {LocalPosition} from "../../../src/engine/translation";
@@ -82,7 +83,7 @@ function checkComboAndPopups(world: DebugWorld, driver: SwarmDriver, config: Swa
     state.combo = NO_COMBO;
     const firstGain = killSwarmerBesideShip(world, driver, config, sideX);
     expect(state.combo === ONE_KILL && firstGain === swarmerPoints, `a kill starts a combo of ${state.combo} and scores x1 (${firstGain} points)`);
-    expect(driver.animationsOf(config.explosion.prefab).length > 0, "a kill shows the enemy explosion");
+    expect(particleSpots(world, config.effects.enemyExplosion).length > 0, "a kill shows the enemy explosion");
 
     const firstTierKills = feel.combo.tierKills[FIRST_TIER];
     state.combo = firstTierKills - ONE_KILL;

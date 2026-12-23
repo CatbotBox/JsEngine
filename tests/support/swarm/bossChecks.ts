@@ -2,6 +2,7 @@ import {CameraShake} from "../../../src/engine/cameraControllers/2d";
 import {commandBufferOf, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
 import {Velocity} from "../../../src/engine/motion";
+import {particleSpots} from "../particleSpots";
 import {expect} from "./report";
 import {LocalPosition} from "../../../src/engine/translation";
 import {SphereCollider} from "../../../src/engine/physics";
@@ -196,7 +197,7 @@ function checkHiveQueen(world: DebugWorld, driver: SwarmDriver, config: SwarmCon
         "a boss goes down with an explosion chain, a big shake, hit-stop and its defeat sound");
     let mostExplosions = 0;
     const chainDone = driver.runUntil(() => countOf(world, ExplosionChain) === 0, () => driver.hold(NO_KEYS), () => {
-        mostExplosions = Math.max(mostExplosions, driver.animationsOf(config.explosion.bossPrefab).length);
+        mostExplosions = Math.max(mostExplosions, particleSpots(world, config.effects.bossExplosion).length);
     });
     expect(chainDone && mostExplosions >= MIN_CHAINED_EXPLOSIONS, `the explosion chain overlaps explosions over about a second (up to ${mostExplosions} at once)`);
     pickBonusAugment(world, driver, config, stats.name, wave, rerollsBefore);

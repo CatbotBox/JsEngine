@@ -1,8 +1,9 @@
 import type {DebugWorld} from "../../../src/engine/core";
 import {MemoryPlatform} from "../../../src/engine/testing/memoryPlatform";
 import {GamepadButton, Key} from "../../../src/engine/input";
+import {particleSpots} from "../particleSpots";
 import {expect} from "./report";
-import {Bullet, Spark} from "../../../demo/swarm/scripts/combat/combatComponents";
+import {Bullet} from "../../../demo/swarm/scripts/combat/combatComponents";
 import {Enemy} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
 import {SwarmSettingsMenu} from "../../../demo/swarm/scripts/ui/settings/settingsComponents";
@@ -13,6 +14,7 @@ import {countOf, positionsOf} from "./entities";
 import {FIRE_FRAMES, MIN_PAUSE_ENEMIES, NO_ENEMIES, NO_KEYS, RESTART_FRAMES, SAFE_LIVES, SETTLE_FRAMES} from "./testConstants";
 
 const PAUSE_BUTTON_COUNT = Object.keys(SwarmPauseAction).length;
+const SHARDS_LAYER = 1;
 const PAUSE_TITLE = "P A U S E D";
 const PAUSE_FREEZE_FRAMES = 30;
 const RESUME_FRAMES = 10;
@@ -22,7 +24,7 @@ const SCORE_BEFORE_RESTART = 1234;
 function simulationSnapshot(world: DebugWorld, driver: SwarmDriver): string {
     const state = driver.state, ship = driver.ship();
     return JSON.stringify({
-        enemies: positionsOf(world, Enemy), bullets: positionsOf(world, Bullet), sparks: positionsOf(world, Spark),
+        enemies: positionsOf(world, Enemy), bullets: positionsOf(world, Bullet), explosions: particleSpots(world, world.resources.get(SwarmConfig).effects.enemyExplosion, SHARDS_LAYER),
         intermissionRemainingMs: state.intermissionRemainingMs, spawnBudget: state.spawnBudget, waveEnemiesSpawned: state.waveEnemiesSpawned,
         runTimeMs: state.runTimeMs, comboRemainingMs: state.comboRemainingMs, shipX: ship.xUnits, shipY: ship.yUnits,
         fireCooldownMs: ship.fireCooldownMs, invulnerableRemainingMs: ship.invulnerableRemainingMs,
