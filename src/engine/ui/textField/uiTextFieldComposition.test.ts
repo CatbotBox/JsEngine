@@ -1,11 +1,10 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
 import {FAKE_CARET_UNITS, FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
-import {attachChildren, componentOf, createUiTestWorld, fixedWidth, focusOn, namedEvents, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import {attachChildren, componentOf, createUiTestWorld, CTRL, fixedWidth, focusOn, namedEvents, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
-import {NO_MODIFIERS} from "../../input/inputEvent";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
@@ -23,7 +22,6 @@ const SCREEN_HEIGHT = 12;
 const FIELD_WIDTH = 10;
 const NARROW_WIDTH = 4;
 const DOUBLE_SCALE = 2;
-const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const FIELD_EVENT_TYPES: ReadonlySet<string> = new Set(["change", "submit", "cancel"]);
 
 function composing(text: string, caret: number = [...text].length): InputEvent {

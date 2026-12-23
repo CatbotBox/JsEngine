@@ -1,9 +1,9 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {centreOf, componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {ALT, centreOf, componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
@@ -36,7 +36,6 @@ const TITLE_PADDING_Y = 0.25;
 const TEXT_ROW = 1;
 const PADDED_SIDES = 2;
 const FILE = 0, EDIT = 1, VIEW = 2;
-const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
 
 const MENUS: readonly UiMenuBarMenu[] = [
     {label: "File", items: [menuItem("file.new", "New"), UI_MENU_SEPARATOR, submenuItem("file.recent", "Recent", [menuItem("file.recent.a", "a.json")])]},

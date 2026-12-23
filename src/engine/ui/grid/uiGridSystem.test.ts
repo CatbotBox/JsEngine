@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, stepWith} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, SHIFT, stepWith} from "../../testing/uiTestRig";
 import {ENTITIES_INCLUDING_DISABLED, EntityQuery} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
@@ -34,7 +34,6 @@ const NARROW_COLUMNS = 2;
 const POOLED_LINES = 8;
 const SETTLE_STEPS = 3;
 const REVEALED_ITEM = 60;
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const ENABLED_ONLY = {includeEntity: true as const};
 
 describe("gridColumnsFor", () => {

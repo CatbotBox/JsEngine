@@ -1,10 +1,10 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, drawnCommandsOf} from "../../testing/uiTestRig";
+import {UiBox} from "../node/uiBox";
 import type {Entity, EntityManager, World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
-import {UiBox} from "../node/uiBox";
-import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_FONT_TEXT, UI_DRAW_HEIGHT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_FILL, UI_DRAW_FONT_TEXT, UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UiRect} from "../node/uiRect";
@@ -30,23 +30,6 @@ const STRIP_PADDING_X = 0.5;
 const TEXT_ROW = 1;
 const PADDED_SIDES = 2;
 
-interface DrawnCommand {
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-}
-
-function commandsOf(list: UiDrawList, kind: number, color: TextColor | undefined): DrawnCommand[] {
-    const found: DrawnCommand[] = [];
-    for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== kind || (color !== undefined && list.colors[command] !== (color as number))) continue;
-        const base = command * UI_DRAW_FLOATS, geometry = list.geometry;
-        found.push({x: geometry[base + UI_DRAW_X], y: geometry[base + UI_DRAW_Y], width: geometry[base + UI_DRAW_WIDTH], height: geometry[base + UI_DRAW_HEIGHT]});
-    }
-    return found;
-}
-
 describe("UiTabs look", () => {
     let world: World;
     let entityManager: EntityManager;
@@ -69,21 +52,16 @@ describe("UiTabs look", () => {
         world.resources.insert(Object.assign(new UiTabsTheme(), {activeUnderlineColor: TextColor.packedRgb(UNDERLINE_RGB), activeUnderlineRows: UNDERLINE_ROWS}));
         createTabs(!CLOSABLE);
         const active = titleRect(0);
-        expect(commandsOf(world.resources.get(UiDrawList), UI_DRAW_FILL, TextColor.packedRgb(UNDERLINE_RGB)))
+        expect(drawnCommandsOf(world.resources.get(UiDrawList)).filter(({kind, color}) => kind === UI_DRAW_FILL && color === (TextColor.packedRgb(UNDERLINE_RGB) as number)).map(({x, y, width, height}) => ({x, y, width, height})))
             .toEqual([{x: active.x, y: active.y + active.height - UNDERLINE_ROWS, width: active.width, height: UNDERLINE_ROWS}]);
     });
 
-    test("the theme's vertical padding makes every title taller around its text, and the strip padding insets the first title", () => {
-        world.resources.insert(Object.assign(new UiTabsTheme(), {paddingY: TAB_PADDING_Y, stripPaddingX: STRIP_PADDING_X}));
+    test("the theme's vertical padding makes every title taller around its text, the strip padding insets the first title, and the strip's box takes the border colour", () => {
+        world.resources.insert(Object.assign(new UiTabsTheme(), {paddingY: TAB_PADDING_Y, stripPaddingX: STRIP_PADDING_X, stripBorderColor: TextColor.packedRgb(STRIP_BORDER_RGB)}));
         createTabs(!CLOSABLE);
-        const strip = componentOf(entityManager, componentOf(entityManager, tabs, UiTabsState).strip, UiRect);
+        const stripEntity = componentOf(entityManager, tabs, UiTabsState).strip, strip = componentOf(entityManager, stripEntity, UiRect);
+        expect(componentOf(entityManager, stripEntity, UiBox).borderColor).toBe(TextColor.packedRgb(STRIP_BORDER_RGB));
         expect([titleRect(0).height, titleRect(1).height, titleRect(0).x - strip.x]).toEqual([TEXT_ROW + PADDED_SIDES * TAB_PADDING_Y, TEXT_ROW + PADDED_SIDES * TAB_PADDING_Y, STRIP_PADDING_X]);
-    });
-
-    test("the strip's box takes the theme's border colour", () => {
-        world.resources.insert(Object.assign(new UiTabsTheme(), {stripBorderColor: TextColor.packedRgb(STRIP_BORDER_RGB)}));
-        createTabs(!CLOSABLE);
-        expect(componentOf(entityManager, componentOf(entityManager, tabs, UiTabsState).strip, UiBox).borderColor).toBe(TextColor.packedRgb(STRIP_BORDER_RGB));
     });
 
     test("with font metrics the close glyph is font text, measured and placed by its advance", () => {
@@ -93,7 +71,7 @@ describe("UiTabs look", () => {
         const title = componentOf(entityManager, componentOf(entityManager, tabs, UiTabsState).titles[0], UiText);
         expect(title.trailingColumns).toBe(theme.closeGap + DEFAULT_TAB_CLOSE_GLYPH.length * HALF_UNIT_ADVANCE);
         const active = titleRect(0);
-        const closes = commandsOf(world.resources.get(UiDrawList), UI_DRAW_FONT_TEXT, theme.closeColor).filter(command => command.width === HALF_UNIT_ADVANCE);
+        const closes = drawnCommandsOf(world.resources.get(UiDrawList)).filter(({kind, color, width}) => kind === UI_DRAW_FONT_TEXT && color === (theme.closeColor as number) && width === HALF_UNIT_ADVANCE);
         expect(closes.map(command => command.x)).toEqual([active.x + active.width - theme.paddingX - HALF_UNIT_ADVANCE]);
     });
 });

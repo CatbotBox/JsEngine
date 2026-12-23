@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {componentOf, createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
+import {ALT, componentOf, createUiTestWorld, SHIFT, stepWith, tapKey} from "../../testing/uiTestRig";
 import {createSystems, EntityQuery, World} from "../../core";
 import type {Entity, EntityManager} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
@@ -48,8 +48,6 @@ const NARROW_DISCLOSURE_COLUMNS = 1.25;
 const NO_KEYS: readonly UiTreeKey[] = [];
 const COLLAPSED = false;
 const EXPANDED = true;
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
-const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
 const ENABLED_ONLY = {includeEntity: true as const};
 
 interface MoveRecord {

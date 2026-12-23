@@ -1,9 +1,9 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, fixedWidth, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, CTRL, fixedWidth, SHIFT, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
 import {TextColor} from "../../rendering/textColor";
@@ -40,8 +40,6 @@ const SETTLE_STEPS = 2;
 const X_AXIS = 0;
 const Y_AXIS = 1;
 const Z_AXIS = 2;
-const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const POSITION: Partial<UiVectorField> = {x: 1, y: 2, z: 3};
 
 function pointer(type: "pointerDown" | "pointerUp" | "pointerMove", x: number): InputEvent {

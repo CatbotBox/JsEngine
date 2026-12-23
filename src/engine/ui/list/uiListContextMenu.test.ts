@@ -1,8 +1,8 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
+import {createUiTestWorld, SHIFT, stepWith, tapKey} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
 import {contextMenuOn} from "../menu/uiContextMenuKeys";
@@ -32,7 +32,6 @@ const ROW_MIDDLE = 0.5;
 const LIST_LEFT = 0;
 const SETTLE_STEPS = 3;
 const TOP_SCROLL = 0;
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 
 function rightClick(x: number, y: number): InputEvent[] {
     return [

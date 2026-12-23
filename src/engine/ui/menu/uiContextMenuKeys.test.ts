@@ -1,9 +1,9 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, focusOn, stepWith, tapKey} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, CTRL_SHIFT, focusOn, SHIFT, stepWith, tapKey} from "../../testing/uiTestRig";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
@@ -21,8 +21,6 @@ import {UiTextField} from "../textField/uiTextField";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
-const CTRL_SHIFT: Modifiers = {...NO_MODIFIERS, ctrl: true, shift: true};
 const PADDING_LEFT = 3;
 const PADDING_TOP = 2;
 

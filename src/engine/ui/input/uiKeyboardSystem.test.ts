@@ -1,10 +1,9 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {attachChildren, componentOf, createUiTestWorld, focusOn, labelled, stepWith, tapKey} from "../../testing/uiTestRig";
+import {attachChildren, componentOf, createUiTestWorld, CTRL, CTRL_SHIFT, focusOn, labelled, SHIFT, stepWith, tapKey} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
-import {NO_MODIFIERS} from "../../input/inputEvent";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import type {InputEvent} from "../../input/inputEvent";
 import {inputMapOf} from "../../input/inputMapDefinitions";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
@@ -19,9 +18,6 @@ import {UiShortcut} from "./uiShortcut";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
-const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
-const CTRL_SHIFT: Modifiers = {...NO_MODIFIERS, ctrl: true, shift: true};
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 
 interface Interest {
     readonly click?: boolean;
