@@ -179,6 +179,13 @@ describe("undoing back to the saved scene", () => {
         expect([untitled.workspace.scenes.dirty, untitled.workspace.scenes.activeTab.replaceable]).toEqual([false, true]);
     });
 
+    test("a tab left right after an edit is still marked as changed", async () => {
+        const page = await openedPage(), {workspace} = page, {scenes} = workspace;
+        await workspace.rename(await entityNamed(page, "Door"), "Gate");
+        await scenes.openScene(OTHER_PATH);
+        expect(scenes.tabs.tabs.map(tab => tab.dirty)).toEqual([true, false]);
+    });
+
     test("the mark stays while the file is not what the scene was loaded from", async () => {
         const deleted = await openedPage();
         deleted.workspace.scenes.pathDeleted(LEVEL_PATH);

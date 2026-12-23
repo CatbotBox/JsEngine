@@ -485,6 +485,7 @@ export class SceneDocuments {
 
     private async stashActive(): Promise<void> {
         await this.workspace.collaboration?.settle();
+        await this.markEditedScenes(this.tabs.active);
         const exported = await this.workspace.request({op: "exportSnapshot"});
         this.tabs.active.stash = {documentText: exported.documentText, entities: exported.entities, records: exported.records};
     }
