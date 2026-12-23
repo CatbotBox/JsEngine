@@ -71,6 +71,21 @@ describe("UiNumberFieldSystem", () => {
         expect([retyped("99"), shown(jitter)]).toEqual([["change jitter"], [10, "10.00"]]);
     });
 
+    test("an exact field draws a long number short until it is focused, and focusing and leaving it changes nothing", () => {
+        const long = 12.345678901234567;
+        const jitter = numberField({value: long, min: 0, max: 100, step: STEP, decimals: 2, exact: true});
+        const unfocusedText = (): string => componentOf(entityManager, jitter, UiTextFieldState).unfocusedText;
+        expect([shown(jitter), unfocusedText()]).toEqual([[long, String(long)], "12.34568"]);
+        focusOn(world, jitter);
+        const changes = [...frame(), ...frame(...tapKey(Key.Enter))];
+        world.resources.get(UiFocus).blur();
+        expect([[...changes, ...frame()], shown(jitter), unfocusedText()]).toEqual([[], [long, String(long)], "12.34568"]);
+        componentOf(entityManager, jitter, UiNumberField).value = 0.1 + 0.2;
+        expect([frame(), unfocusedText()]).toEqual([[], "0.30"]);
+        componentOf(entityManager, jitter, UiNumberField).mixed = true;
+        expect([frame(), unfocusedText()]).toEqual([[], ""]);
+    });
+
     test("an exact field stores and shows what is typed, and arrows and drags keep those decimals", () => {
         const jitter = numberField({...QUARTERS, exact: true});
         focusOn(world, jitter);
