@@ -16,8 +16,8 @@ export function keyDown(key: Key, repeat: boolean = NOT_REPEATED, modifiers: Par
     return {type: "keyDown", key, repeat, ...NO_MODIFIERS, ...modifiers};
 }
 
-export function keyUp(key: Key): KeyUpEvent {
-    return {type: "keyUp", key, ...NO_MODIFIERS};
+export function keyUp(key: Key, modifiers: Partial<Modifiers> = NO_MODIFIERS): KeyUpEvent {
+    return {type: "keyUp", key, ...NO_MODIFIERS, ...modifiers};
 }
 
 export function pointerDown(button: PointerButton, x: number, y: number): PointerDownEvent {
