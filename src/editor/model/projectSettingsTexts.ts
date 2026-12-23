@@ -63,7 +63,7 @@ export const PROJECT_SETTINGS_CLOSE_CHOICES: readonly ChoiceOption<ProjectSettin
 export const ADD_ACTION_TEXT = "Add Action";
 export const ADD_BINDING_TEXT = "Add binding…";
 export const BIND_BY_PRESSING_TEXT = "Press to bind";
-export const BIND_BY_PRESSING_PROMPT = "Press a key or pad button…";
+export const BIND_BY_PRESSING_PROMPT = "Press a key…";
 export const BIND_BY_PRESSING_HINT = "Takes the next key, combination such as Ctrl+S, pad button or pushed stick. Click it again to cancel.";
 export const UNKNOWN_PAD_PROMPT = "Unknown pad layout: pick from the list";
 export const STICK_THRESHOLD_HINT = "How far the stick must be pushed to hold the action";
