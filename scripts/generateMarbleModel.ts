@@ -10,9 +10,9 @@ const TEXTURE_FILE = `${MODEL_DIRECTORY}/marble.jpg`;
 const MTL_NAME = "marble.mtl";
 const TEXTURE_NAME = "marble.jpg";
 
-const SEGMENTS = 32;
-const RINGS = 20;
-const DECIMALS = 4;
+const SEGMENTS = 28;
+const RINGS = 16;
+const DECIMALS = 3;
 
 const TEXTURE_WIDTH_PIXELS = 256;
 const TEXTURE_HEIGHT_PIXELS = 128;
