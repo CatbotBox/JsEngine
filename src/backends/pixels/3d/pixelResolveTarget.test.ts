@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
+import {sumSamples} from "../../../engine/rendering/3d/software";
 import type {SubsampleLayers} from "../../../engine/rendering/3d/software";
 import {PixelFramebuffer} from "../pixelFramebuffer";
 import {PixelResolveTarget} from "./pixelResolveTarget";
@@ -8,10 +9,14 @@ const INF = Number.POSITIVE_INFINITY;
 const RED_RGB = 0xFF0000, BLUE_RGB = 0x0000FF, WHITE_RGB = 0xFFFFFF;
 const NEAR = 1, MIDDLE = 2, FAR = 5;
 
-function layers(width: number, height: number, supersampleX: number, supersampleY: number, depth: number[], color: number[]): SubsampleLayers {
+function layers(width: number, height: number, supersampleX: number, supersampleY: number, depths: number[], colors: number[]): SubsampleLayers {
+    const depth = new Float32Array(depths), color = new Int32Array(colors), pixels = width * height;
+    const sums = {nearestDepth: new Float32Array(pixels), redAndBlue: new Int32Array(pixels), greenAndUncovered: new Int32Array(pixels)};
+    sumSamples(depth, color, sums.nearestDepth, sums.redAndBlue, sums.greenAndUncovered, width, supersampleX, supersampleY, 0, height * supersampleY);
     return {
-        depth: new Float32Array(depth),
-        color: new Int32Array(color),
+        depth,
+        color,
+        sums,
         width,
         height,
         supersampleX,
@@ -59,6 +64,22 @@ describe("PixelResolveTarget", () => {
             [RED_RGB, RED_RGB, BLUE_RGB],
             [WHITE_RGB, WHITE_RGB, BACKGROUND_RGB],
         ]);
+
+        const narrow = framebuffer(3, 2);
+        target.begin(narrow, 2);
+        target.composite(layers(2, 1, 1, 1, [INF, NEAR], [0, RED_RGB]));
+        expect(Array.from(narrow.depth)).toEqual([INF, INF, NEAR, INF, INF, NEAR]);
+    });
+
+    test("a block lets what stands in front of it through, pixel by pixel, and mixes its open samples with what is behind each pixel", () => {
+        const buffer = framebuffer(2, 2), target = new PixelResolveTarget();
+        buffer.markDrawn(0, 0, 2, 2);
+        buffer.writeRgb(1, FAR, 0x204060);
+        buffer.writeRgb(2, NEAR, RED_RGB);
+        target.begin(buffer, 2);
+        target.composite(layers(1, 1, 2, 2, [MIDDLE, INF, INF, INF], [WHITE_RGB, 0, 0, 0]));
+        expect([0, 1].map(y => [0, 1].map(x => buffer.rgbAt(x, y)))).toEqual([[0x404040, 0x587088], [RED_RGB, 0x404040]]);
+        expect([0, 1].map(y => [0, 1].map(x => buffer.depthAt(x, y)))).toEqual([[MIDDLE, MIDDLE], [NEAR, MIDDLE]]);
     });
 
     test("merges flushes: a later batch only wins where it is nearer or ties", () => {

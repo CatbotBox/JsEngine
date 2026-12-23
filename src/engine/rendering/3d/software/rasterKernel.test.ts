@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../../testing/harness";
-import {rasterizeTriangleBand, TRI_STRIDE} from "./rasterKernel";
+import {rasterizeTriangleBand, sumSamples, TRI_STRIDE} from "./rasterKernel";
+import {BLUE_SUM_MASK, GREEN_SUM_MASK, GREEN_SUM_SHIFT, RED_SUM_SHIFT, UNCOVERED_COUNT_SHIFT} from "./rasterTarget";
 
 const WIDTH = 4, HEIGHT = 4;
 const NO_TEXTURE = -1;
@@ -116,5 +117,34 @@ describe("rasterizeTriangleBand specular", () => {
             const combined = rasterize(COVERING_TRIANGLE, {color: summed});
             expect(Array.from(split.color)).toEqual(Array.from(combined.color));
         }
+    });
+});
+
+describe("sumSamples", () => {
+    const INF = Number.POSITIVE_INFINITY;
+
+    function sumsOf(depths: number[], colors: number[], width: number, samplesX: number, samplesY: number, firstRow: number = 0) {
+        const rows = depths.length / (width * samplesX), sums = depths.length / (samplesX * samplesY);
+        const nearest = new Float32Array(sums), redAndBlue = new Int32Array(sums), greenAndUncovered = new Int32Array(sums);
+        sumSamples(new Float32Array(depths), new Int32Array(colors), nearest, redAndBlue, greenAndUncovered, width, samplesX, samplesY, firstRow, rows);
+        return Array.from(nearest, (depth, i) => ({
+            depth, uncovered: greenAndUncovered[i] >> UNCOVERED_COUNT_SHIFT,
+            rgb: [redAndBlue[i] >> RED_SUM_SHIFT, (greenAndUncovered[i] >> GREEN_SUM_SHIFT) & GREEN_SUM_MASK, redAndBlue[i] & BLUE_SUM_MASK],
+        }));
+    }
+
+    test("each pixel gets its nearest depth, the sum of its covered samples per channel and the number of uncovered ones", () => {
+        const depths = [3, 2, INF, 5, 4, INF, INF, INF], colors = [0x010203, 0x102030, 0xFFFFFF, 0x0A0B0C, 0x100000, 0, 0, 0];
+        expect(sumsOf(depths, colors, 2, 2, 2)).toEqual([
+            {depth: 2, uncovered: 1, rgb: [0x21, 0x22, 0x33]},
+            {depth: 5, uncovered: 3, rgb: [0x0A, 0x0B, 0x0C]},
+        ]);
+        expect(sumsOf(depths, colors, 2, 2, 1, 1).slice(2)).toEqual([{depth: 4, uncovered: 1, rgb: [0x10, 0, 0]}, {depth: INF, uncovered: 2, rgb: [0, 0, 0]}]);
+    });
+
+    test("sixteen white or sixteen uncovered samples do not spill into another channel", () => {
+        const samples = 16, full = samples * 255;
+        expect(sumsOf(new Array(samples).fill(1), new Array(samples).fill(0xFFFFFF), 1, 4, 4)).toEqual([{depth: 1, uncovered: 0, rgb: [full, full, full]}]);
+        expect(sumsOf(new Array(samples).fill(INF), new Array(samples).fill(0xFFFFFF), 1, 4, 4)).toEqual([{depth: INF, uncovered: samples, rgb: [0, 0, 0]}]);
     });
 });
