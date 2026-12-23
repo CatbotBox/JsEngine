@@ -1,10 +1,14 @@
+import {TweenUiOffsetSystem} from "@jsengine/engine/animation";
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, Unchanged} from "@jsengine/engine/core";
+import type {System, SystemCtor} from "@jsengine/engine/core";
 import {Input, InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";
 import {ScreenSize} from "@jsengine/engine/rendering";
 import {UiButton, UiLayout, UiList, UiListRow, UiModal, UiOffset, UiSize, UiTabsTheme} from "@jsengine/engine/ui";
 import {ShopList, ShopListKind, ShopTouchButton, ShopTouchGap, ShopTouchPlace} from "./components";
 import {shopTouchLayoutOf} from "./touchLayout";
 import {ShopSystem} from "./shopSystem";
+import {ShopViewSystem} from "./shopViewSystem";
+import {ShopSummaryViewSystem} from "./summaryView";
 import {ShopConfig} from "../generated/config";
 
 const BUTTONS = {write: {touch: ShopTouchButton, button: UiButton}};
@@ -29,6 +33,10 @@ export class ShopTouchLayoutSystem extends ShopSystem {
     private readonly _lists = this.createEntityQuery([ShopList, UiList]);
     private readonly _cameras = this.createEntityQuery([ScreenSize]);
     private readonly _rows = this.createEntityQuery([UiListRow, UiLayout]);
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), TweenUiOffsetSystem, ShopViewSystem, ShopSummaryViewSystem];
+    }
 
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);
