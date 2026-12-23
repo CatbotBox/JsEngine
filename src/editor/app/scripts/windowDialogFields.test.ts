@@ -5,8 +5,8 @@ import {UiButton, UiRect} from "@jsengine/engine/ui";
 import type {SavePathOptions} from "../../model/editorPrompts";
 import {DialogTestWorld} from "./dialogTestWorld";
 import {editorAppLookOf} from "./editorAppLook";
-import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS} from "./editorCssColors";
-import {WINDOW_SPACING} from "./editorCssSpacing";
+import {WINDOW_COLORS as colors, WINDOW_DETAIL_COLORS} from "./windowColors";
+import {WINDOW_SPACING} from "./windowSpacing";
 import {EditorAppPreferencesSystem} from "./preferences";
 import {EditorAppSavePathPromptSystem} from "./savePathPrompt";
 
@@ -65,7 +65,7 @@ describe("dialog fields in the window look (labels above full-width controls, as
         app.project.ui.openDialog("preferences");
         await app.settle();
         const close = app.component(app.named("preferences.close"), UiButton);
-        expect([close.background, close.borderColor, editorAppLookOf(app.world).primaryButtonOrNone?.background]).toEqual([EDITOR_CSS_RULE_COLORS.primaryButtonBackground, css.accent, EDITOR_CSS_RULE_COLORS.primaryButtonBackground]);
+        expect([close.background, close.borderColor, editorAppLookOf(app.world).primaryButtonOrNone?.background]).toEqual([WINDOW_DETAIL_COLORS.primaryButtonBackground, colors.accent, WINDOW_DETAIL_COLORS.primaryButtonBackground]);
         app.dispose();
         app = new DialogTestWorld(new MemoryPlatform(), [EditorAppPreferencesSystem]);
         insertRenderBackendMarker(app.world, "cells");

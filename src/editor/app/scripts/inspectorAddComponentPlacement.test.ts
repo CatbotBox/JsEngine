@@ -4,7 +4,7 @@ import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {UiRect} from "@jsengine/engine/ui";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
-import {WINDOW_SPACING} from "./editorCssSpacing";
+import {WINDOW_SPACING} from "./windowSpacing";
 import {addSampleEntity, INSPECTED_SCHEMAS} from "./inspectorFixtures";
 import {InspectorTestWorld} from "./inspectorTestHarness";
 import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";

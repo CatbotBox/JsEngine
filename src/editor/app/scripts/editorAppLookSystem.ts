@@ -7,7 +7,7 @@ import {installUiCheckboxes} from "@jsengine/engine/ui/checkbox";
 import {installUiFontText, UiFontTextSettings} from "@jsengine/engine/ui/font";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppSystem} from "./editorAppSystem";
-import {WINDOW_UI_FONT} from "./editorCssFont";
+import {WINDOW_UI_FONT} from "./windowFont";
 import type {EditorAppButtonColors, EditorAppLook, EditorAppTextFieldLook} from "./editorAppLook";
 import {EditorAppLookRole} from "./lookComponents";
 import {lookRoleColor} from "./lookRoles";

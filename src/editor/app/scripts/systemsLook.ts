@@ -1,8 +1,8 @@
 import type {World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {editorAppLookKindOf} from "./editorAppLook";
-import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS} from "./editorCssColors";
-import {cssPxAcross, cssRemAcross, cssRemDown} from "./editorCssLengths";
+import {WINDOW_COLORS as colors, WINDOW_DETAIL_COLORS} from "./windowColors";
+import {pxAcross, remAcross, remDown} from "./windowLengths";
 
 export interface EditorAppSystemsLook {
     readonly runningColor: TextColor;
@@ -36,7 +36,7 @@ export interface EditorAppSystemsLook {
     sectionTitleText(title: string): string;
 }
 
-export const SYSTEMS_CSS_REM = {
+export const SYSTEMS_REM = {
     entryPaddingY: 0.3,
     entryPaddingX: 0.6,
     accessGap: 0.25,
@@ -59,11 +59,11 @@ export const SYSTEMS_CSS_REM = {
     timingMinWidth: 4.5,
 } as const;
 
-export const SYSTEMS_CSS_PX = {
+export const SYSTEMS_PX = {
     chipRadius: 3,
 } as const;
 
-const rem = SYSTEMS_CSS_REM;
+const rem = SYSTEMS_REM;
 const NO_SPACING = 0;
 const ONE_COLUMN = 1;
 const ONE_ROW = 1;
@@ -78,34 +78,34 @@ function plainTitle(title: string): string {
 }
 
 export const WINDOW_SYSTEMS_LOOK: EditorAppSystemsLook = {
-    runningColor: EDITOR_CSS_RULE_COLORS.runningSystemState,
-    rerunColor: css.prefab,
-    linkColor: css.accent,
-    writeColor: css.warning,
-    chipOutlineOrNone: css.border,
-    chipPaddingX: cssRemAcross(rem.chipPaddingX),
-    chipGap: cssRemAcross(rem.accessGap),
-    chipCornerRadius: cssPxAcross(SYSTEMS_CSS_PX.chipRadius),
-    entryPaddingX: cssRemAcross(rem.entryPaddingX),
-    entryPaddingY: cssRemDown(rem.entryPaddingY),
-    entryLineGap: cssRemDown(rem.accessMarginTop),
-    entryDividerOrNone: css.border,
-    headingPaddingX: cssRemAcross(rem.headingPaddingX),
-    headingPaddingY: cssRemDown(rem.headingPaddingY),
-    placeholderPaddingX: cssRemAcross(rem.placeholderMarginX),
-    placeholderPaddingY: cssRemDown(rem.placeholderMarginY),
-    inspectorPaddingX: cssRemAcross(rem.inspectorPaddingX),
-    inspectorPaddingY: cssRemDown(rem.inspectorPaddingY),
-    inspectorLabelWidth: cssRemAcross(rem.inspectorLabelWidth),
-    inspectorColumnGap: cssRemAcross(rem.inspectorColumnGap),
-    inspectorRowGap: cssRemDown(rem.inspectorRowMarginTop),
-    inspectorSectionMarginTop: cssRemDown(rem.inspectorSectionMarginTop),
-    inspectorSectionPaddingTop: cssRemDown(rem.inspectorSectionPaddingTop),
-    inspectorQueryGap: cssRemDown(rem.queryMarginTop),
-    inspectorSectionDividerOrNone: css.border,
-    linkGap: cssRemAcross(rem.linkColumnGap),
-    rowTrailingGap: cssRemAcross(rem.rowGap),
-    timingColumnWidthOrNone: cssRemAcross(rem.timingMinWidth),
+    runningColor: WINDOW_DETAIL_COLORS.runningSystemState,
+    rerunColor: colors.prefab,
+    linkColor: colors.accent,
+    writeColor: colors.warning,
+    chipOutlineOrNone: colors.border,
+    chipPaddingX: remAcross(rem.chipPaddingX),
+    chipGap: remAcross(rem.accessGap),
+    chipCornerRadius: pxAcross(SYSTEMS_PX.chipRadius),
+    entryPaddingX: remAcross(rem.entryPaddingX),
+    entryPaddingY: remDown(rem.entryPaddingY),
+    entryLineGap: remDown(rem.accessMarginTop),
+    entryDividerOrNone: colors.border,
+    headingPaddingX: remAcross(rem.headingPaddingX),
+    headingPaddingY: remDown(rem.headingPaddingY),
+    placeholderPaddingX: remAcross(rem.placeholderMarginX),
+    placeholderPaddingY: remDown(rem.placeholderMarginY),
+    inspectorPaddingX: remAcross(rem.inspectorPaddingX),
+    inspectorPaddingY: remDown(rem.inspectorPaddingY),
+    inspectorLabelWidth: remAcross(rem.inspectorLabelWidth),
+    inspectorColumnGap: remAcross(rem.inspectorColumnGap),
+    inspectorRowGap: remDown(rem.inspectorRowMarginTop),
+    inspectorSectionMarginTop: remDown(rem.inspectorSectionMarginTop),
+    inspectorSectionPaddingTop: remDown(rem.inspectorSectionPaddingTop),
+    inspectorQueryGap: remDown(rem.queryMarginTop),
+    inspectorSectionDividerOrNone: colors.border,
+    linkGap: remAcross(rem.linkColumnGap),
+    rowTrailingGap: remAcross(rem.rowGap),
+    timingColumnWidthOrNone: remAcross(rem.timingMinWidth),
     sectionTitleText: upperCaseTitle,
 };
 

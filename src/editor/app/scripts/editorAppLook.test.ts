@@ -10,13 +10,13 @@ import {UiToastTheme} from "@jsengine/engine/ui/notice";
 import {UI_SCALE_STORAGE_KEY} from "../../model/uiScaleChoices";
 import {zoomSettingsText} from "../../project/windowZoom";
 import {editorAppStorageOf} from "./editorAppStorage";
-import {EDITOR_CSS_FONT, EDITOR_CSS_ROW_PX, WINDOW_BASE_UI_SCALE, WINDOW_UI_FONT} from "./editorCssFont";
+import {WINDOW_FONT, WINDOW_ROW_PX, WINDOW_BASE_UI_SCALE, WINDOW_UI_FONT} from "./windowFont";
 import {appliedUiScale, applyStoredUiScale, setUiScalePreference} from "./uiScalePreference";
 import {CELLS_APP_LOOK} from "./cellsAppLook";
 import {consoleLevelColor} from "./consoleRowLook";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
-import {EDITOR_CSS_COLORS as css, EDITOR_CSS_DISABLED_TEXT} from "./editorCssColors";
+import {WINDOW_COLORS as colors, DISABLED_TEXT_COLOR} from "./windowColors";
 import {EditorAppLookRole} from "./lookComponents";
 import {lookRoleNamed} from "./lookRoles";
 import {windowUiThemes} from "./windowFieldThemes";
@@ -53,7 +53,7 @@ describe("the editor app's look (window colours on pixels and gpu, terminal colo
         for (const backend of ["pixels", "gpu"] as const) {
             const world = lookWorld(backend);
             world.step();
-            expect([editorAppLookOf(world).kind, world.resources.get(UiButtonTheme).background]).toEqual(["window", css.panelRaised]);
+            expect([editorAppLookOf(world).kind, world.resources.get(UiButtonTheme).background]).toEqual(["window", colors.panelRaised]);
         }
         const terminalBackends: readonly (RenderBackendKind | undefined)[] = ["cells", NO_BACKEND];
         for (const backend of terminalBackends) {
@@ -76,8 +76,8 @@ describe("the editor app's look (window colours on pixels and gpu, terminal colo
             resources.get(UiVectorFieldTheme).xLabelColor,
             resources.get(UiToastTheme).borderColor,
             consoleLevelColor(editorAppLookOf(world), "error"),
-        ]).toEqual([css.selectionStrong, css.panel, css.selectionStrong, css.axisX, css.border, css.danger]);
-        expect(TextColor.rgbOf(EDITOR_CSS_DISABLED_TEXT)).toBe(TEXT_OVER_RAISED_PANEL_AT_DISABLED_OPACITY);
+        ]).toEqual([colors.selectionStrong, colors.panel, colors.selectionStrong, colors.axisX, colors.border, colors.danger]);
+        expect(TextColor.rgbOf(DISABLED_TEXT_COLOR)).toBe(TEXT_OVER_RAISED_PANEL_AT_DISABLED_OPACITY);
     });
 
     test("on pixels the app draws its UI text with the host's glyphs and keeps the UI scale; on cells it stays on the pixel font", () => {
@@ -93,7 +93,7 @@ describe("the editor app's look (window colours on pixels and gpu, terminal colo
     });
 
     test("the window font's rows set the base UI scale to 9 px units on the default pixels unit", () => {
-        expect([EDITOR_CSS_ROW_PX, WINDOW_UI_FONT.sizeRows * EDITOR_CSS_ROW_PX, WINDOW_BASE_UI_SCALE * PIXELS_BACKEND_UNIT_WIDTH_PX]).toEqual([WINDOW_ROW_HEIGHT_PX, EDITOR_CSS_FONT.sizePx, WINDOW_UNIT_WIDTH_PX]);
+        expect([WINDOW_ROW_PX, WINDOW_UI_FONT.sizeRows * WINDOW_ROW_PX, WINDOW_BASE_UI_SCALE * PIXELS_BACKEND_UNIT_WIDTH_PX]).toEqual([WINDOW_ROW_HEIGHT_PX, WINDOW_FONT.sizePx, WINDOW_UNIT_WIDTH_PX]);
     });
 
     test("on pixels and gpu the window look draws proportional text in the window font where the host has a canvas; cells keeps column text", () => {
@@ -118,7 +118,7 @@ describe("the editor app's look (window colours on pixels and gpu, terminal colo
         });
         world.step();
         const fontPxOnSnappedRow = world.resources.get(UiFontTextSettings).sizeRows * SNAPPED_UNIT_PX_AT_ONE_AND_A_HALF * SCREEN_UNIT_HEIGHT_PER_WIDTH;
-        expect(fontPxOnSnappedRow).toBeCloseTo(EDITOR_CSS_FONT.sizePx * DPR_ONE_AND_A_HALF);
+        expect(fontPxOnSnappedRow).toBeCloseTo(WINDOW_FONT.sizePx * DPR_ONE_AND_A_HALF);
         world.resources.get(UiDisplaySettings).scale = WINDOW_BASE_UI_SCALE;
         world.step();
         expect(world.resources.get(UiFontTextSettings).sizeRows).toBe(WINDOW_UI_FONT.sizeRows);
@@ -139,7 +139,7 @@ describe("the editor app's look (window colours on pixels and gpu, terminal colo
 
     test("look roles paint panels, raised buttons and notes from the look, keeping the terminal colours on cells", () => {
         const expected = {
-            pixels: [css.panel, css.panelRaised, css.muted],
+            pixels: [colors.panel, colors.panelRaised, colors.muted],
             cells: [TextColor.DEFAULT, TextColor.palette(RAISED_BUTTON_PALETTE_INDEX), TextColor.BRIGHT_BLACK],
         };
         for (const backend of ["pixels", "cells"] as const) {
@@ -164,6 +164,6 @@ describe("the editor app's look (window colours on pixels and gpu, terminal colo
         const custom = world.entityManager.createEntity("custom", [Object.assign(new UiTextField(), {placeholderColor: CUSTOM_PLACEHOLDER})]);
         world.step();
         const fieldOf = (entity: Entity) => world.entityManager.getComponent<UiTextField>(entity, UiTextField)!;
-        expect([fieldOf(plain).placeholderColor, fieldOf(plain).foreground, fieldOf(custom).placeholderColor]).toEqual([css.muted, css.text, CUSTOM_PLACEHOLDER]);
+        expect([fieldOf(plain).placeholderColor, fieldOf(plain).foreground, fieldOf(custom).placeholderColor]).toEqual([colors.muted, colors.text, CUSTOM_PLACEHOLDER]);
     });
 });

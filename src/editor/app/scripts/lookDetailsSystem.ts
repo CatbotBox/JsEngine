@@ -7,7 +7,7 @@ import {editorAppLookKindOf, editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLookKind} from "./editorAppLook";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
 import {EditorAppSystem} from "./editorAppSystem";
-import {WINDOW_SHAPES} from "./editorCssShapes";
+import {WINDOW_SHAPES} from "./windowShapes";
 import {EditorAppInspectorHeaderSystem} from "./inspectorHeader";
 import {EditorAppLookOnly, EditorAppLookRole} from "./lookComponents";
 import {windowBarUnderline, windowDialogOutline} from "./windowBoxPaints";
