@@ -9,6 +9,7 @@ export const RECOVERY_ATTEMPTS = 6;
 export const MS_BETWEEN_RECOVERY_ATTEMPTS = 500;
 export const RECOVERIES_PER_WINDOW = 3;
 export const RECOVERY_WINDOW_MS = 60_000;
+const CLOSING_PERIOD = /\.$/;
 
 export interface GpuRecoveryClock {
     readonly now: () => number;
@@ -46,7 +47,7 @@ class GpuDeviceRecovery {
             const opened = await openedAgain(this.clock);
             this.drawOn(await this.page.requestNewGpuCanvas(), opened);
         } catch (error) {
-            this.page.reportGpuDeviceLost(`${message}, and no new one could be used: ${errorText(error)}`);
+            this.page.reportGpuDeviceLost(`${message.replace(CLOSING_PERIOD, "")}, and no new one could be used: ${errorText(error)}`);
             return;
         }
         console.warn(`Drawing on a new WebGPU device because ${message}`);
