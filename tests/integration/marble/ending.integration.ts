@@ -16,6 +16,7 @@ import {noProgress} from "../../../demo/marble/scripts/saveDocument";
 import type {MarbleProgressData} from "../../../demo/marble/scripts/saveDocument";
 import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
 import {sparkleCount} from "../../support/marble/effects";
+import {MARBLE_HINTS} from "../../support/marble/controlHints";
 import {fitsScreen, panelArea, panelShown} from "../../support/marble/panels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, progressStore, record, startCellsMarble} from "../../support/marble/session";
@@ -86,7 +87,7 @@ async function checkFirstCompletion(): Promise<void> {
     press(session, Key.Enter);
     const text = session.screen(), progress = marbleProgressOf(world).data;
     expect(endingOpen(session) && !panelShown(world, RESULTS_PANEL), "Enter opens the ending and hides the results under it");
-    expect(fitsScreen(panelArea(world, ENDING_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows) && text.includes(config.hints.ending.keys), "the ending and its key hint fit 80x24");
+    expect(fitsScreen(panelArea(world, ENDING_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows) && text.includes(MARBLE_HINTS.ending.keys), "the ending and its key hint fit 80x24");
     expect(text.includes(formatHudText(config.ending.texts.clearedText, {count: LEVEL_IDS.length})), "it counts the levels");
     expect(text.includes(formatHudText(config.results.bestTotalText, {time: secondsText(bestTimesTotalMs(config, progress))})), "it totals the best times");
     expect(text.includes(formatHudText(config.ending.texts.medalText, {medal: config.medalNames.silver, count: LAST_LEVEL})), "it counts the medals of each kind");
@@ -116,7 +117,7 @@ async function checkCredits(): Promise<void> {
     expect(await driver.titleLoaded(), "the title opens");
     press(session, Key.Up);
     expect(driver.focusedButton()?.action === MarbleMenuAction.OpenEnding && session.screen().includes(config.title.creditsDetailText), "Credits is the last front button and says what it holds");
-    expect(session.screen().includes(config.hints.title.keys) && fitsScreen(panelArea(world, TITLE_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows), "the front page with Credits fits 80x24");
+    expect(session.screen().includes(MARBLE_HINTS.title.keys) && fitsScreen(panelArea(world, TITLE_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows), "the front page with Credits fits 80x24");
     press(session, Key.Enter);
     expect(endingOpen(session) && !panelShown(world, TITLE_PANEL) && driver.state.titlePanel === TitlePanel.Ending, "Enter opens the ending over the title");
     press(session, Key.Escape);
@@ -149,13 +150,13 @@ async function checkOffers(): Promise<void> {
 
 async function checkPadAndTouch(): Promise<void> {
     log("--- a pad and touch work the ending, each with its own hint");
-    const session = await startWithout(NO_LEVEL_SKIPPED), {driver, world} = session, config = driver.config;
+    const session = await startWithout(NO_LEVEL_SKIPPED), {driver, world} = session;
     await driver.titleLoaded();
     driver.connectPad();
     driver.tapPad(GamepadButton.DPadUp);
     driver.tapPad(GamepadButton.South);
     driver.settleMenu();
-    expect(endingOpen(session) && session.screen().includes(config.hints.ending.pad), "A on Credits opens the ending with the pad hint");
+    expect(endingOpen(session) && session.screen().includes(MARBLE_HINTS.ending.pad), "A on Credits opens the ending with the pad hint");
     driver.tapPad(GamepadButton.DPadLeft);
     expect(driver.focusedButton()?.action === MarbleMenuAction.StartMarathon, "the D-pad moves between the buttons");
     driver.tapPad(GamepadButton.East);
@@ -163,7 +164,7 @@ async function checkPadAndTouch(): Promise<void> {
     expect(panelShown(world, TITLE_PANEL), "B goes back");
     expect(driver.click(driver.button(MarbleMenuAction.OpenEnding), PointerKind.Touch), "Credits takes a tap");
     driver.settleMenu();
-    expect(endingOpen(session) && session.screen().includes(config.hints.ending.touch), "the tap opens the ending with the touch hint");
+    expect(endingOpen(session) && session.screen().includes(MARBLE_HINTS.ending.touch), "the tap opens the ending with the touch hint");
     driver.touchAt(FAR_CORNER, FAR_CORNER);
     driver.step(STILL_OPEN_FRAMES);
     expect(endingOpen(session), "a tap beside the buttons keeps it open");

@@ -1,7 +1,6 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {TextColor} from "@jsengine/engine/rendering";
 import {reloadDataAsset, requirePrefab} from "@jsengine/engine/scene";
 import {UiFocus} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
@@ -9,9 +8,7 @@ import type {ProjectInputActions} from "../../../generated/inputActions";
 import {cueMenu, GameMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
 import {TanksConfig} from "../../../generated/config";
 import {TANKS_CONFIG_FILE} from "../../session";
-import {ControlHintValues} from "../../hud/controlHints";
-import {HudTextMemo} from "../../hud/uiTexts";
-import {TanksMenuAction, TanksMenuButton, TanksMenuHint} from "../menu/menuComponents";
+import {TanksMenuAction, TanksMenuButton} from "../menu/menuComponents";
 import {MenuPage} from "../menu/menuPage";
 import {CONTROLS_PAGE} from "../controls/controlsPage";
 import {TanksPauseMenuSystem} from "../pause/pauseMenuSystem";
@@ -29,8 +26,6 @@ const NO_STEP = 0;
 
 export class TanksSettingsMenuSystem extends System {
     private readonly _menu = new GameMenu(this.world, TanksMenuButton);
-    private readonly _hints = new ControlHintValues();
-    private readonly _hintText = new HudTextMemo();
     private readonly _controls = new MenuPage(this.world, CONTROLS_PAGE);
     private _actions!: ProjectInputActions;
     private _widgets!: SettingWidgets;
@@ -82,8 +77,6 @@ export class TanksSettingsMenuSystem extends System {
         if (dragged || switched || toggled || stepped) cueMenu(this.world, MenuCue.Move);
         this._widgets.refresh();
         this._fullscreen.refresh(this._menu);
-        const hud = this.world.resources.get(TanksConfig).hud;
-        this._menu.write(TanksMenuHint, this._hintText.formatted(hud.settingsHintFormat, this._hints.of(this.world)), TextColor.packedRgb(hud.dimTextRgb));
     }
 
     private open(): void {

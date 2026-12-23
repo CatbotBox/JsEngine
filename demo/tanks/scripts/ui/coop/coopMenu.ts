@@ -2,7 +2,7 @@ import {CoopSessionSystem, coopSessionOf, CoopStage} from "@jsengine/engine/coop
 import type {CoopSession} from "@jsengine/engine/coop";
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {Input} from "@jsengine/engine/input";
+import {Input, ShownHintValues} from "@jsengine/engine/input";
 import {NetworkClient} from "@jsengine/engine/network";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../../../generated/inputActions";
@@ -17,7 +17,6 @@ import {CoopAddressInput} from "./coopAddressInput";
 import {coopViewOf, CoopMenuTexts} from "./coopMenuViews";
 import {focusedWhenShown} from "./coopMenuEvents";
 import {CoopMenuInput} from "./coopMenuInput";
-import {ControlHintValues} from "../../hud/controlHints";
 
 const MENU_PREFAB_FIELD = "TanksConfig.coop.menu.prefab";
 const NO_MENU_ENTITIES: readonly Entity[] = [];
@@ -26,7 +25,7 @@ export class TanksCoopMenuSystem extends System {
     private _input!: CoopMenuInput;
     private readonly _parts = new CoopMenuParts();
     private readonly _address = new CoopAddressInput();
-    private readonly _hints = new ControlHintValues();
+    private readonly _hints = new ShownHintValues();
     private _open = false;
     private _addressShown = false;
     private _shownView: TanksCoopView | undefined;
@@ -109,7 +108,7 @@ export class TanksCoopMenuSystem extends System {
     }
 
     private present(view: TanksCoopView, session: CoopSession): void {
-        const texts = new CoopMenuTexts(this.world, this._parts, this.world.resources.get(TanksConfig).coop.menu, this._hints.of(this.world));
+        const texts = new CoopMenuTexts(this.world, this._parts, this.world.resources.get(TanksConfig).coop.menu, this._hints.of(this.world, this.world.resources.get(TanksConfig).hud.hints));
         texts.showView(view);
         if (view !== this._shownView) {
             this._shownView = view;

@@ -1,6 +1,7 @@
 import {hostedJoinAddressesOf, isHostingCoop} from "@jsengine/engine/coop";
 import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
+import {ShownHintValues} from "@jsengine/engine/input";
 import {GhostOwner, localGhostOwnerOf, PredictionTick} from "@jsengine/engine/network";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {TextColor} from "@jsengine/engine/rendering";
@@ -15,7 +16,6 @@ import {playerTintOf} from "../look/playerTints";
 import {isConnectedClient, isConnectingClient, isCoop, isVersus} from "../session";
 import {currentArenaIndexOf, currentArenaOf} from "../campaign";
 import {VersusStanding} from "../versus/versusComponents";
-import {ControlHintValues} from "./controlHints";
 import {TanksHud} from "./hudComponents";
 import {HudSystem} from "./hudSystem";
 import {showUiText, plateUiBox, TextMemo} from "./uiTexts";
@@ -48,7 +48,7 @@ export class HudLinesSystem extends System {
     private readonly _status = new TextMemo();
     private readonly _respawn = new TextMemo();
     private readonly _powerUp = new TextMemo();
-    private readonly _hints = new ControlHintValues();
+    private readonly _hints = new ShownHintValues();
     private _controlsHints: HudValues | undefined;
     private _controlsText = NO_TEXT;
     private _ownPlayer = NO_PLAYER;
@@ -120,7 +120,7 @@ export class HudLinesSystem extends System {
 
     private controlsText(look: TanksHudConfig): string {
         if (!look.showControls) return NO_TEXT;
-        const hints = this._hints.of(this.world);
+        const hints = this._hints.of(this.world, this.world.resources.get(TanksConfig).hud.hints);
         if (hints !== this._controlsHints) this._controlsText = formatHudText(look.controlsFormat, hints);
         this._controlsHints = hints;
         return this._controlsText;

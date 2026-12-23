@@ -16,10 +16,9 @@ import {arenaAt, versusArenaIndexAt} from "../campaign";
 import {isVersus, TANKS_CONFIG_FILE} from "../session";
 import {runRequestsOf} from "../flow/runTransitions";
 import {requestTeamRetry} from "../online/teamRequests";
-import {TanksMenuAction, TanksMenuButton, TanksMenuHeading, TanksMenuHighlight, TanksMenuHint, TanksMenuNote} from "../ui/menu/menuComponents";
+import {TanksMenuAction, TanksMenuButton, TanksMenuHeading, TanksMenuHighlight, TanksMenuNote} from "../ui/menu/menuComponents";
 import {backsOutThrough} from "../ui/menu/menuBackOut";
-import {ControlHintValues} from "../hud/controlHints";
-import {HudTextMemo, TextMemo} from "../hud/uiTexts";
+import {TextMemo} from "../hud/uiTexts";
 import {VersusMatch, VersusPhase, VersusRankCell, VersusStanding} from "./versusComponents";
 import {accuracyTextOf, longNameOf, participantTintOf, shortNameOf, StandingRecords} from "./versusRanking";
 import type {Participant} from "./versusRanking";
@@ -58,8 +57,6 @@ export class VersusResultsSystem extends System {
     private _cells = this.createEntityQuery([VersusRankCell, UiText]);
     private readonly _menu = new GameMenu(this.world, TanksMenuButton);
     private readonly _records = new StandingRecords();
-    private readonly _hints = new ControlHintValues();
-    private readonly _hintText = new HudTextMemo();
     private readonly _rowTexts = new TextMemo();
     private readonly _noteText = new TextMemo();
     private _ranked: VersusStanding[] = [];
@@ -146,7 +143,6 @@ export class VersusResultsSystem extends System {
             const winner = this.participantOf(match.matchWinner);
             menu.write(TanksMenuHeading, hud.matchOverHeading, TextColor.packedRgb(hud.headingRgb));
             menu.write(TanksMenuHighlight, formatHudText(hud.matchWinFormat, {winner: longNameOf(hud, winner)}), TextColor.packedRgb(participantTintOf(config, winner)));
-            menu.write(TanksMenuHint, this._hintText.formatted(config.hud.resultsHintFormat, this._hints.of(this.world)), dimColor);
         }
         menu.write(TanksMenuNote, this.noteText(match, phase), dimColor);
         this.showRanking(hud);

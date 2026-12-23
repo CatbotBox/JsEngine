@@ -953,8 +953,10 @@
           "foreground": "#6f7ca0",
           "alignX": "center"
         },
-        "ControlHint": {
-          "hint": "Records"
+        "ControlHintText": {
+          "keys": "Left/Right: level   Esc: back",
+          "pad": "D-pad: level   B: back",
+          "touch": "Tap Previous or Next"
         }
       }
     }

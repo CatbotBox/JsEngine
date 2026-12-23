@@ -196,11 +196,15 @@
           "entity": 2
         },
         "UiText": {
-          "text": "",
+          "text": "Enter select   Esc resume",
           "alignX": "center",
           "foreground": "#7d8794"
         },
-        "TanksMenuHint": {}
+        "ControlHintText": {
+          "keys": "Enter select   Esc resume",
+          "pad": "SOUTH select   EAST resume",
+          "touch": "tap select   tap resume"
+        }
       }
     }
   ]

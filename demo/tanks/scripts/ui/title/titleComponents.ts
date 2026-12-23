@@ -12,6 +12,5 @@ export class TanksTitle extends Component {
     public difficulty: Entity = NULL_ENTITY;
     public stage: Entity = NULL_ENTITY;
     public note: Entity = NULL_ENTITY;
-    public hints: Entity = NULL_ENTITY;
     public records: Entity = NULL_ENTITY;
 }

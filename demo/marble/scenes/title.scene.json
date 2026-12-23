@@ -1146,8 +1146,37 @@
           "foreground": "#6f7ca0",
           "alignX": "center"
         },
-        "ControlHint": {
-          "hint": "Title"
+        "ControlHintText": {
+          "keys": "Arrows: choose   Enter: select   Esc: quit",
+          "pad": "D-pad: choose   A: select",
+          "touch": "Tap a button to choose"
+        },
+        "QuitOffer": {},
+        "UiScale": {
+          "scale": 0.85
+        }
+      }
+    },
+    {
+      "id": 114,
+      "name": "titleHintWithoutQuit",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 87
+        },
+        "UiText": {
+          "text": "Arrows: choose   Enter: select",
+          "foreground": "#6f7ca0",
+          "alignX": "center"
+        },
+        "ControlHintText": {
+          "keys": "Arrows: choose   Enter: select",
+          "pad": "D-pad: choose   A: select",
+          "touch": "Tap a button to choose"
+        },
+        "QuitOffer": {
+          "shownWhereOffered": false
         },
         "UiScale": {
           "scale": 0.85
@@ -3189,8 +3218,10 @@
           "foreground": "#6f7ca0",
           "alignX": "center"
         },
-        "ControlHint": {
-          "hint": "Levels"
+        "ControlHintText": {
+          "keys": "Arrows: choose   Left/Right: world   Esc: back",
+          "pad": "D-pad: choose and change world   B: back",
+          "touch": "Tap a level to play   Tap the world name for more"
         }
       }
     },
@@ -3207,8 +3238,10 @@
           "foreground": "#eef2fb",
           "alignX": "center"
         },
-        "ControlHint": {
-          "hint": "Attract"
+        "ControlHintText": {
+          "keys": "Press any key",
+          "pad": "Press any button",
+          "touch": "Tap the screen"
         },
         "ShownDuringAttract": {},
         "UiLayout": {

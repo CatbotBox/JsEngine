@@ -498,8 +498,10 @@
           "foreground": "#6f7ca0",
           "alignX": "center"
         },
-        "ControlHint": {
-          "hint": "Panel"
+        "ControlHintText": {
+          "keys": "Enter / Esc: back",
+          "pad": "A / B: back",
+          "touch": "Tap Back"
         }
       }
     }

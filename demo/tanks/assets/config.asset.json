@@ -144,11 +144,8 @@
       "stars": "StarsText",
       "pausedNoteFormat": "string",
       "onlinePauseNote": "string",
-      "pauseHintFormat": "string",
-      "resultsHintFormat": "string",
       "retryButton": "string",
       "retryStageButton": "string",
-      "settingsHintFormat": "string",
       "gameOver": "ResultsText",
       "victory": "ResultsText",
       "title": "TitleText"
@@ -166,7 +163,6 @@
       "select": "HintText",
       "back": "HintText",
       "adjust": "HintText",
-      "anyButton": "HintText",
       "coopOptions": "HintText"
     },
     "LookConfig": {
@@ -380,14 +376,6 @@
       "minutesFormat": "string",
       "hoursFormat": "string"
     },
-    "TipsConfig": {
-      "heading": "string",
-      "headingRgb": "rgb",
-      "lines": [
-        "string"
-      ],
-      "dismissHint": "string"
-    },
     "FreeForAllHudConfig": {
       "playerName": "string",
       "botName": "string",
@@ -467,12 +455,6 @@
         "string"
       ],
       "logoRgb": "rgb",
-      "hintLines": [
-        "string"
-      ],
-      "withoutQuitHintLines": [
-        "string"
-      ],
       "recordsPlaceholder": "string",
       "difficultyFormat": "string",
       "stageFormat": "string",
@@ -719,7 +701,6 @@
     "records": "RecordsConfig",
     "stats": "StatsConfig",
     "controls": "ControlsConfig",
-    "tips": "TipsConfig",
     "scoring": "ScoringConfig",
     "flow": "FlowConfig",
     "menu": "MenuConfig",
@@ -1958,18 +1939,6 @@
         "back": "MENU BACK"
       }
     },
-    "tips": {
-      "heading": "H O W   T O   P L A Y",
-      "headingRgb": "#ffd040",
-      "lines": [
-        "{move} drive and turn   {fire} fire",
-        "shells bank off walls: shoot round cover",
-        "crates break after a few hits and may drop power-ups",
-        "heavy tanks are slow but take several hits",
-        "a blinking tank has just spawned and is immune"
-      ],
-      "dismissHint": "press {anyButton} to start"
-    },
     "scoring": {
       "pointsPerKill": 100,
       "stageClearPoints": 500,
@@ -2302,11 +2271,6 @@
           "pad": "D-PAD L/R",
           "touch": "tap or drag"
         },
-        "anyButton": {
-          "keys": "any key",
-          "pad": "any button",
-          "touch": "anywhere"
-        },
         "coopOptions": {
           "keys": "Tab next",
           "pad": "NORTH host co-op, WEST host versus, D-PAD edit, LB/RB recent",
@@ -2352,11 +2316,8 @@
       },
       "pausedNoteFormat": "stage {stage}/{stages}: {arena}",
       "onlinePauseNote": "the online match keeps running",
-      "pauseHintFormat": "{select} select   {back} resume",
-      "resultsHintFormat": "{select} select   {back} title",
       "retryButton": "RETRY",
       "retryStageButton": "RETRY STAGE",
-      "settingsHintFormat": "{choose} choose  {adjust} adjust  {back} back",
       "gameOver": {
         "heading": "G A M E   O V E R",
         "rgb": "#ff6040",
@@ -2382,14 +2343,6 @@
           "  █    █   █  █   █  █   █  ████ "
         ],
         "logoRgb": "#40c0ff",
-        "hintLines": [
-          "{move} move   {fire} fire   {pause} pause",
-          "{choose} choose   {select} select   {back} back"
-        ],
-        "withoutQuitHintLines": [
-          "{move} move   {fire} fire   {pause} pause",
-          "{choose} choose   {select} select"
-        ],
         "recordsPlaceholder": "best run: none yet",
         "difficultyFormat": "DIFFICULTY < {difficulty} >",
         "stageFormat": "STAGE < {stage}/{stages} {arena} > {stars}",

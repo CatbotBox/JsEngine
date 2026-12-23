@@ -18,9 +18,8 @@ import {isInPlay} from "../../flow/runPhases";
 import {runRequestsOf} from "../../flow/runTransitions";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {SimulationFreezeSystem} from "../../flow/freezeSystem";
-import {TanksMenuAction, TanksMenuButton, TanksMenuHint, TanksMenuNote} from "../menu/menuComponents";
-import {ControlHintValues} from "../../hud/controlHints";
-import {HudTextMemo, TextMemo} from "../../hud/uiTexts";
+import {TanksMenuAction, TanksMenuButton, TanksMenuNote} from "../menu/menuComponents";
+import {TextMemo} from "../../hud/uiTexts";
 import {openTanksSettings} from "../settings/settingsMenu";
 
 const PAUSE_PREFAB_FIELD = "TanksConfig.menu.pausePrefab";
@@ -30,9 +29,7 @@ const LINE_SEPARATOR = "\n";
 export class TanksPauseMenuSystem extends System {
     private _matches = this.createEntityQuery([VersusMatch]);
     private readonly _menu = new GameMenu(this.world, TanksMenuButton);
-    private readonly _hints = new ControlHintValues();
     private readonly _noteText = new TextMemo();
-    private readonly _hintText = new HudTextMemo();
     private _actions!: ProjectInputActions;
 
     override networkRoles(): NetworkRoles {
@@ -117,7 +114,6 @@ export class TanksPauseMenuSystem extends System {
         const note = campaign ? this._noteText.text : hud.onlinePauseNote;
         const color = TextColor.packedRgb(hud.dimTextRgb);
         this._menu.write(TanksMenuNote, note, color);
-        this._menu.write(TanksMenuHint, this._hintText.formatted(hud.pauseHintFormat, this._hints.of(this.world)), color);
     }
 
     private rememberStageNote(config: TanksConfig, state: TanksState): void {

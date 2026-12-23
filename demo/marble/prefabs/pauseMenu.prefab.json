@@ -220,8 +220,10 @@
           "foreground": "#6f7ca0",
           "alignX": "center"
         },
-        "ControlHint": {
-          "hint": "Pause"
+        "ControlHintText": {
+          "keys": "Enter: select   Esc: resume",
+          "pad": "A: select   B: resume",
+          "touch": "Tap a button   PAUSE: resume"
         },
         "UiScale": {
           "scale": 0.8
