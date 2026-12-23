@@ -212,7 +212,7 @@ async function runOnCells(): Promise<void> {
 
     checkAugments(world, driver, config, () => screen.text());
     checkWeaponAugments(world, driver, config, () => screen.text());
-    checkEnemyBehaviours(world, driver, config, audio);
+    await checkEnemyBehaviours(world, driver, config, audio);
     checkGameFeel(world, driver, config, () => screen.text());
     checkGameOverSummary(world, driver, config, () => screen.text());
     checkBosses(world, driver, config, audio, () => screen.text());

@@ -1,8 +1,6 @@
 import {join, resolve} from "path";
 import {App} from "../../src/engine/core";
-import type {DebugWorld} from "../../src/engine/core";
-import {Input, NO_MODIFIERS} from "../../src/engine/input";
-import type {Key} from "../../src/engine/input";
+import type {DebugWorld, World} from "../../src/engine/core";
 import {NO_SPLASH} from "../../src/engine/project/projectSplash";
 import type {RenderPassCtor} from "../../src/engine/rendering/renderPasses";
 import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
@@ -15,13 +13,12 @@ import {BENCH_DEMOS} from "./benchDemos";
 import type {BenchDemo, BenchDemoName} from "./benchDemos";
 import {installBenchBackend} from "./benchOutput";
 import type {BenchBackend, BenchOutput} from "./benchOutput";
+import {PlayedGame} from "./playedGame";
+import type {BeforeFrame} from "./playedGame";
 
 export const FRAME_MS = 1000 / 60;
 const RANDOM_SEED = 20261223;
 const DEMOS = resolve(__dirname, "..", "..", "demo");
-const MAX_SETUP_FRAMES = 6000;
-const NO_KEYS: readonly Key[] = [];
-const NOT_REPEATED = false;
 
 export interface MeasuredGame {
     readonly entities: number;
@@ -33,7 +30,7 @@ export interface MeasuredGame {
 
 export interface BenchRun {
     readonly game: MeasuredGame;
-    beforeFrame?(frame: number): void;
+    readonly beforeFrame?: BeforeFrame;
 }
 
 export interface BenchScene {
@@ -48,20 +45,18 @@ export interface BenchProject {
     readonly demo: BenchDemoName;
     readonly backend: BenchBackend;
     readonly overlays?: Readonly<Record<string, TextOverlay>>;
-    readonly prepare?: (world: DebugWorld) => Promise<void>;
+    readonly prepare?: (world: World) => Promise<void>;
 }
 
 export function pendingWorkSettled(): Promise<void> {
     return new Promise(done => setImmediate(done));
 }
 
-export class BenchGame implements MeasuredGame {
-    public readonly input: Input;
+export class BenchGame extends PlayedGame implements MeasuredGame {
     public openMs: number | undefined;
-    private held = new Set<Key>();
 
-    public constructor(public readonly world: DebugWorld, private readonly output: BenchOutput, private readonly platform: MemoryPlatform, private readonly runtime: DeterministicRuntime) {
-        this.input = world.resources.getOrCreate(Input);
+    public constructor(world: DebugWorld, private readonly output: BenchOutput, private readonly platform: MemoryPlatform, private readonly runtime: DeterministicRuntime) {
+        super(world);
     }
 
     public get entities(): number {
@@ -88,26 +83,6 @@ export class BenchGame implements MeasuredGame {
             this.update();
             await this.endFrame();
         }
-    }
-
-    public async runUntil(reached: () => boolean, goal: string): Promise<void> {
-        for (let frame = 0; frame < MAX_SETUP_FRAMES; frame++) {
-            if (reached()) return;
-            await this.run(1);
-        }
-        throw new Error(`${goal} was not reached within ${MAX_SETUP_FRAMES} frames`);
-    }
-
-    public tap(key: Key): void {
-        this.input.enqueue({type: "keyDown", key, repeat: NOT_REPEATED, ...NO_MODIFIERS});
-        this.input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
-    }
-
-    public hold(keys: readonly Key[] = NO_KEYS): void {
-        const next = new Set(keys);
-        for (const key of this.held) if (!next.has(key)) this.input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
-        for (const key of next) if (!this.held.has(key)) this.input.enqueue({type: "keyDown", key, repeat: NOT_REPEATED, ...NO_MODIFIERS});
-        this.held = next;
     }
 }
 
