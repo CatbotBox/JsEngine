@@ -23,7 +23,7 @@ const NO_SYSTEMS: readonly SystemCtor<System>[] = [];
 
 export class SwarmPauseMenuSystem extends System {
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
-    private readonly _menu = new GameMenu(this.world, SwarmPauseButton);
+    private readonly _menu = new GameMenu(this, SwarmPauseButton);
     private readonly _held = new HeldSystems();
     private readonly _simulation = simulationSystems();
     private _actions!: ProjectInputActions;

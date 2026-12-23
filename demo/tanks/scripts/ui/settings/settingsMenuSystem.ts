@@ -25,8 +25,8 @@ const STEP_DOWN = -1;
 const NO_STEP = 0;
 
 export class TanksSettingsMenuSystem extends System {
-    private readonly _menu = new GameMenu(this.world, TanksMenuButton);
-    private readonly _controls = new MenuPage(this.world, CONTROLS_PAGE);
+    private readonly _menu = new GameMenu(this, TanksMenuButton);
+    private readonly _controls = new MenuPage(this, CONTROLS_PAGE);
     private _actions!: ProjectInputActions;
     private _widgets!: SettingWidgets;
     private _fullscreen!: FullscreenRow;

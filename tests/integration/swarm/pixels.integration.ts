@@ -10,7 +10,7 @@ import {SwarmPauseAction} from "../../../demo/swarm/scripts/ui/pause/pauseCompon
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
 import {SwarmHostCommandLog} from "../../support/swarm/hostCommandLog";
-import {DESKTOP_WINDOW, reportHostWindow} from "../../support/swarm/hostWindow";
+import {DESKTOP_WINDOW, reportHostWindow} from "../../support/hostWindow";
 import {KEEP_LAST_FRAME, NO_KEYS, ONE_PLAY, SETTLE_FRAMES} from "../../support/swarm/testConstants";
 import {swarmerColorOf} from "../../support/swarm/entities";
 import {choosePauseAction, openPauseMenu, pauseMenuOpen} from "../../support/swarm/pauseChecks";

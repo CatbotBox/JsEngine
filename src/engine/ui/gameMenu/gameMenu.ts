@@ -1,5 +1,6 @@
 import {commandBufferOf, getEntityCreationOrder, NULL_ENTITY} from "../../core";
 import type {Component, ComponentCtor, Entity, World} from "../../core";
+import type {WorldSource} from "../../core/worldSource";
 import {Input} from "../../input/input";
 import type {InputAction} from "../../input/input";
 import {resolveInputActions} from "../../input/inputActionResolution";
@@ -10,6 +11,7 @@ import type {TextColor} from "../../rendering/textColor";
 import type {PrefabAsset} from "../../scene/prefabAsset";
 import {PrefabSpawner} from "../../scene/prefabSpawner";
 import type {SpawnedPrefab} from "../../scene/prefabTemplate";
+import {parentEntityOf} from "../../scene/sceneHierarchy";
 import {descendantsOf, destroyWithDescendants} from "../../translation/hierarchy";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
@@ -55,6 +57,16 @@ export function enabledMenuButtonOf<Button extends MenuButtonComponent>(world: W
     return isUiDisabled(world, entity) ? undefined : world.entityManager.getComponent<Button>(entity, buttonType);
 }
 
+function isShownWithin(world: World, entity: Entity, root: Entity): boolean {
+    const entityManager = world.entityManager;
+    let within = false;
+    for (let node: Entity | undefined = entity; node !== undefined; node = parentEntityOf(world, node)) {
+        if (!entityManager.exists(node) || !entityManager.isEnabled(node)) return false;
+        within ||= node === root;
+    }
+    return within;
+}
+
 export class GameMenu<Button extends MenuButtonComponent> {
     private readonly _pointer = new MenuPointer();
     private readonly _buttons: Entity[] = [];
@@ -66,7 +78,8 @@ export class GameMenu<Button extends MenuButtonComponent> {
     private _focusWanted: ButtonMatch<Button> | undefined;
     private _chosen: Entity = NULL_ENTITY;
 
-    public constructor(private readonly _world: World, private readonly _buttonType: ComponentCtor<Button>, private readonly _axis: MenuAxis = MenuAxis.Vertical) {
+    public constructor(private readonly _source: WorldSource, private readonly _buttonType: ComponentCtor<Button>, private readonly _axis: MenuAxis = MenuAxis.Vertical) {
+        if (_source === undefined) throw new Error("GameMenu got no world: a system has none while its fields are set up, so pass the system itself, as in new GameMenu(this, ...)");
     }
 
     public get isOpen(): boolean {
@@ -82,6 +95,8 @@ export class GameMenu<Button extends MenuButtonComponent> {
     }
 
     public get entities(): readonly Entity[] {
+        const exists = (entity: Entity): boolean => this._world.entityManager.exists(entity);
+        if (this.isSpawned && !this._entities.every(exists)) this._entities = this._entities.filter(exists);
         return this._entities;
     }
 
@@ -131,12 +146,12 @@ export class GameMenu<Button extends MenuButtonComponent> {
 
     public focus(wanted: Button["action"] | ButtonMatch<Button>): void {
         this._focusWanted = typeof wanted === "function" ? wanted : button => button.action === wanted;
-        if (this.gatherButtons()) this.placeFocus();
+        this.placeFocus(this._entities.filter(entity => isShownWithin(this._world, entity, this._root)));
     }
 
     public focusedButton(): Readonly<Button> | undefined {
         const focused = this.uiFocus().focused;
-        return this.isInMenu(focused) ? this.enabledButtonOf(focused) : undefined;
+        return isShownWithin(this._world, focused, this._root) ? this.enabledButtonOf(focused) : undefined;
     }
 
     public focusedAction(): Button["action"] | undefined {
@@ -149,7 +164,7 @@ export class GameMenu<Button extends MenuButtonComponent> {
         if (back !== undefined && this.lostCovered()) return back;
         if (back !== undefined && this.wasCancelled()) return this.goBack(back);
         if (!this.gatherButtons()) return undefined;
-        this.placeFocus();
+        this.placeFocus(this._buttons);
         this.showFocus();
         const step = this.stepOf(input), confirms = input.actionPressed(this.actions().confirm);
         if (back !== undefined && step === NO_STEP && !confirms && this.pressesBack(input)) return this.goBack(back);
@@ -167,7 +182,7 @@ export class GameMenu<Button extends MenuButtonComponent> {
 
     public buttonOf(action: Button["action"]): Entity {
         const entityManager = this._world.entityManager;
-        return this._entities.find(entity => entityManager.getComponent<Button>(entity, this._buttonType)?.action === action) ?? NULL_ENTITY;
+        return this.entities.find(entity => entityManager.getComponent<Button>(entity, this._buttonType)?.action === action) ?? NULL_ENTITY;
     }
 
     public disable(action: Button["action"], disabled: boolean): void {
@@ -176,11 +191,15 @@ export class GameMenu<Button extends MenuButtonComponent> {
     }
 
     public write(marker: ComponentCtor<Component>, text: string, foregroundOrUnchanged?: TextColor): void {
-        for (const entity of this._entities) if (this.has(entity, marker)) writeUiText(this._world, entity, text, foregroundOrUnchanged);
+        for (const entity of this.entities) if (this.has(entity, marker)) writeUiText(this._world, entity, text, foregroundOrUnchanged);
     }
 
     public show(marker: ComponentCtor<Component>, shown: boolean): void {
-        for (const entity of this._entities) if (this.has(entity, marker)) showUiNode(this._world, entity, shown);
+        for (const entity of this.entities) if (this.has(entity, marker)) showUiNode(this._world, entity, shown);
+    }
+
+    private get _world(): World {
+        return this._source.world;
     }
 
     private has(entity: Entity, marker: ComponentCtor<Component>): boolean {
@@ -217,19 +236,14 @@ export class GameMenu<Button extends MenuButtonComponent> {
         return true;
     }
 
-    private isInMenu(entity: Entity): boolean {
-        const tree = this._world.resources.tryGet(UiTreeIndex), root = tree?.indexOf(this._root) ?? NOT_IN_TREE, node = tree?.indexOf(entity) ?? NOT_IN_TREE;
-        return tree !== undefined && root !== NOT_IN_TREE && node >= root && node < tree.subtreeEnd[root];
-    }
-
     private enabledButtonOf(entity: Entity): Readonly<Button> | undefined {
         return enabledMenuButtonOf(this._world, entity, this._buttonType);
     }
 
-    private placeFocus(): void {
+    private placeFocus(candidates: readonly Entity[]): void {
         const wanted = this._focusWanted;
         if (wanted === undefined) return;
-        const entity = this._buttons.find(candidate => {
+        const entity = candidates.find(candidate => {
             const button = this.enabledButtonOf(candidate);
             return button !== undefined && wanted(button, candidate);
         });
@@ -271,7 +285,7 @@ export class GameMenu<Button extends MenuButtonComponent> {
 
     private clickedButton(): Entity {
         const click = this._world.resources.tryGet(UiEvents)?.of("click").find(({button, target}) =>
-            button === PointerButton.Left && this.isInMenu(target) && this.enabledButtonOf(target) !== undefined);
+            button === PointerButton.Left && isShownWithin(this._world, target, this._root) && this.enabledButtonOf(target) !== undefined);
         return click?.target ?? NULL_ENTITY;
     }
 

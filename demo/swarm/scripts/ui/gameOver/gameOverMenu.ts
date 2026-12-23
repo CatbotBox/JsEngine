@@ -22,7 +22,7 @@ const ACTIONS: readonly SwarmGameOverAction[] = Object.values(SwarmGameOverActio
 export class SwarmGameOverMenuSystem extends System {
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
     private _huds = this.createEntityQuery([SwarmHud]);
-    private readonly _menu = new GameMenu(this.world, SwarmGameOverButton, MenuAxis.Both);
+    private readonly _menu = new GameMenu(this, SwarmGameOverButton, MenuAxis.Both);
     private _actions!: ProjectInputActions;
     private _runOver = false;
     private _accepting = false;

@@ -1,4 +1,4 @@
-import type {World} from "@jsengine/engine/core";
+import type {System} from "@jsengine/engine/core";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {GameMenu, MenuAxis} from "@jsengine/engine/ui/gameMenu";
 import {TanksConfig} from "../../../generated/config";
@@ -12,8 +12,8 @@ const RESET_CONFIRM_PREFAB_FIELD = "TanksConfig.menu.resetConfirmPrefab";
 export class ResetConfirm {
     private readonly _menu: TanksMenu;
 
-    public constructor(private readonly _world: World) {
-        this._menu = new GameMenu(_world, TanksMenuButton, MenuAxis.Both);
+    public constructor(private readonly _system: System) {
+        this._menu = new GameMenu(_system, TanksMenuButton, MenuAxis.Both);
     }
 
     public get isOpen(): boolean {
@@ -21,7 +21,7 @@ export class ResetConfirm {
     }
 
     public open(): void {
-        const prefab = requirePrefab(this._world.resources.get(TanksConfig).menu.resetConfirmPrefab, RESET_CONFIRM_PREFAB_FIELD, TANKS_CONFIG_FILE);
+        const prefab = requirePrefab(this._system.world.resources.get(TanksConfig).menu.resetConfirmPrefab, RESET_CONFIRM_PREFAB_FIELD, TANKS_CONFIG_FILE);
         this._menu.open(prefab, TanksMenuAction.CancelReset);
     }
 
@@ -29,7 +29,7 @@ export class ResetConfirm {
         const action = this._menu.run(TanksMenuAction.CancelReset);
         if (action === undefined) return;
         this._menu.close();
-        if (action === TanksMenuAction.ConfirmReset) resetTanksProgress(this._world);
+        if (action === TanksMenuAction.ConfirmReset) resetTanksProgress(this._system.world);
     }
 
     public close(): void {

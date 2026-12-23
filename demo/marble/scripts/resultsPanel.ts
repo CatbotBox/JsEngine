@@ -76,7 +76,7 @@ export class MarbleResultsSystem extends System {
     private readonly _emblems = this.createEntityQuery([ResultEmblem, UiImage]);
     private readonly _medalPictures = new MedalPictures(this.createEntityQuery([MedalPicture, UiPicture, UiImage]));
     private readonly _jingles = new ResultJingles();
-    private readonly _menu = new GameMenu(this.world, MarbleMenuButton);
+    private readonly _menu = new GameMenu(this, MarbleMenuButton);
     private readonly _lineTexts = new Map<ResultLine, string>();
     private _revealPending = false;
     private _actions!: ProjectInputActions;

@@ -13,6 +13,7 @@ import {UNKNOWN_RUN} from "../../../demo/marble/scripts/rankedRuns";
 import {noProgress, PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
 import type {LevelRecord, SavedSettings} from "../../../demo/marble/scripts/saveDocument";
 import {MARBLE_PROJECT, startCellsDemo, startPixelsDemo} from "../demoProjects";
+import {DESKTOP_WINDOW, reportHostWindow} from "../hostWindow";
 import {MarbleHostCommandLog} from "./hostCommandLog";
 import {MarbleDriver} from "./driver";
 import {MarbleScreen} from "./screen";
@@ -65,6 +66,7 @@ export async function startCellsMarble(store: SaveDataStore, size: TerminalSize 
     await startCellsDemo(world, new AnsiCellPresenter(terminal), MARBLE_PROJECT);
     const hostCommands = new MarbleHostCommandLog();
     hostCommands.install(world);
+    reportHostWindow(world, DESKTOP_WINDOW);
     const screen = new MarbleScreen(terminal, size);
     return {world, platform, driver: new MarbleDriver(world, hostCommands), hostCommands, saveData, screen: () => screen.text()};
 }

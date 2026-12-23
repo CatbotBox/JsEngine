@@ -23,7 +23,7 @@ import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
 import {countOf} from "../../support/swarm/entities";
 import {choosePauseAction, openPauseMenu, pauseMenuOpen, settingsMenuOpen} from "../../support/swarm/pauseChecks";
 import {SwarmHostCommandLog} from "../../support/swarm/hostCommandLog";
-import {DESKTOP_WINDOW, reportHostWindow} from "../../support/swarm/hostWindow";
+import {DESKTOP_WINDOW, reportHostWindow} from "../../support/hostWindow";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {FIRE_FRAMES, NO_KEYS, SAFE_LIVES, SETTLE_FRAMES} from "../../support/swarm/testConstants";
 import {focusTitleEntry, pressPointerAt, quitToTitle, startRunFromTitle} from "../../support/swarm/titleChecks";

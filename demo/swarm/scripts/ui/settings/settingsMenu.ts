@@ -42,7 +42,7 @@ export class SwarmSettingsMenuSystem extends System {
     private _pauseMenus = this.createEntityQuery([SwarmPauseMenu]);
     private _coopMenus = this.createEntityQuery([SwarmCoopMenu]);
     private _controlsMenus = this.createEntityQuery([SwarmControlsMenu]);
-    private readonly _menu = new GameMenu(this.world, SwarmSettingButton);
+    private readonly _menu = new GameMenu(this, SwarmSettingButton);
     private readonly _entryOrder: Entity[] = [];
     private _actions!: ProjectInputActions;
     private _values!: SettingValues;

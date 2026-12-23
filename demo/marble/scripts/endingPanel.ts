@@ -26,7 +26,7 @@ function endingShown(state: MarbleState): boolean {
 
 export class MarbleEndingSystem extends System {
     private readonly _lines = this.createEntityQuery([EndingText, UiText]);
-    private readonly _menu = new GameMenu(this.world, MarbleMenuButton, MenuAxis.Both);
+    private readonly _menu = new GameMenu(this, MarbleMenuButton, MenuAxis.Both);
     private readonly _fireworks = new EndingFireworks();
     private _fillPending = false;
 

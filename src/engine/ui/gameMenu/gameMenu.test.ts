@@ -4,6 +4,7 @@ import {Input} from "../../input/input";
 import {inputMapOf} from "../../input/inputMapDefinitions";
 import {Key} from "../../input/key";
 import {PrefabAsset} from "../../scene/prefabAsset";
+import {componentSchema} from "../../scene/componentSchemaBuilder";
 import {prefabSpawnerOf} from "../../scene/prefabSpawner";
 import type {SceneEntityRecord} from "../../scene/sceneDocument";
 import {platformSceneAssetLoader} from "../../scene/sceneAssets";
@@ -28,12 +29,14 @@ const TestAction = {
 type TestAction = typeof TestAction[keyof typeof TestAction];
 
 class TestButton extends MenuButtonComponent {
+    public static readonly schema = componentSchema(TestButton, "TestButton").enum("action", TestAction).enum("cue", MenuCue).build();
+
     public action: TestAction = TestAction.Play;
 }
 
 class TitleSystem extends System {
-    public readonly title = new GameMenu(this.world, TestButton);
-    public readonly dialog = new GameMenu(this.world, TestButton, MenuAxis.Both);
+    public readonly title = new GameMenu(this, TestButton);
+    public readonly dialog = new GameMenu(this, TestButton, MenuAxis.Both);
     public chosen: TestAction | undefined;
 
     protected override systemGroup() {
@@ -51,6 +54,8 @@ const SETTLE_FRAMES = 3;
 const MODAL = {UiModal: {}};
 const PANEL = {UiLayout: {direction: "column"}};
 const DISABLED = true;
+const SHOWN = true;
+const HIDDEN = false;
 
 const MENU_KEYS = inputMapOf({
     navigateUp: {keys: [Key.Up]}, navigateDown: {keys: [Key.Down]}, navigateLeft: {keys: [Key.Left]}, navigateRight: {keys: [Key.Right]},
@@ -58,7 +63,7 @@ const MENU_KEYS = inputMapOf({
 });
 
 function menuPrefab(name: string, root: SceneEntityRecord["components"]): PrefabAsset {
-    const buttons = Object.values(TestAction).map(action => ({name: action, components: {Parent: {entity: 1}, UiText: {text: action}, UiButton: {}, TestButton: {action}}}));
+    const buttons = Object.keys(TestAction).map(action => ({name: action, components: {Parent: {entity: 1}, UiText: {text: action}, UiButton: {}, TestButton: {action}}}));
     return new PrefabAsset(`${name}.prefab.json`, sceneOf({name, components: root}, ...buttons));
 }
 
@@ -157,6 +162,27 @@ describe("GameMenu", () => {
         expect(system.dialog.focusedAction()).toBe(TestAction.Settings);
         stepWith(world, tapKey(Key.Escape));
         expect(system.chosen).toBe(TestAction.Quit);
+    });
+
+    test("a page takes the focus in the frame it is shown, not while it is hidden", () => {
+        const {world, system} = openTitle(), {title} = system, settings = title.buttonOf(TestAction.Settings);
+        world.entityManager.setEnabledState(settings, HIDDEN);
+        title.focus(TestAction.Settings);
+        expect(title.focusedAction()).toBe(TestAction.Play);
+        world.entityManager.setEnabledState(settings, SHOWN);
+        title.focus(TestAction.Settings);
+        expect(title.focusedAction()).toBe(TestAction.Settings);
+    });
+
+    test("a part destroyed on its own leaves the menu's entities", () => {
+        const {world, system} = openTitle(), settings = system.title.buttonOf(TestAction.Settings), others = system.title.entities.filter(entity => entity !== settings);
+        world.entityManager.destroyEntity(settings);
+        expect(system.title.entities).toEqual(others);
+    });
+
+    test("a menu made without a world says what to pass", () => {
+        const notSetYet = undefined as unknown as World;
+        expect(() => new GameMenu(notSetYet, TestButton)).toThrow("pass the system itself");
     });
 
     test("a menu closed before it appeared leaves nothing behind", () => {

@@ -28,7 +28,7 @@ const LINE_SEPARATOR = "\n";
 
 export class TanksPauseMenuSystem extends System {
     private _matches = this.createEntityQuery([VersusMatch]);
-    private readonly _menu = new GameMenu(this.world, TanksMenuButton);
+    private readonly _menu = new GameMenu(this, TanksMenuButton);
     private readonly _noteText = new TextMemo();
     private _actions!: ProjectInputActions;
 

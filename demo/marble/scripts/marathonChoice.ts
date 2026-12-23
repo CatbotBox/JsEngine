@@ -36,7 +36,7 @@ export class MarbleMarathonChoiceSystem extends System {
     private readonly _cells = this.createEntityQuery([MarathonCell, UiText]);
     private readonly _rowButtons = this.createEntityQuery([MarathonCell, UiInteractable]);
     private readonly _details = this.createEntityQuery([MarathonChoiceDetail, UiText]);
-    private readonly _menu = new GameMenu(this.world, MarbleMenuButton);
+    private readonly _menu = new GameMenu(this, MarbleMenuButton);
     private readonly _toShow: Entity[] = [];
     private readonly _toHide: Entity[] = [];
     private _config!: MarbleConfig;

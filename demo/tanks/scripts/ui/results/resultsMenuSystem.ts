@@ -30,7 +30,7 @@ const LINE_SEPARATOR = "\n";
 const NO_HIGHLIGHT = "";
 
 export class TanksResultsMenuSystem extends System {
-    private readonly _menu = new GameMenu(this.world, TanksMenuButton);
+    private readonly _menu = new GameMenu(this, TanksMenuButton);
     private readonly _noteText = new TextMemo();
     private readonly _highlightText = new TextMemo();
     private _actions!: ProjectInputActions;

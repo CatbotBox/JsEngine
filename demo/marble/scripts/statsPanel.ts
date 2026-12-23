@@ -51,7 +51,7 @@ export function statsValueText(config: MarbleConfig, progress: MarbleProgressDat
 
 export class MarbleStatsSystem extends System {
     private readonly _values = this.createEntityQuery([StatsValue, UiText]);
-    private readonly _menu = new GameMenu(this.world, MarbleMenuButton);
+    private readonly _menu = new GameMenu(this, MarbleMenuButton);
     private _config!: MarbleConfig;
     private _progress!: MarbleProgressData;
     private _shownRevision = NOTHING_SHOWN;

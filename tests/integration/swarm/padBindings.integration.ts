@@ -16,7 +16,7 @@ import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
 import {EXTRA_FRAME, FRAME_MS, LAST_LIFE, LINE_BREAK, NO_KEYS, SAFE_LIVES, SETTLE_FRAMES, TERMINAL_SIZE} from "../../support/swarm/testConstants";
 import {SwarmHostCommandLog} from "../../support/swarm/hostCommandLog";
-import {DESKTOP_WINDOW, reportHostWindow} from "../../support/swarm/hostWindow";
+import {DESKTOP_WINDOW, reportHostWindow} from "../../support/hostWindow";
 import {settingsMenuOpen} from "../../support/swarm/pauseChecks";
 
 function hudRootEnabled(world: DebugWorld): boolean {
