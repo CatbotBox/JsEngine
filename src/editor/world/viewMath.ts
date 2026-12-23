@@ -90,13 +90,6 @@ export function transformDirection(m: Mat4, d: Point3): Point3 {
     ];
 }
 
-export function projectToScreen(m: Mat4, p: Point3): {readonly x: number, readonly y: number, readonly w: number} {
-    const x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12];
-    const y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13];
-    const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
-    return {x: x / w, y: y / w, w};
-}
-
 export function focalLengthInScreenRows(screenHeight: number, fieldOfViewRadians: number): number {
     return screenHeight / (Math.tan(fieldOfViewRadians * HALF) * 2);
 }
