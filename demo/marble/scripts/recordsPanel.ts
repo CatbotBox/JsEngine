@@ -1,7 +1,10 @@
 import {BeforeTranslationSystemGroup, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
-import {Input} from "@jsengine/engine/input";
+import {actionSteps} from "@jsengine/engine/input";
+import {wrappedIndex} from "@jsengine/engine/math";
+import {requirePrefab} from "@jsengine/engine/scene";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
+import {cueMenu, GameMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
 import {MarbleConfig, MarbleState, TitlePanel} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
@@ -9,12 +12,10 @@ import {gemTotalOf} from "./gems";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
 import {EVERY_SET, marathonGemCount, marathonLevelCount, marathonName, marathonRunsOf, marathonSets} from "./marathonCourses";
 import {MarbleMenuAction, MarbleMenuButton, RecordCell, RecordColumn, RecordsHeading} from "./menuComponents";
-import {actionSteps, backPressed, chosenMenuButton, MenuButtonFinder} from "./menus";
-import {MenuSound, playMenuSound} from "./menuSounds";
 import {marbleProgressOf} from "./progress";
 import type {RankedRun} from "./rankedRuns";
-import {TitlePanelControl} from "./titlePanels";
-import {MarbleTitleSystem} from "./titleMenu";
+import {MARBLE_CONFIG_FILE} from "./sceneFlow";
+import {closeTitlePanel, MarbleTitleSystem} from "./titleMenu";
 
 const RECORDS_PREFAB_FIELD = "MarbleConfig.records.prefab";
 const NO_STEPS = 0;
@@ -27,15 +28,9 @@ const CELL_ROWS = {read: {cell: RecordCell}, write: {label: UiText}};
 const HEADING_ROWS = {write: {label: UiText}};
 
 export class MarbleRecordsSystem extends System {
-    private readonly _buttons = this.createEntityQuery([MarbleMenuButton]);
     private readonly _cells = this.createEntityQuery([RecordCell, UiText]);
     private readonly _headings = this.createEntityQuery([RecordsHeading, UiText]);
-    private readonly _control = new TitlePanelControl({
-        kind: TitlePanel.Records,
-        openAction: MarbleMenuAction.OpenRecords,
-        prefabField: RECORDS_PREFAB_FIELD,
-        prefabOf: config => config.records.prefab,
-    }, new MenuButtonFinder(this._buttons));
+    private readonly _menu = new GameMenu(this.world, MarbleMenuButton);
     private _actions!: ProjectInputActions;
     private _config!: MarbleConfig;
     private _page = NO_PAGE;
@@ -60,39 +55,38 @@ export class MarbleRecordsSystem extends System {
     }
 
     onUpdate(): void {
-        const state = this.world.resources.get(MarbleState), input = this.world.resources.get(Input), actions = this._actions;
+        const state = this.world.resources.get(MarbleState), wanted = state.titlePanel === TitlePanel.Records, actions = this._actions;
         this._config = this.world.resources.get(MarbleConfig);
-        if (!this._control.isOpen) {
-            if (this._control.openWhenChosen(this.world, state, input, actions.menuConfirm)) this.openAt(state.levelIndex);
+        if (!this._menu.isOpen) {
+            if (wanted) this.openAt(state.levelIndex);
             return;
         }
-        if (!this._control.ready(this.world, state)) return;
-        if (backPressed(input, actions)) {
-            this._control.closeWithSound(this.world, state);
+        const chosen = this._menu.run(MarbleMenuAction.ClosePanel);
+        if (!wanted || chosen === MarbleMenuAction.ClosePanel) {
+            closeTitlePanel(state, TitlePanel.Records, this._menu);
             return;
         }
-        const chosen = chosenMenuButton(this.world, input, actions.menuConfirm)?.action;
-        if (chosen === MarbleMenuAction.ClosePanel) {
-            this._control.closeWithSound(this.world, state);
-            return;
-        }
+        if (!this._menu.isSpawned) return;
         if (chosen === MarbleMenuAction.PreviousPage) this.turn(-ONE_PAGE);
         else if (chosen === MarbleMenuAction.NextPage) this.turn(ONE_PAGE);
-        else this.turn(actionSteps(this.world, input, actions.navigateRight) - actionSteps(this.world, input, actions.navigateLeft));
-        this._control.navigate(this.world, input, actions);
+        else this.turnBySteps(actionSteps(this.world, actions.navigateRight) - actionSteps(this.world, actions.navigateLeft));
         this.refresh();
     }
 
     private openAt(levelIndex: number): void {
+        this._menu.openOver(requirePrefab(this._config.records.prefab, RECORDS_PREFAB_FIELD, MARBLE_CONFIG_FILE), MarbleMenuAction.ClosePanel);
         this._page = levelIndex;
         this._shownPage = NO_PAGE;
     }
 
-    private turn(steps: number): void {
+    private turnBySteps(steps: number): void {
         if (steps === NO_STEPS) return;
-        const pages = this._config.levels.length + marathonSets(this._config).length;
-        this._page = ((this._page + steps) % pages + pages) % pages;
-        playMenuSound(this.world, MenuSound.Move);
+        this.turn(steps);
+        cueMenu(this.world, MenuCue.Move);
+    }
+
+    private turn(steps: number): void {
+        this._page = wrappedIndex(this._page + steps, this._config.levels.length + marathonSets(this._config).length);
     }
 
     private refresh(): void {

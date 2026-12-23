@@ -1,67 +1,50 @@
-import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
-import type {Entity, World} from "@jsengine/engine/core";
-import type {Input} from "@jsengine/engine/input";
+import type {World} from "@jsengine/engine/core";
+import {requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
-import type {ProjectInputActions} from "../../../generated/inputActions";
+import {GameMenu} from "@jsengine/engine/ui/gameMenu";
 import {TanksConfig} from "../../../generated/config";
 import type {MenuConfig} from "../../../generated/config";
+import {TANKS_CONFIG_FILE} from "../../session";
+import {TanksMenuButton} from "./menuComponents";
 import type {TanksMenuAction} from "./menuComponents";
-import {MenuNavigator} from "./menuNavigator";
-import {MenuSound, playMenuSound} from "./menuSounds";
-import {destroyMenuEntities, spawnMenuPrefab} from "./spawnedMenus";
 
-const SHOWN = true;
-const HIDDEN = false;
+export type TanksMenu = GameMenu<TanksMenuButton>;
 
 export interface MenuPageContent {
     readonly prefabField: string;
     readonly closeAction: TanksMenuAction;
     prefabOf(menu: MenuConfig): PrefabAsset | undefined;
-    showText(world: World, entities: readonly Entity[]): void;
+    showText(world: World, menu: TanksMenu): void;
 }
 
 export class MenuPage {
-    private readonly _menu = new MenuNavigator();
-    private _hiddenMenu: Entity = NULL_ENTITY;
-    private _open = false;
+    private readonly _menu: TanksMenu;
     private _textShown = false;
 
-    public constructor(private readonly _content: MenuPageContent) {
+    public constructor(private readonly _world: World, private readonly _content: MenuPageContent) {
+        this._menu = new GameMenu(_world, TanksMenuButton);
     }
 
     public get isOpen(): boolean {
-        return this._open;
+        return this._menu.isOpen;
     }
 
-    public open(world: World, menuToHide: Entity): void {
-        const spawned = spawnMenuPrefab(world, this._content.prefabOf(world.resources.get(TanksConfig).menu), this._content.prefabField);
-        this._menu.bind(spawned.root, spawned.entities, this._content.closeAction);
-        this._hiddenMenu = menuToHide;
-        this._open = true;
+    public open(): void {
+        this._menu.openOver(requirePrefab(this._content.prefabOf(this._world.resources.get(TanksConfig).menu), this._content.prefabField, TANKS_CONFIG_FILE));
         this._textShown = false;
-        commandBufferOf(world).setEnabledState(menuToHide, HIDDEN);
     }
 
-    public run(world: World, input: Input, actions: ProjectInputActions): void {
-        this.showText(world);
-        const closes = this._menu.chosenAction(world, input, actions) === this._content.closeAction;
-        if (!closes && !input.actionPressed(actions.menuBack) && !input.actionPressed(actions.pause)) return;
-        playMenuSound(world, MenuSound.Back);
-        this.close(world);
+    public run(): void {
+        if (!this._textShown && this._menu.isSpawned) {
+            this._textShown = true;
+            this._content.showText(this._world, this._menu);
+        }
+        const closeAction = this._content.closeAction;
+        if (this._menu.run(closeAction) !== closeAction) return;
+        this._menu.close();
     }
 
-    public close(world: World): void {
-        if (!this._open) return;
-        destroyMenuEntities(world, this._menu.spawnedEntities);
-        this._menu.unbind();
-        if (world.entityManager.exists(this._hiddenMenu)) commandBufferOf(world).setEnabledState(this._hiddenMenu, SHOWN);
-        this._hiddenMenu = NULL_ENTITY;
-        this._open = false;
-    }
-
-    private showText(world: World): void {
-        if (this._textShown || !world.entityManager.exists(this._menu.root)) return;
-        this._textShown = true;
-        this._content.showText(world, this._menu.spawnedEntities);
+    public close(): void {
+        this._menu.close();
     }
 }

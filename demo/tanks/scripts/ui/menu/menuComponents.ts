@@ -1,4 +1,5 @@
 import {Component} from "@jsengine/engine/core";
+import {MenuButtonComponent} from "@jsengine/engine/ui/gameMenu";
 import {TANKS_CATEGORY} from "../../components";
 
 export const TanksMenuAction = {
@@ -31,11 +32,7 @@ export const TanksMenuAction = {
 
 export type TanksMenuAction = typeof TanksMenuAction[keyof typeof TanksMenuAction];
 
-export class TanksMenu extends Component {
-    public static readonly category = TANKS_CATEGORY;
-}
-
-export class TanksMenuButton extends Component {
+export class TanksMenuButton extends MenuButtonComponent {
     public static readonly category = TANKS_CATEGORY;
 
     public action: TanksMenuAction = TanksMenuAction.Play;

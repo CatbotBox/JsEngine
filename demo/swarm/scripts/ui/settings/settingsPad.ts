@@ -46,7 +46,7 @@ export function choiceListOpen(world: World): boolean {
 
 export function followChoiceList(world: World, input: Input, actions: ProjectInputActions): void {
     if (padConfirms(input, actions)) pressWidgetKey(world, Key.Enter);
-    else if (input.actionPressed(actions.closeSettings) || input.actionPressed(actions.openSettings)) pressWidgetKey(world, Key.Escape);
+    else if (input.actionPressed(actions.menuBack) || input.actionPressed(actions.openSettings)) pressWidgetKey(world, Key.Escape);
     else if (actionStepWithoutKeyDown(world, actions.navigateDown)) pressWidgetKey(world, Key.Down);
     else if (actionStepWithoutKeyDown(world, actions.navigateUp)) pressWidgetKey(world, Key.Up);
 }

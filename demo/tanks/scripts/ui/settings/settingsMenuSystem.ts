@@ -1,19 +1,19 @@
-import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {reloadDataAsset} from "@jsengine/engine/scene";
+import {TextColor} from "@jsengine/engine/rendering";
+import {reloadDataAsset, requirePrefab} from "@jsengine/engine/scene";
 import {UiFocus} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
+import {cueMenu, GameMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
 import {TanksConfig} from "../../../generated/config";
+import {TANKS_CONFIG_FILE} from "../../session";
 import {ControlHintValues} from "../../hud/controlHints";
 import {HudTextMemo} from "../../hud/uiTexts";
-import {TanksMenuAction, TanksMenuHint} from "../menu/menuComponents";
-import {MenuNavigator} from "../menu/menuNavigator";
+import {TanksMenuAction, TanksMenuButton, TanksMenuHint} from "../menu/menuComponents";
 import {MenuPage} from "../menu/menuPage";
-import {MenuSound, playChoiceSound, playMenuSound} from "../menu/menuSounds";
 import {CONTROLS_PAGE} from "../controls/controlsPage";
-import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
 import {TanksPauseMenuSystem} from "../pause/pauseMenuSystem";
 import {TanksTitleMenuSystem} from "../title/titleMenuSystem";
 import {TanksRecordsMenuSystem} from "../records/recordsMenuSystem";
@@ -26,19 +26,15 @@ const SETTINGS_PREFAB_FIELD = "TanksConfig.menu.settingsPrefab";
 const STEP_UP = 1;
 const STEP_DOWN = -1;
 const NO_STEP = 0;
-const SHOWN = true;
-const HIDDEN = false;
 
 export class TanksSettingsMenuSystem extends System {
-    private readonly _menu = new MenuNavigator();
+    private readonly _menu = new GameMenu(this.world, TanksMenuButton);
     private readonly _hints = new ControlHintValues();
     private readonly _hintText = new HudTextMemo();
-    private readonly _controls = new MenuPage(CONTROLS_PAGE);
+    private readonly _controls = new MenuPage(this.world, CONTROLS_PAGE);
     private _actions!: ProjectInputActions;
     private _widgets!: SettingWidgets;
     private _fullscreen!: FullscreenRow;
-    private _open = false;
-    private _hiddenPanel: Entity = NULL_ENTITY;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -61,34 +57,20 @@ export class TanksSettingsMenuSystem extends System {
 
     onUpdate(): void {
         const state = this.world.resources.getOrCreate(TanksSettingsMenuState);
-        if (state.open && !this.world.entityManager.exists(state.returnPanel)) state.open = false;
         if (!state.open) {
             this.close();
             return;
         }
-        if (!this._open) {
-            this.open(state.returnPanel);
+        if (!this._menu.isOpen) {
+            this.open();
             return;
         }
-        const input = this.world.resources.get(Input);
-        if (this._controls.isOpen) this.runControls(input);
-        else this.runSettings(input, state);
-    }
-
-    private runControls(input: Input): void {
-        this._controls.run(this.world, input, this._actions);
-        if (!this._controls.isOpen) this._menu.focus(this.world, TanksMenuAction.Controls);
+        if (this._controls.isOpen) this._controls.run();
+        else this.runSettings(this.world.resources.get(Input), state);
     }
 
     private runSettings(input: Input, state: TanksSettingsMenuState): void {
-        if (input.actionPressed(this._actions.menuBack) || input.actionPressed(this._actions.pause)) {
-            playMenuSound(this.world, MenuSound.Back);
-            state.open = false;
-            this.close();
-            return;
-        }
-        const dragged = this._widgets.appliesChanges(), switched = this._fullscreen.togglesByClick(), action = this._menu.chosenAction(this.world, input, this._actions);
-        if (action !== undefined) playChoiceSound(this.world, action);
+        const dragged = this._widgets.appliesChanges(), switched = this._fullscreen.togglesByClick(), action = this._menu.run(TanksMenuAction.CloseSettings);
         const toggled = this.toggles(action);
         if (this.runAction(action)) {
             state.open = false;
@@ -97,30 +79,22 @@ export class TanksSettingsMenuSystem extends System {
         }
         const step = input.actionPressed(this._actions.navigateLeft) ? STEP_DOWN : input.actionPressed(this._actions.navigateRight) ? STEP_UP : NO_STEP;
         const stepped = step !== NO_STEP && this.steps(step);
-        if (dragged || switched || toggled || stepped) playMenuSound(this.world, MenuSound.Move);
+        if (dragged || switched || toggled || stepped) cueMenu(this.world, MenuCue.Move);
         this._widgets.refresh();
-        this._fullscreen.refresh(this._menu.spawnedEntities);
+        this._fullscreen.refresh(this._menu);
         const hud = this.world.resources.get(TanksConfig).hud;
-        showMenuText(this.world, this._menu.spawnedEntities, TanksMenuHint, this._hintText.formatted(hud.settingsHintFormat, this._hints.of(this.world)), hud.dimTextRgb);
+        this._menu.write(TanksMenuHint, this._hintText.formatted(hud.settingsHintFormat, this._hints.of(this.world)), TextColor.packedRgb(hud.dimTextRgb));
     }
 
-    private open(returnPanel: Entity): void {
-        const spawned = spawnMenuPrefab(this.world, this.world.resources.get(TanksConfig).menu.settingsPrefab, SETTINGS_PREFAB_FIELD);
-        this._menu.bind(spawned.root, spawned.entities, TanksMenuAction.Setting);
-        this._open = true;
-        this._hiddenPanel = returnPanel;
-        commandBufferOf(this.world).setEnabledState(returnPanel, HIDDEN);
+    private open(): void {
+        this._menu.openOver(requirePrefab(this.world.resources.get(TanksConfig).menu.settingsPrefab, SETTINGS_PREFAB_FIELD, TANKS_CONFIG_FILE));
     }
 
     private close(): void {
-        if (!this._open) return;
-        this._controls.close(this.world);
-        destroyMenuEntities(this.world, this._menu.spawnedEntities);
-        this._menu.unbind();
+        if (!this._menu.isOpen) return;
+        this._controls.close();
+        this._menu.close();
         this._widgets.forget();
-        if (this.world.entityManager.exists(this._hiddenPanel)) commandBufferOf(this.world).setEnabledState(this._hiddenPanel, SHOWN);
-        this._hiddenPanel = NULL_ENTITY;
-        this._open = false;
     }
 
     private toggles(action: TanksMenuAction | undefined): boolean {
@@ -129,7 +103,7 @@ export class TanksSettingsMenuSystem extends System {
     }
 
     private steps(step: number): boolean {
-        if (this._menu.focusedAction(this.world) === TanksMenuAction.Fullscreen) return this._fullscreen.switchesTo(step === STEP_UP);
+        if (this._menu.focusedAction() === TanksMenuAction.Fullscreen) return this._fullscreen.switchesTo(step === STEP_UP);
         return this._widgets.adjusts(this.focused(), step);
     }
 
@@ -139,7 +113,7 @@ export class TanksSettingsMenuSystem extends System {
                 this.resetSettings();
                 return false;
             case TanksMenuAction.Controls:
-                this._controls.open(this.world, this._menu.root);
+                this._controls.open();
                 return false;
             case TanksMenuAction.CloseSettings:
                 return true;

@@ -15,10 +15,6 @@
           "direction": "column",
           "justify": "center",
           "align": "center"
-        },
-        "TanksMenu": {},
-        "TanksPauseMenu": {
-          "quitGame": 9
         }
       }
     },
@@ -187,7 +183,8 @@
         "UiButton": {},
         "TanksMenuButton": {
           "action": "QuitGame"
-        }
+        },
+        "QuitOffer": {}
       }
     },
     {

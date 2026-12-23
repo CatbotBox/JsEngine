@@ -1,0 +1,170 @@
+import {BeforeTranslationSystemGroup, commandBufferOf, System} from "../../core";
+import type {Entity, World} from "../../core";
+import {Input} from "../../input/input";
+import {inputMapOf} from "../../input/inputMapDefinitions";
+import {Key} from "../../input/key";
+import {PrefabAsset} from "../../scene/prefabAsset";
+import {prefabSpawnerOf} from "../../scene/prefabSpawner";
+import type {SceneEntityRecord} from "../../scene/sceneDocument";
+import {platformSceneAssetLoader} from "../../scene/sceneAssets";
+import {engineRegistry} from "../../testing/engineRegistry";
+import {describe, expect, test} from "../../testing/harness";
+import {sceneOf} from "../../testing/sceneDocuments";
+import {centreOf, clickAt, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {UI_BUTTON_SYSTEMS} from "../controls/uiButtonSystem";
+import {UiFocus} from "../input/uiFocus";
+import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
+import {UI_MODAL_SYSTEMS} from "../popup/uiModalSystem";
+import {GameMenu, MenuAxis} from "./gameMenu";
+import {MenuButtonComponent} from "./menuButtonComponent";
+import {MenuCue, MenuCues} from "./menuCues";
+
+const TestAction = {
+    Play: "play",
+    Settings: "settings",
+    Quit: "quit",
+} as const;
+
+type TestAction = typeof TestAction[keyof typeof TestAction];
+
+class TestButton extends MenuButtonComponent {
+    public action: TestAction = TestAction.Play;
+}
+
+class TitleSystem extends System {
+    public readonly title = new GameMenu(this.world, TestButton);
+    public readonly dialog = new GameMenu(this.world, TestButton, MenuAxis.Both);
+    public chosen: TestAction | undefined;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    onUpdate(): void {
+        this.chosen = this.dialog.isOpen ? this.dialog.run(TestAction.Quit) : this.title.run();
+    }
+}
+
+const SCREEN_WIDTH = 40;
+const SCREEN_HEIGHT = 12;
+const SETTLE_FRAMES = 3;
+const MODAL = {UiModal: {}};
+const PANEL = {UiLayout: {direction: "column"}};
+const DISABLED = true;
+
+const MENU_KEYS = inputMapOf({
+    navigateUp: {keys: [Key.Up]}, navigateDown: {keys: [Key.Down]}, navigateLeft: {keys: [Key.Left]}, navigateRight: {keys: [Key.Right]},
+    menuConfirm: {keys: [Key.C]}, menuBack: {keys: [Key.Escape]}, pause: {keys: [Key.Down, Key.P]},
+});
+
+function menuPrefab(name: string, root: SceneEntityRecord["components"]): PrefabAsset {
+    const buttons = Object.values(TestAction).map(action => ({name: action, components: {Parent: {entity: 1}, UiText: {text: action}, UiButton: {}, TestButton: {action}}}));
+    return new PrefabAsset(`${name}.prefab.json`, sceneOf({name, components: root}, ...buttons));
+}
+
+interface TitleGame {
+    readonly world: World;
+    readonly system: TitleSystem;
+    readonly cues: MenuCues;
+}
+
+function settle(world: World): void {
+    for (let frame = 0; frame < SETTLE_FRAMES; frame++) world.step();
+}
+
+function openTitle(): TitleGame {
+    const {world} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_MODAL_SYSTEMS, TitleSystem], SCREEN_WIDTH, SCREEN_HEIGHT), registry = engineRegistry();
+    registry.registerComponentClass(TestButton);
+    prefabSpawnerOf(world, registry, platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate}));
+    world.resources.insert(MENU_KEYS);
+    world.resources.getOrCreate(Input);
+    const system = world.getOrCreateSystem(TitleSystem);
+    system.title.open(menuPrefab("title", PANEL));
+    settle(world);
+    return {world, system, cues: world.resources.getOrCreate(MenuCues)};
+}
+
+function pressed({world, system, cues}: TitleGame, key: Key): [TestAction | undefined, TestAction | undefined, readonly MenuCue[]] {
+    stepWith(world, tapKey(key));
+    return [system.chosen, system.title.focusedAction(), cues.take()];
+}
+
+function placeOf(world: World, button: Entity): [number, number] {
+    return centreOf(world.entityManager, button);
+}
+
+describe("GameMenu", () => {
+    test("the first button starts focused, steps wrap around and skip a disabled button, and each cues a move", () => {
+        const game = openTitle();
+        expect(game.system.title.focusedAction()).toBe(TestAction.Play);
+        game.system.title.disable(TestAction.Settings, DISABLED);
+        expect(pressed(game, Key.Down)).toEqual([undefined, TestAction.Quit, [MenuCue.Move]]);
+        expect(pressed(game, Key.Down)).toEqual([undefined, TestAction.Play, [MenuCue.Move]]);
+        expect(pressed(game, Key.Left)).toEqual([undefined, TestAction.Play, []]);
+    });
+
+    test("confirming or clicking returns the button's action with its cue, and clicking a disabled one is denied", () => {
+        const game = openTitle(), {world, system, cues} = game;
+        expect(pressed(game, Key.C)).toEqual([TestAction.Play, TestAction.Play, [MenuCue.Confirm]]);
+        const settings = system.title.buttonOf(TestAction.Settings);
+        stepWith(world, clickAt(...placeOf(world, settings)));
+        expect([system.chosen, system.title.chosen, cues.take()]).toEqual([TestAction.Settings, settings, [MenuCue.Confirm]]);
+        system.title.disable(TestAction.Settings, DISABLED);
+        settle(world);
+        stepWith(world, clickAt(...placeOf(world, settings)));
+        expect([system.chosen, cues.take()]).toEqual([undefined, [MenuCue.Denied]]);
+    });
+
+    test("the mouse takes the focus when it moves onto a button, not while it rests on one", () => {
+        const game = openTitle(), {world, system} = game;
+        stepWith(world, [pointerAt("pointerMove", ...placeOf(world, system.title.buttonOf(TestAction.Quit)))]);
+        world.step();
+        expect(system.title.focusedAction()).toBe(TestAction.Quit);
+        expect(pressed(game, Key.Up)[1]).toBe(TestAction.Settings);
+        world.step();
+        expect(system.title.focusedAction()).toBe(TestAction.Settings);
+    });
+
+    test("a menu opened over another hides it, takes back as an action and gives the focus back", () => {
+        const game = openTitle(), {world, system, cues} = game, focus = world.resources.getOrCreate(UiFocus);
+        pressed(game, Key.Down);
+        const settings = focus.focused;
+        system.dialog.openOver(menuPrefab("dialog", PANEL), TestAction.Settings);
+        settle(world);
+        expect([world.entityManager.isEnabled(system.title.root), system.dialog.focusedAction()]).toEqual([false, TestAction.Settings]);
+        expect(pressed(game, Key.Down)[0]).toBe(undefined);
+        cues.take();
+        expect([pressed(game, Key.Escape)[0], pressed(game, Key.P)[0]]).toEqual([TestAction.Quit, TestAction.Quit]);
+        system.dialog.close();
+        settle(world);
+        expect([world.entityManager.isEnabled(system.title.root), focus.focused, system.dialog.isOpen]).toEqual([true, settings, false]);
+    });
+
+    test("a menu asks to close when the one it covers is gone", () => {
+        const {world, system} = openTitle();
+        system.dialog.openOver(menuPrefab("dialog", PANEL));
+        settle(world);
+        system.title.leave();
+        settle(world);
+        expect(system.chosen).toBe(TestAction.Quit);
+    });
+
+    test("in a modal the arrows still move the focus, and dismissing it takes the way back", () => {
+        const game = openTitle(), {world, system} = game;
+        system.dialog.open(menuPrefab("question", MODAL));
+        settle(world);
+        stepWith(world, tapKey(Key.Right));
+        expect(system.dialog.focusedAction()).toBe(TestAction.Settings);
+        stepWith(world, tapKey(Key.Escape));
+        expect(system.chosen).toBe(TestAction.Quit);
+    });
+
+    test("a menu closed before it appeared leaves nothing behind", () => {
+        const {world, system} = openTitle(), before = world.entityManager;
+        const opened = system.dialog.open(menuPrefab("dialog", PANEL)).entities;
+        system.dialog.close();
+        expect(commandBufferOf(world).isEmpty).toBe(false);
+        settle(world);
+        expect(opened.some(entity => before.exists(entity))).toBe(false);
+    });
+});

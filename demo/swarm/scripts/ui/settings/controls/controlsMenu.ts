@@ -107,7 +107,7 @@ export class SwarmControlsMenuSystem extends System {
     private followMenu(): boolean {
         const input = this.world.resources.get(Input);
         const chosen = padConfirms(input, this._actions) ? this.world.resources.getOrCreate(UiFocus).focused : clickedEntity(this.world);
-        if (input.actionPressed(this._actions.closeSettings) || this.actionOf(chosen) === SwarmControlsAction.Back) {
+        if (input.actionPressed(this._actions.menuBack) || this.actionOf(chosen) === SwarmControlsAction.Back) {
             closeUiModal(this.world, this._menuRoot, WITHOUT_CANCEL);
             this._menuRoot = NULL_ENTITY;
             playUiConfirmSound(this.world);

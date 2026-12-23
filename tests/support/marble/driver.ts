@@ -370,11 +370,7 @@ export class MarbleDriver {
     }
 
     private titleFocusPlaced(): boolean {
-        let placed = false;
-        new EntityQuery(this.world, [LevelSelect]).stream({read: {select: LevelSelect}}).consume(row => {
-            placed = row.select.focusPlaced;
-        });
-        return placed;
+        return this.world.resources.getOrCreate(UiFocus).focused !== NULL_ENTITY;
     }
 
     public async levelLoaded(): Promise<boolean> {

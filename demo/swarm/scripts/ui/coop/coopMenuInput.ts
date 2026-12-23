@@ -23,7 +23,7 @@ export class CoopMenuInput {
     }
 
     public closes(view: SwarmCoopView, session: CoopSession, input: Input): boolean {
-        const clicked = clickedCoopAction(this.world), back = input.actionPressed(this.actions.closeSettings);
+        const clicked = clickedCoopAction(this.world), back = input.actionPressed(this.actions.menuBack);
         if (view === SwarmCoopView.Notice) return this.dismissesNotice(clicked, back, input, session);
         if (view === SwarmCoopView.Busy) return this.cancels(clicked, back);
         return this.followsJoin(clicked, back, input);

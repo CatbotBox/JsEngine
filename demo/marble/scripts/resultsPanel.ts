@@ -1,9 +1,10 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {resolveTextColorRgb, WHITE_RGB} from "@jsengine/engine/rendering";
 import {formatHudText, UiImage, UiText} from "@jsengine/engine/ui";
+import {cueMenu, GameMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
 import {MarbleConfig, MarbleMedal, MarblePhase, MarbleRecord, MarbleState, MarbleUiStyle} from "../generated/config";
 import type {MedalTimes} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
@@ -11,8 +12,6 @@ import type {ProjectInputActions} from "../generated/inputActions";
 import {endingOffered} from "./endingTexts";
 import {isLastLevel, LEVEL_NUMBER_OFFSET, levelIndexAfter, secondsText} from "./levels";
 import {MarbleMenuAction, MarbleMenuButton, ResultEmblem, ResultLine, ResultText} from "./menuComponents";
-import {chosenMenuButton, MenuButtonFinder, MenuStep, navigateMenu, SpawnedMenu} from "./menus";
-import {MenuSound, playMenuSound} from "./menuSounds";
 import {MarblePauseSystem} from "./pauseMenu";
 import {marathonRunning} from "./marathon";
 import {MedalPicture, MedalPictures} from "./medalPictures";
@@ -73,17 +72,13 @@ export function nextMedalTextOf(config: MarbleConfig, timesOrNone: MedalTimes | 
 }
 
 export class MarbleResultsSystem extends System {
-    private readonly _buttons = this.createEntityQuery([MarbleMenuButton]);
     private readonly _lines = this.createEntityQuery([ResultText, UiText]);
     private readonly _emblems = this.createEntityQuery([ResultEmblem, UiImage]);
     private readonly _medalPictures = new MedalPictures(this.createEntityQuery([MedalPicture, UiPicture, UiImage]));
     private readonly _jingles = new ResultJingles();
-    private readonly _finder = new MenuButtonFinder(this._buttons);
-    private readonly _menu = new SpawnedMenu();
-    private readonly _focusOrder: Entity[] = [];
+    private readonly _menu = new GameMenu(this.world, MarbleMenuButton);
     private readonly _lineTexts = new Map<ResultLine, string>();
     private _revealPending = false;
-    private _focusPending = false;
     private _actions!: ProjectInputActions;
 
     protected override systemGroup() {
@@ -116,28 +111,26 @@ export class MarbleResultsSystem extends System {
             if (state.celebrationRemainingMs <= CELEBRATION_OVER_MS) this.open(config);
             return;
         }
-        if (!this._menu.isSpawned(this.world)) return;
+        if (!this._menu.isSpawned) return;
         if (this._revealPending) {
             this.reveal(state, config);
             this._jingles.start(this.world, config, state);
             return;
         }
         this._jingles.advance(this.world, config, this.world.time.deltaTimeMs);
-        this.runMenu(state, config, this.world.resources.get(Input));
+        this.runMenu(state);
     }
 
     private open(config: MarbleConfig): void {
-        this._menu.open(this.world, requirePrefab(config.resultsPrefab, RESULTS_PREFAB_FIELD, MARBLE_CONFIG_FILE));
+        this._menu.open(requirePrefab(config.resultsPrefab, RESULTS_PREFAB_FIELD, MARBLE_CONFIG_FILE));
         this.hideEntities();
         this._revealPending = true;
-        this._focusPending = true;
     }
 
     private close(): void {
-        this._menu.close(this.world);
+        this._menu.close();
         this._jingles.cancel();
         this._revealPending = false;
-        this._focusPending = false;
     }
 
     private hideEntities(): void {
@@ -157,6 +150,7 @@ export class MarbleResultsSystem extends System {
             if (!emptyLine && !unofferedButton && !emptyEmblem) buffer.setEnabledState(entity, SHOWN);
         }
         this._revealPending = false;
+        this._menu.focus(this.primaryAction(state, config));
     }
 
     private offers(actionOrNone: MarbleMenuAction | undefined, state: MarbleState, config: MarbleConfig): boolean {
@@ -202,26 +196,19 @@ export class MarbleResultsSystem extends System {
         });
     }
 
-    private runMenu(state: MarbleState, config: MarbleConfig, input: Input): void {
-        const actions = this._actions;
-        if (this._focusPending && this._finder.focus(this.world, this.primaryAction(state, config))) this._focusPending = false;
-        if (input.actionPressed(actions.restart)) {
-            this.activate(MarbleMenuAction.RestartLevel, state);
-            return;
-        }
-        const chosen = chosenMenuButton(this.world, input, actions.menuConfirm);
-        if (chosen !== undefined) this.activate(chosen.action, state);
-        else if (input.actionPressed(actions.navigateDown)) navigateMenu(this.world, this._menu.root, MenuStep.Next, this._focusOrder);
-        else if (input.actionPressed(actions.navigateUp)) navigateMenu(this.world, this._menu.root, MenuStep.Previous, this._focusOrder);
+    private runMenu(state: MarbleState): void {
+        const restarts = this.world.resources.get(Input).actionPressed(this._actions.restart);
+        if (restarts) cueMenu(this.world, MenuCue.Confirm);
+        const chosen = restarts ? MarbleMenuAction.RestartLevel : this._menu.run();
+        if (chosen !== undefined) this.activate(chosen, state);
     }
 
     private activate(action: MarbleMenuAction, state: MarbleState): void {
-        if (action === MarbleMenuAction.OpenEnding) {
-            this._jingles.cancel();
-            return;
-        }
-        playMenuSound(this.world, MenuSound.Confirm);
         switch (action) {
+            case MarbleMenuAction.OpenEnding:
+                this._jingles.cancel();
+                state.endingOpen = true;
+                return;
             case MarbleMenuAction.NextLevel:
                 this.close();
                 loadMarbleLevel(this.world, levelIndexAfter(state.levelIndex));

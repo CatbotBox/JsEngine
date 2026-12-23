@@ -257,7 +257,7 @@
         "taps": false
       },
       {
-        "name": "closeSettings",
+        "name": "menuBack",
         "keys": [
           "Escape"
         ],
@@ -438,7 +438,7 @@
           "South"
         ],
         "gamepadAxes": [],
-        "taps": true
+        "taps": false
       },
       {
         "name": "back",
