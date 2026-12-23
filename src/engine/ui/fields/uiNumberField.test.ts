@@ -20,8 +20,8 @@ describe("UiNumberField", () => {
         expect(entityManager.getComponent<UiTextField>(field, UiTextField)?.placeholder).toBe(PLACEHOLDER);
     });
 
-    test("a new number field runs over 0..100 in whole steps", () => {
+    test("a new number field runs over 0..100 in whole steps and rounds to them", () => {
         const field = new UiNumberField();
-        expect([field.value, field.min, field.max, field.step, field.decimals]).toEqual([0, 0, DEFAULT_NUMBER_MAX, 1, 0]);
+        expect([field.value, field.min, field.max, field.step, field.decimals, field.exact]).toEqual([0, 0, DEFAULT_NUMBER_MAX, 1, 0, false]);
     });
 });
