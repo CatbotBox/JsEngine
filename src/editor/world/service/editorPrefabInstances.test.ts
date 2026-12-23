@@ -2,7 +2,7 @@ import {afterEach, describe, expect, test} from "../../../engine/testing/harness
 import type {Entity} from "../../../engine/core";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
 import type {SceneDocument, SceneEntityRecord, SceneFieldValues} from "../../../engine/scene";
-import {ask, childrenOf, disposeEditorWorlds, entityNames, fieldsOf, OTHER_PATH, placed} from "./editorServiceTestHarness";
+import {ask, childrenOf, disposeEditorWorlds, entityNames, fieldsOf, OTHER_PATH} from "./editorServiceTestHarness";
 import {componentOf, entityNamed, moveTo, openedPage, savedContent, savedText} from "./linkedSceneTestHarness";
 import type {Page} from "./linkedSceneTestHarness";
 
