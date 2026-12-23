@@ -406,7 +406,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         for (;;) {
             await this.processInbox(PreviewPolicy.ApplyDuringPreview);
             const remainingMs = deadline - Date.now();
-            if (this.savedVersions.get(path) === version || !this.connected || remainingMs <= 0) return;
+            if (this.savedVersions.get(path) === version || this.workspace.scenes.isSavedWithEdits(path) || !this.connected || remainingMs <= 0) return;
             await this.nextArrival(remainingMs);
         }
     }
@@ -987,7 +987,8 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     private replayStale({path, version}: CollabReplayStaleNews): void {
         if (this.awaiting.get(path)?.version !== version) return;
         this.awaiting.delete(path);
-        this.pending.unshift(...this.restoring.get(path) ?? NO_OPERATIONS);
+        const since = this.restoring.get(path);
+        this.pending.unshift(...since ?? NO_OPERATIONS);
         this.restoring.delete(path);
         const answered = this.pending.filter(pending => pending.path === path && (pending.unsent || pending.stamped));
         const stayed = answered.filter(pending => !pending.stamped);
@@ -996,7 +997,9 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
             this.workspace.notice("warn", `${editsText(stayed.length)} to ${path} made while disconnected stayed in this editor: a collaborator saved ${path} meanwhile, and saving asks whether to overwrite their version`);
         }
         this.workspace.notice("info", `${path} was saved by a collaborator meanwhile`);
-        void this.workspace.scenes.fileChangedOnDisk(path);
+        const roomKnewEveryEdit = since === undefined && !this.untrackedPaths.has(path) && stayed.length === 0;
+        const {scenes} = this.workspace;
+        void (this.workspace.readOnly || roomKnewEveryEdit ? scenes.savedWithEditsElsewhere(path) : scenes.fileChangedOnDisk(path));
     }
 
     private async savedElsewhere(message: CollabSavedNews): Promise<void> {
