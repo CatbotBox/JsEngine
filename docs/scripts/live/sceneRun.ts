@@ -31,6 +31,7 @@ export interface RunConditions {
 
 const SETTLE_TICKS = 3;
 const FIRST = 0;
+const NO_TIME_MS = 0;
 const LEAST_TEXT_ROW_PX = 18;
 const UNSCALED = 1;
 
@@ -43,6 +44,7 @@ export class SceneRun {
     private readonly _drawnTextScales = new Map<SceneView, number>();
     private _phase: RunPhase = "loading";
     private _ticksToSettle = SETTLE_TICKS;
+    private _writingMs = NO_TIME_MS;
 
     public constructor(private readonly world: World, place: Entity, {project, startScene, drawings}: ScenePlan, private _size: NodeSize, time: FrameTime) {
         const {entityManager} = world, {columns, rows} = _size;
@@ -81,6 +83,10 @@ export class SceneRun {
 
     public get hasStopped(): boolean {
         return this._phase === "stopped";
+    }
+
+    public get frameMs(): number {
+        return this._views.reduce((total, {hosted}) => total + hosted.lastFrameMs, this._writingMs);
     }
 
     public get problem(): unknown {
@@ -137,10 +143,12 @@ export class SceneRun {
     }
 
     private write(values: readonly LiveValue[]): void {
+        const {platform} = this.world, startedAtMs = platform.now();
         for (const value of values) {
             if (value.wanted === undefined) continue;
             for (const view of this._views) view.write(value);
         }
+        this._writingMs = platform.now() - startedAtMs;
     }
 
     private settle(): void {

@@ -73,9 +73,10 @@ describe("code markers", () => {
 });
 
 describe("example markers", () => {
-    test("the project, its fields and an image without a link must be there", () => {
-        expect(problemsOf("<!-- example: examples/counter Counter.count -->\n![A](a.png)")).toEqual([]);
-        expect(problemsOf("<!-- example: examples/counter Counter.fixed Counter._hidden Other.count -->\n![A](a.png)")).toEqual([
+    test("the project and an image without a link must be there, and a marker names no values", () => {
+        expect(problemsOf("<!-- example: examples/counter -->\n![A](a.png)")).toEqual([]);
+        expect(problemsOf("<!-- example: examples/counter Counter.count -->\n![A](a.png)")).toEqual(["\"Counter.count\" in the example marker of examples/counter is neither a shape nor a drawing"]);
+        expect(problemsOf("<!-- example: examples/counter -->\n![A](a.png)\n\n1<!-- live: Counter.fixed --> 1<!-- live: Counter._hidden --> 1<!-- live: Other.count -->")).toEqual([
             "the example examples/counter has no field Counter.fixed that can be changed",
             "the example examples/counter has no field Counter._hidden that can be changed",
             "the example examples/counter has no field Other.count that can be changed",

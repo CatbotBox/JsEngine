@@ -31,6 +31,9 @@ const BOUNCE = 4;
 const RUN_TIMEOUT_MS = 60_000;
 const TICKS_WATCHED = 30;
 const TICKS_HELD = 10;
+const HALF = 0.5;
+const JUST_BELOW = 1.4;
+const THROW_BALL = "throwBall";
 const SHEEP = 40;
 const TAB_PRESSES = 40;
 const PLAYER_RGB = 0x66ccff;
@@ -81,12 +84,12 @@ for (const backend of BACKENDS) {
     describe(`a world on ${backend}`, () => {
         for (const page of [FIRST_GAME, FLOCK, PHYSICS]) {
             test(`the first world of ${page} runs once it is seen`, async () => {
-                const run = await openPage(backend, page), {description} = run.world(FIRST).place!, {entityManager} = run.reading.world;
+                const run = await openPage(backend, page), {message} = run.world(FIRST).place!, {entityManager} = run.reading.world;
                 await run.seeWorld(FIRST);
                 const before = ticksOf(run, FIRST);
                 await run.run(TICKS_WATCHED);
                 expect(ticksOf(run, FIRST)).toBeGreaterThan(before);
-                expect(entityManager.isEnabled(description)).toBe(false);
+                expect(entityManager.isEnabled(message)).toBe(false);
                 expect(run.buttonOf(FIRST, WorldAction.Reset)).toBe(undefined);
             }, RUN_TIMEOUT_MS);
         }
@@ -147,7 +150,7 @@ for (const backend of BACKENDS) {
             const run = await openPage(backend, FLOCK);
             await run.seeWorld(FIRST);
             await run.run(TICKS_HELD);
-            const [word] = run.words("Afraid"), inline = run.reading.component(word, InlineText);
+            const [, word] = run.words("Afraid"), inline = run.reading.component(word, InlineText);
             const isAllFramed = (): boolean => backend === "pixels" ? run.framesIn(FIRST).length === SHEEP : run.framesIn(FIRST).length > 1;
             await run.see(word);
             expect(run.framesIn(FIRST).length).toBe(0);
@@ -252,6 +255,26 @@ describe("many worlds", () => {
         expect([isPlain("SphereCollider"), isPlain("AABBCollider")]).toEqual([false, true]);
     }, RUN_TIMEOUT_MS);
 
+    test("the names in the code and in later sections frame the entities of the world above them, and a click brings it into sight", async () => {
+        const run = await openPage("pixels", FLOCK);
+        await run.seeWorld(FIRST);
+        await run.run(TICKS_HELD);
+        const [inCode] = run.words("Wandering"), [inLaterText] = run.words("Velocity");
+        for (const word of [inCode, inLaterText]) {
+            await run.see(word);
+            await run.hover(run.reading.middleOf(word));
+            expect(run.framesIn(FIRST).length).toBe(SHEEP);
+            await run.hover({x: 0, y: 0});
+        }
+        const last = run.words("Afraid").at(-1)!;
+        await run.see(last);
+        const before = scrollOf(run);
+        run.reading.click(last);
+        await run.run(TICKS_WATCHED);
+        expect(scrollOf(run)).toBeLessThan(before);
+        expect(run.framesIn(FIRST).length).toBe(SHEEP);
+    }, RUN_TIMEOUT_MS);
+
     test("Tab goes through the page in the order of its text", async () => {
         const run = await openPage("pixels", PHYSICS);
         await run.seeWorld(TOWER);
@@ -341,6 +364,20 @@ describe("a world on few cells", () => {
     }, RUN_TIMEOUT_MS);
 });
 
+describe("a mouse that leaves a world", () => {
+    test("and presses something else at once doesn't cost the world its next click", async () => {
+        const run = await openPage("pixels", PHYSICS);
+        await run.seeWorld(TOWER);
+        const {surface} = run.world(TOWER).place!, bodies = run.count(TOWER, "PhysicsBody");
+        await run.hover(run.reading.middleOf(surface));
+        run.reading.click(run.reading.shown.built.blocks[0].entity);
+        await run.run(TICKS_HELD);
+        run.reading.click(surface);
+        await run.run(TICKS_HELD);
+        expect(run.count(TOWER, "PhysicsBody")).toBe(bodies + 1);
+    }, RUN_TIMEOUT_MS);
+});
+
 describe("worlds on a phone", () => {
     test("a swipe that starts on a world scrolls the page and does nothing in the world", async () => {
         const run = await openPage("pixels", PHYSICS, PHONE);
@@ -360,6 +397,27 @@ describe("worlds on a phone", () => {
         await run.run(TICKS_HELD);
         expect(run.count(TOWER, "PhysicsBody")).toBe(bodies + 1);
         expect(run.child(TOWER).resources.get(Input).buttonHeld(PointerButton.Left)).toBe(false);
+    }, RUN_TIMEOUT_MS);
+
+    test("a tap that begins and ends within one tick is one click, the first one as well", async () => {
+        const run = await openPage("pixels", PHYSICS, PHONE);
+        await run.seeWorld(TOWER);
+        const {place} = run.world(TOWER), bodies = run.count(TOWER, "PhysicsBody");
+        for (const taps of [1, 2]) {
+            run.reading.tapWithinOneTick(run.reading.middleOf(place!.surface));
+            await run.run(TICKS_HELD);
+            expect(run.count(TOWER, "PhysicsBody")).toBe(bodies + taps);
+        }
+    }, RUN_TIMEOUT_MS);
+
+    test("a tap just below a word that can be pressed still presses it", async () => {
+        const run = await openPage("pixels", PHYSICS, PHONE);
+        await run.seeWorld(TOWER);
+        const [word] = run.keys(THROW_BALL), bodies = run.count(TOWER, "PhysicsBody");
+        await run.see(word.face);
+        run.reading.tapWithinOneTick(run.reading.pointIn(word.face, HALF, JUST_BELOW));
+        await run.run(TICKS_HELD);
+        expect(run.count(TOWER, "PhysicsBody")).toBe(bodies + 1);
     }, RUN_TIMEOUT_MS);
 
     test("it rests behind the menu", async () => {
@@ -386,6 +444,11 @@ describe("worlds on a phone", () => {
         expect(x).toBeGreaterThan(start.x);
         await run.run(TICKS_HELD);
         expect(playerOf(run).x).toBe(x);
+        run.reading.tapWithinOneTick(run.reading.middleOf(right));
+        await run.run(TICKS_HELD);
+        const nudged = playerOf(run).x;
+        await run.run(TICKS_HELD);
+        expect([nudged > x, playerOf(run).x]).toEqual([true, nudged]);
     }, RUN_TIMEOUT_MS);
 
     test("the flock has no buttons to move", async () => {

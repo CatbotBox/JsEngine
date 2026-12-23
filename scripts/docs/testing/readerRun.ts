@@ -1,6 +1,6 @@
 import type {Component, ComponentCtor, Entity, World} from "../../../src/engine/core";
-import {Input, Key, NO_MODIFIERS, PointerButton} from "../../../src/engine/input";
-import type {Modifiers, PointerKind} from "../../../src/engine/input";
+import {Input, Key, NO_MODIFIERS, PointerButton, PointerKind} from "../../../src/engine/input";
+import type {Modifiers} from "../../../src/engine/input";
 import {LaunchParameters} from "../../../src/engine/project";
 import {UiTreeIndex} from "../../../src/engine/ui";
 import {screenRectOf} from "../../../docs/scripts/look/screenRect";
@@ -25,6 +25,11 @@ const DRAWN_ROW_PX = 20;
 const TICKS_TO_OPEN = 5;
 const TICKS_TO_ANSWER = 12;
 const HALF = 0.5;
+
+export interface ScreenPoint {
+    readonly x: number;
+    readonly y: number;
+}
 
 export class ReaderRun {
     public constructor(public readonly run: ExampleRun<unknown>) {
@@ -77,9 +82,20 @@ export class ReaderRun {
         this.run.runTicks(TICKS_TO_ANSWER);
     }
 
-    public middleOf(entity: Entity): {readonly x: number, readonly y: number} {
+    public tapWithinOneTick({x, y}: ScreenPoint): void {
+        const pointer = {button: PointerButton.Left, x, y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS};
+        this.run.input.enqueue({type: "pointerDown", ...pointer});
+        this.run.input.enqueue({type: "pointerUp", ...pointer});
+        this.run.runTicks(TICKS_TO_ANSWER);
+    }
+
+    public middleOf(entity: Entity): ScreenPoint {
+        return this.pointIn(entity, HALF, HALF);
+    }
+
+    public pointIn(entity: Entity, across: number, down: number): ScreenPoint {
         const rect = screenRectOf(this.world, entity), scale = this.world.resources.get(UiTreeIndex).rootScales[0];
-        return {x: (rect.x + rect.width * HALF) * scale, y: (rect.y + rect.height * HALF) * scale};
+        return {x: (rect.x + rect.width * across) * scale, y: (rect.y + rect.height * down) * scale};
     }
 }
 

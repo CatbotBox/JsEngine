@@ -13,7 +13,8 @@ import {AT_START, fixedSize, neverHit} from "../look/uiNodes";
 import type {NodePlace, NodeSize} from "../look/uiNodes";
 import {writeInto} from "../look/writeInto";
 import type {LetterShape} from "./letterShape";
-import {liveFieldOf, readSetting, writeSetting} from "./liveField";
+import {holdsSetting, liveFieldOf, readSetting, writeSetting} from "./liveField";
+import type {SettableValue} from "./liveField";
 import type {LiveValue} from "./liveValue";
 
 export type EntityChoice = Readonly<{includeEntity: true, includeDisabled: boolean}>;
@@ -23,6 +24,11 @@ export const ENABLED_ENTITIES: EntityChoice = {includeEntity: true, includeDisab
 
 const SLEEPING_BODY = "Sleeping";
 const NO_LENGTH = 0;
+
+interface WrittenValue {
+    readonly value: SettableValue;
+    readonly stamp: number;
+}
 
 export interface SceneViewPlan extends Omit<HostedWorldViewOptions, "drawnBy"> {
     readonly drawnBy: RenderBackendKind | undefined;
@@ -37,6 +43,7 @@ export class SceneView {
     private readonly _cameras: EntityQuery<[typeof Camera, typeof ScreenSize]>;
     private readonly _queries = new Map<string, EntityQuery>();
     private readonly _found: Entity[] = [];
+    private readonly _written = new WeakMap<LiveValue, WrittenValue>();
     private _screenUnits: HostedWorldViewSize | undefined;
 
     public constructor(private readonly parent: World, band: Entity, {drawnBy, letterShape, ...options}: SceneViewPlan, {columns, rows}: NodeSize) {
@@ -131,10 +138,11 @@ export class SceneView {
             if (resource !== undefined && writeSetting(resource, field.path, wanted)) this.wake(this.entitiesWith(SLEEPING_BODY, EVERY_ENTITY));
             return;
         }
-        const {ctor} = field.component!, {entityManager} = this.child;
-        for (const entity of this.ownersOf(value)) {
+        const {ctor} = field.component!, {entityManager, changeStamps} = this.child, written = this._written.get(value), stamp = changeStamps.advance();
+        for (const entity of this.ownersWithout(value, ctor, wanted, written?.value === wanted ? written.stamp : undefined)) {
             if (writeSetting(entityManager.getComponent(entity, ctor)!, field.path, wanted)) this.wakeOne(entity);
         }
+        this._written.set(value, {value: wanted, stamp});
     }
 
     private firstOwner(value: LiveValue): object | undefined {
@@ -143,10 +151,24 @@ export class SceneView {
     }
 
     private ownersOf({scope}: LiveValue): readonly Entity[] {
-        const {registry} = this, types = scope.flatMap(name => registry?.byName(name)?.ctor ?? []);
+        const query = this.queryOfScope(scope);
         this._found.length = 0;
-        if (types.length > 0) this.find(this.queryOf(scope.join(), types), EVERY_ENTITY);
+        if (query !== undefined) this.find(query, EVERY_ENTITY);
         return this._found;
+    }
+
+    private ownersWithout({scope, field}: LiveValue, ctor: ComponentCtor<Component>, wanted: SettableValue, changedSince: number | undefined): readonly Entity[] {
+        const query = this.queryOfScope(scope), choice = changedSince === undefined ? EVERY_ENTITY : {...EVERY_ENTITY, filterLastUpdated: changedSince};
+        this._found.length = 0;
+        query?.stream({read: {owner: ctor}}, choice).consume(({entity, owner}) => {
+            if (!holdsSetting(owner, field!.path, wanted)) this._found.push(entity);
+        });
+        return this._found;
+    }
+
+    private queryOfScope(scope: readonly string[]): EntityQuery | undefined {
+        const {registry} = this, types = scope.flatMap(name => registry?.byName(name)?.ctor ?? []);
+        return types.length === 0 ? undefined : this.queryOf(scope.join(), types);
     }
 
     private find(query: EntityQuery, choice: EntityChoice): void {

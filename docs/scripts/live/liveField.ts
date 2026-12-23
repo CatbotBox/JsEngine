@@ -53,6 +53,12 @@ function isSame(held: unknown, value: SettableValue): boolean {
     return held === value || typeof held === "number" && typeof value === "number" && Math.fround(held) === Math.fround(value);
 }
 
+export function holdsSetting(owner: object, path: readonly string[], value: SettableValue): boolean {
+    let part: unknown = owner;
+    for (const key of path) part = (part as Parts | undefined)?.[key];
+    return isSame(part, value);
+}
+
 export function writeSetting(owner: object, [key, ...inner]: readonly string[], value: SettableValue): boolean {
     const part = owner as Parts;
     if (inner.length === 0) {

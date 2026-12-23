@@ -37,6 +37,11 @@ export function worldNear(blocks: readonly MarkdownBlock[], worlds: readonly Pag
     return above >= 0 ? above : worlds.findIndex(({block}) => block > index && block < end);
 }
 
+export function worldForNames(blocks: readonly MarkdownBlock[], worlds: readonly PageWorld[], index: number): number {
+    const near = worldNear(blocks, worlds, index);
+    return near >= 0 ? near : worlds.findLastIndex(({block}) => block < index);
+}
+
 export function scopeOfCode(language: string, code: string, {owner}: LiveName): readonly string[] {
     const owners = ownersInCode(language, code);
     return owners.length === 0 ? [owner] : owners;

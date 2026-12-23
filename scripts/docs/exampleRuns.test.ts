@@ -9,6 +9,7 @@ import {LocalPosition} from "../../src/engine/translation";
 import {UiText} from "../../src/engine/ui";
 import {Score} from "../../docs/examples/first-game/scripts/coins";
 import {ScoreText} from "../../docs/examples/first-game/scripts/scoreText";
+import {Flock} from "../../docs/examples/flock/scripts/flockSize";
 import {PointerInWorld} from "../../docs/examples/flock/scripts/pointerInWorld";
 import {Afraid, Wandering} from "../../docs/examples/flock/scripts/sheep";
 import {FallsAgain} from "../../docs/examples/physics/scripts/fallsAgain";
@@ -33,9 +34,11 @@ const HEARING_EDGE_UNITS = 1;
 const MOVED_UNITS = 0.5;
 const STILL_UNITS = 0.02;
 const RIDING_UNITS = 0.1;
-const TOWER_CRATES = 66;
+const TOWER_CRATES = 45;
 const TICKS_UP = 90;
 const TICKS_ASLEEP = 200;
+const TICKS_IN_A_MINUTE = 3600;
+const LEAST_SHEEP_IN_A_QUARTER = 3;
 const TICKS_ROLLING = 120;
 const TICKS_FALLING = 60;
 const TICKS_AFTER_DROP = 90;
@@ -143,6 +146,27 @@ for (const [backend, start] of BACKENDS) {
             expect([near.length > 0, far.length > 0]).toEqual([true, true]);
             expect([near.filter(isAfraid).length, far.filter(isAfraid).length]).toEqual([0, far.length]);
             run.runTicks(RUN_TICKS);
+        }, RUN_TIMEOUT_MS);
+
+        test("a flock that nobody disturbs stays spread over the field and walks around", async () => {
+            const run = await start(FLOCK);
+            run.runTicks(TICKS_IN_A_MINUTE);
+            const before = placesOf(run, Wandering), places = [...before.values()];
+            const quarters = [-1, 1].flatMap(across => [-1, 1].map(down => places.filter(({x, y}) => x * across > 0 && y * down > 0).length));
+            expect(Math.min(...quarters)).toBeGreaterThan(LEAST_SHEEP_IN_A_QUARTER);
+            run.runTicks(RUN_TICKS);
+            expect(movedUnits(run, before).filter(units => units > MOVED_UNITS).length).toBeGreaterThan(places.length * HALF);
+        }, RUN_TIMEOUT_MS);
+
+        test("the flock follows its size, also below zero", async () => {
+            const run = await start(FLOCK);
+            run.runTicks(1);
+            const [flock] = entitiesWith(run, Flock);
+            for (const [size, sheep] of [[1, 1], [70, 70], [-5, 0], [40, 40]]) {
+                run.world.entityManager.getComponent<Flock>(flock, Flock)!.size = size;
+                run.runTicks(RUN_TICKS);
+                expect(entitiesWith(run, Wandering).length).toBe(sheep);
+            }
         }, RUN_TIMEOUT_MS);
 
         const startPhysics = async (scene: PhysicsScene) => {

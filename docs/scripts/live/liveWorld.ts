@@ -3,6 +3,8 @@ import {InputMap} from "@jsengine/engine/input";
 import type {Key} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
 import {UiOffset, UiText} from "@jsengine/engine/ui";
+import {Ink} from "../look/ink";
+import {BUTTON_INK, RAISED_BUTTON_INK} from "../look/uiNodes";
 import {writeInto} from "../look/writeInto";
 import type {PageWorld} from "../page/pageWorlds";
 import {setShown} from "../shell/shellSize";
@@ -15,6 +17,7 @@ import {LiveValue, liveValueKey} from "./liveValue";
 import {SceneRun} from "./sceneRun";
 import type {ScenePlan} from "./sceneRun";
 import {SideBySide} from "./sideBySide";
+import {Slowness} from "./slowness";
 import {DIRECTIONS} from "./worldPlace";
 import type {DividerNodes, WorldPlace} from "./worldPlace";
 
@@ -32,6 +35,7 @@ const SCENES_FOLDER = "scenes/";
 const SCENE_SUFFIX = ".scene.json";
 const STOPPED = "The example has stopped";
 const REASON_SEPARATOR = ": ";
+const TOO_SLOW = "it got too slow for this page";
 
 function scenePlanOf(world: World, {marker: {folder, scene, drawings}}: PageWorld): ScenePlan {
     return {project: folder, startScene: scene === undefined ? undefined : SCENES_FOLDER + scene + SCENE_SUFFIX, drawings: drawingsSideBySide(world, drawings)};
@@ -62,6 +66,7 @@ export class LiveWorld {
     private _heldKey: Key | undefined;
     private _isTouched = false;
     private _isAwake = false;
+    private _slowness = new Slowness();
     private _problem: string | undefined;
     private _takesDirections = false;
 
@@ -191,6 +196,7 @@ export class LiveWorld {
         if (this._place === undefined) return;
         const {surface, size} = this._place;
         this._shownEdges = undefined;
+        this._slowness = new Slowness();
         try {
             this._run = new SceneRun(this.world, surface, this._plan, size, this.time);
         } catch (error) {
@@ -209,6 +215,11 @@ export class LiveWorld {
             return;
         }
         if (!run.isLive) return;
+        this._slowness.add(run.frameMs);
+        if (this._slowness.isTooMuch && this.canBeReset) {
+            this.stopWith(TOO_SLOW);
+            return;
+        }
         this._replaced?.end();
         this._replaced = undefined;
         for (const action of this._pressedActions) {
@@ -249,8 +260,8 @@ export class LiveWorld {
         const isDrawn = this._run?.isLive === true || this._replaced !== undefined;
         for (const {entity} of place.dividers) setShown(world, entity, isDrawn);
         setShown(world, place.reset, this.canBeReset);
-        setShown(world, place.description, this._problem !== undefined);
         setShown(world, place.message, this._problem !== undefined);
+        writeInto(world, place.reset, Ink, this._problem === undefined ? BUTTON_INK : RAISED_BUTTON_INK);
         if (this._problem !== undefined) writeInto(world, place.messageText, UiText, {text: this._problem});
         if (place.directions === undefined || this._takesDirections || this._run?.isReady !== true) return;
         this._takesDirections = DIRECTIONS.every(([action]) => this.keyOf(action) !== undefined);

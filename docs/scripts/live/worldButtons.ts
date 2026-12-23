@@ -1,15 +1,15 @@
 import type {Entity, World} from "@jsengine/engine/core";
-import {PointerButton} from "@jsengine/engine/input";
+import {Input, PointerButton} from "@jsengine/engine/input";
 import {KEYBOARD_FOCUS, UiEvents, UiFocus} from "@jsengine/engine/ui";
 import {Ink} from "../look/ink";
 import {readerLookOf} from "../look/readerLook";
-import {BUTTON_INK} from "../look/uiNodes";
+import {BUTTON_INK, RAISED_BUTTON_INK} from "../look/uiNodes";
 import {writeInto} from "../look/writeInto";
 import {TouchScroll} from "../page/touchScroll";
 import {WorldAction, WorldButton} from "./components";
 import type {LiveWorld} from "./liveWorld";
+import {endsWithPointerUp} from "./pointerEvents";
 
-const IDLE_CHOICE = {fill: "hovered", activeFill: "line"};
 const CHOSEN = {fill: "link", activeFill: "link"};
 const CHOSEN_TEXT = "page";
 
@@ -26,6 +26,7 @@ export class WorldButtons {
             for (const {target} of events.of("press")) this.hold(worlds, target);
             for (const {target, button} of events.of("click")) if (button === PointerButton.Left) this.press(worlds, target);
         }
+        if (endsWithPointerUp(resources.get(Input).events)) this.letGo();
         for (const live of worlds) if (live.sides !== undefined) this.showChosen(live, live.sides.chosen);
     }
 
@@ -64,7 +65,7 @@ export class WorldButtons {
     private showChosen({place}: LiveWorld, chosen: number): void {
         if (place === undefined) return;
         for (const [index, {entity, label}] of place.choices.entries()) {
-            const look = index === chosen ? CHOSEN : IDLE_CHOICE;
+            const look = index === chosen ? CHOSEN : RAISED_BUTTON_INK;
             if (this.world.entityManager.getComponent<Ink>(entity, Ink)!.fill === look.fill) continue;
             writeInto(this.world, entity, Ink, look);
             writeInto(this.world, label, Ink, {text: index === chosen ? CHOSEN_TEXT : BUTTON_INK.text});

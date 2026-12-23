@@ -13,7 +13,7 @@ import type {UiNodes} from "../look/uiNodes";
 import type {LiveName} from "../text/exampleMarker";
 import type {ReaderPage} from "../text/pageTexts";
 import type {DocsPalette} from "../../generated/config";
-import {scopeNear, worldNear} from "./pageWorlds";
+import {scopeNear, worldForNames, worldNear} from "./pageWorlds";
 import {sentenceRuns} from "./sentenceRuns";
 
 export interface PartsPlan {
@@ -24,6 +24,7 @@ export interface PartsPlan {
     readonly page: ReaderPage;
     readonly live: LivePage;
     readonly repositoryUrl: string;
+    readonly isByTouch: boolean;
 }
 
 export interface SentenceLook {
@@ -38,6 +39,7 @@ export class PageParts {
     public readonly keys = new Map<Entity, LiveKey>();
     private _block = 0;
     private _world = NO_WORLD;
+    private _namesWorld = NO_WORLD;
 
     public constructor(public readonly plan: PartsPlan) {
     }
@@ -46,10 +48,15 @@ export class PageParts {
         return this._world;
     }
 
+    public get namesWorld(): number {
+        return this._namesWorld;
+    }
+
     public startBlock(index: number): void {
         const {page: {blocks}, live} = this.plan;
         this._block = index;
         this._world = worldNear(blocks, live.plans, index);
+        this._namesWorld = worldForNames(blocks, live.plans, index);
     }
 
     public sentence(parent: Entity, spans: readonly MarkdownSpan[], columns: number, look: SentenceLook): Entity {
@@ -59,7 +66,7 @@ export class PageParts {
     public runsOf(spans: readonly MarkdownSpan[], {colour, font = "prose"}: SentenceLook): readonly FlowRun[] {
         const {page: {address, blocks}, palette, repositoryUrl} = this.plan;
         return sentenceRuns(spans, colour, font, {
-            address, repositoryUrl, palette, world: this._world,
+            address, repositoryUrl, palette, world: this._world, namesWorld: this._namesWorld,
             valueRun: (name, text) => this.valueRun(name, scopeNear(blocks, this._block, name), "sentence", text),
             pressRun: (action, text) => this.keyRun({kind: "press", action, text}, "sentence"),
         });

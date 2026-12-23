@@ -1,5 +1,7 @@
 import {afterEach, describe, expect, test} from "../../src/engine/testing/harness";
+import {System} from "../../src/engine/core";
 import {Key, PointerKind} from "../../src/engine/input";
+import type {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
 import {UiNumberField, UiScroll, UiState, UiTextField, UiTextFieldState} from "../../src/engine/ui";
 import {WorldAction} from "../../docs/scripts/live/components";
 import type {LiveKey} from "../../docs/scripts/live/liveKey";
@@ -18,16 +20,35 @@ const NARROWER_PX = {width: 900, height: 800};
 const PHONE: ReaderRunOptions = {columns: 40, rows: 38};
 const PHYSICS = "guides/physics";
 const FIRST_GAME = "start/first-game";
+const FLOCK_PAGE = "ideas/entities-components-systems";
+const FLOCK = 0;
 const BODIES = 1;
 const FRICTION = 3;
 const BOUNCE = 4;
 const WALL = 5;
 const THROWN_BALLS = 3;
 const TICKS_TO_LAND = 90;
+const SLOW_TICK_MS = 200;
+const HALF = 0.5;
 const RUN_TIMEOUT_MS = 60_000;
 
 async function openPhysics(backend: ReaderBackend, options: ReaderRunOptions = WIDE): Promise<WorldRun> {
     return new WorldRun(await runReader(backend, {...options, query: `page=${PHYSICS}`}));
+}
+
+async function openFlock(): Promise<WorldRun> {
+    const run = new WorldRun(await runReader("pixels", {...WIDE, query: `page=${FLOCK_PAGE}`}));
+    await run.seeWorld(FLOCK);
+    return run;
+}
+
+async function typeInto(run: WorldRun, key: LiveKey, text: string): Promise<void> {
+    await run.see(key.face);
+    run.reading.click(key.face);
+    run.reading.press(Key.A, {ctrl: true});
+    run.reading.type(text);
+    await run.run(1);
+    await run.press(Key.Enter);
 }
 
 function textOf({role}: LiveKey): string {
@@ -96,6 +117,64 @@ for (const backend of BACKENDS) {
 }
 
 describe("values", () => {
+    test("any finite number can be typed, and a count is whole", async () => {
+        const run = await openPhysics("pixels");
+        await run.seeWorld(BOUNCE);
+        const [key] = run.keys("PhysicsBody.restitution");
+        for (const [typed, shown] of [["500", "500"], ["-3", "-3"], ["1e9", "1000000000"], ["1e400", "1000000000"], ["-1234567890123", "-1.23457e+12"], ["0.25", "0.25"]]) {
+            await typeInto(run, key, typed);
+            expect([typed, textOf(key)]).toEqual([typed, shown]);
+        }
+        const flock = await openFlock(), [size] = flock.keys("Flock.size");
+        await typeInto(flock, size, "2.6");
+        expect([textOf(size), flock.count(FLOCK, "Wandering")]).toEqual(["3", 3]);
+        await typeInto(flock, size, "-4");
+        expect([textOf(size), flock.count(FLOCK, "Wandering")]).toEqual(["-4", 0]);
+    }, RUN_TIMEOUT_MS);
+
+    test("the whole number is in sight while it is typed", async () => {
+        const run = await openFlock(), [size] = run.keys("Flock.size");
+        for (const typed of ["30", "-1", "30000", "123456789.123456"]) {
+            await typeInto(run, size, typed);
+            await run.run(1);
+            expect([typed, run.reading.component(size.face, UiTextFieldState).scrollUnits]).toEqual([typed, 0]);
+        }
+    }, RUN_TIMEOUT_MS);
+
+    test("sheep that come later, and sheep that are afraid again, have the values in the code", async () => {
+        const run = await openFlock(), [distance] = run.keys("Afraid.distanceUnits"), [speed] = run.keys("Wandering.unitsPerSecond"), [size] = run.keys("Flock.size");
+        await typeInto(run, distance, "3");
+        await typeInto(run, speed, "9");
+        await typeInto(run, size, "60");
+        const valuesIn = (component: string, field: string): readonly unknown[] => [...new Set(run.valuesOf(FLOCK, component, field))];
+        expect([run.count(FLOCK, "Afraid"), valuesIn("Afraid", "distanceUnits"), valuesIn("Wandering", "unitsPerSecond")]).toEqual([60, [3], [9]]);
+        await run.seeWorld(FLOCK);
+        await run.clickIn(FLOCK, HALF, HALF);
+        expect(run.count(FLOCK, "Afraid")).toBeLessThan(60);
+        await run.clickIn(FLOCK, HALF, HALF);
+        await run.run(2);
+        expect([run.count(FLOCK, "Afraid") > 0, valuesIn("Afraid", "distanceUnits")]).toEqual([true, [3]]);
+    }, RUN_TIMEOUT_MS);
+
+    test("a world that gets too slow after a change stops alone and says so, and Reset brings it back", async () => {
+        const run = await openFlock(), {platform} = run.reading.world, [size] = run.keys("Flock.size");
+        class SlowSystem extends System {
+            onUpdate(): void {
+                (platform as MemoryPlatform).advance(SLOW_TICK_MS);
+            }
+        }
+        run.child(FLOCK).ensureSystemExists(SlowSystem);
+        await run.run(TICKS_TO_LAND);
+        expect(run.world(FLOCK).problem).toBe(undefined);
+        await typeInto(run, size, "50");
+        await run.until("the slow world stops", () => run.world(FLOCK).problem !== undefined);
+        expect(run.world(FLOCK).problem).toBe("The example has stopped: it got too slow for this page");
+        await run.see(run.world(FLOCK).place!.surface);
+        await run.pressButton(FLOCK, WorldAction.Reset);
+        await run.seeWorld(FLOCK);
+        expect([run.world(FLOCK).problem, textOf(size), run.count(FLOCK, "Wandering")]).toEqual([undefined, "40", 40]);
+    }, RUN_TIMEOUT_MS);
+
     test("entities that come later get the changed value too", async () => {
         const run = await openPhysics("pixels");
         await run.seeWorld(WALL);

@@ -6,22 +6,14 @@ A JsEngine game has no `Player` class with an `update` method. It is built from 
 - A **component** is a piece of data on an entity, such as a position or a picture.
 - A **system** is code that runs every tick, on all entities that have the components it asks for.
 
-What an entity does follows from the components it has. This flock shows it.
+What an entity does follows from the components it has. There are `40`<!-- live: Flock.size --> sheep in this flock, and these two
+components make them walk around and run away:
 
-<!-- example: examples/flock 5:3 Flock.size Wandering.unitsPerSecond Afraid.distanceUnits Afraid.unitsPerSecond -->
+<!-- example: examples/flock 5:3 -->
 ![White and orange sheep on a green field; the orange ones are not afraid](../images/flock.png)
 
-Move the pointer through the sheep: they run away from it, because they have a component named `Afraid`. Click, and the
-sheep near the pointer lose that component and turn orange. Click near them again, and they get it back.
-
-## Components are data
-
-Every sheep has a position, a velocity, a picture and these two components:
-
-<!-- code: examples/flock/scripts/sheep.ts -->
+<!-- code: examples/flock/scripts/sheep.ts#Wandering, Afraid live: Wandering.unitsPerSecond Afraid.distanceUnits Afraid.unitsPerSecond -->
 ```ts
-import {Component} from "@jsengine/engine/core";
-
 export class Wandering extends Component {
     public unitsPerSecond = 4;
     public secondsToNextTurn = 0;
@@ -33,8 +25,15 @@ export class Afraid extends Component {
 }
 ```
 
+Move the pointer through the sheep: they run away from it, because they have the component `Afraid`. Click or tap, and the
+sheep near that point lose the component and turn orange. Do it again, and they get it back.
+
+## Components are data
+
 A component has fields with a default value and no behaviour. The type of a field decides how it is saved in scenes and
 what the editor shows for it. Numbers, strings, booleans, colours, pictures and other assets work.
+
+The sheep also have components that come with the engine: `LocalPosition`, `Velocity` and `Sprite`, which is their picture.
 
 ## Systems are behaviour
 

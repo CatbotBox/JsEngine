@@ -5,6 +5,7 @@ import type {InputAction, InputEvent, KeyDownEvent} from "@jsengine/engine/input
 import {NO_TAB_STOP, NOT_IN_TREE, scrollIntoView, UiEvents, UiFocus, UiFocusable, UiInteractable, UiTreeIndex} from "@jsengine/engine/ui";
 import {InlineText, NO_LINK} from "../flow/inlineText";
 import {liveWorldsOf, NOTHING_MARKED} from "../live/liveWorlds";
+import {scrollToWorld} from "../live/showWorld";
 import {screenRectOf} from "../look/screenRect";
 import {headingReadIn, scrollOf, scrollTo} from "../page/pagePosition";
 import {TouchScroll} from "../page/touchScroll";
@@ -55,8 +56,10 @@ export class ReaderActionSystem extends ReaderSystem {
     }
 
     private followInline(reader: Reader, {link, word, world}: Readonly<InlineText>): void {
-        if (link === NO_LINK) liveWorldsOf(this.world).choose({word, world});
-        else reader.follow(link);
+        if (link !== NO_LINK) return reader.follow(link);
+        const live = liveWorldsOf(this.world);
+        live.choose({word, world});
+        if (live.chosen !== NOTHING_MARKED) scrollToWorld(this.world, reader, world);
     }
 
     private activate(reader: Reader, target: Entity): void {

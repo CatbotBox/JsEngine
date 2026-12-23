@@ -2,7 +2,6 @@ import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {PointerButton} from "@jsengine/engine/input";
 import {KEYBOARD_FOCUS, UiEvents, UiFocus, UiNumberField, UiState} from "@jsengine/engine/ui";
-import {rectOf, rowsToSee} from "../page/pagePosition";
 import {TouchScroll} from "../page/touchScroll";
 import {readerOf} from "../shell/reader";
 import type {Reader, ShownPage} from "../shell/reader";
@@ -10,9 +9,7 @@ import {ReaderSystem} from "../shell/readerSystem";
 import type {LiveKey} from "./liveKey";
 import {ReaderLiveWorldSystem} from "./liveWorldSystem";
 import {liveWorldsOf} from "./liveWorlds";
-import {shownPartOf} from "./worldSight";
-
-const SEEN_ENOUGH = 0.5;
+import {scrollToWorld} from "./showWorld";
 
 export class ReaderLiveValueSystem extends ReaderSystem {
     private _scrubbed: Entity = NULL_ENTITY;
@@ -37,7 +34,7 @@ export class ReaderLiveValueSystem extends ReaderSystem {
         for (const {target} of events.of("change")) this.change(target, keys.get(target));
         for (const {target, button} of events.of("click")) {
             const key = button === PointerButton.Left ? keys.get(target) : undefined;
-            if (key !== undefined) this.press(reader, shown, key);
+            if (key !== undefined) this.press(reader, key);
         }
     }
 
@@ -47,20 +44,14 @@ export class ReaderLiveValueSystem extends ReaderSystem {
         if (this.entityManager.getComponent<UiState>(face, UiState)?.pressed === true) this._scrubbed = face;
     }
 
-    private press(reader: Reader, shown: ShownPage, {role, face, world, takesSideways}: LiveKey): void {
+    private press(reader: Reader, {role, face, world, takesSideways}: LiveKey): void {
         if (role.kind === "press") {
             liveWorldsOf(this.world).worlds[world]?.pressAction(role.action);
-            this.showWorld(reader, shown, world);
+            scrollToWorld(this.world, reader, world);
         } else if (!takesSideways) {
             role.value.changeToNext();
         } else if (this._scrubbed !== face && !this.world.resources.getOrCreate(TouchScroll).isSideways) {
             this.world.resources.getOrCreate(UiFocus).focus(face, KEYBOARD_FOCUS);
         }
-    }
-
-    private showWorld(reader: Reader, {scroller, built}: ShownPage, index: number): void {
-        const surface = built.worlds[index]?.surface, view = rectOf(this.world, scroller), rect = surface === undefined ? undefined : rectOf(this.world, surface);
-        if (view === undefined || rect === undefined || shownPartOf(view, rect) >= SEEN_ENOUGH) return;
-        reader.wantedRows = rowsToSee(this.world, scroller, rect);
     }
 }

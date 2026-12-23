@@ -8,10 +8,13 @@ export interface TextLook {
     readonly background?: TextColor;
 }
 
+export type TargetReach = "tabStop" | "pointerOnly";
+
 export interface InlineTarget {
     readonly link: string;
     readonly word: string;
     readonly world: number;
+    readonly reach: TargetReach;
 }
 
 export interface FlowBox {
