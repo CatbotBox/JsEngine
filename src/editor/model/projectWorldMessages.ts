@@ -1,3 +1,5 @@
+import type {HostCommandBatch} from "../../engine/hostCommands/hostCommandBatch";
+import type {HostCommandReply} from "../../engine/hostCommands/hostCommandReply";
 import type {TaskRunMode} from "../../engine/tasks/runOptions";
 import {GAME_VIEW_MESSAGE_TYPE, isGameViewBitmapFrameMessage} from "../project/gameViewProtocol";
 import type {ProjectScreenUnit, ProjectWorldFrame, ProjectWorldSurface} from "./projectWorldFrames";
@@ -15,6 +17,8 @@ const CELL_FRAME_MESSAGE_TYPE = "frame";
 const PIXEL_FRAME_MESSAGE_TYPE = "pixelFrame";
 const PRESENTED_MESSAGE_TYPE = "presented";
 const TRIGGER_MESSAGE_TYPE = "trigger";
+const HOST_COMMANDS_MESSAGE_TYPE = "hostCommands";
+const HOST_REPLY_MESSAGE_TYPE = "hostReply";
 
 export const TRIGGER_MESSAGE = {type: TRIGGER_MESSAGE_TYPE} as const;
 
@@ -22,6 +26,22 @@ export interface WorldMessageFields {
     readonly type?: unknown;
     readonly message?: unknown;
     readonly frame?: unknown;
+}
+
+interface HostCommandFields extends WorldMessageFields {
+    readonly channels?: unknown;
+    readonly records?: unknown;
+    readonly payloads?: unknown;
+}
+
+export function hostCommandBatchOf(data: unknown): HostCommandBatch | undefined {
+    const {type, channels, records, payloads}: HostCommandFields = worldMessageFieldsOf(data);
+    if (type !== HOST_COMMANDS_MESSAGE_TYPE || !Array.isArray(channels) || !(records instanceof Float64Array) || !Array.isArray(payloads)) return undefined;
+    return {channels, records, payloads};
+}
+
+export function hostReplyMessage(reply: HostCommandReply): unknown {
+    return {type: HOST_REPLY_MESSAGE_TYPE, reply};
 }
 
 interface PixelFrameFields extends ScreenUnitFields {
