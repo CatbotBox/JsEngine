@@ -1,6 +1,7 @@
 import type {Entity, World} from "@jsengine/engine/core";
 import {UiInteractable, UiLayout, UiScroll, UiSize} from "@jsengine/engine/ui";
 import {Ink} from "../look/ink";
+import {paletteOf} from "../look/readerLook";
 import type {ReaderMetrics} from "../look/readerMetrics";
 import {buttonColumnsOf} from "../look/textWidth";
 import type {TextWidth} from "../look/textWidth";
@@ -23,7 +24,6 @@ const START_AGAIN = "Start again";
 const RESET = "reset";
 const BACK_TO_TEXT = "Back to the text";
 const MESSAGE_GAP_COLUMNS = 1;
-const NAME_ROOM_COLUMNS = 0.4;
 const DIRECTIONS: readonly (readonly [string, string])[] = [["moveLeft", "Left"], ["moveUp", "Up"], ["moveDown", "Down"], ["moveRight", "Right"]];
 
 export const DIRECTION_ACTIONS: readonly string[] = DIRECTIONS.map(([action]) => action);
@@ -82,8 +82,10 @@ export function buildStagePanel(plan: PanelPlan, slot: Entity): StagePanel {
 
 function timeRow({nodes, widthOf, metrics, measures: {room, buttonRows}}: PanelPlan, parent: Entity): Pick<StagePanel, "pauseOrPlay" | "step" | "slow"> {
     const row = nodes.name(nodes.row(parent, room.columns, {gap: metrics.buttonGapColumns}), "time row");
+    const texts = [PAUSE, STEP, SLOW, START_AGAIN], wanted = texts.reduce((total, text) => total + buttonColumnsOf(widthOf, metrics, text), 0);
+    const missing = Math.max(0, wanted + metrics.buttonGapColumns * (texts.length - 1) - room.columns);
     const button = (text: string, action: StageAction): ButtonNodes =>
-        nodes.button(row, text, {columns: buttonColumnsOf(widthOf, metrics, text), rows: buttonRows}, [StageButton.of(action)]);
+        nodes.button(row, text, {columns: buttonColumnsOf(widthOf, metrics, text) - missing / texts.length, rows: buttonRows}, [StageButton.of(action)]);
     const time = {pauseOrPlay: button(PAUSE, StageAction.PauseOrPlay), step: button(STEP, StageAction.Step), slow: button(SLOW, StageAction.Slow)};
     button(START_AGAIN, StageAction.StartAgain);
     return time;
@@ -115,8 +117,7 @@ function controlRow(plan: PanelPlan, parent: Entity, control: ExampleControl): C
     return {control, slider, toggle, value, reset: reset.entity};
 }
 
-function nameOf({nodes, metrics, widthOf, measures: {room}}: PanelPlan, line: Entity, {component, words}: ExampleControl, {columns, rows}: NodeSize): void {
-    const name = controlName(component), nameColumns = Math.min(columns, widthOf(name) * metrics.smallScale + (room.drawsShapes ? NAME_ROOM_COLUMNS : 0)), row = nodes.create("control words", line, [Object.assign(new UiLayout(), {direction: "row", align: "center"}), fixedSize(columns, rows)]);
-    nodes.name(nodes.label(row, name, nameColumns, "quiet", {overflow: "clip"}), "control component");
-    nodes.name(nodes.label(row, words, columns - nameColumns, "text"), "control field");
+function nameOf({world, nodes}: PanelPlan, line: Entity, {component, words}: ExampleControl, {columns, rows}: NodeSize): void {
+    const {quiet, text} = paletteOf(world), row = nodes.create("control words", line, [Object.assign(new UiLayout(), {direction: "row", align: "center"}), fixedSize(columns, rows)]);
+    nodes.name(nodes.colouredLabel(row, [{text: controlName(component), foreground: quiet}, {text: words, foreground: text}], columns), "control name");
 }

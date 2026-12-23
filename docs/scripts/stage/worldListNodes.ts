@@ -26,7 +26,7 @@ const SWATCH_ROWS = 0.7;
 const SWATCH_GAP_COLUMNS = 0.6;
 const LEFT_COLUMNS: Readonly<Record<WorldRowKind, number>> = {group: 0, steps: 1, component: 1, field: 2, note: 1};
 const LABEL_INK: Readonly<Record<WorldRowKind, string>> = {group: "text", steps: "quiet", component: "strong", field: "quiet", note: "quiet"};
-const CHOSEN_INK = "accent";
+const CHOSEN_INK = "marked";
 
 interface RowNodes {
     readonly entity: Entity;

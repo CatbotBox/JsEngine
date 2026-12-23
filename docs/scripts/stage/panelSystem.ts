@@ -98,7 +98,7 @@ export class ReaderPanelSystem extends ReaderSystem {
         if (problem !== undefined) return {text: problemMessage(problem), ink: "accent", isUrgent: true};
         if (running === undefined && this._loadingMs > MS_BEFORE_LOADING_IS_SAID) return {text: LOADING_MESSAGE, ink: "quiet", isUrgent: false};
         if (word !== NO_WORD && running !== undefined && type !== undefined) {
-            return {text: countMessage(running.entitiesWith(type, ENABLED_ENTITIES).length, word), ink: "accent", isUrgent: true};
+            return {text: countMessage(running.entitiesWith(type, ENABLED_ENTITIES).length, word), ink: "marked", isUrgent: true};
         }
         if (isPaused) return {text: PAUSED_MESSAGE, ink: "quiet", isUrgent: false};
         if (hasKeys) return {text: isTouched ? "" : KEYS_MESSAGE, ink: "text", isUrgent: false};
