@@ -2,14 +2,13 @@ import {existsSync} from "fs";
 import {contentTypeOf, distFileFor, ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
 import {createProjectServer, LaterPairingCodes, LOOPBACK_HOSTNAMES, locateBun, startProjectSharing} from "../../editor/desktop";
 import type {ProjectServer, ProjectSharingSettings, SiteResponder} from "../../editor/desktop";
-import {MAX_COLLAB_MESSAGE_BYTES} from "../../editor/project/collabProtocol";
-import {BunWebSocketUpgrades} from "../../hosts/server";
 import {DEV_EVENTS_PATH} from "../../hosts/web/devReload";
 import {CliError} from "../cliArguments";
 import {builtProjectSite} from "../projectSites";
 import {REPO_ROOT, repoRelative, webDistOf} from "../repoPaths";
 import {buildArguments, watchAndRebuild, watchedDirectories, watchedLabel} from "./devRebuild";
 import {DevSiteGenerator} from "./devSiteGenerator";
+import {servingProjectSessions} from "./projectSessionServing";
 import {errorText} from "../../engine/debugging/errorText";
 
 export const ServedReach = {
@@ -40,12 +39,6 @@ const LOOPBACK_ADDRESSES: readonly string[] = ["127.0.0.1", "::1"];
 const ALL_INTERFACES = "0.0.0.0";
 const MAX_IDLE_TIMEOUT_SECONDS = 255;
 const PATH_SEPARATOR = "/";
-const UPGRADE_HEADER = "upgrade";
-const WEBSOCKET_UPGRADE = "websocket";
-
-function isWebSocketUpgrade(request: Request): boolean {
-    return request.headers.get(UPGRADE_HEADER)?.toLowerCase() === WEBSOCKET_UPGRADE;
-}
 
 function browserOpenCommand(url: string): string[] {
     if (process.platform === "win32") return ["rundll32", "url.dll,FileProtocolHandler", url];
@@ -90,21 +83,10 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
         }
         return new Response(Bun.file(path), {headers: {...headers, "Content-Type": contentTypeOf(path)}});
     };
-    const upgrades = new BunWebSocketUpgrades({maxMessageBytes: MAX_COLLAB_MESSAGE_BYTES});
-    const respondOrUpgrade = async (request: Request, server: Bun.Server): Promise<Response | undefined> => {
-        if (projectServer === undefined || !isWebSocketUpgrade(request) || !projectServer.isSessionPath(new URL(request.url))) return await respond(request);
-        const accept = projectServer.sessionJoin(request);
-        return accept instanceof Response ? accept : upgrades.accept(request, server, accept);
-    };
+    const {fetch, websocket} = servingProjectSessions(projectServer, respond);
     const serveOn = (hostname: string): boolean => {
         try {
-            Bun.serve({
-                port,
-                hostname,
-                idleTimeout: MAX_IDLE_TIMEOUT_SECONDS,
-                fetch: respondOrUpgrade,
-                websocket: upgrades.handlers,
-            });
+            Bun.serve({port, hostname, idleTimeout: MAX_IDLE_TIMEOUT_SECONDS, fetch, websocket});
             return true;
         } catch (error) {
             console.warn(`could not listen on ${hostname} port ${port}: ${errorText(error)}`);
