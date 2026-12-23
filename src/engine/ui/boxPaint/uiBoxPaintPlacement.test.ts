@@ -53,7 +53,7 @@ describe("placeUiBoxPaint", () => {
 
     test("a hairline without a colour places nothing, and a box without a corner radius is square", () => {
         const painter = new UiBoxPaintPainter().configure(boxPaintOf({hairlineEdges: "all"}), NO_BOX, NO_UI_STATE, WIDTH_UNITS, HEIGHT_UNITS);
-        expect([painter.drawsAnything, placed(painter)]).toEqual([false, []]);
+        expect([painter.drawsAnything, placed(painter), painter.widthUnits, painter.heightUnits]).toEqual([false, [], WIDTH_UNITS, HEIGHT_UNITS]);
         expect(placed(painterOf({fillColor: TextColor.packedRgb(FILL_RGB)}))).toEqual([`fill 16,16,96,64 r0 ${FILL_RGB.toString(16)} 1`]);
     });
 });

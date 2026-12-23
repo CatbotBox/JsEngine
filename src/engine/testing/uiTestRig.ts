@@ -35,6 +35,7 @@ export const CTRL_SHIFT: Modifiers = {...CTRL, shift: true};
 export interface UiTestWorld {
     readonly world: World;
     readonly entityManager: EntityManager;
+    readonly camera: Entity;
     readonly screenSize: ScreenSize;
 }
 
@@ -56,10 +57,10 @@ export function createUiTestWorld(systems: readonly SystemCtor<System>[], screen
     const world = new World({platform: new MemoryPlatform()});
     createSystems(world, systems);
     const entityManager = world.entityManager;
-    const screenSize = componentOf(entityManager, entityManager.createEntity("camera", [new Camera()]), ScreenSize);
+    const camera = entityManager.createEntity("camera", [new Camera()]), screenSize = componentOf(entityManager, camera, ScreenSize);
     screenSize.x = screenWidth;
     screenSize.y = screenHeight;
-    return {world, entityManager, screenSize};
+    return {world, entityManager, camera, screenSize};
 }
 
 export function stepWith(world: World, events: readonly InputEvent[], stepMs?: number): void {
@@ -167,6 +168,10 @@ export function pointerAt(type: "pointerDown" | "pointerUp" | "pointerMove", x: 
 
 export function clickAt(x: number, y: number, button: PointerButton = PointerButton.Left, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
     return [{type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button, x, y, ...modifiers}, {type: "pointerUp", button, x, y, ...modifiers}];
+}
+
+export function wheelAt(x: number, y: number, delta: number): InputEvent {
+    return {type: "wheel", delta, x, y, ...NO_MODIFIERS};
 }
 
 export function drawnCommandsOf(list: UiDrawList): DrawnCommand[] {

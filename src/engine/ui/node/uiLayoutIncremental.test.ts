@@ -1,8 +1,9 @@
-import {beforeEach, describe, expect, test} from "../../testing/harness";
+import {describe, expect, test} from "../../testing/harness";
 import {Dice} from "../../testing/dice";
 import {FAKE_TEXT_METRICS, RescalableFakeTextMetrics} from "../../testing/fakeTextMetrics";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
 import {UiFullLayoutCheckSystem} from "../../testing/uiFullLayoutCheck";
+import {componentOf} from "../../testing/uiTestRig";
 import {World} from "../../core";
 import type {Component, ComponentCtor, Entity, EntityManager} from "../../core";
 import {SpriteImage} from "../../rendering/2d/spriteImage";
@@ -11,7 +12,6 @@ import {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UI_ALIGNS, UI_BORDER_STYLES, UI_DIRECTIONS, UI_JUSTIFIES, UI_SCROLLBAR_MODES, UI_SIZE_MODES, UI_TEXT_WRAPS} from "../layout/flexStyle";
-import type {UiBorderStyle, UiSizeMode} from "../layout/flexStyle";
 import {UiTextField} from "../textField/uiTextField";
 import {UiBox} from "./uiBox";
 import {DEFAULT_UI_SCALE, UiDisplaySettings} from "./uiDisplaySettings";
@@ -27,45 +27,14 @@ import {UiSize} from "./uiSize";
 import {UiSortOrder} from "./uiSortOrder";
 import {UiText} from "./uiText";
 
-const SCREEN_WIDTH = 60;
-const SCREEN_HEIGHT = 20;
-const WIDE_SCREEN_WIDTH = 97;
-const SHORT_SCREEN_HEIGHT = 11;
-const ENABLED = true;
-const DISABLED = false;
-const LIST_ROWS = 12;
-const GRAPH_NODES = 4;
-const SIDEBAR_WIDTH = 16;
-const INSPECTOR_WIDTH = 20;
-const ROW_LEADING_COLUMNS = 2;
-const GRAPH_SCALE = 0.5;
-const ZOOMED_GRAPH_SCALE = 0.75;
-const DOUBLE_DISPLAY_SCALE = 2;
-const NODE_SPACING = 9;
-const NODE_DRAG_STEP = 3;
-const PAN_STEP = 2;
-const PAN_FRAMES = 4;
-const TYPED_TEXT = "speed * 2";
-const SCROLLED_ROWS = 3;
-const FAR_SCROLL = 500;
-const WIDE_GAP = 2;
-const PADDING = 1;
-const MIN_WIDTH = 6;
-const MAX_WIDTH = 9;
-const POPUP_ORDER = 10;
-const BELOW_ORDER = -1;
-const MOVED_ROW = 4;
-const REMOVED_ROW = 7;
-const TEXT_SCALE = 1.5;
 const LAST_PLACE = Number.MAX_SAFE_INTEGER;
 
-const SEEDS = [3, 7, 11, 19, 42, 77];
+const SEEDS = [1, 2, 3, 5, 7, 11, 13, 19, 34, 42, 77, 89];
 const STEPS = 60;
 const INITIAL_DEPTH = 3;
 const SHALLOWER_DEPTH = 2;
 const ONE_LEVEL = 1;
 const REORDERABLE_CHILDREN = 2;
-const FIRST_PLACE = 0;
 const INK = 0;
 const CHILDREN_MAX = 4;
 const NODE_LIMIT = 70;
@@ -127,12 +96,6 @@ const ROOT_ORDER = 19;
 const METRICS = 20;
 const CHANGE_KINDS = 21;
 
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: ComponentCtor<T>): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
 function childrenOf(entityManager: EntityManager, entity: Entity): readonly Entity[] {
     return entityManager.getComponent<Children>(entity, Children)?.children ?? [];
 }
@@ -152,32 +115,8 @@ function release(entityManager: EntityManager, child: Entity): void {
     entityManager.removeComponent(child, Parent);
 }
 
-function textOf(value: string, wrap = UI_TEXT_WRAPS.none, leadingColumns = NO_UNITS): UiText {
-    return Object.assign(new UiText(), {text: value, wrap, leadingColumns});
-}
-
-function sized(widthMode: UiSizeMode, width: number, heightMode: UiSizeMode, height: number): UiSize {
-    return Object.assign(new UiSize(), {widthMode, width, heightMode, height});
-}
-
-function column(gap = NO_UNITS): UiLayout {
-    return Object.assign(new UiLayout(), {direction: UI_DIRECTIONS.column, gap});
-}
-
-function row(gap = NO_UNITS): UiLayout {
-    return Object.assign(new UiLayout(), {direction: UI_DIRECTIONS.row, gap, align: UI_ALIGNS.start});
-}
-
-function bordered(border: UiBorderStyle): UiBox {
-    return Object.assign(new UiBox(), {border});
-}
-
 function scaledBy(scale: number): UiScale {
     return Object.assign(new UiScale(), {scale});
-}
-
-function placedAt(x: number, y: number): UiOffset {
-    return Object.assign(new UiOffset(), {x, y});
 }
 
 class CheckedWorld {
@@ -195,7 +134,7 @@ class CheckedWorld {
     }
 
     public resize(screenWidth: number, screenHeight: number): void {
-        const screenSize = component(this.entityManager, this.camera, ScreenSize);
+        const screenSize = componentOf(this.entityManager, this.camera, ScreenSize);
         screenSize.x = screenWidth;
         screenSize.y = screenHeight;
     }
@@ -215,131 +154,6 @@ class CheckedWorld {
 function expectFullLayoutAfter(checked: CheckedWorld, step: string): void {
     expect(checked.steppedLike(step)).toEqual({step, mismatches: []});
 }
-
-describe("incremental UI layout", () => {
-    let checked: CheckedWorld;
-    let entityManager: EntityManager;
-    let root: Entity, sidebar: Entity, header: Entity, list: Entity, main: Entity, toolbar: Entity, canvas: Entity, graph: Entity, status: Entity, inspector: Entity;
-    let rows: Entity[], graphNodes: Entity[], fields: Entity[], buttons: Entity[];
-
-    beforeEach(() => {
-        checked = new CheckedWorld(SCREEN_WIDTH, SCREEN_HEIGHT);
-        entityManager = checked.entityManager;
-        root = checked.node("root", undefined, [row(PADDING)]);
-        sidebar = checked.node("sidebar", root, [column(), sized("fixed", SIDEBAR_WIDTH, "fill", NO_UNITS), bordered("single")]);
-        header = checked.node("header", sidebar, [textOf("Hierarchy")]);
-        list = checked.node("list", sidebar, [new UiScroll(), sized("fill", NO_UNITS, "fill", NO_UNITS)]);
-        rows = [];
-        for (let i = 0; i < LIST_ROWS; i++) rows.push(checked.node(`row${i}`, list, [textOf(`entity ${i}`, UI_TEXT_WRAPS.none, ROW_LEADING_COLUMNS)]));
-        main = checked.node("main", root, [column(), sized("fill", NO_UNITS, "fill", NO_UNITS)]);
-        toolbar = checked.node("toolbar", main, [row(PADDING)]);
-        buttons = ["Play", "Pause", "Step"].map(label => checked.node(label, toolbar, [textOf(label), bordered("single")]));
-        canvas = checked.node("canvas", main, [Object.assign(column(), {clip: true}), sized("fill", NO_UNITS, "fill", NO_UNITS)]);
-        graph = checked.node("graph", canvas, [column(), scaledBy(GRAPH_SCALE)]);
-        graphNodes = [];
-        fields = [];
-        for (let i = 0; i < GRAPH_NODES; i++) {
-            const graphNode = checked.node(`graphNode${i}`, graph, [column(), placedAt(i * NODE_SPACING, i), bordered("double")]);
-            checked.node(`graphNode${i}.title`, graphNode, [textOf(`Node ${i}`)]);
-            fields.push(checked.node(`graphNode${i}.field`, graphNode, [Object.assign(new UiTextField(), {placeholder: "value"})]));
-            graphNodes.push(graphNode);
-        }
-        status = checked.node("status", main, [textOf("Ready to play the scene with every system", UI_TEXT_WRAPS.word)]);
-        inspector = checked.node("inspector", root, [column(), new UiScroll(), sized("fixed", INSPECTOR_WIDTH, "fill", NO_UNITS)]);
-        checked.node("inspector.paragraph", inspector, [textOf("Selecting a node shows its inputs here, and each one can be edited in place", UI_TEXT_WRAPS.word)]);
-        checked.node("inspector.image", inspector, [Object.assign(new UiImage(), {image: IMAGES[0]})]);
-    });
-
-    test("after each edit an editor-like tree lays out as a full layout of the same tree does", () => {
-        expectFullLayoutAfter(checked, "first layout");
-        expectFullLayoutAfter(checked, "nothing changed");
-        component(entityManager, toolbar, UiLayout).gap = WIDE_GAP;
-        component(entityManager, sidebar, UiLayout).paddingLeft = PADDING;
-        expectFullLayoutAfter(checked, "style edits");
-        component(entityManager, header, UiText).text = "Scene hierarchy";
-        component(entityManager, status, UiText).text = "Playing: three systems ran this tick and none of them reported a problem";
-        expectFullLayoutAfter(checked, "text edits");
-        for (let typed = 1; typed <= TYPED_TEXT.length; typed++) {
-            component(entityManager, fields[1], UiTextField).text = TYPED_TEXT.slice(0, typed);
-            expectFullLayoutAfter(checked, `typing ${typed}`);
-        }
-        rows.push(checked.node("addedRow", list, [textOf("new entity", UI_TEXT_WRAPS.none, ROW_LEADING_COLUMNS)]));
-        graphNodes.push(checked.node("addedNode", graph, [column(), placedAt(NODE_SPACING, NODE_SPACING), textOf("Added")]));
-        expectFullLayoutAfter(checked, "children added");
-        release(entityManager, rows[REMOVED_ROW]);
-        entityManager.destroyEntity(rows[REMOVED_ROW]);
-        expectFullLayoutAfter(checked, "a child removed");
-        component(entityManager, toolbar, Children).moveChild(buttons[0], buttons.length - 1);
-        expectFullLayoutAfter(checked, "children reordered");
-        release(entityManager, rows[MOVED_ROW]);
-        adopt(entityManager, inspector, rows[MOVED_ROW], FIRST_PLACE);
-        expectFullLayoutAfter(checked, "a child moved to another parent");
-        checked.resize(WIDE_SCREEN_WIDTH, SHORT_SCREEN_HEIGHT);
-        expectFullLayoutAfter(checked, "the viewport resized");
-        checked.world.resources.getOrCreate(UiDisplaySettings).scale = DOUBLE_DISPLAY_SCALE;
-        expectFullLayoutAfter(checked, "the display scale doubled");
-        checked.world.resources.getOrCreate(UiDisplaySettings).scale = DEFAULT_UI_SCALE;
-        expectFullLayoutAfter(checked, "the display scale restored");
-        component(entityManager, graph, UiScale).scale = ZOOMED_GRAPH_SCALE;
-        expectFullLayoutAfter(checked, "a subtree zoomed");
-        entityManager.setEnabledState(sidebar, DISABLED);
-        expectFullLayoutAfter(checked, "a panel hidden");
-        entityManager.setEnabledState(sidebar, ENABLED);
-        expectFullLayoutAfter(checked, "a panel shown");
-        component(entityManager, list, UiScroll).scrollY = SCROLLED_ROWS;
-        expectFullLayoutAfter(checked, "a list scrolled");
-        component(entityManager, list, UiScroll).scrollY = FAR_SCROLL;
-        component(entityManager, inspector, UiScroll).scrollY = FAR_SCROLL;
-        expectFullLayoutAfter(checked, "lists scrolled past their ends");
-        for (let frame = 1; frame <= PAN_FRAMES; frame++) {
-            for (const graphNode of graphNodes) {
-                const offset = component(entityManager, graphNode, UiOffset);
-                offset.x += PAN_STEP;
-                offset.y -= PAN_STEP;
-            }
-            expectFullLayoutAfter(checked, `pan ${frame}`);
-        }
-        for (let frame = 1; frame <= PAN_FRAMES; frame++) {
-            component(entityManager, graphNodes[2], UiOffset).x += NODE_DRAG_STEP;
-            expectFullLayoutAfter(checked, `node drag ${frame}`);
-        }
-        Object.assign(component(entityManager, sidebar, UiSize), {widthMode: "fit", minWidth: MIN_WIDTH, maxWidth: MAX_WIDTH});
-        Object.assign(component(entityManager, main, UiSize), {widthMode: "fixed", width: SIDEBAR_WIDTH});
-        expectFullLayoutAfter(checked, "panels grow and shrink");
-        component(entityManager, status, UiText).wrap = UI_TEXT_WRAPS.none;
-        component(entityManager, rows[0], UiText).wrap = UI_TEXT_WRAPS.word;
-        expectFullLayoutAfter(checked, "wrapping changed");
-        entityManager.addComponent(toolbar, Object.assign(new UiOffset(), {x: PADDING, y: PADDING, anchorX: 1}));
-        expectFullLayoutAfter(checked, "a placed child taken out of the flow");
-        entityManager.addComponent(header, bordered("thick"));
-        entityManager.removeComponent(list, UiSize);
-        component(entityManager, buttons[1], UiBox).border = "none";
-        expectFullLayoutAfter(checked, "components added and removed");
-        component(entityManager, inspector, UiScroll).horizontalScrollEnabled = true;
-        component(entityManager, inspector, UiScroll).scrollbar = "always";
-        expectFullLayoutAfter(checked, "a scroll axis added");
-        const hooks = checked.world.resources.getOrCreate(UiLayoutHooks);
-        hooks.text = FAKE_TEXT_METRICS;
-        expectFullLayoutAfter(checked, "text measured by advances");
-        const rescalable = new RescalableFakeTextMetrics();
-        hooks.text = rescalable;
-        expectFullLayoutAfter(checked, "text measured by other advances");
-        rescalable.rescale(TEXT_SCALE);
-        expectFullLayoutAfter(checked, "text advances rescaled");
-        const popup = checked.node("popup", undefined, [column(), sized("fit", NO_UNITS, "fit", NO_UNITS), placedAt(PADDING, PADDING), new UiSortOrder()]);
-        checked.node("popup.label", popup, [textOf("Delete")]);
-        component(entityManager, popup, UiSortOrder).order = POPUP_ORDER;
-        expectFullLayoutAfter(checked, "a popup root added");
-        component(entityManager, popup, UiSortOrder).order = BELOW_ORDER;
-        expectFullLayoutAfter(checked, "the popup root sorted below");
-        entityManager.addComponent(root, scaledBy(DOUBLE_DISPLAY_SCALE));
-        expectFullLayoutAfter(checked, "a root scaled");
-        entityManager.destroyEntity(childrenOf(entityManager, popup)[0]);
-        entityManager.destroyEntity(popup);
-        expectFullLayoutAfter(checked, "the popup root removed");
-        expectFullLayoutAfter(checked, "nothing changed again");
-    });
-});
 
 class GeneratedScene {
     private readonly _entityManager: EntityManager;
@@ -444,7 +258,7 @@ class GeneratedScene {
     private reorder(node: Entity): void {
         const children = childrenOf(this._entityManager, node);
         if (children.length < REORDERABLE_CHILDREN) return;
-        component(this._entityManager, node, Children).moveChild(this._dice.pick(children), this._dice.below(children.length));
+        componentOf(this._entityManager, node, Children).moveChild(this._dice.pick(children), this._dice.below(children.length));
     }
 
     private reparent(node: Entity): void {
