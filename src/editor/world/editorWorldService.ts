@@ -331,6 +331,7 @@ export class EditorWorldService {
         this.gate.suspend();
         this.queryAccess.attach();
         this.world.onStopped.add(this.onWorldStopped);
+        this.world.keepsEntitiesWhenStopped = true;
         this.setSystemErrorHandler(this.errorReporter);
         this.consoleForwarder.attach();
         this.blueprints.attach();
@@ -345,6 +346,7 @@ export class EditorWorldService {
         this.endTweenPreview();
         this.stopLoop();
         this.world.onStopped.remove(this.onWorldStopped);
+        this.world.keepsEntitiesWhenStopped = false;
         this.setSystemErrorHandler(WORLD_STOPS_ON_SYSTEM_ERRORS);
         this.world.resources.tryGet(DataAssets)?.onSchemaChanged.remove(this.onDataAssetSchemaChanged);
         this.consoleForwarder.detach();
