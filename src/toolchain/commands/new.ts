@@ -34,6 +34,6 @@ export async function newCommand(args: readonly string[]): Promise<CommandResult
     if (!projectResolvesEngine(folder)) await linkProject(folder);
     reportGeneratedFiles(writeGeneratedFiles(folder), "regenerate", SKIP_UP_TO_DATE_LINES);
     console.log(`created ${name.trim()} in ${given} from the ${NEW_PROJECT_TEMPLATE_LABELS[template]} template`);
-    console.log(`run it with jsengine run --project ${given}, or edit it with jsengine edit --app --project ${given}`);
+    console.log(`run it with jsengine run --project ${given}, or edit it with jsengine edit --project ${given}`);
     return EXIT_SUCCESS;
 }

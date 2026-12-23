@@ -48,14 +48,12 @@ import {APP_ICON_DIRECTORY, APP_ICON_ICO_FILE, projectIconFilePath} from "./wind
 
 export interface WebBuildOptions {
     readonly prod: boolean;
-    readonly withEditor: boolean;
     readonly target: HostTarget;
     readonly project?: string;
     readonly regenerate: boolean;
 }
 
 const WEB = join(SOURCE_ROOT, "hosts", "web");
-const EDITOR_LAUNCH = join(SOURCE_ROOT, "editor", "launch");
 
 type BundleRole = "game" | "editor";
 
@@ -90,7 +88,6 @@ interface FirstLoad {
     readonly upFront: readonly AssetManifestFile[];
 }
 
-const SITE_ROOT = "";
 const SITE_PATH_SEPARATOR = "/";
 const SITE_PAGE = "index.html";
 const LANDING_PAGE = "index.html";
@@ -101,9 +98,7 @@ const HOST_HEADERS_FILE = "_headers";
 const ROOT_STATIC_FILES: readonly string[] = [HOST_HEADERS_FILE];
 const SHOWCASE_STATIC_FILES: readonly string[] = [LANDING_PAGE, ISOLATION_SCRIPT];
 const PROJECT_STATIC_FILES: readonly string[] = [PAGE_STYLESHEET, ISOLATION_SCRIPT];
-const EDITOR_STATIC_FILES: readonly string[] = ["editor.html", "editor.css", "editorStart.css"];
 const EDITOR_ROLE: BundleRole = "editor";
-const EDITOR_ENTRY: EntryPoint = {source: join(EDITOR_LAUNCH, "editor.ts"), output: "editor", siteFolder: SITE_ROOT, backend: "pixels", role: EDITOR_ROLE};
 const DEFAULT_BUNDLE_ROLE: BundleRole = "game";
 const SAME_FOLDER = "";
 const WEB_TARGET: ProjectTarget = "web";
@@ -211,7 +206,7 @@ class WebSiteBuild {
 
     public constructor(private readonly options: WebBuildOptions, private readonly projects: readonly SiteProject[], private readonly showcase: boolean) {
         this.out = webDistOf(options.prod);
-        this.entries = [...projects.flatMap(projectEntries), ...(options.withEditor ? [EDITOR_ENTRY] : [])];
+        this.entries = projects.flatMap(projectEntries);
     }
 
     public async run(): Promise<TargetFeatureReport> {
@@ -232,8 +227,7 @@ class WebSiteBuild {
         this.report(built);
         for (const warning of this.audioClipWarnings(built)) console.warn(`warning: ${warning}`);
         const editorBundles = this.entries.filter(entry => roleOf(entry) === EDITOR_ROLE).length;
-        console.log(`guard OK: ${this.entries.length - editorBundles} game bundles free of "${EDITOR_MESSAGE_TYPE}", ${editorBundles} editor bundles carry it`
-            + (this.options.withEditor ? "" : " (editor page and bundles skipped: --prod without --with-editor)"));
+        console.log(`guard OK: ${this.entries.length - editorBundles} game bundles free of "${EDITOR_MESSAGE_TYPE}", ${editorBundles} editor bundles carry it`);
         return targetFeatureReport(this.options.target, checkBundleFeatures(this.featureChecks));
     }
 
@@ -288,7 +282,6 @@ class WebSiteBuild {
             copyInto(WEB, SHOWCASE_STATIC_FILES, this.out);
             copyFileSync(join(APP_ICON_DIRECTORY, APP_ICON_ICO_FILE), join(this.out, FAVICON_FILE));
         }
-        if (this.options.withEditor) copyInto(EDITOR_LAUNCH, EDITOR_STATIC_FILES, this.out);
         writeFileSync(join(this.out, GITHUB_PAGES_NO_JEKYLL), "");
     }
 

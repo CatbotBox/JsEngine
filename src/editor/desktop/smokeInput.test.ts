@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {keyEventsOfChord, mouseEventOfHover, mouseEventsOfClick, mouseEventsOfDrag} from "./smokeInput";
+import {keyEventsOfChord, mouseEventsOfClick} from "./smokeInput";
 
 describe("keyEventsOfChord", () => {
     test("a shortcut presses its modifiers with the key and types nothing", () => {
@@ -31,25 +31,12 @@ describe("keyEventsOfChord", () => {
     });
 });
 
-describe("mouse events", () => {
-    test("a click moves to the rounded point, then presses and releases there once", () => {
-        expect(mouseEventsOfClick(10.4, 20.6, "right")).toEqual([
-            {type: "mouseMove", x: 10, y: 21, button: "right", clickCount: 0, modifiers: []},
-            {type: "mouseDown", x: 10, y: 21, button: "right", clickCount: 1, modifiers: []},
-            {type: "mouseUp", x: 10, y: 21, button: "right", clickCount: 1, modifiers: []},
+describe("mouseEventsOfClick", () => {
+    test("moves to the point, then presses and releases there once", () => {
+        expect(mouseEventsOfClick(10, 21)).toEqual([
+            {type: "mouseMove", x: 10, y: 21, button: "left", clickCount: 0, modifiers: []},
+            {type: "mouseDown", x: 10, y: 21, button: "left", clickCount: 1, modifiers: []},
+            {type: "mouseUp", x: 10, y: 21, button: "left", clickCount: 1, modifiers: []},
         ]);
-    });
-
-    test("a hover only moves", () => {
-        expect(mouseEventOfHover(3.5, 4.2)).toEqual({type: "mouseMove", x: 4, y: 4, button: "left", clickCount: 0, modifiers: []});
-    });
-
-    test("a drag presses at the start, moves in steps with the left button held, and releases at the end", () => {
-        const events = mouseEventsOfDrag(10, 20, 90, 60);
-        expect(events.map(event => event.type)).toEqual(["mouseMove", "mouseDown", ...Array.from({length: 8}, () => "mouseMove"), "mouseUp"]);
-        expect(events[1]).toEqual({type: "mouseDown", x: 10, y: 20, button: "left", clickCount: 1, modifiers: []});
-        expect(events[2]).toEqual({type: "mouseMove", x: 20, y: 25, button: "left", clickCount: 0, modifiers: ["leftbuttondown"]});
-        expect(events[events.length - 2]).toEqual({type: "mouseMove", x: 90, y: 60, button: "left", clickCount: 0, modifiers: ["leftbuttondown"]});
-        expect(events[events.length - 1]).toEqual({type: "mouseUp", x: 90, y: 60, button: "left", clickCount: 1, modifiers: []});
     });
 });
