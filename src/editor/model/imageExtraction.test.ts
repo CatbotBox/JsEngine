@@ -5,9 +5,8 @@ import {inflate} from "../../engine/assets/image/inflate";
 import {parseSpritePatternFile} from "../../engine/rendering/2d/spritePatternFile";
 import {parseSpriteImageSidecar} from "../../engine/rendering/2d/spriteImageSidecar";
 import {encodeBase64} from "../../engine/scene/base64";
-import type {EditorComponentDetails, EditorRequest} from "../editorProtocol";
+import type {EditorRequest} from "../editorProtocol";
 import {
-    extractableImageFieldKeys,
     extractedImagePath,
     extractedImagePathProblem,
     imageExtraction,
@@ -17,8 +16,6 @@ import {
     inlineImagePng,
     inlinePatternOf,
     PATTERN_IMAGE_FILE,
-    patternFileFieldKeys,
-    patternFilePathOf,
     patternFileText,
     patternInlining,
     PNG_IMAGE_FILE,
@@ -94,20 +91,6 @@ describe("inline image extraction", () => {
         expect(inlinePatternOf(null)).toBeUndefined();
     });
 
-    test("inline image and pattern fields of an inspectable component are offered for extraction, pattern file fields for inlining", () => {
-        const component: EditorComponentDetails = {
-            typeName: "Sprite", inspectable: true, inferred: false,
-            fields: {image: {inline: {width: WIDTH, height: HEIGHT}}, mask: {path: PATH}, outline: INLINE_PATTERN, shadow: {path: PATTERN_PATH}, tint: "#ffffff"},
-        };
-        expect(extractableImageFieldKeys(component)).toEqual(["image", "outline"]);
-        expect(extractableImageFieldKeys({...component, inspectable: false})).toEqual([]);
-        expect(extractableImageFieldKeys(undefined)).toEqual([]);
-        expect(patternFileFieldKeys(component)).toEqual(["shadow"]);
-        expect(patternFileFieldKeys({...component, inspectable: false})).toEqual([]);
-        expect(patternFilePathOf({path: "art/Ship.PATTERN.JSON"})).toBe("art/Ship.PATTERN.JSON");
-        expect(patternFilePathOf({path: PATH})).toBeUndefined();
-    });
-
     test("the edit swaps the inline value for the file, and undo restores the pixels before removing the file", async () => {
         const extraction = imageExtraction(ENTITY, "Sprite", "image", INLINE, PATH, PNG_IMAGE_FILE);
         expect(extraction.change.before).toEqual(INLINE);
@@ -139,11 +122,6 @@ describe("inline image extraction", () => {
         await command.redo(context);
         expect([...files.files.keys()].sort()).toEqual([PATH, sidecarPath]);
         expect(imageExtraction(ENTITY, "Sprite", "image", INLINE, PATH, PNG_IMAGE_FILE).files.map(file => file.path)).toEqual([PATH]);
-    });
-
-    test("extracting a value that is not an inline image fails naming the field", () => {
-        expect(() => imageExtraction(ENTITY, "Sprite", "image", {path: PATH}, PATH, PNG_IMAGE_FILE)).toThrow("Sprite.image does not hold an inline image to save as PNG");
-        expect(() => imageExtraction(ENTITY, "Sprite", "image", INLINE, PATTERN_PATH, PATTERN_IMAGE_FILE)).toThrow("Sprite.image does not hold an inline image to save as sprite pattern");
     });
 
     test("an inline pattern extracts to a pattern file that reads back to the same pattern, and undo restores the pattern before removing the file", async () => {

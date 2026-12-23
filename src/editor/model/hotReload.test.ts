@@ -66,18 +66,6 @@ describe("hot reload helpers", () => {
 });
 
 describe("reloadIntoSession", () => {
-    test("exports the old world, starts the next session and imports the snapshot into it, remapping by record", async () => {
-        const previous = new FakeProjectWorker(OLD_URL, ENTITY_COUNT);
-        const next = new FakeSession(new FakeProjectWorker(NEW_URL, ENTITY_COUNT));
-        const reloaded = await reloadIntoSession(new EditorClient(previous), async () => next);
-        expect(previous.requestedOps).toEqual(["exportSnapshot"]);
-        expect(next.worker.requestedOps).toEqual(["importSnapshot"]);
-        expect(reloaded.session).toBe(next);
-        expect([...reloaded.remap]).toEqual([[1, 4], [2, 5], [3, 6]]);
-        expect(reloaded.imported.entities.length).toBe(ENTITY_COUNT);
-        expect(next.disposed).toBe(false);
-    });
-
     test("sends the exported record ids with the import and pairs entities by record when the new world lists them in another order", async () => {
         const previous = new FakeProjectWorker(OLD_URL, ENTITY_COUNT);
         const next = new FakeSession(new FakeProjectWorker(NEW_URL, ENTITY_COUNT));

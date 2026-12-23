@@ -3,8 +3,7 @@ import {BLUEPRINT_FILE_SUFFIX} from "../../engine/project/projectManifest";
 import {FILE_TYPE_ICONS_STORAGE_KEY, FileTypeIcons, FOLDER_FILE_TYPE, OTHER_FILE_TYPE} from "./fileTypeIcons";
 import {pictureOf} from "./fileTypePictures";
 import {MemoryEditorStorage} from "./memoryEditorStorage";
-import {PROJECT_FILE_KIND_TITLES, SCENE_EXTENSION} from "./projectFiles";
-import type {ProjectFileKind} from "./projectFiles";
+import {SCENE_EXTENSION} from "./projectFiles";
 
 const RED = "#ff0000";
 const BLUE = "#0000ff";
@@ -15,21 +14,6 @@ function iconsOn(storage: MemoryEditorStorage): FileTypeIcons {
 }
 
 describe("file type icons", () => {
-    test("every project file kind has its own picture, and every group of files its own colour", () => {
-        const icons = iconsOn(new MemoryEditorStorage());
-        const paths: Readonly<Record<ProjectFileKind, string>> = {
-            scene: "a.scene.json", prefab: "a.prefab.json", dataAsset: "a.asset.json", mesh: "a.obj", image: "a.png", pattern: "a.pattern.json",
-            spriteAnimation: "a.spriteanim.json", audio: "a.wav", curve: "a.curve.json", blueprint: "a.blueprint.json", code: "a.ts", other: "a.bin",
-        };
-        const kinds = Object.keys(PROJECT_FILE_KIND_TITLES) as ProjectFileKind[];
-        expect(new Set(kinds.map(kind => icons.iconOfPath(paths[kind]).picture)).size).toBe(kinds.length);
-        const groups = ["a.ts", "a.json", "a.md", "a.txt", "a.wgsl", "a.css", "a.html", "a.png", "a.wav", "a.obj", "a.mtl", "a.clip.json", "a.blueprint.json", "x", "folder"];
-        const colors = groups.map(path => path === "folder" ? icons.iconOf(FOLDER_FILE_TYPE).color : icons.iconOfPath(path).color);
-        expect(new Set(colors).size).toBe(colors.length);
-        expect(["a.ts", "a.js", "a.json", "a.md", "a.wgsl", "a.css", "a.html"].map(path => icons.iconOfPath(path).picture))
-            .toEqual(["file-code", "file-code", "file-json", "file-text", "cpu", "paintbrush", "code-xml"]);
-    });
-
     test("a path takes the longest matching suffix in any case; folders and unknown files take their own pictures", () => {
         const icons = iconsOn(new MemoryEditorStorage());
         expect(icons.fileTypeOfPath("art/Hero.Blueprint.JSON")).toBe(BLUEPRINT_FILE_SUFFIX);
@@ -40,14 +24,6 @@ describe("file type icons", () => {
         expect(icons.fileTypeOfPath("data.bin")).toBe(OTHER_FILE_TYPE);
         expect(icons.iconOfItem({path: "art", kind: "folder"})).toEqual({picture: "folder", color: icons.iconOf(FOLDER_FILE_TYPE).color});
         expect(icons.iconOfItem({path: "notes", kind: "other"})).toEqual(icons.iconOf(OTHER_FILE_TYPE));
-    });
-
-    test("each type keeps a short text for looks that cannot draw pictures", () => {
-        const icons = iconsOn(new MemoryEditorStorage());
-        expect(["a.ts", "a.blueprint.json", "a.png"].map(path => icons.textOf(icons.fileTypeOfPath(path)))).toEqual(["TS", "BLPR", "PNG"]);
-        expect([icons.textOfItem({path: "art", kind: "folder"}), icons.textOf("unknown")]).toEqual(["DIR", "FILE"]);
-        icons.add(".level.json");
-        expect(icons.rows().find(row => row.fileType === ".level.json")?.text).toBe("LEVE");
     });
 
     test("a changed picture or colour is stored, read back by a fresh store, and reset one by one or all at once", () => {

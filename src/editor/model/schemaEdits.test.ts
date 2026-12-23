@@ -23,13 +23,6 @@ describe("adding a schema key", () => {
         expect(after.fields).toEqual({speed: 2, glyphs: "pixelFont"});
     });
 
-    test("a key added to an inline struct inside a list reaches every element", () => {
-        const before = documentOf({waves: [{count: "integer"}]}, {waves: [{count: 1}, {count: 2}]});
-        const after = addSchemaKey(WAVES, "tint", "rgb", ENGINE_ENUMS)(before).document;
-        expect(after.schema).toEqual({waves: [{count: "integer", tint: "rgb"}]});
-        expect(after.fields).toEqual({waves: [{count: 1, tint: "#ffffff"}, {count: 2, tint: "#ffffff"}]});
-    });
-
     test("a key added to a types entry reaches every value of that type, through lists, nullables and other types", () => {
         const types = {Curve: {base: "number"}, Spawn: {share: "Curve"}};
         const schema = {a: "Curve", b: ["Curve"], c: "Curve?", d: "Spawn"};

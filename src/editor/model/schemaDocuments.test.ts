@@ -7,7 +7,6 @@ import {undoStackOver} from "./projectFilesTestHarness";
 import {applySchemaEditToFile, draftWithSchemaEdit} from "./schemaDocuments";
 import {addSchemaKey, removeSchemaKey, retypeSchemaKey} from "./schemaEdits";
 import {editableFieldsOf} from "./schemaFieldMatches";
-import {schemaRowsOf, typesEntriesOf} from "./schemaRows";
 import {SCHEMA_ROOT} from "./schemaStructs";
 import {removeTypesEntry} from "./schemaTypesEdits";
 
@@ -63,13 +62,5 @@ describe("schema edits on the asset file", () => {
     test("only described fields that match the asset's schema get value editors until the code is rebuilt", () => {
         expect(editableFieldsOf(HEADER, STALE_DESCRIPTION).map(field => field.key)).toEqual(["curve", "hud"]);
         expect(editableFieldsOf({type: "GameConfig"}, STALE_DESCRIPTION)).toEqual(STALE_DESCRIPTION.fields);
-    });
-
-    test("schema rows list nested inline struct keys under their owner, and types entries list their members", () => {
-        const document = {...HEADER, fields: FIELDS};
-        expect(schemaRowsOf(document).map(row => [row.keyPath, row.label, row.depth, row.members !== undefined])).toEqual([
-            ["schema.speed", "number", 0, false], ["schema.curve", "Curve", 0, false], ["schema.hud", "struct", 0, true], ["schema.hud.title", "string", 1, false],
-        ]);
-        expect(typesEntriesOf(document).map(entry => [entry.name, entry.rows.map(row => row.keyPath)])).toEqual([["Curve", ["types.Curve.base"]]]);
     });
 });

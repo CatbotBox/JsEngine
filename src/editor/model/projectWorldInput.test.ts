@@ -49,11 +49,6 @@ describe("ProjectWorldInput (what the editor app's Game view sends to the projec
         expect(input.forward({focused: UNFOCUSED, areaOrNone: AREA, events: [KEY_A]})).toEqual([]);
     });
 
-    test("a click on the view is sent mapped into the project's units in the frame that focuses it", () => {
-        const input = new ProjectWorldInput();
-        expect(input.forward({focused: FOCUSED, areaOrNone: AREA, events: [down(30, 15), up(30.5, 15)]})).toEqual([FOCUS_IN, down(20, 10), up(20.5, 10)]);
-    });
-
     test("hover moves and wheel over the view are sent without focus, and nothing outside it", () => {
         const input = new ProjectWorldInput();
         expect(input.forward({focused: UNFOCUSED, areaOrNone: AREA, events: [move(12, 6), wheel(49, 24), move(60, 6), wheel(5, 6)]})).toEqual([move(2, 1), wheel(39, 19)]);

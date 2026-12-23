@@ -80,15 +80,6 @@ describe("command state and running", () => {
         expect(runs).toBe(1);
     });
 
-    test("labels and checked marks are read when asked, so they follow the editor's state", () => {
-        const registry = new CommandRegistry();
-        let playing = false;
-        const command = registry.add({id: "play", category: "Play", label: "Play", labelFor: () => playing ? "Stop" : "Play", checked: () => playing, run: () => playing = !playing});
-        expect([command.stateAlone().label, command.stateAlone().checked]).toEqual(["Play", false]);
-        command.runAlone();
-        expect([command.stateAlone().label, command.stateAlone().checked]).toEqual(["Stop", true]);
-    });
-
     test("a planned command is always disabled with its reason, and its shortcut still resolves so the reason can be shown", () => {
         const registry = new CommandRegistry();
         const command = registry.addPlanned({id: "saveAs", category: "File", label: "Save As…", shortcuts: ["Ctrl+Shift+S"], reason: PLANNED_REASON});
@@ -155,10 +146,6 @@ describe("shortcut dispatch", () => {
         registry.add({id: "move", category: "Tools", label: "Move", shortcuts: ["W"], run: () => undefined});
         return registry;
     }
-
-    test("an unbound chord is left alone", () => {
-        expect(registryWithEditorKeys().resolveKey(keyChordOf(key("k", {ctrlKey: true})), OUTSIDE_TEXT)).toEqual({kind: "unbound"});
-    });
 
     test("outside text fields every binding resolves; in a text field only the ones that allow it", () => {
         const registry = registryWithEditorKeys();

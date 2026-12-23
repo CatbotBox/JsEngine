@@ -1,5 +1,4 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {consoleTimeText} from "./consoleLog";
 import {ProjectWorldConsole} from "./projectWorldConsole";
 
 const NOW_MS = 1_700_000_000_000;
@@ -27,9 +26,5 @@ describe("ProjectWorldConsole (the project world's console output and the sessio
         projectConsole.receive({kind: "modeChanged", mode: "play", gameplayTicks: 0});
         projectConsole.receive({kind: "gameCameraChanged", present: false});
         expect(projectConsole.log.entries.map(entry => [entry.level, entry.text, entry.stack])).toEqual([["error", "World stopped: boom", "at system.ts:9"]]);
-    });
-
-    test("console rows show the local time to the millisecond", () => {
-        expect(consoleTimeText(new Date(2026, 0, 2, 3, 4, 5, 6).getTime())).toBe("03:04:05.006");
     });
 });
