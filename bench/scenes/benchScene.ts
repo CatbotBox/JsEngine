@@ -1,28 +1,18 @@
 import {join, resolve} from "path";
 import {App} from "../../src/engine/core";
-import type {DebugWorld, System, SystemCtor} from "../../src/engine/core";
+import type {DebugWorld} from "../../src/engine/core";
 import {Input, NO_MODIFIERS} from "../../src/engine/input";
 import type {Key} from "../../src/engine/input";
 import {NO_SPLASH} from "../../src/engine/project/projectSplash";
-import type {StartProject} from "../../src/engine/project/startGameTypes";
 import type {RenderPassCtor} from "../../src/engine/rendering/renderPasses";
-import type {SchemaEntry} from "../../src/engine/scene";
 import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
 import {nodePlatform} from "../../src/hosts/terminal";
-import {projectModuleExport} from "../../src/toolchain/projectData/generatedModules";
-import {
-    DEFAULT_ENTRY_FILE,
-    generatedBackendPassesExport,
-    generatedBackendSchemasExport,
-    generatedBackendSchemasFile,
-    generatedBackendSystemsExport,
-    generatedBackendSystemsFile,
-    START_PROJECT_EXPORT,
-} from "../../src/toolchain/projectLayout";
 import {overlaidFiles} from "../../tests/support/demoFrameHashLaunch";
 import type {TextOverlay} from "../../tests/support/demoFrameHashLaunch";
 import {DeterministicRuntime} from "../../tests/support/deterministicRuntime";
 import {processorWork} from "../processorWork";
+import {BENCH_DEMOS} from "./benchDemos";
+import type {BenchDemo, BenchDemoName} from "./benchDemos";
 import {installBenchBackend} from "./benchOutput";
 import type {BenchBackend, BenchOutput} from "./benchOutput";
 
@@ -54,7 +44,7 @@ export interface BenchScene {
 }
 
 export interface BenchProject {
-    readonly demo: string;
+    readonly demo: BenchDemoName;
     readonly backend: BenchBackend;
     readonly overlays?: Readonly<Record<string, TextOverlay>>;
     readonly prepare?: (world: DebugWorld) => Promise<void>;
@@ -137,16 +127,11 @@ export function openHeadlessWorld(): BenchGame {
 
 export async function openDemo({demo, backend, overlays = {}, prepare}: BenchProject): Promise<BenchGame> {
     const startMs = processorWork().threadMs;
-    const folder = join(DEMOS, demo), systemsFile = generatedBackendSystemsFile(backend);
+    const folder = join(DEMOS, demo), project: BenchDemo = BENCH_DEMOS[demo], {passes, systems, schemas} = project.backends[backend];
     const files = overlaidFiles(nodePlatform().files, new Map(Object.entries(overlays).map(([file, overlay]) => [join(folder, file), overlay])));
-    const game = newGame(files, world => installBenchBackend(world, backend, projectModuleExport(folder, systemsFile, generatedBackendPassesExport(backend)) as readonly RenderPassCtor[]));
+    const game = newGame(files, world => installBenchBackend(world, backend, passes));
     await prepare?.(game.world);
-    await (projectModuleExport(folder, DEFAULT_ENTRY_FILE, START_PROJECT_EXPORT) as StartProject)(game.world, {
-        directory: folder,
-        backendSystems: projectModuleExport(folder, systemsFile, generatedBackendSystemsExport(backend)) as readonly SystemCtor<System>[],
-        hostSchemas: projectModuleExport(folder, generatedBackendSchemasFile(backend), generatedBackendSchemasExport(backend)) as readonly SchemaEntry[],
-        splash: NO_SPLASH,
-    });
+    await project.startProject(game.world, {directory: folder, backendSystems: systems, hostSchemas: schemas, splash: NO_SPLASH});
     await game.run(1);
     game.openMs = processorWork().threadMs - startMs;
     return game;
