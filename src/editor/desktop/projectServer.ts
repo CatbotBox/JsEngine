@@ -670,9 +670,13 @@ export class ProjectServer {
             });
         }
         const contents = request.method === "PUT" ? new Uint8Array(await request.arrayBuffer()) : undefined;
-        const change = project.fileChain.then(() => this.changeFile(absolute, path, contents, expectedVersionOf(request)));
-        project.fileChain = change.catch(() => undefined);
-        return await change;
+        return await this.onFileChain(project, () => this.changeFile(absolute, path, contents, expectedVersionOf(request)));
+    }
+
+    private onFileChain<T>(project: OpenProject, work: () => Promise<T>): Promise<T> {
+        const run = project.fileChain.then(work);
+        project.fileChain = run.catch(() => undefined);
+        return run;
     }
 
     private async changeFile(absolute: string, path: string, contentsOrUndefinedToRemove: Uint8Array | undefined, expectedVersion: ProjectFileVersion | undefined): Promise<Response> {
@@ -728,11 +732,13 @@ export class ProjectServer {
         if (gameTarget !== undefined && !isGameTarget(gameTarget)) throw new HttpError(HTTP_BAD_REQUEST, gameTargetProblem(gameTarget));
         const network = body[NETWORK_SETTING];
         if (network !== undefined && !isNetworkPlaySettings(network)) throw new HttpError(HTTP_BAD_REQUEST, networkPlaySettingsProblem(network));
-        const merged = {...parsedObjectOrEmpty(await this.editorSettingsText(project)), ...body};
-        const path = await this.confinedPath(project, EDITOR_SETTINGS_FILE);
-        await mkdir(dirname(path), RECURSIVE);
-        await saveFile(path, JSON.stringify(merged, null, EDITOR_SETTINGS_INDENT) + TRAILING_LINE_BREAK);
-        return editorSettingsOf(merged);
+        return await this.onFileChain(project, async () => {
+            const merged = {...parsedObjectOrEmpty(await this.editorSettingsText(project)), ...body};
+            const path = await this.confinedPath(project, EDITOR_SETTINGS_FILE);
+            await mkdir(dirname(path), RECURSIVE);
+            await saveFile(path, JSON.stringify(merged, null, EDITOR_SETTINGS_INDENT) + TRAILING_LINE_BREAK);
+            return editorSettingsOf(merged);
+        });
     }
 
     private async confinedPath(project: OpenProject, path: string): Promise<string> {
