@@ -258,6 +258,11 @@ describe("GameMenu", () => {
         expect([[repeat], [keyUp(Key.Down), press], [repeat]].map(events => focusedAfter(world, dialog, ...events))).toEqual([TestAction.Play, TestAction.Settings, TestAction.Quit]);
     });
 
+    test("backing out through a button first moves the focus to it, then leaves, each with the back cue", () => {
+        const {system: {title}, cues} = openTitle(), backOut = (): unknown[] => [title.backsOutThrough(TestAction.Quit), title.focusedAction(), cues.take()];
+        expect([backOut(), backOut()]).toEqual([[false, TestAction.Quit, [MenuCue.Back]], [true, TestAction.Quit, [MenuCue.Back]]]);
+    });
+
     test("a page takes the focus in the frame it is shown, not while it is hidden", () => {
         const {world, system} = openTitle(), {title} = system, settings = title.buttonOf(TestAction.Settings);
         world.entityManager.setEnabledState(settings, HIDDEN);
