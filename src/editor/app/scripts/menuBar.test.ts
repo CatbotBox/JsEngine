@@ -23,6 +23,7 @@ const NO_ENTRIES: readonly ProjectEntry[] = [];
 const FILES = {rootLabel: "fixture", list: () => Promise.resolve(NO_ENTRIES)} as unknown as ProjectFileSystem;
 const SEPARATOR_LABEL = "-";
 const BLUEPRINT_MENU = 4;
+const WORKSPACE_START_TIMEOUT_MS = 5000;
 
 interface ItemLook {
     readonly shortcut: string | undefined;
@@ -95,12 +96,12 @@ describe("EditorAppMenuBarSystem (the DOM editor's menu bar, built from the shar
         session.editorSession = editorSessionOf({client: editorWorld.client, events: project.workspaceHost.events}, {files: FILES, project: PROJECT});
         project.session = session;
         project.worldChanged("started");
-        await settled();
+        await project.workspaceHost.whenSettled();
         world.step(CLOSED_MENU_REFRESH_MS);
         expect(look("Entity", "Create Empty").disabled).toBe(false);
         await choose("Entity", "Create Empty");
         expect(editorWorld.requests.some(request => request.op === "createEntity")).toBe(true);
-    });
+    }, WORKSPACE_START_TIMEOUT_MS);
 
     test("File > Quit quits the app that runs the editor's world, after the frame", async () => {
         const platform = new MemoryPlatform();
