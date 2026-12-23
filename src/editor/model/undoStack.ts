@@ -542,10 +542,13 @@ export interface UndoHistory {
 
 const INITIAL_DEPTH = 0;
 
+export type HistoryPosition = object;
+
 export class UndoStack {
     private readonly done: UndoEntry[] = [];
     private readonly undone: UndoEntry[] = [];
     private readonly listeners = new Set<() => void>();
+    private oldestPosition: HistoryPosition = {};
 
     public constructor(private readonly context: UndoContext, private readonly limit: number = MAX_UNDO_ENTRIES) {
     }
@@ -568,6 +571,10 @@ export class UndoStack {
 
     public get depth(): number {
         return this.done.length;
+    }
+
+    public get position(): HistoryPosition {
+        return this.done[this.done.length - 1]?.command ?? this.oldestPosition;
     }
 
     public get history(): UndoHistory {
@@ -593,7 +600,7 @@ export class UndoStack {
             top.command = mergeCommands(top.command, command);
         } else {
             this.done.push({command, coalesceKey, skipped: false});
-            if (this.done.length > this.limit) this.done.splice(0, this.done.length - this.limit);
+            for (const dropped of this.done.splice(0, this.done.length - this.limit)) this.oldestPosition = dropped.command;
         }
         this.undone.length = 0;
         this.changed();
@@ -649,6 +656,7 @@ export class UndoStack {
     public clear(): void {
         this.done.length = 0;
         this.undone.length = 0;
+        this.oldestPosition = {};
         this.context.refs.clear();
         this.changed();
     }

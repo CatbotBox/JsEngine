@@ -837,8 +837,9 @@ export class EditorWorkspace implements UndoContext {
         }
         await this.run(async () => {
             await this.stopTweenPreviewFirst();
+            this.scenes.leavingHistoryPosition();
             await this.undo.undo();
-            await this.scenes.unmarkScenesBackAtSaved();
+            await this.scenes.historyMoved();
         });
     }
 
@@ -849,8 +850,9 @@ export class EditorWorkspace implements UndoContext {
         }
         await this.run(async () => {
             await this.stopTweenPreviewFirst();
+            this.scenes.leavingHistoryPosition();
             await this.undo.redo();
-            await this.scenes.unmarkScenesBackAtSaved();
+            await this.scenes.historyMoved();
         });
     }
 
@@ -863,8 +865,9 @@ export class EditorWorkspace implements UndoContext {
         await this.run(async () => {
             await this.stopTweenPreviewFirst();
             if (this.undo !== history) return;
+            this.scenes.leavingHistoryPosition();
             await history.jumpTo(depth);
-            await this.scenes.unmarkScenesBackAtSaved();
+            await this.scenes.historyMoved();
         });
     }
 
@@ -874,6 +877,7 @@ export class EditorWorkspace implements UndoContext {
 
     public record(command: UndoCommand, coalesceKey?: string): void {
         if (!this.recording) return;
+        this.scenes.leavingHistoryPosition();
         this.undo.push(command, coalesceKey);
     }
 
