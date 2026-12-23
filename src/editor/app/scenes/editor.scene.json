@@ -560,6 +560,94 @@
       }
     },
     {
+      "id": 155,
+      "name": "worldTroubleNotice",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "bar"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "toolbar"
+        },
+        "EditorAppWorldTroubleNotice": {}
+      }
+    },
+    {
+      "id": 156,
+      "name": "worldTroubleText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 155
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "EditorAppWorldTroubleText": {}
+      }
+    },
+    {
+      "id": 157,
+      "name": "worldTroubleRestart",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 155
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Restart Game"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "play.restart"
+        }
+      }
+    },
+    {
+      "id": 158,
+      "name": "worldTroubleKeepWaiting",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 155
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Keep Waiting"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "play.keepWaiting"
+        }
+      }
+    },
+    {
       "id": 3,
       "name": "editorDock",
       "enabled": true,
