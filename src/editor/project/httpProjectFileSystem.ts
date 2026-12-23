@@ -1,9 +1,11 @@
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "./projectFileSystem";
 import {changedPathsBetween} from "./projectListingChanges";
 import {requireProjectRelativePath} from "../../engine/project/projectPaths";
+import type {ProjectFileUses} from "./projectFileUses";
 import {
     isFilesChangedEvent,
     PROJECT_EVENT_FILES_CHANGED,
+    PROJECT_FILE_USES_ROUTE,
     PROJECT_OPEN_EXTERNALLY_ROUTE,
     PROJECT_SHOW_IN_FOLDER_ROUTE,
     projectApiError,
@@ -11,7 +13,7 @@ import {
     projectApiUrl,
     projectFileRoute,
 } from "./projectServerApi";
-import type {MakeDirectoryRequest, OpenExternallyRequest, RenameRequest, ShowInFolderRequest} from "./projectServerApi";
+import type {FileUsesRequest, MakeDirectoryRequest, OpenExternallyRequest, RenameRequest, ShowInFolderRequest} from "./projectServerApi";
 import {responseFailure} from "./httpFetch";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
 import {entityTagOf, IF_MATCH_HEADER, isProjectFileConflictBody, ProjectFileConflictError} from "./projectFileVersions";
@@ -102,6 +104,12 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
     public async makeDirectory(path: string): Promise<void> {
         const body: MakeDirectoryRequest = {path: requireProjectRelativePath(path)};
         await this.request(`create the folder ${path}`, "mkdir", {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
+    }
+
+    public async usesOf(paths: readonly string[]): Promise<ProjectFileUses> {
+        const body: FileUsesRequest = {paths: paths.map(requireProjectRelativePath)};
+        const response = await this.request(`look for what uses ${paths.join(", ")}`, PROJECT_FILE_USES_ROUTE, {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
+        return JSON.parse(await response.text()) as ProjectFileUses;
     }
 
     public async openExternally(path: string): Promise<void> {

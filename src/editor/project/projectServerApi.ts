@@ -23,6 +23,7 @@ export const PROJECT_PACKAGE_ROUTE = "package";
 export const PROJECT_PAIR_ROUTE = "pair";
 export const PROJECT_SHARED_ROUTE = "shared";
 export const PROJECT_LATEST_BUILD_ROUTE = "latest-build";
+export const PROJECT_FILE_USES_ROUTE = "file-uses";
 export const SHARE_TOKEN_QUERY_PARAMETER = "token";
 export const PAIRING_CODE_PARAMETER = "pairing-code";
 export const CONNECT_PARAMETER = "connect";
@@ -104,6 +105,10 @@ export type BuildProjectResult = BuiltProject | {readonly errors: readonly strin
 export interface RenameRequest {
     readonly from: string;
     readonly to: string;
+}
+
+export interface FileUsesRequest {
+    readonly paths: readonly string[];
 }
 
 export interface MakeDirectoryRequest {

@@ -1,4 +1,6 @@
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../project/projectFileSystem";
+import {filesUnder, fileUsesIn, mayNameProjectFiles} from "../project/projectFileUses";
+import type {ProjectFileUses} from "../project/projectFileUses";
 import {projectFileVersionOf, throwIfVersionDiffers} from "../project/projectFileVersions";
 import type {ProjectFileVersion} from "../project/projectFileVersions";
 
@@ -90,6 +92,11 @@ export class MemoryProjectTree implements ProjectFileSystem {
         this.log.push(`mkdir ${path}`);
         this.addParents(path);
         this.directories.add(path);
+    }
+
+    public async usesOf(paths: readonly string[]): Promise<ProjectFileUses> {
+        const files = [...this.files.keys()];
+        return fileUsesIn(files.filter(mayNameProjectFiles).map(path => ({path, text: this.text(path) ?? ""})), filesUnder(paths, files));
     }
 
     public onChange(listener: (change: ProjectFileChange) => void): () => void {

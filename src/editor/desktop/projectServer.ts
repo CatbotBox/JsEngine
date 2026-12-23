@@ -38,6 +38,7 @@ import {
     PROJECT_EVENT_BUILD_FAILED,
     PROJECT_EVENT_FILES_CHANGED,
     PROJECT_EVENT_REBUILT,
+    PROJECT_FILE_USES_ROUTE,
     PROJECT_GENERATE_ROUTE,
     PROJECT_LATEST_BUILD_ROUTE,
     PROJECT_OPEN_EXTERNALLY_ROUTE,
@@ -61,6 +62,8 @@ import type {
     TargetReportResult,
 } from "../project/projectServerApi";
 import type {ProjectEntry} from "../project/projectFileSystem";
+import {filesUnder, fileUsesIn, mayNameProjectFiles} from "../project/projectFileUses";
+import type {ProjectFileUses} from "../project/projectFileUses";
 import {
     CollabRole,
     PROJECT_SESSION_ROUTE,
@@ -309,6 +312,12 @@ function requiredString(body: {readonly [key: string]: unknown}, key: string): s
     return value;
 }
 
+function requiredPaths(body: {readonly [key: string]: unknown}): readonly string[] {
+    const {paths} = body;
+    if (!Array.isArray(paths) || !paths.every(path => typeof path === "string")) throw new HttpError(HTTP_BAD_REQUEST, `"paths" must be a list of strings`);
+    return paths;
+}
+
 function stringField(body: {readonly [key: string]: unknown}, key: string): string {
     const value = body[key];
     if (typeof value !== "string") throw new HttpError(HTTP_BAD_REQUEST, `"${key}" must be a string`);
@@ -548,6 +557,9 @@ export class ProjectServer {
                 requireMethod(request, "POST");
                 await mkdir(await this.confinedPath(project, requiredString(await jsonBody(request), "path")), RECURSIVE);
                 return json({});
+            case PROJECT_FILE_USES_ROUTE:
+                requireMethod(request, "POST");
+                return json(await this.fileUses(project, requiredPaths(await jsonBody(request))));
             case "build":
                 requireMethod(request, "POST");
                 return json(await this.buildForEveryone(project, await requestedGameTarget(request)));
@@ -683,6 +695,12 @@ export class ProjectServer {
         await mkdir(dirname(to), RECURSIVE);
         await rename(from, to);
         return json({});
+    }
+
+    private async fileUses(project: OpenProject, paths: readonly string[]): Promise<ProjectFileUses> {
+        const files = (await this.listFiles(project)).filter(entry => entry.kind === "file").map(entry => entry.path);
+        const texts = await Promise.all(files.filter(mayNameProjectFiles).map(async path => ({path, text: await readFile(join(project.folder, path), "utf8")})));
+        return fileUsesIn(texts, filesUnder(paths, files));
     }
 
     private async openExternally(project: OpenProject, path: string): Promise<void> {
