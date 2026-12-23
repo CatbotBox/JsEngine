@@ -17,7 +17,8 @@ import {editorSessionOf} from "./editorSession";
 import type {EditorEventSource, EditorNoticeLevel, EditorPlaySessions, EditorSession, EntityRemap} from "./editorSession";
 import type {GameCodeBuild} from "./gameCodeReport";
 import {gameTargetLabelText, switchedTargetSummary} from "./gameTargetNames";
-import {RELOAD_FAILED_SUMMARY, RELOADING_SUMMARY, reloadIntoSession, reloadNotices} from "./hotReload";
+import {GRAPHICS_RESTART_TEXTS, HOT_RELOAD_TEXTS, reloadIntoSession, reloadNotices} from "./hotReload";
+import type {ReloadTexts} from "./hotReload";
 import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
 import type {ProjectPlayWorld, ProjectWorldChange} from "./projectPlayWorld";
 import {openProjectWorld} from "./projectWorldOpening";
@@ -70,18 +71,24 @@ interface BuiltWorld extends GameCodeBuild {
     readonly gameTarget: GameTarget;
 }
 
+interface ProjectWorldEvents extends ProjectClientWorldEvents {
+    readonly graphicsLost?: (world: ProjectWorldWorker, text: string) => void;
+}
+
 interface WorldWorkerStart {
     readonly workerUrl: string;
     readonly runMode: TaskRunMode;
     readonly frames: ProjectWorldFrames;
-    readonly events: ProjectClientWorldEvents;
+    readonly events: ProjectWorldEvents;
     readonly network?: ProjectWorldNetworkJoin;
 }
 
 export const PROJECT_WORLD_RUN_MODE: TaskRunMode = POLLED_ONCE;
+export const MIN_GRAPHICS_RESTART_INTERVAL_MS = 10_000;
 
 const LINE_BREAK = "\n";
 const NO_REMAP: EntityRemap = new Map();
+const NEVER_MS = -Infinity;
 
 function nothingToStop(): void {
 }
@@ -98,6 +105,8 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     private starting = false;
     private reloading = false;
     private queued: BuiltWorld | undefined;
+    private shownBuild: BuiltWorld | undefined;
+    private graphicsRestartedAtMs = NEVER_MS;
     private disposed = false;
     private collaboration: WorkspaceCollaborationFactory | undefined;
 
@@ -235,7 +244,9 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         this.options.onWorldChanged?.(change, remap);
     }
 
-    private showTarget(gameTarget: GameTarget): void {
+    private showBuild(built: BuiltWorld): void {
+        this.shownBuild = built;
+        const gameTarget = built.gameTarget;
         if (sameGameTarget(gameTarget, this.shownTarget)) return;
         this.shownTarget = gameTarget;
         this.report("info", switchedTargetSummary(gameTarget));
@@ -265,6 +276,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
             ...(start.network === undefined ? {} : {network: start.network}),
             onFrame: start.events.frame,
             onFailed: start.events.failed,
+            onGraphicsLost: start.events.graphicsLost,
         });
     }
 
@@ -274,7 +286,11 @@ export class ProjectWorldSession implements ProjectPlayWorld {
             workerUrl,
             runMode: PROJECT_WORLD_RUN_MODE,
             frames: this.frames,
-            events: {frame: (world, frame) => this.frameFrom(world, frame), failed: (world, text) => this.worldFailed(project, world, text)},
+            events: {
+                frame: (world, frame) => this.frameFrom(world, frame),
+                failed: (world, text) => this.worldFailed(project, world, text),
+                graphicsLost: (world, text) => this.graphicsLost(project, world, text),
+            },
         });
     }
 
@@ -301,6 +317,18 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         world.dispose();
     }
 
+    private graphicsLost(project: OpenedProjectWorld, world: ProjectWorldWorker, text: string): void {
+        if (world !== this.current || this.reloading || this.shownBuild === undefined) return;
+        this.report("error", `${project.name} has no graphics: ${text}`);
+        const nowMs = performance.now();
+        if (nowMs - this.graphicsRestartedAtMs < MIN_GRAPHICS_RESTART_INTERVAL_MS) {
+            this.report("error", GRAPHICS_RESTART_TEXTS.failed);
+            return;
+        }
+        this.graphicsRestartedAtMs = nowMs;
+        void this.reload(project, world, this.shownBuild, GRAPHICS_RESTART_TEXTS);
+    }
+
     private async startWorld(project: OpenedProjectWorld, built: BuiltWorld): Promise<void> {
         this.starting = true;
         this.report("info", `Starting ${project.name}...`);
@@ -311,7 +339,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
                 world.dispose();
                 return;
             }
-            this.showTarget(built.gameTarget);
+            this.showBuild(built);
             this.makeCurrent(world, "started");
             const {entities} = await world.client.request({op: "listEntities"});
             this.report("info", `Loaded ${project.name}: ${entities.length} entities`);
@@ -329,12 +357,12 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         this.options.onGameCodeBuilt?.(built);
         if (this.starting || this.reloading) this.queued = built;
         else if (this.current === undefined) void this.startWorld(project, built);
-        else void this.reload(project, this.current, built);
+        else void this.reload(project, this.current, built, HOT_RELOAD_TEXTS);
     }
 
-    private async reload(project: OpenedProjectWorld, previous: ProjectWorldWorker, built: BuiltWorld): Promise<void> {
+    private async reload(project: OpenedProjectWorld, previous: ProjectWorldWorker, built: BuiltWorld, texts: ReloadTexts): Promise<void> {
         this.reloading = true;
-        this.report("info", RELOADING_SUMMARY);
+        this.report("info", texts.starting);
         this.networkPlay.sessions.suspend();
         try {
             const reloaded = await reloadIntoSession(previous.client, () => this.spawnWorld(project, built.workerUrl));
@@ -343,12 +371,12 @@ export class ProjectWorldSession implements ProjectPlayWorld {
                 reloaded.session.dispose();
                 return;
             }
-            this.showTarget(built.gameTarget);
+            this.showBuild(built);
             this.makeCurrent(reloaded.session, "reloaded", reloaded.remap);
             previous.dispose();
-            for (const notice of reloadNotices(reloaded.imported.report, reloaded.imported.entities.length)) this.report(notice.level, notice.text);
+            for (const notice of reloadNotices(reloaded.imported.report, reloaded.imported.entities.length, texts.done)) this.report(notice.level, notice.text);
         } catch (error) {
-            this.report("error", `${RELOAD_FAILED_SUMMARY}, the previous game code keeps running: ${errorText(error)}`);
+            this.report("error", `${texts.failed}: ${errorText(error)}`);
         } finally {
             this.reloading = false;
             if (!this.disposed) void this.networkPlay.sessions.resume();
