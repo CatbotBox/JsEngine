@@ -2,13 +2,14 @@ import {errorText} from "../../engine/debugging/errorText";
 import {changesToKeep, holdsChanges, namesOfChanges, namesText, NOTHING_KEPT, restoreKeptChanges, sameChanges} from "./keptChanges";
 import type {ChangedDocuments, KeptChanges, RestoringDocuments} from "./keptChanges";
 import type {KeptChangeRecords, KeptFor, LeftRecord} from "./keptChangeRecords";
-import {askToBringBack} from "./keptChangesOffer";
+import {askToBringBack, besideSharedScenes} from "./keptChangesOffer";
 
 export const KEEP_CHECK_INTERVAL_MS = 1_000;
 export const KEEP_INTERVAL_MS = 5_000;
 export const KEEP_TIME_SHARE = 0.02;
 
 const ANY_TIME_MS = -Infinity;
+const NO_TEXTS: ReadonlyMap<string, string> = new Map();
 
 export interface ChangeKeepingServices {
     readonly documents: () => ChangedDocuments;
@@ -68,10 +69,17 @@ export class ChangeKeeping {
 
     public async bringBack(): Promise<void> {
         const left = await this.records.leftByEndedEditors(), reloaded = left.find(record => record.keptFor === "reload");
-        if (reloaded !== undefined) return this.restore(reloaded, reloaded.changes, NOTHING_KEPT);
+        if (left.length === 0) return;
+        const {workspace} = this.services.documents();
+        await workspace.collaboration?.whenCaughtUp();
+        const loadedTexts = await workspace.scenes.loadedTexts().catch(() => NO_TEXTS);
+        const sharedWithOthers = (): boolean => workspace.collaboration?.sharesWithOthers === true;
+        if (reloaded !== undefined) {
+            const changes = sharedWithOthers() ? besideSharedScenes(reloaded.changes, loadedTexts) : reloaded.changes;
+            return holdsChanges(changes) ? this.restore(reloaded, changes, NOTHING_KEPT) : this.records.remove(reloaded);
+        }
         for (const [index, record] of left.entries()) {
-            const {workspace} = this.services.documents(), shared = workspace.collaboration?.relaying === true;
-            const answer = await askToBringBack({record, shared}, workspace.prompts, workspace.session.files);
+            const answer = await askToBringBack({record, sharedWithOthers, loadedTexts}, workspace.prompts, workspace.session.files);
             if (answer.kind === "later") return;
             if (answer.kind === "bringBack") {
                 await this.restore(record, answer.now, answer.later);

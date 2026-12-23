@@ -494,6 +494,14 @@ export class SceneDocuments {
         return tookMs;
     }
 
+    public async loadedTexts(): Promise<ReadonlyMap<string, string>> {
+        const texts = new Map<string, string>();
+        for (const entry of this.tabs.active.loadedScenes()) {
+            if (entry.path !== null) texts.set(entry.path, (await this.workspace.request({op: "readScene", scene: sceneRefOf(entry)})).sceneText);
+        }
+        return texts;
+    }
+
     public changesToKeep(): KeptSceneTab[] | undefined {
         const changed = this.tabs.tabs.filter(tab => tab.dirty);
         if (changed.some(tab => tab.scenes.some(entry => entry.dirty && !this.edits.has(entry)))) return undefined;
@@ -567,6 +575,8 @@ export class SceneDocuments {
         this.nowHolds(tab);
         this.dropStashes(tab);
         await this.rememberUneditedContents(tab);
+        const changedPaths = kept.scenes.flatMap(({path, changes}) => path === null || changes === undefined ? [] : [path]);
+        await this.workspace.collaboration?.shareUnsavedScenes(changedPaths);
     }
 
     private async loadKeptScene(tab: EditorSceneTab, {path: keptPath, loaded, changes}: KeptScene): Promise<SceneEntry | undefined> {
