@@ -21,6 +21,7 @@ export interface OpenedProjectWorld {
     readonly startScene: string | null;
     readonly gameTarget: GameTarget;
     readonly workerUrl: string;
+    readonly editorExtensionsUrl?: string;
     readonly events: ServerEventStream;
     readonly files: ProjectFileSystem;
     readonly services: ProjectServerServices;
@@ -74,6 +75,7 @@ export async function openProjectWorld(fetch: HttpFetch & StreamingFetch, projec
     return {
         id: opened.id, name, startScene: validation.manifest.startScene ?? null, gameTarget: built.gameTarget, workerUrl: built.workerUrl, events, files: server.files(opened.id, name, events), services,
         role: server.role,
+        ...(built.editorExtensionsUrl === undefined ? {} : {editorExtensionsUrl: built.editorExtensionsUrl}),
         build: target => server.build(opened.id, target),
     };
 }

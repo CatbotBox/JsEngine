@@ -55,7 +55,7 @@ export class FieldFormBuilder {
     }
 
     private row(parent: Entity, name: string, source: FieldRowsSource, field: EditorFieldDescription): Entity {
-        const row = this.child(parent, name, [fieldRowLayout(field, editorAppLookOf(this.world))]);
+        const row = this.child(parent, name, [fieldRowLayout(this.world, field)]);
         const label = source.labelOrNoneOf === undefined ? field.key : source.labelOrNoneOf(field);
         const items = label === undefined ? [] : [this.child(row, `${name}.label`, fieldRowLabelParts(field, editorAppLookOf(this.world), label, this.labelColumns))];
         this.bind(row, name, source, field, items);

@@ -1,7 +1,7 @@
 import {createHash} from "crypto";
 import {mkdirSync, rmSync, writeFileSync} from "fs";
 import {dirname, join, resolve} from "path";
-import type {BuildConfig, BuildOutput} from "bun";
+import type {BuildConfig, BuildOutput, BunPlugin} from "bun";
 import type {ProjectManifest} from "../../engine/project/projectManifest";
 import {EDITOR_EXTENSIONS_BUNDLE_FILE} from "../../editor/project/projectServerApi";
 import type {ProjectWorkerBuildReport} from "../../editor/desktop";
@@ -16,11 +16,14 @@ import type {EditorSimulation} from "../targets";
 import {absoluteBuildPath, buildError, describeBuildErrors, describeExtensionError, projectDisplayPath} from "./editorBuildErrors";
 import type {EditorBuildError} from "./editorBuildErrors";
 import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
+import {SHARED_EDITOR_MODULES} from "./sharedEditorModules";
 import {errorText} from "../../engine/debugging/errorText";
 
 const LINE_BREAK = "\n";
 const FOLDER_HASH_HEX_DIGITS = 16;
 const NO_DEFINES: Readonly<Record<string, string>> = {};
+const GAME_CODE_PLUGINS: readonly BunPlugin[] = [ENGINE_IMPORT_CHECK];
+const EDITOR_EXTENSION_PLUGINS: readonly BunPlugin[] = [ENGINE_IMPORT_CHECK, SHARED_EDITOR_MODULES];
 
 export function editorWorkerBundleFile(simulation: EditorSimulation): string {
     return `editor.${simulation.target}-${simulation.backend}.worker.js`;
@@ -34,7 +37,7 @@ interface BundleResult {
     readonly errors: readonly EditorBuildError[];
 }
 
-async function bundle(entryModule: string, outFile: string, define: Readonly<Record<string, string>> = NO_DEFINES): Promise<BundleResult> {
+async function bundle(entryModule: string, outFile: string, plugins: readonly BunPlugin[], define: Readonly<Record<string, string>> = NO_DEFINES): Promise<BundleResult> {
     const config = {
         entrypoints: [entryModule],
         target: "browser",
@@ -43,7 +46,7 @@ async function bundle(entryModule: string, outFile: string, define: Readonly<Rec
         metafile: true,
         throw: false,
         define,
-        plugins: [ENGINE_IMPORT_CHECK],
+        plugins: [...plugins],
     };
     const result = await Bun.build(config as BuildConfig) as MetafileBuildOutput;
     if (!result.success) return {ok: false, inputs: [], errors: result.logs.filter(log => log.level === "error").map(buildError)};
@@ -54,7 +57,7 @@ async function bundle(entryModule: string, outFile: string, define: Readonly<Rec
 
 async function bundleEditorExtensions(projectFolder: string, entryModule: string, outFile: string): Promise<BundleResult & {readonly warning?: string}> {
     rmSync(outFile, {force: true});
-    const built = await bundle(entryModule, outFile);
+    const built = await bundle(entryModule, outFile, EDITOR_EXTENSION_PLUGINS);
     if (built.ok) return built;
     const module = projectDisplayPath(projectFolder, entryModule);
     const errors = built.errors.map(error => describeExtensionError(projectFolder, error));
@@ -92,7 +95,7 @@ export async function buildEditorWorker(projectFolder: string, simulation: Edito
         const details = error instanceof CliError ? error.details : [];
         return {ok: false, errors: [`Could not generate the files in ${GENERATED_FOLDER}/: ${errorText(error)}`, ...details], generatedFiles: PROJECT_GENERATED_FILES};
     }
-    const worker = await bundle(editorMain, bundlePath, editorWorkerDefines(simulation.target));
+    const worker = await bundle(editorMain, bundlePath, GAME_CODE_PLUGINS, editorWorkerDefines(simulation.target));
     if (!worker.ok) return {ok: false, errors: describeBuildErrors(worker.errors, {folder, entry: manifest.entry ?? DEFAULT_ENTRY_FILE, editorMain}), generatedFiles};
     if (manifest.editorExtensions === undefined) return {ok: true, bundlePath, inputs: worker.inputs, warnings, ...typeDiagnostics, generatedFiles};
     const extensionsPath = join(directory, EDITOR_EXTENSIONS_BUNDLE_FILE);

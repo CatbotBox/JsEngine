@@ -37,6 +37,7 @@ import type {BundleStackMapper} from "./stackMapper";
 import type {ProjectWorkerFactory} from "./projectWorker";
 import {collaborationOf, globalWebSocketOrNone} from "./collabConnector";
 import type {CollabWebSocketConstructor} from "../project/collabChannels";
+import {CollabRole} from "../project/collabProtocol";
 import type {WorkspaceCollaborationFactory} from "./workspaceCollaboration";
 import {errorText} from "../../engine/debugging/errorText";
 
@@ -58,10 +59,12 @@ export interface ProjectWorldSessionOptions extends ProjectWorldHost {
     readonly launchQuery?: string;
     readonly onEvent?: (event: EditorEvent) => void;
     readonly onWorldChanged?: (change: ProjectWorldChange, remap: EntityRemap) => void;
+    readonly loadEditorExtensions?: (bundleUrlOrNone: string | undefined) => Promise<void>;
 }
 
 interface BuiltWorld {
     readonly workerUrl: string;
+    readonly editorExtensionsUrl?: string;
     readonly gameTarget: GameTarget;
 }
 
@@ -182,7 +185,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         project.events.on(PROJECT_EVENT_BUILD_FAILED, data => {
             if (isBuildFailedEvent(data)) this.report("error", `The game code did not build:${LINE_BREAK}${data.errors.join(LINE_BREAK)}`);
         });
-        await this.startWorld(project, {workerUrl: project.workerUrl, gameTarget: project.gameTarget});
+        await this.startWorld(project, project);
         return !this.disposed;
     }
 
@@ -272,6 +275,11 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         });
     }
 
+    private async loadEditorExtensions(project: OpenedProjectWorld, built: BuiltWorld): Promise<void> {
+        if (this.disposed) return;
+        await this.options.loadEditorExtensions?.(project.role === CollabRole.Guest ? undefined : built.editorExtensionsUrl);
+    }
+
     private startClientWorld(start: Omit<WorldWorkerStart, "workerUrl" | "runMode">): Promise<ProjectWorldWorker> {
         const project = this.project, server = this.current;
         if (this.disposed || project === undefined || server === undefined) return Promise.reject(new Error(PROJECT_WORLD_NOT_RUNNING));
@@ -295,6 +303,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         this.report("info", `Starting ${project.name}...`);
         try {
             const world = await this.spawnWorld(project, built.workerUrl);
+            await this.loadEditorExtensions(project, built);
             if (this.disposed) {
                 world.dispose();
                 return;
@@ -325,6 +334,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         this.networkPlay.sessions.suspend();
         try {
             const reloaded = await reloadIntoSession(previous.client, () => this.spawnWorld(project, built.workerUrl));
+            await this.loadEditorExtensions(project, built);
             if (this.disposed) {
                 reloaded.session.dispose();
                 return;
