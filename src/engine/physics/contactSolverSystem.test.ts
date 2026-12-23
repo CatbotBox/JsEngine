@@ -63,7 +63,7 @@ const TRIGGER_REFERENCE_X = 20;
 const PART_OFFSET_X = 0.4;
 const COMPOUND_PARTS = 2;
 const PLANAR_TURN_RADIANS = 0.4;
-const OUT_OF_PLANE_UNITS_PER_SECOND = 2, OUT_OF_PLANE_RADIANS_PER_SECOND = 1e-3;
+const SLIDE_UNITS_PER_SECOND = 2, OUT_OF_PLANE_UNITS_PER_SECOND = 2, OUT_OF_PLANE_RADIANS_PER_SECOND = 1e-3;
 const QUARTER_TURN_RADIANS = Math.PI / 2;
 const TILT_X_RADIANS = 0.5, TILT_Z_RADIANS = 0.6;
 const DETERMINISM_TICKS = 300;
@@ -474,22 +474,26 @@ describe("ContactSolverSystem under ignoreZ", () => {
         expect(isAtRest(world, crate)).toBe(true);
     });
 
-    test("the solver leaves a nonzero z velocity and x/y angular velocity exactly unchanged", () => {
-        const world = newWorld(IGNORE_Z);
-        spawnFloor(world, [], 0);
-        const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0, {halfZ: 0, rotation: turnAbout(Z_AXIS, PLANAR_TURN_RADIANS)});
-        velocityOf(world, crate).zUnitsPerSecond = OUT_OF_PLANE_UNITS_PER_SECOND;
-        angularOf(world, crate).xRadiansPerSecond = OUT_OF_PLANE_RADIANS_PER_SECOND;
-        angularOf(world, crate).yRadiansPerSecond = -OUT_OF_PLANE_RADIANS_PER_SECOND;
-        let touched = false;
-        for (let tick = 0; tick < SETTLE_TICKS; tick++) {
-            world.step(STEP_MS);
-            if (world.tryGetSystem(ContactSolverSystem)!.solver.contacts.count > 0) touched = true;
-            expect(Object.is(velocityOf(world, crate).zUnitsPerSecond, OUT_OF_PLANE_UNITS_PER_SECOND)).toBe(true);
-            expect(Object.is(angularOf(world, crate).xRadiansPerSecond, OUT_OF_PLANE_RADIANS_PER_SECOND)).toBe(true);
-            expect(Object.is(angularOf(world, crate).yRadiansPerSecond, -OUT_OF_PLANE_RADIANS_PER_SECOND)).toBe(true);
-        }
-        expect(touched).toBe(true);
+    test("z velocity and x/y angular velocity stay exactly as they are, and z velocity changes nothing in the plane", () => {
+        const drop = (zUnitsPerSecond: number) => {
+            const world = newWorld(IGNORE_Z);
+            spawnFloor(world, [], 0);
+            const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0, {halfZ: 0, rotation: turnAbout(Z_AXIS, PLANAR_TURN_RADIANS)});
+            const velocity = velocityOf(world, crate), angular = angularOf(world, crate);
+            [velocity.xUnitsPerSecond, velocity.zUnitsPerSecond] = [SLIDE_UNITS_PER_SECOND, zUnitsPerSecond];
+            [angular.xRadiansPerSecond, angular.yRadiansPerSecond] = [OUT_OF_PLANE_RADIANS_PER_SECOND, -OUT_OF_PLANE_RADIANS_PER_SECOND];
+            const kept = [velocity.zUnitsPerSecond, angular.xRadiansPerSecond, angular.yRadiansPerSecond], inPlane: number[] = [];
+            let touched = false;
+            for (let tick = 0; tick < SETTLE_TICKS; tick++) {
+                world.step(STEP_MS);
+                if (world.tryGetSystem(ContactSolverSystem)!.solver.contacts.count > 0) touched = true;
+                expect([velocity.zUnitsPerSecond, angular.xRadiansPerSecond, angular.yRadiansPerSecond].every((value, i) => Object.is(value, kept[i]))).toBe(true);
+                inPlane.push(velocity.xUnitsPerSecond, velocity.yUnitsPerSecond, angular.zRadiansPerSecond);
+            }
+            expect(touched).toBe(true);
+            return inPlane;
+        };
+        expect(drop(OUT_OF_PLANE_UNITS_PER_SECOND)).toEqual(drop(0));
     });
 });
 
