@@ -6,10 +6,13 @@ const CYCLES_WORD = 32;
 const MICROSECONDS_PER_MS = 1000;
 const MILLION = 1e6;
 
-export interface ProcessorWork {
-    readonly threadMs: number;
+export interface ProcessWork {
     readonly megacycles: number;
     readonly megainstructions: number;
+}
+
+export interface ProcessorWork extends ProcessWork {
+    readonly threadMs: number;
 }
 
 type CounterReader = (pid: number, words: BigUint64Array) => void;
@@ -29,12 +32,12 @@ function counterReader(): CounterReader {
 const words = new BigUint64Array(RESOURCE_USAGE_WORDS);
 const readCounters = counterReader();
 
-export function megacyclesOf(pid: number): number {
+export function processWork(pid: number): ProcessWork {
     readCounters(pid, words);
-    return Number(words[CYCLES_WORD]) / MILLION;
+    return {megacycles: Number(words[CYCLES_WORD]) / MILLION, megainstructions: Number(words[INSTRUCTIONS_WORD]) / MILLION};
 }
 
 export function processorWork(): ProcessorWork {
-    const megacycles = megacyclesOf(process.pid), {user, system} = process.threadCpuUsage();
-    return {threadMs: (user + system) / MICROSECONDS_PER_MS, megacycles, megainstructions: Number(words[INSTRUCTIONS_WORD]) / MILLION};
+    const work = processWork(process.pid), {user, system} = process.threadCpuUsage();
+    return {...work, threadMs: (user + system) / MICROSECONDS_PER_MS};
 }
