@@ -6,6 +6,7 @@ import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_Z} from "../math/mat4Layout";
 import {ComponentType} from "../core/componentType";
 import {Vec} from "../math/types/vec";
 import {LocalToWorld} from "../translation";
+import {SpriteCrowd} from "./2d/spriteCrowd";
 import {Camera} from "./camera";
 import {RenderCameraOverride, renderCameraComponents} from "./renderCameraOverride";
 import {ScreenSize} from "./screenSize";
@@ -34,11 +35,11 @@ export abstract class FlatObjectPassSystem<T extends Component> extends System {
 
     protected onCreate(): void {
         this.requireQueryOrResourceForUpdate(this._cameraQuery, RenderCameraOverride);
-        this.requireAnyForUpdate(this._objectQuery);
+        this.requireQueryOrResourceForUpdate(this._objectQuery, SpriteCrowd);
         this.world.ensureSystemExists(this.boundsSystem);
     }
 
-    protected abstract drawObject(object: T, xFromViewLeft: number, yFromViewTop: number, depth: number): void;
+    public abstract drawObject(object: T, xFromViewLeft: number, yFromViewTop: number, depth: number): void;
 
     protected cameraViewOrUndefined(): WorldViewRect | undefined {
         const camera = renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC);

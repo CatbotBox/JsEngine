@@ -37,7 +37,7 @@ export class TextSpriteCellPassSystem extends FlatObjectPassSystem<TextSprite> {
         this.drawObjectsIn(view);
     }
 
-    protected override drawObject(text: TextSprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
+    public override drawObject(text: TextSprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
         this._screenBuffer.blit(text, Math.floor(xFromViewLeft), Math.floor(yFromViewTop / SCREEN_UNIT_HEIGHT_PER_WIDTH), depth);
     }
 }

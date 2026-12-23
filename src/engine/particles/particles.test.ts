@@ -1,0 +1,229 @@
+import {createSystems, World} from "../core";
+import type {Entity} from "../core";
+import {EaseCurve} from "../animation/easeCurve";
+import {Vec} from "../math/types/vec";
+import {SpriteCrowd} from "../rendering/2d/spriteCrowd";
+import type {CrowdPainter} from "../rendering/2d/spriteCrowd";
+import {SpriteImage} from "../rendering/2d/spriteImage";
+import {WorldViewRect, worldViewRectInto} from "../rendering/screenUnits";
+import {ActiveScene} from "../scene/sceneInstance";
+import {describe, expect, test} from "../testing/harness";
+import {MemoryPlatform} from "../testing/memoryPlatform";
+import {LocalPosition} from "../translation/localPosition";
+import {LocalToWorld} from "../translation/localToWorld";
+import {ParticleAim} from "./particleAim";
+import {ParticleEffect, ParticleForces, ParticleLayer, ParticleRange, ParticleStart} from "./particleEffect";
+import {ParticleEmitter} from "./particleEmitter";
+import {particlesOf} from "./particles";
+import {PARTICLE_SYSTEMS, ParticleSystem} from "./particleSystem";
+
+const FRAME_MS = 100;
+const PICTURE = SpriteImage.solid(2, 2, 0xFFFFFF);
+const HALF_PICTURE = 1;
+const RIGHT = Vec.alloc3(1);
+const UP = Vec.alloc3(0, 1);
+const VIEW_UNITS = 100;
+const DOWN_2D = Vec.alloc3(0, 10);
+const STRAIGHT = 0;
+const FADE_OUT = new EaseCurve([{time: 0, value: 1, inTangent: 0, outTangent: -1}, {time: 1, value: 0, inTangent: -1, outTangent: 0}]);
+
+interface Drawn {
+    readonly x: number;
+    readonly y: number;
+    readonly opacity: number;
+}
+
+function newWorld(): World {
+    const world = new World({platform: new MemoryPlatform()});
+    createSystems(world, PARTICLE_SYSTEMS);
+    return world;
+}
+
+function effectOf(layer: Partial<ParticleLayer>, effect: Partial<ParticleEffect> = {}): ParticleEffect {
+    const layers = [Object.assign(new ParticleLayer(), {image: PICTURE, lifetimeMs: new ParticleRange(1000)}, layer)];
+    return Object.assign(new ParticleEffect(), {layers}, effect);
+}
+
+function rounded(value: number): number {
+    return Math.round(value * 1000) / 1000 + 0;
+}
+
+function paintIn(world: World, drawObject: CrowdPainter["drawObject"]): void {
+    const view = worldViewRectInto(new WorldViewRect(), 0, 0, VIEW_UNITS, VIEW_UNITS);
+    world.resources.tryGet(SpriteCrowd)?.paintInto({drawObject: (sprite, x, y, depth) => drawObject(sprite, x + view.xMin, y + view.yMin, depth)}, view);
+}
+
+function drawnIn(world: World): Drawn[] {
+    const drawn: Drawn[] = [];
+    paintIn(world, ({opacity}, left, top) => {
+        drawn.push({x: rounded(left + HALF_PICTURE), y: rounded(top + HALF_PICTURE), opacity: rounded(opacity)});
+    });
+    return drawn;
+}
+
+function xsIn(world: World): number[] {
+    return drawnIn(world).map(({x}) => x);
+}
+
+function starting(start: Partial<ParticleStart>): Partial<ParticleLayer> {
+    return {start: Object.assign(new ParticleStart(), start)};
+}
+
+function flyingRight(speed: number): Partial<ParticleLayer> {
+    return starting({spreadRad: STRAIGHT, speedUnitsPerSecond: new ParticleRange(speed)});
+}
+
+function spotOf(world: World, x: number): Entity {
+    return world.entityManager.createEntity("spot", [Object.assign(new LocalPosition(), {x}), new LocalToWorld()]);
+}
+
+describe("particles", () => {
+    test("a burst starts where it was called, moves from the next step on and ends with its life", () => {
+        const world = newWorld(), effect = effectOf({...flyingRight(10), opacityOverLife: FADE_OUT, lifetimeMs: new ParticleRange(250)});
+        particlesOf(world).burst(effect, 5, 3);
+        const seen = Array.from({length: 4}, () => {
+            world.step(FRAME_MS);
+            return drawnIn(world);
+        });
+        expect(seen).toEqual([[{x: 5, y: 3, opacity: 1}], [{x: 6, y: 3, opacity: 0.6}], [{x: 7, y: 3, opacity: 0.2}], []]);
+        expect(world.resources.tryGet(SpriteCrowd)).toBeUndefined();
+    });
+
+    test("between two steps a particle is drawn part of the way, and stands still while the simulation is held", () => {
+        const world = newWorld();
+        particlesOf(world).burst(effectOf(flyingRight(10)), 0, 0);
+        world.stepSimulation(FRAME_MS);
+        world.stepSimulation(FRAME_MS);
+        const halfWay: number[][] = [];
+        const drawAt = (tickAlpha: number): void => {
+            world.time.interpolatingTicks = true;
+            world.time.tickAlpha = tickAlpha;
+            halfWay.push(xsIn(world));
+        };
+        drawAt(0);
+        drawAt(0.5);
+        world.tryGetSystem(ParticleSystem)!.enabled = false;
+        world.stepSimulation(FRAME_MS);
+        drawAt(0);
+        drawAt(0.5);
+        expect(halfWay).toEqual([[0], [0.5], [1], [1]]);
+    });
+
+    test("slow motion slows both the flight and the end of a life", () => {
+        const world = newWorld(), particles = particlesOf(world);
+        particles.burst(effectOf({...flyingRight(10), lifetimeMs: new ParticleRange(120)}), 0, 0);
+        particles.timeScale = 0.5;
+        const seen = Array.from({length: 4}, () => {
+            world.step(FRAME_MS);
+            return xsIn(world);
+        });
+        expect(seen).toEqual([[0], [0.5], [1], []]);
+    });
+
+    test("above the limit the oldest particles make room, and one call never gives more than the limit", () => {
+        const world = newWorld(), particles = particlesOf(world), effect = effectOf({}, {maxPerLayer: 3});
+        for (const x of [1, 2, 3, 4]) particles.burst(effect, x, 0);
+        world.step(FRAME_MS);
+        particles.burst(effect, 5, 0);
+        world.step(FRAME_MS);
+        expect(xsIn(world)).toEqual([3, 4, 5]);
+        particles.emit(effect, 0, 1_000_000_000, 6, 0, 0, {});
+        world.step(FRAME_MS);
+        expect(xsIn(world)).toEqual([6, 6, 6]);
+    });
+
+    test("a falling particle lands once, lies where it landed and reports its end", () => {
+        const world = newWorld(), particles = particlesOf(world);
+        const effect = effectOf({forces: Object.assign(new ParticleForces(), {gravityUnitsPerSecondSquared: DOWN_2D, landsBelowUnits: 0.5}), lifetimeMs: new ParticleRange(550), reports: true});
+        particles.burst(effect, 2, 1);
+        const landed: string[] = [], ended: string[] = [];
+        for (let tick = 0; tick < 8; tick++) {
+            world.step(FRAME_MS);
+            for (const {x, y} of particles.takeLanded(effect)) landed.push(`${tick}: ${rounded(x)}, ${rounded(y)}`);
+            for (const {x, y} of particles.takeEnded(effect)) ended.push(`${tick}: ${rounded(x)}, ${rounded(y)}`);
+        }
+        expect({landed, ended}).toEqual({landed: ["3: 2, 1.5"], ended: ["6: 2, 1.5"]});
+    });
+
+    test("the same seed gives the same particles", () => {
+        const pictureOf = (seed: number): Drawn[] => {
+            const world = newWorld();
+            particlesOf(world).burst(effectOf({burst: 20, ...starting({speedUnitsPerSecond: new ParticleRange(1, 9)})}, {seed}), 0, 0);
+            world.step(FRAME_MS);
+            world.step(FRAME_MS);
+            return drawnIn(world);
+        };
+        expect(pictureOf(1)).toEqual(pictureOf(1));
+        expect(JSON.stringify(pictureOf(1)) === JSON.stringify(pictureOf(2))).toBe(false);
+    });
+
+    test("a ring flies out evenly across its direction, a cone stays within its spread", () => {
+        const waysOf = (burst: number, start: Partial<ParticleStart>): number[][] => {
+            const world = newWorld(), particles = particlesOf(world), speedUnitsPerSecond = new ParticleRange(10);
+            particles.burst(effectOf({burst, ...starting({...start, speedUnitsPerSecond})}), 0, 0);
+            const ways: number[][] = [];
+            world.step(FRAME_MS);
+            world.step(FRAME_MS);
+            paintIn(world, (_sprite, left, top, depth) => ways.push([left + HALF_PICTURE, top + HALF_PICTURE, depth].map(rounded)));
+            return ways;
+        };
+        const ring = waysOf(4, {aim: ParticleAim.Ring, direction: UP, evenly: true});
+        expect(ring.map(([x, y, z]) => [Math.abs(x) + Math.abs(z), y])).toEqual([[1, 0], [1, 0], [1, 0], [1, 0]]);
+        expect(new Set(ring.map(String)).size).toBe(4);
+        const cone = waysOf(50, {aim: ParticleAim.Cone, direction: UP, spreadRad: Math.PI / 6});
+        expect(cone.every(([x, y, z]) => y >= rounded(Math.cos(Math.PI / 6)) && Math.abs(Math.hypot(x, y, z) - 1) < 0.01)).toBe(true);
+        expect(cone.some(([, y]) => y < 0.95)).toBe(true);
+    });
+
+    test("an emitter fires its burst once, then its rate for as long as it plays", () => {
+        const world = newWorld(), particles = particlesOf(world), emitter = new ParticleEmitter(), spot = spotOf(world, 7);
+        emitter.effect = effectOf({burst: 2, perSecond: 15});
+        world.entityManager.addComponent(spot, emitter);
+        const counts = Array.from({length: 3}, () => {
+            world.step(FRAME_MS);
+            return particles.aliveCount();
+        });
+        expect(counts).toEqual([3, 5, 6]);
+        world.entityManager.getComponent<ParticleEmitter>(spot, ParticleEmitter)!.playing = false;
+        world.step(FRAME_MS);
+        expect(particles.aliveCount(emitter.effect)).toBe(6);
+        expect(xsIn(world).every(x => x === 7)).toBe(true);
+    });
+
+    test("particles that follow an entity move with it and end where it was last", () => {
+        const world = newWorld(), spot = spotOf(world, 1), particles = particlesOf(world);
+        particles.burst(effectOf(flyingRight(10)), 0, 0, 0, {follow: spot});
+        world.step(FRAME_MS);
+        world.entityManager.getComponent<LocalPosition>(spot, LocalPosition)!.x = 21;
+        world.step(FRAME_MS);
+        expect(xsIn(world)).toEqual([22]);
+        world.entityManager.destroyEntity(spot);
+        world.step(FRAME_MS);
+        expect(xsIn(world)).toEqual([23]);
+    });
+
+    test("a color given with the burst fills only the layers that name none", () => {
+        const world = newWorld(), tints: number[] = [];
+        const effect = effectOf({});
+        effect.layers.push(Object.assign(new ParticleLayer(), {image: PICTURE, colors: [0x0000FF]}));
+        particlesOf(world).burst(effect, 0, 0, 0, {color: 0xFF0000, direction: RIGHT});
+        world.step(FRAME_MS);
+        paintIn(world, ({tint}) => tints.push(tint));
+        expect(tints).toEqual([0xFF0000, 0x0000FF]);
+    });
+
+    test("another scene, a stopped world and a world that shows none leave nothing behind", () => {
+        const world = newWorld(), particles = particlesOf(world), effect = effectOf({burst: 5});
+        particles.burst(effect, 0, 0);
+        world.step(FRAME_MS);
+        world.resources.getOrCreate(ActiveScene).sceneId = 2;
+        world.step(FRAME_MS);
+        expect(particles.aliveCount()).toBe(0);
+        particles.burst(effect, 0, 0);
+        expect(particles.aliveCount()).toBe(5);
+        world.stop();
+        particles.burst(effect, 0, 0);
+        expect(particles.aliveCount()).toBe(0);
+        expect(world.resources.tryGet(SpriteCrowd)).toBeUndefined();
+    });
+});

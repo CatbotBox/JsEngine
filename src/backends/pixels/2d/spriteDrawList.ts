@@ -1,13 +1,13 @@
-import type {Sprite} from "../../../engine/rendering/2d/sprite";
+import type {CrowdSprite} from "../../../engine/rendering/2d/spriteCrowd";
 import {DepthOrder} from "./depthOrder";
 
 const INITIAL_CAPACITY = 64;
 const GROWTH_FACTOR = 2;
 
-export type SpriteBlit = (sprite: Sprite, xPx: number, yPx: number, depth: number) => void;
+export type SpriteBlit = (sprite: CrowdSprite, xPx: number, yPx: number, depth: number) => void;
 
 export class SpriteDrawList {
-    private readonly _sprites: Sprite[] = [];
+    private readonly _sprites: CrowdSprite[] = [];
     private readonly _order = new DepthOrder();
     private _xPx = new Int32Array(INITIAL_CAPACITY);
     private _yPx = new Int32Array(INITIAL_CAPACITY);
@@ -18,7 +18,7 @@ export class SpriteDrawList {
         this._order.begin();
     }
 
-    public add(sprite: Sprite, xPx: number, yPx: number, depth: number): void {
+    public add(sprite: CrowdSprite, xPx: number, yPx: number, depth: number): void {
         const slot = this._count++;
         if (slot === this._xPx.length) this.grow();
         this._sprites[slot] = sprite;
