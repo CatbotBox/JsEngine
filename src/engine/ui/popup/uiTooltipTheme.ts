@@ -5,7 +5,6 @@ import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
 import type {UiLook, UiLookThemes} from "../uiLook";
 import {uiWindowColors} from "../uiWindowColors";
 import type {UiBorderStyle} from "../layout/flexStyle";
-import {UiThemeWatch} from "../uiThemeWatch";
 
 export const DEFAULT_TOOLTIP_DELAY_SECONDS = 0.5;
 export const DEFAULT_TOOLTIP_MAX_WIDTH_UNITS = 40;
@@ -39,10 +38,4 @@ export function builtInUiTooltipTheme(look: UiLook = UI_LOOKS.terminal): Readonl
 
 export function tooltipThemeOf(world: World): Readonly<UiTooltipTheme> {
     return world.resources.tryGet(UiTooltipTheme) ?? builtInUiTooltipTheme(uiLookOf(world));
-}
-
-export class UiTooltipThemeWatch extends UiThemeWatch<UiTooltipTheme> {
-    public constructor() {
-        super(builtInUiTooltipTheme());
-    }
 }

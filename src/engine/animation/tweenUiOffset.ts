@@ -5,9 +5,12 @@ import type {ReadonlyVec} from "../math/types/vec";
 import {UiOffset} from "../ui/node/uiOffset";
 import {startVectorTween, TweenComponent} from "./tweenComponent";
 import type {TweenStartOptions} from "./tweenComponent";
-import {TweenUiOffsetCurve} from "./tweenUiOffsetCurve";
+import {TweenCurveComponent} from "./tweenCurveComponent";
 
 const NO_START_OPTIONS: TweenStartOptions<ReadonlyVec<2>> = {};
+
+export class TweenUiOffsetCurve extends TweenCurveComponent {
+}
 
 export class TweenUiOffset extends TweenComponent {
     static readonly requires = [UiOffset];

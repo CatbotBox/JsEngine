@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../testing/harness";
+import {expectClose} from "../../testing/physicsShapeChecks";
 import {BOX_AXIS_0, BOX_AXIS_1, BOX_AXIS_2, BOX_STRIDE, writeAlignedBox, writeAxis} from "../shapes/box";
 import {SHAPE_BOX, ShapeRecords} from "../shapeRecords";
 import {SPHERE_FEATURE} from "./contactFeatures";
@@ -49,11 +50,6 @@ function only(out: ContactManifolds, manifold: number): Contact {
         feature: out.feature[point],
         points: out.pointCount[manifold],
     };
-}
-
-function expectClose(actual: number[], expected: number[]): void {
-    expect(actual.length).toBe(expected.length);
-    actual.forEach((value, k) => expect(value).toBeCloseTo(expected[k], CLOSE_DIGITS));
 }
 
 function sphereBox(spheres: ShapeRecords, boxes: ShapeRecords, order: number, ignoreZ: boolean): Contact | undefined {

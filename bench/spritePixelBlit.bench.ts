@@ -1,4 +1,5 @@
 import {createHash} from "crypto";
+import {Mulberry32Random} from "../src/engine/math/randomSource";
 import {SpriteImage} from "../src/engine/rendering/2d/spriteImage";
 import {PixelFramebuffer} from "../src/backends/pixels/pixelFramebuffer";
 import {SpritePixelRasterizer, spritePixelsToPx} from "../src/backends/pixels/2d/spritePixelRasterizer";
@@ -12,8 +13,6 @@ const SPRITE_COUNTS = [1000, 10000, 50000];
 const SAMPLES = 15;
 const WARMUP_FRAMES = 20;
 const RANDOM_SEED = 20261202;
-const UINT32_RANGE = 4294967296;
-const MULBERRY_INCREMENT = 0x6D2B79F5;
 const MAX_DEPTH = 10;
 const RGB_RANGE = 0x1000000;
 const HALF_OPACITY = 0.5;
@@ -34,24 +33,14 @@ interface SpriteDraw {
     readonly opacity: number;
 }
 
-function mulberry32(seed: number): () => number {
-    let state = seed;
-    return () => {
-        state = (state + MULBERRY_INCREMENT) | 0;
-        let t = Math.imul(state ^ (state >>> 15), 1 | state);
-        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-        return ((t ^ (t >>> 14)) >>> 0) / UINT32_RANGE;
-    };
-}
-
 function spriteDraws(count: number): SpriteDraw[] {
-    const random = mulberry32(RANDOM_SEED);
+    const random = new Mulberry32Random(RANDOM_SEED);
     return Array.from({length: count}, (_, i) => ({
         image: i % PATTERN_EVERY === 0 ? PATTERN : SOLID,
-        xPx: Math.floor(random() * FRAMEBUFFER_SIZE.widthPx) - PX_PER_SPRITE_PIXEL,
-        yPx: Math.floor(random() * FRAMEBUFFER_SIZE.heightPx) - PX_PER_SPRITE_PIXEL,
-        depth: random() * MAX_DEPTH,
-        tint: Math.floor(random() * RGB_RANGE),
+        xPx: Math.floor(random.next() * FRAMEBUFFER_SIZE.widthPx) - PX_PER_SPRITE_PIXEL,
+        yPx: Math.floor(random.next() * FRAMEBUFFER_SIZE.heightPx) - PX_PER_SPRITE_PIXEL,
+        depth: random.next() * MAX_DEPTH,
+        tint: Math.floor(random.next() * RGB_RANGE),
         opacity: i % TRANSLUCENT_EVERY === 0 ? HALF_OPACITY : 1,
     }));
 }

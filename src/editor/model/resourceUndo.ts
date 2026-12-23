@@ -1,6 +1,6 @@
 import type {SceneJsonValue} from "../../engine/scene";
 import {FileContentsCommand} from "./fileUndo";
-import {jsonOfStoredValue, jsonOfStoredValues, needsAll, refsInStoredValue, storedValueOf} from "./undoStack";
+import {jsonOfStoredValue, jsonOfStoredValues, needsAll, PresenceCommand, refsInStoredValue, storedValueOf} from "./undoStack";
 import type {EntityRefs, EntityValueShape, MergeableCommand, StoredValue, StoredValues, UndoCommand, UndoContext, UndoDirection, UndoWrite} from "./undoStack";
 import {componentField} from "./writtenFields";
 
@@ -50,34 +50,25 @@ export class ResourceFieldCommand implements MergeableCommand {
     }
 }
 
-export class ResourcePresenceCommand implements UndoCommand {
+export class ResourcePresenceCommand extends PresenceCommand {
     public constructor(
-        public readonly label: string,
+        label: string,
         private readonly typeName: string,
         private readonly fields: StoredValues,
-        private readonly presentAfter: boolean,
+        presentAfter: boolean,
     ) {
-    }
-
-    public undo(context: UndoContext): Promise<void> {
-        return this.presentAfter ? this.remove(context) : this.add(context);
-    }
-
-    public redo(context: UndoContext): Promise<void> {
-        return this.presentAfter ? this.add(context) : this.remove(context);
+        super(label, presentAfter);
     }
 
     public writes(direction: UndoDirection): readonly UndoWrite[] {
-        const adding = (direction === "redo") === this.presentAfter;
-        const presence: UndoWrite = {kind: "resource", field: this.typeName};
-        return adding ? [presence, ...needsAll([...this.fields.values()].flatMap(refsInStoredValue))] : [presence];
+        return this.writesOfValues(direction, {kind: "resource", field: this.typeName}, this.fields);
     }
 
-    private async add(context: UndoContext): Promise<void> {
+    protected async add(context: UndoContext): Promise<void> {
         await context.client.request({op: "addResource", typeName: this.typeName, fields: jsonOfStoredValues(this.fields)});
     }
 
-    private async remove(context: UndoContext): Promise<void> {
+    protected async remove(context: UndoContext): Promise<void> {
         await context.client.request({op: "removeResource", typeName: this.typeName});
     }
 }

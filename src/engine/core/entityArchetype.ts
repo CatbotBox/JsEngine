@@ -1,7 +1,6 @@
 import {ComponentType, ComponentOf} from "./component";
-import {persistentTrackComponent} from "./trackedComponent";
 import {Entity} from "./entity";
-import {getEntityName, getEntityRow, setEntityRow} from "./ownership";
+import {getEntityRow, setEntityRow} from "./ownership";
 import type {ChangeStampCounter} from "./changeStampCounter";
 import {ComponentStore} from "./componentStore";
 
@@ -353,27 +352,11 @@ export class EntityArchetype<CT extends ComponentType<any> = ComponentType<any>>
         return this.getDataAtIndexUntracked(entityIndex);
     }
 
-    public getDataAtEntity(entity: Entity): Map<CT, ComponentOf<CT>> {
-        const entityIndex = this.getIndexOfEntity(entity);
-        if (entityIndex === undefined) throw new Error(`invalid entity ${getEntityName(entity) ?? entity}`);
-        return this.getDataAtIndex(entityIndex);
-    }
-
     public getDataAtIndexUntracked(index: number): Map<CT, ComponentOf<CT>> {
         const map = new Map<CT, ComponentOf<CT>>();
         this._uniqueTypes.forEach((type, idx) => {
             const comp = this._componentData[idx].get(index);
             if (comp !== undefined) map.set(type, comp);
-        });
-        return map;
-    }
-
-    public getDataAtIndex(index: number): Map<CT, ComponentOf<CT>> {
-        const map = new Map<CT, ComponentOf<CT>>();
-        const entity = this._entities[index];
-        this._uniqueTypes.forEach((type, idx) => {
-            const comp = this._componentData[idx].get(index);
-            if (comp !== undefined) map.set(type, persistentTrackComponent(entity, comp));
         });
         return map;
     }

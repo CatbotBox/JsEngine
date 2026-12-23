@@ -1,9 +1,6 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import type {InputEvent, Modifiers, PointerButton, PointerPosition} from "@jsengine/engine/input";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {POINTER_FOCUS, UiDropValidators, UiFocus, UiPointerDowns} from "@jsengine/engine/ui";
 import {viewContainsPointer} from "../../model/projectViewPointer";
 import {sceneOverlayPointOf} from "../../model/sceneViewArea";
@@ -11,6 +8,7 @@ import type {SceneViewModifiers} from "../../model/sceneViewGestures";
 import type {ScreenPoint} from "../../model/viewProjection";
 import {EditorAppSceneView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppSceneDrops} from "./sceneViewDrops";
 import type {EditorAppSceneView as BoundSceneView, EditorAppSceneViews} from "./sceneViews";
 
@@ -29,20 +27,12 @@ function overlayPointOf(view: BoundSceneView, event: PointerPosition): ScreenPoi
     return view.area === undefined ? undefined : sceneOverlayPointOf(view.area, event.x, event.y);
 }
 
-export class EditorAppSceneInputSystem extends System {
+export class EditorAppSceneInputSystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppSceneView]);
     private readonly _held = new Set<PointerButton>();
     private _captured: BoundSceneView | undefined;
     private _pointer: PointerPosition = NO_POINTER;
     private _drops!: EditorAppSceneDrops;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._views);

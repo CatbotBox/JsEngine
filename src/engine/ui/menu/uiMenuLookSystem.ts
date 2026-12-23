@@ -11,8 +11,9 @@ import {UiMenuBarTitle} from "./uiMenuBarTitle";
 import {menuCheckColumns, menuTrailingUnitsByRow} from "./uiMenuColumns";
 import {applyMenuBox, applyMenuMinWidth, syncMenuRowParts, syncMenuTitleSpacing} from "./uiMenuPopup";
 import {menuThemeOf} from "./uiMenuTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import {UiMenuState} from "./uiMenuState";
-import {UiMenuThemeWatch} from "./uiMenuTheme";
+import {builtInUiMenuTheme} from "./uiMenuTheme";
 import type {UiMenuTheme} from "./uiMenuTheme";
 import {UiState} from "../node/uiState";
 import {UiText} from "../node/uiText";
@@ -27,7 +28,7 @@ export class UiMenuLookSystem extends System {
     private readonly _menus = this.createEntityQuery([UiMenu, UiMenuState]);
     private readonly _bars = this.createEntityQuery([UiMenuBarState]);
     private readonly _titles = this.createEntityQuery([UiMenuBarTitle, UiState]);
-    private readonly _themeWatch = new UiMenuThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiMenuTheme());
     private readonly _metricsWatch = new UiTextMetricsWatch();
     private readonly _changed = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _changedWithEntity = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
@@ -53,8 +54,7 @@ export class UiMenuLookSystem extends System {
 
     onUpdate() {
         const theme = menuThemeOf(this.world);
-        const themeChanged = this._themeWatch.differs(theme);
-        if (themeChanged) this._themeWatch.record(theme);
+        const themeChanged = this._themeWatch.changed(theme);
         const metricsChanged = this._metricsWatch.changed(uiTextMetricsOf(this.world));
         const stamp = this.lastUpdateStamp;
         this._changed.filterLastUpdated = stamp;

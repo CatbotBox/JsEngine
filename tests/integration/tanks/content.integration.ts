@@ -5,8 +5,6 @@ import {ACTION_NOT_HELD, ActionInput, NetworkClient, NetworkClientState, Network
 import {AABBCollider} from "../../../src/engine/physics";
 import {Sprite} from "../../../src/engine/rendering/2d";
 import {LocalPosition} from "../../../src/engine/translation";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import type {MemoryNetworkConditions} from "../../../src/engine/testing/memoryNetwork";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
@@ -18,6 +16,7 @@ import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {startTanksServer} from "../../support/tanks/tanksServer";
+import {expect, finishTest, log, NETWORK_WARNINGS, recordConsole} from "../../support/integrationReport";
 import {ServerMode, TanksConfig, TankShapeKind, TanksPhase} from "../../../demo/tanks/generated/config";
 import type {PowerUpKind, PowerUpsConfig, StageConfig} from "../../../demo/tanks/generated/config";
 import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions";
@@ -96,30 +95,8 @@ const EXPIRE_SOUND = "powerUpExpire.wav";
 const ARMOR_HIT_SOUND = "armorHit.wav";
 const CONTROLS_HINT = "Esc pause";
 const NO_KEYS: readonly Key[] = [];
-const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const warnings: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-recorder.warn = (...data: unknown[]) => {
-    const text = data.map(String).join(" ");
-    if (NETWORK_WARNINGS.some(prefix => text.includes(prefix))) warnings.push(text);
-};
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole({forbiddenWarnings: NETWORK_WARNINGS});
 
 interface TankView {
     readonly entity: Entity;
@@ -731,15 +708,7 @@ async function main(): Promise<void> {
     await checkNewStages(game);
     game.world.stop();
     await checkOnlineRapid();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    expect(warnings.length === 0, `no network warnings logged${warnings.length > 0 ? ": " + warnings.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks content integration failures`);
-        process.exit(1);
-    }
-    log("tanks content integration test OK");
-    process.exit(0);
+    finishTest("tanks content integration test");
 }
 
 void main();

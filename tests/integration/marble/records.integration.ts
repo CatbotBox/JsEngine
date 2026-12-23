@@ -215,7 +215,7 @@ function versionFourText(): string {
 async function checkMigration(): Promise<void> {
     log("--- a version 4 save becomes version 5 with each record as a one-run list");
     const store = new MemorySaveDataStore([[PROGRESS_DOCUMENT.key, versionFourText()]]);
-    const session = await startCellsMarble(store), {driver, world} = session, config = driver.config;
+    const session = await startCellsMarble(store), {driver, world} = session;
     expect(await driver.titleLoaded(), "the title opens on a version 4 save");
     const progress = marbleProgressOf(world).data, lanes = progress.records.get(LANES_ID), onlyRun = lanes?.topRuns[NO_COUNT];
     expect(lanes?.topRuns.length === LEVEL_NUMBER_OFFSET && onlyRun?.timeMs === OLD_BEST_MS && onlyRun.falls === OLD_FALLS && onlyRun.gems === OLD_GEMS, `the old record becomes one top run (${JSON.stringify(lanes?.topRuns)})`);

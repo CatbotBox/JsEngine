@@ -1,8 +1,4 @@
-import {System} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
 import {LaunchParameters} from "@jsengine/engine/project";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {closeUiModal, KEYBOARD_FOCUS, UiEvents, UiFocus, UiTextField, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {ProjectStart} from "../../model/projectStart";
 import {PAIRING_CODE_PARAMETER} from "../../project/projectServerApi";
@@ -10,6 +6,7 @@ import {editorKeyValueStorage} from "../../model/recentProjects";
 import {NO_TEXT} from "./dialogTree";
 import {EditorAppProject} from "./editorAppProject";
 import {editorAppStorageOf} from "./editorAppStorage";
+import {EditorAppSystem} from "./editorAppSystem";
 import {editedProjectPathOf} from "./projectWorld";
 import {spawnStartScreenModal} from "./startScreenModal";
 import type {StartScreenModal} from "./startScreenModal";
@@ -22,18 +19,10 @@ function pairingCodeOf(parameters: LaunchParameters | undefined): string | undef
     return code.length === 0 ? undefined : code;
 }
 
-export class EditorAppStartScreenSystem extends System {
+export class EditorAppStartScreenSystem extends EditorAppSystem {
     private _shown: StartScreenModal | undefined;
     private _spawned = false;
     private _pairingFocused = false;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     onUpdate(): void {
         const project = this.world.resources.getOrCreate(EditorAppProject);

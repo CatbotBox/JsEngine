@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {CLAMPED_STEP_MS, ClampedMotionSystem, velocityOf} from "../testing/physicsTestRig";
 import {World} from "../core";
 import type {Entity} from "../core";
 import {Vec} from "../math/types/vec";
@@ -9,30 +10,14 @@ import {Lifetime} from "./lifetime";
 import {LifetimeSystem} from "./lifetimeSystem";
 import {MotionStep} from "./motionStep";
 import {MotionSystem} from "./motionSystem";
-import {Velocity} from "./velocity";
 import {MS_PER_SECOND} from "../math/units";
 
 const HALF_SECOND_MS = 500;
-const CLAMPED_STEP_MS = 100;
 const LIFETIME_MS = 1200;
 const STEPS_BEFORE_EXPIRY = 2;
 
-class ClampedMotionSystem extends MotionSystem {
-    protected override stepMs(): number {
-        return Math.min(super.stepMs(), CLAMPED_STEP_MS);
-    }
-}
-
 function newWorld(): World {
     return new World({platform: new MemoryPlatform()});
-}
-
-function velocityOf(x: number, y: number, z: number): Velocity {
-    const velocity = new Velocity();
-    velocity.xUnitsPerSecond = x;
-    velocity.yUnitsPerSecond = y;
-    velocity.zUnitsPerSecond = z;
-    return velocity;
 }
 
 function lifetimeOf(ms: number): Lifetime {

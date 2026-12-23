@@ -1,7 +1,5 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor, World} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {EMPTY_DOCK_LAYOUT, isFloatingPanel, UiDock, UiEvents} from "@jsengine/engine/ui";
 import type {DockLayout} from "@jsengine/engine/ui";
 import type {DockPanelId} from "../../project/dockPanelIds";
@@ -11,6 +9,7 @@ import {EditorAppDock, EditorAppPanel} from "./components";
 import type {DockTabTarget} from "./dockTabMenu";
 import {EditorAppProject} from "./editorAppProject";
 import {editorAppStorageOf} from "./editorAppStorage";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppFloatingPanelPart, FLOATING_PANEL_PARTS} from "./floatingPanelComponents";
 import {FloatingPanelGestures} from "./floatingPanelGestures";
 import {FloatingPanelMemory} from "./floatingPanelMemory";
@@ -29,16 +28,12 @@ export function floatingTitleTargetOf(world: World, clicked: Entity): DockTabTar
     return {tabs: clicked, panel: part.panel as DockPanelId, layout};
 }
 
-export class EditorAppFloatingPanelsSystem extends System {
+export class EditorAppFloatingPanelsSystem extends EditorAppSystem {
     private readonly _docks = this.createEntityQuery([EditorAppDock, UiDock]);
     private readonly _panels = this.createEntityQuery([EditorAppPanel]);
     private readonly _gestures = new FloatingPanelGestures();
     private _roots!: FloatingPanelRoots;
     private _memory!: FloatingPanelMemory;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
 
     override updateBefore(): readonly SystemCtor<System>[] {
         return [EditorAppDockSystem, RenderingSystemGroup];

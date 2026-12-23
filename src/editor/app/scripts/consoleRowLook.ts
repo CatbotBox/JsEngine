@@ -1,3 +1,4 @@
+import type {Unchanged} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import type {UiText} from "@jsengine/engine/ui";
 import type {EditorConsoleLevel} from "../../editorProtocol";
@@ -6,6 +7,7 @@ import {consoleTimeText} from "../../model/consoleLog";
 import {COLLAPSED_STACK_MARKER, EXPANDED_STACK_MARKER} from "../../model/consoleViewState";
 import type {ConsoleListLine} from "./consoleLines";
 import type {EditorAppLook} from "./editorAppLook";
+import {showRowText} from "./listRowSystem";
 
 export type ConsoleRowPart = "marker" | "time" | "text" | "count";
 
@@ -42,12 +44,9 @@ function partLookNamed(part: string): ConsoleRowPartLook {
     return look;
 }
 
-export function showConsoleLinePart(text: UiText, part: string, lineOrNone: ConsoleListLine | undefined, look: EditorAppLook): boolean {
+export function showConsoleLinePart(text: UiText, part: string, lineOrNone: ConsoleListLine | undefined, look: EditorAppLook): typeof Unchanged | undefined {
     const partLook = partLookNamed(part);
     const shown = lineOrNone === undefined ? NO_TEXT : partLook.text(lineOrNone);
     const foreground = lineOrNone === undefined ? TextColor.DEFAULT : partLook.color(lineOrNone, look);
-    if (text.text === shown && text.foreground === foreground) return false;
-    text.text = shown;
-    text.foreground = foreground;
-    return true;
+    return showRowText(text, shown, foreground);
 }

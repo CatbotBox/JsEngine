@@ -4,6 +4,7 @@ import {requireSaveDataKey} from "./saveDataKeys";
 import type {SaveDataStore, SaveDataTexts} from "./saveDataStore";
 import {saveDocumentText, savedEnvelopeOf} from "./saveDocument";
 import type {SaveDocument} from "./saveDocument";
+import {errorText} from "../debugging/errorText";
 
 export const SAVE_DATA_OPEN_TIMEOUT_MS = 5000;
 
@@ -11,10 +12,6 @@ const NO_TEXTS: SaveDataTexts = new Map();
 const READ_ACTION = "read from";
 const WRITE_ACTION = "written to";
 const NOT_A_SAVE_DOCUMENT = "not a jsengine save document";
-
-function messageOf(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 async function readWithin(store: SaveDataStore, timeoutMs: number): Promise<SaveDataTexts> {
     const reading = Promise.resolve().then(() => store.readAll());
@@ -72,7 +69,7 @@ export class SaveData extends Resource {
         try {
             value = document.read(envelope.data, envelope.version);
         } catch (error) {
-            return this.unreadable(document, messageOf(error));
+            return this.unreadable(document, errorText(error));
         }
         return value === undefined ? this.unreadable(document, `its version ${envelope.version} data does not fit`) : value;
     }
@@ -113,7 +110,7 @@ export class SaveData extends Resource {
     private keepInMemory(error: unknown, action: string): void {
         if (this._store === undefined) return;
         this._store = undefined;
-        this._failure = messageOf(error);
+        this._failure = errorText(error);
         console.warn(`Save data could not be ${action} ${this.location} (${this._failure}); progress is kept in memory until the game closes`);
     }
 }

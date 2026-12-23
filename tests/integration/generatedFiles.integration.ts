@@ -19,6 +19,7 @@ import {
     TERMINAL_MAIN_FILE,
     webWorkerMainFile,
 } from "../../src/toolchain/projectLayout";
+import {expect, finishTest, TestEnd} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const FIXTURE_PARENT = join(ROOT, "dist");
@@ -36,19 +37,6 @@ const RESOURCE_BINDING = {type: "InputMap", path: "assets/input.asset.json"};
 const OWN_ENTRY = "src/ownGame.ts";
 const SERVER_PORT = 9000;
 const OWN_ENTRY_SOURCE = `export {startProject} from "../generated/game";\r\n`;
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 function engineFrom(folder: string, file: string): string {
     return relative(dirname(join(folder, file)), join(ROOT, "src", "engine")).replace(/\\/g, "/");
@@ -208,12 +196,7 @@ async function main(): Promise<void> {
     await checkSystemLists();
     await checkBootstraps();
     await checkServerMain();
-    if (failures > 0) {
-        log(`${failures} check(s) failed`);
-        process.exitCode = 1;
-    } else {
-        log("all generated file checks passed");
-    }
+    finishTest("generated file checks", TestEnd.WhenIdle);
 }
 
 void main();

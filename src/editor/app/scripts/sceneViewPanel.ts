@@ -1,13 +1,11 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
+import {Unchanged} from "@jsengine/engine/core";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {KEYBOARD_FOCUS, NOT_IN_TREE, UiFocus, UiRect, UiTreeIndex, UiWorldView} from "@jsengine/engine/ui";
 import {isSceneViewId} from "../../project/dockPanelIds";
 import type {SceneViewId} from "../../project/dockPanelIds";
 import {EditorAppSceneView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {ViewPointerCover} from "./viewPointerCover";
 import {gameViewArea} from "./gameViewArea";
 import {rescaledWorldView, worldViewPixelScaleFor} from "./uiDensity";
@@ -16,18 +14,10 @@ const VIEW_COMPONENTS = {read: {marker: EditorAppSceneView, rect: UiRect}, write
 const WITH_ENTITY = {includeEntity: true as const};
 const UNSCALED = 1;
 
-export class EditorAppSceneViewSystem extends System {
+export class EditorAppSceneViewSystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppSceneView, UiWorldView, UiRect]);
     private readonly _seen = new Set<SceneViewId>();
     private _cover!: ViewPointerCover;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireQueryOrResourceForUpdate(this._views, EditorAppProject);

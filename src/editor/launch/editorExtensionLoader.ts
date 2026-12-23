@@ -2,6 +2,7 @@ import {registerEditorExtensionsOf} from "../page/editorExtensionSession";
 import type {EditorExtensionSession} from "../page/editorExtensionSession";
 import {fieldDrawers} from "../page/fieldDrawers";
 import type {FieldDrawerRegistry} from "../page/fieldDrawers";
+import {errorText} from "../../engine/debugging/errorText";
 
 export type ModuleImporter = (url: string) => Promise<unknown>;
 
@@ -9,10 +10,6 @@ export interface EditorExtensionLoaderOptions {
     readonly reportError: (text: string) => void;
     readonly importModule?: ModuleImporter;
     readonly drawers?: FieldDrawerRegistry;
-}
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 function importFromUrl(url: string): Promise<unknown> {
@@ -39,7 +36,7 @@ export class EditorExtensionLoader {
             const module = await (this.options.importModule ?? importFromUrl)(url);
             this.session = await registerEditorExtensionsOf(module, this.options.drawers ?? fieldDrawers);
         } catch (error) {
-            this.options.reportError(`The editor extensions did not load: ${describeError(error)}`);
+            this.options.reportError(`The editor extensions did not load: ${errorText(error)}`);
         }
     }
 }

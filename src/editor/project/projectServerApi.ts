@@ -178,19 +178,21 @@ export interface FeatureProblem {
     readonly chain: readonly string[];
 }
 
-export interface BundleFeatureResult {
+export interface BundleFeatureResultOf<Target> {
     readonly bundle: string;
-    readonly target: ProjectTarget;
+    readonly target: Target;
     readonly modules: number;
     readonly problems: readonly FeatureProblem[];
 }
 
-export interface TargetFeatureReport {
+export interface TargetFeatureReportOf<Target> {
     readonly ok: boolean;
-    readonly target: ProjectTarget;
-    readonly bundles: readonly BundleFeatureResult[];
+    readonly target: Target;
+    readonly bundles: readonly BundleFeatureResultOf<Target>[];
     readonly errors: readonly string[];
 }
+
+export type TargetFeatureReport = TargetFeatureReportOf<ProjectTarget>;
 
 export interface TargetReportResult {
     readonly report: TargetFeatureReport;
@@ -254,6 +256,11 @@ export function isGenerateProjectReport(value: unknown): value is GenerateProjec
     return value.ok === true && isStringList(value.written) && isStringList(value.unchanged) && isStringList(value.warnings);
 }
 
+export function missingFeaturesText(missing: MissingFeatures): string {
+    const alternatives = missing.anyOf.length === 0 ? [] : [missing.anyOf.length === 1 ? missing.anyOf[0] : `one of ${missing.anyOf.join(", ")}`];
+    return [...missing.allOf, ...alternatives].join(" and ");
+}
+
 function isMissingFeatures(value: unknown): value is MissingFeatures {
     return isRecord(value) && isStringList(value.anyOf) && isStringList(value.allOf);
 }
@@ -263,7 +270,7 @@ function isFeatureProblem(value: unknown): value is FeatureProblem {
         && typeof value.column === "number" && isMissingFeatures(value.missing) && isStringList(value.chain);
 }
 
-function isBundleFeatureResult(value: unknown): value is BundleFeatureResult {
+function isBundleFeatureResult(value: unknown): value is BundleFeatureResultOf<ProjectTarget> {
     return isRecord(value) && typeof value.bundle === "string" && isProjectTarget(value.target) && typeof value.modules === "number"
         && Array.isArray(value.problems) && value.problems.every(isFeatureProblem);
 }

@@ -1,30 +1,20 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import type {Entity} from "@jsengine/engine/core";
 import {UiEvents, UiTabs} from "@jsengine/engine/ui";
 import {EditorAppBlueprintTabs} from "./blueprintComponents";
 import {blueprintTabsOf, NO_BLUEPRINT_TABS} from "./blueprintTabStrip";
 import type {BlueprintTabs} from "./blueprintTabStrip";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {widgetOf} from "./inspectorDrawer";
 
 const STRIP_COMPONENTS = {write: {tabs: UiTabs}};
 const CLOSABLE = true;
 
-export class EditorAppBlueprintTabsSystem extends System {
+export class EditorAppBlueprintTabsSystem extends EditorAppSystem {
     private readonly _strips = this.createEntityQuery([EditorAppBlueprintTabs, UiTabs]);
     private _shown: BlueprintTabs = NO_BLUEPRINT_TABS;
     private _shownKey: string | undefined;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._strips);

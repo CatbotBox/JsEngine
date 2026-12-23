@@ -5,7 +5,10 @@ import {cullModeOf, SOFTWARE_FRONT_FACE} from "./gpuFaceCulling";
 import {DISPLAY_SCENE_OUTPUT, OVERRIDE_ENABLED} from "./gpuSceneOutput";
 import type {GpuSceneOutput} from "./gpuSceneOutput";
 import {describeCompilationErrors, surfaceShaderFailureMessage} from "./gpuShaderDiagnostics";
+import {evictStale, isStale} from "./gpuStaleEntries";
+import type {FrameStamped} from "./gpuStaleEntries";
 import {BASIC_LIT, BASIC_LIT_VERTEX_BUFFERS, HDR_SCENE_OUTPUT_OVERRIDE} from "./shaders/basicLitShader";
+import {errorText} from "../../engine/debugging/errorText";
 
 const NEARER_IS_GREATER_DEPTH: GPUCompareFunction = "greater";
 const VALIDATION_ERRORS: GPUErrorFilter = "validation";
@@ -17,10 +20,6 @@ const SHADER_FAILED = "failed";
 type CustomShaderState = typeof SHADER_COMPILING | typeof SHADER_READY | typeof SHADER_FAILED;
 
 export type GpuPipelineDevice = Pick<GpuDevice, "createShaderModule" | "createRenderPipeline" | "createRenderPipelineAsync" | "pushErrorScope" | "popErrorScope">;
-
-interface FrameStamped {
-    lastUsedFrame: number;
-}
 
 interface FallbackPipeline extends FrameStamped {
     readonly pipeline: GPURenderPipeline;
@@ -37,10 +36,6 @@ interface CustomShaderEntry extends FrameStamped {
     state: CustomShaderState;
 }
 
-function messageOf(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
-
 function pipelineKey(culling: FaceCulling, format: GPUTextureFormat, sampleCount: number, output: GpuSceneOutput): string {
     const displayKey = `${culling}|${format}|${sampleCount}`;
     return output === DISPLAY_SCENE_OUTPUT ? displayKey : `${displayKey}|${output}`;
@@ -48,16 +43,6 @@ function pipelineKey(culling: FaceCulling, format: GPUTextureFormat, sampleCount
 
 function fragmentConstantsOf(output: GpuSceneOutput): Pick<GPUFragmentState, "constants"> {
     return output === DISPLAY_SCENE_OUTPUT ? {} : {constants: {[HDR_SCENE_OUTPUT_OVERRIDE]: OVERRIDE_ENABLED}};
-}
-
-function isStale(entry: FrameStamped, frame: number, maxUnusedFrames: number): boolean {
-    return frame - entry.lastUsedFrame > maxUnusedFrames;
-}
-
-function evictStale<T extends FrameStamped>(entries: Map<string, T>, frame: number, maxUnusedFrames: number): void {
-    for (const [key, entry] of entries) {
-        if (isStale(entry, frame, maxUnusedFrames)) entries.delete(key);
-    }
 }
 
 export class GpuPipelineCache {
@@ -129,7 +114,7 @@ export class GpuPipelineCache {
                     if (this.stillWanted(entry, key, created)) created.pipeline = pipeline;
                 },
                 error => {
-                    if (this.stillWanted(entry, key, created)) this.fail(entry, `its pipeline could not be created: ${messageOf(error)}`);
+                    if (this.stillWanted(entry, key, created)) this.fail(entry, `its pipeline could not be created: ${errorText(error)}`);
                 },
             );
             custom = created;
@@ -158,7 +143,7 @@ export class GpuPipelineCache {
                 else entry.state = SHADER_READY;
             },
             error => {
-                if (this.isCurrent(entry)) this.fail(entry, messageOf(error));
+                if (this.isCurrent(entry)) this.fail(entry, errorText(error));
             },
         );
         return entry;

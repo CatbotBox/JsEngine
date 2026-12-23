@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
 import type {System, SystemCtor} from "../../engine/core/system";
@@ -12,40 +12,33 @@ import {installGpuBackend} from "./gpuBackend";
 import {GpuCanvasPixelPresenter} from "./gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "./gpuDeviceResource";
 import {GpuFrame} from "./gpuFrame";
-import {GPU_MESH_PASSES} from "./gpuMeshPasses";
-import {PIXELS_UI_LINES_PASSES} from "../pixels/pixelsUiLinesPasses";
+import {GPU_MESH_PASSES} from "./gpuMeshPassSystem";
 import {PIXELS_UI_TOGGLE_PASSES} from "../pixels/pixelsUiTogglePasses";
 import {UiCheckboxSystem} from "../../engine/ui/checkbox/uiCheckboxSystem";
 import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
 import {UiLayoutSystem} from "../../engine/ui/node/uiLayoutSystem";
 import {TextSpritePixelPassSystem} from "../pixels/textSpritePixelPassSystem";
-import {UiLinesPixelPassSystem} from "../pixels/uiLinesPixelPassSystem";
+import {PIXELS_UI_LINES_PASSES, UiLinesPixelPassSystem} from "../pixels/uiLinesPixelPassSystem";
 import {UiPixelPassSystem} from "../pixels/uiPixelPassSystem";
 import {UiPixelScaleSnappingSystem} from "../pixels/uiPixelScaleSnappingSystem";
-import {GPU_UI_PASSES} from "./gpuUiPasses";
-import {GPU_UI_WORLD_VIEW_PASSES} from "./gpuUiWorldViewPasses";
 import {GPU_WORLD_TEXT_PASSES} from "./gpuWorldTextPasses";
-import {UiWorldViewGpuPassSystem} from "./uiWorldViewGpuPassSystem";
-import {UiGpuPassSystem} from "./ui/uiGpuPassSystem";
+import {GPU_UI_WORLD_VIEW_PASSES, UiWorldViewGpuPassSystem} from "./uiWorldViewGpuPassSystem";
+import {GPU_UI_PASSES, UiGpuPassSystem} from "./ui/uiGpuPassSystem";
 import {GPU_PASS_LISTS, GPU_STANDARD_PASSES} from "./gpuStandardPasses";
-import {GPU_SPRITE_PASSES} from "./2d/gpuSpritePasses";
-import {ConsoleRecorder} from "./testing/consoleRecorder";
+import {GPU_SPRITE_PASSES} from "./2d/gpuSpritePassSystem";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
+import {consoleRecorderPerTest} from "./testing/consoleRecording";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SIZE = {widthPx: 64, heightPx: 48};
 
-const recorders: ConsoleRecorder[] = [];
-
-afterEach(() => {
-    for (const recorder of recorders.splice(0)) recorder.detach();
-});
+const recordConsole = consoleRecorderPerTest();
 
 function ignore(): void {
 }
 
 function newWorld(): World {
-    recorders.push(new ConsoleRecorder());
+    recordConsole();
     return new World({platform: new MemoryPlatform()});
 }
 

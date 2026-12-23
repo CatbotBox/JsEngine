@@ -2,10 +2,10 @@ import {PresentationSystemGroup} from "@jsengine/engine/core";
 import type {System, SystemCtor} from "@jsengine/engine/core";
 import {LaunchParameters} from "@jsengine/engine/project";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {errorText} from "../../model/errorText";
 import {GAME_VIEW_PACING_LOG_PREFIX, GAME_VIEW_PACING_PARAMETER, GameViewPacing, gameViewPacingText, sampledFramesOf} from "../../model/gameViewPacing";
 import {NO_CLIENT} from "../../model/projectGameView";
 import {EditorAppProject} from "./editorAppProject";
+import {errorText} from "@jsengine/engine/debugging";
 
 const EDIT_MODE = "edit";
 const PLAY_MODE = "play";

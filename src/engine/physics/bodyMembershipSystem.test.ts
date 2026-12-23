@@ -1,6 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {MemoryPlatform} from "../testing/memoryPlatform";
-import {createSystems} from "../core/createSystems";
+import {newWorldWithPhysics} from "../testing/physicsTestRig";
 import {World} from "../core/world";
 import type {Component} from "../core/component";
 import type {Entity} from "../core/entity";
@@ -11,7 +10,6 @@ import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
 import {BodyMotionType} from "./bodyMotionType";
 import {PhysicsBody} from "./physicsBody";
-import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
@@ -24,12 +22,6 @@ const ROOT = null;
 const MOVING = true, NOT_MOVING = false;
 const MASSLESS = 0, NEGATIVE_MASS = -1;
 const INVALID_MASSES: readonly number[] = [MASSLESS, NEGATIVE_MASS, Number.NaN, Number.POSITIVE_INFINITY];
-
-function newWorldWithPhysics(): World {
-    const world = new World({platform: new MemoryPlatform()});
-    createSystems(world, PHYSICS_SYSTEMS);
-    return world;
-}
 
 function spawn(world: World, x: number, parentOrNull: Entity | null, body: boolean, collider: boolean, trigger: boolean = NO_TRIGGER): Entity {
     const components: Component[] = [new LocalPosition(x, 0, 0), new LocalToWorld()];

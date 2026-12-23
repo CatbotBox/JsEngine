@@ -1,4 +1,3 @@
-import {BinaryHeap} from "../datatypes/binaryHeap";
 import {Mulberry32Random} from "../math/randomSource";
 import {NetworkCloseReason} from "../network/networkCloseReason";
 import {PERFECT_NETWORK_CONDITIONS, simulatedDeliveryMs} from "../network/networkConditions";
@@ -41,12 +40,7 @@ function portOfMemoryUrl(url: string): number {
 
 interface ScheduledEvent {
     readonly atMs: number;
-    readonly sequence: number;
     readonly deliver: () => void;
-}
-
-function deliversBefore(a: ScheduledEvent, b: ScheduledEvent): boolean {
-    return a.atMs < b.atMs || (a.atMs === b.atMs && a.sequence < b.sequence);
 }
 
 class MemoryCable {
@@ -135,8 +129,7 @@ class MemoryListener implements NetworkListener {
 class MemoryNetworkSimulation {
     public nowMs = 0;
     private readonly random: Mulberry32Random;
-    private readonly queue = new BinaryHeap<ScheduledEvent>(deliversBefore);
-    private nextEventSequence = 0;
+    private readonly queue: ScheduledEvent[] = [];
     private readonly cables = new Set<MemoryCable>();
     private readonly listeners = new Map<number, MemoryListener>();
     private nextAutomaticPort = FIRST_AUTOMATIC_PORT;
@@ -149,9 +142,9 @@ class MemoryNetworkSimulation {
         const deliverAtMs = simulatedDeliveryMs(this.conditions, this.random, this.nowMs, sender.lastDeliverAtMs);
         sender.lastDeliverAtMs = deliverAtMs;
         const cable = sender.cable;
-        this.queue.push({
+        const later = this.queue.findIndex(event => event.atMs > deliverAtMs);
+        this.queue.splice(later < 0 ? this.queue.length : later, 0, {
             atMs: deliverAtMs,
-            sequence: this.nextEventSequence++,
             deliver: () => {
                 if (!cable.severed) deliver();
             },
@@ -161,8 +154,8 @@ class MemoryNetworkSimulation {
     public advance(ms: number): void {
         if (!(ms >= 0)) throw new Error(`a memory network advances by a non-negative time, got ${ms} ms`);
         const targetMs = this.nowMs + ms;
-        while (!this.queue.isEmpty && this.queue.peek().atMs <= targetMs) {
-            const event = this.queue.pop();
+        while (this.queue.length > 0 && this.queue[0].atMs <= targetMs) {
+            const event = this.queue.shift()!;
             this.nowMs = event.atMs;
             event.deliver();
         }

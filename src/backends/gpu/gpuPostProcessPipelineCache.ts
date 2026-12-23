@@ -1,6 +1,8 @@
 import type {GpuDevice} from "./gpuTypes";
 import type {GpuToneMapping} from "./gpuPostProcessSettings";
 import {HDR_SCENE_FORMAT, OVERRIDE_ENABLED} from "./gpuSceneOutput";
+import {evictStale} from "./gpuStaleEntries";
+import type {FrameStamped} from "./gpuStaleEntries";
 import {
     BLOOM_DOWNSAMPLE_ENTRY_POINT,
     BLOOM_PREFILTER_OVERRIDE,
@@ -28,20 +30,23 @@ const ADDITIVE_BLENDING: GPUBlendState = {
 
 export type GpuPostProcessPipelineDevice = Pick<GpuDevice, "createShaderModule" | "createRenderPipeline">;
 
-interface CachedPipeline {
+interface CachedPipeline extends FrameStamped {
     readonly pipeline: GPURenderPipeline;
-    lastUsedFrame: number;
 }
 
 export function canvasEncodesSrgb(format: GPUTextureFormat): boolean {
     return format.endsWith(SRGB_FORMAT_SUFFIX);
 }
 
+function usedPipeline<K>(pipelines: ReadonlyMap<K, CachedPipeline>, key: K, frame: number): GPURenderPipeline | undefined {
+    const entry = pipelines.get(key);
+    if (entry !== undefined) entry.lastUsedFrame = frame;
+    return entry?.pipeline;
+}
+
 export class GpuPostProcessPipelineCache {
     private module: GPUShaderModule | undefined;
-    private prefilter: CachedPipeline | undefined;
-    private downsample: CachedPipeline | undefined;
-    private upsample: CachedPipeline | undefined;
+    private readonly bloom = new Map<string, CachedPipeline>();
     private readonly composites = new Map<GPUTextureFormat, Map<GpuToneMapping, CachedPipeline>>();
 
     public constructor(
@@ -52,59 +57,44 @@ export class GpuPostProcessPipelineCache {
     }
 
     public get size(): number {
-        let size = (this.prefilter === undefined ? 0 : 1) + (this.downsample === undefined ? 0 : 1) + (this.upsample === undefined ? 0 : 1);
+        let size = this.bloom.size;
         for (const byToneMapping of this.composites.values()) size += byToneMapping.size;
         return size;
     }
 
     public prefilterPipeline(frame: number): GPURenderPipeline {
-        this.prefilter ??= this.created(this.bloomDescriptor(BLOOM_PREFILTER_PIPELINE_LABEL, BLOOM_DOWNSAMPLE_ENTRY_POINT, {[BLOOM_PREFILTER_OVERRIDE]: OVERRIDE_ENABLED}, undefined), frame);
-        return this.used(this.prefilter, frame);
+        const label = BLOOM_PREFILTER_PIPELINE_LABEL;
+        return usedPipeline(this.bloom, label, frame)
+            ?? this.create(this.bloom, label, this.bloomDescriptor(label, BLOOM_DOWNSAMPLE_ENTRY_POINT, {[BLOOM_PREFILTER_OVERRIDE]: OVERRIDE_ENABLED}, undefined), frame);
     }
 
     public downsamplePipeline(frame: number): GPURenderPipeline {
-        this.downsample ??= this.created(this.bloomDescriptor(BLOOM_DOWNSAMPLE_PIPELINE_LABEL, BLOOM_DOWNSAMPLE_ENTRY_POINT, {[BLOOM_PREFILTER_OVERRIDE]: OVERRIDE_DISABLED}, undefined), frame);
-        return this.used(this.downsample, frame);
+        const label = BLOOM_DOWNSAMPLE_PIPELINE_LABEL;
+        return usedPipeline(this.bloom, label, frame)
+            ?? this.create(this.bloom, label, this.bloomDescriptor(label, BLOOM_DOWNSAMPLE_ENTRY_POINT, {[BLOOM_PREFILTER_OVERRIDE]: OVERRIDE_DISABLED}, undefined), frame);
     }
 
     public upsamplePipeline(frame: number): GPURenderPipeline {
-        this.upsample ??= this.created(this.bloomDescriptor(BLOOM_UPSAMPLE_PIPELINE_LABEL, BLOOM_UPSAMPLE_ENTRY_POINT, undefined, ADDITIVE_BLENDING), frame);
-        return this.used(this.upsample, frame);
+        const label = BLOOM_UPSAMPLE_PIPELINE_LABEL;
+        return usedPipeline(this.bloom, label, frame)
+            ?? this.create(this.bloom, label, this.bloomDescriptor(label, BLOOM_UPSAMPLE_ENTRY_POINT, undefined, ADDITIVE_BLENDING), frame);
     }
 
     public compositePipeline(toneMapping: GpuToneMapping, format: GPUTextureFormat, frame: number): GPURenderPipeline {
         let byToneMapping = this.composites.get(format);
-        if (byToneMapping === undefined) {
-            byToneMapping = new Map();
-            this.composites.set(format, byToneMapping);
-        }
-        let entry = byToneMapping.get(toneMapping);
-        if (entry === undefined) {
-            entry = this.created(this.compositeDescriptor(toneMapping, format), frame);
-            byToneMapping.set(toneMapping, entry);
-        }
-        return this.used(entry, frame);
+        if (byToneMapping === undefined) this.composites.set(format, byToneMapping = new Map());
+        return usedPipeline(byToneMapping, toneMapping, frame) ?? this.create(byToneMapping, toneMapping, this.compositeDescriptor(toneMapping, format), frame);
     }
 
     public evictUnused(frame: number, maxUnusedFrames: number): void {
-        if (this.prefilter !== undefined && isStale(this.prefilter, frame, maxUnusedFrames)) this.prefilter = undefined;
-        if (this.downsample !== undefined && isStale(this.downsample, frame, maxUnusedFrames)) this.downsample = undefined;
-        if (this.upsample !== undefined && isStale(this.upsample, frame, maxUnusedFrames)) this.upsample = undefined;
-        for (const [format, byToneMapping] of this.composites) {
-            for (const [toneMapping, entry] of byToneMapping) {
-                if (isStale(entry, frame, maxUnusedFrames)) byToneMapping.delete(toneMapping);
-            }
-            if (byToneMapping.size === 0) this.composites.delete(format);
-        }
+        evictStale(this.bloom, frame, maxUnusedFrames);
+        for (const byToneMapping of this.composites.values()) evictStale(byToneMapping, frame, maxUnusedFrames);
     }
 
-    private created(descriptor: GPURenderPipelineDescriptor, frame: number): CachedPipeline {
-        return {pipeline: this.device.createRenderPipeline(descriptor), lastUsedFrame: frame};
-    }
-
-    private used(entry: CachedPipeline, frame: number): GPURenderPipeline {
-        entry.lastUsedFrame = frame;
-        return entry.pipeline;
+    private create<K>(pipelines: Map<K, CachedPipeline>, key: K, descriptor: GPURenderPipelineDescriptor, frame: number): GPURenderPipeline {
+        const pipeline = this.device.createRenderPipeline(descriptor);
+        pipelines.set(key, {pipeline, lastUsedFrame: frame});
+        return pipeline;
     }
 
     private shaderModule(): GPUShaderModule {
@@ -142,8 +132,4 @@ export class GpuPostProcessPipelineCache {
             primitive: {topology: "triangle-list"},
         };
     }
-}
-
-function isStale(entry: CachedPipeline, frame: number, maxUnusedFrames: number): boolean {
-    return frame - entry.lastUsedFrame > maxUnusedFrames;
 }

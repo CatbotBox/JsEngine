@@ -1,6 +1,6 @@
 import {createElement, isDomNode, visualScaleOf} from "./dom";
-import {errorText} from "../model/errorText";
 import {CHOICE_POPUP_HOOK, CHOICE_VALUE_HOOK} from "../project/editorUiHooks";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface Choice<V> {
     readonly label: string;

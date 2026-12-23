@@ -1,12 +1,12 @@
-import {NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {openUiPicker, pickerItem, UiEvents, UiFocus, UiPicker, UiPickerItem, UiPickerState} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {sceneAndPrefabPaths} from "../../model/projectFiles";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppSceneChooser} from "./menuComponents";
+import {returnLostFocus} from "./uiTrees";
 
 export const NO_SCENES_TEXT = "No scenes or prefabs in the project";
 
@@ -18,20 +18,12 @@ function choicesOf(paths: readonly string[]): UiPickerItem[] {
     return paths.map(path => pickerItem(path));
 }
 
-export class EditorAppSceneChooserSystem extends System {
+export class EditorAppSceneChooserSystem extends EditorAppSystem {
     private readonly _choosers = this.createEntityQuery([EditorAppSceneChooser, UiPicker, UiPickerState]);
     private _paths: readonly string[] = [];
     private _loaded: readonly string[] | undefined;
     private _returnFocus: Entity = NULL_ENTITY;
     private _open = false;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._choosers);
@@ -43,17 +35,19 @@ export class EditorAppSceneChooserSystem extends System {
         if (project.dialogs.take("sceneChooser") && workspace !== undefined) this.load(workspace);
         const chooser = this._choosers.tryGetSingleton(CHOOSER_COMPONENTS, WITH_ENTITY);
         if (chooser === undefined) return;
-        const focus = this.world.resources.getOrCreate(UiFocus);
         const loaded = this._loaded;
         if (loaded !== undefined) {
             this._loaded = undefined;
             this._paths = loaded;
             chooser.picker.items = choicesOf(loaded);
-            this._returnFocus = focus.focused;
+            this._returnFocus = this.world.resources.getOrCreate(UiFocus).focused;
             openUiPicker(this.world, chooser.entity);
         }
         const open = chooser.state.popup !== NULL_ENTITY;
-        if (!open && this._open) this.returnFocus(focus, chooser.entity);
+        if (!open && this._open) {
+            returnLostFocus(this.world, this._returnFocus, chooser.entity);
+            this._returnFocus = NULL_ENTITY;
+        }
         this._open = open;
         for (const submit of this.world.resources.tryGet(UiEvents)?.of("submit") ?? []) {
             const path = submit.target === chooser.entity ? this._paths[submit.index] : undefined;
@@ -65,12 +59,5 @@ export class EditorAppSceneChooserSystem extends System {
         workspace.session.files.list()
             .then(entries => this._loaded = sceneAndPrefabPaths(entries))
             .catch(error => workspace.reportError(error));
-    }
-
-    private returnFocus(focus: UiFocus, chooser: Entity): void {
-        const target = this._returnFocus;
-        this._returnFocus = NULL_ENTITY;
-        const lost = focus.focused === NULL_ENTITY || focus.focused === chooser || !this.entityManager.exists(focus.focused);
-        if (lost && target !== NULL_ENTITY && this.entityManager.exists(target)) focus.focus(target, focus.focusVisible);
     }
 }

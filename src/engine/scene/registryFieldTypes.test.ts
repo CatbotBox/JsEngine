@@ -8,7 +8,8 @@ import {Vec2} from "../math/types/vec";
 import type {Mesh} from "../rendering/3d/mesh";
 import {MESH_ASSET_TYPE} from "../rendering/3d/meshAssetType";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {ENGINE_ASSET_TYPES} from "./assetTypes";
+import {PREFAB_ASSET_TYPE, SHADER_ASSET_TYPE, SPRITE_IMAGE_ASSET_TYPE} from "./assetTypes";
+import type {AssetType} from "./assetTypes";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {componentSchema, resourceSchema, structFields} from "./componentSchemaBuilder";
 import {DATA_ASSET_FILE_SUFFIX} from "./dataAssetDocument";
@@ -202,7 +203,7 @@ describe("ComponentSchemaRegistry field types", () => {
         expect(() => registry.registerFieldAlias(PERCENT_TYPE_NAME, {options: {}})).toThrow(`a field alias named "Percent" is already registered`);
         expect(() => registry.registerFieldAlias("Name", {kind: "string" as never, options: {}})).toThrow("must be a number or integer");
         expect(registry.assetTypes).toEqual([]);
-        for (const type of ENGINE_ASSET_TYPES) registry.registerAssetType(type);
+        for (const type of [MESH_ASSET_TYPE, SPRITE_IMAGE_ASSET_TYPE, PREFAB_ASSET_TYPE, SHADER_ASSET_TYPE]) registry.registerAssetType(type as AssetType);
         expect(registry.assetTypes.map(type => type.name)).toEqual(["mesh", "spriteImage", "prefab", "shader"]);
         expect(() => registry.registerAssetType({...registry.assetType("mesh")!})).toThrow(`the asset type "mesh" is already registered`);
         registry.registerAssetType({name: "sound", valueName: "Sound", fileSuffixes: [".wav"], isAsset: (value): value is string => typeof value === "string", load: path => path, pathOf: path => path});

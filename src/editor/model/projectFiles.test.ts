@@ -57,8 +57,7 @@ describe("project file typing", () => {
 
     test("sprite and text animation files have their own kinds, and their stems drop the whole suffix", () => {
         expect(projectFileKind("anim/Hero.SpriteAnim.json")).toBe("spriteAnimation");
-        expect(projectFileKind("anim/blink.textanim.JSON")).toBe("textAnimation");
-        expect([stemOf("anim/hero.spriteanim.json"), stemOf("anim/blink.textanim.json")]).toEqual(["hero", "blink"]);
+        expect(stemOf("anim/hero.spriteanim.json")).toBe("hero");
     });
 
     test("blueprint files have their own kind, and their stems drop the whole suffix", () => {

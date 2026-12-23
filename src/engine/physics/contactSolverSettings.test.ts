@@ -1,12 +1,12 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {FixedStepMotionSystem, runTicks, TICKS_PER_SECOND} from "../testing/physicsTestRig";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {World} from "../core/world";
 import {Vec} from "../math/types/vec";
 import {ANGULAR_MOTION_SYSTEMS} from "../motion/angularMotionSystem";
 import {AngularVelocity} from "../motion/angularVelocity";
-import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalRotation} from "../translation/localRotation";
@@ -18,8 +18,6 @@ import {PhysicsSettings} from "./physicsSettings";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
 
-const TICKS_PER_SECOND = 60;
-const STEP_MS = 1000 / TICKS_PER_SECOND;
 const STEP_SECONDS = 1 / TICKS_PER_SECOND;
 const DEFAULTS = new PhysicsSettings();
 const SLOP_UNITS = DEFAULTS.contactSlopUnits;
@@ -38,12 +36,6 @@ const PUSH_OUT_TICKS = 3;
 const POSITION_DIGITS = 6, DEPTH_DIGITS = 9;
 const DEPTH_TOLERANCE_UNITS = 1e-6;
 const SLEEPING_OFF = false;
-
-class FixedStepMotionSystem extends MotionSystem {
-    protected override stepMs(): number {
-        return STEP_MS;
-    }
-}
 
 function newWorld(configure: (settings: PhysicsSettings) => void = () => undefined): World {
     const world = new World({platform: new MemoryPlatform()});
@@ -70,10 +62,6 @@ function heightOf(world: World, entity: Entity): number {
     return Vec.y(world.entityManager.getComponent<LocalPosition>(entity, LocalPosition)!.xyz);
 }
 
-function run(world: World, ticks: number): void {
-    for (let tick = 0; tick < ticks; tick++) world.step(STEP_MS);
-}
-
 function oneTickFallUnits(substeps: number): number {
     return GRAVITY_UNITS_PER_SECOND_SQUARED * STEP_SECONDS * STEP_SECONDS * (substeps + 1) / (2 * substeps);
 }
@@ -87,7 +75,7 @@ function settledBottom(configure: (settings: PhysicsSettings) => void): number {
     const world = newWorld(configure);
     spawnFloor(world);
     const crate = spawnBox(world, HALF_UNIT - SLOP_UNITS);
-    run(world, SETTLE_TICKS);
+    runTicks(world, SETTLE_TICKS);
     return heightOf(world, crate) - HALF_UNIT;
 }
 
@@ -95,7 +83,7 @@ function heightAfterPushOut(dampingRatio: number): number {
     const world = newWorld(settings => settings.contactDampingRatio = dampingRatio);
     spawnFloor(world);
     const crate = spawnBox(world, HALF_UNIT - DEEP_OVERLAP_UNITS);
-    run(world, PUSH_OUT_TICKS);
+    runTicks(world, PUSH_OUT_TICKS);
     return heightOf(world, crate);
 }
 
@@ -104,7 +92,7 @@ describe("contact solver settings", () => {
         for (const substeps of [ONE_SUBSTEP, DEFAULTS.solverSubsteps]) {
             const world = newWorld(settings => settings.solverSubsteps = substeps);
             const crate = spawnBox(world, FALL_START_Y);
-            run(world, ONE_TICK);
+            runTicks(world, ONE_TICK);
             expect(heightOf(world, crate)).toBeCloseTo(FALL_START_Y - oneTickFallUnits(substeps), POSITION_DIGITS);
             expect(world.entityManager.getComponent<Velocity>(crate, Velocity)!.yUnitsPerSecond).toBeCloseTo(-GRAVITY_UNITS_PER_SECOND_SQUARED * STEP_SECONDS, POSITION_DIGITS);
         }

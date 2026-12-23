@@ -1,7 +1,8 @@
 import {System, Unchanged} from "../../core";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
 import {UiSlider} from "./uiSlider";
-import {sliderThemeOf, UiSliderThemeWatch} from "./uiSliderTheme";
+import {builtInUiSliderTheme, sliderThemeOf} from "./uiSliderTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import {sliderLeadingColumns, sliderTrackColumns} from "./uiSliderTrack";
 import {UiText} from "../node/uiText";
 import {UiButtonSystem} from "./uiButtonSystem";
@@ -12,7 +13,7 @@ const INCLUDE_DISABLED = true;
 
 export class UiSliderLookSystem extends System {
     private readonly _sliders = this.createEntityQuery([UiSlider, UiText]);
-    private readonly _themeWatch = new UiSliderThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiSliderTheme());
 
     override systemGroup() {
         return RenderingSystemGroup;
@@ -32,8 +33,7 @@ export class UiSliderLookSystem extends System {
 
     onUpdate() {
         const theme = sliderThemeOf(this.world);
-        const themeChanged = this._themeWatch.differs(theme);
-        if (themeChanged) this._themeWatch.record(theme);
+        const themeChanged = this._themeWatch.changed(theme);
         const trackColumns = sliderTrackColumns(theme);
         const filter = themeChanged
             ? {includeDisabled: INCLUDE_DISABLED}

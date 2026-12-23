@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../src/engine/testing/harness";
-import {blueprintJsonText, migrateBlueprintJson} from "../src/engine/blueprints/blueprintFile";
+import {blueprintJsonText, blueprintJsonOf} from "../src/engine/blueprints/blueprintFile";
 import type * as Fs from "fs";
 import type * as Path from "path";
 
@@ -30,7 +30,7 @@ describe("checked-in blueprint files", () => {
         expect(files.length).toBeGreaterThan(0);
         const differing = files.filter(file => {
             const text = fs.readFileSync(file, "utf8");
-            return blueprintJsonText(migrateBlueprintJson(text, fromRoot(file))) !== text;
+            return blueprintJsonText(blueprintJsonOf(text, fromRoot(file))) !== text;
         });
         expect(differing.map(fromRoot)).toEqual([]);
     }, SCAN_TIMEOUT_MS);

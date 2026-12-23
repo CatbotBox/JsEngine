@@ -8,7 +8,8 @@ import type {UiContentBox} from "../node/uiContentBox";
 import type {UiContentDrawer} from "../node/uiContentDrawers";
 import {UiDropdown} from "./uiDropdown";
 import {dropdownIndicatorColor} from "./uiDropdownIndicator";
-import {builtInUiDropdownTheme, dropdownThemeOf, UiDropdownThemeWatch} from "./uiDropdownTheme";
+import {builtInUiDropdownTheme, dropdownThemeOf} from "./uiDropdownTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import type {UiDropdownTheme} from "./uiDropdownTheme";
 import type {UiDrawList} from "../node/uiDrawList";
 import {UiInteractable} from "../input/uiInteractable";
@@ -29,7 +30,7 @@ export class UiDropdownDrawer implements UiContentDrawer {
     private readonly _drawn: boolean[] = [];
     private readonly _colors: TextColor[] = [];
     private readonly _disabled: boolean[] = [];
-    private readonly _themeWatch = new UiDropdownThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiDropdownTheme());
     private _theme: Readonly<UiDropdownTheme> = builtInUiDropdownTheme();
     private _indicator = "";
     private _indicatorColumns = NO_INDICATOR_COLUMNS;

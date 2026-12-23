@@ -2,6 +2,7 @@ import type {ProjectEntry} from "../project/projectFileSystem";
 import {projectFileBytes, projectFileVersionOf} from "../project/projectFileVersions";
 import type {ProjectFileVersion} from "../project/projectFileVersions";
 import {isAncestorFolder, normalizeProjectPath, ROOT_FOLDER_PATH} from "./projectFiles";
+import {PresenceCommand} from "./undoStack";
 import type {UndoCommand, UndoContext} from "./undoStack";
 
 export interface ProjectFileOperations {
@@ -223,33 +224,19 @@ export async function writeFileForUndo(files: ProjectFileOperations, label: stri
     return before === undefined ? new FileExistenceCommand(label, [newFileSnapshot(normalized, after)], true) : new FileContentsCommand(label, normalized, before, after);
 }
 
-export class FileExistenceCommand implements UndoCommand {
-    private trees: readonly FileTreeSnapshot[];
-
-    public constructor(public readonly label: string, trees: readonly FileTreeSnapshot[], private readonly presentAfter: boolean) {
-        this.trees = trees;
+export class FileExistenceCommand extends PresenceCommand {
+    public constructor(label: string, private trees: readonly FileTreeSnapshot[], presentAfter: boolean) {
+        super(label, presentAfter);
     }
 
-    public get paths(): readonly string[] {
-        return this.trees.map(tree => tree.path);
-    }
-
-    public undo(context: UndoContext): Promise<void> {
-        return this.presentAfter ? this.remove(context.files) : this.restore(context.files);
-    }
-
-    public redo(context: UndoContext): Promise<void> {
-        return this.presentAfter ? this.restore(context.files) : this.remove(context.files);
-    }
-
-    private async remove(files: ProjectFileOperations): Promise<void> {
+    protected async remove({files}: UndoContext): Promise<void> {
         const current: FileTreeSnapshot[] = [];
         for (const tree of this.trees) current.push(await captureFileTree(files, tree.path));
         for (const tree of current) await files.remove(tree.path);
         this.trees = current;
     }
 
-    private async restore(files: ProjectFileOperations): Promise<void> {
+    protected async add({files}: UndoContext): Promise<void> {
         for (const tree of this.trees) await restoreFileTree(files, tree);
     }
 }

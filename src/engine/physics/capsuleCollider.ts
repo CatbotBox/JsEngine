@@ -36,7 +36,6 @@ export class CapsuleCollider extends Component implements F32Backed {
         this._values[CAPSULE_HALF_HEIGHT] = value;
     }
 
-
     writeF32(dst: Float32Array, offset: number): void {
         dst.set(this._values, offset);
     }
@@ -46,8 +45,6 @@ export class CapsuleCollider extends Component implements F32Backed {
     }
 
     detachF32(): void {
-        const own = new Float32Array(CapsuleCollider.f32Width);
-        own.set(this._values);
-        this._values = own;
+        this._values = this._values.slice();
     }
 }

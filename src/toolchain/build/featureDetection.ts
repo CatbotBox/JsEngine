@@ -1,6 +1,8 @@
 import {existsSync} from "fs";
 import {basename, dirname, extname, join} from "path";
 import * as ts from "typescript";
+import {missingFeaturesText} from "../../editor/project/projectServerApi";
+import type {FeatureProblem, MissingFeatures} from "../../editor/project/projectServerApi";
 import {optionalFeature, PLATFORM_FEATURE_CONSTANTS, PLATFORM_FEATURES} from "../../engine/platform/platform";
 import type {PlatformFeature} from "../../engine/platform/platform";
 import {isInside, projectCompilerOptions} from "../generate/projectSources";
@@ -10,8 +12,7 @@ import {featureConstantValues, TARGET_FEATURES} from "../targets";
 import type {RunTarget} from "../targets";
 import type {BundleInputs} from "./bundleMetafile";
 import {foldedValue} from "./featureConstantFolding";
-import {missingFeaturesText} from "./featureReport";
-import type {BundleFeatureResult, FeatureProblem, MissingFeatures} from "./featureReport";
+import type {BundleFeatureResult} from "./featureReport";
 
 export interface FeatureCheckBundle extends BundleInputs {
     readonly name: string;

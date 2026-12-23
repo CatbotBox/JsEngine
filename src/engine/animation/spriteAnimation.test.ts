@@ -214,6 +214,14 @@ describe("SpriteAnimationSystem", () => {
         expect(world.entityManager.getComponent<Sprite>(entity, Sprite)!.image).toBe(THIRD);
     });
 
+    test("an image replaced from outside is put back on the next tick", () => {
+        const coin = animated(new SpriteAnimator(ANIMATION));
+        coin.world.step(10);
+        coin.sprite.image = THIRD;
+        coin.world.step(10);
+        expect(shown(coin)).toEqual([20, 0, FIRST]);
+    });
+
     test("a held frame does not stamp the Sprite column, a new frame does", () => {
         const coin = animated(new SpriteAnimator(ANIMATION));
         const sprites = new EntityQuery(coin.world, [Sprite]);

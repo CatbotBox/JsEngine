@@ -1,17 +1,13 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {createSystems, EntityQuery, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {componentOf, createUiTestWorld, stepWith} from "../../testing/uiTestRig";
+import {EntityQuery} from "../../core";
+import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {UNPARENT_TARGET} from "../tree/hierarchyDrop";
 import {UiDragDrop} from "../input/uiDragDrop";
-import {DRAG_AUTO_SCROLL_INTERVAL_MS} from "../input/uiDragDropSystem";
-import {UI_DRAG_DROP_SYSTEMS} from "../input/uiDragDropSystems";
+import {DRAG_AUTO_SCROLL_INTERVAL_MS, UI_DRAG_DROP_SYSTEMS} from "../input/uiDragDropSystem";
 import {UiDraggable} from "../input/uiDraggable";
 import {UiDropTarget} from "../input/uiDropTarget";
 import {UiEvents} from "../input/uiEvents";
@@ -19,7 +15,7 @@ import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiList} from "./uiList";
 import {UiListRow} from "./uiListRow";
 import {selectListRows} from "./uiListSelecting";
-import {UI_LIST_SYSTEMS} from "./uiListSystems";
+import {UI_LIST_SYSTEMS} from "./uiListLookSystem";
 import {UiRect} from "../node/uiRect";
 import {NO_ROW_INDEX} from "./uiRowIndex";
 import {UiScroll} from "../node/uiScroll";
@@ -31,7 +27,7 @@ import type {UiTreeSource} from "./uiTreeSources";
 import {UiTreeView} from "./uiTreeView";
 import type {UiTreeKey} from "./uiTreeView";
 import {TREE_HOVER_EXPAND_MS} from "./uiTreeViewSystem";
-import {UI_TREE_VIEW_SYSTEMS} from "./uiTreeViewSystems";
+import {UI_TREE_VIEW_SYSTEMS} from "./uiTreeRenameSystem";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -63,12 +59,6 @@ interface Point {
     readonly y: number;
 }
 
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
 class PlanetSource implements UiTreeSource {
     public constructor(private readonly _view: () => Entity) {
     }
@@ -97,13 +87,11 @@ class PlanetSource implements UiTreeSource {
 describe("tree drag and drop", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let view: Entity;
     let drops = 0;
 
     function frame(...events: readonly InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         drops += world.resources.get(UiEvents).of("drop").length;
     }
 
@@ -122,7 +110,7 @@ describe("tree drag and drop", () => {
             if (listRow.list === view && listRow.index === index) row = entity;
         });
         if (row === undefined) throw new Error(`no shown row holds ${key}`);
-        const rect = component(entityManager, row, UiRect);
+        const rect = componentOf(entityManager, row, UiRect);
         return {x: rect.x + LABEL_COLUMN, y: rect.y + rect.height * fraction};
     }
 
@@ -141,14 +129,7 @@ describe("tree drag and drop", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         world.resources.getOrCreate(UiTreeSources).add(new PlanetSource(() => view));
         const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: VIEW_WIDTH, height: VIEW_ROWS});
         view = entityManager.createEntity("planets", [
@@ -236,10 +217,10 @@ describe("tree drag and drop", () => {
     });
 
     test("dragging near the bottom or top edge of a scrolling tree scrolls it a row at a time, up to its ends", () => {
-        component(entityManager, view, UiSize).height = SHORT_VIEW_ROWS;
+        componentOf(entityManager, view, UiSize).height = SHORT_VIEW_ROWS;
         settle();
-        const scroll = component(entityManager, view, UiScroll);
-        const rect = component(entityManager, view, UiRect);
+        const scroll = componentOf(entityManager, view, UiScroll);
+        const rect = componentOf(entityManager, view, UiRect);
         const bottom = {x: rect.x + LABEL_COLUMN, y: rect.y + BOTTOM_ROW + MIDDLE};
         dragFrom("sun", bottom);
         const scrolls: number[] = [];

@@ -3,6 +3,8 @@ import type {GlyphCanvasContext, GlyphCanvasFactory} from "../../engine/renderin
 import {glyphSizeKey} from "../../engine/rendering/text/glyphSource";
 import type {GlyphSource} from "../../engine/rendering/text/glyphSource";
 import {HostGlyphSource} from "../../engine/rendering/text/hostGlyphSource";
+import {measuredFontBox} from "../../engine/rendering/text/measuredFontBox";
+import type {FontBox} from "../../engine/rendering/text/measuredFontBox";
 import {HALF} from "../../engine/math/units";
 
 export interface GlyphCanvasContextOptions {
@@ -19,11 +21,7 @@ export interface GlyphCanvasScope {
 
 export const DEFAULT_GLYPH_FONT_FAMILY = "monospace";
 
-const MEASURED_TEXT = "M";
 const REFERENCE_FONT_SIZE_PX = 100;
-const FALLBACK_WIDTH_PER_EM = 0.6;
-const FALLBACK_ASCENT_PER_EM = 0.8;
-const FALLBACK_DESCENT_PER_EM = 0.2;
 const GLYPH_FILL_STYLE = "#ffffff";
 const GLYPH_TEXT_ALIGN = "left";
 const GLYPH_TEXT_BASELINE = "alphabetic";
@@ -32,30 +30,11 @@ const ALPHA_BYTE = 3;
 const PROBE_CANVAS_SIZE_PX = 1;
 const CONTEXT_OPTIONS: GlyphCanvasContextOptions = {willReadFrequently: true};
 
-interface FontBox {
-    readonly advancePx: number;
-    readonly ascentPx: number;
-    readonly descentPx: number;
-}
-
 interface SizedGlyphs {
     readonly context: GlyphCanvasContext;
     readonly originX: number;
     readonly baselineY: number;
     readonly masks: Map<number, Uint8Array>;
-}
-
-function positiveOr(value: number | undefined, fallback: number): number {
-    return value !== undefined && value > 0 ? value : fallback;
-}
-
-function measuredFontBox(context: GlyphCanvasContext, fontSizePx: number): FontBox {
-    const metrics = context.measureText(MEASURED_TEXT);
-    return {
-        advancePx: positiveOr(metrics.width, fontSizePx * FALLBACK_WIDTH_PER_EM),
-        ascentPx: positiveOr(metrics.fontBoundingBoxAscent, fontSizePx * FALLBACK_ASCENT_PER_EM),
-        descentPx: positiveOr(metrics.fontBoundingBoxDescent, fontSizePx * FALLBACK_DESCENT_PER_EM),
-    };
 }
 
 function fittedFontSizePx(reference: FontBox, widthPx: number, heightPx: number): number {

@@ -1,6 +1,4 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {openUiContextMenu, UiEvents, UiRect} from "@jsengine/engine/ui";
 import {componentTargetOf} from "../../model/componentCommands";
@@ -13,6 +11,7 @@ import {prefabInstanceTargetOf} from "../../model/prefabOverrideMarks";
 import {CommandUiMenu} from "./commandMenuItems";
 import type {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppInspector} from "./inspectorComponents";
 import {widgetOf} from "./inspectorDrawer";
 import {EditorAppInspectorEditSystem} from "./inspectorEdits";
@@ -20,15 +19,11 @@ import {EditorAppInspectorPanel} from "./inspectorPanelState";
 
 const MENU_ROWS_BELOW = 1;
 
-export class EditorAppInspectorMenuSystem extends System {
+export class EditorAppInspectorMenuSystem extends EditorAppSystem {
     private readonly _lists = this.createEntityQuery([EditorAppInspector]);
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppInspectorEditSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

@@ -30,7 +30,9 @@ import type {
     SceneFieldValues,
     SceneSaveOptions,
 } from "../../engine/scene";
+import {childrenComponentOf} from "../../engine/scene/sceneLoadHierarchy";
 import type {PrefabOverridesResult} from "../editorProtocol";
+import {componentOverridePath, fieldOverridePath} from "../model/prefabInstancePaths";
 import {parentOf, requireSceneEntity} from "./entityInspection";
 import {destroyWithDescendants, renameEntity, setEntityEnabled} from "./entityEditing";
 import {
@@ -42,18 +44,15 @@ import {
     ROOT_DEFAULT_OVERRIDE_TYPES,
 } from "./prefabOverrides";
 import {
-    componentOverridePath,
     documentTree,
     entityPathsOf,
     entityPropertyPath,
-    fieldOverridePath,
     childEntityPath,
     ROOT_ENTITY_PATH,
     subtreeDocument,
     subtreeRecordIndices,
 } from "./prefabDocumentTree";
 import type {DocumentTree} from "./prefabDocumentTree";
-import {childrenComponent} from "./hierarchyEditing";
 import {uniqueRecordIds} from "./sceneRecordIds";
 import {applyPresentationDerivations} from "./presentationDerivations";
 
@@ -104,7 +103,7 @@ function requireSingleRoot(document: SceneDocument): void {
 }
 
 function orderedLiveChildren(world: World, parent: Entity): Entity[] {
-    return childrenComponent(world, parent).children.filter(child => world.entityManager.exists(child) && parentOf(world, child) === parent);
+    return childrenComponentOf(world, parent).children.filter(child => world.entityManager.exists(child) && parentOf(world, child) === parent);
 }
 
 export class PrefabLibrary {

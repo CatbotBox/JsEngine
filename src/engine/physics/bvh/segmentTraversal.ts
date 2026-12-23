@@ -1,4 +1,5 @@
 import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_STRIDE} from "../../datatypes/aabb";
+import {grownFloat64, grownInt32} from "../../datatypes/grownArrays";
 import {NO_HIT, slabEntry} from "../shapes/rayCasts";
 import type {BvhNodes} from "./bvhNodes";
 import {sortByDistanceThenItem} from "./distanceSort";
@@ -18,11 +19,8 @@ export class TraversalStack {
     public entries = new Float64Array(INITIAL_STACK_CAPACITY);
 
     public grow(): void {
-        const nodes = new Int32Array(this.nodes.length * STACK_GROWTH_FACTOR), entries = new Float64Array(this.entries.length * STACK_GROWTH_FACTOR);
-        nodes.set(this.nodes);
-        entries.set(this.entries);
-        this.nodes = nodes;
-        this.entries = entries;
+        this.nodes = grownInt32(this.nodes, this.nodes.length * STACK_GROWTH_FACTOR);
+        this.entries = grownFloat64(this.entries, this.entries.length * STACK_GROWTH_FACTOR);
     }
 }
 

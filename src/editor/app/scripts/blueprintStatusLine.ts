@@ -1,6 +1,5 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {Unchanged} from "@jsengine/engine/core";
+import type {System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiText, UiTooltip} from "@jsengine/engine/ui";
 import {blueprintProblemText, graphProblems} from "../../model/blueprints";
@@ -8,6 +7,7 @@ import type {BlueprintCanvasController} from "../../model/blueprints";
 import {EditorAppBlueprintInputSystem} from "./blueprintCanvasInput";
 import {EditorAppBlueprintStatus} from "./blueprintComponents";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 
 export const BLUEPRINT_STATUS_HINT = "Right click or Space adds a node, drag from a pin to connect, middle or right drag pans";
 export const BLUEPRINT_REPORT_FAILED_PREFIX = "Report failed: ";
@@ -29,15 +29,11 @@ export function blueprintStatusOf(canvas: BlueprintCanvasController, debugStatus
     return parts.length === 0 ? BLUEPRINT_STATUS_HINT : parts.join(STATUS_SEPARATOR);
 }
 
-export class EditorAppBlueprintStatusSystem extends System {
+export class EditorAppBlueprintStatusSystem extends EditorAppSystem {
     private readonly _lines = this.createEntityQuery([EditorAppBlueprintStatus, UiText, UiTooltip]);
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppBlueprintInputSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {
