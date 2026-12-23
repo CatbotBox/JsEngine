@@ -498,7 +498,8 @@
           "focusOnClick": false
         },
         "SwarmTitleButton": {
-          "action": "Ship"
+          "action": "Ship",
+          "cue": "None"
         }
       }
     },
@@ -886,7 +887,8 @@
           "focusOnClick": false
         },
         "SwarmTitleButton": {
-          "action": "Difficulty"
+          "action": "Difficulty",
+          "cue": "None"
         }
       }
     },
@@ -1128,7 +1130,8 @@
           "focusOnClick": false
         },
         "SwarmTitleButton": {
-          "action": "Play"
+          "action": "Play",
+          "cue": "None"
         }
       }
     },
@@ -1178,7 +1181,8 @@
           "focusOnClick": false
         },
         "SwarmTitleButton": {
-          "action": "HighScores"
+          "action": "HighScores",
+          "cue": "Move"
         }
       }
     },
@@ -1203,7 +1207,8 @@
           "focusOnClick": false
         },
         "SwarmTitleButton": {
-          "action": "Stats"
+          "action": "Stats",
+          "cue": "Move"
         }
       }
     },
@@ -1228,7 +1233,8 @@
           "focusOnClick": false
         },
         "SwarmTitleButton": {
-          "action": "HowToPlay"
+          "action": "HowToPlay",
+          "cue": "Move"
         }
       }
     },
@@ -1253,7 +1259,8 @@
           "focusOnClick": false
         },
         "SwarmTitleButton": {
-          "action": "Settings"
+          "action": "Settings",
+          "cue": "None"
         }
       }
     },
@@ -1278,8 +1285,10 @@
           "focusOnClick": false
         },
         "SwarmTitleButton": {
-          "action": "Quit"
-        }
+          "action": "Quit",
+          "cue": "None"
+        },
+        "QuitOffer": {}
       }
     },
     {
@@ -1348,6 +1357,18 @@
         },
         "LocalToWorld": {},
         "SwarmAttract": {}
+      }
+    },
+    {
+      "id": 82,
+      "name": "coopMenuPlace",
+      "enabled": true,
+      "components": {
+        "CoopMenuPlace": {
+          "prefab": {
+            "path": "prefabs/coopMenu.prefab.json"
+          }
+        }
       }
     }
   ],

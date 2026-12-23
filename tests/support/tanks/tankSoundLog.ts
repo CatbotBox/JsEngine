@@ -1,20 +1,18 @@
 import {readdirSync, readFileSync} from "fs";
 import {join} from "path";
 import type {World} from "../../../src/engine/core";
-import {Input} from "../../../src/engine/input";
-import type {InputEvent} from "../../../src/engine/input";
 import {HostCommandReader, HostCommands} from "../../../src/engine/hostCommands";
 import {AUDIO_CHANNEL_NAME, readAudioCommand} from "../../../src/engine/audio";
 import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCommandPlayer";
 import {GAMEPAD_CHANNEL_NAME} from "../../../src/engine/input/gamepadCommands";
 import {readGamepadCommand} from "../../../src/engine/input/gamepadCommandDecoding";
 import type {GamepadCommand} from "../../../src/engine/input/gamepadCommandDecoding";
+import {DESKTOP_WINDOW, reportHostWindow} from "../hostWindow";
 
 const SOUNDS_DIRECTORY = join(__dirname, "..", "..", "..", "demo", "tanks", "sounds");
 const WAV_SUFFIX = ".wav";
 const NO_PLAYS = 0;
 const UNMATCHED_FILE = "unmatched";
-const DESKTOP_WINDOW: InputEvent = {type: "windowState", fullscreen: false, fullscreenSwitchable: false, fullscreenNeedsPlayerAction: false};
 
 export interface PlayedSound {
     readonly file: string;
@@ -61,7 +59,7 @@ export class TankSoundLog {
 
     public install(world: World): void {
         world.resources.getOrCreate(HostCommands).player = this.player;
-        world.resources.getOrCreate(Input).enqueue(DESKTOP_WINDOW);
+        reportHostWindow(world, DESKTOP_WINDOW);
     }
 
     public drain(): void {

@@ -1,7 +1,7 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {Children} from "@jsengine/engine/translation";
-import {UiLayout} from "@jsengine/engine/ui";
+import {UiLayout, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {drawsInCells} from "../look/uiSpace";
 import {titleInfoOf} from "../title/titleInfo";
@@ -10,7 +10,7 @@ import {titleLogoRowsOf} from "../title/titleLogo";
 import {selectionPromptLines} from "../title/titleText";
 import type {SwarmHud} from "./hudComponents";
 import {SwarmShipSelection} from "./hudPanelComponents";
-import {paintLabel, showLabelText, showNode, showOptionalLines} from "./hudLabels";
+import {paintLabel, showNode, showOptionalLines} from "./hudLabels";
 import {showTable} from "./hudTable";
 import {showTitleSelection} from "./hudTitleSelection";
 import type {HudFrame} from "./hudValues";
@@ -38,7 +38,7 @@ export class HudTitle {
         const config = frame.swarmConfig, colors = config.hud.colors, choice = showTitleSelection(world, nodes, config);
         const canStart = choice.shipUnlocked && choice.difficultyUnlocked;
         paintLabel(world, hud.promptText, canStart && !quitArmed ? colors.dim : colors.gold);
-        showLabelText(world, hud.promptText, selectionPromptLines(config, choice, hints, quitArmed, startsOnConfirm).join(LINE_SEPARATOR));
+        writeUiText(world, hud.promptText, selectionPromptLines(config, choice, hints, quitArmed, startsOnConfirm).join(LINE_SEPARATOR));
         const space = arrangeTitle(world, hud.titlePanel, nodes.body, config.hud), info = titleInfoOf(world, config, hints);
         showNode(world, hud.selection, info === undefined);
         showNode(world, hud.banner, info !== undefined);

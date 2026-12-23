@@ -1,6 +1,6 @@
 import {EntityQuery} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
-import {formatHudLines, UiText} from "@jsengine/engine/ui";
+import {formatHudLines, UiText, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {SwarmConfig} from "../../../../generated/config";
 import type {ControlsMenuConfig} from "../../../../generated/config";
@@ -43,8 +43,7 @@ export class ControlsTexts {
     }
 
     public showNotice(notice: Entity, text: string): void {
-        const label = this._world.entityManager.getComponent<UiText>(notice, UiText);
-        if (label !== undefined && label.text !== text) label.text = text;
+        writeUiText(this._world, notice, text);
     }
 
     public idleText(): string {

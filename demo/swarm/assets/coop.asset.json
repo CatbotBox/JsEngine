@@ -1,0 +1,35 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "CoopSettings",
+  "fields": {
+    "defaultPort": 7777,
+    "keptRecentAddresses": 4,
+    "ownServerAddress": "your server",
+    "unknownAddress": "the server",
+    "noLanAddress": "port {port}, no network found",
+    "joinFailedHeading": "COULD NOT JOIN",
+    "hostFailedHeading": "COULD NOT HOST",
+    "disconnectedHeading": "DISCONNECTED",
+    "refused": "No game server answered at {address}. Check the address, that the host is in their game and that port {port} is open on their firewall.",
+    "timedOut": "{address} did not answer in time.",
+    "closedByHost": "{address} closed the connection.",
+    "versionMismatch": "{address} runs a different version of Swarm. Both players need the same build.",
+    "failed": "The connection to {address} failed: {detail}",
+    "hostEnded": "The host ended the game.",
+    "connectionLost": "Lost the connection to the host: {detail}",
+    "textColumns": 48,
+    "padCharacters": "0123456789.:abcdefghijklmnopqrstuvwxyz-",
+    "addressSeparator": ", ",
+    "recent": "recent: {addresses}",
+    "hostNote": {
+      "keys": "{host} starts a server on port {port} that friends on your network can join",
+      "pad": "NORTH starts a server on port {port} that friends on your network can join",
+      "touch": "{host} starts a server on port {port} that friends on your network can join"
+    },
+    "hostUnavailable": "HOST is unavailable here: {reason}",
+    "noLocalServer": "this build cannot run a server; host from the terminal game under bun, or run the swarm server",
+    "startingServer": "starting a server on port {port}...",
+    "connecting": "connecting to {address}..."
+  }
+}

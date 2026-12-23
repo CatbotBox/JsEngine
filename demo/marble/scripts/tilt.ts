@@ -6,7 +6,7 @@ import {PhysicsSettings} from "@jsengine/engine/physics";
 import {LocalRotation} from "@jsengine/engine/translation";
 import {TiltPivot} from "./components";
 import {fractionOfPercent} from "./fractions";
-import {loadedSettingsOf} from "./progress";
+import {loadedSettingsOf} from "./loadedSettings";
 import {attractPlaybackOf} from "./attractPlayback";
 import {settleShake, shakeAmplitudeNowRad} from "./viewShake";
 import {MarbleConfig, MarblePhase, MarbleSettings, MarbleState} from "../generated/config";

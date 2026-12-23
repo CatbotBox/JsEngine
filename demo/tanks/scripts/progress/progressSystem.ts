@@ -1,5 +1,6 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
+import {todayText} from "@jsengine/engine/saveData";
 import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
 import type {UnlockCondition} from "../../generated/config";
 import {waveNumberOf} from "../survival/survivalWaves";
@@ -7,7 +8,6 @@ import {difficultyAt, stageAt} from "../campaign";
 import {isCoop, isSolo, playsCampaign} from "../session";
 import {isPlayPhase, isRunOver} from "../flow/runPhases";
 import {TanksGameFlowSystem} from "../flow/gameFlowSystem";
-import {todayText} from "./calendarDate";
 import {earnStageStars, reachStage, recordHighScore, RecordTable, saveRunOptions, tanksProgressOf, unlockDifficulty} from "./progress";
 import {loadTanksProgress} from "./progressLoading";
 import {clearedStageStarsOf} from "./stageStars";
@@ -81,7 +81,7 @@ export class TanksProgressSystem extends System {
     private record(state: TanksState, config: TanksConfig, difficulty: string, table: RecordTable, reached: number): void {
         const records = config.records;
         if (state.score < records.minRecordedScore) return;
-        const entry = {score: state.score, stage: reached, kills: state.kills, date: todayText()};
+        const entry = {score: state.score, stage: reached, kills: state.kills, date: todayText(this.world)};
         saveRunOptions(this.world);
         recordHighScore(this.world, table, difficulty, entry, records.tableSize);
     }

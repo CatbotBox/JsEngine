@@ -1,10 +1,11 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {TextColor} from "@jsengine/engine/rendering";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {formatHudText, UiImage, UiText} from "@jsengine/engine/ui";
+import {cueMenu, GameMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
 import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
@@ -13,8 +14,6 @@ import {LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
 import {marathonFinished, marathonNextLevel, restartMarathon} from "./marathon";
 import {marathonGemCount, marathonMedalTimes, marathonName, marathonRunsOf} from "./marathonCourses";
 import {MarathonLine, MarathonText, MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
-import {chosenMenuButton, MenuButtonFinder, MenuStep, navigateMenu, SpawnedMenu} from "./menus";
-import {MenuSound, playMenuSound} from "./menuSounds";
 import {MarblePauseSystem} from "./pauseMenu";
 import {marbleProgressOf, medalFor} from "./progress";
 import {MedalPicture, MedalPictures} from "./medalPictures";
@@ -37,16 +36,12 @@ const LINE_ROWS = {read: {line: MarathonText}, write: {label: UiText}};
 const WITH_DISABLED = {includeDisabled: true} as const;
 
 export class MarbleMarathonSystem extends System {
-    private readonly _buttons = this.createEntityQuery([MarbleMenuButton]);
     private readonly _lines = this.createEntityQuery([MarathonText, UiText]);
     private readonly _medalPictures = new MedalPictures(this.createEntityQuery([MedalPicture, UiPicture, UiImage]));
-    private readonly _finder = new MenuButtonFinder(this._buttons);
-    private readonly _menu = new SpawnedMenu();
-    private readonly _focusOrder: Entity[] = [];
+    private readonly _menu = new GameMenu(this, MarbleMenuButton);
     private readonly _lineTexts = new Map<MarathonLine, string>();
     private _actions!: ProjectInputActions;
     private _revealPending = false;
-    private _focusPending = false;
     private _shownSeconds = NO_SECONDS;
     private _nextText = NO_TEXT;
     private _medalColor: TextColor = TextColor.DEFAULT;
@@ -81,31 +76,28 @@ export class MarbleMarathonSystem extends System {
             if (state.celebrationRemainingMs <= CELEBRATION_OVER_MS) this.open(config, marathon);
             return;
         }
-        if (!this._menu.isSpawned(this.world)) return;
+        if (!this._menu.isSpawned) return;
         if (this._revealPending) {
             this.reveal(state, config, marathon);
             return;
         }
-        const input = resources.get(Input);
-        if (marathonFinished(config, marathon)) this.runResults(input);
-        else this.runInterstitial(config, marathon, input);
+        if (marathonFinished(config, marathon)) this.runResults(resources.get(Input));
+        else this.runInterstitial(config, marathon);
     }
 
     private open(config: MarbleConfig, marathon: MarbleMarathon): void {
         const finished = marathonFinished(config, marathon);
         const prefab = finished ? config.marathon.resultsPrefab : config.marathon.interstitialPrefab;
-        this._menu.open(this.world, requirePrefab(prefab, finished ? RESULTS_PREFAB_FIELD : INTERSTITIAL_PREFAB_FIELD, MARBLE_CONFIG_FILE));
+        this._menu.open(requirePrefab(prefab, finished ? RESULTS_PREFAB_FIELD : INTERSTITIAL_PREFAB_FIELD, MARBLE_CONFIG_FILE), finished ? MarbleMenuAction.LevelSelect : MarbleMenuAction.ContinueMarathon);
         const buffer = commandBufferOf(this.world);
         for (const entity of this._menu.entities) buffer.setEnabledState(entity, HIDDEN);
         this._revealPending = true;
-        this._focusPending = true;
         this._shownSeconds = NO_SECONDS;
     }
 
     private close(): void {
-        this._menu.close(this.world);
+        this._menu.close();
         this._revealPending = false;
-        this._focusPending = false;
     }
 
     private reveal(state: MarbleState, config: MarbleConfig, marathon: MarbleMarathon): void {
@@ -163,12 +155,9 @@ export class MarbleMarathonSystem extends System {
         return this._nextText;
     }
 
-    private runInterstitial(config: MarbleConfig, marathon: MarbleMarathon, input: Input): void {
-        if (this._focusPending && this._finder.focus(this.world, MarbleMenuAction.ContinueMarathon)) this._focusPending = false;
+    private runInterstitial(config: MarbleConfig, marathon: MarbleMarathon): void {
         marathon.interstitialRemainingMs = Math.max(NO_MS, marathon.interstitialRemainingMs - this.world.time.deltaTimeMs);
-        const chosen = chosenMenuButton(this.world, input, this._actions.menuConfirm);
-        if (chosen?.action === MarbleMenuAction.ContinueMarathon) playMenuSound(this.world, MenuSound.Confirm);
-        if (chosen?.action === MarbleMenuAction.ContinueMarathon || marathon.interstitialRemainingMs <= NO_MS) {
+        if (this._menu.run() === MarbleMenuAction.ContinueMarathon || marathon.interstitialRemainingMs <= NO_MS) {
             this.close();
             loadMarbleLevel(this.world, marathonNextLevel(config, marathon));
             return;
@@ -181,27 +170,14 @@ export class MarbleMarathonSystem extends System {
     }
 
     private runResults(input: Input): void {
-        const actions = this._actions;
-        if (this._focusPending && this._finder.focus(this.world, MarbleMenuAction.LevelSelect)) this._focusPending = false;
-        if (input.actionPressed(actions.restart)) {
-            this.activate(MarbleMenuAction.RestartMarathon);
-            return;
-        }
-        const chosen = chosenMenuButton(this.world, input, actions.menuConfirm);
-        if (chosen !== undefined) this.activate(chosen.action);
-        else if (input.actionPressed(actions.navigateDown)) navigateMenu(this.world, this._menu.root, MenuStep.Next, this._focusOrder);
-        else if (input.actionPressed(actions.navigateUp)) navigateMenu(this.world, this._menu.root, MenuStep.Previous, this._focusOrder);
-    }
-
-    private activate(action: MarbleMenuAction): void {
-        switch (action) {
+        const restarts = input.actionPressed(this._actions.restart);
+        if (restarts) cueMenu(this.world, MenuCue.Confirm);
+        switch (restarts ? MarbleMenuAction.RestartMarathon : this._menu.run()) {
             case MarbleMenuAction.RestartMarathon:
-                playMenuSound(this.world, MenuSound.Confirm);
                 this.close();
                 restartMarathon(this.world);
                 return;
             case MarbleMenuAction.LevelSelect:
-                playMenuSound(this.world, MenuSound.Confirm);
                 this.close();
                 loadMarbleTitle(this.world);
                 return;

@@ -1,11 +1,14 @@
 import type {World} from "@jsengine/engine/core";
-import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
+import {useGameSettings} from "@jsengine/engine/gameSettings";
+import {saveDataOf} from "@jsengine/engine/saveData";
+import {reloadDataAsset, requirePrefab} from "@jsengine/engine/scene";
 import {SwarmConfig, SwarmRunOptions} from "../../generated/config";
 import {emptyHighScoreBook} from "./highScores";
 import {noLifetimeStats} from "./lifetimeStats";
-import {keepRunOptionsUnlocked, saveDataOf, swarmProgressOf} from "./progress";
-import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SETTINGS_DOCUMENT, STATS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
-import {applySavedSettings, runSettingsOf} from "../ui/settings/savedSettings";
+import {keepRunOptionsUnlocked, swarmProgressOf} from "./progress";
+import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, STATS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
+import {SETTINGS_PREFAB_FIELD} from "../ui/settings/settingsMenu";
+import {SWARM_CONFIG_FILE} from "../session";
 import {loadSwarmControls} from "../input/controls/swarmControls";
 import {forgetTitleCursor} from "../ui/title/titleMenu";
 import {checkUnlockConditions} from "./unlocks";
@@ -26,13 +29,11 @@ export function loadSwarmProgress(world: World): void {
     if (config === undefined) return;
     checkUnlockConditions(config);
     const saveData = saveDataOf(world), progress = swarmProgressOf(world);
-    progress.shippedRunSettings = runSettingsOf(config);
     progress.unlocks = saveData.load(UNLOCKS_DOCUMENT);
     progress.highScores = saveData.load(HIGH_SCORES_DOCUMENT);
     progress.stats = saveData.load(STATS_DOCUMENT);
-    progress.settings = saveData.load(SETTINGS_DOCUMENT);
     progress.seenTips = saveData.load(TIPS_DOCUMENT).seen;
-    applySavedSettings(world);
+    useGameSettings(world, config, requirePrefab(config.menu.settingsPrefab, SETTINGS_PREFAB_FIELD, SWARM_CONFIG_FILE));
     loadSwarmControls(world);
     const options = world.resources.tryGet(SwarmRunOptions);
     if (options !== undefined) applySavedRunOptions(world, config, options);
@@ -42,9 +43,9 @@ export function loadSwarmProgress(world: World): void {
 
 function reloadRunOptions(world: World): void {
     const options = world.resources.tryGet(SwarmRunOptions);
-    const path = options === undefined ? undefined : dataAssetPathOf(options);
-    if (path !== undefined) world.resources.get(DataAssets).reload(path);
-    if (options !== undefined) keepRunOptionsUnlocked(world);
+    if (options === undefined) return;
+    reloadDataAsset(world, options);
+    keepRunOptionsUnlocked(world);
 }
 
 export function resetSwarmProgress(world: World): void {

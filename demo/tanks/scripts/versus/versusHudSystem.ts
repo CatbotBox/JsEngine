@@ -3,7 +3,7 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER} from "@jsengine/engine/network";
 import {TextColor} from "@jsengine/engine/rendering";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
-import {Parent} from "@jsengine/engine/translation";
+import {destroyWithDescendants, Parent} from "@jsengine/engine/translation";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {TanksConfig} from "../../generated/config";
 import type {FreeForAllHudConfig} from "../../generated/config";
@@ -12,7 +12,6 @@ import {isVersus, TANKS_CONFIG_FILE} from "../session";
 import {ScoreSlot, TanksHud} from "../hud/hudComponents";
 import {HudSystem} from "../hud/hudSystem";
 import {showUiText, TextMemo} from "../hud/uiTexts";
-import {destroyMenuEntities} from "../ui/menu/spawnedMenus";
 import {NO_SLOT, VersusFeedLine, VersusKill, VersusMatch, VersusStanding} from "./versusComponents";
 import {participantTintOf, shortNameOf, StandingRecords} from "./versusRanking";
 import type {Participant} from "./versusRanking";
@@ -25,7 +24,6 @@ const NO_SCORE = -1;
 const FIRST_ROUND_NUMBER = 1;
 const FIRST_SLOT = 1;
 const NO_FLAGS = 0;
-const NO_ENTITIES: readonly Entity[] = [];
 const LOCAL_FLAG = 1;
 const LEADER_FLAG = 2;
 const BOT_FLAG = 4;
@@ -66,7 +64,7 @@ export class VersusHudSystem extends System {
     private readonly _feedPool: FeedEntry[] = [];
     private readonly _feed: FeedEntry[] = [];
     private readonly _lineTexts: TextMemo[] = [];
-    private _feedEntities: readonly Entity[] = NO_ENTITIES;
+    private _feedRoot: Entity = NULL_ENTITY;
     private _feedHud: Entity = NULL_ENTITY;
     private _config!: TanksConfig;
     private _localOwner = NO_GHOST_OWNER;
@@ -158,15 +156,14 @@ export class VersusHudSystem extends System {
         const prefab = requirePrefab(this._config.freeForAll.killFeedPrefab, KILL_FEED_PREFAB_FIELD, TANKS_CONFIG_FILE), buffer = commandBufferOf(this.world);
         const spawned = this.world.resources.get(PrefabSpawner).spawn(buffer, prefab);
         buffer.addComponent(spawned.root, new Parent(hudRoot));
-        this._feedEntities = spawned.entities;
+        this._feedRoot = spawned.root;
         this._feedHud = hudRoot;
         for (const memo of this._lineTexts) memo.forget();
     }
 
     private closeFeed(): void {
         if (this._feedHud === NULL_ENTITY) return;
-        destroyMenuEntities(this.world, this._feedEntities);
-        this._feedEntities = NO_ENTITIES;
+        if (this.world.entityManager.exists(this._feedRoot)) destroyWithDescendants(this.world, commandBufferOf(this.world), this._feedRoot);
         this._feedHud = NULL_ENTITY;
     }
 

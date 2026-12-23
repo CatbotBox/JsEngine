@@ -25,7 +25,7 @@ import {markSwarmTipsSeen} from "../support/swarm/progress";
 import {INCLUDING_BOSSES} from "../support/swarm/testConstants";
 import {Boss} from "../../demo/swarm/scripts/bosses/bossComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../demo/swarm/generated/config";
-import {leaveRunForTitle} from "../../demo/swarm/scripts/ui/coop/leaveRun";
+import {leaveRunForTitle} from "../../demo/swarm/scripts/flow/runTransitions";
 
 const DEMOS: readonly HashedDemo[] = ["swarm", "tanks", "2d", "3d", "widgets", "marble"];
 const BACKENDS: readonly HashedBackend[] = ["cells", "pixels"];
@@ -169,7 +169,7 @@ async function checkSwarmCoop(backend: HashedBackend): Promise<void> {
     }
     for (const world of match.worlds) world.expectStatedOrders(place);
     for (const key of FIRE_AND_MOVE_KEYS) releaseKey(guest.world, key);
-    leaveRunForTitle(guest.world, guest.world.resources.get(SwarmState));
+    leaveRunForTitle(guest.world);
     await match.play(LEAVE_TICKS);
     pressKey(guest.world, Key.Enter);
     await match.play(SOLO_TICKS);

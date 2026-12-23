@@ -239,6 +239,8 @@ describe("editor robustness", () => {
         expect(await waitUntil(() => eventsOfKind(harnessed, "worldStopped").length > 0)).toBe(true);
         expect(eventsOfKind(harnessed, "worldStopped")).toEqual([{kind: "worldStopped", error: PLAIN_STOP_TEXT}]);
         expect([harnessed.service.worldStoppedError, harnessed.scheduler.running]).toEqual([PLAIN_STOP_TEXT, false]);
+        expect((await ask(harnessed, {op: "listEntities"})).entities.map(entity => entity.name)).toEqual(["only"]);
+        expect((await ask(harnessed, {op: "saveScene"})).sceneText).toBe(sceneText);
 
         expect(await failureOf(ask(harnessed, {op: "setMode", mode: "play"})))
             .toBe(`Editor request "setMode" failed: Cannot play: the world stopped (${PLAIN_STOP_TEXT}); load a scene or import a snapshot to reset it`);

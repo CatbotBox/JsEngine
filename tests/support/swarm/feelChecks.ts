@@ -131,17 +131,16 @@ function checkHitStopAndShake(world: DebugWorld, driver: SwarmDriver, config: Sw
     const slowedStepMs = simulationStepMs(world);
     expect(state.simulationTimeScale === feel.hitStop.timeScale && Math.abs(slowedStepMs - fullStepMs * feel.hitStop.timeScale) < POSITION_TOLERANCE_UNITS,
         `a bomb hit-stops the simulation (step ${slowedStepMs.toFixed(MS_DECIMALS)} ms instead of ${fullStepMs.toFixed(MS_DECIMALS)} ms)`);
-    let shakenFrames = 0, cameraFollowedShake = true, wholeCells = true;
+    let shakenFrames = 0, wholeCells = true;
     for (let frame = 0; frame < SHAKE_SETTLE_FRAMES; frame++) {
         driver.step();
-        if (state.shakeOffsetX !== NO_OFFSET || state.shakeOffsetY !== NO_OFFSET) shakenFrames++;
-        if (!Number.isInteger(state.shakeOffsetX) || !Number.isInteger(state.shakeOffsetY)) wholeCells = false;
         const camera = cameraOffset(world);
-        if (camera === undefined || camera.x !== state.shakeOffsetX || camera.y !== state.shakeOffsetY) cameraFollowedShake = false;
+        if (camera?.x !== NO_OFFSET || camera.y !== NO_OFFSET) shakenFrames++;
+        if (!Number.isInteger(camera?.x) || !Number.isInteger(camera?.y)) wholeCells = false;
     }
-    expect(shakenFrames > 0 && wholeCells && cameraFollowedShake, `a bomb shakes the camera in whole cells (${shakenFrames} frames shaken)`);
+    expect(shakenFrames > 0 && wholeCells, `a bomb shakes the camera in whole cells (${shakenFrames} frames shaken)`);
     const settledCamera = cameraOffset(world);
-    expect(state.shakeOffsetX === NO_OFFSET && state.shakeOffsetY === NO_OFFSET && settledCamera?.x === NO_OFFSET && settledCamera?.y === NO_OFFSET,
+    expect(settledCamera?.x === NO_OFFSET && settledCamera?.y === NO_OFFSET,
         "the shake decays back to an unshaken camera");
     expect(state.simulationTimeScale === UNSCALED && simulationStepMs(world) === fullStepMs, "the hit-stop ends and the step returns to full speed");
 

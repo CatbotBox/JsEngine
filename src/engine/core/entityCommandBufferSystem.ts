@@ -19,6 +19,10 @@ export class EntityCommandBufferSystem extends System {
     if (this._buffer.isEmpty) return;
     this._buffer.playback(this.entityManager);
   }
+
+  protected override onDestroy(): void {
+    this._buffer.discard();
+  }
 }
 
 export function commandBufferOf(world: World): EntityCommandBuffer {

@@ -1,15 +1,14 @@
 import {Key} from "../../../src/engine/input";
 import {MS_PER_SECOND} from "../../../src/engine/math";
-import {MemorySaveDataStore, saveDocumentText} from "../../../src/engine/saveData";
+import {FixedCalendarDate, MemorySaveDataStore, saveDocumentText} from "../../../src/engine/saveData";
 import {formatHudText, UiFocus} from "../../../src/engine/ui";
-import {MarbleMedal, MarbleRecord, MarbleSettings, TitlePanel} from "../../../demo/marble/generated/config";
+import {MarbleMedal, MarbleRecord, TitlePanel} from "../../../demo/marble/generated/config";
 import type {MarbleConfig} from "../../../demo/marble/generated/config";
-import {FixedCalendarDate} from "../../../demo/marble/scripts/calendarDate";
-import {savedGhostTrackOf} from "../../../demo/marble/scripts/ghostTrack";
+import {GHOST_TRACK} from "../../../demo/marble/scripts/ghostTrack";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "../../../demo/marble/scripts/levels";
 import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
-import {marbleProgressOf} from "../../../demo/marble/scripts/progress";
-import {PROGRESS_DOCUMENT, WITH_GHOSTS_VERSION} from "../../../demo/marble/scripts/saveDocument";
+import {forgetSeenTips, marbleProgressOf} from "../../../demo/marble/scripts/progress";
+import {PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
 import type {LevelRecord} from "../../../demo/marble/scripts/saveDocument";
 import type {RankedRun} from "../../../demo/marble/scripts/rankedRuns";
 import type {MarbleDriver} from "../../support/marble/driver";
@@ -19,6 +18,7 @@ import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
 
+const WITH_GHOSTS_VERSION = 4;
 const FIRST_LEVEL = 0;
 const LANES_LEVEL = 1;
 const FIRST_ROLL_ID = "first-roll";
@@ -58,7 +58,6 @@ interface SavedDocument {
         readonly ghosts: Record<string, {readonly durationMs: number}>;
         readonly marathon: {readonly topRuns: readonly RankedRun[]};
         readonly stats: {readonly playTimeMs: number; readonly falls: number; readonly marathonsFinished: number; readonly runCount: number};
-        readonly settings: {readonly musicVolumePercent: number} | null;
     };
 }
 
@@ -209,7 +208,7 @@ function versionFourText(): string {
     const ghost = {durationMs: OLD_GHOST_MS, sampleIntervalMs: GHOST_SAMPLE_MS, positionStepUnits: GHOST_STEP_UNITS, positionSteps: Int16Array.from(GHOST_STEPS), splits: new Map<string, number>()};
     const levels = {[LANES_ID]: {bestTimeMs: OLD_BEST_MS, fewestFalls: OLD_FALLS, bestMedal: MarbleMedal.Bronze, mostGems: OLD_GEMS}};
     const settings = {musicVolumePercent: OLD_MUSIC_PERCENT, effectsVolumePercent: FULL_PERCENT, tiltSensitivityPercent: FULL_PERCENT, invertTiltForward: false, uiSizePercent: FULL_PERCENT, fullscreen: false, showGhost: true};
-    return saveDocumentText(WITH_GHOSTS_VERSION, {levels, unlocked: [LANES_ID], settings, ghosts: {[LANES_ID]: savedGhostTrackOf(ghost)}});
+    return saveDocumentText(WITH_GHOSTS_VERSION, {levels, unlocked: [LANES_ID], settings, ghosts: {[LANES_ID]: GHOST_TRACK.write(ghost)}});
 }
 
 async function checkMigration(): Promise<void> {
@@ -221,7 +220,6 @@ async function checkMigration(): Promise<void> {
     expect(lanes?.topRuns.length === LEVEL_NUMBER_OFFSET && onlyRun?.timeMs === OLD_BEST_MS && onlyRun.falls === OLD_FALLS && onlyRun.gems === OLD_GEMS, `the old record becomes one top run (${JSON.stringify(lanes?.topRuns)})`);
     expect(lanes?.bestTimeMs === OLD_BEST_MS && lanes.bestMedal === MarbleMedal.Bronze && progress.unlocked.has(LANES_ID), "the best time, medal and unlock survive");
     expect(progress.ghosts.get(LANES_ID)?.durationMs === OLD_GHOST_MS, "the ghost survives");
-    expect(world.resources.get(MarbleSettings).musicVolumePercent === OLD_MUSIC_PERCENT, "the settings survive");
     expect(progress.marathonRuns.length === NO_COUNT && progress.stats.runCount === NO_COUNT, "the upgrade starts with no marathons and empty stats");
     expect(driver.openLevelsPage(), "the Levels page opens");
     focus(session, MarbleMenuAction.StartLevel, LANES_LEVEL);
@@ -231,10 +229,7 @@ async function checkMigration(): Promise<void> {
     expect(row.includes(`${secondsText(OLD_BEST_MS)} s`) && row.includes(UNKNOWN_DATE_TEXT) && !DATE_SHAPE.test(row), `the records panel shows the old run without a date ("${row.trim()}")`);
     driver.press(Key.Escape);
     driver.settleMenu();
-    choose(session, MarbleMenuAction.OpenSettings);
-    driver.press(Key.Right);
-    driver.press(Key.Escape);
-    driver.settleMenu();
+    forgetSeenTips(world);
     const saved = await savedDocument(session, store), savedLanes = saved?.data.levels[LANES_ID];
     expect(saved?.version === PROGRESS_DOCUMENT.version && savedLanes?.topRuns.length === LEVEL_NUMBER_OFFSET && savedLanes.topRuns[NO_COUNT].timeMs === OLD_BEST_MS,
         `the next save writes version ${PROGRESS_DOCUMENT.version} with the one-run list (${JSON.stringify(savedLanes)})`);

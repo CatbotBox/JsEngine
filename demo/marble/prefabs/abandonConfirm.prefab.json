@@ -147,7 +147,8 @@
         },
         "MarbleMenuButton": {
           "action": "CancelAbandon",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "Back"
         }
       }
     }

@@ -30,10 +30,10 @@ function tap(key: Key): InputEvent[] {
 
 function fixtureRegistry(): CommandRegistry {
     const registry = new CommandRegistry();
-    registry.addPlanned({id: "file.saveAs", category: "File", label: "Save As…", shortcuts: ["Ctrl+Shift+S"], reason: "later"});
+    registry.add({id: "file.saveAs", category: "File", label: "Save As…", shortcuts: ["Ctrl+Shift+S"], disabledReason: () => "later", run: () => undefined});
     registry.add({id: "file.save", category: "File", label: "Save", shortcuts: ["Ctrl+S"], run: () => undefined});
     registry.add({id: "edit.selectAll", category: "Edit", label: "Select All", run: () => undefined});
-    registry.addPlanned({id: "assets.explorer", category: "Assets", label: "Show in Explorer", reason: "needs the desktop app"});
+    registry.add({id: "assets.explorer", category: "Assets", label: "Show in Explorer", disabledReason: () => "needs the desktop app", run: () => undefined});
     registry.addTargeted<string>({id: "assets.rename", category: "Assets", label: "Rename", run: () => undefined});
     registry.addTargeted<string>({id: "view.aspect", category: "Game View", label: "Aspect", labelFor: id => `Aspect ${id}`, choices: () => ["16:9", "4:3"], run: () => undefined});
     return registry;

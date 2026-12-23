@@ -2,13 +2,14 @@ import {NULL_ENTITY} from "../../core";
 import type {Entity, World} from "../../core";
 import type {KeyDownEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
+import {wrappedIndex} from "../../math/wrappedIndex";
 import {KEYBOARD_FOCUS, UiFocus} from "../input/uiFocus";
 import {acceptsUiInput} from "../input/uiInputTarget";
 import type {UiKeyHandler} from "../input/uiKeyHandlers";
 import {FIRST_ROW_INDEX} from "../list/uiRowIndex";
 import {UiTabs} from "./uiTabs";
 import {UI_TABS_PART_ROLES, UiTabsPart} from "./uiTabsPart";
-import {selectUiTab, tabsHolding, wrappedTabIndex} from "./uiTabsSelecting";
+import {selectUiTab, tabsHolding} from "./uiTabsSelecting";
 import {UiTabsState} from "./uiTabsState";
 
 const CONSUMED = true;
@@ -65,7 +66,7 @@ export class UiTabsKeys implements UiKeyHandler {
 
     private step(tabs: Entity, focused: Entity, step: number, count: number): boolean {
         const active = this._world.entityManager.getComponent<UiTabs>(tabs, UiTabs)!.active;
-        return this.select(tabs, focused, wrappedTabIndex(active, step, count));
+        return this.select(tabs, focused, wrappedIndex(active + step, count));
     }
 
     private select(tabs: Entity, focused: Entity, index: number): boolean {

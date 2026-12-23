@@ -1,11 +1,10 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {lastInputDeviceOf} from "@jsengine/engine/input";
+import {hintValuesFor, lastInputDeviceOf} from "@jsengine/engine/input";
 import {formatHudLines} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {SwarmPhase} from "../../../generated/config";
 import type {SwarmState} from "../../../generated/config";
-import {hintValuesFor} from "../../input/controlHints";
 import {controlHintsOf} from "../../input/controls/reboundHints";
 import {quitConfirmArmed} from "../../flow/quitConfirm";
 import {swarmProgressOf} from "../../progress/progress";

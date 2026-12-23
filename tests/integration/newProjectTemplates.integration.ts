@@ -14,7 +14,10 @@ import {sleep} from "../support/waiting";
 
 const ARROW_RIGHT = "\x1b[C";
 const ARROW_DOWN = "\x1b[B";
+const ARROW_UP = "\x1b[A";
 const CTRL_C = "\x03";
+const ENTER = "\r";
+const PAUSE_KEY = "p";
 const SETTLE_FRAMES = 4;
 const HELD_FRAMES = 6;
 const RELEASE_WAIT_MS = KEY_RELEASE_DELAY_MS * 5;
@@ -69,8 +72,22 @@ async function checkEmpty(running: RunningProject): Promise<void> {
     expectQuitsOnCtrlC(running, "empty");
 }
 
+async function screenAfter(running: RunningProject, key: string): Promise<string> {
+    running.feed(key);
+    settle(running);
+    await sleep(RELEASE_WAIT_MS);
+    settle(running);
+    return running.screen();
+}
+
 async function check2d(running: RunningProject): Promise<void> {
     settle(running);
+    expect(running.screen().includes("MY GAME") && running.screen().includes("PLAY"), "2d: the game opens on its title menu");
+    await screenAfter(running, ARROW_DOWN);
+    expect((await screenAfter(running, ENTER)).includes("x1.00") && spritePosition(running.world).y === 0, "2d: SETTINGS opens the settings while the game waits");
+    expect((await screenAfter(running, ARROW_RIGHT)).includes("x1.25"), "2d: Right changes the speed setting");
+    for (const key of [ARROW_DOWN, ARROW_DOWN, ENTER, ARROW_UP]) await screenAfter(running, key);
+    expect(!(await screenAfter(running, ENTER)).includes("MY GAME"), "2d: BACK returns to the title and PLAY starts the game");
     expect(countOf(running.world, Camera) === 1 && countOf(running.world, Sprite) === 1, "2d: the start scene loads with a camera and one sprite");
     expect(running.halfBlockCells() > 0, `2d: the sprite is drawn (${running.halfBlockCells()} half-block cells)`);
     const start = spritePosition(running.world);
@@ -82,6 +99,8 @@ async function check2d(running: RunningProject): Promise<void> {
     pressFor(running, ARROW_DOWN);
     const down = spritePosition(running.world);
     expect(down.y > rested.y && down.x === rested.x, `2d: Down moves the sprite down (${rested.x}, ${rested.y} -> ${down.x}, ${down.y})`);
+    expect(await stillAfterRelease(running) && (await screenAfter(running, PAUSE_KEY)).includes("PAUSED"), "2d: P opens the pause menu");
+    expect(!(await screenAfter(running, ENTER)).includes("PAUSED"), "2d: RESUME closes it");
     expectQuitsOnCtrlC(running, "2d");
 }
 

@@ -23,8 +23,8 @@ import {UiSize} from "../../../engine/ui/node/uiSize";
 import type {EditorGameCameraChangedEvent} from "../../editorProtocol";
 import {ask, disposeEditorWorlds, editorWorld, failureOf, fieldsOf, framesPass, sleep, waitUntil} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
-import {projectToScreen, rayBoxDistance, screenRay} from "../viewMath";
-import type {Mat4} from "../viewMath";
+import {rayBoxDistance, screenRay} from "../viewMath";
+import type {Mat4, Point3} from "../viewMath";
 
 const SCREEN_WIDTH = 20;
 const SCREEN_HEIGHT = 10;
@@ -49,6 +49,13 @@ const GREEN_BYTE = 1;
 const BLUE_BYTE = 2;
 const RED_SHIFT_BITS = 16;
 const GREEN_SHIFT_BITS = 8;
+
+function projectToScreen(m: Mat4, p: Point3): {readonly x: number, readonly y: number, readonly w: number} {
+    const x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12];
+    const y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13];
+    const w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+    return {x: x / w, y: y / w, w};
+}
 
 class CameraProbeSystem extends System {
     public enabledCameras: Entity[][] = [];

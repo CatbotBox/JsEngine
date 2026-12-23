@@ -11,7 +11,7 @@ import type {TitleAttract} from "../generated/config";
 import {attractPlaybackOf} from "./attractPlayback";
 import type {AttractPlayback} from "./attractPlayback";
 import {AttractMarble} from "./components";
-import {ghostTrackOf, placeOnTrack} from "./ghostTrack";
+import {GHOST_TRACK, placeOnTrack} from "./ghostTrack";
 import type {GhostTrack} from "./ghostTrack";
 import {HiddenDuringAttract, LevelSelect, ShownDuringAttract} from "./menuComponents";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
@@ -30,7 +30,6 @@ const ROLLING_UNITS = 1e-6;
 const ACROSS_SLOPE = 0;
 const HIDDEN = false;
 const SHOWN = true;
-const NO_SPLITS = {};
 const CENTRED = 0.5;
 const WITH_DISABLED = {includeDisabled: true} as const;
 const WITH_DISABLED_ENTITIES = {includeDisabled: true, includeEntity: true} as const;
@@ -140,9 +139,8 @@ export class MarbleTitleAttractSystem extends System {
         const runs = this.world.resources.get(MarbleAttractRuns).runs;
         for (const name of this._config.runNames) {
             const run = runs.find(candidate => candidate.name === name);
-            const track = run === undefined ? undefined : ghostTrackOf({...run, splits: NO_SPLITS});
-            if (track === undefined) throw new Error(`MarbleConfig.attract.runNames in ${MARBLE_CONFIG_FILE} names "${name}", which ${ATTRACT_RUNS_FILE} does not hold as a readable run`);
-            this._tracks.push(track);
+            if (run === undefined) throw new Error(`MarbleConfig.attract.runNames in ${MARBLE_CONFIG_FILE} names "${name}", which ${ATTRACT_RUNS_FILE} does not hold`);
+            this._tracks.push(GHOST_TRACK.read(run, `"${name}" in ${ATTRACT_RUNS_FILE}`));
         }
         return this._tracks;
     }

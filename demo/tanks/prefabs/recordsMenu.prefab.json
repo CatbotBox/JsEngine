@@ -15,8 +15,7 @@
           "direction": "column",
           "justify": "center",
           "align": "center"
-        },
-        "TanksMenu": {}
+        }
       }
     },
     {
@@ -231,7 +230,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "CloseRecords"
+          "action": "CloseRecords",
+          "cue": "Back"
         }
       }
     },
@@ -267,7 +267,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "RecordsTable"
+          "action": "RecordsTable",
+          "cue": "Move"
         }
       }
     },

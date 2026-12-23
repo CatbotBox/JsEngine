@@ -11,6 +11,7 @@ export class RootSystemGroup extends SystemGroup {
     private readonly _presentationGroups: PresentationSystemGroup[] = [];
     private _simulating = false;
     private _presenting = false;
+    private _leftForAfterUpdate: (() => void) | undefined;
     private readonly runsInSimulation = (system: System): boolean =>
         !(system instanceof PresentationSystemGroup) && system.enabled && system.requirementsMet && this.walksChild(system);
 
@@ -50,6 +51,19 @@ export class RootSystemGroup extends SystemGroup {
         if (!this._simulating) this.applyOrderChanges();
         this.presentGroups();
         this.applyRemovalsLeftByUpdate();
+    }
+
+    public afterUpdate(action: () => void): void {
+        if (this.updatingSystems()) this._leftForAfterUpdate = action;
+        else action();
+    }
+
+    protected override applyRemovalsLeftByUpdate(): void {
+        super.applyRemovalsLeftByUpdate();
+        const action = this._leftForAfterUpdate;
+        if (action === undefined || this.updatingSystems()) return;
+        this._leftForAfterUpdate = undefined;
+        action();
     }
 
     protected override updatingSystems(): boolean {

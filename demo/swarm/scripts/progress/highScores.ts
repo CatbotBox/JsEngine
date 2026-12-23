@@ -1,4 +1,5 @@
-import {isCount, isRecord} from "./savedValues";
+import {insertRanked, NOT_RANKED, SAVED_COUNT, SAVED_TEXT, savedList, savedMap, savedRecord} from "@jsengine/engine/saveData";
+import type {SavedIn} from "@jsengine/engine/saveData";
 
 export const HighScoreMode = {
     Solo: "solo",
@@ -7,27 +8,13 @@ export const HighScoreMode = {
 
 export type HighScoreMode = typeof HighScoreMode[keyof typeof HighScoreMode];
 
-export interface HighScoreEntry {
-    readonly score: number;
-    readonly wave: number;
-    readonly ship: string;
-    readonly bestCombo: number;
-    readonly date: string;
-}
+const ENTRY = savedRecord({score: SAVED_COUNT, wave: SAVED_COUNT, ship: SAVED_TEXT, bestCombo: SAVED_COUNT, date: SAVED_TEXT});
+const TABLES = savedMap(savedList(ENTRY));
+export const HIGH_SCORE_BOOK = savedRecord({solo: TABLES, coop: TABLES});
 
-export type HighScoreTables = Map<string, HighScoreEntry[]>;
+export type HighScoreEntry = Readonly<SavedIn<typeof ENTRY>>;
 
-export interface HighScoreBook {
-    readonly solo: HighScoreTables;
-    readonly coop: HighScoreTables;
-}
-
-export interface HighScoreBookData {
-    readonly solo: Readonly<Record<string, readonly HighScoreEntry[]>>;
-    readonly coop: Readonly<Record<string, readonly HighScoreEntry[]>>;
-}
-
-export const NOT_RANKED = -1;
+export type HighScoreBook = SavedIn<typeof HIGH_SCORE_BOOK>;
 
 const NO_ENTRIES: readonly HighScoreEntry[] = [];
 
@@ -39,46 +26,12 @@ export function highScoreTable(book: HighScoreBook, mode: HighScoreMode, difficu
     return book[mode].get(difficulty) ?? NO_ENTRIES;
 }
 
+function byScore(first: HighScoreEntry, second: HighScoreEntry): number {
+    return second.score - first.score;
+}
+
 export function addHighScore(book: HighScoreBook, mode: HighScoreMode, difficulty: string, entry: HighScoreEntry, tableSize: number): number {
-    const table = book[mode].get(difficulty) ?? [];
-    const above = table.findIndex(existing => entry.score > existing.score);
-    const rank = above < 0 ? table.length : above;
-    if (rank >= tableSize) return NOT_RANKED;
-    table.splice(rank, 0, entry);
-    table.length = Math.min(table.length, tableSize);
-    book[mode].set(difficulty, table);
+    const table = book[mode].get(difficulty) ?? [], rank = insertRanked(table, entry, byScore, tableSize);
+    if (rank !== NOT_RANKED) book[mode].set(difficulty, table);
     return rank;
-}
-
-export function highScoreBookData(book: HighScoreBook): HighScoreBookData {
-    return {solo: Object.fromEntries(book.solo), coop: Object.fromEntries(book.coop)};
-}
-
-function entryOf(value: unknown): HighScoreEntry | undefined {
-    if (!isRecord(value)) return undefined;
-    const {score, wave, ship, bestCombo, date} = value;
-    if (!isCount(score) || !isCount(wave) || !isCount(bestCombo) || typeof ship !== "string" || typeof date !== "string") return undefined;
-    return {score, wave, ship, bestCombo, date};
-}
-
-function tablesOf(value: unknown): HighScoreTables | undefined {
-    if (!isRecord(value)) return undefined;
-    const tables: HighScoreTables = new Map();
-    for (const [difficulty, entries] of Object.entries(value)) {
-        if (!Array.isArray(entries)) return undefined;
-        const table: HighScoreEntry[] = [];
-        for (const each of entries) {
-            const entry = entryOf(each);
-            if (entry === undefined) return undefined;
-            table.push(entry);
-        }
-        tables.set(difficulty, table.sort((a, b) => b.score - a.score));
-    }
-    return tables;
-}
-
-export function highScoreBookOf(data: unknown): HighScoreBook | undefined {
-    if (!isRecord(data)) return undefined;
-    const solo = tablesOf(data.solo), coop = tablesOf(data.coop);
-    return solo === undefined || coop === undefined ? undefined : {solo, coop};
 }

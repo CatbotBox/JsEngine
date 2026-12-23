@@ -1,3 +1,4 @@
+import {SETTINGS_DOCUMENT} from "../../../src/engine/gameSettings";
 import {App} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
@@ -14,7 +15,7 @@ import {expect, finishTest, log, recordConsole} from "../../support/integrationR
 import {TanksPhase, TanksRunOptions} from "../../../demo/tanks/generated/config";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {resetTanksProgress} from "../../../demo/tanks/scripts/progress/progressLoading";
-import {CAMPAIGN_DOCUMENT, COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, RUN_OPTIONS_DOCUMENT, SETTINGS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, UNLOCKS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
+import {CAMPAIGN_DOCUMENT, COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, RUN_OPTIONS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, UNLOCKS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
 
 const TERMINAL_SIZE = {columns: 80, rows: 24};
 const TITLE_FRAMES = 30;

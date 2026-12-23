@@ -1,5 +1,6 @@
 import {Component, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import {MenuButtonComponent} from "@jsengine/engine/ui/gameMenu";
 import {ControlDevice} from "../../../input/controls/controlCodes";
 import {SWARM_CATEGORY} from "../../../componentConventions";
 
@@ -33,7 +34,7 @@ export class SwarmControlCell extends Component {
     public device: ControlDevice = ControlDevice.Key;
 }
 
-export class SwarmControlsButton extends Component {
+export class SwarmControlsButton extends MenuButtonComponent {
     public static readonly category = SWARM_CATEGORY;
 
     public action: SwarmControlsAction = SwarmControlsAction.Back;
