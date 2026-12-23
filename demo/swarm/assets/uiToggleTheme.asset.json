@@ -4,7 +4,7 @@
   "type": "UiToggleTheme",
   "fields": {
     "look": "switch",
-    "onColor": "default",
-    "offColor": "default"
+    "onColor": "#40e0ff",
+    "offColor": "#2a4a72"
   }
 }

@@ -5,6 +5,7 @@ import type {Entity} from "../../engine/core";
 import {Velocity} from "../../engine/motion";
 import {Sleeping, Trigger} from "../../engine/physics";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
+import {traceBlueprintsInEachTest} from "../testing/blueprintGraphs";
 import {Seeker, SeekerSystem, sweepTriggers, triggerIndexOver} from "./fixtures/generated/queries";
 
 const DISABLED = false;
@@ -60,16 +61,6 @@ function existing(world: World, entities: readonly Entity[]): boolean[] {
 
 function playBack(world: World): void {
     world.getOrCreateSystem(EntityCommandBufferSystem).update();
-}
-
-function withTracing(action: () => void): void {
-    const tracedBefore = globalThis.JSENGINE_BLUEPRINT_TRACE;
-    globalThis.JSENGINE_BLUEPRINT_TRACE = true;
-    try {
-        action();
-    } finally {
-        globalThis.JSENGINE_BLUEPRINT_TRACE = tracedBefore;
-    }
 }
 
 describe("query nodes at runtime", () => {
@@ -133,21 +124,23 @@ describe("query nodes at runtime", () => {
         expect(world.archetypes.onCreateArchetype.listenerCount).toBe(listenersBefore + ONE_QUERY);
         expect(triggerIndexOver(emptyWorld(), NULL_ENTITY, BELOW_ALL)).toBe(NO_INDEX);
     });
+});
+
+describe("traced query nodes at runtime", () => {
+    traceBlueprintsInEachTest();
 
     test("while traced, For Each is recorded on reaching it and once per pass of its body, and records the entity and index its body read", () => {
-        withTracing(() => {
-            const world = emptyWorld(), entities = world.entityManager;
-            const traces = world.resources.insert(new BlueprintTrace());
-            traces.watch(SEEKER_GRAPH, null, NO_BREAKPOINTS);
-            traces.beginTick(FIRST_TICK, "armed");
-            const system = world.getOrCreateSystem(SeekerSystem);
-            entities.createEntity("owner", [new Seeker()]);
-            entities.createEntity("first", [new Velocity()]);
-            const second = entities.createEntity("second", [new Velocity()]);
-            system.update();
-            const nodes = new Map(traces.graphNamed(SEEKER_GRAPH).snapshot().nodes.map(node => [node.id, node]));
-            expect([nodes.get("each")?.runs, nodes.get("push")?.runs]).toEqual([ONE_VISIT + TWO_VISITS, TWO_VISITS]);
-            expect(nodes.get("each")?.values).toEqual({entity: second, index: SECOND_INDEX});
-        });
+        const world = emptyWorld(), entities = world.entityManager;
+        const traces = world.resources.insert(new BlueprintTrace());
+        traces.watch(SEEKER_GRAPH, null, NO_BREAKPOINTS);
+        traces.beginTick(FIRST_TICK, "armed");
+        const system = world.getOrCreateSystem(SeekerSystem);
+        entities.createEntity("owner", [new Seeker()]);
+        entities.createEntity("first", [new Velocity()]);
+        const second = entities.createEntity("second", [new Velocity()]);
+        system.update();
+        const nodes = new Map(traces.graphNamed(SEEKER_GRAPH).snapshot().nodes.map(node => [node.id, node]));
+        expect([nodes.get("each")?.runs, nodes.get("push")?.runs]).toEqual([ONE_VISIT + TWO_VISITS, TWO_VISITS]);
+        expect(nodes.get("each")?.values).toEqual({entity: second, index: SECOND_INDEX});
     });
 });

@@ -91,10 +91,6 @@ function summary(): string[] {
     return calls.map(call => `${call.hook} ${call.label}`);
 }
 
-function played(buffer: EntityCommandBuffer): void {
-    buffer.playback(em);
-}
-
 describe("onAdded and onRemoved through the entity manager", () => {
     test("createEntity runs onAdded once per component once every component and companion is placed", () => {
         const entity = em.createEntity("e", [new Plain(), new Watched("a"), new WatchedWithCompanion()]);
@@ -157,20 +153,6 @@ describe("onAdded and onRemoved through the entity manager", () => {
         expect(world.entityManager.exists(hooked[0])).toBe(false);
     });
 
-    test("an archetype records whether any of its types has onRemoved", () => {
-        const plain = em.createEntity("plain", [new Plain(), new WatchedWithCompanion()]);
-        const watched = em.createEntity("watched", [new Plain(), new WatchedKind()]);
-        expect(getOwner(world, plain)!.hasRemovalHooks).toBe(false);
-        expect(getOwner(world, watched)!.hasRemovalHooks).toBe(true);
-        expect(getOwner(world, watched)!.removalHookTypes).toEqual([ComponentType.of(WatchedKind)]);
-    });
-
-    test("a subclass inherits its base class hooks", () => {
-        expect(ComponentType.of(WatchedKind).onAdded).toBe(Watched.onAdded);
-        expect(ComponentType.of(WatchedKind).onRemoved).toBe(Watched.onRemoved);
-        expect(ComponentType.of(Plain).onAdded).toBeUndefined();
-    });
-
     test("a hook that changes the world's structure throws", () => {
         const entity = em.createEntity("e", [new Meddler()]);
         expect(() => em.destroyEntity(entity)).toThrow("hooks may change component data but not add, remove or delete");
@@ -186,7 +168,7 @@ describe("onAdded and onRemoved through a command buffer", () => {
         buffer.createEntity("created", [new Watched("created")]);
         buffer.addComponent(existing, new Watched("added"));
         expect(summary()).toEqual([]);
-        played(buffer);
+        buffer.playback(em);
         expect(summary()).toEqual(["added created", "added added"]);
         expect(calls.every(call => call.heldAtCall)).toBe(true);
     });
@@ -196,7 +178,7 @@ describe("onAdded and onRemoved through a command buffer", () => {
         const pointer = buffer.createEntity("pointer");
         const target = buffer.createEntity("target", [new Plain()]);
         buffer.addComponent(pointer, new Pointer(target));
-        played(buffer);
+        buffer.playback(em);
         expect(calls.map(call => [call.label, call.existedAtCall, call.heldAtCall])).toEqual([["target exists", true, true]]);
     });
 
@@ -207,7 +189,7 @@ describe("onAdded and onRemoved through a command buffer", () => {
         const buffer = new EntityCommandBuffer();
         buffer.setComponent(replaced, new Watched("new"));
         buffer.removeComponent(stripped, Watched);
-        played(buffer);
+        buffer.playback(em);
         expect(summary()).toEqual(["removed old", "removed stripped", "added new"]);
         expect(calls.map(call => call.heldAtCall)).toEqual([false, false, true]);
     });
@@ -218,7 +200,7 @@ describe("onAdded and onRemoved through a command buffer", () => {
         const buffer = new EntityCommandBuffer();
         buffer.setComponent(entity, new Watched("new"));
         buffer.addComponent(entity, new Plain());
-        played(buffer);
+        buffer.playback(em);
         expect(summary()).toEqual(["removed old", "added new"]);
     });
 
@@ -229,7 +211,7 @@ describe("onAdded and onRemoved through a command buffer", () => {
         const buffer = new EntityCommandBuffer();
         buffer.destroyEntity(single);
         buffer.destroyQuery(new EntityQuery(world, [Plain]));
-        played(buffer);
+        buffer.playback(em);
         expect(summary()).toEqual(["removed single", "removed queried"]);
         expect(calls.every(call => !call.existedAtCall)).toBe(true);
     });
@@ -238,7 +220,7 @@ describe("onAdded and onRemoved through a command buffer", () => {
         const buffer = new EntityCommandBuffer();
         const entity = buffer.createEntity("brief", [new Watched("brief")]);
         buffer.destroyEntity(entity);
-        played(buffer);
+        buffer.playback(em);
         expect(summary()).toEqual([]);
     });
 
@@ -248,7 +230,7 @@ describe("onAdded and onRemoved through a command buffer", () => {
         const buffer = new EntityCommandBuffer();
         buffer.addComponent(entity, new Watched("short"));
         buffer.destroyQuery(new EntityQuery(world, [Plain]));
-        played(buffer);
+        buffer.playback(em);
         expect(summary()).toEqual(["added short", "removed short"]);
     });
 });

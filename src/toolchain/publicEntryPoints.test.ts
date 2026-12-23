@@ -1,10 +1,10 @@
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
+import {existsSync, mkdtempSync, readFileSync, rmSync} from "fs";
 import {tmpdir} from "os";
 import {dirname, join, relative, resolve, sep} from "path";
 import * as ts from "typescript";
 import {describe, expect, test} from "../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../engine/project/projectManifest";
-import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../engine/scene/sceneDocument";
+import {sceneText} from "../engine/testing/sceneDocuments";
 import {scriptTemplate} from "../editor/model/projectTemplates";
 import {NEW_PROJECT_TEMPLATES} from "../editor/project/newProjectTemplates";
 import {engineImportError} from "./build/engineImportCheck";
@@ -24,6 +24,8 @@ import {
     PUBLIC_ENTRY_POINTS,
     readPackageManifest,
 } from "./publicEntryPoints";
+import {ENGINE_KEEPING_PROGRAM_HOST, withProject, writeFileUnder} from "./testing/projectFixture";
+import type {ProjectFiles} from "./testing/projectFixture";
 
 const REPO_ROOT = resolve(__dirname, "..", "..");
 const SOURCE_ROOT = join(REPO_ROOT, "src");
@@ -38,14 +40,6 @@ const GAME_FILE = "game.ts";
 const GPU_BACKEND_FILE = "backend/gpu/glow.ts";
 const IMAGE_FILES: readonly string[] = ["art/hero.png", "art/sky.jpg", "art/map.ppm"];
 const IMPORTER_FILE = "importer.ts";
-
-type FixtureFiles = Readonly<Record<string, string>>;
-
-interface GeneratedFixture {
-    readonly sources: readonly GeneratedSource[];
-    readonly unresolved: readonly string[];
-    readonly leavingProject: readonly string[];
-}
 
 function barrelOf(entryPoint: string): string {
     return join(SOURCE_ROOT, ...entryPointSegments(entryPoint), ENTRY_POINT_BARREL_FILE);
@@ -82,36 +76,29 @@ function exportTargetOf(subpath: string): string {
     return `${subpath}${POSIX_SEPARATOR}${ENTRY_POINT_BARREL_FILE}`;
 }
 
-function sceneNamingEveryCatalogType(): string {
-    const components = Object.fromEntries(ALL_CATALOG_SCHEMAS.map(schema => [schema.name, {}]));
-    return JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: 1, name: "everything", enabled: true, components}]});
+const EVERYTHING_MANIFEST = {name: "Entry points", startScene: SCENE_FILE, targets: {web: {}, window: {}, terminal: {}, server: {}}};
+const EVERYTHING_FILES: ProjectFiles = {
+    [SCENE_FILE]: sceneText({name: "everything", components: Object.fromEntries(ALL_CATALOG_SCHEMAS.map(schema => [schema.name, {}]))}),
+    [GAME_FILE]: `import {Component, System} from "${ENGINE_IMPORT_PREFIX}engine/core";\nexport class Spin extends Component {\n    speed = 1;\n}\nexport class SpinSystem extends System {\n}\n`,
+    [GPU_BACKEND_FILE]: `import {System} from "${ENGINE_IMPORT_PREFIX}engine/core";\nexport class GlowSystem extends System {\n}\n`,
+    ...Object.fromEntries(IMAGE_FILES.map(file => [file, ""])),
+};
+
+function generatedSourcesOf(project: ProjectSources): readonly GeneratedSource[] {
+    return PROJECT_GENERATORS.flatMap(generator => generator.generate(project).sources);
 }
 
-function fixtureFiles(): FixtureFiles {
-    return {
-        [PROJECT_MANIFEST_FILE]: JSON.stringify({name: "Entry points", startScene: SCENE_FILE, targets: {web: {}, window: {}, terminal: {}, server: {}}}),
-        [SCENE_FILE]: sceneNamingEveryCatalogType(),
-        [GAME_FILE]: `import {Component, System} from "${ENGINE_IMPORT_PREFIX}engine/core";\nexport class Spin extends Component {\n    speed = 1;\n}\nexport class SpinSystem extends System {\n}\n`,
-        [GPU_BACKEND_FILE]: `import {System} from "${ENGINE_IMPORT_PREFIX}engine/core";\nexport class GlowSystem extends System {\n}\n`,
-        ...Object.fromEntries(IMAGE_FILES.map(file => [file, ""])),
-    };
+function importsLeaving(folder: string, sources: readonly GeneratedSource[]): string[] {
+    return sources.flatMap(source => specifiersIn(source.source)
+        .filter(specifier => specifier.startsWith(RELATIVE_SPECIFIER_PREFIX))
+        .filter(specifier => !isInside(folder, resolve(dirname(join(folder, source.file)), specifier))));
 }
 
-function generateFixture(folderPrefix: string): GeneratedFixture {
-    const folder = mkdtempSync(folderPrefix);
+function generatedInsideRepo(): readonly GeneratedSource[] {
+    const folder = mkdtempSync(INSIDE_REPO_FIXTURE_PREFIX);
     try {
-        if (!isInside(REPO_ROOT, folder)) linkEnginePackages(folder);
-        for (const [path, text] of Object.entries(fixtureFiles())) {
-            mkdirSync(dirname(join(folder, path)), {recursive: true});
-            writeFileSync(join(folder, path), text);
-        }
-        const project = ProjectSources.read(folder, REPO_ROOT);
-        const sources = PROJECT_GENERATORS.flatMap(generator => generator.generate(project).sources);
-        const unresolved = sources.flatMap(source => engineSpecifiersIn(source.source)).filter(specifier => resolvedFrom(folder, specifier) === undefined);
-        const leavingProject = sources.flatMap(source => specifiersIn(source.source)
-            .filter(specifier => specifier.startsWith(RELATIVE_SPECIFIER_PREFIX))
-            .filter(specifier => !isInside(folder, resolve(dirname(join(folder, source.file)), specifier))));
-        return {sources, unresolved, leavingProject};
+        for (const [path, text] of Object.entries({...EVERYTHING_FILES, [PROJECT_MANIFEST_FILE]: JSON.stringify(EVERYTHING_MANIFEST)})) writeFileUnder(folder, path, text);
+        return generatedSourcesOf(ProjectSources.read(folder, REPO_ROOT, ENGINE_KEEPING_PROGRAM_HOST));
     } finally {
         rmSync(folder, {recursive: true, force: true});
     }
@@ -157,21 +144,15 @@ describe("public entry points", () => {
         }
     });
 
-    test("a project outside the repo gets generated files whose engine imports are entry points that resolve through its packages", () => {
-        const {sources, unresolved} = generateFixture(OUTSIDE_REPO_FIXTURE_PREFIX);
-        const specifiers = sources.flatMap(source => engineSpecifiersIn(source.source));
-        expect(specifiers.length).toBeGreaterThan(0);
-        expect(specifiers.filter(isOutsideEntryPoint)).toEqual([]);
-        expect(unresolved).toEqual([]);
-    });
-
-    test("a project inside the repo gets the same engine imports as one outside, never a relative path into src", () => {
-        const inside = generateFixture(INSIDE_REPO_FIXTURE_PREFIX);
-        const outside = generateFixture(OUTSIDE_REPO_FIXTURE_PREFIX);
-        expect(inside.sources.map(source => engineSpecifiersIn(source.source))).toEqual(outside.sources.map(source => engineSpecifiersIn(source.source)));
-        expect(inside.unresolved).toEqual([]);
-        expect(inside.leavingProject).toEqual([]);
-        expect(outside.leavingProject).toEqual([]);
+    test("a project gets the same generated files inside the repo as outside, importing the engine only through entry points that resolve through its packages", () => {
+        withProject(EVERYTHING_FILES, project => {
+            const outside = generatedSourcesOf(project.sources());
+            const specifiers = outside.flatMap(source => engineSpecifiersIn(source.source));
+            expect(specifiers.length).toBeGreaterThan(0);
+            expect(specifiers.filter(specifier => isOutsideEntryPoint(specifier) || resolvedFrom(project.folder, specifier) === undefined)).toEqual([]);
+            expect(importsLeaving(project.folder, outside)).toEqual([]);
+            expect(generatedInsideRepo().map(source => specifiersIn(source.source))).toEqual(outside.map(source => specifiersIn(source.source)));
+        }, EVERYTHING_MANIFEST);
     });
 
     test("the script and project templates import the engine only through entry points", () => {

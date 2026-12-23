@@ -4,9 +4,9 @@
   "type": "UiScreenFit",
   "fields": {
     "referenceColumns": 100,
-    "referenceRows": 40,
-    "scaleStep": 0.25,
+    "referenceRows": 36,
+    "scaleStep": 0.125,
     "minLayoutColumns": 80,
-    "minLayoutRows": 24
+    "minLayoutRows": 28
   }
 }

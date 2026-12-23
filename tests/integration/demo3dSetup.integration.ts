@@ -19,6 +19,7 @@ import {buildProjectAssetManifest, projectAssetRegistry} from "../../src/toolcha
 import {nodePlatform} from "../../src/hosts/terminal";
 import {DEMO_3D_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {expect, expectNoErrorsLogged, finishTest, log, recordConsole, stopRecordingConsole, TestEnd} from "../support/integrationReport";
+import {sleep} from "../support/waiting";
 import {BYTES_PER_MB} from "../../src/engine/math/units";
 
 const ROOT = resolve(__dirname, "..", "..");
@@ -42,8 +43,6 @@ const SHOWCASE_CYCLE: readonly string[] = ["spot", "sphere", "tube", "rect", "he
 const SHOWCASE_KIND_NAMES: ReadonlyMap<number, string> = new Map([
     [LIGHT_KIND_SPOT, "spot"], [LIGHT_KIND_SPHERE, "sphere"], [LIGHT_KIND_TUBE, "tube"], [LIGHT_KIND_RECT, "rect"],
 ]);
-
-const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
 async function fetchFromDisk(url: string): Promise<FetchedFile> {
     let bytes: Uint8Array;

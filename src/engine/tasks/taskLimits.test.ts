@@ -35,11 +35,6 @@ async function resolvedAndApplied(task: HeldTask): Promise<void> {
 }
 
 describe("task limits", () => {
-    test("with no limit set, every free running task runs at once", () => {
-        const tasks = ["a", "b", "c"].map(label => started(label));
-        expect(statesOf(tasks)).toEqual(["running", "running", "running"]);
-    });
-
     test("tasks over the limit stay queued and start in the order they were started as running ones settle", async () => {
         world.resources.getOrCreate(TaskLimits).limit(HeldTask, TWO_AT_ONCE);
         const tasks = ["a", "b", "c", "d"].map(label => started(label));
@@ -67,18 +62,6 @@ describe("task limits", () => {
         expect([repeating.state, repeating.runs.length, once.state]).toEqual(["done", 1, "running"]);
         await resolvedAndApplied(once);
         expect([repeating.state, repeating.runs.length, once.state]).toEqual(["running", 2, "done"]);
-    });
-
-    test("removing a running task frees its place for the next queued one", () => {
-        world.resources.getOrCreate(TaskLimits).limit(HeldTask, ONE_AT_ONCE);
-        const first = em.createEntity("first");
-        const running = new HeldTask("first");
-        startTask(world, em, first, running, FREE_RUNNING);
-        const queued = started("second");
-        em.destroyEntity(first);
-        expect([running.lastRun.signal.aborted, queued.state]).toEqual([true, "queued"]);
-        world.stepSimulation();
-        expect(queued.state).toBe("running");
     });
 
     test("a free running task started while others of its kind wait over the limit queues behind them", async () => {

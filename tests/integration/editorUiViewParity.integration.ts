@@ -22,7 +22,7 @@ import {expect, finishTest, log} from "../support/integrationReport";
 interface ProjectCase {
     readonly demo: HashedDemo;
     readonly project: DemoProject;
-    readonly outlinedNode?: string;
+    readonly outlinedInPlay?: string;
     readonly uiChangesInPlay?: boolean;
 }
 
@@ -58,14 +58,14 @@ const GREEN_OFFSET = 1;
 const BLUE_OFFSET = 2;
 const BOX_DRAWING_FIRST = 0x2500;
 const BOX_DRAWING_LAST = 0x257f;
-const TITLE_PANEL = "titlePanel";
+const BORDERED_TREE = "galleryTree";
 const EDIT_MODE: EditorMode = "edit";
 const PLAY_MODE: EditorMode = "play";
 
 const PROJECTS: readonly ProjectCase[] = [
     {demo: "swarm", project: SWARM_PROJECT, uiChangesInPlay: true},
-    {demo: "widgets", project: WIDGETS_PROJECT},
-    {demo: "tanks", project: TANKS_PROJECT, outlinedNode: TITLE_PANEL},
+    {demo: "widgets", project: WIDGETS_PROJECT, outlinedInPlay: BORDERED_TREE},
+    {demo: "tanks", project: TANKS_PROJECT},
 ];
 
 function sameArrays(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
@@ -231,7 +231,7 @@ async function checkParity<Frame>(run: BackendRun<Frame>, editor: EditorDemoWorl
     const area = run.drawnArea(frames.ui);
     expect(area > NO_COUNT, `${label}: the UI view draws UI (${area} drawn)`);
     expect(run.same(frames.game, frames.ui), `${label}: the UI view equals the Game view with its world passes off`);
-    if (projectCase.outlinedNode !== undefined) await checkOutline(run, editor, frames, projectCase.outlinedNode, label);
+    if (projectCase.outlinedInPlay !== undefined && mode === PLAY_MODE) await checkOutline(run, editor, frames, projectCase.outlinedInPlay, label);
     return frames.ui;
 }
 

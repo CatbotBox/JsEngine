@@ -35,6 +35,14 @@
           "tint": "#ffffff",
           "opacity": 1
         },
+        "TurningArt": {
+          "animation": {
+            "path": "sprites/splitter.spriteanim.json"
+          },
+          "facing": "Travel",
+          "turnRadPerSecond": 0,
+          "debrisTint": "#e0e040"
+        },
         "LocalToWorld": {},
         "RenderBounds": {},
         "Enemy": {

@@ -74,12 +74,10 @@ function meshCacheBytesForFixture(): {bytes: Uint8Array; lodLevels: number} {
 }
 
 describe("mesh cache format version", () => {
-    test("the fixture exercises generated normals, materials and LOD levels", () => {
-        expect(meshCacheBytesForFixture().lodLevels).toBeGreaterThan(0);
-    });
-
     test("MESH_CACHE_FORMAT_VERSION is bumped whenever the cached output changes", () => {
-        const fingerprint = crypto.createHash("sha1").update(meshCacheBytesForFixture().bytes).digest("hex");
+        const {bytes, lodLevels} = meshCacheBytesForFixture();
+        expect(lodLevels).toBeGreaterThan(0);
+        const fingerprint = crypto.createHash("sha1").update(bytes).digest("hex");
         const current = {version: MESH_CACHE_FORMAT_VERSION, fingerprint};
         if (current.version === PINNED_MESH_CACHE.version && current.fingerprint !== PINNED_MESH_CACHE.fingerprint) {
             throw new Error(

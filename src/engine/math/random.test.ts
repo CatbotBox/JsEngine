@@ -30,11 +30,7 @@ describe("Random", () => {
         expect(draw(new Random(DEMO_SEED), DRAWS)).toEqual(draw(new Mulberry32Random(DEMO_SEED), DRAWS));
     });
 
-    test("no seed reads Math.random at each draw", () => {
-        expect(withScriptedMathRandom(SCRIPTED_VALUES, () => draw(new Random(), SCRIPTED_VALUES.length))).toEqual(SCRIPTED_VALUES);
-    });
-
-    test("between scales a draw into [min, max) and indexBelow floors it into [0, length)", () => {
+    test("without a seed it reads Math.random at each draw; between scales a draw into [min, max) and indexBelow floors it into [0, length)", () => {
         const betweens = withScriptedMathRandom(SCRIPTED_VALUES, () => {
             const random = new Random();
             return SCRIPTED_VALUES.map(() => random.between(RANGE_MIN, RANGE_MAX));
@@ -47,13 +43,15 @@ describe("Random", () => {
         expect(indices).toEqual([0, 1, 2, 3]);
     });
 
-    test("reseedIfChanged restarts the sequence only when the seed changes", () => {
-        const random = new Random(DEMO_SEED);
-        const reference = new Mulberry32Random(DEMO_SEED);
-        expect(random.next()).toBe(reference.next());
-        random.reseedIfChanged(DEMO_SEED);
-        expect(random.next()).toBe(reference.next());
-        random.reseedIfChanged(OTHER_SEED);
-        expect(draw(random, DRAWS)).toEqual(draw(new Mulberry32Random(OTHER_SEED), DRAWS));
+    test("reseedIfChanged and setting the seed restart the sequence only when the seed changes", () => {
+        const reseeds: readonly ((random: Random, seed: number) => void)[] = [(random, seed) => random.reseedIfChanged(seed), (random, seed) => random.seed = seed];
+        for (const reseed of reseeds) {
+            const random = new Random(DEMO_SEED), reference = new Mulberry32Random(DEMO_SEED);
+            expect(random.next()).toBe(reference.next());
+            reseed(random, DEMO_SEED);
+            expect(random.next()).toBe(reference.next());
+            reseed(random, OTHER_SEED);
+            expect(draw(random, DRAWS)).toEqual(draw(new Mulberry32Random(OTHER_SEED), DRAWS));
+        }
     });
 });

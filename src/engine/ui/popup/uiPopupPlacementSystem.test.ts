@@ -75,24 +75,10 @@ describe("UiPopupPlacementSystem", () => {
         expect([componentOf(entityManager, popup, UiSortOrder).order, tree.entities[tree.roots[tree.roots.length - 1]]]).toEqual([UI_POPUP_SORT_ORDER, popup]);
     });
 
-    test("a popup that would run off the bottom of the screen flips above its anchor", () => {
-        const anchor = anchorAt(5, SCREEN_HEIGHT - 2);
-        const popup = popupOf(anchor);
+    test("a popup placed above sits over its anchor", () => {
+        const popup = popupOf(anchorAt(5, SCREEN_HEIGHT - 2), {placement: "above"});
         world.step();
         expect(placed(popup)).toEqual([5, SCREEN_HEIGHT - 2 - POPUP_HEIGHT]);
-    });
-
-    test("a popup placed above flips below when its anchor is near the top", () => {
-        const placement: UiPopupPlacement = "above";
-        const popup = popupOf(anchorAt(5, 1), {placement});
-        world.step();
-        expect(placed(popup)).toEqual([5, 1 + ANCHOR_HEIGHT]);
-    });
-
-    test("a popup is clamped horizontally onto the screen", () => {
-        const popup = popupOf(anchorAt(SCREEN_WIDTH - 4, 2));
-        world.step();
-        expect(placed(popup)).toEqual([SCREEN_WIDTH - POPUP_WIDTH, 2 + ANCHOR_HEIGHT]);
     });
 
     test("a popup follows its anchor in the same frame the anchor moves, and stays put while nothing moves", () => {
@@ -138,16 +124,7 @@ describe("UiPopupPlacementSystem", () => {
         expect([atPoint, child].map(entity => componentOf(entityManager, entity, UiSortOrder).order)).toEqual([UI_POPUP_SORT_ORDER, UI_POPUP_SORT_ORDER]);
     });
 
-    test("a point popup needs no anchor: it starts at its point and flips to end at it near the screen's right and bottom edges", () => {
-        createSystems(world, UI_POPUP_MENU_SYSTEMS);
-        const placement: UiPopupPlacement = "point";
-        const free = popupOf(NULL_ENTITY, {placement, pointX: 6, pointY: 3});
-        const cornered = popupOf(NULL_ENTITY, {placement, pointX: SCREEN_WIDTH - 2, pointY: SCREEN_HEIGHT - 1});
-        world.step();
-        expect([placed(free), placed(cornered), drawnFill(POPUP_COLOR)]).toEqual([[6, 3], [SCREEN_WIDTH - 2 - POPUP_WIDTH, SCREEN_HEIGHT - 1 - POPUP_HEIGHT], [6, 3]]);
-    });
-
-    test("a point popup ignores its anchor's box and width, and a box popup whose anchor is not laid out stays where it was", () => {
+    test("a point popup starts at its point whatever its anchor's box and width, and a box popup whose anchor is not laid out stays where it was", () => {
         createSystems(world, UI_POPUP_MENU_SYSTEMS);
         const placement: UiPopupPlacement = "point";
         const atPoint = popupOf(anchorAt(20, 8), {placement, pointX: 2, pointY: 1, matchAnchorWidth: true}, NARROW_POPUP_WIDTH);

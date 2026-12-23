@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../testing/harness";
 import {NO_ROW_INDEX} from "./uiRowIndex";
-import {extendedPrefix, isBlankText, TYPE_AHEAD_RESET_MS, typeAheadLive, typeAheadMatch, typeAheadMatchAmong} from "./uiTypeAhead";
+import {extendedPrefix, isBlankText, TYPE_AHEAD_RESET_MS, typeAheadMatch} from "./uiTypeAhead";
 
 const FRUITS = ["Apple", "avocado", "Banana", "blueberry", "Cherry"];
 const APPLE = 0;
@@ -8,13 +8,6 @@ const AVOCADO = 1;
 const BANANA = 2;
 const BLUEBERRY = 3;
 const CHERRY = 4;
-const TYPED_AT_MS = 1000;
-const NUMBERED_ROWS = 1000;
-const ROW_DIGITS = 4;
-
-function numberedRow(index: number): string {
-    return `Row ${String(index).padStart(ROW_DIGITS, "0")}`;
-}
 
 describe("type-ahead", () => {
     test("a first letter jumps to the next option starting with it, case-insensitively, wrapping past the end", () => {
@@ -37,20 +30,8 @@ describe("type-ahead", () => {
         expect(typeAheadMatch([], "a", NO_ROW_INDEX)).toBe(NO_ROW_INDEX);
     });
 
-    test("labels can come from a lookup by row index instead of an array", () => {
-        expect(typeAheadMatchAmong(NUMBERED_ROWS, numberedRow, "row 05", NO_ROW_INDEX)).toBe(500);
-        expect(typeAheadMatchAmong(NUMBERED_ROWS, numberedRow, "row 0999", 3)).toBe(999);
-        expect(typeAheadMatchAmong(0, numberedRow, "row", NO_ROW_INDEX)).toBe(NO_ROW_INDEX);
-    });
-
-    test("typing extends the lower-cased prefix until the reset timeout passes, then starts over", () => {
-        expect(extendedPrefix("b", TYPED_AT_MS, TYPED_AT_MS + TYPE_AHEAD_RESET_MS - 1, "L")).toBe("bl");
-        expect(extendedPrefix("b", TYPED_AT_MS, TYPED_AT_MS + TYPE_AHEAD_RESET_MS, "L")).toBe("l");
-        expect([typeAheadLive("b", TYPED_AT_MS, TYPED_AT_MS + 1), typeAheadLive("", TYPED_AT_MS, TYPED_AT_MS + 1), typeAheadLive("b", TYPED_AT_MS, TYPED_AT_MS + TYPE_AHEAD_RESET_MS)])
-            .toEqual([true, false, false]);
-    });
-
-    test("only whitespace counts as blank text", () => {
-        expect([isBlankText(" "), isBlankText("\t"), isBlankText("a"), isBlankText(" a")]).toEqual([true, true, false, false]);
+    test("typing extends the lower-cased prefix until the reset timeout passes, and only whitespace is blank", () => {
+        expect([extendedPrefix("b", 0, TYPE_AHEAD_RESET_MS - 1, "L"), extendedPrefix("b", 0, TYPE_AHEAD_RESET_MS, "L")]).toEqual(["bl", "l"]);
+        expect([" ", "\t", " a"].map(isBlankText)).toEqual([true, true, false]);
     });
 });

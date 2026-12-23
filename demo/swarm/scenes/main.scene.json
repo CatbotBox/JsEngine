@@ -55,6 +55,14 @@
           "tint": "#ffffff",
           "opacity": 1
         },
+        "TurningArt": {
+          "animation": {
+            "path": "sprites/interceptor.spriteanim.json"
+          },
+          "facing": "Steered",
+          "turnRadPerSecond": 16,
+          "debrisTint": "#50b8ff"
+        },
         "PrefabInstance": {
           "sourcePath": "prefabs/ship.prefab.json",
           "overrides": [
@@ -117,12 +125,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 10
-          },
-          "background": {
-            "palette": 0
-          }
+          "foreground": "#d8e8ff"
         },
         "UiOffset": {
           "x": 0,
@@ -142,18 +145,610 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 2
-          },
-          "background": {
-            "palette": 0
-          }
+          "foreground": "#7f95b8"
         },
         "UiOffset": {
           "x": 0,
           "y": 0,
           "anchorX": 1,
           "anchorY": 0
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "hudScore",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "start"
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0.25,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "SwarmUiFit": {
+          "columns": 110,
+          "rows": 30,
+          "minScale": 0.75,
+          "maxScale": 1.25
+        },
+        "UiScale": {
+          "scale": 1
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "scoreLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "SCORE",
+          "foreground": "#7f95b8"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "scoreValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffd060"
+        },
+        "UiScale": {
+          "scale": 2
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "comboText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffd060"
+        },
+        "UiScale": {
+          "scale": 1.25
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "hudCentre",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "gap": 0.25
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0.25,
+          "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "SwarmUiFit": {
+          "columns": 110,
+          "rows": 30,
+          "minScale": 0.75,
+          "maxScale": 1.25
+        },
+        "UiScale": {
+          "scale": 1
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "hudWave",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 36,
+      "name": "waveText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 35
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#40e0ff"
+        },
+        "UiScale": {
+          "scale": 1.5
+        }
+      }
+    },
+    {
+      "id": 37,
+      "name": "enemiesText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 35
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7f95b8"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "swarmBossBar",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "gap": 0.25
+        }
+      }
+    },
+    {
+      "id": 38,
+      "name": "bossName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff"
+        }
+      }
+    },
+    {
+      "id": 39,
+      "name": "bossTrack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiBox": {
+          "background": "#2a4a72",
+          "cornerRadius": 0.35,
+          "borderColor": "#7fa0d0"
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 0.25,
+          "paddingRight": 0.25,
+          "paddingTop": 0.125,
+          "paddingBottom": 0.125
+        },
+        "SwarmGlass": {
+          "fillOpacity": 0,
+          "edgePx": 1
+        }
+      }
+    },
+    {
+      "id": 40,
+      "name": "bossTrough",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 39
+        },
+        "UiBox": {
+          "background": "#1a2a48"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 58,
+          "heightMode": "fixed",
+          "height": 0.6
+        },
+        "UiLayout": {
+          "direction": "row"
+        },
+        "SwarmGlass": {
+          "fillOpacity": 0.3,
+          "edgePx": 0
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "bossFill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiBox": {
+          "background": "#c890ff"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 0,
+          "heightMode": "fixed",
+          "height": 0.6
+        },
+        "SwarmGlass": {
+          "fillOpacity": 0.5,
+          "edgePx": 0
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "hudSupplies",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "end",
+          "gap": 0.25
+        },
+        "UiOffset": {
+          "x": -1,
+          "y": 0.5,
+          "anchorX": 1,
+          "anchorY": 0
+        },
+        "SwarmUiFit": {
+          "columns": 110,
+          "rows": 30,
+          "minScale": 0.75,
+          "maxScale": 1.25
+        },
+        "UiScale": {
+          "scale": 1
+        }
+      }
+    },
+    {
+      "id": 43,
+      "name": "livesRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 44,
+      "name": "livesCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 43
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 45,
+      "name": "livesIcons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 43
+        },
+        "UiImage": {},
+        "UiScale": {
+          "scale": 0.25
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "bombsRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 47,
+      "name": "bombsCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 46
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 48,
+      "name": "bombsIcons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 46
+        },
+        "UiImage": {},
+        "UiScale": {
+          "scale": 0.25
+        }
+      }
+    },
+    {
+      "id": 49,
+      "name": "magazineText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 50,
+      "name": "lastLifeText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ff5060",
+          "background": "#3a0c18"
+        },
+        "UiScale": {
+          "scale": 1.25
+        }
+      }
+    },
+    {
+      "id": 51,
+      "name": "hudFooter",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "start"
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 1
+        }
+      }
+    },
+    {
+      "id": 52,
+      "name": "augmentTags",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#8f76b8"
+        }
+      }
+    },
+    {
+      "id": 53,
+      "name": "runText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7f95b8"
+        },
+        "UiOffset": {
+          "x": -1,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 1
+        }
+      }
+    },
+    {
+      "id": 54,
+      "name": "hudToasts",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "gap": 0.5
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": -1.5,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "SwarmUiFit": {
+          "columns": 80,
+          "rows": 30,
+          "minScale": 0.75,
+          "maxScale": 1.5
+        },
+        "UiScale": {
+          "scale": 1
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "swarmUnlockBanner",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 54
+        },
+        "UiBox": {
+          "background": "#060a14",
+          "border": "single",
+          "borderColor": "#ffd060",
+          "cornerRadius": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 2,
+          "paddingRight": 2,
+          "gap": 3
+        },
+        "SwarmGlass": {
+          "fillOpacity": 0.5,
+          "edgePx": 1
+        }
+      }
+    },
+    {
+      "id": 55,
+      "name": "unlockTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffd060"
+        }
+      }
+    },
+    {
+      "id": 56,
+      "name": "unlockName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "swarmTip",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 54
+        },
+        "UiBox": {
+          "background": "#060a14",
+          "border": "single",
+          "borderColor": "#40e0ff",
+          "cornerRadius": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 2,
+          "paddingRight": 2,
+          "gap": 2
+        },
+        "SwarmGlass": {
+          "fillOpacity": 0.5,
+          "edgePx": 1
+        }
+      }
+    },
+    {
+      "id": 57,
+      "name": "tipTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiText": {
+          "text": "TIP",
+          "foreground": "#40e0ff"
+        }
+      }
+    },
+    {
+      "id": 58,
+      "name": "tipText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff",
+          "alignX": "center"
         }
       }
     },
@@ -165,29 +760,1048 @@
         "Parent": {
           "entity": 4
         },
+        "UiBox": {
+          "background": "#0b1020",
+          "border": "single",
+          "borderColor": "#2a4a72",
+          "cornerRadius": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 4,
+          "paddingRight": 4,
+          "paddingTop": 1,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "center"
+        },
         "UiOffset": {
           "x": 0,
           "y": 0,
           "anchorX": 0.5,
           "anchorY": 0.5
         },
-        "UiLayout": {
-          "paddingLeft": 2,
-          "paddingTop": 1,
-          "paddingRight": 2,
-          "paddingBottom": 1
+        "SwarmUiFit": {
+          "columns": 84,
+          "rows": 18,
+          "minScale": 0.75,
+          "maxScale": 1.5
         },
-        "UiBox": {
-          "background": {
-            "palette": 0
-          }
+        "UiScale": {
+          "scale": 1
+        }
+      }
+    },
+    {
+      "id": 60,
+      "name": "bannerTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 14
-          },
+          "foreground": "#40e0ff",
           "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 2
+        }
+      }
+    },
+    {
+      "id": 61,
+      "name": "bannerBody",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 63,
+      "name": "bannerNote",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ff5060",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "swarmBossIntro",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiBox": {
+          "background": "#060a14",
+          "border": "single",
+          "borderColor": "#ff5060",
+          "cornerRadius": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 4,
+          "paddingRight": 4,
+          "paddingTop": 1,
+          "paddingBottom": 1
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": -4,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "SwarmUiFit": {
+          "columns": 50,
+          "rows": 14,
+          "minScale": 0.75,
+          "maxScale": 1.75
+        },
+        "UiScale": {
+          "scale": 1
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ff5060",
+          "alignX": "center"
+        },
+        "SwarmGlass": {
+          "fillOpacity": 0.5,
+          "edgePx": 1
+        }
+      }
+    },
+    {
+      "id": 64,
+      "name": "augmentChoice",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiBox": {
+          "background": "#0b1020",
+          "border": "single",
+          "borderColor": "#2a4a72",
+          "cornerRadius": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1,
+          "paddingTop": 1,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "center"
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "SwarmUiFit": {
+          "columns": 118,
+          "rows": 22,
+          "minScale": 0.75,
+          "maxScale": 1.5
+        },
+        "UiScale": {
+          "scale": 1
+        },
+        "SwarmAugmentChoice": {
+          "title": 65,
+          "note": 66,
+          "cards": 67,
+          "reroll": 68,
+          "prompt": 69,
+          "first": 70,
+          "second": 80,
+          "third": 90
+        }
+      }
+    },
+    {
+      "id": 65,
+      "name": "augmentChoice.title",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 64
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#40e0ff"
+        },
+        "UiScale": {
+          "scale": 1.5
+        }
+      }
+    },
+    {
+      "id": 66,
+      "name": "augmentChoice.note",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 64
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 67,
+      "name": "augmentChoice.cards",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 64
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 70,
+      "name": "augmentCard1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 67
+        },
+        "UiBox": {
+          "background": "#111b33",
+          "border": "single",
+          "borderColor": "#2a4a72",
+          "cornerRadius": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        },
+        "SwarmAugmentCard": {
+          "key": 72,
+          "name": 73,
+          "owned": 74,
+          "upside": 75,
+          "downside": 76
+        }
+      }
+    },
+    {
+      "id": 71,
+      "name": "augmentCard1.head",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 70
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 72,
+      "name": "augmentCard1.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 71
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#40e0ff"
+        }
+      }
+    },
+    {
+      "id": 73,
+      "name": "augmentCard1.name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 71
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff"
+        }
+      }
+    },
+    {
+      "id": 74,
+      "name": "augmentCard1.owned",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 71
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7f95b8"
+        }
+      }
+    },
+    {
+      "id": 75,
+      "name": "augmentCard1.upside",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 70
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#60f0c8",
+          "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32
+        }
+      }
+    },
+    {
+      "id": 76,
+      "name": "augmentCard1.downside",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 70
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ff9098",
+          "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32
+        }
+      }
+    },
+    {
+      "id": 80,
+      "name": "augmentCard2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 67
+        },
+        "UiBox": {
+          "background": "#111b33",
+          "border": "single",
+          "borderColor": "#2a4a72",
+          "cornerRadius": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        },
+        "SwarmAugmentCard": {
+          "key": 82,
+          "name": 83,
+          "owned": 84,
+          "upside": 85,
+          "downside": 86
+        }
+      }
+    },
+    {
+      "id": 81,
+      "name": "augmentCard2.head",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 80
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 82,
+      "name": "augmentCard2.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 81
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#40e0ff"
+        }
+      }
+    },
+    {
+      "id": 83,
+      "name": "augmentCard2.name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 81
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff"
+        }
+      }
+    },
+    {
+      "id": 84,
+      "name": "augmentCard2.owned",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 81
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7f95b8"
+        }
+      }
+    },
+    {
+      "id": 85,
+      "name": "augmentCard2.upside",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 80
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#60f0c8",
+          "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32
+        }
+      }
+    },
+    {
+      "id": 86,
+      "name": "augmentCard2.downside",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 80
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ff9098",
+          "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32
+        }
+      }
+    },
+    {
+      "id": 90,
+      "name": "augmentCard3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 67
+        },
+        "UiBox": {
+          "background": "#111b33",
+          "border": "single",
+          "borderColor": "#2a4a72",
+          "cornerRadius": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        },
+        "SwarmAugmentCard": {
+          "key": 92,
+          "name": 93,
+          "owned": 94,
+          "upside": 95,
+          "downside": 96
+        }
+      }
+    },
+    {
+      "id": 91,
+      "name": "augmentCard3.head",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 90
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 92,
+      "name": "augmentCard3.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 91
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#40e0ff"
+        }
+      }
+    },
+    {
+      "id": 93,
+      "name": "augmentCard3.name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 91
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffffff"
+        }
+      }
+    },
+    {
+      "id": 94,
+      "name": "augmentCard3.owned",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 91
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7f95b8"
+        }
+      }
+    },
+    {
+      "id": 95,
+      "name": "augmentCard3.upside",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 90
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#60f0c8",
+          "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32
+        }
+      }
+    },
+    {
+      "id": 96,
+      "name": "augmentCard3.downside",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 90
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ff9098",
+          "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32
+        }
+      }
+    },
+    {
+      "id": 68,
+      "name": "augmentChoice.reroll",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 64
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 69,
+      "name": "augmentChoice.prompt",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 64
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7f95b8"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "gameOverPanel",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiBox": {
+          "background": "#0b1020",
+          "border": "single",
+          "borderColor": "#2a4a72",
+          "cornerRadius": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 3,
+          "paddingRight": 3,
+          "paddingTop": 1,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "center"
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "SwarmUiFit": {
+          "columns": 78,
+          "rows": 28,
+          "minScale": 0.75,
+          "maxScale": 1.5
+        },
+        "UiScale": {
+          "scale": 1
+        },
+        "SwarmGameOverTexts": {
+          "title": 22,
+          "score": 100,
+          "facts": 101,
+          "augments": 106,
+          "scoresHeading": 107,
+          "scores": 108,
+          "nextUnlock": 115
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "gameOverTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ff5060"
+        },
+        "UiScale": {
+          "scale": 2
+        }
+      }
+    },
+    {
+      "id": 100,
+      "name": "gameOverScore",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffd060"
+        },
+        "UiScale": {
+          "scale": 1.5
+        }
+      }
+    },
+    {
+      "id": 101,
+      "name": "gameOverFacts",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 120,
+      "name": "gameOverFacts.column1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 101
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 121,
+      "name": "gameOverFacts.column2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 101
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 122,
+      "name": "gameOverFacts.column3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 101
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 123,
+      "name": "gameOverFacts.column4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 101
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 124,
+      "name": "gameOverFacts.column5",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 101
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 125,
+      "name": "gameOverFacts.column6",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 101
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 106,
+      "name": "gameOverAugments",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c890ff",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 107,
+      "name": "gameOverScoresHeading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#40e0ff"
+        }
+      }
+    },
+    {
+      "id": 108,
+      "name": "gameOverScores",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiLayout": {
+          "direction": "row"
+        }
+      }
+    },
+    {
+      "id": 109,
+      "name": "gameOverScores.column1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 108
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 110,
+      "name": "gameOverScores.column2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 108
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 111,
+      "name": "gameOverScores.column3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 108
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 112,
+      "name": "gameOverScores.column4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 108
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 113,
+      "name": "gameOverScores.column5",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 108
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 114,
+      "name": "gameOverScores.column6",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 108
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8e8ff"
+        }
+      }
+    },
+    {
+      "id": 115,
+      "name": "gameOverUnlock",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffd060"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "gameOverMenu",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "retryButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiText": {
+          "text": "RETRY",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingY": 0.2
+        },
+        "UiInteractable": {
+          "disabled": true
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmGameOverButton": {
+          "action": "Retry"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "titleButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiText": {
+          "text": "TITLE",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingY": 0.2
+        },
+        "UiInteractable": {
+          "disabled": true
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmGameOverButton": {
+          "action": "Title"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "gameOverPrompt",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7f95b8"
         }
       }
     },
@@ -201,64 +1815,43 @@
           "status": 5,
           "stats": 6,
           "banner": 7,
+          "bannerTitle": 60,
+          "bannerBody": 61,
+          "bannerNote": 63,
+          "centre": 34,
           "bossBar": 10,
+          "bossName": 38,
+          "bossTrough": 40,
+          "bossFill": 41,
+          "footer": 51,
+          "toasts": 54,
           "unlockBanner": 11,
+          "unlockTitle": 55,
+          "unlockName": 56,
           "bossIntro": 20,
           "tip": 19,
+          "tipText": 58,
+          "augmentChoice": 64,
           "gameOver": 21,
-          "gameOverText": 22,
           "gameOverMenu": 23,
           "gameOverPrompt": 26
-        }
-      }
-    },
-    {
-      "id": 10,
-      "name": "swarmBossBar",
-      "enabled": false,
-      "components": {
-        "Parent": {
-          "entity": 4
         },
-        "UiText": {
-          "text": "",
-          "foreground": {
-            "palette": 13
-          },
-          "background": {
-            "palette": 0
-          }
-        },
-        "UiOffset": {
-          "x": 0,
-          "y": 2,
-          "anchorX": 0.5,
-          "anchorY": 0
-        }
-      }
-    },
-    {
-      "id": 11,
-      "name": "swarmUnlockBanner",
-      "enabled": false,
-      "components": {
-        "Parent": {
-          "entity": 4
-        },
-        "UiText": {
-          "text": "",
-          "foreground": {
-            "palette": 11
-          },
-          "background": {
-            "palette": 0
-          }
-        },
-        "UiOffset": {
-          "x": 0,
-          "y": -2,
-          "anchorX": 0.5,
-          "anchorY": 1
+        "SwarmHudVitals": {
+          "score": 30,
+          "scoreValue": 32,
+          "combo": 33,
+          "wave": 35,
+          "waveText": 36,
+          "enemies": 37,
+          "supplies": 42,
+          "livesCount": 44,
+          "livesIcons": 45,
+          "bombsCount": 47,
+          "bombsIcons": 48,
+          "magazine": 49,
+          "lastLife": 50,
+          "augments": 52,
+          "run": 53
         }
       }
     },
@@ -412,9 +2005,7 @@
         },
         "UiBox": {
           "border": "single",
-          "borderColor": {
-            "palette": 8
-          }
+          "borderColor": "#2a4a72"
         }
       }
     },
@@ -432,222 +2023,6 @@
         },
         "LocalToWorld": {},
         "SwarmStarfield": {}
-      }
-    },
-    {
-      "id": 19,
-      "name": "swarmTip",
-      "enabled": false,
-      "components": {
-        "Parent": {
-          "entity": 4
-        },
-        "UiText": {
-          "text": "",
-          "foreground": {
-            "palette": 11
-          },
-          "background": {
-            "palette": 0
-          },
-          "alignX": "center"
-        },
-        "UiOffset": {
-          "x": 0,
-          "y": 0,
-          "anchorX": 0.5,
-          "anchorY": 1
-        }
-      }
-    },
-    {
-      "id": 20,
-      "name": "swarmBossIntro",
-      "enabled": false,
-      "components": {
-        "Parent": {
-          "entity": 4
-        },
-        "UiOffset": {
-          "x": 0,
-          "y": -4,
-          "anchorX": 0.5,
-          "anchorY": 0.5
-        },
-        "UiLayout": {
-          "paddingLeft": 3,
-          "paddingTop": 1,
-          "paddingRight": 3,
-          "paddingBottom": 1
-        },
-        "UiBox": {
-          "background": {
-            "palette": 0
-          },
-          "border": "double",
-          "borderColor": {
-            "palette": 9
-          }
-        },
-        "UiText": {
-          "text": "",
-          "foreground": {
-            "palette": 9
-          },
-          "alignX": "center"
-        }
-      }
-    },
-    {
-      "id": 21,
-      "name": "gameOverPanel",
-      "enabled": false,
-      "components": {
-        "Parent": {
-          "entity": 4
-        },
-        "UiOffset": {
-          "x": 0,
-          "y": 0,
-          "anchorX": 0.5,
-          "anchorY": 0.5
-        },
-        "UiLayout": {
-          "direction": "column",
-          "paddingLeft": 2,
-          "paddingTop": 1,
-          "paddingRight": 2,
-          "paddingBottom": 1,
-          "align": "center"
-        },
-        "UiBox": {
-          "background": {
-            "palette": 0
-          }
-        }
-      }
-    },
-    {
-      "id": 22,
-      "name": "gameOverText",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 21
-        },
-        "UiText": {
-          "text": "",
-          "foreground": {
-            "palette": 9
-          },
-          "alignX": "center"
-        }
-      }
-    },
-    {
-      "id": 23,
-      "name": "gameOverMenu",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 21
-        },
-        "UiLayout": {
-          "direction": "row",
-          "gap": 2,
-          "paddingTop": 1
-        }
-      }
-    },
-    {
-      "id": 24,
-      "name": "retryButton",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 23
-        },
-        "UiText": {
-          "text": "RETRY",
-          "alignX": "center"
-        },
-        "UiButton": {
-          "foreground": {
-            "palette": 14
-          },
-          "background": {
-            "palette": 0
-          },
-          "border": "none"
-        },
-        "UiInteractable": {
-          "disabled": true
-        },
-        "UiFocusable": {
-          "tabIndex": -1,
-          "focusOnClick": false
-        },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 11
-        },
-        "SwarmGameOverButton": {
-          "action": "Retry"
-        }
-      }
-    },
-    {
-      "id": 25,
-      "name": "titleButton",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 23
-        },
-        "UiText": {
-          "text": "TITLE",
-          "alignX": "center"
-        },
-        "UiButton": {
-          "foreground": {
-            "palette": 14
-          },
-          "background": {
-            "palette": 0
-          },
-          "border": "none"
-        },
-        "UiInteractable": {
-          "disabled": true
-        },
-        "UiFocusable": {
-          "tabIndex": -1,
-          "focusOnClick": false
-        },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 11
-        },
-        "SwarmGameOverButton": {
-          "action": "Title"
-        }
-      }
-    },
-    {
-      "id": 26,
-      "name": "gameOverPrompt",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 21
-        },
-        "UiText": {
-          "text": "",
-          "foreground": {
-            "palette": 9
-          },
-          "alignX": "center"
-        }
       }
     }
   ],

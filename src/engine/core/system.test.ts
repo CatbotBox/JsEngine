@@ -199,15 +199,7 @@ describe("running list: resource requirements", () => {
 
     test("a resource inserted by an earlier system wakes a later one in the same pass", () => {
         world.createSystem(probe(log, "loader", {run: current => current.resources.getOrCreate(Setup)}));
-        world.createSystem(class extends System {
-            protected override onCreate(): void {
-                this.requireResourceForUpdate(Setup);
-            }
-
-            onUpdate(): void {
-                log.push("needs setup");
-            }
-        });
+        world.createSystem(resourceRequirer("needs setup", [Setup]));
         expect(stepLog()).toEqual(["loader", "needs setup"]);
     });
 });

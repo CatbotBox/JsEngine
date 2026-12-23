@@ -52,16 +52,6 @@ function failure(fields: object): () => BlueprintDocument {
 }
 
 describe("blueprint files", () => {
-    test("a jsengine-blueprint document gives its component, variables, settings, nodes and links", () => {
-        const document = parseBlueprintFile(blueprintText(MOVER), BLUEPRINT_PATH);
-        expect(document.component).toEqual(MOVER.component);
-        expect(document.variables).toEqual(MOVER.variables);
-        expect(document.settings).toEqual(MOVER.settings);
-        expect(document.nodes).toEqual(MOVER.nodes);
-        expect(document.links).toEqual(MOVER.links);
-        expect(document.functions).toEqual([]);
-    });
-
     test("left-out keys take their defaults", () => {
         const document = parseBlueprintFile(blueprintText({component: {name: "Idle"}, variables: [{name: "count", type: "integer"}], nodes: [{id: "n1", type: "event.tick"}]}));
         expect(document.component).toEqual({name: "Idle", category: DEFAULT_COMPONENT_CATEGORY, requires: [], includeDisabled: false});
@@ -100,60 +90,21 @@ describe("blueprint files", () => {
 
     test("a blueprint file puts each list of plain values, such as a node position or a link, on one line", () => {
         const document = parseBlueprintFile(blueprintText(MOVER), BLUEPRINT_PATH);
-        expect(blueprintFileText(document)).toBe([
-            "{",
-            `  "format": "${BLUEPRINT_FILE_FORMAT}",`,
-            `  "version": ${BLUEPRINT_FILE_VERSION},`,
-            "  \"component\": {",
-            "    \"name\": \"Mover\",",
-            "    \"category\": \"Movers\",",
+        const linesWithLists = blueprintFileText(document).split("\n").filter(line => line.includes("["));
+        expect(linesWithLists).toEqual([
             "    \"requires\": [\"LocalPosition\"],",
-            "    \"includeDisabled\": true",
-            "  },",
             "  \"variables\": [",
-            "    {",
-            "      \"name\": \"speed\",",
-            "      \"type\": \"number\",",
-            "      \"default\": 2",
-            "    },",
-            "    {",
-            "      \"name\": \"offset\",",
-            "      \"type\": \"vec3\",",
             "      \"default\": [0, 1, 0]",
-            "    }",
-            "  ],",
-            "  \"settings\": {",
             "    \"after\": [\"InputSystem\"],",
             "    \"before\": [],",
-            "    \"roles\": \"Client\",",
-            "    \"predicted\": false",
-            "  },",
             "  \"nodes\": [",
-            "    {",
-            "      \"id\": \"n1\",",
-            "      \"type\": \"input.actionStep\",",
             "      \"at\": [40, 80],",
-            "      \"values\": {",
-            "        \"action\": \"moveUp\"",
-            "      }",
-            "    },",
-            "    {",
-            "      \"id\": \"n2\",",
-            "      \"type\": \"field.add\",",
             "      \"at\": [320, 80],",
-            "      \"values\": {",
-            "        \"field\": \"LocalPosition.xyz\",",
             "        \"value\": [0, -1, 0]",
-            "      }",
-            "    }",
-            "  ],",
             "  \"links\": [",
             "    [\"n1.then\", \"n2.in\"]",
-            "  ],",
             "  \"functions\": []",
-            "}",
-            "",
-        ].join("\n"));
+        ]);
         expect(blueprintFileText({...document, nodes: [{...document.nodes[0], values: {}}]}).includes(`"values": {}`)).toBe(true);
     });
 

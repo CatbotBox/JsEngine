@@ -63,15 +63,9 @@ describe("sprite patterns", () => {
 });
 
 describe("sprite pattern files", () => {
-    test("a jsengine-sprite-pattern document gives its rows and palette", () => {
-        const pattern = parseSpritePatternFile(SHIP_FILE_TEXT, PATTERN_PATH);
-        expect(pattern.rows).toEqual(SHIP_ROWS);
-        expect(pattern.palette).toEqual(colors(["#", HULL_RGB], ["o", COCKPIT_RGB]));
-        expect(parseSpritePatternFile(patternFile({rows: [], palette: []})).rows).toEqual([]);
-    });
-
     test("a pattern written as a file reads back to the same rows and palette", () => {
         const pattern = parseSpritePatternFile(SHIP_FILE_TEXT, PATTERN_PATH);
+        expect(pattern).toEqual({rows: SHIP_ROWS, palette: colors(["#", HULL_RGB], ["o", COCKPIT_RGB]), pixelsPerUnit: pattern.pixelsPerUnit});
         const text = spritePatternFileText(spritePatternFileJson(pattern));
         expect(JSON.parse(text)).toEqual(JSON.parse(SHIP_FILE_TEXT));
         expect(text.endsWith("}\n")).toBe(true);

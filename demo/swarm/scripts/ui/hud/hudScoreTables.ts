@@ -1,41 +1,47 @@
 import type {World} from "@jsengine/engine/core";
-import type {HudValues} from "@jsengine/engine/ui";
+import {formatHudLines} from "@jsengine/engine/ui";
 import {SwarmState} from "../../../generated/config";
-import type {SwarmConfig, SwarmRunOptions} from "../../../generated/config";
+import type {HudColors, SwarmConfig} from "../../../generated/config";
 import {difficultyAt} from "../../flow/runOptions";
 import {isNetworked} from "../../session";
 import {HighScoreMode} from "../../progress/highScores";
-import {customRunScoreLines, gameOverScoreLines, NO_NEW_ENTRY, titleScoreLines} from "../../progress/highScoreText";
+import {gameOverScoreText, NO_NEW_ENTRY, titleScoreText} from "../../progress/highScoreText";
+import type {HighScoreText} from "../../progress/highScoreText";
 import {swarmProgressOf} from "../../progress/progress";
-import {showsScores, titleMenuOf, TitlePanel} from "../title/titleMenu";
-import {screenRowsOf} from "../title/titleLogo";
-import {swarmUiScaleOf} from "../../arena/arena";
+import {titleMenuOf, TitlePanel} from "../title/titleMenu";
+import {screenSpaceOf} from "../look/uiSpace";
+import type {TableColumn} from "./hudTable";
+
+const NO_COLUMNS: HighScoreText["columns"] = [];
 
 export function highScoreModeNow(world: World): HighScoreMode {
     return isNetworked(world) ? HighScoreMode.Coop : HighScoreMode.Solo;
 }
 
-export function titleScreenRows(world: World): number {
-    return screenRowsOf(world, swarmUiScaleOf(world));
-}
-
 export function titleTableRows(world: World, swarmConfig: SwarmConfig): number {
     const scores = swarmConfig.hud.highScores;
-    return titleScreenRows(world) >= scores.titleFullTableScreenRows ? scores.tableSize : scores.titleCompactRows;
+    return screenSpaceOf(world).rows >= scores.titleFullTableScreenRows ? scores.tableSize : scores.titleCompactRows;
 }
 
-export function titleScoreTableLines(world: World, swarmConfig: SwarmConfig, options: SwarmRunOptions | undefined, hints: HudValues): string[] | undefined {
-    if (options === undefined) return undefined;
-    const menu = titleMenuOf(world);
-    if (!showsScores(menu.panel)) return undefined;
-    const mode = menu.panel === TitlePanel.CoopScores ? HighScoreMode.Coop : HighScoreMode.Solo;
-    const book = swarmProgressOf(world).highScores, difficulty = difficultyAt(swarmConfig, menu.difficulty).name;
-    return titleScoreLines(swarmConfig.hud.highScores, book, mode, difficulty, titleTableRows(world, swarmConfig), hints);
+export function scoreColumns(colors: HudColors, columns: HighScoreText["columns"]): TableColumn[] {
+    const [rank, score, wave, ship, bestCombo, last] = columns;
+    if (rank === undefined) return [];
+    if (score === undefined) return [{lines: rank, color: colors.dim}];
+    return [
+        {lines: rank, color: colors.dim, align: "end"}, {lines: score, color: colors.gold, align: "end"}, {lines: wave, color: colors.text},
+        {lines: ship, color: colors.text}, {lines: bestCombo, color: colors.dim}, {lines: last, color: colors.gold},
+    ];
 }
 
-export function gameOverScoreTableLines(world: World, swarmConfig: SwarmConfig, difficulty: string, rowLimit: number): string[] {
-    const progress = swarmProgressOf(world), mode = highScoreModeNow(world), recorded = progress.newHighScore;
-    if (world.resources.get(SwarmState).customRun) return customRunScoreLines(swarmConfig.hud.highScores, mode, difficulty);
+export function titleScoresText(world: World, swarmConfig: SwarmConfig): HighScoreText {
+    const menu = titleMenuOf(world), mode = menu.panel === TitlePanel.CoopScores ? HighScoreMode.Coop : HighScoreMode.Solo;
+    const difficulty = difficultyAt(swarmConfig, menu.difficulty).name;
+    return titleScoreText(swarmConfig.hud.highScores, swarmProgressOf(world).highScores, mode, difficulty, titleTableRows(world, swarmConfig));
+}
+
+export function gameOverScoresText(world: World, swarmConfig: SwarmConfig, difficulty: string, rowLimit: number): HighScoreText {
+    const progress = swarmProgressOf(world), mode = highScoreModeNow(world), recorded = progress.newHighScore, scores = swarmConfig.hud.highScores;
+    if (world.resources.get(SwarmState).customRun) return {heading: formatHudLines(scores.customRunLines, {}), columns: NO_COLUMNS};
     const newEntry = recorded !== undefined && recorded.mode === mode && recorded.difficulty === difficulty ? recorded.rank : NO_NEW_ENTRY;
-    return gameOverScoreLines(swarmConfig.hud.highScores, progress.highScores, mode, difficulty, newEntry, rowLimit);
+    return gameOverScoreText(scores, progress.highScores, mode, difficulty, newEntry, rowLimit);
 }

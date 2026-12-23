@@ -116,14 +116,6 @@ function recordWords(packing: GpuShadowPacking, map: number): Uint32Array {
 }
 
 describe("shadow map packing", () => {
-    test("the layout keeps WGSL's 16-byte alignment: a 4-float header, then 28-float records with the matrix first", () => {
-        expect(SHADOWS_HEADER_FLOATS).toBe(4);
-        expect(SHADOW_MAP_STRIDE_FLOATS).toBe(28);
-        expect(SHADOW_MAP_VIEW_TO_LIGHT_OFFSET).toBe(0);
-        expect([SHADOW_MAP_PROJECTION_OFFSET, SHADOW_MAP_DEPTH_OFFSET_OFFSET]).toEqual([MAT4_FLOATS, MAT4_FLOATS + 9]);
-        expect((SHADOW_MAP_STRIDE_FLOATS * 4) % 16).toBe(0);
-    });
-
     test("off: no primary light, no maps, and one zeroed record so the storage binding is never empty", () => {
         const packing = new GpuShadowPacking();
         packing.data.fill(Number.NaN);

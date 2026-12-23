@@ -1,10 +1,10 @@
 import {describe, expect, test} from "../testing/harness";
+import {keyDown, padAxis, padConnected, padDown, pointerDown, pointerMove, REPEATED} from "../testing/inputEvents";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {createSystems, World} from "../core";
 import type {Entity} from "../core";
 import {GAMEPAD_SYSTEMS, GamepadAxis, GamepadAxisDirection, GamepadButton, Input, inputMapOf, Key, NO_MODIFIERS, PointerButton} from "../input";
 import type {InputActionDefinition, InputEvent} from "../input";
-import {DEFAULT_STICK_REPEAT_DELAY_MS} from "../input/gamepadSettings";
 import {Quaternions} from "../math/quaternions";
 import {Vec} from "../math/types/vec";
 import {FieldOfView} from "../rendering/3d/fieldOfView";
@@ -22,20 +22,8 @@ const FLY_STEP_UNITS = 3;
 const START_FOV_DEGREES = 60;
 const WHEEL_TOWARD = -1;
 const FAR_POINTER_UNITS = 1000;
-const PAD_0 = 0;
-const STANDARD_MAPPING = true;
-const FULL_PRESS = 1;
-const NO_PRESS = 0;
 const STICK_THRESHOLD = 0.5;
 const STICK_PAST_THRESHOLD = 0.9;
-const STICK_AT_REST = 0;
-const REPEATED = true;
-const PAD_FRAME_MS = 50;
-const ONE_FRAME = 1;
-const ONE_STEP = 1;
-const FRAMES_BEFORE_REPEAT_DELAY = DEFAULT_STICK_REPEAT_DELAY_MS / PAD_FRAME_MS - ONE_FRAME;
-const FRAMES_OF_FIVE_INTERVALS = 8;
-const INTERVAL_STEPS_OVER_FIVE_INTERVALS = 5;
 
 const PAN_BINDINGS: Readonly<Record<string, InputActionDefinition>> = {
     [PanCameraAction.Up]: {keys: [Key.W]},
@@ -69,40 +57,10 @@ function worldWith(bindings: Readonly<Record<string, InputActionDefinition>>): W
     return world;
 }
 
-function keyDown(key: Key): InputEvent {
-    return {type: "keyDown", key, repeat: false, ...NO_MODIFIERS};
-}
-
-function keyRepeat(key: Key): InputEvent {
-    return {type: "keyDown", key, repeat: REPEATED, ...NO_MODIFIERS};
-}
-
-function padConnected(): InputEvent {
-    return {type: "gamepadConnected", pad: PAD_0, id: "pad", standardMapping: STANDARD_MAPPING};
-}
-
-function padPress(button: GamepadButton): InputEvent {
-    return {type: "gamepadButton", pad: PAD_0, button, pressed: true, value: FULL_PRESS};
-}
-
-function padRelease(button: GamepadButton): InputEvent {
-    return {type: "gamepadButton", pad: PAD_0, button, pressed: false, value: NO_PRESS};
-}
-
-function padStick(axis: GamepadAxis, value: number): InputEvent {
-    return {type: "gamepadAxis", pad: PAD_0, axis, value};
-}
-
 function stepWith(world: World, ...events: InputEvent[]): void {
     const input = world.resources.get(Input);
     for (const event of events) input.enqueue(event);
     world.step();
-}
-
-function holdFor(world: World, frames: number, ...events: InputEvent[]): void {
-    const input = world.resources.get(Input);
-    for (const event of events) input.enqueue(event);
-    for (let frame = 0; frame < frames; frame++) world.step(PAD_FRAME_MS);
 }
 
 function positionOf(world: World, entity: Entity): number[] {
@@ -150,49 +108,29 @@ describe("PanCameraSystem", () => {
         expect(positionOf(world, other)).toEqual([0, 0, 0]);
     });
 
-    test("a D-pad press pans one step, holding it does not pan again, and pressing it again pans again", () => {
-        const {world, camera} = panWorldWithPad();
-        stepWith(world, padPress(GamepadButton.DPadRight));
-        expect(positionOf(world, camera)).toEqual([PAN_STEP_X_UNITS, 0, 0]);
-        stepWith(world);
-        stepWith(world);
-        expect(positionOf(world, camera)).toEqual([PAN_STEP_X_UNITS, 0, 0]);
-        stepWith(world, padRelease(GamepadButton.DPadRight));
-        expect(positionOf(world, camera)).toEqual([PAN_STEP_X_UNITS, 0, 0]);
-        stepWith(world, padPress(GamepadButton.DPadRight));
-        expect(positionOf(world, camera)).toEqual([2 * PAN_STEP_X_UNITS, 0, 0]);
-    });
-
-    test("holding the right stick past its threshold pans one step on crossing, the next after the repeat delay, then one per interval; release and cross starts over", () => {
-        const {world, camera} = panWorldWithPad();
-        const panned = (steps: number): number[] => [0, -steps * PAN_STEP_Y_UNITS, 0];
-        let steps = ONE_STEP;
-        holdFor(world, ONE_FRAME, padStick(GamepadAxis.RightY, -STICK_PAST_THRESHOLD));
-        expect(positionOf(world, camera)).toEqual(panned(steps));
-        holdFor(world, FRAMES_BEFORE_REPEAT_DELAY);
-        expect(positionOf(world, camera)).toEqual(panned(steps));
-        holdFor(world, ONE_FRAME);
-        steps += ONE_STEP;
-        expect(positionOf(world, camera)).toEqual(panned(steps));
-        holdFor(world, FRAMES_OF_FIVE_INTERVALS);
-        steps += INTERVAL_STEPS_OVER_FIVE_INTERVALS;
-        expect(positionOf(world, camera)).toEqual(panned(steps));
-        holdFor(world, ONE_FRAME, padStick(GamepadAxis.RightY, STICK_AT_REST));
-        holdFor(world, ONE_FRAME, padStick(GamepadAxis.RightY, -STICK_PAST_THRESHOLD));
-        steps += ONE_STEP;
-        holdFor(world, FRAMES_BEFORE_REPEAT_DELAY);
-        expect(positionOf(world, camera)).toEqual(panned(steps));
-        holdFor(world, ONE_FRAME);
-        steps += ONE_STEP;
-        expect(positionOf(world, camera)).toEqual(panned(steps));
+    test("pans a step per D-pad press or stick step in every direction, but not again while they are held", () => {
+        const steps: readonly (readonly [GamepadButton, GamepadAxis, number, readonly number[]])[] = [
+            [GamepadButton.DPadRight, GamepadAxis.RightX, STICK_PAST_THRESHOLD, [PAN_STEP_X_UNITS, 0, 0]],
+            [GamepadButton.DPadLeft, GamepadAxis.RightX, -STICK_PAST_THRESHOLD, [-PAN_STEP_X_UNITS, 0, 0]],
+            [GamepadButton.DPadDown, GamepadAxis.RightY, STICK_PAST_THRESHOLD, [0, PAN_STEP_Y_UNITS, 0]],
+            [GamepadButton.DPadUp, GamepadAxis.RightY, -STICK_PAST_THRESHOLD, [0, -PAN_STEP_Y_UNITS, 0]],
+        ];
+        for (const [button, axis, value, position] of steps) {
+            for (const event of [padDown(button), padAxis(axis, value)]) {
+                const {world, camera} = panWorldWithPad();
+                stepWith(world, event);
+                stepWith(world);
+                expect(positionOf(world, camera)).toEqual([...position]);
+            }
+        }
     });
 
     test("a key press pans once and each keyboard repeat pans once more", () => {
         const {world, camera} = panWorldWithPad();
         stepWith(world, keyDown(Key.A));
         expect(positionOf(world, camera)).toEqual([-PAN_STEP_X_UNITS, 0, 0]);
-        stepWith(world, keyRepeat(Key.A));
-        stepWith(world, keyRepeat(Key.A));
+        stepWith(world, keyDown(Key.A, REPEATED));
+        stepWith(world, keyDown(Key.A, REPEATED));
         expect(positionOf(world, camera)).toEqual([-3 * PAN_STEP_X_UNITS, 0, 0]);
         stepWith(world);
         expect(positionOf(world, camera)).toEqual([-3 * PAN_STEP_X_UNITS, 0, 0]);
@@ -214,11 +152,11 @@ describe("FlyCameraSystem", () => {
         world.getOrCreateSystem(FlyCameraSystem);
         const camera = flyCamera(world);
         const fly = world.entityManager.getComponent<FlyCamera>(camera, FlyCamera)!;
-        stepWith(world, {type: "pointerMove", x: FAR_POINTER_UNITS, y: FAR_POINTER_UNITS, ...NO_MODIFIERS});
+        stepWith(world, pointerMove(FAR_POINTER_UNITS, FAR_POINTER_UNITS));
         expect([fly.yawRad, fly.pitchRad]).toEqual([0, 0]);
         stepWith(world,
-            {type: "pointerDown", button: PointerButton.Left, x: 0, y: 0, ...NO_MODIFIERS},
-            {type: "pointerMove", x: 1, y: FAR_POINTER_UNITS, ...NO_MODIFIERS},
+            pointerDown(PointerButton.Left, 0, 0),
+            pointerMove(1, FAR_POINTER_UNITS),
         );
         const pitchLimit = QUARTER_TURN_RAD - fly.pitchMarginRad;
         expect(fly.yawRad).toBeCloseTo(fly.lookRadPerUnit, POSITION_DIGITS);

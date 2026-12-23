@@ -140,36 +140,21 @@ describe("a scene view on the gpu backend with repeated frames skipped", () => {
         expect([rig.sceneFrame.framesInFlight, rig.scenePresenter.backlogged()]).toEqual([NO_FRAMES_IN_FLIGHT, false]);
     });
 
-    test("a moved scene camera presents one new frame, then repeats it", async () => {
-        const rig = sceneRig();
+    test("a moved scene camera, a moved sprite, a resized view and a newly loaded image each present one new frame, then repeat it", async () => {
+        const rig = sceneRig(), em = rig.world.entityManager;
         await step(rig, SETTLE_STEPS);
-        rig.world.entityManager.setComponent(rig.sceneCamera, poseAt(MOVED_CAMERA_X));
-        expect(await presentsOver(rig, IDLE_FRAMES)).toBe(ONE_PRESENT);
-        expect(rig.errors).toEqual([]);
-    });
-
-    test("a moved sprite presents one new frame, then repeats it", async () => {
-        const rig = sceneRig();
-        await step(rig, SETTLE_STEPS);
-        rig.world.entityManager.setComponent(rig.sprite, new LocalPosition(MOVED_SPRITE_X, 0, 0));
-        expect(await presentsOver(rig, IDLE_FRAMES)).toBe(ONE_PRESENT);
-    });
-
-    test("a resized scene view presents one new frame at its new size, then repeats it", async () => {
-        const rig = sceneRig();
-        await step(rig, SETTLE_STEPS);
-        rig.surface.resize(RESIZED_SCENE.widthPx, RESIZED_SCENE.heightPx);
-        expect(await presentsOver(rig, IDLE_FRAMES)).toBe(ONE_PRESENT);
+        const presentsAfter = async (change: () => void) => {
+            change();
+            return presentsOver(rig, IDLE_FRAMES);
+        };
+        expect(await presentsAfter(() => em.setComponent(rig.sceneCamera, poseAt(MOVED_CAMERA_X)))).toBe(ONE_PRESENT);
+        expect(await presentsAfter(() => em.setComponent(rig.sprite, new LocalPosition(MOVED_SPRITE_X, 0, 0)))).toBe(ONE_PRESENT);
+        expect(await presentsAfter(() => rig.surface.resize(RESIZED_SCENE.widthPx, RESIZED_SCENE.heightPx))).toBe(ONE_PRESENT);
         expect(rig.sceneContext.currentTextures.at(-1)!.descriptor.size).toEqual({width: RESIZED_SCENE.widthPx, height: RESIZED_SCENE.heightPx});
-    });
-
-    test("a sprite with a newly loaded image presents again once its texture is uploaded", async () => {
-        const rig = sceneRig();
-        await step(rig, SETTLE_STEPS);
         const uploads = rig.device.queue.textureWrites.length;
-        rig.world.entityManager.createEntity("new sprite", [new Sprite(image(GREEN)), new LocalToWorld(), new LocalPosition()]);
-        expect(await presentsOver(rig, IDLE_FRAMES)).toBe(ONE_PRESENT);
+        expect(await presentsAfter(() => em.createEntity("new sprite", [new Sprite(image(GREEN)), new LocalToWorld(), new LocalPosition()]))).toBe(ONE_PRESENT);
         expect(rig.device.queue.textureWrites.length).toBeGreaterThan(uploads);
+        expect(rig.errors).toEqual([]);
     });
 
     test("a requested redraw presents the next frame, and redrawing every frame presents them all", async () => {

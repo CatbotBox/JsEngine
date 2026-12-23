@@ -9,6 +9,7 @@ import {SwarmConfig} from "../../../generated/config";
 import type {AttractConfig} from "../../../generated/config";
 import {SwarmArena, SwarmArenaSystem} from "../../arena/arena";
 import {wrappedFraction} from "../../arena/starPlacement";
+import {TurningArt} from "../../looks/turningArt";
 
 const ATTRACT_ENTITY_NAME = "attract swarmer";
 const LEADER_SLOT = 0;
@@ -17,6 +18,7 @@ const UPPER_WING = -1;
 const LOWER_WING = 1;
 const WING_RISE_PER_RANK = 0.5;
 const BOB_PHASE_PER_RANK_RAD = 0.6;
+const WING_BEAT_OFFSET_MS = 70;
 const ORIGIN = 0;
 const POSITION_STRIDE = LocalPosition.f32Width;
 const POSITION_X = 0;
@@ -108,7 +110,14 @@ export class TitleAttractSystem extends System {
             const ship = new SwarmAttractShip();
             ship.slot = slot;
             const position = new LocalPosition(this.xOf(slot), this.yOf(slot), this._config.depthUnits);
-            buffer.createEntity(ATTRACT_ENTITY_NAME, [new Parent(this._anchor), position, new Sprite(image), new LocalToWorld(), ship]);
+            buffer.createEntity(ATTRACT_ENTITY_NAME, [new Parent(this._anchor), position, new Sprite(image), new LocalToWorld(), ship, this.artOf(slot)]);
         }
+    }
+
+    private artOf(slot: number): TurningArt {
+        const art = new TurningArt();
+        art.animation = this._config.art;
+        art.elapsedMs = slot * WING_BEAT_OFFSET_MS;
+        return art;
     }
 }

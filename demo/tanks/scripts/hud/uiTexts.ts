@@ -2,7 +2,14 @@ import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudLines, formatHudText, UiBox, UiText} from "@jsengine/engine/ui";
+import {fineArtOf} from "../art/tanksArt";
+import type {PlateStyle} from "../art/plateArt";
+import {UiPlates} from "../ui/skin/uiPlates";
 import type {HudValues, UiBorderStyle} from "@jsengine/engine/ui";
+
+const NO_TEXT = "";
+const PLATED_BORDER = "none";
+const PLAIN_ACCENT_RGB = 0x59646f;
 
 export function showUiText(world: World, entity: Entity, text: string, rgb: number): void {
     if (entity === NULL_ENTITY) return;
@@ -22,8 +29,18 @@ export function styleUiBox(world: World, entity: Entity, background: TextColor, 
     if (box.borderColor !== borderColor) box.borderColor = borderColor;
 }
 
+export function plateUiBox(world: World, entity: Entity, style: PlateStyle, background: TextColor, border: UiBorderStyle, borderColor: TextColor): void {
+    const shown = !TextColor.isDefault(background);
+    if (entity === NULL_ENTITY || fineArtOf(world) === undefined) return styleUiBox(world, entity, background, border, borderColor);
+    world.resources.getOrCreate(UiPlates).ask(entity, style, TextColor.isDefault(borderColor) ? PLAIN_ACCENT_RGB : TextColor.rgbOf(borderColor), shown);
+    styleUiBox(world, entity, TextColor.DEFAULT, PLATED_BORDER, TextColor.DEFAULT);
+}
+
+export function plateUiText(world: World, entity: Entity, style: PlateStyle, text: string, accentRgb: number): void {
+    if (entity !== NULL_ENTITY && fineArtOf(world) !== undefined) world.resources.getOrCreate(UiPlates).ask(entity, style, accentRgb, text !== NO_TEXT);
+}
+
 const NO_KEY = Number.NaN;
-const NO_TEXT = "";
 
 const NO_SECOND_KEY = 0;
 const LINE_SEPARATOR = "\n";

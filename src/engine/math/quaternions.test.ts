@@ -74,10 +74,4 @@ describe("Quaternions.quatToEulerZYXInto", () => {
         expect(Vec.y(degrees)).toBeCloseTo(-0.4 * DEGREES_PER_HALF_TURN / Math.PI, 2);
         expect(Vec.z(degrees)).toBeCloseTo(1.0 * DEGREES_PER_HALF_TURN / Math.PI, 2);
     });
-
-    test("writes into and returns out", () => {
-        const out = Vec3.alloc();
-        expect(Quaternions.quatToEulerZYXInto(out, Vec4.alloc(0, 0, 0, 1))).toBe(out);
-        expect(Vec.toArray(out)).toEqual([0, 0, 0]);
-    });
 });

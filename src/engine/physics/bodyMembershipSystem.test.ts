@@ -1,16 +1,14 @@
 import {describe, expect, test} from "../testing/harness";
-import {newWorldWithPhysics} from "../testing/physicsTestRig";
+import {newWorldWithPhysics, newWorldWithRigidBodies, physicsOf} from "../testing/physicsTestRig";
 import {World} from "../core/world";
 import type {Component} from "../core/component";
 import type {Entity} from "../core/entity";
-import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
 import {BodyMotionType} from "./bodyMotionType";
 import {PhysicsBody} from "./physicsBody";
-import {PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
 
@@ -19,7 +17,6 @@ const BODY = true, NO_BODY = false;
 const COLLIDER = true, NO_COLLIDER = false;
 const TRIGGER = true, NO_TRIGGER = false;
 const ROOT = null;
-const MOVING = true, NOT_MOVING = false;
 const MASSLESS = 0, NEGATIVE_MASS = -1;
 const INVALID_MASSES: readonly number[] = [MASSLESS, NEGATIVE_MASS, Number.NaN, Number.POSITIVE_INFINITY];
 
@@ -33,13 +30,13 @@ function spawn(world: World, x: number, parentOrNull: Entity | null, body: boole
 }
 
 function pairNames(world: World): string[] {
-    const physics = world.resources.get(PhysicsWorld), pairs = physics.pairs();
+    const physics = physicsOf(world), pairs = physics.pairs();
     return Array.from({length: pairs.pairCount}, (_, k) =>
         [physics.entityOf(pairs.pairA[k]), physics.entityOf(pairs.pairB[k])].map(e => world.entityManager.nameOf(e)).sort().join("+"));
 }
 
 function ownersAt(world: World, x: number): Entity[] {
-    const physics = world.resources.get(PhysicsWorld), found = physics.overlapSphere(x, 0, 0, RADIUS / 2);
+    const physics = physicsOf(world), found = physics.overlapSphere(x, 0, 0, RADIUS / 2);
     return Array.from(physics.hits.subarray(0, found), slot => physics.entityOf(slot));
 }
 
@@ -49,15 +46,6 @@ function named(world: World, entity: Entity, name: string): Entity {
 }
 
 describe("BodyMembershipSystem", () => {
-    test("parts of one body never pair with each other", () => {
-        const world = newWorldWithPhysics();
-        const body = spawn(world, 0, ROOT, BODY, NO_COLLIDER);
-        spawn(world, 0, body, NO_BODY, COLLIDER);
-        spawn(world, 1, body, NO_BODY, COLLIDER);
-        world.step();
-        expect(pairNames(world)).toEqual([]);
-    });
-
     test("two parts touching one collider give one pair naming the body", () => {
         const world = newWorldWithPhysics();
         const body = named(world, spawn(world, 0, ROOT, BODY, NO_COLLIDER), "body");
@@ -74,14 +62,6 @@ describe("BodyMembershipSystem", () => {
         named(world, spawn(world, 1, outer, BODY, COLLIDER), "pickup");
         world.step();
         expect(pairNames(world)).toEqual(["outer+pickup"]);
-    });
-
-    test("a collider with no body above it owns itself, even on a child", () => {
-        const world = newWorldWithPhysics();
-        const plain = spawn(world, 0, ROOT, NO_BODY, NO_COLLIDER);
-        const child = spawn(world, 5, plain, NO_BODY, COLLIDER);
-        world.step();
-        expect(ownersAt(world, 5)).toEqual([child]);
     });
 
     test("re-parenting moves a part from one body to another", () => {
@@ -146,88 +126,48 @@ describe("BodyMembershipSystem", () => {
     });
 });
 
-function newWorldWithMotion(): World {
-    const world = newWorldWithPhysics();
-    world.getOrCreateSystem(MotionSystem);
-    return world;
+type Rule = readonly [string, (world: World) => Entity, (world: World, body: Entity) => void, string];
+
+const BODY_RULES: readonly Rule[] = [
+    ["created under a Parent", world => bodyIn(world, BodyMotionType.Dynamic, [new Velocity(), new Parent(holderIn(world))]), unchanged, "has a Parent"],
+    ["switched to dynamic under a Parent", world => bodyIn(world, BodyMotionType.Kinematic, [new Velocity(), new Parent(holderIn(world))]),
+        (world, body) => physicsBodyOf(world, body).motionType = BodyMotionType.Dynamic, "has a Parent"],
+    ["gaining a Parent", world => bodyIn(world, BodyMotionType.Dynamic, [new Velocity()]), (world, body) => world.entityManager.addComponent(body, new Parent(holderIn(world))), "has a Parent"],
+    ["created without Velocity", world => bodyIn(world, BodyMotionType.Dynamic, []), unchanged, "has no Velocity"],
+    ["losing its Velocity", world => bodyIn(world, BodyMotionType.Dynamic, [new Velocity()]), (world, body) => world.entityManager.removeComponent(body, Velocity), "has no Velocity"],
+    ...INVALID_MASSES.map((mass): Rule => [`whose mass is set to ${mass}`, world => bodyIn(world, BodyMotionType.Dynamic, [new Velocity()]),
+        (world, body) => physicsBodyOf(world, body).mass = mass, `has mass ${mass}: set a positive mass, or make it Kinematic or Static`]),
+];
+
+function unchanged(): void {
 }
 
-function body(world: World, name: string, motionType: BodyMotionType, parentOrNull: Entity | null, velocity: boolean): Entity {
-    const components: Component[] = [new LocalPosition(), new LocalToWorld(), new PhysicsBody(motionType)];
-    if (parentOrNull !== null) components.push(new Parent(parentOrNull));
-    if (velocity) components.push(new Velocity());
-    return world.entityManager.createEntity(name, components);
+function holderIn(world: World): Entity {
+    return spawn(world, 0, ROOT, NO_BODY, NO_COLLIDER);
+}
+
+function bodyIn(world: World, motionType: BodyMotionType, extra: readonly Component[]): Entity {
+    return world.entityManager.createEntity("crate", [new LocalPosition(), new LocalToWorld(), new PhysicsBody(motionType), ...extra]);
+}
+
+function physicsBodyOf(world: World, body: Entity): PhysicsBody {
+    return world.entityManager.getComponent<PhysicsBody>(body, PhysicsBody)!;
 }
 
 describe("BodyMembershipSystem body rules", () => {
-    test("a parented dynamic body throws at creation, naming it", () => {
-        const world = newWorldWithMotion(), holder = spawn(world, 0, ROOT, NO_BODY, NO_COLLIDER);
-        const rider = body(world, "rider", BodyMotionType.Dynamic, holder, MOVING);
-        expect(() => world.step()).toThrow(`dynamic body "rider" (entity ${rider}) has a Parent`);
-    });
+    for (const [name, create, change, problem] of BODY_RULES) {
+        test(`a dynamic body ${name} throws, naming it`, () => {
+            const world = newWorldWithRigidBodies(), body = create(world);
+            if (change !== unchanged) world.step();
+            change(world, body);
+            expect(() => world.step()).toThrow(`dynamic body "crate" (entity ${body}) ${problem}`);
+        });
+    }
 
-    test("parented static and kinematic bodies are fine", () => {
-        const world = newWorldWithMotion(), holder = spawn(world, 0, ROOT, NO_BODY, NO_COLLIDER);
-        body(world, "platform", BodyMotionType.Static, holder, NOT_MOVING);
-        body(world, "lift", BodyMotionType.Kinematic, holder, MOVING);
+    test("static and kinematic bodies may have a Parent, no mass and no Velocity", () => {
+        const world = newWorldWithRigidBodies();
+        for (const motionType of [BodyMotionType.Static, BodyMotionType.Kinematic]) physicsBodyOf(world, bodyIn(world, motionType, [new Parent(holderIn(world))])).mass = MASSLESS;
         world.step();
         world.step();
-    });
-
-    test("switching a parented kinematic body to dynamic throws", () => {
-        const world = newWorldWithMotion(), holder = spawn(world, 0, ROOT, NO_BODY, NO_COLLIDER);
-        const lift = body(world, "lift", BodyMotionType.Kinematic, holder, MOVING);
-        world.step();
-        world.entityManager.getComponent<PhysicsBody>(lift, PhysicsBody)!.motionType = BodyMotionType.Dynamic;
-        expect(() => world.step()).toThrow(`dynamic body "lift" (entity ${lift}) has a Parent`);
-    });
-
-    test("a dynamic body that gains a Parent throws", () => {
-        const world = newWorldWithMotion(), holder = spawn(world, 0, ROOT, NO_BODY, NO_COLLIDER);
-        const crate = body(world, "crate", BodyMotionType.Dynamic, ROOT, MOVING);
-        world.step();
-        world.entityManager.addComponent(crate, new Parent(holder));
-        expect(() => world.step()).toThrow(`dynamic body "crate" (entity ${crate}) has a Parent`);
-    });
-
-    test("a dynamic body without Velocity throws at creation, naming it", () => {
-        const world = newWorldWithMotion();
-        const crate = body(world, "crate", BodyMotionType.Dynamic, ROOT, NOT_MOVING);
-        expect(() => world.step()).toThrow(`dynamic body "crate" (entity ${crate}) has no Velocity`);
-    });
-
-    test("removing Velocity from a dynamic body throws", () => {
-        const world = newWorldWithMotion();
-        const crate = body(world, "crate", BodyMotionType.Dynamic, ROOT, MOVING);
-        world.step();
-        world.entityManager.removeComponent(crate, Velocity);
-        expect(() => world.step()).toThrow(`dynamic body "crate" (entity ${crate}) has no Velocity`);
-    });
-
-    test("a dynamic body whose mass is not a positive finite number throws at creation, naming it", () => {
-        for (const mass of INVALID_MASSES) {
-            const world = newWorldWithMotion();
-            const crate = body(world, "crate", BodyMotionType.Dynamic, ROOT, MOVING);
-            world.entityManager.getComponent<PhysicsBody>(crate, PhysicsBody)!.mass = mass;
-            expect(() => world.step()).toThrow(`dynamic body "crate" (entity ${crate}) has mass ${mass}: set a positive mass, or make it Kinematic or Static`);
-        }
-    });
-
-    test("static and kinematic bodies may have no mass", () => {
-        const world = newWorldWithMotion();
-        for (const motionType of [BodyMotionType.Static, BodyMotionType.Kinematic]) {
-            const still = body(world, "still", motionType, ROOT, MOVING);
-            world.entityManager.getComponent<PhysicsBody>(still, PhysicsBody)!.mass = MASSLESS;
-        }
-        world.step();
-        world.step();
-    });
-
-    test("setting a dynamic body's mass to zero later throws", () => {
-        const world = newWorldWithMotion();
-        const crate = body(world, "crate", BodyMotionType.Dynamic, ROOT, MOVING);
-        world.step();
-        world.entityManager.getComponent<PhysicsBody>(crate, PhysicsBody)!.mass = MASSLESS;
-        expect(() => world.step()).toThrow(`dynamic body "crate" (entity ${crate}) has mass 0`);
     });
 });

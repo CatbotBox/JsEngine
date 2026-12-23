@@ -68,8 +68,10 @@ function pixelsOf(rows: readonly string[]): number[] {
 }
 
 describe("the spriteAnimation asset type", () => {
-    test("a sheet is sliced row-major past its margin and spacing", () => {
-        const animation = SPRITE_ANIMATION_ASSET_TYPE.load(ANIMATION_PATH, loaderOf(memoryPlatform()));
+    test("a sheet is sliced row-major past its margin and spacing, once per loader", () => {
+        const loader = loaderOf(memoryPlatform());
+        const animation = SPRITE_ANIMATION_ASSET_TYPE.load(ANIMATION_PATH, loader);
+        expect(SPRITE_ANIMATION_ASSET_TYPE.load(ANIMATION_PATH, loader)).toBe(animation);
         expect(animation.sourcePath).toBe(ANIMATION_PATH);
         expect(SPRITE_ANIMATION_ASSET_TYPE.pathOf(animation)).toBe(ANIMATION_PATH);
         expect(animation.clipNames).toEqual(["spin", "left", "right", "leftAgain"]);
@@ -96,11 +98,6 @@ describe("the spriteAnimation asset type", () => {
         expect(blink.frames).toEqual([open, shut, open]);
         expect(blink.frames[0]).toBe(open);
         expect(blink.frames[1]).toBe(shut);
-    });
-
-    test("a second load through the same loader returns the same instance", () => {
-        const loader = loaderOf(memoryPlatform());
-        expect(SPRITE_ANIMATION_ASSET_TYPE.load(ANIMATION_PATH, loader)).toBe(SPRITE_ANIMATION_ASSET_TYPE.load(ANIMATION_PATH, loader));
     });
 
     test("a frame index past the source, or a sheet too small for one frame, throws naming the file", () => {

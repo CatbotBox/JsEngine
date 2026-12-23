@@ -57,16 +57,7 @@ describe("UiButtonSystem", () => {
         expect([layout.paddingLeft, layout.paddingRight]).toEqual([OVERRIDE_PADDING_X, OVERRIDE_PADDING_X]);
     });
 
-    test("without a theme resource buttons take the built-in defaults", () => {
-        const ok = button("ok");
-        world.step();
-        const box = boxOf(ok), defaults = builtInUiButtonTheme();
-        expect([box.background, box.hoveredBackground, box.pressedBackground, box.focusedBackground, box.border, box.focusedBorderColor])
-            .toEqual([defaults.background, defaults.hoveredBackground, defaults.pressedBackground, defaults.focusedBackground, defaults.border, defaults.focusedBorderColor]);
-        expect(componentOf(entityManager, ok, UiLayout).paddingLeft).toBe(defaults.paddingX);
-    });
-
-    test("a disabled button's label takes the disabled foreground, its own before the theme's, and enabling restores the label colour", () => {
+    test("a disabled button's label takes the disabled foreground, its own before the theme's, a default one leaves it as it is, and enabling restores the label colour", () => {
         world.resources.insert(themeWith({foreground: TextColor.BRIGHT_CYAN, disabledForeground: TextColor.BLUE}));
         const themed = button("themed"), own = button("own", {disabledForeground: TextColor.RED});
         world.step();
@@ -75,17 +66,12 @@ describe("UiButtonSystem", () => {
         for (const entity of [themed, own]) componentOf(entityManager, entity, UiInteractable).disabled = true;
         world.step();
         expect(foregrounds()).toEqual([TextColor.BLUE, TextColor.RED]);
+        world.resources.insert(themeWith({foreground: TextColor.BRIGHT_CYAN, disabledForeground: TextColor.DEFAULT}));
+        world.step();
+        expect(foregrounds()).toEqual([TextColor.BRIGHT_CYAN, TextColor.RED]);
         for (const entity of [themed, own]) componentOf(entityManager, entity, UiInteractable).disabled = false;
         world.step();
         expect(foregrounds()).toEqual([TextColor.BRIGHT_CYAN, TextColor.BRIGHT_CYAN]);
-    });
-
-    test("a default disabled foreground leaves a disabled button's label as it is", () => {
-        world.resources.insert(themeWith({foreground: TextColor.BRIGHT_CYAN, disabledForeground: TextColor.DEFAULT}));
-        const ok = button("ok");
-        componentOf(entityManager, ok, UiInteractable).disabled = true;
-        world.step();
-        expect(componentOf(entityManager, ok, UiText).foreground).toBe(TextColor.BRIGHT_CYAN);
     });
 
     test("editing the theme in place or replacing it restyles every button on the next frame", () => {

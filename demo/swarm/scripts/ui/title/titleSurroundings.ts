@@ -1,0 +1,59 @@
+import {NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
+import {InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";
+import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
+import {UiSize} from "@jsengine/engine/ui";
+import {SwarmConfig} from "../../../generated/config";
+import {SwarmArena} from "../../arena/arena";
+import {SwarmCoopMenu} from "../coop/coopComponents";
+import {SwarmHudSystem} from "../hud/hud";
+import {SwarmHud} from "../hud/hudComponents";
+import {showNode} from "../hud/hudLabels";
+import {drawsInCells, screenSpaceOf} from "../look/uiSpace";
+import {SwarmSettingsMenu} from "../settings/settingsComponents";
+import {SwarmEdgeFade} from "./titleComponents";
+
+const FADE_SCREEN_SHARE = 0.16;
+const FADE_ROWS = {read: {fade: SwarmEdgeFade}, write: {size: UiSize}};
+const EVERY_NODE = {includeDisabled: true, includeEntity: true} as const;
+
+export class SwarmTitleSurroundingsSystem extends System {
+    private _huds = this.createEntityQuery([SwarmHud]);
+    private _fades = this.createEntityQuery([SwarmEdgeFade, UiSize]);
+    private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
+    private _coopMenus = this.createEntityQuery([SwarmCoopMenu]);
+
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [SwarmHudSystem];
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(SwarmConfig);
+        this.requireResourceForUpdate(SwarmArena);
+    }
+
+    onUpdate(): void {
+        const titlePanel = this._huds.tryGetSingleton({hud: SwarmHud})?.hud.titlePanel;
+        if (titlePanel !== undefined) showNode(this.world, titlePanel, !this._settingsMenus.hasEntity() && !this._coopMenus.hasEntity());
+        const shown = this.besideTouchSticks(), width = screenSpaceOf(this.world).columns * FADE_SCREEN_SHARE;
+        this._fades.stream(FADE_ROWS, EVERY_NODE).forEach(({entity, size}) => {
+            showNode(this.world, entity, shown);
+            if (!shown || size.width === width) return Unchanged;
+            size.width = width;
+            return undefined;
+        });
+    }
+
+    private besideTouchSticks(): boolean {
+        const {view, viewIsOnScreen} = this.world.resources.get(SwarmArena);
+        return viewIsOnScreen && view.widthUnits > view.heightUnits && !drawsInCells(this.world) && lastInputDeviceOf(this.world) === InputDevice.Touch;
+    }
+}

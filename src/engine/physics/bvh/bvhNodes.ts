@@ -26,10 +26,6 @@ export class BvhNodes {
     private freeNodes: Int32Array = new Int32Array(INITIAL_CAPACITY);
     private freeCount = 0;
 
-    public get liveCount(): number {
-        return this.count - this.freeCount;
-    }
-
     public reset(capacity: number): void {
         this.count = 0;
         this.freeCount = 0;

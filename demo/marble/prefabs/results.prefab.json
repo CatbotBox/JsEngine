@@ -45,15 +45,22 @@
             "palette": 0
           },
           "border": "double",
-          "borderColor": {
-            "palette": 10
-          }
+          "borderColor": "#5a6aa0"
         },
         "UiFocusScope": {},
         "GlassPanel": {
-          "fillOpacity": 0.9,
-          "outlinePx": 2,
-          "cornerRadius": 1
+          "fillOpacity": 0.88,
+          "outlinePx": 1,
+          "cornerRadius": 1.5
+        },
+        "UiScale": {
+          "scale": 1.125
+        },
+        "WindowLayout": {
+          "width": 44,
+          "gap": 0.6,
+          "paddingX": 3,
+          "paddingY": 0.75
         }
       }
     },
@@ -67,13 +74,178 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 14
-          },
+          "foreground": "#93a0c0",
           "alignX": "center"
         },
         "ResultText": {
           "line": "Level"
+        },
+        "UiScale": {
+          "scale": 1.25
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "resultHero",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2.5,
+          "justify": "center",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "resultMedalPicture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12.3,
+          "heightMode": "fixed",
+          "height": 6.15
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "Medal",
+          "columns": 12.3
+        },
+        "MedalPicture": {}
+      }
+    },
+    {
+      "id": 26,
+      "name": "resultHeroLines",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0.25,
+          "justify": "start",
+          "align": "start"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "resultTime",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 26
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#eef2fb",
+          "alignX": "start"
+        },
+        "UiScale": {
+          "scale": 2.75
+        },
+        "ResultText": {
+          "line": "Time"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "resultMedalName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 26
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#eef2fb",
+          "alignX": "start"
+        },
+        "UiScale": {
+          "scale": 1.25
+        },
+        "ResultText": {
+          "line": "Medal"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "resultNewRecord",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 26
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffcf6b",
+          "alignX": "start"
+        },
+        "UiScale": {
+          "scale": 1.25
+        },
+        "ResultText": {
+          "line": "Record"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "resultNewRank",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 26
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ffcf6b",
+          "alignX": "start"
+        },
+        "UiScale": {
+          "scale": 1.25
+        },
+        "ResultText": {
+          "line": "Rank"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "resultGoal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 26
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#93a0c0",
+          "alignX": "start"
+        },
+        "ResultText": {
+          "line": "NextMedal"
         }
       }
     },
@@ -89,6 +261,9 @@
           "direction": "column",
           "gap": 0,
           "align": "stretch"
+        },
+        "WindowLayout": {
+          "gap": 0.25
         }
       }
     },
@@ -102,13 +277,14 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "center"
         },
         "ResultText": {
           "line": "Run"
+        },
+        "LookPart": {
+          "look": "Terminal"
         }
       }
     },
@@ -122,13 +298,27 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "center"
         },
         "ResultText": {
           "line": "Best"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "resultCounts",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 3,
+          "justify": "center",
+          "align": "center"
         }
       }
     },
@@ -138,17 +328,36 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 4
+          "entity": 32
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 13
-          },
+          "foreground": "#ff86e2",
           "alignX": "center"
         },
         "ResultText": {
           "line": "Gems"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "resultFalls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 32
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#93a0c0",
+          "alignX": "center"
+        },
+        "ResultText": {
+          "line": "Falls"
         }
       }
     },
@@ -203,7 +412,10 @@
           "opacity": 1,
           "fit": "stretch"
         },
-        "ResultEmblem": {}
+        "ResultEmblem": {},
+        "LookPart": {
+          "look": "Terminal"
+        }
       }
     },
     {
@@ -231,13 +443,14 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "center"
         },
         "ResultText": {
           "line": "Medal"
+        },
+        "LookPart": {
+          "look": "Terminal"
         }
       }
     },
@@ -251,13 +464,14 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "alignX": "center"
         },
         "ResultText": {
           "line": "NextMedal"
+        },
+        "LookPart": {
+          "look": "Terminal"
         }
       }
     },
@@ -271,13 +485,14 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 11
-          },
+          "foreground": "#ffcf6b",
           "alignX": "center"
         },
         "ResultText": {
           "line": "Record"
+        },
+        "LookPart": {
+          "look": "Terminal"
         }
       }
     },
@@ -291,13 +506,14 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 11
-          },
+          "foreground": "#ffcf6b",
           "alignX": "center"
         },
         "ResultText": {
           "line": "Rank"
+        },
+        "LookPart": {
+          "look": "Terminal"
         }
       }
     },
@@ -311,9 +527,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 10
-          },
+          "foreground": "#ffcf6b",
           "alignX": "center"
         },
         "ResultText": {
@@ -331,9 +545,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "alignX": "center"
         },
         "ResultText": {
@@ -353,6 +565,9 @@
           "direction": "column",
           "gap": 0,
           "align": "stretch"
+        },
+        "WindowLayout": {
+          "gap": 0.3
         }
       }
     },
@@ -450,9 +665,7 @@
         },
         "UiText": {
           "text": "Enter: select   R: retry",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "center"
         },
         "ControlHint": {

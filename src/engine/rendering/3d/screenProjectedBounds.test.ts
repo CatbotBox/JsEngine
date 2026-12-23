@@ -16,35 +16,25 @@ function projector(focalLength: number | undefined, cellRatio: number = SQUARE_C
     return projected;
 }
 
+type Box = readonly [xMin: number, yMin: number, zMin: number, xMax: number, yMax: number, zMax: number];
+const FOUR_FORWARD = LocalToWorld.fromTRS(LocalToWorld.identity(), Vec.alloc3(0, 0, 4), Vec4.alloc(0, 0, 0, 1), Vec.alloc3(1, 1, 1));
+const HIDDEN = undefined;
+
+const BOXES: readonly (readonly [string, ScreenProjectedBounds, Box, readonly number[] | undefined])[] = [
+    ["a box in front spans the screen rectangle of its nearest corners", projector(FOCAL_LENGTH), [-1, -1, 4, 1, 1, 5], [50, 50]],
+    ["a box straddling the near plane is clipped to the screen", projector(FOCAL_LENGTH), [-1, -1, -1, 1, 1, 2], [SCREEN_WIDTH, SCREEN_HEIGHT]],
+    ["a box behind the camera is hidden", projector(FOCAL_LENGTH), [-1, -1, -5, 1, 1, -4], HIDDEN],
+    ["a box off to the side is hidden", projector(FOCAL_LENGTH), [50, -1, 4, 52, 1, 5], HIDDEN],
+    ["a box off the top is hidden", projector(FOCAL_LENGTH), [-1, 30, 4, 1, 32, 5], HIDDEN],
+    ["without a focal length one unit is one pixel, stretched horizontally by the cell ratio", projector(ORTHOGRAPHIC, TALL_CELLS), [-10, -5, 1, 10, 5, 2], [40, 10]],
+    ["the view matrix moves the box into view space first", projector(FOCAL_LENGTH, SQUARE_CELLS, FOUR_FORWARD), [-1, -1, 0, 1, 1, 1], [50, 50]],
+];
+
 describe("ScreenProjectedBounds", () => {
-    test("a box in front projects to the screen rectangle its nearest corners span", () => {
-        const projected = projector(FOCAL_LENGTH);
-        expect(projected.project(-1, -1, 4, 1, 1, 5)).toBe(true);
-        expect([projected.width, projected.height]).toEqual([50, 50]);
-    });
-
-    test("a box behind the camera or entirely off screen is not visible", () => {
-        expect(projector(FOCAL_LENGTH).project(-1, -1, -5, 1, 1, -4)).toBe(false);
-        expect(projector(FOCAL_LENGTH).project(50, -1, 4, 52, 1, 5)).toBe(false);
-        expect(projector(FOCAL_LENGTH).project(-1, 30, 4, 1, 32, 5)).toBe(false);
-    });
-
-    test("a box straddling the near plane is visible and its projection is clipped to the screen", () => {
-        const projected = projector(FOCAL_LENGTH);
-        expect(projected.project(-1, -1, -1, 1, 1, 2)).toBe(true);
-        expect([projected.width, projected.height]).toEqual([SCREEN_WIDTH, SCREEN_HEIGHT]);
-    });
-
-    test("without a focal length one unit is one pixel, stretched horizontally by the cell ratio", () => {
-        const projected = projector(ORTHOGRAPHIC, TALL_CELLS);
-        expect(projected.project(-10, -5, 1, 10, 5, 2)).toBe(true);
-        expect([projected.width, projected.height]).toEqual([40, 10]);
-    });
-
-    test("the view matrix moves the box into view space first", () => {
-        const view = LocalToWorld.fromTRS(LocalToWorld.identity(), Vec.alloc3(0, 0, 4), Vec4.alloc(0, 0, 0, 1), Vec.alloc3(1, 1, 1));
-        const projected = projector(FOCAL_LENGTH, SQUARE_CELLS, view);
-        expect(projected.project(-1, -1, 0, 1, 1, 1)).toBe(true);
-        expect([projected.width, projected.height]).toEqual([50, 50]);
-    });
+    for (const [name, projected, box, size] of BOXES) {
+        test(name, () => {
+            expect(projected.project(...box)).toBe(size !== HIDDEN);
+            if (size !== HIDDEN) expect([projected.width, projected.height]).toEqual([...size]);
+        });
+    }
 });

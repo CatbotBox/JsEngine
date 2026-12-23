@@ -1,10 +1,11 @@
-import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
+import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import {Component, System} from "../../engine/core";
 import type {ComponentCtor, SystemCtor, World} from "../../engine/core";
 import {LocalPosition} from "../../engine/translation";
 import type {EditorBlueprintSource, EditorEvent} from "../../editor/editorProtocol";
 import {ask, disposeEditorWorlds, editorWorld, waitUntil} from "../../editor/world/service/editorServiceTestHarness";
 import type {Harnessed} from "../../editor/world/service/editorServiceTestHarness";
+import {traceBlueprintsInEachTest} from "../testing/blueprintGraphs";
 import {addPoints, Scorer} from "./fixtures/generated/functions";
 import {Walker, WalkerSystem} from "./fixtures/generated/vectors";
 
@@ -31,17 +32,8 @@ class FailingAfterAwardSystem extends AwardingSystem {
     }
 }
 
-let tracedBefore: boolean | undefined;
-
-beforeEach(() => {
-    tracedBefore = globalThis.JSENGINE_BLUEPRINT_TRACE;
-    globalThis.JSENGINE_BLUEPRINT_TRACE = true;
-});
-
-afterEach(() => {
-    disposeEditorWorlds();
-    globalThis.JSENGINE_BLUEPRINT_TRACE = tracedBefore;
-});
+traceBlueprintsInEachTest();
+afterEach(disposeEditorWorlds);
 
 async function playingWorld(system: SystemCtor<System>, owner: Component, components: readonly ComponentCtor<Component>[]): Promise<Harnessed> {
     const harnessed = editorWorld((world: World) => {

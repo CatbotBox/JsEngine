@@ -2,10 +2,9 @@
   "format": "jsengine-sprite-animation",
   "version": 1,
   "source": {
-    "sheet": "sprites/shipHit.pattern.json",
-    "frameWidth": 11,
-    "frameHeight": 11,
-    "spacing": 1
+    "sheet": "sprites/shipHit.png",
+    "frameWidth": 39,
+    "frameHeight": 39
   },
   "clips": [
     {

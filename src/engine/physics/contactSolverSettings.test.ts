@@ -1,11 +1,8 @@
 import {describe, expect, test} from "../testing/harness";
-import {MemoryPlatform} from "../testing/memoryPlatform";
-import {FixedStepMotionSystem, runTicks, TICKS_PER_SECOND} from "../testing/physicsTestRig";
-import {createSystems} from "../core/createSystems";
+import {FixedStepMotionSystem, newWorldWithRigidBodies, positionAt, runTicks, TICKS_PER_SECOND, velocityAt} from "../testing/physicsTestRig";
 import type {Entity} from "../core/entity";
 import {World} from "../core/world";
 import {Vec} from "../math/types/vec";
-import {ANGULAR_MOTION_SYSTEMS} from "../motion/angularMotionSystem";
 import {AngularVelocity} from "../motion/angularVelocity";
 import {Velocity} from "../motion/velocity";
 import {LocalPosition} from "../translation/localPosition";
@@ -15,8 +12,6 @@ import {AABBCollider} from "./aabbCollider";
 import {BoxCollider} from "./boxCollider";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsSettings} from "./physicsSettings";
-import {PHYSICS_SYSTEMS} from "./physicsSystems";
-import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
 
 const STEP_SECONDS = 1 / TICKS_PER_SECOND;
 const DEFAULTS = new PhysicsSettings();
@@ -37,16 +32,11 @@ const POSITION_DIGITS = 6, DEPTH_DIGITS = 9;
 const DEPTH_TOLERANCE_UNITS = 1e-6;
 const SLEEPING_OFF = false;
 
-function newWorld(configure: (settings: PhysicsSettings) => void = () => undefined): World {
-    const world = new World({platform: new MemoryPlatform()});
-    world.getOrCreateSystem(FixedStepMotionSystem);
-    createSystems(world, ANGULAR_MOTION_SYSTEMS);
-    createSystems(world, PHYSICS_SYSTEMS);
-    createSystems(world, RIGID_BODY_SYSTEMS);
-    const settings = world.resources.getOrCreate(PhysicsSettings);
-    settings.sleepingEnabled = SLEEPING_OFF;
-    configure(settings);
-    return world;
+function newWorld(configure: (settings: PhysicsSettings) => void): World {
+    return newWorldWithRigidBodies(FixedStepMotionSystem, settings => {
+        settings.sleepingEnabled = SLEEPING_OFF;
+        configure(settings);
+    });
 }
 
 function spawnFloor(world: World): void {
@@ -56,10 +46,6 @@ function spawnFloor(world: World): void {
 function spawnBox(world: World, y: number): Entity {
     return world.entityManager.createEntity("crate", [new LocalPosition(0, y, 0), new LocalRotation(), new LocalToWorld(),
         new BoxCollider(HALF_UNIT, HALF_UNIT, HALF_UNIT), new Velocity(), new AngularVelocity(), new PhysicsBody()]);
-}
-
-function heightOf(world: World, entity: Entity): number {
-    return Vec.y(world.entityManager.getComponent<LocalPosition>(entity, LocalPosition)!.xyz);
 }
 
 function oneTickFallUnits(substeps: number): number {
@@ -76,7 +62,7 @@ function settledBottom(configure: (settings: PhysicsSettings) => void): number {
     spawnFloor(world);
     const crate = spawnBox(world, HALF_UNIT - SLOP_UNITS);
     runTicks(world, SETTLE_TICKS);
-    return heightOf(world, crate) - HALF_UNIT;
+    return positionAt(world, crate)[1] - HALF_UNIT;
 }
 
 function heightAfterPushOut(dampingRatio: number): number {
@@ -84,7 +70,7 @@ function heightAfterPushOut(dampingRatio: number): number {
     spawnFloor(world);
     const crate = spawnBox(world, HALF_UNIT - DEEP_OVERLAP_UNITS);
     runTicks(world, PUSH_OUT_TICKS);
-    return heightOf(world, crate);
+    return positionAt(world, crate)[1];
 }
 
 describe("contact solver settings", () => {
@@ -93,8 +79,8 @@ describe("contact solver settings", () => {
             const world = newWorld(settings => settings.solverSubsteps = substeps);
             const crate = spawnBox(world, FALL_START_Y);
             runTicks(world, ONE_TICK);
-            expect(heightOf(world, crate)).toBeCloseTo(FALL_START_Y - oneTickFallUnits(substeps), POSITION_DIGITS);
-            expect(world.entityManager.getComponent<Velocity>(crate, Velocity)!.yUnitsPerSecond).toBeCloseTo(-GRAVITY_UNITS_PER_SECOND_SQUARED * STEP_SECONDS, POSITION_DIGITS);
+            expect(positionAt(world, crate)[1]).toBeCloseTo(FALL_START_Y - oneTickFallUnits(substeps), POSITION_DIGITS);
+            expect(velocityAt(world, crate)[1]).toBeCloseTo(-GRAVITY_UNITS_PER_SECOND_SQUARED * STEP_SECONDS, POSITION_DIGITS);
         }
     });
 

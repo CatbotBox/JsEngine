@@ -3,28 +3,17 @@ import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core/world";
 import {activeRenderBackend, isRenderBackendKind, RENDER_BACKEND_KINDS, RENDER_BACKEND_MARKERS} from "./renderBackend";
 
-function newWorld(): World {
-    return new World({platform: new MemoryPlatform()});
-}
-
 describe("activeRenderBackend", () => {
-    test("is undefined until a backend marker is inserted", () => {
-        expect(activeRenderBackend(newWorld())).toBeUndefined();
-    });
-
-    test("names the backend whose marker the world holds", () => {
+    test("names the backend whose marker the world holds, and none before it is inserted or after it is removed", () => {
         for (const kind of RENDER_BACKEND_KINDS) {
-            const world = newWorld();
+            const world = new World({platform: new MemoryPlatform()});
+            const activeKinds = [activeRenderBackend(world)];
             world.resources.insert(new RENDER_BACKEND_MARKERS[kind]());
-            expect(activeRenderBackend(world)).toBe(kind);
+            activeKinds.push(activeRenderBackend(world));
+            world.resources.remove(RENDER_BACKEND_MARKERS[kind]);
+            activeKinds.push(activeRenderBackend(world));
+            expect(activeKinds).toEqual([undefined, kind, undefined]);
         }
-    });
-
-    test("is undefined again once the marker is removed", () => {
-        const world = newWorld();
-        world.resources.insert(new RENDER_BACKEND_MARKERS.gpu());
-        world.resources.remove(RENDER_BACKEND_MARKERS.gpu);
-        expect(activeRenderBackend(world)).toBeUndefined();
     });
 });
 

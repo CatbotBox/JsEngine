@@ -55,6 +55,7 @@ export class SwarmTipsSystem extends System {
     private _enemies = this.createEntityQuery([Enemy, LocalPosition]);
     private readonly _shownThisRun = new Set<SwarmTip>();
     private _tip: Entity = NULL_ENTITY;
+    private _tipText: Entity = NULL_ENTITY;
     private _current: SwarmTip | undefined;
     private _remainingMs = NO_TIME_LEFT_MS;
     private _shownDevice: InputDevice | undefined;
@@ -85,9 +86,10 @@ export class SwarmTipsSystem extends System {
     }
 
     onUpdate(): void {
-        const tip = this._huds.tryGetSingleton(HUD_ROW)?.hud.tip ?? NULL_ENTITY;
+        const hud = this._huds.tryGetSingleton(HUD_ROW)?.hud, tip = hud?.tip ?? NULL_ENTITY;
         if (tip !== this._tip) {
             this._tip = tip;
+            this._tipText = hud?.tipText ?? NULL_ENTITY;
             this._current = undefined;
         }
         const state = this.world.resources.get(SwarmState), playing = isPlayPhase(state.phase);
@@ -151,7 +153,7 @@ export class SwarmTipsSystem extends System {
     }
 
     private write(tip: SwarmTip, tips: TipsConfig): void {
-        const text = this.world.entityManager.getComponent<UiText>(this._tip, UiText);
+        const text = this.world.entityManager.getComponent<UiText>(this._tipText, UiText);
         this._shownDevice = lastInputDeviceOf(this.world);
         this._shownHints = controlHintsOf(this.world);
         if (text === undefined) return;

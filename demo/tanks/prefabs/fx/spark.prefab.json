@@ -40,7 +40,9 @@
           "durationMs": 200,
           "remainingMs": 200
         },
-        "TanksEffect": {}
+        "TanksEffect": {
+          "look": "Spark"
+        }
       }
     }
   ]

@@ -61,7 +61,10 @@
           "alignX": "center",
           "foreground": "#40c0ff"
         },
-        "TanksMenuHeading": {}
+        "TanksMenuHeading": {},
+        "UiScale": {
+          "scale": 1.5
+        }
       }
     },
     {

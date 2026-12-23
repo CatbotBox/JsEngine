@@ -5,7 +5,6 @@ import type {TextCellRow} from "./textCellRow";
 import {TextColor} from "./textColor";
 
 const TRANSPARENT_MARK = ".";
-const ESCAPE_CODE_POINT = 0x1b;
 
 function visible(row: TextCellRow): string {
     let text = "";
@@ -25,41 +24,23 @@ function colorsOf(row: TextCellRow, colors: ArrayLike<TextColor>): TextColor[] {
 }
 
 describe("TextSprite cells", () => {
-    test("splits into one cell per code point", () => {
-        const img = new TextSprite();
-        img.image = ["abc", "de"];
-        expect(rowsOf(img)).toEqual(["abc", "de"]);
-        expect(img.sizeX).toBe(3);
-        expect(img.sizeY).toBe(2);
-    });
-
-    test("an astral character is one cell, not two UTF-16 units", () => {
-        const img = new TextSprite();
-        img.transparentChar = undefined;
-        img.image = ["a😀b"];
-        expect(img.sizeX).toBe(3);
-        expect(img.rowAt(0).glyphs[1]).toBe(0x1F600);
-    });
-
-    test("the transparent char becomes an explicit transparent cell, not a glyph", () => {
-        const img = new TextSprite();
-        img.transparentChar = " ";
-        img.image = ["a b"];
-        expect(img.rowAt(0).glyphs[0]).toBe("a".codePointAt(0)!);
-        expect(img.rowAt(0).glyphs[1]).toBe(TRANSPARENT_GLYPH);
-        expect(img.rowAt(0).glyphs[2]).toBe("b".codePointAt(0)!);
-    });
-
-    test("no transparent char, or one that is not a single code point, keeps every character", () => {
-        const img = new TextSprite();
-        img.transparentChar = undefined;
-        img.image = ["a b"];
-        expect(rowsOf(img)).toEqual(["a b"]);
-        img.transparentChar = "ab";
-        expect(rowsOf(img)).toEqual(["a b"]);
-        img.transparentChar = "";
-        expect(rowsOf(img)).toEqual(["a b"]);
-    });
+    const texts: readonly (readonly [string, readonly string[], string | undefined, readonly string[], number])[] = [
+        ["one cell per code point", ["abc", "de"], " ", ["abc", "de"], 3],
+        ["an astral character is one cell, not two UTF-16 units", ["a😀b"], " ", ["a😀b"], 3],
+        ["the transparent char becomes a transparent cell", ["a b"], " ", ["a.b"], 3],
+        ["no transparent char keeps every character", ["a b"], undefined, ["a b"], 3],
+        ["a transparent char of two code points keeps every character", ["a b"], "ab", ["a b"], 3],
+        ["an empty transparent char keeps every character", ["a b"], "", ["a b"], 3],
+        ["escape sequences are glyphs, never parsed", ["\x1b[31mab"], " ", ["\x1b[31mab"], 7],
+    ];
+    for (const [name, image, transparentChar, cells, width] of texts) {
+        test(name, () => {
+            const img = new TextSprite();
+            img.transparentChar = transparentChar;
+            img.image = [...image];
+            expect([rowsOf(img), img.sizeX, img.sizeY]).toEqual([[...cells], width, image.length]);
+        });
+    }
 
     test("changing the transparent char recalculates the cells", () => {
         const img = new TextSprite();
@@ -67,14 +48,6 @@ describe("TextSprite cells", () => {
         expect(rowsOf(img)).toEqual(["a-b.c"]);
         img.transparentChar = "-";
         expect(rowsOf(img)).toEqual(["a.b c"]);
-    });
-
-    test("escape characters are glyphs; image text is never parsed as escape sequences", () => {
-        const escape = String.fromCodePoint(ESCAPE_CODE_POINT);
-        const img = new TextSprite();
-        img.image = [escape + "[31mab"];
-        expect(img.sizeX).toBe(7);
-        expect(img.rowAt(0).glyphs[0]).toBe(ESCAPE_CODE_POINT);
     });
 
     test("a shorter line leaves no stale cells behind and reuses its row", () => {

@@ -19,7 +19,7 @@ import {playChoiceSound} from "../ui/menu/menuSounds";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../ui/menu/spawnedMenus";
 import {ControlHintValues} from "../hud/controlHints";
 import {HudTextMemo, TextMemo} from "../hud/uiTexts";
-import {VersusMatch, VersusPhase, VersusRankRow, VersusStanding} from "./versusComponents";
+import {VersusMatch, VersusPhase, VersusRankCell, VersusStanding} from "./versusComponents";
 import {accuracyTextOf, longNameOf, participantTintOf, shortNameOf, StandingRecords} from "./versusRanking";
 import type {Participant} from "./versusRanking";
 
@@ -39,22 +39,22 @@ const KEY_MODULUS = 2147483647;
 const NO_TEXT = "";
 const PLAYER_PARTICIPANT = false;
 const SHOWN = true;
-const RANK_ROW_COMPONENT = "VersusRankRow";
-const RANK_ROWS = {read: {row: VersusRankRow}, write: {label: UiText}};
+const RANK_CELL_COMPONENT = "VersusRankCell";
+const RANK_CELLS = {read: {cell: VersusRankCell}, write: {label: UiText}};
 
 function mixedKey(key: number, value: number): number {
     return (key * KEY_PRIME + value) % KEY_MODULUS;
 }
 
 function rankOfRecord(record: Readonly<SceneEntityRecord>): number | undefined {
-    const rank = record.components[RANK_ROW_COMPONENT]?.rank;
+    const rank = record.components[RANK_CELL_COMPONENT]?.rank;
     return typeof rank === "number" ? rank : undefined;
 }
 
 export class VersusResultsSystem extends System {
     private _matches = this.createEntityQuery([VersusMatch]);
     private _standings = this.createEntityQuery([VersusStanding]);
-    private _rows = this.createEntityQuery([VersusRankRow, UiText]);
+    private _cells = this.createEntityQuery([VersusRankCell, UiText]);
     private readonly _menu = new MenuNavigator();
     private readonly _records = new StandingRecords();
     private readonly _hints = new ControlHintValues();
@@ -98,14 +98,14 @@ export class VersusResultsSystem extends System {
         this.close();
         const freeForAll = this._config.freeForAll, matchOver = phase === VersusPhase.MatchOver, prefab = matchOver ? freeForAll.matchOverPrefab : freeForAll.resultsPrefab;
         const spawned = spawnMenuPrefab(this.world, prefab, matchOver ? MATCH_OVER_PREFAB_FIELD : RESULTS_PREFAB_FIELD);
-        if (prefab !== undefined) this.showFilledRows(prefab, spawned.entities);
+        if (prefab !== undefined) this.showFilledCells(prefab, spawned.entities);
         this._menu.bind(spawned.root, spawned.entities, TanksMenuAction.Retry);
         this._rowTexts.forget();
         this._noteText.forget();
         this._shownPhase = phase;
     }
 
-    private showFilledRows(prefab: PrefabAsset, entities: readonly Entity[]): void {
+    private showFilledCells(prefab: PrefabAsset, entities: readonly Entity[]): void {
         const buffer = commandBufferOf(this.world), filled = this._records.count;
         prefab.document.entities.forEach((record, index) => {
             const rank = rankOfRecord(record);
@@ -178,7 +178,7 @@ export class VersusResultsSystem extends System {
             for (let i = 0; i < this._ranked.length; i++) this._rowStrings.push(this.rowText(hud, i + FIRST_RANK, this._ranked[i]));
             this._rowTexts.remember(key, NO_TEXT, this._records.count);
         }
-        this._rows.stream(RANK_ROWS, ENTITIES_INCLUDING_DISABLED).consume(({entity, row, label}) => this.showRow(hud, entity, row.rank, label));
+        this._cells.stream(RANK_CELLS, ENTITIES_INCLUDING_DISABLED).consume(({entity, cell, label}) => this.showCell(hud, entity, cell, label));
     }
 
     private rankingKey(): number {
@@ -191,12 +191,14 @@ export class VersusResultsSystem extends System {
         return key;
     }
 
-    private showRow(hud: FreeForAllHudConfig, entity: Entity, rank: number, label: UiText): typeof Unchanged | undefined {
+    private showCell(hud: FreeForAllHudConfig, entity: Entity, cell: Readonly<VersusRankCell>, label: UiText): typeof Unchanged | undefined {
+        const rank = cell.rank;
         const standing = rank === HEADER_RANK ? undefined : this._ranked[rank - FIRST_RANK];
         const shown = rank === HEADER_RANK || standing !== undefined;
         if (this.world.entityManager.isEnabled(entity) !== shown) commandBufferOf(this.world).setEnabledState(entity, shown);
         if (!shown) return Unchanged;
-        const text = rank === HEADER_RANK ? hud.rankHeader : this._rowStrings[rank - FIRST_RANK] ?? NO_TEXT;
+        const rowText = rank === HEADER_RANK ? hud.rankHeader : this._rowStrings[rank - FIRST_RANK] ?? NO_TEXT;
+        const text = rowText.slice(cell.firstColumn, cell.firstColumn + cell.columns).trim();
         const foreground = TextColor.packedRgb(standing === undefined ? this._config.hud.dimTextRgb : participantTintOf(this._config, standing));
         if (label.text === text && label.foreground === foreground) return Unchanged;
         label.text = text;

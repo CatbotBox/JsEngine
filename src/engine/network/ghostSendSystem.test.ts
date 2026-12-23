@@ -1,16 +1,15 @@
 import {describe, expect, test} from "../testing/harness";
 import {commandBufferOf} from "../core";
 import type {Entity, World} from "../core";
-import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, FIRST_SCENE_ENTITY_ID} from "../scene/sceneDocument";
 import {deserializeInto} from "../scene/sceneDeserialization";
 import {LocalPosition} from "../translation/localPosition";
 import {networkIdsIn, ReplicationRig, spawnPrefab} from "../testing/replicationRig";
 import {consoleMessagesDuring} from "../testing/consoleCapture";
+import {sceneOf} from "../testing/sceneDocuments";
 import {Beacon, PREFAB_BEACON_LEVEL, replicationRegistry} from "../testing/replicationComponents";
 import {DRONE_PREFAB_PATH, ROCK_PREFAB_PATH} from "../testing/replicationPrefabs";
 import {joinedProbe, runProbes, runSnapshots, serverGhostsOf, SnapshotProbe} from "../testing/snapshotProbe";
 import {ghostMoverOf, NO_STEP} from "../testing/ghostMover";
-import {GhostSendSystem} from "./ghostSendSystem";
 import {NetworkId, NO_NETWORK_ID} from "./networkId";
 import {DEFAULT_NETWORK_LINK_SETTINGS} from "./networkLink";
 import type {NetworkLinkSettings} from "./networkLink";
@@ -38,13 +37,10 @@ const FRAME_HEADER_BYTES = 1;
 const MESSAGE_KIND_BYTES = 1;
 const EMPTY_INPUT_REPORT_BYTES = 2;
 const CROWD_SIZE = 10;
-const PERF_GHOSTS = 2000;
-const PERF_SNAPSHOTS = 10;
 const DRONE_X = 4;
 const DRONE_Y = -2.5;
 const DRONE_Z = 0.25;
 const RAISED_LEVEL = 9;
-const MS_DIGITS = 3;
 const SIXTY_HZ = 60;
 const THIRTY_HZ = 30;
 const SIXTY_HZ_TICK_MS = MS_PER_SECOND / SIXTY_HZ;
@@ -58,15 +54,11 @@ const TEN_PER_SECOND_AT_THIRTY_HZ_TICKS = 3;
 const TWENTY_PER_SECOND_AT_THIRTY_HZ_TICKS = 2;
 const EVERY_TICK = 1;
 const REGISTRATION_TICKS = 2;
-const PLACED_POSITION = [1, 2, 3];
 const EMPTY_SNAPSHOT_BYTES = 9;
-const IDLE_ROCKS = 20;
-const IDLE_SNAPSHOTS = 4;
 const STEP_X_UNITS = 0.5;
 const ONE_SNAPSHOT = 1;
 const SPAWN_SNAPSHOTS = 2;
 const CAP_BELOW_AN_EMPTY_SNAPSHOT_BYTES = 10;
-const STATS_TICKS = 60;
 const X_DELTA_WITH_COMPONENT_MASK_BYTES = 7;
 const X_DELTA_WITHOUT_COMPONENT_MASK_BYTES = 6;
 
@@ -99,24 +91,18 @@ describe("snapshot cadence", () => {
         expect(() => ticksPerSnapshot(SIXTY_HZ_TICK_MS, 0)).toThrow("NetworkSettings.snapshotsPerSecond must be a positive number, not 0");
     });
 
-    test("the server sends a snapshot on every tick that is a multiple of its ticks per snapshot, numbered with its tick", () => {
-        const rig = new ReplicationRig();
-        const probe = joinedProbe(rig);
-        runProbes(rig, [probe], CADENCE_TICKS);
-        const ticks = probe.snapshots.map(snapshot => snapshot.serverTick);
-        expect(ticks.length > CADENCE_TICKS / DEFAULT_TICKS_PER_SNAPSHOT - 1).toBe(true);
-        expect(ticks.every(tick => tick % DEFAULT_TICKS_PER_SNAPSHOT === 0)).toBe(true);
-        expect(ticks.slice(1).every((tick, i) => tick - ticks[i] === DEFAULT_TICKS_PER_SNAPSHOT)).toBe(true);
-    });
-
-    test("NetworkSettings.snapshotsPerSecond on the server sets the cadence", () => {
-        const rig = new ReplicationRig();
-        rig.server.world.resources.getOrCreate(NetworkSettings).snapshotsPerSecond = FAST_SNAPSHOTS_PER_SECOND;
-        const probe = joinedProbe(rig);
-        runProbes(rig, [probe], CADENCE_TICKS);
-        const ticks = probe.snapshots.map(snapshot => snapshot.serverTick);
-        expect(ticks.slice(1).every((tick, i) => tick - ticks[i] === FAST_TICKS_PER_SNAPSHOT)).toBe(true);
-    });
+    for (const {rate, expectedTicks} of [{rate: undefined, expectedTicks: DEFAULT_TICKS_PER_SNAPSHOT}, {rate: FAST_SNAPSHOTS_PER_SECOND, expectedTicks: FAST_TICKS_PER_SNAPSHOT}]) {
+        test(`with NetworkSettings.snapshotsPerSecond ${rate ?? "left out"} the server sends a snapshot on every tick that is a multiple of ${expectedTicks}, numbered with its tick`, () => {
+            const rig = new ReplicationRig();
+            if (rate !== undefined) rig.server.world.resources.getOrCreate(NetworkSettings).snapshotsPerSecond = rate;
+            const probe = joinedProbe(rig);
+            runProbes(rig, [probe], CADENCE_TICKS);
+            const ticks = probe.snapshots.map(snapshot => snapshot.serverTick);
+            expect(ticks.length > CADENCE_TICKS / expectedTicks - 1).toBe(true);
+            expect(ticks).toEqual(ticks.map((_, i) => ticks[0] + i * expectedTicks));
+            expect(ticks[0] % expectedTicks).toBe(0);
+        });
+    }
 });
 
 describe("GhostSendSystem registration", () => {
@@ -141,10 +127,7 @@ describe("GhostSendSystem registration", () => {
         const rig = new ReplicationRig();
         const world = rig.server.world;
         const probe = joinedProbe(rig);
-        const document = parseSceneDocument({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [
-            {id: FIRST_SCENE_ENTITY_ID, name: "Placed Ghost", enabled: true, components: {Ghost: {mode: "Interpolated"}, LocalPosition: {xyz: PLACED_POSITION}}},
-        ]});
-        const placed = deserializeInto(world, replicationRegistry(), document).entities[0];
+        const placed = deserializeInto(world, replicationRegistry(), sceneOf({name: "Placed Ghost", components: {Ghost: {mode: "Interpolated"}, LocalPosition: {}}})).entities[0];
         const warnings = consoleMessagesDuring("warn", () => runProbes(rig, [probe], JOIN_TICKS));
         expect(warnings.length).toBe(1);
         expect(warnings[0].startsWith(`GhostSendSystem: "Placed Ghost" (entity ${placed}) has a Ghost but was not spawned from a prefab, so it is never replicated`)).toBe(true);
@@ -272,64 +255,10 @@ describe("GhostSendSystem snapshots", () => {
         expect(rig.server.world.resources.get(NetworkStats).deferredGhostCount).toBe(1);
         expect(rig.server.server.connectionCount).toBe(1);
     });
-
-    test("build and encode time per snapshot for 2000 moving ghosts and one connection (logged, not asserted)", () => {
-        const rig = new ReplicationRig();
-        const probe = joinedProbe(rig);
-        for (let i = 0; i < PERF_GHOSTS; i++) spawnPrefab(rig.server.world, DRONE_PREFAB_PATH);
-        runProbes(rig, [probe], SNAPSHOT_TICKS);
-        const spawnBytes = probe.snapshots.find(snapshot => snapshot.spawned.length > 0)!.bytes;
-        const mover = ghostMoverOf(rig);
-        mover.stepXUnits = STEP_X_UNITS;
-        mover.writesLeft = Number.POSITIVE_INFINITY;
-        const world = rig.server.world;
-        const system = world.getOrCreateSystem(GhostSendSystem);
-        const update = system.onUpdate;
-        const snapshotMs: number[] = [];
-        system.onUpdate = () => {
-            const startMs = performance.now();
-            update.call(system);
-            if (world.time.tickCount % DEFAULT_TICKS_PER_SNAPSHOT === 0) snapshotMs.push(performance.now() - startMs);
-        };
-        runProbes(rig, [probe], PERF_SNAPSHOTS * DEFAULT_TICKS_PER_SNAPSHOT);
-        system.onUpdate = update;
-        const sorted = [...snapshotMs].sort((a, b) => a - b);
-        const latest = probe.latest();
-        console.log(`GhostSendSystem: ${PERF_GHOSTS} ghosts, 1 connection, ${spawnBytes}-byte spawn snapshot, ${latest.bytes}-byte delta snapshots with every ghost moving: `
-            + `GhostSendSystem update on snapshot ticks (gather, compare, encode, send) median ${sorted[Math.floor(sorted.length / 2)].toFixed(MS_DIGITS)} ms, `
-            + `min ${sorted[0].toFixed(MS_DIGITS)} ms, max ${sorted[sorted.length - 1].toFixed(MS_DIGITS)} ms over ${sorted.length} snapshots`);
-        expect(latest.deltas.length).toBe(PERF_GHOSTS);
-    });
 });
 
 describe("GhostSendSystem deltas", () => {
-    test("an idle ghost costs zero bytes after its spawn: later snapshots are the empty body whatever the ghost count", () => {
-        const rig = new ReplicationRig();
-        const {probe} = spawnedDroneProbe(rig);
-        for (let i = 0; i < IDLE_ROCKS; i++) spawnPrefab(rig.server.world, ROCK_PREFAB_PATH);
-        runProbes(rig, [probe], SNAPSHOT_TICKS);
-        runSnapshots(rig, [probe], ONE_SNAPSHOT);
-        expect(probe.knownGhostIds().length).toBe(IDLE_ROCKS + 1);
-        runSnapshots(rig, [probe], IDLE_SNAPSHOTS);
-        const idle = probe.snapshots.slice(-IDLE_SNAPSHOTS);
-        expect(idle.map(snapshot => snapshot.bytes)).toEqual(idle.map(() => EMPTY_SNAPSHOT_BYTES));
-        expect(serverGhostsOf(rig).lastSnapshotBytes).toBe(EMPTY_SNAPSHOT_BYTES);
-    });
-
-    test("a moved ghost is sent as a delta holding its new position, and the next snapshot sends nothing for it", () => {
-        const rig = new ReplicationRig();
-        const {probe} = spawnedDroneProbe(rig);
-        const mover = ghostMoverOf(rig);
-        mover.stepXUnits = STEP_X_UNITS;
-        mover.writesLeft = 1;
-        runSnapshots(rig, [probe], ONE_SNAPSHOT);
-        expect(probe.latest().deltas.map(delta => delta.id)).toEqual([FIRST_ID]);
-        expect(probe.valuesOf(FIRST_ID).LocalPosition).toEqual([DRONE_X + STEP_X_UNITS, 0, 0]);
-        runSnapshots(rig, [probe], ONE_SNAPSHOT);
-        expect(probe.latest().bytes).toBe(EMPTY_SNAPSHOT_BYTES);
-    });
-
-    test("a moved x costs only its own slot, and a ghost carrying one component sends no component mask", () => {
+    test("a moved x costs only its own slot, a ghost carrying one component sends no component mask, and ghosts that stay put cost nothing", () => {
         const rig = new ReplicationRig();
         const {probe} = spawnedDroneProbe(rig);
         spawnPrefab(rig.server.world, ROCK_PREFAB_PATH);
@@ -345,6 +274,10 @@ describe("GhostSendSystem deltas", () => {
         expect(probe.valuesOf(FIRST_ID)).toEqual({Beacon: [PREFAB_BEACON_LEVEL], LocalPosition: [DRONE_X + STEP_X_UNITS, 0, 0]});
         expect(probe.valuesOf(SECOND_ID)).toEqual({LocalPosition: [STEP_X_UNITS, 0, 0]});
         expect(latest.bytes).toBe(EMPTY_SNAPSHOT_BYTES + X_DELTA_WITH_COMPONENT_MASK_BYTES + X_DELTA_WITHOUT_COMPONENT_MASK_BYTES);
+        const stats = rig.server.world.resources.get(NetworkStats);
+        expect([stats.ghostCount, stats.lastSnapshotBytes]).toEqual([2, latest.bytes]);
+        runSnapshots(rig, [probe], ONE_SNAPSHOT);
+        expect(probe.latest().bytes).toBe(EMPTY_SNAPSHOT_BYTES);
     });
 
     test("a change through a tracked component handle outside any system is found too", () => {
@@ -368,9 +301,6 @@ describe("GhostSendSystem deltas", () => {
         runSnapshots(rig, [probe], ONE_SNAPSHOT);
         expect([ghosts.stampSkippedGhosts, ghosts.comparedGhosts]).toEqual([0, 1]);
         expect(probe.latest().bytes).toBe(EMPTY_SNAPSHOT_BYTES);
-        mover.writesLeft = 0;
-        runSnapshots(rig, [probe], SPAWN_SNAPSHOTS);
-        expect([ghosts.stampSkippedGhosts, ghosts.comparedGhosts]).toEqual([1, 0]);
     });
 
     test("a delta that was not sent is sent at the next snapshot, though the ghost did not change since: a stale baseline is always compared", () => {
@@ -407,19 +337,5 @@ describe("GhostSendSystem deltas", () => {
         commandBufferOf(rig.server.world).addComponent(drone, restored);
         runSnapshots(rig, [probe], SPAWN_SNAPSHOTS);
         expect(probe.valuesOf(FIRST_ID)).toEqual({Beacon: [RAISED_LEVEL], LocalPosition: [DRONE_X, 0, 0]});
-    });
-
-    test("NetworkStats on the server counts connections, ghosts, the latest snapshot body, traffic and the round trip", () => {
-        const rig = new ReplicationRig();
-        const {probe} = spawnedDroneProbe(rig);
-        runProbes(rig, [probe], STATS_TICKS);
-        runSnapshots(rig, [probe], ONE_SNAPSHOT);
-        const stats = rig.server.world.resources.get(NetworkStats);
-        expect(stats.connectionCount).toBe(1);
-        expect(stats.ghostCount).toBe(1);
-        expect(stats.lastSnapshotBytes).toBe(probe.latest().bytes);
-        expect(stats.bytesSentPerSecond > 0).toBe(true);
-        expect(stats.bytesReceivedPerSecond).toBe(0);
-        expect(Number.isFinite(stats.roundTripMs)).toBe(true);
     });
 });

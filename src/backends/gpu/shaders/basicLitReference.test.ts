@@ -373,58 +373,23 @@ const everyKind = (lights: SceneLights) => {
 };
 
 describe("the lit shader's lighting maths against the software VertexLighting", () => {
-    test("diffuse plus emissive and the Blinn-Phong highlight match per vertex for directional and point lights, tinted", () => {
-        expect(highlightOf(sunAndLamp, material(0x8040C0, 24))).toBeGreaterThan(0);
-        expect(highlightOf(headLight, material(0x8040C0, 24))).toBeGreaterThan(0);
-    });
-
-    test("no specular colour, a light out of range or from behind gives no highlight", () => {
-        expect(highlightOf(sunAndLamp, material(0, 24))).toBe(0);
-        expect(highlightOf(lampOutOfRange, material(WHITE_RGB, 24))).toBe(0);
-        expect(highlightOf(lightFromBehind, material(WHITE_RGB, 24))).toBe(0);
-    });
-
-    test("a negligible highlight is cut off, and zero shininess lights every surface facing the light", () => {
-        expect(highlightOf(sunAndLamp, material(WHITE_RGB, 1000))).toBe(0);
-        expect(highlightOf(sunAndLamp, material(WHITE_RGB, 0))).toBeGreaterThan(0);
-    });
-});
-
-describe("the lit shader's spot, area and hemisphere lights against the software VertexLighting", () => {
-    test("a spot light matches in its soft penumbra and with a hard edge, and gives nothing when aimed away", () => {
-        const soft = compareWithSoftware(spotOnTheTriangle, material(0x8040C0, 24));
-        expect(soft.diffuse).toBeGreaterThan(0);
-        expect(soft.highlight).toBeGreaterThan(0);
-        expect(compareWithSoftware(hardEdgedSpot, material(0x8040C0, 24)).diffuse).toBeGreaterThan(0);
-        expect(compareWithSoftware(spotAimedAway, material(0, 24)).diffuse).toBeCloseTo(compareWithSoftware(() => {}, material(0, 24)).diffuse, DIGITS);
-    });
-
-    test("sphere and tube lights match, highlight included, at glossy and rough shininess", () => {
-        for (const shininess of [8, 64]) {
-            expect(highlightOf(sphereBulb, material(WHITE_RGB, shininess))).toBeGreaterThan(0);
-            expect(highlightOf(fluorescentTube, material(WHITE_RGB, shininess))).toBeGreaterThan(0);
+    test("every light kind matches per vertex on its own, diffuse and Blinn-Phong highlight, glossy and rough", () => {
+        for (const addLight of [headLight, sunAndLamp, spotOnTheTriangle, hardEdgedSpot, sphereBulb, fluorescentTube, panel]) {
+            for (const shininess of [0, 8, 24, 64]) expect(highlightOf(addLight, material(0x8040C0, shininess))).toBeGreaterThan(0);
         }
     });
 
-    test("a rect light matches in front, and lights nothing from behind", () => {
-        expect(highlightOf(panel, material(WHITE_RGB, 8))).toBeGreaterThan(0);
-        const unlit = compareWithSoftware(() => {}, material(WHITE_RGB, 8));
-        const behind = compareWithSoftware(panelFacingAway, material(WHITE_RGB, 8));
-        expect(behind.diffuse).toBeCloseTo(unlit.diffuse, DIGITS);
-        expect(behind.highlight).toBe(0);
-    });
-
-    test("the hemisphere gradient matches and adds no highlight", () => {
-        const hemisphere = compareWithSoftware(skyAndGround, material(WHITE_RGB, 8));
-        expect(hemisphere.diffuse).toBeGreaterThan(0);
-        expect(hemisphere.highlight).toBe(0);
+    test("no specular colour, a light out of range, from behind or facing away and a hemisphere give no highlight, and a negligible one is cut off", () => {
+        for (const [addLight, specularColor, shininess] of [
+            [sunAndLamp, 0, 24], [lampOutOfRange, WHITE_RGB, 24], [lightFromBehind, WHITE_RGB, 24], [spotAimedAway, WHITE_RGB, 24], [panelFacingAway, WHITE_RGB, 8], [skyAndGround, WHITE_RGB, 8],
+            [sunAndLamp, WHITE_RGB, 1000],
+        ] as const) expect(highlightOf(addLight, material(specularColor, shininess))).toBe(0);
     });
 
     test("every kind at once matches through a turned and moved camera, whose turn leaves the diffuse light where it was", () => {
         expect(highlightOf(everyKind, material(0x8040C0, 24), TURNED_VIEW)).toBeGreaterThan(0);
         expect(highlightOf(everyKind, material(0, 24), TURNED_VIEW)).toBe(0);
-        const straight = compareWithSoftware(everyKind, material(0, 24));
-        const turned = compareWithSoftware(everyKind, material(0, 24), TURNED_VIEW);
-        expect(turned.diffuse).toBeCloseTo(straight.diffuse, DIGITS);
+        const [straight, turned] = [IDENTITY_VIEW, TURNED_VIEW].map(view => compareWithSoftware(everyKind, material(0, 24), view).diffuse);
+        expect(turned).toBeCloseTo(straight, DIGITS);
     });
 });
