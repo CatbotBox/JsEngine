@@ -1,5 +1,5 @@
 import {Ease, TweenUiOffset} from "@jsengine/engine/animation";
-import {commandBufferOf, INCLUDING_DISABLED, NULL_ENTITY} from "@jsengine/engine/core";
+import {commandBufferOf, INCLUDING_DISABLED} from "@jsengine/engine/core";
 import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {lastInputDeviceOf} from "@jsengine/engine/input";
 import {Vec2} from "@jsengine/engine/math";
@@ -17,6 +17,8 @@ import {customersPerDayOf, NO_ITEM, restockCostOf, usualRestockCostOf} from "./s
 import {itemName, rentDueOn, stockOf} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
 import {unlockedItemsOf} from "./shopUpgrades";
+import {ShopTouchLayoutSystem} from "./touchLayoutSystem";
+import {slideEndOrPlace} from "./touchPlace";
 import {setUiShown, showUiText} from "./uiWrites";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 
@@ -39,11 +41,9 @@ export class ShopCoachSystem extends ShopSystem {
     private readonly _unfinished = new Set<CoachTip>();
     private _restockItem = NO_ITEM;
     private _shownTip: CoachTip | undefined;
-    private _coach: Entity = NULL_ENTITY;
-    private _restingXUnits = 0;
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [...super.updateAfter(), ShopActionSystem, ShopCustomerSystem];
+        return [...super.updateAfter(), ShopActionSystem, ShopCustomerSystem, ShopTouchLayoutSystem];
     }
 
     protected onCreate(): void {
@@ -132,11 +132,8 @@ export class ShopCoachSystem extends ShopSystem {
     private slideIn(coach: Entity): void {
         const offset = this.world.entityManager.getComponent<UiOffset>(coach, UiOffset), {slideMs, slideUnits} = this.world.resources.get(ShopConfig).coaching;
         if (offset === undefined) return;
-        if (coach !== this._coach) {
-            this._coach = coach;
-            this._restingXUnits = offset.x;
-        }
-        const resting = Vec2.alloc(this._restingXUnits, offset.y), start = Vec2.alloc(this._restingXUnits - slideUnits, offset.y);
+        const {x, y} = slideEndOrPlace(offset, this.world.entityManager.getComponent<TweenUiOffset>(coach, TweenUiOffset));
+        const resting = Vec2.alloc(x, y), start = Vec2.alloc(x - slideUnits, y);
         TweenUiOffset.start(commandBufferOf(this.world), coach, resting, slideMs, {ease: Ease.QuadOut, from: start});
     }
 }

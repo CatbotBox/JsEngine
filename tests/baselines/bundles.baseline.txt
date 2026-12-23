@@ -47,14 +47,14 @@ demo/marble web pixels page: 71 modules, 78016 bytes minified
 demo/marble web pixels worker: 729 modules, 914406 bytes minified
 demo/marble web gpu page: 72 modules, 78565 bytes minified
 demo/marble web gpu worker: 791 modules, 1019734 bytes minified
-demo/shopkeeper terminal cells main: 586 modules, 642887 bytes minified
+demo/shopkeeper terminal cells main: 587 modules, 643078 bytes minified
 demo/shopkeeper web all bootstrap: 5 modules, 1861 bytes minified
 demo/shopkeeper web cells page: 71 modules, 83883 bytes minified
-demo/shopkeeper web cells worker: 585 modules, 649619 bytes minified
+demo/shopkeeper web cells worker: 586 modules, 649810 bytes minified
 demo/shopkeeper web pixels page: 71 modules, 78019 bytes minified
-demo/shopkeeper web pixels worker: 605 modules, 666948 bytes minified
+demo/shopkeeper web pixels worker: 606 modules, 667139 bytes minified
 demo/shopkeeper web gpu page: 72 modules, 78572 bytes minified
-demo/shopkeeper web gpu worker: 659 modules, 760362 bytes minified
+demo/shopkeeper web gpu worker: 660 modules, 760577 bytes minified
 demo/tanks terminal cells main: 809 modules, 1010472 bytes minified
 demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
 demo/tanks web cells page: 71 modules, 83873 bytes minified
@@ -63,14 +63,14 @@ demo/tanks web pixels page: 71 modules, 78009 bytes minified
 demo/tanks web pixels worker: 837 modules, 1037587 bytes minified
 demo/tanks web gpu page: 72 modules, 78557 bytes minified
 demo/tanks web gpu worker: 895 modules, 1134604 bytes minified
-src/editor/app terminal cells main: 1447 modules, 1849981 bytes minified
+src/editor/app terminal cells main: 1447 modules, 1850050 bytes minified
 src/editor/app web all bootstrap: 5 modules, 1840 bytes minified
 src/editor/app web cells page: 49 modules, 56019 bytes minified
-src/editor/app web cells worker: 1446 modules, 1846690 bytes minified
+src/editor/app web cells worker: 1446 modules, 1846759 bytes minified
 src/editor/app web pixels page: 51 modules, 50534 bytes minified
-src/editor/app web pixels worker: 1459 modules, 1857910 bytes minified
+src/editor/app web pixels worker: 1459 modules, 1857979 bytes minified
 src/editor/app web gpu page: 53 modules, 51243 bytes minified
-src/editor/app web gpu worker: 1504 modules, 1938849 bytes minified
+src/editor/app web gpu worker: 1504 modules, 1938918 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -385,6 +385,7 @@ src/editor/app web gpu worker: 1504 modules, 1938849 bytes minified
   demo/shopkeeper/scripts/titleMenu.ts: 49,52,54,56
   demo/shopkeeper/scripts/touchLayout.ts: 49,52,54,56
   demo/shopkeeper/scripts/touchLayoutSystem.ts: 49,52,54,56
+  demo/shopkeeper/scripts/touchPlace.ts: 49,52,54,56
   demo/shopkeeper/scripts/uiWrites.ts: 49,52,54,56
   demo/shopkeeper/scripts/volumes.ts: 49,52,54,56
   demo/shopkeeper/scripts/wrappedIndex.ts: 49,52,54,56
