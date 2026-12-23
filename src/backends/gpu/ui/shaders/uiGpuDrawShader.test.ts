@@ -3,7 +3,7 @@ import {CHANNEL_MAX} from "../../../../engine/rendering/packedRgb";
 import {GPU_SHADER_STAGE} from "../../gpuTypes";
 import {wgslFloat} from "../../shaders/wgsl";
 import * as reference from "../../testing/uiGpuReferenceRaster";
-import {wgslFieldNamesOf, wgslFieldsOf} from "../../testing/wgslStructs";
+import {wgslFieldNamesOf, wgslFieldsOf} from "../../testing/wgslText";
 import {
     UI_GPU_ATLAS_ORIGIN_WORD,
     UI_GPU_CLIP_LEFT_TOP_WORD,

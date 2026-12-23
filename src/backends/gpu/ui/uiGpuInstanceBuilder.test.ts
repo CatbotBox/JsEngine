@@ -26,7 +26,7 @@ import {
 import type {UiGpuPainterEncoder, UiGpuViewSink} from "./uiGpuPainterEncoders";
 import type {UiGpuPainterTexture} from "./uiGpuPainterTextures";
 
-const RED = 0xff0000;
+const RED = 0xff0000, PURE_BLUE = 0x0000ff;
 const IMAGE_RGB = 0x336699;
 const HALF_OPACITY = 0.5, HALF_ALPHA = 128;
 const TOO_FAINT = 0.001;
@@ -47,7 +47,7 @@ class Blot implements UiDrawPainter<UiPixelPaintTarget> {
         this.paints++;
         if (this.options.blank === true) return;
         const x = Math.max(area.left, clip.left) + 1, y = Math.max(area.top, clip.top) + 2;
-        target.blendRgb(y * target.widthPx + x, UI_PIXEL_DEPTH, RED, 1);
+        target.blendRgb(y * target.widthPx + x, UI_PIXEL_DEPTH, PURE_BLUE, 1);
         target.markDrawn(x, y, x + 1, y + 1);
     }
 
@@ -204,7 +204,7 @@ describe("UiGpuInstanceBuilder painters", () => {
     test("a painter is painted into a texture the size of its area, transparent where it paints nothing, and drawn untinted and opaque on the area", () => {
         const builder = new UiGpuInstanceBuilder(), [instance] = builtInstances(drawListOf(list => list.paint(1, 1, 2, 1, new Blot())), builder), texture = paintedTexture(builder);
         expect([instance.kind, instance.rect, instance.textureSize, decodedRgbOf(instance.color), instance.color.a]).toEqual([UI_GPU_IMAGE, edges(8, 16, 24, 32), {x: 16, y: 16}, WHITE_RGB, 1]);
-        expect([texture.sizeX, texture.sizeY, texelAt(texture, 1, 2), texelAt(texture, 0, 0)[3]]).toEqual([16, 16, [CHANNEL_MAX, 0, 0, CHANNEL_MAX], 0]);
+        expect([texture.sizeX, texture.sizeY, texelAt(texture, 1, 2), texelAt(texture, 0, 0)[3]]).toEqual([16, 16, [0, 0, CHANNEL_MAX, CHANNEL_MAX], 0]);
     });
 
     test("a painter's texture is reused while its content version and area size stay, even where the area moves, and painted again when either changes", () => {
