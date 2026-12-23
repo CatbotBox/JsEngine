@@ -2894,6 +2894,7 @@ async function checkFirstRuns(): Promise<void> {
     const musicBus = audio.find((command): command is BusGainCommand => command.kind === "setBusGain" && command.gain === RAISED_MUSIC_VOLUME);
     expect(musicBus !== undefined && audio.some(command => command.kind === "play" && command.loop && command.bus === musicBus.bus),
         "the audio command stream decodes, sends the saved music volume to its bus and loops the music on that bus");
+    expect(musicBus !== undefined && audio.indexOf(musicBus) < audio.findIndex(command => command.kind === "play"), "the saved music volume is sent before the first sound plays");
     await reopened.world.resources.get(SaveData).flush();
     reopened.world.stop();
 
