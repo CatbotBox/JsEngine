@@ -198,6 +198,13 @@ export class GameMenu<Button extends MenuButtonComponent> {
         return undefined;
     }
 
+    public backsOutThrough(action: Button["action"]): boolean {
+        const focusedBefore = this.focusedAction(), leaves = focusedBefore === action;
+        this.focus(action);
+        if (leaves || this.focusedAction() !== focusedBefore) cueMenu(this._world, MenuCue.Back);
+        return leaves;
+    }
+
     public buttonOf(action: Button["action"]): Entity {
         const entityManager = this._world.entityManager;
         return this.entities.find(entity => entityManager.getComponent<Button>(entity, this._buttonType)?.action === action) ?? NULL_ENTITY;
