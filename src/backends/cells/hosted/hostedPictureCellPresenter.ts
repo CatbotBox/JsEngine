@@ -9,7 +9,7 @@ import type {FontBox} from "../../../engine/rendering/text/measuredFontBox";
 import type {CellFrame} from "../cellFrame";
 import type {CellPresenter, CellPresenterSize, CellRepaint} from "../cellPresenter";
 import {installCellsBackend} from "../cellsBackend";
-import {CanvasCellPresenter, DEFAULT_CANVAS_CELL_FONT} from "./canvasCellPresenter";
+import {CanvasCellPresenter, DEFAULT_CANVAS_CELL_FONT} from "../canvas";
 import {newOffscreenCanvas, readableContextOf} from "./hostedCellCanvas";
 import type {OffscreenCanvasFactory} from "./hostedCellCanvas";
 
@@ -43,6 +43,7 @@ export class HostedPictureCellPresenter implements CellPresenter {
 
     public constructor(private readonly frames: HostedWorldFrames, createCanvas: OffscreenCanvasFactory = newOffscreenCanvas) {
         const canvas = createCanvas(), atlasCanvas = createCanvas(), context = readableContextOf(canvas);
+        readableContextOf(atlasCanvas);
         this._canvases = [canvas, atlasCanvas];
         this._context = context;
         this._cells = new CanvasCellPresenter<OffscreenCanvas>({canvas, context, atlasCanvas, devicePixelRatio: UNSCALED_FONT});
