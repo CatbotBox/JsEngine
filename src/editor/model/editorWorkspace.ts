@@ -117,7 +117,7 @@ import {
 import type {EditorRequester, EntityValueShape, FieldChange, StoredValues, UndoCommand, UndoContext, UndoGuard} from "./undoStack";
 import {ExistenceCommand, recordSubtree} from "./existenceCommand";
 import type {RecordedSubtree} from "./existenceCommand";
-import {CreatedHandles, copiedEntities} from "./entityCopies";
+import {CreatedHandles, copiedEntityGroups} from "./entityCopies";
 import type {CopiedEntities} from "./entityCopies";
 import {droppedLinksStatus} from "./sceneStatusText";
 import {droppedLinks, restoreLinks, storedLinksOf} from "./subtreeLinks";
@@ -932,8 +932,7 @@ export class EditorWorkspace implements UndoContext {
             const links = await this.freshLinks();
             const parentOf = parentLookupOf(links), siblings = siblingListsOf(links);
             const originals = topmostKeys(entities, parentOf);
-            const copies: CopiedEntities[] = [];
-            for (const original of originals) copies.push(await copiedEntities(this, [original]));
+            const copies = await copiedEntityGroups(this, originals.map(original => [original]));
             const created = new CreatedHandles();
             const roots: Entity[] = [];
             for (const [index, original] of originals.entries()) {
@@ -955,7 +954,7 @@ export class EditorWorkspace implements UndoContext {
         if (entities.length === 0) return false;
         const copied = await this.run(async () => {
             const roots = topmostKeys(entities, parentLookupOf(this.links()));
-            this.entityClipboard = await copiedEntities(this, roots);
+            [this.entityClipboard] = await copiedEntityGroups(this, [roots]);
             this.notice("info", `Copied ${roots.length === 1 ? "1 entity" : `${roots.length} entities`}`);
             return true;
         });
@@ -1409,12 +1408,11 @@ export class EditorWorkspace implements UndoContext {
     private async captureSubtrees(roots: readonly Entity[], links: readonly HierarchyLink<Entity>[]): Promise<RecordedSubtree[]> {
         const lists = siblingListsOf(links);
         const linkOf = new Map(links.map(link => [link.entity, link]));
-        const subtrees: RecordedSubtree[] = [];
-        for (const root of roots) {
-            const {documentText, entities, recordIds} = await this.request({op: "serializeEntities", entities: [root]});
+        const captured = await this.request({op: "captureEntities", groups: roots.map(root => [root])});
+        return captured.groups.map(({documentText, entities, recordIds, links: entityLinks}, index) => {
+            const root = roots[index];
             const parent = linkOf.get(root)?.parent ?? null;
-            const entityLinks = await this.request({op: "getEntityLinks", entities: [root]});
-            subtrees.push(recordSubtree(this.refs, {
+            return recordSubtree(this.refs, {
                 root,
                 entitiesInCreationOrder: entities,
                 recordIds,
@@ -1422,9 +1420,8 @@ export class EditorWorkspace implements UndoContext {
                 siblingIndex: siblingIndexIn(lists, parent, root),
                 ...this.besideEntity(root, parent),
                 links: storedLinksOf(this.refs, entityLinks, this),
-            }));
-        }
-        return subtrees;
+            });
+        });
     }
 
     private async recordCreation(label: string, roots: readonly Entity[]): Promise<void> {

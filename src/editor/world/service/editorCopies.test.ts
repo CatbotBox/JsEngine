@@ -2,7 +2,7 @@ import {afterEach, describe, expect, test} from "../../../engine/testing/harness
 import type {Entity} from "../../../engine/core";
 import {sceneContentOf} from "../../model/sceneContent";
 import type {SceneContent} from "../../model/sceneContent";
-import {ask, childrenOf, fieldsOf} from "./editorServiceTestHarness";
+import {ask, childrenOf, failureOf, fieldsOf} from "./editorServiceTestHarness";
 import {componentOf, disposePages, entityNamed, openedPage, OTHER_PATH, savedText} from "./linkedSceneTestHarness";
 import type {Page} from "./linkedSceneTestHarness";
 
@@ -197,5 +197,25 @@ describe("links around prefab instances", () => {
         expect([await fieldsIn(page, guard, "Guard"), await fieldsIn(page, door, "Lever")]).toEqual([undefined, {opens: guard, force: 2}]);
         await workspace.undoLast();
         expect(await savedContent(page)).toBe(before);
+    });
+});
+
+describe("capturing groups of entities", () => {
+    test("one request for several groups answers the same as one request per group", async () => {
+        const {harnessed} = await openedPage();
+        const {entities} = await ask(harnessed, {op: "listEntities"});
+        const roots = entities.filter(summary => summary.parent === null).map(summary => summary.entity);
+        const groups = [...roots.map(root => [root]), []];
+        const together = await ask(harnessed, {op: "captureEntities", groups});
+        const alone = await Promise.all(groups.map(async group => (await ask(harnessed, {op: "captureEntities", groups: [group]})).groups[0]));
+        expect(together.groups).toEqual(alone);
+        expect(together.groups.filter(({links}) => links.components.length > 0).length).toBeGreaterThan(1);
+        expect(together.groups.some(({links}) => links.resources.length > 0)).toBe(true);
+    });
+
+    test("an entity can only be in one of the groups", async () => {
+        const page = await openedPage();
+        const [door, hinge] = await named(page, "Door", "Hinge");
+        expect(await failureOf(ask(page.harnessed, {op: "captureEntities", groups: [[door], [hinge]]}))).toBe(`Editor request "captureEntities" failed: Entity ${hinge} is in two of the captured groups`);
     });
 });

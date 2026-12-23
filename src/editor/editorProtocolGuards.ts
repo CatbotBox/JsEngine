@@ -179,10 +179,11 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "renumberSubtree":
             return isEntityHandle(value.entity) && isAssignedRecordIdList(value.recordIds);
         case "serializeEntities":
-        case "getEntityLinks":
         case "setSelection":
         case "startTweenPreview":
             return isEntityList(value.entities);
+        case "captureEntities":
+            return Array.isArray(value.groups) && value.groups.every(isEntityList);
         case "instantiateEntities":
             return isString(value.documentText)
                 && isAbsentOr(value.parent, isNullableEntityHandle)
