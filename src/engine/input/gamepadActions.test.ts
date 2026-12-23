@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {focusChange, keyDown, padAxis, padConnected, padDown, padUp} from "../testing/inputEvents";
+import {FOCUS_GAINED, FOCUS_LOST, keyDown, padAxis, padConnected, padDown, padUp} from "../testing/inputEvents";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core/world";
 import {System} from "../core/system";
@@ -40,8 +40,6 @@ const FRAMES_PARTWAY_TO_DELAY = FRAMES_BEFORE_DELAY - 1;
 const LONG_FRAME_MS = 1000;
 const SHORTER_REPEAT_DELAY_MS = 60;
 const LONGER_REPEAT_INTERVAL_MS = 50;
-const FOCUSED = true;
-const UNFOCUSED = false;
 
 const connected = padConnected;
 
@@ -151,7 +149,7 @@ describe("applyGamepadActions through GAMEPAD_SYSTEMS", () => {
     test("losing focus releases a held pad action", () => {
         const pads = new PadWorld();
         pads.tick(connected(PAD_0), press(PAD_0, GamepadButton.South), stickX(PAD_0, STICK_PAST_THRESHOLD));
-        pads.tick(focusChange(UNFOCUSED));
+        pads.tick(FOCUS_LOST);
         expect([...pads.rightTransitions(), pads.input.actionValue(pads.actions.right)]).toEqual([false, false, true, NO_VALUE]);
     });
 
@@ -248,7 +246,7 @@ describe("stick repeats of an action held by a stick binding", () => {
     test("bringing the stick back, losing focus or disconnecting the pad resets the timer", () => {
         const interruptions: readonly (readonly [InputEvent, readonly InputEvent[]])[] = [
             [stickX(PAD_0, STICK_BELOW_THRESHOLD), []],
-            [focusChange(UNFOCUSED), [focusChange(FOCUSED)]],
+            [FOCUS_LOST, [FOCUS_GAINED]],
             [{type: "gamepadDisconnected", pad: PAD_0}, [connected(PAD_0)]],
         ];
         for (const [interruption, recovery] of interruptions) {

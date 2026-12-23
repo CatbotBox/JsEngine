@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {focusChange, keyDown, keyUp, pointerDown, pointerUp, REPEATED, touchDown, touchUp} from "../testing/inputEvents";
+import {FOCUS_LOST, keyDown, keyUp, NOT_REPEATED, pointerDown, pointerUp, REPEATED, touchDown, touchUp} from "../testing/inputEvents";
 import {GamepadButton} from "./gamepadButton";
 import {Input} from "./input";
 import type {InputAction} from "./input";
@@ -45,14 +45,14 @@ const STORIES: readonly (readonly [string, InputActionDefinition, readonly Frame
     ]],
     ["losing focus releases keys and buttons", SPACE_OR_LEFT, [
         {events: [keyDown(Key.Space), LEFT_DOWN], is: "pressed held"},
-        {events: [focusChange(false)], is: "released"},
+        {events: [FOCUS_LOST], is: "released"},
     ]],
     ["a chord presses on a key-down carrying its modifiers and releases with the key", CTRL_C, [
         {events: [keyDown(Key.C)], is: ""},
         {events: [keyUp(Key.C)], is: ""},
-        {events: [keyDown(Key.C, false, {ctrl: true, shift: true})], is: "pressed held"},
+        {events: [keyDown(Key.C, NOT_REPEATED, {ctrl: true, shift: true})], is: "pressed held"},
         {events: [keyUp(Key.C)], is: "released"},
-        {events: [keyDown(Key.C, false, {ctrl: true}), keyUp(Key.C)], is: "pressed released"},
+        {events: [keyDown(Key.C, NOT_REPEATED, {ctrl: true}), keyUp(Key.C)], is: "pressed released"},
     ]],
     ["a repeat carrying the modifiers presses the chord of a key already held", CTRL_C, [
         {events: [keyDown(Key.C)], is: ""},

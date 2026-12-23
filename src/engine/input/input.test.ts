@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {focusChange, keyDown, keyUp, NOT_REPEATED, pointerDown, pointerUp, REPEATED, touchDown, touchUp} from "../testing/inputEvents";
+import {FOCUS_GAINED, FOCUS_LOST, keyDown, keyUp, NOT_REPEATED, pointerDown, pointerUp, REPEATED, touchDown, touchUp} from "../testing/inputEvents";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core/world";
 import {System} from "../core/system";
@@ -121,12 +121,12 @@ describe("Input focus", () => {
         frame(input, keyDown(Key.W), keyDown(Key.Shift), pointerDown(PointerButton.Right, 4, 5));
         expect(input.focused).toBe(true);
 
-        const events = frame(input, focusChange(false));
+        const events = frame(input, FOCUS_LOST);
         expect(events).toEqual([
             keyUp(Key.W),
             keyUp(Key.Shift),
             pointerUp(PointerButton.Right, 4, 5),
-            focusChange(false),
+            FOCUS_LOST,
         ]);
         expect(input.focused).toBe(false);
         expect([input.keyHeld(Key.W), input.keyReleased(Key.W), input.buttonReleased(PointerButton.Right)]).toEqual([false, true, true]);
@@ -136,17 +136,17 @@ describe("Input focus", () => {
 
     test("a repeated focus change is dropped; regaining focus releases nothing", () => {
         const input = new Input();
-        expect(frame(input, focusChange(true))).toEqual([]);
-        frame(input, focusChange(false));
+        expect(frame(input, FOCUS_GAINED)).toEqual([]);
+        frame(input, FOCUS_LOST);
         frame(input, keyDown(Key.A));
-        expect(frame(input, focusChange(true))).toEqual([focusChange(true)]);
+        expect(frame(input, FOCUS_GAINED)).toEqual([FOCUS_GAINED]);
         expect(input.keyHeld(Key.A)).toBe(true);
     });
 
     test("a key autorepeating after focus returns counts as a fresh press", () => {
         const input = new Input();
-        frame(input, keyDown(Key.D), focusChange(false));
-        const events = frame(input, focusChange(true), keyDown(Key.D, REPEATED));
+        frame(input, keyDown(Key.D), FOCUS_LOST);
+        const events = frame(input, FOCUS_GAINED, keyDown(Key.D, REPEATED));
         expect((events[1] as KeyDownEvent).repeat).toBe(false);
         expect(input.keyPressed(Key.D)).toBe(true);
     });
@@ -181,10 +181,10 @@ describe("Input claims", () => {
     test("the releases a focus loss makes are marked as such for that frame, the host's own are not", () => {
         const input = new Input();
         frame(input, keyDown(Key.A), pointerDown(PointerButton.Left, 4, 5));
-        const lost = frame(input, focusChange(false));
+        const lost = frame(input, FOCUS_LOST);
         expect(lost.map(event => input.releasedByFocusLoss(event))).toEqual([true, true, false]);
         const released = lost[1];
-        frame(input, focusChange(true), pointerDown(PointerButton.Left, 4, 5));
+        frame(input, FOCUS_GAINED, pointerDown(PointerButton.Left, 4, 5));
         expect(input.releasedByFocusLoss(released)).toBe(false);
         const [hostRelease] = frame(input, pointerUp(PointerButton.Left, 4, 5));
         expect(input.releasedByFocusLoss(hostRelease)).toBe(false);
@@ -314,7 +314,7 @@ describe("isInputEvent", () => {
             pointerUp(PointerButton.Right, 0, 0),
             {type: "pointerMove", x: 1, y: 1, ...NO_MODIFIERS},
             {type: "wheel", delta: -1, x: 1, y: 1, ...NO_MODIFIERS},
-            focusChange(false),
+            FOCUS_LOST,
             {type: "paste", text: "two\nlines"},
             {type: "clipboard", command: "cut"},
             {type: "composition", text: "かな", caret: 2},

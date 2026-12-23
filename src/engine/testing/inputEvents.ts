@@ -8,6 +8,8 @@ import {PointerButton} from "../input/pointerButton";
 export const REPEATED = true;
 export const NOT_REPEATED = false;
 export const TEST_PAD_ID = "test pad";
+export const FOCUS_GAINED: InputEvent = {type: "focus", focused: true};
+export const FOCUS_LOST: InputEvent = {type: "focus", focused: false};
 const FIRST_PAD = 0;
 
 export function keyDown(key: Key, repeat: boolean = NOT_REPEATED, modifiers: Partial<Modifiers> = NO_MODIFIERS): KeyDownEvent {
@@ -36,10 +38,6 @@ export function touchDown(x: number, y: number): PointerDownEvent {
 
 export function touchUp(x: number, y: number): PointerUpEvent {
     return {...pointerUp(PointerButton.Left, x, y), pointerKind: PointerKind.Touch};
-}
-
-export function focusChange(focused: boolean): InputEvent {
-    return {type: "focus", focused};
 }
 
 export function padConnected(pad: number = FIRST_PAD, id: string = TEST_PAD_ID, standardMapping: boolean = true): GamepadConnectedEvent {
