@@ -23,10 +23,6 @@ export class QuitOfferSystem extends System {
         return [UiLayoutSystem];
     }
 
-    protected override onCreate(): void {
-        this.requireAnyForUpdate(this._offers);
-    }
-
     onUpdate(): void {
         const offered = quittingOffered(this.world), entityManager = this.world.entityManager;
         this._outdated.length = 0;

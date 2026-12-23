@@ -38,7 +38,7 @@ const WITH_DISABLED = {includeDisabled: true} as const;
 export class MarbleMarathonSystem extends System {
     private readonly _lines = this.createEntityQuery([MarathonText, UiText]);
     private readonly _medalPictures = new MedalPictures(this.createEntityQuery([MedalPicture, UiPicture, UiImage]));
-    private readonly _menu = new GameMenu(this.world, MarbleMenuButton);
+    private readonly _menu = new GameMenu(this, MarbleMenuButton);
     private readonly _lineTexts = new Map<MarathonLine, string>();
     private _actions!: ProjectInputActions;
     private _revealPending = false;

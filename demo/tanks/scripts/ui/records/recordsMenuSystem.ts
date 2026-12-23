@@ -35,9 +35,9 @@ const COLUMN_ROWS = {read: {column: TanksRecordsColumn}, write: {label: UiText}}
 
 export class TanksRecordsMenuSystem extends System {
     private _columns = this.createEntityQuery([TanksRecordsColumn, UiText]);
-    private readonly _menu = new GameMenu(this.world, TanksMenuButton);
-    private readonly _resetConfirm = new ResetConfirm(this.world);
-    private readonly _stats = new MenuPage(this.world, STATS_PAGE);
+    private readonly _menu = new GameMenu(this, TanksMenuButton);
+    private readonly _resetConfirm = new ResetConfirm(this);
+    private readonly _stats = new MenuPage(this, STATS_PAGE);
     private _actions!: ProjectInputActions;
     private _shownRevision = NO_REVISION;
     private _shownChoice = NO_CHOICE;

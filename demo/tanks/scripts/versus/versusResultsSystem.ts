@@ -55,7 +55,7 @@ export class VersusResultsSystem extends System {
     private _matches = this.createEntityQuery([VersusMatch]);
     private _standings = this.createEntityQuery([VersusStanding]);
     private _cells = this.createEntityQuery([VersusRankCell, UiText]);
-    private readonly _menu = new GameMenu(this.world, TanksMenuButton);
+    private readonly _menu = new GameMenu(this, TanksMenuButton);
     private readonly _records = new StandingRecords();
     private readonly _rowTexts = new TextMemo();
     private readonly _noteText = new TextMemo();

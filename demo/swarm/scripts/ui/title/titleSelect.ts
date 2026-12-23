@@ -32,7 +32,7 @@ export class TitleSelectSystem extends System {
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
     private _coopMenus = this.createEntityQuery([SwarmCoopMenu]);
     private _huds = this.createEntityQuery([SwarmHud]);
-    private readonly _menu = new GameMenu(this.world, SwarmTitleButton);
+    private readonly _menu = new GameMenu(this, SwarmTitleButton);
     private _actions!: ProjectInputActions;
     private _lastFocused: SwarmTitleAction = SwarmTitleAction.Play;
 

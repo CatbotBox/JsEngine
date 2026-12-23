@@ -21,7 +21,7 @@ function dismisses(event: InputEvent): boolean {
 }
 
 export class TanksTipsSystem extends System {
-    private readonly _panel = new GameMenu(this.world, TanksMenuButton);
+    private readonly _panel = new GameMenu(this, TanksMenuButton);
     private _unpausePending = false;
 
     override networkRoles(): NetworkRoles {

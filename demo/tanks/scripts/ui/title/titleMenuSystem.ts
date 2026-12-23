@@ -34,7 +34,7 @@ const STEPPED_ROWS: readonly SteppedRow[] = [
 
 export class TanksTitleMenuSystem extends System {
     private _titles = this.createEntityQuery([TanksTitle]);
-    private readonly _menu = new GameMenu(this.world, TanksMenuButton);
+    private readonly _menu = new GameMenu(this, TanksMenuButton);
     private _actions!: ProjectInputActions;
     private _coopWasOpen = false;
     private _panel: Entity = NULL_ENTITY;

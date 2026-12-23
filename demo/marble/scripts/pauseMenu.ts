@@ -27,8 +27,8 @@ function simulationSystems(): readonly SystemCtor<System>[] {
 }
 
 export class MarblePauseSystem extends System {
-    private readonly _menu = new GameMenu(this.world, MarbleMenuButton);
-    private readonly _abandon = new GameMenu(this.world, MarbleMenuButton, MenuAxis.Both);
+    private readonly _menu = new GameMenu(this, MarbleMenuButton);
+    private readonly _abandon = new GameMenu(this, MarbleMenuButton, MenuAxis.Both);
     private readonly _held = new HeldSystems();
     private readonly _simulation = simulationSystems();
     private _actions!: ProjectInputActions;

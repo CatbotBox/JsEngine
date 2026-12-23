@@ -19,7 +19,7 @@ import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {SwarmHostCommandLog} from "../../support/swarm/hostCommandLog";
-import {BROWSER_PAGE, reportHostWindow} from "../../support/swarm/hostWindow";
+import {BROWSER_PAGE, reportHostWindow} from "../../support/hostWindow";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {Enemy} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {Ship} from "../../../demo/swarm/scripts/player/shipComponents";

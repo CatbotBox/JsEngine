@@ -67,7 +67,7 @@ export class MarbleTitleSystem extends System {
     private readonly _levelDetails = this.createEntityQuery([LevelDetailText, UiText]);
     private readonly _frontDetails = this.createEntityQuery([FrontDetailText, UiText]);
     private readonly _gemTotals = this.createEntityQuery([GemTotalText, UiText]);
-    private readonly _menu = new GameMenu(this.world, MarbleMenuButton);
+    private readonly _menu = new GameMenu(this, MarbleMenuButton);
     private readonly _sets = new TitleLevelSets(this.createEntityQuery([LevelSlot, MarbleMenuButton]), this.createEntityQuery([LevelSlot, LevelCell]), this.createEntityQuery([LevelSetHeading, UiText]));
     private readonly _completeParts = new CompleteParts(this.createEntityQuery([ShownWhenComplete]));
     private readonly _pagesToShow: Entity[] = [];

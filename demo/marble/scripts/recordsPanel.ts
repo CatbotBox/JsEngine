@@ -30,7 +30,7 @@ const HEADING_ROWS = {write: {label: UiText}};
 export class MarbleRecordsSystem extends System {
     private readonly _cells = this.createEntityQuery([RecordCell, UiText]);
     private readonly _headings = this.createEntityQuery([RecordsHeading, UiText]);
-    private readonly _menu = new GameMenu(this.world, MarbleMenuButton);
+    private readonly _menu = new GameMenu(this, MarbleMenuButton);
     private _actions!: ProjectInputActions;
     private _config!: MarbleConfig;
     private _page = NO_PAGE;

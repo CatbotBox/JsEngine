@@ -1,4 +1,4 @@
-import type {World} from "@jsengine/engine/core";
+import type {System, World} from "@jsengine/engine/core";
 import {requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
 import {GameMenu} from "@jsengine/engine/ui/gameMenu";
@@ -21,8 +21,8 @@ export class MenuPage {
     private readonly _menu: TanksMenu;
     private _textShown = false;
 
-    public constructor(private readonly _world: World, private readonly _content: MenuPageContent) {
-        this._menu = new GameMenu(_world, TanksMenuButton);
+    public constructor(private readonly _system: System, private readonly _content: MenuPageContent) {
+        this._menu = new GameMenu(_system, TanksMenuButton);
     }
 
     public get isOpen(): boolean {
@@ -30,14 +30,14 @@ export class MenuPage {
     }
 
     public open(): void {
-        this._menu.openOver(requirePrefab(this._content.prefabOf(this._world.resources.get(TanksConfig).menu), this._content.prefabField, TANKS_CONFIG_FILE));
+        this._menu.openOver(requirePrefab(this._content.prefabOf(this._system.world.resources.get(TanksConfig).menu), this._content.prefabField, TANKS_CONFIG_FILE));
         this._textShown = false;
     }
 
     public run(): void {
         if (!this._textShown && this._menu.isSpawned) {
             this._textShown = true;
-            this._content.showText(this._world, this._menu);
+            this._content.showText(this._system.world, this._menu);
         }
         const closeAction = this._content.closeAction;
         if (this._menu.run(closeAction) !== closeAction) return;

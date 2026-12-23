@@ -22,8 +22,8 @@ const RESET_CONFIRM_PREFAB_FIELD = "MarbleConfig.resetConfirmPrefab";
 const NO_STEPS = 0;
 
 export class MarbleSettingsMenuSystem extends System {
-    private readonly _menu = new GameMenu(this.world, MarbleMenuButton);
-    private readonly _confirm = new GameMenu(this.world, MarbleMenuButton, MenuAxis.Both);
+    private readonly _menu = new GameMenu(this, MarbleMenuButton);
+    private readonly _confirm = new GameMenu(this, MarbleMenuButton, MenuAxis.Both);
     private readonly _display = new SettingsDisplay(this.createEntityQuery([SettingValue, UiText]));
     private _actions!: ProjectInputActions;
     private _rowsPending = false;
