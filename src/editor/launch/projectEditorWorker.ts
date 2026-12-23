@@ -20,6 +20,7 @@ import {EditorNetworkServer} from "../world/editorNetworkServer";
 import {EDITOR_SCHEMAS} from "../world/editorSchemas";
 import {attachEditorWorldService} from "../world/editorWorldService";
 import type {EditorServiceScope, EditorWorldService} from "../world/editorWorldService";
+import {answerPulses} from "../model/worldPulseMessages";
 import {ProjectFileSource} from "../project/projectFileSource";
 import {NO_SPLASH} from "../../engine/project/projectSplash";
 import type {StartProject} from "../../engine/project/startGameTypes";
@@ -111,6 +112,7 @@ export function runProjectEditorWorker(startProject: StartProject, systemLists: 
     const sceneView = new SceneViewChannel(scope);
     const network = new NetworkSessionChannel(scope);
     const gameView = new GameViewBitmaps(scope);
+    answerPulses(scope);
     void PageConnection.open(scope, files).then(async page => {
         try {
             await startProjectWorld(scope, page, files, sceneView, network, gameView, startProject, systemLists, installBackend);

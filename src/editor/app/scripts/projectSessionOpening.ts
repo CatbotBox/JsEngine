@@ -31,6 +31,11 @@ import {errorText} from "@jsengine/engine/debugging";
 
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 const LOCAL_SERVER: ProjectServerProbe = {kind: "local"};
+const HIDDEN_PAGE = "hidden";
+
+interface PageScope {
+    readonly document?: {readonly visibilityState: string};
+}
 
 let launcherRelayedHost: ProjectWorldHost | undefined;
 
@@ -45,7 +50,12 @@ function pageProjectWorldHostOrNone(): ProjectWorldHost | undefined {
         createCanvas: (widthPx: number, heightPx: number) => new OffscreenCanvas(widthPx, heightPx),
         stackMapper: new BundleStackMapper(location.href),
         serverOrigin: location.origin,
+        isShown: pageIsShown,
     } : undefined);
+}
+
+function pageIsShown(): boolean {
+    return (globalThis as PageScope).document?.visibilityState !== HIDDEN_PAGE;
 }
 
 function workerScopeOrNone(): FetchRelayPort | undefined {

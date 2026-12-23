@@ -7,7 +7,7 @@ import type {ProjectTargets} from "../../engine/project/projectTargets";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {FREE_RUNNING, POLLED_ONCE} from "../../engine/tasks/runOptions";
 import type {TaskRunMode} from "../../engine/tasks/runOptions";
-import type {EditorEvent, EditorRequest, EditorResultOf} from "../editorProtocol";
+import type {EditorEvent, EditorMode, EditorRequest, EditorResultOf} from "../editorProtocol";
 import {EDITOR_SETTINGS_FILE, sameGameTarget} from "../project/editorSettings";
 import type {GameTarget} from "../project/editorSettings";
 import type {HttpFetch} from "../project/httpFetch";
@@ -35,6 +35,10 @@ import type {ProjectServerServices} from "./projectServerServices";
 import type {ProjectWorldFrame} from "./projectWorldFrames";
 import type {ProjectWorldCanvasFactory} from "./projectWorldMessages";
 import {projectWorldTarget, projectWorldTargetChoice, projectWorldTargetProblem} from "./projectWorldTargets";
+import {PULSE_INTERVAL_MS, REAL_PULSE_CLOCK, WorldHangWatch} from "./worldHangWatch";
+import type {PulseClock} from "./worldHangWatch";
+import {WorldRestarts} from "./worldRestarts";
+import type {WorldRestart} from "./worldRestarts";
 import {ProjectWorldWorker} from "./projectWorldWorker";
 import type {ProjectWorldNetworkJoin} from "./projectWorldWorker";
 import type {ProjectWorldTextInput} from "./projectWorldTextInput";
@@ -55,6 +59,8 @@ export interface ProjectWorldHost {
     readonly serverOrigin?: string;
     readonly authorizeUrl?: (url: string) => string;
     readonly webSocketOrNone?: WebSocketConstructor;
+    readonly isShown?: () => boolean;
+    readonly wake?: () => void;
 }
 
 export interface ProjectWorldSessionOptions extends ProjectWorldHost {
@@ -63,10 +69,13 @@ export interface ProjectWorldSessionOptions extends ProjectWorldHost {
     readonly report: (level: EditorNoticeLevel, text: string) => void;
     readonly launchQuery?: string;
     readonly onEvent?: (event: EditorEvent) => void;
-    readonly onWorldChanged?: (change: ProjectWorldChange, remap: EntityRemap) => void;
+    readonly onWorldChanged?: (change: ProjectWorldChange, remap: EntityRemap) => Promise<void> | void;
     readonly loadEditorExtensions?: (bundleUrlOrNone: string | undefined) => Promise<void>;
     readonly onGameCodeBuilt?: (build: GameCodeBuild) => void;
+    readonly pulseClock?: PulseClock;
 }
+
+export type WorldTrouble = {readonly kind: "hangs", readonly silentMs: number} | {readonly kind: "stopped"};
 
 interface BuiltWorld extends GameCodeBuild {
     readonly workerUrl: string;
@@ -84,6 +93,7 @@ interface WorldWorkerStart {
     readonly frames: ProjectWorldFrames;
     readonly events: ProjectWorldEvents;
     readonly network?: ProjectWorldNetworkJoin;
+    readonly givenUp?: AbortSignal;
 }
 
 export const PROJECT_WORLD_RUN_MODE: TaskRunMode = POLLED_ONCE;
@@ -93,8 +103,23 @@ const LINE_BREAK = "\n";
 const NO_REMAP: EntityRemap = new Map();
 const NEVER_MS = -Infinity;
 const CELLS_BACKEND: RenderBackendKind = "cells";
+const EDIT_MODE: EditorMode = "edit";
+const MS_PER_SECOND = 1_000;
+const RESTART_CHOSEN_TEXT = "it was restarted";
 
 function nothingToStop(): void {
+}
+
+function alwaysShown(): boolean {
+    return true;
+}
+
+function hangText(silentMs: number): string {
+    return `the game code did not answer for ${Math.round(silentMs / MS_PER_SECOND)} s`;
+}
+
+function staysStoppedText(name: string): string {
+    return `${name} stopped again right after it was started, so it stays stopped until its code changes or you start it again. Your unsaved edits are kept.`;
 }
 
 export class ProjectWorldSession implements ProjectPlayWorld {
@@ -108,7 +133,13 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     private targets: ProjectTargets | undefined;
     private stopFollowingEvents: () => void = nothingToStop;
     private stopFollowingManifest: () => void = nothingToStop;
-    private starting = false;
+    private readonly clock: PulseClock;
+    private readonly restarts = new WorldRestarts();
+    private watch: WorldHangWatch | undefined;
+    private stopWatching: () => void = nothingToStop;
+    private mode = EDIT_MODE;
+    private starting: AbortController | undefined;
+    private startedBuild: BuiltWorld | undefined;
     private reloading = false;
     private queued: BuiltWorld | undefined;
     private shownBuild: BuiltWorld | undefined;
@@ -117,6 +148,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     private collaboration: WorkspaceCollaborationFactory | undefined;
 
     public constructor(private readonly options: ProjectWorldSessionOptions) {
+        this.clock = options.pulseClock ?? REAL_PULSE_CLOCK;
         this.frames = new ProjectWorldFrames(options.backend);
         this.sceneViews = new ProjectSceneViews(options.backend, () => this.project?.name ?? options.projectPath, (level, text) => this.report(level, text));
         this.wantedTarget = this.shownTarget = projectWorldTarget(options.backend);
@@ -130,6 +162,23 @@ export class ProjectWorldSession implements ProjectPlayWorld {
 
     public get running(): boolean {
         return this.current !== undefined;
+    }
+
+    public get trouble(): WorldTrouble | undefined {
+        const watch = this.watch;
+        if (watch !== undefined) return watch.hangs ? {kind: "hangs", silentMs: watch.silentMs} : undefined;
+        return this.startedBuild === undefined || this.starting !== undefined || this.disposed ? undefined : {kind: "stopped"};
+    }
+
+    public restart(): void {
+        const project = this.project, world = this.current, watch = this.watch, built = this.startedBuild;
+        if (project === undefined || this.disposed || this.starting !== undefined) return;
+        if (world !== undefined && watch !== undefined) this.worldFailed(project, world, RESTART_CHOSEN_TEXT, watch.lastAnsweredMs);
+        if (this.current === undefined && this.starting === undefined && !this.reloading && built !== undefined) void this.startWorld(project, built);
+    }
+
+    public keepWaiting(): void {
+        this.watch?.keepWaiting();
     }
 
     public get playSessions(): EditorPlaySessions {
@@ -238,10 +287,12 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         if (this.disposed) return;
         this.disposed = true;
         this.queued = undefined;
+        this.starting?.abort();
         this.networkPlay.dispose();
         this.stopFollowingManifest();
         this.project?.events.close();
         this.follow(undefined);
+        this.watchForHangs(undefined);
         this.current?.dispose();
         this.current = undefined;
         this.sceneViews.dispose();
@@ -258,12 +309,40 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         if (!this.disposed) this.options.report(level, text);
     }
 
-    private makeCurrent(world: ProjectWorldWorker | undefined, change: ProjectWorldChange, remap: EntityRemap = NO_REMAP): void {
+    private async makeCurrent(world: ProjectWorldWorker | undefined, change: ProjectWorldChange, remap: EntityRemap = NO_REMAP): Promise<void> {
         this.current = world;
+        if (change !== "reloaded") this.mode = EDIT_MODE;
+        this.watchForHangs(world);
         if (world === undefined) this.networkPlay.sessions.stopped();
         this.follow(world);
         this.sceneViews.attach(world?.sceneViewPort);
-        this.options.onWorldChanged?.(change, remap);
+        await this.options.onWorldChanged?.(change, remap);
+    }
+
+    private watchForHangs(world: ProjectWorldWorker | undefined): void {
+        this.stopWatching();
+        this.stopWatching = nothingToStop;
+        this.watch = undefined;
+        const project = this.project;
+        if (world === undefined || project === undefined) return;
+        const clock = this.clock;
+        const watch: WorldHangWatch = this.watch = new WorldHangWatch({
+            now: () => clock.now(),
+            isShown: this.options.isShown ?? alwaysShown,
+            isEditing: () => this.mode === EDIT_MODE,
+            requestsTakeLong: () => world.client.busyWithLongRequest,
+            ask: pulse => world.askForPulse(pulse),
+            restart: silentMs => this.worldFailed(project, world, hangText(silentMs), watch.lastAnsweredMs),
+        });
+        world.onPulseAnswered(pulse => {
+            const hung = watch.hangs;
+            watch.answered(pulse);
+            if (hung) this.options.wake?.();
+        });
+        this.stopWatching = clock.every(PULSE_INTERVAL_MS, () => {
+            watch.tick();
+            if (watch.hangs) this.options.wake?.();
+        });
     }
 
     private showBuild(built: BuiltWorld): void {
@@ -278,6 +357,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         this.stopFollowingEvents();
         const onEvent = this.options.onEvent;
         this.stopFollowingEvents = world === undefined ? nothingToStop : world.events.onEvent(event => {
+            if (event.kind === "modeChanged") this.mode = event.mode;
             this.networkPlay.serverEvent(event);
             onEvent?.(event);
         });
@@ -296,18 +376,20 @@ export class ProjectWorldSession implements ProjectPlayWorld {
             createCanvas,
             openHostCommandScope,
             ...(start.network === undefined ? {} : {network: start.network}),
+            ...(start.givenUp === undefined ? {} : {givenUp: start.givenUp}),
             onFrame: start.events.frame,
             onFailed: start.events.failed,
             onGraphicsLost: start.events.graphicsLost,
         });
     }
 
-    private spawnWorld(project: OpenedProjectWorld, workerUrl: string): Promise<ProjectWorldWorker> {
+    private spawnWorld(project: OpenedProjectWorld, workerUrl: string, givenUp?: AbortSignal): Promise<ProjectWorldWorker> {
         this.options.stackMapper?.addBundle(workerUrl);
         return this.startWorldWorker(project, {
             workerUrl,
             runMode: PROJECT_WORLD_RUN_MODE,
             frames: this.frames,
+            givenUp,
             events: {
                 frame: (world, frame) => this.frameFrom(world, frame),
                 failed: (world, text) => this.worldFailed(project, world, text),
@@ -332,11 +414,16 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         else frame.release();
     }
 
-    private worldFailed(project: OpenedProjectWorld, world: ProjectWorldWorker, text: string): void {
+    private worldFailed(project: OpenedProjectWorld, world: ProjectWorldWorker, text: string, lastAnsweredMs: number = this.clock.now()): void {
         this.report("error", `${project.name} stopped: ${text}`);
         if (this.current !== world) return;
-        this.makeCurrent(undefined, "stopped");
+        const restart: WorldRestart | undefined = this.mode === EDIT_MODE ? this.restarts.afterEditingFailed(lastAnsweredMs) : "started";
+        void this.makeCurrent(undefined, "stopped");
         world.dispose();
+        const built = this.shownBuild;
+        if (this.reloading || built === undefined) return;
+        if (restart === undefined) this.report("error", staysStoppedText(project.name));
+        else void this.startWorld(project, built, restart);
     }
 
     private graphicsLost(project: OpenedProjectWorld, world: ProjectWorldWorker, text: string): void {
@@ -351,25 +438,40 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         void this.reload(project, world, this.shownBuild, GRAPHICS_RESTART_TEXTS);
     }
 
-    private async startWorld(project: OpenedProjectWorld, built: BuiltWorld): Promise<void> {
-        this.starting = true;
+    private async startWorld(project: OpenedProjectWorld, built: BuiltWorld, restart?: WorldRestart): Promise<void> {
+        const starting = this.starting = new AbortController();
+        this.startedBuild = built;
         this.report("info", `Starting ${project.name}...`);
-        try {
-            const world = await this.spawnWorld(project, built.workerUrl);
-            await this.loadEditorExtensions(project, built);
-            if (this.disposed) {
-                world.dispose();
-                return;
-            }
+        const world = await this.startedWorldOrNone(project, built, starting.signal);
+        this.starting = undefined;
+        if (world !== undefined) {
             this.showBuild(built);
-            this.makeCurrent(world, "started");
+            if (restart === undefined) this.restarts.forget();
+            const settled = restart === undefined ? undefined : this.restarts.started(restart);
+            void this.makeCurrent(world, restart ?? "started").finally(() => settled?.(this.clock.now()));
+            await this.reportLoaded(project, world);
+        }
+        this.runQueuedReload();
+    }
+
+    private async startedWorldOrNone(project: OpenedProjectWorld, built: BuiltWorld, givenUp: AbortSignal): Promise<ProjectWorldWorker | undefined> {
+        try {
+            const world = await this.spawnWorld(project, built.workerUrl, givenUp);
+            await this.loadEditorExtensions(project, built);
+            if (!this.disposed && !givenUp.aborted) return world;
+            world.dispose();
+        } catch (error) {
+            if (!givenUp.aborted) this.report("error", `Could not start ${project.name}: ${errorText(error)}`);
+        }
+        return undefined;
+    }
+
+    private async reportLoaded(project: OpenedProjectWorld, world: ProjectWorldWorker): Promise<void> {
+        try {
             const {entities} = await world.client.request({op: "listEntities"});
             this.report("info", `Loaded ${project.name}: ${entities.length} entities`);
         } catch (error) {
-            this.report("error", `Could not start ${project.name}: ${errorText(error)}`);
-        } finally {
-            this.starting = false;
-            this.runQueuedReload();
+            if (world === this.current) this.report("error", errorText(error));
         }
     }
 
@@ -377,9 +479,9 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         const project = this.project;
         if (this.disposed || project === undefined) return;
         this.options.onGameCodeBuilt?.(built);
-        if (this.starting || this.reloading) this.queued = built;
-        else if (this.current === undefined) void this.startWorld(project, built);
-        else void this.reload(project, this.current, built, HOT_RELOAD_TEXTS);
+        this.queued = built;
+        if (this.starting !== undefined) this.starting.abort();
+        else if (!this.reloading) this.runQueuedReload();
     }
 
     private async reload(project: OpenedProjectWorld, previous: ProjectWorldWorker, built: BuiltWorld, texts: ReloadTexts): Promise<void> {
@@ -393,22 +495,29 @@ export class ProjectWorldSession implements ProjectPlayWorld {
                 return;
             }
             this.showBuild(built);
-            this.makeCurrent(reloaded.session, "reloaded", reloaded.remap);
+            this.restarts.forget();
+            void this.makeCurrent(reloaded.session, "reloaded", reloaded.remap);
             previous.dispose();
             for (const notice of reloadNotices(reloaded.imported.report, reloaded.imported.entities.length, texts.done)) this.report(notice.level, notice.text);
         } catch (error) {
-            this.report("error", `${texts.failed}: ${errorText(error)}`);
+            if (this.current === previous) this.report("error", `${texts.failed}: ${errorText(error)}`);
         } finally {
             this.reloading = false;
-            if (!this.disposed) void this.networkPlay.sessions.resume();
-            this.runQueuedReload();
+            if (!this.disposed) this.goOnAfterReload(built);
         }
     }
 
+    private goOnAfterReload(built: BuiltWorld): void {
+        if (this.current !== undefined) void this.networkPlay.sessions.resume();
+        else this.queued ??= built;
+        this.runQueuedReload();
+    }
+
     private runQueuedReload(): void {
-        const queued = this.queued;
-        if (queued === undefined) return;
+        const project = this.project, built = this.queued, current = this.current;
+        if (built === undefined || project === undefined || this.disposed || this.starting !== undefined || this.reloading) return;
         this.queued = undefined;
-        this.rebuilt(queued);
+        if (current === undefined) void this.startWorld(project, built);
+        else void this.reload(project, current, built, HOT_RELOAD_TEXTS);
     }
 }

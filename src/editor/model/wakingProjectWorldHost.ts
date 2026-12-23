@@ -5,6 +5,7 @@ import type {ProjectWorker} from "./projectWorker";
 import type {ProjectWorldHost} from "./projectWorldSession";
 import {RepeatedEditorAnswers} from "./repeatedEditorAnswers";
 import {sceneViewWorkerFieldsOf} from "./sceneViewMessages";
+import {pulseIdOf} from "./worldPulseMessages";
 
 type Wake = () => void;
 type HostResponse = HttpResponseLike & StreamingResponse;
@@ -55,6 +56,7 @@ class WakingProjectWorker implements ProjectWorker {
             if (this.wakesFor(event.data)) wake();
         });
         worker.addEventListener("error", wake);
+        worker.addEventListener("close", wake);
     }
 
     public postMessage(message: unknown, transfer?: Transferable[]): void {
@@ -65,8 +67,10 @@ class WakingProjectWorker implements ProjectWorker {
 
     public addEventListener(type: "message", listener: (event: {readonly data: unknown}) => void): void;
     public addEventListener(type: "error", listener: (event: {readonly message?: string}) => void): void;
-    public addEventListener(type: "message" | "error", listener: (event: never) => void): void {
+    public addEventListener(type: "close", listener: () => void): void;
+    public addEventListener(type: "message" | "error" | "close", listener: (event: never) => void): void {
         if (type === "message") this.worker.addEventListener(type, listener as (event: {readonly data: unknown}) => void);
+        else if (type === "close") this.worker.addEventListener(type, listener as () => void);
         else this.worker.addEventListener(type, listener as (event: {readonly message?: string}) => void);
     }
 
@@ -75,7 +79,7 @@ class WakingProjectWorker implements ProjectWorker {
     }
 
     private wakesFor(data: unknown): boolean {
-        if (carriesProjectWorldFrame(data) || hostCommandBatchOf(data) !== undefined || this._editorAnswers.repeatsLastAnswer(data)) return false;
+        if (carriesProjectWorldFrame(data) || hostCommandBatchOf(data) !== undefined || pulseIdOf(data) !== undefined || this._editorAnswers.repeatsLastAnswer(data)) return false;
         const sceneView = sceneViewWorkerFieldsOf(data);
         if (sceneView === undefined || sceneView.kind === "error") return true;
         const key = frameInfoKeyOf(sceneView.info);
@@ -88,6 +92,7 @@ class WakingProjectWorker implements ProjectWorker {
 export function wakingProjectWorldHost(host: ProjectWorldHost, wake: Wake): ProjectWorldHost {
     return {
         ...host,
+        wake,
         fetch: wakingFetch(host.fetch, wake),
         spawnWorker: url => new WakingProjectWorker(host.spawnWorker(url), wake),
     };

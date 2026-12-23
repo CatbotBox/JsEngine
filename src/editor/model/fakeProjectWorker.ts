@@ -4,9 +4,11 @@ import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
 import {isEditorRequestMessage} from "../editorProtocolGuards";
 import type {EditorNetworkStats, EditorOp, EditorRecordRef, EditorRequest} from "../editorProtocol";
 import type {ProjectWorker} from "./projectWorker";
+import {pulseIdOf, pulseMessage} from "./worldPulseMessages";
 
 type MessageListener = (event: {readonly data: unknown}) => void;
 type ErrorListener = (event: {readonly message?: string}) => void;
+type CloseListener = () => void;
 
 export const EMPTY_LOAD_REPORT: SceneLoadReport = {skippedComponentTypes: [], skippedResourceTypes: [], danglingEntityRefs: [], droppedComponents: [], changedSchemas: []};
 
@@ -56,16 +58,23 @@ export class FakeProjectWorker implements ProjectWorker {
     public terminated = false;
     public importsInReverse = false;
     public hostsNetworkSessions = true;
+    public hanging = false;
     public networkStats: EditorNetworkStats | null = null;
     private readonly messageListeners: MessageListener[] = [];
     private readonly errorListeners: ErrorListener[] = [];
+    private readonly closeListeners: CloseListener[] = [];
 
     public constructor(public readonly url: string, public entityCount: number) {
     }
 
     public postMessage(message: unknown, _transfer: Transferable[] = []): void {
+        const pulse = pulseIdOf(message);
+        if (pulse !== undefined) {
+            if (!this.hanging) this.send(pulseMessage(pulse));
+            return;
+        }
         this.posted.push(message);
-        if (!isEditorRequestMessage(message) || this.terminated) return;
+        if (!isEditorRequestMessage(message) || this.terminated || this.hanging) return;
         const {requestId, request} = message;
         this.requestedOps.push(request.op);
         const response = this.failingOps.has(request.op)
@@ -76,8 +85,10 @@ export class FakeProjectWorker implements ProjectWorker {
 
     public addEventListener(type: "message", listener: MessageListener): void;
     public addEventListener(type: "error", listener: ErrorListener): void;
-    public addEventListener(type: "message" | "error", listener: MessageListener | ErrorListener): void {
+    public addEventListener(type: "close", listener: CloseListener): void;
+    public addEventListener(type: "message" | "error" | "close", listener: MessageListener | ErrorListener | CloseListener): void {
         if (type === "message") this.messageListeners.push(listener as MessageListener);
+        else if (type === "close") this.closeListeners.push(listener as CloseListener);
         else this.errorListeners.push(listener as ErrorListener);
     }
 
@@ -96,5 +107,9 @@ export class FakeProjectWorker implements ProjectWorker {
 
     public fail(message: string): void {
         for (const listener of [...this.errorListeners]) listener({message});
+    }
+
+    public end(): void {
+        for (const listener of [...this.closeListeners]) listener();
     }
 }

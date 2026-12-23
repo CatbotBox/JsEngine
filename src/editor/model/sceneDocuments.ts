@@ -9,7 +9,7 @@ import type {ProjectFileConflictError, ProjectFileVersion} from "../project/proj
 import {sceneLoadStatus, sceneSaveStatus} from "./sceneStatusText";
 import {EditorClientClosedError} from "./editorClient";
 import type {EditorSession, EntityRemap} from "./editorSession";
-import type {EditorWorkspace, EditorWorkspaceServices} from "./editorWorkspace";
+import type {EditorWorkspace, EditorWorkspaceServices, WorkspaceStatus} from "./editorWorkspace";
 import {askForFileConflictChoice, conflictOf, versionToOverwrite, writeExpectingVersion} from "./fileConflicts";
 import {GUEST_EDIT_REFUSED} from "./guestAccess";
 import type {KeptScene, KeptSceneChanges, KeptSceneTab} from "./keptChanges";
@@ -85,11 +85,24 @@ const RESET_UNLISTED_RESOURCES: UnlistedResources = "reset";
 const SAVE_CHOICES = [{label: "Save", value: "save" as const, primary: true}, {label: "Don't save", value: "discard" as const}];
 const SAVED = "saved";
 const NOTHING_STEPPED_BACK: readonly UndoCommand[] = [];
+const UNFINISHED_EDIT_TEXT = "The edit it was applying when it stopped is lost; make it again";
 
-function startedAgainText(steppedBack: readonly UndoCommand[]): string {
-    if (steppedBack.length === 0) return "The game was started again with your scene as it was";
+interface RestartedScene {
+    readonly steppedBack: readonly UndoCommand[];
+    readonly latestEditOrNone: string | undefined;
+    readonly editUnfinished: boolean;
+}
+
+function startedAgainText({steppedBack, latestEditOrNone}: RestartedScene): string {
+    if (steppedBack.length === 0) return `The game was started again with your scene as it was${latestEditOrNone === undefined ? "" : `; the last edit was "${latestEditOrNone}"`}`;
     const labels = steppedBack.map(command => `"${command.label}"`).join(", ");
     return `The game was started again with your scene as it was before ${labels}; Redo applies ${steppedBack.length === 1 ? "it" : "them"} again`;
+}
+
+function restartNotice(restarted: RestartedScene): WorkspaceStatus {
+    const text = startedAgainText(restarted);
+    if (restarted.editUnfinished) return {level: "warn", text: `${text}. ${UNFINISHED_EDIT_TEXT}`};
+    return {level: restarted.steppedBack.length === 0 ? "info" : "warn", text};
 }
 
 export class SceneDocuments {
@@ -98,6 +111,7 @@ export class SceneDocuments {
     private start: string | null;
     private held: HeldTab | undefined;
     private versionsSeen = 0;
+    private unfinishedEdit = false;
     private readonly warnedVersions = new Map<string, ProjectFileVersion>();
 
     public constructor(private readonly workspace: EditorWorkspace, private readonly services: EditorWorkspaceServices, startScene: string | null, createHistory: () => TabHistory) {
@@ -147,6 +161,10 @@ export class SceneDocuments {
         if (this.showsWorld) await this.stash(this.tabs.active);
     }
 
+    public editUnfinished(): void {
+        this.unfinishedEdit = true;
+    }
+
     public shownScenes(): ShownScenes {
         const tab = this.tabs.active;
         return {tab, saved: this.savedScenesOf(tab, this.activeEntry()), selection: this.workspace.selection};
@@ -158,6 +176,8 @@ export class SceneDocuments {
             tab.stash = tab.olderStash;
             tab.olderStash = undefined;
         }
+        const editUnfinished = this.unfinishedEdit;
+        this.unfinishedEdit = false;
         const reopened = await this.workspace.run(async (): Promise<BroughtBack | "fromFiles" | undefined> => {
             if (tab !== this.tabs.active || this.isInWorld(tab)) return undefined;
             const stash = this.usableStashOf(tab);
@@ -173,7 +193,8 @@ export class SceneDocuments {
         }
         await this.workspace.run(() => this.reloadPending(tab));
         this.workspace.select(selection.map(entity => reopened.remap.get(entity)).filter((entity): entity is Entity => entity !== undefined));
-        this.workspace.notice(reopened.steppedBack.length === 0 ? "info" : "warn", startedAgainText(reopened.steppedBack));
+        const {level, text} = restartNotice({steppedBack: reopened.steppedBack, latestEditOrNone: tab.history.undo.undoLabel, editUnfinished});
+        this.workspace.notice(level, text);
         this.changed();
     }
 
