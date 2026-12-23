@@ -1474,7 +1474,6 @@ src/editor/app web gpu worker: 1535 modules, 1977049 bytes minified
   src/editor/model/collabWrites.ts: 65,68,70,72
   src/editor/model/collaborators.ts: 65,68,70,72
   src/editor/model/colliderGizmos.ts: 65,68,70,72
-  src/editor/model/commandHooks.ts: 65,68,70,72
   src/editor/model/commandMenuEntries.ts: 65,68,70,72
   src/editor/model/commandPaletteEntries.ts: 65,68,70,72
   src/editor/model/commandRegistry.ts: 65,68,70,72

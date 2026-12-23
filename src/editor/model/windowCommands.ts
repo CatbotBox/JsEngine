@@ -1,8 +1,6 @@
 import {DOCK_PANEL_KINDS, dockPanelKindOf} from "../project/dockPanelIds";
 import type {DockPanelId, DockPanelKind} from "../project/dockPanelIds";
 import {DOCK_PANEL_TITLES} from "../project/dockPanelTitles";
-import {hookedCommand, isUnavailable} from "./commandHooks";
-import type {CommandHook, UnavailableHook} from "./commandHooks";
 import type {Command, CommandRegistry} from "./commandRegistry";
 import {recordOf} from "./recordOf";
 
@@ -39,9 +37,10 @@ export interface DockFloating {
 }
 
 export interface WindowCommandHooks {
-    readonly newSceneView: CommandHook;
-    readonly maximizing: DockMaximizing | UnavailableHook;
-    readonly floating: DockFloating | UnavailableHook;
+    readonly maximizing: DockMaximizing;
+    readonly floating: DockFloating;
+
+    newSceneView(): void;
 
     showPanel(panel: DockPanelKind): void;
 
@@ -70,12 +69,11 @@ function panelMoveProblem(floating: DockFloating, panel: DockPanelId, move: Pane
     return floating.panelFloating(panel) ? undefined : PANEL_DOCKED_REASON;
 }
 
-function panelMoveCommand(registry: CommandRegistry, id: string, label: string, floating: DockFloating | UnavailableHook, openProblem: (panel: DockPanelId) => string | undefined, move: PanelMove): Command<DockPanelId> {
+function panelMoveCommand(registry: CommandRegistry, id: string, label: string, floating: DockFloating, openProblem: (panel: DockPanelId) => string | undefined, move: PanelMove): Command<DockPanelId> {
     return registry.addTargeted<DockPanelId>({
         id, category: WINDOW_CATEGORY, label,
-        disabledReason: panel => openProblem(panel) ?? (isUnavailable(floating) ? floating.unavailableReason : panelMoveProblem(floating, panel, move)),
+        disabledReason: panel => openProblem(panel) ?? panelMoveProblem(floating, panel, move),
         run: panel => {
-            if (isUnavailable(floating)) return;
             if (move === FLOAT) floating.floatPanel(panel);
             else floating.dockPanel(panel);
         },
@@ -87,15 +85,13 @@ export function registerWindowCommands(registry: CommandRegistry, hooks: WindowC
     const maximizing = hooks.maximizing;
     return {
         panels: recordOf(DOCK_PANEL_KINDS, panel => registry.add({id: `window.${panel}`, category: WINDOW_CATEGORY, label: DOCK_PANEL_TITLES[panel], run: () => hooks.showPanel(panel)})),
-        newSceneView: hookedCommand(registry, {id: "window.newSceneView", category: WINDOW_CATEGORY, label: "New Scene View"}, hooks.newSceneView),
+        newSceneView: registry.add({id: "window.newSceneView", category: WINDOW_CATEGORY, label: "New Scene View", run: () => hooks.newSceneView()}),
         closePanel: registry.addTargeted<DockPanelId>({id: "window.closeTab", category: WINDOW_CATEGORY, label: "Close Tab", disabledReason: openProblem, run: panel => hooks.closePanel(panel)}),
         maximizePanel: registry.addTargeted<DockPanelId>({
             id: "window.maximize", category: WINDOW_CATEGORY, label: "Maximize",
-            checked: panel => !isUnavailable(maximizing) && maximizing.panelMaximized(panel),
-            disabledReason: panel => openProblem(panel) ?? (isUnavailable(maximizing) ? maximizing.unavailableReason : undefined),
-            run: panel => {
-                if (!isUnavailable(maximizing)) maximizing.toggleMaximized(panel);
-            },
+            checked: panel => maximizing.panelMaximized(panel),
+            disabledReason: openProblem,
+            run: panel => maximizing.toggleMaximized(panel),
         }),
         addPanel: registry.addTargeted<DockPanelAddition>({
             id: "window.addTab", category: WINDOW_CATEGORY, label: "Add Tab",

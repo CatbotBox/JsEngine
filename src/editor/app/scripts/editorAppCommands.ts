@@ -90,20 +90,20 @@ export class EditorAppCommands implements EditorCommands {
     public constructor(sources: EditorAppCommandSources, ui: EditorAppUiHooks) {
         const scope = new WorkspaceCommandScope(this.registry, () => sources.workspaceOrNone());
         this.file = registerFileCommands(scope, {
-            openSceneChooser: {run: () => ui.openDialog("sceneChooser")},
-            saveAs: {run: () => void sources.workspaceOrNone()?.scenes.saveAs()},
-            projectSettings: {run: () => ui.openDialog("projectSettings")},
-            build: {run: () => ui.openDialog("build")},
-            closeProject: {run: () => sources.closeProject()},
+            openSceneChooser: () => ui.openDialog("sceneChooser"),
+            saveAs: () => void sources.workspaceOrNone()?.scenes.saveAs(),
+            openProjectSettings: () => ui.openDialog("projectSettings"),
+            openBuildWindow: () => ui.openDialog("build"),
+            closeProject: () => sources.closeProject(),
             closeProjectProblem: () => sources.closeProjectProblem(),
             otherDocuments: appOtherDocuments(() => ui.panelFocused(ASSETS_PANEL), () => sources.dataAssetsOrNone(), sources.blueprints),
             buildUnavailableReason: () => sources.buildUnavailableReason(),
         });
         this.scene = registerSceneCommands(scope);
         this.edit = registerEditCommands(scope, {
-            showHistory: {run: () => ui.showPanel(HISTORY_PANEL)},
-            frameSelection: {run: () => void sources.sceneViews.focusSelection()},
-            openPreferences: {run: () => ui.openDialog("preferences")},
+            showHistory: () => ui.showPanel(HISTORY_PANEL),
+            frameSelection: () => void sources.sceneViews.focusSelection(),
+            openPreferences: () => ui.openDialog("preferences"),
             beginRename: entity => this.renameRequest = entity,
             textSelected: () => NO_TEXT_SELECTION,
             entityKeysFocused: () => this.entityKeysFocused,
@@ -114,12 +114,11 @@ export class EditorAppCommands implements EditorCommands {
         this.play = registerPlayCommands(scope, () => sources.play());
         this.tools = registerToolCommands(scope, {capturesKeys: () => sources.sceneViews.capturesKeys, selectionRotated: () => sources.sceneViews.selectionRotated});
         this.view = registerViewCommands(scope, {
-            focusView: {scene: {run: () => ui.focusSceneView()}, game: {run: () => ui.focusGameView()}},
+            focusView: view => view === "scene" ? ui.focusSceneView() : ui.focusGameView(),
             aspect: sources.gameViewAspect,
-            unavailableOptions: new Map(),
         });
         this.window = registerWindowCommands(this.registry, {
-            newSceneView: {run: () => ui.newSceneView()},
+            newSceneView: () => ui.newSceneView(),
             maximizing: ui,
             floating: ui.floating,
             showPanel: panel => ui.showPanel(panel),
@@ -128,7 +127,7 @@ export class EditorAppCommands implements EditorCommands {
             addPanelBeside: (panel, besidePanel) => ui.addPanelBeside(panel, besidePanel),
             resetLayout: () => ui.resetLayout(),
         });
-        this.help = registerHelpCommands(this.registry, {toggleCommandPalette: {run: () => ui.toggleCommandPalette()}, showKeyboardShortcuts: {run: () => ui.openDialog("shortcuts")}});
+        this.help = registerHelpCommands(this.registry, {toggleCommandPalette: () => ui.toggleCommandPalette(), showKeyboardShortcuts: () => ui.openDialog("shortcuts")});
         this.component = registerComponentCommands(scope);
         this.prefab = registerPrefabCommands(scope);
         this.quit = this.registry.add({...QUIT_COMMAND, disabledReason: () => ui.quitUnavailableReason(), run: () => ui.quit()});
