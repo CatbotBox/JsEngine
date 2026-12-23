@@ -1,5 +1,6 @@
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import {nextTask} from "../../engine/testing";
+import {SERVER_SENT_EVENT_HEARTBEAT_MS} from "../../hosts/desktop";
 import type * as Fs from "fs";
 import type * as Os from "os";
 import type * as Path from "path";
@@ -13,7 +14,7 @@ import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
 import type {GameTarget, NetworkPlaySettings} from "../project/editorSettings";
 import {EDITOR_SETTINGS_UPDATE_METHOD, PROJECT_API_PREFIX, PROJECT_EVENT_FILES_CHANGED, PROJECT_EVENT_REBUILT, projectApiUrl} from "../project/projectServerApi";
 import {ServerEventParser} from "../project/serverEventParser";
-import {ServerEventStream} from "../project/serverEvents";
+import {ServerEventStream, SILENCE_CHECK_INTERVAL_MS, SILENT_CHECKS_BEFORE_RECONNECTING} from "../project/serverEvents";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody} from "../project/projectFileVersions";
 import type {BlueprintReport} from "../project/blueprintReportApi";
@@ -298,6 +299,10 @@ afterEach(() => {
 });
 
 describe("project server", () => {
+    test("gives several signs of life before an editor takes it for gone", () => {
+        expect(SILENCE_CHECK_INTERVAL_MS * (SILENT_CHECKS_BEFORE_RECONNECTING - 1) >= SERVER_SENT_EVENT_HEARTBEAT_MS * 3).toBe(true);
+    });
+
     test("capabilities say why building is unavailable", async () => {
         const capabilities = await (await request("capabilities")).json();
         expect(capabilities.build).toBe(false);

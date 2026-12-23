@@ -1,10 +1,11 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {ServerEventStream} from "./serverEvents";
+import {ServerEventStream, SILENT_CHECKS_BEFORE_RECONNECTING} from "./serverEvents";
 import {ServerEventParser} from "./serverEventParser";
 import type {ServerConnection, StreamingFetch, StreamingResponse} from "./serverEvents";
 
 const RETRY_DELAY_MS = 1;
 const NEVER_WITHIN_A_TEST_MS = 3_600_000;
+const SILENCE_CHECK_MS = 10;
 const REFUSED: StreamingResponse = {ok: false, status: 404, body: null};
 
 function scriptedResponse(chunks: readonly string[]): StreamingResponse {
@@ -99,6 +100,34 @@ describe("ServerEventStream", () => {
         await waitFor(() => steps.filter(step => step !== "fetch").length === 4);
         expect(seen).toEqual([{kind: "open", reopened: false}, {kind: "unreachable"}, {kind: "refused", status: 404}, {kind: "open", reopened: true}]);
         expect(steps.slice(steps.indexOf("unreachable"))).toEqual(["unreachable", "fetch", "refused", "fetch", "open"]);
+    });
+
+    test("connects again when nothing arrives for a while, neither events nor signs of life, and not while something does", async () => {
+        const never = new Promise<never>(() => undefined);
+        const lively = new TextEncoder().encode(": keepalive\n\n");
+        const aborted: number[] = [];
+        let fetches = 0, chunksRead = 0;
+        const stream = new ServerEventStream("/events", {fetch: async (_url, {signal}) => {
+            const own = ++fetches;
+            signal!.addEventListener("abort", () => aborted.push(own));
+            if (own === 1) return await never;
+            return {ok: true, status: 200, body: {getReader: () => ({
+                read: async () => {
+                    if (own === 2 && chunksRead === SILENT_CHECKS_BEFORE_RECONNECTING * 2) return await never;
+                    chunksRead++;
+                    await new Promise(done => setTimeout(done, SILENCE_CHECK_MS));
+                    return {done: false, value: lively};
+                },
+            })}};
+        }, retryDelayMs: RETRY_DELAY_MS, silenceCheckMs: SILENCE_CHECK_MS});
+        const seen: ServerConnection[] = [];
+        stream.onConnection(connection => void seen.push(connection));
+        stream.on("rebuilt", () => undefined);
+        await waitFor(() => fetches === 3);
+        expect([aborted, chunksRead >= SILENT_CHECKS_BEFORE_RECONNECTING * 2]).toEqual([[1, 2], true]);
+        await waitFor(() => seen.length === 3);
+        expect(seen).toEqual([{kind: "unreachable"}, {kind: "open", reopened: false}, {kind: "open", reopened: true}]);
+        stream.close();
     });
 
     test("retryNow ends the wait before the next attempt", async () => {
