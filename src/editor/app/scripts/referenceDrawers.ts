@@ -1,3 +1,4 @@
+import {EASE_CURVE_ASSET_TYPE_NAME} from "@jsengine/engine/animation";
 import type {Entity} from "@jsengine/engine/core";
 import {MIXED_VALUE_TEXT, UI_DROP_ZONE_MODES, UiDropTarget} from "@jsengine/engine/ui";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
@@ -7,6 +8,7 @@ import type {DragPayload} from "../../model/editorWorkspace";
 import {areEditableInlineValues, assetText, entityLabel} from "../../model/fieldValueText";
 import {assetFieldChoices, entityFieldChoices, NO_REFERENCE_LABEL} from "../../model/referenceChoices";
 import {shownChoiceOf} from "./choiceDrawers";
+import {curveDrawer} from "./curveDrawer";
 import {dataAssetDrawer} from "./dataAssetDrawer";
 import {editorAppLookOf} from "./editorAppLook";
 import {entityPickDrawer} from "./entityPickDrawer";
@@ -81,6 +83,7 @@ function assetPickerDrawer(context: DrawerContext, asset: AssetFieldDescription,
 
 export function assetDrawer(context: DrawerContext, asset: AssetFieldDescription, values: readonly EditorFieldValue[], create: DrawerFactory): InspectorDrawer {
     if (context.services.isDataAssetType(asset.assetType)) return dataAssetDrawer(context, asset.assetType, assetPickerDrawer(context, asset, values), values);
+    if (asset.assetType === EASE_CURVE_ASSET_TYPE_NAME) return curveDrawer(context, pickerContext => assetPickerDrawer(pickerContext, asset, values), values);
     if (asset.editableStruct === undefined && context.services.extractInlineImageOrNone === undefined) return assetPickerDrawer(context, asset, values);
     return inlineAssetDrawer(context, asset.editableStruct, (pickerContext, look) => assetPickerDrawer(pickerContext, asset, values, look), values, create);
 }

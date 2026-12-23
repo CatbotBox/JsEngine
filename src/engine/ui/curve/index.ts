@@ -1,3 +1,5 @@
+export {curveKeyPoint, curveValueRange, tangentHandlePoint} from "./curveGraphGeometry";
+export type {CurveGraphGeometry, CurveGraphPoint} from "./curveGraphGeometry";
 export {CURVE_PRESETS, sameCurveKeys} from "./curveKeys";
 export type {CurvePreset} from "./curveKeys";
 export {UiCurveGraph} from "./uiCurveGraph";

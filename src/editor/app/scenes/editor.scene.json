@@ -3225,6 +3225,31 @@
       }
     },
     {
+      "id": 141,
+      "name": "fileInspector",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true
+        },
+        "EditorAppFileInspector": {}
+      }
+    },
+    {
       "id": 127,
       "name": "uiView",
       "enabled": true,

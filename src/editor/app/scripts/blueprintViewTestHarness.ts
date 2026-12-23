@@ -23,7 +23,7 @@ import {AppUiTestWorld} from "./appUiTestWorld";
 import {EditorAppBlueprintInputSystem} from "./blueprintCanvasInput";
 import {EditorAppBlueprintLinesSystem} from "./blueprintCanvasLines";
 import {EditorAppBlueprintNodesSystem} from "./blueprintCanvasNodes";
-import {EditorAppBlueprintDetails, EditorAppBlueprintLiteral} from "./blueprintComponents";
+import {EditorAppBlueprintLiteral} from "./blueprintComponents";
 import {EditorAppBlueprintDetailsSystem} from "./blueprintDetails";
 import {EditorAppBlueprintGraphSystem} from "./blueprintGraphSelect";
 import {EditorAppBlueprintLiteralSystem} from "./blueprintLiteralEditor";
@@ -37,25 +37,25 @@ import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
 import {EditorAppChoicePromptSystem} from "./choicePrompt";
 import {EditorAppCommandKeys} from "./commandKeys";
 import {EditorAppProject} from "./editorAppProject";
-import {FIELD_FORM_UI_SYSTEMS, markerSchemas} from "./fieldFormTestHarness";
+import {FIELD_FORM_UI_SYSTEMS} from "./fieldFormTestHarness";
 import {EditorAppFieldForms} from "./fieldForms";
 import {EditorAppHierarchySystem} from "./hierarchyPanel";
 import {EditorAppHierarchySelectionSystem} from "./hierarchySelection";
+import {EditorAppFileInspectorSystem} from "./fileInspector";
 import {HIERARCHY_PANEL_NAME, HIERARCHY_ROW_PREFAB, HIERARCHY_SCHEMAS, HIERARCHY_TREE_NAME} from "./hierarchyTestHarness";
-import * as inspectorComponents from "./inspectorComponents";
+import {INSPECTOR_PANEL_NAME, INSPECTOR_PANEL_SCHEMAS} from "./inspectorPanelTestSchemas";
 import {EditorAppSceneTabsSystem} from "./sceneTabsStrip";
 import {SCENE_PANEL_SCHEMAS} from "./sceneViewTestHarness";
 import {EditorAppSystemInspectorSystem} from "./systemInspector";
-import * as systemsComponents from "./systemsComponents";
 import {EditorAppToolbarMenuSystem} from "./toolbarMenus";
 
-const PANEL_NAMES = ["scenePanel", "blueprintPanel", "inspectorPanel"];
+const PANEL_NAMES = ["scenePanel", "blueprintPanel", INSPECTOR_PANEL_NAME];
 const SCREEN_WIDTH = 240;
 const SCREEN_HEIGHT = 48;
-const SCHEMAS: readonly SchemaEntry[] = [...SCENE_PANEL_SCHEMAS, ...HIERARCHY_SCHEMAS, ...markerSchemas([...Object.values(inspectorComponents), ...Object.values(systemsComponents), EditorAppBlueprintDetails])];
+const SCHEMAS: readonly SchemaEntry[] = [...SCENE_PANEL_SCHEMAS, ...HIERARCHY_SCHEMAS, ...INSPECTOR_PANEL_SCHEMAS];
 const BLUEPRINT_SYSTEMS = [
     EditorAppSceneTabsSystem, EditorAppBlueprintTabsSystem, EditorAppBlueprintViewSystem, EditorAppBlueprintInputSystem, EditorAppBlueprintNodesSystem, EditorAppBlueprintLinesSystem, EditorAppBlueprintLiteralSystem,
-    EditorAppBlueprintLiteralPickSystem, EditorAppBlueprintPaletteSystem, EditorAppBlueprintStatusSystem, EditorAppBlueprintDetailsSystem, EditorAppBlueprintGraphSystem, EditorAppChoicePromptSystem, EditorAppToolbarMenuSystem, EditorAppSystemInspectorSystem,
+    EditorAppBlueprintLiteralPickSystem, EditorAppBlueprintPaletteSystem, EditorAppBlueprintStatusSystem, EditorAppBlueprintDetailsSystem, EditorAppBlueprintGraphSystem, EditorAppChoicePromptSystem, EditorAppToolbarMenuSystem, EditorAppSystemInspectorSystem, EditorAppFileInspectorSystem,
 ];
 const HIERARCHY_SYSTEMS = [...UI_TREE_VIEW_SYSTEMS, EditorAppHierarchySystem, EditorAppHierarchySelectionSystem];
 const DETAILS_ROOT_NAME = "blueprintDetails.root";

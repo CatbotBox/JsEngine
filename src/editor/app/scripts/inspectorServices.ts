@@ -1,10 +1,11 @@
 import {Children, Parent} from "@jsengine/engine/translation";
 import type {Component, Entity, EntityCommandBuffer} from "@jsengine/engine/core";
 import type {EditorEntitySummary} from "../../editorProtocol";
-import type {AnimationClipNames} from "../../model/animationClipNames";
 import type {ComponentCommands} from "../../model/componentCommands";
+import type {CurveFileReading} from "../../model/curveFiles";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import type {ImageFieldTarget} from "../../model/imageExtraction";
+import type {FileReadings} from "./fileReadings";
 
 export interface InspectorServices {
     entityChoices(): readonly EditorEntitySummary[];
@@ -14,6 +15,10 @@ export interface InspectorServices {
     assetFileSuffixes(assetType: string): readonly string[] | undefined;
 
     animationClipNames(path: string): Promise<readonly string[] | undefined>;
+
+    curveFile(path: string): CurveFileReading;
+
+    openProjectFile(path: string): void;
 
     isDataAssetType(assetType: string): boolean;
 
@@ -51,12 +56,14 @@ function extractionOf(workspace: EditorWorkspace, componentCommandsOrNone: Compo
     };
 }
 
-export function workspaceInspectorServices(workspace: EditorWorkspace, buffer: EntityCommandBuffer, clipNames: AnimationClipNames, foldouts: FoldoutStates, componentCommandsOrNone?: ComponentCommands): InspectorServices {
+export function workspaceInspectorServices(workspace: EditorWorkspace, buffer: EntityCommandBuffer, files: FileReadings, foldouts: FoldoutStates, componentCommandsOrNone?: ComponentCommands): InspectorServices {
     return {
         entityChoices: () => workspace.entities,
         assetChoices: assetType => workspace.assetChoices(assetType),
         assetFileSuffixes: assetType => workspace.assetTypes.get(assetType)?.fileSuffixes,
-        animationClipNames: path => clipNames.names(path),
+        animationClipNames: path => files.clipNames.names(path),
+        curveFile: path => files.curves.reading(path),
+        openProjectFile: path => void workspace.openProjectFile(path),
         isDataAssetType: assetType => workspace.assetTypes.get(assetType)?.dataAsset === true,
         openDataAsset: path => workspace.openDataAsset(path),
         createDataAsset: assetType => workspace.askAndCreateDataAsset(assetType),
