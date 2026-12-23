@@ -12,6 +12,7 @@ import {CROWD_SCENES} from "./scenes/crowdScenes";
 import {DEMO_SCENES} from "./scenes/demoScenes";
 import {GAME_SCENES} from "./scenes/gameScenes";
 import {NETWORK_SCENE} from "./scenes/networkScene";
+import {PARTICLE_SCENES} from "./scenes/particleScenes";
 
 const SCENE_FILE = join("bench", "scenes.bench.ts");
 const REPO = resolve(__dirname, "..");
@@ -68,7 +69,7 @@ function optionOf(flag: string): string | undefined {
 }
 
 function sceneCases(): SceneCase[] {
-    return [...GAME_SCENES, ...DEMO_SCENES, NETWORK_SCENE, ...CROWD_SCENES].flatMap(scene =>
+    return [...GAME_SCENES, ...DEMO_SCENES, NETWORK_SCENE, ...CROWD_SCENES, ...PARTICLE_SCENES].flatMap(scene =>
         scene.backends.map(backend => ({name: scene.backends.length === 1 ? scene.name : `${scene.name}, ${backend}`, scene, backend})));
 }
 
