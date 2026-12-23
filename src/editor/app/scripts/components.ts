@@ -21,6 +21,9 @@ export class EditorAppSceneView extends EditorAppComponent {
     public view = DEFAULT_SCENE_VIEW;
 }
 
+export class EditorAppSceneProblem extends EditorAppComponent {
+}
+
 export class EditorAppUiView extends EditorAppComponent {
 }
 

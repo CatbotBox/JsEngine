@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import {NULL_ENTITY} from "@jsengine/engine/core";
-import {UiEvents, UiFocus, UiWorldView} from "@jsengine/engine/ui";
+import {UiEvents, UiFocus, UiRect, UiText, UiWorldView} from "@jsengine/engine/ui";
 import {UiLines} from "@jsengine/engine/ui/lines";
 import {editorSessionOf} from "../../model/editorSession";
 import type {AssetPlacement} from "../../model/editorWorkspace";
@@ -21,6 +21,7 @@ const ARROW_GRAB = {x: 15, y: 10};
 const CTRL = {...NO_MODIFIERS, ctrl: true};
 const PREFAB = "prefabs/box.prefab.json";
 const SCRIPT = "scripts/game.ts";
+const NO_CAMERA_PROBLEM = "The scene has no camera to look through";
 
 const worlds: SceneViewTestWorld[] = [];
 
@@ -28,10 +29,11 @@ afterEach(() => {
     for (const world of worlds.splice(0)) world.dispose();
 });
 
-async function opened() {
+async function opened(viewProblemOrNone?: string) {
     const scene = new SceneViewTestWorld(new MemoryPlatform());
     worlds.push(scene);
     const editorWorld = new FakeSceneWorld();
+    editorWorld.viewProblemOrNone = viewProblemOrNone;
     const box = editorWorld.addInspected("box", [{typeName: "LocalPosition", fields: {xyz: [0, 0, 0]}}]);
     const session = new FakeProjectWorldSession("pixels");
     session.editorSession = editorSessionOf({client: editorWorld.client, events: scene.project.workspaceHost.events}, {files: FILES, project: PROJECT}, {sceneFrames: session.sceneViews.frameInfo});
@@ -56,6 +58,16 @@ describe("the editor app's Scene view", () => {
         expect(scene.component(scene.view, UiWorldView).source).toBe(frames);
         expect(scene.bound?.area).not.toBeUndefined();
         expect(scene.bound?.controller.active).toBe(true);
+    });
+
+    test("says at its bottom edge why it can't show the scene, until a frame arrives", async () => {
+        const {scene, showFrame} = await opened(NO_CAMERA_PROBLEM);
+        const shown = (): boolean => scene.world.entityManager.isEnabled(scene.problem);
+        const view = scene.component(scene.view, UiRect), problem = scene.component(scene.problem, UiRect);
+        expect([shown(), scene.component(scene.problem, UiText).text]).toEqual([true, NO_CAMERA_PROBLEM]);
+        expect([problem.x, problem.y + problem.height]).toEqual([view.x, view.y + view.height]);
+        await showFrame();
+        expect(shown()).toBe(false);
     });
 
     test("draws at the project's pixel scale", async () => {

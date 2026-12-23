@@ -83,8 +83,9 @@ export class SceneViewController {
         return this.overlayInfo.info;
     }
 
-    public get problem(): string | undefined {
-        return this.overlayInfo.problem;
+    public get shownProblem(): string | undefined {
+        const problem = this.overlayInfo.problem;
+        return problem !== undefined && this.active && this.overlay() === undefined ? problem : undefined;
     }
 
     public get active(): boolean {

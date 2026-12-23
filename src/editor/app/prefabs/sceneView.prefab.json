@@ -30,6 +30,28 @@
           "view": "scene"
         }
       }
+    },
+    {
+      "id": 2,
+      "name": "sceneViewProblem",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiOffset": {
+          "anchorY": 1
+        },
+        "UiText": {
+          "text": "",
+          "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppSceneProblem": {}
+      }
     }
   ]
 }
