@@ -23,7 +23,7 @@ export function edges(left: number, top: number, right: number, bottom: number):
 
 export function drawListOf(draw: (list: UiDrawList) => void, scale: number = UNSCALED, painterOrNone?: UiFontTextPainter): UiDrawList {
     const list = new UiDrawList();
-    if (painterOrNone !== undefined) list.textMetrics = new UiFontTextMetrics(painterOrNone.face, painterOrNone);
+    if (painterOrNone !== undefined) list.textMetrics = new UiFontTextMetrics(painterOrNone);
     list.clear();
     list.beginRoot(scale);
     list.clipTo(0, 0, FAR_AWAY_UNITS, FAR_AWAY_UNITS);

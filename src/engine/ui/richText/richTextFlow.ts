@@ -4,7 +4,7 @@ import {storeCodePoints} from "../text/codePoints";
 import {glyphColumnsOf} from "../text/textColumns";
 import type {TextExtent} from "../text/textColumns";
 import type {UiTextMetrics} from "../text/textMetrics";
-import {UI_RICH_TEXT_FONTS} from "./uiRichTextSpan";
+import {richTextFaceOf, UI_RICH_TEXT_FONTS} from "./uiRichTextSpan";
 import type {UiRichTextSpan} from "./uiRichTextSpan";
 
 export const NO_LINK = -1;
@@ -98,8 +98,8 @@ export class RichTextFlow implements FlexFormattedText {
     }
 
     public advanceOf(glyph: number, span: number, metrics: UiTextMetrics): number {
-        const codePoint = this._codePoints[glyph];
-        return this.spans[span].font === UI_RICH_TEXT_FONTS.code ? glyphColumnsOf(codePoint) : metrics.advanceOf(codePoint);
+        const codePoint = this._codePoints[glyph], shown = this.spans[span];
+        return shown.font === UI_RICH_TEXT_FONTS.code ? glyphColumnsOf(codePoint) : metrics.advanceOf(codePoint, richTextFaceOf(shown));
     }
 
     public extentWith(metrics: UiTextMetrics): TextExtent {

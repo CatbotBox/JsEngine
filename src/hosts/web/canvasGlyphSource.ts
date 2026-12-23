@@ -56,6 +56,10 @@ export class CanvasGlyphSource implements GlyphSource {
         return mask;
     }
 
+    public withFamily(family: string): CanvasGlyphSource {
+        return new CanvasGlyphSource(this.createContext, family);
+    }
+
     private sizedGlyphs(widthPx: number, heightPx: number): SizedGlyphs {
         const sizeKey = glyphSizeKey(widthPx, heightPx);
         let glyphs = this._glyphsBySize.get(sizeKey);

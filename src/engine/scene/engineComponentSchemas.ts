@@ -1,5 +1,6 @@
 import * as tweenSchemas from "../animation/tweenSchemas";
 import {EASE_CURVE_ASSET_TYPE_ENTRY} from "../animation/easeCurveAssetType";
+import {FONT_FILE_ASSET_TYPE_ENTRY} from "../assets/fontFile";
 import {TEXT_FILE_ASSET_TYPE_ENTRY} from "../assets/textFile";
 import {FLY_CAMERA_SCHEMA_ENTRY, PAN_CAMERA_SCHEMA_ENTRY} from "../cameraControllers/schemas";
 import {FRAME_LOOP_SETTINGS_SCHEMA_ENTRY} from "../core/schemas";
@@ -74,6 +75,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     tweenSchemas.TWEEN_SPRITE_OPACITY_SCHEMA_ENTRY,
     EASE_CURVE_ASSET_TYPE_ENTRY,
     TEXT_FILE_ASSET_TYPE_ENTRY,
+    FONT_FILE_ASSET_TYPE_ENTRY,
     tweenSchemas.TWEEN_POSITION_CURVE_SCHEMA_ENTRY,
     tweenSchemas.TWEEN_SCALE_CURVE_SCHEMA_ENTRY,
     tweenSchemas.TWEEN_ROTATION_CURVE_SCHEMA_ENTRY,

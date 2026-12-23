@@ -239,4 +239,10 @@ describe("reachable engine system lists", () => {
         expect(lists({gamepadAxes: [{axis: "LeftX", direction: "Negative", threshold: HALF_DEFLECTION}]})).toEqual(["GAMEPAD", "GAMEPAD"]);
         expect(lists({gamepadButtons: [], gamepadAxes: []})).toEqual(["", ""]);
     });
+
+    test("a bound UiFonts asset brings its schema and the font file type, which no other project gets", () => {
+        const fontEntries = (manifest: object) => schemaEntries({}, manifest).filter(entry => entry.includes("FONT"));
+        expect(fontEntries({name: "Typeset", resources: [{type: "UiFonts", path: DATA_ASSET_FILE}]}).sort()).toEqual(["FONT_FILE_ASSET_TYPE_ENTRY", "UI_FONTS_SCHEMA_ENTRY"]);
+        expect(fontEntries({name: "Plain", keep: ["UiText", "UiRichText"]})).toEqual([]);
+    });
 });

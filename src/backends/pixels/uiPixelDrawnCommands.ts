@@ -72,6 +72,7 @@ export class UiPixelDrawnCommands {
     private _scales: Float64Array = new Float64Array(0);
     private _geometry: Float64Array = new Float64Array(0);
     private _borders: Uint8Array = new Uint8Array(0);
+    private _faces: Uint8Array = new Uint8Array(0);
     private _cornerRadii: Float64Array = new Float64Array(0);
     private _tints: Int32Array = new Int32Array(0);
     private _opacities: Float64Array = new Float64Array(0);
@@ -104,6 +105,7 @@ export class UiPixelDrawnCommands {
             this._colors[command] = list.colors[command];
             this._scales[command] = list.slotScales[list.scaleSlots[command]];
             this._borders[command] = list.borders[command];
+            this._faces[command] = list.faces[command];
             this._cornerRadii[command] = list.cornerRadii[command];
             this._tints[command] = list.tints[command];
             this._opacities[command] = list.opacities[command];
@@ -202,7 +204,7 @@ export class UiPixelDrawnCommands {
         if (kind !== this._kinds[old] || list.colors[fresh] !== this._colors[old] || list.slotScales[list.scaleSlots[fresh]] !== this._scales[old]) return false;
         const freshBase = fresh * UI_DRAW_FLOATS, oldBase = old * UI_DRAW_FLOATS, geometry = list.geometry;
         for (let float = 0; float < UI_DRAW_FLOATS; float++) if (geometry[freshBase + float] !== this._geometry[oldBase + float]) return false;
-        if (list.borders[fresh] !== this._borders[old] || list.cornerRadii[fresh] !== this._cornerRadii[old]) return false;
+        if (list.borders[fresh] !== this._borders[old] || list.faces[fresh] !== this._faces[old] || list.cornerRadii[fresh] !== this._cornerRadii[old]) return false;
         if (list.tints[fresh] !== this._tints[old] || list.opacities[fresh] !== this._opacities[old] || list.images[fresh] !== this._images[old]) return false;
         const painter = list.painters[fresh];
         if (painter !== this._painters[old]) return false;
@@ -257,6 +259,7 @@ export class UiPixelDrawnCommands {
         this._scales = grownFloat64(this._scales, count);
         this._geometry = grownFloat64(this._geometry, count * UI_DRAW_FLOATS);
         this._borders = grownUint8(this._borders, count);
+        this._faces = grownUint8(this._faces, count);
         this._cornerRadii = grownFloat64(this._cornerRadii, count);
         this._tints = grownInt32(this._tints, count);
         this._opacities = grownFloat64(this._opacities, count);
