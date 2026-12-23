@@ -176,6 +176,7 @@ export type {ListSelection, SelectableRows, SelectionModifiers} from "./selectio
 export {UiList, DEFAULT_LIST_OVERSCAN_ROWS, DEFAULT_LIST_ROW_HEIGHT_UNITS, UI_LIST_SELECTION_MODES} from "./list/uiList";
 export type {UiListSelectionMode} from "./list/uiList";
 export {UiListRow} from "./list/uiListRow";
+export {listRowUnder} from "./list/uiListRowUnder";
 export {UiListSpacer} from "./list/uiListSpacer";
 export {UiListSelection, includesRow, NO_LIST_ROWS} from "./list/uiListSelection";
 export {UiListState} from "./list/uiListState";
