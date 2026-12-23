@@ -50,7 +50,7 @@ export function emptyLevelCounts(): Record<EditorConsoleLevel, number> {
     return {log: 0, info: 0, warn: 0, error: 0, debug: 0};
 }
 
-export function countByLevel(entries: readonly ConsoleEntry[]): ConsoleLevelCounts {
+function countByLevel(entries: readonly ConsoleEntry[]): ConsoleLevelCounts {
     const counts = emptyLevelCounts();
     for (const entry of entries) counts[entry.level]++;
     return counts;
@@ -61,7 +61,7 @@ function searchMatcher(search: string): (entry: ConsoleEntry) => boolean {
     return entry => needle.length === 0 || entry.text.toLowerCase().includes(needle);
 }
 
-export function filterConsoleEntries(entries: readonly ConsoleEntry[], filter: ConsoleFilter): ConsoleEntry[] {
+function filterConsoleEntries(entries: readonly ConsoleEntry[], filter: ConsoleFilter): ConsoleEntry[] {
     const matches = searchMatcher(filter.search);
     return entries.filter(entry => filter.levels.has(entry.level) && matches(entry));
 }

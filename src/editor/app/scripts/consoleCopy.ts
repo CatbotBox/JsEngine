@@ -9,7 +9,7 @@ import {EditorAppConsoleListSystem} from "./consoleList";
 import {EditorAppConsolePanel} from "./consolePanelState";
 import {EditorAppSystem} from "./editorAppSystem";
 
-export const CONSOLE_COPY_SHORTCUT = "console.copy";
+const CONSOLE_COPY_SHORTCUT = "console.copy";
 
 const NO_COPY_TEXT = "";
 const NO_LINES_VERSION = -1;

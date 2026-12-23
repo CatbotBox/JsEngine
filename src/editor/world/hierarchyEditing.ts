@@ -9,7 +9,7 @@ import {LocalToWorld} from "../../engine/translation/localToWorld";
 import {nearlyEqual} from "../../engine/translation/nearlyEqualTransforms";
 import {ReadonlyVec3, ReadonlyVec4, Vec, Vec16, Vec3, Vec4} from "../../engine/math/types/vec";
 import {setSceneRootOrder, untrackedComponentOf} from "../../engine/scene";
-import {isSceneEntityHandle, parentOf, requireSceneEntity, sceneRoots, siblingIndexOf} from "./entityInspection";
+import {isSceneEntityHandle, parentOf, requireSceneEntity, sceneRoots} from "./entityInspection";
 
 const IDENTITY_ROTATION: ReadonlyVec4 = Vec.alloc4(0, 0, 0, 1);
 const UNIT_SCALE: ReadonlyVec3 = Vec.alloc3(1, 1, 1);
