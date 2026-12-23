@@ -223,7 +223,7 @@ describe("mains generator host features", () => {
     const HOST_COMMAND_LINES = [`import {installPageHostCommands} from "@jsengine/hosts/web/worker/hostCommands";`, "    installPageHostCommands(world, page);"];
     const UI_FONT_LINES = [`import {installDefaultUiFontText} from "@jsengine/engine/ui/font";`, "    installDefaultUiFontText(world);"];
     const FEATURE_NAMES = [
-        "webAudioPageFeature", "GAMEPAD_PAGE_FEATURE", "TOUCH_CONTROLS_PAGE_FEATURE", "installPageHostCommands", "installNetworkClient", "installLaunchParameters",
+        "webAudioPageFeature", "GAMEPAD_PAGE_FEATURE", "TOUCH_CONTROLS_PAGE_FEATURE", "WINDOW_PAGE_FEATURE", "installPageHostCommands", "installNetworkClient", "installLaunchParameters",
         "installSaveData", "installDevicePixelRatio", "installDefaultUiFontText", "installLocalGameServer", "lanIpv4Addresses",
     ];
 
