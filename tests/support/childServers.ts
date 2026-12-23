@@ -11,6 +11,10 @@ export function bunExecutable(): string {
     return typeof Bun !== "undefined" ? process.execPath : BUN_EXECUTABLE_ON_PATH;
 }
 
+export function nodeCommandFor(script: string): readonly [string, ...string[]] {
+    return ["node", "-r", "ts-node/register/transpile-only", script];
+}
+
 export function printedPort(child: ChildProcess, line: RegExp, timeoutMs: number): Promise<number | undefined> {
     return new Promise(resolve => {
         let output = "";

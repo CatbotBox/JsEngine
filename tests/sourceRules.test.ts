@@ -14,8 +14,8 @@ const TYPESCRIPT_EXTENSION = ".ts";
 const TEST_SUFFIX = ".test.ts";
 const BUILD_OUTPUT_DIRECTORIES = new Set(["dist", "dist-prod", "node_modules"]);
 
-const NODE_API_USE = /require\("(fs|path|os|zlib|worker_threads|util|readline)"\)|from "(node:)?(fs|path|os|zlib|worker_threads|util|perf_hooks|timers|readline)"|process\.(stdout|stdin|env)/;
-const NODE_API_HOSTS = ["src/hosts/terminal/", "src/hosts/desktop/", "src/editor/desktop/", "src/toolchain/"];
+const NODE_API_USE = /require\("(fs|path|os|zlib|worker_threads|util|readline|http|https|net|crypto|stream)"\)|from "(node:)?(fs|path|os|zlib|worker_threads|util|perf_hooks|timers|readline|http|https|net|crypto|stream)"|process\.(stdout|stdin|env)/;
+const NODE_API_HOSTS = ["src/hosts/terminal/", "src/hosts/desktop/", "src/hosts/server/", "src/editor/desktop/", "src/toolchain/"];
 
 const BUN_TEST_IMPORT = /from\s+["']bun:test["']|require\(\s*["']bun:test["']\s*\)/;
 const HARNESS = path.join(SRC, "engine", "testing", "harness.ts");
@@ -53,7 +53,7 @@ const ALLOWED_LAYERS: Readonly<Record<string, readonly string[]>> = {
     [EDITOR_MODEL]: EDITOR_MODEL_IMPORTS,
     "editor": ["engine", ...BACKENDS, "editor project", EDITOR_PROTOCOL, EDITOR_MODEL, "editor"],
     "editor launch": ["engine", ...BACKENDS, "hosts/web", "editor project", EDITOR_PROTOCOL, EDITOR_MODEL, "editor", "editor launch"],
-    "editor desktop": ["engine", ...BACKENDS, "editor project", "hosts/desktop", "editor desktop"],
+    "editor desktop": ["engine", ...BACKENDS, "editor project", "hosts/desktop", "hosts/server", "editor desktop"],
     [EDITOR_APP]: EDITOR_APP_IMPORTS,
     "editor app backend cells": ["engine", "backends/cells", EDITOR_APP, "editor app backend cells"],
     "editor app backend pixels": ["engine", "backends/pixels", EDITOR_APP, "editor app backend pixels"],
@@ -300,7 +300,7 @@ function editorAppRelativeImportsOutsideTheEditor(): string[] {
 }
 
 describe("source rules", () => {
-    test("only src/hosts/terminal, src/hosts/desktop, src/editor/desktop and src/toolchain touch node APIs among the non-test files under src/", () => {
+    test("only src/hosts/terminal, src/hosts/desktop, src/hosts/server, src/editor/desktop and src/toolchain touch node APIs among the non-test files under src/", () => {
         const sourceFiles = typeScriptFilesUnder(SRC).filter(file => !file.endsWith(TEST_SUFFIX));
         const isNodeHost = (file: string) => NODE_API_HOSTS.some(host => fromRoot(file).startsWith(host));
         expect(linesMatching(sourceFiles.filter(file => !isNodeHost(file)), NODE_API_USE)).toEqual([]);

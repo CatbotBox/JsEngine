@@ -7,15 +7,16 @@ import {UiOffset, UiText} from "@jsengine/engine/ui";
 import {ShopSalePopup} from "./components";
 import {CONFIG_FILE} from "./configFile";
 import {flySprite, puffAt, Puff} from "./effects";
+import {listPriceOf} from "./goods";
 import {ShopConfig} from "../generated/config";
+import type {GoodsCount} from "../generated/config";
 
 const SALE_POPUP_PREFAB_FIELD = "salePopupPrefab";
-const NONE = 0;
 const PLAIN_SALE = false;
 const GREAT_SALE = true;
 
-export function isGreatSale(config: ShopConfig, item: number, priceGold: number): boolean {
-    return priceGold >= (config.items[item]?.price ?? NONE) * config.salePopup.greatPriceFactor;
+export function isGreatSale(config: ShopConfig, goods: readonly GoodsCount[], priceGold: number): boolean {
+    return priceGold >= listPriceOf(config, goods) * config.salePopup.greatPriceFactor;
 }
 
 function popUp(world: World, text: string, durationMs: number, great: boolean): UiText {

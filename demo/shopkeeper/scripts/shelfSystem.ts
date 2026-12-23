@@ -8,10 +8,10 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {Customer, CustomerMood, ShelfItem, ShopUi, ShopUpgradeDecor} from "./components";
 import {ShopCustomerSystem} from "./customerSystem";
 import {flySprite} from "./effects";
+import {countOf, stockOf} from "./goods";
 import {ShopActionSystem} from "./shopActionSystem";
-import {stockOf} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
-import {ownsUpgrade} from "./shopUpgrades";
+import {isUpgradeInUse} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 import type {UnitsOffset} from "../generated/config";
 
@@ -19,8 +19,10 @@ const SHOP_UI = {shopUi: ShopUi};
 const SHELF_ITEMS = {read: {shelfItem: ShelfItem, position: LocalPosition}, write: {sprite: Sprite}};
 const DECOR = {read: {decor: ShopUpgradeDecor, position: LocalPosition}, write: {sprite: Sprite}};
 const CUSTOMERS = {read: {customer: Customer, position: LocalPosition}};
+const SHUT_PHASES: readonly ShopPhase[] = [ShopPhase.DayOver, ShopPhase.Morning];
 const SHOWN = 1;
 const HIDDEN = 0;
+const NONE = 0;
 
 interface RestingPlace {
     readonly x: number;
@@ -70,10 +72,10 @@ export class ShopShelfSystem extends ShopSystem {
     }
 
     private showDecor(state: ShopState, opening: boolean): void {
-        const {decorDropUnits, decorDropMs} = this.world.resources.get(ShopConfig).effects;
+        const config = this.world.resources.get(ShopConfig), {decorDropUnits, decorDropMs} = config.effects;
         this._decor.stream(DECOR, ENTITIES_INCLUDING_DISABLED).consume(({entity, decor, position, sprite}) => {
-            const place = this.restingPlaceOf(entity, position), opacity = ownsUpgrade(state, decor.upgrade) ? SHOWN : HIDDEN;
-            const waitsForMorning = !opening && opacity === SHOWN && state.phase === ShopPhase.DayOver;
+            const place = this.restingPlaceOf(entity, position), opacity = isUpgradeInUse(config, state, decor.upgrade) ? SHOWN : HIDDEN;
+            const waitsForMorning = !opening && opacity === SHOWN && SHUT_PHASES.includes(state.phase);
             if (sprite.opacity === opacity || waitsForMorning) return Unchanged;
             sprite.opacity = opacity;
             if (!opening && opacity === SHOWN) this.drop(entity, place, decorDropUnits, decorDropMs, Ease.BounceOut);
@@ -94,9 +96,9 @@ export class ShopShelfSystem extends ShopSystem {
     }
 
     private handToBuyer(item: number, image: SpriteImage | undefined, from: UnitsOffset): void {
-        const {walkUnitsPerSecond, effects: {soldFlyMs}} = this.world.resources.get(ShopConfig);
+        const {walkUnitsPerSecond, effects: {soldFlyMs}} = this.world.resources.get(ShopConfig), goods = this.world.resources.get(ShopState).customer?.visit.goods ?? [];
         this._customers.stream(CUSTOMERS, ENTITIES_INCLUDING_DISABLED).consume(({customer, position}) => {
-            if (customer.mood !== CustomerMood.Happy || customer.item !== item) return;
+            if (customer.mood !== CustomerMood.Happy || countOf(goods, item) === NONE) return;
             const walkedUnits = walkUnitsPerSecond * soldFlyMs / MS_PER_SECOND;
             flySprite(this.world, {image, from, to: {x: position.x - walkedUnits, y: position.y}, flyMs: soldFlyMs, ease: Ease.QuadInOut});
         });

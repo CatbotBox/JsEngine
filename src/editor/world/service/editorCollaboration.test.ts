@@ -2,13 +2,14 @@ import {afterEach, describe, expect, test} from "../../../engine/testing/harness
 import {Component, Resource} from "../../../engine/core";
 import type {Entity} from "../../../engine/core";
 import {NULL_ENTITY} from "../../../engine/core/entity";
+import type {NetworkLinkSettings} from "../../../engine/network";
 import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
 import {componentSchema, parseSceneDocument, resourceSchema} from "../../../engine/scene";
 import type {SceneEntityRecord} from "../../../engine/scene";
-import {MemoryCollabLink} from "../../project/collabChannels";
 import {CollabRole, MAX_CHAT_TEXT_LENGTH, SESSION_EDITORS_EVENT} from "../../project/collabProtocol";
 import type {CollabEditorsEvent} from "../../project/collabProtocol";
-import {CollabRoom} from "../../project/collabRoom";
+import {CollabRoom, GUEST_EDITS_REFUSED, LOST_MEMBERS_REJOIN_TIME_MS} from "../../project/collabRoom";
+import {CollabTestLink, TEST_SESSION_URL} from "../../project/collabTestLink";
 import {HttpProjectFileSystem} from "../../project/httpProjectFileSystem";
 import {projectApiUrl} from "../../project/projectServerApi";
 import {ServerEventStream} from "../../project/serverEvents";
@@ -42,6 +43,10 @@ const EVENT_RETRY_DELAY_MS = 5;
 const QUIET_TIMEOUT_MS = 5_000;
 const QUIET_POLL_MS = 5;
 const QUIET_ROUNDS = 3;
+const START_MS = 1_700_000_000_000;
+const ONE_EDIT_PER_PART = 1;
+const MOVES = 5;
+const QUICK_TIMEOUT: NetworkLinkSettings = {maxMessageBytes: 1024 * 1024, pingIntervalMs: 50, timeoutMs: 500};
 const POSITION = "LocalPosition";
 const XYZ = "xyz";
 
@@ -52,7 +57,7 @@ interface Client {
     readonly harnessed: Harnessed;
     readonly workspace: EditorWorkspace;
     readonly session: CollabSession;
-    readonly link: MemoryCollabLink;
+    readonly link: CollabTestLink;
     readonly prompts: RecordingEditorPrompts;
     readonly storage: MemoryEditorStorage;
     readonly requestedOps: EditorOp[];
@@ -61,6 +66,8 @@ interface Client {
 interface JoinOptions {
     readonly presence?: CollabPresenceSource;
     readonly role?: CollabRole;
+    readonly grantedRole?: CollabRole;
+    readonly linkSettings?: NetworkLinkSettings;
 }
 
 class Weather extends Resource {
@@ -118,7 +125,7 @@ async function join(server: FakeProjectServer, room: CollabRoom, name: string, o
         },
     });
     const role = options.role ?? CollabRole.Editor;
-    const link = new MemoryCollabLink(room, {role});
+    const link = new CollabTestLink(room, {role: options.grantedRole ?? role});
     const requestedOps: EditorOp[] = [];
     const forward = harnessed.client.request.bind(harnessed.client);
     function counted<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
@@ -128,7 +135,7 @@ async function join(server: FakeProjectServer, room: CollabRoom, name: string, o
     harnessed.client.request = counted;
     let attached: CollabSession | undefined;
     const presence = options.presence;
-    const collaboration: WorkspaceCollaborationFactory = {attach: workspace => attached = new CollabSession(workspace, presence === undefined ? {open: link.open, name} : {open: link.open, name, presence})};
+    const collaboration: WorkspaceCollaborationFactory = {attach: workspace => attached = new CollabSession(workspace, {transport: link, url: TEST_SESSION_URL, linkSettings: options.linkSettings, name, ...(presence === undefined ? {} : {presence})})};
     const prompts = new RecordingEditorPrompts();
     const storage = new MemoryEditorStorage();
     const workspace = workspaceOver(harnessed, {files, startScene: LEVEL_PATH, storage, prompts}, {collaboration, role});
@@ -265,14 +272,14 @@ describe("collaborative editing over one room", () => {
 
     test("concurrent edits of the same field end in server order and the editors converge", async () => {
         const {a, b} = await twoClients();
-        a.link.hold();
-        b.link.hold();
+        a.link.holdWhatTheRoomSends();
+        b.link.holdWhatTheRoomSends();
         await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
         await moveTo(a, "Lamp", [9, 9, 0]);
         await b.workspace.rename(await entityNamed(b, "Door"), "Portal");
         await moveTo(b, "Level", [0, 5, 0]);
-        a.link.release();
-        b.link.release();
+        a.link.releaseWhatTheRoomSent();
+        b.link.releaseWhatTheRoomSent();
         await expectConverged([a, b]);
         expect(await namesIn(a)).toEqual(["Level", "Portal", "Lamp"]);
         expect(await positionOf(b, "Lamp")).toEqual([9, 9, 0]);
@@ -285,13 +292,13 @@ describe("collaborative editing over one room", () => {
         await a.workspace.createEmpty(null);
         await b.workspace.createEmpty(null);
         await expectConverged([a, b]);
-        a.link.hold();
-        b.link.hold();
+        a.link.holdWhatTheRoomSends();
+        b.link.holdWhatTheRoomSends();
         await a.workspace.createEmpty(null);
         await b.workspace.createEmpty(null);
         await a.workspace.createEmpty(await entityNamed(a, "Level"));
-        a.link.release();
-        b.link.release();
+        a.link.releaseWhatTheRoomSent();
+        b.link.releaseWhatTheRoomSent();
         await expectConverged([a, b]);
         const recordIds = (await summaries(a)).map(summary => summary.recordId);
         expect(recordIds.length).toBe(8);
@@ -301,24 +308,24 @@ describe("collaborative editing over one room", () => {
 
     test("a reparent stamped before a destroy of the new parent loses the moved entity everywhere", async () => {
         const {a, b} = await twoClients();
-        a.link.hold();
-        b.link.hold();
+        a.link.holdWhatTheRoomSends();
+        b.link.holdWhatTheRoomSends();
         await a.workspace.reparent([await entityNamed(a, "Lamp")], {parent: await entityNamed(a, "Door"), before: null});
         await b.workspace.destroy([await entityNamed(b, "Door")]);
-        a.link.release();
-        b.link.release();
+        a.link.releaseWhatTheRoomSent();
+        b.link.releaseWhatTheRoomSent();
         await expectConverged([a, b]);
         expect(await namesIn(a)).toEqual(["Level"]);
     });
 
     test("a reparent stamped after a destroy of the new parent is dropped with a notice and the entity stays", async () => {
         const {a, b} = await twoClients();
-        a.link.hold();
-        b.link.hold();
+        a.link.holdWhatTheRoomSends();
+        b.link.holdWhatTheRoomSends();
         await b.workspace.destroy([await entityNamed(b, "Door")]);
         await a.workspace.reparent([await entityNamed(a, "Lamp")], {parent: await entityNamed(a, "Door"), before: null});
-        a.link.release();
-        b.link.release();
+        a.link.releaseWhatTheRoomSent();
+        b.link.releaseWhatTheRoomSent();
         await expectConverged([a, b]);
         expect(await namesIn(b)).toEqual(["Level", "Lamp"]);
         expect(a.workspace.consoleLog.entries.some(entry => entry.text.includes("no longer exist"))).toBe(true);
@@ -729,6 +736,136 @@ describe("per-user undo, relayed gaps, rejoin, display names and solo editing", 
         await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
         await expectConverged([a, b]);
         expect(await namesIn(a)).toEqual(["Level", "Torch", DEFAULT_ENTITY_NAME]);
+    });
+});
+
+describe("sharing over connections that fail", () => {
+    test("an editor the room loses to its timeout rejoins by itself, and its edits before, during and after are neither lost nor applied twice", async () => {
+        const server = sharedProject(), room = new CollabRoom({linkSettings: QUICK_TIMEOUT});
+        const a = await join(server, room, "Ana", {linkSettings: QUICK_TIMEOUT}), b = await join(server, room, "Ben", {linkSettings: QUICK_TIMEOUT});
+        await a.workspace.createEmpty(null);
+        await quiet([a, b]);
+        const logged = room.loggedOperationCount(LEVEL_PATH);
+        a.link.goSilent();
+        await a.workspace.createEmpty(null);
+        await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+        expect([a.session.joined, room.loggedOperationCount(LEVEL_PATH)]).toEqual([true, logged]);
+        expect(await waitFor(() => a.session.rejoining)).toBe(true);
+        await moveTo(a, "Lamp", [6, 0, 0]);
+        await moveTo(b, "Level", [0, 5, 0]);
+        expect(await waitFor(() => a.session.joined, REJOIN_TIMEOUT_MS)).toBe(true);
+        await expectConverged([a, b]);
+        expect([await namesIn(b), await positionOf(b, "Lamp"), await positionOf(a, "Level")]).toEqual([["Level", "Gate", "Lamp", DEFAULT_ENTITY_NAME, DEFAULT_ENTITY_NAME], [6, 0, 0], [0, 5, 0]]);
+        expect([room.loggedOperationCount(LEVEL_PATH) - logged, room.memberCount]).toEqual([4, 2]);
+    });
+
+    test("an edit on its way when the connection drops counts once, whether it never arrived, arrived unanswered or arrives late", async () => {
+        const {room, a, b} = await twoClients();
+        a.link.holdWhatTheClientSends();
+        await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+        const deliverLate = a.link.dropWithEditsUnderWay();
+        expect(await waitFor(() => a.session.rejoining)).toBe(true);
+        expect(await waitFor(() => a.session.joined, REJOIN_TIMEOUT_MS)).toBe(true);
+        await quiet([a, b]);
+        deliverLate();
+        await expectConverged([a, b]);
+        expect([room.loggedOperationCount(LEVEL_PATH), room.memberCount, await namesIn(b)]).toEqual([1, 2, ["Level", "Gate", "Lamp"]]);
+        a.link.holdWhatTheRoomSends();
+        await a.workspace.rename(await entityNamed(a, "Lamp"), "Torch");
+        expect(await waitFor(() => room.loggedOperationCount(LEVEL_PATH) === 2)).toBe(true);
+        a.link.drop();
+        expect(await waitFor(() => a.session.rejoining)).toBe(true);
+        a.link.releaseWhatTheRoomSent();
+        expect(await waitFor(() => a.session.joined, REJOIN_TIMEOUT_MS)).toBe(true);
+        await expectConverged([a, b]);
+        expect([room.loggedOperationCount(LEVEL_PATH), await namesIn(b)]).toEqual([2, ["Level", "Gate", "Torch"]]);
+    });
+
+    test("an editor that joins during a long replay sees no edit from after it before the replay is complete, and keeps its own", async () => {
+        const server = sharedProject(), room = new CollabRoom({replayPartBytes: ONE_EDIT_PER_PART});
+        const a = await join(server, room, "Ana"), b = await join(server, room, "Ben");
+        const seen: string[] = [];
+        const look = async (): Promise<void> => {
+            const shown = JSON.stringify([await positionOf(b, "Lamp"), (await namesIn(b)).includes("Cave")]);
+            if (seen[seen.length - 1] !== shown) seen.push(shown);
+        };
+        await look();
+        b.link.unreachable = true;
+        b.link.drop();
+        expect(await waitFor(() => b.session.rejoining)).toBe(true);
+        for (let step = 1; step <= MOVES; step++) await moveTo(a, "Lamp", [step, 0, 0]);
+        b.link.holdWhatTheRoomSends();
+        b.link.unreachable = false;
+        let passed = 0;
+        const deadline = performance.now() + REJOIN_TIMEOUT_MS;
+        while (!(b.session.joined && b.session.idle) && performance.now() < deadline) {
+            b.link.passOneOfWhatTheRoomSent();
+            await sleep(QUIET_POLL_MS);
+            await flushed(b);
+            await look();
+            if (!b.session.joined || ++passed !== MOVES) continue;
+            await a.workspace.rename(await entityNamed(a, "Level"), "Cave");
+            await moveTo(a, "Lamp", [9, 9, 9]);
+            await b.workspace.rename(await entityNamed(b, "Door"), "Gate");
+        }
+        b.link.releaseWhatTheRoomSent();
+        await expectConverged([a, b]);
+        expect(passed > MOVES).toBe(true);
+        expect(seen).toEqual(["[[4,2,0],false]", "[[9,9,9],true]"]);
+        expect([await namesIn(a), room.loggedOperationCount(LEVEL_PATH)]).toEqual([["Cave", "Gate", "Lamp"], MOVES + 3]);
+    });
+
+    test("unsaved edits of an editor who was alone when its connection dropped reach whoever joins later, however long it was away", async () => {
+        for (const [awayMs, sharedEdits] of [[0, 3], [LOST_MEMBERS_REJOIN_TIME_MS, 4]]) {
+            let nowMs = START_MS;
+            const server = sharedProject(), room = new CollabRoom({nowMs: () => nowMs});
+            const a = await join(server, room, "Ana");
+            await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+            await a.workspace.createEmpty(null);
+            await quiet([a]);
+            await dropUntilReconnected(a, async () => {
+                await moveTo(a, "Lamp", [6, 0, 0]);
+                nowMs += awayMs;
+            });
+            await quiet([a]);
+            const b = await join(server, room, "Ben");
+            await expectConverged([a, b]);
+            expect([awayMs, await namesIn(b), await positionOf(b, "Lamp"), room.loggedOperationCount(LEVEL_PATH)]).toEqual([awayMs, ["Level", "Gate", "Lamp", DEFAULT_ENTITY_NAME], [6, 0, 0], sharedEdits]);
+            await b.workspace.createEmpty(null);
+            await quiet([a, b]);
+            await a.workspace.createEmpty(null);
+            await expectConverged([a, b]);
+            const recordIds = (await summaries(a)).map(summary => summary.recordId);
+            expect([recordIds.length, new Set(recordIds).size]).toEqual([6, 6]);
+        }
+    });
+
+    test("editors whose project server started again share their unsaved edits anew, once each, also with whoever joins later", async () => {
+        const {server, a, b} = await twoClients();
+        await a.workspace.createEmpty(null);
+        await b.workspace.rename(await entityNamed(b, "Door"), "Gate");
+        await quiet([a, b]);
+        const restarted = new CollabRoom();
+        for (const client of [b, a]) await dropUntilReconnected(client, async () => {
+            client.link.room = restarted;
+        });
+        await expectConverged([a, b]);
+        const c = await join(server, restarted, "Cleo");
+        await expectConverged([a, b, c]);
+        expect(await namesIn(c)).toEqual(["Level", "Gate", "Lamp", DEFAULT_ENTITY_NAME]);
+        await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+        await expectConverged([a, b, c]);
+        expect(await namesIn(a)).toEqual(["Level", "Gate", "Torch", DEFAULT_ENTITY_NAME]);
+    });
+
+    test("a guest whose editor was changed to let it edit is still a guest to the room", async () => {
+        const server = sharedProject(), room = new CollabRoom();
+        const a = await join(server, room, "Ana"), mallory = await join(server, room, "Mallory", {grantedRole: CollabRole.Guest});
+        expect([mallory.workspace.readOnly, a.session.members.map(member => member.role)]).toEqual([false, ["editor", "guest"]]);
+        await mallory.workspace.rename(await entityNamed(mallory, "Door"), "Hacked");
+        expect(await waitFor(() => noticed(mallory, GUEST_EDITS_REFUSED))).toBe(true);
+        await quiet([a]);
+        expect([await namesIn(a), room.loggedOperationCount(LEVEL_PATH), room.memberCount, mallory.session.joined]).toEqual([["Level", "Door", "Lamp"], 0, 1, false]);
     });
 });
 

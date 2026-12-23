@@ -1,9 +1,19 @@
 import {runWithInheritedStdio} from "./inheritedProcess";
+import {runtimeCommandOf, startFixOf} from "./runtimeCommands";
+import type {GameRuntime} from "./runtimeCommands";
+
+export interface ServerLaunchOptions {
+    readonly runtime: GameRuntime;
+    readonly port?: number;
+}
 
 const PORT_FLAG = "--port";
-const BUN_START_FIX = "check that bun can start";
 
-export async function launchServer(entry: string, port: number | undefined): Promise<number> {
+export function serverCommandFor(entry: string, {runtime, port}: ServerLaunchOptions): string[] {
     const portArguments = port === undefined ? [] : [PORT_FLAG, String(port)];
-    return await runWithInheritedStdio([process.execPath, entry, ...portArguments], BUN_START_FIX);
+    return [...runtimeCommandOf(runtime), entry, ...portArguments];
+}
+
+export async function launchServer(entry: string, options: ServerLaunchOptions): Promise<number> {
+    return await runWithInheritedStdio(serverCommandFor(entry, options), startFixOf(options.runtime));
 }

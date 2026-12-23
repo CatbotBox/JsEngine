@@ -1,18 +1,21 @@
 import type {Random} from "@jsengine/engine/math";
 import {CONFIG_FILE} from "./configFile";
+import {itemNamed, NO_ITEM} from "./goods";
+import {pickedByWeight, pickedOf} from "./picking";
 import {difficultyAt, NOT_LISTED} from "./runOptions";
+import {NO_SPECIAL, specialOn} from "./specialDays";
 import {isItemUnlocked, unlockedItemsOf, upgradeTotalsOf} from "./shopUpgrades";
-import type {DailyEvent, KindWeight, ShopConfig, ShopState} from "../generated/config";
+import {DayNews} from "../generated/config";
+import type {DailyEvent, KindWeight, ShopConfig, ShopPeople, ShopState} from "../generated/config";
 
 export const NO_EVENT = -1;
-export const NO_ITEM = -1;
 
 const NONE = 0;
 const FEWEST_CUSTOMERS = 1;
+const NEXT_DAY = 1;
 const FULL_PRICE = 1;
 const UNCHANGED_WEIGHT = 1;
-const LAST_OFFSET = 1;
-const LEAST_RUSH_EXTRA_GOLD = 1;
+const SPECIAL_VISITORS = 1;
 const NO_KIND_WEIGHTS: readonly KindWeight[] = [];
 
 export function eventOf(config: ShopConfig, state: ShopState): DailyEvent | undefined {
@@ -23,14 +26,15 @@ export function eventNamed(config: ShopConfig, name: string): number {
     return config.dailyEvents.findIndex(event => event.name === name);
 }
 
-export function itemNamed(config: ShopConfig, name: string): number {
-    return config.items.findIndex(item => item.name === name);
-}
-
 export function customersPerDayOf(config: ShopConfig, state: ShopState): number {
     const base = difficultyAt(config, state.difficulty).customersPerDay;
     const eventCustomers = eventOf(config, state)?.customersPerDay ?? NONE;
-    return Math.max(FEWEST_CUSTOMERS, base + upgradeTotalsOf(config, state).customersPerDay + eventCustomers);
+    const {today, rivalCustomers} = state.special, specialVisitors = today === NO_SPECIAL ? NONE : SPECIAL_VISITORS;
+    return Math.max(FEWEST_CUSTOMERS, base + upgradeTotalsOf(config, state).customersPerDay + eventCustomers + rivalCustomers - state.gossipCustomers) + specialVisitors;
+}
+
+export function customersLostToGossip({gossip}: ShopConfig, {today}: ShopState): number {
+    return Math.min(gossip.mostCustomers, Math.floor(today.stormedOut / gossip.stormsPerCustomer));
 }
 
 export function highestPriceFactorOf(config: ShopConfig, state: ShopState, item: number): number {
@@ -48,54 +52,27 @@ export function kindWeightOf(config: ShopConfig, state: ShopState, kind: number)
     return Math.max(NONE, customerKind.weight * factor);
 }
 
-function shortageFractionOf(config: ShopConfig, state: ShopState, item: number): number {
-    return item === state.shortageItem ? eventOf(config, state)?.shortageCostFraction ?? NONE : NONE;
+export function quietNews(): DayNews {
+    return Object.assign(new DayNews(), {event: NO_EVENT, demandItem: NO_ITEM});
 }
 
-export function usualRestockCostOf(config: ShopConfig, state: ShopState, item: number): number {
-    return Math.round((config.items[item]?.cost ?? NONE) * (FULL_PRICE + shortageFractionOf(config, state, item)));
+export function isQuiet({event, demandItem}: Readonly<DayNews>): boolean {
+    return event === NO_EVENT && demandItem === NO_ITEM;
 }
 
-export function isRushOrder(config: ShopConfig, state: ShopState, item: number): boolean {
-    return item !== NO_ITEM && item === state.counterItem && (state.stock[item] ?? NONE) === NONE && config.rush.costFraction > NONE;
+export function rolledNewsFor(config: ShopConfig, people: ShopPeople, state: ShopState, day: number, random: Random): DayNews {
+    const news = quietNews(), unlocked = unlockedItemsOf(config, state);
+    if (day < config.firstEventDay) return news;
+    const event = specialOn(people, state, day) === NO_SPECIAL ? pickedByWeight(config.dailyEvents, ({weight}) => weight, random) : undefined;
+    const named = event?.demandItem === undefined ? NO_ITEM : itemNamed(config, event.demandItem);
+    if (event !== undefined) news.event = config.dailyEvents.indexOf(event);
+    news.demandItem = named !== NO_ITEM && isItemUnlocked(config, state, named) ? named : pickedOf(unlocked, random);
+    return news;
 }
 
-export function restockCostOf(config: ShopConfig, state: ShopState, item: number): number {
-    const usualCost = usualRestockCostOf(config, state, item);
-    if (!isRushOrder(config, state, item)) return usualCost;
-    const rushCost = Math.round(config.items[item].cost * (FULL_PRICE + shortageFractionOf(config, state, item) + config.rush.costFraction));
-    return Math.max(usualCost + LEAST_RUSH_EXTRA_GOLD, rushCost);
-}
-
-function pickedEventOf(config: ShopConfig, random: Random): number {
-    const events = config.dailyEvents;
-    const totalWeight = events.reduce((total, event) => total + Math.max(NONE, event.weight), NONE);
-    let remainingWeight = random.next() * totalWeight;
-    for (let event = 0; event < events.length; event++) {
-        remainingWeight -= Math.max(NONE, events[event].weight);
-        if (remainingWeight < NONE) return event;
-    }
-    return events.length - LAST_OFFSET;
-}
-
-function pickedItemOf(unlocked: readonly number[], random: Random): number {
-    return unlocked.length === NONE ? NO_ITEM : unlocked[random.indexBelow(unlocked.length)];
-}
-
-export function clearDay(state: ShopState): void {
-    state.event = NO_EVENT;
-    state.demandItem = NO_ITEM;
-    state.shortageItem = NO_ITEM;
-}
-
-export function rollDay(config: ShopConfig, state: ShopState, random: Random): void {
-    clearDay(state);
-    if (state.day < config.firstEventDay || config.dailyEvents.length === NONE) return;
-    state.event = pickedEventOf(config, random);
-    const event = config.dailyEvents[state.event], unlocked = unlockedItemsOf(config, state);
-    const named = event.demandItem === undefined ? NO_ITEM : itemNamed(config, event.demandItem);
-    state.demandItem = named !== NO_ITEM && isItemUnlocked(config, state, named) ? named : pickedItemOf(unlocked, random);
-    if (event.shortageCostFraction !== NONE) state.shortageItem = pickedItemOf(unlocked, random);
+export function startRolledDay(config: ShopConfig, people: ShopPeople, state: ShopState, random: Random): void {
+    Object.assign(state, state.tomorrow);
+    state.tomorrow = rolledNewsFor(config, people, state, state.day + NEXT_DAY, random);
 }
 
 export function requireValidEvents(config: ShopConfig): void {

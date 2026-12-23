@@ -4,6 +4,7 @@ import {encodePng} from "../../../src/engine/assets/image/png";
 import {nodeDeflate} from "../../../src/hosts/terminal";
 import {RGBA_BYTES} from "./canvas";
 import type {Picture} from "./canvas";
+import {encodePalettePng} from "./palettePng";
 
 export const PIXELS_PER_UNIT = 3;
 const JSON_INDENT_SPACES = 2;
@@ -29,10 +30,14 @@ export function mirrored({widthPx, heightPx, rgba}: Picture): Picture {
     return {widthPx, heightPx, rgba: flipped};
 }
 
-export function writePicture(folder: string, name: string, {widthPx, heightPx, rgba}: Picture): void {
+function writePng(folder: string, name: string, png: Uint8Array): void {
     const file = `${name}.png`;
-    writeFileSync(join(folder, file), encodePng(widthPx, heightPx, rgba, nodeDeflate));
+    writeFileSync(join(folder, file), png);
     writeJson(join(folder, `${file}.sprite.json`), {format: "jsengine-sprite-image", version: 1, pixelsPerUnit: PIXELS_PER_UNIT});
+}
+
+export function writePicture(folder: string, name: string, {widthPx, heightPx, rgba}: Picture): void {
+    writePng(folder, name, encodePng(widthPx, heightPx, rgba, nodeDeflate));
 }
 
 export function writeSheet(folder: string, name: string, clips: readonly SheetClip[]): void {
@@ -43,7 +48,7 @@ export function writeSheet(folder: string, name: string, clips: readonly SheetCl
         const left = index % columns * frameWidth, top = Math.floor(index / columns) * frameHeight;
         for (let y = 0; y < frameHeight; y++) rgba.set(picture.rgba.subarray(y * frameWidth * RGBA_BYTES, (y + 1) * frameWidth * RGBA_BYTES), ((top + y) * widthPx + left) * RGBA_BYTES);
     });
-    writePicture(folder, name, {widthPx, heightPx: rows * frameHeight, rgba});
+    writePng(folder, name, encodePalettePng({widthPx, heightPx: rows * frameHeight, rgba}));
     writeJson(join(folder, `${name}.spriteanim.json`), {
         format: "jsengine-sprite-animation",
         version: 1,

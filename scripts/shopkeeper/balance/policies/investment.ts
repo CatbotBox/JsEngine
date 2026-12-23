@@ -6,6 +6,8 @@ const WORTHWHILE_RETURN = 1.25;
 const NEW_ITEM = 1;
 const NEW_VISITOR_SHARE = 0.15;
 const NEW_VISITOR_EXTRA_PRICE_FRACTION = 0.5;
+const LOT_UNITS_PER_SHELF_SPACE = 0.5;
+const LOT_SHARE = 0.2;
 const NOTHING = 0;
 
 interface Prospect {
@@ -19,12 +21,17 @@ function goldPerDayOf({upgrade, unlocks, newVisitors}: UpgradeView, view: ShopVi
     let gold = effect.customersPerDay * log.profitPerCustomer;
     gold += effect.highestPriceFraction * log.takingsPerCustomer * customers;
     gold += effect.patience * EXTRA_TRY_PRICE_FRACTION * log.shortTemperedShare * log.takingsPerCustomer * customers;
+    gold += effect.shelfSpace * LOT_UNITS_PER_SHELF_SPACE * LOT_SHARE * customers * log.profitPerCustomer;
     gold += newVisitors * NEW_VISITOR_SHARE * NEW_VISITOR_EXTRA_PRICE_FRACTION * log.takingsPerCustomer * customers;
     for (const {listPrice, restockCost} of unlocks) {
         const profit = listPrice * log.markup - restockCost;
         gold += Math.max(NOTHING, profit - log.profitPerCustomer) * customers / (itemCount + NEW_ITEM);
     }
     return gold;
+}
+
+function stockGoldOf(view: ShopView): number {
+    return view.items().reduce((total, {usualRestockCost, stock}) => total + (stock === NOTHING ? usualRestockCost : NOTHING), NOTHING);
 }
 
 function daysToDeed(view: ShopView, log: SalesLog): number {
@@ -38,7 +45,7 @@ export function bestInvestment(view: ShopView, log: SalesLog, offered: readonly 
         .map((offer): Prospect => ({index: offer.index, cost: offer.upgrade.cost, goldPerDay: goldPerDayOf(offer, view, log)}))
         .filter(prospect => prospect.goldPerDay * days >= prospect.cost * WORTHWHILE_RETURN)
         .sort((left, right) => right.goldPerDay / right.cost - left.goldPerDay / left.cost);
-    const spendable = view.gold - view.rentTomorrow, earnedByTomorrow = log.profitPerCustomer * view.customersToday - view.rentTonight;
+    const spendable = view.gold - view.rentTomorrow - stockGoldOf(view), earnedByTomorrow = log.profitPerCustomer * view.customersToday - view.rentTonight;
     for (const {index, cost} of worthwhile) {
         if (cost <= spendable) return index;
         if (cost <= spendable + earnedByTomorrow) return undefined;

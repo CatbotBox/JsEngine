@@ -8,6 +8,7 @@ import {BLUEPRINT_FILE_SUFFIX, isBlueprintFile} from "../../engine/blueprints/bl
 import {errorFramesOf} from "../../engine/debugging/errorStack";
 import {isProjectDataDocument, PROJECT_ENTRY_EXTENSIONS, PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
+import type {NetworkTransportAcceptor} from "../../engine/network";
 import {isProjectTarget, PROJECT_TARGETS} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import type {NewProjectTemplate} from "../project/newProjectTemplates";
@@ -60,21 +61,19 @@ import type {
 import type {ProjectEntry} from "../project/projectFileSystem";
 import {
     CollabRole,
-    decodeCollabMessage,
-    MAX_COLLAB_MESSAGE_BYTES,
     PROJECT_SESSION_ROUTE,
     SESSION_EDITORS_EVENT,
-    SESSION_MEMBER_EVENT,
-    SESSION_MEMBER_QUERY_PARAMETER,
-    SESSION_MESSAGE_EVENT,
 } from "../project/collabProtocol";
 import type {CollabEditorsEvent} from "../project/collabProtocol";
 import {CollabRoom} from "../project/collabRoom";
-import type {CollabJoinOptions, CollabMembership, CollabSessionJoin} from "../project/collabRoom";
+import type {CollabJoinOptions} from "../project/collabRoom";
+import {STREAMED_MEMBER_QUERY_PARAMETER} from "../project/streamedFrames";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf, ProjectFileConflictError, throwIfVersionDiffers, versionOfEntityTag} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody, ProjectFileVersion} from "../project/projectFileVersions";
 import {ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
+import {HttpError} from "./httpError";
 import {folderKey, isLinkedToCheckout} from "./projectLinks";
+import {StreamedSessions} from "./streamedSessions";
 import {isUnfinishedSave, removeAbandonedSaves, saveFile} from "./savedFiles";
 import {ToolchainServerClient} from "./toolchainServerClient";
 import {spawnToolchainServer, watchSourceTree} from "./toolchainServerProcess";
@@ -135,12 +134,9 @@ const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_METHOD_NOT_ALLOWED = 405;
 const HTTP_CONFLICT = 409;
-const HTTP_PAYLOAD_TOO_LARGE = 413;
 const HTTP_INTERNAL_ERROR = 500;
 const HTTP_SERVICE_UNAVAILABLE = 503;
 const PROJECT_ID_BYTES = 12;
-const SESSION_MEMBER_KEY_BYTES = 16;
-const UNKNOWN_SESSION_MEMBER = "unknown collaboration session member; join the session again";
 const DIRECTORY_SIZE = 0;
 const CHANGE_DEBOUNCE_MS = 200;
 const REBUILD_DEBOUNCE_MS = 250;
@@ -176,12 +172,6 @@ const OWNER_ONLY_ROUTES: ReadonlySet<string> = new Set([PROJECT_OPEN_EXTERNALLY_
 const FILE_ROUTE = "file";
 const WRITING_ROUTES: ReadonlySet<string> = new Set(["rename", "mkdir", ...BUILD_ROUTES]);
 const FILE_READING_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD"]);
-
-class HttpError extends Error {
-    public constructor(public readonly status: number, message: string) {
-        super(message);
-    }
-}
 
 function fileConflict(error: ProjectFileConflictError): Response {
     const body: ProjectFileConflictBody = {error: error.message, currentVersion: error.currentVersionOrNullIfMissing};
@@ -340,11 +330,6 @@ function localUserNameOrNone(): string | undefined {
     }
 }
 
-interface StreamedSessionMember {
-    readonly projectId: string;
-    readonly membership: CollabMembership;
-}
-
 function browseRoots(): BrowsedDirectory[] {
     const home = homedir();
     const roots: BrowsedDirectory[] = [{name: "Home", path: home}];
@@ -359,7 +344,7 @@ function browseRoots(): BrowsedDirectory[] {
 export class ProjectServer {
     private readonly projects = new Map<string, OpenProject>();
     private readonly idsByFolder = new Map<string, string>();
-    private readonly streamedMembers = new Map<string, StreamedSessionMember>();
+    private readonly streamedSessions = new StreamedSessions();
     private readonly repoSource: string | undefined;
     private readonly repoBuildOutput: string | undefined;
     private readonly runToolchain: ToolchainRunner;
@@ -408,12 +393,12 @@ export class ProjectServer {
         return action === PROJECT_SESSION_ROUTE && rest.length === 0;
     }
 
-    public sessionJoin(request: Request, access: ProjectAccess = OWNER_ACCESS): CollabSessionJoin | Response {
+    public sessionJoin(request: Request, access: ProjectAccess = OWNER_ACCESS): NetworkTransportAcceptor | Response {
         try {
             const url = new URL(request.url);
             if (!this.isSessionPath(url)) throw new HttpError(HTTP_NOT_FOUND, `${url.pathname} is not a collaboration session route`);
             const project = this.sessionProject(request, url, access);
-            return {room: project.room, options: this.joinOptions(access)};
+            return project.room.acceptor(this.joinOptions(access));
         } catch (error) {
             if (error instanceof HttpError) return failure(error.status, error.message);
             return failure(HTTP_INTERNAL_ERROR, errorText(error));
@@ -438,7 +423,6 @@ export class ProjectServer {
             project.events.close();
             project.room.close();
         }
-        this.streamedMembers.clear();
         this.sourceWatcher?.close();
         this.sourceWatcher = undefined;
         this.toolchainServer?.close();
@@ -515,7 +499,7 @@ export class ProjectServer {
     private joinOptions(access: ProjectAccess): CollabJoinOptions {
         if (access.kind === "shared") return {role: access.role};
         const name = localUserNameOrNone();
-        return name === undefined ? {} : {defaultName: name};
+        return name === undefined ? {role: CollabRole.Editor} : {role: CollabRole.Editor, defaultName: name};
     }
 
     private async route(request: Request, access: ProjectAccess): Promise<Response> {
@@ -580,40 +564,12 @@ export class ProjectServer {
                 return project.events.respond(request, ISOLATION_HEADERS);
             case PROJECT_SESSION_ROUTE:
                 requireMethod(request, "GET", "POST");
-                if (request.method === "GET") return this.streamedSession(project, request, access);
-                return await this.deliverToStreamedMember(project, request, url);
+                if (request.method === "GET") return this.streamedSessions.open(project.id, request, project.room.acceptor(this.joinOptions(access)), ISOLATION_HEADERS);
+                await this.streamedSessions.deliver(project.id, url.searchParams.get(STREAMED_MEMBER_QUERY_PARAMETER), request);
+                return json({});
             default:
                 throw new HttpError(HTTP_NOT_FOUND, `unknown project route ${action}`);
         }
-    }
-
-    private streamedSession(project: OpenProject, request: Request, access: ProjectAccess): Response {
-        const key = randomBytes(SESSION_MEMBER_KEY_BYTES).toString("hex");
-        let membership: CollabMembership | undefined;
-        const channel = new ServerSentEventChannel({
-            onLastUnsubscribed: () => {
-                this.streamedMembers.delete(key);
-                membership?.leave();
-            },
-        });
-        const response = channel.respond(request, ISOLATION_HEADERS);
-        membership = project.room.join({
-            send: message => channel.send(SESSION_MESSAGE_EVENT, message),
-            close: () => channel.close(),
-        }, this.joinOptions(access));
-        if (channel.subscriberCount > 0) this.streamedMembers.set(key, {projectId: project.id, membership});
-        channel.send(SESSION_MEMBER_EVENT, {key});
-        return response;
-    }
-
-    private async deliverToStreamedMember(project: OpenProject, request: Request, url: URL): Promise<Response> {
-        const key = url.searchParams.get(SESSION_MEMBER_QUERY_PARAMETER);
-        const member = key === null ? undefined : this.streamedMembers.get(key);
-        if (member === undefined || member.projectId !== project.id) throw new HttpError(HTTP_NOT_FOUND, UNKNOWN_SESSION_MEMBER);
-        const text = await request.text();
-        if (text.length > MAX_COLLAB_MESSAGE_BYTES) throw new HttpError(HTTP_PAYLOAD_TOO_LARGE, `a collaboration message may hold at most ${MAX_COLLAB_MESSAGE_BYTES} bytes`);
-        member.membership.receive(decodeCollabMessage(text));
-        return json({});
     }
 
     private async sharedProject(access: ProjectAccess): Promise<OpenProjectResult> {
