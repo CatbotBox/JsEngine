@@ -103,6 +103,7 @@ import {
     renameEntity,
     setEntityEnabled,
 } from "./entityEditing";
+import {linksAcrossSubtree} from "./entityLinks";
 import {assetReferencesOf, assetReferencesOfEdits, assignField, assignFields, fullFieldValueOf} from "./fieldEditing";
 import {duplicateEntities, setParent} from "./hierarchyEditing";
 import {EditorViews} from "./editorViews";
@@ -512,6 +513,8 @@ export class EditorWorldService {
                 this.assignMissingRecordIds();
                 return {documentText: sceneDocumentText(saved.document), recordIds: this.recordIds.recordIdsOf(saved.entities), report: saved.report};
             }
+            case "getEntityLinks":
+                return linksAcrossSubtree(world, registry, requireSceneEntity(world, request.entity));
             case "instantiateEntities":
                 return this.instantiateEntities(request);
             case "getPrefabOverrides":

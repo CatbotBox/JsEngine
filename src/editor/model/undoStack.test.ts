@@ -8,18 +8,17 @@ import {
     DeadEntityRefError,
     entityValueShapeOf,
     EntityRefs,
-    ExistenceCommand,
     FieldsCommand,
     HOLDS_NO_ENTITIES,
     IS_ENTITY,
     jsonOfStoredValue,
-    recordSubtree,
     RenameCommand,
     SiblingOrderCommand,
     storedValueOf,
     storedValuesOf,
     UndoStack,
 } from "./undoStack";
+import {ExistenceCommand, recordSubtree} from "./existenceCommand";
 import type {ProjectFileOperations} from "./fileUndo";
 import type {EditorRequester, EntityValueShapes, FieldChange, UndoCommand, UndoContext, UndoDirection, UndoGuard} from "./undoStack";
 
@@ -292,7 +291,7 @@ describe("undo stack", () => {
         const A = 11 as Entity, B = 12 as Entity, C = 13 as Entity;
         const lists = siblingListsOf([{entity: A, parent: null, siblingIndex: 0}, {entity: B, parent: null, siblingIndex: 1}, {entity: C, parent: null, siblingIndex: 2}]);
         const plan = planMoves(lists, [A], {parent: null, before: null});
-        stack.push(SiblingOrderCommand.record(refs, "Reorder", plan));
+        stack.push(SiblingOrderCommand.record(refs, "Reorder", plan, []));
         await stack.undo();
         expect(world.requests).toEqual(["setParent 11 null 0"]);
         await stack.redo();

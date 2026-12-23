@@ -1,7 +1,7 @@
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, sceneDocumentText, sceneJsonEquals} from "../../engine/scene/sceneDocument";
 import type {SceneDocument, SceneEntityRecord, SceneFieldValues} from "../../engine/scene/sceneDocument";
 import type {CollabFieldEdit, CollabOperation, CollabRecordId, CollabTransformValues} from "../project/collabProtocol";
-import {TRANSFORM_TYPE_NAMES} from "./collabOperations";
+import {TRANSFORM_TYPE_NAMES} from "./entityTransforms";
 
 export interface DiffedOperation {
     readonly op: CollabOperation;

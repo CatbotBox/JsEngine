@@ -38,9 +38,9 @@ import {
     reparentInverseOf,
     sendableFields,
     toRecordIds,
-    transformOf,
 } from "./collabOperations";
 import type {CollabPathedOperation, CollabWorld} from "./collabOperations";
+import {transformOf} from "./entityTransforms";
 import {HOLDS_NO_ENTITIES, PARENT_TYPE_NAME} from "./undoStack";
 import type {EditorRequester} from "./undoStack";
 
@@ -61,7 +61,7 @@ interface SubtreeBeforeMove {
 }
 
 const READ_ONLY_OPS: ReadonlySet<EditorOp> = new Set<EditorOp>([
-    "describeSchemas", "listEntities", "getEntity", "getField", "serializeEntities", "getPrefabOverrides", "getEntitySystems", "listSystems", "getSystem",
+    "describeSchemas", "listEntities", "getEntity", "getField", "serializeEntities", "getEntityLinks", "getPrefabOverrides", "getEntitySystems", "listSystems", "getSystem",
     "pickEntities", "setEditorCamera", "getViewInfo", "pickUiNodes", "getUiViewInfo", "setSelection", "exportSnapshot", "describeAssetTypes", "getTickStats", "getResource", "listSettings",
     "defaultResourceFields", "getNetworkStats", "setBlueprintDebug", "clearBlueprintDebug",
 ]);
@@ -237,7 +237,7 @@ export class CollabRequester implements EditorRequester {
             target: after.recordId,
             parent: parentRef?.recordId ?? null,
             after: records.afterOf(entity),
-            transform: await transformOf(this.world, entity),
+            transform: await transformOf(this.world.raw, entity),
         }, inverse);
         return result;
     }
@@ -260,7 +260,7 @@ export class CollabRequester implements EditorRequester {
             recordIds: moving.recordIds,
             transform: moving.placement.transform,
         };
-        const moved: CollabMoveToScene = {kind: "moveToScene", target: moving.from.recordId, scene: targetPath, parent: parentId, after, recordIds, transform: await transformOf(this.world, entity)};
+        const moved: CollabMoveToScene = {kind: "moveToScene", target: moving.from.recordId, scene: targetPath, parent: parentId, after, recordIds, transform: await transformOf(this.world.raw, entity)};
         const arrived: CollabInstantiate = {kind: "instantiate", documentText: serialized.documentText, recordIds, parent: parentId, after, prefabSourcePath: null};
         this.sink.sent(moving.from.path, moved, [{path: targetPath, op: back}]);
         this.sink.sent(targetPath, arrived, NO_INVERSE);
