@@ -8,3 +8,5 @@ export {NodeWebSocketServerTransport} from "./nodeWebSocketServerTransport";
 export type {NodeWebSocketServerTransportOptions} from "./nodeWebSocketServerTransport";
 export {NodeWebSocketUpgrades, refuseWebSocketUpgrade} from "./nodeWebSocketUpgrades";
 export type {NodeWebSocketLimits} from "./nodeWebSocketUpgrades";
+export {BunWebSocketUpgrades} from "./bunWebSocketUpgrades";
+export type {BunUpgradingServer, BunWebSocketHandlers} from "./bunWebSocketUpgrades";
