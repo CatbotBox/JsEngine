@@ -190,6 +190,22 @@ describe("particles", () => {
         expect(xsIn(world).every(x => x === 7)).toBe(true);
     });
 
+    test("an effect plays, restarts and shows changes to its asset in a world whose game stands still", () => {
+        const world = newWorld(), system = world.tryGetSystem(ParticleSystem)!, emitter = new ParticleEmitter(), spot = spotOf(world, 7), tick = world.time.tickCount;
+        const effect = emitter.effect = effectOf(flyingRight(10));
+        world.entityManager.addComponent(spot, emitter);
+        const playing = world.entityManager.getComponent<ParticleEmitter>(spot, ParticleEmitter)!;
+        const seen = (): number[] => {
+            system.advance(FRAME_MS);
+            return xsIn(world);
+        };
+        expect([seen(), seen()]).toEqual([[0], [1]]);
+        effect.layers = [...effect.layers, Object.assign(new ParticleLayer(), {image: PICTURE, burst: 2})];
+        particlesOf(world).clear();
+        playing.restart();
+        expect([seen(), seen(), world.time.tickCount]).toEqual([[0, 0, 0], [1, 0, 0], tick]);
+    });
+
     test("particles that follow an entity move with it and end where it was last", () => {
         const world = newWorld(), spot = spotOf(world, 1), particles = particlesOf(world);
         particles.burst(effectOf(flyingRight(10)), 0, 0, 0, {follow: spot});

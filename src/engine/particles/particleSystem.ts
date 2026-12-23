@@ -4,6 +4,7 @@ import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {Vec} from "../math/types/vec";
+import {MS_PER_SECOND} from "../math/units";
 import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
 import {SpriteCrowd} from "../rendering/2d/spriteCrowd";
 import {ActiveScene, NO_SCENE_ID} from "../scene/sceneInstance";
@@ -52,10 +53,14 @@ export class ParticleSystem extends System {
     }
 
     onUpdate(): void {
-        const particles = this._particles;
         this.clearAfterSceneChange();
-        particles.step(this.world.time.deltaTimeMs);
-        this.emit();
+        this.advance(this.world.time.deltaTimeMs);
+    }
+
+    public advance(milliseconds: number): void {
+        const particles = this._particles;
+        this.emit(milliseconds * particles.timeScale / MS_PER_SECOND);
+        particles.step(milliseconds);
         if (particles.aliveCount() > 0) this.world.resources.insert(this._sprites);
         else this.world.resources.remove(SpriteCrowd);
     }
@@ -66,20 +71,20 @@ export class ParticleSystem extends System {
         this._sceneId = sceneId;
     }
 
-    private emit(): void {
+    private emit(seconds: number): void {
         const particles = this._particles;
         this._emitters.stream(EMITTER_ROWS, WITH_ENTITIES).consume(({entity, localToWorld, emitter}) => {
             const {effect, dueByLayer} = emitter, position = localToWorld.position, options = emitter.followed ? {follow: entity} : {};
             if (effect === undefined) return;
             if (!emitter.playing) {
-                emitter.started = false;
+                emitter.restart();
                 return;
             }
             const x = Vec.x(position), y = Vec.y(position), z = Vec.z(position);
             if (!emitter.started) particles.burst(effect, x, y, z, options);
             emitter.started = true;
             for (let index = 0; index < effect.layers.length; index++) {
-                const due = (dueByLayer[index] ?? NOTHING_DUE) + effect.layers[index].perSecond * particles.stepSeconds, count = Math.floor(due);
+                const due = (dueByLayer[index] ?? NOTHING_DUE) + effect.layers[index].perSecond * seconds, count = Math.floor(due);
                 dueByLayer[index] = due - count;
                 particles.emit(effect, index, count, x, y, z, options);
             }
