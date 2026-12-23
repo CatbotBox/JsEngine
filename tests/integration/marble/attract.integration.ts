@@ -8,7 +8,7 @@ import {formatHudText} from "../../../src/engine/ui";
 import {MarbleAttractRuns, MarblePhase} from "../../../demo/marble/generated/config";
 import {attractPlaybackOf} from "../../../demo/marble/scripts/attractPlayback";
 import {AttractMarble} from "../../../demo/marble/scripts/components";
-import {ghostTrackOf, placeOnTrack} from "../../../demo/marble/scripts/ghostTrack";
+import {GHOST_TRACK, placeOnTrack} from "../../../demo/marble/scripts/ghostTrack";
 import type {GhostTrack} from "../../../demo/marble/scripts/ghostTrack";
 import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {LEVEL_NUMBER_OFFSET} from "../../../demo/marble/scripts/levels";
@@ -34,7 +34,6 @@ const NO_QUITS = 0;
 const WAKE_FRAMES = 2;
 const ROTATION_COMPONENTS = 4;
 const TITLE_PANEL = "titlePanel";
-const NO_SPLITS = {};
 const WITH_HIDDEN = {includeDisabled: true, includeEntity: true} as const;
 
 interface AttractSample {
@@ -60,10 +59,7 @@ function attractMarbleOf(world: DebugWorld): AttractSample {
 function attractTracksOf(session: MarbleSession): GhostTrack[] {
     const runs = session.world.resources.get(MarbleAttractRuns).runs;
     return session.driver.config.attract.runNames.map(name => {
-        const run = runs.find(candidate => candidate.name === name);
-        const track = run === undefined ? undefined : ghostTrackOf({...run, splits: NO_SPLITS});
-        if (track === undefined) throw new Error(`no attract run named ${name}`);
-        return track;
+        return GHOST_TRACK.read(runs.find(run => run.name === name), name);
     });
 }
 

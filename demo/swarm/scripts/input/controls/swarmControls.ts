@@ -1,6 +1,6 @@
 import type {World} from "@jsengine/engine/core";
 import {InputMap} from "@jsengine/engine/input";
-import {saveDataOf} from "../../progress/progress";
+import {saveDataOf} from "@jsengine/engine/saveData";
 import {CONTROLS_DOCUMENT} from "../../progress/saveDocuments";
 import {REBINDABLE_ACTIONS, reboundAction, shippedActionCodes, SwarmControls} from "./boundActions";
 import {CONTROL_DEVICES} from "./controlCodes";

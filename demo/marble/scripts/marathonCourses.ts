@@ -64,20 +64,20 @@ export function firstMarathonLockText(config: MarbleConfig, progress: MarbleProg
 
 function setMarathonOf(config: MarbleConfig, progress: MarbleProgressData, setIndex: number): LevelSetMarathon | undefined {
     const levels = marathonLevels(config, setIndex);
-    return progress.setMarathons.find(({levelIds}) => levelIds.length === levels.length && levelIds.every((id, slot) => id === levels[slot].id));
+    return progress.setMarathons.find(saved => saved.levels.length === levels.length && saved.levels.every((id, slot) => id === levels[slot].id));
 }
 
 export function marathonRunsOf(config: MarbleConfig, progress: MarbleProgressData, setIndex: number): readonly MarathonRun[] {
-    return setIndex < FIRST_SET ? progress.marathonRuns : setMarathonOf(config, progress, setIndex)?.runs ?? NO_RUNS;
+    return setIndex < FIRST_SET ? progress.marathonRuns : setMarathonOf(config, progress, setIndex)?.topRuns ?? NO_RUNS;
 }
 
 export function rankedMarathonRuns(config: MarbleConfig, progress: MarbleProgressData, setIndex: number): MarathonRun[] {
     if (setIndex < FIRST_SET) return progress.marathonRuns;
     const saved = setMarathonOf(config, progress, setIndex);
-    if (saved !== undefined) return saved.runs;
-    const added: LevelSetMarathon = {levelIds: marathonLevels(config, setIndex).map(level => level.id), runs: []};
+    if (saved !== undefined) return saved.topRuns;
+    const added: LevelSetMarathon = {levels: marathonLevels(config, setIndex).map(level => level.id), topRuns: []};
     progress.setMarathons.push(added);
-    return added.runs;
+    return added.topRuns;
 }
 
 function runsOver(runs: readonly MarathonRun[], levelCount: number): MarathonRun[] {
@@ -87,5 +87,5 @@ function runsOver(runs: readonly MarathonRun[], levelCount: number): MarathonRun
 export function keepCurrentMarathonRuns(config: MarbleConfig, progress: MarbleProgressData): void {
     progress.marathonRuns = runsOver(progress.marathonRuns, config.levels.length);
     const current = [...config.levelSets.keys()].map(setIndex => setMarathonOf(config, progress, setIndex));
-    progress.setMarathons = current.flatMap(saved => saved === undefined ? [] : [{levelIds: saved.levelIds, runs: runsOver(saved.runs, saved.levelIds.length)}]);
+    progress.setMarathons = current.flatMap(saved => saved === undefined ? [] : [{levels: saved.levels, topRuns: runsOver(saved.topRuns, saved.levels.length)}]);
 }

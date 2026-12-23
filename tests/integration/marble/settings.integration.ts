@@ -6,7 +6,7 @@ import {NOT_IN_TREE, UiDisplaySettings, UiRect, UiScreenFit, UiSlider, UiTreeInd
 import {MarbleMedal, MarbleSettings} from "../../../demo/marble/generated/config";
 import type {MarbleConfig} from "../../../demo/marble/generated/config";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
-import {PROGRESS_DOCUMENT, RECORDS_ONLY_VERSION} from "../../../demo/marble/scripts/saveDocument";
+import {PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
 import {focusedSettingField, savedSettingsIn} from "../../support/settingRows";
 import {secondsText} from "../../../demo/marble/scripts/levels";
 import {fitsScreen, panelArea} from "../../support/marble/panels";
@@ -14,6 +14,7 @@ import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, PIXEL_SCREEN, progressStore, record, startCellsMarble, startPixelsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
 
+const RECORDS_ONLY_VERSION = 1;
 const FIRST_LEVEL = 0;
 const FIRST_ROLL_ID = "first-roll";
 const LANES_ID = "lanes";

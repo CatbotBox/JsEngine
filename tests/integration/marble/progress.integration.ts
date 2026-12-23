@@ -3,7 +3,7 @@ import {MemorySaveDataStore, SAVE_DOCUMENT_FORMAT, saveDocumentText} from "../..
 import {MarbleMedal, MarblePhase, MarbleRecord, MarbleSettings} from "../../../demo/marble/generated/config";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {marbleProgressOf, medalFor} from "../../../demo/marble/scripts/progress";
-import {noProgress, PROGRESS_DOCUMENT, RECORDS_ONLY_VERSION} from "../../../demo/marble/scripts/saveDocument";
+import {noProgress, PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
 import {secondsText} from "../../../demo/marble/scripts/levels";
 import type {MarbleDriver} from "../../support/marble/driver";
 import {FIRST_ROLL_ROUTE, playGrandTour} from "../../support/marble/levelRoutes";
@@ -11,6 +11,7 @@ import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {progressStore, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
 
+const RECORDS_ONLY_VERSION = 1;
 const FIRST_LEVEL = 0;
 const LANES_LEVEL = 1;
 const FIRST_ROLL_ID = "first-roll";

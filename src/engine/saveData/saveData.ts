@@ -1,4 +1,5 @@
 import {Resource} from "../core/resource";
+import type {World} from "../core/world";
 import {MemorySaveDataStore} from "./memorySaveDataStore";
 import {requireSaveDataKey} from "./saveDataKeys";
 import type {SaveDataStore, SaveDataTexts} from "./saveDataStore";
@@ -24,6 +25,10 @@ async function readWithin(store: SaveDataStore, timeoutMs: number): Promise<Save
     } finally {
         clearTimeout(timer);
     }
+}
+
+export function saveDataOf(world: World): SaveData {
+    return world.resources.getOrCreate(SaveData);
 }
 
 export class SaveData extends Resource {

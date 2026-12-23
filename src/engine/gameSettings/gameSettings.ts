@@ -1,7 +1,8 @@
 import {Resource} from "../core";
 import type {World} from "../core";
-import {SaveData} from "../saveData/saveData";
-import type {SaveDocument} from "../saveData/saveDocument";
+import {saveDataOf} from "../saveData/saveData";
+import {savedDocument} from "../saveData/saveDocument";
+import {savedGuard, savedMap} from "../saveData/savedShapes";
 import {reloadDataAsset} from "../scene/dataAssets";
 import type {PrefabAsset} from "../scene/prefabAsset";
 import {SettingKind, SettingRow} from "./settingComponents";
@@ -10,21 +11,12 @@ import {settingAllows} from "./settingRules";
 import type {SettingData} from "./settingRules";
 
 const ROW_COMPONENT = "SettingRow";
-const FIRST_VERSION = 1;
+
+const ANY_SETTING = savedGuard("a setting", (data): data is unknown => data !== undefined);
 
 type SavedSettings = Map<string, unknown>;
 
-function savedSettingsOf(data: unknown): SavedSettings | undefined {
-    return typeof data === "object" && data !== null && !Array.isArray(data) ? new Map(Object.entries(data)) : undefined;
-}
-
-export const SETTINGS_DOCUMENT: SaveDocument<SavedSettings> = {
-    key: "settings",
-    version: FIRST_VERSION,
-    fallback: () => new Map(),
-    read: savedSettingsOf,
-    write: settings => Object.fromEntries(settings),
-};
+export const SETTINGS_DOCUMENT = savedDocument<SavedSettings>("settings", savedMap(ANY_SETTING), () => new Map());
 
 export class GameSettings extends Resource {
     public readonly saved: SavedSettings = new Map();
@@ -61,7 +53,7 @@ function gameSettingsOf(world: World): GameSettings {
 
 export function useGameSettings(world: World, target: Resource, menuPrefab: PrefabAsset): void {
     const settings = world.resources.insert(new GameSettings(target, rowsOf(menuPrefab)));
-    for (const [field, value] of world.resources.getOrCreate(SaveData).load(SETTINGS_DOCUMENT)) {
+    for (const [field, value] of saveDataOf(world).load(SETTINGS_DOCUMENT)) {
         const row = settings.rows.get(field);
         if (row === undefined || !settingAllows(row, value)) {
             console.warn(`Ignored the saved setting "${field}": the settings menu can't set it to ${JSON.stringify(value)}`);
@@ -91,13 +83,13 @@ export function changeSetting(world: World, field: string, value: SettingData): 
     writeUnsavedSetting(world, field, value);
     const {saved} = gameSettingsOf(world);
     saved.set(field, value);
-    world.resources.getOrCreate(SaveData).save(SETTINGS_DOCUMENT, saved);
+    saveDataOf(world).save(SETTINGS_DOCUMENT, saved);
     return true;
 }
 
 export function resetGameSettings(world: World): void {
     const settings = gameSettingsOf(world);
     settings.saved.clear();
-    world.resources.getOrCreate(SaveData).remove(SETTINGS_DOCUMENT);
+    saveDataOf(world).remove(SETTINGS_DOCUMENT);
     reloadDataAsset(world, settings.target);
 }
