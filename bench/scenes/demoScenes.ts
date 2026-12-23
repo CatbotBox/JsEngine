@@ -12,6 +12,7 @@ const DEMO_3D_SEED = 20261128;
 const BUGATTI_PREFAB = "prefabs/bugatti.prefab.json";
 const SOFTWARE_3D_BACKENDS: readonly BenchBackend[] = ["gpu", "pixels"];
 const BOX_FRAMES = 12;
+const FRAMES_WIDGETS_SCRIPT_REPEATS = 600;
 const TURN_LEFT: readonly Key[] = [Key.Left];
 const LOADED_UP_FRONT = false;
 
@@ -73,5 +74,5 @@ export const DEMO_SCENES: readonly BenchScene[] = [
     {name: "2d demo", backends: ALL_BACKENDS, start: backend => startScripted("2d", backend)},
     {name: "3d demo", backends: ALL_BACKENDS, start: start3dDemo},
     {name: "3d bugatti", backends: SOFTWARE_3D_BACKENDS, start: startBugatti},
-    {name: "widgets gallery", backends: ALL_BACKENDS, start: backend => startScripted("widgets", backend)},
+    {name: "widgets gallery", backends: ALL_BACKENDS, warmUpFrames: FRAMES_WIDGETS_SCRIPT_REPEATS, start: backend => startScripted("widgets", backend)},
 ];

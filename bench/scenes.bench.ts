@@ -28,7 +28,7 @@ const STANDARD_INPUT = 0, STANDARD_OUTPUT = 1;
 const GARBAGE_START_MARK = "GARBAGE START", GARBAGE_END_MARK = "GARBAGE END";
 const STANDARD_ERROR = 2;
 const DEFAULT_ROUNDS = 3;
-const WARM_UP_FRAMES = 120;
+const WARM_UP_FRAMES: Readonly<Record<BenchBackend, number>> = {gpu: 1200, cells: 1200, pixels: 240};
 const MEASURED_FRAMES = 240;
 const MIDDLE = 0.5;
 const P95 = 0.95;
@@ -91,9 +91,9 @@ async function measure(name: string): Promise<void> {
     if (found === undefined) throw new Error(`no scene is named "${name}"`);
     const crowd = optionOf(CROWD_FLAG), measuresGarbage = process.argv.includes(GARBAGE_FLAG);
     const {game, beforeFrame} = await found.scene.start(found.backend, crowd === undefined ? undefined : Number(crowd));
-    const gc = detectGc(), frames: ProcessorWork[] = [];
-    for (let frame = 0; frame < WARM_UP_FRAMES + MEASURED_FRAMES; frame++) {
-        if (frame === WARM_UP_FRAMES) {
+    const gc = detectGc(), frames: ProcessorWork[] = [], warmUpFrames = found.scene.warmUpFrames ?? WARM_UP_FRAMES[found.backend];
+    for (let frame = 0; frame < warmUpFrames + MEASURED_FRAMES; frame++) {
+        if (frame === warmUpFrames) {
             gc.collect();
             if (measuresGarbage) writeSync(STANDARD_ERROR, `${GARBAGE_START_MARK}\n`);
             countedByParent();
@@ -101,7 +101,7 @@ async function measure(name: string): Promise<void> {
         beforeFrame?.(frame);
         const before = processorWork();
         game.update();
-        if (frame >= WARM_UP_FRAMES) frames.push(workSince(before));
+        if (frame >= warmUpFrames) frames.push(workSince(before));
         await game.endFrame();
     }
     countedByParent();
