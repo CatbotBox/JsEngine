@@ -107,7 +107,7 @@ async function runOnCells(): Promise<void> {
     driver.step();
     expect(state.phase === SwarmPhase.Title, "the game opens on the title screen");
     expect(screen.text().includes("press ENTER to start"), "the title screen is drawn as HUD text");
-    const titleMusic = audio.playsOf("musicTitle.wav");
+    const titleMusic = audio.playsOf("musicTitle.ogg");
     expect(audio.playCount() === ONE_PLAY && titleMusic.length === ONE_PLAY && titleMusic[0].loop, `the title screen plays only the looping title music (${audio.playCount()} plays)`);
 
     driver.tap(Key.Enter);
@@ -118,7 +118,7 @@ async function runOnCells(): Promise<void> {
     expect(state.score === 0 && state.wave === 1 && state.lives === startLives && state.bombs === startBombs,
         `a new game starts at score 0, wave 1, ${startLives} lives, ${startBombs} bombs`);
     expect(screen.text().includes(`SCORE 0   WAVE 1   LIVES ${startLives}   BOMBS ${startBombs}`), "the HUD shows score, wave, lives and bombs");
-    const musicPlays = audio.playsOf("musicGameplay.wav");
+    const musicPlays = audio.playsOf("musicGameplay.ogg");
     expect(musicPlays.length === ONE_PLAY && musicPlays[0].loop, `a game starts the gameplay music once, looping (${musicPlays.length} plays)`);
     driver.step();
     expect(screen.text().includes("W A V E   1"), "the wave banner shows before the first wave");
@@ -204,7 +204,7 @@ async function runOnCells(): Promise<void> {
         "the restarted game has fresh state");
     expect(driver.enemyCount() === 0 && driver.bulletCount() === 0 && driver.sparkCount() === 0 && driver.shockwaveCount() === 0 && driver.swarmEffectCount() === 0,
         "restarting cleared every enemy, bullet, spark, shockwave and effect");
-    const musicAfterRestart = audio.playsOf("musicGameplay.wav");
+    const musicAfterRestart = audio.playsOf("musicGameplay.ogg");
     expect(musicAfterRestart.length === ONE_PLAY && !audio.isStopped(musicAfterRestart[0].voice), "a quick restart fades the still-fading gameplay music back in instead of restarting it");
     const loaded = audio.loadedFiles();
     expect(!loaded.includes(UNMATCHED_CLIP) && CORE_SOUND_FILES.every(file => loaded.includes(file)),
