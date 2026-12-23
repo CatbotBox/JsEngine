@@ -10,6 +10,7 @@ import {workerSaveDataStore} from "./workerSaveData";
 const HTTP_OK = 200;
 const HTTP_NO_CONTENT = 204;
 const HTTP_NOT_FOUND = 404;
+const HTTP_CONFLICT = 409;
 const HTTP_SERVER_ERROR = 500;
 const SAVE_DIRECTORY = "C:/Users/ace/AppData/Roaming/Swarm/save/Swarm";
 const DESKTOP_LOCATION = {protocol: "app:"};
@@ -23,6 +24,7 @@ class DesktopFake {
     public readonly documents = new Map<string, string>();
     public readonly requests: string[] = [];
     public failing = false;
+    public heldElsewhere = false;
 
     public readonly fetch: SaveDataFetch = async (url: string, init?: SaveDataRequestInit) => {
         const method = init?.method ?? "GET";
@@ -31,6 +33,7 @@ class DesktopFake {
         if (route === undefined) return response(HTTP_NOT_FOUND, "no route");
         if (this.failing) return response(HTTP_SERVER_ERROR, "EACCES: permission denied");
         if (route.key === undefined) return response(HTTP_OK, JSON.stringify({directory: SAVE_DIRECTORY, documents: Object.fromEntries(this.documents)}));
+        if (method === "POST") return response(this.heldElsewhere ? HTTP_CONFLICT : HTTP_NO_CONTENT, "");
         if (method === "PUT") this.documents.set(route.key, init?.body ?? "");
         else this.documents.delete(route.key);
         return response(HTTP_NO_CONTENT, "");
@@ -68,5 +71,15 @@ describe("world worker save data", () => {
         desktop.failing = true;
         const refusal = await failureOf(new DesktopSaveDataStore(desktop.fetch, "Swarm").write("unlocks", "[]"));
         expect(refusal.includes(`${HTTP_SERVER_ERROR}`) && refusal.includes("permission denied")).toBe(true);
+    });
+
+    test("a document another desktop window holds is refused, and may be held later", async () => {
+        const desktop = new DesktopFake(), store = new DesktopSaveDataStore(desktop.fetch, "Swarm");
+        desktop.heldElsewhere = true;
+        expect(await store.hold("unlocks")).toBe(false);
+        desktop.heldElsewhere = false;
+        expect(await store.hold("unlocks")).toBe(true);
+        desktop.failing = true;
+        expect((await failureOf(store.hold("scores"))).includes("permission denied")).toBe(true);
     });
 });
