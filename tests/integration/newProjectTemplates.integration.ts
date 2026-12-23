@@ -5,11 +5,12 @@ import {LocalPosition, LocalRotation} from "../../src/engine/translation";
 import {Sprite} from "../../src/engine/rendering/2d";
 import {RenderMesh} from "../../src/engine/rendering/3d";
 import {Camera} from "../../src/engine/rendering";
-import {EXIT_SUCCESS} from "../../src/toolchain/cliArguments";
-import {generateCommand} from "../../src/toolchain/commands/generate";
+import {checkGeneratedFiles} from "../../src/toolchain/generate/generatedFiles";
+import {ENGINE_KEEPING_PROGRAM_HOST} from "../../src/toolchain/testing/projectFixture";
 import {createProjectOutsideTheRepo, KEY_RELEASE_DELAY_MS, startProjectHeadless} from "../support/newProjects";
 import type {RunningProject} from "../support/newProjects";
 import {expect, finishTest, recordConsole, TestEnd} from "../support/integrationReport";
+import {sleep} from "../support/waiting";
 
 const ARROW_RIGHT = "\x1b[C";
 const ARROW_DOWN = "\x1b[B";
@@ -40,7 +41,7 @@ function settle(running: RunningProject, frames: number = SETTLE_FRAMES): void {
 }
 
 async function stillAfterRelease(running: RunningProject): Promise<boolean> {
-    await new Promise(resolveWait => setTimeout(resolveWait, RELEASE_WAIT_MS));
+    await sleep(RELEASE_WAIT_MS);
     settle(running);
     const before = spritePosition(running.world);
     settle(running);
@@ -106,7 +107,8 @@ async function main(): Promise<void> {
         const created = createProjectOutsideTheRepo(template, `New ${template} project`);
         try {
             expect(created.generateWarnings.length === 0, `${template}: generate warns about nothing${created.generateWarnings.length > 0 ? ": " + created.generateWarnings.join(" | ") : ""}`);
-            expect(await generateCommand(["--check", "--project", created.folder]) === EXIT_SUCCESS, `${template}: generate --check passes`);
+            const outdated = checkGeneratedFiles(created.folder, ENGINE_KEEPING_PROGRAM_HOST).files.filter(file => file.state !== "upToDate");
+            expect(outdated.length === 0, `${template}: the generated files are up to date (${outdated.map(file => file.path).join(", ")})`);
             await check(await startProjectHeadless(created.folder));
         } finally {
             rmSync(created.folder, {recursive: true, force: true});

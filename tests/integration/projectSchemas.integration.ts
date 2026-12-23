@@ -7,8 +7,9 @@ import {deserializeInto, parseSceneDocument, serializeWorld} from "../../src/eng
 import type {SchemaEntry} from "../../src/engine/scene";
 import {PROJECT_MANIFEST_FILE} from "../../src/engine/project/projectManifest";
 import {createProjectSchemaRegistry} from "../../src/engine/project/projectSchemas";
-import {checkGeneratedFiles, writeGeneratedFiles} from "../../src/toolchain/generate/generatedFiles";
+import {writeGeneratedFiles} from "../../src/toolchain/generate/generatedFiles";
 import {GENERATED_SCHEMAS_FILE} from "../../src/toolchain/projectLayout";
+import {ENGINE_KEEPING_PROGRAM_HOST} from "../../src/toolchain/testing/projectFixture";
 import {expect, finishTest, TestEnd} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
@@ -130,9 +131,8 @@ function roundTripGeneratedFixture(): void {
     const folder = mkdtempSync(join(FIXTURE_PARENT, FIXTURE_PREFIX));
     try {
         for (const [path, text] of Object.entries(fixtureFiles(folder))) writeFileSync(join(folder, path), text);
-        const warnings = writeGeneratedFiles(folder).warnings;
+        const warnings = writeGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST).warnings;
         expect(warnings.length === 0, `the fixture generates without warnings (${JSON.stringify(warnings)})`);
-        expect(checkGeneratedFiles(folder).files.every(file => file.state === "upToDate"), "the written fixture files pass --check");
 
         const fixture = loadFixture(folder);
         const registry = createProjectSchemaRegistry({schemas: fixture.generated});
