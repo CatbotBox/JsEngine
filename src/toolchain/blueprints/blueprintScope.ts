@@ -1,5 +1,5 @@
 import type {BlueprintDocument, BlueprintFunction} from "../../engine/blueprints/blueprintDocument";
-import type {BlueprintAssetType, BlueprintValueType} from "../../engine/blueprints/blueprintValues";
+import type {BlueprintAssetType} from "../../engine/blueprints/blueprintValues";
 import {Component} from "../../engine/core/component";
 import {variableFieldOf} from "./blueprintCatalog";
 import type {BlueprintCatalog, BlueprintCatalogField, BlueprintCatalogType} from "./blueprintCatalog";
@@ -66,10 +66,6 @@ export class BlueprintScope {
 
     public componentNames(): string[] {
         return this.typeNames().filter(name => name === this.ownName || this.catalog.types.get(name)?.role === "component");
-    }
-
-    public variableType(name: string): BlueprintValueType | undefined {
-        return this.variables.get(name)?.type;
     }
 
     public get ownAssetFields(): readonly OwnAssetField[] {
