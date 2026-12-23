@@ -93,7 +93,7 @@ import {QueryAccessRecorder} from "../../engine/core/systemIntrospection";
 import {entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneEntityCount, sceneRoots} from "./entityInspection";
 import {describeSchemas} from "./schemaDescription";
 import {SceneMembership} from "./sceneMembership";
-import {documentRecordIds, SceneRecordIds} from "./sceneRecordIds";
+import {SceneRecordIds} from "./sceneRecordIds";
 import {serializeSceneRoots} from "./sceneRootSerialization";
 import {
     addComponentTo,
@@ -474,7 +474,12 @@ export class EditorWorldService {
             case "createEntity": {
                 const components = request.components ?? NO_COMPONENT_VALUES;
                 await this.preloadForEdit(Object.entries(components).flatMap(([typeName, values]) => assetReferencesOf(registry, typeName, values)));
-                return this.edit([request.parent], () => this.details(createEditorEntity(world, registry, this.assets, request.name, request.parent, components)), created => [created.entity]);
+                return this.edit([request.parent], () => {
+                    const created = createEditorEntity(world, registry, this.assets, request.name, request.parent, components);
+                    if (request.parent === undefined && request.scene !== undefined) this.membership.placeRoot(created, request.scene);
+                    if (request.recordId !== undefined) this.recordIds.adopt([created], [request.recordId]);
+                    return this.details(created);
+                }, created => [created.entity]);
             }
             case "destroyEntity": {
                 const parent = parentOf(world, requireSceneEntity(world, request.entity));
@@ -830,20 +835,22 @@ export class EditorWorldService {
         return {
             entities: entitySummaries(this.world, this.registry, this.membership.sceneLookup(), entity => this.recordIds.recordIdOf(entity)),
             scenes: this.membership.loadedScenes(),
+            nextRecordIds: this.recordIds.nextRecordIds(),
             activeSceneId: this.membership.activeSceneId(),
             editedSceneIds: [...this.editedScenes],
         };
     }
 
-    private savedDocument(document: SceneDocument): string {
-        return sceneDocumentText(withoutDataAssetResources(this.world, this.registry, withoutSceneMembership(document)));
+    private savedDocument(document: SceneDocument, sceneId: number): string {
+        const saved = withoutDataAssetResources(this.world, this.registry, withoutSceneMembership(document));
+        return sceneDocumentText(this.recordIds.withNextId(saved, sceneId));
     }
 
     private saveWorld(sceneId: number): SaveSceneResult {
         this.assignMissingRecordIds();
         applyPresentationDerivations(this.world);
         const saved = serializeWorld(this.world, this.registry, this.recordIds.saveOptions);
-        return {sceneText: this.savedDocument(saved.document), report: saved.report, sceneId};
+        return {sceneText: this.savedDocument(saved.document, sceneId), report: saved.report, sceneId};
     }
 
     private saveScene(scene: EditorSceneRef | undefined): SaveSceneResult {
@@ -856,7 +863,7 @@ export class EditorWorldService {
         this.assignMissingRecordIds();
         applyPresentationDerivations(this.world);
         const saved = serializeSceneRoots(this.world, this.registry, roots, sceneId === this.membership.activeSceneId(), this.recordIds.saveOptions);
-        return {sceneText: this.savedDocument(saved.document), report: saved.report, sceneId};
+        return {sceneText: this.savedDocument(saved.document, sceneId), report: saved.report, sceneId};
     }
 
     private savedSceneId(scene: EditorSceneRef): number {
@@ -929,7 +936,7 @@ export class EditorWorldService {
                 path: request.path,
             });
             this.recordIds.clear();
-            this.recordIds.adopt(loaded.entities, documentRecordIds(document));
+            this.recordIds.adoptDocument(loaded.handle.id, loaded.entities, document);
             this.sceneResources.holdListed(document);
             this.sceneResources.resetUnlistedForOpenedScene(document);
             this.editedScenes.clear();
@@ -942,7 +949,7 @@ export class EditorWorldService {
         this.requireEditing("add a scene");
         this.membership.adoptUntaggedRoots();
         const loaded = this.scenes.loadDocument(document, {mode: ADDED_SCENE_MODE, path});
-        this.recordIds.adopt(loaded.entities, documentRecordIds(document));
+        this.recordIds.adoptDocument(loaded.handle.id, loaded.entities, document);
         this.sceneResources.holdListed(document);
         return {entityCount: loaded.entities.length, report: loaded.report, sceneId: loaded.handle.id};
     }
@@ -957,6 +964,7 @@ export class EditorWorldService {
         return this.changeMode(() => {
             const loaded = this.replaceWorldWith(document);
             if (request.recordIds !== undefined) this.recordIds.adopt(loaded.entities, request.recordIds);
+            if (request.nextRecordIds !== undefined) this.recordIds.continueFrom(request.nextRecordIds);
             if (request.unlistedResources === RESET_UNLISTED_RESOURCES) this.sceneResources.removeUnlistedForSnapshot(document);
             if (request.mode === "play") this.play();
             else if (request.mode === "paused") this.pause();

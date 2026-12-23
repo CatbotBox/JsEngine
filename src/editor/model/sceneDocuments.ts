@@ -583,7 +583,7 @@ export class SceneDocuments {
         await this.workspace.collaboration?.settle();
         await this.markEditedScenes(this.tabs.active);
         const exported = await this.workspace.request({op: "exportSnapshot"});
-        this.tabs.active.stash = {documentText: exported.documentText, entities: exported.entities, records: exported.records};
+        this.tabs.active.stash = {documentText: exported.documentText, entities: exported.entities, records: exported.records, nextRecordIds: exported.nextRecordIds};
     }
 
     private async restore(tab: EditorSceneTab): Promise<void> {
@@ -595,6 +595,7 @@ export class SceneDocuments {
             mode: "edit",
             unlistedResources: RESET_UNLISTED_RESOURCES,
             recordIds: recordIdsOfRecords(stash.records),
+            nextRecordIds: stash.nextRecordIds,
         });
         tab.history.refs.remap(entityRemapOf(stash, imported));
         tab.stash = undefined;

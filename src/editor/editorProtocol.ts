@@ -103,6 +103,8 @@ export interface CreateEntityRequest {
     readonly name?: string;
     readonly parent?: Entity;
     readonly components?: EditorComponentValues;
+    readonly recordId?: number;
+    readonly scene?: EditorSceneRef;
 }
 
 export interface DestroyEntityRequest {
@@ -277,6 +279,7 @@ export interface ImportSnapshotRequest {
     readonly gameplayTicks?: number;
     readonly unlistedResources?: UnlistedResources;
     readonly recordIds?: readonly EditorRecordId[];
+    readonly nextRecordIds?: readonly EditorNextRecordId[];
     readonly editSnapshotRecordIds?: readonly EditorRecordId[];
 }
 
@@ -545,9 +548,15 @@ export interface EditorEntitySummary {
     readonly sceneId: number;
 }
 
+export interface EditorNextRecordId {
+    readonly sceneId: number;
+    readonly nextRecordId: number;
+}
+
 export interface ListEntitiesResult {
     readonly entities: readonly EditorEntitySummary[];
     readonly scenes: readonly EditorSceneRef[];
+    readonly nextRecordIds: readonly EditorNextRecordId[];
     readonly activeSceneId: number;
     readonly editedSceneIds: readonly number[];
 }
@@ -880,6 +889,7 @@ export interface ExportSnapshotResult {
     readonly gameplayTicks: number;
     readonly entities: readonly Entity[];
     readonly records: readonly (EditorRecordRef | null)[];
+    readonly nextRecordIds: readonly EditorNextRecordId[];
     readonly editSnapshotText?: string;
     readonly editSnapshotRecords?: readonly number[];
     readonly editSnapshotRecordIds?: readonly EditorRecordId[];

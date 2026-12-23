@@ -364,7 +364,7 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         await opening;
         const first = session.editorSessionOver(relay)!;
         expect([first.project, first.events, first.stackMapper, await first.files.list()]).toEqual([{name: PROJECT_NAME, startScene: START_SCENE}, relay, stackMapper, []]);
-        expect(await first.client.request({op: "listEntities"})).toEqual({entities: [1, 2, 3, 4], scenes: [], activeSceneId: 0, editedSceneIds: []});
+        expect(await first.client.request({op: "listEntities"})).toEqual({entities: [1, 2, 3, 4], scenes: [], nextRecordIds: [], activeSceneId: 0, editedSceneIds: []});
         expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
         server.send(PROJECT_EVENT_REBUILT, rebuiltEvent(SECOND_WORKER_URL));
         expect(await waitUntil(() => lines.includes(RELOADED_LINE))).toBe(true);

@@ -189,6 +189,7 @@ export {
     sceneDocumentText,
     sceneJsonEquals,
 } from "./sceneDocument";
+export {nextEntityIdOf, nextIdAfter, withNextEntityId} from "./nextEntityId";
 export type {SceneDocument, SceneEntityRecord, SceneFieldValues, SceneJsonObject, SceneJsonValue} from "./sceneDocument";
 export {platformSceneAssetLoader} from "./sceneAssets";
 export {assetReferencePreloads, preloadAssetReferences} from "./assetPreload";

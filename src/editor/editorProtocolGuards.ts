@@ -92,8 +92,16 @@ function isRecordIdList(value: unknown): boolean {
     return Array.isArray(value) && value.every(isRecordId);
 }
 
+function isAssignedRecordId(value: unknown): boolean {
+    return value !== null && isRecordId(value);
+}
+
 function isAssignedRecordIdList(value: unknown): boolean {
-    return Array.isArray(value) && value.every(recordId => recordId !== null && isRecordId(recordId));
+    return Array.isArray(value) && value.every(isAssignedRecordId);
+}
+
+function isNextRecordIdList(value: unknown): boolean {
+    return Array.isArray(value) && value.every(next => isRecord(next) && isWholeNumber(next.sceneId) && isAssignedRecordId(next.nextRecordId));
 }
 
 function isPrefabUpdateSceneList(value: unknown): boolean {
@@ -169,7 +177,7 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "removeComponent":
             return targetsComponent(value);
         case "createEntity":
-            return isAbsentOr(value.name, isString) && isAbsentOr(value.parent, isEntityHandle) && isAbsentOr(value.components, isComponentValues);
+            return isAbsentOr(value.name, isString) && isAbsentOr(value.parent, isEntityHandle) && isAbsentOr(value.components, isComponentValues) && isAbsentOr(value.recordId, isAssignedRecordId) && isAbsentOr(value.scene, isSceneRef);
         case "setEnabled":
             return isEntityHandle(value.entity) && typeof value.enabled === "boolean";
         case "renameEntity":
@@ -224,6 +232,7 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
                 && isAbsentOr(value.gameplayTicks, isWholeNumber)
                 && isAbsentOr(value.unlistedResources, isUnlistedResources)
                 && isAbsentOr(value.recordIds, isRecordIdList)
+                && isAbsentOr(value.nextRecordIds, isNextRecordIdList)
                 && isAbsentOr(value.editSnapshotRecordIds, isRecordIdList);
         case "setMode":
             return isEditorMode(value.mode);

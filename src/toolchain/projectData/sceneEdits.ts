@@ -1,6 +1,6 @@
 import type {Component, ComponentCtor} from "../../engine/core";
 import {ComponentType} from "../../engine/core/componentType";
-import {FIRST_SCENE_ENTITY_ID, isEntityField, PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY} from "../../engine/scene";
+import {isEntityField, nextEntityIdOf, PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY, withNextEntityId} from "../../engine/scene";
 import type {ComponentSchema, ComponentSchemaRegistry, SceneDocument, SceneEntityRecord, SceneFieldValues, SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import {LocalToWorld} from "../../engine/translation/localToWorld";
 import {LocalPosition} from "../../engine/translation/localPosition";
@@ -37,8 +37,6 @@ const SUB_PATH_START = 2;
 const ROOT: ParentKey = undefined;
 const UNNAMED = null;
 const ID_SEPARATOR = ", ";
-const HIGHEST_OF_NO_IDS = FIRST_SCENE_ENTITY_ID - 1;
-const ID_STEP = 1;
 const COMPONENTS_OF_A_NEW_ENTITY: readonly ComponentCtor<Component>[] = [LocalPosition, LocalToWorld];
 
 function entityJson(record: SceneEntityRecord): object {
@@ -129,7 +127,7 @@ export class SceneDocumentEditor {
     public createEntity(name: string, parentNameOrIdOrRoot: string | undefined, siblingIndexOrEnd: number | undefined): EditOutcome {
         const parent = parentNameOrIdOrRoot === undefined ? undefined : this.entity(parentNameOrIdOrRoot);
         const groups = siblingGroupsOf(this.current);
-        const id = this.current.entities.reduce((highest, record) => Math.max(highest, record.id), HIGHEST_OF_NO_IDS) + ID_STEP;
+        const id = nextEntityIdOf(this.current);
         let components: {[typeName: string]: SceneFieldValues} = {};
         for (const ctor of COMPONENTS_OF_A_NEW_ENTITY) {
             const schema = this.target.registry.byType(ComponentType.of(ctor));
@@ -139,7 +137,7 @@ export class SceneDocumentEditor {
         const record: SceneEntityRecord = {id, name: nameOrUnnamed(name), enabled: true, components};
         const parentKey = parent?.id ?? ROOT;
         groups.set(parentKey, placedInGroup(groups.get(parentKey) ?? [], id, siblingIndexOrEnd));
-        this.current = withSiblingOrder({...this.current, entities: [...this.current.entities, record]}, groups);
+        this.current = withNextEntityId(withSiblingOrder({...this.current, entities: [...this.current.entities, record]}, groups), id);
         this.touched.add(id);
         const place = parent === undefined ? "at the root" : `under ${entityLabel(parent)}`;
         return {
@@ -160,7 +158,7 @@ export class SceneDocumentEditor {
             cleared.push(reference.path);
             return null;
         });
-        this.current = withSiblingOrder(unlinked, siblingGroupsOf(unlinked));
+        this.current = withNextEntityId(withSiblingOrder(unlinked, siblingGroupsOf(unlinked)), nextEntityIdOf(this.current));
         if (parentId !== undefined) this.touched.add(parentId);
         const clearedText = cleared.length === 0 ? "" : `; cleared references to them at ${cleared.join(ID_SEPARATOR)}`;
         return {

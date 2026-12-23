@@ -1,6 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
-import type {EditorRecordRef, EditorSceneRef} from "../editorProtocol";
+import type {EditorNextRecordId, EditorRecordRef, EditorSceneRef} from "../editorProtocol";
 import {isAncestorFolder, normalizeProjectPath, stemOf} from "./projectFiles";
 import type {SceneContent} from "./sceneContent";
 import type {HistoryPosition} from "./undoStack";
@@ -21,6 +21,7 @@ export interface TabStash {
     readonly documentText: string;
     readonly entities: readonly Entity[];
     readonly records: readonly (EditorRecordRef | null)[];
+    readonly nextRecordIds: readonly EditorNextRecordId[];
 }
 
 export const UNTITLED_SCENE_NAME = "Untitled";
