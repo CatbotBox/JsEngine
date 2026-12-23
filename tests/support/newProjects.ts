@@ -16,6 +16,7 @@ import type {NewProjectTemplate} from "../../src/editor/project/newProjectTempla
 import {linkEnginePackages} from "../../src/toolchain/enginePackageLinks";
 import {writeGeneratedFiles} from "../../src/toolchain/generate/generatedFiles";
 import {ENGINE_KEEPING_PROGRAM_HOST} from "../../src/toolchain/testing/projectFixture";
+import {TerminalScreen} from "./terminalScreen";
 import {writeNewProject} from "../../src/toolchain/newProject/newProjectFolder";
 
 const TERMINAL_SIZE = {columns: 80, rows: 24};
@@ -36,6 +37,7 @@ export interface RunningProject {
     feed(text: string): void;
     tick(): void;
     halfBlockCells(): number;
+    screen(): string;
 }
 
 export function createProjectOutsideTheRepo(template: NewProjectTemplate, name: string): CreatedProject {
@@ -63,5 +65,10 @@ export async function startProjectHeadless(folder: string): Promise<RunningProje
         feed: text => terminal.feed(text),
         tick: () => world.step(FRAME_MS),
         halfBlockCells: () => (Ansi.strip(terminal.text()).match(HALF_BLOCKS) ?? NO_MATCHES).length,
+        screen: () => {
+            const screen = new TerminalScreen(TERMINAL_SIZE.columns, TERMINAL_SIZE.rows);
+            screen.write(terminal.text());
+            return screen.text();
+        },
     };
 }

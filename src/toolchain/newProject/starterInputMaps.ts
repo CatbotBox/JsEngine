@@ -17,12 +17,20 @@ interface StarterAction {
 const CTRL_C: SceneJsonObject = {key: "C", ctrl: true, alt: false, shift: false, meta: false};
 
 const QUIT_ACTION: StarterAction = {name: "quit", keys: ["Escape"], chords: [CTRL_C]};
+const CTRL_C_QUIT_ACTION: StarterAction = {...QUIT_ACTION, keys: []};
 
 const MOVEMENT_ACTIONS: readonly StarterAction[] = [
     {name: "moveUp", keys: ["Up", "W"], gamepadButtons: ["DPadUp"], stick: {axis: "LeftY", direction: "Negative"}},
     {name: "moveDown", keys: ["Down", "S"], gamepadButtons: ["DPadDown"], stick: {axis: "LeftY", direction: "Positive"}},
     {name: "moveLeft", keys: ["Left", "A"], gamepadButtons: ["DPadLeft"], stick: {axis: "LeftX", direction: "Negative"}},
     {name: "moveRight", keys: ["Right", "D"], gamepadButtons: ["DPadRight"], stick: {axis: "LeftX", direction: "Positive"}},
+];
+
+const MENU_ACTIONS: readonly StarterAction[] = [
+    ...MOVEMENT_ACTIONS.map(action => ({...action, name: action.name.replace("move", "navigate")})),
+    {name: "menuConfirm", keys: ["Enter", "Space"], gamepadButtons: ["South"]},
+    {name: "menuBack", keys: ["Escape"], gamepadButtons: ["East"]},
+    {name: "pause", keys: ["Escape", "P"], gamepadButtons: ["Start"]},
 ];
 
 function actionFields(action: StarterAction): SceneJsonObject {
@@ -34,8 +42,8 @@ function inputMapText(actions: readonly StarterAction[]): string {
     return dataAssetDocumentText(newDataAssetDocument(INPUT_MAP_RESOURCE_NAME, {actions: actions.map(actionFields)}));
 }
 
-export function movementInputMapText(): string {
-    return inputMapText([...MOVEMENT_ACTIONS, QUIT_ACTION]);
+export function movementAndMenuInputMapText(): string {
+    return inputMapText([...MOVEMENT_ACTIONS, ...MENU_ACTIONS, CTRL_C_QUIT_ACTION]);
 }
 
 export function quitOnlyInputMapText(): string {

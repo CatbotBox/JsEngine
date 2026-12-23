@@ -23,6 +23,7 @@ const PLAYER_MOVEMENT_BODY: ScriptBody = {
         `import {actionAxis, Input} from "@jsengine/engine/input";`,
         `import {MS_PER_SECOND} from "@jsengine/engine/math";`,
         `import {LocalPosition} from "@jsengine/engine/translation";`,
+        `import {GameConfig} from "../generated/config";`,
         ...INPUT_ACTION_IMPORTS,
     ],
     constants: [`const DEFAULT_SPEED_UNITS_PER_SECOND = ${DEFAULT_PLAYER_SPEED_UNITS_PER_SECOND};`, NO_MOVEMENT_CONSTANT],
@@ -42,7 +43,7 @@ const PLAYER_MOVEMENT_BODY: ScriptBody = {
         "this._stepX = actionAxis(input, this._actions.moveRight, this._actions.moveLeft);",
         "this._stepY = actionAxis(input, this._actions.moveDown, this._actions.moveUp);",
         "if (this._stepX === NO_MOVEMENT && this._stepY === NO_MOVEMENT) return;",
-        FRAME_SECONDS,
+        "this._seconds = this.world.resources.get(GameConfig).speed * this.world.time.deltaTimeMs / MS_PER_SECOND;",
         "this._playerMovementEntities.stream(this._moverColumns).consume(this.move);",
     ],
     systemMembers: [
