@@ -33,7 +33,6 @@ export interface DividerNodes {
 export interface WorldPlace {
     readonly size: NodeSize;
     readonly surface: Entity;
-    readonly description: Entity;
     readonly marks: Entity;
     readonly message: Entity;
     readonly messageText: Entity;
@@ -48,7 +47,8 @@ export type WorldSurfaceNodes = Omit<WorldPlace, "choices" | "directions">;
 export const DIRECTIONS: readonly (readonly [action: string, label: string])[] = [["moveLeft", "Left"], ["moveUp", "Up"], ["moveDown", "Down"], ["moveRight", "Right"]];
 
 const RESET = "Reset";
-const MESSAGE_ROWS = 1.6;
+const SIDES = 2;
+const NOTE_GAP_ROWS = 0.4;
 const DIVIDER_LINE_COLUMNS = 0.3;
 const HANDLE_COLUMNS = 1;
 const HANDLE_ROWS = 2.2;
@@ -67,11 +67,9 @@ export class WorldPlaceBuilder {
             Object.assign(new UiInteractable(), {press: true}), Object.assign(new UiFocusable(), {focusOnClick: false}),
             fixedSize(size.columns, size.rows), WorldSurface.of(world),
         ]);
-        const description = this.descriptionOn(surface), marks = nodes.drawing(surface, "world marks", size), dividers = this.dividersOn(surface);
-        const message = nodes.layer(surface, "world message", {columns: size.columns, rows: MESSAGE_ROWS}, {x: 0, y: Math.max(0, size.rows - MESSAGE_ROWS)}, [new UiLayout(), new UiBox(), Ink.of({fill: "raised"}), neverHit()]);
-        const messageText = nodes.create("world message text", message, [Object.assign(new UiText(), {overflow: "ellipsis"}), Ink.of({text: "strong"}), fixedSize(size.columns)]);
+        const marks = nodes.drawing(surface, "world marks", size), dividers = this.dividersOn(surface);
         this.roundCorners(surface);
-        return {size, surface, description, marks, message, messageText, reset: this.resetOn(surface), dividers};
+        return {size, surface, marks, ...this.messageOn(surface), reset: this.resetOn(surface), dividers};
     }
 
     public choicesIn(parent: Entity): readonly ButtonNodes[] {
@@ -101,13 +99,22 @@ export class WorldPlaceBuilder {
         return this.nodes.button(parent, label, this.buttonSize(label), more, interactable);
     }
 
-    private descriptionOn(surface: Entity): Entity {
-        const {nodes, plan: {size, alt}, palette} = this;
-        return nodes.layer(surface, "world description", size, AT_START, [Object.assign(new UiText(), {text: alt, wrap: "word", foreground: palette.quiet}), neverHit()]);
+    private messageOn(surface: Entity): Pick<WorldPlace, "message" | "messageText"> {
+        const {nodes, plan: {size, alt}} = this, {x, y} = this.inset(), columns = size.columns - x * SIDES;
+        const message = nodes.layer(surface, "world message", size, AT_START, [
+            Object.assign(new UiLayout(), {direction: "column", paddingLeft: x, paddingTop: y, gap: nodes.drawsShapes ? NOTE_GAP_ROWS : 0}), neverHit(),
+        ]);
+        const messageText = nodes.plainText(message, "", columns, undefined, [Ink.of({text: "strong"})]);
+        nodes.plainText(message, alt, columns, undefined, [Ink.of({text: "quiet"})]);
+        return {message, messageText};
+    }
+
+    private inset(): NodePlace {
+        return this.nodes.drawsShapes ? INSET : AT_START;
     }
 
     private resetOn(surface: Entity): Entity {
-        const {columns, rows} = this.buttonSize(RESET), {size, world} = this.plan, inset = this.nodes.drawsShapes ? INSET : AT_START;
+        const {columns, rows} = this.buttonSize(RESET), {size, world} = this.plan, inset = this.inset();
         const place = Object.assign(new UiOffset(), {x: size.columns - columns - inset.x, y: Math.max(0, size.rows - rows - inset.y)});
         return this.nodes.name(this.buttonIn(surface, RESET, [place, WorldButton.of(world, WorldAction.Reset)]).entity, "reset");
     }

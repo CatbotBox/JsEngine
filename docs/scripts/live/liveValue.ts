@@ -1,8 +1,8 @@
 import {liveNameText} from "../text/exampleMarker";
 import type {LiveName} from "../text/exampleMarker";
-import {rangeOf, valueText} from "./exampleControl";
-import type {ControlRange} from "./exampleControl";
 import type {LiveField, SettableValue} from "./liveField";
+import {numberStepsOf, valueText} from "./liveNumber";
+import type {NumberSteps} from "./liveNumber";
 
 const NOT_WRITTEN_YET = "…";
 const KEY_SEPARATOR = " ";
@@ -10,7 +10,7 @@ const KEY_SEPARATOR = " ";
 interface ReadyValue {
     readonly field: LiveField;
     readonly start: SettableValue;
-    readonly range: ControlRange | undefined;
+    readonly steps: NumberSteps | undefined;
 }
 
 export function liveValueKey(name: LiveName, scope: readonly string[]): string {
@@ -30,8 +30,8 @@ export class LiveValue {
         return this._ready?.field;
     }
 
-    public get range(): ControlRange | undefined {
-        return this._ready?.range;
+    public get steps(): NumberSteps | undefined {
+        return this._ready?.steps;
     }
 
     public get current(): SettableValue | undefined {
@@ -52,15 +52,15 @@ export class LiveValue {
 
     public startAt(field: LiveField, start: SettableValue): void {
         const {settable, path} = field;
-        const range = settable.kind === "number" && typeof start === "number" ? rangeOf({key: path[path.length - 1], ...settable}, start) : undefined;
-        this._ready = {field, start, range};
+        const steps = settable.kind === "number" && typeof start === "number" ? numberStepsOf({key: path[path.length - 1], ...settable}, start) : undefined;
+        this._ready = {field, start, steps};
         this.writeText();
     }
 
     public change(value: SettableValue): void {
-        const {range, current} = this;
-        if (current === undefined) return;
-        const wanted = typeof value === "number" && range !== undefined ? Math.max(range.least, Math.min(range.most, value)) : value;
+        const {steps, current} = this;
+        if (current === undefined || typeof value === "number" && !Number.isFinite(value)) return;
+        const wanted = typeof value === "number" && steps?.isWhole === true ? Math.round(value) : value;
         if (wanted === current) return;
         this._wanted = wanted;
         this.writeText();

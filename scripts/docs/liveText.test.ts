@@ -40,13 +40,11 @@ function sentence(source: string): readonly LiveSpan[] {
 }
 
 describe("example marker", () => {
-    test("names a folder, a scene, a shape, drawings and values", () => {
-        expect(exampleMarkerOf("example: examples/physics#tower text pixels 3D")).toEqual({folder: "examples/physics", scene: "tower", shape: {width: 5, height: 2}, drawings: ["text", "pixels", "3D"], values: []});
-        expect(exampleMarkerOf("example: examples/flock 16:9 Flock.size Afraid.place.1")).toEqual({
-            folder: "examples/flock", scene: undefined, shape: {width: 16, height: 9}, drawings: [], values: [{owner: "Flock", path: ["size"]}, {owner: "Afraid", path: ["place", "1"]}],
-        });
+    test("names a folder, a scene, a shape and drawings", () => {
+        expect(exampleMarkerOf("example: examples/physics#tower text pixels 3D")).toEqual({folder: "examples/physics", scene: "tower", shape: {width: 5, height: 2}, drawings: ["text", "pixels", "3D"]});
+        expect(exampleMarkerOf("example: examples/flock 16:9")).toEqual({folder: "examples/flock", scene: undefined, shape: {width: 16, height: 9}, drawings: []});
         expect(exampleMarkerOf("a comment")).toBeUndefined();
-        expect(() => exampleMarkerOf("example: examples/flock size")).toThrow("\"size\" is not written Component.field");
+        expect(() => exampleMarkerOf("example: examples/flock Flock.size")).toThrow("\"Flock.size\" in the example marker of examples/flock is neither a shape nor a drawing");
     });
 });
 

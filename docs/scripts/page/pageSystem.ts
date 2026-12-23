@@ -105,7 +105,7 @@ export class ReaderPageSystem extends ReaderSystem {
 
     private draw(parent: Entity, entry: HistoryEntry, content: ReaderPage | PageFailure, size: ShellSize): Drawing {
         const {world} = this, palette = paletteOf(world), nodes = uiNodesOf(world), {metrics} = nodes, widths = fontWidthsOf(world), textMetrics = uiTextMetricsOf(world);
-        const page = isPageFailure(content) ? undefined : content, layout = shellLayoutOf(size, metrics), {text, opening} = layout;
+        const page = isPageFailure(content) ? undefined : content, layout = shellLayoutOf(size, metrics), {text, opening} = layout, isByTouch = layout.kind !== "wide";
         const scroller = this.createScroller(parent, layout);
         const article = nodes.name(nodes.column(scroller, layout.page.width, {paddingTop: metrics.topRows, paddingBottom: metrics.topRows + metrics.blockGapRows * END_GAPS}), "article");
         const built = page === undefined ? NOTHING_BUILT : new PageBuilder({
@@ -113,7 +113,8 @@ export class ReaderPageSystem extends ReaderSystem {
             live: liveWorldsOf(world).pageFor(page),
             repositoryUrl: world.resources.get(DocsReader).repositoryUrl,
             pictureAt: pictureFinderOf(world),
-            room: {text, opening, grid: deviceGridOf(world), isByTouch: layout.kind !== "wide", hasDirections: layout.kind === "phone"},
+            isByTouch,
+            room: {text, opening, grid: deviceGridOf(world), isByTouch, hasDirections: layout.kind === "phone"},
         }).build(article);
         if (page === undefined) addPageProblem({nodes, widths, palette, text}, article, (content as PageFailure).problem);
         else addPageEnd({nodes, widths, palette, text, texts: pageTextsOf(world), hasPlainPages: readerOf(world).hasPlainPages}, article, page);

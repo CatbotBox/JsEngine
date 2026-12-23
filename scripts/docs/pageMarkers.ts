@@ -134,7 +134,7 @@ class PageMarkers {
             ...isBeforePlainImage ? [] : [`the example marker of ${example.folder} is not directly before an image without a link`],
             ...problemsOf(() => {
                 this.valuesIn(example);
-                return example.values.flatMap(name => this.fieldProblems(example, name));
+                return [];
             }),
         ];
     }

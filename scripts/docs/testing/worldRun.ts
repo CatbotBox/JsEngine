@@ -18,12 +18,7 @@ import {NO_HEADING} from "../../../docs/scripts/navigation/readerHistory";
 import {rowsToSee} from "../../../docs/scripts/page/pagePosition";
 import {liveNameText} from "../../../docs/scripts/text/exampleMarker";
 import type {PixelExampleRun} from "../exampleRun";
-import type {ReaderRun} from "./readerRun";
-
-export interface ScreenPoint {
-    readonly x: number;
-    readonly y: number;
-}
+import type {ReaderRun, ScreenPoint} from "./readerRun";
 
 export interface ScreenBox {
     readonly left: number;

@@ -34,8 +34,9 @@
           "crate": {
             "path": "prefabs/crate.prefab.json"
           },
-          "cratesPerFloor": 11,
-          "floors": 6
+          "cratesPerFloor": 9,
+          "floors": 5,
+          "crateUnits": 1.2
         }
       }
     },

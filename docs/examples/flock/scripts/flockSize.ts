@@ -7,6 +7,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {Wandering} from "./sheep";
 
 const RANDOM_SEED = 3;
+const MOST_MS_PER_TICK = 4;
 
 export class Flock extends Component {
     public sheep: PrefabAsset | undefined = undefined;
@@ -29,17 +30,25 @@ export class FlockSizeSystem extends System {
     onUpdate(): void {
         const found = this._flocks.tryGetSingleton({flock: Flock, field: Field});
         if (found?.flock.sheep === undefined) return;
-        const {flock: {sheep, size}, field} = found;
-        const commands = commandBufferOf(this.world);
-        const random = seededRandomOf(this.world, RANDOM_SEED);
-        let count = this._sheep.enabledEntityCount();
-        for (; count < size; count++) {
-            const position = this.world.resources.get(PrefabSpawner).spawn(commands, sheep).rootComponent(LocalPosition);
-            position.x = (random.next() - HALF) * field.widthUnits;
-            position.y = (random.next() - HALF) * field.heightUnits;
+        const {flock: {sheep, size}, field} = found, count = this._sheep.enabledEntityCount();
+        if (count < size) this.addSheep(sheep, field, size - count);
+        if (count > Math.max(0, size)) this.removeSheep(count - Math.max(0, size));
+    }
+
+    private addSheep(sheep: PrefabAsset, {widthUnits, heightUnits}: Readonly<Field>, missing: number): void {
+        const commands = commandBufferOf(this.world), spawner = this.world.resources.get(PrefabSpawner);
+        const random = seededRandomOf(this.world, RANDOM_SEED), endMs = performance.now() + MOST_MS_PER_TICK;
+        for (; missing > 0 && performance.now() < endMs; missing--) {
+            const position = spawner.spawn(commands, sheep).rootComponent(LocalPosition);
+            position.x = (random.next() - HALF) * widthUnits;
+            position.y = (random.next() - HALF) * heightUnits;
         }
-        this._sheep.stream({}, {includeEntity: true}).forEach(({entity}) => {
-            if (count-- > size) commands.destroyEntity(entity);
+    }
+
+    private removeSheep(surplus: number): void {
+        const commands = commandBufferOf(this.world), endMs = performance.now() + MOST_MS_PER_TICK;
+        this._sheep.stream({}, {includeEntity: true}).consume(({entity}) => {
+            if (surplus-- > 0 && performance.now() < endMs) commands.destroyEntity(entity);
         });
     }
 }

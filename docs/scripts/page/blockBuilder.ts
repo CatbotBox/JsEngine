@@ -65,7 +65,7 @@ export class BlockBuilder {
         const box = nodes.name(nodes.column(outer.entity, outer.columns, {paddingLeft: codePaddingColumns, paddingTop: codePaddingRows, paddingBottom: codePaddingRows}, frame === "ownBox" ? [this.innerFill()] : []), "code box");
         const inner = outer.columns - SIDES * codePaddingColumns;
         const boxes = parts.world === NO_WORLD ? [] : liveCodeValues(language, text, live).map(place => ({place, run: parts.valueRun(place.name, scopeOfCode(language, text, place.name), "code", text.slice(place.start, place.end))}));
-        nodes.name(parts.lines(box, codeRuns(language, text, Math.floor(inner), palette, boxes), inner), "code text");
+        nodes.name(parts.lines(box, codeRuns(language, text, {columns: Math.floor(inner), palette, namesWorld: parts.namesWorld, boxes}), inner), "code text");
     }
 
     private edgedBox(parent: Entity, columns: number): {readonly entity: Entity, readonly columns: number} {

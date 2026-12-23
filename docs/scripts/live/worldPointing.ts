@@ -7,6 +7,7 @@ import {writeInto} from "../look/writeInto";
 import {TouchScroll} from "../page/touchScroll";
 import {WorldSurface} from "./components";
 import type {LiveWorld} from "./liveWorld";
+import {endsWithPointerUp} from "./pointerEvents";
 import type {SceneInputFrame} from "./sceneInput";
 
 const NO_BUTTONS: ReadonlySet<PointerButton> = new Set();
@@ -24,15 +25,17 @@ export class WorldPointing {
     private _tappedAt: PointerPosition = {x: 0, y: 0};
     private _isTouch = false;
     private _isPointerUp = false;
+    private _isPointerHeld = false;
 
     public constructor(private readonly world: World) {
     }
 
     public update(worlds: readonly LiveWorld[]): void {
-        const {resources} = this.world, events = resources.get(UiEvents), focus = resources.getOrCreate(UiFocus);
-        this.readInput(resources.get(Input).events);
-        this.takeTaps(worlds, events);
+        const {resources} = this.world, events = resources.get(UiEvents), focus = resources.getOrCreate(UiFocus), {events: input} = resources.get(Input);
+        this.readInput(input);
+        if (this._isPointerUp) this.takeTap(worlds, events);
         this.takePresses(worlds, events, focus);
+        if (endsWithPointerUp(input)) this.takeTap(worlds, events);
         this.takeClicks(worlds, events);
         for (const live of worlds) this.feed(live, focus);
     }
@@ -45,6 +48,7 @@ export class WorldPointing {
             if (isPointerEvent(event)) {
                 this._isTouch = event.pointerKind === PointerKind.Touch;
                 this._isPointerUp ||= event.type === "pointerUp";
+                if (event.type !== "pointerMove") this._isPointerHeld = event.type === "pointerDown";
                 if (event.type === "pointerDown") this._tappedAt = event;
                 if (this._isTouch) continue;
             }
@@ -76,9 +80,9 @@ export class WorldPointing {
         }
     }
 
-    private takeTaps(worlds: readonly LiveWorld[], events: UiEvents): void {
+    private takeTap(worlds: readonly LiveWorld[], events: UiEvents): void {
         const live = this._tapped, touch = this.world.resources.getOrCreate(TouchScroll);
-        if (live === undefined || !this._isPointerUp) return;
+        if (live === undefined) return;
         this._tapped = undefined;
         const isReleased = events.of("release").some(({target}) => this.worldOf(worlds, target) === live), frame = this.frameOf(live);
         if (!isReleased || touch.isDragging || frame === undefined || live.run?.isLive !== true) return;
@@ -110,7 +114,7 @@ export class WorldPointing {
     private forward(live: LiveWorld, surface: Entity, hasKeys: boolean): void {
         const {run} = live, state = this.world.entityManager.getComponent<UiState>(surface, UiState), isHovered = !this._isTouch && state?.hovered === true;
         if (run === undefined || !run.isLive) return;
-        const isFed = isHovered || hasKeys || !this._isTouch && state?.pressed === true;
+        const isFed = isHovered || hasKeys || !this._isTouch && state?.pressed === true || run.input.isFed && this._isPointerHeld;
         if (!isFed && !run.input.isFed) return;
         run.input.isFed = isFed;
         const frame = this.frameOf(live);

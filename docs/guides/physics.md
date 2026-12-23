@@ -5,8 +5,8 @@ The engine has rigid bodies that fall, collide, stack, roll and push each other,
 <!-- example: examples/physics#tower 2:1 text pixels 3D -->
 ![A wide tower of yellow and orange crates, hit by a pink ball](../images/physics-tower.png)
 
-The same world can be drawn as text, as pixels or in 3D, and the physics is the same in all three. Click the crates to throw a
-ball at that point, or just **throw a ball**<!-- press: throwBall -->.
+The same world can be drawn as text, as pixels or in 3D, and the physics is the same in all three. Click or tap the crates to
+throw a ball at that point, or just **throw a ball**<!-- press: throwBall -->.
 
 ## Give an entity a body
 
@@ -71,8 +71,8 @@ body itself must not have a parent.
 
 ## Friction
 
-Friction holds things that touch. At `0.6`<!-- live: PhysicsBody.friction --> the crates stay on the ramp, at 0.1 they slide, and at 0
-it is ice.
+Friction holds things that touch. These crates and their ramp have a friction of `0.6`<!-- live: PhysicsBody.friction -->. From
+about 0.4 up the crates stay where they are, at 0.1 they slide, and at 0 it is ice.
 
 <!-- example: examples/physics#friction -->
 ![Four crates on a ramp](../images/physics-friction.png)
@@ -108,14 +108,14 @@ Both bodies count: the engine multiplies their friction and takes the square roo
 
 When two bodies meet, the higher value counts. `gravityFactor` is for one body: 0 floats, 1 falls normally.
 
-Gravity for the whole world is in the resource `PhysicsSettings`. It is `-9.81`<!-- live: PhysicsSettings.gravityUnitsPerSecondSquared.1 --> along the y axis,
-which is right for 3D. In 2D y grows downwards, so things only fall there if you set a positive number. Set `ignoreZ` in 2D
-games too, so that everything stays in one plane.
+Gravity for the whole world is in the resource `PhysicsSettings`. Here it is `-9.81`<!-- live: PhysicsSettings.gravityUnitsPerSecondSquared.1 --> along the y axis.
+In 3D y grows upwards, so a negative number pulls things down, and -9.81 is the gravity on Earth. In 2D y grows downwards, so
+things only fall there if you set a positive number. Set `ignoreZ` in 2D games too, so that everything stays in one plane.
 
 ## Throw something
 
 To throw a ball, spawn it and give it a velocity. A heavy ball pushes light crates away, and a light one bounces off them.
-Click the wall, or **throw a ball**<!-- press: throwBall -->:
+Click or tap the wall, or **throw a ball**<!-- press: throwBall -->:
 
 <!-- example: examples/physics#wall -->
 ![Pink balls fly at a wall of crates](../images/physics-wall.png)

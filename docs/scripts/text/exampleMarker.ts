@@ -24,11 +24,14 @@ export interface ExampleMarker {
     readonly scene: string | undefined;
     readonly shape: WorldShape;
     readonly drawings: readonly ExampleDrawing[];
-    readonly values: readonly LiveName[];
 }
 
 function isExampleDrawing(word: string): word is ExampleDrawing {
     return (EXAMPLE_DRAWINGS as readonly string[]).includes(word);
+}
+
+function isMarkerWord(word: string): boolean {
+    return isExampleDrawing(word) || WORLD_SHAPE.test(word);
 }
 
 function shapeAmong(words: readonly string[]): WorldShape {
@@ -50,12 +53,12 @@ export function exampleMarkerOf(commentText: string): ExampleMarker | undefined 
     const target = EXAMPLE_MARKER.exec(commentText)?.[1].trim();
     if (target === undefined) return undefined;
     const [place, ...words] = target.split(MARKER_WORDS);
-    const [folder, scene] = place.split(SCENE_SEPARATOR);
+    const [folder, scene] = place.split(SCENE_SEPARATOR), unknown = words.find(word => !isMarkerWord(word));
+    if (unknown !== undefined) throw new Error(`"${unknown}" in the example marker of ${folder} is neither a shape nor a drawing`);
     return {
         folder,
         scene,
         shape: shapeAmong(words),
         drawings: words.filter(isExampleDrawing),
-        values: words.filter(word => !isExampleDrawing(word) && !WORLD_SHAPE.test(word)).map(liveNameOf),
     };
 }

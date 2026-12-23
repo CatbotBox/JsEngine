@@ -50,7 +50,7 @@ export class FlowText {
         this._backLayer = hasBacks ? nodes.layer(this.entity, "text backgrounds", {columns: shape.columns, rows: TEXT_ROWS}, AT_START) : undefined;
         runs.forEach((run, index) => {
             if (run.kind === "box") this._boxes.set(index, run.boxIn(this.entity));
-            if (run.kind === "text" && run.target !== undefined) this._leads.set(index, this.inlineNode(run, AT_START, TREE_ORDER_TAB_INDEX));
+            if (run.kind === "text" && run.target !== undefined) this._leads.set(index, this.inlineNode(run, AT_START, run.target.reach === "tabStop" ? TREE_ORDER_TAB_INDEX : NO_TAB_STOP));
         });
         this.layOut();
     }

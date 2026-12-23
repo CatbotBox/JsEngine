@@ -147,7 +147,7 @@ describe("docs site", () => {
     });
 
     test("the picture of an example leads to its heading in the interactive version", () => {
-        const example = "<!-- example: examples/counter Counter.count -->\n![A counter](counter.png)";
+        const example = "<!-- example: examples/counter -->\n![A counter](counter.png)";
         builtPages({"docs/start/one.md": `# One\n\n${example}\n\n## A part\n\n${example}`}, pageHtml => {
             const html = pageHtml("start/one.html");
             expect(html.includes("<figure><a href=\"../play/?page=start/one&amp;heading=a-part\"><img src=\"../start/counter.png\"")).toBe(true);

@@ -38,6 +38,7 @@ export interface NodePlace {
 export const NO_SIZE: NodeSize = {columns: 1, rows: 1};
 export const AT_START: NodePlace = {x: 0, y: 0};
 export const BUTTON_INK = {text: "link", fill: "raised", activeFill: "hovered"};
+export const RAISED_BUTTON_INK = {text: "link", fill: "hovered", activeFill: "line"};
 
 export function fixedSize(width: number, height?: number): UiSize {
     const size = Object.assign(new UiSize(), {widthMode: "fixed", width});
@@ -50,6 +51,10 @@ export function filledBox(background: TextColor, cornerRadius: number): UiBox {
 
 export function neverHit(): UiHitTest {
     return Object.assign(new UiHitTest(), {mode: UI_HIT_TEST_MODES.never});
+}
+
+export function alwaysHit(): UiHitTest {
+    return Object.assign(new UiHitTest(), {mode: UI_HIT_TEST_MODES.always});
 }
 
 export class UiNodes {

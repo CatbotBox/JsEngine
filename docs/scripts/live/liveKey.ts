@@ -5,7 +5,7 @@ import {UiRichText} from "@jsengine/engine/ui/richText";
 import type {UiRichTextFont} from "@jsengine/engine/ui/richText";
 import type {FlowBox} from "../flow/flowRun";
 import type {FontWidths} from "../look/textWidth";
-import {AT_START, filledBox, fixedSize} from "../look/uiNodes";
+import {alwaysHit, AT_START, filledBox, fixedSize} from "../look/uiNodes";
 import type {UiNodes} from "../look/uiNodes";
 import {writeInto} from "../look/writeInto";
 import {HoldsSideways} from "../page/holdsSideways";
@@ -28,6 +28,7 @@ export interface KeyKit {
     readonly nodes: UiNodes;
     readonly widths: FontWidths;
     readonly palette: Readonly<DocsPalette>;
+    readonly isByTouch: boolean;
 }
 
 export type KeyRole =
@@ -52,6 +53,7 @@ export class LiveKey implements FlowBox {
     private readonly _label: Entity;
     private readonly _edge: Entity | undefined;
     private readonly _ring: Entity | undefined;
+    private readonly _touchArea: Entity | undefined;
     private _text = "";
     private _foreground: TextColor;
     private _columns = 0;
@@ -74,6 +76,9 @@ export class LiveKey implements FlowBox {
             filledBox(look.face, metrics.keyCornerRadius), Object.assign(new UiLayout(), {paddingLeft: this.paddingColumns, paddingRight: this.paddingColumns}), Object.assign(new UiInteractable(), {disabled: role.kind === "value"}), Object.assign(new UiFocusable(), {focusOnClick: false}),
         ]);
         this._label = nodes.textLine(this.face, [], 1, AT_START);
+        if (kit.isByTouch && nodes.drawsShapes && look.place === "sentence") {
+            this._touchArea = nodes.layer(this.face, "touch area", {columns: 1, rows: FACE_ROWS + SIDES * metrics.touchPaddingRows}, {x: 0, y: -metrics.touchPaddingRows}, [alwaysHit()]);
+        }
         this.showText(role.kind === "value" ? role.value.text : role.text);
     }
 
@@ -82,14 +87,14 @@ export class LiveKey implements FlowBox {
     }
 
     public get takesSideways(): boolean {
-        return this._isReady && this.role.kind === "value" && this.role.value.range !== undefined;
+        return this._isReady && this.role.kind === "value" && this.role.value.steps !== undefined;
     }
 
     public update(): void {
         const {role, kit: {world, nodes: {metrics}}} = this, state = world.entityManager.getComponent<UiState>(this.face, UiState)!;
         if (role.kind === "value" && !this._isReady && role.value.field !== undefined) this.becomeReady(role.value);
         if (role.kind === "press") this.showText(role.text);
-        else if (this.takesSideways && state.focused) this.showText(this.typedText, this.caretColumns);
+        else if (this.takesSideways && state.focused) this.showTyped(this.typedText);
         else this.showText(role.value.text);
         if (this._edge === undefined) this.paint(state);
         else this.moveTo(state.pressed && !state.disabled ? metrics.keyPressedRows : 0);
@@ -130,6 +135,11 @@ export class LiveKey implements FlowBox {
         return this.standsOut ? codeKeyPaddingColumns : keyPaddingColumns;
     }
 
+    private showTyped(text: string): void {
+        const {kit: {widths}, look: {font}} = this;
+        this.showText(text, this.caretColumns + Math.max(0, widths.prose(text) - widths[font](text)));
+    }
+
     private showText(text: string, spareColumns: number = 0): void {
         const {look: {font}, kit: {world, widths, nodes: {metrics}}} = this;
         if (text === this._text && spareColumns === this._spareColumns) return;
@@ -142,6 +152,7 @@ export class LiveKey implements FlowBox {
         writeInto(world, this.entity, UiSize, {width: this._columns});
         this.stretch(this.face, left, faceColumns);
         if (this._edge !== undefined) this.stretch(this._edge, left, faceColumns);
+        if (this._touchArea !== undefined) this.stretch(this._touchArea, -this.paddingColumns, faceColumns);
         if (this._ring === undefined) return;
         this.stretch(this._ring, left - metrics.ringColumns, faceColumns + SIDES * metrics.ringColumns);
         writeInto(world, this._ring, UiOffset, {y: -metrics.ringRows});
@@ -157,17 +168,18 @@ export class LiveKey implements FlowBox {
         writeInto(this.kit.world, entity, UiSize, {width});
     }
 
-    private becomeReady({range, current}: LiveValue): void {
+    private becomeReady({steps, current}: LiveValue): void {
         const {world, palette} = this.kit, {entityManager} = world;
         this._isReady = true;
         writeInto(world, this.face, UiInteractable, {disabled: false});
-        if (range === undefined || typeof current !== "number") return;
+        if (steps === undefined || typeof current !== "number") return;
         const added: readonly Component[] = [
             new HoldsSideways(),
             Object.assign(new UiTextField(), {foreground: this.look.face, selectionBackground: palette.valueEdge, caretColor: this.look.text}),
-            Object.assign(new UiNumberField(), {value: current, min: range.least, max: range.most, step: range.step, exact: true}),
+            Object.assign(new UiNumberField(), {value: current, min: -Infinity, max: Infinity, step: steps.step, exact: true}),
         ];
         for (const component of added) entityManager.addComponent(this.face, component);
+        if (this._touchArea !== undefined) entityManager.addComponent(this._touchArea, new HoldsSideways());
     }
 
     private showNumber({current}: LiveValue, isFocused: boolean): void {
