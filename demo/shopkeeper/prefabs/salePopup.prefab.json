@@ -15,13 +15,12 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 11
-          }
+          "foreground": "#ffe27a"
         },
         "ShopSalePopup": {},
         "UiBox": {
-          "background": "#1e1612"
+          "background": "#2a1c17",
+          "cornerRadius": 0.4
         },
         "UiLayout": {
           "paddingLeft": 1,

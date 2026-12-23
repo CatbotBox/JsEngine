@@ -1,5 +1,4 @@
-import {TweenEnd, TweenPosition} from "@jsengine/engine/animation";
-import type {Ease} from "@jsengine/engine/animation";
+import {Ease, SpriteAnimator, TweenEnd, TweenPosition} from "@jsengine/engine/animation";
 import {commandBufferOf} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {Vec3} from "@jsengine/engine/math";
@@ -11,9 +10,17 @@ import {CONFIG_FILE} from "./configFile";
 import {ShopConfig} from "../generated/config";
 import type {UnitsOffset} from "../generated/config";
 
+const PUFF_PREFAB_FIELD = "ShopConfig.effects.puffs.prefab";
 const EFFECT_PREFAB_FIELD = "ShopConfig.effects.prefab";
 const WHITE_RGB = 0xFFFFFF;
 const NO_DELAY_MS = 0;
+
+export const Puff = {
+    Dust: "dust",
+    Sparkle: "sparkle",
+} as const;
+
+export type Puff = typeof Puff[keyof typeof Puff];
 
 export interface FlyingSprite {
     readonly image: SpriteImage | undefined;
@@ -32,5 +39,14 @@ export function flySprite(world: World, {image, from, to, flyMs, ease, delayMs =
     sprite.tint = tint;
     TweenPosition.start(buffer, spawned.root, Vec3.alloc(to.x, to.y, depthUnits), flyMs, {
         ease, delayMs, from: Vec3.alloc(from.x, from.y, depthUnits), onComplete: TweenEnd.DestroyEntity,
+    });
+}
+
+export function puffAt(world: World, puff: Puff, {x, y}: UnitsOffset): void {
+    const {prefab, dustMs, sparkleMs, riseUnits} = world.resources.get(ShopConfig).effects.puffs, buffer = commandBufferOf(world);
+    const spawned = world.resources.get(PrefabSpawner).spawn(buffer, requirePrefab(prefab, PUFF_PREFAB_FIELD, CONFIG_FILE)), depthUnits = spawned.rootComponent(LocalPosition).z;
+    spawned.rootComponent(SpriteAnimator).play(puff);
+    TweenPosition.start(buffer, spawned.root, Vec3.alloc(x, y - riseUnits, depthUnits), puff === Puff.Dust ? dustMs : sparkleMs, {
+        ease: Ease.QuadOut, from: Vec3.alloc(x, y, depthUnits), onComplete: TweenEnd.DestroyEntity,
     });
 }

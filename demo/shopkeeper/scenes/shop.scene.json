@@ -53,52 +53,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
-              "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
-              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
-              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
-              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
-              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
-              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
-            ],
-            "palette": [
-              {
-                "char": "m",
-                "rgb": "#2a1e18"
-              },
-              {
-                "char": "w",
-                "rgb": "#3a2c24"
-              },
-              {
-                "char": "t",
-                "rgb": "#6a4c34"
-              },
-              {
-                "char": "p",
-                "rgb": "#4a3626"
-              }
-            ]
+            "path": "sprites/wallBrown.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -106,6 +61,9 @@
         "ShopDecorPiece": {
           "slot": "Walls",
           "shownOption": ""
+        },
+        "ShopDaylight": {
+          "surface": "Room"
         }
       }
     },
@@ -125,48 +83,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa"
-            ],
-            "palette": [
-              {
-                "char": "a",
-                "rgb": "#6b4a30"
-              },
-              {
-                "char": "b",
-                "rgb": "#5e412a"
-              }
-            ]
+            "path": "sprites/floorOak.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -174,6 +91,208 @@
         "ShopDecorPiece": {
           "slot": "Floor",
           "shownOption": ""
+        },
+        "ShopDaylight": {
+          "surface": "Room"
+        }
+      }
+    },
+    {
+      "id": 123,
+      "name": "street view",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -35,
+            -6,
+            8.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/streetView.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShopDaylight": {
+          "surface": "Sky"
+        }
+      }
+    },
+    {
+      "id": 124,
+      "name": "window view",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -8,
+            -15,
+            8.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/windowView.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShopDaylight": {
+          "surface": "Sky"
+        }
+      }
+    },
+    {
+      "id": 125,
+      "name": "window",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -8,
+            -15,
+            8.7
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/window.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 126,
+      "name": "side window view",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            18,
+            -15,
+            8.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/windowView.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShopDaylight": {
+          "surface": "Sky"
+        }
+      }
+    },
+    {
+      "id": 127,
+      "name": "side window",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            18,
+            -15,
+            8.7
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/window.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 128,
+      "name": "door light",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -25,
+            6,
+            8.3
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/doorLight.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShopDaylight": {
+          "surface": "Light"
+        }
+      }
+    },
+    {
+      "id": 129,
+      "name": "wall lamp glow",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -46,
+            -12,
+            8.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/lampGlow.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShopDaylight": {
+          "surface": "Lamp"
+        }
+      }
+    },
+    {
+      "id": 130,
+      "name": "wall lamp",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -46,
+            -12,
+            8.7
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/wallLamp.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
         }
       }
     },
@@ -192,43 +311,20 @@
         "LocalToWorld": {},
         "RenderBounds": {},
         "Sprite": {
-          "image": {
-            "rows": [
-              "ffffffffff",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fdddddddyf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf"
-            ],
-            "palette": [
-              {
-                "char": "f",
-                "rgb": "#2a1a10"
-              },
-              {
-                "char": "d",
-                "rgb": "#8a5a30"
-              },
-              {
-                "char": "y",
-                "rgb": "#e0c040"
-              }
-            ]
-          },
+          "image": null,
           "tint": "#ffffff",
           "opacity": 1
-        }
+        },
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/door.spriteanim.json"
+          },
+          "clip": "shut",
+          "speed": 1,
+          "playing": true,
+          "timeMs": 0
+        },
+        "ShopDoor": {}
       }
     },
     {
@@ -247,30 +343,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "p               p",
-              "p               p",
-              "p               p",
-              "sssssssssssssssss",
-              "p               p",
-              "p               p",
-              "p               p",
-              "sssssssssssssssss",
-              "p               p",
-              "p               p",
-              "p               p",
-              "sssssssssssssssss"
-            ],
-            "palette": [
-              {
-                "char": "s",
-                "rgb": "#a07040"
-              },
-              {
-                "char": "p",
-                "rgb": "#704828"
-              }
-            ]
+            "path": "sprites/shelf.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -293,30 +366,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "p               p",
-              "p               p",
-              "p               p",
-              "sssssssssssssssss",
-              "p               p",
-              "p               p",
-              "p               p",
-              "sssssssssssssssss",
-              "p               p",
-              "p               p",
-              "p               p",
-              "sssssssssssssssss"
-            ],
-            "palette": [
-              {
-                "char": "s",
-                "rgb": "#a07040"
-              },
-              {
-                "char": "p",
-                "rgb": "#704828"
-              }
-            ]
+            "path": "sprites/shelf.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -339,21 +389,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "rrr",
-              "rrr"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#c0a080"
-              },
-              {
-                "char": "r",
-                "rgb": "#d04070"
-              }
-            ]
+            "path": "sprites/potion.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -380,21 +416,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "rrr",
-              "rrr"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#c0a080"
-              },
-              {
-                "char": "r",
-                "rgb": "#d04070"
-              }
-            ]
+            "path": "sprites/potion.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -421,21 +443,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "rrr",
-              "rrr"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#c0a080"
-              },
-              {
-                "char": "r",
-                "rgb": "#d04070"
-              }
-            ]
+            "path": "sprites/potion.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -462,21 +470,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "rrr",
-              "rrr"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#c0a080"
-              },
-              {
-                "char": "r",
-                "rgb": "#d04070"
-              }
-            ]
+            "path": "sprites/potion.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -503,21 +497,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "rrr",
-              "rrr"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#c0a080"
-              },
-              {
-                "char": "r",
-                "rgb": "#d04070"
-              }
-            ]
+            "path": "sprites/potion.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -544,21 +524,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "rrr",
-              "rrr"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#c0a080"
-              },
-              {
-                "char": "r",
-                "rgb": "#d04070"
-              }
-            ]
+            "path": "sprites/potion.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -585,21 +551,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "rrr",
-              "rrr"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#c0a080"
-              },
-              {
-                "char": "r",
-                "rgb": "#d04070"
-              }
-            ]
+            "path": "sprites/potion.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -626,21 +578,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "rrr",
-              "rrr"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#c0a080"
-              },
-              {
-                "char": "r",
-                "rgb": "#d04070"
-              }
-            ]
+            "path": "sprites/potion.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -667,21 +605,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "   ",
-              "bbb",
-              "BBB"
-            ],
-            "palette": [
-              {
-                "char": "b",
-                "rgb": "#e0b060"
-              },
-              {
-                "char": "B",
-                "rgb": "#b07830"
-              }
-            ]
+            "path": "sprites/bread.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -708,21 +632,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "   ",
-              "bbb",
-              "BBB"
-            ],
-            "palette": [
-              {
-                "char": "b",
-                "rgb": "#e0b060"
-              },
-              {
-                "char": "B",
-                "rgb": "#b07830"
-              }
-            ]
+            "path": "sprites/bread.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -749,21 +659,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "   ",
-              "bbb",
-              "BBB"
-            ],
-            "palette": [
-              {
-                "char": "b",
-                "rgb": "#e0b060"
-              },
-              {
-                "char": "B",
-                "rgb": "#b07830"
-              }
-            ]
+            "path": "sprites/bread.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -790,21 +686,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "   ",
-              "bbb",
-              "BBB"
-            ],
-            "palette": [
-              {
-                "char": "b",
-                "rgb": "#e0b060"
-              },
-              {
-                "char": "B",
-                "rgb": "#b07830"
-              }
-            ]
+            "path": "sprites/bread.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -831,21 +713,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "   ",
-              "bbb",
-              "BBB"
-            ],
-            "palette": [
-              {
-                "char": "b",
-                "rgb": "#e0b060"
-              },
-              {
-                "char": "B",
-                "rgb": "#b07830"
-              }
-            ]
+            "path": "sprites/bread.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -872,21 +740,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "   ",
-              "bbb",
-              "BBB"
-            ],
-            "palette": [
-              {
-                "char": "b",
-                "rgb": "#e0b060"
-              },
-              {
-                "char": "B",
-                "rgb": "#b07830"
-              }
-            ]
+            "path": "sprites/bread.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -913,21 +767,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "   ",
-              "bbb",
-              "BBB"
-            ],
-            "palette": [
-              {
-                "char": "b",
-                "rgb": "#e0b060"
-              },
-              {
-                "char": "B",
-                "rgb": "#b07830"
-              }
-            ]
+            "path": "sprites/bread.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -954,21 +794,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "   ",
-              "bbb",
-              "BBB"
-            ],
-            "palette": [
-              {
-                "char": "b",
-                "rgb": "#e0b060"
-              },
-              {
-                "char": "B",
-                "rgb": "#b07830"
-              }
-            ]
+            "path": "sprites/bread.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -995,17 +821,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ooo",
-              "o o",
-              "ooo"
-            ],
-            "palette": [
-              {
-                "char": "o",
-                "rgb": "#c8a878"
-              }
-            ]
+            "path": "sprites/rope.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -1032,17 +848,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ooo",
-              "o o",
-              "ooo"
-            ],
-            "palette": [
-              {
-                "char": "o",
-                "rgb": "#c8a878"
-              }
-            ]
+            "path": "sprites/rope.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -1069,17 +875,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ooo",
-              "o o",
-              "ooo"
-            ],
-            "palette": [
-              {
-                "char": "o",
-                "rgb": "#c8a878"
-              }
-            ]
+            "path": "sprites/rope.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -1106,17 +902,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ooo",
-              "o o",
-              "ooo"
-            ],
-            "palette": [
-              {
-                "char": "o",
-                "rgb": "#c8a878"
-              }
-            ]
+            "path": "sprites/rope.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -1143,17 +929,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ooo",
-              "o o",
-              "ooo"
-            ],
-            "palette": [
-              {
-                "char": "o",
-                "rgb": "#c8a878"
-              }
-            ]
+            "path": "sprites/rope.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -1180,17 +956,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ooo",
-              "o o",
-              "ooo"
-            ],
-            "palette": [
-              {
-                "char": "o",
-                "rgb": "#c8a878"
-              }
-            ]
+            "path": "sprites/rope.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -1217,17 +983,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ooo",
-              "o o",
-              "ooo"
-            ],
-            "palette": [
-              {
-                "char": "o",
-                "rgb": "#c8a878"
-              }
-            ]
+            "path": "sprites/rope.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -1254,17 +1010,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ooo",
-              "o o",
-              "ooo"
-            ],
-            "palette": [
-              {
-                "char": "o",
-                "rgb": "#c8a878"
-              }
-            ]
+            "path": "sprites/rope.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -1291,21 +1037,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "kyk",
-              "kyk"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#404040"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0d040"
-              }
-            ]
+            "path": "sprites/lantern.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -1332,21 +1064,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "kyk",
-              "kyk"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#404040"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0d040"
-              }
-            ]
+            "path": "sprites/lantern.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -1373,21 +1091,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "kyk",
-              "kyk"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#404040"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0d040"
-              }
-            ]
+            "path": "sprites/lantern.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -1414,21 +1118,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "kyk",
-              "kyk"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#404040"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0d040"
-              }
-            ]
+            "path": "sprites/lantern.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -1455,21 +1145,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "kyk",
-              "kyk"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#404040"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0d040"
-              }
-            ]
+            "path": "sprites/lantern.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -1496,21 +1172,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "kyk",
-              "kyk"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#404040"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0d040"
-              }
-            ]
+            "path": "sprites/lantern.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -1537,21 +1199,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "kyk",
-              "kyk"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#404040"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0d040"
-              }
-            ]
+            "path": "sprites/lantern.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -1578,21 +1226,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "kyk",
-              "kyk"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#404040"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0d040"
-              }
-            ]
+            "path": "sprites/lantern.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -1619,25 +1253,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "g g",
-              "GgG",
-              " t "
-            ],
-            "palette": [
-              {
-                "char": "g",
-                "rgb": "#7cc050"
-              },
-              {
-                "char": "G",
-                "rgb": "#3f7a3a"
-              },
-              {
-                "char": "t",
-                "rgb": "#b08850"
-              }
-            ]
+            "path": "sprites/herbs.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -1664,25 +1280,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "g g",
-              "GgG",
-              " t "
-            ],
-            "palette": [
-              {
-                "char": "g",
-                "rgb": "#7cc050"
-              },
-              {
-                "char": "G",
-                "rgb": "#3f7a3a"
-              },
-              {
-                "char": "t",
-                "rgb": "#b08850"
-              }
-            ]
+            "path": "sprites/herbs.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -1709,25 +1307,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "g g",
-              "GgG",
-              " t "
-            ],
-            "palette": [
-              {
-                "char": "g",
-                "rgb": "#7cc050"
-              },
-              {
-                "char": "G",
-                "rgb": "#3f7a3a"
-              },
-              {
-                "char": "t",
-                "rgb": "#b08850"
-              }
-            ]
+            "path": "sprites/herbs.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -1754,25 +1334,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "g g",
-              "GgG",
-              " t "
-            ],
-            "palette": [
-              {
-                "char": "g",
-                "rgb": "#7cc050"
-              },
-              {
-                "char": "G",
-                "rgb": "#3f7a3a"
-              },
-              {
-                "char": "t",
-                "rgb": "#b08850"
-              }
-            ]
+            "path": "sprites/herbs.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -1799,25 +1361,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "g g",
-              "GgG",
-              " t "
-            ],
-            "palette": [
-              {
-                "char": "g",
-                "rgb": "#7cc050"
-              },
-              {
-                "char": "G",
-                "rgb": "#3f7a3a"
-              },
-              {
-                "char": "t",
-                "rgb": "#b08850"
-              }
-            ]
+            "path": "sprites/herbs.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -1844,25 +1388,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "g g",
-              "GgG",
-              " t "
-            ],
-            "palette": [
-              {
-                "char": "g",
-                "rgb": "#7cc050"
-              },
-              {
-                "char": "G",
-                "rgb": "#3f7a3a"
-              },
-              {
-                "char": "t",
-                "rgb": "#b08850"
-              }
-            ]
+            "path": "sprites/herbs.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -1889,25 +1415,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "g g",
-              "GgG",
-              " t "
-            ],
-            "palette": [
-              {
-                "char": "g",
-                "rgb": "#7cc050"
-              },
-              {
-                "char": "G",
-                "rgb": "#3f7a3a"
-              },
-              {
-                "char": "t",
-                "rgb": "#b08850"
-              }
-            ]
+            "path": "sprites/herbs.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -1934,25 +1442,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "g g",
-              "GgG",
-              " t "
-            ],
-            "palette": [
-              {
-                "char": "g",
-                "rgb": "#7cc050"
-              },
-              {
-                "char": "G",
-                "rgb": "#3f7a3a"
-              },
-              {
-                "char": "t",
-                "rgb": "#b08850"
-              }
-            ]
+            "path": "sprites/herbs.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -1979,29 +1469,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ppw",
-              "pyw",
-              "PPw"
-            ],
-            "palette": [
-              {
-                "char": "p",
-                "rgb": "#7a44b0"
-              },
-              {
-                "char": "P",
-                "rgb": "#563080"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0c040"
-              },
-              {
-                "char": "w",
-                "rgb": "#e8e0d0"
-              }
-            ]
+            "path": "sprites/spellbook.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -2028,29 +1496,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ppw",
-              "pyw",
-              "PPw"
-            ],
-            "palette": [
-              {
-                "char": "p",
-                "rgb": "#7a44b0"
-              },
-              {
-                "char": "P",
-                "rgb": "#563080"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0c040"
-              },
-              {
-                "char": "w",
-                "rgb": "#e8e0d0"
-              }
-            ]
+            "path": "sprites/spellbook.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -2077,29 +1523,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ppw",
-              "pyw",
-              "PPw"
-            ],
-            "palette": [
-              {
-                "char": "p",
-                "rgb": "#7a44b0"
-              },
-              {
-                "char": "P",
-                "rgb": "#563080"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0c040"
-              },
-              {
-                "char": "w",
-                "rgb": "#e8e0d0"
-              }
-            ]
+            "path": "sprites/spellbook.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -2126,29 +1550,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ppw",
-              "pyw",
-              "PPw"
-            ],
-            "palette": [
-              {
-                "char": "p",
-                "rgb": "#7a44b0"
-              },
-              {
-                "char": "P",
-                "rgb": "#563080"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0c040"
-              },
-              {
-                "char": "w",
-                "rgb": "#e8e0d0"
-              }
-            ]
+            "path": "sprites/spellbook.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -2175,29 +1577,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ppw",
-              "pyw",
-              "PPw"
-            ],
-            "palette": [
-              {
-                "char": "p",
-                "rgb": "#7a44b0"
-              },
-              {
-                "char": "P",
-                "rgb": "#563080"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0c040"
-              },
-              {
-                "char": "w",
-                "rgb": "#e8e0d0"
-              }
-            ]
+            "path": "sprites/spellbook.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -2224,29 +1604,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ppw",
-              "pyw",
-              "PPw"
-            ],
-            "palette": [
-              {
-                "char": "p",
-                "rgb": "#7a44b0"
-              },
-              {
-                "char": "P",
-                "rgb": "#563080"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0c040"
-              },
-              {
-                "char": "w",
-                "rgb": "#e8e0d0"
-              }
-            ]
+            "path": "sprites/spellbook.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -2273,29 +1631,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ppw",
-              "pyw",
-              "PPw"
-            ],
-            "palette": [
-              {
-                "char": "p",
-                "rgb": "#7a44b0"
-              },
-              {
-                "char": "P",
-                "rgb": "#563080"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0c040"
-              },
-              {
-                "char": "w",
-                "rgb": "#e8e0d0"
-              }
-            ]
+            "path": "sprites/spellbook.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -2322,29 +1658,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ppw",
-              "pyw",
-              "PPw"
-            ],
-            "palette": [
-              {
-                "char": "p",
-                "rgb": "#7a44b0"
-              },
-              {
-                "char": "P",
-                "rgb": "#563080"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0c040"
-              },
-              {
-                "char": "w",
-                "rgb": "#e8e0d0"
-              }
-            ]
+            "path": "sprites/spellbook.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -2371,28 +1685,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " hhhhhhhhh ",
-              "BBbBBbBBbBB",
-              "BBbBBbBBbBB",
-              "hhhhhhhhhhh",
-              "BBbBBbBBbBB",
-              " hhhhhhhhh "
-            ],
-            "palette": [
-              {
-                "char": "h",
-                "rgb": "#4a4440"
-              },
-              {
-                "char": "B",
-                "rgb": "#9a6434"
-              },
-              {
-                "char": "b",
-                "rgb": "#6e4626"
-              }
-            ]
+            "path": "sprites/swordBarrel.png"
           },
           "tint": "#ffffff",
           "opacity": 0
@@ -2410,7 +1703,7 @@
         "LocalPosition": {
           "xyz": [
             3,
-            -4,
+            -3,
             1.8
           ]
         },
@@ -2418,32 +1711,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " t ",
-              " s ",
-              " s ",
-              " s ",
-              "hhh",
-              " g "
-            ],
-            "palette": [
-              {
-                "char": "t",
-                "rgb": "#f0f4f8"
-              },
-              {
-                "char": "s",
-                "rgb": "#b8c4d0"
-              },
-              {
-                "char": "h",
-                "rgb": "#d0a040"
-              },
-              {
-                "char": "g",
-                "rgb": "#6a4028"
-              }
-            ]
+            "path": "sprites/sword.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -2462,7 +1730,7 @@
         "LocalPosition": {
           "xyz": [
             5,
-            -6,
+            -5,
             1.8
           ]
         },
@@ -2470,32 +1738,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " t ",
-              " s ",
-              " s ",
-              " s ",
-              "hhh",
-              " g "
-            ],
-            "palette": [
-              {
-                "char": "t",
-                "rgb": "#f0f4f8"
-              },
-              {
-                "char": "s",
-                "rgb": "#b8c4d0"
-              },
-              {
-                "char": "h",
-                "rgb": "#d0a040"
-              },
-              {
-                "char": "g",
-                "rgb": "#6a4028"
-              }
-            ]
+            "path": "sprites/sword.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -2514,7 +1757,7 @@
         "LocalPosition": {
           "xyz": [
             7,
-            -4,
+            -3,
             1.8
           ]
         },
@@ -2522,32 +1765,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " t ",
-              " s ",
-              " s ",
-              " s ",
-              "hhh",
-              " g "
-            ],
-            "palette": [
-              {
-                "char": "t",
-                "rgb": "#f0f4f8"
-              },
-              {
-                "char": "s",
-                "rgb": "#b8c4d0"
-              },
-              {
-                "char": "h",
-                "rgb": "#d0a040"
-              },
-              {
-                "char": "g",
-                "rgb": "#6a4028"
-              }
-            ]
+            "path": "sprites/sword.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -2566,7 +1784,7 @@
         "LocalPosition": {
           "xyz": [
             9,
-            -6,
+            -5,
             1.8
           ]
         },
@@ -2574,32 +1792,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " t ",
-              " s ",
-              " s ",
-              " s ",
-              "hhh",
-              " g "
-            ],
-            "palette": [
-              {
-                "char": "t",
-                "rgb": "#f0f4f8"
-              },
-              {
-                "char": "s",
-                "rgb": "#b8c4d0"
-              },
-              {
-                "char": "h",
-                "rgb": "#d0a040"
-              },
-              {
-                "char": "g",
-                "rgb": "#6a4028"
-              }
-            ]
+            "path": "sprites/sword.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -2618,7 +1811,7 @@
         "LocalPosition": {
           "xyz": [
             4,
-            -5,
+            -4,
             1.9
           ]
         },
@@ -2626,32 +1819,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " t ",
-              " s ",
-              " s ",
-              " s ",
-              "hhh",
-              " g "
-            ],
-            "palette": [
-              {
-                "char": "t",
-                "rgb": "#f0f4f8"
-              },
-              {
-                "char": "s",
-                "rgb": "#b8c4d0"
-              },
-              {
-                "char": "h",
-                "rgb": "#d0a040"
-              },
-              {
-                "char": "g",
-                "rgb": "#6a4028"
-              }
-            ]
+            "path": "sprites/sword.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -2670,7 +1838,7 @@
         "LocalPosition": {
           "xyz": [
             6,
-            -7,
+            -6,
             1.9
           ]
         },
@@ -2678,32 +1846,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " t ",
-              " s ",
-              " s ",
-              " s ",
-              "hhh",
-              " g "
-            ],
-            "palette": [
-              {
-                "char": "t",
-                "rgb": "#f0f4f8"
-              },
-              {
-                "char": "s",
-                "rgb": "#b8c4d0"
-              },
-              {
-                "char": "h",
-                "rgb": "#d0a040"
-              },
-              {
-                "char": "g",
-                "rgb": "#6a4028"
-              }
-            ]
+            "path": "sprites/sword.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -2722,7 +1865,7 @@
         "LocalPosition": {
           "xyz": [
             8,
-            -5,
+            -4,
             1.9
           ]
         },
@@ -2730,32 +1873,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " t ",
-              " s ",
-              " s ",
-              " s ",
-              "hhh",
-              " g "
-            ],
-            "palette": [
-              {
-                "char": "t",
-                "rgb": "#f0f4f8"
-              },
-              {
-                "char": "s",
-                "rgb": "#b8c4d0"
-              },
-              {
-                "char": "h",
-                "rgb": "#d0a040"
-              },
-              {
-                "char": "g",
-                "rgb": "#6a4028"
-              }
-            ]
+            "path": "sprites/sword.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -2774,7 +1892,7 @@
         "LocalPosition": {
           "xyz": [
             10,
-            -7,
+            -6,
             1.9
           ]
         },
@@ -2782,32 +1900,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " t ",
-              " s ",
-              " s ",
-              " s ",
-              "hhh",
-              " g "
-            ],
-            "palette": [
-              {
-                "char": "t",
-                "rgb": "#f0f4f8"
-              },
-              {
-                "char": "s",
-                "rgb": "#b8c4d0"
-              },
-              {
-                "char": "h",
-                "rgb": "#d0a040"
-              },
-              {
-                "char": "g",
-                "rgb": "#6a4028"
-              }
-            ]
+            "path": "sprites/sword.png"
           },
           "tint": "#a8a8a8",
           "opacity": 1
@@ -2834,30 +1927,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "  k     k  ",
-              " wwwwwwwww ",
-              " wdyydyydw ",
-              " wwwwwwwww "
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#2a1a10"
-              },
-              {
-                "char": "w",
-                "rgb": "#8a5a30"
-              },
-              {
-                "char": "d",
-                "rgb": "#6e4626"
-              },
-              {
-                "char": "y",
-                "rgb": "#e0c040"
-              }
-            ]
+            "path": "sprites/shopSign.png"
           },
           "tint": "#ffffff",
           "opacity": 0
@@ -2883,30 +1953,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "  k     k  ",
-              " ggggggggg ",
-              " grryyyrrg ",
-              " ggggggggg "
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#2a1a10"
-              },
-              {
-                "char": "g",
-                "rgb": "#c8963c"
-              },
-              {
-                "char": "r",
-                "rgb": "#b03040"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0d060"
-              }
-            ]
+            "path": "sprites/paintedSign.png"
           },
           "tint": "#ffffff",
           "opacity": 0
@@ -2932,29 +1979,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ygggggggggggggy",
-              "grRrRrRrRrRrRrg",
-              "ygggggggggggggy"
-            ],
-            "palette": [
-              {
-                "char": "y",
-                "rgb": "#e0b040"
-              },
-              {
-                "char": "g",
-                "rgb": "#8a2a2a"
-              },
-              {
-                "char": "r",
-                "rgb": "#a83838"
-              },
-              {
-                "char": "R",
-                "rgb": "#c85040"
-              }
-            ]
+            "path": "sprites/rug.png"
           },
           "tint": "#ffffff",
           "opacity": 0
@@ -2980,34 +2005,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "  d  ",
-              " kkk ",
-              "hkkkS",
-              " KKK "
-            ],
-            "palette": [
-              {
-                "char": "d",
-                "rgb": "#5a3020"
-              },
-              {
-                "char": "k",
-                "rgb": "#c87a44"
-              },
-              {
-                "char": "K",
-                "rgb": "#9a5a30"
-              },
-              {
-                "char": "h",
-                "rgb": "#5a3020"
-              },
-              {
-                "char": "S",
-                "rgb": "#c87a44"
-              }
-            ]
+            "path": "sprites/teaKettle.png"
           },
           "tint": "#ffffff",
           "opacity": 0
@@ -3024,8 +2022,8 @@
       "components": {
         "LocalPosition": {
           "xyz": [
-            -8,
-            -17,
+            -29,
+            -13,
             6.5
           ]
         },
@@ -3033,27 +2031,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " s ",
-              "gGg",
-              "GgG",
-              "gGg",
-              " g "
-            ],
-            "palette": [
-              {
-                "char": "s",
-                "rgb": "#c8a878"
-              },
-              {
-                "char": "g",
-                "rgb": "#7cc050"
-              },
-              {
-                "char": "G",
-                "rgb": "#3f7a3a"
-              }
-            ]
+            "path": "sprites/herbBundle.png"
           },
           "tint": "#ffffff",
           "opacity": 0
@@ -3079,30 +2057,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " pp ",
-              "pwpP",
-              "pppP",
-              " bb "
-            ],
-            "palette": [
-              {
-                "char": "p",
-                "rgb": "#a070e0"
-              },
-              {
-                "char": "w",
-                "rgb": "#e8d8ff"
-              },
-              {
-                "char": "P",
-                "rgb": "#6a44a8"
-              },
-              {
-                "char": "b",
-                "rgb": "#5a3020"
-              }
-            ]
+            "path": "sprites/crystalBall.png"
           },
           "tint": "#ffffff",
           "opacity": 0
@@ -3120,7 +2075,7 @@
         "LocalPosition": {
           "xyz": [
             -19,
-            -8.5,
+            -8,
             6.8
           ]
         },
@@ -3128,19 +2083,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "yYYYYYYYYYYYYYYYy"
-            ],
-            "palette": [
-              {
-                "char": "y",
-                "rgb": "#f0c060"
-              },
-              {
-                "char": "Y",
-                "rgb": "#c8963c"
-              }
-            ]
+            "path": "sprites/shelfTrim.png"
           },
           "tint": "#ffffff",
           "opacity": 0
@@ -3158,7 +2101,7 @@
         "LocalPosition": {
           "xyz": [
             3,
-            -8.5,
+            -8,
             6.8
           ]
         },
@@ -3166,19 +2109,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "yYYYYYYYYYYYYYYYy"
-            ],
-            "palette": [
-              {
-                "char": "y",
-                "rgb": "#f0c060"
-              },
-              {
-                "char": "Y",
-                "rgb": "#c8963c"
-              }
-            ]
+            "path": "sprites/shelfTrim.png"
           },
           "tint": "#ffffff",
           "opacity": 0
@@ -3196,7 +2127,7 @@
         "LocalPosition": {
           "xyz": [
             -19,
-            -12.5,
+            -12,
             6.8
           ]
         },
@@ -3204,19 +2135,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "yYYYYYYYYYYYYYYYy"
-            ],
-            "palette": [
-              {
-                "char": "y",
-                "rgb": "#f0c060"
-              },
-              {
-                "char": "Y",
-                "rgb": "#c8963c"
-              }
-            ]
+            "path": "sprites/shelfTrim.png"
           },
           "tint": "#ffffff",
           "opacity": 0
@@ -3234,7 +2153,7 @@
         "LocalPosition": {
           "xyz": [
             3,
-            -12.5,
+            -12,
             6.8
           ]
         },
@@ -3242,19 +2161,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "yYYYYYYYYYYYYYYYy"
-            ],
-            "palette": [
-              {
-                "char": "y",
-                "rgb": "#f0c060"
-              },
-              {
-                "char": "Y",
-                "rgb": "#c8963c"
-              }
-            ]
+            "path": "sprites/shelfTrim.png"
           },
           "tint": "#ffffff",
           "opacity": 0
@@ -3279,12 +2186,20 @@
         "LocalToWorld": {},
         "RenderBounds": {},
         "Sprite": {
-          "image": {
-            "path": "sprites/shopkeeper.pattern.json"
-          },
+          "image": null,
           "tint": "#ffffff",
           "opacity": 1
-        }
+        },
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/shopkeeper.spriteanim.json"
+          },
+          "clip": "idle",
+          "speed": 1,
+          "playing": true,
+          "timeMs": 0
+        },
+        "Shopkeeper": {}
       }
     },
     {
@@ -3334,30 +2249,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "cccccccccccccc",
-              "kkkkkkkkkkkkkk",
-              "kkkkkkkkkkkkkk",
-              "kkkkkkkkkkkkkk",
-              "KKKKKKKKKKKKKK",
-              "kkkkkkkkkkkkkk",
-              "kkkkkkkkkkkkkk",
-              "kkkkkkkkkkkkkk"
-            ],
-            "palette": [
-              {
-                "char": "c",
-                "rgb": "#c08850"
-              },
-              {
-                "char": "k",
-                "rgb": "#8a5a34"
-              },
-              {
-                "char": "K",
-                "rgb": "#7a4e2c"
-              }
-            ]
+            "path": "sprites/counter.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -3380,38 +2272,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " f g f ",
-              "g GgG g",
-              " gGfGg ",
-              "f gGg f",
-              "  gGg  ",
-              " ooooo ",
-              "  OOO  ",
-              "  OOO  "
-            ],
-            "palette": [
-              {
-                "char": "f",
-                "rgb": "#6ab04c"
-              },
-              {
-                "char": "g",
-                "rgb": "#58a044"
-              },
-              {
-                "char": "G",
-                "rgb": "#357034"
-              },
-              {
-                "char": "o",
-                "rgb": "#c0704a"
-              },
-              {
-                "char": "O",
-                "rgb": "#a05a38"
-              }
-            ]
+            "path": "sprites/fern.png"
           },
           "tint": "#ffffff",
           "opacity": 0
@@ -3438,36 +2299,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "c  c   s",
-              "cccc   c",
-              "ecce  cc",
-              "cnccccc ",
-              " wccsccc",
-              " wc  cwc"
-            ],
-            "palette": [
-              {
-                "char": "c",
-                "rgb": "#d08a40"
-              },
-              {
-                "char": "s",
-                "rgb": "#a0622a"
-              },
-              {
-                "char": "w",
-                "rgb": "#f0e0c8"
-              },
-              {
-                "char": "e",
-                "rgb": "#3a5a2a"
-              },
-              {
-                "char": "n",
-                "rgb": "#c06070"
-              }
-            ]
+            "path": "sprites/gingerCat.png"
           },
           "tint": "#ffffff",
           "opacity": 0
@@ -3547,7 +2379,7 @@
           "entity": 26
         },
         "UiBox": {
-          "background": "#5a4232"
+          "background": "#6e4529"
         },
         "UiLayout": {
           "direction": "row",
@@ -3555,6 +2387,78 @@
           "align": "center",
           "paddingLeft": 1,
           "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 131,
+      "name": "board top",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardBeam.png"
+          },
+          "cornerPx": 2
+        }
+      }
+    },
+    {
+      "id": 138,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
+          "picture": {
+            "path": "sprites/boardBeam.png"
+          },
+          "cornerPx": 2
         }
       }
     },
@@ -3711,14 +2615,15 @@
           "text": "Pause"
         },
         "UiButton": {
-          "background": "#3a2c24",
+          "background": "#6a4128",
           "hoveredBackground": "#8a5a2a",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "disabledBackground": "#261c17",
-          "disabledForeground": "#6a5a4c",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "disabledBackground": "#35241b",
+          "disabledForeground": "#8a7560",
           "border": "none",
-          "paddingY": 0
+          "paddingY": 0,
+          "cornerRadius": 0.4
         },
         "UiFocusable": {
           "tabIndex": -1,
@@ -3748,7 +2653,7 @@
           "entity": 26
         },
         "UiBox": {
-          "background": "#1e1612"
+          "background": "#241814"
         },
         "UiLayout": {
           "direction": "row",
@@ -3756,6 +2661,78 @@
           "align": "center",
           "paddingLeft": 1,
           "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 132,
+      "name": "board top",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardSlate.png"
+          },
+          "cornerPx": 2
+        }
+      }
+    },
+    {
+      "id": 139,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
+          "picture": {
+            "path": "sprites/boardSlate.png"
+          },
+          "cornerPx": 2
         }
       }
     },
@@ -3826,12 +2803,156 @@
         "UiBox": {
           "border": "double",
           "borderColor": "#c8963c",
-          "background": "#1e1612"
+          "background": "#2a1c17"
         },
         "UiLayout": {
           "direction": "column",
           "paddingLeft": 1,
           "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 133,
+      "name": "board top",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": -1,
+          "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 140,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 1,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 141,
+      "name": "board left",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiOffset": {
+          "x": -2,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Left",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 142,
+      "name": "board right",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiOffset": {
+          "x": 2,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Right",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
         }
       }
     },
@@ -3923,13 +3044,14 @@
           "text": "Sell"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "disabledBackground": "#261c17",
-          "disabledForeground": "#6a5a4c",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "disabledBackground": "#35241b",
+          "disabledForeground": "#8a7560",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiTooltip": {
           "text": "Sell at the price the customer offered (S)"
@@ -3972,13 +3094,14 @@
           "text": "-"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "disabledBackground": "#261c17",
-          "disabledForeground": "#6a5a4c",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "disabledBackground": "#35241b",
+          "disabledForeground": "#8a7560",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiTooltip": {
           "text": "Ask less (- or Left)"
@@ -4038,13 +3161,14 @@
           "text": "+"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "disabledBackground": "#261c17",
-          "disabledForeground": "#6a5a4c",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "disabledBackground": "#35241b",
+          "disabledForeground": "#8a7560",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiTooltip": {
           "text": "Ask more (+ or Right)"
@@ -4073,13 +3197,14 @@
           "text": "Ask"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "disabledBackground": "#261c17",
-          "disabledForeground": "#6a5a4c",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "disabledBackground": "#35241b",
+          "disabledForeground": "#8a7560",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiTooltip": {
           "text": "Ask for the price in the field (A). Too high costs patience"
@@ -4108,13 +3233,14 @@
           "text": "No"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "disabledBackground": "#261c17",
-          "disabledForeground": "#6a5a4c",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "disabledBackground": "#35241b",
+          "disabledForeground": "#8a7560",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiTooltip": {
           "text": "Send the customer away (R)"
@@ -4149,7 +3275,7 @@
         "UiBox": {
           "border": "single",
           "borderColor": "#8a5a2a",
-          "background": "#3a2c24"
+          "background": "#ecdcb4"
         },
         "UiLayout": {
           "direction": "column",
@@ -4168,6 +3294,150 @@
       }
     },
     {
+      "id": 134,
+      "name": "board top",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 110
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": -1,
+          "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardNote.png"
+          },
+          "cornerPx": 6
+        }
+      }
+    },
+    {
+      "id": 143,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 110
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 1,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
+          "picture": {
+            "path": "sprites/boardNote.png"
+          },
+          "cornerPx": 6
+        }
+      }
+    },
+    {
+      "id": 144,
+      "name": "board left",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 110
+        },
+        "UiOffset": {
+          "x": -2,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Left",
+          "picture": {
+            "path": "sprites/boardNote.png"
+          },
+          "cornerPx": 6
+        }
+      }
+    },
+    {
+      "id": 145,
+      "name": "board right",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 110
+        },
+        "UiOffset": {
+          "x": 2,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Right",
+          "picture": {
+            "path": "sprites/boardNote.png"
+          },
+          "cornerPx": 6
+        }
+      }
+    },
+    {
       "id": 111,
       "name": "coachText",
       "enabled": true,
@@ -4177,7 +3447,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": "#f0c060"
+          "foreground": "#4a2c16"
         },
         "UiHitTest": {
           "mode": "never"
@@ -4202,7 +3472,7 @@
         "UiBox": {
           "border": "double",
           "borderColor": "#c8963c",
-          "background": "#1e1612"
+          "background": "#2a1c17"
         },
         "UiLayout": {
           "direction": "column",
@@ -4215,6 +3485,150 @@
           "anchorX": 0,
           "anchorY": 0,
           "roomyRows": 30
+        }
+      }
+    },
+    {
+      "id": 135,
+      "name": "board top",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 107
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": -1,
+          "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 146,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 107
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 1,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 147,
+      "name": "board left",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 107
+        },
+        "UiOffset": {
+          "x": -2,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Left",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 148,
+      "name": "board right",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 107
+        },
+        "UiOffset": {
+          "x": 2,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Right",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
         }
       }
     },
@@ -4249,8 +3663,8 @@
       }
     },
     {
-      "id": 37,
-      "name": "inventory",
+      "id": 137,
+      "name": "inventoryPanel",
       "enabled": true,
       "components": {
         "UiOffset": {
@@ -4262,7 +3676,7 @@
         "UiBox": {
           "border": "double",
           "borderColor": "#c8963c",
-          "background": "#1e1612"
+          "background": "#2a1c17"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -4270,19 +3684,183 @@
           "heightMode": "fixed",
           "height": 16
         },
-        "UiTabs": {
-          "titles": [
-            "Stock",
-            "Ledger"
-          ],
-          "active": 0
-        },
         "ShopTouchPlace": {
           "x": -1,
           "y": 3,
           "anchorX": 1,
           "anchorY": 0,
           "height": 21
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 136,
+      "name": "board top",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 137
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": -1,
+          "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 149,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 137
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 1,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 150,
+      "name": "board left",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 137
+        },
+        "UiOffset": {
+          "x": -1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Left",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 151,
+      "name": "board right",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 137
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Right",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 37,
+      "name": "inventory",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 137
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiTabs": {
+          "titles": [
+            "Stock",
+            "Ledger"
+          ],
+          "active": 0
         }
       }
     },
@@ -4396,14 +3974,15 @@
           "text": " Buy 1 "
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "disabledBackground": "#261c17",
-          "disabledForeground": "#6a5a4c",
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "disabledBackground": "#35241b",
+          "disabledForeground": "#8a7560",
           "border": "none",
-          "paddingY": 0
+          "paddingY": 0,
+          "cornerRadius": 0.4
         },
         "UiTooltip": {
           "text": "Buy one of the selected item from the supplier (B)"
