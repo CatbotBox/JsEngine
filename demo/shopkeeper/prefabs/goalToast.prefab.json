@@ -21,7 +21,8 @@
           "foreground": "#1e1612"
         },
         "UiBox": {
-          "background": "#e0b04a"
+          "background": "#e0b04a",
+          "cornerRadius": 0.4
         },
         "UiLayout": {
           "paddingLeft": 1,

@@ -7,9 +7,9 @@ import {installGamepadPoller} from "../../hosts/web/gamepadInput";
 import type {GamepadInputTarget, GamepadPoller} from "../../hosts/web/gamepadInput";
 import type {GamepadWindow} from "../../hosts/web/gamepadSource";
 import {hostCommandRouterOf} from "../../hosts/web/hostCommandRouter";
-import type {WorldWorkerPage} from "../../hosts/web/worldWorkerPage";
+import type {RoutedPage} from "../../hosts/web/hostCommandRouter";
 
-export type GamepadRoutedPage = Pick<WorldWorkerPage, "onHostCommands">;
+export type GamepadRoutedPage = RoutedPage;
 
 export interface EditorGamepadsInstall {
     readonly sink: InputEventSink;

@@ -535,6 +535,11 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public inspectFile(entry: ProjectEntry | undefined): void {
+        if (entry !== undefined) this.inspected.followScene();
+        this.updateInspectedFile(entry);
+    }
+
+    public updateInspectedFile(entry: ProjectEntry | undefined): void {
         if (entry === this.inspectedFile) return;
         this.inspectedFile = entry;
         if (entry !== undefined) {

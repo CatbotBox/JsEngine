@@ -1,6 +1,5 @@
 import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {dirname, join, resolve} from "path";
-import {pathToFileURL} from "url";
 import {createProjectServer} from "../../src/editor/desktop";
 import type {ProjectServer} from "../../src/editor/desktop";
 import {PROJECT_MANIFEST_FILE} from "../../src/engine/project/projectManifest";
@@ -9,8 +8,13 @@ import {readPrebuiltProjectCode} from "../../src/editor/project/prebuiltProjectC
 import type {ProjectFileReader} from "../../src/editor/project/prebuiltProjectCode";
 import type {ProjectManifest} from "../../src/engine/project/projectManifest";
 import type {BuildProjectResult, OpenProjectResult} from "../../src/editor/project/projectServerApi";
-import {registerEditorExtensionsOf} from "../../src/editor/page/editorExtensionSession";
-import {FieldDrawerRegistry} from "../../src/editor/page/fieldDrawers";
+import {shareEditorModules} from "../../src/editor/app/scripts/sharedEditorModules";
+import {loadedFieldDrawers} from "../../src/editor/model/fieldDrawerExtensions";
+import type {FieldDrawerContext} from "../../src/editor/project/editorExtensions";
+import {World} from "../../src/engine/core";
+import type {Component, Entity} from "../../src/engine/core";
+import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
+import {UiText} from "../../src/engine/ui";
 import {expect, finishTest, log, TestEnd} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
@@ -29,19 +33,21 @@ const QUERY_START = "?";
 const MANIFEST: ProjectManifest = {name: "Extensions fixture", editorExtensions: EXTENSIONS_MODULE};
 const EXTENSIONS_SOURCE = [
     `import type {EditorExtensions} from "@jsengine/editor/extensions";`,
-    ``,
-    `const MARKER = "${EXTENSION_MARKER}";`,
+    `import {UiText} from "@jsengine/engine/ui";`,
     ``,
     `export function registerEditorExtensions(editor: EditorExtensions): void {`,
-    `    editor.registerFieldDrawer("${DRAWN_TYPE_NAME}", () => {`,
-    `        throw new Error(MARKER);`,
-    `    });`,
+    `    editor.registerFieldDrawer("${DRAWN_TYPE_NAME}", context => ({`,
+    `        controls: [context.spawn("shown", [Object.assign(new UiText(), {text: "${EXTENSION_MARKER}"})])],`,
+    `        show: () => undefined,`,
+    `        edited: () => undefined,`,
+    `    }));`,
     `}`,
     ``,
 ].join("\r\n");
+const UNSHARED_ENGINE_MODULE = "@jsengine/engine/project";
+const UNSHARED_IMPORT_SOURCE = `import {LaunchParameters} from "${UNSHARED_ENGINE_MODULE}";\r\nexport function registerEditorExtensions() {\r\n    return LaunchParameters;\r\n}\r\n`;
 const BROKEN_EXTENSIONS_SOURCE = `export function registerEditorExtensions(editor) {\r\n    editor.registerFieldDrawer(\r\n`;
 
-let bundleImports = 0;
 function writeProjectFile(folder: string, path: string, text: string): void {
     const target = join(folder, ...path.split("/"));
     mkdirSync(dirname(target), {recursive: true});
@@ -76,17 +82,18 @@ async function verifyEditorExtensions(server: ProjectServer, folder: string): Pr
     const source = await served.text();
     expect(served.status === HTTP_OK && source.includes(EXTENSION_MARKER), `GET ${EDITOR_EXTENSIONS_BUNDLE_FILE} serves the bundled module (${served.status})`);
 
-    await expectBundleRegistersDrawer(source, "the bundle's registerEditorExtensions registers its field drawer");
+    await expectBundleDrawsWithTheEditorsEngine(source, "the bundle's field drawer builds its controls from the editor's own engine classes");
 
     const copied = join(folder, ...PROJECT_EDITOR_EXTENSIONS_COPY_PATH.split("/"));
     expect(existsSync(copied) && readFileSync(copied, "utf8") === source, `the build copies the extensions bundle into ${PROJECT_EDITOR_EXTENSIONS_COPY_PATH} for a plain-browser folder open`);
     const prebuilt = await readPrebuiltProjectCode(diskReader(folder), MANIFEST, built.gameTarget);
     expect(prebuilt.worker !== undefined && prebuilt.warnings.length === 0, `a plain-browser folder open finds the worker and the extensions (${JSON.stringify(prebuilt.warnings)})`);
-    if (prebuilt.editorExtensions !== undefined) {
-        await expectBundleRegistersDrawer(new TextDecoder().decode(prebuilt.editorExtensions), "the extensions a plain-browser folder open reads register their field drawer");
-    } else {
-        expect(false, "a plain-browser folder open reads the extensions bundle");
-    }
+    expect(prebuilt.editorExtensions !== undefined, "a plain-browser folder open reads the extensions bundle");
+
+    writeProjectFile(folder, EXTENSIONS_MODULE, UNSHARED_IMPORT_SOURCE);
+    const unshared = await build(server, opened.id);
+    const namesImport = isBuildSuccess(unshared) && unshared.warnings.some(warning => warning.includes(`editor extensions run inside the editor and cannot import ${UNSHARED_ENGINE_MODULE}`));
+    expect(namesImport, `importing an engine module the editor does not share is a build warning that names it (${JSON.stringify(unshared)})`);
 
     writeProjectFile(folder, EXTENSIONS_MODULE, BROKEN_EXTENSIONS_SOURCE);
     const rebuilt = await build(server, opened.id);
@@ -104,17 +111,18 @@ function diskReader(folder: string): ProjectFileReader {
     return {read: async path => new Uint8Array(readFileSync(join(folder, ...path.split("/"))))};
 }
 
-async function expectBundleRegistersDrawer(source: string, label: string): Promise<void> {
-    const bundleFile = join(FIXTURE_PARENT, `${FIXTURE_PREFIX}bundle-${process.pid}-${bundleImports++}.mjs`);
-    writeFileSync(bundleFile, source);
-    try {
-        const drawers = new FieldDrawerRegistry();
-        const session = await registerEditorExtensionsOf(await import(pathToFileURL(bundleFile).href), drawers);
-        expect(drawers.size === 1 && drawers.drawerFor({kind: "custom", typeName: DRAWN_TYPE_NAME}) !== undefined, label);
-        session.dispose();
-    } finally {
-        rmSync(bundleFile, {force: true});
-    }
+async function expectBundleDrawsWithTheEditorsEngine(source: string, label: string): Promise<void> {
+    shareEditorModules();
+    const problems: string[] = [], spawned: Component[] = [];
+    const answer = {ok: true, status: HTTP_OK, text: async () => source, arrayBuffer: async () => new TextEncoder().encode(source).buffer as ArrayBuffer};
+    const drawers = await loadedFieldDrawers(EDITOR_EXTENSIONS_BUNDLE_FILE, {fetch: async () => answer, reportError: text => problems.push(text)});
+    const spawn = (_name: string, components: readonly Component[]): Entity => {
+        spawned.push(...components);
+        return spawned.length;
+    };
+    const context: FieldDrawerContext = {world: new World({platform: new MemoryPlatform()}), componentName: "Sky", field: {key: "gradient", kind: "custom", typeName: DRAWN_TYPE_NAME}, spawn, spawnUnder: (_parent, name, components) => spawn(name, components)};
+    drawers.get(DRAWN_TYPE_NAME)?.(context, []);
+    expect(problems.length === 0 && spawned[0] instanceof UiText, `${label} (${JSON.stringify(problems)})`);
 }
 
 async function main(): Promise<void> {

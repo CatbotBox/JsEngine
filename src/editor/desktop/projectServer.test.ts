@@ -10,7 +10,8 @@ import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {STARTER_SCENE_FILE} from "../project/newProjectTemplates";
 import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
 import type {GameTarget, NetworkPlaySettings} from "../project/editorSettings";
-import {EDITOR_SETTINGS_UPDATE_METHOD} from "../project/projectServerApi";
+import {EDITOR_SETTINGS_UPDATE_METHOD, PROJECT_EVENT_FILES_CHANGED} from "../project/projectServerApi";
+import {ServerEventParser} from "../project/serverEventParser";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody} from "../project/projectFileVersions";
 import type {BlueprintReport} from "../project/blueprintReportApi";
@@ -75,6 +76,8 @@ const BLUEPRINT_REPORT: BlueprintReport = {
 const TOOLCHAIN_SERVER_EXITED = "jsengine toolchain-server exited with 1";
 const SOURCE_CHANGE_NOTICE_MS = 5_000;
 const POLL_INTERVAL_MS = 20;
+const UNFINISHED_SAVE = ".jsengine-0123456789abcdef.saving";
+const SAVED_TEXT = "{\"name\": \"Saved\"}";
 
 interface FakeToolchainServer {
     readonly requests: ToolchainRequest[];
@@ -224,6 +227,25 @@ async function becomesTrue(condition: () => boolean, withinMs: number): Promise<
     const deadline = Date.now() + withinMs;
     while (!condition() && Date.now() < deadline) await new Promise(resolvePoll => setTimeout(resolvePoll, POLL_INTERVAL_MS));
     return condition();
+}
+
+function changedPathsOf(response: Response): {next(): Promise<readonly string[]>} {
+    const reader = response.body!.getReader();
+    const parser = new ServerEventParser();
+    const decoder = new TextDecoder();
+    const changes: (readonly string[])[] = [];
+    return {
+        next: async () => {
+            while (changes.length === 0) {
+                const {done, value} = await reader.read();
+                if (done) throw new Error("the event stream ended");
+                for (const event of parser.push(decoder.decode(value, {stream: true}))) {
+                    if (event.name === PROJECT_EVENT_FILES_CHANGED) changes.push((JSON.parse(event.data) as {paths: readonly string[]}).paths);
+                }
+            }
+            return changes.shift()!;
+        },
+    };
 }
 
 async function packaged(id: string): Promise<PackageResult> {
@@ -450,6 +472,21 @@ describe("project server", () => {
         } finally {
             fs.rmSync(outside, {recursive: true, force: true});
         }
+    });
+
+    test("each save reports the saved file alone, and a save another editor has not finished stays out of the listing", async () => {
+        const saved = [PROJECT_MANIFEST_FILE, STARTER_SCENE_FILE];
+        fs.mkdirSync(path.dirname(path.join(folder, STARTER_SCENE_FILE)));
+        for (const file of saved) fs.writeFileSync(path.join(folder, file), "{}");
+        const {id} = await opened(folder);
+        const changes = changedPathsOf(await request(`${id}/events`));
+        fs.writeFileSync(path.join(folder, UNFINISHED_SAVE), "{");
+        for (const file of saved) {
+            await request(`${id}/file/${file}`, {method: "PUT", body: SAVED_TEXT});
+            expect(await changes.next()).toEqual([file]);
+        }
+        const listed = await (await request(`${id}/files`)).json() as {path: string}[];
+        expect(listed.map(entry => entry.path).sort()).toEqual([PROJECT_MANIFEST_FILE, path.dirname(STARTER_SCENE_FILE), STARTER_SCENE_FILE].sort());
     });
 
     test("requests from another origin or host are refused", async () => {

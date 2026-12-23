@@ -4,7 +4,7 @@ import {Key} from "@jsengine/engine/input";
 import type {Platform} from "@jsengine/engine/platform";
 import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
-import {UI_BUTTON_SYSTEMS, UI_DROPDOWN_SYSTEMS, UI_INPUT_SYSTEMS, UI_MODAL_SYSTEMS, UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TOOLTIP_SYSTEMS, UiDropdown, UiModal, UiText} from "@jsengine/engine/ui";
+import {UI_BUTTON_SYSTEMS, UI_DROPDOWN_SYSTEMS, UI_INPUT_SYSTEMS, UI_MODAL_SYSTEMS, UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TOOLTIP_SYSTEMS, UiDropdown, UiModal} from "@jsengine/engine/ui";
 import {editorSessionOf} from "../../model/editorSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {FakeEditorWorld} from "../../model/fakeEditorWorld";
@@ -20,7 +20,6 @@ const NO_FILES = {rootLabel: "fixture", list: () => Promise.resolve(NO_ENTRIES)}
 const SCREEN_WIDTH = 120;
 const SCREEN_HEIGHT = 60;
 const INCLUDE_DISABLED = true;
-const WITH_ENTITY = {includeEntity: true as const};
 const ALSO_DISABLED = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 
 function dialogWorld(platform: Platform, systems: readonly SystemCtor<System>[]): World {
@@ -44,12 +43,6 @@ export class DialogTestWorld extends AppUiTestWorld {
 
     public get modalCount(): number {
         return new EntityQuery(this.world, [UiModal]).entityCountIncludingDisabled();
-    }
-
-    public shownTexts(): string[] {
-        const texts: string[] = [];
-        new EntityQuery(this.world, [UiText]).stream({read: {text: UiText}}, WITH_ENTITY).forEach(({text}) => texts.push(text.text));
-        return texts;
     }
 
     public named(name: string): Entity {

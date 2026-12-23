@@ -23,6 +23,7 @@ const UI_EVENT_TITLES: Readonly<Record<UiEventType, string>> = {
     keyDown: "UI Key Down",
     shortcut: "UI Shortcut",
     change: "UI Change",
+    step: "UI Step",
     submit: "UI Submit",
     cancel: "UI Cancel",
     activate: "UI Activate",

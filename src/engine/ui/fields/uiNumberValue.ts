@@ -5,6 +5,9 @@ const NO_DECIMALS = 0;
 const NO_EXPONENT = "0";
 const MAX_FIXED_DECIMALS = 100;
 const POSITIVE_ZERO = 0;
+const SHORT_SIGNIFICANT_DIGITS = 7;
+const SMALLEST_FIXED_NUMBER = 1e-4;
+const TINY_SIGNIFICANT_DIGITS = 3;
 
 export const DEFAULT_NUMBER_MAX = 100;
 
@@ -23,6 +26,10 @@ export interface UiNumberValue extends UiNumberLimits {
 export function roundToDecimals(value: number, decimals: number): number {
     const scale = DECIMAL_BASE ** decimals;
     return Math.round(value * scale) / scale;
+}
+
+function roundedTo(value: number, decimals: number): number {
+    return Number(value.toFixed(Math.min(MAX_FIXED_DECIMALS, decimals)));
 }
 
 export function decimalsOf(value: number): number {
@@ -69,6 +76,14 @@ export function numberFieldText(value: number, limits: Readonly<UiNumberLimits>)
     if (limits.exact !== true) return formattedNumber(value, limits.decimals);
     const decimals = decimalsOf(value);
     return decimals > MAX_FIXED_DECIMALS ? String(value) : formattedNumber(value, Math.max(limits.decimals, decimals));
+}
+
+export function shortNumberText(value: number, limits: Readonly<UiNumberLimits>): string {
+    const size = Math.abs(value);
+    if (size === 0 || !Number.isFinite(value)) return numberFieldText(value, limits);
+    if (size < SMALLEST_FIXED_NUMBER) return Number(value.toPrecision(TINY_SIGNIFICANT_DIGITS)).toExponential();
+    const wholeDigits = Math.floor(Math.log10(size)) + 1;
+    return numberFieldText(roundedTo(value, Math.max(limits.decimals, SHORT_SIGNIFICANT_DIGITS - wholeDigits)), limits);
 }
 
 export function parsedNumber(text: string, limits: Readonly<UiNumberLimits>): number | undefined {

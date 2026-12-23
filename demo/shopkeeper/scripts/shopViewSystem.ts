@@ -1,5 +1,5 @@
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
-import type {Entity, World} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor, World} from "@jsengine/engine/core";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {NO_ROW_INDEX, UiBox, UiButton, UiInteractable, UiList, UiListLabels, UiListRow, UiListSelection, UiNumberField, UiSize, UiText} from "@jsengine/engine/ui";
 import type {UiListLabelProvider} from "@jsengine/engine/ui";
@@ -10,6 +10,7 @@ import {difficultyOf} from "./runOptions";
 import {customersPerDayOf, isRushOrder, NO_ITEM, restockCostOf, usualRestockCostOf} from "./shopEvents";
 import {daysText, itemName, kindName, NO_RECORD, openingAskOf, rentDueOn, stockOf} from "./shopRules";
 import {todayNewsOf} from "./shopSummary";
+import {ShopActionSystem} from "./shopActionSystem";
 import {ShopSystem} from "./shopSystem";
 import {shelfCapacityOf, unlockedItemsOf} from "./shopUpgrades";
 import {setUiShown, showUiText} from "./uiWrites";
@@ -73,6 +74,10 @@ export class ShopViewSystem extends ShopSystem {
     private readonly _restingForegrounds = new Map<Entity, TextColor>();
     private _goldForeground: TextColor | undefined;
     private _ownedMs = NONE;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), ShopActionSystem];
+    }
 
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);

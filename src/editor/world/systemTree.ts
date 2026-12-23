@@ -75,6 +75,7 @@ export function systemDetails(
         isGroup: system instanceof SystemGroup,
         updateAfter: ctorNames(system.updateAfter()),
         updateBefore: ctorNames(system.updateBefore()),
+        updateLast: system.updateLast(),
         ...systemRunState(gate, description),
         ...optionalSystemFields(world, system),
         accessRecorded: queries.some(query => query.streams.length > 0),

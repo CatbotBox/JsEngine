@@ -18,7 +18,7 @@ const NO_TICK_TIMES = {ticks: 0, tickMsTotal: 0, timeMs: 0, entityCount: 0};
 
 const FAKE_PROJECT_NAME = "Fake project";
 
-type FakedSessionMembers = "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker";
+type FakedSessionMembers = "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "pixelScale" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker";
 
 export class FakeProjectWorldSession implements Pick<ProjectWorldSession, FakedSessionMembers> {
     public running = true;
@@ -37,6 +37,7 @@ export class FakeProjectWorldSession implements Pick<ProjectWorldSession, FakedS
     public editorSession: EditorSession | undefined = undefined;
     public services: ProjectServerServices | undefined = undefined;
     public gameTarget: GameTarget;
+    public pixelScale: number | undefined = undefined;
 
     public constructor(backend: RenderBackendKind) {
         this.frames = new ProjectWorldFrames(backend);

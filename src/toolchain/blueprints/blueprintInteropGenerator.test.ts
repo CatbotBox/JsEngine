@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {checkGeneratedFiles} from "../generate/generatedFiles";
+import {checkGeneratedFiles, writeGeneratedFiles} from "../generate/generatedFiles";
 import {projectTypeDiagnostics} from "../generate/projectTypeDiagnostics";
 import {GENERATED_BLUEPRINTS_FOLDER} from "../projectLayout";
 import {graphText} from "../testing/blueprintGraphs";
@@ -103,7 +103,7 @@ describe("blueprint interop with project code", () => {
             links: [["tick.then", "award.in"], ["self.entity", "award.entity"], ["award.then", "train.in"], ["self.entity", "train.player"]],
         };
         const files = {[SCORING_SCRIPT]: SCORING_SOURCE, [COACH_SCRIPT]: COACH_SOURCE, [SCORER_BLUEPRINT]: graphText(scorerGraph), [REFEREE_BLUEPRINT]: graphText(refereeGraph)};
-        const generated = withProject(files, ({folder}) => checkGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST, projectTypeDiagnostics));
+        const generated = withProject(files, ({folder}) => writeGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST, projectTypeDiagnostics));
         expect(generated.typeDiagnostics).toEqual([]);
         const [scorer, referee] = [SCORER_MODULE, REFEREE_MODULE].map(module => generated.files.find(file => file.path.endsWith(module))!.source);
         expect(scorer.includes("import {scaled} from \"../../scripts/scoring\";")).toBe(true);

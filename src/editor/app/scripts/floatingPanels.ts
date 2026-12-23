@@ -1,18 +1,18 @@
 import type {Entity, System, SystemCtor, World} from "@jsengine/engine/core";
+import {Input} from "@jsengine/engine/input";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {EMPTY_DOCK_LAYOUT, isFloatingPanel, UiDock, UiEvents} from "@jsengine/engine/ui";
 import type {DockLayout} from "@jsengine/engine/ui";
 import type {DockPanelId} from "../../project/dockPanelIds";
 import {EditorAppDockSystem} from "./appDock";
-import {editorAppDockLayout} from "./appDockLayout";
 import {EditorAppDock, EditorAppPanel} from "./components";
+import {DockLayoutMemory} from "./dockLayoutMemory";
 import type {DockTabTarget} from "./dockTabMenu";
 import {EditorAppProject} from "./editorAppProject";
 import {editorAppStorageOf} from "./editorAppStorage";
 import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppFloatingPanelPart, FLOATING_PANEL_PARTS} from "./floatingPanelComponents";
 import {FloatingPanelGestures} from "./floatingPanelGestures";
-import {FloatingPanelMemory} from "./floatingPanelMemory";
 import {panelContents} from "./floatingPanelPlacement";
 import {FloatingPanelRoots} from "./floatingPanelRoots";
 
@@ -33,7 +33,7 @@ export class EditorAppFloatingPanelsSystem extends EditorAppSystem {
     private readonly _panels = this.createEntityQuery([EditorAppPanel]);
     private readonly _gestures = new FloatingPanelGestures();
     private _roots!: FloatingPanelRoots;
-    private _memory!: FloatingPanelMemory;
+    private _memory!: DockLayoutMemory;
 
     override updateBefore(): readonly SystemCtor<System>[] {
         return [EditorAppDockSystem, RenderingSystemGroup];
@@ -42,7 +42,7 @@ export class EditorAppFloatingPanelsSystem extends EditorAppSystem {
     protected onCreate(): void {
         this.requireAnyForUpdate(this._docks);
         this._roots = new FloatingPanelRoots(this.world);
-        this._memory = new FloatingPanelMemory(editorAppStorageOf(this.world));
+        this._memory = new DockLayoutMemory(editorAppStorageOf(this.world));
         this.world.resources.getOrCreate(EditorAppProject).ui.bind(this.world);
     }
 
@@ -50,11 +50,11 @@ export class EditorAppFloatingPanelsSystem extends EditorAppSystem {
         const row = this._docks.tryGetSingleton({dock: UiDock}, WITH_ENTITY);
         if (row === undefined) return;
         const floating = this.world.resources.getOrCreate(EditorAppProject).ui.floating;
-        if (row.dock.layout === EMPTY_DOCK_LAYOUT) row.dock.layout = this._memory.restored(editorAppDockLayout(), floating.slots);
+        if (row.dock.layout === EMPTY_DOCK_LAYOUT) row.dock.layout = this._memory.restored(floating.slots);
         const events = this.world.resources.tryGet(UiEvents);
         if (events !== undefined) this._gestures.apply(this.world, events, this._roots.shown, floating);
         const layout = row.dock.layout as AppDockLayout;
         this._roots.sync(row.entity, layout, panelContents(this._panels));
-        if (!this._gestures.active) this._memory.remember(layout, floating.slots);
+        if (this.world.resources.tryGet(Input)?.holdsKeyOrButton !== true) this._memory.remember(layout, floating.slots);
     }
 }

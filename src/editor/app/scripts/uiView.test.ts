@@ -27,6 +27,7 @@ const APP_SCREEN_WIDTH = 80;
 const APP_SCREEN_HEIGHT = 40;
 const GAME_WIDTH_UNITS = 40;
 const GAME_HEIGHT_UNITS = 20;
+const PROJECT_PIXEL_SCALE = 2;
 
 class UiViewTestWorld extends AppUiTestWorld {
     public readonly project: EditorAppProject;
@@ -86,6 +87,14 @@ describe("the editor app's UI view", () => {
         const panel = app.project.uiView.panel!;
         expect([offset.x, offset.y]).toEqual([(panel.width - GAME_WIDTH_UNITS) / 2, (panel.height - GAME_HEIGHT_UNITS) / 2]);
         expect(app.component(app.stage, UiLines).count).toBeGreaterThan(0);
+    });
+
+    test("shows the screen at the project's pixel scale", async () => {
+        const {app, session} = await opened();
+        session.pixelScale = PROJECT_PIXEL_SCALE;
+        await app.settle();
+        const size = app.component(app.screen, UiSize);
+        expect([app.component(app.screen, UiWorldView).pixelScale, size.width, size.height]).toEqual([PROJECT_PIXEL_SCALE, GAME_WIDTH_UNITS * PROJECT_PIXEL_SCALE, GAME_HEIGHT_UNITS * PROJECT_PIXEL_SCALE]);
     });
 
     test("a click on a node picks it, and a drag moves it by whole units", async () => {

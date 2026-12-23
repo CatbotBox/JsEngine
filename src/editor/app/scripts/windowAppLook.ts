@@ -1,6 +1,6 @@
 import {TextColor} from "@jsengine/engine/rendering";
 import type {EditorAppLook} from "./editorAppLook";
-import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS, NATIVE_DARK_INPUT_COLORS} from "./editorCssColors";
+import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS, EDITOR_CURVE_COLORS, NATIVE_DARK_INPUT_COLORS} from "./editorCssColors";
 import {WINDOW_BASE_UI_SCALE} from "./editorCssFont";
 import {EDITOR_CSS_PX, WINDOW_SHAPES} from "./editorCssShapes";
 import {cssPxAcross} from "./editorCssLengths";
@@ -152,5 +152,6 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
     startSceneSuffix: NO_START_SUFFIX,
     floatingPanelStep: cssPxAcross(EDITOR_CSS_PX.hairline),
     blueprint: WINDOW_BLUEPRINT_LOOK,
+    curveGraphColors: {curveColor: css.accent, disabledColor: css.muted, guideColor: EDITOR_CURVE_COLORS.guide, keyColor: css.text, selectedKeyColor: EDITOR_CURVE_COLORS.selectedKey, handleColor: EDITOR_CURVE_COLORS.handle},
     hierarchyCountText: hierarchyCaptionText,
 };

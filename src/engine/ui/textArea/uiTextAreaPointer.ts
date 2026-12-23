@@ -1,12 +1,8 @@
 import type {Entity, World} from "../../core";
-import {devicePosition} from "../input/uiPointerNodes";
-import {pointerUnitsFrom} from "../input/uiPointerUnits";
+import {pointerRowsFrom, pointerUnitsFrom} from "../input/uiPointerUnits";
 import {UiContentBox} from "../node/uiContentBox";
 import {measuredContentOf} from "../node/uiEntityContent";
 import {uiTextMetricsOf} from "../node/uiLayoutHooks";
-import {UiScaleSnapping} from "../node/uiScaleSnapping";
-import {snappedUiEdge} from "../node/uiSnapping";
-import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {glyphIndexAtUnits} from "../text/glyphOffsets";
 import {clampedFieldScroll} from "../text/textFieldGeometry";
 import {visibleTextUnits} from "../text/textMetrics";
@@ -16,17 +12,7 @@ import {clampedLine, indexNearUnitsOnLine, lineEndOf, storeLineOffsets, storeLin
 import {clampedScrollRows, wholeRowsIn} from "./textAreaScroll";
 import {UiTextAreaState} from "./uiTextAreaState";
 
-const DEFAULT_SCALE = 1;
 const NO_SCROLL = 0;
-
-function pointerRowsFrom(world: World, entity: Entity, topUnits: number, pointerY: number): number {
-    const resources = world.resources;
-    const tree = resources.tryGet(UiTreeIndex);
-    const node = tree?.indexOf(entity) ?? NOT_IN_TREE;
-    const scale = node === NOT_IN_TREE ? DEFAULT_SCALE : tree!.scaleOf(node);
-    const unitY = resources.getOrCreate(UiScaleSnapping).deviceUnitsPerUiUnitY(scale);
-    return (devicePosition(pointerY, unitY) - snappedUiEdge(topUnits, unitY)) / unitY;
-}
 
 export class UiTextAreaPointer {
     private readonly _content = new UiContentBox();

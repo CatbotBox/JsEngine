@@ -75,5 +75,6 @@ export const CELLS_APP_LOOK: EditorAppLook = {
     startSceneSuffix: START_SCENE_SUFFIX,
     floatingPanelStep: WHOLE_CELL,
     blueprint: CELLS_BLUEPRINT_LOOK,
+    curveGraphColors: {},
     hierarchyCountText,
 };

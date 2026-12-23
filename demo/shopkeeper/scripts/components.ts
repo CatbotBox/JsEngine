@@ -1,6 +1,8 @@
 import {Component, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
+import type {SpriteImage} from "@jsengine/engine/rendering/2d";
+import type {Int} from "@jsengine/engine/scene";
 
 const SHOP_CATEGORY = "Shop";
 const NO_ITEM = -1;
@@ -75,6 +77,25 @@ export const CustomerMood = {
 
 export type CustomerMood = typeof CustomerMood[keyof typeof CustomerMood];
 
+export const DaylightSurface = {
+    Room: "room",
+    Sky: "sky",
+    Light: "light",
+    Lamp: "lamp",
+} as const;
+
+export type DaylightSurface = typeof DaylightSurface[keyof typeof DaylightSurface];
+
+export const BoardSide = {
+    Whole: "whole",
+    Top: "top",
+    Bottom: "bottom",
+    Left: "left",
+    Right: "right",
+} as const;
+
+export type BoardSide = typeof BoardSide[keyof typeof BoardSide];
+
 export const ShopHintKind = {
     Answers: "answers",
     Restock: "restock",
@@ -120,6 +141,28 @@ export class ShopEmote extends Component {
 
 export class ShopEffect extends Component {
     public static readonly category = SHOP_CATEGORY;
+}
+
+export class Shopkeeper extends Component {
+    public static readonly category = SHOP_CATEGORY;
+}
+
+export class ShopDoor extends Component {
+    public static readonly category = SHOP_CATEGORY;
+}
+
+export class ShopDaylight extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public surface: DaylightSurface = DaylightSurface.Room;
+}
+
+export class ShopBoard extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public side: BoardSide = BoardSide.Whole;
+    public picture: SpriteImage | undefined = undefined;
+    public cornerPx: Int = 0;
 }
 
 export class ShelfItem extends Component {
@@ -208,6 +251,8 @@ export class ShopUpgradeButton extends Component {
 
 export class ShopSalePopup extends Component {
     public static readonly category = SHOP_CATEGORY;
+
+    public great = false;
 }
 
 export class ShopMenuButton extends Component {

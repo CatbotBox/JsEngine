@@ -10,4 +10,5 @@ export class UiTextFieldState extends Component {
     public committedText = "";
     public preedit = "";
     public preeditCaret = 0;
+    public unfocusedText = "";
 }

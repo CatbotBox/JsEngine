@@ -94,8 +94,7 @@ export function projectSourcesBefore(target: ProjectGenerator, projectFolder: st
     return sources;
 }
 
-export function checkGeneratedFiles(projectFolder: string, programHost: ProjectProgramHost = ONE_SHOT_PROGRAM_HOST, inspectTypes?: SourcesInspection): GeneratedFiles {
-    const sources = ProjectSources.read(projectFolder, REPO_ROOT, programHost);
+function generatedFilesOf(sources: ProjectSources): GeneratedFiles {
     const files: GeneratedFile[] = [];
     const warnings: string[] = [];
     for (const generator of PROJECT_GENERATORS) {
@@ -105,12 +104,23 @@ export function checkGeneratedFiles(projectFolder: string, programHost: ProjectP
         for (const generated of output.sources) files.push(checkGeneratedSource(sources.folder, generator, generated));
         files.push(...unusedGeneratedFiles(sources.folder, generator, output.sources));
     }
-    return inspectTypes === undefined ? {files, warnings} : {files, warnings, typeDiagnostics: inspectTypes(sources)};
+    return {files, warnings};
+}
+
+export function checkGeneratedFiles(projectFolder: string, programHost: ProjectProgramHost = ONE_SHOT_PROGRAM_HOST): GeneratedFiles {
+    return generatedFilesOf(ProjectSources.read(projectFolder, REPO_ROOT, programHost));
+}
+
+function sourcesWithWrittenFiles(sources: ProjectSources, programHost: ProjectProgramHost): ProjectSources {
+    programHost.rereadChangedFiles();
+    return sources.snapshot();
 }
 
 export function writeGeneratedFiles(projectFolder: string, programHost: ProjectProgramHost = ONE_SHOT_PROGRAM_HOST, inspectTypes?: SourcesInspection): GeneratedFiles {
-    const generated = checkGeneratedFiles(projectFolder, programHost, inspectTypes);
-    for (const file of generated.files.filter(each => each.state !== "upToDate")) {
+    const sources = ProjectSources.read(projectFolder, REPO_ROOT, programHost);
+    const generated = generatedFilesOf(sources);
+    const outdatedFiles = generated.files.filter(each => each.state !== "upToDate");
+    for (const file of outdatedFiles) {
         if (file.state === "unused") {
             rmSync(file.path);
             continue;
@@ -118,7 +128,9 @@ export function writeGeneratedFiles(projectFolder: string, programHost: ProjectP
         mkdirSync(dirname(file.path), {recursive: true});
         writeFileSync(file.path, file.source);
     }
-    return generated;
+    if (inspectTypes === undefined) return generated;
+    const currentSources = outdatedFiles.length === 0 ? sources : sourcesWithWrittenFiles(sources, programHost);
+    return {...generated, typeDiagnostics: inspectTypes(currentSources)};
 }
 
 export function generatedFilePaths(projectFolder: string, generated: GeneratedFiles): string[] {

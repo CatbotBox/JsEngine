@@ -28,7 +28,7 @@ export class EditorAppSceneViewSystem extends EditorAppSystem {
         const resources = this.world.resources;
         const project = resources.getOrCreate(EditorAppProject);
         const session = project.session, workspace = project.workspace, tree = resources.tryGet(UiTreeIndex), registry = project.sceneViews;
-        const pixelScale = worldViewPixelScaleFor(this.world);
+        const pixelScale = worldViewPixelScaleFor(this.world, session?.pixelScale);
         this._seen.clear();
         this._views.stream(VIEW_COMPONENTS, WITH_ENTITY).consume(({entity, marker, rect, view}) => {
             const id = marker.view;

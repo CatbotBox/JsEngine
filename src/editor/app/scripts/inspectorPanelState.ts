@@ -1,12 +1,11 @@
 import {Resource} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {EditorComponentDescription, EditorFieldValue} from "../../editorProtocol";
-import {AnimationClipNames} from "../../model/animationClipNames";
 import type {SelectionDetails} from "../../model/editorRefresh";
-import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {fieldValuesOf, sharedComponents} from "../../model/multiSelection";
 import {RotationEulerCache} from "../../model/rotationEulerCache";
 import type {CommandUiMenu} from "./commandMenuItems";
+import {WorkspaceFileReadings} from "./fileReadings";
 import type {InspectorFieldBinding} from "./inspectorFieldBinding";
 import type {FoldoutStates} from "./inspectorServices";
 
@@ -27,6 +26,7 @@ const NO_ENTITIES: readonly Entity[] = [];
 
 export class EditorAppInspectorPanel extends Resource implements FoldoutStates {
     public readonly rotations = new RotationEulerCache();
+    public readonly files = new WorkspaceFileReadings();
     public readonly closedTypes = new Set<string>();
     public readonly openPaths = new Map<string, boolean>();
     public readonly nestedFoldouts = new Map<Entity, string>();
@@ -44,20 +44,9 @@ export class EditorAppInspectorPanel extends Resource implements FoldoutStates {
     public shownName = "";
     public rebuildPending = false;
     public menu: CommandUiMenu | undefined = undefined;
-    private clipNames: AnimationClipNames | undefined = undefined;
-    private clipNamesWorkspace: EditorWorkspace | undefined = undefined;
 
     public get editing(): boolean {
         return this.fields.some(({binding}) => binding.drawer.editing() || binding.gestureOpen);
-    }
-
-    public clipNamesOf(workspace: EditorWorkspace): AnimationClipNames {
-        if (this.clipNames === undefined || this.clipNamesWorkspace !== workspace) {
-            this.clipNames?.dispose();
-            this.clipNames = new AnimationClipNames(() => workspace.session.files);
-            this.clipNamesWorkspace = workspace;
-        }
-        return this.clipNames;
     }
 
     public shownFieldValues(typeName: string, key: string): readonly EditorFieldValue[] | undefined {
@@ -76,8 +65,6 @@ export class EditorAppInspectorPanel extends Resource implements FoldoutStates {
 
     public dispose(): void {
         this.clear();
-        this.clipNames?.dispose();
-        this.clipNames = undefined;
-        this.clipNamesWorkspace = undefined;
+        this.files.dispose();
     }
 }

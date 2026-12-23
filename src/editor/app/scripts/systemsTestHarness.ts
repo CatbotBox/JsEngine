@@ -3,7 +3,6 @@ import type {Entity, SystemCtor, System} from "@jsengine/engine/core";
 import type {Platform} from "@jsengine/engine/platform";
 import {Parent} from "@jsengine/engine/translation";
 import {UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TREE_VIEW_SYSTEMS, UiListRow, UiText} from "@jsengine/engine/ui";
-import type {SchemaEntry} from "@jsengine/engine/scene";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {FakeSystemsEditorWorld} from "../../model/fakeSystemsEditorWorld";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
@@ -12,14 +11,12 @@ import {loadAppPanel} from "./appPanelLoading";
 import type {AppPanelList} from "./appPanelLoading";
 import {openFakeWorkspace} from "./appTestWorkspace";
 import {AppUiTestWorld} from "./appUiTestWorld";
-import {EditorAppBlueprintDetails} from "./blueprintComponents";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppEntitySystemsSystem} from "./entitySystemsList";
-import * as inspectorComponents from "./inspectorComponents";
+import {INSPECTOR_PANEL_SCHEMAS} from "./inspectorPanelTestSchemas";
 import {EditorAppSystemInspectorSystem} from "./systemInspector";
 import {EditorAppSystemLinkSystem} from "./systemLinks";
 import {EditorAppSystemRowFillSystem} from "./systemRowFill";
-import * as systemsComponents from "./systemsComponents";
 import {EditorAppSystemRowState, EditorAppSystemRowTiming} from "./systemsComponents";
 import {EditorAppSystemsSystem} from "./systemsPanel";
 
@@ -35,7 +32,6 @@ export interface ShownSystemRow {
 
 const SCREEN_WIDTH = 80;
 const SCREEN_HEIGHT = 30;
-const SCHEMAS: readonly SchemaEntry[] = [...Object.values(inspectorComponents), ...Object.values(systemsComponents), EditorAppBlueprintDetails].map(ctor => ({kind: "component", ctor, name: ctor.name, fields: []}));
 const SYSTEM_TREE_LIST: AppPanelList = {name: "systemsTree", rowPrefabPath: "prefabs/systemRow.prefab.json", rowPrefabDocument: systemRowPrefab};
 const INCLUDE_DISABLED = true;
 const ALSO_DISABLED = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
@@ -50,7 +46,7 @@ export class SystemsTestWorld extends AppUiTestWorld {
         super(new World({platform}));
         createSystems(this.world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, ...PANEL_SYSTEMS]);
         this.named = loadAppPanel(this.world, {
-            panelName, schemas: SCHEMAS, screenWidth: SCREEN_WIDTH, screenHeight: SCREEN_HEIGHT, ...(panelName === "systemsPanel" ? {list: SYSTEM_TREE_LIST} : {}),
+            panelName, schemas: INSPECTOR_PANEL_SCHEMAS, screenWidth: SCREEN_WIDTH, screenHeight: SCREEN_HEIGHT, ...(panelName === "systemsPanel" ? {list: SYSTEM_TREE_LIST} : {}),
         });
         this.project = this.world.resources.getOrCreate(EditorAppProject);
     }

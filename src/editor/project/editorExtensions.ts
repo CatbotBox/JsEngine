@@ -1,39 +1,58 @@
+import type {Component, Entity, World} from "../../engine/core";
 import type {SceneJsonValue} from "../../engine/scene/sceneDocument";
+import type {UiStepEvent} from "../../engine/ui/input/uiEvents";
 
 export const EDITOR_EXTENSIONS_EXPORT = "registerEditorExtensions";
+export const SHARED_EDITOR_MODULES_KEY = "jsengineSharedEditorModules";
+
+export const SHARED_EDITOR_MODULE_NAMES = [
+    "@jsengine/engine/core",
+    "@jsengine/engine/input",
+    "@jsengine/engine/rendering",
+    "@jsengine/engine/ui",
+    "@jsengine/engine/ui/audio",
+    "@jsengine/engine/ui/curve",
+    "@jsengine/engine/ui/textArea",
+] as const;
+
+export type SharedEditorModules = Readonly<Record<typeof SHARED_EDITOR_MODULE_NAMES[number], object>>;
 
 export interface ExtensionFieldDescription {
     readonly key: string;
     readonly kind: string;
-    readonly typeName?: string;
+    readonly typeName: string;
 }
 
-export interface FieldDrawerServices {
-    reportInvalid(message: string): void;
+export type FieldStep = Pick<UiStepEvent, "index" | "steps" | "begins">;
 
-    isReadOnly(): boolean;
+export type FieldDrawerEvent = "change" | "submit" | "click" | FieldStep;
 
-    endGesture(coalesceKey: string): void;
-}
+export type FieldDrawerEdit = {readonly values: readonly SceneJsonValue[]} | {readonly problem: string};
 
 export interface FieldDrawerContext {
-    readonly typeName: string;
+    readonly world: World;
+    readonly componentName: string;
     readonly field: ExtensionFieldDescription;
-    readonly label: HTMLElement;
-    readonly services: FieldDrawerServices;
 
-    commit(before: readonly unknown[], after: readonly SceneJsonValue[], coalesceKey?: string): Promise<readonly unknown[] | undefined>;
+    spawn(name: string, components: readonly Component[]): Entity;
+
+    spawnUnder(parent: Entity, name: string, components: readonly Component[]): Entity;
 }
 
 export interface FieldDrawer {
-    readonly element: HTMLElement;
+    readonly controls: readonly Entity[];
+    readonly dragIsOneUndoStep?: boolean;
 
     show(values: readonly unknown[]): void;
 
-    showEntityChoices?(): void;
+    edited(control: Entity, event: FieldDrawerEvent, values: readonly unknown[]): FieldDrawerEdit | undefined;
+
+    editing?(): boolean;
+
+    update?(): void;
 }
 
-export type FieldDrawerFactory = (document: Document, context: FieldDrawerContext) => FieldDrawer;
+export type FieldDrawerFactory = (context: FieldDrawerContext, values: readonly unknown[]) => FieldDrawer;
 
 export interface EditorExtensions {
     registerFieldDrawer(typeName: string, factory: FieldDrawerFactory): void;

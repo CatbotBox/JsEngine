@@ -45,10 +45,6 @@ export function floatingPanelUnder(world: World, entity: Entity): DockPanelId | 
 export class FloatingPanelGestures {
     private _gesture: FloatingPanelGesture | undefined = undefined;
 
-    public get active(): boolean {
-        return this._gesture !== undefined;
-    }
-
     public apply(world: World, events: UiEvents, shown: ReadonlyMap<string, ShownFloatingPanel>, actions: FloatingPanelActions): void {
         for (const origin of world.resources.tryGet(UiPointerDowns)?.origins ?? NO_ORIGINS) {
             const panel = floatingPanelUnder(world, origin);

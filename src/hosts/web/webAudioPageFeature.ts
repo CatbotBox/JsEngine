@@ -1,5 +1,6 @@
 import {AUDIO_CHANNEL_NAME} from "../../engine/audio/audioCommands";
 import {hostCommandRouterOf} from "./hostCommandRouter";
+import type {HostCommandReplier, ScopedHostCommandHandler} from "./hostCommandRouter";
 import type {PageHostContext, PageHostFeature} from "./pageHostFeature";
 import {watchPlayerInput} from "./playerInputWatch";
 import type {PlayerInputWindow} from "./playerInputWatch";
@@ -30,19 +31,37 @@ function watchPageInput(onInput: () => void): () => void {
 function watchesNothing(): void {
 }
 
+function repliesToNobody(): void {
+}
+
+const SILENT_SCOPE: ScopedHostCommandHandler = {play: watchesNothing, close: watchesNothing};
+
 export function createWebAudioPageFeature(createContext: WebAudioContextFactory, watchInput: PlayerInputWatcher = watchPageInput): WebAudioPageFeature {
     let stopWatchingInput = watchesNothing;
     let player: WebAudioPlayer | undefined;
     let unavailable = false;
-    const playerOrUndefined = (): WebAudioPlayer | undefined => {
-        if (player !== undefined || unavailable) return player;
+    let reply: HostCommandReplier = repliesToNobody;
+    const newPlayerOrNone = (replier: HostCommandReplier): WebAudioPlayer | undefined => {
+        if (unavailable) return undefined;
         const context = createContext();
-        if (context === undefined) {
-            unavailable = true;
-            console.warn(NO_AUDIO_MESSAGE);
-            return undefined;
-        }
-        return player = new WebAudioPlayer(context);
+        if (context !== undefined) return new WebAudioPlayer(context, replier);
+        unavailable = true;
+        console.warn(NO_AUDIO_MESSAGE);
+        return undefined;
+    };
+    const playerOrUndefined = (): WebAudioPlayer | undefined => player ??= newPlayerOrNone(each => reply(each));
+    const openScope = (replier: HostCommandReplier): ScopedHostCommandHandler => {
+        const scoped = newPlayerOrNone(replier);
+        if (scoped === undefined) return SILENT_SCOPE;
+        const stopWatching = watchInput(() => scoped.tryUnlock());
+        scoped.lockUntilAllowed(stopWatching);
+        return {
+            play: reader => scoped.play(reader),
+            close: () => {
+                stopWatching();
+                scoped.close();
+            },
+        };
     };
     return {
         get player(): WebAudioPlayer | undefined {
@@ -56,8 +75,10 @@ export function createWebAudioPageFeature(createContext: WebAudioContextFactory,
             lockedPlayer.lockUntilAllowed(() => stopWatchingInput());
         },
         install: (context: PageHostContext) => {
-            const unhandle = hostCommandRouterOf(context.page).handle(AUDIO_CHANNEL_NAME, reader => playerOrUndefined()?.play(reader));
+            reply = each => context.page.replyToHostCommands({...each, channel: AUDIO_CHANNEL_NAME});
+            const unhandle = hostCommandRouterOf(context.page).handle(AUDIO_CHANNEL_NAME, reader => playerOrUndefined()?.play(reader), openScope);
             return () => {
+                reply = repliesToNobody;
                 unhandle();
                 stopWatchingInput();
                 player?.close();

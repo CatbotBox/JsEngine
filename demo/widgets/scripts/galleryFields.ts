@@ -1,7 +1,8 @@
 import type {Entity} from "@jsengine/engine/core";
 import {UiEvents, UiPicker, UiText} from "@jsengine/engine/ui";
+import type {UiStepEvent} from "@jsengine/engine/ui";
 import {GalleryFields, GallerySample, GallerySampleField} from "./galleryFieldsComponents";
-import {pullSampleField, pushSampleField} from "./gallerySampleFields";
+import {pullSampleField, pushSampleField, stepSampleField} from "./gallerySampleFields";
 import {gallerySampleText, GalleryShownSamples, mixedPositionAxes} from "./gallerySamples";
 import {GallerySystem} from "./gallerySystem";
 
@@ -22,6 +23,7 @@ export class GalleryFieldsSystem extends GallerySystem {
     private readonly _changed = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0};
     private readonly _sampleEntities: Entity[] = [];
     private readonly _shown = new GalleryShownSamples();
+    private _stepStart: readonly Readonly<GallerySample>[] = [];
     private _picked = NO_PICK;
 
     protected onCreate(): void {
@@ -32,6 +34,7 @@ export class GalleryFieldsSystem extends GallerySystem {
         const events = this.world.resources.getOrCreate(UiEvents);
         let stale = false;
         for (const change of events.of("change")) stale = this.pull(change.target) || stale;
+        for (const step of events.of("step")) stale = this.step(step) || stale;
         for (const submit of events.of("submit")) stale = this.picked(submit.target, submit.index) || stale;
         this._changed.filterLastUpdated = this.lastUpdateStamp;
         if (stale || this._samples.stream(SAMPLE_COMPONENTS, this._changed).hasAny() || this._fields.stream(FIELD_COMPONENTS, this._changed).hasAny()) {
@@ -50,10 +53,23 @@ export class GalleryFieldsSystem extends GallerySystem {
     }
 
     private pull(target: Entity): boolean {
-        const field = this.entityManager.exists(target) ? this.entityManager.getComponent<GallerySampleField>(target, GallerySampleField) : undefined;
+        const field = this.fieldOf(target);
         if (field === undefined) return false;
         pullSampleField(this.entityManager, target, field.key, this._shown, this.samples());
         return true;
+    }
+
+    private step(step: UiStepEvent): boolean {
+        const field = this.fieldOf(step.target);
+        if (field === undefined) return false;
+        const samples = this.samples();
+        if (step.begins) this._stepStart = samples.map(sample => Object.assign(new GallerySample(), sample));
+        stepSampleField(this.entityManager, field.key, step, this._stepStart, samples);
+        return true;
+    }
+
+    private fieldOf(target: Entity): Readonly<GallerySampleField> | undefined {
+        return this.entityManager.exists(target) ? this.entityManager.getComponent<GallerySampleField>(target, GallerySampleField) : undefined;
     }
 
     private push(): void {
