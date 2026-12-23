@@ -1,3 +1,4 @@
+import {join, resolve} from "path";
 import {App} from "../../src/engine/core";
 import {QueryAccessRecorder} from "../../src/engine/core/systemIntrospection";
 import {unorderedSystems} from "../../src/engine/core/unorderedSystems";
@@ -5,6 +6,7 @@ import type {UnorderedSystems} from "../../src/engine/core/unorderedSystems";
 import {Input} from "../../src/engine/input";
 import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
 import {nodePlatform} from "../../src/hosts/terminal";
+import {playedUnorderedSystems} from "../../src/toolchain/projectData/headlessSystemOrder";
 import {demoFrameHashFiles, startDemoForFrameHashes} from "../support/demoFrameHashLaunch";
 import type {HashedBackend, HashedDemo} from "../support/demoFrameHashLaunch";
 import {DEMO_FRAME_HASH_SCRIPTS, pendingWorkSettled, ScriptedInput} from "../support/demoFrameHashScripts";
@@ -14,6 +16,7 @@ import {expect, finishTest, recordConsole} from "../support/integrationReport";
 
 const DEMOS: readonly HashedDemo[] = ["swarm", "tanks", "2d", "3d", "widgets", "marble"];
 const BACKENDS: readonly HashedBackend[] = ["cells", "pixels"];
+const EDITOR_APP = join(resolve(__dirname, "..", ".."), "src", "editor", "app");
 const FRAME_MS = 1000 / 60;
 const RANDOM_SEED = 20261116;
 const ORDER_DIFFERS_IN_COOP: ReadonlySet<string> = new Set([
@@ -63,6 +66,10 @@ async function main(): Promise<void> {
             const unstated = [...await unorderedPairsPlaying(demo, backend)].filter(pair => !ORDER_DIFFERS_IN_COOP.has(pair));
             expect(unstated.length === 0, `${demo} on ${backend}: systems that share component data have a stated order${unstated.map(pair => `\n     ${pair}`).join("")}`);
         }
+    }
+    for (const backend of BACKENDS) {
+        const {unordered} = await playedUnorderedSystems(EDITOR_APP, backend, "regenerate");
+        expect(unordered.length === 0, `the editor app on ${backend}: systems that share component data have a stated order${unordered.map(({first, second}) => `\n     ${first} before ${second}`).join("")}`);
     }
     finishTest("system order");
 }
