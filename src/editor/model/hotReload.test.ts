@@ -11,6 +11,7 @@ const NEW_URL = "new.js";
 const ENTITY_COUNT = 3;
 const SHORT_START_TIMEOUT_MS = 5;
 const LATE_START_MS = 30;
+const NO_TIME_MS = 0;
 
 function entities(...handles: number[]): Entity[] {
     return handles as unknown as Entity[];
@@ -77,6 +78,34 @@ describe("reloadIntoSession", () => {
         expect([...reloaded.remap]).toEqual([[1, 4], [2, 5], [3, 6]]);
     });
 
+    test("what changes before the new world is ready, or while the scene is carried over, is carried over too", async () => {
+        const previous = new FakeProjectWorker(OLD_URL, ENTITY_COUNT), client = new EditorClient(previous);
+        const next = new FakeSession(new FakeProjectWorker(NEW_URL, ENTITY_COUNT));
+        const change = () => client.request({op: "renameEntity", entity: entities(1)[0], name: "Changed"});
+        const reloaded = await reloadIntoSession(client, async () => {
+            await change();
+            return next;
+        }, {prepare: async () => void await change()});
+        expect(previous.requestedOps).toEqual(["renameEntity", "exportSnapshot", "renameEntity", "exportSnapshot"]);
+        expect(next.worker.requestedOps).toEqual(["importSnapshot", "importSnapshot"]);
+        expect(reloaded.session).toBe(next);
+    });
+
+    test("requests that only read do not repeat the carrying over", async () => {
+        const previous = new FakeProjectWorker(OLD_URL, ENTITY_COUNT), client = new EditorClient(previous);
+        const next = new FakeSession(new FakeProjectWorker(NEW_URL, ENTITY_COUNT));
+        await reloadIntoSession(client, async () => next, {prepare: async () => void await client.request({op: "listEntities"})});
+        expect(next.worker.requestedOps).toEqual(["importSnapshot"]);
+    });
+
+    test("a scene that never stops changing keeps the old world and says why", async () => {
+        const previous = new FakeProjectWorker(OLD_URL, ENTITY_COUNT), client = new EditorClient(previous);
+        const next = new FakeSession(new FakeProjectWorker(NEW_URL, ENTITY_COUNT));
+        const error = await rejectionOf(reloadIntoSession(client, async () => next, {prepare: async () => void client.request({op: "step"}), unchangedTimeoutMs: NO_TIME_MS}));
+        expect(error.message).toBe(`the scene kept changing for ${NO_TIME_MS} ms`);
+        expect([next.disposed, previous.terminated]).toEqual([true, false]);
+    });
+
     test("a failed import disposes the next session and rejects, leaving the old world alone", async () => {
         const previous = new FakeProjectWorker(OLD_URL, ENTITY_COUNT);
         const next = new FakeSession(new FakeProjectWorker(NEW_URL, ENTITY_COUNT));
@@ -91,7 +120,7 @@ describe("reloadIntoSession", () => {
         const previous = new FakeProjectWorker(OLD_URL, ENTITY_COUNT);
         const late = new FakeSession(new FakeProjectWorker(NEW_URL, ENTITY_COUNT));
         const starting = new Promise<FakeSession>(resolve => setTimeout(() => resolve(late), LATE_START_MS));
-        const error = await rejectionOf(reloadIntoSession(new EditorClient(previous), () => starting, SHORT_START_TIMEOUT_MS));
+        const error = await rejectionOf(reloadIntoSession(new EditorClient(previous), () => starting, {startTimeoutMs: SHORT_START_TIMEOUT_MS}));
         expect(error.message).toBe(`The rebuilt game did not finish within ${SHORT_START_TIMEOUT_MS} ms`);
         await starting;
         expect(late.disposed).toBe(true);
