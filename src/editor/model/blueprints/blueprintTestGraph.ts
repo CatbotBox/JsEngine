@@ -1,4 +1,4 @@
-import {blueprintJsonText, migrateBlueprintJson} from "../../../engine/blueprints/blueprintFile";
+import {blueprintJsonText, blueprintJsonOf} from "../../../engine/blueprints/blueprintFile";
 import type {BlueprintPaletteEntry, BlueprintReport, BlueprintReportPin} from "../../project/blueprintReportApi";
 import {linksOf, nodeIdOf, nodesOf, nodeTypeOf} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
@@ -48,7 +48,7 @@ export const TEST_PALETTE: readonly BlueprintPaletteEntry[] = [
 ];
 
 export function sampleState(): BlueprintState {
-    return migrateBlueprintJson({
+    return blueprintJsonOf({
         format: "jsengine-blueprint",
         version: 1,
         component: {name: "Mover", category: "Blueprints", requires: [], includeDisabled: false},

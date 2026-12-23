@@ -1,12 +1,7 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
+import {attachChildren, createUiTestWorld, fixedSize} from "../../testing/uiTestRig";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiBox} from "./uiBox";
 import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "./uiDrawList";
 import {UiDrawListSystem} from "./uiDrawListSystem";
@@ -16,7 +11,6 @@ import {UiRect} from "./uiRect";
 import {UiScale} from "./uiScale";
 import {UiScaleSnapping} from "./uiScaleSnapping";
 import type {UiScaleRule} from "./uiScaleSnapping";
-import {UiSize} from "./uiSize";
 import {UiText} from "./uiText";
 import {UiTreeIndex} from "./uiTreeIndex";
 
@@ -46,17 +40,8 @@ const CELL_RULE: UiScaleRule = {
     deviceUnitsPerUiUnitY: scale => scale,
 };
 
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
-
 function text(value: string): UiText {
     return Object.assign(new UiText(), {text: value});
-}
-
-function fixedSize(width: number, height: number): UiSize {
-    return Object.assign(new UiSize(), {widthMode: "fixed", width, heightMode: "fixed", height});
 }
 
 function rectOf(rect: UiRect): readonly number[] {
@@ -85,16 +70,12 @@ describe("a UiScale below a UI root", () => {
 
     beforeEach(() => {
         named.clear();
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiDrawListSystem);
-        entityManager = world.entityManager;
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        Object.assign(entityManager.getComponent<ScreenSize>(camera, ScreenSize)!, {x: SCREEN_WIDTH, y: SCREEN_HEIGHT});
+        ({world, entityManager} = createUiTestWorld([UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
         const root = entity("root", [Object.assign(new UiLayout(), {align: "start"})]);
         const panel = entity("panel", [fixedSize(PANEL_WIDTH, PANEL_HEIGHT), Object.assign(new UiScale(), {scale: HALF_SCALE}), Object.assign(new UiBox(), {background: TextColor.RED})]);
         const corner = entity("corner", [Object.assign(new UiOffset(), {x: CORNER_X, y: CORNER_Y}), fixedSize(CORNER_WIDTH, CORNER_HEIGHT), Object.assign(new UiBox(), {background: TextColor.BLUE})]);
-        attach(entityManager, panel, [entity("inside", [text("inside")]), corner]);
-        attach(entityManager, root, [entity("head", [text("head")]), panel, entity("foot", [text(FOOT_TEXT)])]);
+        attachChildren(entityManager, panel, [entity("inside", [text("inside")]), corner]);
+        attachChildren(entityManager, root, [entity("head", [text("head")]), panel, entity("foot", [text(FOOT_TEXT)])]);
     });
 
     test("keeps the node where its parent puts it and lays the node and its subtree out in units scaled by it", () => {

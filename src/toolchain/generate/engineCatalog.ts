@@ -356,7 +356,6 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtBy: [ui.UI_PICKER_SCHEMA_ENTRY],
     },
     {systems: animation.SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.SPRITE_ANIMATOR_SCHEMA_ENTRY]},
-    {systems: animation.TEXT_SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.TEXT_SPRITE_ANIMATOR_SCHEMA_ENTRY]},
     {
         systems: audio.AUDIO_SYSTEMS,
         broughtBy: [

@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
-import {blueprintJsonText, migrateBlueprintJson} from "../../../engine/blueprints/blueprintFile";
+import {blueprintJsonText, blueprintJsonOf} from "../../../engine/blueprints/blueprintFile";
 import type {SceneJsonObject} from "../../../engine/scene/sceneDocument";
 import {renameEvent} from "./blueprintFunctionActions";
 import {BlueprintEditors} from "./blueprintEditors";
@@ -71,7 +71,7 @@ describe("renames reaching other blueprints on save", () => {
         await files.write(SECOND_USER_PATH, blueprintJsonText({...user, component: {...component, requires: ["Mover", "LocalPosition"]}, settings: {...settings, before: ["MoverSystem"]}}));
         renameComponent(graph, "Walker");
         await graph.save();
-        const closed = migrateBlueprintJson(files.text(SECOND_USER_PATH)!, SECOND_USER_PATH), closedSettings = closed.settings as SceneJsonObject;
+        const closed = blueprintJsonOf(files.text(SECOND_USER_PATH)!, SECOND_USER_PATH), closedSettings = closed.settings as SceneJsonObject;
         expect([(closed.component as SceneJsonObject).requires, closedSettings.after, closedSettings.before, open.document?.settings.after]).toEqual([
             ["Walker", "LocalPosition"], ["WalkerSystem", "InputSystem"], ["WalkerSystem"], ["WalkerSystem", "InputSystem"],
         ]);

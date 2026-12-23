@@ -5,6 +5,7 @@ import {DEFAULT_REACTION_MS} from "../../../scripts/tanks/balance/policies/playe
 import {PolicyKind, RunScope, StageOutcome} from "../../../scripts/tanks/balance/runTypes";
 import type {RunJob, RunResult, StageResult} from "../../../scripts/tanks/balance/runTypes";
 import type {ConfigOverride} from "../../../scripts/balance/configOverrides";
+import {expect, finishTest} from "../../support/integrationReport";
 
 const SEED = 7;
 const PAIRED_SEED = 13;
@@ -23,19 +24,6 @@ const SPAWN_LIMIT_FIELDS: readonly string[] = ["count", "maxDecals", "maxLive"];
 const JUICE_ROOTS: readonly string[] = ["effects", "feel.killPopup"];
 const PATH_SEPARATOR = ".";
 const SPAWNS_NOTHING = 0;
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 function jobOf(policy: PolicyKind, scope: RunScope, overrides: readonly ConfigOverride[] = NO_OVERRIDES, seed: number = SEED): RunJob {
     return {label: `NORMAL ${policy}`, settings: {
@@ -102,12 +90,7 @@ async function main(): Promise<void> {
     const idleSurvivor = await playRun(jobOf(PolicyKind.Idle, RunScope.Survival));
     expect(endedByLosing(idleSurvivor) && idleSurvivor.stages.length === IDLE_WAVES && idleSurvivor.score === NO_POINTS,
         `the idle policy loses every life on NORMAL wave 1 (${survivalDescribed(idleSurvivor)})${idleSurvivor.error === null ? "" : ": " + idleSurvivor.error}`);
-    if (failures > 0) {
-        console.error(`${failures} tanks balance integration failures`);
-        process.exit(1);
-    }
-    log("tanks balance integration test OK");
-    process.exit(0);
+    finishTest("tanks balance integration test");
 }
 
 void main();

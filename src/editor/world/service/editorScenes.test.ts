@@ -59,7 +59,7 @@ async function componentNames(harnessed: Harnessed, entity: Entity): Promise<str
 function enemy(world: World): Entity {
     const em = world.entityManager;
     const root = em.createEntity("Enemy", [new LocalPosition(0, 0, 0), new LocalToWorld()]);
-    const gun = em.createEntity("Gun", [new LocalPosition(1, 0, 0), new LocalToWorld(), new Parent(root)]);
+    em.createEntity("Gun", [new LocalPosition(1, 0, 0), new LocalToWorld(), new Parent(root)]);
     return root;
 }
 

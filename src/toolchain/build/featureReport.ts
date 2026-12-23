@@ -1,35 +1,11 @@
-import type {PlatformFeature} from "../../engine/platform/platform";
+import {missingFeaturesText} from "../../editor/project/projectServerApi";
+import type {BundleFeatureResultOf, FeatureProblem, TargetFeatureReportOf} from "../../editor/project/projectServerApi";
 import {CliError} from "../cliArguments";
 import {TARGET_FEATURES} from "../targets";
 import type {RunTarget} from "../targets";
 
-export interface MissingFeatures {
-    readonly anyOf: readonly PlatformFeature[];
-    readonly allOf: readonly PlatformFeature[];
-}
-
-export interface FeatureProblem {
-    readonly symbol: string;
-    readonly file: string;
-    readonly line: number;
-    readonly column: number;
-    readonly missing: MissingFeatures;
-    readonly chain: readonly string[];
-}
-
-export interface BundleFeatureResult {
-    readonly bundle: string;
-    readonly target: RunTarget;
-    readonly modules: number;
-    readonly problems: readonly FeatureProblem[];
-}
-
-export interface TargetFeatureReport {
-    readonly ok: boolean;
-    readonly target: RunTarget;
-    readonly bundles: readonly BundleFeatureResult[];
-    readonly errors: readonly string[];
-}
+export type BundleFeatureResult = BundleFeatureResultOf<RunTarget>;
+export type TargetFeatureReport = TargetFeatureReportOf<RunTarget>;
 
 export const FEATURE_PROBLEM_FIX = "guard the code with the matching JSENGINE_HAS_* constant, move a runtime check into optionalFeature(), or stop importing the module";
 
@@ -38,11 +14,6 @@ const MAX_PROBLEMS_SHOWN_PER_BUNDLE = 10;
 
 export function targetFeatureReport(target: RunTarget, bundles: readonly BundleFeatureResult[], errors: readonly string[] = []): TargetFeatureReport {
     return {ok: errors.length === 0 && bundles.every(bundle => bundle.problems.length === 0), target, bundles, errors};
-}
-
-export function missingFeaturesText(missing: MissingFeatures): string {
-    const alternatives = missing.anyOf.length === 0 ? [] : [missing.anyOf.length === 1 ? missing.anyOf[0] : `one of ${missing.anyOf.join(", ")}`];
-    return [...missing.allOf, ...alternatives].join(" and ");
 }
 
 export function featureProblemLine(target: RunTarget, problem: FeatureProblem): string {

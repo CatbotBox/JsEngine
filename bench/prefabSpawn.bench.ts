@@ -2,6 +2,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import {Component, EntityCommandBufferSystem, World} from "../src/engine/core";
 import type {Entity, EntityCommandBuffer} from "../src/engine/core";
+import {Mulberry32Random} from "../src/engine/math/randomSource";
+import type {RandomSource} from "../src/engine/math/randomSource";
 import {Lifetime, Velocity} from "../src/engine/motion";
 import {RenderBounds} from "../src/engine/rendering";
 import {Sprite, SpritePatternColor, spritePatternImage} from "../src/engine/rendering/2d";
@@ -32,8 +34,6 @@ const MAX_LIFETIME_MS = 600;
 const REACH_UNITS = 30;
 const MS_PER_SECOND = 1000;
 const FULL_TURN_RAD = 2 * Math.PI;
-const UINT32_RANGE = 4294967296;
-const MULBERRY_INCREMENT = 0x6D2B79F5;
 const SPARK_IMAGE = spritePatternImage([SPARK_ROW], [new SpritePatternColor(SPARK_CHAR, SPARK_PATTERN_RGB)]);
 
 interface Fixture {
@@ -42,7 +42,7 @@ interface Fixture {
     readonly spawner: PrefabSpawner;
     readonly prefab: PrefabAsset;
     readonly spawned: Entity[];
-    seed: number;
+    readonly random: RandomSource;
 }
 
 type SparkSpawn = (fixture: Fixture, x: number, y: number) => void;
@@ -53,23 +53,16 @@ interface Scenario {
     readonly playsBack: boolean;
 }
 
-function nextRandom(fixture: Fixture): number {
-    let t = fixture.seed = (fixture.seed + MULBERRY_INCREMENT) | 0;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / UINT32_RANGE;
-}
-
 function between(fixture: Fixture, min: number, max: number): number {
-    return min + nextRandom(fixture) * (max - min);
+    return min + fixture.random.next() * (max - min);
 }
 
 function tintOf(fixture: Fixture): number {
-    return SPARK_TINTS[Math.floor(nextRandom(fixture) * SPARK_TINTS.length)];
+    return SPARK_TINTS[Math.floor(fixture.random.next() * SPARK_TINTS.length)];
 }
 
 const handBuiltSpark: SparkSpawn = (fixture, x, y) => {
-    const angle = nextRandom(fixture) * FULL_TURN_RAD;
+    const angle = fixture.random.next() * FULL_TURN_RAD;
     const lifetimeMs = between(fixture, MIN_LIFETIME_MS, MAX_LIFETIME_MS);
     const speed = REACH_UNITS * MS_PER_SECOND / lifetimeMs;
     const velocity = new Velocity();
@@ -90,7 +83,7 @@ const handBuiltSpark: SparkSpawn = (fixture, x, y) => {
 };
 
 const prefabSpark: SparkSpawn = (fixture, x, y) => {
-    const angle = nextRandom(fixture) * FULL_TURN_RAD;
+    const angle = fixture.random.next() * FULL_TURN_RAD;
     const lifetimeMs = between(fixture, MIN_LIFETIME_MS, MAX_LIFETIME_MS);
     const speed = REACH_UNITS * MS_PER_SECOND / lifetimeMs;
     const spark = fixture.spawner.spawn(fixture.buffer, fixture.prefab);
@@ -127,7 +120,7 @@ function newFixture(): Fixture {
     const prefab = assets.loadPrefab(SPARK_PREFAB_PATH);
     spawner.templateOf(prefab);
     const buffer = world.getOrCreateSystem(EntityCommandBufferSystem).getEntityCommandBuffer();
-    return {world, buffer, spawner, prefab, spawned: [], seed: RANDOM_SEED};
+    return {world, buffer, spawner, prefab, spawned: [], random: new Mulberry32Random(RANDOM_SEED)};
 }
 
 function clearBomb(fixture: Fixture, playedBack: boolean): void {

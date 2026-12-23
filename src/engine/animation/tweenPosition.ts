@@ -5,9 +5,12 @@ import type {ReadonlyVec3} from "../math/types/vec";
 import {LocalPosition} from "../translation/localPosition";
 import {startVectorTween, TweenComponent} from "./tweenComponent";
 import type {TweenStartOptions} from "./tweenComponent";
-import {TweenPositionCurve} from "./tweenPositionCurve";
+import {TweenCurveComponent} from "./tweenCurveComponent";
 
 const NO_START_OPTIONS: TweenStartOptions<ReadonlyVec3> = {};
+
+export class TweenPositionCurve extends TweenCurveComponent {
+}
 
 export class TweenPosition extends TweenComponent {
     static readonly requires = [LocalPosition];

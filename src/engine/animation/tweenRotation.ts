@@ -5,10 +5,13 @@ import type {ReadonlyVec4} from "../math/types/vec";
 import {LocalRotation} from "../translation/localRotation";
 import {startVectorTween, TweenComponent} from "./tweenComponent";
 import type {TweenStartOptions} from "./tweenComponent";
-import {TweenRotationCurve} from "./tweenRotationCurve";
+import {TweenCurveComponent} from "./tweenCurveComponent";
 
 const IDENTITY_W = 1;
 const NO_START_OPTIONS: TweenStartOptions<ReadonlyVec4> = {};
+
+export class TweenRotationCurve extends TweenCurveComponent {
+}
 
 export class TweenRotation extends TweenComponent {
     static readonly requires = [LocalRotation];

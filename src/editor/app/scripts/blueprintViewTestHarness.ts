@@ -1,5 +1,8 @@
 import {App, createSystems, EntityQuery} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import {NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
+import type {Key, Modifiers} from "@jsengine/engine/input";
+import {HALF} from "@jsengine/engine/math";
 import type {Platform} from "@jsengine/engine/platform";
 import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
@@ -7,7 +10,7 @@ import {parseSceneDocument, PrefabAsset} from "@jsengine/engine/scene";
 import type {ComponentSchemaRegistry, SchemaEntry} from "@jsengine/engine/scene";
 import {Children, Parent} from "@jsengine/engine/translation";
 import {UI_MODAL_SYSTEMS, UI_TABS_SYSTEMS, UI_TREE_VIEW_SYSTEMS, UiFoldout, UiKeyHandlers, UiLayout, UiList, UiRect} from "@jsengine/engine/ui";
-import type {BlueprintCanvasController, BlueprintPaletteEntry, BlueprintReportNode, BlueprintReportProblem} from "../../model/blueprints";
+import type {BlueprintCanvasController, BlueprintPaletteEntry, BlueprintPoint, BlueprintReportNode, BlueprintReportPinDirection, BlueprintReportProblem} from "../../model/blueprints";
 import type {BlueprintReplayNote} from "../../project/blueprintReportApi";
 import {blueprintStateOf} from "../../model/blueprints/blueprintFileAccess";
 import {reportFor, TEST_PALETTE} from "../../model/blueprints/blueprintTestGraph";
@@ -20,11 +23,13 @@ import {AppUiTestWorld} from "./appUiTestWorld";
 import {EditorAppBlueprintInputSystem} from "./blueprintCanvasInput";
 import {EditorAppBlueprintLinesSystem} from "./blueprintCanvasLines";
 import {EditorAppBlueprintNodesSystem} from "./blueprintCanvasNodes";
-import {EditorAppBlueprintDetails} from "./blueprintComponents";
+import {EditorAppBlueprintDetails, EditorAppBlueprintLiteral} from "./blueprintComponents";
 import {EditorAppBlueprintDetailsSystem} from "./blueprintDetails";
 import {EditorAppBlueprintGraphSystem} from "./blueprintGraphSelect";
 import {EditorAppBlueprintLiteralSystem} from "./blueprintLiteralEditor";
 import {EditorAppBlueprintLiteralPickSystem} from "./blueprintLiteralPicker";
+import {nodeBoxesOf, pinEndAnchor} from "./blueprintNodeBoxes";
+import type {BlueprintNodeBoxes} from "./blueprintNodeBoxes";
 import {EditorAppBlueprintPaletteSystem} from "./blueprintPalettePicker";
 import {EditorAppBlueprintStatusSystem} from "./blueprintStatusLine";
 import {EditorAppBlueprintTabsSystem} from "./blueprintTabs";
@@ -33,6 +38,7 @@ import {EditorAppChoicePromptSystem} from "./choicePrompt";
 import {EditorAppCommandKeys} from "./commandKeys";
 import {EditorAppProject} from "./editorAppProject";
 import {FIELD_FORM_UI_SYSTEMS, markerSchemas} from "./fieldFormTestHarness";
+import {EditorAppFieldForms} from "./fieldForms";
 import {EditorAppHierarchySystem} from "./hierarchyPanel";
 import {EditorAppHierarchySelectionSystem} from "./hierarchySelection";
 import {HIERARCHY_PANEL_NAME, HIERARCHY_ROW_PREFAB, HIERARCHY_SCHEMAS, HIERARCHY_TREE_NAME} from "./hierarchyTestHarness";
@@ -53,6 +59,8 @@ const BLUEPRINT_SYSTEMS = [
 ];
 const HIERARCHY_SYSTEMS = [...UI_TREE_VIEW_SYSTEMS, EditorAppHierarchySystem, EditorAppHierarchySelectionSystem];
 const DETAILS_ROOT_NAME = "blueprintDetails.root";
+const DRAG_STEPS = 4;
+const FIRST_WIDGET = 0;
 const NO_ENTITIES: readonly Entity[] = [];
 const NOT_USED = (): Promise<never> => Promise.reject(new Error("not used"));
 
@@ -131,6 +139,83 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
         });
         if (found === undefined) throw new Error(`no entity named ${name}`);
         return found;
+    }
+
+    public entitiesWith(predicate: (entity: Entity) => boolean): Entity[] {
+        const found: Entity[] = [];
+        new EntityQuery(this.world, [UiRect]).stream({}, {includeEntity: true}).forEach(({entity}) => {
+            if (predicate(entity)) found.push(entity);
+        });
+        return found;
+    }
+
+    public literal(nodeId: string, pin: string): Entity {
+        const entityManager = this.world.entityManager;
+        const [found] = this.entitiesWith(entity => {
+            const marker = entityManager.getComponent<EditorAppBlueprintLiteral>(entity, EditorAppBlueprintLiteral);
+            return marker?.node === nodeId && marker.pin === pin;
+        });
+        if (found === undefined) throw new Error(`node ${nodeId} shows no value for ${pin}`);
+        return found;
+    }
+
+    public fieldWidget(typeName: string, key: string): Entity {
+        const forms = [...this.world.resources.getOrCreate(EditorAppFieldForms).forms];
+        const binding = forms.map(form => form.bindingOf(typeName, key)).find(found => found !== undefined);
+        if (binding === undefined) throw new Error(`the Inspector shows no ${typeName}.${key}`);
+        return binding.drawer.widgets[FIRST_WIDGET];
+    }
+
+    public nodeBoxes(): BlueprintNodeBoxes {
+        return nodeBoxesOf(this.canvas.editor.layout!, this.canvas.view, this.project.blueprints.look.placementStep);
+    }
+
+    public headerPoint(nodeId: string): BlueprintPoint {
+        const box = this.nodeBoxes().get(nodeId)!;
+        return {x: box.left + box.width * HALF, y: box.top + box.header * HALF};
+    }
+
+    public pinPoint(reference: string, direction: BlueprintReportPinDirection): BlueprintPoint {
+        return pinEndAnchor(this.canvas.editor.layout!, this.nodeBoxes(), reference, direction)!;
+    }
+
+    public onScreen(local: BlueprintPoint): BlueprintPoint {
+        const box = this.project.blueprints.placement.box!;
+        return {x: box.left + local.x, y: box.top + local.y};
+    }
+
+    private async clickPoint(point: BlueprintPoint, button: PointerButton): Promise<void> {
+        await this.frame({type: "pointerMove", ...point, ...NO_MODIFIERS}, {type: "pointerDown", button, ...point, ...NO_MODIFIERS});
+        await this.frame({type: "pointerUp", button, ...point, ...NO_MODIFIERS});
+    }
+
+    public async clickAt(x: number, y: number): Promise<void> {
+        await this.clickPoint({x, y}, PointerButton.Left);
+        await this.settled();
+    }
+
+    public async clickCanvas(at: BlueprintPoint, button: PointerButton = PointerButton.Left): Promise<void> {
+        await this.clickPoint(this.onScreen(at), button);
+    }
+
+    public async clickNodeHeader(nodeId: string): Promise<void> {
+        await this.clickCanvas(this.headerPoint(nodeId));
+        await this.settled();
+    }
+
+    public async dragCanvas(from: BlueprintPoint, to: BlueprintPoint, button: PointerButton = PointerButton.Left): Promise<void> {
+        const start = this.onScreen(from), end = this.onScreen(to);
+        await this.frame({type: "pointerMove", ...start, ...NO_MODIFIERS}, {type: "pointerDown", button, ...start, ...NO_MODIFIERS});
+        for (let step = 1; step <= DRAG_STEPS; step++) {
+            const share = step / DRAG_STEPS;
+            await this.frame({type: "pointerMove", x: start.x + (end.x - start.x) * share, y: start.y + (end.y - start.y) * share, ...NO_MODIFIERS});
+        }
+        await this.frame({type: "pointerUp", button, ...end, ...NO_MODIFIERS});
+    }
+
+    public async chord(key: Key, modifiers: Partial<Modifiers>): Promise<void> {
+        await this.frame({type: "keyDown", key, repeat: false, ...NO_MODIFIERS, ...modifiers}, {type: "keyUp", key, ...NO_MODIFIERS, ...modifiers});
+        await this.settled();
     }
 
     public detailsSections(): readonly Entity[] {

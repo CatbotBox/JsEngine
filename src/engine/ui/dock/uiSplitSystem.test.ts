@@ -1,18 +1,14 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
-import {createSystems, NULL_ENTITY, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {componentOf, createUiTestWorld, drawnTextsOf, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {NULL_ENTITY} from "../../core";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
-import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_HEIGHT, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_HEIGHT, UiDrawList} from "../node/uiDrawList";
 import {TextColor} from "../../rendering/textColor";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
@@ -26,7 +22,7 @@ import {UiSize} from "../node/uiSize";
 import {UiSplit} from "./uiSplit";
 import {UiSplitHandle} from "./uiSplitHandle";
 import {UiSplitState} from "./uiSplitState";
-import {UI_SPLIT_SYSTEMS} from "./uiSplitSystems";
+import {UI_SPLIT_SYSTEMS} from "./uiSplitSystem";
 import {DEFAULT_COLUMN_SPLITTER_GLYPH, DEFAULT_ROW_SPLITTER_GLYPH, UiSplitTheme} from "./uiSplitTheme";
 import {UiText} from "../node/uiText";
 
@@ -37,50 +33,12 @@ const CELL_CENTRE = 0.5;
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const BAR_THICKNESS = 0.5;
 
-interface DrawnText {
-    readonly x: number;
-    readonly y: number;
-    readonly text: string;
-}
-
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function pointer(type: "pointerDown" | "pointerUp", x: number, y: number): InputEvent {
-    return {type, button: PointerButton.Left, x, y, ...NO_MODIFIERS};
-}
-
-function moveTo(x: number, y: number): InputEvent {
-    return {type: "pointerMove", x, y, ...NO_MODIFIERS};
-}
-
-function tap(key: Key, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
-    return [{type: "keyDown", key, repeat: false, ...modifiers}, {type: "keyUp", key, ...modifiers}];
-}
-
-function textsOf(list: UiDrawList): DrawnText[] {
-    const texts: DrawnText[] = [];
-    for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== UI_DRAW_TEXT) continue;
-        const start = list.glyphStarts[command];
-        const glyphs = Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]));
-        const base = command * UI_DRAW_FLOATS;
-        texts.push({x: list.geometry[base + UI_DRAW_X], y: list.geometry[base + UI_DRAW_Y], text: String.fromCodePoint(...glyphs)});
-    }
-    return texts;
-}
-
 describe("UiSplit", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
 
     function frame(...events: readonly InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step(SHORT_MS);
+        stepWith(world, events, SHORT_MS);
     }
 
     function changes(...events: readonly InputEvent[]): string[] {
@@ -89,7 +47,7 @@ describe("UiSplit", () => {
     }
 
     function rectOf(entity: Entity): [number, number, number, number] {
-        const rect = component(entityManager, entity, UiRect);
+        const rect = componentOf(entityManager, entity, UiRect);
         return [rect.x, rect.y, rect.width, rect.height];
     }
 
@@ -104,14 +62,7 @@ describe("UiSplit", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SPLIT_SYSTEMS, UiDrawListSystem]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_SPLIT_SYSTEMS, UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
     });
 
     test("a row split lays its children side by side by share, in whole cells, with a one-cell splitter between them", () => {
@@ -126,7 +77,7 @@ describe("UiSplit", () => {
         const entity = split("split", "row", [left, right], [0.1, 0.9], [20]);
         frame();
         expect([rectOf(left)[2], rectOf(right)[2]]).toEqual([20, 40]);
-        component(entityManager, entity, UiSplit).sizes = [1, Number.NaN];
+        componentOf(entityManager, entity, UiSplit).sizes = [1, Number.NaN];
         frame();
         expect([rectOf(left)[2], rectOf(right)[2]]).toEqual([30, 30]);
     });
@@ -146,27 +97,27 @@ describe("UiSplit", () => {
         frame();
         expect([rectOf(a)[2], rectOf(b)[2], rectOf(c)[2]]).toEqual([20, 19, 20]);
         const x = rectOf(b)[0] + rectOf(b)[2] + CELL_CENTRE, y = CELL_CENTRE;
-        expect(changes(moveTo(x, y), pointer("pointerDown", x, y))).toEqual([]);
-        expect(component(entityManager, entity, UiSplitState).dragged).toBe(1);
-        expect(changes(moveTo(x + 5, y))).toEqual(["split"]);
+        expect(changes(pointerAt("pointerMove", x, y), pointerAt("pointerDown", x, y))).toEqual([]);
+        expect(componentOf(entityManager, entity, UiSplitState).dragged).toBe(1);
+        expect(changes(pointerAt("pointerMove", x + 5, y))).toEqual(["split"]);
         expect([rectOf(a)[2], rectOf(b)[2], rectOf(c)[2]]).toEqual([20, 24, 15]);
-        changes(moveTo(x + 30, y));
+        changes(pointerAt("pointerMove", x + 30, y));
         expect([rectOf(a)[2], rectOf(b)[2], rectOf(c)[2]]).toEqual([20, 31, 8]);
-        expect(changes(moveTo(x + 30, y))).toEqual([]);
-        frame(pointer("pointerUp", x + 30, y));
-        expect(component(entityManager, entity, UiSplitState).dragged).toBe(NO_ROW_INDEX);
-        expect(component(entityManager, entity, UiSplit).sizes.reduce((sum, size) => sum + size, 0)).toBeCloseTo(1, 9);
+        expect(changes(pointerAt("pointerMove", x + 30, y))).toEqual([]);
+        frame(pointerAt("pointerUp", x + 30, y));
+        expect(componentOf(entityManager, entity, UiSplitState).dragged).toBe(NO_ROW_INDEX);
+        expect(componentOf(entityManager, entity, UiSplit).sizes.reduce((sum, size) => sum + size, 0)).toBeCloseTo(1, 9);
     });
 
     test("a press inside a child is no splitter press, and the split declares a drag but no click", () => {
         const left = panel("left"), right = panel("right");
         const entity = split("split", "row", [left, right], [0.5, 0.5]);
         frame();
-        frame(moveTo(3, 3), pointer("pointerDown", 3, 3));
-        expect(component(entityManager, entity, UiSplitState).dragged).toBe(NO_ROW_INDEX);
-        expect(changes(moveTo(10, 3))).toEqual([]);
-        frame(pointer("pointerUp", 10, 3));
-        const interactable = component(entityManager, entity, UiInteractable);
+        frame(pointerAt("pointerMove", 3, 3), pointerAt("pointerDown", 3, 3));
+        expect(componentOf(entityManager, entity, UiSplitState).dragged).toBe(NO_ROW_INDEX);
+        expect(changes(pointerAt("pointerMove", 10, 3))).toEqual([]);
+        frame(pointerAt("pointerUp", 10, 3));
+        const interactable = componentOf(entityManager, entity, UiInteractable);
         expect([interactable.click, interactable.drag]).toEqual([false, true]);
     });
 
@@ -175,13 +126,14 @@ describe("UiSplit", () => {
         const row = split("row", "row", [left, right], [0.5, 0.5], [], [new UiSize()]);
         split("column", "column", [row, lower], [0.5, 0.5]);
         frame();
-        const drawn = textsOf(world.resources.get(UiDrawList));
+        const drawn = drawnTextsOf(world.resources.get(UiDrawList));
         const verticals = drawn.filter(text => text.text === DEFAULT_ROW_SPLITTER_GLYPH);
         expect(verticals.map(text => [text.x, text.y])).toEqual([[30, 0], [30, 1], [30, 2], [30, 3], [30, 4]]);
-        expect(drawn.find(text => text.text.startsWith(DEFAULT_COLUMN_SPLITTER_GLYPH))).toEqual({x: 0, y: 5, text: DEFAULT_COLUMN_SPLITTER_GLYPH.repeat(SCREEN_WIDTH)});
+        const {x, y, text: line} = drawn.find(text => text.text.startsWith(DEFAULT_COLUMN_SPLITTER_GLYPH))!;
+        expect({x, y, text: line}).toEqual({x: 0, y: 5, text: DEFAULT_COLUMN_SPLITTER_GLYPH.repeat(SCREEN_WIDTH)});
         world.resources.insert(Object.assign(new UiSplitTheme(), {rowGlyph: "|"}));
         frame();
-        expect(textsOf(world.resources.get(UiDrawList)).filter(text => text.text === "|").length).toBe(5);
+        expect(drawnTextsOf(world.resources.get(UiDrawList)).filter(text => text.text === "|").length).toBe(5);
     });
 
     test("the bar look fills each gap in the splitter colour instead of drawing line glyphs, at any thickness", () => {
@@ -197,7 +149,7 @@ describe("UiSplit", () => {
             [0, rowRect[3], SCREEN_WIDTH, BAR_THICKNESS],
             [leftRect[2], 0, BAR_THICKNESS, rowRect[3]],
         ]);
-        expect(textsOf(list).some(text => text.text === DEFAULT_ROW_SPLITTER_GLYPH)).toBe(false);
+        expect(drawnTextsOf(list).some(text => text.text === DEFAULT_ROW_SPLITTER_GLYPH)).toBe(false);
     });
 
     test("hovering a gap asks the host for a column or row resize shape, a child gets the default shape again", () => {
@@ -207,10 +159,10 @@ describe("UiSplit", () => {
         const row = split("row", "row", [left, right], [0.5, 0.5], [], [new UiSize()]);
         split("column", "column", [row, lower], [0.5, 0.5]);
         frame();
-        frame(moveTo(30 + CELL_CENTRE, 2));
-        frame(moveTo(3, 2));
-        frame(moveTo(3, 5 + CELL_CENTRE));
-        frame(moveTo(3, 8));
+        frame(pointerAt("pointerMove", 30 + CELL_CENTRE, 2));
+        frame(pointerAt("pointerMove", 3, 2));
+        frame(pointerAt("pointerMove", 3, 5 + CELL_CENTRE));
+        frame(pointerAt("pointerMove", 3, 8));
         expect(host.pointerShapes).toEqual(["columnResize", "default", "rowResize", "default"]);
     });
 
@@ -220,11 +172,11 @@ describe("UiSplit", () => {
         split("split", "row", [panel("left"), panel("right")], [0.5, 0.5], [40]);
         frame();
         const x = 40 + CELL_CENTRE;
-        frame(moveTo(x, 2));
-        frame(pointer("pointerDown", x, 2));
-        frame(moveTo(x - 10, 2));
+        frame(pointerAt("pointerMove", x, 2));
+        frame(pointerAt("pointerDown", x, 2));
+        frame(pointerAt("pointerMove", x - 10, 2));
         expect(host.pointerShapes).toEqual(["columnResize"]);
-        frame(pointer("pointerUp", x - 10, 2));
+        frame(pointerAt("pointerUp", x - 10, 2));
         expect(host.pointerShapes).toEqual(["columnResize", "default"]);
     });
 
@@ -234,22 +186,22 @@ describe("UiSplit", () => {
         frame();
         frame();
         const widths = (): number[] => [rectOf(a)[2], rectOf(b)[2], rectOf(c)[2]];
-        const handles = component(entityManager, entity, UiSplitState).handles;
-        expect(handles.map(handle => component(entityManager, handle, UiSplitHandle).gap)).toEqual([0, 1]);
-        expect(changes(...tap(Key.Tab))).toEqual([]);
-        expect([world.resources.get(UiFocus).focused, component(entityManager, entity, UiSplitState).focusedGap]).toEqual([handles[0], 0]);
-        expect(changes(...tap(Key.Right))).toEqual(["split"]);
+        const handles = componentOf(entityManager, entity, UiSplitState).handles;
+        expect(handles.map(handle => componentOf(entityManager, handle, UiSplitHandle).gap)).toEqual([0, 1]);
+        expect(changes(...tapKey(Key.Tab))).toEqual([]);
+        expect([world.resources.get(UiFocus).focused, componentOf(entityManager, entity, UiSplitState).focusedGap]).toEqual([handles[0], 0]);
+        expect(changes(...tapKey(Key.Right))).toEqual(["split"]);
         expect(widths()).toEqual([21, 18, 20]);
-        changes(...tap(Key.Left, SHIFT));
+        changes(...tapKey(Key.Left, SHIFT));
         expect(widths()).toEqual([11, 28, 20]);
-        expect(changes(...tap(Key.Up))).toEqual([]);
-        frame(...tap(Key.Tab));
-        expect(component(entityManager, entity, UiSplitState).focusedGap).toBe(1);
-        expect(changes(...tap(Key.End))).toEqual(["split"]);
+        expect(changes(...tapKey(Key.Up))).toEqual([]);
+        frame(...tapKey(Key.Tab));
+        expect(componentOf(entityManager, entity, UiSplitState).focusedGap).toBe(1);
+        expect(changes(...tapKey(Key.End))).toEqual(["split"]);
         expect(widths()).toEqual([11, 40, 8]);
-        changes(...tap(Key.Home));
+        changes(...tapKey(Key.Home));
         expect(widths()).toEqual([11, 0, 48]);
-        expect(changes(...tap(Key.Home))).toEqual([]);
+        expect(changes(...tapKey(Key.Home))).toEqual([]);
     });
 
     test("pressing a gap focuses its handle without showing focus, so the keys resize the gap just dragged", () => {
@@ -258,11 +210,11 @@ describe("UiSplit", () => {
         frame();
         frame();
         const x = 30 + CELL_CENTRE;
-        frame(moveTo(x, 2), pointer("pointerDown", x, 2));
-        frame(pointer("pointerUp", x, 2));
-        const state = component(entityManager, entity, UiSplitState);
+        frame(pointerAt("pointerMove", x, 2), pointerAt("pointerDown", x, 2));
+        frame(pointerAt("pointerUp", x, 2));
+        const state = componentOf(entityManager, entity, UiSplitState);
         expect([world.resources.get(UiFocus).focused, state.focusedGap]).toEqual([state.handles[0], NO_ROW_INDEX]);
-        expect(changes(...tap(Key.Left))).toEqual(["split"]);
+        expect(changes(...tapKey(Key.Left))).toEqual(["split"]);
         expect(rectOf(left)[2]).toBe(29);
     });
 
@@ -271,24 +223,24 @@ describe("UiSplit", () => {
         const entity = split("split", "row", [a, b], [0.5, 0.5]);
         frame();
         frame();
-        const [first] = component(entityManager, entity, UiSplitState).handles;
+        const [first] = componentOf(entityManager, entity, UiSplitState).handles;
         expect(rectOf(first)).toEqual([30, 0, 1, SCREEN_HEIGHT]);
         const c = panel("c");
         entityManager.addComponent(c, new Parent(entity));
         frame();
         frame();
         frame();
-        const handles = component(entityManager, entity, UiSplitState).handles;
+        const handles = componentOf(entityManager, entity, UiSplitState).handles;
         expect([handles.length, entityManager.exists(first)]).toEqual([2, false]);
         expect(handles.map(handle => rectOf(handle)[0])).toEqual([rectOf(a)[2], rectOf(a)[2] + 1 + rectOf(b)[2]]);
-        expect(component(entityManager, entity, Children).children).toEqual([a, b, c, ...handles]);
+        expect(componentOf(entityManager, entity, Children).children).toEqual([a, b, c, ...handles]);
     });
 
     test("handles of a destroyed split are swept", () => {
         const entity = split("split", "row", [panel("a"), panel("b")], [0.5, 0.5]);
         frame();
         frame();
-        const [handle] = component(entityManager, entity, UiSplitState).handles;
+        const [handle] = componentOf(entityManager, entity, UiSplitState).handles;
         entityManager.destroyEntity(entity);
         frame();
         frame();
@@ -299,16 +251,16 @@ describe("UiSplit", () => {
         const a = panel("a"), b = panel("b");
         const entity = split("split", "row", [a, b], [0.5, 0.5]);
         frame();
-        const [first] = component(entityManager, entity, UiSplitState).handles;
-        expect([entityManager.exists(first), rectOf(first), component(entityManager, entity, Children).children]).toEqual([true, [30, 0, 1, SCREEN_HEIGHT], [a, b, first]]);
+        const [first] = componentOf(entityManager, entity, UiSplitState).handles;
+        expect([entityManager.exists(first), rectOf(first), componentOf(entityManager, entity, Children).children]).toEqual([true, [30, 0, 1, SCREEN_HEIGHT], [a, b, first]]);
         const c = panel("c");
         entityManager.addComponent(c, new Parent(entity));
         frame();
-        const handles = component(entityManager, entity, UiSplitState).handles;
+        const handles = componentOf(entityManager, entity, UiSplitState).handles;
         expect([handles.length, entityManager.exists(first)]).toEqual([2, false]);
         expect(handles.map(handle => rectOf(handle)[0])).toEqual([rectOf(a)[2], rectOf(a)[2] + 1 + rectOf(b)[2]]);
-        expect(component(entityManager, entity, Children).children).toEqual([a, b, c, ...handles]);
-        frame(...tap(Key.Tab));
+        expect(componentOf(entityManager, entity, Children).children).toEqual([a, b, c, ...handles]);
+        frame(...tapKey(Key.Tab));
         expect(world.resources.get(UiFocus).focused).toBe(handles[0]);
     });
 
@@ -316,29 +268,29 @@ describe("UiSplit", () => {
         const a = panel("a"), b = panel("b"), c = panel("c");
         const entity = split("split", "row", [a, b, c], [1, 1, 1]);
         frame();
-        const handles = component(entityManager, entity, UiSplitState).handles;
+        const handles = componentOf(entityManager, entity, UiSplitState).handles;
         const widths = (): number[] => [rectOf(a)[2], rectOf(b)[2], rectOf(c)[2]];
         const focus = world.resources.get(UiFocus);
-        frame(...tap(Key.Tab));
+        frame(...tapKey(Key.Tab));
         expect(focus.focused).toBe(handles[0]);
-        component(entityManager, entity, UiInteractable).disabled = true;
+        componentOf(entityManager, entity, UiInteractable).disabled = true;
         frame();
-        expect([focus.focused, component(entityManager, entity, UiSplitState).focusedGap]).toEqual([NULL_ENTITY, NO_ROW_INDEX]);
+        expect([focus.focused, componentOf(entityManager, entity, UiSplitState).focusedGap]).toEqual([NULL_ENTITY, NO_ROW_INDEX]);
         const before = widths();
-        expect([changes(...tap(Key.Tab)), focus.focused]).toEqual([[], NULL_ENTITY]);
+        expect([changes(...tapKey(Key.Tab)), focus.focused]).toEqual([[], NULL_ENTITY]);
         focus.focus(handles[1], KEYBOARD_FOCUS);
-        expect([changes(...tap(Key.Right)), focus.focused]).toEqual([[], NULL_ENTITY]);
+        expect([changes(...tapKey(Key.Right)), focus.focused]).toEqual([[], NULL_ENTITY]);
         const x = rectOf(a)[2] + CELL_CENTRE;
-        frame(moveTo(x, 2), pointer("pointerDown", x, 2));
-        expect([component(entityManager, entity, UiSplitState).dragged, focus.focused, changes(moveTo(x + 5, 2))]).toEqual([NO_ROW_INDEX, NULL_ENTITY, []]);
-        frame(pointer("pointerUp", x + 5, 2));
+        frame(pointerAt("pointerMove", x, 2), pointerAt("pointerDown", x, 2));
+        expect([componentOf(entityManager, entity, UiSplitState).dragged, focus.focused, changes(pointerAt("pointerMove", x + 5, 2))]).toEqual([NO_ROW_INDEX, NULL_ENTITY, []]);
+        frame(pointerAt("pointerUp", x + 5, 2));
         expect(widths()).toEqual(before);
-        component(entityManager, entity, UiInteractable).disabled = false;
-        frame(...tap(Key.Tab));
+        componentOf(entityManager, entity, UiInteractable).disabled = false;
+        frame(...tapKey(Key.Tab));
         expect(focus.focused).toBe(handles[0]);
-        expect(changes(...tap(Key.Right))).toEqual(["split"]);
+        expect(changes(...tapKey(Key.Right))).toEqual(["split"]);
         const movedX = rectOf(a)[2] + CELL_CENTRE;
-        expect(changes(moveTo(movedX, 2), pointer("pointerDown", movedX, 2))).toEqual([]);
-        expect(component(entityManager, entity, UiSplitState).dragged).toBe(0);
+        expect(changes(pointerAt("pointerMove", movedX, 2), pointerAt("pointerDown", movedX, 2))).toEqual([]);
+        expect(componentOf(entityManager, entity, UiSplitState).dragged).toBe(0);
     });
 });

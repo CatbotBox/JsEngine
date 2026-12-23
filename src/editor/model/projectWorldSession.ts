@@ -14,7 +14,6 @@ import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {StreamingFetch} from "../project/serverEvents";
 import {editorSessionOf} from "./editorSession";
 import type {EditorEventSource, EditorNoticeLevel, EditorPlaySessions, EditorSession, EntityRemap} from "./editorSession";
-import {errorText} from "./errorText";
 import {gameTargetLabelText, switchedTargetSummary} from "./gameTargetNames";
 import {RELOAD_FAILED_SUMMARY, RELOADING_SUMMARY, reloadIntoSession, reloadNotices} from "./hotReload";
 import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
@@ -38,6 +37,7 @@ import type {ProjectWorkerFactory} from "./projectWorker";
 import {collaborationOf, globalWebSocketOrNone} from "./collabConnector";
 import type {CollabWebSocketConstructor} from "../project/collabChannels";
 import type {WorkspaceCollaborationFactory} from "./workspaceCollaboration";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface ProjectWorldHost {
     readonly fetch: HttpFetch & StreamingFetch;

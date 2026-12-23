@@ -1,6 +1,5 @@
 import {EASE_CURVE_FILE_SUFFIX} from "../../engine/animation/easeCurveFile";
 import {SPRITE_ANIMATION_FILE_SUFFIX} from "../../engine/animation/spriteAnimationFile";
-import {TEXT_ANIMATION_FILE_SUFFIX} from "../../engine/animation/textAnimationFile";
 import {AUDIO_CLIP_FILE_SUFFIXES} from "../../engine/audio/audioClip";
 import {AUDIO_CLIP_SIDECAR_SUFFIX} from "../../engine/audio/audioClipSidecar";
 import {BLUEPRINT_FILE_SUFFIX, PROJECT_ENTRY_EXTENSIONS} from "../../engine/project/projectManifest";
@@ -75,7 +74,6 @@ const BUILT_IN_LOOKS: ReadonlyMap<string, FileTypeLook> = new Map<string, FileTy
     [BLUEPRINT_FILE_SUFFIX, lookOf("workflow", "#9b7df3", "BLPR")],
     [SPRITE_PATTERN_FILE_SUFFIX, lookOf("layout-grid", "#8fd15c", "PAT")],
     [SPRITE_ANIMATION_FILE_SUFFIX, lookOf("clapperboard", "#e87cc2", "ANIM")],
-    [TEXT_ANIMATION_FILE_SUFFIX, lookOf("film", "#e0607a", "TANM")],
     [EASE_CURVE_FILE_SUFFIX, lookOf("spline", "#d6cf55", "CRV")],
     [AUDIO_CLIP_SIDECAR_SUFFIX, lookOf("audio-lines", "#94a8e6", "CLIP")],
     [SPRITE_IMAGE_SIDECAR_SUFFIX, lookOf("file-image", "#94a8e6", "SPR")],
@@ -91,10 +89,6 @@ const BUILT_IN_LOOKS: ReadonlyMap<string, FileTypeLook> = new Map<string, FileTy
     [MARKDOWN_SUFFIX, lookOf("file-text", "#a8c0e0", "MD")],
     [TEXT_SUFFIX, lookOf("file-text", "#c8c8c8", "TXT")],
 ]);
-
-export function builtInFileTypes(): readonly string[] {
-    return [...BUILT_IN_LOOKS.keys()];
-}
 
 export function isSuffixFileType(fileType: string): boolean {
     return fileType.startsWith(SUFFIX_START);

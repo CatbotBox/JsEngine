@@ -1,7 +1,7 @@
 import {System} from "../../engine/core";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import type {RedrawAwarePass} from "../../engine/rendering/frameRedraw";
-import type {RenderPassKind} from "../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../engine/rendering/renderPasses";
 import type {GlyphSource} from "../../engine/rendering/text/glyphSource";
 import {PixelFontGlyphSource} from "../../engine/rendering/text/pixelFontGlyphSource";
 import {UI_DRAW_FONT_TEXT, UI_DRAW_IMAGE, UI_DRAW_PAINTER, UI_DRAW_TEXT, UiDrawList} from "../../engine/ui/node/uiDrawList";
@@ -126,3 +126,5 @@ export class UiPixelPassSystem extends System implements RedrawAwarePass, Partia
         return selectedUiGlyphSource(this.world, this._pixelFontGlyphs);
     }
 }
+
+export const PIXELS_UI_PASSES: readonly RenderPassCtor[] = [UiPixelPassSystem];

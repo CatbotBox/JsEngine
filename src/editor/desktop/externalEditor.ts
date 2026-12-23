@@ -1,4 +1,5 @@
 import {spawn} from "child_process";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface ExternalOpenCommand {
     readonly command: string;
@@ -10,10 +11,6 @@ const DEFAULT_OPENER_BY_PLATFORM: Readonly<Partial<Record<NodeJS.Platform, strin
 const FALLBACK_OPENER = "xdg-open";
 const COMMAND_QUOTES = "\"'";
 const COMMAND_WHITESPACE = /\s/;
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 export function splitCommandLine(text: string): string[] {
     const tokens: string[] = [];
@@ -52,7 +49,7 @@ export function openWithExternalEditor(absolutePath: string): Promise<void> {
     const {command, args} = externalOpenCommand(absolutePath, process.env, process.platform);
     return new Promise((resolveOpen, rejectOpen) => {
         const child = spawn(command, args, {detached: true, stdio: "ignore"});
-        child.once("error", error => rejectOpen(new Error(`could not start ${command} (set JSENGINE_EDITOR to your editor's executable): ${describeError(error)}`)));
+        child.once("error", error => rejectOpen(new Error(`could not start ${command} (set JSENGINE_EDITOR to your editor's executable): ${errorText(error)}`)));
         child.once("spawn", () => {
             child.unref();
             resolveOpen();

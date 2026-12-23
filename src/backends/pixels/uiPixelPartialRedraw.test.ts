@@ -5,8 +5,6 @@ import type {Component, Entity, EntityManager} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
 import {FrameRedraw} from "../../engine/rendering/frameRedraw";
 import {TextColor} from "../../engine/rendering/textColor";
-import {Children} from "../../engine/translation/children";
-import {Parent} from "../../engine/translation/parent";
 import {UiLines} from "../../engine/ui/lines/uiLines";
 import {UiBox} from "../../engine/ui/node/uiBox";
 import {UiLayout} from "../../engine/ui/node/uiLayout";
@@ -17,8 +15,9 @@ import {UiText} from "../../engine/ui/node/uiText";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import type {PixelFrame} from "./pixelFrame";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_LINES_PASSES} from "./pixelsUiLinesPasses";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
+import {PIXELS_UI_LINES_PASSES} from "./uiLinesPixelPassSystem";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
+import {attachChildren} from "../../engine/testing/uiTestRig";
 
 const SIZE = {widthPx: 320, heightPx: 192};
 const SETTLE_STEPS = 3;
@@ -75,11 +74,6 @@ function clippedLayout(): UiLayout {
     return Object.assign(new UiLayout(), {align: "start", clip: CLIPPED});
 }
 
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
-
 function child(entityManager: EntityManager, name: string, components: readonly Component[]): Entity {
     return entityManager.createEntity(name, [...components]);
 }
@@ -90,18 +84,18 @@ function buildScene(entityManager: EntityManager): Scene {
     const greeting = child(entityManager, "greeting", [text("Hello there", TextColor.YELLOW)]);
     const second = child(entityManager, "second", [text("Second line", TextColor.GREEN)]);
     const third = child(entityManager, "third", [text("Third line of text", TextColor.CYAN)]);
-    attach(entityManager, panel, [greeting, second, third]);
+    attachChildren(entityManager, panel, [greeting, second, third]);
     const scaledRoot = child(entityManager, "scaled", [Object.assign(new UiScale(), {scale: SCALED}), Object.assign(new UiLayout(), {align: "start"})]);
     const scaledPanel = child(entityManager, "scaled panel", [box(TextColor.MAGENTA), fixedSize(PANEL_WIDTH)]);
-    attach(entityManager, scaledPanel, [child(entityManager, "scaled label", [text("Zoomed", TextColor.BRIGHT_WHITE)])]);
-    attach(entityManager, scaledRoot, [scaledPanel]);
+    attachChildren(entityManager, scaledPanel, [child(entityManager, "scaled label", [text("Zoomed", TextColor.BRIGHT_WHITE)])]);
+    attachChildren(entityManager, scaledRoot, [scaledPanel]);
     const lines = new UiLines();
     const linesPanel = child(entityManager, "lines panel", [clippedLayout(), fixedSize(PANEL_WIDTH, LINES_HEIGHT)]);
-    attach(entityManager, linesPanel, [child(entityManager, "lines", [lines, fixedSize(LINES_WIDTH, LINES_HEIGHT)])]);
+    attachChildren(entityManager, linesPanel, [child(entityManager, "lines", [lines, fixedSize(LINES_WIDTH, LINES_HEIGHT)])]);
     for (const [x0, y0, x1, y1] of SLANTED_LINES) lines.line(x0, y0, x1, y1, TextColor.RED);
     lines.line(1, LINES_HEIGHT, LINES_WIDTH - 1, 1, TextColor.GREEN);
     const overlay = child(entityManager, "overlay", [box(TextColor.RED), fixedSize(OVERLAY_WIDTH, OVERLAY_HEIGHT), Object.assign(new UiOffset(), {x: 2, y: 1})]);
-    attach(entityManager, root, [panel, scaledRoot, linesPanel, overlay]);
+    attachChildren(entityManager, root, [panel, scaledRoot, linesPanel, overlay]);
     return {greeting, second, panel, overlay, scaledRoot, lines};
 }
 

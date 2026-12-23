@@ -4,7 +4,6 @@ import {TextColor} from "../../rendering/textColor";
 import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
 import type {UiLook, UiLookThemes} from "../uiLook";
 import {uiWindowColors} from "../uiWindowColors";
-import {UiThemeWatch} from "../uiThemeWatch";
 
 export const UI_SPLIT_THEME_RESOURCE_NAME = "UiSplitTheme";
 export const DEFAULT_SPLITTER_THICKNESS = 1;
@@ -39,10 +38,4 @@ export function builtInUiSplitTheme(look: UiLook = UI_LOOKS.terminal): Readonly<
 
 export function splitThemeOf(world: World): Readonly<UiSplitTheme> {
     return world.resources.tryGet(UiSplitTheme) ?? builtInUiSplitTheme(uiLookOf(world));
-}
-
-export class UiSplitThemeWatch extends UiThemeWatch<UiSplitTheme> {
-    public constructor() {
-        super(builtInUiSplitTheme());
-    }
 }

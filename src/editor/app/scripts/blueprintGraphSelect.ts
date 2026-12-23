@@ -1,13 +1,13 @@
-import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {Children, Parent, TranslationSystemGroup} from "@jsengine/engine/translation";
+import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
+import {Children, Parent} from "@jsengine/engine/translation";
 import {UiButton, UiTooltip} from "@jsengine/engine/ui";
 import {EVENT_GRAPH_TITLE} from "../../model/blueprints";
 import {dropdownText} from "../../model/toolbarTexts";
 import {EditorAppBlueprintGraphs} from "./blueprintComponents";
 import {textOf} from "./dialogTree";
 import {editorAppLookOf} from "./editorAppLook";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppToolbarMenu} from "./menuComponents";
 import {entitiesIncludingDisabled} from "./shownEntities";
 import {BLUEPRINT_GRAPH_MENU} from "./toolbarMenus";
@@ -17,17 +17,9 @@ export const BLUEPRINT_GRAPH_SELECTOR = "blueprintGraphs.selector";
 
 const NO_BORDER = "none";
 
-export class EditorAppBlueprintGraphSystem extends System {
+export class EditorAppBlueprintGraphSystem extends EditorAppSystem {
     private readonly _rows = this.createEntityQuery([EditorAppBlueprintGraphs]);
     private _selector: Entity = NULL_ENTITY;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._rows);

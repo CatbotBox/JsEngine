@@ -230,7 +230,7 @@ describe("TextureStore", () => {
         expect(store.idOf(texture)).toBe(0);
         expect(store.levelCountOf(id)).toBe(3);
         expect(store.baseTexelAreaOf(id)).toBe(8);
-        expect(store.uploadedTexelCount).toBe(8 + 2 + 1);
+        expect(store.texels.length).toBe(8 + 2 + 1);
         const descriptor = id * TextureStore.DESCRIPTOR_STRIDE;
         expect(Array.from(store.table.subarray(descriptor, descriptor + 1 + 3 * TextureStore.LEVEL_STRIDE))).toEqual([3, 0, 4, 2, 8, 2, 1, 10, 1, 1]);
     });

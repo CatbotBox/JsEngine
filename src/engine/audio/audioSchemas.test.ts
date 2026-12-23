@@ -1,9 +1,8 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {engineRegistry} from "../testing/engineRegistry";
 import {World} from "../core/world";
 import {AssetPreloadPolicy} from "../scene/assetPreloadPolicy";
-import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
-import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import {platformSceneAssetLoader} from "../scene/sceneAssets";
 import {sceneAssetPaths} from "../scene/sceneAssetReferences";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../scene/sceneDocument";
@@ -16,12 +15,6 @@ import {AudioWhenNotLoaded} from "./audioWhenNotLoaded";
 
 const CLIP_PATH = "sounds/beep.wav";
 const CLIP_BYTES = new Uint8Array([82, 73, 70, 70]);
-
-function engineRegistry(): ComponentSchemaRegistry {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
-    return registry;
-}
 
 describe("audio component schemas", () => {
     test("preload and whenNotLoaded save by name, load back, and steer the clip's preload", () => {

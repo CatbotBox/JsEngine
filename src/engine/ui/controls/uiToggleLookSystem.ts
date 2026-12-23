@@ -3,7 +3,8 @@ import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
 import {UiText} from "../node/uiText";
 import {UiToggle} from "./uiToggle";
 import {resolvedToggleLook, toggleLeadingColumns} from "./uiToggleIndicator";
-import {toggleThemeOf, UiToggleThemeWatch} from "./uiToggleTheme";
+import {builtInUiToggleTheme, toggleThemeOf} from "./uiToggleTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import {UiButtonSystem} from "./uiButtonSystem";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
 import type {SystemCtor} from "../../core/system";
@@ -12,7 +13,7 @@ const INCLUDE_DISABLED = true;
 
 export class UiToggleLookSystem extends System {
     private readonly _toggles = this.createEntityQuery([UiToggle, UiText]);
-    private readonly _themeWatch = new UiToggleThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiToggleTheme());
 
     override systemGroup() {
         return RenderingSystemGroup;
@@ -32,8 +33,7 @@ export class UiToggleLookSystem extends System {
 
     onUpdate() {
         const theme = toggleThemeOf(this.world);
-        const themeChanged = this._themeWatch.differs(theme);
-        if (themeChanged) this._themeWatch.record(theme);
+        const themeChanged = this._themeWatch.changed(theme);
         const filter = themeChanged
             ? {includeDisabled: INCLUDE_DISABLED}
             : {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: this.lastUpdateStamp, structuralFilter: "additions" as const};

@@ -2,6 +2,7 @@ import * as ts from "typescript";
 import {overlaidText, overlayHoldsDirectory, overlaySignature} from "./programOverlay";
 import type {ProgramOverlay} from "./programOverlay";
 import type {CacheableFileExtraction, ProjectProgramHost, ProjectSources} from "./projectSources";
+import {errorText} from "../../engine/debugging/errorText";
 
 type SourceFileCreation = ts.ScriptTarget | ts.CreateSourceFileOptions;
 
@@ -31,10 +32,6 @@ interface RevalidatedTable {
 }
 
 const MODE_KEY_SEPARATOR = "|";
-
-function messageOf(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 function creationMatches(sourceFile: ts.SourceFile, creation: SourceFileCreation): boolean {
     const options: ts.CreateSourceFileOptions = typeof creation === "object" ? creation : {languageVersion: creation};
@@ -100,7 +97,7 @@ export class SourceFileCache {
         try {
             text = readText(fileName);
         } catch (error) {
-            onError?.(messageOf(error));
+            onError?.(errorText(error));
             return ts.createSourceFile(fileName, "", creation);
         }
         if (text === undefined) {

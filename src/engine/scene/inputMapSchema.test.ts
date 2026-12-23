@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {engineRegistry} from "../testing/engineRegistry";
 import {World} from "../core/world";
 import {GamepadAxis, GamepadAxisDirection} from "../input/gamepadAxis";
 import {GamepadButton} from "../input/gamepadButton";
@@ -14,7 +15,6 @@ import {NO_MODIFIERS} from "../input/inputEvent";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, dataAssetDocumentText, newDataAssetDocument} from "./dataAssetDocument";
 import {dataAssetsOf, serializeDataAsset} from "./dataAssets";
-import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import {GAMEPAD_AXIS_DIRECTION_FIELD_TYPE, GAMEPAD_AXIS_FIELD_TYPE, GAMEPAD_BUTTON_FIELD_TYPE} from "./inputMapSchema";
 import type {SceneFieldValues} from "./sceneDocument";
 
@@ -50,12 +50,6 @@ const FIELDS_SAVED_BEFORE_PAD_BINDINGS: SceneFieldValues = {
 const LAYOUTS_FIELDS: SceneFieldValues = {
     layouts: [{idContains: "Generic USB", buttons: [{button: "South", raw: RAW_SOUTH}], axes: [{axis: "LeftY", raw: RAW_LEFT_Y, inverted: true}]}],
 };
-
-function engineRegistry(): ComponentSchemaRegistry {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
-    return registry;
-}
 
 function assetText(fields: SceneFieldValues): string {
     return dataAssetDocumentText(newDataAssetDocument("InputMap", fields));

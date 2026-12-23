@@ -22,6 +22,7 @@ import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup
 import {InputSystem} from "../input/inputSystem";
 import {GcSystem} from "../core/gcSystem";
 import type {SystemCtor} from "../core/system";
+import {errorText} from "../debugging/errorText";
 
 const DISABLED = false;
 const NO_STATE = 0;
@@ -29,10 +30,6 @@ const NO_COMPONENTS = 0;
 const NO_COMPONENT_INDEX = -1;
 const NO_PREFAB_LOADER_REASON = "this world has no DataAssets or PrefabSpawner resource; create a SceneManager first";
 const NO_ENTITIES = 0;
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 export class GhostReceiveSystem extends System {
     private readonly locallySpawnedGhosts = this.createEntityQuery([Ghost], [NetworkId]);
@@ -213,7 +210,7 @@ export class GhostReceiveSystem extends System {
             spawner.templateOf(prefab);
             return prefab;
         } catch (error) {
-            this.reportUnspawnable(ghosts, prefabPath, describeError(error));
+            this.reportUnspawnable(ghosts, prefabPath, errorText(error));
             return undefined;
         }
     }

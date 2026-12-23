@@ -1,6 +1,7 @@
 import {asGpuBufferSource, GPU_BUFFER_USAGE, GPU_TEXTURE_USAGE} from "../gpuTypes";
 import type {GpuDevice, GpuShader} from "../gpuTypes";
 import type {GpuFrame} from "../gpuFrame";
+import {GpuGrowingBuffer} from "../gpuGrowingBuffer";
 import {
     UI_GPU_ALPHA_BLENDING,
     UI_GPU_BIND_GROUP,
@@ -23,7 +24,7 @@ import type {UiGlyphAtlasUploads} from "./uiGlyphAtlas";
 import {isUiGpuBoundTexture} from "./uiGpuBatches";
 import type {UiGpuBatches, UiGpuTextureBinder, UiGpuTextureBinderFactory, UiGpuTextureBinders} from "./uiGpuBatches";
 import {UiGpuImageTextures} from "./uiGpuImageTextures";
-import {UI_GPU_INSTANCE_BYTES, UI_GPU_INSTANCE_WORDS} from "./uiGpuInstances";
+import {UI_GPU_INSTANCE_WORDS} from "./uiGpuInstances";
 import type {UiGpuDrawnInstances} from "./uiGpuInstances";
 
 const FIRST_VERTEX = 0;
@@ -43,8 +44,7 @@ export class UiGpuDrawing implements UiGpuTextureBinders {
     private readonly pipelines = new Map<GPUTextureFormat, GPURenderPipeline>();
     private readonly frameUniforms: GPUBuffer;
     private readonly frameValues = new Float32Array(UI_GPU_FRAME_FLOATS);
-    private instanceBuffer: GPUBuffer | undefined;
-    private instanceCapacity = 0;
+    private readonly instanceBuffer = new GpuGrowingBuffer(UI_GPU_DRAW_NAME, GPU_BUFFER_USAGE.STORAGE);
     private atlasTexture: GPUTexture | undefined;
     private atlasSidePx = NO_SIDE_PX;
     private bindGroup: GPUBindGroup | undefined;
@@ -62,10 +62,10 @@ export class UiGpuDrawing implements UiGpuTextureBinders {
     public draw(
         pass: GPURenderPassEncoder, frame: GpuFrame, instances: UiGpuDrawnInstances, batches: UiGpuBatches, atlas: UiGlyphAtlasUploads, framebufferWidthPx: number, framebufferHeightPx: number,
     ): void {
-        const instanceBuffer = this.instanceBufferFor(instances), atlasTexture = this.atlasTextureFor(atlas);
-        const bindGroup = this.bindGroup ??= this.bindGroupOf(instanceBuffer, atlasTexture);
+        if (this.instanceBuffer.uploadReturningWhetherReplaced(this.device, instances.words, instances.count * UI_GPU_INSTANCE_WORDS)) this.bindGroup = undefined;
+        const atlasTexture = this.atlasTextureFor(atlas);
+        const bindGroup = this.bindGroup ??= this.bindGroupOf(this.instanceBuffer.buffer!, atlasTexture);
         this.uploadGlyphs(atlasTexture, atlas);
-        this.device.queue.writeBuffer(instanceBuffer, BUFFER_START, asGpuBufferSource(instances.words), BUFFER_START, instances.count * UI_GPU_INSTANCE_WORDS);
         const values = this.frameValues;
         values[UI_GPU_FRAMEBUFFER_WIDTH_OFFSET] = framebufferWidthPx;
         values[UI_GPU_FRAMEBUFFER_HEIGHT_OFFSET] = framebufferHeightPx;
@@ -93,8 +93,7 @@ export class UiGpuDrawing implements UiGpuTextureBinders {
         for (const binder of this.binders.values()) binder.dispose();
         this.binders.clear();
         this.frameUniforms.destroy();
-        this.instanceBuffer?.destroy();
-        this.instanceBuffer = undefined;
+        this.instanceBuffer.dispose();
         this.atlasTexture?.destroy();
         this.atlasTexture = undefined;
         this.atlasSidePx = NO_SIDE_PX;
@@ -127,18 +126,6 @@ export class UiGpuDrawing implements UiGpuTextureBinders {
                 {binding: UI_GPU_INSTANCES_BINDING, resource: {buffer: instanceBuffer}},
                 {binding: UI_GPU_GLYPH_ATLAS_BINDING, resource: atlasTexture.createView()},
             ],
-        });
-    }
-
-    private instanceBufferFor(instances: UiGpuDrawnInstances): GPUBuffer {
-        if (this.instanceBuffer !== undefined && instances.capacity <= this.instanceCapacity) return this.instanceBuffer;
-        this.instanceBuffer?.destroy();
-        this.instanceCapacity = instances.capacity;
-        this.bindGroup = undefined;
-        return this.instanceBuffer = this.device.createBuffer({
-            label: UI_GPU_DRAW_NAME,
-            size: this.instanceCapacity * UI_GPU_INSTANCE_BYTES,
-            usage: GPU_BUFFER_USAGE.STORAGE | GPU_BUFFER_USAGE.COPY_DST,
         });
     }
 

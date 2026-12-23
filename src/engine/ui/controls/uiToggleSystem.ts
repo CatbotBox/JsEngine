@@ -1,23 +1,18 @@
-import {System} from "../../core";
 import type {Entity} from "../../core";
 import {PointerButton} from "../../input/pointerButton";
-import {UiContentDrawers} from "../node/uiContentDrawers";
 import {UiEvents} from "../input/uiEvents";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiToggle} from "./uiToggle";
 import {UiToggleDrawer} from "./uiToggleDrawer";
 import {UiKeyboardSystem} from "../input/uiKeyboardSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
-import type {SystemCtor} from "../../core/system";
+import {UiToggleLookSystem} from "./uiToggleLookSystem";
+import type {System, SystemCtor} from "../../core/system";
 
-export class UiToggleSystem extends System {
+export class UiToggleSystem extends UiControlSystem {
     private readonly _toggles = this.createEntityQuery([UiToggle]);
     private readonly _drawer = new UiToggleDrawer(this);
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiKeyboardSystem];
@@ -30,11 +25,7 @@ export class UiToggleSystem extends System {
     protected onCreate() {
         this.requireAnyForUpdate(this._toggles);
         this.world.resources.getOrCreate(UiEvents);
-        this.world.resources.getOrCreate(UiContentDrawers).add(this._drawer);
-    }
-
-    protected override onDestroy(): void {
-        this.world.resources.tryGet(UiContentDrawers)?.remove(this._drawer);
+        this.useDrawer(this._drawer);
     }
 
     onUpdate() {
@@ -58,3 +49,5 @@ export class UiToggleSystem extends System {
         return entityManager.getComponent<UiToggle>(entity, UiToggle);
     }
 }
+
+export const UI_TOGGLE_SYSTEMS: readonly SystemCtor<System>[] = [UiToggleSystem, UiToggleLookSystem];

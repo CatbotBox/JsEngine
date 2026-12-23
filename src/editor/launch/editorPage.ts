@@ -50,6 +50,7 @@ import {collaborationOf, globalWebSocketOrNone} from "../model/collabConnector";
 import type {WorkspaceCollaborationFactory} from "../model/workspaceCollaboration";
 import {StartScreen} from "./startScreen";
 import type {StartScreenAction} from "./startScreen";
+import {errorText} from "../../engine/debugging/errorText";
 
 export type EditorPageState = "start" | "loading" | "ready" | "failed" | "stopped";
 
@@ -124,10 +125,6 @@ async function pageWebGpuAvailability(): Promise<WebGpuAvailability> {
     return webGpuAvailability(await webGpuUsable(navigator, HTMLCanvasElement.prototype));
 }
 
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
-
 function unchangedUrl(url: string): string {
     return url;
 }
@@ -190,7 +187,7 @@ class EditorStart {
         try {
             opened = await server.shared();
         } catch (error) {
-            this.fail("Could not open the shared project", [describeError(error)], [{id: "retry", label: "Try again", run: () => void this.openShared(server)}]);
+            this.fail("Could not open the shared project", [errorText(error)], [{id: "retry", label: "Try again", run: () => void this.openShared(server)}]);
             return;
         }
         await this.buildAndLaunch(server, opened);
@@ -238,7 +235,7 @@ class EditorStart {
                 await this.openWithDirectoryPicker();
             }
         } catch (error) {
-            this.fail("Could not open a folder", [describeError(error)]);
+            this.fail("Could not open a folder", [errorText(error)]);
         }
     }
 
@@ -251,7 +248,7 @@ class EditorStart {
         try {
             opened = await server.open(path);
         } catch (error) {
-            this.fail(`Could not open ${path}`, [describeError(error)]);
+            this.fail(`Could not open ${path}`, [errorText(error)]);
             return;
         }
         await this.buildAndLaunch(server, opened);
@@ -272,7 +269,7 @@ class EditorStart {
         try {
             created = await server.create(path, name);
         } catch (error) {
-            this.fail(`Could not create a project in ${path}`, [describeError(error)]);
+            this.fail(`Could not create a project in ${path}`, [errorText(error)]);
             return;
         }
         await this.buildAndLaunch(server, created);
@@ -298,7 +295,7 @@ class EditorStart {
         try {
             built = await server.buildOrLatest(opened.id, target.gameTarget);
         } catch (error) {
-            this.fail(`Could not build ${manifest.name}`, [describeError(error)], [this.retryAction(server, opened), this.backAction()]);
+            this.fail(`Could not build ${manifest.name}`, [errorText(error)], [this.retryAction(server, opened), this.backAction()]);
             return;
         }
         if (!isBuildSuccess(built)) {
@@ -444,13 +441,13 @@ class EditorStart {
             if (sameGameTarget(gameTarget, desiredTarget) && sameGameTarget(gameTarget, runner.gameTarget)) return;
             desiredTarget = gameTarget;
             const label = gameTargetLabelText(gameTarget);
-            await switching.remember(gameTarget).catch(error => shell.notice("warn", `Could not remember the target in ${EDITOR_SETTINGS_FILE}: ${describeError(error)}`));
+            await switching.remember(gameTarget).catch(error => shell.notice("warn", `Could not remember the target in ${EDITOR_SETTINGS_FILE}: ${errorText(error)}`));
             shell.notice("info", `Building the game code for ${label}...`);
             let built: BuildProjectResult;
             try {
                 built = await switching.build(gameTarget);
             } catch (error) {
-                shell.notice("error", `Could not build the game code for ${label}: ${describeError(error)}`, errorFramesOf(error));
+                shell.notice("error", `Could not build the game code for ${label}: ${errorText(error)}`, errorFramesOf(error));
                 return;
             }
             if (!isBuildSuccess(built)) {
@@ -496,7 +493,7 @@ class EditorStart {
             await runner.start(launch.workerUrl);
         } catch (error) {
             setPageState("failed");
-            runner.showError(describeError(error));
+            runner.showError(errorText(error));
             return;
         }
         sessionStarted = true;

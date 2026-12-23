@@ -10,6 +10,7 @@ import {
     WebSocketClientTransport,
 } from "../../src/engine/network";
 import type {NetworkLinkSettings} from "../../src/engine/network";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ECHO_SERVER_SCRIPT = join(__dirname, "..", "support", "networkEchoServer.ts");
 const LOOPBACK_HOSTNAME = "127.0.0.1";
@@ -28,19 +29,6 @@ const ARRAY_BUFFER_BINARY_TYPE = "arraybuffer";
 const LINE_BREAK = "\n";
 const MS_DECIMALS = 3;
 const CLIENT_LINK_SETTINGS: NetworkLinkSettings = {...DEFAULT_NETWORK_LINK_SETTINGS, pingIntervalMs: PING_INTERVAL_MS};
-
-function log(message: string) {
-    process.stdout.write(message + LINE_BREAK);
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string) {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 function runtimeName(): string {
     return typeof Bun !== "undefined" ? `bun ${Bun.version}` : `node ${process.version}`;
@@ -185,13 +173,7 @@ async function main(): Promise<void> {
     } finally {
         child.kill();
     }
-
-    if (failures > 0) {
-        console.error(`${failures} network transport integration failures`);
-        process.exit(1);
-    }
-    log("network transport integration test OK");
-    process.exit(0);
+    finishTest("network transport integration test");
 }
 
 void main();

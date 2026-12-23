@@ -7,38 +7,15 @@ import {showProjectSplash} from "../../engine/project/splashScreen";
 import {ENGINE_CREDIT_TEXT} from "../../engine/project/splashScreenContent";
 import {startGame} from "../../engine/project/startGame";
 import {GREEN_SHIFT, RED_SHIFT, SIX_BITS_PER_CHANNEL_MASK} from "../../engine/rendering/packedRgb";
-import {copyCellFrame} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
-import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
-import {CELLS_UI_PASSES} from "./cellsUiPasses";
+import {CELLS_UI_PASSES} from "./uiCellPassSystem";
+import {FrameKeeper} from "./testing/frameKeeper";
 
 const COLUMNS = 80;
 const ROWS = 24;
 const SETTLE_STEPS = 3;
 const MARK_CYAN = "c";
-
-class FrameKeeper implements CellPresenter {
-    public lastFrame: CellFrame | undefined;
-
-    public size(): CellPresenterSize {
-        return {columns: COLUMNS, rows: ROWS};
-    }
-
-    public onResize(): () => void {
-        return () => undefined;
-    }
-
-    public start(): void {
-    }
-
-    public stop(): void {
-    }
-
-    public present(frame: CellFrame): void {
-        this.lastFrame = copyCellFrame(frame);
-    }
-}
 
 function rowTexts(frame: CellFrame): string[] {
     return Array.from({length: frame.height}, (_, y) => Array.from({length: frame.width}, (_, x) => String.fromCodePoint(frame.glyph[y * frame.width + x])).join(""));
@@ -51,7 +28,7 @@ function packedMarkColor(symbol: string): number {
 
 describe("the splash screen on the cells backend", () => {
     test("draws the engine mark as half blocks with the credit centred below it", async () => {
-        const presenter = new FrameKeeper();
+        const presenter = new FrameKeeper(COLUMNS, ROWS);
         const world = new World({platform: new MemoryPlatform()});
         installCellsBackend(world, presenter, CELLS_UI_PASSES);
         await startGame(world, {splash: {settings: {durationMs: DEFAULT_SPLASH_DURATION_MS, skippable: true}, show: showProjectSplash}});

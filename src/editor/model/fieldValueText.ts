@@ -12,10 +12,6 @@ export type ParsedFieldText =
 
 export type EulerDegrees = readonly [x: number, y: number, z: number];
 
-export type ParsedEulerDegrees =
-    | {readonly valid: true, readonly degrees: EulerDegrees}
-    | {readonly valid: false, readonly reason: string};
-
 export type TextColorMode = "default" | "palette" | "rgb";
 
 export const TEXT_COLOR_MODES: readonly TextColorMode[] = ["default", "palette", "rgb"];
@@ -107,10 +103,6 @@ export function float32Text(value: number): string {
     return String(shortestFloat32(value));
 }
 
-function float32ComponentText(value: SceneJsonValue): string {
-    return typeof value === "number" ? float32Text(value) : numberText(value);
-}
-
 export function parseNumberText(text: string): ParsedFieldText {
     const trimmed = text.trim();
     if (NON_FINITE_BY_WIRE.has(trimmed)) return valid(trimmed);
@@ -135,26 +127,6 @@ export function parseIntegerText(text: string): ParsedFieldText {
     return valid(parsed + 0);
 }
 
-function vec3Components(value: EditorFieldValue): SceneJsonValue[] | undefined {
-    return Array.isArray(value) && value.length === VEC3_COMPONENT_COUNT ? value : undefined;
-}
-
-export function vec3Texts(value: EditorFieldValue): string[] {
-    const components = vec3Components(value);
-    if (components === undefined) return Array.from({length: VEC3_COMPONENT_COUNT}, () => fallbackText(value));
-    return components.map(float32ComponentText);
-}
-
-export function vec3WithComponentText(value: EditorFieldValue, index: number, text: string): ParsedFieldText {
-    const components = vec3Components(value);
-    if (components === undefined) return invalid(`The current value ${fallbackText(value)} is not three numbers`);
-    const parsed = parseNumberText(text);
-    if (!parsed.valid) return parsed;
-    const updated = [...components];
-    updated[index] = parsed.value;
-    return valid(updated);
-}
-
 export function eulerDegreesOfQuaternion(value: EditorFieldValue): EulerDegrees {
     if (!Array.isArray(value) || value.length !== QUATERNION_COMPONENT_COUNT) return UNREADABLE_ROTATION;
     const [x, y, z, w] = value.map(numberOfWire);
@@ -171,17 +143,6 @@ export function quaternionOfEulerDegrees(degrees: EulerDegrees): SceneJsonValue 
 
 export function eulerDegreeText(degrees: number): string {
     return String(Number(degrees.toFixed(EULER_DISPLAY_DECIMALS)) + 0);
-}
-
-export function parseEulerDegreeTexts(texts: readonly string[]): ParsedEulerDegrees {
-    const degrees: number[] = [];
-    for (const text of texts) {
-        const parsed = parseFiniteNumberText(text);
-        if (!parsed.valid) return parsed;
-        degrees.push(parsed.value as number);
-    }
-    if (degrees.length !== VEC3_COMPONENT_COUNT) return {valid: false, reason: `A rotation needs ${VEC3_COMPONENT_COUNT} angles`};
-    return {valid: true, degrees: [degrees[0], degrees[1], degrees[2]]};
 }
 
 function normalizedHexColor(text: string): string | undefined {

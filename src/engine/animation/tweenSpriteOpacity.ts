@@ -2,10 +2,13 @@ import type {Entity} from "../core/entity";
 import type {EntityWriteOptions} from "../core/entityWriteOptions";
 import {startScalarTween, TweenComponent} from "./tweenComponent";
 import type {TweenStartOptions} from "./tweenComponent";
-import {TweenSpriteOpacityCurve} from "./tweenSpriteOpacityCurve";
+import {TweenCurveComponent} from "./tweenCurveComponent";
 
 const OPAQUE = 1;
 const NO_START_OPTIONS: TweenStartOptions<number> = {};
+
+export class TweenSpriteOpacityCurve extends TweenCurveComponent {
+}
 
 export class TweenSpriteOpacity extends TweenComponent {
     public from = OPAQUE;

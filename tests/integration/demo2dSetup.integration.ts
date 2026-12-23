@@ -3,13 +3,11 @@ import type {World} from "../../src/engine/core";
 import {LocalPosition} from "../../src/engine/translation";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {Input} from "../../src/engine/input";
-import {GAMEPAD_CHANNEL_NAME} from "../../src/engine/input/gamepadCommands";
 import {Ansi, AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalInput} from "../../src/hosts/terminalInput";
-import {consoleOverride} from "../../src/engine/debugging";
-import {originalConsole} from "../../src/engine/debugging/originalConsole";
 import {TerminalScreen} from "../support/terminalScreen";
 import {DEMO_2D_PROJECT, startCellsDemo} from "../support/demoProjects";
+import {expect, expectNoErrorsLogged, expectNoForbiddenWarningsLogged, finishTest, GAMEPAD_CHANNEL_WARNINGS, recordConsole, stopRecordingConsole, TestEnd} from "../support/integrationReport";
 import {Player} from "../../demo/2d/scripts/components";
 import {Demo2dConfig} from "../../demo/2d/generated/config";
 
@@ -28,19 +26,6 @@ const PIXELS_PER_SPACE = 1000;
 const PROMPT_ROWS = 1;
 const FIRST_ARROW_FRAME = 0;
 
-function log(message: string) {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string) {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
 interface PlayerPosition {
     readonly x: number;
     readonly y: number;
@@ -51,16 +36,7 @@ function playerPositionOrUndefined(world: World): PlayerPosition | undefined {
     return row === undefined ? undefined : {x: row.position.x, y: row.position.y};
 }
 
-const errors: string[] = [];
-const errorRecorder: Console = Object.create(originalConsole);
-errorRecorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-const GAMEPAD_CHANNEL_WARNING = `"${GAMEPAD_CHANNEL_NAME}" host commands`;
-const gamepadChannelWarnings: string[] = [];
-errorRecorder.warn = (...data: unknown[]) => {
-    const text = data.map(String).join(" ");
-    if (text.includes(GAMEPAD_CHANNEL_WARNING)) gamepadChannelWarnings.push(text);
-};
-consoleOverride.addConsoleEventListener(errorRecorder);
+recordConsole({forbiddenWarnings: GAMEPAD_CHANNEL_WARNINGS});
 
 async function main(): Promise<void> {
     const platform = new MemoryPlatform({fileSource: nodePlatform().files});
@@ -128,26 +104,21 @@ async function main(): Promise<void> {
     expect(start !== undefined && end !== undefined && arrowPresses > 0 && end.x === start.x && end.y === start.y - climbed,
         `each Up press moved the player one step up (${start?.x}, ${start?.y} -> ${end?.x}, ${end?.y} after ${arrowPresses} presses)`);
     expect(world.enabledEntityCount === entitiesBeforeSpace + PIXELS_PER_SPACE, `Space spawned ${PIXELS_PER_SPACE} pixels (${entitiesBeforeSpace} -> ${world.enabledEntityCount})`);
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
+    expectNoErrorsLogged();
 
     gameTerminal.feed(CTRL_C);
     expect(platform.quitCount === 0, "Ctrl+C waits for the next frame's input");
     tick();
     expect(platform.quitCount === 1, "Ctrl+C stopped the world and quit the platform");
-    expect(errors.length === 0, `no errors logged while quitting${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    expect(gamepadChannelWarnings.length === 0, `no gamepad host command warning logged${gamepadChannelWarnings.length > 0 ? ": " + gamepadChannelWarnings.join(" | ") : ""}`);
+    expectNoErrorsLogged(" while quitting");
+    expectNoForbiddenWarningsLogged();
     const altScreenExits = gameTerminal.text().split(Ansi.modes.altScreenExit).length - 1;
     expect(altScreenExits === 1, `stopping the world restored the presenter's screen once (${altScreenExits})`);
 
     terminalInput.stop();
     expect(!gameTerminal.started && gameTerminal.text().endsWith("\x1b[?1003l\x1b[?1006l\x1b[?1016l"), "stopping terminal input restored the terminal");
-    consoleOverride.removeConsoleEventListener(errorRecorder);
-
-    if (failures > 0) {
-        console.error(`${failures} demo smoke-test failures`);
-        process.exit(1);
-    }
-    log("2D demo smoke test OK");
+    stopRecordingConsole();
+    finishTest("2D demo smoke test", TestEnd.WhenIdle);
 }
 
 void main();

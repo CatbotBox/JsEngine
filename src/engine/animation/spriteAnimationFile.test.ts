@@ -2,7 +2,6 @@ import {describe, expect, test} from "../testing/harness";
 import {LoopMode} from "./loopMode";
 import {
     isSpriteAnimationFile,
-    migrateSpriteAnimationJson,
     parseSpriteAnimationFile,
     SPRITE_ANIMATION_FILE_FORMAT,
     SPRITE_ANIMATION_FILE_VERSION,
@@ -63,7 +62,7 @@ describe("sprite animation files", () => {
     });
 
     test("file text is two-space JSON ending in a newline and parses back", () => {
-        const document = migrateSpriteAnimationJson(animationFile({source: SHEET, clips: [SPIN]}));
+        const document = JSON.parse(animationFile({source: SHEET, clips: [SPIN]}));
         const text = spriteAnimationFileText(document);
         expect(text).toBe(JSON.stringify(document, null, 2) + "\n");
         expect(parseSpriteAnimationFile(text)).toEqual(parseSpriteAnimationFile(animationFile({source: SHEET, clips: [SPIN]})));

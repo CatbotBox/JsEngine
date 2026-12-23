@@ -1,4 +1,4 @@
-import {blueprintJsonText, migrateBlueprintJson, parseBlueprintFile} from "../../../engine/blueprints/blueprintFile";
+import {blueprintJsonText, blueprintJsonOf, parseBlueprintFile} from "../../../engine/blueprints/blueprintFile";
 import type {ProjectFileSystem} from "../../project/projectFileSystem";
 import type {ProjectFileVersion} from "../../project/projectFileVersions";
 import type {EditorPrompts} from "../editorPrompts";
@@ -39,7 +39,7 @@ export type BlueprintWriteOutcome = "saved" | "reloadTheirs" | "kept";
 
 export function blueprintStateOf(text: string, path: string): BlueprintState {
     parseBlueprintFile(text, path);
-    return migrateBlueprintJson(text, path);
+    return blueprintJsonOf(text, path);
 }
 
 export function savedTextOf(text: string, path: string): string | undefined {

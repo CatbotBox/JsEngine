@@ -30,10 +30,6 @@ export function toggledNode(selection: BlueprintSelection, id: string): Blueprin
     return nodeSelection(isNodeSelected(selection, id) ? selection.nodes.filter(each => each !== id) : [...selection.nodes, id]);
 }
 
-export function withNodesAdded(selection: BlueprintSelection, ids: readonly string[]): BlueprintSelection {
-    return nodeSelection([...selection.nodes, ...ids]);
-}
-
 export function prunedSelection(selection: BlueprintSelection, state: BlueprintState): BlueprintSelection {
     const ids = nodeIdsOf(state);
     const nodes = selection.nodes.filter(id => ids.has(id));

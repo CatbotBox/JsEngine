@@ -4,7 +4,6 @@ import {TextColor} from "../../rendering/textColor";
 import type {UiBorderStyle} from "../layout/flexStyle";
 import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
 import type {UiLook, UiLookThemes} from "../uiLook";
-import {UiThemeWatch} from "../uiThemeWatch";
 import {uiWindowColors} from "../uiWindowColors";
 
 export type UiButtonBoxColorKey =
@@ -87,10 +86,4 @@ export function builtInUiButtonTheme(look: UiLook = UI_LOOKS.terminal): Readonly
 
 export function buttonThemeOf(world: World): Readonly<UiButtonTheme> {
     return world.resources.tryGet(UiButtonTheme) ?? builtInUiButtonTheme(uiLookOf(world));
-}
-
-export class UiButtonThemeWatch extends UiThemeWatch<UiButtonTheme> {
-    public constructor() {
-        super(builtInUiButtonTheme());
-    }
 }

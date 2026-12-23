@@ -8,10 +8,10 @@ import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {PixelPresenterResource} from "./pixelPresenterResource";
 import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
-import {PIXELS_WORLD_TEXT_PASSES} from "./pixelsWorldTextPasses";
-import {PIXELS_SPRITE_PASSES} from "./2d/pixelsSpritePasses";
-import {PIXELS_MESH_PASSES} from "./3d/pixelsMeshPasses";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
+import {PIXELS_WORLD_TEXT_PASSES} from "./textSpritePixelPassSystem";
+import {PIXELS_SPRITE_PASSES} from "./2d/spritePixelPassSystem";
+import {PIXELS_MESH_PASSES} from "./3d/meshPixelPassSystem";
 import {PIXELS_PASSES_WITHOUT_MESHES, PIXELS_PASS_LISTS, PIXELS_STANDARD_PASSES} from "./pixelsStandardPasses";
 
 const SIZE = {widthPx: 64, heightPx: 48};

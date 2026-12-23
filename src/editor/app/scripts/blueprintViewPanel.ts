@@ -1,8 +1,6 @@
-import {NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {parentEntityOf} from "@jsengine/engine/scene";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {NOT_IN_TREE, POINTER_FOCUS, UiFocus, UiRect, UiScaleSnapping, UiTreeIndex} from "@jsengine/engine/ui";
 import {showGraphHolding} from "../../model/blueprints";
 import {BLUEPRINT_PANEL} from "../../project/dockPanelIds";
@@ -12,26 +10,19 @@ import {placeBlueprintView} from "./blueprintViewPlacing";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {inspectorSubjectOf} from "./inspectorSubject";
 import {entitiesIncludingDisabled, showIf} from "./shownEntities";
 
 const CANVAS_COMPONENTS = {read: {rect: UiRect}};
 const WITH_ENTITY = {includeEntity: true as const};
 
-export class EditorAppBlueprintViewSystem extends System {
+export class EditorAppBlueprintViewSystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppBlueprintView]);
     private readonly _empties = this.createEntityQuery([EditorAppBlueprintEmpty]);
     private readonly _details = this.createEntityQuery([EditorAppBlueprintDetails]);
     private readonly _canvases = this.createEntityQuery([EditorAppBlueprintCanvas, UiRect]);
     private _focusing = false;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireQueryOrResourceForUpdate(this._views, EditorAppProject);

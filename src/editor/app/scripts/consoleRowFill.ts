@@ -1,9 +1,8 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {Unchanged} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
-import {NO_ROW_INDEX, UiListLookSystem, UiListRow, UiText, UiTreeRowSystem} from "@jsengine/engine/ui";
+import {UiListRow, UiText} from "@jsengine/engine/ui";
 import {boxPaintOf, UI_HAIRLINE_EDGES, UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
 import type {UiHairlineEdges} from "@jsengine/engine/ui/boxPaint";
 import {EditorAppConsole, EditorAppConsoleRowPart} from "./components";
@@ -11,9 +10,9 @@ import {EditorAppConsolePanel} from "./consolePanelState";
 import type {ConsoleListLine} from "./consoleLines";
 import {showConsoleLinePart} from "./consoleRowLook";
 import {editorAppLookOf} from "./editorAppLook";
+import {EditorAppListRowSystem} from "./listRowSystem";
 
 const INCLUDE_DISABLED = true;
-const NEVER_FILLED = -1;
 const PART_COMPONENTS = {read: {part: EditorAppConsoleRowPart, parent: Parent}, write: {text: UiText}};
 const EVERY_PART = {includeDisabled: INCLUDE_DISABLED};
 const ROW_COMPONENTS = {read: {row: UiListRow}};
@@ -29,25 +28,9 @@ export function endsConsoleEntry(lines: readonly ConsoleListLine[], index: numbe
     return line !== undefined && lines[index + 1]?.row !== line.row;
 }
 
-export class EditorAppConsoleRowFillSystem extends System {
+export class EditorAppConsoleRowFillSystem extends EditorAppListRowSystem {
     private readonly _parts = this.createEntityQuery([EditorAppConsoleRowPart, Parent, UiText]);
-    private readonly _rows = this.createEntityQuery([UiListRow]);
-    private readonly _movedRows = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0};
-    private _filledLinesVersion = NEVER_FILLED;
-    private _filledPartCount = NEVER_FILLED;
     private readonly _consoleRows: ShownRow[] = [];
-
-    override systemGroup() {
-        return RenderingSystemGroup;
-    }
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [UiTreeRowSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [UiListLookSystem];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._parts);
@@ -55,20 +38,12 @@ export class EditorAppConsoleRowFillSystem extends System {
 
     onUpdate(): void {
         const panel = this.world.resources.getOrCreate(EditorAppConsolePanel);
-        this._movedRows.filterLastUpdated = this.lastUpdateStamp;
-        const rowsMoved = this._rows.stream(ROW_COMPONENTS, this._movedRows).hasAny();
-        const partCount = this._parts.entityCountIncludingDisabled();
-        if (!rowsMoved && panel.linesVersion === this._filledLinesVersion && partCount === this._filledPartCount) return;
-        this._filledLinesVersion = panel.linesVersion;
-        this._filledPartCount = partCount;
-        const entityManager = this.entityManager;
+        if (!this.beginFillIfNeeded(this._parts.entityCountIncludingDisabled(), panel.linesVersion)) return;
         const lines = panel.lines;
         const look = editorAppLookOf(this.world);
         this._parts.stream(PART_COMPONENTS, EVERY_PART).consume(({part, parent, text}) => {
-            const row = entityManager.exists(parent.entity) ? entityManager.getComponent<UiListRow>(parent.entity, UiListRow) : undefined;
-            if (row === undefined || !entityManager.exists(row.list) || !entityManager.hasComponent(row.list, EditorAppConsole)) return Unchanged;
-            const line = row.index === NO_ROW_INDEX ? undefined : lines[row.index];
-            return showConsoleLinePart(text, part.part, line, look) ? undefined : Unchanged;
+            const index = this.rowIndexIn(EditorAppConsole, parent.entity);
+            return index === undefined ? Unchanged : showConsoleLinePart(text, part.part, lines[index], look);
         });
         if (look.consoleDividerOrNone !== undefined) this.divideEntries(lines, look.consoleDividerOrNone);
     }

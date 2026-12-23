@@ -24,6 +24,7 @@ import {BACKEND_OPTION, backendFor, BUILD_TARGETS, editorSimulationOf, PROJECT_O
 import type {EditorSimulation, RunTarget, Target} from "../targets";
 import {requireScope} from "./command";
 import type {CommandResult} from "./command";
+import {errorText} from "../../engine/debugging/errorText";
 
 const JSON_REPORT = "json";
 const BUNDLES_REPORT = "bundles";
@@ -48,12 +49,8 @@ const MODULE_LINE_INDENT = "    ";
 const ADDED_MARK = "+ ";
 const REMOVED_MARK = "- ";
 
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
-
 function errorLines(error: unknown): string[] {
-    return error instanceof CliError ? [error.message, ...error.details] : [describeError(error)];
+    return error instanceof CliError ? [error.message, ...error.details] : [errorText(error)];
 }
 
 async function finishFeatureCheck(target: RunTarget, jsonReport: boolean, build: () => Promise<TargetFeatureReport>): Promise<CommandResult> {

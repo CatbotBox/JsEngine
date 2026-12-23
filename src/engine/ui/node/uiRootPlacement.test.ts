@@ -1,9 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
+import {createUiTestWorld} from "../../testing/uiTestRig";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import type {UiSizeMode} from "../layout/flexStyle";
 import {UiLayout} from "./uiLayout";
 import {UiLayoutSystem} from "./uiLayoutSystem";
@@ -75,13 +72,7 @@ describe("UI root placement on the screen", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiLayoutSystem);
-        entityManager = world.entityManager;
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = entityManager.getComponent<ScreenSize>(camera, ScreenSize)!;
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([UiLayoutSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
     });
 
     test("a root with neither UiSize nor UiOffset fills the screen", () => {

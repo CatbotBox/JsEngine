@@ -18,6 +18,7 @@ import type {SchemaEntry} from "../../src/engine/scene";
 import {PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../src/engine/project/projectManifest";
 import type {ProjectManifest, ProjectResourceBinding} from "../../src/engine/project/projectManifest";
 import {startGame} from "../../src/engine/project/startGame";
+import {expect, finishTest} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const THIS_FILE = resolve(__filename);
@@ -50,19 +51,6 @@ class Spawner extends Component {
 
 interface SetupObservation {
     speedAtSetup?: number;
-}
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
 }
 
 function json(value: unknown): string {
@@ -225,12 +213,7 @@ async function main(): Promise<void> {
     } finally {
         fs.rmSync(folder, {recursive: true, force: true});
     }
-    if (failures > 0) {
-        console.error(`${failures} data asset failures`);
-        process.exit(1);
-    }
-    log("data assets OK");
-    process.exit(0);
+    finishTest("data assets");
 }
 
 void main();

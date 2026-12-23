@@ -1,10 +1,10 @@
 import {Resource} from "../../core";
+import {grownFloat64, grownInt32, grownUint8} from "../../datatypes/grownArrays";
 import type {SpriteImage} from "../../rendering/2d/spriteImage";
 import {TextColor} from "../../rendering/textColor";
 import type {UiBorderStyle} from "../layout/flexStyle";
 import {imageHeightUnits, imageWidthUnits} from "../layout/imageUnits";
 import {COLUMN_METRICS, measuresColumns} from "../text/textMetrics";
-import type {UiTextMetrics} from "../text/textMetrics";
 import type {SnappedUiRect} from "./uiSnapping";
 
 export const UI_DRAW_FILL = 0;
@@ -60,24 +60,6 @@ function grownCapacity(capacity: number, required: number): number {
     let grown = capacity;
     while (grown < required) grown *= CAPACITY_GROWTH_FACTOR;
     return grown;
-}
-
-function grownInt32(values: Int32Array, capacity: number): Int32Array {
-    const next = new Int32Array(capacity);
-    next.set(values);
-    return next;
-}
-
-function grownUint8(values: Uint8Array, capacity: number): Uint8Array {
-    const next = new Uint8Array(capacity);
-    next.set(values);
-    return next;
-}
-
-function grownFloat64(values: Float64Array, capacity: number): Float64Array {
-    const next = new Float64Array(capacity);
-    next.set(values);
-    return next;
 }
 
 export class UiDrawList extends Resource {
@@ -291,8 +273,6 @@ export class UiDrawList extends Resource {
         this._tints = grownInt32(this._tints, capacity);
         this._opacities = grownFloat64(this._opacities, capacity);
         this._cornerRadii = grownFloat64(this._cornerRadii, capacity);
-        const geometry = new Float64Array(capacity * UI_DRAW_FLOATS);
-        geometry.set(this._geometry);
-        this._geometry = geometry;
+        this._geometry = grownFloat64(this._geometry, capacity * UI_DRAW_FLOATS);
     }
 }

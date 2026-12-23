@@ -1,13 +1,13 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {withoutLink} from "./blueprintLinkEdits";
 import {withoutNodes} from "./blueprintNodeEdits";
-import {isLinkSelected, linkSelection, NO_BLUEPRINT_SELECTION, nodeSelection, prunedSelection, toggledNode, withNodesAdded} from "./blueprintSelection";
+import {isLinkSelected, linkSelection, NO_BLUEPRINT_SELECTION, nodeSelection, prunedSelection, toggledNode} from "./blueprintSelection";
 import {sampleState} from "./blueprintTestGraph";
 
 describe("blueprint selection", () => {
-    test("nodes toggle in and out, adding keeps each id once, and a selected wire clears selected nodes", () => {
+    test("nodes toggle in and out, and a selected wire clears selected nodes", () => {
         const selected = toggledNode(toggledNode(nodeSelection(["tick"]), "print"), "tick");
-        expect([selected.nodes, withNodesAdded(selected, ["print", "add"]).nodes]).toEqual([["print"], ["print", "add"]]);
+        expect(selected.nodes).toEqual(["print"]);
         expect(linkSelection(["tick.then", "print.in"]).nodes).toEqual([]);
         expect(isLinkSelected(linkSelection(["tick.then", "print.in"]), ["tick.then", "print.in"])).toBe(true);
     });

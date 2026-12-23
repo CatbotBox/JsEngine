@@ -7,6 +7,8 @@ import {LocalPosition} from "../../engine/translation/localPosition";
 import {LocalRotation} from "../../engine/translation/localRotation";
 import {LocalScale} from "../../engine/translation/localScale";
 import {LocalToWorld} from "../../engine/translation/localToWorld";
+import {nearlyEqual} from "../../engine/translation/nearlyEqualTransforms";
+import {detachedDecodeContext, detachedEncodeContext} from "./detachedFieldContexts";
 import {withComponentInRegistryOrder} from "./sceneComponentOrder";
 import {parentIdOf} from "./sceneEntities";
 
@@ -20,25 +22,12 @@ function unitScale(): Vec3 {
 
 const IDENTITY_ROTATION: ReadonlyVec4 = identityRotation();
 const UNIT_SCALE: ReadonlyVec3 = unitScale();
-const DECOMPOSITION_TOLERANCE = 1e-5;
 const VECTOR_FIELD = 0;
-
-function ignore(): void {
-}
 
 interface TransformSchemas {
     readonly position: ComponentSchema;
     readonly rotation: ComponentSchema;
     readonly scale: ComponentSchema;
-}
-
-function isNear(a: number, b: number): boolean {
-    return Math.abs(a - b) <= DECOMPOSITION_TOLERANCE;
-}
-
-function nearlyEqual(a: ReadonlyVec4 | ReadonlyVec3, b: ReadonlyVec4 | ReadonlyVec3): boolean {
-    const left = Vec.toArray(a), right = Vec.toArray(b);
-    return left.length === right.length && left.every((value, index) => isNear(value, right[index]));
 }
 
 export class SceneTransforms {
@@ -47,8 +36,8 @@ export class SceneTransforms {
     private readonly schemas: TransformSchemas | undefined;
 
     public constructor(private readonly registry: ComponentSchemaRegistry) {
-        this.decoding = {entityOf: () => undefined, reportDanglingEntity: ignore, fieldTypes: registry};
-        this.encoding = {sceneIdOf: () => undefined, reportDanglingEntity: ignore, reportUnsavedAsset: ignore, fieldTypes: registry};
+        this.decoding = detachedDecodeContext(registry);
+        this.encoding = detachedEncodeContext(registry);
         const position = this.schemaOf(LocalPosition), rotation = this.schemaOf(LocalRotation), scale = this.schemaOf(LocalScale);
         this.schemas = position === undefined || rotation === undefined || scale === undefined ? undefined : {position, rotation, scale};
     }

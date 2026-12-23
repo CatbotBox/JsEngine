@@ -2,7 +2,6 @@ import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engin
 import {EntityQuery, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
-import type {Modifiers} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {Children} from "@jsengine/engine/translation";
@@ -10,7 +9,7 @@ import {UiBox, UiOffset, UiPicker, UiPickerState, UiRect, UiScale, UiTabs, UiTab
 import {UI_LINE_FLOATS, UI_LINE_X0, UI_LINE_Y0, UiLines} from "@jsengine/engine/ui/lines";
 import type {EditorBlueprintNodeTrace, EditorBlueprintTraceEvent, EditorMode, SetBlueprintDebugRequest} from "../../editorProtocol";
 import {REPLAY_BADGES, REPLAY_TEXTS, UNZOOMED} from "../../model/blueprints";
-import type {BlueprintPoint, BlueprintReportPinDirection} from "../../model/blueprints";
+import type {BlueprintPoint} from "../../model/blueprints";
 import {savedTextOf} from "../../model/blueprints/blueprintFileAccess";
 import {GRAPH_PATH, sampleText, TEST_PALETTE} from "../../model/blueprints/blueprintTestGraph";
 import {TAB_DIRTY_MARKER} from "../../model/sceneTabs";
@@ -18,15 +17,12 @@ import {BREAKPOINT_KEY, breakpointTypeName, TRACE_TARGET_KEY} from "./blueprintD
 import {sectionName} from "./blueprintDetailsSections";
 import {VARIABLES_SECTION_KEY} from "./blueprintGraphDetails";
 import {PAUSED_AT_PREFIX, TRACING_PREFIX} from "./blueprintDebugging";
-import {nodeBoxesOf, pinEndAnchor} from "./blueprintNodeBoxes";
-import type {BlueprintNodeBoxes} from "./blueprintNodeBoxes";
 import {BlueprintViewTestWorld} from "./blueprintViewTestHarness";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppFieldForms} from "./fieldForms";
 
 const BACKENDS: readonly RenderBackendKind[] = ["cells", "pixels"];
 const GRAPH_TAB_TITLE = "mover.blueprint.json";
-const DRAG_STEPS = 4;
 const DRAG_ACROSS = 10;
 const DRAG_DOWN = 2;
 const EMPTY_SPOT_INSET = 3;
@@ -57,7 +53,6 @@ const FAR_AWAY = {x: -5000, y: -5000};
 const TRACE_TYPE_NAME = "blueprint.debug";
 const SELECTED_QUERY = "Selected";
 const NO_MARGIN = 0;
-const FIRST_WIDGET = 0;
 const FIRST_TAB = 0;
 const GRAPH_TABS = "blueprintTabs";
 const SCENE_TABS = "sceneTabs";
@@ -82,21 +77,12 @@ for (const backend of BACKENDS) {
 
         afterEach(() => app.dispose());
 
-        function named(name: string): Entity {
-            let found: Entity | undefined;
-            new EntityQuery(app.world, [UiRect]).stream({}, {includeEntity: true, includeDisabled: true}).forEach(({entity}) => {
-                if (app.world.entityManager.nameOf(entity) === name) found = entity;
-            });
-            if (found === undefined) throw new Error(`no entity named ${name}`);
-            return found;
-        }
-
         function childrenOf(entity: Entity): readonly Entity[] {
             return app.world.entityManager.getComponent<Children>(entity, Children)?.children ?? [];
         }
 
         function headerPartsOf(nodeId: string): readonly Entity[] {
-            return childrenOf(childrenOf(named(`blueprintNode.${nodeId}`))[HEADER_PART]);
+            return childrenOf(childrenOf(app.entityNamed(`blueprintNode.${nodeId}`))[HEADER_PART]);
         }
 
         function nodeTitle(nodeId: string): string {
@@ -124,45 +110,6 @@ for (const backend of BACKENDS) {
             return starts;
         }
 
-        function boxes(): BlueprintNodeBoxes {
-            return nodeBoxesOf(app.canvas.editor.layout!, app.canvas.view, app.project.blueprints.look.placementStep);
-        }
-
-        function pinPoint(reference: string, direction: BlueprintReportPinDirection): BlueprintPoint {
-            return pinEndAnchor(app.canvas.editor.layout!, boxes(), reference, direction)!;
-        }
-
-        function headerPoint(nodeId: string): BlueprintPoint {
-            const box = boxes().get(nodeId)!;
-            return {x: box.left + box.width * HALF, y: box.top + box.header * HALF};
-        }
-
-        function onScreen(local: BlueprintPoint): BlueprintPoint {
-            const box = app.project.blueprints.placement.box!;
-            return {x: box.left + local.x, y: box.top + local.y};
-        }
-
-        async function drag(from: BlueprintPoint, to: BlueprintPoint, button: PointerButton = PointerButton.Left): Promise<void> {
-            const start = onScreen(from), end = onScreen(to);
-            await app.frame({type: "pointerMove", ...start, ...NO_MODIFIERS}, {type: "pointerDown", button, ...start, ...NO_MODIFIERS});
-            for (let step = 1; step <= DRAG_STEPS; step++) {
-                const share = step / DRAG_STEPS;
-                await app.frame({type: "pointerMove", x: start.x + (end.x - start.x) * share, y: start.y + (end.y - start.y) * share, ...NO_MODIFIERS});
-            }
-            await app.frame({type: "pointerUp", button, ...end, ...NO_MODIFIERS});
-        }
-
-        async function click(at: BlueprintPoint, button: PointerButton = PointerButton.Left): Promise<void> {
-            const point = onScreen(at);
-            await app.frame({type: "pointerMove", ...point, ...NO_MODIFIERS}, {type: "pointerDown", button, ...point, ...NO_MODIFIERS});
-            await app.frame({type: "pointerUp", button, ...point, ...NO_MODIFIERS});
-        }
-
-        async function chord(key: Key, modifiers: Partial<Modifiers>): Promise<void> {
-            await app.frame({type: "keyDown", key, repeat: false, ...NO_MODIFIERS, ...modifiers}, {type: "keyUp", key, ...NO_MODIFIERS, ...modifiers});
-            await app.settled();
-        }
-
         async function pressTab(index: number, button: PointerButton = PointerButton.Left): Promise<void> {
             const rect = app.component(app.component(app.entity(GRAPH_TABS), UiTabsState).titles[index], UiRect);
             const x = rect.x + rect.width * HALF, y = rect.y + rect.height * HALF;
@@ -186,61 +133,61 @@ for (const backend of BACKENDS) {
             expect([shown("blueprintView"), shown("blueprintEmpty"), shown("sceneView"), shown("blueprintDetails")]).toEqual([true, false, true, true]);
             expect(["tick", "print", "add", "amount"].map(nodeTitle)).toEqual(["event.tick", "debug.print", "math.add", "variable.get"]);
             const lines = app.component(app.entity("blueprintNodes"), UiLines);
-            const exec = segmentsFrom(lines, pinPoint("tick.then", "out")), data = segmentsFrom(lines, pinPoint("add.value", "out"));
+            const exec = segmentsFrom(lines, app.pinPoint("tick.then", "out")), data = segmentsFrom(lines, app.pinPoint("add.value", "out"));
             expect(exec.map(index => [lines.colors[index], lines.thicknesses[index]])).toEqual([[look.wires.exec, look.wires.execThickness]]);
             expect(data.map(index => [lines.colors[index], lines.thicknesses[index]])).toEqual([[look.wires.byType.number, look.wires.dataThickness]]);
         });
 
         test("dragging a node by its header moves it as one undo step that Ctrl+Z takes back", async () => {
             await opened();
-            const before = nodeAt("print"), [beforeX, beforeY] = before, from = headerPoint("print"), scale = app.canvas.view.scale;
-            const drawnBefore = app.component(named("blueprintNode.print"), UiOffset).x;
-            await drag(from, {x: from.x + DRAG_ACROSS, y: from.y + DRAG_DOWN});
+            const before = nodeAt("print"), [beforeX, beforeY] = before, from = app.headerPoint("print"), scale = app.canvas.view.scale;
+            const drawnBefore = app.component(app.entityNamed("blueprintNode.print"), UiOffset).x;
+            await app.dragCanvas(from, {x: from.x + DRAG_ACROSS, y: from.y + DRAG_DOWN});
             expect(nodeAt("print")).toEqual([beforeX + Math.round(DRAG_ACROSS / scale.x), beforeY + Math.round(DRAG_DOWN / scale.y)]);
-            expect(app.component(named("blueprintNode.print"), UiOffset).x - drawnBefore).toBeCloseTo(DRAG_ACROSS);
-            await chord(Key.Z, COMMAND);
+            expect(app.component(app.entityNamed("blueprintNode.print"), UiOffset).x - drawnBefore).toBeCloseTo(DRAG_ACROSS);
+            await app.chord(Key.Z, COMMAND);
             expect(nodeAt("print")).toEqual(before);
         });
 
         test("dragging a wire from an output pin onto a fitting input connects the two pins", async () => {
             await opened();
-            await drag(pinPoint("amount.value", "out"), pinPoint("add.b", "in"));
+            await app.dragCanvas(app.pinPoint("amount.value", "out"), app.pinPoint("add.b", "in"));
             expect(app.canvas.editor.document!.links.some(([from, to]) => from === "amount.value" && to === "add.b")).toBe(true);
         });
 
         test("the wheel over the canvas zooms about the pointer, Ctrl+-, Ctrl+= and Ctrl+0 step the zoom, and the window look scales the node and overlay layers", async () => {
             await opened();
             const view = app.canvas.view, steps = app.project.blueprints.look.zoom.steps, unzoomed = steps.indexOf(UNZOOMED);
-            const pointer = headerPoint("add"), under = view.toGraph(pointer), layerScale = backend === "pixels" ? steps[unzoomed - ONE_STEP] : UNZOOMED;
-            await app.frame({type: "pointerMove", ...onScreen(pointer), ...NO_MODIFIERS}, {type: "wheel", delta: WHEEL_DOWN, ...onScreen(pointer), ...NO_MODIFIERS});
+            const pointer = app.headerPoint("add"), under = view.toGraph(pointer), layerScale = backend === "pixels" ? steps[unzoomed - ONE_STEP] : UNZOOMED;
+            await app.frame({type: "pointerMove", ...app.onScreen(pointer), ...NO_MODIFIERS}, {type: "wheel", delta: WHEEL_DOWN, ...app.onScreen(pointer), ...NO_MODIFIERS});
             const held = view.toUi(under), tree = app.world.resources.tryGet(UiTreeIndex)!;
             expect([view.zoom, Math.abs(held.x - pointer.x) <= HALF, Math.abs(held.y - pointer.y) <= HALF]).toEqual([steps[unzoomed - ONE_STEP], true, true]);
             expect([app.component(app.entity("blueprintNodes"), UiScale).scale, app.component(app.entity("blueprintOverlay"), UiScale).scale]).toEqual([layerScale, layerScale]);
-            expect(tree.scaleOf(tree.indexOf(named("blueprintNode.add")))).toBeCloseTo(layerScale);
-            await chord(Key.Minus, COMMAND);
+            expect(tree.scaleOf(tree.indexOf(app.entityNamed("blueprintNode.add")))).toBeCloseTo(layerScale);
+            await app.chord(Key.Minus, COMMAND);
             expect(view.zoom).toBe(steps[unzoomed - TWO_STEPS]);
-            await chord(Key.Equal, COMMAND);
+            await app.chord(Key.Equal, COMMAND);
             expect(view.zoom).toBe(steps[unzoomed - ONE_STEP]);
-            await chord(Key.Num0, COMMAND);
+            await app.chord(Key.Num0, COMMAND);
             expect([view.zoom, app.component(app.entity("blueprintNodes"), UiScale).scale]).toEqual([UNZOOMED, UNZOOMED]);
         });
 
         test("zoomed out, a pin drag connects the pins drawn there and a header drag moves the node by the pointer's travel in graph units", async () => {
             await opened();
-            await chord(Key.Minus, COMMAND);
+            await app.chord(Key.Minus, COMMAND);
             const view = app.canvas.view;
             expect(view.zoom).toBeLessThan(UNZOOMED);
-            await drag(pinPoint("amount.value", "out"), pinPoint("add.b", "in"));
+            await app.dragCanvas(app.pinPoint("amount.value", "out"), app.pinPoint("add.b", "in"));
             expect(app.canvas.editor.document!.links.some(([from, to]) => from === "amount.value" && to === "add.b")).toBe(true);
-            const [beforeX, beforeY] = nodeAt("print"), from = headerPoint("print"), scale = view.scale;
-            await drag(from, {x: from.x + DRAG_ACROSS, y: from.y + DRAG_DOWN});
+            const [beforeX, beforeY] = nodeAt("print"), from = app.headerPoint("print"), scale = view.scale;
+            await app.dragCanvas(from, {x: from.x + DRAG_ACROSS, y: from.y + DRAG_DOWN});
             expect(nodeAt("print")).toEqual([beforeX + Math.round(DRAG_ACROSS / scale.x), beforeY + Math.round(DRAG_DOWN / scale.y)]);
         });
 
         test("a right click on empty canvas opens the node palette at the pointer, and choosing an entry adds that node", async () => {
             await opened();
             const size = app.project.blueprints.placement.size;
-            await click({x: size.width - EMPTY_SPOT_INSET, y: size.height - EMPTY_SPOT_INSET}, PointerButton.Right);
+            await app.clickCanvas({x: size.width - EMPTY_SPOT_INSET, y: size.height - EMPTY_SPOT_INSET}, PointerButton.Right);
             const palette = app.entity("blueprintPalette");
             const items = app.component(palette, UiPicker).items, labelsListed = (listing: string) => items.filter(item => item.listing === listing).map(item => item.label);
             expect([labelsListed("browsing"), labelsListed("searching")]).toEqual([["Events ▸", "Debug ▸", "Math ▸", "Entities ▸", "Variables ▸"], [CUSTOM_EVENT_TITLE, ...TEST_PALETTE.map(entry => entry.title)]]);
@@ -251,22 +198,15 @@ for (const backend of BACKENDS) {
             expect(app.canvas.editor.document!.nodes.some(node => node.type === "math.round")).toBe(true);
         });
 
-        function fieldWidget(typeName: string, key: string): Entity {
-            const forms = [...app.world.resources.getOrCreate(EditorAppFieldForms).forms];
-            const binding = forms.map(form => form.bindingOf(typeName, key)).find(found => found !== undefined);
-            if (binding === undefined) throw new Error(`the Inspector shows no ${typeName}.${key}`);
-            return binding.drawer.widgets[FIRST_WIDGET];
-        }
-
         function shownField(typeName: string, key: string): boolean {
             return [...app.world.resources.getOrCreate(EditorAppFieldForms).forms].some(form => form.bindingOf(typeName, key) !== undefined);
         }
 
         test("selecting a node shows its unlinked inputs in the Inspector, and editing one sets that input's value", async () => {
             await opened();
-            await click(headerPoint("add"));
+            await app.clickCanvas(app.headerPoint("add"));
             expect([shownField("blueprint.node.add", "a"), shownField("blueprint.node.add", "b"), shownField("blueprint.node.add", "value")]).toEqual([true, true, false]);
-            await app.typeAndSubmit(fieldWidget("blueprint.node.add", "b"), LITERAL_TEXT);
+            await app.typeAndSubmit(app.fieldWidget("blueprint.node.add", "b"), LITERAL_TEXT);
             await app.settled();
             expect(app.canvas.editor.document!.nodes.find(node => node.id === "add")!.values).toEqual({a: 2, b: LITERAL_VALUE});
         });
@@ -274,26 +214,26 @@ for (const backend of BACKENDS) {
         test("with nothing selected the Inspector lists the graph's variables, and the Variables section's Add, a default, a new name and the item's remove button edit them", async () => {
             await opened();
             const variables = (): readonly (readonly unknown[])[] => app.canvas.editor.document!.variables.map(variable => [variable.name, variable.type, variable.default]);
-            await app.click(named(`${sectionName(VARIABLES_SECTION_KEY)}.add`));
+            await app.click(app.entityNamed(`${sectionName(VARIABLES_SECTION_KEY)}.add`));
             await app.settled();
             expect(variables()).toEqual([["amount", "number", 1], [ADDED_VARIABLE, "number", 0]]);
-            await app.typeAndSubmit(fieldWidget(ADDED_VARIABLE_FIELDS, "default"), LITERAL_TEXT);
+            await app.typeAndSubmit(app.fieldWidget(ADDED_VARIABLE_FIELDS, "default"), LITERAL_TEXT);
             await app.settled();
-            await app.typeAndSubmit(fieldWidget(ADDED_VARIABLE_FIELDS, "name"), RENAMED_VARIABLE);
+            await app.typeAndSubmit(app.fieldWidget(ADDED_VARIABLE_FIELDS, "name"), RENAMED_VARIABLE);
             await app.settled();
             expect(variables()).toEqual([["amount", "number", 1], [RENAMED_VARIABLE, "number", LITERAL_VALUE]]);
-            expect(app.component(named(`${ADDED_VARIABLE_FIELDS}.item.text`), UiText).text).toBe(RENAMED_VARIABLE);
-            await app.click(named(`${ADDED_VARIABLE_FIELDS}.item.button`));
+            expect(app.component(app.entityNamed(`${ADDED_VARIABLE_FIELDS}.item.text`), UiText).text).toBe(RENAMED_VARIABLE);
+            await app.click(app.entityNamed(`${ADDED_VARIABLE_FIELDS}.item.button`));
             await app.settled();
             expect(variables()).toEqual([["amount", "number", 1]]);
         });
 
         test("Ctrl+S on the canvas writes the graph as canonical text and drops the tab's unsaved marker", async () => {
             await opened(JSON.stringify(JSON.parse(sampleText())));
-            const from = headerPoint("tick");
-            await drag(from, {x: from.x + DRAG_ACROSS, y: from.y});
+            const from = app.headerPoint("tick");
+            await app.dragCanvas(from, {x: from.x + DRAG_ACROSS, y: from.y});
             expect(tabTitles().at(-1)).toBe(GRAPH_TAB_TITLE + TAB_DIRTY_MARKER);
-            await chord(Key.S, COMMAND);
+            await app.chord(Key.S, COMMAND);
             const written = app.files.text(GRAPH_PATH)!;
             expect(written).toBe(savedTextOf(written, GRAPH_PATH)!);
             expect(JSON.parse(written).nodes.find((node: {id: string}) => node.id === "tick").at).toEqual(nodeAt("tick"));
@@ -305,13 +245,13 @@ for (const backend of BACKENDS) {
             app.problems = [NODE_PROBLEM, GRAPH_PROBLEM];
             await app.open(GRAPH_PATH, sampleText());
             const look = editorAppLookOf(app.world).blueprint, problem = NODE_PROBLEM_TEXT;
-            const root = named("blueprintNode.print");
+            const root = app.entityNamed("blueprintNode.print");
             expect(app.component(root, UiTooltip).text.includes(problem)).toBe(true);
             const header = app.component(childrenOf(root)[HEADER_PART], UiBox).background, overlay = app.component(app.entity("blueprintOverlay"), UiLines);
             const outlined = [...overlay.colors.subarray(0, overlay.count)].includes(look.problem);
             expect(look.outlinesOrNone === undefined ? header === look.problem : outlined).toBe(true);
             expect(app.component(app.entity("blueprintStatus"), UiText).text.includes(GRAPH_PROBLEM_TEXT)).toBe(true);
-            await click(headerPoint("print"));
+            await app.clickCanvas(app.headerPoint("print"));
             const texts: string[] = [];
             new EntityQuery(app.world, [UiText]).stream({read: {text: UiText}}).forEach(({text}) => texts.push(text.text));
             expect(texts.includes(problem)).toBe(true);
@@ -323,13 +263,13 @@ for (const backend of BACKENDS) {
             await app.open(GRAPH_PATH, sampleText());
             const appLook = editorAppLookOf(app.world), look = appLook.blueprint;
             expect(look.warning === look.problem).toBe(false);
-            expect(app.component(named("blueprintNode.add"), UiTooltip).text).toBe(NODE_WARNING_TEXT);
-            expect(app.component(named("blueprintNode.print"), UiTooltip).text.split("\n")).toEqual(["warning: predicted: also warned", NODE_PROBLEM_TEXT]);
-            const headerOf = (nodeId: string): number => app.component(childrenOf(named(`blueprintNode.${nodeId}`))[HEADER_PART], UiBox).background;
+            expect(app.component(app.entityNamed("blueprintNode.add"), UiTooltip).text).toBe(NODE_WARNING_TEXT);
+            expect(app.component(app.entityNamed("blueprintNode.print"), UiTooltip).text.split("\n")).toEqual(["warning: predicted: also warned", NODE_PROBLEM_TEXT]);
+            const headerOf = (nodeId: string): number => app.component(childrenOf(app.entityNamed(`blueprintNode.${nodeId}`))[HEADER_PART], UiBox).background;
             const overlay = app.component(app.entity("blueprintOverlay"), UiLines), outlineColors = new Set(overlay.colors.subarray(0, overlay.count));
             if (look.outlinesOrNone === undefined) expect([headerOf("add"), headerOf("print")]).toEqual([look.warning, look.problem]);
             else expect([outlineColors.has(look.warning), outlineColors.has(look.problem)]).toEqual([true, true]);
-            await click(headerPoint("add"));
+            await app.clickCanvas(app.headerPoint("add"));
             const shown: [string, number][] = [];
             new EntityQuery(app.world, [UiText]).stream({read: {text: UiText}}).forEach(({text}) => shown.push([text.text, text.foreground]));
             expect(shown.filter(([text]) => text === NODE_WARNING_TEXT).map(([, color]) => color)).toEqual([appLook.warning]);
@@ -344,8 +284,8 @@ for (const backend of BACKENDS) {
                 return badge === undefined ? undefined : app.component(badge, UiText).text;
             };
             expect([badgeOf("print"), badgeOf("add"), badgeOf("tick")]).toEqual([REPLAY_BADGES.skipped, REPLAY_BADGES.spawnsGhost, undefined]);
-            expect([app.component(named("blueprintNode.print"), UiTooltip).text, app.component(named("blueprintNode.add"), UiTooltip).text]).toEqual([REPLAY_TEXTS.skipped, REPLAY_TEXTS.spawnsGhost]);
-            await click(headerPoint("print"));
+            expect([app.component(app.entityNamed("blueprintNode.print"), UiTooltip).text, app.component(app.entityNamed("blueprintNode.add"), UiTooltip).text]).toEqual([REPLAY_TEXTS.skipped, REPLAY_TEXTS.spawnsGhost]);
+            await app.clickCanvas(app.headerPoint("print"));
             const texts: string[] = [];
             new EntityQuery(app.world, [UiText]).stream({read: {text: UiText}}).forEach(({text}) => texts.push(text.text));
             expect(texts.includes(REPLAY_TEXTS.skipped)).toBe(true);
@@ -391,7 +331,7 @@ for (const backend of BACKENDS) {
         }
 
         function overlayColorsNear(nodeId: string, margin: number): readonly number[] {
-            const box = boxes().get(nodeId)!, overlay = app.component(app.entity("blueprintOverlay"), UiLines), colors: number[] = [];
+            const box = app.nodeBoxes().get(nodeId)!, overlay = app.component(app.entity("blueprintOverlay"), UiLines), colors: number[] = [];
             for (let index = 0; index < overlay.count; index++) {
                 const x = overlay.points[index * UI_LINE_FLOATS + UI_LINE_X0], y = overlay.points[index * UI_LINE_FLOATS + UI_LINE_Y0];
                 if (x >= box.left - margin && x <= box.left + box.width + margin && y >= box.top - margin && y <= box.top + box.height + margin) colors.push(overlay.colors[index]);
@@ -401,7 +341,7 @@ for (const backend of BACKENDS) {
 
         function marked(nodeId: string, color: number): boolean {
             const outlines = editorAppLookOf(app.world).blueprint.outlinesOrNone;
-            if (outlines === undefined) return app.component(childrenOf(named(`blueprintNode.${nodeId}`))[HEADER_PART], UiBox).background === color;
+            if (outlines === undefined) return app.component(childrenOf(app.entityNamed(`blueprintNode.${nodeId}`))[HEADER_PART], UiBox).background === color;
             return overlayColorsNear(nodeId, outlines.gap + outlines.thickness).includes(color);
         }
 
@@ -418,7 +358,7 @@ for (const backend of BACKENDS) {
             await worldIn("play", traceOf([{id: "tick", runs: 1, values: {}}, {id: "print", runs: 1, values: {}}, {id: "add", runs: 0, values: {value: TRACED_SUM}}]));
             const wiresFrom = (reference: string): readonly (readonly number[])[] => {
                 const lines = app.component(app.entity("blueprintNodes"), UiLines);
-                return segmentsFrom(lines, pinPoint(reference, "out")).map(index => [lines.colors[index], lines.thicknesses[index]]);
+                return segmentsFrom(lines, app.pinPoint(reference, "out")).map(index => [lines.colors[index], lines.thicknesses[index]]);
             };
             expect(textsNamed(VALUE_NAME)).toEqual([TRACED_SUM_TEXT]);
             expect(wiresFrom("tick.then")).toEqual([[look.wires.exec, look.wires.execThickness + look.debug.litWireExtraThickness]]);
@@ -432,13 +372,13 @@ for (const backend of BACKENDS) {
 
         test("F9 on a selected node puts a breakpoint on it and sends it to the world, and the Breakpoint checkbox in its Debugging section takes it off again", async () => {
             await opened();
-            await click(headerPoint("print"));
-            const breakpointChecked = (): boolean => app.component(fieldWidget(breakpointTypeName("print"), BREAKPOINT_KEY), UiToggle).on;
+            await app.clickCanvas(app.headerPoint("print"));
+            const breakpointChecked = (): boolean => app.component(app.fieldWidget(breakpointTypeName("print"), BREAKPOINT_KEY), UiToggle).on;
             expect(breakpointChecked()).toBe(false);
-            await chord(Key.F9, NO_MODIFIERS);
+            await app.chord(Key.F9, NO_MODIFIERS);
             expect([debugRequests().at(-1)?.breakpoints, breakpointShown("print"), breakpointShown("add")]).toEqual([["print"], true, false]);
             expect(breakpointChecked()).toBe(true);
-            await app.click(fieldWidget(breakpointTypeName("print"), BREAKPOINT_KEY));
+            await app.click(app.fieldWidget(breakpointTypeName("print"), BREAKPOINT_KEY));
             await app.settled();
             expect([debugRequests().at(-1)?.breakpoints, breakpointShown("print")]).toEqual([[], false]);
         });
@@ -449,7 +389,7 @@ for (const backend of BACKENDS) {
             await app.project.blueprints.debug.watch.toggleBreakpoints(GRAPH_PATH, ["print"]);
             app.canvas.view.setOrigin(FAR_AWAY);
             await worldIn("paused", traceOf([{id: "tick", runs: 1, values: {}}, {id: "print", runs: 1, values: {}}], "print"));
-            const box = boxes().get("print")!, size = app.project.blueprints.placement.size;
+            const box = app.nodeBoxes().get("print")!, size = app.project.blueprints.placement.size;
             expect(Math.abs(box.left + box.width * HALF - size.width * HALF)).toBeLessThan(look.placementStep + SAME_POINT);
             expect([marked("print", look.debug.hit), statusText().startsWith(`${PAUSED_AT_PREFIX}debug.print`)]).toEqual([true, true]);
             await worldIn("play");
@@ -462,14 +402,14 @@ for (const backend of BACKENDS) {
             app.project.blueprints.reveal(GRAPH_PATH, "add");
             await app.settled();
             await app.frame();
-            const box = boxes().get("add")!, size = app.project.blueprints.placement.size;
+            const box = app.nodeBoxes().get("add")!, size = app.project.blueprints.placement.size;
             expect([app.project.blueprints.active?.path, app.canvas.editor.selection.nodes]).toEqual([GRAPH_PATH, ["add"]]);
             expect(Math.abs(box.left + box.width * HALF - size.width * HALF)).toBeLessThan(editorAppLookOf(app.world).blueprint.placementStep + SAME_POINT);
         });
 
         test("with nothing selected the details pick which entity is traced, and Selected entity is kept for the graph", async () => {
             await opened();
-            await app.pickFrom(fieldWidget(TRACE_TYPE_NAME, TRACE_TARGET_KEY), SELECTED_QUERY);
+            await app.pickFrom(app.fieldWidget(TRACE_TYPE_NAME, TRACE_TARGET_KEY), SELECTED_QUERY);
             await app.settled();
             expect(app.project.blueprints.debug.watch.targetOf(GRAPH_PATH)).toBe("selected");
         });

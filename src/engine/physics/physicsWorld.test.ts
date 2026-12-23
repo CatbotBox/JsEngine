@@ -1,6 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {MemoryPlatform} from "../testing/memoryPlatform";
-import {createSystems} from "../core/createSystems";
+import {newWorldWithPhysics} from "../testing/physicsTestRig";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {World} from "../core/world";
@@ -19,7 +18,6 @@ import {ColliderGatherSystem} from "./colliderGatherSystem";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
-import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {NO_TICK, PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 
@@ -50,12 +48,6 @@ class MidGatherProbe extends System {
     onUpdate(): void {
         this.seenTick = this.world.resources.get(PhysicsWorld).latestSnapshotTick;
     }
-}
-
-function newWorldWithPhysics(): World {
-    const world = new World({platform: new MemoryPlatform()});
-    createSystems(world, PHYSICS_SYSTEMS);
-    return world;
 }
 
 function sphereAt(world: World, x: number, y: number, radius: number): Entity {

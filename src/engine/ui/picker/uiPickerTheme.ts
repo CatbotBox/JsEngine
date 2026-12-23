@@ -5,7 +5,6 @@ import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
 import type {UiLook, UiLookThemes} from "../uiLook";
 import {uiWindowColors} from "../uiWindowColors";
 import type {UiBorderStyle} from "../layout/flexStyle";
-import {UiThemeWatch} from "../uiThemeWatch";
 
 export const UI_PICKER_THEME_RESOURCE_NAME = "UiPickerTheme";
 export const DEFAULT_PICKER_VISIBLE_ROWS = 10;
@@ -56,10 +55,4 @@ export function builtInUiPickerTheme(look: UiLook = UI_LOOKS.terminal): Readonly
 
 export function pickerThemeOf(world: World): Readonly<UiPickerTheme> {
     return world.resources.tryGet(UiPickerTheme) ?? builtInUiPickerTheme(uiLookOf(world));
-}
-
-export class UiPickerThemeWatch extends UiThemeWatch<UiPickerTheme> {
-    public constructor() {
-        super(builtInUiPickerTheme());
-    }
 }

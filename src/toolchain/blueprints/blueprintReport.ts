@@ -16,6 +16,7 @@ import type {ChainedNode} from "./blueprintPrediction";
 import {NodeSettingsResolver} from "./blueprintSetup";
 import {blueprintGeneratedFile} from "./blueprintsGenerator";
 import {compileBlueprint} from "./compileBlueprint";
+import {errorText} from "../../engine/debugging/errorText";
 
 export const BLUEPRINT_DOCUMENT_SUBJECT = "document";
 export const UNKNOWN_NODE_CATEGORY = "";
@@ -25,10 +26,6 @@ const NO_NODES: ReadonlySet<string> = new Set<string>();
 
 interface ResolvedReportNode extends ChainedNode {
     readonly settings: NodeSettings | undefined;
-}
-
-function messageOf(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 function reportProblemOf(problem: BlueprintProblem): BlueprintReportProblem {
@@ -85,7 +82,7 @@ export function blueprintReportOf(text: string, path: string, catalog: Blueprint
     try {
         document = parseBlueprintFile(text, path);
     } catch (error) {
-        return unparsedReport(messageOf(error), generatedFile, knownPaletteKeyOrUndefined);
+        return unparsedReport(errorText(error), generatedFile, knownPaletteKeyOrUndefined);
     }
     return parsedReport(document, path, catalog, generatedFile, knownPaletteKeyOrUndefined);
 }

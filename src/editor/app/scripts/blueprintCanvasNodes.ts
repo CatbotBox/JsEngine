@@ -1,6 +1,5 @@
-import {commandBufferOf, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {commandBufferOf} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {Children, TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiOffset} from "@jsengine/engine/ui";
 import type {BlueprintCanvasController, BlueprintNodeLayout} from "../../model/blueprints";
@@ -15,6 +14,7 @@ import {shownNodeOf} from "./blueprintShownNodes";
 import type {BlueprintNodeFacts} from "./blueprintShownNodes";
 import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {entitiesIncludingDisabled} from "./shownEntities";
 import {destroyUiTrees} from "./uiTrees";
 import {UiTreeBuilder} from "./uiTreeBuilder";
@@ -28,7 +28,7 @@ interface ShownNodeEntity {
 
 const TREE_NAME = "blueprintNode";
 
-export class EditorAppBlueprintNodesSystem extends System {
+export class EditorAppBlueprintNodesSystem extends EditorAppSystem {
     private readonly _layers = this.createEntityQuery([EditorAppBlueprintNodes]);
     private readonly _shown = new Map<string, ShownNodeEntity>();
     private _canvas: BlueprintCanvasController | undefined;
@@ -36,10 +36,6 @@ export class EditorAppBlueprintNodesSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppBlueprintViewSystem, EditorAppBlueprintInputSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

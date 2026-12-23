@@ -1,6 +1,7 @@
 import type {FileSource, FileStat} from "../../engine/platform/platform";
 import {normalizePath} from "../../engine/platform/paths";
 import type {ProjectAssetFile, ProjectAssetFiles, ProjectLoadProgressListener} from "../../engine/project/assetFiles";
+import {loadFetchingAsNeeded} from "../../engine/project/loadFetchingAsNeeded";
 import {isProjectFilesPageMessage, PROJECT_FILES_MESSAGE_TYPE} from "./projectFilesProtocol";
 import type {ProjectFilesPageMessage, ProjectFilesWorldMessage, ProjectListedFile} from "./projectFilesProtocol";
 
@@ -30,7 +31,7 @@ interface Deferred {
 }
 
 const FIRST_REQUEST_ID = 1;
-const EXTRA_PASSES_BEYOND_LISTING = 1;
+const EXTRA_FETCHES_BEYOND_LISTING = 1;
 
 function deferred(): Deferred {
     let resolve: () => void = () => undefined;
@@ -121,42 +122,13 @@ export class ProjectFileSource implements FileSource, ProjectAssetFiles {
         }));
     }
 
-// A mesh's files are only known by loading it, and the mesh cache reader swallows a missing read, so fetch only the first unloaded read per pass.
-    public async loadFetchingAsNeeded<T>(load: () => T, onProgress?: ProjectLoadProgressListener): Promise<T> {
-        const fetched = new Set<string>();
-        let finishedBytes = 0;
-        const maxPasses = this.listing.size + EXTRA_PASSES_BEYOND_LISTING;
-        for (let pass = 0; pass <= maxPasses; pass++) {
-            const misses: string[] = [];
-            this.missRecorder = misses;
-            let result: T | undefined;
-            let failure: unknown;
-            let failed = false;
-            try {
-                result = load();
-            } catch (error) {
-                failure = error;
-                failed = true;
-            } finally {
-                this.missRecorder = undefined;
-            }
-            const next = misses.find(path => !this.loaded.has(path));
-            if (next === undefined) {
-                if (failed) throw failure;
-                return result as T;
-            }
-            if (fetched.has(next)) throw failed ? failure : new Error(`${next} was fetched but its loader still could not read it`);
-            fetched.add(next);
-            const before = finishedBytes;
-            await this.ensureLoaded([next], progress => onProgress?.({
-                loadedFiles: fetched.size - 1 + progress.loadedFiles,
-                totalFiles: fetched.size,
-                loadedBytes: before + progress.loadedBytes,
-                totalBytes: before + progress.totalBytes,
-            }));
-            finishedBytes += this.listing.get(next)?.size ?? 0;
-        }
-        throw new Error(`Loading kept asking for more project files after ${maxPasses} fetches`);
+    public loadFetchingAsNeeded<T>(load: () => T, onProgress?: ProjectLoadProgressListener): Promise<T> {
+        return loadFetchingAsNeeded({
+            recordMissedReads: missesOrNone => this.missRecorder = missesOrNone,
+            isMissing: path => !this.loaded.has(path),
+            sizeOf: path => this.listing.get(path)?.size ?? 0,
+            ensureLoaded: (paths, onFileProgress) => this.ensureLoaded(paths, onFileProgress),
+        }, load, onProgress, this.listing.size + EXTRA_FETCHES_BEYOND_LISTING);
     }
 
     public async refetch(paths: readonly string[]): Promise<void> {

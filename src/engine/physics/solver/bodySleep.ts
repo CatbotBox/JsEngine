@@ -1,5 +1,6 @@
 import type {Entity} from "../../core/entity";
 import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_STRIDE} from "../../datatypes/aabb";
+import {grownFloat64, grownInt32, grownUint32} from "../../datatypes/grownArrays";
 import type {OwnerSlots} from "../ownerSlots";
 import type {OwnerSnapshot} from "../ownerSnapshot";
 import type {PhysicsSettings} from "../physicsSettings";
@@ -16,24 +17,6 @@ const FIRST_SLOT = 0;
 const NOT_STILL_SECONDS = 0;
 const WITH_DYNAMIC_PARTNERS = true, WITHOUT_DYNAMIC_PARTNERS = false;
 const MISSING_SNAPSHOT = "BodySleep: call beginTick(snapshot) before waking or sleeping bodies";
-
-function grownEntities(from: Uint32Array, length: number): Uint32Array {
-    const grown = new Uint32Array(length);
-    grown.set(from);
-    return grown;
-}
-
-function grownFloats(from: Float64Array, length: number): Float64Array {
-    const grown = new Float64Array(length);
-    grown.set(from);
-    return grown;
-}
-
-function grownSlots(from: Int32Array, length: number): Int32Array {
-    const grown = new Int32Array(length);
-    grown.set(from);
-    return grown;
-}
 
 export class BodySleep {
     public wokenSlots: Int32Array = new Int32Array(INITIAL_SLOT_CAPACITY);
@@ -62,7 +45,7 @@ export class BodySleep {
     }
 
     public untag(entity: Entity): void {
-        if (this.untagCount === this.untagEntities.length) this.untagEntities = grownEntities(this.untagEntities, this.untagEntities.length * GROWTH_FACTOR);
+        if (this.untagCount === this.untagEntities.length) this.untagEntities = grownUint32(this.untagEntities, this.untagEntities.length * GROWTH_FACTOR);
         this.untagEntities[this.untagCount++] = entity;
     }
 
@@ -186,7 +169,7 @@ export class BodySleep {
         this.stillSeconds[slot] = NOT_STILL_SECONDS;
         bodies.clearSleeping(slot);
         if (sameOwner && bodies.isTagged(slot)) this.untagAwake(slot);
-        if (this.wokenCount === this.wokenSlots.length) this.wokenSlots = grownSlots(this.wokenSlots, this.wokenSlots.length * GROWTH_FACTOR);
+        if (this.wokenCount === this.wokenSlots.length) this.wokenSlots = grownInt32(this.wokenSlots, this.wokenSlots.length * GROWTH_FACTOR);
         this.wokenSlots[this.wokenCount++] = slot;
     }
 
@@ -243,11 +226,9 @@ export class BodySleep {
         this.records.ensureSlotCapacity(slotCapacity);
         if (slotCapacity <= this.ownerOf.length) return;
         const capacity = Math.max(slotCapacity, this.ownerOf.length * GROWTH_FACTOR);
-        this.ownerOf = grownEntities(this.ownerOf, capacity);
-        const stillSeconds = new Float64Array(capacity);
-        stillSeconds.set(this.stillSeconds);
-        this.stillSeconds = stillSeconds;
-        this.previousBounds = grownFloats(this.previousBounds, capacity * AABB_STRIDE);
+        this.ownerOf = grownUint32(this.ownerOf, capacity);
+        this.stillSeconds = grownFloat64(this.stillSeconds, capacity);
+        this.previousBounds = grownFloat64(this.previousBounds, capacity * AABB_STRIDE);
         this.tagEntities = new Uint32Array(capacity);
     }
 }

@@ -1,7 +1,5 @@
-import {NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity, World} from "@jsengine/engine/core";
 import {findDockStack, isFloatingPanel, openUiContextMenu, UI_DOCK_PART_ROLES, UI_TABS_PART_ROLES, UiDock, UiDockPart, UiEvents, UiTabsPart} from "@jsengine/engine/ui";
 import type {DockLayout, UiContextMenuEvent} from "@jsengine/engine/ui";
 import {addableDockPanels} from "../../model/editorDockLayout";
@@ -13,6 +11,7 @@ import {CommandUiMenu} from "./commandMenuItems";
 import {EditorAppDock} from "./components";
 import type {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {floatingTitleTargetOf} from "./floatingPanels";
 import {widgetOf} from "./inspectorDrawer";
 
@@ -37,18 +36,10 @@ export function dockTabTargetOf(world: World, clicked: Entity): DockTabTarget | 
     return panel === undefined ? undefined : {tabs: part.tabs, panel, layout};
 }
 
-export class EditorAppDockTabMenuSystem extends System {
+export class EditorAppDockTabMenuSystem extends EditorAppSystem {
     private readonly _docks = this.createEntityQuery([EditorAppDock, UiDock]);
     private _menu: CommandUiMenu | undefined = undefined;
     private _menuTabs: Entity = NULL_ENTITY;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._docks);
