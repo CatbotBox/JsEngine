@@ -1,3 +1,4 @@
+import type {AudioClip} from "@jsengine/engine/audio";
 import type {World} from "@jsengine/engine/core";
 import {CustomerMood} from "./components";
 import type {Customer} from "./components";
@@ -29,10 +30,10 @@ export function finishDeal(world: World): void {
     saveShop(world);
 }
 
-export function continueDeal(world: World, customer: Customer, visit: Visit, words: string, mood: CustomerMood): DealOutcome {
+export function continueDeal(world: World, customer: Customer, visit: Visit, words: string, mood: CustomerMood, clip: AudioClip | undefined = world.resources.get(ShopConfig).sounds.haggle): DealOutcome {
     visit.reply = words;
     react(customer, mood);
-    playShopSound(world, world.resources.get(ShopConfig).sounds.haggle);
+    playShopSound(world, clip);
     saveShop(world);
     return DealOutcome.Continued;
 }

@@ -10,6 +10,7 @@ import {clickedMenuAction, focusedMenuAction, focusFirstMenuButton, moveMenuFocu
 import {menuStepOf, NO_MENU_STEP} from "./menuInput";
 import {ShopPauseSystem} from "./pauseMenu";
 import {ShopPage, shopRunRequestsOf} from "./runRequests";
+import {playShopSound} from "./shopSounds";
 import {ShopSystem} from "./shopSystem";
 import {ShopTitleSystem} from "./titleMenu";
 import {setUiShown} from "./uiWrites";
@@ -61,6 +62,7 @@ export abstract class ShopPageSystem extends ShopSystem {
         if (this._focusRoot !== NULL_ENTITY && this._focusPending && focusFirstMenuButton(this.world, this._focusRoot, this._buttonOrder)) this._focusPending = false;
         const input = this.world.resources.get(Input), actions = this._actions;
         const action = clickedMenuAction(this.world) ?? (input.actionPressed(actions.confirm) ? focusedMenuAction(this.world) : undefined);
+        if (action !== undefined) playShopSound(this.world, this.world.resources.get(ShopConfig).sounds.menuConfirm);
         if (action === ShopMenuAction.ClosePage || input.actionPressed(actions.back) || input.actionPressed(actions.pause)) {
             this.back();
             return;
