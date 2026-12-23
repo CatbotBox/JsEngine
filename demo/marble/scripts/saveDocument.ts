@@ -13,18 +13,6 @@ export interface LevelRecord {
     readonly topRuns: readonly RankedRun[];
 }
 
-export interface SavedSettings {
-    readonly musicVolumePercent: number;
-    readonly effectsVolumePercent: number;
-    readonly tiltSensitivityPercent: number;
-    readonly invertTiltForward: boolean;
-    readonly uiSizePercent: number;
-    readonly fullscreen: boolean;
-    readonly showGhost: boolean | undefined;
-    readonly screenShakePercent: number | undefined;
-    readonly fullEffects: boolean | undefined;
-}
-
 export interface MarbleStats {
     playTimeMs: number;
     falls: number;
@@ -41,7 +29,6 @@ export interface MarbleProgressData {
     readonly records: Map<string, LevelRecord>;
     readonly unlocked: Set<string>;
     readonly ghosts: Map<string, GhostTrack>;
-    settings: SavedSettings | undefined;
     marathonRuns: MarathonRun[];
     setMarathons: LevelSetMarathon[];
     stats: MarbleStats;
@@ -49,14 +36,12 @@ export interface MarbleProgressData {
 }
 
 export const RECORDS_ONLY_VERSION = 1;
-export const WITH_SETTINGS_VERSION = 2;
 export const WITH_GEMS_VERSION = 3;
 export const WITH_GHOSTS_VERSION = 4;
 const WITH_TOP_RUNS_VERSION = 5;
 const PROGRESS_KEY = "progress";
 const NO_MS = 0;
 const NO_COUNT = 0;
-const NO_SAVED_SETTINGS = null;
 const NO_TIPS: readonly string[] = [];
 export const MEDALS_BY_RANK: readonly MarbleMedal[] = [MarbleMedal.None, MarbleMedal.Bronze, MarbleMedal.Silver, MarbleMedal.Gold];
 
@@ -127,23 +112,6 @@ function levelRecordOf(data: unknown, storedVersion: number): LevelRecord | unde
     return {bestTimeMs: data.bestTimeMs, fewestFalls: data.fewestFalls, bestMedal: data.bestMedal, mostGems, topRuns};
 }
 
-function flagOrUndefined(value: unknown): boolean | undefined {
-    return typeof value === "boolean" ? value : undefined;
-}
-
-function savedSettingsOf(data: unknown): SavedSettings | undefined {
-    if (!isRecord(data)) return undefined;
-    const {musicVolumePercent, effectsVolumePercent, tiltSensitivityPercent, invertTiltForward, uiSizePercent, fullscreen, showGhost, screenShakePercent, fullEffects} = data;
-    if (!isCount(musicVolumePercent) || !isCount(effectsVolumePercent) || !isCount(tiltSensitivityPercent) || !isCount(uiSizePercent)) return undefined;
-    if (typeof invertTiltForward !== "boolean" || typeof fullscreen !== "boolean") return undefined;
-    return {
-        musicVolumePercent, effectsVolumePercent, tiltSensitivityPercent, invertTiltForward, uiSizePercent, fullscreen,
-        showGhost: flagOrUndefined(showGhost),
-        screenShakePercent: isCount(screenShakePercent) ? screenShakePercent : undefined,
-        fullEffects: flagOrUndefined(fullEffects),
-    };
-}
-
 function savedGhostsOf(data: unknown, storedVersion: number): Map<string, GhostTrack> {
     const ghosts = new Map<string, GhostTrack>();
     if (storedVersion < WITH_GHOSTS_VERSION || !isRecord(data)) return ghosts;
@@ -197,8 +165,7 @@ function progressDataOf(data: unknown, storedVersion: number): MarbleProgressDat
     }
     const marathonRuns = savedMarathonRunsOf(data.marathon, storedVersion), stats = savedStatsOf(data.stats, storedVersion);
     if (marathonRuns === undefined || stats === undefined) return undefined;
-    const settings = storedVersion >= WITH_SETTINGS_VERSION ? savedSettingsOf(data.settings) : undefined;
-    return {records, unlocked: new Set(data.unlocked), ghosts: savedGhostsOf(data.ghosts, storedVersion), settings, marathonRuns, setMarathons: savedSetMarathonsOf(data.marathon), stats, seenTips: new Set(isTextList(data.seenTips) ? data.seenTips : NO_TIPS)};
+    return {records, unlocked: new Set(data.unlocked), ghosts: savedGhostsOf(data.ghosts, storedVersion), marathonRuns, setMarathons: savedSetMarathonsOf(data.marathon), stats, seenTips: new Set(isTextList(data.seenTips) ? data.seenTips : NO_TIPS)};
 }
 
 function isReadableVersion(storedVersion: number): boolean {
@@ -206,7 +173,7 @@ function isReadableVersion(storedVersion: number): boolean {
 }
 
 export function noProgress(): MarbleProgressData {
-    return {records: new Map(), unlocked: new Set(), ghosts: new Map(), settings: undefined, marathonRuns: [], setMarathons: [], stats: noStats(), seenTips: new Set()};
+    return {records: new Map(), unlocked: new Set(), ghosts: new Map(), marathonRuns: [], setMarathons: [], stats: noStats(), seenTips: new Set()};
 }
 
 export const PROGRESS_DOCUMENT: SaveDocument<MarbleProgressData> = {
@@ -217,7 +184,6 @@ export const PROGRESS_DOCUMENT: SaveDocument<MarbleProgressData> = {
     write: progress => ({
         levels: Object.fromEntries(progress.records),
         unlocked: [...progress.unlocked],
-        settings: progress.settings ?? NO_SAVED_SETTINGS,
         ghosts: savedGhostsFrom(progress.ghosts),
         marathon: {topRuns: progress.marathonRuns, levelSets: progress.setMarathons.map(({levelIds, runs}) => ({levels: levelIds, topRuns: runs}))},
         stats: progress.stats,

@@ -697,6 +697,7 @@
     "botTint": "rgb",
     "bot": "BotConfig",
     "masterVolume": "number",
+    "fullscreen": "boolean",
     "sounds": "TankSoundsConfig",
     "music": "TanksMusicConfig",
     "hud": "TanksHudConfig",
@@ -2071,6 +2072,7 @@
       ]
     },
     "masterVolume": 1,
+    "fullscreen": false,
     "sounds": {
       "volume": 1,
       "randomSeed": 5,

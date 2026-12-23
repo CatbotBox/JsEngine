@@ -15,8 +15,7 @@
           "direction": "column",
           "justify": "center",
           "align": "center"
-        },
-        "SettingsMenu": {}
+        }
       }
     },
     {
@@ -114,7 +113,13 @@
           "align": "center"
         },
         "SettingRow": {
-          "setting": "MusicVolume"
+          "field": "musicVolumePercent",
+          "kind": "Number",
+          "step": 10,
+          "min": 0,
+          "max": 100,
+          "decimals": 0,
+          "format": "{value}%"
         },
         "MenuRow": {}
       }
@@ -308,7 +313,13 @@
           "align": "center"
         },
         "SettingRow": {
-          "setting": "EffectsVolume"
+          "field": "effectsVolumePercent",
+          "kind": "Number",
+          "step": 10,
+          "min": 0,
+          "max": 100,
+          "decimals": 0,
+          "format": "{value}%"
         },
         "MenuRow": {}
       }
@@ -502,7 +513,13 @@
           "align": "center"
         },
         "SettingRow": {
-          "setting": "TiltSensitivity"
+          "field": "tiltSensitivityPercent",
+          "kind": "Number",
+          "step": 10,
+          "min": 50,
+          "max": 150,
+          "decimals": 0,
+          "format": "{value}%"
         },
         "MenuRow": {}
       }
@@ -696,7 +713,10 @@
           "align": "center"
         },
         "SettingRow": {
-          "setting": "InvertTilt"
+          "field": "invertTiltForward",
+          "kind": "Flag",
+          "onText": "On",
+          "offText": "Off"
         },
         "MenuRow": {}
       }
@@ -722,8 +742,7 @@
         },
         "MarbleMenuButton": {
           "action": "AdjustSetting",
-          "levelIndex": 0,
-          "cue": "None"
+          "levelIndex": 0
         },
         "WindowLayout": {
           "width": 20
@@ -766,7 +785,10 @@
           "align": "center"
         },
         "SettingRow": {
-          "setting": "Ghost"
+          "field": "showGhost",
+          "kind": "Flag",
+          "onText": "On",
+          "offText": "Off"
         },
         "MenuRow": {}
       }
@@ -792,8 +814,7 @@
         },
         "MarbleMenuButton": {
           "action": "AdjustSetting",
-          "levelIndex": 0,
-          "cue": "None"
+          "levelIndex": 0
         },
         "WindowLayout": {
           "width": 20
@@ -836,7 +857,13 @@
           "align": "center"
         },
         "SettingRow": {
-          "setting": "ScreenShake"
+          "field": "screenShakePercent",
+          "kind": "Number",
+          "step": 10,
+          "min": 0,
+          "max": 100,
+          "decimals": 0,
+          "format": "{value}%"
         },
         "MenuRow": {}
       }
@@ -1030,7 +1057,10 @@
           "align": "center"
         },
         "SettingRow": {
-          "setting": "Effects"
+          "field": "fullEffects",
+          "kind": "Flag",
+          "onText": "Full",
+          "offText": "Reduced"
         },
         "MenuRow": {}
       }
@@ -1056,8 +1086,7 @@
         },
         "MarbleMenuButton": {
           "action": "AdjustSetting",
-          "levelIndex": 0,
-          "cue": "None"
+          "levelIndex": 0
         },
         "WindowLayout": {
           "width": 20
@@ -1100,7 +1129,13 @@
           "align": "center"
         },
         "SettingRow": {
-          "setting": "UiSize"
+          "field": "uiSizePercent",
+          "kind": "Number",
+          "step": 25,
+          "min": 75,
+          "max": 150,
+          "decimals": 0,
+          "format": "{value}%"
         },
         "MenuRow": {}
       }
@@ -1294,7 +1329,10 @@
           "align": "center"
         },
         "SettingRow": {
-          "setting": "Fullscreen"
+          "field": "fullscreen",
+          "kind": "Fullscreen",
+          "onText": "On",
+          "offText": "Off"
         },
         "MenuRow": {}
       }
@@ -1320,8 +1358,7 @@
         },
         "MarbleMenuButton": {
           "action": "AdjustSetting",
-          "levelIndex": 0,
-          "cue": "None"
+          "levelIndex": 0
         },
         "WindowLayout": {
           "width": 20

@@ -151,26 +151,9 @@
       "fullImpactUnitsPerSecond": "number",
       "rumble": "RumbleConfig"
     },
-    "SettingRange": {
-      "min": "integer",
-      "max": "integer",
-      "step": "integer"
-    },
     "SettingsTexts": {
-      "percentText": "string",
-      "onText": "string",
-      "offText": "string",
       "progressResetText": "string",
-      "fullEffectsText": "string",
-      "reducedEffectsText": "string",
       "tipsResetText": "string"
-    },
-    "SettingRanges": {
-      "musicVolumePercent": "SettingRange",
-      "effectsVolumePercent": "SettingRange",
-      "tiltSensitivityPercent": "SettingRange",
-      "uiSizePercent": "SettingRange",
-      "screenShakePercent": "SettingRange"
     },
     "ReducedEffects": {
       "sparkleFraction": "number"
@@ -632,7 +615,6 @@
     "fallRumble": "RumbleConfig",
     "settingsPrefab": "asset<prefab>",
     "resetConfirmPrefab": "asset<prefab>",
-    "settingRanges": "SettingRanges",
     "settingsTexts": "SettingsTexts",
     "reducedEffects": "ReducedEffects",
     "shadow": "BlobShadow",
@@ -1299,40 +1281,8 @@
     "resetConfirmPrefab": {
       "path": "prefabs/resetConfirm.prefab.json"
     },
-    "settingRanges": {
-      "musicVolumePercent": {
-        "min": 0,
-        "max": 100,
-        "step": 10
-      },
-      "effectsVolumePercent": {
-        "min": 0,
-        "max": 100,
-        "step": 10
-      },
-      "tiltSensitivityPercent": {
-        "min": 50,
-        "max": 150,
-        "step": 10
-      },
-      "uiSizePercent": {
-        "min": 75,
-        "max": 150,
-        "step": 25
-      },
-      "screenShakePercent": {
-        "min": 0,
-        "max": 100,
-        "step": 10
-      }
-    },
     "settingsTexts": {
-      "percentText": "{percent}%",
-      "onText": "On",
-      "offText": "Off",
       "progressResetText": "Progress reset",
-      "fullEffectsText": "Full",
-      "reducedEffectsText": "Reduced",
       "tipsResetText": "Tips will show again"
     },
     "reducedEffects": {

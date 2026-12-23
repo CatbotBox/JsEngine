@@ -18,8 +18,9 @@ import {Boss} from "../../../demo/swarm/scripts/bosses/bossComponents";
 import {Enemy} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {Ship} from "../../../demo/swarm/scripts/player/shipComponents";
 import {SwarmHud} from "../../../demo/swarm/scripts/ui/hud/hudComponents";
-import {SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../../demo/swarm/scripts/ui/settings/settingsComponents";
-import {settingOf} from "../../../demo/swarm/scripts/ui/settings/settingRows";
+import {SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "../../../demo/swarm/scripts/ui/settings/settingsComponents";
+import {SETTINGS_DOCUMENT} from "../../../src/engine/gameSettings";
+import {settingValueShowing} from "../../support/settingRows";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/config";
 import type {TipConfig} from "../../../demo/swarm/generated/config";
 import {fullLogoRow} from "../../support/swarm/screens";
@@ -29,7 +30,7 @@ import {SWARM_CONFIG_FILE} from "../../../demo/swarm/scripts/session";
 import {LocalPosition} from "../../../src/engine/translation";
 import {FULL_TURN_RAD} from "../../../src/engine/math/units";
 import {highScoreTable, HighScoreMode} from "../../../demo/swarm/scripts/progress/highScores";
-import {HIGH_SCORES_DOCUMENT, RUN_OPTIONS_DOCUMENT, SETTINGS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocuments";
+import {HIGH_SCORES_DOCUMENT, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocuments";
 import {SwarmProgress} from "../../../demo/swarm/scripts/progress/progress";
 import {TITLE_SCENE_FILE} from "../../../demo/swarm/scripts/flow/runTransitions";
 
@@ -445,22 +446,12 @@ function settingsMenuOpen(world: DebugWorld): boolean {
     return open;
 }
 
-function settingValue(world: DebugWorld, field: string): Entity | undefined {
-    const query = new EntityQuery(world, [SwarmSettingValue]);
-    let found: Entity | undefined;
-    query.stream({read: {value: SwarmSettingValue}}, {includeEntity: true}).forEach(({entity}) => {
-        if (settingOf(world.entityManager, entity)?.field === field) found = entity;
-    });
-    query.dispose();
-    return found;
-}
-
 async function checkSkippedStartWave(): Promise<void> {
     log("--- a run started past the first wave unlocks nothing");
     const store = new MemorySaveDataStore();
     const run = await startSwarm(store);
     run.tap(Key.O);
-    const firstWave = settingValue(run.world, FIRST_WAVE_FIELD);
+    const firstWave = settingValueShowing(run.world, FIRST_WAVE_FIELD);
     if (firstWave !== undefined) {
         run.world.resources.get(UiFocus).focus(firstWave);
         run.step();
@@ -492,7 +483,7 @@ async function checkCustomRuns(): Promise<void> {
     const run = await startSwarm(store);
     const config = run.world.resources.get(SwarmConfig), shippedLives = config.ship.startLives;
     run.tap(Key.O);
-    const lives = settingValue(run.world, LIVES_FIELD);
+    const lives = settingValueShowing(run.world, LIVES_FIELD);
     if (lives !== undefined) {
         run.world.resources.get(UiFocus).focus(lives);
         run.step();
@@ -548,7 +539,7 @@ async function checkFpsToggle(): Promise<void> {
     expect(!config.showFps && plainStats.startsWith(ENEMIES_TEXT) && !plainStats.includes(FPS_TEXT), `by default the HUD shows the enemy count and no frame rate ("${plainStats}")`);
     run.tap(Key.Escape);
     run.tap(Key.O);
-    const toggle = settingValue(run.world, SHOW_FPS_FIELD);
+    const toggle = settingValueShowing(run.world, SHOW_FPS_FIELD);
     expect(press(run, toggle) && config.showFps, `the show fps toggle in the paused game's settings turns it on (${config.showFps})`);
     closeSettings(run);
     run.tap(Key.Escape);
@@ -675,7 +666,7 @@ async function checkCorruptSaves(): Promise<void> {
     const config = run.world.resources.get(SwarmConfig);
     const newWarnings = warnings.slice(warningsBefore);
     expect(run.onTitle() && run.text().includes(fullLogoRow(config.hud.logo, FIRST_LOGO_ROW)), "the game opens on its title despite the corrupt save");
-    expect(newWarnings.filter(text => text.includes("unreadable")).length === 2 && newWarnings.filter(text => text.includes("ignores the saved setting")).length === 3,
+    expect(newWarnings.filter(text => text.includes("unreadable")).length === 2 && newWarnings.filter(text => text.includes("Ignored the saved setting")).length === 3,
         `each unreadable document and each unusable setting warns once (${newWarnings.length} warnings)`);
     expect(run.progress.unlocks.ships.size === 0 && run.options.ship === 0 && run.options.difficulty === 0,
         "unreadable unlocks start empty, and an unknown ship or a locked difficulty falls back to the defaults");

@@ -22,6 +22,7 @@ import {canTakeUiFocus, WITHOUT_CANCEL} from "../popup/uiHierarchyClose";
 import {UiModal} from "../popup/uiModal";
 import {closeUiModal} from "../popup/uiModalClose";
 import {UiTextField} from "../textField/uiTextField";
+import {popupContaining} from "../popup/uiPopupScope";
 import type {MenuButtonComponent} from "./menuButtonComponent";
 import {cueMenu, MenuCue} from "./menuCues";
 import {isUiDisabled, isUiHovered, MenuPointer, pressesDisabledNode, tabMovedFocus} from "./menuPointer";
@@ -46,9 +47,15 @@ export type MenuAxis = typeof MenuAxis[keyof typeof MenuAxis];
 
 export type ButtonMatch<Button> = (button: Readonly<Button>, entity: Entity) => boolean;
 
+export const MenuStep = {
+    Next: 1,
+    Previous: -1,
+} as const;
+
+export type MenuStep = typeof MenuStep[keyof typeof MenuStep];
+
 const NO_ENTITIES: readonly Entity[] = [];
-const NEXT = 1;
-const PREVIOUS = -1;
+const EVERY_BUTTON = (): boolean => true;
 const NO_STEP = 0;
 const NOT_FOUND = -1;
 const FIRST = 0;
@@ -74,6 +81,7 @@ export class GameMenu<Button extends MenuButtonComponent> {
     private readonly _buttons: Entity[] = [];
     private _actions: ResolvedInputActions<typeof MENU_ACTION_NAMES> | undefined;
     private _root: Entity = NULL_ENTITY;
+    private _hasAppeared = false;
     private _entities: readonly Entity[] = NO_ENTITIES;
     private _covered: Entity = NULL_ENTITY;
     private _returnFocus: Entity = NULL_ENTITY;
@@ -85,6 +93,8 @@ export class GameMenu<Button extends MenuButtonComponent> {
     }
 
     public get isOpen(): boolean {
+        if (this.isSpawned) this._hasAppeared = true;
+        else if (this._hasAppeared) this.forget();
         return this._root !== NULL_ENTITY;
     }
 
@@ -151,6 +161,10 @@ export class GameMenu<Button extends MenuButtonComponent> {
         this.placeFocus(this._entities.filter(entity => isShownWithin(this._world, entity, this._root)));
     }
 
+    public step(direction: MenuStep, among: ButtonMatch<Button> = EVERY_BUTTON): void {
+        if (this.gatherButtons() && !this.waitsForPopup() && this.stepFocus(direction, among)) cueMenu(this._world, MenuCue.Move);
+    }
+
     public focusedButton(): Readonly<Button> | undefined {
         const focused = this.uiFocus().focused;
         return isShownWithin(this._world, focused, this._root) ? this.enabledButtonOf(focused) : undefined;
@@ -165,7 +179,7 @@ export class GameMenu<Button extends MenuButtonComponent> {
         const world = this._world, input = world.resources.get(Input), pointerMoved = this._pointer.movedFreely(input);
         if (back !== undefined && this.lostCovered()) return back;
         if (back !== undefined && this.wasCancelled()) return this.goBack(back);
-        if (!this.gatherButtons()) return undefined;
+        if (!this.gatherButtons() || this.waitsForPopup()) return undefined;
         this.placeFocus(this._buttons);
         this.showFocus();
         const step = this.stepOf(input), confirms = input.actionPressed(this.actions().confirm);
@@ -213,12 +227,17 @@ export class GameMenu<Button extends MenuButtonComponent> {
         return this._actions;
     }
 
+    private waitsForPopup(): boolean {
+        return popupContaining(this._world, this.uiFocus().focused) !== NULL_ENTITY;
+    }
+
     private uiFocus(): UiFocus {
         return this._world.resources.getOrCreate(UiFocus);
     }
 
     private forget(): void {
         this._root = NULL_ENTITY;
+        this._hasAppeared = false;
         this._entities = NO_ENTITIES;
         this._covered = NULL_ENTITY;
         this._returnFocus = NULL_ENTITY;
@@ -234,6 +253,7 @@ export class GameMenu<Button extends MenuButtonComponent> {
         const tree = this._world.resources.tryGet(UiTreeIndex), root = tree?.indexOf(this._root) ?? NOT_IN_TREE;
         this._buttons.length = 0;
         if (tree === undefined || root === NOT_IN_TREE) return false;
+        this._hasAppeared = true;
         for (let node = root; node < tree.subtreeEnd[root]; node++) if (this.has(tree.entities[node], this._buttonType)) this._buttons.push(tree.entities[node]);
         return true;
     }
@@ -256,7 +276,7 @@ export class GameMenu<Button extends MenuButtonComponent> {
 
     private showFocus(): void {
         const focus = this.uiFocus();
-        if (!focus.focusVisible && this.focusedButton() !== undefined) focus.focus(focus.focused);
+        if (!focus.focusVisible && !this.has(focus.focused, UiTextField) && this.focusedButton() !== undefined) focus.focus(focus.focused);
     }
 
     private rootOf(entity: Entity): Entity {
@@ -294,8 +314,8 @@ export class GameMenu<Button extends MenuButtonComponent> {
     private stepOf(input: Input): number {
         if (this._axis === MenuAxis.None) return NO_STEP;
         const {up, down, left, right} = this.actions(), sideways = this._axis === MenuAxis.Both;
-        if (this.isPressed(input, down) || (sideways && this.isPressed(input, right))) return NEXT;
-        return this.isPressed(input, up) || (sideways && this.isPressed(input, left)) ? PREVIOUS : NO_STEP;
+        if (this.isPressed(input, down) || (sideways && this.isPressed(input, right))) return MenuStep.Next;
+        return this.isPressed(input, up) || (sideways && this.isPressed(input, left)) ? MenuStep.Previous : NO_STEP;
     }
 
     private isPressed(input: Input, action: InputAction): boolean {
@@ -304,15 +324,20 @@ export class GameMenu<Button extends MenuButtonComponent> {
     }
 
     private movesFocus(input: Input, step: number, pointerMoved: boolean): boolean {
-        if (step !== NO_STEP) return this.stepFocus(step);
-        return tabMovedFocus(this._world, input) || (pointerMoved && !this.has(this.uiFocus().focused, UiTextField) && this.takesFocus(this.hoveredButton()));
+        if (step !== NO_STEP) return this.stepFocus(step, EVERY_BUTTON);
+        if (tabMovedFocus(this._world, input)) return true;
+        const hovered = pointerMoved && !this.has(this.uiFocus().focused, UiTextField) ? this.hoveredButton() : NULL_ENTITY;
+        return !this.has(hovered, UiTextField) && this.takesFocus(hovered);
     }
 
-    private stepFocus(step: number): boolean {
-        const enabled = this._buttons.filter(button => !isUiDisabled(this._world, button));
+    private stepFocus(step: number, among: ButtonMatch<Button>): boolean {
+        const enabled = this._buttons.filter(entity => {
+            const button = this.enabledButtonOf(entity);
+            return button !== undefined && among(button, entity);
+        });
         if (enabled.length === 0) return false;
         const current = enabled.indexOf(this.uiFocus().focused);
-        if (current === NOT_FOUND) return this.takesFocus(enabled[step === NEXT ? FIRST : enabled.length - 1]);
+        if (current === NOT_FOUND) return this.takesFocus(enabled[step === MenuStep.Next ? FIRST : enabled.length - 1]);
         return this.takesFocus(enabled[wrappedIndex(current + step, enabled.length)]);
     }
 

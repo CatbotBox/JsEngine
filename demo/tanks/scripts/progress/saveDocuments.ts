@@ -19,8 +19,6 @@ export interface SavedTips {
     readonly seen: boolean;
 }
 
-export type SavedSettings = Map<string, unknown>;
-
 const FIRST_VERSION = 1;
 const NO_RUN = "";
 export const NO_SAVED_DIFFICULTY = "";
@@ -60,10 +58,6 @@ function tipsOf(data: unknown): SavedTips | undefined {
 
 function seenBotStylesOf(data: unknown): Set<string> | undefined {
     return isRecord(data) && isTextList(data.styles) ? new Set(data.styles) : undefined;
-}
-
-function settingsOf(data: unknown): SavedSettings | undefined {
-    return isRecord(data) ? new Map(Object.entries(data)) : undefined;
 }
 
 export const UNLOCKS_DOCUMENT: SaveDocument<TanksUnlocks> = {
@@ -144,10 +138,3 @@ export const STATS_DOCUMENT: SaveDocument<LifetimeStats> = {
     write: lifetimeStatsData,
 };
 
-export const SETTINGS_DOCUMENT: SaveDocument<SavedSettings> = {
-    key: "settings",
-    version: FIRST_VERSION,
-    fallback: () => new Map(),
-    read: inFirstVersion(settingsOf),
-    write: settings => Object.fromEntries(settings),
-};

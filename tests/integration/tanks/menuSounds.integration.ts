@@ -1,4 +1,4 @@
-import {App, EntityQuery} from "../../../src/engine/core";
+import {App} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
 import {GamepadButton, Key} from "../../../src/engine/input";
 import {LocalGameServer, NetworkClient, WebSocketClientTransport} from "../../../src/engine/network";
@@ -16,8 +16,7 @@ import {centerOf, coopButtonOf, menuButtonOf, movePointer, pressPointer, release
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {TanksPhase} from "../../../demo/tanks/generated/config";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
-import {TanksSettingValue} from "../../../demo/tanks/scripts/ui/settings/settingsComponents";
-import {settingOf} from "../../../demo/tanks/scripts/ui/settings/settingWidgets";
+import {focusedSettingField, settingValueShowing} from "../../support/settingRows";
 import {CoopMenuAction, CoopMenuAddress} from "../../../src/engine/coop/menu";
 import {coopSessionOf} from "../../../src/engine/coop";
 
@@ -106,17 +105,6 @@ function backgroundOf(world: DebugWorld, entity: Entity): TextColor {
     return uiBoxBackground(entities.getComponent<UiBox>(entity, UiBox)!, entities.getComponent<UiState>(entity, UiState)!.bits);
 }
 
-function settingValueOf(world: DebugWorld, field: string): Entity {
-    let found: Entity | undefined;
-    const query = new EntityQuery(world, [TanksSettingValue]);
-    query.stream({read: {value: TanksSettingValue}}, {includeEntity: true}).forEach(({entity}) => {
-        if (settingOf(world.entityManager, entity)?.field === field) found = entity;
-    });
-    query.dispose();
-    if (found === undefined) throw new Error(`no setting value shows "${field}"`);
-    return found;
-}
-
 function showsOneHighlight(game: SoundGame, action: TanksMenuAction): boolean {
     const world = game.world, focused = backgroundOf(world, menuButtonOf(world, action));
     const others = TITLE_ACTIONS.filter(other => other !== action).map(other => backgroundOf(world, menuButtonOf(world, other)));
@@ -197,7 +185,7 @@ async function checkSettings(game: SoundGame, place: string): Promise<void> {
     await game.tapping(Key.Enter, CONFIRM_SOUND, `SETTINGS confirms ${place}`);
     await game.tapping(Key.Left, MOVE_SOUND, "Left lowers the master volume with one tick");
     await game.tapping(Key.Right, MOVE_SOUND, "Right raises it with one tick");
-    await game.tapping(Key.Right, SILENCE, "Right at the highest volume changes nothing and is silent");
+    await game.tapping(Key.Right, DENIED_SOUND, "Right at the highest volume changes nothing and is denied");
     await game.tapping(Key.Enter, SILENCE, "Enter on a volume changes nothing and is silent");
     await game.tapping(Key.Up, MOVE_SOUND, "Up wraps to BACK");
     await game.tapping(Key.Enter, BACK_SOUND, "BACK goes back");
@@ -258,9 +246,9 @@ async function checkHover(): Promise<void> {
     movePointer(world, settings);
     await driver.step(SETTLE_FRAMES);
     await game.tapping(Key.Enter, CONFIRM_SOUND, "SETTINGS opens under the resting mouse without a move sound");
-    const rumble = settingValueOf(world, RUMBLE_FIELD);
+    const rumble = settingValueShowing(world, RUMBLE_FIELD);
     await game.expectSounds(MOVE_SOUND, "moving onto a setting's value focuses its row", () => movePointer(world, centerOf(world, rumble)));
-    expect(settingOf(world.entityManager, world.resources.getOrCreate(UiFocus).focused)?.field === RUMBLE_FIELD, "the pad rumble row is focused");
+    expect(focusedSettingField(world) === RUMBLE_FIELD, "the pad rumble row is focused");
     await game.pressing(rumble, MOVE_SOUND, "clicking the value ticks once");
     game.world.stop();
 }

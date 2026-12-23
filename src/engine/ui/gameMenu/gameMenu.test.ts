@@ -216,6 +216,13 @@ describe("GameMenu", () => {
         expect(() => new GameMenu(notSetYet, TestButton)).toThrow("pass the system itself");
     });
 
+    test("a menu destroyed with its world's scene can be opened again", () => {
+        const {world, system} = openTitle();
+        for (const entity of system.title.entities) world.entityManager.destroyEntity(entity);
+        world.step();
+        expect(system.title.isOpen).toBe(false);
+    });
+
     test("a menu closed before it appeared leaves nothing behind", () => {
         const {world, system} = openTitle(), before = world.entityManager;
         const opened = system.dialog.open(menuPrefab("dialog", PANEL)).entities;

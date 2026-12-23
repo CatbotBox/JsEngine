@@ -15,8 +15,7 @@
           "direction": "column",
           "justify": "center",
           "align": "center"
-        },
-        "ResetConfirm": {}
+        }
       }
     },
     {

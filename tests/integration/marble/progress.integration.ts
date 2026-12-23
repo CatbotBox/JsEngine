@@ -3,7 +3,7 @@ import {MemorySaveDataStore, SAVE_DOCUMENT_FORMAT, saveDocumentText} from "../..
 import {MarbleMedal, MarblePhase, MarbleRecord, MarbleSettings} from "../../../demo/marble/generated/config";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {marbleProgressOf, medalFor} from "../../../demo/marble/scripts/progress";
-import {noProgress, PROGRESS_DOCUMENT, RECORDS_ONLY_VERSION, WITH_SETTINGS_VERSION} from "../../../demo/marble/scripts/saveDocument";
+import {noProgress, PROGRESS_DOCUMENT, RECORDS_ONLY_VERSION} from "../../../demo/marble/scripts/saveDocument";
 import {secondsText} from "../../../demo/marble/scripts/levels";
 import type {MarbleDriver} from "../../support/marble/driver";
 import {FIRST_ROLL_ROUTE, playGrandTour} from "../../support/marble/levelRoutes";
@@ -24,7 +24,6 @@ const UNREADABLE_TEXT = "this is not a save";
 const OLD_VERSION = 0;
 const FUTURE_VERSION = PROGRESS_DOCUMENT.version + 1;
 const LINE_BREAK = "\n";
-const NO_SETTINGS = undefined;
 const GRAND_TOUR_LEVEL = 7;
 const UNLOCKED_TO_GRAND_TOUR: readonly string[] = ["lanes", "labyrinth", "ferries", "summit", "bumper-alley", "slipstream", "grand-tour"];
 const LANES_BEST_MS = 21000;
@@ -123,7 +122,7 @@ async function checkFallback(label: string, text: string): Promise<void> {
 
 async function checkUnreadableSaves(): Promise<void> {
     log("--- unreadable, old and malformed saves fall back to defaults");
-    const goodShape = PROGRESS_DOCUMENT.write!({...noProgress(), unlocked: new Set([LANES_ID]), settings: NO_SETTINGS});
+    const goodShape = PROGRESS_DOCUMENT.write!({...noProgress(), unlocked: new Set([LANES_ID])});
     await checkFallback("unreadable text", UNREADABLE_TEXT);
     await checkFallback("an old version", JSON.stringify({format: SAVE_DOCUMENT_FORMAT, version: OLD_VERSION, data: goodShape}));
     await checkFallback("a newer version", saveDocumentText(FUTURE_VERSION, goodShape));
@@ -143,6 +142,9 @@ async function checkLastLevelWithGaps(): Promise<void> {
     session.world.stop();
 }
 
+const OLD_SETTINGS_VERSION = 2;
+const DEFAULT_MUSIC_PERCENT = 50;
+
 interface OldSave {
     readonly version: number;
     readonly label: string;
@@ -151,7 +153,7 @@ interface OldSave {
 
 const OLD_SAVES: readonly OldSave[] = [
     {version: RECORDS_ONLY_VERSION, label: "a records-only save", withSettings: false},
-    {version: WITH_SETTINGS_VERSION, label: "a save with settings", withSettings: true},
+    {version: OLD_SETTINGS_VERSION, label: "a save with settings", withSettings: true},
 ];
 
 function oldSaveText(save: OldSave): string {
@@ -171,7 +173,7 @@ async function checkOldSave(save: OldSave): Promise<void> {
     const lanesRow = rowOf(session.screen(), driver.config.levels[LANES_LEVEL].name);
     expect(lanesRow.includes(`${secondsText(LANES_BEST_MS)} s`) && lanesRow.includes(`${NO_GEMS}/${driver.config.levels[LANES_LEVEL].gemCount}`), `${save.label}: the Levels page shows the old time with no gems ("${lanesRow.trim()}")`);
     const musicPercent = session.world.resources.get(MarbleSettings).musicVolumePercent;
-    expect(!save.withSettings || musicPercent === SAVED_MUSIC_PERCENT, `${save.label}: saved settings still apply (${musicPercent}%)`);
+    expect(musicPercent === DEFAULT_MUSIC_PERCENT, `${save.label}: the settings start at their defaults (${musicPercent}%)`);
     expect(await driver.startLevelFromTitle(FIRST_LEVEL) && playFirstRollAdjusting(driver, () => undefined), `${save.label}: the first level is won after the upgrade`);
     const saved = await savedProgress(session, store);
     const text = store.texts.get(PROGRESS_DOCUMENT.key) ?? "";

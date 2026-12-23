@@ -2,7 +2,7 @@ import type {World} from "@jsengine/engine/core";
 import {formatHudText} from "@jsengine/engine/ui";
 import {raceGhostRunOf} from "./ghostRun";
 import {secondsText} from "./levels";
-import {loadedSettingsOf} from "./progress";
+import {loadedSettingsOf} from "./loadedSettings";
 import {BannerTone} from "../generated/config";
 import type {MarbleConfig, MarbleState} from "../generated/config";
 

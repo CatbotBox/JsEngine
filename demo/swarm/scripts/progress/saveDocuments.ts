@@ -17,8 +17,6 @@ export interface SavedRunOptions {
     readonly difficulty: string;
 }
 
-export type SavedSetting = number | string | boolean | null;
-
 export interface SavedTips {
     readonly seen: boolean;
 }
@@ -29,10 +27,6 @@ const FIRST_VERSION = 1;
 const NO_MEDALS: readonly string[] = [];
 const NO_RUN_OPTIONS: SavedRunOptions = {ship: "", difficulty: ""};
 const NO_TIPS_SEEN: SavedTips = {seen: false};
-
-function isSavedSetting(value: unknown): value is SavedSetting {
-    return value === null || typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value));
-}
 
 function inFirstVersion<T>(read: (data: unknown) => T | undefined): (data: unknown, storedVersion: number) => T | undefined {
     return (data, storedVersion) => storedVersion === FIRST_VERSION ? read(data) : undefined;
@@ -57,16 +51,6 @@ function runOptionsOf(data: unknown): SavedRunOptions | undefined {
 function tipsOf(data: unknown): SavedTips | undefined {
     if (!isRecord(data) || typeof data.seen !== "boolean") return undefined;
     return {seen: data.seen};
-}
-
-function settingsOf(data: unknown): Map<string, SavedSetting> | undefined {
-    if (!isRecord(data)) return undefined;
-    const settings = new Map<string, SavedSetting>();
-    for (const [field, value] of Object.entries(data)) {
-        if (!isSavedSetting(value)) return undefined;
-        settings.set(field, value);
-    }
-    return settings;
 }
 
 function textEntriesOf(data: unknown): Map<string, string> {
@@ -113,14 +97,6 @@ export const TIPS_DOCUMENT: SaveDocument<SavedTips> = {
     version: FIRST_VERSION,
     fallback: () => NO_TIPS_SEEN,
     read: inFirstVersion(tipsOf),
-};
-
-export const SETTINGS_DOCUMENT: SaveDocument<Map<string, SavedSetting>> = {
-    key: "settings",
-    version: FIRST_VERSION,
-    fallback: () => new Map(),
-    read: inFirstVersion(settingsOf),
-    write: settings => Object.fromEntries(settings),
 };
 
 export const CONTROLS_DOCUMENT: SaveDocument<SavedControls> = {

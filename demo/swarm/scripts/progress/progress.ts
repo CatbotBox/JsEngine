@@ -7,7 +7,7 @@ import type {HighScoreBook, HighScoreEntry, HighScoreMode} from "./highScores";
 import {noLifetimeStats} from "./lifetimeStats";
 import type {LifetimeStats} from "./lifetimeStats";
 import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
-import type {SavedSetting, SwarmUnlocks} from "./saveDocuments";
+import type {SwarmUnlocks} from "./saveDocuments";
 import {firstUnlockedDifficulty, firstUnlockedShip, isDifficultyUnlocked, isShipUnlocked} from "./unlocks";
 
 export const UnlockedOption = {
@@ -36,11 +36,9 @@ export interface NewHighScore {
 }
 
 export class SwarmProgress extends Resource {
-    public shippedRunSettings = new Map<string, SavedSetting>();
     public unlocks: SwarmUnlocks = noUnlocks();
     public highScores: HighScoreBook = emptyHighScoreBook();
     public stats: LifetimeStats = noLifetimeStats();
-    public settings = new Map<string, SavedSetting>();
     public seenTips = false;
     public newHighScore: NewHighScore | undefined = undefined;
     public readonly notices: UnlockNotice[] = [];
