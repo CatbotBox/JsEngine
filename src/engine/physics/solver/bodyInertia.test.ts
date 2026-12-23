@@ -106,9 +106,11 @@ describe("writeCentreOffsetAndInverseInertia", () => {
         expectClose(inverseInertia([turnedBox(columns, half[0], half[1], half[2])], mass, KEEP_Z), expected);
     });
 
-    test("a compound body splits its mass by part volume", () => {
-        const big = 8 / 3 * (1 + 1), small = 1 / 3 * (0.25 + 0.25);
-        expectClose(inverseInertia([cuboid(0, 0, 0, 1, 1, 1), cuboid(0, 0, 0, 0.5, 0.5, 0.5)], 9, KEEP_Z), diagonal(1 / (big + small), 1 / (big + small), 1 / (big + small)));
+    test("a cube and a ball on one body split its mass by volume, or by covered area ignoring z", () => {
+        const shapes = [cuboid(0, 0, 0, 1, 1, 1), sphere(0, 0, 0, 1)];
+        const volumes = [8, 4 / 3 * Math.PI], solid = 2 / 3 * volumes[0] + 2 / 5 * volumes[1], areas = [4, Math.PI], flat = 2 / 3 * areas[0] + 2 / 5 * areas[1];
+        expectClose(inverseInertia(shapes, volumes[0] + volumes[1], KEEP_Z), diagonal(1 / solid, 1 / solid, 1 / solid));
+        expectClose(inverseInertia(shapes, areas[0] + areas[1], IGNORE_Z), diagonal(0, 0, 1 / flat));
     });
 
     test("ignoring z writes only the z entry, split by covered area", () => {

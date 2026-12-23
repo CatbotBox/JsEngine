@@ -83,6 +83,8 @@ const WITH_SPIN = true, WITHOUT_SPIN = false;
 const X_AXIS = Vec.alloc3(1, 0, 0), Z_AXIS = Vec.alloc3(0, 0, 1);
 const UNIT_Y = 1;
 const AXIS_X_ROW = 0, AXIS_Y_ROW = 1;
+const CROWD = 301, CROWD_ROW = 25, CROWD_SPACING_UNITS = 1.75, CROWD_TOLERANCE = 1e-4;
+const SLEEP_ROUNDS = 2;
 const ONE_TICK = 1, TWO_TICKS = 2;
 const BLOCK_HALF_UNITS = 0.5, BLOCK_OVERLAP_UNITS = 0.1, BLOCK_GAP_UNITS = 0.2;
 const CORNER_OFFSET_UNITS = 0.9;
@@ -266,6 +268,30 @@ describe("ContactSolverSystem", () => {
         expect(rotationAt(world, crate)).toEqual(start);
         expect(speedOf(world, crate)).toBeLessThan(REST_SPEED_UNITS_PER_SECOND);
         expect(positionAt(world, crate)[AXIS_Y_ROW]).toBeGreaterThan(FLOOR_TOP_Y + HALF_UNIT);
+    });
+
+    test("boxes past every array's first capacity land, bounce and slide like the first one", () => {
+        const world = newWorld(KEEP_Z, WITHOUT_SLEEPING), bodyIn = () => bodyWith(body => {
+            body.restitution = BOUNCY;
+            body.linearDampingPerSecond = 1;
+        });
+        spawnFloor(world);
+        const boxes = Array.from({length: CROWD}, (_, k) => {
+            const box = spawnBox(world, "box", (k % CROWD_ROW) * CROWD_SPACING_UNITS - FLOOR_HALF_UNITS / 2, FLOOR_TOP_Y + DROP_GAP_UNITS, Math.floor(k / CROWD_ROW) * CROWD_SPACING_UNITS, {body: bodyIn()});
+            velocityOf(world, box).xUnitsPerSecond = SLIDE_SPEED_UNITS_PER_SECOND;
+            if (k === 0) runTicks(world, ONE_TICK);
+            return box;
+        });
+        world.entityManager.destroyEntity(boxes.shift()!);
+        let touched = false, largestDifference = 0;
+        for (let tick = 0; tick < COLLISION_TICKS; tick++) {
+            world.step(STEP_MS);
+            const [expected, ...others] = boxes.map(box => [positionAt(world, box)[AXIS_Y_ROW], ...velocityAt(world, box), ...angularVelocityAt(world, box)]);
+            largestDifference = Math.max(largestDifference, ...others.flatMap(state => state.map((value, k) => Math.abs(value - expected[k]))));
+            if (world.tryGetSystem(ContactSolverSystem)!.solver.contacts.count === boxes.length) touched = true;
+        }
+        expect(touched).toBe(true);
+        expect(largestDifference).toBeLessThan(CROWD_TOLERANCE);
     });
 
     for (const ignoreZ of PLANES) {
@@ -585,14 +611,17 @@ describe("ContactSolverSystem sleeping", () => {
         expect(positionAt(world, crate)[AXIS_X_ROW]).toBeGreaterThan(movedX);
     });
 
-    test("moving a sleeping box, or the body-less floor under it, by LocalPosition wakes it and it falls onto the floor", () => {
-        for (const [moved, change, floorTop] of [["crate", LIFT_UNITS, FLOOR_TOP_Y], ["floor", -FLOOR_DROP_UNITS, FLOOR_TOP_Y - FLOOR_DROP_UNITS]] as const) {
+    test("moving a sleeping box, or the body-less floor under it, by LocalPosition wakes it and it falls onto the floor, however often it slept", () => {
+        for (const [moved, change, floorDrop] of [["crate", LIFT_UNITS, 0], ["floor", -FLOOR_DROP_UNITS, FLOOR_DROP_UNITS]] as const) {
             const {world, crate, floor} = sleepingCrate();
-            world.entityManager.getComponent<LocalPosition>(moved === "crate" ? crate : floor, LocalPosition)!.y += change;
-            runTicks(world, ONE_TICK);
-            expect(isAsleep(world, crate)).toBe(false);
-            runTicks(world, SETTLE_TICKS);
-            expect(Math.abs(bottomOf(world, crate) - (floorTop - SLOP_UNITS))).toBeLessThan(REST_DEPTH_TOLERANCE_UNITS);
+            for (let round = 1; round <= SLEEP_ROUNDS; round++) {
+                world.entityManager.getComponent<LocalPosition>(moved === "crate" ? crate : floor, LocalPosition)!.y += change;
+                runTicks(world, ONE_TICK);
+                expect(isAsleep(world, crate)).toBe(false);
+                runTicks(world, SETTLE_TICKS);
+                expect(Math.abs(bottomOf(world, crate) - (FLOOR_TOP_Y - floorDrop * round - SLOP_UNITS))).toBeLessThan(REST_DEPTH_TOLERANCE_UNITS);
+                expect(isAsleep(world, crate)).toBe(true);
+            }
         }
     });
 
@@ -677,7 +706,7 @@ describe("ContactSolverSystem sleeping", () => {
 
     test("a floating box falls asleep once it has been still for secondsToSleep, and losing the Sleeping tag restarts that time", () => {
         const world = newWorld(), floater = spawnBox(world, "floater", 0, FALL_START_Y, 0, {body: bodyWith(body => body.gravityFactor = NO_GRAVITY)});
-        for (let round = 0; round < 2; round++) {
+        for (let round = 0; round < SLEEP_ROUNDS; round++) {
             const tick = ticksUntilAsleep(world, [floater], RESTING_SLEEP_TICKS);
             expect([tick >= TICKS_TO_SLEEP - ONE_TICK, tick <= TICKS_TO_SLEEP + ONE_TICK]).toEqual([true, true]);
             world.entityManager.removeComponent(floater, Sleeping);

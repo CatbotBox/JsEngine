@@ -92,6 +92,12 @@ describe("setCapsuleFromMatrix", () => {
         expect(widest.radius).toBeCloseTo(RADIUS_UNITS * 3, CLOSE_DIGITS);
     });
 
+    test("a collapsed column y leaves a sphere-like capsule with no segment", () => {
+        const capsule = fromMatrix(matrixOf([2, 0, 0], NO_TURN, [1, 0, 1]));
+        expectSegment(capsule, [2, 0, 0], [2, 0, 0]);
+        expectNear(capsule.bounds, [1.5, -0.5, -0.5, 2.5, 0.5, 0.5]);
+    });
+
     test("a negative half height spans the same segment", () => {
         const matrix = matrixOf([0, 1, 0], LOCAL_Y_TO_Z, [UNIT_SCALE, UNIT_SCALE, UNIT_SCALE]);
         const positive = fromMatrix(matrix), negative = fromMatrix(matrix, RADIUS_UNITS, -HALF_HEIGHT_UNITS);
