@@ -5,6 +5,7 @@ import {HALF} from "@jsengine/engine/math";
 import {UiOffset, UiText} from "@jsengine/engine/ui";
 import {Ink} from "../look/ink";
 import {BUTTON_INK, RAISED_BUTTON_INK} from "../look/uiNodes";
+import {readerLookOf} from "../look/readerLook";
 import {writeInto} from "../look/writeInto";
 import type {PageWorld} from "../page/pageWorlds";
 import {setShown} from "../shell/shellSize";
@@ -37,7 +38,8 @@ const STOPPED = "The example has stopped";
 const REASON_SEPARATOR = ": ";
 const TOO_SLOW = "it got too slow for this page";
 
-function scenePlanOf(world: World, {marker: {folder, scene, drawings}}: PageWorld): ScenePlan {
+function scenePlanOf(world: World, {marker: {folder, scene: boxedScene, drawings, pageScene}, isWholePage}: PageWorld): ScenePlan {
+    const scene = isWholePage ? pageScene : boxedScene;
     return {project: folder, startScene: scene === undefined ? undefined : SCENES_FOLDER + scene + SCENE_SUFFIX, drawings: drawingsSideBySide(world, drawings)};
 }
 
@@ -52,7 +54,9 @@ function stoppedText(problem: unknown): string {
 
 export class LiveWorld {
     public readonly sides: SideBySide | undefined;
+    public readonly isWholePage: boolean;
     public hasKeys = false;
+    public isPaused = false;
     private readonly _plan: ScenePlan;
     private readonly _values = new Map<string, LiveValue>();
     private readonly _valueList: LiveValue[] = [];
@@ -72,6 +76,8 @@ export class LiveWorld {
 
     public constructor(private readonly world: World, page: PageWorld, private readonly time: FrameTime) {
         this._plan = scenePlanOf(world, page);
+        this.isWholePage = page.isWholePage;
+        this.isPaused = page.isWholePage && readerLookOf(world).movesLess;
         this.sides = this._plan.drawings.length === 0 ? undefined : new SideBySide(this._plan.drawings.length);
     }
 
@@ -208,7 +214,7 @@ export class LiveWorld {
         const {_run: run} = this;
         if (run === undefined) return;
         this._conditions.isSeen = isSeen;
-        this._conditions.isHeld = movesLess && !this._isAwake && !this.canBeReset;
+        this._conditions.isHeld = this.isWholePage ? this.isPaused : movesLess && !this._isAwake && !this.canBeReset;
         run.update(this._conditions, this._valueList);
         if (run.hasStopped) {
             this.stopWith(run.problem);
@@ -261,7 +267,7 @@ export class LiveWorld {
         for (const {entity} of place.dividers) setShown(world, entity, isDrawn);
         setShown(world, place.reset, this.canBeReset);
         setShown(world, place.message, this._problem !== undefined);
-        writeInto(world, place.reset, Ink, this._problem === undefined ? BUTTON_INK : RAISED_BUTTON_INK);
+        writeInto(world, place.reset, Ink, this._problem === undefined && !this.isWholePage ? BUTTON_INK : RAISED_BUTTON_INK);
         if (this._problem !== undefined) writeInto(world, place.messageText, UiText, {text: this._problem});
         if (place.directions === undefined || this._takesDirections || this._run?.isReady !== true) return;
         this._takesDirections = DIRECTIONS.every(([action]) => this.keyOf(action) !== undefined);

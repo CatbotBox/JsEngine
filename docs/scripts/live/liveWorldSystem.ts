@@ -79,6 +79,7 @@ export class ReaderLiveWorldSystem extends ReaderSystem {
         sight.screensAway = rect === undefined ? Infinity : screensAwayOf(view, rect);
         sight.isSeen = isSeen;
         sight.mayStart = free > 0;
+        if (live.isWholePage) sight.screensAway = 0;
         const hadDirections = live.takesDirections;
         live.update(sight);
         if (!hadDirections && live.takesDirections) this.keepTextInPlace(live, view);
@@ -92,8 +93,8 @@ export class ReaderLiveWorldSystem extends ReaderSystem {
         scroll.scrollY += touchButtonRows + SIDES * touchPaddingRows;
     }
 
-    private isInView({place}: LiveWorld, view: Readonly<UiRect>): boolean {
+    private isInView({place, isWholePage}: LiveWorld, view: Readonly<UiRect>): boolean {
         const rect = place === undefined ? undefined : rectOf(this.world, place.surface);
-        return rect !== undefined && shownPartOf(view, rect) > 0;
+        return isWholePage || rect !== undefined && shownPartOf(view, rect) > 0;
     }
 }

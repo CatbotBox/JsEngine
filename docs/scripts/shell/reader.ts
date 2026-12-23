@@ -20,6 +20,7 @@ export interface ShownPage {
     readonly layout: ShellLayout;
     readonly scroller: Entity;
     readonly article: Entity;
+    readonly controls: Entity;
     readonly ring: Entity;
     readonly built: BuiltPage;
 }

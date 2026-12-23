@@ -4,19 +4,17 @@ import {MotionSystem} from "@jsengine/engine/motion";
 import {PrefabSpawner} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
+import {Field} from "./field";
+import {FreeGround, FreeGroundSystem} from "./freeGround";
 import {Wandering} from "./sheep";
 
 const RANDOM_SEED = 3;
 const MOST_MS_PER_TICK = 4;
+const OUT_OF_SIGHT = {x: -Infinity, y: -Infinity};
 
 export class Flock extends Component {
     public sheep: PrefabAsset | undefined = undefined;
     public size = 40;
-}
-
-export class Field extends Component {
-    public widthUnits = 72;
-    public heightUnits = 40;
 }
 
 export class FlockSizeSystem extends System {
@@ -27,6 +25,10 @@ export class FlockSizeSystem extends System {
         return BeforeTranslationSystemGroup;
     }
 
+    override updateAfter() {
+        return [FreeGroundSystem];
+    }
+
     onUpdate(): void {
         const found = this._flocks.tryGetSingleton({flock: Flock, field: Field});
         if (found?.flock.sheep === undefined) return;
@@ -35,13 +37,13 @@ export class FlockSizeSystem extends System {
         if (count > Math.max(0, size)) this.removeSheep(count - Math.max(0, size));
     }
 
-    private addSheep(sheep: PrefabAsset, {widthUnits, heightUnits}: Readonly<Field>, missing: number): void {
-        const commands = commandBufferOf(this.world), spawner = this.world.resources.get(PrefabSpawner);
+    private addSheep(sheep: PrefabAsset, {widthUnits, heightUnits, isOpen}: Readonly<Field>, missing: number): void {
+        const commands = commandBufferOf(this.world), spawner = this.world.resources.get(PrefabSpawner), ground = this.world.resources.get(FreeGround);
         const random = seededRandomOf(this.world, RANDOM_SEED), endMs = performance.now() + MOST_MS_PER_TICK;
         for (; missing > 0 && performance.now() < endMs; missing--) {
             const position = spawner.spawn(commands, sheep).rootComponent(LocalPosition);
-            position.x = (random.next() - HALF) * widthUnits;
-            position.y = (random.next() - HALF) * heightUnits;
+            if (isOpen) Object.assign(position, ground.somewhere(random) ?? OUT_OF_SIGHT);
+            else Object.assign(position, {x: (random.next() - HALF) * widthUnits, y: (random.next() - HALF) * heightUnits});
         }
     }
 
@@ -67,7 +69,7 @@ export class FieldEdgeSystem extends System {
 
     onUpdate(): void {
         const field = this._fields.tryGetSingleton({field: Field})?.field;
-        if (field === undefined) return;
+        if (field === undefined || field.isOpen) return;
         const farX = field.widthUnits * HALF, farY = field.heightUnits * HALF;
         this._sheep.stream({write: {position: LocalPosition}}).forEach(({position}) => {
             position.x = Math.max(-farX, Math.min(farX, position.x));

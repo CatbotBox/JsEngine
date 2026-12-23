@@ -1,0 +1,38 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "tuft",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Sprite": {
+          "image": {
+            "rows": [
+              "g g",
+              "ggg"
+            ],
+            "palette": [
+              {
+                "char": "g",
+                "rgb": "#8a78a8"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0.35
+        },
+        "LocalToWorld": {},
+        "Tuft": {}
+      }
+    }
+  ]
+}
