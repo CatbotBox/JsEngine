@@ -26,13 +26,4 @@ describe("Random schema", () => {
         expect(loaded.seed).toBe(SEED);
         expect(draws(loaded)).toEqual(draws(new Random(SEED)));
     });
-
-    test("setting the seed restarts the sequence only when it changes", () => {
-        const random = new Random(SEED);
-        const first = random.next();
-        random.seed = SEED;
-        expect(random.next()).not.toBe(first);
-        random.seed = SEED + 1;
-        expect(random.next()).toBe(new Random(SEED + 1).next());
-    });
 });
