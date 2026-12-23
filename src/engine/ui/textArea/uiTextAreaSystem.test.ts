@@ -3,7 +3,6 @@ import {FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fak
 import {MemoryUiHost} from "../../testing/memoryUiHost";
 import {componentOf, createUiTestWorld, CTRL, CTRL_SHIFT, fixedSize, focusOn, namedEvents, pointerAt, SHIFT, spawnRoot, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
-import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
@@ -37,7 +36,6 @@ function click(x: number, y: number, modifiers: Modifiers = NO_MODIFIERS): Input
 describe("UiTextArea", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
 
     function frame(...events: readonly InputEvent[]): string[] {
         stepWith(world, events);
@@ -69,7 +67,6 @@ describe("UiTextArea", () => {
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS, ...UI_TEXT_AREA_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
-        input = world.resources.getOrCreate(Input);
     });
 
     test("a text area edits through multi-line editing; Enter inserts a line break, Ctrl+Enter and leaving commit with a submit", () => {

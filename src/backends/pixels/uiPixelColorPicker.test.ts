@@ -3,7 +3,7 @@ import {DEFAULT_COLOR_MARKER_LIGHT} from "../../engine/ui";
 import type {UiContentBox} from "../../engine/ui/node/uiContentBox";
 import {OPEN_COLOR_PICKER_SYSTEMS, openPickerAt} from "../../engine/testing/uiColorPickerScene";
 import {offsetBy} from "../../engine/testing/uiWidgetScenes";
-import {boundsOf, rgbAt, rgbsIn} from "./testing/pixelFrames";
+import {rgbAt, rgbsIn} from "./testing/pixelFrames";
 import {PixelScene} from "./testing/pixelScene";
 
 const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;

@@ -43,11 +43,11 @@ import {
     SPOT_SHADOW_MIN_HALF_ANGLE,
     spotShadowTanHalfAngleOf,
 } from "./gpuShadowPass";
-import {SHADOW_CASTER_CULL_MODE, SHADOW_MAP_FORMAT} from "./gpuShadowPipelineCache";
+import {SHADOW_MAP_FORMAT} from "./gpuShadowPipelineCache";
 import {SHADOW_CASTER_SHADER_NAME, SHADOW_CASTER_UNIFORM_STRIDE_BYTES} from "./shaders/shadowCasterShader";
 import {DIRECTIONAL_SHADOW_MAPS_BINDING, FRAME_BIND_GROUP, POINT_SHADOW_MAPS_BINDING, SHADOWS_BINDING, SPOT_SHADOW_MAPS_BINDING} from "./shaders/basicLitShader";
 import {FakeGpuDevice} from "./testing/fakeGpuDevice";
-import type {FakeGpuBuffer, FakeGpuTexture, FakeGpuTextureView, FakeRenderPass} from "./testing/fakeGpuDevice";
+import type {FakeGpuBuffer, FakeGpuTextureView, FakeRenderPass} from "./testing/fakeGpuDevice";
 import {stepGpuWorld, createGpuTestWorld} from "./testing/gpuTestWorld";
 import {quad, meshWithLods} from "./testing/gpuTestMeshes";
 import type {GpuTestWorld} from "./testing/gpuTestWorld";

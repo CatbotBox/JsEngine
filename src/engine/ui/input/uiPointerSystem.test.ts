@@ -452,7 +452,6 @@ describe("UiPointerSystem and the Input claim", () => {
 describe("UiPointerSystem pointer shapes", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let host: MemoryUiHost;
 
     function frame(...events: InputEvent[]): void {
@@ -465,7 +464,6 @@ describe("UiPointerSystem pointer shapes", () => {
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([UiPointerSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
-        input = world.resources.getOrCreate(Input);
         host = new MemoryUiHost();
         world.resources.insert(new UiHost(host));
         const button = entityManager.createEntity("button", [...placed([0, 0, 5, 2]), filled(), interactable({click: true})]);

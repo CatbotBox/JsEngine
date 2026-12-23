@@ -9,7 +9,6 @@ import {createSystems} from "../core/createSystems";
 import {Vec, Vec2} from "../math/types/vec";
 import {GamepadAxis, GamepadAxisDirection, GamepadStick} from "./gamepadAxis";
 import {GamepadButton} from "./gamepadButton";
-import {GamepadInputSystem} from "./gamepadInputSystem";
 import {ANY_PAD, Gamepads} from "./gamepads";
 import {GamepadLayout, GamepadLayoutAxis, GamepadLayoutButton, GamepadLayouts} from "./gamepadLayouts";
 import {GamepadSettings} from "./gamepadSettings";

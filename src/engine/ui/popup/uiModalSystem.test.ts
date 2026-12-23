@@ -31,7 +31,6 @@ import {UI_POPUP_SORT_ORDER} from "./uiPopup";
 import {UI_POPUP_SYSTEMS} from "./uiPopupDismissSystem";
 import {UiRect} from "../node/uiRect";
 import {UiShortcut} from "../input/uiShortcut";
-import {UiSize} from "../node/uiSize";
 import {UiSortOrder} from "../node/uiSortOrder";
 import {UiTextField} from "../textField/uiTextField";
 import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";

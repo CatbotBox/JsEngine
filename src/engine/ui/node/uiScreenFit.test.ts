@@ -9,7 +9,6 @@ import {UiDisplaySettings} from "./uiDisplaySettings";
 import {UiLayoutHooks} from "./uiLayoutHooks";
 import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UiRect} from "./uiRect";
-import {UiScale} from "./uiScale";
 import {DEFAULT_REFERENCE_COLUMNS, DEFAULT_REFERENCE_ROWS, DEFAULT_UI_SCALE_STEP, fittedUiScale, UiScreenFit} from "./uiScreenFit";
 import type {UiScreenFitSizes} from "./uiScreenFit";
 import {UiScreenFitSystem} from "./uiScreenFitSystem";
