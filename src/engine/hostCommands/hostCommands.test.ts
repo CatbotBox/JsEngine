@@ -58,14 +58,17 @@ describe("HostCommands", () => {
         expect(player.batchCount).toBe(2);
     });
 
-    test("the reader gives a record's payload and refuses a field it does not have", () => {
+    test("the reader gives a record's channel and payload, and refuses a field it does not have", () => {
         const {commands, player} = recorded();
-        commands.beginRecord(commands.channel(AUDIO), PLAY);
+        commands.channel(RUMBLE);
+        const audio = commands.channel(AUDIO);
+        commands.beginRecord(audio, PLAY);
         commands.pushPayload(new Uint8Array([1, 2, 3]).buffer);
         commands.playBack();
         const reader = new HostCommandReader();
         reader.reset(player.batches[0]);
         reader.next();
+        expect([reader.channelIndex, reader.channel]).toEqual([audio, AUDIO]);
         expect([...new Uint8Array(reader.payload(0))]).toEqual([1, 2, 3]);
         expect(() => reader.field(1)).toThrow("1 fields");
     });

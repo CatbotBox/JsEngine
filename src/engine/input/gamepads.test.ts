@@ -6,7 +6,7 @@ import {System} from "../core/system";
 import {RootSystemGroup} from "../core/rootSystemGroup";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {createSystems} from "../core/createSystems";
-import {Vec2} from "../math/types/vec";
+import {Vec, Vec2} from "../math/types/vec";
 import {GamepadAxis, GamepadAxisDirection, GamepadStick} from "./gamepadAxis";
 import {GamepadButton} from "./gamepadButton";
 import {GamepadInputSystem} from "./gamepadInputSystem";
@@ -255,6 +255,15 @@ describe("Gamepads deadzones", () => {
             expect([name, pads.axis(PAD_0, GamepadAxis.RightX), pads.axis(PAD_0, GamepadAxis.RightY), pads.rawAxis(PAD_0, GamepadAxis.RightX)]).toEqual([name, x, y, rawX]);
             expect(x).toBeCloseTo(magnitude * rawX / Math.hypot(rawX, rawY), DIGITS);
             expect(y).toBeCloseTo(magnitude * rawY / Math.hypot(rawX, rawY), DIGITS);
+        }
+    });
+
+    test("a stick at rest or without a pad overwrites the vector it is read into", () => {
+        const {pads} = new PadFrames().next(connected(PAD_0));
+        for (const pad of [PAD_0, PAD_1, ANY_PAD]) {
+            const out = Vec2.alloc(1, 1);
+            pads.stickInto(out, pad, GamepadStick.Left);
+            expect([pad, Vec.toArray(out)]).toEqual([pad, [0, 0]]);
         }
     });
 

@@ -1,5 +1,6 @@
 ﻿import {describe, expect, test} from "../../testing/harness";
 import {asFloat32Array, fromFloat32Array, Vec, Vec3} from "./vec";
+import {Dice} from "../../testing/dice";
 import {AABB, AABB_STRIDE} from "../../datatypes/aabb";
 import {LocalToWorld} from "../../translation/localToWorld";
 import {Quaternions} from "../quaternions";
@@ -140,6 +141,18 @@ describe("LocalToWorld after the Vec rework", () => {
         l2w.setTRS(Vec.alloc3(0, 0, 0), Vec.alloc4(0, 0, 0, 1), Vec.alloc3(2, 2, 2));
         l2w.mul(m);
         expect(Vec.toArray(l2w.matrix)).toEqual(Vec.toArray(LocalToWorld.fromTRS(Vec.alloc<16>(16), Vec.alloc3(1, 2, 3), Vec.alloc4(0, 0, 0, 1), Vec.alloc3(2, 2, 2))));
+    });
+
+    test("mul multiplies any two matrices, also into one of them", () => {
+        const dice = new Dice(5), random = () => Array.from({length: 16}, () => dice.signedUpTo(9));
+        const a = random(), b = random();
+        const product = Array.from({length: 16}, (_, at) => {
+            const row = at % 4, column = at - row;
+            return [0, 1, 2, 3].reduce((sum, i) => sum + a[i * 4 + row] * b[column + i], 0);
+        });
+        const left = Vec.of<16>(a), right = Vec.of<16>(b);
+        expect(Vec.toArray(LocalToWorld.mul(left, right))).toEqual(product);
+        expect(Vec.toArray(LocalToWorld.mul(left, right, right))).toEqual(product);
     });
 
     test("transformPoint turns, scales and moves; transformDirection does not move", () => {

@@ -359,6 +359,15 @@ describe("GhostReceiveSystem", () => {
         expect(server.player.client.state).toBe(NetworkClientState.Connected);
     });
 
+    test("a ghost whose states carry a single component is sampled every snapshot too", () => {
+        const server = new ScriptedServer();
+        const stateAt = (x: number): SnapshotContent => ({states: [{id: DRONE_ID, position: [x, 0, 0]}]});
+        server.send(snapshotBody(FIRST_TICK, {prefabs: [DRONE_PREFAB_PATH], spawned: [{id: DRONE_ID, prefabIndex: DRONE_PREFAB}], ...stateAt(X_A)}));
+        server.send(snapshotBody(SECOND_TICK, stateAt(X_B)));
+        const samples = server.ghosts.ghostWithId(DRONE_ID)!.samples!;
+        expect([samples.count, slotAt(samples, samples.sampleAt(0), LocalPosition)]).toEqual([2, X_B]);
+    });
+
     test("a ghost whose prefab could not load still follows its deltas, so later deltas apply to the right values", () => {
         const server = new ScriptedServer();
         consoleMessagesDuring("error", () => server.send(snapshotBody(FIRST_TICK, {

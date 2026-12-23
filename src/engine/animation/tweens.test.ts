@@ -144,7 +144,8 @@ for (const {tween, curve, target, systems, current, halfway, end, start, values,
         test("goes from the value at the end of its delay to exactly its target, then leaves", () => {
             const world = worldWith(systems);
             const entity = world.entityManager.createEntity("e", [new target()]);
-            start(world.entityManager, entity, {delayMs: HALF_MS});
+            const started = start(world.entityManager, entity, {delayMs: HALF_MS});
+            expect([started instanceof tween, started.durationMs]).toEqual([true, DURATION_MS]);
             world.step(QUARTER_MS);
             place(world, entity);
             world.step(QUARTER_MS);
