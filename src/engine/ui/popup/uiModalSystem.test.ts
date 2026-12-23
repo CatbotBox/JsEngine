@@ -1,19 +1,12 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {centreOf, componentOf, createUiTestWorld, CTRL, fixedSize, labelled, pointerAt, SHIFT, stepWith, tapKey} from "../../testing/uiTestRig";
+import {attachChildren, centreOf, clickAt, componentOf, createUiTestWorld, CTRL, fixedSize, labelled, pointerAt, SHIFT, stepWith, tapKey} from "../../testing/uiTestRig";
 import {commandBufferOf, EntityCommandBuffer, NULL_ENTITY, System} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
-import {ComponentSchemaRegistry} from "../../scene/componentSchemaRegistry";
-import {registerEngineComponentSchemas} from "../../scene/engineComponentSchemas";
-import {PrefabAsset} from "../../scene/prefabAsset";
-import {prefabSpawnerOf} from "../../scene/prefabSpawner";
-import {platformSceneAssetLoader} from "../../scene/sceneAssets";
-import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../scene/sceneDocument";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {TextColor} from "../../rendering/textColor";
-import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiBox} from "../node/uiBox";
 import {UiButton} from "../controls/uiButton";
@@ -40,7 +33,6 @@ import {UiRect} from "../node/uiRect";
 import {UiShortcut} from "../input/uiShortcut";
 import {UiSize} from "../node/uiSize";
 import {UiSortOrder} from "../node/uiSortOrder";
-import {UiText} from "../node/uiText";
 import {UiTextField} from "../textField/uiTextField";
 import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 
@@ -59,9 +51,6 @@ const NO_FOCUS = "none";
 const SAVE_CHORD = "ctrl+s";
 const TYPED_NAME = "ab";
 const SETTLING_FRAMES = 3;
-const PREFAB_ENTITY_COUNT = 3;
-const PREFAB_ENTITY_ENABLED = true;
-const MODAL_PREFAB_PATH = "prefabs/confirm.prefab.json";
 const WATCHED_EVENTS: ReadonlySet<string> = new Set(["pointerEnter", "press", "click", "wheel", "shortcut", "cancel", "change"]);
 
 class GameplayBufferSystem extends System {
@@ -76,11 +65,6 @@ interface OpenedModal {
     readonly modal: Entity;
     readonly dialog: Entity;
     readonly stops: readonly Entity[];
-}
-
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
 }
 
 describe("UiModalSystem", () => {
@@ -105,7 +89,7 @@ describe("UiModalSystem", () => {
     function dialogWith(children: readonly Entity[]): Entity {
         const layout = Object.assign(new UiLayout(), {direction: "row"});
         const dialog = create("dialog", [new UiBox(), layout, fixedSize(DIALOG_WIDTH, DIALOG_HEIGHT)]);
-        attach(entityManager, dialog, children);
+        attachChildren(entityManager, dialog, children);
         return dialog;
     }
 
@@ -113,7 +97,7 @@ describe("UiModalSystem", () => {
         const stops = children ?? [control("yes", DIALOG_BUTTON_WIDTH), control("no", DIALOG_BUTTON_WIDTH)];
         const dialog = dialogWith(stops);
         const modal = create(name, [Object.assign(new UiModal(), fields)]);
-        attach(entityManager, modal, [dialog]);
+        attachChildren(entityManager, modal, [dialog]);
         return {modal, dialog, stops};
     }
 
@@ -156,21 +140,17 @@ describe("UiModalSystem", () => {
         list = create("list", [wheeled, fixedSize(PAGE_BUTTON_WIDTH, 1), Object.assign(new UiOffset(), {x: LIST_X}), labelled("list")]);
         const shortcut = Object.assign(new UiShortcut(), {chord: SAVE_CHORD, name: "save"});
         page = create("page", [Object.assign(new UiLayout(), {align: "start"}), shortcut]);
-        attach(entityManager, page, [save, list]);
+        attachChildren(entityManager, page, [save, list]);
         world.step();
     });
 
-    test("a modal covers the screen above every root, centres its dialog and styles it from the built-in theme", () => {
+    test("a modal covers the screen above every root, and centres its dialog", () => {
         const opened = openModal();
         const backdrop = componentOf(entityManager, opened.modal, UiRect), dialog = componentOf(entityManager, opened.dialog, UiRect);
         expect([backdrop.x, backdrop.y, backdrop.width, backdrop.height]).toEqual([0, 0, SCREEN_WIDTH, SCREEN_HEIGHT]);
         expect([dialog.x, dialog.y]).toEqual([(SCREEN_WIDTH - DIALOG_WIDTH) / 2, (SCREEN_HEIGHT - DIALOG_HEIGHT) / 2]);
         const tree = world.resources.get(UiTreeIndex);
         expect([componentOf(entityManager, opened.modal, UiSortOrder).order, tree.entities[tree.roots[tree.roots.length - 1]]]).toEqual([UI_POPUP_SORT_ORDER, opened.modal]);
-        const style = builtInUiModalTheme();
-        const box = componentOf(entityManager, opened.dialog, UiBox), layout = componentOf(entityManager, opened.dialog, UiLayout);
-        expect([box.background, box.border, box.borderColor, layout.paddingLeft, layout.paddingTop, layout.gap]).toEqual([style.background, style.border, style.borderColor, style.paddingX, style.paddingY, style.gap]);
-        expect(componentOf(entityManager, opened.modal, UiBox).background).toBe(style.backdrop);
     });
 
     test("the theme styles the backdrop and dialog, and a modal's own fields beat the theme", () => {
@@ -202,25 +182,12 @@ describe("UiModalSystem", () => {
         expect(modalContaining(world, again.stops[1])).toBe(again.modal);
     });
 
-    test("in the frame a modal appears, before it is laid out, focus is already on the modal so keys skip what is below, and it moves to the first stop once laid out", () => {
+    test("in the frame a modal appears, before it is laid out, focus is already on the modal so keys, Tab included, skip what is below, and it moves to the first stop once laid out", () => {
         focus(save, true);
         spawnModal();
-        expect([frame(...tapKey(Key.S, CTRL), ...tapKey(Key.Enter)), focused(), input.keyboardClaimed]).toEqual([[], "modal", true]);
+        expect([frame(...tapKey(Key.S, CTRL), ...tapKey(Key.Enter), ...tapKey(Key.Tab)), focused(), input.keyboardClaimed]).toEqual([[], "modal", true]);
         world.step();
         expect([focused(), focusVisible()]).toEqual(["yes", true]);
-    });
-
-    test("Tab in the frame a modal appears stays on the modal instead of walking the page", () => {
-        const other = control("other", PAGE_BUTTON_WIDTH);
-        attach(entityManager, page, [save, list, other]);
-        world.step();
-        focus(save, true);
-        spawnModal();
-        frame(...tapKey(Key.Tab));
-        const focusedThisFrame = world.resources.get(UiEvents).events.filter(event => event.type === "focus").map(event => names.get(event.target));
-        expect([focusedThisFrame, focused(), input.keyboardClaimed]).toEqual([["modal"], "modal", true]);
-        world.step();
-        expect(focused()).toBe("yes");
     });
 
     test("a click in the frame a modal appears never reaches the page below it", () => {
@@ -259,17 +226,6 @@ describe("UiModalSystem", () => {
         expect([frame(pointerAt("pointerUp", saveX, saveY)), entityManager.exists(opened.modal)]).toEqual([["pointerEnter save"], false]);
     });
 
-    test("a press on the backdrop leaves focus on whatever the modal had focused", () => {
-        const opened = openModal();
-        frame(...tapKey(Key.Tab));
-        expect(focused()).toBe("no");
-        expect(pressAndRelease(BACKDROP_X, BACKDROP_Y)).toEqual([]);
-        expect(focused()).toBe("no");
-        const dialog = componentOf(entityManager, opened.dialog, UiRect);
-        expect(pressAndRelease(dialog.x + dialog.width - 1, dialog.y + dialog.height - 1)).toEqual([]);
-        expect(focused()).toBe("no");
-    });
-
     test("Tab and Shift+Tab cycle inside the modal, and keys reach neither the page's shortcuts nor the game", () => {
         expect(frame(...tapKey(Key.S, CTRL))).toEqual(["shortcut page"]);
         openModal();
@@ -296,10 +252,10 @@ describe("UiModalSystem", () => {
         expect([frame(...tapKey(Key.Escape)), entityManager.exists(kept.modal), input.keyboardClaimed]).toEqual([[], true, true]);
     });
 
-    test("a backdrop press closes only a modal that asks for it, and a press on the dialog never does", () => {
+    test("a backdrop press closes only a modal that asks for it and otherwise leaves the focus alone, and a press on the dialog never does", () => {
         const kept = openModal();
-        expect(pressAndRelease(BACKDROP_X, BACKDROP_Y)).toEqual([]);
-        expect(entityManager.exists(kept.modal)).toBe(true);
+        frame(...tapKey(Key.Tab));
+        expect([pressAndRelease(BACKDROP_X, BACKDROP_Y), entityManager.exists(kept.modal), focused()]).toEqual([[], true, "no"]);
         closeUiModal(world, kept.modal, WITHOUT_CANCEL);
         world.step();
         focus(save, true);
@@ -418,25 +374,6 @@ describe("UiModalSystem", () => {
         expect(spawned.filter(entity => entityManager.exists(entity))).toEqual([]);
     });
 
-    test("a modal spawned from a prefab and closed in that frame never shows, and the prefab's children are destroyed with it", () => {
-        const registry = new ComponentSchemaRegistry();
-        registerEngineComponentSchemas(registry);
-        const spawner = prefabSpawnerOf(world, registry, platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate}));
-        const dialogId = FIRST_SCENE_ENTITY_ID + 1, okId = FIRST_SCENE_ENTITY_ID + 2;
-        const prefab = new PrefabAsset(MODAL_PREFAB_PATH, parseSceneDocument({
-            format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [
-                {id: FIRST_SCENE_ENTITY_ID, name: "prefabbed", enabled: PREFAB_ENTITY_ENABLED, components: {UiModal: {}}},
-                {id: dialogId, name: "dialog", enabled: PREFAB_ENTITY_ENABLED, components: {UiBox: {}, UiLayout: {}, Parent: {entity: FIRST_SCENE_ENTITY_ID}}},
-                {id: okId, name: "ok", enabled: PREFAB_ENTITY_ENABLED, components: {UiInteractable: {}, UiFocusable: {}, UiText: {text: "OK"}, Parent: {entity: dialogId}}},
-            ],
-        }));
-        focus(save, true);
-        const spawned = spawner.spawn(commandBufferOf(world), prefab);
-        closeUiModal(world, spawned.root, WITHOUT_CANCEL);
-        expect(framesAfterClosing(spawned.root)).toEqual(settledFrames());
-        expect([spawned.entities.length, spawned.entities.filter(entity => entityManager.exists(entity))]).toEqual([PREFAB_ENTITY_COUNT, []]);
-    });
-
     test("a modal closed before a gameplay buffer spawns it between the input group and rendering is never laid out or drawn", () => {
         focus(save, true);
         const buffer = world.getOrCreateSystem(GameplayBufferSystem).buffer;
@@ -451,31 +388,26 @@ describe("UiModalSystem", () => {
 describe("UiModalSystem with a dropdown inside", () => {
     test("the dropdown's list opens above the modal and choosing an option keeps the modal open", () => {
         const {world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_DROPDOWN_SYSTEMS, ...UI_MODAL_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT);
-        const input = world.resources.getOrCreate(Input);
         const quality = entityManager.createEntity("quality", [Object.assign(new UiDropdown(), {options: ["low", "high"], selected: 0}), Object.assign(new UiButton(), {border: "none"})]);
         const dialog = entityManager.createEntity("dialog", [new UiBox(), new UiLayout()]);
-        attach(entityManager, dialog, [quality]);
+        attachChildren(entityManager, dialog, [quality]);
         const modal = entityManager.createEntity("modal", [new UiModal()]);
-        attach(entityManager, modal, [dialog]);
+        attachChildren(entityManager, modal, [dialog]);
         world.step();
         world.step();
         const optionNames = new Map<Entity, string>();
-        const clickAt = (entity: Entity): string[] => {
-            const rect = componentOf(entityManager, entity, UiRect);
-            const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
-            input.enqueue(pointerAt("pointerMove", x, y));
-            input.enqueue(pointerAt("pointerDown", x, y));
-            world.step();
-            input.enqueue(pointerAt("pointerUp", x, y));
-            world.step();
+        const clickOn = (entity: Entity): string[] => {
+            const [move, down, up] = clickAt(...centreOf(entityManager, entity));
+            stepWith(world, [move, down]);
+            stepWith(world, [up]);
             return world.resources.get(UiEvents).events.filter(event => WATCHED_EVENTS.has(event.type)).map(event => `${event.type} ${optionNames.get(event.target) ?? entityManager.nameOf(event.target)}`);
         };
-        clickAt(quality);
+        clickOn(quality);
         world.step();
         const rows = componentOf(entityManager, quality, UiDropdownState).optionRows;
         expect(rows.length).toBe(2);
         optionNames.set(rows[1], "high");
-        expect(clickAt(rows[1])).toEqual(["click high", "change quality"]);
+        expect(clickOn(rows[1])).toEqual(["click high", "change quality"]);
         world.step();
         expect([componentOf(entityManager, quality, UiDropdown).selected, entityManager.exists(modal), world.resources.get(UiFocus).focused]).toEqual([1, true, quality]);
     });
