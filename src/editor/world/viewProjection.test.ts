@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {identityMat4, orthographicWorldToScreen, perspectiveWorldToScreen} from "../world/viewMath";
+import {identityMat4, orthographicWorldToScreen, perspectiveWorldToScreen} from "./viewMath";
 import {
     amountAlongScreenAxis,
     distanceToSegmentPx,

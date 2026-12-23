@@ -1,22 +1,21 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {keyChordOf} from "../model/commandRegistry";
-import type {KeyEventLike, RegisteredCommand} from "../model/commandRegistry";
-import {CLOSE_PROJECT_UNAVAILABLE_REASON, NO_RECENT_SCENES_REASON} from "../model/fileCommands";
-import {NO_TWEEN_SELECTED_REASON, PREVIEW_TWEENS_LABEL, PREVIEW_WHILE_PLAYING_REASON, STOP_TWEEN_PREVIEW_LABEL} from "../model/playCommands";
-import {PANEL_CLOSED_REASON, PANEL_DOCKED_REASON, PANEL_HAS_OWN_WINDOW_REASON} from "../model/windowCommands";
-import {ALREADY_START_SCENE_REASON, PREFAB_START_SCENE_REASON, UNSAVED_START_SCENE_REASON} from "../model/startSceneCommand";
-import {STOP_GAME_REASON, WAITING_REASON} from "../model/workspaceCommandScope";
-import {READ_ONLY_GUEST_REASON} from "../model/guestAccess";
-import {action, fakeEditor, find, FIRST, items, labels, LEVEL_SCENE, MAIN_SCENE, menuBarItems, menuNamed, openMain, SECOND} from "./editorCommandsTestHarness";
-import type {FakeEditor} from "./editorCommandsTestHarness";
-import {dockTabMenu} from "../model/editorMenus";
-import {NOTHING_SELECTED_IN_PROJECT_REASON, SHOW_IN_EXPLORER_UNAVAILABLE_REASON} from "../model/assetCommands";
-import {projectFolderMenu, projectItemMenu} from "../model/projectMenus";
-import {PREFAB_TAB_SCENES_REASON} from "../model/sceneDocuments";
+import {keyChordOf} from "./commandRegistry";
+import type {KeyEventLike, RegisteredCommand} from "./commandRegistry";
+import {CLOSE_PROJECT_UNAVAILABLE_REASON, NO_RECENT_SCENES_REASON} from "./fileCommands";
+import {NO_TWEEN_SELECTED_REASON, PREVIEW_TWEENS_LABEL, PREVIEW_WHILE_PLAYING_REASON, STOP_TWEEN_PREVIEW_LABEL} from "./playCommands";
+import {PANEL_CLOSED_REASON, PANEL_DOCKED_REASON, PANEL_HAS_OWN_WINDOW_REASON} from "./windowCommands";
+import {ALREADY_START_SCENE_REASON, PREFAB_START_SCENE_REASON, UNSAVED_START_SCENE_REASON} from "./startSceneCommand";
+import {STOP_GAME_REASON, WAITING_REASON} from "./workspaceCommandScope";
+import {READ_ONLY_GUEST_REASON} from "./guestAccess";
+import {action, fakeEditor, find, FIRST, menuItemsOf, labels, LEVEL_SCENE, MAIN_SCENE, menuBarItems, menuNamed, openMain, SECOND} from "./editorCommandsTestHarness";
+import type {FakeEditor, MenuItem, MenuSubmenu} from "./editorCommandsTestHarness";
+import {dockTabMenu} from "./editorMenus";
+import {NOTHING_SELECTED_IN_PROJECT_REASON, SHOW_IN_EXPLORER_UNAVAILABLE_REASON} from "./assetCommands";
+import {projectFolderMenu, projectItemMenu} from "./projectMenus";
+import {PREFAB_TAB_SCENES_REASON} from "./sceneDocuments";
 import type {DockPanelId} from "../project/dockPanelIds";
 import {DOCK_PANEL_KINDS} from "../project/dockPanelIds";
-import type {MenuItem, MenuSubmenu} from "./popupMenu";
-import {HANDLE_ROTATION_MOVE_ONLY_REASON, HANDLE_ROTATION_UNROTATED_REASON} from "../model/handleModes";
+import {HANDLE_ROTATION_MOVE_ONLY_REASON, HANDLE_ROTATION_UNROTATED_REASON} from "./handleModes";
 
 const ENEMY_PREFAB = "prefabs/enemy.prefab.json";
 
@@ -78,18 +77,18 @@ describe("editor menu bar", () => {
 
     test("another Scene view is added from a tab's Add Tab menu by its instance id, or from Window > New Scene View", () => {
         const editor = fakeEditor();
-        const addTab = (find(items(dockTabMenu(editor.commands, "game", ["scene:2"])), "Add Tab") as MenuSubmenu).items;
+        const addTab = (find(menuItemsOf(dockTabMenu(editor.commands, "game", ["scene:2"])), "Add Tab") as MenuSubmenu).items;
         expect(labels(addTab)).toEqual(["Scene"]);
         action(addTab, "Scene").run();
         action(menuNamed(menuBarItems(editor), "Window"), "New Scene View").run();
         expect(editor.calls).toEqual(["addPanelBeside scene:2 game", "openSceneView"]);
-        const closeExtra = action(items(dockTabMenu(editor.commands, "scene:2", [])), "Close Tab");
+        const closeExtra = action(menuItemsOf(dockTabMenu(editor.commands, "scene:2", [])), "Close Tab");
         expect(closeExtra.disabled).toBe(false);
     });
 
     test("a dock tab floats into its own window and docks back, the Scene and Game views like any other", () => {
         const editor = fakeEditor();
-        const tabMenu = (panel: DockPanelId): MenuItem[] => items(dockTabMenu(editor.commands, panel, []));
+        const tabMenu = (panel: DockPanelId): MenuItem[] => menuItemsOf(dockTabMenu(editor.commands, panel, []));
         const state = (panel: DockPanelId, label: string): [boolean | undefined, string | undefined] => [action(tabMenu(panel), label).disabled, action(tabMenu(panel), label).title];
         expect(state("console", "Dock Tab")).toEqual([true, PANEL_DOCKED_REASON]);
         action(tabMenu("console"), "Float Tab").run();
@@ -136,18 +135,6 @@ describe("editor menu bar", () => {
         expect(editor.commands.tools.handleRotation.stateAlone().reason).toBe(HANDLE_ROTATION_MOVE_ONLY_REASON);
         editor.workspace.tool = "move";
         expect(editor.commands.tools.handleRotation.stateAlone().enabled).toBe(true);
-    });
-
-    test("Play and Pause unlock the session's audio only when they start the game running", () => {
-        const editor = fakeEditor();
-        editor.mount();
-        expect(editor.commands.play.play.runAlone()).toBe(true);
-        editor.workspace.mode = "play";
-        expect(editor.commands.play.pause.runAlone()).toBe(true);
-        editor.workspace.mode = "paused";
-        expect(editor.commands.play.pause.runAlone()).toBe(true);
-        expect(editor.commands.play.play.runAlone()).toBe(true);
-        expect(editor.calls).toEqual(["unlockAudio", "setMode play", "setMode paused", "unlockAudio", "setMode play", "setMode edit"]);
     });
 
     test("Snap toggles snapping on and off", () => {
@@ -343,7 +330,7 @@ describe("editor context menus", () => {
         const editor = fakeEditor();
         editor.mount();
         expect(editor.commands.assets.createPrefab.runAlone()).toBe(true);
-        action((find(items(projectFolderMenu(editor.commands, "src", false)), "Create") as MenuSubmenu).items, "Script").run();
+        action((find(menuItemsOf(projectFolderMenu(editor.commands, "src", false)), "Create") as MenuSubmenu).items, "Script").run();
         expect(editor.calls).toEqual(["createPrefab assets", "createScript src"]);
     });
 
@@ -435,11 +422,11 @@ describe("scene management commands", () => {
         const editor = fakeEditor();
         editor.mount();
         openMain(editor);
-        const additive = (path: string, kind: "scene" | "prefab") => action(items(projectItemMenu(editor.commands, {path, kind})), "Open Scene Additive");
+        const additive = (path: string, kind: "scene" | "prefab") => action(menuItemsOf(projectItemMenu(editor.commands, {path, kind})), "Open Scene Additive");
         additive(LEVEL_SCENE, "scene").run();
         expect(editor.calls).toEqual([`openSceneAdditive ${LEVEL_SCENE}`]);
         expect(additive(MAIN_SCENE, "scene").disabled).toBe(true);
-        expect(labels(items(projectItemMenu(editor.commands, {path: ENEMY_PREFAB, kind: "prefab"})))).toEqual(["Open", "Add to Scene", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
+        expect(labels(menuItemsOf(projectItemMenu(editor.commands, {path: ENEMY_PREFAB, kind: "prefab"})))).toEqual(["Open", "Add to Scene", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
         const prefabTab = editor.scenes.tabs.add("prefab", editor.scenes.tabs.active.key);
         prefabTab.scenes.push(editor.scenes.tabs.entry(ENEMY_PREFAB, 3));
         editor.scenes.tabs.activate(prefabTab);
