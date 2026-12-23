@@ -63,14 +63,14 @@ demo/tanks web pixels page: 71 modules, 78024 bytes minified
 demo/tanks web pixels worker: 860 modules, 1031335 bytes minified
 demo/tanks web gpu page: 72 modules, 78515 bytes minified
 demo/tanks web gpu worker: 916 modules, 1125299 bytes minified
-src/editor/app terminal cells main: 1517 modules, 1944232 bytes minified
+src/editor/app terminal cells main: 1522 modules, 1953775 bytes minified
 src/editor/app web all bootstrap: 5 modules, 1840 bytes minified
 src/editor/app web cells page: 56 modules, 59817 bytes minified
-src/editor/app web cells worker: 1516 modules, 1941030 bytes minified
+src/editor/app web cells worker: 1521 modules, 1950576 bytes minified
 src/editor/app web pixels page: 58 modules, 54338 bytes minified
-src/editor/app web pixels worker: 1531 modules, 1957777 bytes minified
+src/editor/app web pixels worker: 1536 modules, 1967324 bytes minified
 src/editor/app web gpu page: 60 modules, 54989 bytes minified
-src/editor/app web gpu worker: 1574 modules, 2034905 bytes minified
+src/editor/app web gpu worker: 1579 modules, 2044449 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -1069,6 +1069,7 @@ src/editor/app web gpu worker: 1574 modules, 2034905 bytes minified
   src/editor/app/scripts/buildWindowModal.ts: 65,68,70,72
   src/editor/app/scripts/cellsAppLook.ts: 65,68,70,72
   src/editor/app/scripts/cellsBlueprintLook.ts: 65,68,70,72
+  src/editor/app/scripts/changedDocuments.ts: 65,68,70,72
   src/editor/app/scripts/chevron.ts: 65,68,70,72
   src/editor/app/scripts/choiceDrawers.ts: 65,68,70,72
   src/editor/app/scripts/choicePrompt.ts: 65,68,70,72
@@ -1484,6 +1485,7 @@ src/editor/app web gpu worker: 1574 modules, 2034905 bytes minified
   src/editor/model/fileConflicts.ts: 65,68,70,72
   src/editor/model/fileContents.ts: 65,68,70,72
   src/editor/model/fileFacts.ts: 65,68,70,72
+  src/editor/model/fileMoveQuestion.ts: 65,68,70,72
   src/editor/model/fileTypeIconTexts.ts: 65,68,70,72
   src/editor/model/fileTypeIcons.ts: 65,68,70,72
   src/editor/model/fileTypePictures.ts: 65,68,70,72
@@ -1671,6 +1673,7 @@ src/editor/app web gpu worker: 1574 modules, 2034905 bytes minified
   src/editor/model/undoCommands.ts: 65,68,70,72
   src/editor/model/undoHistoryRows.ts: 65,68,70,72
   src/editor/model/undoStack.ts: 65,68,70,72
+  src/editor/model/unsavedPathUses.ts: 65,68,70,72
   src/editor/model/vectorFieldValues.ts: 65,68,70,72
   src/editor/model/viewCommands.ts: 65,68,70,72
   src/editor/model/viewProjection.ts: 65,68,70,72
@@ -1696,7 +1699,9 @@ src/editor/app web gpu worker: 1574 modules, 2034905 bytes minified
   src/editor/project/httpProjectFileSystem.ts: 65,68,70,72
   src/editor/project/networkPlaySettings.ts: 65,68,70,72
   src/editor/project/newProjectTemplates.ts: 65,68,70,72
+  src/editor/project/projectFileMoves.ts: 65,68,70,72
   src/editor/project/projectFileServing.ts: 65,68,70,72
+  src/editor/project/projectFileUses.ts: 65,68,70,72
   src/editor/project/projectFileVersions.ts: 65,68,70,72
   src/editor/project/projectFilesProtocol.ts: 65,68,70,72
   src/editor/project/projectListingChanges.ts: 65,68,70,72
