@@ -48,6 +48,7 @@ export {UiToggleSystem, UI_TOGGLE_SYSTEMS} from "./controls/uiToggleSystem";
 export {UiToggleLookSystem} from "./controls/uiToggleLookSystem";
 export {
     clampedNumber,
+    decimalsOf,
     DEFAULT_NUMBER_MAX,
     formattedNumber,
     fractionOfRange,

@@ -1,9 +1,9 @@
 import {app, BrowserWindow, crashReporter, dialog, Menu, protocol, screen, session, shell} from "electron";
-import type {Details, GPUFeatureStatus, NativeImage} from "electron";
+import type {Details, GPUFeatureStatus} from "electron";
 import {existsSync, mkdtempSync, readdirSync, readFileSync, rmSync} from "fs";
-import {access, mkdtemp, readdir, readFile, rm, stat, writeFile} from "fs/promises";
+import {readFile, writeFile} from "fs/promises";
 import {tmpdir} from "os";
-import {isAbsolute, join, relative, sep} from "path";
+import {join} from "path";
 import {contentTypeOf, distFileFor, ISOLATION_HEADERS, respondToSaveData} from "../../hosts/desktop";
 import {isDesktopSaveDataPath} from "../../engine/saveData";
 import {DESKTOP_FULLSCREEN_PATH} from "../../engine/hostWindow";
@@ -28,18 +28,8 @@ import {
 } from "./projectSharing";
 import type {ProjectSharingSettings, ShareTlsFiles} from "./projectSharing";
 import {locateBun} from "./projectToolchain";
-import {renderBackendMatches, requestedRenderBackend} from "./smokeBackend";
-import {editorSmokeFlows, recoverEditor} from "./editorSmokeFlows";
-import {runSmokeFlows, selectFlows, smokeFlowsPassed} from "./smokeFlowRunner";
-import type {SmokeFile, SmokeFlow, SmokeFlowResult, SmokeHost, SmokeRegion, SmokeViewport} from "./smokeFlows";
-import type {SmokeClock} from "./smokeUi";
+import {renderBackendMatches, requestedRenderBackend} from "./pageBackend";
 import {nextZoomFactor, storedZoomFactor, WINDOW_ZOOM_PATH, ZOOM_FACTORS, zoomCommandOf, zoomFactorOfText, zoomSettingsText} from "../project/windowZoom";
-import {boundsOfDockWindowFeatures, clampedScreenBounds, DOCK_WINDOW_BACKGROUND, DOCK_WINDOW_URL, isDockWindowName} from "../project/dockWindows";
-import type {DockBounds} from "../../engine/ui/dock/dockLayout";
-import {EDITOR_VIEWPORT_HOOK, hookSelector} from "../project/editorUiHooks";
-import {BITMAP_BYTES_PER_PIXEL, bitmapWidthPx, drawnCoverageIn, drawnPixelsIn, pixelHashIn, scaledRect, subRect} from "./capturedViews";
-import type {CapturedRect, DrawnCoverage} from "./capturedViews";
-import {smokePageOf, smokeWindowPageOf} from "./electronSmokePages";
 import {positionedSmokeStepsOf, runPositionedSmokeSteps} from "./positionedSmokeSteps";
 import {changeDevicePixelRatio} from "./devicePixelRatioSmoke";
 import type {DevicePixelRatioChange} from "./devicePixelRatioSmoke";
@@ -48,12 +38,10 @@ import {webGpuSwitchesFor} from "./webGpuSwitches";
 const SCHEME = "app";
 const HOST = "bundle";
 const SMOKE_SETTLE_MS = 3000;
-const EDITOR_READY_TIMEOUT_MS = 120_000;
-const EDITOR_READY_POLL_MS = 250;
+const SMOKE_TITLE_TIMEOUT_MS = 120_000;
+const SMOKE_TITLE_POLL_MS = 250;
 const RENDER_BACKEND_SCRIPT_TIMEOUT_MS = 10_000;
 const RENDER_BACKEND_SCRIPT_POLL_MS = 50;
-const EDITOR_LOADING_STATE = "loading";
-const EDITOR_READY_STATE = "ready";
 const MIN_WINDOW_WIDTH_PX = 1280;
 const MIN_WINDOW_HEIGHT_PX = 800;
 const WINDOW_WORK_AREA_FRACTION = 0.8;
@@ -76,15 +64,7 @@ const CERTIFICATE_TRUSTED = 0;
 const CERTIFICATE_CHROMIUM_DECIDES = -3;
 const IPV6_BRACKETS = /^\[|\]$/g;
 const SMOKE_PROFILE_PREFIX = "jsengine-smoke-profile-";
-const SMOKE_PROJECT_PREFIX = "jsengine-smoke-project-";
-const SMOKE_FLOW_BUDGET_MS = 60_000;
-const SMOKE_WAIT_TIMEOUT_MS = 10_000;
-const SMOKE_POLL_MS = 50;
 const SMOKE_REMOVE_RETRIES = 5;
-const FLOW_LIST_SEPARATOR = ",";
-const NO_FLOWS = "none";
-const FLOW_SELECTION = "flowSelection";
-const NO_DURATION_MS = 0;
 const RECURSIVE_REMOVAL = {recursive: true, force: true, maxRetries: SMOKE_REMOVE_RETRIES};
 const SMOKE_PASSED_EXIT_CODE = 0;
 const SMOKE_FAILED_EXIT_CODE = 1;
@@ -93,17 +73,12 @@ const SMOKE_CRASH_DUMPS_FOLDER = "jsengine-smoke-crashes";
 const CRASH_DUMP_EXTENSION = ".dmp";
 const CLEAN_EXIT_REASON = "clean-exit";
 const RENDERER_CONSOLE_LINES = 50;
-const FLOATING_VIEWPORT_SUFFIX = " (floating)";
 const DISABLED_FEATURES_SWITCH = "disable-features";
 const NATIVE_WINDOW_OCCLUSION_FEATURE = "CalculateNativeWinOcclusion";
 const MUTE_AUDIO_SWITCH = "mute-audio";
 const LINUX_PLATFORM = "linux";
 const OFFSCREEN_WINDOW_ORIGIN_PX = -20_000;
 const LISTED_RECURSIVELY = {recursive: true, encoding: "utf8"} as const;
-const LISTED_ENTRIES_RECURSIVELY = {recursive: true, withFileTypes: true} as const;
-const HIDDEN_NAME_PREFIX = ".";
-const UNLISTED_FOLDERS: readonly string[] = ["node_modules"];
-const TEXT_ENCODING = "utf8";
 const FULLSCREEN_BY_DEFAULT = true;
 const FIRST_FRAME_TIMEOUT_MS = 30_000;
 const FIRST_FRAME_POLL_MS = 20;
@@ -123,24 +98,11 @@ interface CrashEvidence {
     readonly gpuFeatureStatus: GPUFeatureStatus;
 }
 
-interface ViewportReport extends CapturedRect {
-    readonly id: string;
-    readonly canvas: boolean;
-}
-
-interface ElementRectReport extends CapturedRect {
-    readonly cssWidthPx: number;
-}
-
-interface WindowViewports {
-    readonly cssWidthPx: number;
-    readonly viewports: readonly ViewportReport[];
-}
-
 interface PageReport {
     readonly crossOriginIsolated: boolean;
     readonly canvas: boolean;
     readonly renderBackend: string | undefined;
+    readonly title: string;
 }
 
 export interface PackagedLaunch {
@@ -170,36 +132,17 @@ const page = flagValue("page") ?? launch?.page ?? "index.html";
 const smoke = args.includes("--smoke");
 const screenshotPath = flagValue("screenshot");
 const MIN_DRAWN_PIXELS = 256;
-const DISPLAY_CANVAS_SELECTOR = "#terminal canvas, #viewport canvas, [data-editor-viewport] canvas";
-const EDITOR_VIEWPORT_SELECTOR = hookSelector(EDITOR_VIEWPORT_HOOK);
-const VIEWPORT_EDGE_INSET_PX = 4;
-const VIEWPORTS_SCRIPT = `(() => {
-    const sized = canvas => canvas.width > 0 && canvas.height > 0 && canvas.style.display !== "none";
-    const inset = ${VIEWPORT_EDGE_INSET_PX};
-    return {
-        cssWidthPx: window.innerWidth,
-        viewports: [...document.querySelectorAll(${JSON.stringify(EDITOR_VIEWPORT_SELECTOR)})].map(viewport => {
-            const bounds = viewport.getBoundingClientRect();
-            return {
-                id: viewport.getAttribute(${JSON.stringify(EDITOR_VIEWPORT_HOOK)}),
-                canvas: [...viewport.querySelectorAll("canvas")].some(sized),
-                left: bounds.left + inset, top: bounds.top + inset, width: Math.max(0, bounds.width - inset - inset), height: Math.max(0, bounds.height - inset - inset),
-            };
-        }),
-    };
-})()`;
+const BITMAP_BYTES_PER_PIXEL = 4;
+const DISPLAY_CANVAS_SELECTOR = "#terminal canvas";
 const repoRoot = flagValue("repo");
 const remotePage = flagValue("remote-page");
 const pinnedFingerprint = flagValue(FINGERPRINT_PARAMETER);
-const requestedFlows = flagValue("flows");
 const devicePixelRatioChange = flagValue("device-pixel-ratio");
 const requestedSmokeSteps = flagValue("smoke-steps");
-const smokeFolderAnswers: string[] = [];
-const smokeTempFolders: string[] = [];
+const smokeTitle = flagValue("smoke-title");
 const goneChildProcesses: Details[] = [];
 const rendererConsole: string[] = [];
 const smokeCrashDumps = join(tmpdir(), SMOKE_CRASH_DUMPS_FOLDER);
-const dockWindows = new Set<BrowserWindow>();
 let crashDumpsBeforeSmoke: ReadonlySet<string> = new Set();
 let mainWindow: BrowserWindow | undefined;
 let pendingSmokeFailure: SmokeFailure | undefined;
@@ -251,7 +194,7 @@ const projectServer = createProjectServer({
     bun: locateBun(flagValue("bun")),
     browse: false,
     pickFolder: async () => {
-        if (smoke) return smokeFolderAnswers.shift() ?? null;
+        if (smoke) return null;
         const options = {title: "Open a JsEngine project folder", properties: ["openDirectory" as const, "createDirectory" as const]};
         const result = mainWindow === undefined ? await dialog.showOpenDialog(options) : await dialog.showOpenDialog(mainWindow, options);
         return result.canceled || result.filePaths.length === 0 ? null : result.filePaths[0];
@@ -288,130 +231,7 @@ function sleep(ms: number): Promise<void> {
     return new Promise(done => setTimeout(done, ms));
 }
 
-async function editorStateOf(window: BrowserWindow): Promise<string | undefined> {
-    return await window.webContents.executeJavaScript("document.documentElement.dataset.editorState") as string | undefined;
-}
-
-async function waitWhileEditorLoads(window: BrowserWindow): Promise<void> {
-    const deadline = Date.now() + EDITOR_READY_TIMEOUT_MS;
-    while (await editorStateOf(window) === EDITOR_LOADING_STATE && Date.now() < deadline) await sleep(EDITOR_READY_POLL_MS);
-}
-
-async function viewportsIn(window: BrowserWindow, captured?: NativeImage): Promise<SmokeViewport[]> {
-    const report = await window.webContents.executeJavaScript(VIEWPORTS_SCRIPT) as WindowViewports;
-    if (report.viewports.length === 0) return [];
-    const image = captured ?? await window.webContents.capturePage();
-    const bitmap = image.toBitmap();
-    const widthPx = bitmapWidthPx(bitmap.length, image.getSize());
-    const pxPerCssPx = report.cssWidthPx > 0 ? widthPx / report.cssWidthPx : 0;
-    const floating = window !== mainWindow;
-    return report.viewports.map(viewport => {
-        const rect = scaledRect(viewport, pxPerCssPx);
-        return {id: viewport.id, windowId: window.id, floating, canvas: viewport.canvas, drawnPixels: drawnPixelsIn(bitmap, widthPx, rect), pixelHash: pixelHashIn(bitmap, widthPx, rect)};
-    });
-}
-
-async function editorViewports(mainImage?: NativeImage): Promise<SmokeViewport[]> {
-    const found = await Promise.all(editorWindows().map(window => viewportsIn(window, window === mainWindow ? mainImage : undefined)));
-    return found.flat();
-}
-
-function elementRectScript(selector: string): string {
-    return `(() => {
-        const element = document.querySelector(${JSON.stringify(selector)});
-        if (element === null) return null;
-        const bounds = element.getBoundingClientRect();
-        return {cssWidthPx: window.innerWidth, left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height};
-    })()`;
-}
-
-async function drawnCoverageInMainWindow(selector: string, region: SmokeRegion): Promise<DrawnCoverage | undefined> {
-    const window = mainWindow;
-    if (window === undefined || window.isDestroyed()) return undefined;
-    const element = await window.webContents.executeJavaScript(elementRectScript(selector)) as ElementRectReport | null;
-    if (element === null) return undefined;
-    const image = await window.webContents.capturePage();
-    const bitmap = image.toBitmap();
-    const widthPx = bitmapWidthPx(bitmap.length, image.getSize());
-    const pxPerCssPx = element.cssWidthPx > 0 ? widthPx / element.cssWidthPx : 0;
-    return drawnCoverageIn(bitmap, widthPx, scaledRect(subRect(element, region.left, region.top, region.right, region.bottom), pxPerCssPx));
-}
-
-function reloadMainWindow(): Promise<void> {
-    const contents = mainWindow?.webContents;
-    if (contents === undefined) return Promise.resolve();
-    return new Promise(resolve => {
-        contents.once("did-finish-load", () => resolve());
-        contents.reload();
-    });
-}
-
-function listedSegment(segment: string): boolean {
-    return !segment.startsWith(HIDDEN_NAME_PREFIX) && !UNLISTED_FOLDERS.includes(segment);
-}
-
-async function smokeFilesIn(folder: string): Promise<SmokeFile[]> {
-    const entries = await readdir(folder, LISTED_ENTRIES_RECURSIVELY);
-    const paths = entries.filter(entry => entry.isFile()).map(entry => relative(folder, join(entry.parentPath, entry.name)));
-    const listed = paths.filter(path => path.split(sep).every(listedSegment)).sort();
-    return await Promise.all(listed.map(async path => ({path: path.split(sep).join("/"), bytes: (await stat(join(folder, path))).size})));
-}
-
-function smokeProjectFolder(projectPath: string): string {
-    return isAbsolute(projectPath) ? projectPath : join(repoRoot ?? process.cwd(), projectPath);
-}
-
-const smokeClock: SmokeClock = {now: () => Date.now(), sleep};
-
-const smokeHost: SmokeHost = {
-    createTempFolder: async () => {
-        const folder = await mkdtemp(join(tmpdir(), SMOKE_PROJECT_PREFIX));
-        smokeTempFolders.push(folder);
-        return folder;
-    },
-    answerFolderPick: path => {
-        smokeFolderAnswers.push(path);
-    },
-    fileExists: path => access(path).then(() => true, () => false),
-    writeFile: (path, text) => writeFile(path, text),
-    readTextFile: path => readFile(path, TEXT_ENCODING),
-    filesIn: smokeFilesIn,
-    projectFolder: smokeProjectFolder,
-    floatingWindows: () => [...dockWindows].filter(window => !window.isDestroyed()).map(smokeWindowPageOf),
-    reloadPage: reloadMainWindow,
-    viewports: () => editorViewports(),
-    drawnCoverageIn: drawnCoverageInMainWindow,
-};
-
-function flowNames(): readonly string[] | undefined {
-    if (requestedFlows === undefined) return undefined;
-    return requestedFlows === NO_FLOWS ? [] : requestedFlows.split(FLOW_LIST_SEPARATOR).map(name => name.trim()).filter(name => name.length > 0);
-}
-
-async function runEditorFlows(window: BrowserWindow, pageErrors: readonly string[]): Promise<SmokeFlowResult[]> {
-    let flows: SmokeFlow[];
-    try {
-        flows = selectFlows(editorSmokeFlows(), flowNames());
-    } catch (error) {
-        return [{name: FLOW_SELECTION, passed: false, durationMs: NO_DURATION_MS, reason: error instanceof Error ? error.message : String(error)}];
-    }
-    window.webContents.focus();
-    const results = await runSmokeFlows(flows, {
-        page: smokePageOf(window),
-        clock: smokeClock,
-        host: smokeHost,
-        defaultBudgetMs: SMOKE_FLOW_BUDGET_MS,
-        waitTimeoutMs: SMOKE_WAIT_TIMEOUT_MS,
-        pollMs: SMOKE_POLL_MS,
-        pageErrors: () => pageErrors,
-        recover: recoverEditor,
-    });
-    await Promise.all(smokeTempFolders.splice(0).map(folder => rm(folder, RECURSIVE_REMOVAL).catch(() => undefined)));
-    return results;
-}
-
 async function firstFrameMsOrUndefined(window: BrowserWindow): Promise<number | undefined> {
-    if (await editorStateOf(window) !== undefined) return undefined;
     const deadline = Date.now() + FIRST_FRAME_TIMEOUT_MS;
     while (Date.now() < deadline) {
         if (await window.webContents.executeJavaScript(FIRST_FRAME_SCRIPT) === true) return Math.round(process.uptime() * MS_PER_SECOND);
@@ -420,45 +240,44 @@ async function firstFrameMsOrUndefined(window: BrowserWindow): Promise<number | 
     return undefined;
 }
 
+async function waitForSmokeTitle(window: BrowserWindow, title: string): Promise<void> {
+    const deadline = Date.now() + SMOKE_TITLE_TIMEOUT_MS;
+    while (!window.webContents.getTitle().includes(title) && Date.now() < deadline) await sleep(SMOKE_TITLE_POLL_MS);
+}
+
 async function smokeTest(window: BrowserWindow, pageErrors: string[]): Promise<void> {
-    await waitWhileEditorLoads(window);
     const firstFrameMs = await firstFrameMsOrUndefined(window);
+    if (smokeTitle !== undefined) await waitForSmokeTitle(window, smokeTitle);
     await sleep(SMOKE_SETTLE_MS);
-    const editorState = await editorStateOf(window);
     const report = await window.webContents.executeJavaScript(`(() => {
         const sized = canvas => canvas instanceof HTMLCanvasElement && canvas.width > 0 && canvas.height > 0 && canvas.style.display !== "none";
         return {
             crossOriginIsolated,
             canvas: sized(document.querySelector(${JSON.stringify(DISPLAY_CANVAS_SELECTOR)})),
             renderBackend: document.documentElement.dataset.renderBackend,
+            title: document.title,
         };
     })()`) as PageReport;
     const image = await window.webContents.capturePage();
     if (screenshotPath !== undefined) await writeFile(screenshotPath, image.toPNG());
     const drawnPixels = drawnPixelCount(image.toBitmap());
-    const viewports = await editorViewports(image);
-    const viewportDrawnPixels = Object.fromEntries(viewports.map(viewport => [viewport.floating ? `${viewport.id}${FLOATING_VIEWPORT_SUFFIX}` : viewport.id, viewport.drawnPixels]));
-    const canvas = viewports.length > 0 ? viewports.every(viewport => viewport.canvas) : report.canvas;
-    const editorReady = editorState === undefined || editorState === EDITOR_READY_STATE;
     const requestedBackend = requestedRenderBackend(page);
     const backendMatches = renderBackendMatches(requestedBackend, report.renderBackend);
-    const pagePassed = report.crossOriginIsolated && canvas && editorReady && backendMatches && drawnPixels >= MIN_DRAWN_PIXELS && pageErrors.length === 0;
-    const loadErrors = [...pageErrors];
-    const flows = pagePassed && editorState !== undefined ? await runEditorFlows(window, pageErrors) : [];
+    const titleMatches = smokeTitle === undefined || report.title.includes(smokeTitle);
+    const pagePassed = report.crossOriginIsolated && report.canvas && titleMatches && backendMatches && drawnPixels >= MIN_DRAWN_PIXELS && pageErrors.length === 0;
     const ratioChange = pagePassed && devicePixelRatioChange !== undefined ? await checkDevicePixelRatioChange(window, Number(devicePixelRatioChange)) : undefined;
     const stepsError = pagePassed && requestedSmokeSteps !== undefined ? await smokeStepsErrorOrNone(window) : undefined;
-    const passed = pagePassed && smokeFlowsPassed(flows) && (ratioChange?.passed ?? true) && stepsError === undefined;
+    const passed = pagePassed && (ratioChange?.passed ?? true) && stepsError === undefined && pageErrors.length === 0;
     if (pendingSmokeFailure !== undefined) return;
-    const {crossOriginIsolated, renderBackend} = report;
-    console.log(JSON.stringify({page, crossOriginIsolated, canvas, renderBackend, requestedBackend, editorState, firstFrameMs, drawnPixels, viewportDrawnPixels, pageErrors: loadErrors, flows, ratioChange, ...(stepsError === undefined ? {} : {stepsError}), childProcessesGone: goneChildProcesses, ...crashEvidence(), ...(passed ? {} : {rendererConsole}), passed}));
+    console.log(JSON.stringify({page, ...report, requestedBackend, firstFrameMs, drawnPixels, pageErrors, ratioChange, ...(stepsError === undefined ? {} : {stepsError}), childProcessesGone: goneChildProcesses, ...crashEvidence(), ...(passed ? {} : {rendererConsole}), passed}));
     app.exit(passed ? SMOKE_PASSED_EXIT_CODE : SMOKE_FAILED_EXIT_CODE);
 }
 
 async function smokeStepsErrorOrNone(window: BrowserWindow): Promise<string | undefined> {
-    const page = smokePageOf(window);
+    window.webContents.focus();
     try {
         await runPositionedSmokeSteps(positionedSmokeStepsOf(requestedSmokeSteps), {
-            sendInput: event => page.sendInput(event),
+            sendInput: event => window.webContents.sendInputEvent(event),
             sleep,
             capture: async path => writeFile(path, (await window.webContents.capturePage()).toPNG()),
         });
@@ -518,12 +337,8 @@ function loadZoomFactor(): number {
     return storedZoomFactor(existsSync(path) ? readFileSync(path, "utf8") : undefined);
 }
 
-function editorWindows(): BrowserWindow[] {
-    return [...(mainWindow === undefined ? [] : [mainWindow]), ...dockWindows].filter(window => !window.isDestroyed());
-}
-
 function applyZoomFactor(zoomFactor: number): void {
-    for (const window of editorWindows()) window.webContents.setZoomFactor(zoomFactor);
+    mainWindow?.webContents.setZoomFactor(zoomFactor);
     void writeFile(windowSettingsPath(), zoomSettingsText(zoomFactor));
 }
 
@@ -533,38 +348,6 @@ function handleZoomShortcuts(window: BrowserWindow): void {
         if (command === undefined) return;
         event.preventDefault();
         applyZoomFactor(nextZoomFactor(window.webContents.getZoomFactor(), command));
-    });
-}
-
-function visibleDockWindowBounds(features: string): Partial<DockBounds> {
-    const requested = boundsOfDockWindowFeatures(features);
-    return requested === undefined ? {} : clampedScreenBounds(requested, screen.getDisplayMatching(requested).workArea);
-}
-
-function allowDockWindows(window: BrowserWindow, pageErrors: string[]): void {
-    window.webContents.setWindowOpenHandler(details => {
-        if (details.url !== DOCK_WINDOW_URL || !isDockWindowName(details.frameName)) return {action: "deny"};
-        return {
-            action: "allow",
-            overrideBrowserWindowOptions: {
-                ...visibleDockWindowBounds(details.features),
-                parent: window,
-                show: false,
-                backgroundColor: DOCK_WINDOW_BACKGROUND,
-                autoHideMenuBar: true,
-                webPreferences: {zoomFactor: window.webContents.getZoomFactor()},
-            },
-        };
-    });
-    window.webContents.on("did-create-window", child => {
-        dockWindows.add(child);
-        child.on("closed", () => dockWindows.delete(child));
-        handleZoomShortcuts(child);
-        child.webContents.on("console-message", event => {
-            if (event.level === "error") pageErrors.push(event.message);
-            if (smoke) keepRendererConsoleLine(`floating window ${event.level}: ${event.message}`);
-        });
-        if (!smoke) child.show();
     });
 }
 
@@ -639,7 +422,7 @@ async function openWindow(): Promise<void> {
         if (event.level === "error") pageErrors.push(event.message);
         if (smoke) keepRendererConsoleLine(`${event.level}: ${event.message}`);
     });
-    allowDockWindows(window, pageErrors);
+    window.webContents.setWindowOpenHandler(() => ({action: "deny"}));
     if (smoke && process.platform === LINUX_PLATFORM) showSmokeWindowOffscreen(window);
     if (smoke) failWhenTheRendererDies(window);
     await window.loadURL(remotePage ?? `${SCHEME}://${HOST}/${page}`);

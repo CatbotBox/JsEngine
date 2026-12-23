@@ -56,7 +56,7 @@ describe("the window look's Project Settings grid", () => {
 
     afterEach(() => app.dispose());
 
-    test("labels sit in a muted column of the DOM's width, controls fill the rest of the row and hints start under the controls", async () => {
+    test("labels sit in a muted column of one width, controls fill the rest of the row and hints start under the controls", async () => {
         ({app} = await openedProjectSettings("pixels"));
         const look = editorAppLookOf(app.world), form = look.settingsFormOrNone!;
         const label = app.named("projectSettings.manifest.nameLabel"), name = app.named("projectSettings.manifest.name");

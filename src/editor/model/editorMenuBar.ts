@@ -1,6 +1,5 @@
 import {BOTTOM_PANELS} from "../project/dockPanelIds";
 import type {DockPanelKind} from "../project/dockPanelIds";
-import type {EditorMenuId} from "../project/editorUiHooks";
 import {choiceEntries, commandEntry, MENU_SEPARATOR, submenuEntry} from "./commandMenuEntries";
 import type {MenuEntry} from "./commandMenuEntries";
 import type {EditorCommands} from "./editorCommandSet";
@@ -25,7 +24,6 @@ const OPEN_RECENT_LABEL = "Open Recent";
 const OPEN_RECENT_SUBMENU = "openRecent";
 const VIEW_PANELS: readonly DockPanelKind[] = ["scene", "game", "ui", "blueprint", "hierarchy", "systems", "inspector", "entitySystems"];
 const SCENE_PANEL: DockPanelKind = "scene";
-const MENU_IDS: Readonly<Record<EditorMenuId, EditorMenuId>> = {file: "file", edit: "edit", assets: "assets", entity: "entity", window: "window", help: "help"};
 
 function recentScenesMenu(commands: EditorCommands): MenuEntry[] {
     const file = commands.file;
@@ -132,11 +130,11 @@ function helpMenu(commands: EditorCommands): MenuEntry[] {
 
 export function editorMenuBar(commands: EditorCommands): MenuBarMenu[] {
     return [
-        {id: MENU_IDS.file, label: FILE_MENU_LABEL, entries: () => fileMenu(commands)},
-        {id: MENU_IDS.edit, label: EDIT_MENU_LABEL, entries: () => editMenu(commands)},
-        {id: MENU_IDS.assets, label: ASSETS_MENU_LABEL, entries: () => assetsMenu(commands)},
-        {id: MENU_IDS.entity, label: ENTITY_MENU_LABEL, entries: () => entityMenu(commands)},
-        {id: MENU_IDS.window, label: WINDOW_MENU_LABEL, entries: () => windowMenu(commands)},
-        {id: MENU_IDS.help, label: HELP_MENU_LABEL, entries: () => helpMenu(commands)},
+        {id: "file", label: FILE_MENU_LABEL, entries: () => fileMenu(commands)},
+        {id: "edit", label: EDIT_MENU_LABEL, entries: () => editMenu(commands)},
+        {id: "assets", label: ASSETS_MENU_LABEL, entries: () => assetsMenu(commands)},
+        {id: "entity", label: ENTITY_MENU_LABEL, entries: () => entityMenu(commands)},
+        {id: "window", label: WINDOW_MENU_LABEL, entries: () => windowMenu(commands)},
+        {id: "help", label: HELP_MENU_LABEL, entries: () => helpMenu(commands)},
     ];
 }

@@ -34,10 +34,10 @@ const WORKSPACE: HierarchyDropWorkspace = {
 };
 
 function group(sceneId: number | null, loaded: boolean): SceneGroup {
-    return {key: `world:${sceneId}`, entry: undefined, sceneId, label: "scene", path: null, active: false, loaded, dirty: false, start: false, roots: []};
+    return {key: `world:${sceneId}`, entry: undefined, sceneId, label: "scene", loaded, dirty: false, start: false, roots: []};
 }
 
-describe("hierarchy drops shared by the DOM Hierarchy and the editor app's", () => {
+describe("drops on Hierarchy rows", () => {
     test("a row drop targets before, into or after the row, and after an expanded row means its first child slot", () => {
         const root = {summary: SUMMARIES[0], expanded: EXPANDED};
         expect(entityRowDrop(root, "before", LINKS)).toEqual({target: {parent: null, before: ROOT}, sceneId: MAIN_SCENE});

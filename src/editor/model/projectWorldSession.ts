@@ -183,7 +183,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         if (current === undefined || project === undefined) return undefined;
         const editorProject = {name: project.name, startScene: project.startScene};
         const extras = {sceneFrames: this.sceneViews.frameInfo, playSessions: this.networkPlay.sessions, collaboration: this.collaboration, role: project.role};
-        return editorSessionOf({client: current.client, events}, {files: project.files, project: editorProject, stackMapper: this.options.stackMapper}, extras);
+        return editorSessionOf({client: current.client, events}, {files: project.files, project: editorProject}, extras);
     }
 
     public async open(): Promise<boolean> {

@@ -6,7 +6,7 @@ import {lineWidthUnits, treeRowAt, uiTextMetricsOf, UiBox, UiLayout, UiLayoutSys
 import {EditorAppHierarchyStartBadge} from "./components";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
-import {WINDOW_SPACING} from "./editorCssSpacing";
+import {WINDOW_SPACING} from "./windowSpacing";
 import {EditorAppHierarchyPanel} from "./hierarchyPanelState";
 
 export const START_BADGE_TEXT = "start";

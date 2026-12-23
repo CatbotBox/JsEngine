@@ -158,7 +158,7 @@ describe("the editor app's Hierarchy panel", () => {
         expect(shownRows()).toEqual(before);
     });
 
-    test("the window look counts entities in the DOM's upper-case Hierarchy caption", async () => {
+    test("the window look counts entities in the upper-case Hierarchy caption", async () => {
         insertRenderBackendMarker(hierarchy.world, "pixels");
         await hierarchy.settle();
         expect(component(hierarchy.entity("hierarchyCount"), UiText).text).toBe("HIERARCHY (5)");

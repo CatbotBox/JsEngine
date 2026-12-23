@@ -7,7 +7,7 @@ import type {FileTypeIcon} from "../../model/fileTypeIcons";
 import {isBuiltInPicture} from "../../model/fileTypePictures";
 import type {BuiltInPicture} from "../../model/fileTypePictures";
 import type {ProjectPanel} from "../../model/projectPanel";
-import {cssPxAcross, cssPxDown} from "./editorCssLengths";
+import {pxAcross, pxDown} from "./windowLengths";
 import {builtInPictureSprite} from "./fileIconPictures";
 import {FILE_ICON_PICTURE_PX} from "./fileIconPictureSizes";
 import type {FileIconPictureSize} from "./fileIconPictureSizes";
@@ -49,7 +49,7 @@ const MISSING_BUILT_IN_PICTURE: BuiltInPicture = "file";
 
 export function pictureBoxOf(size: FileIconPictureSize): PictureBox {
     const px = FILE_ICON_PICTURE_PX[size];
-    return {size, width: cssPxAcross(px), height: cssPxDown(px)};
+    return {size, width: pxAcross(px), height: pxDown(px)};
 }
 
 export function iconRgbOf(icon: FileTypeIcon): number {

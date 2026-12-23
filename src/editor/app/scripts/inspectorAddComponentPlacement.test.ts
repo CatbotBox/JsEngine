@@ -4,7 +4,7 @@ import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {UiRect} from "@jsengine/engine/ui";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
-import {WINDOW_SPACING} from "./editorCssSpacing";
+import {WINDOW_SPACING} from "./windowSpacing";
 import {addSampleEntity, INSPECTED_SCHEMAS} from "./inspectorFixtures";
 import {InspectorTestWorld} from "./inspectorTestHarness";
 import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";
@@ -37,7 +37,7 @@ describe("the Inspector's Add Component button", () => {
 
     afterEach(() => inspector.dispose());
 
-    test("the window look centres it under the components, at the DOM's minimum width and top margin", async () => {
+    test("the window look centres it under the components, at its minimum width and top margin", async () => {
         const placement = await placementIn("pixels");
         expect(Math.abs(placement.centreOffset)).toBeLessThan(CENTRING_TOLERANCE_UNITS);
         expect(placement.width >= WINDOW_SPACING.addComponentButtonMinWidth).toBe(true);

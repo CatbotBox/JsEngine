@@ -1,11 +1,9 @@
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
+import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from "fs";
 import {dirname, join, resolve} from "path";
 import {createProjectServer} from "../../src/editor/desktop";
 import type {ProjectServer} from "../../src/editor/desktop";
 import {PROJECT_MANIFEST_FILE} from "../../src/engine/project/projectManifest";
-import {EDITOR_EXTENSIONS_BUNDLE_FILE, isBuildSuccess, PROJECT_EDITOR_EXTENSIONS_COPY_PATH, projectApiUrl} from "../../src/editor/project/projectServerApi";
-import {readPrebuiltProjectCode} from "../../src/editor/project/prebuiltProjectCode";
-import type {ProjectFileReader} from "../../src/editor/project/prebuiltProjectCode";
+import {EDITOR_EXTENSIONS_BUNDLE_FILE, isBuildSuccess, projectApiUrl} from "../../src/editor/project/projectServerApi";
 import type {ProjectManifest} from "../../src/engine/project/projectManifest";
 import type {BuildProjectResult, OpenProjectResult} from "../../src/editor/project/projectServerApi";
 import {shareEditorModules} from "../../src/editor/app/scripts/sharedEditorModules";
@@ -84,12 +82,6 @@ async function verifyEditorExtensions(server: ProjectServer, folder: string): Pr
 
     await expectBundleDrawsWithTheEditorsEngine(source, "the bundle's field drawer builds its controls from the editor's own engine classes");
 
-    const copied = join(folder, ...PROJECT_EDITOR_EXTENSIONS_COPY_PATH.split("/"));
-    expect(existsSync(copied) && readFileSync(copied, "utf8") === source, `the build copies the extensions bundle into ${PROJECT_EDITOR_EXTENSIONS_COPY_PATH} for a plain-browser folder open`);
-    const prebuilt = await readPrebuiltProjectCode(diskReader(folder), MANIFEST, built.gameTarget);
-    expect(prebuilt.worker !== undefined && prebuilt.warnings.length === 0, `a plain-browser folder open finds the worker and the extensions (${JSON.stringify(prebuilt.warnings)})`);
-    expect(prebuilt.editorExtensions !== undefined, "a plain-browser folder open reads the extensions bundle");
-
     writeProjectFile(folder, EXTENSIONS_MODULE, UNSHARED_IMPORT_SOURCE);
     const unshared = await build(server, opened.id);
     const namesImport = isBuildSuccess(unshared) && unshared.warnings.some(warning => warning.includes(`editor extensions run inside the editor and cannot import ${UNSHARED_ENGINE_MODULE}`));
@@ -104,11 +96,6 @@ async function verifyEditorExtensions(server: ProjectServer, folder: string): Pr
     expect(rebuilt.editorExtensionsUrl === undefined, "a broken extensions module leaves no bundle URL");
     expect(rebuilt.warnings.some(warning => warning.includes("did not build, so the editor runs without them")), `the extensions build error is a warning (${JSON.stringify(rebuilt.warnings)})`);
     expect((await serverRequest(server, extensionsRoute)).status === HTTP_NOT_FOUND, `GET ${EDITOR_EXTENSIONS_BUNDLE_FILE} is a 404 once the bundle is gone`);
-    expect(!existsSync(copied), `a build without the extensions bundle removes the stale ${PROJECT_EDITOR_EXTENSIONS_COPY_PATH}`);
-}
-
-function diskReader(folder: string): ProjectFileReader {
-    return {read: async path => new Uint8Array(readFileSync(join(folder, ...path.split("/"))))};
 }
 
 async function expectBundleDrawsWithTheEditorsEngine(source: string, label: string): Promise<void> {

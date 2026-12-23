@@ -1,7 +1,7 @@
 import type {Entity} from "@jsengine/engine/core";
 import type {EditorFieldValue} from "../../editorProtocol";
 import type {DragPayload} from "../../model/editorWorkspace";
-import {FieldValueEdits, gestureKey, NOT_TYPING, showsStoredValues} from "../../model/fieldValueEdits";
+import {FieldValueEdits, gestureKey, showsStoredValues} from "../../model/fieldValueEdits";
 import type {FieldCommitOutcome, FieldValueCommit} from "../../model/fieldValueEdits";
 import {NO_EDIT} from "./inspectorDrawer";
 import type {DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
@@ -70,13 +70,13 @@ export class InspectorFieldBinding {
             return;
         }
         const coalesceKey = this.drawer.coalesces ? this.gesture ??= gestureKey(GESTURE_PREFIX) : undefined;
-        const outcome = await this.committed(this.edits.commit(edit.after, coalesceKey, NOT_TYPING));
+        const outcome = await this.committed(this.edits.commit(edit.after, coalesceKey));
         if (outcome.kind !== "stored") {
             this.render(this.edits.values);
             return;
         }
         edit.stored?.(outcome.values);
-        if (showsStoredValues(this.drawer.editing(), coalesceKey, NOT_TYPING)) this.render(outcome.values);
+        if (showsStoredValues(this.drawer.editing(), coalesceKey)) this.render(outcome.values);
     }
 
     public dispose(): void {

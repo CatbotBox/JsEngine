@@ -5,18 +5,17 @@ import {parseOptions, usageError} from "../cliArguments";
 import type {ParsedOptions} from "../cliArguments";
 import {DEFAULT_SHARE_HOST, DEFAULT_SHARE_PORT, FINGERPRINT_FORMS, normalizedFingerprint, SharedBuilds} from "../../editor/desktop";
 import type {ProjectSharingSettings, ShareTlsFiles} from "../../editor/desktop";
-import {DOM_EDITOR_OUTDATED_TEXT} from "../../editor/model/domEditorOutdated";
 import {NESTED_PROJECT_PARAMETER} from "../../editor/model/editorNesting";
 import {FINGERPRINT_PARAMETER, PAIRING_CODE_PARAMETER} from "../../editor/project/projectServerApi";
 import {editorAppFolder, projectPagePath, withProjectQuery, withQueryParameter} from "../projectSites";
-import {EDITOR_PAGE} from "../build/webDistFiles";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
-import {launchTerminalEditor, TERMINAL_EDITOR_NEEDS_BUN, terminalConnectionArguments, terminalSharingArguments} from "../launch/terminalEditorLaunch";
+import {launchTerminalEditor, TERMINAL_EDITOR_NEEDS_BUN, terminalConnectionArguments} from "../launch/terminalEditorLaunch";
+import {terminalSharingArguments} from "../launch/terminalEditorSharing";
 import {DEVICE_PIXEL_RATIO_OPTION, devicePixelRatioOf, launchWindow} from "../launch/windowLaunch";
-import {declaredTargetDefaults, hasProjectManifest, projectFolderOf} from "../project";
+import {declaredTargetDefaults, hasProjectManifest, projectFolderOf, readProjectManifest} from "../project";
 import {REPO_ROOT, slashed} from "../repoPaths";
-import {serveSite, SourceChangeHandling} from "../serve/devServer";
+import {serveSite} from "../serve/devServer";
 import {BACKEND_OPTION, backendFor, EDIT_TARGETS, PROJECT_OPTION, targetOf} from "../targets";
 import type {EditTarget, HostTarget} from "../targets";
 import {KEEP_RUNNING, requireScope} from "./command";
@@ -27,12 +26,10 @@ const OPTIONS = {
     [NESTED_PROJECT_PARAMETER]: PROJECT_OPTION,
     target: {kind: "value", values: EDIT_TARGETS},
     backend: BACKEND_OPTION,
-    app: {kind: "flag"},
     node: {kind: "flag"},
     "no-build": {kind: "flag"},
     smoke: {kind: "flag"},
     screenshot: {kind: "value"},
-    flows: {kind: "value"},
     "smoke-steps": {kind: "value"},
     "device-pixel-ratio": DEVICE_PIXEL_RATIO_OPTION,
     share: {kind: "flag"},
@@ -50,7 +47,6 @@ const PARENT_SEGMENT = "..";
 const TERMINAL_TARGET = "terminal" satisfies EditTarget;
 const WEB_TARGET = "web" satisfies EditTarget;
 const WINDOW_TARGET = "window" satisfies EditTarget;
-const ENGINE_DRAWN_EDITOR = "the engine-drawn editor (--app or --target terminal)";
 const TLS_CERT_OPTION = "tls-cert";
 const TLS_KEY_OPTION = "tls-key";
 const SHARE_OPTIONS: readonly string[] = ["host", "port", "share-builds", TLS_CERT_OPTION, TLS_KEY_OPTION];
@@ -74,7 +70,7 @@ interface EditedProjectPaths {
 
 export interface EditorLaunch {
     readonly page: string;
-    readonly siteProject?: string;
+    readonly siteProject: string;
 }
 
 interface RemoteEditing {
@@ -93,15 +89,6 @@ function serverProjectPath(folder: string): string {
     const fromRepo = relative(REPO_ROOT, folder);
     const insideRepo = fromRepo.length > 0 && !isAbsolute(fromRepo) && !fromRepo.startsWith(PARENT_SEGMENT);
     return slashed(insideRepo ? fromRepo : folder);
-}
-
-function domEditorLaunch(requestedBackend: string | undefined, editedProjectPathOrNone: string | undefined): EditorLaunch {
-    const backendOverride = requestedBackend === undefined ? "" : `?backend=${backendFor("editor", requestedBackend)}`;
-    return {page: withProjectQuery(`${EDITOR_PAGE}${backendOverride}`, editedProjectPathOrNone)};
-}
-
-function warnDomEditorOutdated(): void {
-    console.warn(DOM_EDITOR_OUTDATED_TEXT);
 }
 
 function editorAppLaunch(target: HostTarget, requestedBackend: string | undefined, projects: EditedProjectPaths): EditorLaunch {
@@ -202,30 +189,26 @@ async function editRemotely(options: ParsedOptions, target: EditTarget, remote: 
         regenerateEditorApp();
         return await launchTerminalEditor(undefined, undefined, terminalConnectionArguments({url: remote.origin, pairingCodeOrNone: remote.pairingCodeOrNone, fingerprintOrNone: remote.fingerprintOrNone}));
     }
-    const app = options.flag("app");
-    if (!app) warnDomEditorOutdated();
-    const {page} = app ? editorAppLaunch(target, requestedBackend, NO_PROJECTS) : domEditorLaunch(requestedBackend, undefined);
+    const {page} = editorAppLaunch(target, requestedBackend, NO_PROJECTS);
     const remotePage = remotePageOf(page, remote);
     return await launchWindow({
-        page, remotePage, fingerprint: remote.fingerprintOrNone, build: false, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), flows: options.value("flows"), devicePixelRatio: devicePixelRatioOf(options),
+        page, remotePage, fingerprint: remote.fingerprintOrNone, build: false, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), devicePixelRatio: devicePixelRatioOf(options),
     });
 }
 
-function sharedPagePath(app: boolean, requestedBackend: string | undefined): string {
-    return app ? editorAppLaunch(WEB_TARGET, requestedBackend, NO_PROJECTS).page : EDITOR_PAGE;
+function sharedPagePath(target: EditTarget, requestedBackend: string | undefined): string {
+    const backend = target === TERMINAL_TARGET ? backendFor(TERMINAL_TARGET, requestedBackend) : requestedBackend;
+    return editorAppLaunch(WEB_TARGET, backend, NO_PROJECTS).page;
 }
 
 export async function editCommand(args: readonly string[]): Promise<CommandResult> {
     const options = parseOptions("edit", args, OPTIONS);
     const target = targetOf(options.value("target"), EDIT_TARGETS);
-    const app = options.flag("app");
     const connectText = options.value("connect");
-    requireScope(options, ["smoke", "screenshot", "flows", "smoke-steps"], target === "window", "--target window");
-    requireScope(options, ["flows", "smoke-steps", "device-pixel-ratio"], options.flag("smoke"), "--smoke");
-    requireScope(options, ["flows"], !app, "the DOM editor");
+    requireScope(options, ["smoke", "screenshot", "smoke-steps"], target === "window", "--target window");
+    requireScope(options, ["smoke-steps", "device-pixel-ratio"], options.flag("smoke"), "--smoke");
     requireScope(options, ["no-build"], target !== TERMINAL_TARGET, "--target web or window");
     requireScope(options, ["node"], target === TERMINAL_TARGET, "--target terminal");
-    requireScope(options, [NESTED_PROJECT_PARAMETER], app || target === TERMINAL_TARGET, ENGINE_DRAWN_EDITOR);
     requireScope(options, SHARE_OPTIONS, options.flag("share"), "--share");
     requireScope(options, CONNECT_OPTIONS, connectText !== undefined, "--connect");
     requireScope(options, ["connect"], target !== WEB_TARGET, CONNECT_TARGETS);
@@ -236,7 +219,7 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
         return await editRemotely(options, target, {origin, pairingCodeOrNone: options.value("code"), fingerprintOrNone: pinnedFingerprintOf(options.value(FINGERPRINT_PARAMETER), origin)});
     }
     const folder = editedProjectFolder(options.value("project"));
-    const sharing = sharingOf(options, folder, sharedPagePath(app, options.value("backend")));
+    const sharing = sharingOf(options, folder, sharedPagePath(target, options.value("backend")));
     const editedProjectPath = folder === undefined ? undefined : serverProjectPath(folder);
     const projects: EditedProjectPaths = {editedOrNone: editedProjectPath, nestedOrNone: serverProjectPathOf(options.value(NESTED_PROJECT_PARAMETER))};
     if (target === TERMINAL_TARGET) {
@@ -244,13 +227,13 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
         regenerateEditorApp();
         return await launchTerminalEditor(projects.editedOrNone, projects.nestedOrNone, sharing === undefined ? [] : terminalSharingArguments(sharing));
     }
-    if (!app) warnDomEditorOutdated();
-    const {page, siteProject} = app ? editorAppLaunch(target, options.value("backend"), projects) : domEditorLaunch(options.value("backend"), editedProjectPath);
+    const {page, siteProject} = editorAppLaunch(target, options.value("backend"), projects);
     const build = !options.flag("no-build");
     if (target === WINDOW_TARGET) {
-        const smoke = options.flag("smoke"), screenshot = options.value("screenshot"), flows = options.value("flows"), smokeSteps = options.value("smoke-steps");
-        return await launchWindow({page, build, project: siteProject, smoke, screenshot, flows, smokeSteps, devicePixelRatio: devicePixelRatioOf(options), sharing});
+        const smoke = options.flag("smoke"), screenshot = options.value("screenshot"), smokeSteps = options.value("smoke-steps");
+        const smokeTitle = folder === undefined ? undefined : readProjectManifest(folder).name;
+        return await launchWindow({page, build, project: siteProject, smoke, screenshot, smokeSteps, smokeTitle, devicePixelRatio: devicePixelRatioOf(options), sharing});
     }
-    await serveSite({prod: false, build, isolated: true, open: page, project: siteProject, sourceChanges: app ? SourceChangeHandling.KeepPages : SourceChangeHandling.RebuildAndReloadPages, share: sharing});
+    await serveSite({prod: false, build, isolated: true, open: page, project: siteProject, editor: {sharingOrNone: sharing}});
     return KEEP_RUNNING;
 }

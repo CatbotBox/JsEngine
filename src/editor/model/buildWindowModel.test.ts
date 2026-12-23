@@ -69,8 +69,8 @@ describe("target report view", () => {
         expect(view.ok).toBe(false);
         expect(view.summary).toBe("2 use(s) of features the terminal lacks");
         expect(view.problems).toEqual([
-            {bundle: "game terminal", feature: "dom", symbol: "document", location: "src/hud.ts:4:9", chain: ["src/main.ts", "src/ui.ts", "src/hud.ts"]},
-            {bundle: "game terminal", feature: "workers and one of audio, dom", symbol: "AudioContext", location: "src/sound.ts:2:1", chain: ["src/sound.ts"]},
+            {feature: "dom", symbol: "document", location: "src/hud.ts:4:9", chain: ["src/main.ts", "src/ui.ts", "src/hud.ts"]},
+            {feature: "workers and one of audio, dom", symbol: "AudioContext", location: "src/sound.ts:2:1", chain: ["src/sound.ts"]},
         ]);
     });
 

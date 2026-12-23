@@ -84,7 +84,6 @@ const FIRST_ITEM = 0;
 const LOADED_CHOICES = 2;
 const CREATED_FOLDER = "createdByTheApp";
 const RENAMED_FOLDER = "renamedByTheApp";
-const REBUILDS_ON_CODE_CHANGE = true;
 const DELETE_CONFIRMED = true;
 const PROMPT_TIMEOUT_MS = 10_000;
 const PROJECT_PATH_SEPARATOR = "/";
@@ -360,7 +359,7 @@ async function answerChoice(prompts: EditorAppPrompts, value: unknown): Promise<
 }
 
 async function verifyProjectFileOperations(project: EditorAppProject, workspace: EditorWorkspace, folder: string): Promise<void> {
-    const panel = new ProjectPanel(workspace, {prompts: project.prompts, rebuildsOnCodeChange: REBUILDS_ON_CODE_CHANGE});
+    const panel = new ProjectPanel(workspace, {prompts: project.prompts, openBlueprint: path => project.blueprints.open(path)});
     const created = join(folder, CREATED_FOLDER), renamed = join(folder, RENAMED_FOLDER);
     try {
         panel.bind();

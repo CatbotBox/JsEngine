@@ -3,8 +3,6 @@ import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {CurrentProjectFiles} from "./currentProjectFiles";
 import {normalizeProjectPath} from "./projectFiles";
 
-export type AnimationClipsChangedListener = (paths: readonly string[]) => void;
-
 async function loadClipNames(files: ProjectFileSystem, path: string): Promise<readonly string[] | undefined> {
     try {
         const text = await files.readText(path);
@@ -16,7 +14,6 @@ async function loadClipNames(files: ProjectFileSystem, path: string): Promise<re
 
 export class AnimationClipNames {
     private readonly cache = new Map<string, Promise<readonly string[] | undefined>>();
-    private readonly listeners = new Set<AnimationClipsChangedListener>();
     private readonly files: CurrentProjectFiles;
 
     public constructor(filesOf: () => ProjectFileSystem) {
@@ -33,20 +30,12 @@ export class AnimationClipNames {
         return loading;
     }
 
-    public onChanged(listener: AnimationClipsChangedListener): () => void {
-        this.listeners.add(listener);
-        return () => void this.listeners.delete(listener);
-    }
-
     public dispose(): void {
         this.files.dispose();
         this.cache.clear();
-        this.listeners.clear();
     }
 
     private filesChanged(paths: readonly string[]): void {
-        const dropped = paths.map(normalizeProjectPath).filter(path => this.cache.delete(path));
-        if (dropped.length === 0) return;
-        for (const listener of [...this.listeners]) listener(dropped);
+        for (const path of paths) this.cache.delete(normalizeProjectPath(path));
     }
 }

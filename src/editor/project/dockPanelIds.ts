@@ -15,7 +15,7 @@ export const DEFAULT_BOTTOM_PANEL: DockPanelKind = "project";
 export const CLIENT_VIEW_PREFIX = "client:";
 export const FIRST_CLIENT = 1;
 export const INSTANCED_DOCK_PANEL_KINDS: readonly InstancedDockPanelKind[] = ["scene"];
-export const SCENE_VIEW_KIND: InstancedDockPanelKind = "scene";
+const SCENE_VIEW_KIND: InstancedDockPanelKind = "scene";
 export const FIRST_SCENE_VIEW: SceneViewId = SCENE_VIEW_KIND;
 export const GAME_VIEW_ID: GameViewId = "game";
 export const UI_VIEW_ID: UiViewId = "ui";
@@ -24,8 +24,7 @@ export const FIRST_INSTANCE = 1;
 
 const INSTANCE_SEPARATOR = ":";
 const INSTANCE_NUMBER = /^[1-9]\d*$/;
-const CLIENT_VIEW = /^client:([1-9]\d*)$/;
-const CLIENT_NUMBER_GROUP = 1;
+const CLIENT_VIEW = /^client:[1-9]\d*$/;
 const KNOWN_KINDS: ReadonlySet<string> = new Set<string>(DOCK_PANEL_KINDS);
 const INSTANCED_KINDS: ReadonlySet<string> = new Set<string>(INSTANCED_DOCK_PANEL_KINDS);
 
@@ -50,10 +49,6 @@ export function isClientViewId(value: unknown): value is ClientViewId {
 
 export function clientViewId(client: number): ClientViewId {
     return `${CLIENT_VIEW_PREFIX}${client}`;
-}
-
-export function clientOfView(view: ClientViewId): number {
-    return Number(CLIENT_VIEW.exec(view)?.[CLIENT_NUMBER_GROUP] ?? FIRST_CLIENT);
 }
 
 export function isDockPanelId(value: unknown): value is DockPanelId {

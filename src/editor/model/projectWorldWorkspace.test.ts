@@ -1,7 +1,6 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import type {ProjectEntry, ProjectFileSystem} from "../project/projectFileSystem";
-import {noPreviewAudioContext} from "./audioClipPreview";
 import {ConsoleLog} from "./consoleLog";
 import {editorSessionOf} from "./editorSession";
 import type {EditorSession, EntityRemap} from "./editorSession";
@@ -35,7 +34,7 @@ async function waitUntil(condition: () => boolean): Promise<boolean> {
 }
 
 function hostOver(consoleLog: ConsoleLog = new ConsoleLog()): ProjectWorldWorkspace {
-    const host = new ProjectWorldWorkspace({storage: new MemoryEditorStorage(), prompts: new RecordingEditorPrompts(), createPreviewAudioContext: noPreviewAudioContext, consoleLog});
+    const host = new ProjectWorldWorkspace({storage: new MemoryEditorStorage(), prompts: new RecordingEditorPrompts(), consoleLog});
     hosts.push(host);
     return host;
 }
@@ -72,7 +71,7 @@ describe("ProjectWorldWorkspace (the editor app's one workspace over the project
         expect([host.workspace, workspace.session, workspace.selection]).toEqual([workspace, reloaded, [carried]]);
     });
 
-    test("a world started again after it stopped is rebound with unchanged handles, like the DOM editor's second mount", async () => {
+    test("a world started again after it stopped is rebound with unchanged handles", async () => {
         const host = hostOver();
         const first = new FakeEditorWorld(), second = new FakeEditorWorld();
         const entity = first.add("entity");
@@ -119,7 +118,7 @@ describe("ProjectWorldWorkspace (the editor app's one workspace over the project
         host.receive({kind: "modeChanged", mode: "play", gameplayTicks: PLAY_TICKS});
         host.receive({kind: "console", level: "warn", text: "from the world", timeMs: 1, blueprint: FAILED_NODE});
         workspace.notice("info", "from the workspace");
-        expect([workspace.mode, workspace.gameplayTicks]).toEqual(["play", PLAY_TICKS]);
+        expect(workspace.mode).toBe("play");
         expect(consoleLog.entries.map(entry => `${entry.level}: ${entry.text}`)).toEqual(["warn: from the world", "info: from the workspace"]);
         expect(consoleLog.entries.map(entry => entry.blueprint)).toEqual([FAILED_NODE, undefined]);
     });

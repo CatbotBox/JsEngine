@@ -1,7 +1,7 @@
 import {runCli} from "../src/toolchain/cli";
 import {EXIT_SUCCESS, EXIT_USAGE} from "../src/toolchain/cliArguments";
 import type {CommandResult} from "../src/toolchain/commands/command";
-import {sampleProjectPaths, separatelyBuiltProjectPaths} from "../src/toolchain/projectSites";
+import {editorAppFolder, sampleProjectPaths, separatelyBuiltProjectPaths} from "../src/toolchain/projectSites";
 
 type SmokeSuite = "window" | "editor";
 type SmokeBackend = "cells" | "pixels" | "gpu";
@@ -10,6 +10,7 @@ interface SmokeRun {
     readonly command: "run" | "edit";
     readonly project: string;
     readonly backend: SmokeBackend;
+    readonly steps?: string;
 }
 
 interface SmokeBatch {
@@ -25,6 +26,7 @@ const GAME_BACKENDS: readonly SmokeBackend[] = ["cells", "pixels"];
 const EDITOR_DEFAULT_BACKEND: SmokeBackend = "gpu";
 const EDITOR_GPU_PROJECT_ORDER: readonly string[] = ["demo/3d", "demo/2d", "demo/swarm", "demo/audio"];
 const EDITOR_PIXELS_PROJECT_ORDER: readonly string[] = ["demo/2d", "demo/3d", "demo/swarm", "demo/audio"];
+const PLAY_THEN_STOP_STEPS = "key:Ctrl+P;wait:3000;key:Ctrl+P;wait:1000";
 const USAGE = "usage: bun scripts/smokeTests.ts [window|editor] [--backend=cells|pixels|gpu] [--device-pixel-ratio=<n>]";
 const SHOWCASE_WINDOW_BUILD: readonly string[] = ["build", "--target", "window"];
 
@@ -48,7 +50,7 @@ function failWith(exitCode: CommandResult): void {
 
 function editorRuns(backend: SmokeBackend = EDITOR_DEFAULT_BACKEND): SmokeRun[] {
     const order = backend === EDITOR_DEFAULT_BACKEND ? EDITOR_GPU_PROJECT_ORDER : EDITOR_PIXELS_PROJECT_ORDER;
-    return order.map(project => ({command: "edit", project, backend}));
+    return order.map(project => ({command: "edit", project, backend, steps: PLAY_THEN_STOP_STEPS}));
 }
 
 interface SmokeArguments {
@@ -69,6 +71,10 @@ function parseArguments(args: readonly string[]): SmokeArguments | undefined {
     return known ? {suite, ...(backend === undefined ? {} : {backend}), ...(devicePixelRatio === undefined ? {} : {devicePixelRatio})} : undefined;
 }
 
+function stepsFlags(steps: string | undefined): readonly string[] {
+    return steps === undefined ? [] : ["--smoke-steps", steps];
+}
+
 function ratioFlags(devicePixelRatio: string | undefined): readonly string[] {
     return devicePixelRatio === undefined ? [] : ["--device-pixel-ratio", devicePixelRatio];
 }
@@ -80,7 +86,7 @@ async function main(): Promise<void> {
         process.exitCode = EXIT_USAGE;
         return;
     }
-    const batches = parsed.suite === "window" ? windowBatches(parsed.backend) : [{build: SHOWCASE_WINDOW_BUILD, runs: editorRuns(parsed.backend)}];
+    const batches = parsed.suite === "window" ? windowBatches(parsed.backend) : [{build: projectWindowBuild(editorAppFolder()), runs: editorRuns(parsed.backend)}];
     for (const batch of batches) {
         const built = await runCli(batch.build);
         if (built !== EXIT_SUCCESS) {
@@ -88,7 +94,7 @@ async function main(): Promise<void> {
             return;
         }
         for (const run of batch.runs) {
-            const exitCode = await runCli([run.command, "--target", "window", "--project", run.project, "--backend", run.backend, "--smoke", "--no-build", ...ratioFlags(parsed.devicePixelRatio)]);
+            const exitCode = await runCli([run.command, "--target", "window", "--project", run.project, "--backend", run.backend, "--smoke", "--no-build", ...stepsFlags(run.steps), ...ratioFlags(parsed.devicePixelRatio)]);
             if (exitCode !== EXIT_SUCCESS) {
                 failWith(exitCode);
                 return;

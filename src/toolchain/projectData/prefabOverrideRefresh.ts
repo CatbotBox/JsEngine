@@ -1,28 +1,13 @@
-import {existsSync, readFileSync} from "fs";
-import {join} from "path";
 import {PrefabInstance} from "../../engine/scene/prefabInstance";
 import {ComponentType} from "../../engine/core/componentType";
-import {parseSceneDocument} from "../../engine/scene";
 import type {ComponentSchemaRegistry, SceneDocument, SceneEntityRecord} from "../../engine/scene";
 import {listedEntitiesOf} from "../../editor/world/prefabMatching";
 import {diffPrefabOverrides} from "../../editor/world/prefabOverrides";
-import {withEntityReferencesReplaced} from "./sceneEntityReferences";
+import {instanceDocument, readPrefabOrNone} from "./prefabInstanceDocuments";
 import {parentIdOf} from "./sceneEntities";
-import {subtreeIdsOf} from "./sceneSiblingOrder";
 
 const SOURCE_PATH_KEY: keyof PrefabInstance = "sourcePath";
 const OVERRIDES_KEY: keyof PrefabInstance = "overrides";
-const OUTSIDE_REFERENCE = null;
-
-function readPrefabOrNone(projectFolder: string, sourcePath: string): SceneDocument | undefined {
-    const path = join(projectFolder, sourcePath);
-    if (!existsSync(path)) return undefined;
-    try {
-        return parseSceneDocument(readFileSync(path, "utf8"), sourcePath);
-    } catch {
-        return undefined;
-    }
-}
 
 export class PrefabOverrideRefresh {
     private readonly instanceTypeName: string | undefined;
@@ -60,17 +45,10 @@ export class PrefabOverrideRefresh {
         if (typeof sourcePath !== "string" || listedEntitiesOf(root).length === 0) return document;
         const prefab = readPrefabOrNone(this.projectFolder, sourcePath);
         if (prefab === undefined) return document;
-        const overrides = diffPrefabOverrides(prefab, this.instanceDocument(document, rootId), this.registry);
+        const overrides = diffPrefabOverrides(prefab, instanceDocument(this.registry, document, rootId), this.registry);
         const previous = instance[OVERRIDES_KEY];
         if (Array.isArray(previous) && previous.length === overrides.length && previous.every((path, index) => path === overrides[index])) return document;
         const updated: SceneEntityRecord = {...root, components: {...root.components, [typeName]: {...instance, [OVERRIDES_KEY]: overrides}}};
         return {...document, entities: document.entities.map(record => record.id === rootId ? updated : record)};
-    }
-
-    private instanceDocument(document: SceneDocument, rootId: number): SceneDocument {
-        const ids = subtreeIdsOf(document, rootId);
-        const subtree: SceneDocument = {...document, entities: document.entities.filter(record => ids.has(record.id))};
-        delete subtree.resources;
-        return withEntityReferencesReplaced(this.registry, subtree, reference => ids.has(reference.id) ? reference.id : OUTSIDE_REFERENCE);
     }
 }

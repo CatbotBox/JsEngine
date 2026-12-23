@@ -1,7 +1,11 @@
 import type {DockSize} from "../../engine/ui/dock/dockGeometry";
 import type {DockBounds} from "../../engine/ui/dock/dockLayout";
 import {HALF} from "../../engine/math/units";
-import type {DockPoint} from "./dockScreenGeometry";
+
+interface DockPoint {
+    readonly x: number;
+    readonly y: number;
+}
 
 export interface FloatingPanelPlacement {
     readonly surface: DockSize;

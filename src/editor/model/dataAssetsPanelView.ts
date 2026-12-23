@@ -10,7 +10,6 @@ export interface DataAssetItemView {
     readonly path: string;
     readonly name: string;
     readonly folder: string;
-    readonly dirty: boolean;
     readonly selected: boolean;
 }
 
@@ -32,12 +31,6 @@ export interface DataAssetsToolbarView {
 }
 
 export const DATA_ASSET_DIRTY_MARKER = " *";
-export const SAVE_DATA_ASSET_TEXT = "Save";
-export const SAVE_DATA_ASSET_TITLE = "Write the selected data asset to its file (Ctrl+S while this panel has focus)";
-export const REVERT_DATA_ASSET_TEXT = "Revert";
-export const REVERT_DATA_ASSET_TITLE = "Discard your edits and load the file again";
-export const REFRESH_DATA_ASSETS_TEXT = "Refresh";
-export const REFRESH_DATA_ASSETS_TITLE = "List the project's data assets again";
 
 const NOTHING_SELECTED_TEXT = "Select a data asset in the list. Create one from the Project panel: right-click a folder, then Create > Data Asset.";
 const NO_DATA_ASSETS_TEXT = "No *.asset.json files in the project yet.";
@@ -69,7 +62,7 @@ export function dataAssetGroupsOf(panel: DataAssetsPanel): DataAssetGroupView[] 
         unregisteredTitle: group.type !== undefined && !schemas.has(group.type) ? unregisteredTypeText(group.type) : undefined,
         items: group.paths.map(path => {
             const dirty = draftIsDirty(panel, path);
-            return {path, name: `${baseNameOf(path)}${dirty ? DATA_ASSET_DIRTY_MARKER : ""}`, folder: parentFolderOf(path), dirty, selected: path === panel.selectedPath};
+            return {path, name: `${baseNameOf(path)}${dirty ? DATA_ASSET_DIRTY_MARKER : ""}`, folder: parentFolderOf(path), selected: path === panel.selectedPath};
         }),
     }));
 }

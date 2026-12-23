@@ -1,10 +1,10 @@
 import {TextColor} from "@jsengine/engine/rendering";
 import type {EditorAppLook} from "./editorAppLook";
-import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS, EDITOR_CURVE_COLORS, NATIVE_DARK_INPUT_COLORS} from "./editorCssColors";
-import {WINDOW_BASE_UI_SCALE} from "./editorCssFont";
-import {EDITOR_CSS_PX, WINDOW_SHAPES} from "./editorCssShapes";
-import {cssPxAcross} from "./editorCssLengths";
-import {WINDOW_SPACING as spacing} from "./editorCssSpacing";
+import {WINDOW_COLORS as colors, WINDOW_DETAIL_COLORS, EDITOR_CURVE_COLORS, NATIVE_DARK_INPUT_COLORS} from "./windowColors";
+import {WINDOW_BASE_UI_SCALE} from "./windowFont";
+import {WINDOW_SHAPES_PX, WINDOW_SHAPES} from "./windowShapes";
+import {pxAcross} from "./windowLengths";
+import {WINDOW_SPACING as spacing} from "./windowSpacing";
 import {hierarchyCaptionText} from "./hierarchyCountText";
 import {WINDOW_BLUEPRINT_LOOK} from "./windowBlueprintLook";
 import {WINDOW_CONSOLE_FILTERS} from "./windowConsoleLook";
@@ -24,51 +24,51 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
     fieldPaddingX: WINDOW_SHAPES.fieldPaddingX,
     fieldPaddingY: spacing.fieldPaddingY,
     roles: {
-        surface: css.background,
-        bar: css.panel,
-        panel: css.panel,
-        field: css.background,
+        surface: colors.background,
+        bar: colors.panel,
+        panel: colors.panel,
+        field: colors.background,
         nativeField: NATIVE_DARK_INPUT_COLORS.background,
-        raisedButton: css.panelRaised,
-        heading: css.muted,
-        note: css.muted,
+        raisedButton: colors.panelRaised,
+        heading: colors.muted,
+        note: colors.muted,
         overlay: TextColor.DEFAULT,
     },
     consoleLevels: {
-        log: css.text,
-        info: EDITOR_CSS_RULE_COLORS.consoleInfoText,
-        warn: css.warning,
-        error: css.danger,
-        debug: css.muted,
+        log: colors.text,
+        info: WINDOW_DETAIL_COLORS.consoleInfoText,
+        warn: colors.warning,
+        error: colors.danger,
+        debug: colors.muted,
     },
     toasts: {
-        info: {foreground: css.text, borderColor: css.border},
-        warn: {foreground: css.warning, borderColor: css.warning},
-        error: {foreground: css.danger, borderColor: css.danger},
+        info: {foreground: colors.text, borderColor: colors.border},
+        warn: {foreground: colors.warning, borderColor: colors.warning},
+        error: {foreground: colors.danger, borderColor: colors.danger},
     },
-    text: css.text,
-    note: css.muted,
-    problem: css.danger,
-    warning: css.warning,
-    fieldLabel: css.muted,
-    fieldBackground: css.background,
-    focusedFieldBackground: css.selection,
-    toolbarChecked: css.selectionStrong,
+    text: colors.text,
+    note: colors.muted,
+    problem: colors.danger,
+    warning: colors.warning,
+    fieldLabel: colors.muted,
+    fieldBackground: colors.background,
+    focusedFieldBackground: colors.selection,
+    toolbarChecked: colors.selectionStrong,
     textFieldOrNone: {
-        foreground: css.text,
-        placeholderColor: css.muted,
-        selectionBackground: css.selectionStrong,
-        caretColor: css.text,
+        foreground: colors.text,
+        placeholderColor: colors.muted,
+        selectionBackground: colors.selectionStrong,
+        caretColor: colors.text,
     },
     glyphs: {moveUp: "↑", moveDown: "↓", removeItem: "✕", componentMenu: "⋮", pickEntity: "◎", resizeGrip: "◢"},
-    chevronColorOrNone: css.text,
+    chevronColorOrNone: colors.text,
     projectItem: {
         badgeWidth: spacing.projectItemIconWidth,
         badgeHeight: spacing.projectItemIconHeight,
         badgeCornerRadius: WINDOW_SHAPES.badgeRadius,
         itemCornerRadius: WINDOW_SHAPES.projectItemRadius,
         startSceneBorderOrNone: undefined,
-        startSceneOutlineOrNone: css.accent,
+        startSceneOutlineOrNone: colors.accent,
         pictureOrNone: pictureBoxOf("grid"),
     },
     spacings: {
@@ -123,18 +123,18 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
     },
     readOnlyBadgeOrNone: READ_ONLY_BADGE_TEXT,
     primaryButtonOrNone: {
-        background: EDITOR_CSS_RULE_COLORS.primaryButtonBackground,
-        hoveredBackground: EDITOR_CSS_RULE_COLORS.primaryButtonBackground,
-        borderColor: css.accent,
-        hoveredBorderColor: css.accent,
+        background: WINDOW_DETAIL_COLORS.primaryButtonBackground,
+        hoveredBackground: WINDOW_DETAIL_COLORS.primaryButtonBackground,
+        borderColor: colors.accent,
+        hoveredBorderColor: colors.accent,
     },
     dropdownButtonOrNone: {
-        background: css.background,
-        hoveredBackground: css.background,
-        pressedBackground: css.background,
-        focusedBackground: css.background,
-        borderColor: css.border,
-        hoveredBorderColor: css.border,
+        background: colors.background,
+        hoveredBackground: colors.background,
+        pressedBackground: colors.background,
+        focusedBackground: colors.background,
+        borderColor: colors.border,
+        hoveredBorderColor: colors.border,
     },
     settingsFormOrNone: {
         contentWidth: spacing.settingsContentWidth,
@@ -149,11 +149,11 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
     dialog: {fieldLabels: "above", fieldGap: spacing.modalFieldGap, contentWidthOrNone: spacing.modalWidth},
     consoleColumnsOrNone: {marker: spacing.consoleMarkerWidth, time: spacing.consoleTimeWidth},
     consoleFiltersOrNone: WINDOW_CONSOLE_FILTERS,
-    consoleDividerOrNone: EDITOR_CSS_RULE_COLORS.consoleEntryBorder,
+    consoleDividerOrNone: WINDOW_DETAIL_COLORS.consoleEntryBorder,
     folderPictureOrNone: pictureBoxOf("tree"),
     startSceneSuffix: NO_START_SUFFIX,
-    floatingPanelStep: cssPxAcross(EDITOR_CSS_PX.hairline),
+    floatingPanelStep: pxAcross(WINDOW_SHAPES_PX.hairline),
     blueprint: WINDOW_BLUEPRINT_LOOK,
-    curveGraphColors: {curveColor: css.accent, disabledColor: css.muted, guideColor: EDITOR_CURVE_COLORS.guide, keyColor: css.text, selectedKeyColor: EDITOR_CURVE_COLORS.selectedKey, handleColor: EDITOR_CURVE_COLORS.handle},
+    curveGraphColors: {curveColor: colors.accent, disabledColor: colors.muted, guideColor: EDITOR_CURVE_COLORS.guide, keyColor: colors.text, selectedKeyColor: EDITOR_CURVE_COLORS.selectedKey, handleColor: EDITOR_CURVE_COLORS.handle},
     hierarchyCountText: hierarchyCaptionText,
 };

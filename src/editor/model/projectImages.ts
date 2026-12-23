@@ -26,7 +26,3 @@ export function decodeProjectImage(path: string, bytes: Uint8Array): DecodedImag
     const decode = IMAGE_DECODERS[extensionOf(path).toLowerCase()];
     return decode === undefined ? undefined : decode(bytes);
 }
-
-export function canDecodeProjectImage(path: string): boolean {
-    return IMAGE_DECODERS[extensionOf(path).toLowerCase()] !== undefined;
-}
