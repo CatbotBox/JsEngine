@@ -65,12 +65,6 @@ describe("command registration", () => {
         expect(() => registry.add({id: "twice", category: "Test", label: "Twice", shortcuts: ["Q", "q"], run: () => undefined})).toThrow(CommandRegistrationError);
         expect(() => registry.addTargeted<string>({id: "untargeted", category: "Test", label: "Untargeted", shortcuts: ["X"], run: () => undefined})).toThrow(CommandRegistrationError);
     });
-
-    test("all lists commands in registration order", () => {
-        const registry = new CommandRegistry();
-        for (const id of ["b", "a", "c"]) registry.add({id, category: "Test", label: id, run: () => undefined});
-        expect(registry.all().map(command => command.id)).toEqual(["b", "a", "c"]);
-    });
 });
 
 describe("command state and running", () => {

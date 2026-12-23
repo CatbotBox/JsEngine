@@ -40,12 +40,13 @@ function fixtureRegistry(): CommandRegistry {
     registry.add({id: "file.save", category: "File", label: "Save", shortcuts: ["Ctrl+S"], run: () => undefined});
     registry.add({id: "edit.selectAll", category: "Edit", label: "Select All", run: () => undefined});
     registry.addPlanned({id: "assets.explorer", category: "Assets", label: "Show in Explorer", reason: "needs the desktop app"});
+    registry.addTargeted<string>({id: "assets.rename", category: "Assets", label: "Rename", run: () => undefined});
     registry.addTargeted<string>({id: "view.aspect", category: "Game View", label: "Aspect", labelFor: id => `Aspect ${id}`, choices: () => ["16:9", "4:3"], run: () => undefined});
     return registry;
 }
 
 describe("CommandPaletteChoices (registry commands as UiPicker items)", () => {
-    test("items carry the category, the shortcut and disabled reason as detail, and list enabled commands first", () => {
+    test("items carry the category, the shortcut and disabled reason as detail, and list enabled commands first; a command that needs a target is left out", () => {
         const choices = new CommandPaletteChoices(fixtureRegistry());
         const items = choices.refresh();
         expect(items.map(item => [item.group, item.label, item.detail, item.disabled])).toEqual([
