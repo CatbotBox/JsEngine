@@ -6,9 +6,9 @@ import type {AnyCT} from "../../engine/util/tokenUtils";
 import type {EditorComponentAccess, EditorEntitySystem, EntitySystemsResult} from "../editorProtocol";
 import {componentTypeName, orderedComponentTypes, requireSceneEntity} from "./entityInspection";
 import type {GameplaySystemGate} from "./gameplaySystemGate";
-import {describeSystems, queryMatches, streamReaches} from "./systemIntrospection";
+import {describeSystems, queryMatches, streamReaches} from "../../engine/core/systemIntrospection";
 import {systemName, systemRunState} from "./systemTree";
-import type {QueryAccessRecorder, QueryDescription, SystemDescription} from "./systemIntrospection";
+import type {QueryAccessRecorder, QueryDescription, SystemDescription} from "../../engine/core/systemIntrospection";
 
 const ACCESS_STRENGTH: Readonly<Record<EditorComponentAccess, number>> = {required: 0, optional: 1, read: 2, write: 3};
 

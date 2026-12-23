@@ -1,10 +1,11 @@
-import {SystemGroup} from "../../engine/core";
-import type {System, World} from "../../engine/core";
-import {ComponentType} from "../../engine/core/componentType";
-import type {EntityArchetype} from "../../engine/core/entityArchetype";
-import {observeQueryStreams, queryStreamObserver} from "../../engine/core/entityQuery";
-import type {EntityQuery, QueryStreamSpec} from "../../engine/core/entityQuery";
-import type {AnyCT, CompMap, TokenOrCtor} from "../../engine/util/tokenUtils";
+import type {AnyCT, CompMap, TokenOrCtor} from "../util/tokenUtils";
+import {ComponentType} from "./componentType";
+import type {EntityArchetype} from "./entityArchetype";
+import {observeQueryStreams, queryStreamObserver} from "./entityQuery";
+import type {EntityQuery, QueryStreamSpec} from "./entityQuery";
+import type {System} from "./system";
+import {SystemGroup} from "./systemGroup";
+import type {World} from "./world";
 
 export interface StreamAccess {
     readonly read: readonly AnyCT[];

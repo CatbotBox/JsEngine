@@ -1,10 +1,10 @@
-import {describe, expect, test} from "../../engine/testing/harness";
-import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
-import {Component, System, SystemGroup, World} from "../../engine/core";
-import type {Entity} from "../../engine/core";
-import {ComponentType} from "../../engine/core/componentType";
-import {getOwner} from "../../engine/core/ownership";
-import {LocalPosition} from "../../engine/translation/localPosition";
+import {describe, expect, test} from "../testing/harness";
+import {MemoryPlatform} from "../testing/memoryPlatform";
+import {Component, System, SystemGroup, World} from "./index";
+import type {Entity} from "./index";
+import {ComponentType} from "./componentType";
+import {getOwner} from "./ownership";
+import {LocalPosition} from "../translation/localPosition";
 import {describeSystems, isRunningInHierarchy, QueryAccessRecorder, queryMatches, streamReaches} from "./systemIntrospection";
 import type {SystemDescription} from "./systemIntrospection";
 
