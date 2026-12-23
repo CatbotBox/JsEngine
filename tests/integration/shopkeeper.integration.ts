@@ -1,4 +1,4 @@
-import {App, EntityQuery} from "../../src/engine/core";
+import {App, EntityQuery, NULL_ENTITY} from "../../src/engine/core";
 import type {Component, DebugWorld, Entity} from "../../src/engine/core";
 import {readFileSync} from "fs";
 import {SpriteAnimator} from "../../src/engine/animation";
@@ -24,7 +24,7 @@ import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {expect, finishTest, TestEnd} from "../support/integrationReport";
 import {CoachTip, EVERY_COACH_TIP} from "../../demo/shopkeeper/scripts/coaching";
-import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopHintKind, ShopHintText, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopSettings, ShopTitle, ShopTouchButton, ShopTouchPlace, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
+import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopHintKind, ShopHintText, ShopList, ShopListKind, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopSettings, ShopTitle, ShopTouchButton, ShopTouchPlace, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
 import {chosenDecorOf} from "../../demo/shopkeeper/scripts/shopDecor";
 import {customersPerDayOf, highestPriceFactorOf, isRushOrder, NO_EVENT, NO_ITEM, restockCostOf, rollDay, usualRestockCostOf} from "../../demo/shopkeeper/scripts/shopEvents";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
@@ -2176,6 +2176,36 @@ async function checkTouchLayout(): Promise<void> {
     shop.world.stop();
 }
 
+function stockRows(shop: Shop): {readonly rowHeight: number; readonly drawnHeights: readonly number[]} {
+    let stock: Entity = NULL_ENTITY, rowHeight = 0;
+    new EntityQuery(shop.world, [ShopList, UiList]).stream({read: {shopList: ShopList, list: UiList}}, {includeEntity: true}).forEach(({entity, shopList, list}) => {
+        if (shopList.kind === ShopListKind.Stock) [stock, rowHeight] = [entity, list.rowHeight];
+    });
+    const drawnHeights: number[] = [];
+    new EntityQuery(shop.world, [UiListRow, UiRect]).stream({read: {row: UiListRow, rect: UiRect}}).forEach(({row, rect}) => {
+        if (row.list === stock) drawnHeights.push(rect.height);
+    });
+    return {rowHeight, drawnHeights};
+}
+
+async function checkKeyReleasedAsShopOpens(): Promise<void> {
+    const shop = await openGame(veteranStore()), {world} = shop, scenes = world.resources.get(SceneLoader);
+    shop.step(SETTLE_FRAMES);
+    shop.touchAt(TITLE_WALL_X, TITLE_WALL_Y);
+    pressKey(world, Key.Down);
+    shop.step();
+    scenes.loadPrepared(await scenes.prepare(SHOP_SCENE_FILE));
+    world.renderFrame(FRAME_MS);
+    shop.step();
+    const tallRow = stockRows(shop).rowHeight;
+    releaseKey(world, Key.Down);
+    shop.step(SETTLE_FRAMES);
+    const {rowHeight, drawnHeights} = stockRows(shop);
+    expect(tallRow > rowHeight && drawnHeights.length > 0 && drawnHeights.every(height => height === rowHeight),
+        `a key let go as the shop opens after a touch gives every Stock row its usual height back (tall ${tallRow}, usual ${rowHeight}, drawn ${drawnHeights.join(", ")})`);
+    world.stop();
+}
+
 async function checkEveningStrip(): Promise<void> {
     const shop = await openShop(veteranStore(), ShopMenuAction.NewShop), ui = shop.shopUi(), shown = (entity: Entity) => shop.world.entityManager.isEnabled(entity);
     const openShown = shown(ui.messageBar) && shown(ui.pauseButton);
@@ -2719,7 +2749,7 @@ const CHECKS: readonly (() => Promise<void>)[] = [
     checkFirstRuns, checkDifficultyChoice, checkOlderSaves, checkUpgradesAndEvents, checkSaveBeforeUpgrades, checkCoaching, checkCoachingOff,
     checkHowToPlay, checkSettings, checkFullscreen, checkBrowserFullscreen, checkBrowserNeverQuits, checkDesktopQuits, checkResetRecords, checkGoals, checkGoalsPage,
     checkDecorate, checkReactions, checkMoneyAndStockEffects, checkSummaries, checkRushOrders, checkRushFreeSave,
-    checkSaveBeforeNotes, checkLateRent, checkTouchLayout, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
+    checkSaveBeforeNotes, checkLateRent, checkTouchLayout, checkKeyReleasedAsShopOpens, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
     checkCustomerAfterTitle, checkCustomerAfterReload, checkAnsweredAfterTitle, checkAnsweredAfterReload, checkRushPriceComesBack, checkSavedCustomerReading, checkTipsAfterContinue,
 ];
 
