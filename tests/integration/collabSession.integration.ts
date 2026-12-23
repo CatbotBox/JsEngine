@@ -27,7 +27,7 @@ import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../src/engine/sc
 import type {Entity} from "../../src/engine/core";
 import {withProjectFolder, writeProjectFiles} from "../support/editorProjectServer";
 import {sleep, waiterWithin} from "../support/waiting";
-import {expect, finishTest, log} from "../support/integrationReport";
+import {expect, finishTest, skipFile, skipPart} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const FIXTURE_PREFIX = "collabSession-";
@@ -324,11 +324,11 @@ async function verifyOverTls(folder: string): Promise<void> {
 
 async function main(): Promise<void> {
     if (globalWebSocketOrNone() === undefined) {
-        log("collaboration session check: skipped, this runtime has no WebSocket client");
-        process.exit(0);
+        skipFile("this runtime has no WebSocket client");
+        return;
     }
     await withProjectFolder({prefix: FIXTURE_PREFIX, label: "collaboration session", fill: writeFixture}, verifyTwoEditors);
-    if (process.versions.bun === undefined) log("collaboration over TLS check: skipped, pinning a certificate uses bun's fetch and WebSocket TLS options");
+    if (process.versions.bun === undefined) skipPart("collaboration over TLS", "pinning a certificate uses bun's fetch and WebSocket TLS options");
     else await withProjectFolder({prefix: FIXTURE_PREFIX, label: "collaboration over TLS", fill: writeFixture}, verifyOverTls);
     finishTest("collaboration session");
 }

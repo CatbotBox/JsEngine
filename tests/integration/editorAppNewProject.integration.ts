@@ -17,7 +17,7 @@ import {insertRenderBackendMarker} from "../../src/engine/rendering";
 import {MemoryPlatform} from "../../src/engine/testing";
 import {UiText, UiTextField} from "../../src/engine/ui";
 import {terminalProjectWorldHost} from "../../src/toolchain/launch/terminalEditorHost";
-import {expect, finishTest, log} from "../support/integrationReport";
+import {expect, finishTest, skipFile} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -105,11 +105,11 @@ async function verifyNewProjectFlow(server: ProjectServer, parent: string): Prom
 
 async function main(): Promise<void> {
     if (process.argv.includes(DIST_FLAG)) {
-        log("editor app new project check: skipped, a built site holds no project server");
+        skipFile("a built site holds no project server");
         return;
     }
     if (process.versions.bun === undefined || typeof (globalThis as {Worker?: unknown}).Worker !== "function") {
-        log("editor app new project check: skipped, making and building a project needs bun");
+        skipFile("making and building a project needs bun");
         return;
     }
     const parent = mkdtempSync(join(tmpdir(), PARENT_PREFIX));

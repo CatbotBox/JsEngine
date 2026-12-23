@@ -13,7 +13,7 @@ import {HostCommandReader} from "../../src/engine/hostCommands";
 import type {HostCommandBatch} from "../../src/engine/hostCommands";
 import {cellFrameLines, rgbCellCount} from "../support/cellFrameText";
 import {pixelFrameShowsText, pixelRgbAt} from "../support/pixelFrameText";
-import {expect, finishTest, log} from "../support/integrationReport";
+import {expect, finishTest, log, skipFile} from "../support/integrationReport";
 import {sleep, waitUntil as waitUntilWithin} from "../support/waiting";
 import {nodePlatform} from "../../src/hosts/terminal";
 import {BLACK_RGB} from "../../src/engine/rendering";
@@ -554,7 +554,7 @@ async function verifyGpuWithoutWebGpu(label: string, entry: string): Promise<voi
 
 async function main(): Promise<void> {
     if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") {
-        log("world worker check: skipped, this runtime has no Web Worker global");
+        skipFile("this runtime has no Web Worker global");
         return;
     }
     if (DIST !== undefined) log(`running the built site in ${DIST}`);
