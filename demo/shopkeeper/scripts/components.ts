@@ -3,7 +3,7 @@ import type {Entity} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import type {Int} from "@jsengine/engine/scene";
-import {MenuButtonComponent} from "@jsengine/engine/ui/gameMenu";
+import {MenuButtonComponent, MenuCue} from "@jsengine/engine/ui/gameMenu";
 
 const SHOP_CATEGORY = "Shop";
 
@@ -170,10 +170,11 @@ export class ShopUpgradeDecor extends Component {
     public upgrade = "";
 }
 
-export class ShopButton extends Component {
+export class ShopButton extends MenuButtonComponent {
     public static readonly category = SHOP_CATEGORY;
 
     public action: ShopAction = ShopAction.Refuse;
+    public override cue: MenuCue = MenuCue.None;
 }
 
 export class ShopList extends Component {
