@@ -81,6 +81,10 @@ export abstract class System extends WorldSource {
         return NO_ORDER_EDGES;
     }
 
+    public updateLast(): boolean {
+        return false;
+    }
+
     public networkRoles(): NetworkRoles {
         return CLIENT_AND_SERVER_ROLES;
     }
