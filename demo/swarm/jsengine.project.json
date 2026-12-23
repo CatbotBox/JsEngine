@@ -59,6 +59,10 @@
       "path": "assets/network.asset.json"
     },
     {
+      "type": "CoopSettings",
+      "path": "assets/coop.asset.json"
+    },
+    {
       "type": "UiDisplaySettings",
       "path": "assets/uiDisplay.asset.json"
     }
@@ -76,7 +80,6 @@
       "SwarmQuitConfirm",
       "ShipPreviewImages",
       "ArenaPulses",
-      "SwarmCoopSession",
       "SwarmControls",
       "Motes"
     ]

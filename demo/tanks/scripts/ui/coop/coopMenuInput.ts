@@ -1,11 +1,13 @@
+import {canHostCoop, hostCoop, joinCoop, leaveCoop} from "@jsengine/engine/coop";
+import type {CoopSession} from "@jsengine/engine/coop";
 import type {World} from "@jsengine/engine/core";
 import type {Input} from "@jsengine/engine/input";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {TanksConfig} from "../../../generated/config";
 import {ModeChoice} from "../../online/onlineComponents";
+import {hostsSurvival, teamRequestsOf} from "../../online/teamRequests";
+import type {HostedMode} from "../../online/teamRequests";
 import {TanksCoopAction, TanksCoopView} from "./coopComponents";
-import {canHost, hostCoop, hostsSurvival, joinCoop, leaveCoop} from "./coopSession";
-import type {HostedMode, TanksCoopSession} from "./coopSession";
 import type {CoopMenuParts} from "./coopMenuParts";
 import type {CoopAddressInput} from "./coopAddressInput";
 import {editsText, hoveredButtonOf, PointerMoves, pressesDisabledButton, tabMovedFocus, takesFocus} from "../menu/menuInput";
@@ -27,7 +29,7 @@ export class CoopMenuInput {
     ) {
     }
 
-    public closes(view: TanksCoopView, session: TanksCoopSession, input: Input): boolean {
+    public closes(view: TanksCoopView, session: CoopSession, input: Input): boolean {
         const clicked = clickedCoopAction(this.world), back = input.actionPressed(this.actions.menuBack);
         this._pointerMoved = this._pointerMoves.follow(input);
         if (view === TanksCoopView.Notice) return this.dismissesNotice(clicked, back, input, session);
@@ -35,7 +37,7 @@ export class CoopMenuInput {
         return this.followsJoin(clicked, back, input);
     }
 
-    private dismissesNotice(clicked: TanksCoopAction | undefined, back: boolean, input: Input, session: TanksCoopSession): boolean {
+    private dismissesNotice(clicked: TanksCoopAction | undefined, back: boolean, input: Input, session: CoopSession): boolean {
         if (clicked !== TanksCoopAction.Ok && !back && !input.actionPressed(this.actions.menuConfirm)) return this.keepsMenu(input);
         playMenuSound(this.world, back ? MenuSound.Back : MenuSound.Confirm);
         session.notice = undefined;
@@ -52,7 +54,7 @@ export class CoopMenuInput {
     private followsJoin(clicked: TanksCoopAction | undefined, back: boolean, input: Input): boolean {
         const actions = this.actions, menu = this.world.resources.get(TanksConfig).coop.menu;
         if (clicked === TanksCoopAction.Join || submitted(this.world, this.parts.address) || input.actionPressed(actions.menuConfirm)) {
-            const target = this.address.submit(this.world, this.parts, menu);
+            const target = this.address.submit(this.world, this.parts);
             playMenuSound(this.world, target === undefined ? MenuSound.Denied : MenuSound.Confirm);
             if (target !== undefined) joinCoop(this.world, target);
             return KEEPS_MENU;
@@ -69,8 +71,9 @@ export class CoopMenuInput {
     }
 
     private hosts(mode: HostedMode): boolean {
-        playMenuSound(this.world, canHost(this.world) ? MenuSound.Confirm : MenuSound.Denied);
-        hostCoop(this.world, mode);
+        playMenuSound(this.world, canHostCoop(this.world) ? MenuSound.Confirm : MenuSound.Denied);
+        teamRequestsOf(this.world).hostMode = mode;
+        hostCoop(this.world);
         return KEEPS_MENU;
     }
 

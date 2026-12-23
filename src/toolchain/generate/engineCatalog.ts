@@ -20,6 +20,7 @@ import * as audio from "../../engine/audio";
 import * as audioMusic from "../../engine/audio/music";
 import * as cameraControllers2d from "../../engine/cameraControllers/2d";
 import * as cameraControllers3d from "../../engine/cameraControllers/3d";
+import * as coop from "../../engine/coop";
 import * as core from "../../engine/core";
 import {RootSystemGroup} from "../../engine/core/rootSystemGroup";
 import type {System, SystemCtor} from "../../engine/core/system";
@@ -125,6 +126,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/animation", exports: animation},
     {entryPoint: "engine/cameraControllers/2d", exports: cameraControllers2d},
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
+    {entryPoint: "engine/coop", exports: coop},
     {entryPoint: "engine/core", exports: core},
     {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/audio/music", exports: audioMusic},
@@ -196,6 +198,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/input", exports: input},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/network", exports: network},
+    {entryPoint: "engine/coop", exports: coop},
     {entryPoint: "engine/tasks", exports: tasks},
     {entryPoint: "engine/hostedWorlds", exports: hostedWorlds},
 ];
@@ -463,6 +466,11 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtByCode: [network.LagCompensated],
     },
     {
+        systems: coop.COOP_SYSTEMS,
+        broughtBy: [coop.COOP_SETTINGS_SCHEMA_ENTRY],
+        broughtByCode: [coop.CoopSession, coop.coopSessionOf],
+    },
+    {
         systems: tasks.TASK_SYSTEMS,
         broughtBy: [],
         broughtByCode: [tasks.startTask, tasks.TaskComponent, scene.SceneLoadTask, scene.startSceneLoad, hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask],
@@ -604,6 +612,7 @@ export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_FOLDOUT_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_PICKER_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, uiNotice.UI_TOAST_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, coop.COOP_SETTINGS_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
 ];
 
 function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {

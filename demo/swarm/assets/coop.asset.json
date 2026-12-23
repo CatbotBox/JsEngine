@@ -1,0 +1,22 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "CoopSettings",
+  "fields": {
+    "defaultPort": 7777,
+    "keptRecentAddresses": 4,
+    "ownServerAddress": "your server",
+    "unknownAddress": "the server",
+    "noLanAddress": "port {port}, no network found",
+    "joinFailedHeading": "COULD NOT JOIN",
+    "hostFailedHeading": "COULD NOT HOST",
+    "disconnectedHeading": "DISCONNECTED",
+    "refused": "No game server answered at {address}. Check the address, that the host is in their game and that port {port} is open on their firewall.",
+    "timedOut": "{address} did not answer in time.",
+    "closedByHost": "{address} closed the connection.",
+    "versionMismatch": "{address} runs a different version of Swarm. Both players need the same build.",
+    "failed": "The connection to {address} failed: {detail}",
+    "hostEnded": "The host ended the game.",
+    "connectionLost": "Lost the connection to the host: {detail}"
+  }
+}

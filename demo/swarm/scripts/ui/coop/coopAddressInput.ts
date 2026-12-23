@@ -1,12 +1,9 @@
+import {coopSettingsOf, joinTargetOf, NEXT_CHOICE, NO_RECENT_ADDRESS, PREVIOUS_CHOICE, rememberJoinAttempt, savedJoinAddresses, steppedRecentIndex, withCharacterAdded, withLastCharacterRemoved, withLastCharacterStepped} from "@jsengine/engine/coop";
+import type {JoinTarget} from "@jsengine/engine/coop";
 import type {World} from "@jsengine/engine/core";
 import type {Input} from "@jsengine/engine/input";
 import {UiTextField} from "@jsengine/engine/ui";
 import type {ProjectInputActions} from "../../../generated/inputActions";
-import type {CoopMenuConfig} from "../../../generated/config";
-import {NEXT_CHOICE, NO_RECENT_ADDRESS, PREVIOUS_CHOICE, steppedRecentIndex, withCharacterAdded, withLastCharacterRemoved, withLastCharacterStepped} from "./addressPicker";
-import {joinTargetOf} from "./joinAddress";
-import type {JoinTarget} from "./joinAddress";
-import {rememberJoinAttempt, savedJoinAddresses} from "./recentAddresses";
 import type {CoopMenuParts} from "./coopMenuParts";
 
 const NO_TEXT = "";
@@ -54,8 +51,8 @@ export class CoopAddressInput {
         if (text !== field.text) field.text = text;
     }
 
-    public submit(world: World, parts: CoopMenuParts, menu: CoopMenuConfig): JoinTarget | undefined {
-        const check = joinTargetOf(this.fieldOf(world, parts)?.text ?? NO_TEXT, menu.defaultPort);
+    public submit(world: World, parts: CoopMenuParts): JoinTarget | undefined {
+        const check = joinTargetOf(this.fieldOf(world, parts)?.text ?? NO_TEXT, coopSettingsOf(world).defaultPort);
         const target = check.target;
         if (target === undefined) {
             this._problem = check.problem;

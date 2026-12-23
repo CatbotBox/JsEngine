@@ -1,3 +1,5 @@
+import {canHostCoop, coopSettingsOf, CoopStage, shownCoopAddress} from "@jsengine/engine/coop";
+import type {CoopSession} from "@jsengine/engine/coop";
 import {commandBufferOf} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {LocalGameServer} from "@jsengine/engine/network";
@@ -5,10 +7,8 @@ import {COLUMN_METRICS, formatHudText, UiInteractable, UiText, wrapTextLines} fr
 import type {HudValues} from "@jsengine/engine/ui";
 import type {CoopMenuConfig} from "../../../generated/config";
 import {TanksCoopAction, TanksCoopTextRole, TanksCoopView} from "./coopComponents";
-import {canHost, hostsSurvival, TanksCoopStage} from "./coopSession";
-import type {TanksCoopSession} from "./coopSession";
+import {hostsSurvival} from "../../online/teamRequests";
 import type {CoopMenuParts} from "./coopMenuParts";
-import {shownCoopAddress} from "./coopFailures";
 
 const NO_TEXT = "";
 const LINE_SEPARATOR = "\n";
@@ -20,9 +20,9 @@ export interface CoopJoinTexts {
     readonly problem: string;
 }
 
-export function coopViewOf(session: TanksCoopSession): TanksCoopView {
+export function coopViewOf(session: CoopSession): TanksCoopView {
     if (session.notice !== undefined) return TanksCoopView.Notice;
-    const busy = session.stage === TanksCoopStage.StartingServer || session.stage === TanksCoopStage.Connecting;
+    const busy = session.stage === CoopStage.StartingServer || session.stage === CoopStage.Connecting;
     return busy && !session.leaving ? TanksCoopView.Busy : TanksCoopView.Join;
 }
 
@@ -44,9 +44,9 @@ function hostNoteOf(world: World, menu: CoopMenuConfig): string {
     return formatHudText(menu.hostNote, {host: hostButtonTextOf(world, menu).trim(), port: local.defaultPort});
 }
 
-function busyTextOf(menu: CoopMenuConfig, session: TanksCoopSession): string {
-    if (session.stage === TanksCoopStage.StartingServer) return formatHudText(menu.startingFormat, {port: session.port});
-    return formatHudText(menu.connectingFormat, {address: shownCoopAddress(menu, session)});
+function busyTextOf(world: World, menu: CoopMenuConfig, session: CoopSession): string {
+    if (session.stage === CoopStage.StartingServer) return formatHudText(menu.startingFormat, {port: session.port});
+    return formatHudText(menu.connectingFormat, {address: shownCoopAddress(coopSettingsOf(world), session)});
 }
 
 export class CoopMenuTexts {
@@ -58,7 +58,7 @@ export class CoopMenuTexts {
     }
 
     public showHostButtons(): void {
-        const disabled = !canHost(this.world), entityManager = this.world.entityManager;
+        const disabled = !canHostCoop(this.world), entityManager = this.world.entityManager;
         for (const action of HOST_ACTIONS) {
             const interactable = entityManager.getComponent<UiInteractable>(this.parts.button(action), UiInteractable);
             if (interactable !== undefined && interactable.disabled !== disabled) interactable.disabled = disabled;
@@ -76,12 +76,12 @@ export class CoopMenuTexts {
         this.show(TanksCoopTextRole.JoinHint, formatHudText(this.menu.joinHintFormat, this.hints));
     }
 
-    public showBusy(session: TanksCoopSession): void {
-        this.show(TanksCoopTextRole.Busy, busyTextOf(this.menu, session));
+    public showBusy(session: CoopSession): void {
+        this.show(TanksCoopTextRole.Busy, busyTextOf(this.world, this.menu, session));
         this.show(TanksCoopTextRole.BusyHint, formatHudText(this.menu.busyHintFormat, this.hints));
     }
 
-    public showNotice(session: TanksCoopSession): void {
+    public showNotice(session: CoopSession): void {
         this.show(TanksCoopTextRole.NoticeHeading, session.notice?.heading ?? NO_TEXT);
         this.show(TanksCoopTextRole.NoticeMessage, session.notice?.message ?? NO_TEXT);
         this.show(TanksCoopTextRole.NoticeHint, formatHudText(this.menu.noticeHintFormat, this.hints));

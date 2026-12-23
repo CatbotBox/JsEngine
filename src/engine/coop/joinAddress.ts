@@ -1,4 +1,4 @@
-import {joinUrlProblem} from "@jsengine/engine/network";
+import {joinUrlProblem} from "../network/joinServer";
 
 export interface JoinTarget {
     readonly url: string;
@@ -30,7 +30,7 @@ const ONE_CHARACTER = 1;
 const MIN_PORT = 1;
 const MAX_PORT = 65535;
 const NO_PROBLEM = "";
-const EMPTY_ADDRESS = "type the host's address, like 192.168.1.20 or 192.168.1.20:7777";
+const EXAMPLE_HOST = "192.168.1.20";
 const SPACES = "an address has no spaces";
 const NO_HOST = "the address needs a host name or IP address before the port";
 const BAD_BRACKETS = "write an IPv6 address as [address] or [address]:port";
@@ -71,7 +71,7 @@ function parsesAsUrl(url: string): boolean {
 
 export function joinTargetOf(text: string, defaultPort: number): JoinAddressCheck {
     const trimmed = text.trim();
-    if (trimmed === "") return problem(EMPTY_ADDRESS);
+    if (trimmed === "") return problem(`type the host's address, like ${EXAMPLE_HOST} or ${EXAMPLE_HOST}:${defaultPort}`);
     if (WHITESPACE.test(trimmed)) return problem(SPACES);
     const scheme = SCHEME.exec(trimmed);
     const protocol = scheme === null ? PLAIN_PROTOCOL : `${scheme[1].toLowerCase()}:`;

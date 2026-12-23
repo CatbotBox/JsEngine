@@ -1,3 +1,4 @@
+import {CoopSessionSystem, takeCoopEnded} from "@jsengine/engine/coop";
 import {BeforeTranslationSystemGroup, commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
@@ -12,6 +13,7 @@ import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
 import {isPlayPhase} from "../session";
 import {countDownQuitConfirm, disarmQuitConfirm, quitConfirmArmed, quitsWithConfirm, SwarmQuitConfirm} from "./quitConfirm";
 import {quittingOffered} from "./quitting";
+import {showSwarmTitle} from "./runTransitions";
 import {playUiNavigateSound} from "../audio/cueSounds";
 import {PlayerShipSystem} from "../player/playerShipSystem";
 import {ShipCommandSystem} from "../player/shipCommandSystem";
@@ -29,7 +31,7 @@ export class SwarmControlSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SwarmUiDisplaySystem, ShipCommandSystem, PlayerShipSystem];
+        return [SwarmUiDisplaySystem, ShipCommandSystem, PlayerShipSystem, CoopSessionSystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
@@ -41,6 +43,7 @@ export class SwarmControlSystem extends System {
     }
 
     onUpdate(): void {
+        if (takeCoopEnded(this.world)) showSwarmTitle(this.world);
         const input = this.world.resources.get(Input);
         if (this.quits(input)) {
             this.world.requestQuit();

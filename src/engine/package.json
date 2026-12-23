@@ -15,6 +15,7 @@
     "./blueprints": "./blueprints/index.ts",
     "./cameraControllers/2d": "./cameraControllers/2d/index.ts",
     "./cameraControllers/3d": "./cameraControllers/3d/index.ts",
+    "./coop": "./coop/index.ts",
     "./core": "./core/index.ts",
     "./datatypes": "./datatypes/index.ts",
     "./debugging": "./debugging/index.ts",

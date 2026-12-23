@@ -19,7 +19,7 @@ import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponent
 import {TanksSettingValue} from "../../../demo/tanks/scripts/ui/settings/settingsComponents";
 import {settingOf} from "../../../demo/tanks/scripts/ui/settings/settingWidgets";
 import {TanksCoopAction, TanksCoopAddress} from "../../../demo/tanks/scripts/ui/coop/coopComponents";
-import {coopSessionOf} from "../../../demo/tanks/scripts/ui/coop/coopSession";
+import {coopSessionOf} from "../../../src/engine/coop";
 
 const FRAMES_PER_SECOND = 60;
 const TERMINAL_SIZE = {columns: 80, rows: 24};

@@ -1,8 +1,10 @@
+import {leaveCoop} from "@jsengine/engine/coop";
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {DataAssets, dataAssetPathOf, sceneLoadInProgress, startSceneLoad} from "@jsengine/engine/scene";
 import {worldTaskEntityOf} from "@jsengine/engine/tasks";
 import {SwarmState} from "../../generated/config";
+import {isConnectedClient} from "../session";
 
 export const TITLE_SCENE_FILE = "scenes/title.scene.json";
 
@@ -22,6 +24,11 @@ export function takeRestartRequest(world: World): boolean {
     return true;
 }
 
+export function leaveRunForTitle(world: World): void {
+    if (isConnectedClient(world)) leaveCoop(world);
+    else world.resources.getOrCreate(SwarmRunRequests).returnToTitle = true;
+}
+
 export function reloadSwarmState(world: World, state: SwarmState): void {
     const path = dataAssetPathOf(state);
     if (path === undefined || world.resources.get(DataAssets).reload(path) === undefined) {
@@ -35,4 +42,9 @@ export function loadSwarmScene(world: World, path: string): void {
 
 export function swarmSceneLoading(world: World): boolean {
     return sceneLoadInProgress(world, worldTaskEntityOf(world));
+}
+
+export function showSwarmTitle(world: World): void {
+    reloadSwarmState(world, world.resources.get(SwarmState));
+    loadSwarmScene(world, TITLE_SCENE_FILE);
 }

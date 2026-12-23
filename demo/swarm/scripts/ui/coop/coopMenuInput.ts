@@ -1,11 +1,11 @@
+import {hostCoop, joinCoop, leaveCoop} from "@jsengine/engine/coop";
+import type {CoopSession} from "@jsengine/engine/coop";
 import type {World} from "@jsengine/engine/core";
 import type {Input} from "@jsengine/engine/input";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {SwarmConfig} from "../../../generated/config";
 import {playUiConfirmSound} from "../../audio/cueSounds";
 import {SwarmCoopAction, SwarmCoopView} from "./coopComponents";
-import {hostCoop, joinCoop, leaveCoop} from "./coopSession";
-import type {SwarmCoopSession} from "./coopSession";
 import type {CoopMenuParts} from "./coopMenuParts";
 import type {CoopAddressInput} from "./coopAddressInput";
 import {clickedCoopAction, submitted} from "./coopMenuEvents";
@@ -22,14 +22,14 @@ export class CoopMenuInput {
     ) {
     }
 
-    public closes(view: SwarmCoopView, session: SwarmCoopSession, input: Input): boolean {
+    public closes(view: SwarmCoopView, session: CoopSession, input: Input): boolean {
         const clicked = clickedCoopAction(this.world), back = input.actionPressed(this.actions.closeSettings);
         if (view === SwarmCoopView.Notice) return this.dismissesNotice(clicked, back, input, session);
         if (view === SwarmCoopView.Busy) return this.cancels(clicked, back);
         return this.followsJoin(clicked, back, input);
     }
 
-    private dismissesNotice(clicked: SwarmCoopAction | undefined, back: boolean, input: Input, session: SwarmCoopSession): boolean {
+    private dismissesNotice(clicked: SwarmCoopAction | undefined, back: boolean, input: Input, session: CoopSession): boolean {
         if (clicked !== SwarmCoopAction.Ok && !back && !input.actionPressed(this.actions.menuConfirm)) return KEEPS_MENU;
         session.notice = undefined;
         playUiConfirmSound(this.world);
@@ -46,7 +46,7 @@ export class CoopMenuInput {
     private followsJoin(clicked: SwarmCoopAction | undefined, back: boolean, input: Input): boolean {
         const actions = this.actions, menu = this.world.resources.get(SwarmConfig).coop.menu;
         if (clicked === SwarmCoopAction.Join || submitted(this.world, this.parts.address) || input.actionPressed(actions.menuConfirm)) {
-            const target = this.address.submit(this.world, this.parts, menu);
+            const target = this.address.submit(this.world, this.parts);
             if (target !== undefined) joinCoop(this.world, target);
             playUiConfirmSound(this.world);
             return KEEPS_MENU;

@@ -510,22 +510,8 @@
       "joiningStatus": "string",
       "pauseNote": "string"
     },
-    "CoopNoticeTexts": {
-      "joinFailedHeading": "string",
-      "hostFailedHeading": "string",
-      "disconnectedHeading": "string",
-      "refused": "string",
-      "timedOut": "string",
-      "closedByHost": "string",
-      "versionMismatch": "string",
-      "failed": "string",
-      "hostEnded": "string",
-      "connectionLost": "string"
-    },
     "CoopMenuConfig": {
       "prefab": "asset<prefab>?",
-      "defaultPort": "integer",
-      "recentAddresses": "integer",
       "padCharacters": "string",
       "addressSeparator": "string",
       "recentFormat": "string",
@@ -534,14 +520,10 @@
       "noLocalServerReason": "string",
       "startingFormat": "string",
       "connectingFormat": "string",
-      "ownServerAddress": "string",
-      "unknownAddress": "string",
-      "noLanAddress": "string",
       "textColumns": "integer",
       "joinHintFormat": "string",
       "busyHintFormat": "string",
       "noticeHintFormat": "string",
-      "notices": "CoopNoticeTexts",
       "hostCoopButton": "string",
       "hostSurvivalButton": "string"
     },
@@ -875,8 +857,6 @@
         "prefab": {
           "path": "prefabs/coopMenu.prefab.json"
         },
-        "defaultPort": 7790,
-        "recentAddresses": 4,
         "padCharacters": "0123456789.:abcdefghijklmnopqrstuvwxyz-",
         "addressSeparator": ", ",
         "recentFormat": "recent: {addresses}",
@@ -885,25 +865,10 @@
         "noLocalServerReason": "this build cannot run a server; host from the terminal game under bun, or run the tanks server",
         "startingFormat": "starting a server on port {port}...",
         "connectingFormat": "connecting to {address}...",
-        "ownServerAddress": "your server",
-        "unknownAddress": "the server",
-        "noLanAddress": "port {port}, no network found",
         "textColumns": 50,
         "joinHintFormat": "{select} join, {coopOptions}, {back} back",
         "busyHintFormat": "{back} cancel",
         "noticeHintFormat": "{select} ok",
-        "notices": {
-          "joinFailedHeading": "COULD NOT JOIN",
-          "hostFailedHeading": "COULD NOT HOST",
-          "disconnectedHeading": "DISCONNECTED",
-          "refused": "No game server answered at {address}. Check the address, that the host is in their game and that port {port} is open on their firewall.",
-          "timedOut": "{address} did not answer in time.",
-          "closedByHost": "{address} closed the connection.",
-          "versionMismatch": "{address} runs a different version of Tanks. Every player needs the same build.",
-          "failed": "The connection to {address} failed: {detail}",
-          "hostEnded": "The host ended the game.",
-          "connectionLost": "Lost the connection to the host: {detail}"
-        },
         "hostCoopButton": " HOST CO-OP ",
         "hostSurvivalButton": " HOST SURVIVAL "
       }

@@ -13,7 +13,6 @@ import {canQuitGame, quitGameIfPossible, showQuitButtonIfPossible} from "../../q
 import {saveRunOptions} from "../../progress/progress";
 import {FURTHEST_STAGE, stepTitleDifficulty, stepTitleRun, titleChoiceUnlocked, titleMenuOf} from "./titleMenu";
 import {stepTitleStage, titleStageOf} from "./titleStages";
-import {coopSessionOf} from "../coop/coopSession";
 import {TanksTitle} from "./titleComponents";
 import {openTanksSettings, tanksSettingsOpen} from "../settings/settingsMenu";
 
@@ -78,7 +77,7 @@ export class TanksTitleMenuSystem extends System {
         this._settingsWereOpen = settingsOpen;
         if (settingsClosed) this._menu.focus(this.world, TanksMenuAction.Settings);
         if (settingsOpen) return;
-        const coopOpen = coopSessionOf(this.world).menuOpen, coopClosed = this._coopWasOpen && !coopOpen;
+        const coopOpen = titleMenuOf(this.world).coopOpen, coopClosed = this._coopWasOpen && !coopOpen;
         this._coopWasOpen = coopOpen;
         this.showPanel(!coopOpen);
         if (coopClosed) this._menu.focus(this.world, TanksMenuAction.Coop);
@@ -104,7 +103,7 @@ export class TanksTitleMenuSystem extends System {
         if (action === TanksMenuAction.Play) this.play();
         else if (action === TanksMenuAction.Records) titleMenuOf(this.world).recordsOpen = true;
         else if (action === TanksMenuAction.Settings && this._panel !== NULL_ENTITY) openTanksSettings(this.world, this._panel);
-        else if (action === TanksMenuAction.Coop) coopSessionOf(this.world).menuOpen = true;
+        else if (action === TanksMenuAction.Coop) titleMenuOf(this.world).coopOpen = true;
         else if (action === TanksMenuAction.QuitGame) quitGameIfPossible(this.world);
     }
 
