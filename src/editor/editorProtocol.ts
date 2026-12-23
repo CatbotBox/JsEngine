@@ -890,7 +890,7 @@ export interface SetActiveSceneResult {
     readonly sceneId: number;
 }
 
-export interface ExportSnapshotResult {
+export interface WorldSnapshot {
     readonly documentText: string;
     readonly mode: EditorMode;
     readonly gameplayTicks: number;
@@ -900,6 +900,10 @@ export interface ExportSnapshotResult {
     readonly editSnapshotText?: string;
     readonly editSnapshotRecords?: readonly number[];
     readonly editSnapshotRecordIds?: readonly EditorRecordId[];
+}
+
+export interface ExportSnapshotResult extends WorldSnapshot {
+    readonly tookMs: number;
 }
 
 export interface ImportSnapshotResult {

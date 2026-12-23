@@ -954,9 +954,11 @@ export class EditorWorldService {
     }
 
     private exportSnapshot(): ExportSnapshotResult {
+        const startedMs = performance.now();
         this.assignMissingRecordIds();
         applyPresentationDerivations(this.world);
-        return exportWorldSnapshot(this.world, this.registry, this.recordIds, {mode: this._mode, gameplayTicks: this.gameplayTicks, editSnapshot: this.snapshot});
+        const snapshot = exportWorldSnapshot(this.world, this.registry, this.recordIds, {mode: this._mode, gameplayTicks: this.gameplayTicks, editSnapshot: this.snapshot});
+        return {...snapshot, tookMs: performance.now() - startedMs};
     }
 
     private abandonPlay(): void {

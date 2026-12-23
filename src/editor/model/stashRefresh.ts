@@ -42,6 +42,11 @@ export class StashRefresh {
 
     public forget(): void {
         this.stashedChanges = undefined;
+        this.soon();
+    }
+
+    public soon(): void {
+        this.notBeforeMs = ANY_TIME_MS;
     }
 
     public check(): void {

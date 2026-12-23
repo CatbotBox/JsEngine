@@ -4,7 +4,7 @@ import {ComponentType} from "../../engine/core/componentType";
 import {InterpolatedTransform} from "../../engine/translation/interpolatedTransform";
 import {serializeWorld} from "../../engine/scene";
 import type {ComponentSchemaRegistry, SceneDocument, SceneSnapshot} from "../../engine/scene";
-import type {EditorMode, EditorRecordId, ExportSnapshotResult} from "../editorProtocol";
+import type {EditorMode, EditorRecordId, WorldSnapshot} from "../editorProtocol";
 import type {SceneRecordIds} from "./sceneRecordIds";
 
 export const MISSING_SNAPSHOT_RECORD = -1;
@@ -24,7 +24,7 @@ export function editorWorldSnapshot(world: World, registry: ComponentSchemaRegis
     return {document: saved.document, entities: saved.entities, recordIds: recordIds.recordIdsOf(saved.entities)};
 }
 
-export function exportWorldSnapshot(world: World, registry: ComponentSchemaRegistry, recordIds: SceneRecordIds, state: EditorSessionState): ExportSnapshotResult {
+export function exportWorldSnapshot(world: World, registry: ComponentSchemaRegistry, recordIds: SceneRecordIds, state: EditorSessionState): WorldSnapshot {
     const saved = serializeWorld(world, registry);
     const exported = {
         documentText: JSON.stringify(saved.document),

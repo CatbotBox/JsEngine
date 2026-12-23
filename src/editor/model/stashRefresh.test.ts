@@ -72,6 +72,24 @@ describe("keeping the shown scene's stash fresh", () => {
         expect(takenAtMs.length >= spacingMs / (STASH_AT_LATEST_AFTER_MS + STASH_CHECK_INTERVAL_MS) - 1).toBe(true);
     });
 
+    test("after a save or in a game that was started again, the pause after an expensive stash is over", async () => {
+        costMs = EXPENSIVE_STASH_MS;
+        for (const over of [() => refresh.soon(), () => refresh.forget()]) {
+            over();
+            changes++;
+            await pass(STASH_AFTER_QUIET_MS + STASH_CHECK_INTERVAL_MS);
+            expect(takenAtMs.length).toBe(1);
+            takenAtMs = [];
+            changes++;
+            await pass(STASH_AT_LATEST_AFTER_MS);
+            expect(takenAtMs).toEqual([]);
+            over();
+            await pass(STASH_CHECK_INTERVAL_MS);
+            expect(takenAtMs.length).toBe(1);
+            takenAtMs = [];
+        }
+    });
+
     test("nothing is taken while the scene cannot be, and it is caught up on once it can", async () => {
         ready = false;
         await pass(STASH_AT_LATEST_AFTER_MS);

@@ -167,6 +167,7 @@ const SPRITE_KEY = "image";
 const UNSAFE_FILE_NAME_CHARACTERS = /[\\/:*?"<>|\u0000-\u001f]/g;
 const SAFE_REPLACEMENT = "_";
 const NO_VALUES: SceneJsonObject = {};
+const NO_COST_MS = 0;
 const ENTITY_PICK_HINT = "Click an entity in the Scene view to pick it (Esc cancels)";
 const ENTITY_PICK_SCENE_VIEW_HINT = "The Scene view is hidden while the game view is maximized: stop the game and click an entity in the Scene view to pick it (Esc cancels)";
 const DATA_ASSETS_FOLDER = "assets";
@@ -462,6 +463,10 @@ export class EditorWorkspace implements UndoContext {
 
     public keepShownScene(): Promise<void> {
         return this.stashes.flush();
+    }
+
+    public keepShownSceneSoon(): void {
+        this.stashes.soon();
     }
 
     public whenIdle(action: () => void): void {
@@ -1552,9 +1557,9 @@ export class EditorWorkspace implements UndoContext {
     private async takeStash(): Promise<StashTaken | undefined> {
         const taking = this.queue.then(async () => {
             if (!this.canStash()) return undefined;
-            const changes = this.changesSeen(), startedMs = performance.now();
-            await this.scenes.stashShown().catch(error => this.reportError(error));
-            return {changes, costMs: performance.now() - startedMs};
+            const changes = this.changesSeen();
+            const costMs = await this.scenes.stashShown().catch(error => this.reportError(error));
+            return {changes, costMs: costMs ?? NO_COST_MS};
         });
         this.queue = taking.then(() => undefined);
         return taking;
