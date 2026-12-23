@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
-import {ALT, attachChildren, componentOf, createUiTestWorld, fixedSize, labelled, pointerAt, scaled, sortedAt, stepWith, tapAt, wheelAt} from "../../testing/uiTestRig";
+import {ALT, attachChildren, componentOf, createUiTestWorld, fixedSize, labelled, pointerAt, scaled, sortedAt, stepWith, wheelAt} from "../../testing/uiTestRig";
+import {touchDown} from "../../testing/inputEvents";
 import {EntityQuery, NULL_ENTITY} from "../../core";
 import {RootSystemGroup} from "../../core/rootSystemGroup";
 import type {Component, Entity, EntityManager, World} from "../../core";
@@ -430,7 +431,7 @@ describe("UiPointerSystem and the Input claim", () => {
         const confirm = input.action("confirm");
         rootOf(true, [entityManager.createEntity("panel", [...placed([0, 0, 5, 3]), filled()])]);
         world.step();
-        frame(tapAt("pointerDown", 1, 1));
+        frame(touchDown(1, 1));
         expect([input.pointerClaimed, input.tapped, input.actionPressed(confirm)]).toEqual([true, true, true]);
         expect(world.resources.get(UiPointerDowns).origins).toEqual([]);
     });
@@ -440,7 +441,7 @@ describe("UiPointerSystem and the Input claim", () => {
         const confirm = input.action("confirm");
         rootOf(false, [clickablePanel()]);
         world.step();
-        frame(tapAt("pointerDown", 1, 1));
+        frame(touchDown(1, 1));
         expect([input.tapped, input.actionPressed(confirm)]).toEqual([false, false]);
         expect(world.resources.get(UiPointerDowns).origins.length).toBe(1);
     });

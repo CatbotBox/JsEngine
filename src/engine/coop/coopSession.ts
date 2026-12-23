@@ -27,6 +27,7 @@ export interface CoopNotice {
 
 export const NO_JOIN_ADDRESS = "";
 export const NO_JOIN_PORT = 0;
+export const ANY_HOSTED_MODE = "";
 
 const LOOPBACK_HOST = "127.0.0.1";
 
@@ -35,6 +36,7 @@ export class CoopSession extends Resource {
     public role: CoopRole = CoopRole.Joining;
     public address = NO_JOIN_ADDRESS;
     public port = NO_JOIN_PORT;
+    public hostedMode = ANY_HOSTED_MODE;
     public leaving = false;
     public ended = false;
     public notice: CoopNotice | undefined = undefined;
@@ -42,6 +44,10 @@ export class CoopSession extends Resource {
 
 export function coopSessionOf(world: World): CoopSession {
     return world.resources.getOrCreate(CoopSession);
+}
+
+export function canJoinCoop(world: World): boolean {
+    return world.resources.tryGet(NetworkClient) !== undefined;
 }
 
 export function canHostCoop(world: World): boolean {
@@ -74,11 +80,12 @@ export function joinCoop(world: World, target: JoinTarget): void {
     client.connect(target.url);
 }
 
-export function hostCoop(world: World): void {
+export function hostCoop(world: World, hostedMode: string = ANY_HOSTED_MODE): void {
     const local = world.resources.tryGet(LocalGameServer), session = coopSessionOf(world);
     if (local === undefined || !canHostCoop(world) || session.stage !== CoopStage.Idle) return;
     if (local.state !== LocalGameServerState.Stopped) local.stop();
     begin(session, CoopStage.StartingServer, CoopRole.Hosting, NO_JOIN_ADDRESS, local.defaultPort);
+    session.hostedMode = hostedMode;
     local.start();
 }
 

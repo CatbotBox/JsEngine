@@ -21,6 +21,7 @@ import * as audioMusic from "../../engine/audio/music";
 import * as cameraControllers2d from "../../engine/cameraControllers/2d";
 import * as cameraControllers3d from "../../engine/cameraControllers/3d";
 import * as coop from "../../engine/coop";
+import * as coopMenu from "../../engine/coop/menu";
 import * as core from "../../engine/core";
 import {RootSystemGroup} from "../../engine/core/rootSystemGroup";
 import type {System, SystemCtor} from "../../engine/core/system";
@@ -128,6 +129,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/cameraControllers/2d", exports: cameraControllers2d},
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
     {entryPoint: "engine/coop", exports: coop},
+    {entryPoint: "engine/coop/menu", exports: coopMenu},
     {entryPoint: "engine/core", exports: core},
     {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/audio/music", exports: audioMusic},
@@ -202,6 +204,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/network", exports: network},
     {entryPoint: "engine/coop", exports: coop},
+    {entryPoint: "engine/coop/menu", exports: coopMenu},
     {entryPoint: "engine/tasks", exports: tasks},
     {entryPoint: "engine/hostedWorlds", exports: hostedWorlds},
 ];
@@ -452,7 +455,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: input.LAST_INPUT_DEVICE_SYSTEMS,
-        broughtBy: [ui.CONTROL_HINT_TEXT_SCHEMA_ENTRY],
+        broughtBy: [ui.CONTROL_HINT_TEXT_SCHEMA_ENTRY, coopMenu.COOP_MENU_PLACE_SCHEMA_ENTRY],
         broughtByCode: [input.LastInputDevice, input.lastInputDeviceOf, input.ShownHintValues],
     },
     {
@@ -478,8 +481,12 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: coop.COOP_SYSTEMS,
-        broughtBy: [coop.COOP_SETTINGS_SCHEMA_ENTRY],
+        broughtBy: [coop.COOP_SETTINGS_SCHEMA_ENTRY, coopMenu.COOP_MENU_PLACE_SCHEMA_ENTRY],
         broughtByCode: [coop.CoopSession, coop.coopSessionOf],
+    },
+    {
+        systems: coopMenu.COOP_MENU_SYSTEMS,
+        broughtBy: [coopMenu.COOP_MENU_PLACE_SCHEMA_ENTRY],
     },
     {
         systems: tasks.TASK_SYSTEMS,

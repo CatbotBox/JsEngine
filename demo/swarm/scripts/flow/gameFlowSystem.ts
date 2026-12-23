@@ -1,3 +1,4 @@
+import {isCoopMenuOpen} from "@jsengine/engine/coop/menu";
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
@@ -11,7 +12,6 @@ import {NO_RUN_OPTION_CHOICE, Ship, ShipCommand} from "../player/shipComponents"
 import {ScorePopup, SwarmEffect} from "../fx/fxComponents";
 import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
 import {runSettingsAreCustom} from "../ui/settings/savedSettings";
-import {SwarmCoopMenu} from "../ui/coop/coopComponents";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../generated/config";
 import {isPlayPhase, isServerHost, presentsEffects, simulationStepMs} from "../session";
 import {playUiConfirmSound} from "../audio/cueSounds";
@@ -41,7 +41,6 @@ export class SwarmGameFlowSystem extends System {
     private _enemyShots = this.createEntityQuery([EnemyShot]);
     private _popups = this.createEntityQuery([ScorePopup]);
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
-    private _coopMenus = this.createEntityQuery([SwarmCoopMenu]);
     private _commands = this.createEntityQuery([Ship, ShipCommand]);
     private _ships = this.createEntityQuery([Ship]);
     private _players = this.createEntityQuery([Ship, Ghost]);
@@ -113,7 +112,7 @@ export class SwarmGameFlowSystem extends System {
             }
         }
         const startPressed = playChosen || this.world.resources.get(Input).actionPressed(this._actions.start);
-        const menuOpen = this._settingsMenus.hasEntity() || this._coopMenus.hasEntity();
+        const menuOpen = this._settingsMenus.hasEntity() || isCoopMenuOpen(this.world);
         if (state.phase === SwarmPhase.Title && !menuOpen && !worldSceneLoading(this.world) && startPressed && titleChoiceUnlocked(this.world)) {
             this.clearField(state);
             loadWorldScene(this.world, GAMEPLAY_SCENE_FILE);

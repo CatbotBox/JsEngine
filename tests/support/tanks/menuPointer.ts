@@ -2,8 +2,8 @@ import {EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
 import {Input, NO_MODIFIERS, PointerButton, PointerKind} from "../../../src/engine/input";
 import {NOT_IN_TREE, UiRect, UiTreeIndex} from "../../../src/engine/ui";
-import {TanksCoopButton} from "../../../demo/tanks/scripts/ui/coop/coopComponents";
-import type {TanksCoopAction} from "../../../demo/tanks/scripts/ui/coop/coopComponents";
+import {CoopMenuButton} from "../../../src/engine/coop/menu";
+import type {CoopMenuAction} from "../../../src/engine/coop/menu";
 import {TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import type {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 
@@ -25,11 +25,11 @@ export function menuButtonOf(world: DebugWorld, action: TanksMenuAction): Entity
     return found;
 }
 
-export function coopButtonOf(world: DebugWorld, action: TanksCoopAction): Entity {
+export function coopButtonOf(world: DebugWorld, action: CoopMenuAction): Entity {
     let found: Entity | undefined;
-    const query = new EntityQuery(world, [TanksCoopButton]);
-    query.stream({read: {button: TanksCoopButton}}, {includeEntity: true}).forEach(({entity, button}) => {
-        if (button.action === action) found = entity;
+    const query = new EntityQuery(world, [CoopMenuButton]);
+    query.stream({read: {button: CoopMenuButton}}, {includeEntity: true}).forEach(({entity, button}) => {
+        if (button.action === action) found ??= entity;
     });
     query.dispose();
     if (found === undefined) throw new Error(`no co-op button shows for "${action}"`);

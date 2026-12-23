@@ -21,6 +21,7 @@ import {showUiNode, writeUiText} from "../node/uiWrites";
 import {canTakeUiFocus, WITHOUT_CANCEL} from "../popup/uiHierarchyClose";
 import {UiModal} from "../popup/uiModal";
 import {closeUiModal} from "../popup/uiModalClose";
+import {UiTextField} from "../textField/uiTextField";
 import type {MenuButtonComponent} from "./menuButtonComponent";
 import {cueMenu, MenuCue} from "./menuCues";
 import {isUiDisabled, isUiHovered, MenuPointer, pressesDisabledNode, tabMovedFocus} from "./menuPointer";
@@ -38,6 +39,7 @@ export const MENU_ACTION_NAMES = {
 export const MenuAxis = {
     Vertical: "vertical",
     Both: "both",
+    None: "none",
 } as const;
 
 export type MenuAxis = typeof MenuAxis[keyof typeof MenuAxis];
@@ -290,6 +292,7 @@ export class GameMenu<Button extends MenuButtonComponent> {
     }
 
     private stepOf(input: Input): number {
+        if (this._axis === MenuAxis.None) return NO_STEP;
         const {up, down, left, right} = this.actions(), sideways = this._axis === MenuAxis.Both;
         if (this.isPressed(input, down) || (sideways && this.isPressed(input, right))) return NEXT;
         return this.isPressed(input, up) || (sideways && this.isPressed(input, left)) ? PREVIOUS : NO_STEP;
@@ -302,7 +305,7 @@ export class GameMenu<Button extends MenuButtonComponent> {
 
     private movesFocus(input: Input, step: number, pointerMoved: boolean): boolean {
         if (step !== NO_STEP) return this.stepFocus(step);
-        return tabMovedFocus(this._world, input) || (pointerMoved && this.takesFocus(this.hoveredButton()));
+        return tabMovedFocus(this._world, input) || (pointerMoved && !this.has(this.uiFocus().focused, UiTextField) && this.takesFocus(this.hoveredButton()));
     }
 
     private stepFocus(step: number): boolean {

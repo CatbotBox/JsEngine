@@ -1,3 +1,4 @@
+import {isCoopMenuOpen} from "@jsengine/engine/coop/menu";
 import {BeforeTranslationSystemGroup, commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {actionStepWithoutKeyDown, Input, PointerButton} from "@jsengine/engine/input";
@@ -8,7 +9,6 @@ import {GameMenu} from "@jsengine/engine/ui/gameMenu";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {SwarmPauseMenu} from "../pause/pauseComponents";
-import {SwarmCoopMenu} from "../coop/coopComponents";
 import {SwarmResetConfirm, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "./settingsComponents";
 import {resetSwarmProgress} from "../../progress/progressLoading";
 import {forgetSettings} from "./savedSettings";
@@ -40,7 +40,6 @@ type SwarmReset = typeof SwarmReset[keyof typeof SwarmReset];
 export class SwarmSettingsMenuSystem extends System {
     private _menus = this.createEntityQuery([SwarmSettingsMenu]);
     private _pauseMenus = this.createEntityQuery([SwarmPauseMenu]);
-    private _coopMenus = this.createEntityQuery([SwarmCoopMenu]);
     private _controlsMenus = this.createEntityQuery([SwarmControlsMenu]);
     private readonly _menu = new GameMenu(this, SwarmSettingButton);
     private readonly _entryOrder: Entity[] = [];
@@ -90,7 +89,7 @@ export class SwarmSettingsMenuSystem extends System {
     }
 
     private opensMenu(input: Input): boolean {
-        if (this._coopMenus.hasEntity()) return false;
+        if (isCoopMenuOpen(this.world)) return false;
         if (this.world.resources.get(SwarmState).phase !== SwarmPhase.Title && !this._pauseMenus.hasEntity()) return false;
         return input.actionPressed(this._actions.openSettings);
     }

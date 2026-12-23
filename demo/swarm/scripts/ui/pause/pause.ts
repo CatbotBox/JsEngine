@@ -98,6 +98,6 @@ export class SwarmPauseMenuSystem extends System {
 
     private networkedNote(): string {
         const {coop, menu} = this.world.resources.get(SwarmConfig), address = hostedJoinAddressesOf(this.world)[FIRST_ADDRESS];
-        return address === undefined ? menu.coopPauseNote : formatHudText(coop.menu.hostPauseNoteFormat, {address});
+        return address === undefined ? menu.coopPauseNote : formatHudText(coop.hostPauseNoteFormat, {address});
     }
 }

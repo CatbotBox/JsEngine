@@ -11,8 +11,9 @@ import type {SceneEntityRecord} from "../../scene/sceneDocument";
 import {platformSceneAssetLoader} from "../../scene/sceneAssets";
 import {engineRegistry} from "../../testing/engineRegistry";
 import {describe, expect, test} from "../../testing/harness";
+import {touchDown, touchUp} from "../../testing/inputEvents";
 import {sceneOf} from "../../testing/sceneDocuments";
-import {centreOf, clickAt, createUiTestWorld, pointerAt, stepWith, tapAt, tapKey} from "../../testing/uiTestRig";
+import {centreOf, clickAt, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
 import {UI_BUTTON_SYSTEMS} from "../controls/uiButtonSystem";
 import {UiFocus} from "../input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
@@ -103,7 +104,7 @@ function placeOf(world: World, button: Entity): [number, number] {
 
 function chosenByTap(world: World, system: TitleSystem, [x, y]: readonly [number, number]): TestAction[] {
     const chosen: TestAction[] = [];
-    for (const events of [[tapAt("pointerDown", x, y)], [tapAt("pointerUp", x, y)], NO_EVENTS]) {
+    for (const events of [[touchDown(x, y)], [touchUp(x, y)], NO_EVENTS]) {
         stepWith(world, events);
         if (system.chosen !== undefined) chosen.push(system.chosen);
     }

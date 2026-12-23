@@ -1,13 +1,15 @@
+import {canJoinCoop} from "@jsengine/engine/coop";
+import {CoopMenuSystem, isCoopMenuOpen, openCoopMenu} from "@jsengine/engine/coop/menu";
 import {BeforeTranslationSystemGroup, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {quitWhereOffered} from "@jsengine/engine/hostWindow";
 import {Input} from "@jsengine/engine/input";
 import type {InputAction} from "@jsengine/engine/input";
+import {showUiNode} from "@jsengine/engine/ui";
 import {cueMenu, GameMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {SwarmSettingsMenu} from "../settings/settingsComponents";
-import {SwarmCoopMenu} from "../coop/coopComponents";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../generated/config";
 import {isConnectedClient} from "../../session";
 import {cycledOption} from "../../flow/runOptions";
@@ -30,7 +32,6 @@ const DIFFICULTIES_LIST = "difficulties";
 
 export class TitleSelectSystem extends System {
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
-    private _coopMenus = this.createEntityQuery([SwarmCoopMenu]);
     private _huds = this.createEntityQuery([SwarmHud]);
     private readonly _menu = new GameMenu(this, SwarmTitleButton);
     private _actions!: ProjectInputActions;
@@ -49,7 +50,7 @@ export class TitleSelectSystem extends System {
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [ShipCommandSystem];
+        return [ShipCommandSystem, CoopMenuSystem];
     }
 
     protected onCreate(): void {
@@ -60,7 +61,7 @@ export class TitleSelectSystem extends System {
     }
 
     onUpdate(): void {
-        if (this.world.resources.get(SwarmState).phase !== SwarmPhase.Title || this._settingsMenus.hasEntity() || this._coopMenus.hasEntity() || isConnectedClient(this.world)) return;
+        if (this.world.resources.get(SwarmState).phase !== SwarmPhase.Title || this._settingsMenus.hasEntity() || isCoopMenuOpen(this.world) || isConnectedClient(this.world)) return;
         const input = this.world.resources.get(Input), actions = this._actions, menu = titleMenuOf(this.world);
         this.keepFocus();
         const chosen = this._menu.run();
@@ -69,6 +70,10 @@ export class TitleSelectSystem extends System {
         const step = menu.panel === TitlePanel.None ? this.stepOf(input, actions.navigateLeft, actions.navigateRight) : SAME_OPTION;
         if (step !== SAME_OPTION && menu.focused === SwarmTitleAction.Difficulty) this.cycleDifficulty(menu, step);
         else if (step !== SAME_OPTION) this.cycleShip(menu, step);
+        if (input.actionPressed(actions.openCoop) && !input.actionPressed(actions.quit)) {
+            openCoopMenu(this.world);
+            cueMenu(this.world, MenuCue.Confirm);
+        }
         if (input.actionPressed(actions.cycleHighScores)) {
             menu.panel = nextScoresPanel(menu.panel);
             cueMenu(this.world, MenuCue.Move);
@@ -88,7 +93,7 @@ export class TitleSelectSystem extends System {
                 this.world.resources.getOrCreate(SwarmRunRequests).startFromTitle = true;
                 return;
             case SwarmTitleAction.Coop:
-                menu.coopRequested = true;
+                openCoopMenu(this.world);
                 return;
             case SwarmTitleAction.HighScores:
                 menu.panel = nextScoresPanel(menu.panel);
@@ -130,6 +135,7 @@ export class TitleSelectSystem extends System {
     private keepFocus(): void {
         const root = this._huds.tryGetSingleton({hud: SwarmHud})?.hud.titlePanel ?? NULL_ENTITY, isNewTitle = root !== this._menu.root;
         this._menu.adopt(root);
+        showUiNode(this.world, this._menu.buttonOf(SwarmTitleAction.Coop), canJoinCoop(this.world));
         const focused = isNewTitle ? undefined : this._menu.focusedAction();
         if (isNewTitle) this._lastFocused = SwarmTitleAction.Play;
         if (focused === undefined) this._menu.focus(this._lastFocused);

@@ -1,10 +1,9 @@
-import {isHostingCoop} from "@jsengine/engine/coop";
 import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, NetworkClient, NO_GHOST_OWNER} from "@jsengine/engine/network";
 import {TanksRunOptions} from "../../generated/config";
 import {isConnectedClient} from "../session";
 import {ModeChoice, NO_DIFFICULTY_CHOICE, TanksCrew} from "./onlineComponents";
-import {NO_RETRY_PRESSES, teamRequestsOf} from "./teamRequests";
+import {hostedModeChoiceOf, NO_RETRY_PRESSES, teamRequestsOf} from "./teamRequests";
 
 const COMMAND_ROWS = {read: {owner: GhostOwner}, write: {crew: TanksCrew}};
 
@@ -34,7 +33,7 @@ export class CrewCommandSystem extends System {
             return;
         }
         this._localOwner = localGhostOwnerOf(this.world);
-        this._modeChoice = isHostingCoop(this.world) ? requests.hostMode : ModeChoice.Any;
+        this._modeChoice = hostedModeChoiceOf(this.world);
         this._difficulty = this.world.resources.tryGet(TanksRunOptions)?.difficulty ?? NO_DIFFICULTY_CHOICE;
         this._retryPresses = requests.retryPresses;
         this._crews.stream(COMMAND_ROWS, INCLUDING_DISABLED).consume(({owner, crew}) => {

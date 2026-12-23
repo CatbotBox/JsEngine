@@ -608,11 +608,7 @@
       "quit": "HintText",
       "back": "HintText",
       "nextHighScores": "HintText",
-      "nextStats": "HintText",
-      "coopHost": "HintText",
-      "coopMenu": "HintText",
-      "coopBusy": "HintText",
-      "coopNotice": "HintText"
+      "nextStats": "HintText"
     },
     "SwarmHudConfig": {
       "statusLayouts": [
@@ -794,21 +790,9 @@
       "arenaHeightUnits": "number",
       "playerScaling": "CoopPlayerScalingConfig",
       "shipChoiceWaitMs": "number",
-      "menu": "CoopMenuConfig"
-    },
-    "CoopMenuConfig": {
-      "prefab": "asset<prefab>?",
-      "padCharacters": "string",
-      "addressSeparator": "string",
-      "recentFormat": "string",
-      "hostNote": "string",
-      "hostUnavailableFormat": "string",
-      "startingFormat": "string",
-      "connectingFormat": "string",
       "hostHudFormat": "string",
       "hostPauseNoteFormat": "string",
-      "lanAddressesShown": "integer",
-      "textColumns": "integer"
+      "lanAddressesShown": "integer"
     }
   },
   "schema": {
@@ -2628,26 +2612,6 @@
           "keys": "ENTER  next page",
           "pad": "SOUTH  next page",
           "touch": "tap STATS  next page"
-        },
-        "coopHost": {
-          "keys": "HOST",
-          "pad": "NORTH",
-          "touch": "HOST"
-        },
-        "coopMenu": {
-          "keys": "ENTER join, TAB next, ESC back",
-          "pad": "D-PAD edit, WEST delete, LB RB recent\nSOUTH join, EAST back",
-          "touch": "tap JOIN, HOST or BACK"
-        },
-        "coopBusy": {
-          "keys": "ESC cancel",
-          "pad": "EAST cancel",
-          "touch": "tap CANCEL"
-        },
-        "coopNotice": {
-          "keys": "ENTER ok",
-          "pad": "SOUTH ok",
-          "touch": "tap OK"
         }
       }
     },
@@ -2890,22 +2854,9 @@
         "escortCapPerExtraPlayer": 0.5
       },
       "shipChoiceWaitMs": 2000,
-      "menu": {
-        "prefab": {
-          "path": "prefabs/coopMenu.prefab.json"
-        },
-        "padCharacters": "0123456789.:abcdefghijklmnopqrstuvwxyz-",
-        "addressSeparator": ", ",
-        "recentFormat": "recent: {addresses}",
-        "hostNote": "{coopHost} starts a server on port {port} that friends on your network can join",
-        "hostUnavailableFormat": "HOST is unavailable here: {reason}",
-        "startingFormat": "starting a server on port {port}...",
-        "connectingFormat": "connecting to {address}...",
-        "hostHudFormat": "HOST {addresses}   ",
-        "hostPauseNoteFormat": "friends join {address}",
-        "lanAddressesShown": 2,
-        "textColumns": 48
-      }
+      "hostHudFormat": "HOST {addresses}   ",
+      "hostPauseNoteFormat": "friends join {address}",
+      "lanAddressesShown": 2
     },
     "backdrop": {
       "stars": [

@@ -26,8 +26,6 @@ import type {ArenaConfig, SurvivalConfig} from "../../../demo/tanks/generated/co
 import {ArenaBlocks, NO_BLOCK} from "../../../demo/tanks/scripts/arenaBlocks";
 import {Crate, isAlive, NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
 import {TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
-import {ModeChoice} from "../../../demo/tanks/scripts/online/onlineComponents";
-import {teamRequestsOf} from "../../../demo/tanks/scripts/online/teamRequests";
 import {KillPopup} from "../../../demo/tanks/scripts/fx/killPopups";
 import {coopSessionOf, CoopRole, CoopStage} from "../../../src/engine/coop";
 import {TanksMenuAction, TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
@@ -555,7 +553,7 @@ class OnlineRig {
             const session = coopSessionOf(world);
             session.stage = CoopStage.Connecting;
             session.role = CoopRole.Hosting;
-            teamRequestsOf(world).hostMode = ModeChoice.Survival;
+            world.resources.get(TanksRunOptions).run = TanksRun.Survival;
         }
         const joined = new OnlineClient(world, client, terminal);
         this.clients.push(joined);

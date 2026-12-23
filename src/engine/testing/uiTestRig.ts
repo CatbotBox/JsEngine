@@ -1,7 +1,7 @@
 import {createSystems, EntityQuery, World} from "../core";
 import type {Component, Entity, EntityManager, System, SystemCtor} from "../core";
 import {Input} from "../input/input";
-import {NO_MODIFIERS, PointerKind} from "../input/inputEvent";
+import {NO_MODIFIERS} from "../input/inputEvent";
 import type {InputEvent, Modifiers} from "../input/inputEvent";
 import {keyForCharacter} from "../input/key";
 import type {Key} from "../input/key";
@@ -158,10 +158,6 @@ export function typeText(text: string): InputEvent[] {
 export function pointerAt(type: "pointerDown" | "pointerUp" | "pointerMove", x: number, y: number, button: PointerButton = PointerButton.Left): InputEvent {
     if (type === "pointerMove") return {type, x, y, ...NO_MODIFIERS};
     return {type, button, x, y, ...NO_MODIFIERS};
-}
-
-export function tapAt(type: "pointerDown" | "pointerUp", x: number, y: number): InputEvent {
-    return {type, button: PointerButton.Left, x, y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS};
 }
 
 export function clickAt(x: number, y: number, button: PointerButton = PointerButton.Left, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
