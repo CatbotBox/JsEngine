@@ -1,5 +1,5 @@
 import {commandBufferOf, Unchanged} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {parseSceneDocument, PrefabAsset, PrefabSpawner} from "@jsengine/engine/scene";
 import {UiOffset, UiRect, UiSortOrder, UiText} from "@jsengine/engine/ui";
 import {gameStatsLines} from "../../model/gameStats";
@@ -7,6 +7,7 @@ import type {ProjectGameView} from "../../model/projectGameView";
 import type {ProjectWorldSurface} from "../../model/projectWorldFrames";
 import gameStatsPrefab from "../prefabs/gameStats.prefab.json";
 import {EditorAppGameView} from "./components";
+import {EditorAppLookSystem} from "./editorAppLookSystem";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
 import {GameStatsPoll} from "./gameStatsPoll";
@@ -54,6 +55,10 @@ export class EditorAppGameStatsSystem extends EditorAppSystem {
     private readonly _byOverlay = new Map<Entity, ViewStats>();
     private readonly _seen = new Set<Entity>();
     private _prefab: PrefabAsset | undefined;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), EditorAppLookSystem];
+    }
 
     onUpdate(): void {
         const project = this.world.resources.getOrCreate(EditorAppProject);
