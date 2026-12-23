@@ -10,6 +10,7 @@ import type {MotesConfig} from "../../generated/config";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 import {HIDDEN_OPACITY} from "../componentConventions";
+import {ShipEventEffectsSystem} from "../fx/shipEventEffectsSystem";
 import {isAiming, shipAimInto} from "../player/shipAim";
 import {Ship, ShipCommand} from "../player/shipComponents";
 import {ShipLookSystem} from "../player/shipLookSystem";
@@ -34,7 +35,7 @@ export class ShipArtSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [ShipLookSystem];
+        return [ShipLookSystem, ShipEventEffectsSystem];
     }
 
     protected onCreate(): void {
