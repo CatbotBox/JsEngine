@@ -158,6 +158,8 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "getNetworkStats":
         case "listSystems":
             return true;
+        case "listEntityChanges":
+            return value.since === null || isWholeNumber(value.since);
         case "getSystem":
             return isString(value.name);
         case "getEntity":

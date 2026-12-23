@@ -2,7 +2,8 @@ import type {Entity} from "../../engine/core";
 import type {SceneLoadReport} from "../../engine/scene/sceneReports";
 import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
 import {isEditorRequestMessage} from "../editorProtocolGuards";
-import type {EditorNetworkStats, EditorOp, EditorRecordRef, EditorRequest} from "../editorProtocol";
+import type {EditorNetworkStats, EditorOp, EditorRecordRef, EditorRequest, ListEntitiesResult} from "../editorProtocol";
+import {asCompleteList} from "./fakeEntityListChanges";
 import type {ProjectWorker} from "./projectWorker";
 import {pulseIdOf, pulseMessage} from "./worldPulseMessages";
 
@@ -29,11 +30,17 @@ function inOrder<T>(items: T[], reversed: boolean): T[] {
     return reversed ? items.reverse() : items;
 }
 
+function listing(entityCount: number): unknown {
+    return {entities: entities(entityCount), scenes: [], nextRecordIds: [], activeSceneId: 0, editedSceneIds: []};
+}
+
 function answerTo(request: EditorRequest, worker: FakeProjectWorker): unknown {
     const entityCount = worker.entityCount;
     switch (request.op) {
         case "listEntities":
-            return {entities: entities(entityCount), scenes: [], nextRecordIds: [], activeSceneId: 0, editedSceneIds: []};
+            return listing(entityCount);
+        case "listEntityChanges":
+            return asCompleteList(listing(entityCount) as unknown as ListEntitiesResult);
         case "exportSnapshot":
             return {documentText: EXPORTED_DOCUMENT, mode: "edit", gameplayTicks: 0, entities: entities(entityCount), records: records(entityCount), nextRecordIds: [], tookMs: 0};
         case "importSnapshot":

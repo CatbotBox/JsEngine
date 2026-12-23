@@ -1,6 +1,8 @@
 import type {Entity} from "../../engine/core";
 import type {EditorEntityDetails, EditorMode, EntitySystemsResult, ListEntitiesResult, PrefabOverridesResult} from "../editorProtocol";
 import {EditorClientClosedError, EditorRequestError} from "./editorClient";
+import {entityListAfter} from "./entityListChanges";
+import type {KnownEntityList} from "./entityListChanges";
 import type {EditorRequester} from "./undoStack";
 
 export interface SelectionDetails {
@@ -67,6 +69,7 @@ export class EditorRefresh {
     private editsInFlight = 0;
     private stopped = false;
     private timers: IntervalHandle[] = [];
+    private known: KnownEntityList | undefined;
     private readonly listRefresh = new CoalescedRefresh(() => this.refreshList());
     private readonly detailsRefresh = new CoalescedRefresh(() => this.refreshSelected());
 
@@ -128,9 +131,9 @@ export class EditorRefresh {
         if (this.stopped) return;
         const generation = this.editsStarted;
         try {
-            const listing = await this.target.client().request({op: "listEntities"});
-            if (!this.isCurrent(generation)) return;
-            this.target.showListing(listing);
+            const answer = await this.target.client().request({op: "listEntityChanges", since: this.known?.listing ?? null});
+            const {entities} = this.known = entityListAfter(this.known, answer);
+            if (this.isCurrent(generation)) this.target.showListing({...answer, entities});
         } catch (error) {
             this.fail(error);
         }
