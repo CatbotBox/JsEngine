@@ -780,6 +780,23 @@ describe("GAMEPAD_PAGE_FEATURE gamepad host commands", () => {
         expect(gamepadWindow.delaysMs).toEqual([DEFAULT_GAMEPAD_POLL_INTERVAL_MS, CUSTOM_POLL_INTERVAL_MS, CUSTOM_POLL_INTERVAL_MS, DEFAULT_GAMEPAD_POLL_INTERVAL_MS]);
     });
 
+    test("a hosted game's rumble reaches the pad, and its poll interval leaves the page's own alone", () => {
+        const actuator = new FakeActuator();
+        const {gamepadWindow, send} = routedFeature([rumblingPad(actuator)]);
+        send((_pads, commands) => {
+            const hosted = new HostCommands(), hostedPads = new Gamepads();
+            hosted.player = commands.openScope();
+            hostedPads.useHostCommands(hosted);
+            hostedPads.beginFrame(engineConnectedEvents(gamepadWindow.gamepads), new GamepadSettings(), NO_LAYOUTS_RESOURCE);
+            hostedPads.rumble(FIRST_PAD, RUMBLE_MS, STRONG, WEAK);
+            recordPollInterval(hosted, CUSTOM_POLL_INTERVAL_MS);
+            hosted.playBack();
+        });
+        gamepadWindow.runTimers();
+        expect(actuator.effects.length).toBe(1);
+        expect(new Set(gamepadWindow.delaysMs)).toEqual(new Set([DEFAULT_GAMEPAD_POLL_INTERVAL_MS]));
+    });
+
     test("uninstall stops handling the gamepad channel, so the feature installs on the same page again", () => {
         const actuator = new FakeActuator();
         const {context, uninstall, send} = routedFeature([rumblingPad(actuator)]);

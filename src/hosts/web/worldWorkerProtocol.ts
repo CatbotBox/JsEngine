@@ -4,6 +4,8 @@ import {isCellFrame} from "../../backends/cells/cellFrame";
 import type {CellFrame} from "../../backends/cells/cellFrame";
 import {isPixelFrame} from "../../backends/pixels/pixelFrame";
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
+import {isHostCommandReply} from "../../engine/hostCommands/hostCommandReply";
+import type {HostCommandReply} from "../../engine/hostCommands/hostCommandReply";
 import type {UiScreenRect} from "../../engine/ui/node/uiHost";
 import {isUiPointerShape} from "../../engine/ui/input/uiPointerShape";
 import type {UiPointerShape} from "../../engine/ui/input/uiPointerShape";
@@ -54,12 +56,18 @@ export interface ReloadDataAssetsMessage {
     readonly paths: readonly string[];
 }
 
+export interface HostReplyMessage {
+    readonly type: "hostReply";
+    readonly reply: HostCommandReply;
+}
+
 export type PageToWorldMessage =
     | InitMessage
     | InputEventsMessage
     | ResizeMessage
     | PresentedMessage
     | ReloadDataAssetsMessage
+    | HostReplyMessage
     | {readonly type: "requestQuit"}
     | {readonly type: "exit"}
     | {readonly type: "trigger"};
@@ -134,7 +142,7 @@ export type WorldToPageMessage =
     | {readonly type: "gpuDeviceLost", readonly message: string}
     | {readonly type: "gpuUnavailable", readonly message: string};
 
-const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "requestQuit", "exit", "trigger"]);
+const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "hostReply", "requestQuit", "exit", "trigger"]);
 const WORLD_TO_PAGE_TYPES: ReadonlySet<string> = new Set([
     "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "textInputState", "pointerShape", "hostCommands", "quitAnswer", "leaveConfirmation", "ready", "quit", "error", "gpuDeviceLost", "gpuUnavailable",
 ]);
@@ -193,7 +201,7 @@ export function isSurfaceSize(value: unknown): value is SurfaceSize {
 
 export function isPageToWorldMessage(message: unknown): message is PageToWorldMessage {
     if (!hasType(message, PAGE_TO_WORLD_TYPES)) return false;
-    const fields = message as {type: string, events?: unknown, surface?: unknown, returnedBuffer?: unknown, canvas?: unknown, query?: unknown, runMode?: unknown, paths?: unknown};
+    const fields = message as {type: string, events?: unknown, surface?: unknown, returnedBuffer?: unknown, canvas?: unknown, query?: unknown, runMode?: unknown, paths?: unknown, reply?: unknown};
     switch (fields.type) {
         case "inputEvents":
             return Array.isArray(fields.events) && fields.events.every(isInputEvent);
@@ -206,6 +214,8 @@ export function isPageToWorldMessage(message: unknown): message is PageToWorldMe
             return fields.returnedBuffer === undefined || fields.returnedBuffer instanceof ArrayBuffer;
         case "reloadDataAssets":
             return Array.isArray(fields.paths) && fields.paths.every(path => typeof path === "string");
+        case "hostReply":
+            return isHostCommandReply(fields.reply);
         default:
             return true;
     }
