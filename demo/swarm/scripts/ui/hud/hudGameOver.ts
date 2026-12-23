@@ -23,6 +23,8 @@ const NO_ROWS = 0;
 const FIXED_BLOCKS = 4;
 const TOAST_ROWS_UNDER_PANEL = 0;
 const TOAST_ROWS_OVER_FOOTER = -1.5;
+const PANEL_ROWS_ABOVE_CENTRE = -1.5;
+const CENTRED = 0;
 
 export class HudGameOver {
     private _root: Entity = NULL_ENTITY;
@@ -65,8 +67,13 @@ export class HudGameOver {
         if (this._root === NULL_ENTITY || shown === this._shown) return;
         this._shown = shown;
         showNode(world, this._root, shown);
-        const offset = world.entityManager.getComponent<UiOffset>(this._toasts, UiOffset);
-        if (offset !== undefined) offset.y = shown ? TOAST_ROWS_UNDER_PANEL : TOAST_ROWS_OVER_FOOTER;
+        this.moveTo(world, this._root, drawsInCells(world) ? CENTRED : PANEL_ROWS_ABOVE_CENTRE);
+        this.moveTo(world, this._toasts, shown ? TOAST_ROWS_UNDER_PANEL : TOAST_ROWS_OVER_FOOTER);
+    }
+
+    private moveTo(world: World, node: Entity, rows: number): void {
+        const offset = world.entityManager.getComponent<UiOffset>(node, UiOffset);
+        if (offset !== undefined) offset.y = rows;
     }
 
     private fittedContent(world: World, frame: HudFrame, nodes: SwarmGameOverTexts, values: HudValues, promptLines: readonly string[]): GameOverContent {
