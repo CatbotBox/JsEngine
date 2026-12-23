@@ -37,9 +37,10 @@ function areBeside(left: ShellArea, right: ShellArea): boolean {
 describe("the reader's shell", () => {
     for (const [name, metrics] of [["cells", CELL_METRICS], ["drawn", DRAWN_METRICS]] as const) {
         test(`${name}: the parts never overlap, the text keeps its margins and its longest line`, () => {
-            for (let columns = 20; columns <= 260; columns++) {
-                const {kind, menu, page, text, opening} = shellLayoutOf({columns, rows: ROWS}, metrics);
-                if (kind === "wide") expect(areBeside(menu, page)).toBe(true);
+            for (const sideMenu of ["shown", "hidden"] as const) for (let columns = 20; columns <= 260; columns++) {
+                const {kind, menu, page, text, opening} = shellLayoutOf({columns, rows: ROWS}, metrics, sideMenu);
+                if (kind === "wide" && sideMenu === "shown") expect(areBeside(menu, page)).toBe(true);
+                if (kind === "wide" && sideMenu === "hidden") expect(page.x === 0 && opening.left >= Math.floor(metrics.menuShowColumns)).toBe(true);
                 expect(text.columns <= metrics.mostTextColumns && text.left > 0 && text.left + text.columns < page.width).toBe(true);
                 expect(opening.columns >= text.columns && opening.columns <= metrics.mostOpeningColumns && opening.left > 0 && opening.left + opening.columns < page.width).toBe(true);
                 if (kind !== "phone") expect(text.columns >= metrics.leastTextColumns - HANGING_COLUMNS).toBe(true);
@@ -48,10 +49,10 @@ describe("the reader's shell", () => {
     }
 
     test("phones get a bar, wide windows get the menu", () => {
-        expect(shellLayoutOf({columns: 35, rows: ROWS}, DRAWN_METRICS).kind).toBe("phone");
-        expect(shellLayoutOf({columns: 116, rows: ROWS}, DRAWN_METRICS).kind).toBe("wide");
-        expect(shellLayoutOf({columns: 116, rows: LOW_ROWS}, DRAWN_METRICS).kind).toBe("tablet");
-        expect(shellLayoutOf({columns: 60, rows: ROWS}, CELL_METRICS).bar).toBeDefined();
+        expect(shellLayoutOf({columns: 35, rows: ROWS}, DRAWN_METRICS, "shown").kind).toBe("phone");
+        expect(shellLayoutOf({columns: 116, rows: ROWS}, DRAWN_METRICS, "shown").kind).toBe("wide");
+        expect(shellLayoutOf({columns: 116, rows: LOW_ROWS}, DRAWN_METRICS, "shown").kind).toBe("tablet");
+        expect(shellLayoutOf({columns: 60, rows: ROWS}, CELL_METRICS, "shown").bar).toBeDefined();
     });
 });
 

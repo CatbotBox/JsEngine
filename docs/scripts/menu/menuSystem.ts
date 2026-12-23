@@ -55,7 +55,6 @@ export class ReaderMenuSystem extends ReaderSystem {
         const label = this.entityManager.getComponent<UiText>(shell.menuThemeText, UiText)!, text = THEME_LABELS[otherTheme(readerLookOf(world).theme)];
         if (label.text !== text) label.text = text;
         if (shown === undefined) return;
-        setShown(world, shell.menuClose, shown.layout.kind !== "wide");
         if (this._current !== undefined) {
             scrollIntoView(world, this._current);
             this._current = undefined;
