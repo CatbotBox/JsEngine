@@ -1,0 +1,38 @@
+{
+  "format": "jsengine-sprite-pattern",
+  "version": 1,
+  "rows": [
+    "     #     ",
+    "     #     ",
+    "    #o#    ",
+    "    #o#    ",
+    "    #d#    ",
+    " h  ###  h ",
+    " h ##### h ",
+    " ######### ",
+    "###d###d###",
+    "##  f f  ##"
+  ],
+  "palette": [
+    {
+      "char": "#",
+      "rgb": "#e8f0f8"
+    },
+    {
+      "char": "o",
+      "rgb": "#506070"
+    },
+    {
+      "char": "d",
+      "rgb": "#a0b0c0"
+    },
+    {
+      "char": "h",
+      "rgb": "#ffffff"
+    },
+    {
+      "char": "f",
+      "rgb": "#ffffff"
+    }
+  ]
+}

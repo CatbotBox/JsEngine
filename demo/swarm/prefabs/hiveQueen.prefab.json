@@ -45,6 +45,14 @@
           "tint": "#ffffff",
           "opacity": 1
         },
+        "TurningArt": {
+          "animation": {
+            "path": "sprites/hiveQueen.spriteanim.json"
+          },
+          "facing": "Ship",
+          "turnRadPerSecond": 1.6,
+          "debrisTint": "#d868ff"
+        },
         "LocalToWorld": {},
         "RenderBounds": {},
         "Enemy": {

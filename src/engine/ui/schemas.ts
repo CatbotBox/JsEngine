@@ -217,14 +217,14 @@ export const UI_SLIDER_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_NUMBER_FIELD_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiNumberField, "UiNumberField").number("value").number("min").number("max").number("step").integer("decimals")
+    build: () => componentSchema(UiNumberField, "UiNumberField").number("value").number("min").number("max").number("step").integer("decimals").boolean("exact")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_VECTOR_FIELD_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiVectorField, "UiVectorField").integer("axes").number("x").number("y").number("z").number("w")
-        .number("min").number("max", UNCAPPED_MAXIMUM).number("step").integer("decimals").textLines("labels").string("unit")
+        .number("min").number("max", UNCAPPED_MAXIMUM).number("step").integer("decimals").boolean("exact").textLines("labels").string("unit")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 

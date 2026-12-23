@@ -17,6 +17,11 @@ describe("the editor app's Inspector drawers", () => {
         return inspector.editorWorld.fieldOf(sample, typeName, key);
     }
 
+    async function retype(entity: Entity, text: string): Promise<void> {
+        await inspector.focus(inspector.widget(LABEL, "text"));
+        await inspector.typeAndSubmit(entity, text);
+    }
+
     beforeEach(async () => {
         inspector = new InspectorTestWorld(new MemoryPlatform());
         inspector.editorWorld.schemas.push(...INSPECTED_SCHEMAS);
@@ -52,6 +57,20 @@ describe("the editor app's Inspector drawers", () => {
         expect(fieldOf(SPRITE, "opacity")).toBe(0.5);
     });
 
+    test("a number keeps every typed decimal within its range, and a whole-number field still stores whole numbers", async () => {
+        const opacity = inspector.widget(SPRITE, "opacity"), layer = inspector.widget(SPRITE, "layer");
+        await inspector.typeAndSubmit(opacity, "0.125");
+        expect([fieldOf(SPRITE, "opacity"), inspector.component(opacity, UiTextField).text]).toEqual([0.125, "0.125"]);
+        await inspector.press(Key.Up);
+        expect(fieldOf(SPRITE, "opacity")).toBe(0.225);
+        await retype(opacity, "0.001");
+        expect([fieldOf(SPRITE, "opacity"), inspector.component(opacity, UiTextField).text]).toEqual([0.001, "0.001"]);
+        await retype(opacity, "1.5");
+        expect(fieldOf(SPRITE, "opacity")).toBe(1);
+        await inspector.typeAndSubmit(layer, "3.4");
+        expect(fieldOf(SPRITE, "layer")).toBe(3);
+    });
+
     test("arrow steps while a number field keeps focus join one undo step, which ends when focus leaves", async () => {
         const opacity = inspector.widget(SPRITE, "opacity");
         await inspector.focus(opacity);
@@ -73,6 +92,19 @@ describe("the editor app's Inspector drawers", () => {
         await inspector.typeAndSubmit(inspector.component(vector, UiVectorFieldState).values[Z_AXIS], "9");
         expect(fieldOf(TRANSFORM, "position")).toEqual([1, 2, 9]);
         expect(inspector.workspace.undo.undoLabel).toBe("Edit Transform.position");
+        await inspector.typeAndSubmit(inspector.component(vector, UiVectorFieldState).values[X_AXIS], "0.125");
+        expect(fieldOf(TRANSFORM, "position")).toEqual([0.125, 2, 9]);
+    });
+
+    test("a vector stored as float32 shows the decimals that were meant, and submitting them unchanged edits nothing", async () => {
+        const stored = addSampleEntity(inspector.editorWorld, "stored", Math.fround(0.1), 0.5);
+        await inspector.settle();
+        await inspector.select(stored);
+        const x = inspector.component(inspector.widget(TRANSFORM, "position"), UiVectorFieldState).values[X_AXIS];
+        expect(inspector.component(x, UiTextField).text).toBe("0.10");
+        await inspector.focus(x);
+        await inspector.press(Key.Enter);
+        expect([inspector.editorWorld.fieldOf(stored, TRANSFORM, "position"), inspector.workspace.undo.canUndo]).toEqual([[Math.fround(0.1), 2, 3], false]);
     });
 
     test("a rotation axis typed in degrees writes the quaternion of the Euler angles", async () => {
@@ -80,5 +112,8 @@ describe("the editor app's Inspector drawers", () => {
         await inspector.typeAndSubmit(inspector.component(rotation, UiVectorFieldState).values[X_AXIS], "30");
         expect(fieldOf(TRANSFORM, "rotation")).toEqual(quaternionOfEulerDegrees([30, 0, 90]));
         expect(inspector.component(rotation, UiVectorField).x).toBe(30);
+        await retype(inspector.component(rotation, UiVectorFieldState).values[X_AXIS], "0.125");
+        expect(fieldOf(TRANSFORM, "rotation")).toEqual(quaternionOfEulerDegrees([0.125, 0, 90]));
+        expect(inspector.component(rotation, UiVectorField).x).toBe(0.125);
     });
 });

@@ -235,7 +235,7 @@ async function checkPauseNote(): Promise<void> {
     const {world, driver, screen} = await startRun();
     driver.state.score = OVER_SCORE;
     openPauseMenu(driver);
-    const panelNote = screen.text().split("\n").some(line => line.includes("║ ") && line.includes(`WAVE ${driver.state.wave}   SCORE ${OVER_SCORE}`));
+    const panelNote = screen.text().split("\n").some(line => line.includes("│ ") && line.includes(`WAVE ${driver.state.wave}   SCORE ${OVER_SCORE}`));
     expect(panelNote && !screen.text().includes("the game is paused"), "the pause menu shows the wave and score under its title");
     world.stop();
 }

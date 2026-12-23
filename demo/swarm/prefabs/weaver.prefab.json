@@ -30,6 +30,14 @@
           "tint": "#ffffff",
           "opacity": 1
         },
+        "TurningArt": {
+          "animation": {
+            "path": "sprites/weaver.spriteanim.json"
+          },
+          "facing": "Travel",
+          "turnRadPerSecond": 12,
+          "debrisTint": "#40ff90"
+        },
         "LocalToWorld": {},
         "RenderBounds": {},
         "Enemy": {

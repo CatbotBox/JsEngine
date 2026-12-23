@@ -6,12 +6,13 @@ import {HIDDEN_OPACITY} from "../componentConventions";
 import {Ship} from "./shipComponents";
 import {SwarmConfig, SwarmState} from "../../generated/config";
 import {isPlayPhase} from "../session";
+import {TurningArt} from "../looks/turningArt";
 import {isShipModel} from "../flow/runOptions";
 
 const BLINK_PHASES = 2;
 const VISIBLE_OPACITY = 1;
 const LOOK_ROWS = {read: {ship: Ship}, write: {sprite: Sprite}};
-const MODEL_ROWS = {write: {ship: Ship, sprite: Sprite}};
+const MODEL_ROWS = {write: {ship: Ship, sprite: Sprite}, optional: {art: TurningArt}};
 
 export class ShipLookSystem extends System {
     private _ships = this.createEntityQuery([Ship, Sprite]);
@@ -37,11 +38,12 @@ export class ShipLookSystem extends System {
         this._config = this.world.resources.get(SwarmConfig);
         this._playing = isPlayPhase(this.world.resources.get(SwarmState).phase);
         this._blinkIntervalMs = this._config.ship.blinkIntervalMs;
-        this._ships.stream(MODEL_ROWS).consume(({ship, sprite}) => {
+        this._ships.stream(MODEL_ROWS).consume(({ship, sprite, art}) => {
             if (ship.shownModel === ship.model || !isShipModel(this._config, ship.model)) return Unchanged;
             ship.shownModel = ship.model;
             const image = this._config.shipModels[ship.model].sprite;
             if (image !== undefined) sprite.image = image;
+            if (art !== undefined) Object.assign(art, {animation: this._config.shipModels[ship.model].art, debrisTint: this._config.shipModels[ship.model].thrustTint});
             return undefined;
         });
         this._ships.stream(LOOK_ROWS).consume(({ship, sprite}) => {

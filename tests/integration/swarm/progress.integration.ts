@@ -1,3 +1,4 @@
+import {nodeText, shipSelectionOf} from "../../support/swarm/hudNodes";
 import {App, commandBufferOf, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
 import {Input, InputDevice, Key, keyForCharacter, NO_MODIFIERS} from "../../../src/engine/input";
@@ -194,7 +195,7 @@ class ProgressRun {
 async function startSwarm(store: SaveDataStore, size: TerminalSize = TERMINAL_SIZE): Promise<ProgressRun> {
     const terminal = new MemoryTerminal(size);
     const screen = new TerminalScreen(size.columns, size.rows);
-    const world = new App({platform: new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)})}).createDebugWorld();
+    const world = new App({platform: new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED), inflate: nodePlatform().inflate})}).createDebugWorld();
     world.resources.insert(await SaveData.open(store));
     await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
     const run = new ProgressRun(world, terminal, screen);
@@ -377,7 +378,7 @@ async function checkEasy(): Promise<void> {
     run.tap(Key.W);
     run.tap(Key.A);
     run.tap(Key.S);
-    expect(run.options.difficulty === EASY_DIFFICULTY && run.text().includes(`< ${EASY} >`) && !run.text().includes("LOCKED") && run.text().includes(NO_MEDALS_TEXT),
+    expect(run.options.difficulty === EASY_DIFFICULTY && run.text().includes(`< ${EASY} >`) && !run.text().includes("LOCKED") && nodeText(run.world, shipSelectionOf(run.world)!.difficultyText).includes(NO_MEDALS_TEXT),
         `a new player reaches ${EASY} one step left of ${NORMAL}, unlocked, and reads that it earns no medals`);
     expect((await savedTexts(run, store)).get(RUN_OPTIONS_DOCUMENT.key)?.includes(`"${EASY}"`) === true, "the choice is saved by name");
     expect(await run.startRun() && run.state.difficulty === EASY_DIFFICULTY && !run.state.customRun, `a run starts on ${EASY} and is not a custom run`);

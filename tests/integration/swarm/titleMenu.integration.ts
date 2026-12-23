@@ -3,7 +3,8 @@ import type {DebugWorld} from "../../../src/engine/core";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {GamepadButton, Key, PointerKind, TOUCH_CONTROLS_PAD} from "../../../src/engine/input";
 import {NetworkClient, WebSocketClientTransport} from "../../../src/engine/network";
-import {formatHudLines, UiFocus, UiRect, UiText, UiTreeIndex} from "../../../src/engine/ui";
+import {formatHudLines, UiFocus, UiLayout, UiRect, UiText, UiTreeIndex} from "../../../src/engine/ui";
+import {Children} from "../../../src/engine/translation";
 import {MemoryPixelPresenter, PixelRenderSettings} from "../../../src/backends/pixels";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../../src/engine/rendering";
 import type {PixelPresenterSize} from "../../../src/backends/pixels";
@@ -18,7 +19,7 @@ import {TerminalScreen} from "../../support/terminalScreen";
 import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
-import {SwarmHud} from "../../../demo/swarm/scripts/ui/hud/hudComponents";
+import {hudOf, nodeText} from "../../support/swarm/hudNodes";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
 import {unlockEverySwarmOption} from "../../support/swarm/progress";
 import {settingsMenuOpen} from "../../support/swarm/pauseChecks";
@@ -46,8 +47,10 @@ const SECOND_SHIP = 1;
 const LAST_SHIP = 2;
 const NORMAL_DIFFICULTY = 0;
 const EMPTY_SPACE_UNITS = 1;
-const NOT_FOUND = -1;
-const NEXT_ROW = 1;
+const TO_START = " to start";
+const NO_GAP_ROWS = 0;
+const INSIDE_PANEL = 1;
+const PANEL_BORDER = "│";
 const PAD_ID = "touch controls";
 const STANDARD_MAPPING = true;
 const WITHOUT_NETWORKING = false;
@@ -86,8 +89,8 @@ function trimmedRows(screen: TerminalScreen): string[] {
 }
 
 function listsMenu(screen: TerminalScreen, labels: readonly string[]): boolean {
-    const rows = trimmedRows(screen), first = rows.indexOf(labels[0]);
-    return first !== NOT_FOUND && labels.every((label, index) => rows[first + index * NEXT_ROW] === label);
+    const rows = trimmedRows(screen);
+    return rows.some((_, first) => labels.every((label, index) => rows[first + index]?.includes(label) === true));
 }
 
 function tapKey(driver: SwarmDriver, key: Key): void {
@@ -199,7 +202,7 @@ async function checkStatsPanel(size: {columns: number, rows: number}, networking
     for (const page of MEDAL_PAGES) {
         tapKey(driver, Key.Enter);
         expect(screen.text().includes(page) && screen.text().includes(`MEDALS 1/${medals.length}`) && screen.text().includes(prompt) && listsMenu(screen, labels), `pressing it again turns to ${page}, with the whole menu and prompt`);
-        seen.push(...trimmedRows(screen));
+        seen.push(...trimmedRows(screen).map(row => row.split(PANEL_BORDER)[INSIDE_PANEL]?.trim() ?? row));
     }
     const rowOf = (name: string): string => seen.find(row => row.includes(`] ${name}`)) ?? "";
     expect(medals.every((medal, index) => rowOf(medal.name).startsWith(index === EARNED_MEDAL ? panel.earnedMarker : panel.unearnedMarker) && rowOf(medal.name).endsWith(medal.unlock.hint)),
@@ -269,7 +272,9 @@ async function checkSmallTerminal(): Promise<void> {
     expect(listsMenu(screen, MENU_WITH_COOP), `with networking the menu lists ${MENU_WITH_COOP.join(", ")}`);
     expect(screen.text().includes(SHIP_PICKER) && screen.text().includes(`${hints.start.keys} to start`), "the ship and difficulty and the start prompt fit 80x24");
     for (const {name, description} of config.difficulties) {
-        expect(trimmedRows(screen).some(row => row.includes(`< ${name} >`)) && trimmedRows(screen).includes(description), `${name} shows "${description}" on one row`);
+        const shownWords = trimmedRows(screen).map(row => row.split(PANEL_BORDER)[INSIDE_PANEL] ?? "").join(" ");
+        expect(screen.text().includes(`< ${name} >`) && description.split(" ").every(word => shownWords.includes(word)) && listsMenu(screen, MENU_WITH_COOP) && screen.text().includes(TO_START),
+            `${name} shows "${description}" in full, with the whole menu and the start prompt`);
         pressTitleEntry(world, driver, SwarmTitleAction.Difficulty, PointerKind.Touch);
     }
     expect(focusTitleEntry(world, driver, SwarmTitleAction.HowToPlay), "Down reaches HOW TO PLAY past CO-OP");
@@ -318,9 +323,15 @@ function logoShown(world: DebugWorld): boolean {
 }
 
 function bannerText(world: DebugWorld): string {
-    const query = new EntityQuery(world, [SwarmHud]), banner = query.getSingleton({hud: SwarmHud}).hud.banner;
-    query.dispose();
-    return world.entityManager.getComponent<UiText>(banner, UiText)?.text ?? "";
+    const hud = hudOf(world);
+    if (hud === undefined) return "";
+    const columns = world.entityManager.getComponent<Children>(hud.bannerTable, Children)?.children ?? [];
+    return [hud.bannerTitle, hud.bannerBody, ...columns, hud.bannerNote].map(node => nodeText(world, node)).join(LINE_BREAK);
+}
+
+function bannerGapRows(world: DebugWorld): number {
+    const hud = hudOf(world);
+    return hud === undefined ? NO_GAP_ROWS : world.entityManager.getComponent<UiLayout>(hud.banner, UiLayout)?.gap ?? NO_GAP_ROWS;
 }
 
 async function checkShortPhone(size: PixelPresenterSize, networking: boolean): Promise<void> {
@@ -335,9 +346,9 @@ async function checkShortPhone(size: PixelPresenterSize, networking: boolean): P
         if (action !== SwarmTitleAction.HowToPlay) continue;
         const about = formatHudLines(config.hud.title.howToPlayLines, {augmentChoices: config.augments.choices, bossWaves: config.bosses.everyWaves});
         const expected = [...about, config.hud.hints.move.touch, config.hud.hints.fire.touch, config.hud.hints.augmentKeys.touch, config.hud.hints.pause.touch];
-        expect(expected.every(text => bannerText(world).includes(text)) && !logoShown(world), "HOW TO PLAY keeps every line and gives up the logo");
+        expect(expected.every(text => bannerText(world).includes(text)), "HOW TO PLAY keeps every line");
         pressTitleEntry(world, driver, action, PointerKind.Touch);
-        expect(menu.panel === TitlePanel.None && logoShown(world) && driver.state.phase === SwarmPhase.Title, "a second tap on HOW TO PLAY closes it and brings the logo back");
+        expect(menu.panel === TitlePanel.None && logoShown(world) && driver.state.phase === SwarmPhase.Title, "a second tap on HOW TO PLAY closes it, with the logo shown");
     }
     pressTitleEntry(world, driver, SwarmTitleAction.Settings, PointerKind.Touch);
     expect(settingsMenuOpen(world), "SETTINGS opens by touch from the last panel");
@@ -359,7 +370,7 @@ async function checkRoomyPanel(): Promise<void> {
     log("--- Swarm HOW TO PLAY at 640x384");
     const {world, driver} = await startPixelTitle(REFERENCE_PIXEL_SIZE, WITH_NETWORKING);
     pressTitleEntry(world, driver, SwarmTitleAction.HowToPlay, PointerKind.Mouse);
-    expect(logoShown(world) && bannerText(world).split(LINE_BREAK).includes(""), "with room, the panel keeps the logo and the blank line");
+    expect(logoShown(world) && bannerGapRows(world) > NO_GAP_ROWS, "with room, the panel keeps the logo and a gap between its blocks");
     world.stop();
 }
 

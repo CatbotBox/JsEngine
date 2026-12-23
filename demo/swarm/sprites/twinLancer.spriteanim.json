@@ -1,0 +1,155 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/twinLancer.png",
+    "frameWidth": 42,
+    "frameHeight": 42
+  },
+  "clips": [
+    {
+      "name": "heading0",
+      "frames": [
+        0,
+        1
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading1",
+      "frames": [
+        2,
+        3
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading2",
+      "frames": [
+        4,
+        5
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading3",
+      "frames": [
+        6,
+        7
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading4",
+      "frames": [
+        8,
+        9
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading5",
+      "frames": [
+        10,
+        11
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading6",
+      "frames": [
+        12,
+        13
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading7",
+      "frames": [
+        14,
+        15
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading8",
+      "frames": [
+        16,
+        17
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading9",
+      "frames": [
+        18,
+        19
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading10",
+      "frames": [
+        20,
+        21
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading11",
+      "frames": [
+        22,
+        23
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading12",
+      "frames": [
+        24,
+        25
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading13",
+      "frames": [
+        26,
+        27
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading14",
+      "frames": [
+        28,
+        29
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading15",
+      "frames": [
+        30,
+        31
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    }
+  ]
+}

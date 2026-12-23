@@ -83,10 +83,12 @@ export class VersusKill extends Component {
     public expiryTick: Int = EXPIRED;
 }
 
-export class VersusRankRow extends Component {
+export class VersusRankCell extends Component {
     public static readonly category = TANKS_CATEGORY;
 
     public rank: Int = 0;
+    public firstColumn: Int = 0;
+    public columns: Int = 0;
 }
 
 export class VersusFeedLine extends Component {

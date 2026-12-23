@@ -5,6 +5,8 @@ import {TanksConfig} from "../../generated/config";
 import {isAlive, Tank} from "../components";
 import {directionIndexOf, directionXOf, directionYOf} from "../directions";
 import {TankLook, TankSighting, UNSEEN_POSITION} from "../look/lookComponents";
+import {fineArtOf} from "../art/tanksArt";
+import type {TanksArt} from "../art/tanksArt";
 import {TanksEffects} from "./effects";
 import {DecalKind, Decals} from "./decals";
 import type {DecalPool} from "./decals";
@@ -20,6 +22,7 @@ const RIGHT = 1;
 const NO_MOVEMENT = 0;
 const NO_TIME = 0;
 const NO_SHOTS = 0;
+const DUST_BEHIND_UNITS = 0.6;
 
 export class TankJuiceSystem extends System {
     private _tanks = this.createEntityQuery([Tank, TankLook, LocalPosition]);
@@ -27,6 +30,7 @@ export class TankJuiceSystem extends System {
     private _buffer!: EntityCommandBuffer;
     private _treadMarks!: DecalPool;
     private _shots!: ShotsFired;
+    private _art: TanksArt | undefined;
     private _stepMs = NO_TIME;
 
     override networkRoles(): NetworkRoles {
@@ -52,6 +56,7 @@ export class TankJuiceSystem extends System {
         this._config = this.world.resources.get(TanksConfig);
         this._buffer = commandBufferOf(this.world);
         this._stepMs = effectStepMs(this.world);
+        this._art = fineArtOf(this.world);
         this._tanks.stream(TANK_ROWS).consume(({tank, position, look}) => {
             this.followTreads(tank, position.x, position.y, look);
             this.kickOnShot(tank, position.x, position.y, look);
@@ -87,19 +92,29 @@ export class TankJuiceSystem extends System {
             return;
         }
         look.treadTravelUnits += movedUnits;
+        this.raiseDust(tank, x, y, movedUnits, look);
         if (Math.hypot(x - look.markX, y - look.markY) < treads.spacingUnits) return;
         look.markX = x;
         look.markY = y;
         const direction = directionIndexOf(tank.heading), forwardX = directionXOf(direction), forwardY = directionYOf(direction);
-        this.markTread(x, y, forwardX, forwardY, LEFT);
-        this.markTread(x, y, forwardX, forwardY, RIGHT);
+        this.markTread(x, y, forwardX, forwardY, LEFT, direction);
+        this.markTread(x, y, forwardX, forwardY, RIGHT, direction);
     }
 
-    private markTread(x: number, y: number, forwardX: number, forwardY: number, side: number): void {
+    private raiseDust(tank: Readonly<Tank>, x: number, y: number, movedUnits: number, look: TankLook): void {
+        const effects = this._config.effects, dust = effects.treadDust;
+        look.dustUnits += movedUnits;
+        if (this._art === undefined || look.dustUnits < dust.spacingUnits) return;
+        look.dustUnits = NO_MOVEMENT;
+        const direction = directionIndexOf(tank.heading), back = effects.treadMarks.backOffsetUnits + DUST_BEHIND_UNITS;
+        this.world.resources.get(TanksEffects).spawnBursts(this.world, this._buffer, effects.randomSeed, dust.bursts, x - directionXOf(direction) * back, y - directionYOf(direction) * back);
+    }
+
+    private markTread(x: number, y: number, forwardX: number, forwardY: number, side: number, direction: number): void {
         const treads = this._config.effects.treadMarks, sideUnits = side * treads.treadOffsetUnits;
         const markX = x - forwardY * sideUnits - forwardX * treads.backOffsetUnits;
         const markY = y + forwardX * sideUnits - forwardY * treads.backOffsetUnits;
-        this._treadMarks.place(this.world, this._buffer, treads.decal, markX, markY);
+        this._treadMarks.place(this.world, this._buffer, treads.decal, markX, markY, this._art?.treadMark(direction));
     }
 
     private kickOnShot(tank: Readonly<Tank>, x: number, y: number, look: TankLook): void {

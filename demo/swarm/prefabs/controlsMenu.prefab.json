@@ -11,6 +11,7 @@
           "gap": 0
         },
         "SwarmControlsMenu": {
+          "panel": 2,
           "rows": 7,
           "notice": 8
         }
@@ -32,6 +33,16 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 48
+        },
+        "SwarmUiFit": {
+          "columns": 48,
+          "rows": 27,
+          "minScale": 0.75,
+          "maxScale": 1.5,
+          "fixedColumns": 48
+        },
+        "UiScale": {
+          "scale": 1
         }
       }
     },
@@ -45,10 +56,11 @@
         },
         "UiText": {
           "text": "C O N T R O L S",
-          "foreground": {
-            "palette": 14
-          },
+          "foreground": "#40e0ff",
           "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 1.25
         }
       }
     },
@@ -76,9 +88,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 7
-          }
+          "foreground": "#7f95b8"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -96,9 +106,7 @@
         },
         "UiText": {
           "text": "KEY",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#7f95b8",
           "alignX": "center"
         },
         "UiSize": {
@@ -117,9 +125,7 @@
         },
         "UiText": {
           "text": "PAD",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#7f95b8",
           "alignX": "center"
         },
         "UiSize": {
@@ -138,7 +144,8 @@
         },
         "UiLayout": {
           "direction": "column",
-          "align": "stretch"
+          "align": "stretch",
+          "gap": 0.2
         },
         "UiSize": {
           "heightMode": "fixed",
@@ -179,9 +186,7 @@
         },
         "UiText": {
           "text": "move up",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -201,11 +206,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -228,11 +229,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -272,9 +269,7 @@
         },
         "UiText": {
           "text": "move down",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -294,11 +289,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -321,11 +312,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -365,9 +352,7 @@
         },
         "UiText": {
           "text": "move left",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -387,11 +372,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -414,11 +395,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -458,9 +435,7 @@
         },
         "UiText": {
           "text": "move right",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -480,11 +455,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -507,11 +478,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -551,9 +518,7 @@
         },
         "UiText": {
           "text": "fire up",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -573,11 +538,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -600,11 +561,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -644,9 +601,7 @@
         },
         "UiText": {
           "text": "fire down",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -666,11 +621,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -693,11 +644,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -737,9 +684,7 @@
         },
         "UiText": {
           "text": "fire left",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -759,11 +704,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -786,11 +727,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -830,9 +767,7 @@
         },
         "UiText": {
           "text": "fire right",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -852,11 +787,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -879,11 +810,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -923,9 +850,7 @@
         },
         "UiText": {
           "text": "bomb",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -945,11 +870,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -972,11 +893,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -1016,9 +933,7 @@
         },
         "UiText": {
           "text": "pause",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1038,11 +953,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -1065,11 +976,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -1109,9 +1016,7 @@
         },
         "UiText": {
           "text": "pick 1",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1131,11 +1036,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -1158,11 +1059,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -1202,9 +1099,7 @@
         },
         "UiText": {
           "text": "pick 2",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1224,11 +1119,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -1251,11 +1142,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -1295,9 +1182,7 @@
         },
         "UiText": {
           "text": "pick 3",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1317,11 +1202,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -1344,11 +1225,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -1388,9 +1265,7 @@
         },
         "UiText": {
           "text": "reroll",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1410,11 +1285,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -1437,11 +1308,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -1481,9 +1348,7 @@
         },
         "UiText": {
           "text": "skip",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1503,11 +1368,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -1530,11 +1391,7 @@
           "text": "",
           "alignX": "center"
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 14
@@ -1555,9 +1412,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 11
-          },
+          "foreground": "#ffd060",
           "alignX": "center"
         },
         "UiSize": {
@@ -1590,12 +1445,10 @@
           "entity": 10
         },
         "UiText": {
-          "text": " RESET CONTROLS "
+          "text": "RESET CONTROLS"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingX": 1
         },
         "SwarmControlsButton": {
           "action": "ResetControls"
@@ -1611,12 +1464,10 @@
           "entity": 10
         },
         "UiText": {
-          "text": " BACK "
+          "text": "BACK"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingX": 1
         },
         "SwarmControlsButton": {
           "action": "Back"

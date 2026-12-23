@@ -140,6 +140,12 @@ describe("fieldValueText rotation", () => {
         expect(z).toBeCloseTo(30, ANGLE_DIGITS);
     });
 
+    test("degrees read back from a stored quaternion are the typed ones, down to a thousandth", () => {
+        for (const degrees of [[0.125, 0, 0], [0.001, -0.5, 45], [12.345, 60.001, -179.5]] as const) {
+            expect(eulerDegreesOfQuaternion(quaternionOfEulerDegrees(degrees))).toEqual([...degrees]);
+        }
+    });
+
     test("Euler degree text hides float32 noise and negative zero", () => {
         expect(eulerDegreeText(29.999998)).toBe("30");
         expect(eulerDegreeText(-0.0000001)).toBe("0");

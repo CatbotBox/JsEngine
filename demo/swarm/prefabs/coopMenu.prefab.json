@@ -41,15 +41,22 @@
           "width": 54
         },
         "UiBox": {
-          "background": {
-            "palette": 0
-          },
-          "border": "double",
-          "borderColor": {
-            "palette": 14
-          }
+          "background": "#0b1020",
+          "border": "single",
+          "borderColor": "#2a4a72",
+          "cornerRadius": 1
         },
-        "UiFocusScope": {}
+        "UiFocusScope": {},
+        "SwarmUiFit": {
+          "columns": 54,
+          "rows": 20,
+          "minScale": 0.75,
+          "maxScale": 1.5,
+          "fixedColumns": 54
+        },
+        "UiScale": {
+          "scale": 1
+        }
       }
     },
     {
@@ -62,10 +69,11 @@
         },
         "UiText": {
           "text": "C O - O P",
-          "foreground": {
-            "palette": 14
-          },
+          "foreground": "#40e0ff",
           "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 1.25
         }
       }
     },
@@ -112,9 +120,7 @@
         },
         "UiText": {
           "text": "host address",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -135,30 +141,19 @@
           "placeholder": "192.168.1.20:7777",
           "maxLength": 64,
           "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff",
+          "placeholderColor": "#7f95b8",
+          "selectionBackground": "#24507c",
+          "caretColor": "#40e0ff"
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 34
         },
         "UiBox": {
-          "background": {
-            "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
+          "background": "#16243e",
+          "focusedBackground": "#146a8c",
+          "cornerRadius": 0.4
         },
         "SwarmCoopAddress": {}
       }
@@ -173,9 +168,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 7
-          }
+          "foreground": "#7f95b8"
         },
         "SwarmCoopText": {
           "role": "Recent"
@@ -192,9 +185,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 9
-          }
+          "foreground": "#ff5060"
         },
         "SwarmCoopText": {
           "role": "Problem"
@@ -225,12 +216,10 @@
           "entity": 10
         },
         "UiText": {
-          "text": " JOIN "
+          "text": "JOIN"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingX": 1
         },
         "SwarmCoopButton": {
           "action": "Join"
@@ -246,12 +235,10 @@
           "entity": 10
         },
         "UiText": {
-          "text": " HOST "
+          "text": "HOST"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingX": 1
         },
         "SwarmCoopButton": {
           "action": "Host"
@@ -267,12 +254,10 @@
           "entity": 10
         },
         "UiText": {
-          "text": " BACK "
+          "text": "BACK"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingX": 1
         },
         "SwarmCoopButton": {
           "action": "Back"
@@ -289,9 +274,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 7
-          }
+          "foreground": "#7f95b8"
         },
         "SwarmCoopText": {
           "role": "HostNote"
@@ -308,9 +291,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 14
-          }
+          "foreground": "#7f95b8"
         },
         "SwarmCoopText": {
           "role": "JoinHint"
@@ -345,9 +326,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#d8e8ff",
           "alignX": "center"
         },
         "SwarmCoopText": {
@@ -378,12 +357,10 @@
           "entity": 18
         },
         "UiText": {
-          "text": " CANCEL "
+          "text": "CANCEL"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingX": 1
         },
         "SwarmCoopButton": {
           "action": "Cancel"
@@ -400,9 +377,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 14
-          },
+          "foreground": "#7f95b8",
           "alignX": "center"
         },
         "SwarmCoopText": {
@@ -438,9 +413,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 9
-          },
+          "foreground": "#ff5060",
           "alignX": "center"
         },
         "SwarmCoopText": {
@@ -458,9 +431,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#d8e8ff",
           "alignX": "center"
         },
         "SwarmCoopText": {
@@ -491,12 +462,10 @@
           "entity": 24
         },
         "UiText": {
-          "text": " OK "
+          "text": "OK"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingX": 1
         },
         "SwarmCoopButton": {
           "action": "Ok"
@@ -513,9 +482,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 14
-          },
+          "foreground": "#7f95b8",
           "alignX": "center"
         },
         "SwarmCoopText": {

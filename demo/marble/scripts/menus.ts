@@ -171,7 +171,11 @@ export class SpawnedMenu {
     }
 
     public isSpawned(world: World): boolean {
-        return !this.isOpen || world.entityManager.exists(this._root);
+        if (!this.isOpen) return true;
+        const entities = world.entityManager, exists = (entity: Entity): boolean => entities.exists(entity);
+        if (!exists(this._root)) return false;
+        if (!this._entities.every(exists)) this._entities = this._entities.filter(exists);
+        return true;
     }
 
     public close(world: World): void {

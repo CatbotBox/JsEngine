@@ -5,13 +5,14 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {TanksConfig, TanksState} from "../../generated/config";
 import type {TanksHudConfig} from "../../generated/config";
+import {PlateStyle} from "../art/plateArt";
 import {NO_PLAYER, Tank} from "../components";
 import {LookSystem} from "../look/lookSystem";
 import {playerTintOf} from "../look/playerTints";
 import {botTeamKillsToWinOf, playerKillsToWinOf} from "../campaign";
 import {isCoop, isSolo, isVersus, playsSurvival} from "../session";
 import {HudLives, LAST_LIFE, NO_LIVES, ScoreSlot, TanksHud} from "./hudComponents";
-import {showUiText, styleUiBox, TextMemo} from "./uiTexts";
+import {showUiText, plateUiBox, TextMemo} from "./uiTexts";
 
 const NO_TEXT = "";
 const NO_SCORE = -1;
@@ -78,8 +79,8 @@ export class HudSystem extends System {
         if (hud === undefined) return;
         const config = this._config = this.world.resources.get(TanksConfig), look = config.hud, panel = TextColor.packedRgb(look.panelRgb);
         const mode = this._mode = this.hudModeNow();
-        styleUiBox(this.world, hud.topBar, panel, NO_BORDER, TextColor.DEFAULT);
-        styleUiBox(this.world, hud.bottomBar, panel, NO_BORDER, TextColor.DEFAULT);
+        plateUiBox(this.world, hud.topBar, PlateStyle.Bar, panel, NO_BORDER, TextColor.DEFAULT);
+        plateUiBox(this.world, hud.bottomBar, PlateStyle.Bar, panel, NO_BORDER, TextColor.DEFAULT);
         const shownLives = this.world.resources.getOrCreate(HudLives);
         shownLives.lives = NO_LIVES;
         if (mode === HudMode.Versus) return;
