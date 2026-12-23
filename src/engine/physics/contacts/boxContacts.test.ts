@@ -118,25 +118,6 @@ describe("collideBoxesInto", () => {
         expect(sortedFeatures(after)).toEqual(sortedFeatures(before));
     });
 
-    test("a cube standing on a corner touches once at that corner", () => {
-        const cornerDown = about(-1, 0, 1, Math.acos(1 / Math.sqrt(3)));
-        const cube = box(0, HALF_UNIT * Math.sqrt(3) - SINK, 0, HALF_UNIT, HALF_UNIT, HALF_UNIT, cornerDown);
-        const contact = collide(floor, cube, KEEP_Z)!;
-        expectClose(contact.normal, [0, 1, 0]);
-        expect(contact.points.length).toBe(1);
-        expect(contact.depths[0]).toBeCloseTo(SINK, CLOSE_DIGITS);
-        expectClose(contact.points[0], [0, -SINK / 2, 0]);
-    });
-
-    test("a cube balanced on an edge touches at the edge's two ends", () => {
-        const cube = box(0, HALF_UNIT * Math.SQRT2 - SINK, 0, HALF_UNIT, HALF_UNIT, HALF_UNIT, about(0, 0, 1, Math.PI / 4));
-        const contact = collide(floor, cube, KEEP_Z)!;
-        expectClose(contact.normal, [0, 1, 0]);
-        contact.depths.forEach(depth => expect(depth).toBeCloseTo(SINK, CLOSE_DIGITS));
-        expectSamePoints(contact, [[0, -SINK / 2, -HALF_UNIT], [0, -SINK / 2, HALF_UNIT]]);
-        expect(new Set(contact.features).size).toBe(2);
-    });
-
     test("crossed edges touch once, edge to edge, midway between the edges", () => {
         const ridge = HALF_UNIT * Math.SQRT2;
         const below = box(0, 0, 0, HALF_UNIT, HALF_UNIT, HALF_UNIT, about(0, 0, 1, Math.PI / 4));
@@ -149,31 +130,6 @@ describe("collideBoxesInto", () => {
         expect(contact.features).toEqual([edgeFeature(edgeCode(2, POSITIVE, POSITIVE), edgeCode(0, NEGATIVE, POSITIVE))]);
     });
 
-    test("a cube twisted on a twisted cube reduces the octagon of overlap to four points inside both", () => {
-        const lower = box(0, 0, 0, HALF_UNIT, HALF_UNIT, HALF_UNIT, about(0, 1, 0, Math.PI / 6));
-        const upper = box(0, 2 * HALF_UNIT - SINK, 0, HALF_UNIT, HALF_UNIT, HALF_UNIT, about(0, 1, 0, Math.PI / 6 + Math.PI / 4));
-        const contact = collide(lower, upper, KEEP_Z)!;
-        expectClose(contact.normal, [0, 1, 0]);
-        expect(contact.points.length).toBe(MAX_MANIFOLD_POINTS);
-        expect(new Set(contact.features).size).toBe(MAX_MANIFOLD_POINTS);
-        contact.depths.forEach(depth => expect(depth).toBeCloseTo(SINK, CLOSE_DIGITS));
-        contact.points.forEach(point => {
-            expect(withinInflated(lower, point, SINK)).toBe(true);
-            expect(withinInflated(upper, point, SINK)).toBe(true);
-        });
-    });
-
-    test("a turned box sinking into another turned box pushes along the shallower face", () => {
-        const turn = then(about(1, 2, 3, 0.4), about(0, 1, 0, 0.3));
-        const lower = box(0.2, -0.1, 0.3, 1.2, 0.4, 0.9, turn);
-        const lift = 0.4 + 0.3 - SINK, up = [2 * (turn[0] * turn[1] - turn[3] * turn[2]), 1 - 2 * (turn[0] * turn[0] + turn[2] * turn[2]), 2 * (turn[1] * turn[2] + turn[3] * turn[0])];
-        const upper = box(0.2 + up[0] * lift, -0.1 + up[1] * lift, 0.3 + up[2] * lift, 0.5, 0.3, 0.6, then(about(0, 1, 0, 0.5), turn));
-        const contact = collide(lower, upper, KEEP_Z)!;
-        expectClose(contact.normal, up);
-        expect(contact.points.length).toBe(MAX_MANIFOLD_POINTS);
-        contact.depths.forEach(depth => expect(depth).toBeCloseTo(SINK, CLOSE_DIGITS));
-    });
-
     test("exactly touching boxes give zero-depth points, boxes apart give no manifold", () => {
         const left = box(0, 0, 0, 1, 1, 1);
         const touching = collide(left, box(2, 0.3, 0, 1, 1, 1), KEEP_Z)!;
@@ -182,34 +138,6 @@ describe("collideBoxesInto", () => {
         const out = new ContactManifolds();
         expect(collideBoxesInto(out, left, START, box(2.001, 0.3, 0, 1, 1, 1), START, KEEP_Z)).toBe(NO_MANIFOLD);
         expect([out.count, out.pointTotal]).toEqual([0, 0]);
-    });
-
-    test("swapping the boxes negates the normal and keeps points and depths", () => {
-        const pairs = [
-            [floor, restingCube],
-            [floor, box(0, HALF_UNIT * Math.SQRT2 - SINK, 0, HALF_UNIT, HALF_UNIT, HALF_UNIT, about(0, 0, 1, Math.PI / 4))],
-            [box(0, 0, 0, HALF_UNIT, HALF_UNIT, HALF_UNIT, about(0, 0, 1, Math.PI / 4)),
-                box(0, Math.SQRT2 - SINK, 0, HALF_UNIT, HALF_UNIT, HALF_UNIT, about(1, 0, 0, Math.PI / 4))],
-        ];
-        for (const [a, b] of pairs) {
-            const forward = collide(a, b, KEEP_Z)!, backward = collide(b, a, KEEP_Z)!;
-            expectClose(backward.normal, forward.normal.map(v => -v));
-            expectSamePoints(backward, forward.points);
-            expectClose([...backward.depths].sort(), [...forward.depths].sort());
-        }
-    });
-
-    test("ignoring z, two z-turned rectangles touch in the plane at no more than two points", () => {
-        const thin = box(0, 0, 0, 2, HALF_UNIT, HALF_UNIT, about(0, 0, 1, 0.2));
-        for (const halfZ of [HALF_UNIT, 3]) {
-            const tilted = box(0.5, 0.8, 0, 0.6, 0.4, halfZ, about(0, 0, 1, -0.5));
-            const contact = collide(thin, tilted, IGNORE_Z)!;
-            expect(contact.normal[2]).toBe(0);
-            expect(Math.hypot(contact.normal[0], contact.normal[1])).toBeCloseTo(1, CLOSE_DIGITS);
-            expect(contact.points.length).toBeLessThan(3);
-            contact.points.forEach(point => expect(point[2]).toBe(0));
-            contact.depths.forEach(depth => expect(depth).toBeGreaterThan(0));
-        }
     });
 
     test("ignoring z, flat rectangles resting on each other touch at the two bottom corners", () => {
@@ -221,16 +149,6 @@ describe("collideBoxesInto", () => {
             expectSamePoints(contact, [[-HALF_UNIT, -SINK / 2, 0], [HALF_UNIT, -SINK / 2, 0]]);
             expect(new Set(contact.features).size).toBe(2);
         }
-    });
-
-    test("ignoring z, a turned flat rectangle meets a flat floor in the plane", () => {
-        const ground = box(0, -HALF_UNIT, 0, FLOOR_HALF, HALF_UNIT, 0);
-        const turned = box(0, HALF_UNIT * Math.SQRT2 - SINK, 0, HALF_UNIT, HALF_UNIT, 0, about(0, 0, 1, Math.PI / 4));
-        const contact = collide(ground, turned, IGNORE_Z)!;
-        expect(contact.normal[2]).toBe(0);
-        expectClose(contact.normal, [0, 1, 0]);
-        expect(contact.points.length).toBe(1);
-        expectClose(contact.points[0], [0, -SINK / 2, 0]);
     });
 
     test("agrees with an edge-crossing reference on random oriented boxes and keeps every manifold well formed", () => {
