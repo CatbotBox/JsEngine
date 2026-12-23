@@ -2,6 +2,7 @@ import type {Entity} from "../../engine/core";
 import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
 import type {EditorRecordRef, EditorSceneRef} from "../editorProtocol";
 import {isAncestorFolder, normalizeProjectPath, stemOf} from "./projectFiles";
+import type {SceneContent} from "./sceneContent";
 
 export type SceneTabKind = "scene" | "prefab";
 
@@ -11,6 +12,7 @@ export interface SceneEntry {
     path: string | null;
     loaded: boolean;
     dirty: boolean;
+    savedContentOrUnknown: SceneContent | undefined;
 }
 
 export interface TabStash {
@@ -143,7 +145,7 @@ export class SceneTabs<H> {
     }
 
     public entry(path: string | null, sceneId: number | null, loaded = true): SceneEntry {
-        return {key: this.nextKey++, sceneId, path: path === null ? null : normalizeProjectPath(path), loaded, dirty: false};
+        return {key: this.nextKey++, sceneId, path: path === null ? null : normalizeProjectPath(path), loaded, dirty: false, savedContentOrUnknown: undefined};
     }
 
     public activate(tab: SceneTab<H>): void {
@@ -205,6 +207,7 @@ export class SceneTabs<H> {
                 }
                 entry.path = null;
                 entry.dirty = true;
+                entry.savedContentOrUnknown = undefined;
             }
         }
         return forgotten;
