@@ -3423,7 +3423,6 @@
           "heightMode": "fill",
           "height": 1
         },
-        "UiLines": {},
         "UiInteractable": {
           "click": false,
           "wheel": true
@@ -3442,9 +3441,9 @@
         },
         "UiOffset": {},
         "UiSize": {
-          "widthMode": "fixed",
+          "widthMode": "fill",
           "width": 1,
-          "heightMode": "fixed",
+          "heightMode": "fill",
           "height": 1
         },
         "UiWorldView": {},
@@ -3452,6 +3451,28 @@
           "mode": "never"
         },
         "EditorAppUiViewScreen": {}
+      }
+    },
+    {
+      "id": 154,
+      "name": "uiViewOverlay",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 127
+        },
+        "UiOffset": {},
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiLines": {},
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "EditorAppUiViewOverlay": {}
       }
     },
     {

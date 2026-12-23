@@ -4,7 +4,7 @@ import type {Entity} from "@jsengine/engine/core";
 import {Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import type {SchemaEntry} from "@jsengine/engine/scene";
-import {UI_BUTTON_SYSTEMS, UI_INPUT_SYSTEMS, UiInteractable, UiOffset, UiSize, UiText, UiWorldView} from "@jsengine/engine/ui";
+import {UI_BUTTON_SYSTEMS, UI_INPUT_SYSTEMS, UiInteractable, UiOffset, UiSize, UiText, UiTreeIndex, UiWorldView} from "@jsengine/engine/ui";
 import {UiLines} from "@jsengine/engine/ui/lines";
 import type {EditorUiBox} from "../../editorProtocol";
 import {editorSessionOf} from "../../model/editorSession";
@@ -15,7 +15,7 @@ import {UI_VIEW_ID} from "../../project/dockPanelIds";
 import type {ProjectEntry, ProjectFileSystem} from "../../project/projectFileSystem";
 import {AppUiTestWorld} from "./appUiTestWorld";
 import {loadAppPanel} from "./appPanelLoading";
-import {EditorAppUiView, EditorAppUiViewScreen, EditorAppUiViewZoom} from "./components";
+import {EditorAppUiView, EditorAppUiViewOverlay, EditorAppUiViewScreen, EditorAppUiViewZoom} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppUiViewInputSystem} from "./uiViewInput";
 import {EditorAppUiViewOverlaySystem} from "./uiViewOverlay";
@@ -26,7 +26,7 @@ const PROJECT = {name: "UI fixture", startScene: null};
 const NO_ENTRIES: readonly ProjectEntry[] = [];
 const FILES = {rootLabel: "fixture", list: () => Promise.resolve(NO_ENTRIES)} as unknown as ProjectFileSystem;
 const SCHEMAS: readonly SchemaEntry[] = [
-    ...[EditorAppUiView, EditorAppUiViewScreen].map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []})),
+    ...[EditorAppUiView, EditorAppUiViewOverlay, EditorAppUiViewScreen].map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []})),
     {kind: "component", ctor: EditorAppUiViewZoom, name: "EditorAppUiViewZoom", fields: [{key: "action", kind: "string", nullable: false}]},
 ];
 const APP_SCREEN_WIDTH = 80;
@@ -41,23 +41,23 @@ class UiViewTestWorld extends AppUiTestWorld {
     public readonly project: EditorAppProject;
     public readonly stage: Entity;
     public readonly screen: Entity;
-    private readonly named: ReadonlyMap<string, Entity>;
+    private readonly entities: ReadonlyMap<string, Entity>;
 
     public constructor() {
         super(new World({platform: new MemoryPlatform()}));
         createSystems(this.world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, EditorAppUiViewSystem, EditorAppUiViewInputSystem, EditorAppUiViewOverlaySystem, EditorAppUiViewZoomSystem]);
-        const named = this.named = loadAppPanel(this.world, {panelName: "uiPanel", schemas: SCHEMAS, screenWidth: APP_SCREEN_WIDTH, screenHeight: APP_SCREEN_HEIGHT});
-        this.stage = named.get("uiView")!;
-        this.screen = named.get("uiViewScreen")!;
+        this.entities = loadAppPanel(this.world, {panelName: "uiPanel", schemas: SCHEMAS, screenWidth: APP_SCREEN_WIDTH, screenHeight: APP_SCREEN_HEIGHT});
+        this.stage = this.named("uiView");
+        this.screen = this.named("uiViewScreen");
         this.project = this.world.resources.getOrCreate(EditorAppProject);
     }
 
-    public button(name: string): Entity {
-        return this.named.get(name)!;
+    public named(name: string): Entity {
+        return this.entities.get(name)!;
     }
 
     public get zoomShown(): readonly [number, string] {
-        return [this.component(this.screen, UiWorldView).zoom, this.component(this.button("uiViewActualSize"), UiText).text];
+        return [this.component(this.screen, UiWorldView).zoom, this.component(this.named("uiViewActualSize"), UiText).text];
     }
 }
 
@@ -96,14 +96,21 @@ async function opened(backend: RenderBackendKind = "cells", gameScale = 1) {
 }
 
 describe("the editor app's UI view", () => {
-    test("shows the project's UI frames at the Game view's size, centred in the panel, and outlines the screen", async () => {
+    test("shows the project's UI frames at the Game view's size, centred in the panel", async () => {
         const {app, frames} = await opened();
         expect(app.component(app.screen, UiWorldView).source).toBe(frames);
         const size = app.component(app.screen, UiSize), offset = app.component(app.screen, UiOffset);
         expect([size.widthMode, size.width, size.height]).toEqual(["fixed", GAME_WIDTH_UNITS, GAME_HEIGHT_UNITS]);
         const panel = app.project.uiView.panel!;
         expect([offset.x, offset.y]).toEqual([(panel.width - GAME_WIDTH_UNITS) / 2, (panel.height - GAME_HEIGHT_UNITS) / 2]);
-        expect(app.component(app.stage, UiLines).count).toBeGreaterThan(0);
+    });
+
+    test("outlines the screen above its picture and below the zoom buttons", async () => {
+        const {app} = await opened("pixels");
+        const overlay = app.named("uiViewOverlay"), tree = app.world.resources.getOrCreate(UiTreeIndex);
+        expect(app.component(overlay, UiLines).count).toBeGreaterThan(0);
+        const drawnInOrder = [app.screen, overlay, app.named("uiViewZoomBar")].map(entity => tree.indexOf(entity));
+        expect(drawnInOrder).toEqual([...drawnInOrder].sort((left, right) => left - right));
     });
 
     test("shows the screen at the project's pixel scale", async () => {
@@ -133,17 +140,17 @@ describe("the editor app's UI view", () => {
     test("the zoom buttons zoom about the panel's middle, show the actual size and fit the screen in the panel", async () => {
         const {app} = await opened("pixels");
         expect(app.zoomShown).toEqual([1, "100%"]);
-        await app.click(app.button("uiViewZoomIn"));
+        await app.click(app.named("uiViewZoomIn"));
         expect(app.zoomShown).toEqual([UI_VIEW_ZOOM_STEP, "125%"]);
         const size = app.component(app.screen, UiSize), offset = app.component(app.screen, UiOffset), panel = app.project.uiView.panel!;
         expect([size.width, size.height]).toEqual([GAME_WIDTH_UNITS * UI_VIEW_ZOOM_STEP, GAME_HEIGHT_UNITS * UI_VIEW_ZOOM_STEP]);
         expect([offset.x * 2 + size.width, offset.y * 2 + size.height]).toEqual([panel.width, panel.height]);
-        await app.click(app.button("uiViewZoomOut"));
-        await app.click(app.button("uiViewZoomOut"));
+        await app.click(app.named("uiViewZoomOut"));
+        await app.click(app.named("uiViewZoomOut"));
         expect(app.zoomShown).toEqual([1 / UI_VIEW_ZOOM_STEP, "80%"]);
-        await app.click(app.button("uiViewActualSize"));
+        await app.click(app.named("uiViewActualSize"));
         expect(app.zoomShown).toEqual([1, "100%"]);
-        await app.click(app.button("uiViewZoomFit"));
+        await app.click(app.named("uiViewZoomFit"));
         expect(app.zoomShown[0]).toBe(Math.min(panel.width / GAME_WIDTH_UNITS, panel.height / GAME_HEIGHT_UNITS));
     });
 
@@ -176,10 +183,22 @@ describe("the editor app's UI view", () => {
         expect(app.zoomShown[0]).toBe(Math.min(panel.width / (GAME_WIDTH_UNITS * LARGE_GAME_SCALE), panel.height / (GAME_HEIGHT_UNITS * LARGE_GAME_SCALE)));
     });
 
+    test("the screen stays fitted while the Game view changes size, until it is zoomed", async () => {
+        const {app, session} = await opened("pixels");
+        const panel = app.project.uiView.panel!, fitting = (scale: number): number => Math.min(panel.width / (GAME_WIDTH_UNITS * scale), panel.height / (GAME_HEIGHT_UNITS * scale));
+        session.frames.show(GAME_WIDTH_UNITS * LARGE_GAME_SCALE, GAME_HEIGHT_UNITS * LARGE_GAME_SCALE);
+        await app.settle();
+        expect(app.zoomShown[0]).toBe(fitting(LARGE_GAME_SCALE));
+        await app.click(app.named("uiViewZoomOut"));
+        session.frames.show(GAME_WIDTH_UNITS, GAME_HEIGHT_UNITS);
+        await app.settle();
+        expect(app.zoomShown[0]).toBe(fitting(LARGE_GAME_SCALE) / UI_VIEW_ZOOM_STEP);
+    });
+
     test("a project drawn in text cells is shown at its actual size only", async () => {
         const {app} = await opened("cells", LARGE_GAME_SCALE);
         const stageBox = app.project.uiView.stageBox!;
         await app.frame({type: "wheel", delta: WHEEL_IN, x: stageBox.left + 1, y: stageBox.top + 1, ...NO_MODIFIERS});
-        expect([app.zoomShown[0], app.component(app.button("uiViewZoomIn"), UiInteractable).disabled]).toEqual([1, true]);
+        expect([app.zoomShown[0], app.component(app.named("uiViewZoomIn"), UiInteractable).disabled]).toEqual([1, true]);
     });
 });
