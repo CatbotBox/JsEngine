@@ -5,12 +5,13 @@ import {enumDrawer, toggleDrawer} from "./choiceDrawers";
 import {animationClipDrawer} from "./clipDrawer";
 import {colorDrawer} from "./colorDrawer";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
+import {jsonDrawer} from "./jsonDrawer";
 import {listDrawer} from "./listDrawer";
 import {numberDrawer} from "./numberDrawer";
 import {assetDrawer, entityDrawer} from "./referenceDrawers";
 import {rotationDrawer} from "./rotationDrawer";
 import {structDrawer} from "./structDrawer";
-import {readOnlyDrawer, stringDrawer, textLinesDrawer} from "./textDrawers";
+import {stringDrawer, textLinesDrawer} from "./textDrawers";
 import {textColorDrawer} from "./textColorDrawer";
 import {vectorDrawer} from "./vectorDrawer";
 
@@ -48,7 +49,7 @@ export function drawerFor(context: DrawerContext, values: readonly EditorFieldVa
             return structDrawer(context, field, values, drawerFor);
         case "textLines":
             return textLinesDrawer(context, values);
-        default:
-            return readOnlyDrawer(context, values);
+        case "custom":
+            return jsonDrawer(context, values);
     }
 }
