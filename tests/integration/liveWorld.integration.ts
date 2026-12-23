@@ -2,7 +2,7 @@ import {spawnSync} from "child_process";
 import {cpSync, existsSync, mkdirSync, mkdtempSync, rmSync} from "fs";
 import {basename, join, resolve} from "path";
 import {claimLiveWorldRecord, defaultLiveWorldStateFolder, isProcessAlive, liveWorldFiles, readLiveWorldRecord} from "../../src/toolchain/liveWorld/liveWorldState";
-import {expect, finishTest, skipFile} from "../support/integrationReport";
+import {expect, finishTest, skippedWithoutProjectBuilds} from "../support/integrationReport";
 import {waitUntil} from "../support/waiting";
 
 const ROOT = resolve(__dirname, "..", "..");
@@ -11,7 +11,6 @@ const DEMO_2D = join(ROOT, "demo", "2d");
 const FIXTURE_PARENT = join(ROOT, "dist");
 const FIXTURE_PREFIX = "liveWorld-";
 const LEFT_OUT_OF_THE_COPY: ReadonlySet<string> = new Set([".jsengine", "generated", "node_modules"]);
-const DIST_FLAG = "--dist";
 const COMMAND_TIMEOUT_MS = 180_000;
 const EXIT_TIMEOUT_MS = 15_000;
 const POLL_INTERVAL_MS = 100;
@@ -130,14 +129,7 @@ function verifyStaleState(project: string, statePath: string): void {
 }
 
 async function main(): Promise<void> {
-    if (process.versions.bun === undefined) {
-        skipFile("jsengine world runs under bun");
-        return;
-    }
-    if (process.argv.includes(DIST_FLAG)) {
-        skipFile("the world is built from the project sources, not a built site");
-        return;
-    }
+    if (skippedWithoutProjectBuilds()) return;
     const project = copyOfDemo2d();
     const statePath = liveWorldFiles(project, defaultLiveWorldStateFolder()).statePath;
     let hostPid: number | undefined;

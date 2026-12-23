@@ -14,10 +14,9 @@ import {ProjectServerClient} from "../../src/editor/project/projectServerClient"
 import type {Entity} from "../../src/engine/core";
 import {MemoryPlatform} from "../../src/engine/testing";
 import {appWaitsFor, copyProjectSources, createBuildingProjectServer, serverFetch, withServedProject} from "../support/editorProjectServer";
-import {expect, finishTest, skipFile} from "../support/integrationReport";
+import {expect, finishTest, skippedWithoutProjectBuilds} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
-const DIST_FLAG = "--dist";
 const SOURCE_PROJECT = join(ROOT, "tests", "support", "blueprintProject");
 const FIXTURE_PREFIX = "editorAppBlueprintEdit-";
 const PROJECT_NAME = "Blueprint fixture";
@@ -104,14 +103,7 @@ async function verifyNewBlueprintEditing(server: ProjectServer, folder: string):
 }
 
 async function main(): Promise<void> {
-    if (process.argv.includes(DIST_FLAG)) {
-        skipFile("a built site holds no project bundles");
-        return;
-    }
-    if (process.versions.bun === undefined) {
-        skipFile("reporting blueprints needs bun");
-        return;
-    }
+    if (skippedWithoutProjectBuilds()) return;
     await withServedProject({prefix: FIXTURE_PREFIX, label: "editor app blueprint edit", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createBuildingProjectServer(), verifyNewBlueprintEditing);
     finishTest("editor app blueprint edit");
 }

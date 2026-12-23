@@ -47,10 +47,9 @@ import {HALF} from "../../src/engine/math/units";
 import {createBuildingProjectServer, postJson, serverFetch} from "../support/editorProjectServer";
 import type {ServerFetch} from "../support/editorProjectServer";
 import {sleep, waiterWithin} from "../support/waiting";
-import {expect, finishTest, skipFile} from "../support/integrationReport";
+import {expect, finishTest, skippedWithoutProjectBuilds} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
-const DIST_FLAG = "--dist";
 const NO_SERVER_EVENTS: ProjectEventSource = {on: () => () => undefined};
 const VIEW_SIZES: Readonly<Record<RenderBackendKind, ViewSizes>> = {
     cells: {game: {width: 80, height: 24}, scene: {width: 60, height: 20}},
@@ -775,18 +774,7 @@ async function verifyCameraLessScene(server: ProjectServer, folder: string): Pro
 }
 
 async function main(): Promise<void> {
-    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") {
-        skipFile("this runtime has no Web Worker global");
-        return;
-    }
-    if (process.argv.includes(DIST_FLAG)) {
-        skipFile("the editor builds project workers on demand, so a built site holds none to run");
-        return;
-    }
-    if (process.versions.bun === undefined) {
-        skipFile("building project workers needs bun");
-        return;
-    }
+    if (skippedWithoutProjectBuilds()) return;
 
     mkdirSync(FIXTURE_PARENT, {recursive: true});
     const cameraLessFolder = mkdtempSync(join(FIXTURE_PARENT, CAMERA_LESS_FIXTURE_PREFIX));
