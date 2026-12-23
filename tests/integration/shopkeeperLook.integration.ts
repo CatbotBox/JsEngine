@@ -19,6 +19,7 @@ import {BoardSide, Customer, DaylightSurface, ShopBoard, ShopDaylight, ShopDoor,
 import {CustomerClip} from "../../demo/shopkeeper/scripts/look/customerClips";
 import {customersPerDayOf} from "../../demo/shopkeeper/scripts/shopEvents";
 import {ShopConfig, ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
+import type {Visit} from "../../demo/shopkeeper/generated/config";
 
 const SIZE = {widthPx: 640, heightPx: 360};
 const SEED = 7;
@@ -33,7 +34,8 @@ const NO_WIDTH = 0;
 const ROUNDING_UNITS = 0.2;
 const UNITS_PER_ROW = 2;
 const SHOWN_FAULTS = 5;
-const FAR_TOO_MUCH_GOLD = 500;
+const LEAST_GOLD = 1;
+const LAST_TRY = 1;
 const LAST_CUSTOMER = 1;
 const SHOP_BOARDS = 5;
 const NO_MODIFIERS = {ctrl: false, shift: false, alt: false, meta: false};
@@ -142,8 +144,9 @@ async function startLook(): Promise<LookDriver> {
     return driver;
 }
 
-function currentCustomer(world: DebugWorld): Customer {
-    return new EntityQuery(world, [Customer]).getSingleton({customer: Customer}).customer as Customer;
+function currentVisit(state: ShopState): Visit {
+    if (state.customer === undefined) throw new Error("no customer is visiting the shop");
+    return state.customer.visit;
 }
 
 async function checkDayLooks(): Promise<void> {
@@ -161,14 +164,10 @@ async function checkDayLooks(): Promise<void> {
     expect(driver.customerClips.has(CustomerClip.LeaveHappy) && driver.shopkeeperClips.has("sale"), "after a sale the customer leaves happy and the shopkeeper is pleased");
 
     expect(await driver.runUntil(ShopPhase.Haggling), "the next customer reaches the counter");
-    currentCustomer(world).patience = LAST_CUSTOMER;
+    Object.assign(currentVisit(state), {patience: LAST_TRY, limit: LEAST_GOLD, offer: LEAST_GOLD});
     state.customersServed = customersPerDayOf(config, state) - LAST_CUSTOMER;
-    for (let price = 0; price < FAR_TOO_MUCH_GOLD && driver.state.phase === ShopPhase.Haggling; price++) {
-        await driver.tap(Key.Equal);
-        currentCustomer(world).highestPrice = 1;
-        currentCustomer(world).offer = 1;
-        await driver.tap(Key.A);
-    }
+    await driver.tap(Key.Equal);
+    await driver.tap(Key.A);
     await driver.step(SETTLE_FRAMES);
     expect(driver.customerClips.has(CustomerClip.Angry) && driver.shopkeeperClips.has("shocked"), "asking too much on the last try makes the customer shake with anger and shocks the shopkeeper");
     expect(await driver.runUntil(ShopPhase.DayOver), "the day ends after its last customer");

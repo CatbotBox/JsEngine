@@ -3,6 +3,8 @@
   "version": 1,
   "type": "ShopState",
   "types": {
+    "VisitForm": "enum<Single=single|Lot=lot|Seller=seller|Advice=advice|Order=order|Collect=collect>",
+    "Wince": "enum<No=no|Coming=coming|Shown=shown>",
     "ShopPhase": "enum<Title=title|Waiting=waiting|Arriving=arriving|Haggling=haggling|Leaving=leaving|DayOver=dayOver|Bankrupt=bankrupt|Won=won>",
     "DayNotes": {
       "asks": "integer",
@@ -13,22 +15,63 @@
       ],
       "rushGold": "integer",
       "bestItem": "string",
-      "bestGold": "integer"
+      "bestGold": "integer",
+      "deals": "integer"
     },
     "RunTotals": {
       "itemsSold": "integer",
       "bestItem": "string",
       "bestGold": "integer"
     },
-    "CustomerNotes": {
-      "kind": "integer",
+    "GoodsCount": {
       "item": "integer",
+      "count": "integer"
+    },
+    "Visit": {
+      "form": "VisitForm",
+      "kind": "integer",
+      "regular": "integer",
+      "manner": "integer",
+      "temper": "integer",
+      "goods": [
+        "GoodsCount"
+      ],
+      "need": "integer",
       "offer": "integer",
-      "highestPrice": "integer",
+      "limit": "integer",
       "patience": "integer",
       "startingPatience": "integer",
-      "reply": "string",
+      "flawed": "boolean",
+      "looked": "boolean",
+      "wince": "Wince",
+      "dueDay": "integer",
+      "words": "string",
+      "reply": "string"
+    },
+    "CustomerNotes": {
+      "visit": "Visit",
       "atCounter": "boolean"
+    },
+    "ShopOrder": {
+      "kind": "integer",
+      "regular": "integer",
+      "goods": [
+        "GoodsCount"
+      ],
+      "priceGold": "integer",
+      "dueDay": "integer"
+    },
+    "RegularNotes": {
+      "trust": "integer",
+      "met": "boolean",
+      "lastDay": "integer",
+      "awayUntilDay": "integer",
+      "gifted": "boolean"
+    },
+    "DayNews": {
+      "event": "integer",
+      "demandItem": "integer",
+      "shortageItem": "integer"
     }
   },
   "schema": {
@@ -57,9 +100,22 @@
     "event": "integer",
     "demandItem": "integer",
     "shortageItem": "integer",
-    "counterItem": "integer",
+    "counterGoods": [
+      "GoodsCount"
+    ],
     "customer": "CustomerNotes?",
     "customerAnswered": "boolean",
+    "regulars": [
+      "RegularNotes"
+    ],
+    "orders": [
+      "ShopOrder"
+    ],
+    "tomorrow": "DayNews",
+    "newsHeard": "string",
+    "recentWords": [
+      "string"
+    ],
     "bestDays": "integer",
     "recordRank": "integer",
     "paused": "boolean"
@@ -90,7 +146,8 @@
       "missed": [],
       "rushGold": 0,
       "bestItem": "",
-      "bestGold": 0
+      "bestGold": 0,
+      "deals": 0
     },
     "run": {
       "itemsSold": 0,
@@ -104,9 +161,18 @@
     "event": -1,
     "demandItem": -1,
     "shortageItem": -1,
-    "counterItem": -1,
+    "counterGoods": [],
     "customer": null,
     "customerAnswered": false,
+    "regulars": [],
+    "orders": [],
+    "tomorrow": {
+      "event": -1,
+      "demandItem": -1,
+      "shortageItem": -1
+    },
+    "newsHeard": "",
+    "recentWords": [],
     "bestDays": 0,
     "recordRank": -1,
     "paused": false

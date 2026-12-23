@@ -5,12 +5,11 @@ import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import type {Int} from "@jsengine/engine/scene";
 
 const SHOP_CATEGORY = "Shop";
-const NO_ITEM = -1;
-const NO_KIND = -1;
 
 export const ShopAction = {
     AcceptOffer: "acceptOffer",
     CounterOffer: "counterOffer",
+    Look: "look",
     AskLess: "askLess",
     AskMore: "askMore",
     Refuse: "refuse",
@@ -25,6 +24,7 @@ export type ShopAction = typeof ShopAction[keyof typeof ShopAction];
 
 export const ShopListKind = {
     Stock: "stock",
+    People: "people",
     Ledger: "ledger",
 } as const;
 
@@ -98,6 +98,11 @@ export type BoardSide = typeof BoardSide[keyof typeof BoardSide];
 
 export const ShopHintKind = {
     Answers: "answers",
+    SellerAnswers: "sellerAnswers",
+    LookedAnswers: "lookedAnswers",
+    OrderAnswers: "orderAnswers",
+    CollectAnswers: "collectAnswers",
+    AdviceAnswers: "adviceAnswers",
     Restock: "restock",
     DaySummary: "daySummary",
     Evening: "evening",
@@ -113,6 +118,7 @@ export const ShopHintKind = {
     AskLessTip: "askLessTip",
     AskMoreTip: "askMoreTip",
     AskTip: "askTip",
+    LookTip: "lookTip",
     RefuseTip: "refuseTip",
     BuyTip: "buyTip",
     PauseTip: "pauseTip",
@@ -123,15 +129,8 @@ export type ShopHintKind = typeof ShopHintKind[keyof typeof ShopHintKind];
 export class Customer extends Component {
     public static readonly category = SHOP_CATEGORY;
 
-    public kind = NO_KIND;
-    public item = NO_ITEM;
-    public offer = 0;
-    public highestPrice = 0;
-    public patience = 0;
-    public startingPatience = 0;
     public mood: CustomerMood = CustomerMood.None;
     public moodMs = 0;
-    public reply = "";
     public leaving = false;
 }
 
@@ -209,12 +208,17 @@ export class ShopUi extends Component {
     public dialogue: Entity = NULL_ENTITY;
     public request: Entity = NULL_ENTITY;
     public patience: Entity = NULL_ENTITY;
+    public note: Entity = NULL_ENTITY;
+    public answersHint: Entity = NULL_ENTITY;
+    public askStepper: Entity = NULL_ENTITY;
     public ask: Entity = NULL_ENTITY;
     public askLessButton: Entity = NULL_ENTITY;
     public askMoreButton: Entity = NULL_ENTITY;
     public sellButton: Entity = NULL_ENTITY;
     public askButton: Entity = NULL_ENTITY;
     public refuseButton: Entity = NULL_ENTITY;
+    public lookButton: Entity = NULL_ENTITY;
+    public inventory: Entity = NULL_ENTITY;
     public stock: Entity = NULL_ENTITY;
     public stockInfo: Entity = NULL_ENTITY;
     public buyButton: Entity = NULL_ENTITY;

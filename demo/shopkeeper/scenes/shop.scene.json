@@ -2345,7 +2345,12 @@
           "todayEvent": 108,
           "todayNews": 109,
           "coach": 110,
-          "coachText": 111
+          "coachText": 111,
+          "note": 152,
+          "answersHint": 113,
+          "askStepper": 45,
+          "lookButton": 153,
+          "inventory": 37
         }
       }
     },
@@ -2968,7 +2973,14 @@
           "text": "",
           "foreground": {
             "palette": 15
-          }
+          },
+          "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 2
         }
       }
     },
@@ -2982,7 +2994,7 @@
         },
         "UiLayout": {
           "direction": "row",
-          "gap": 3
+          "gap": 2
         }
       }
     },
@@ -2997,6 +3009,20 @@
         "UiText": {
           "text": "",
           "foreground": "#e8707a"
+        }
+      }
+    },
+    {
+      "id": 152,
+      "name": "note",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 112
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c8b49a"
         }
       }
     },
@@ -3029,6 +3055,9 @@
           "direction": "row",
           "gap": 1,
           "align": "center"
+        },
+        "ShopTouchGap": {
+          "gap": 0.75
         }
       }
     },
@@ -3063,7 +3092,7 @@
           "hint": "SellTip"
         },
         "ShopTouchButton": {
-          "paddingX": 1.75,
+          "paddingX": 1.25,
           "paddingY": 0.75
         }
       }
@@ -3113,7 +3142,7 @@
           "hint": "AskLessTip"
         },
         "ShopTouchButton": {
-          "paddingX": 2,
+          "paddingX": 1.75,
           "paddingY": 0.75
         }
       }
@@ -3180,7 +3209,7 @@
           "hint": "AskMoreTip"
         },
         "ShopTouchButton": {
-          "paddingX": 2,
+          "paddingX": 1.75,
           "paddingY": 0.75
         }
       }
@@ -3216,7 +3245,7 @@
           "hint": "AskTip"
         },
         "ShopTouchButton": {
-          "paddingX": 2,
+          "paddingX": 1.5,
           "paddingY": 0.75
         }
       }
@@ -3252,7 +3281,43 @@
           "hint": "RefuseTip"
         },
         "ShopTouchButton": {
-          "paddingX": 2,
+          "paddingX": 1.5,
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 153,
+      "name": "look",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 32
+        },
+        "UiText": {
+          "text": "Look"
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "disabledBackground": "#35241b",
+          "disabledForeground": "#8a7560",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "UiTooltip": {
+          "text": "Look it over for cracks (L)"
+        },
+        "ShopButton": {
+          "action": "Look"
+        },
+        "ShopHintTooltip": {
+          "hint": "LookTip"
+        },
+        "ShopTouchButton": {
+          "paddingX": 1.5,
           "paddingY": 0.75
         }
       }
@@ -3264,7 +3329,7 @@
       "components": {
         "UiOffset": {
           "x": 1,
-          "y": -5.5,
+          "y": -6.5,
           "anchorX": 0,
           "anchorY": 1
         },
@@ -3287,7 +3352,7 @@
         },
         "ShopTouchPlace": {
           "x": 1,
-          "y": -6.5,
+          "y": -7.5,
           "anchorX": 0,
           "anchorY": 1
         }
@@ -3858,6 +3923,7 @@
         "UiTabs": {
           "titles": [
             "Stock",
+            "People",
             "Ledger"
           ],
           "active": 0
@@ -4017,6 +4083,55 @@
         },
         "ShopHintText": {
           "hint": "Restock"
+        }
+      }
+    },
+    {
+      "id": 154,
+      "name": "peoplePage",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 37
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 155,
+      "name": "people",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 154
+        },
+        "UiList": {
+          "rowCount": 0,
+          "rowPrefab": {
+            "path": "prefabs/listRow.prefab.json"
+          },
+          "selection": "none"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "ShopList": {
+          "kind": "People"
+        },
+        "UiScroll": {
+          "trackColor": "#2a1e18",
+          "thumbColor": "#c8963c"
         }
       }
     },

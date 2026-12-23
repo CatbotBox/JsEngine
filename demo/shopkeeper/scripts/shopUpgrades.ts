@@ -19,6 +19,10 @@ export function ownsUpgrade(state: ShopState, name: string): boolean {
     return state.upgrades.includes(name);
 }
 
+export function isUpgradeInUse(config: ShopConfig, state: ShopState, name: string): boolean {
+    return ownsUpgrade(state, name) || config.items.some(({requires}, item) => requires === name && (state.stock[item] ?? NONE) > NONE);
+}
+
 export function meetsRequirement(state: ShopState, upgradeOrUndefined: string | undefined): boolean {
     return upgradeOrUndefined === undefined || ownsUpgrade(state, upgradeOrUndefined);
 }
@@ -28,12 +32,16 @@ export function isItemUnlocked(config: ShopConfig, state: ShopState, item: numbe
     return shopItem !== undefined && meetsRequirement(state, shopItem.requires);
 }
 
+export function isItemSold(config: ShopConfig, state: ShopState, item: number): boolean {
+    return isItemUnlocked(config, state, item) || (state.stock[item] ?? NONE) > NONE;
+}
+
 export function unlockedItemsOf(config: ShopConfig, state: ShopState): number[] {
-    const unlocked: number[] = [];
-    for (let item = 0; item < config.items.length; item++) {
-        if (isItemUnlocked(config, state, item)) unlocked.push(item);
-    }
-    return unlocked;
+    return config.items.flatMap((_, item) => isItemUnlocked(config, state, item) ? [item] : []);
+}
+
+export function soldItemsOf(config: ShopConfig, state: ShopState): number[] {
+    return config.items.flatMap((_, item) => isItemSold(config, state, item) ? [item] : []);
 }
 
 export function availableUpgradesOf(config: ShopConfig, state: ShopState): number[] {
