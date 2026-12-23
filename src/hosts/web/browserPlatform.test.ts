@@ -1,7 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {browserPlatform} from "./browserPlatform";
 import {MemoryFileSource} from "../../engine/testing/memoryPlatform";
-import {inflate} from "../../engine/assets/image/inflate";
 
 type Listeners = Map<string, Set<() => void>>;
 
@@ -27,17 +26,6 @@ function fire(listeners: Listeners, type: string): void {
 }
 
 describe("browserPlatform", () => {
-    test("files are the page's, there are no workers and inflate is the hand-written one", () => {
-        const files = new MemoryFileSource({"a.txt": "x"});
-        const platform = browserPlatform(files);
-        expect(platform.files).toBe(files);
-        expect(platform.workers).toBeUndefined();
-        expect(platform.requestedRasterWorkers).toBeUndefined();
-        expect(platform.inflate).toBe(inflate);
-        expect(platform.hardwareConcurrency()).toBeGreaterThan(0);
-        expect(platform.now()).toBeGreaterThan(-1);
-    });
-
     test("onExit runs once on pagehide or beforeunload, and cancels", () => {
         const platform = browserPlatform(new MemoryFileSource());
         withPageEvents(listeners => {

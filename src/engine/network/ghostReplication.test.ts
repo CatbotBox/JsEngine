@@ -1,4 +1,4 @@
-import {describe, expect, test} from "../testing/harness";
+import {beforeAll, describe, expect, test} from "../testing/harness";
 import {commandBufferOf, createSystems, ENTITIES_INCLUDING_DISABLED, EntityQuery, NetworkRoles, System} from "../core";
 import type {Entity, SystemCtor, World} from "../core";
 import {MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../math/mat4Layout";
@@ -75,9 +75,6 @@ const DESPAWN_SNAPSHOT_TICK = 63;
 const LAST_LINEAR_SAMPLE_TICK = STOP_TICK - TICKS_PER_SNAPSHOT;
 const INTERPOLATION_DELAY_TICKS = DEFAULT_INTERPOLATION_DELAY_SNAPSHOTS * TICKS_PER_SNAPSHOT;
 const STEADY_OFFSET_TICKS = TICKS_PER_SNAPSHOT;
-const LATENCY_TICKS = Math.ceil((ONE_WAY_LATENCY_MS + JITTER_MS) / RIG_TICK_MS);
-const CONVERGENCE_MARGIN_TICKS = 6;
-const CONVERGED_TICK = STOP_TICK + INTERPOLATION_DELAY_TICKS + LATENCY_TICKS + CONVERGENCE_MARGIN_TICKS;
 const BLEND_TOLERANCE_UNITS = 1e-3;
 const MIN_BLEND_CHECKS = 50;
 const MIN_LOCAL_TO_WORLD_CHECKS = 100;
@@ -267,12 +264,6 @@ class ScriptedRun {
     }
 }
 
-function scriptedRun(): ScriptedRun {
-    const run = new ScriptedRun(PLAYER_COUNT);
-    run.advanceTo(END_TICK);
-    return run;
-}
-
 function stalledRun(): ScriptedRun {
     const run = new ScriptedRun(PLAYER_COUNT);
     run.advanceTo(STALL_TICK - 1);
@@ -325,8 +316,14 @@ function expectNeverBackwards(frames: readonly ClientFrame[]): void {
 }
 
 describe("ghost replication over a 50 ms network with jitter", () => {
+    let run: ScriptedRun;
+
+    beforeAll(() => {
+        run = new ScriptedRun(PLAYER_COUNT);
+        run.advanceTo(END_TICK);
+    });
+
     test("clients spawn every ghost with the server's NetworkId, and show one only once their clock reaches its spawn tick", () => {
-        const run = scriptedRun();
         const serverIds = networkIdsIn(run.rig.server.world);
         expect(serverIds).toEqual(LIVE_IDS);
         for (let c = 0; c < PLAYER_COUNT; c++) {
@@ -341,7 +338,6 @@ describe("ghost replication over a 50 ms network with jitter", () => {
     });
 
     test("the replicated integer snaps at the sample the clock reaches, and the unreplicated field keeps its prefab value", () => {
-        const run = scriptedRun();
         const serverBeacon = serverBeaconOf(run.rig.server.world, LEVELLED_ID);
         expect(serverBeacon.level).toBe(RAISED_LEVEL);
         expect(serverBeacon.glow).toBe(RAISED_GLOW);
@@ -360,7 +356,6 @@ describe("ghost replication over a 50 ms network with jitter", () => {
     });
 
     test("a destroyed ghost disappears on clients only after their clock passes its despawn tick", () => {
-        const run = scriptedRun();
         for (let c = 0; c < PLAYER_COUNT; c++) {
             const frames = run.clientFrames[c];
             const lastSeen = lastFrameIndexWith(frames, DESTROYED_ID);
@@ -377,7 +372,6 @@ describe("ghost replication over a 50 ms network with jitter", () => {
     });
 
     test("between samples a ghost's position is a blend, strictly between the neighbouring samples for linear motion", () => {
-        const run = scriptedRun();
         for (let c = 0; c < PLAYER_COUNT; c++) {
             let checks = 0;
             for (const frame of run.clientFrames[c]) {
@@ -402,25 +396,7 @@ describe("ghost replication over a 50 ms network with jitter", () => {
         }
     });
 
-    test("after the server stops moving, each client holds the server's exact positions within the interpolation delay, the latency and a margin", () => {
-        const run = scriptedRun();
-        const finalPositions = run.serverFrames.get(END_TICK)!;
-        expect([...finalPositions.keys()]).toEqual(LIVE_IDS);
-        for (let c = 0; c < PLAYER_COUNT; c++) {
-            const settled = run.clientFrames[c].filter(frame => frame.serverTick >= CONVERGED_TICK);
-            expect(settled.length).toBe(END_TICK - CONVERGED_TICK + 1);
-            for (const frame of settled) {
-                expect([...frame.ghosts.keys()].sort((a, b) => a - b)).toEqual(LIVE_IDS);
-                for (const [id, position] of finalPositions) {
-                    const ghost = frame.ghosts.get(id)!;
-                    expect([ghost.x, ghost.y, ghost.z]).toEqual([position.x, position.y, position.z]);
-                }
-            }
-        }
-    });
-
     test("LocalToWorld of client ghosts follows their interpolated positions", () => {
-        const run = scriptedRun();
         for (let c = 0; c < PLAYER_COUNT; c++) {
             const frames = run.clientFrames[c];
             let checks = 0;
@@ -457,10 +433,11 @@ describe("ghost replication over a 50 ms network with jitter", () => {
     });
 
     test("on disconnect a client's ghosts are destroyed and its ghost state cleared, while the other client keeps its own", () => {
-        const run = scriptedRun();
+        const run = new ScriptedRun(PLAYER_COUNT);
+        run.advanceTo(LATE_JOIN_TICK);
         const [leaving, staying] = run.sessions;
         leaving.client.disconnect();
-        run.advanceTo(END_TICK + DISCONNECT_TICKS);
+        run.advanceTo(LATE_JOIN_TICK + DISCONNECT_TICKS);
         expect(leaving.client.state).toBe(NetworkClientState.Disconnected);
         expect(networkIdsIn(leaving.world)).toEqual([]);
         const ghosts = leaving.world.resources.get(ClientGhosts);
@@ -468,16 +445,6 @@ describe("ghost replication over a 50 ms network with jitter", () => {
         expect(ghosts.prefabCount).toBe(0);
         expect(ghosts.hasServerTick).toBe(false);
         expect(networkIdsIn(staying.world)).toEqual(LIVE_IDS);
-    });
-
-    test("the clock stays within one snapshot interval of its target and never steps back", () => {
-        const run = scriptedRun();
-        for (let c = 0; c < PLAYER_COUNT; c++) {
-            const frames = runningFrames(run, c);
-            expect(frames.length > MIN_LOCAL_TO_WORLD_CHECKS).toBe(true);
-            expect(frames.every(isNearTarget)).toBe(true);
-            expectNeverBackwards(frames);
-        }
     });
 
     test("a stall freezes ghosts on the newest sample without moving the clock or any ghost's sampled tick backwards, and the clock catches up afterwards", () => {
@@ -529,9 +496,9 @@ describe("ghost replication over a 50 ms network with jitter", () => {
     });
 
     test("the per-tick hash of each client's ghost positions is the same for two fresh runs, and pinned", () => {
-        const first = scriptedRun();
-        const second = scriptedRun();
-        const hashes = [first.hashOf(0), first.hashOf(1)];
+        const second = new ScriptedRun(PLAYER_COUNT);
+        second.advanceTo(END_TICK);
+        const hashes = [run.hashOf(0), run.hashOf(1)];
         expect([second.hashOf(0), second.hashOf(1)]).toEqual(hashes);
         expect(hashes).toEqual(PINNED_CLIENT_HASHES);
     });

@@ -46,9 +46,7 @@ describe("popup chains", () => {
     });
 
     test("a parent popup that is gone ends the chain where it was", () => {
-        const menu = popup("menu");
-        const submenu = popup("submenu", menu);
-        const leaf = popup("leaf", submenu);
+        const menu = popup("menu"), submenu = popup("submenu", menu), leaf = popup("leaf", submenu);
         entityManager.destroyEntity(submenu);
         expect([names.get(popupChainRootOf(world, leaf)), isChainedBelow(world, leaf, menu), descendantPopupsOf(world, menu)]).toEqual(["leaf", false, []]);
     });

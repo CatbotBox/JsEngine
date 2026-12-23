@@ -1,14 +1,14 @@
 import {describe, expect, test} from "../testing/harness";
+import {FOCUS_GAINED, FOCUS_LOST, padAxis, padConnected, padDown, padUp} from "../testing/inputEvents";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core/world";
 import {System} from "../core/system";
 import {RootSystemGroup} from "../core/rootSystemGroup";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {createSystems} from "../core/createSystems";
-import {Vec2} from "../math/types/vec";
+import {Vec, Vec2} from "../math/types/vec";
 import {GamepadAxis, GamepadAxisDirection, GamepadStick} from "./gamepadAxis";
 import {GamepadButton} from "./gamepadButton";
-import {GamepadInputSystem} from "./gamepadInputSystem";
 import {ANY_PAD, Gamepads} from "./gamepads";
 import {GamepadLayout, GamepadLayoutAxis, GamepadLayoutButton, GamepadLayouts} from "./gamepadLayouts";
 import {GamepadSettings} from "./gamepadSettings";
@@ -16,17 +16,8 @@ import {GAMEPAD_SYSTEMS} from "./gamepadSystems";
 import {Input} from "./input";
 import {inputMapOf} from "./inputMapDefinitions";
 import {resolveInputActions} from "./inputActionResolution";
-import type {
-    GamepadAxisEvent,
-    GamepadButtonEvent,
-    GamepadConnectedEvent,
-    GamepadDisconnectedEvent,
-    InputEvent,
-} from "./inputEvent";
+import type {InputEvent} from "./inputEvent";
 
-const PRESSED = true;
-const NOT_PRESSED = false;
-const STANDARD_MAPPING = true;
 const FULL_PRESS = 1;
 const NO_PRESS = 0;
 const HALF_PRESS = 0.5;
@@ -56,36 +47,44 @@ const RAW_AXIS_3 = 3 as GamepadAxis;
 const PUSHED = 0.75;
 const HALF_PUSHED = 0.5;
 
-function connected(pad: number, id: string = PAD_ID): GamepadConnectedEvent {
-    return {type: "gamepadConnected", pad, id, standardMapping: STANDARD_MAPPING};
-}
+const connected = padConnected;
 
-function disconnected(pad: number): GamepadDisconnectedEvent {
+function disconnected(pad: number): InputEvent {
     return {type: "gamepadDisconnected", pad};
 }
 
-function press(pad: number, button: GamepadButton, value: number = FULL_PRESS): GamepadButtonEvent {
-    return {type: "gamepadButton", pad, button, pressed: PRESSED, value};
+function press(pad: number, button: GamepadButton, value: number = FULL_PRESS): InputEvent {
+    return padDown(button, pad, value);
 }
 
-function release(pad: number, button: GamepadButton, value: number = NO_PRESS): GamepadButtonEvent {
-    return {type: "gamepadButton", pad, button, pressed: NOT_PRESSED, value};
+function release(pad: number, button: GamepadButton, value: number = NO_PRESS): InputEvent {
+    return padUp(button, pad, value);
 }
 
-function axis(pad: number, which: GamepadAxis, value: number): GamepadAxisEvent {
-    return {type: "gamepadAxis", pad, axis: which, value};
+function axis(pad: number, which: GamepadAxis, value: number): InputEvent {
+    return padAxis(which, value, pad);
 }
 
-function frame(pads: Gamepads, settings: GamepadSettings, ...events: InputEvent[]): void {
-    pads.beginFrame(events, settings, NO_LAYOUTS_RESOURCE);
+class PadFrames {
+    public readonly pads = new Gamepads();
+    public readonly settings: GamepadSettings;
+
+    public constructor(changes: Partial<GamepadSettings> = {}) {
+        this.settings = Object.assign(new GamepadSettings(), changes);
+    }
+
+    public next(...events: InputEvent[]): this {
+        this.pads.beginFrame(events, this.settings, NO_LAYOUTS_RESOURCE);
+        return this;
+    }
 }
 
 function layoutFrame(pads: Gamepads, layouts: GamepadLayouts, ...events: InputEvent[]): void {
     pads.beginFrame(events, new GamepadSettings(), layouts);
 }
 
-function rawConnected(pad: number, id: string = RAW_PAD_ID): GamepadConnectedEvent {
-    return {type: "gamepadConnected", pad, id, standardMapping: NOT_STANDARD_MAPPING};
+function rawConnected(pad: number, id: string = RAW_PAD_ID): InputEvent {
+    return padConnected(pad, id, NOT_STANDARD_MAPPING);
 }
 
 function layoutButton(button: GamepadButton, raw: number): GamepadLayoutButton {
@@ -134,248 +133,154 @@ function stick(pads: Gamepads, pad: number, which: GamepadStick): number[] {
 
 describe("Gamepads connection", () => {
     test("a connect event marks the slot connected with its id and mapping", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        expect([pads.connected(PAD_0), pads.connected(ANY_PAD)]).toEqual([false, false]);
-        frame(pads, settings, connected(PAD_0));
-        expect([pads.connected(PAD_0), pads.idOrUndefined(PAD_0), pads.hasStandardMapping(PAD_0)]).toEqual([true, PAD_ID, true]);
-        expect([pads.connected(ANY_PAD), pads.idOrUndefined(ANY_PAD), pads.hasStandardMapping(ANY_PAD)]).toEqual([true, undefined, false]);
-        expect([pads.connected(PAD_1), pads.idOrUndefined(PAD_1)]).toEqual([false, undefined]);
+        const frames = new PadFrames(), {pads} = frames;
+        const connection = (pad: number) => [pads.connected(pad), pads.idOrUndefined(pad), pads.hasStandardMapping(pad)];
+        expect(connection(ANY_PAD)).toEqual([false, undefined, false]);
+        frames.next(connected(PAD_0, PAD_ID));
+        expect([PAD_0, ANY_PAD, PAD_1, OUT_OF_RANGE_PAD, NEGATIVE_PAD].map(connection)).toEqual([
+            [true, PAD_ID, true], [true, undefined, false], [false, undefined, false], [false, undefined, false], [false, undefined, false],
+        ]);
     });
 
     test("events for a slot that is not connected are dropped", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        frame(pads, settings, press(UNCONNECTED_PAD, GamepadButton.South), axis(UNCONNECTED_PAD, GamepadAxis.LeftX, 1));
-        expect([pads.buttonHeld(UNCONNECTED_PAD, GamepadButton.South), pads.buttonHeld(ANY_PAD, GamepadButton.South)]).toEqual([false, false]);
-        expect(pads.rawAxis(UNCONNECTED_PAD, GamepadAxis.LeftX)).toBe(0);
-        frame(pads, settings, connected(UNCONNECTED_PAD));
+        const frames = new PadFrames(), {pads} = frames;
+        frames.next(press(UNCONNECTED_PAD, GamepadButton.South), axis(UNCONNECTED_PAD, GamepadAxis.LeftX, 1));
+        expect([pads.buttonHeld(UNCONNECTED_PAD, GamepadButton.South), pads.buttonHeld(ANY_PAD, GamepadButton.South), pads.rawAxis(UNCONNECTED_PAD, GamepadAxis.LeftX)]).toEqual([false, false, 0]);
+        frames.next(connected(UNCONNECTED_PAD));
         expect(pads.buttonHeld(UNCONNECTED_PAD, GamepadButton.South)).toBe(false);
     });
 
     test("disconnecting while held releases for one frame on the pad and ANY_PAD, zeroes its axes and leaves it disconnected", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        frame(pads, settings, connected(PAD_0), press(PAD_0, GamepadButton.East), axis(PAD_0, GamepadAxis.RightX, 1));
-        frame(pads, settings, disconnected(PAD_0));
+        const frames = new PadFrames(), {pads} = frames;
+        frames.next(connected(PAD_0), press(PAD_0, GamepadButton.East), axis(PAD_0, GamepadAxis.RightX, 1)).next(disconnected(PAD_0));
         expect(transitions(pads, PAD_0, GamepadButton.East)).toEqual([false, false, true]);
         expect(transitions(pads, ANY_PAD, GamepadButton.East)).toEqual([false, false, true]);
         expect([pads.connected(PAD_0), pads.connected(ANY_PAD), pads.rawAxis(PAD_0, GamepadAxis.RightX)]).toEqual([false, false, 0]);
-        frame(pads, settings);
+        frames.next();
         expect(transitions(pads, PAD_0, GamepadButton.East)).toEqual([false, false, false]);
-        frame(pads, settings, press(PAD_0, GamepadButton.East));
+        frames.next(press(PAD_0, GamepadButton.East));
         expect(pads.buttonHeld(PAD_0, GamepadButton.East)).toBe(false);
     });
 
-    test("focus loss releases every button on every pad, zeroes values and axes, and keeps the pads connected", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        frame(pads, settings, connected(PAD_0), connected(PAD_1), press(PAD_0, GamepadButton.North), press(PAD_1, GamepadButton.Start), axis(PAD_1, GamepadAxis.LeftY, 1));
-        frame(pads, settings, {type: "focus", focused: false});
-        expect(transitions(pads, PAD_0, GamepadButton.North)).toEqual([false, false, true]);
-        expect(transitions(pads, PAD_1, GamepadButton.Start)).toEqual([false, false, true]);
-        expect(transitions(pads, ANY_PAD, GamepadButton.Start)).toEqual([false, false, true]);
+    test("focus gain changes nothing; focus loss releases every button on every pad, zeroes values and axes, and keeps the pads connected", () => {
+        const frames = new PadFrames(), {pads} = frames;
+        frames.next(connected(PAD_0), connected(PAD_1), press(PAD_0, GamepadButton.North), press(PAD_1, GamepadButton.Start), axis(PAD_1, GamepadAxis.LeftY, 1));
+        frames.next(FOCUS_GAINED);
+        expect(transitions(pads, PAD_0, GamepadButton.North)).toEqual([false, true, false]);
+        frames.next(FOCUS_LOST);
+        for (const [pad, button] of [[PAD_0, GamepadButton.North], [PAD_1, GamepadButton.Start], [ANY_PAD, GamepadButton.Start]] as const) {
+            expect(transitions(pads, pad, button)).toEqual([false, false, true]);
+        }
         expect([pads.buttonValue(PAD_0, GamepadButton.North), pads.rawAxis(PAD_1, GamepadAxis.LeftY)]).toEqual([0, 0]);
         expect([pads.connected(PAD_0), pads.connected(PAD_1)]).toEqual([true, true]);
-    });
-
-    test("focus gain changes nothing", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        frame(pads, settings, connected(PAD_0), press(PAD_0, GamepadButton.North));
-        frame(pads, settings, {type: "focus", focused: true});
-        expect(transitions(pads, PAD_0, GamepadButton.North)).toEqual([false, true, false]);
     });
 });
 
 describe("Gamepads buttons", () => {
     test("a press is pressed and held for exactly one frame, then held only; a release is released for one frame", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        frame(pads, settings, connected(PAD_0), press(PAD_0, GamepadButton.South));
-        expect(transitions(pads, PAD_0, GamepadButton.South)).toEqual([true, true, false]);
-        frame(pads, settings);
-        expect(transitions(pads, PAD_0, GamepadButton.South)).toEqual([false, true, false]);
-        frame(pads, settings, release(PAD_0, GamepadButton.South));
-        expect(transitions(pads, PAD_0, GamepadButton.South)).toEqual([false, false, true]);
-        frame(pads, settings);
-        expect(transitions(pads, PAD_0, GamepadButton.South)).toEqual([false, false, false]);
-    });
-
-    test("a press and release in one frame is pressed and released but not held", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        frame(pads, settings, connected(PAD_0), press(PAD_0, GamepadButton.West), release(PAD_0, GamepadButton.West));
-        expect(transitions(pads, PAD_0, GamepadButton.West)).toEqual([true, false, true]);
-        expect(transitions(pads, ANY_PAD, GamepadButton.West)).toEqual([true, false, true]);
+        const frames = new PadFrames();
+        const after = (...events: InputEvent[]) => transitions(frames.next(...events).pads, PAD_0, GamepadButton.South);
+        expect(after(connected(PAD_0), press(PAD_0, GamepadButton.South))).toEqual([true, true, false]);
+        expect(after()).toEqual([false, true, false]);
+        expect(after(release(PAD_0, GamepadButton.South))).toEqual([false, false, true]);
+        expect(after()).toEqual([false, false, false]);
+        expect(after(press(PAD_0, GamepadButton.South), release(PAD_0, GamepadButton.South))).toEqual([true, false, true]);
+        expect(transitions(frames.pads, ANY_PAD, GamepadButton.South)).toEqual([true, false, true]);
     });
 
     test("a value change with no held change updates the value and makes no transition", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        settings.triggerDeadzone = 0;
-        frame(pads, settings, connected(PAD_0), press(PAD_0, GamepadButton.RightTrigger, HALF_PRESS));
-        frame(pads, settings, press(PAD_0, GamepadButton.RightTrigger, FULL_PRESS));
-        expect(transitions(pads, PAD_0, GamepadButton.RightTrigger)).toEqual([false, true, false]);
-        expect(pads.buttonValue(PAD_0, GamepadButton.RightTrigger)).toBe(FULL_PRESS);
-        frame(pads, settings, release(PAD_0, GamepadButton.LeftTrigger, HALF_PRESS));
-        expect(transitions(pads, PAD_0, GamepadButton.LeftTrigger)).toEqual([false, false, false]);
-        expect(pads.buttonValue(PAD_0, GamepadButton.LeftTrigger)).toBe(HALF_PRESS);
+        const frames = new PadFrames({triggerDeadzone: 0}), {pads} = frames;
+        frames.next(connected(PAD_0), press(PAD_0, GamepadButton.RightTrigger, HALF_PRESS));
+        frames.next(press(PAD_0, GamepadButton.RightTrigger, FULL_PRESS), release(PAD_0, GamepadButton.LeftTrigger, HALF_PRESS));
+        expect([transitions(pads, PAD_0, GamepadButton.RightTrigger), pads.buttonValue(PAD_0, GamepadButton.RightTrigger)]).toEqual([[false, true, false], FULL_PRESS]);
+        expect([transitions(pads, PAD_0, GamepadButton.LeftTrigger), pads.buttonValue(PAD_0, GamepadButton.LeftTrigger)]).toEqual([[false, false, false], HALF_PRESS]);
     });
 
     test("out-of-range and negative pads or buttons read false and 0", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        frame(pads, settings, connected(PAD_0), press(PAD_0, GamepadButton.South));
+        const {pads} = new PadFrames().next(connected(PAD_0), press(PAD_0, GamepadButton.South));
         expect([pads.buttonHeld(OUT_OF_RANGE_PAD, GamepadButton.South), pads.buttonHeld(NEGATIVE_PAD, GamepadButton.South)]).toEqual([false, false]);
         expect([pads.buttonHeld(PAD_0, OUT_OF_RANGE_BUTTON), pads.buttonValue(PAD_0, OUT_OF_RANGE_BUTTON), pads.axis(PAD_0, OUT_OF_RANGE_BUTTON)]).toEqual([false, 0, 0]);
-        expect([pads.connected(NEGATIVE_PAD), pads.idOrUndefined(OUT_OF_RANGE_PAD)]).toEqual([false, undefined]);
     });
 });
 
 describe("Gamepads ANY_PAD", () => {
-    test("holds every button any connected pad holds", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        frame(pads, settings, connected(PAD_0), connected(PAD_2), press(PAD_2, GamepadButton.DPadUp));
-        expect(transitions(pads, ANY_PAD, GamepadButton.DPadUp)).toEqual([true, true, false]);
-        expect(pads.buttonHeld(PAD_0, GamepadButton.DPadUp)).toBe(false);
-    });
-
     test("a second pad pressing a held button is no ANY_PAD press, and releasing one of two holders is no ANY_PAD release", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        frame(pads, settings, connected(PAD_0), connected(PAD_1), press(PAD_0, GamepadButton.South));
-        frame(pads, settings, press(PAD_1, GamepadButton.South));
+        const frames = new PadFrames(), {pads} = frames;
+        frames.next(connected(PAD_0), connected(PAD_1), press(PAD_0, GamepadButton.South));
+        expect(transitions(pads, ANY_PAD, GamepadButton.South)).toEqual([true, true, false]);
+        frames.next(press(PAD_1, GamepadButton.South));
         expect(transitions(pads, PAD_1, GamepadButton.South)).toEqual([true, true, false]);
         expect(transitions(pads, ANY_PAD, GamepadButton.South)).toEqual([false, true, false]);
-        frame(pads, settings, release(PAD_0, GamepadButton.South));
+        frames.next(release(PAD_0, GamepadButton.South));
         expect(transitions(pads, PAD_0, GamepadButton.South)).toEqual([false, false, true]);
         expect(transitions(pads, ANY_PAD, GamepadButton.South)).toEqual([false, true, false]);
-        frame(pads, settings, release(PAD_1, GamepadButton.South));
+        frames.next(release(PAD_1, GamepadButton.South));
         expect(transitions(pads, ANY_PAD, GamepadButton.South)).toEqual([false, false, true]);
     });
 
-    test("button value is the largest over the pads", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        settings.triggerDeadzone = 0;
-        frame(pads, settings, connected(PAD_0), connected(PAD_1), press(PAD_0, GamepadButton.LeftTrigger, HALF_PRESS), press(PAD_1, GamepadButton.LeftTrigger, FULL_PRESS));
-        expect(pads.buttonValue(ANY_PAD, GamepadButton.LeftTrigger)).toBe(FULL_PRESS);
-    });
-
-    test("axes and sticks read the pad with the largest magnitude", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        settings.stickDeadzone = 0;
-        frame(pads, settings, connected(PAD_0), connected(PAD_1),
+    test("values, axes and sticks read the pad with the largest magnitude", () => {
+        const {pads} = new PadFrames({stickDeadzone: 0, triggerDeadzone: 0}).next(connected(PAD_0), connected(PAD_1),
+            press(PAD_0, GamepadButton.LeftTrigger, HALF_PRESS), press(PAD_1, GamepadButton.LeftTrigger, FULL_PRESS),
             axis(PAD_0, GamepadAxis.LeftX, 0.5), axis(PAD_0, GamepadAxis.LeftY, 0.5),
             axis(PAD_1, GamepadAxis.LeftX, -0.75), axis(PAD_1, GamepadAxis.LeftY, 0));
-        expect(pads.rawAxis(ANY_PAD, GamepadAxis.LeftX)).toBe(-0.75);
-        expect(pads.rawAxis(ANY_PAD, GamepadAxis.LeftY)).toBe(0.5);
-        expect(stick(pads, ANY_PAD, GamepadStick.Left)).toEqual([-0.75, 0]);
-        expect(pads.axis(ANY_PAD, GamepadAxis.LeftX)).toBe(-0.75);
+        expect(pads.buttonValue(ANY_PAD, GamepadButton.LeftTrigger)).toBe(FULL_PRESS);
+        expect([pads.rawAxis(ANY_PAD, GamepadAxis.LeftX), pads.rawAxis(ANY_PAD, GamepadAxis.LeftY)]).toEqual([-0.75, 0.5]);
+        expect([stick(pads, ANY_PAD, GamepadStick.Left), pads.axis(ANY_PAD, GamepadAxis.LeftX)]).toEqual([[-0.75, 0], -0.75]);
+    });
+
+    test("directedAxis reads the magnitude in one direction, and takes the strongest pad for each", () => {
+        const frames = new PadFrames({stickDeadzone: 0}), {pads} = frames;
+        const leftX = (pad: number) => [GamepadAxisDirection.Positive, GamepadAxisDirection.Negative].map(direction => pads.directedAxis(pad, GamepadAxis.LeftX, direction));
+        expect(leftX(ANY_PAD)).toEqual([0, 0]);
+        frames.next(connected(PAD_0), connected(PAD_1), connected(PAD_2),
+            axis(PAD_0, GamepadAxis.LeftX, HALF_PRESS), axis(PAD_1, GamepadAxis.LeftX, -0.75), axis(PAD_2, GamepadAxis.LeftX, 0.25));
+        expect([PAD_0, PAD_1, ANY_PAD, UNCONNECTED_PAD].map(leftX)).toEqual([[HALF_PRESS, 0], [0, 0.75], [HALF_PRESS, 0.75], [0, 0]]);
+        frames.next(disconnected(PAD_0));
+        expect(leftX(ANY_PAD)).toEqual([0.25, 0.75]);
     });
 });
 
 describe("Gamepads deadzones", () => {
-    test("a stick inside the radial deadzone reads (0, 0)", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        frame(pads, settings, connected(PAD_0), axis(PAD_0, GamepadAxis.LeftX, 0.125), axis(PAD_0, GamepadAxis.LeftY, -0.125));
-        expect(stick(pads, PAD_0, GamepadStick.Left)).toEqual([0, 0]);
-        expect([pads.axis(PAD_0, GamepadAxis.LeftX), pads.rawAxis(PAD_0, GamepadAxis.LeftX)]).toEqual([0, 0.125]);
+    test("a stick reads (0, 0) inside its radial deadzone, rescales from 0 past it along its direction and stops at magnitude 1", () => {
+        const cases: readonly (readonly [string, readonly number[], number])[] = [
+            ["inside", [0.125, -0.125], 0],
+            ["just past", [0, 0.3125], (0.3125 - 0.25) / 0.75],
+            ["diagonal", [0.5, -0.5], (Math.SQRT1_2 - 0.25) / 0.75],
+            ["past the unit circle", [1, 1], 1],
+        ];
+        for (const [name, [rawX, rawY], magnitude] of cases) {
+            const {pads} = new PadFrames({stickDeadzone: 0.25}).next(connected(PAD_0), axis(PAD_0, GamepadAxis.RightX, rawX), axis(PAD_0, GamepadAxis.RightY, rawY));
+            const [x, y] = stick(pads, PAD_0, GamepadStick.Right);
+            expect([name, pads.axis(PAD_0, GamepadAxis.RightX), pads.axis(PAD_0, GamepadAxis.RightY), pads.rawAxis(PAD_0, GamepadAxis.RightX)]).toEqual([name, x, y, rawX]);
+            expect(x).toBeCloseTo(magnitude * rawX / Math.hypot(rawX, rawY), DIGITS);
+            expect(y).toBeCloseTo(magnitude * rawY / Math.hypot(rawX, rawY), DIGITS);
+        }
     });
 
-    test("a full stick reads magnitude 1, also past the unit circle", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        frame(pads, settings, connected(PAD_0), axis(PAD_0, GamepadAxis.RightX, 1), axis(PAD_0, GamepadAxis.RightY, 1));
-        const [x, y] = stick(pads, PAD_0, GamepadStick.Right);
-        expect(Math.hypot(x, y)).toBeCloseTo(1, DIGITS);
-        expect(x).toBeCloseTo(y, DIGITS);
+    test("a stick at rest or without a pad overwrites the vector it is read into", () => {
+        const {pads} = new PadFrames().next(connected(PAD_0));
+        for (const pad of [PAD_0, PAD_1, ANY_PAD]) {
+            const out = Vec2.alloc(1, 1);
+            pads.stickInto(out, pad, GamepadStick.Left);
+            expect([pad, Vec.toArray(out)]).toEqual([pad, [0, 0]]);
+        }
     });
 
-    test("just past the deadzone rescales from 0 along the stick's direction", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        settings.stickDeadzone = 0.25;
-        frame(pads, settings, connected(PAD_0), axis(PAD_0, GamepadAxis.LeftX, 0), axis(PAD_0, GamepadAxis.LeftY, 0.3125));
-        const [x, y] = stick(pads, PAD_0, GamepadStick.Left);
-        expect(x).toBe(0);
-        expect(y).toBeCloseTo((0.3125 - 0.25) / (1 - 0.25), DIGITS);
-        expect(pads.axis(PAD_0, GamepadAxis.LeftY)).toBe(y);
-    });
-
-    test("axis for a stick axis matches stickInto's component", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        frame(pads, settings, connected(PAD_0), axis(PAD_0, GamepadAxis.LeftX, 0.5), axis(PAD_0, GamepadAxis.LeftY, -0.5));
-        const [x, y] = stick(pads, PAD_0, GamepadStick.Left);
-        expect([pads.axis(PAD_0, GamepadAxis.LeftX), pads.axis(PAD_0, GamepadAxis.LeftY)]).toEqual([x, y]);
-        expect(x).toBeGreaterThan(0);
-        expect(y).toBeLessThan(0);
-    });
-
-    test("an axis past the standard sticks gets an axial deadzone", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        settings.stickDeadzone = 0.5;
-        frame(pads, settings, connected(PAD_0), axis(PAD_0, FIRST_NON_STICK_AXIS, -0.75), axis(PAD_0, FIRST_NON_STICK_AXIS + 1, 0.25));
+    test("an axis past the standard sticks gets an axial deadzone, a trigger its own", () => {
+        const {pads} = new PadFrames({stickDeadzone: 0.5, triggerDeadzone: 0.5}).next(connected(PAD_0),
+            axis(PAD_0, FIRST_NON_STICK_AXIS, -0.75), axis(PAD_0, FIRST_NON_STICK_AXIS + 1, 0.25),
+            release(PAD_0, GamepadButton.LeftTrigger, 0.25), press(PAD_0, GamepadButton.RightTrigger, 0.75));
         expect([pads.axis(PAD_0, FIRST_NON_STICK_AXIS), pads.axis(PAD_0, FIRST_NON_STICK_AXIS + 1)]).toEqual([-0.5, 0]);
-    });
-
-    test("trigger values below the trigger deadzone read 0 and rescale above it", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        settings.triggerDeadzone = 0.5;
-        frame(pads, settings, connected(PAD_0), release(PAD_0, GamepadButton.LeftTrigger, 0.25), press(PAD_0, GamepadButton.RightTrigger, 0.75));
         expect([pads.buttonValue(PAD_0, GamepadButton.LeftTrigger), pads.buttonValue(PAD_0, GamepadButton.RightTrigger)]).toEqual([0, 0.5]);
     });
 
     test("settings changes apply from the next frame", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        frame(pads, settings, connected(PAD_0), axis(PAD_0, GamepadAxis.LeftX, 0.5));
+        const frames = new PadFrames().next(connected(PAD_0), axis(PAD_0, GamepadAxis.LeftX, 0.5)), {pads} = frames;
         const before = pads.axis(PAD_0, GamepadAxis.LeftX);
-        settings.stickDeadzone = 0.75;
+        frames.settings.stickDeadzone = 0.75;
         expect(pads.axis(PAD_0, GamepadAxis.LeftX)).toBe(before);
-        frame(pads, settings);
+        frames.next();
         expect([before > 0, pads.axis(PAD_0, GamepadAxis.LeftX)]).toEqual([true, 0]);
-    });
-});
-
-describe("Gamepads.directedAxis", () => {
-    test("reads the axis's magnitude in the given direction and 0 the other way", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        settings.stickDeadzone = 0;
-        frame(pads, settings, connected(PAD_0), axis(PAD_0, GamepadAxis.LeftX, HALF_PRESS), axis(PAD_0, GamepadAxis.RightY, -FULL_PRESS));
-        expect([pads.directedAxis(PAD_0, GamepadAxis.LeftX, GamepadAxisDirection.Positive), pads.directedAxis(PAD_0, GamepadAxis.LeftX, GamepadAxisDirection.Negative)]).toEqual([HALF_PRESS, 0]);
-        expect([pads.directedAxis(PAD_0, GamepadAxis.RightY, GamepadAxisDirection.Positive), pads.directedAxis(PAD_0, GamepadAxis.RightY, GamepadAxisDirection.Negative)]).toEqual([0, FULL_PRESS]);
-        expect(pads.directedAxis(PAD_1, GamepadAxis.LeftX, GamepadAxisDirection.Positive)).toBe(0);
-    });
-
-    test("applies the stick deadzone and rescales past it", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        settings.stickDeadzone = 0.25;
-        frame(pads, settings, connected(PAD_0), axis(PAD_0, GamepadAxis.LeftY, -0.125), axis(PAD_0, GamepadAxis.RightX, 0.625));
-        expect(pads.directedAxis(PAD_0, GamepadAxis.LeftY, GamepadAxisDirection.Negative)).toBe(0);
-        expect(pads.directedAxis(PAD_0, GamepadAxis.RightX, GamepadAxisDirection.Positive)).toBeCloseTo((0.625 - 0.25) / (1 - 0.25), DIGITS);
-    });
-
-    test("ANY_PAD takes the strongest pad in that direction, so opposite deflections on two pads each count", () => {
-        const pads = new Gamepads();
-        const settings = new GamepadSettings();
-        settings.stickDeadzone = 0;
-        frame(pads, settings, connected(PAD_0), connected(PAD_1), connected(PAD_2),
-            axis(PAD_0, GamepadAxis.LeftX, HALF_PRESS), axis(PAD_1, GamepadAxis.LeftX, -0.75), axis(PAD_2, GamepadAxis.LeftX, 0.25));
-        expect(pads.directedAxis(ANY_PAD, GamepadAxis.LeftX, GamepadAxisDirection.Positive)).toBe(HALF_PRESS);
-        expect(pads.directedAxis(ANY_PAD, GamepadAxis.LeftX, GamepadAxisDirection.Negative)).toBe(0.75);
-        frame(pads, settings, disconnected(PAD_0));
-        expect(pads.directedAxis(ANY_PAD, GamepadAxis.LeftX, GamepadAxisDirection.Positive)).toBe(0.25);
-        expect(new Gamepads().directedAxis(ANY_PAD, GamepadAxis.LeftX, GamepadAxisDirection.Positive)).toBe(0);
     });
 });
 
@@ -397,10 +302,6 @@ describe("GamepadInputSystem", () => {
         createSystems(world, GAMEPAD_SYSTEMS);
         const probe = world.getOrCreateSystem(GamepadProbeSystem);
         const root = world.getOrCreateSystem(RootSystemGroup);
-        const order = root.systems.map(system => system.constructor);
-        expect(order.indexOf(GamepadInputSystem)).toBeLessThan(order.indexOf(BeforeTranslationSystemGroup));
-        expect(world.getOrCreateSystem(BeforeTranslationSystemGroup).systems.includes(probe)).toBe(true);
-
         const input = world.resources.getOrCreate(Input);
         input.enqueue(connected(PAD_0));
         input.enqueue(press(PAD_0, GamepadButton.South));
@@ -425,7 +326,7 @@ describe("GamepadInputSystem", () => {
 });
 
 describe("Gamepads layouts", () => {
-    test("a matching layout remaps a non-standard pad's buttons and axes, negating inverted axes, and keeps its id", () => {
+    test("a matching layout remaps a non-standard pad's buttons and axes, negating inverted axes, drops the ones it does not list, and keeps its id", () => {
         const pads = new Gamepads();
         const layouts = genericUsbLayouts();
         layoutFrame(pads, layouts, rawConnected(PAD_0), press(PAD_0, RAW_BUTTON_2), press(PAD_0, RAW_BUTTON_5, HALF_PUSHED), axis(PAD_0, RAW_AXIS_1, PUSHED), axis(PAD_0, RAW_AXIS_3, -HALF_PUSHED));
@@ -434,15 +335,9 @@ describe("Gamepads layouts", () => {
         expect([pads.buttonValue(PAD_0, GamepadButton.East) > 0, pads.buttonValue(PAD_0, GamepadButton.West)]).toEqual([true, 0]);
         expect([pads.rawAxis(PAD_0, GamepadAxis.LeftY), pads.rawAxis(PAD_0, GamepadAxis.LeftX), pads.rawAxis(PAD_0, GamepadAxis.RightY)]).toEqual([-PUSHED, -HALF_PUSHED, 0]);
         expect(pads.idOrUndefined(PAD_0)).toBe(RAW_PAD_ID);
-        layoutFrame(pads, layouts, release(PAD_0, RAW_BUTTON_2));
+        layoutFrame(pads, layouts, release(PAD_0, RAW_BUTTON_2), press(PAD_0, RAW_BUTTON_0), press(PAD_0, RAW_BUTTON_3), axis(PAD_0, RAW_AXIS_0, PUSHED));
         expect(transitions(pads, PAD_0, GamepadButton.South)).toEqual([false, false, true]);
-    });
-
-    test("raw buttons and axes the layout does not list are dropped instead of aliasing standard ones", () => {
-        const pads = new Gamepads();
-        layoutFrame(pads, genericUsbLayouts(), rawConnected(PAD_0), press(PAD_0, RAW_BUTTON_0), press(PAD_0, RAW_BUTTON_3), axis(PAD_0, RAW_AXIS_0, PUSHED));
-        expect([pads.buttonHeld(PAD_0, GamepadButton.South), pads.buttonHeld(PAD_0, GamepadButton.North), pads.buttonValue(PAD_0, GamepadButton.South)]).toEqual([false, false, 0]);
-        expect(pads.rawAxis(PAD_0, GamepadAxis.LeftX)).toBe(0);
+        expect([pads.buttonHeld(PAD_0, GamepadButton.North), pads.rawAxis(PAD_0, GamepadAxis.LeftX)]).toEqual([false, -HALF_PUSHED]);
     });
 
     test("a pad with the standard mapping ignores layouts, even when its id matches", () => {
@@ -452,16 +347,10 @@ describe("Gamepads layouts", () => {
         expect(pads.hasLayout(PAD_0)).toBe(false);
     });
 
-    test("a layout whose idContains is empty or not in the pad's id does not apply", () => {
-        const pads = new Gamepads();
-        const layouts = layoutsOf(layoutOf("", [layoutButton(GamepadButton.South, RAW_BUTTON_2)]), layoutOf("Acme", [layoutButton(GamepadButton.South, RAW_BUTTON_2)]));
-        layoutFrame(pads, layouts, rawConnected(PAD_0), press(PAD_0, RAW_BUTTON_2));
-        expect([pads.hasLayout(PAD_0), pads.buttonHeld(PAD_0, GamepadButton.West), pads.buttonHeld(PAD_0, GamepadButton.South)]).toEqual([false, true, false]);
-    });
-
-    test("the first layout whose idContains matches wins", () => {
+    test("the first layout whose idContains matches wins; an empty one matches nothing", () => {
         const pads = new Gamepads();
         const layouts = layoutsOf(
+            layoutOf("", [layoutButton(GamepadButton.North, RAW_BUTTON_2)]),
             layoutOf("Acme", [layoutButton(GamepadButton.North, RAW_BUTTON_2)]),
             layoutOf("GENERIC", [layoutButton(GamepadButton.South, RAW_BUTTON_2)]),
             layoutOf("USB", [layoutButton(GamepadButton.East, RAW_BUTTON_2), layoutButton(GamepadButton.West, RAW_BUTTON_3)]),
@@ -498,9 +387,9 @@ describe("Gamepads layouts", () => {
     test("losing the layouts resource re-resolves too: the pad's raw indices pass through again", () => {
         const pads = new Gamepads();
         layoutFrame(pads, genericUsbLayouts(), rawConnected(PAD_0), press(PAD_0, RAW_BUTTON_2));
-        frame(pads, new GamepadSettings());
+        pads.beginFrame([], new GamepadSettings(), NO_LAYOUTS_RESOURCE);
         expect([pads.hasLayout(PAD_0), pads.buttonReleased(PAD_0, GamepadButton.South)]).toEqual([false, true]);
-        frame(pads, new GamepadSettings(), press(PAD_0, RAW_BUTTON_2));
+        pads.beginFrame([press(PAD_0, RAW_BUTTON_2)], new GamepadSettings(), NO_LAYOUTS_RESOURCE);
         expect(pads.buttonHeld(PAD_0, GamepadButton.West)).toBe(true);
     });
 

@@ -1,5 +1,5 @@
 import {resolve} from "path";
-import {checkGeneratedFiles, projectSourcesBefore, writeGeneratedFiles} from "./generatedFiles";
+import {projectSourcesBefore, writeGeneratedFiles} from "./generatedFiles";
 import type {GeneratedFiles, SourcesInspection} from "./generatedFiles";
 import type {ProjectGenerator} from "./generatedHeader";
 import {FileSystemProbes, IncrementalProjectProgram, SourceFileCache} from "./incrementalProgram";
@@ -24,10 +24,6 @@ export class IncrementalGenerator {
 
     public get lastRound(): GenerationRound {
         return this.round;
-    }
-
-    public checkGeneratedFiles(projectFolders: readonly string[]): GeneratedFiles[] {
-        return this.generateRound(projectFolders, checkGeneratedFiles);
     }
 
     public writeGeneratedFiles(projectFolders: readonly string[], inspectTypes?: SourcesInspection): GeneratedFiles[] {

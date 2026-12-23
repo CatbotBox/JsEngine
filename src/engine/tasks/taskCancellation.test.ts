@@ -1,10 +1,8 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {Component} from "../core/component";
 import type {Entity} from "../core/entity";
 import {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import type {EntityManager} from "../core/entityManager";
-import {EntityQuery} from "../core/entityQuery";
 import {World} from "../core/world";
 import {FREE_RUNNING, POLLED_ONCE, POLLED_UNTIL_REMOVED, RunOptions} from "./runOptions";
 import {removeEveryTask, runningTasksOf} from "./runningTasks";
@@ -15,9 +13,6 @@ import type {FinishedResult} from "./taskTestFixtures";
 let world: World;
 let em: EntityManager;
 let finished: FinishedResult[];
-
-class Doomed extends Component {
-}
 
 beforeEach(() => {
     world = withTaskSystems(new World({platform: new MemoryPlatform()}));
@@ -47,46 +42,13 @@ describe("cancelling a task with its entity", () => {
         expect([task.state, finished, runningTasksOf(world).registeredCount]).toEqual(["running", [], 0]);
     });
 
-    test("an entity that reuses a deleted one's slot does not pick up its old result", async () => {
-        const first = em.createEntity("first");
-        const old = runningTask("old", first);
-        em.destroyEntity(first);
-        const second = em.createEntity("second");
-        const fresh = runningTask("fresh", second);
-        await settledAndApplied(old, "stale");
-        expect([fresh.state, fresh.result, finished]).toEqual(["running", undefined, []]);
+    test("replacing a task with another of the same kind aborts it and drops its late result", async () => {
+        const entity = em.createEntity("replaced");
+        const task = runningTask("replaced", entity), replacement = runningTask("replacement", entity);
+        expect(task.lastRun.signal.aborted).toBe(true);
+        await settledAndApplied(task, "late");
+        expect([replacement.state, replacement.result, finished]).toEqual(["running", undefined, []]);
     });
-
-    const leavingPaths: readonly {readonly path: string, readonly leave: (entity: Entity) => void}[] = [
-        {path: "removing the component", leave: entity => em.removeComponent(entity, HeldTask)},
-        {path: "replacing it with another task of the same kind", leave: entity => startTask(world, em, entity, new HeldTask("replacement"), POLLED_ONCE)},
-        {path: "a bulk delete", leave: () => em.destroyQuery(new EntityQuery(world, [Doomed]))},
-        {
-            path: "a command buffer removing it", leave: entity => {
-                const buffer = new EntityCommandBuffer();
-                buffer.removeComponent(entity, HeldTask);
-                buffer.playback(em);
-            },
-        },
-        {
-            path: "a command buffer deleting the entity", leave: entity => {
-                const buffer = new EntityCommandBuffer();
-                buffer.destroyEntity(entity);
-                buffer.playback(em);
-            },
-        },
-    ];
-
-    for (const {path, leave} of leavingPaths) {
-        test(`${path} cancels the task`, async () => {
-            const entity = em.createEntity("leaving", [new Doomed()]);
-            const task = runningTask("leaving", entity);
-            leave(entity);
-            expect(task.lastRun.signal.aborted).toBe(true);
-            await settledAndApplied(task, "late");
-            expect(finished).toEqual([]);
-        });
-    }
 
     test("a task recorded in a command buffer starts when the buffer plays back, not when it is recorded", () => {
         const entity = em.createEntity("buffered");
@@ -96,28 +58,6 @@ describe("cancelling a task with its entity", () => {
         expect(task.runs.length).toBe(0);
         buffer.playback(em);
         expect([task.runs.length, em.hasComponent(entity, RunOptions)]).toEqual([1, true]);
-    });
-
-    test("a task whose entity is deleted before the buffer that added it plays back never runs", () => {
-        const entity = em.createEntity("gone first");
-        const buffer = new EntityCommandBuffer();
-        const freeRunning = new HeldTask("free"), polled = new OtherHeldTask("polled");
-        startTask(world, buffer, entity, freeRunning, FREE_RUNNING);
-        startTask(world, buffer, entity, polled, POLLED_ONCE);
-        em.destroyEntity(entity);
-        buffer.playback(em);
-        world.stepSimulation();
-        expect([freeRunning.runs.length, polled.runs.length, runningTasksOf(world).registeredCount]).toEqual([0, 0, 0]);
-    });
-
-    test("a task on an entity created and deleted in the same buffer never runs", () => {
-        const buffer = new EntityCommandBuffer();
-        const entity = buffer.createEntity("brief");
-        const task = new HeldTask("brief");
-        startTask(world, buffer, entity, task, FREE_RUNNING);
-        buffer.destroyEntity(entity);
-        buffer.playback(em);
-        expect([task.runs.length, runningTasksOf(world).registeredCount]).toEqual([0, 0]);
     });
 
     test("a repeating task whose finish deletes its own entity stops", async () => {

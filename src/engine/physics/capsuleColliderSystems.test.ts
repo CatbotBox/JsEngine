@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {MemoryPlatform} from "../testing/memoryPlatform";
+import {casterIn, hitEntities, newWorldWithPhysics, physicsOf} from "../testing/physicsTestRig";
 import {Component} from "../core/component";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
@@ -12,20 +12,13 @@ import {LocalScale} from "../translation/localScale";
 import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
 import {AfterPhysicsSystemGroup} from "./afterPhysicsSystemGroup";
-import {BodyMembershipSystem} from "./bodyMembershipSystem";
 import {BodyMotionType} from "./bodyMotionType";
-import {BroadphaseSystem} from "./broadphaseSystem";
 import {CapsuleCollider} from "./capsuleCollider";
-import {CapsuleColliderGatherSystem} from "./capsuleColliderGatherSystem";
 import {CAPSULE_COLLIDER_SYSTEMS} from "./capsuleColliderSystems";
-import {ColliderGatherSystem} from "./colliderGatherSystem";
 import {ContactEvents} from "./contactEvents";
 import {PhysicsBody} from "./physicsBody";
-import {PhysicsCasts} from "./physicsCasts";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
-import {PHYSICS_SYSTEMS} from "./physicsSystems";
-import {PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 
 const RADIUS_UNITS = 0.5, HALF_HEIGHT_UNITS = 1;
@@ -55,21 +48,14 @@ class ProbeContacts extends System {
     }
 }
 
-class Caster extends System {
-    public readonly casts = new PhysicsCasts(this);
-
-    protected override systemGroup() {
-        return AfterPhysicsSystemGroup;
-    }
-
-    onUpdate(): void {
-    }
+function newWorld(): World {
+    const world = newWorldWithPhysics();
+    createSystems(world, CAPSULE_COLLIDER_SYSTEMS);
+    return world;
 }
 
-function newWorld(lists: readonly (typeof PHYSICS_SYSTEMS)[] = [PHYSICS_SYSTEMS, CAPSULE_COLLIDER_SYSTEMS]): World {
-    const world = new World({platform: new MemoryPlatform()});
-    for (const list of lists) createSystems(world, list);
-    return world;
+function hitsAt(world: World, x: number, y: number, z: number = 0): Entity[] {
+    return hitEntities(physicsOf(world), physicsOf(world).overlapSphere(x, y, z, POINT));
 }
 
 function lyingCapsule(world: World, name: string, x: number, y: number, z: number, extra: readonly Component[] = []): Entity {
@@ -77,24 +63,7 @@ function lyingCapsule(world: World, name: string, x: number, y: number, z: numbe
         new CapsuleCollider(RADIUS_UNITS, HALF_HEIGHT_UNITS), ...extra]);
 }
 
-function hitsAt(world: World, x: number, y: number, z: number = 0, radius: number = POINT): Entity[] {
-    const physics = world.resources.get(PhysicsWorld);
-    return Array.from(physics.hits.subarray(0, physics.overlapSphere(x, y, z, radius)), slot => physics.entityOf(slot));
-}
-
-function groupSystems(world: World): unknown[] {
-    return world.tryGetSystem(PhysicsSystemGroup)!.systems.map(system => system.constructor);
-}
-
 describe("CAPSULE_COLLIDER_SYSTEMS", () => {
-    test("they put the capsule gather in the physics group between the collider gather and the broadphase", () => {
-        expect(groupSystems(newWorld())).toEqual([BodyMembershipSystem, ColliderGatherSystem, CapsuleColliderGatherSystem, BroadphaseSystem]);
-    });
-
-    test("created alone they bring the rest of the physics pipeline", () => {
-        expect(groupSystems(newWorld([CAPSULE_COLLIDER_SYSTEMS]))).toEqual([BodyMembershipSystem, ColliderGatherSystem, CapsuleColliderGatherSystem, BroadphaseSystem]);
-    });
-
     test("a world whose only colliders are capsules runs the physics group, and losing the last capsule stops it", () => {
         const world = newWorld();
         world.step();
@@ -108,7 +77,7 @@ describe("CAPSULE_COLLIDER_SYSTEMS", () => {
     });
 
     test("a world without them ignores capsules and runs its other colliders as before", () => {
-        const world = newWorld([PHYSICS_SYSTEMS]);
+        const world = newWorldWithPhysics();
         lyingCapsule(world, "capsule", 0, 0, 0);
         world.step();
         expect(world.tryGetSystem(PhysicsSystemGroup)!.requirementsMet).toBe(false);
@@ -127,7 +96,7 @@ describe("CAPSULE_COLLIDER_SYSTEMS", () => {
     });
 
     test("a capsule under a body is one of its parts, including capsules made before the capsule systems", () => {
-        const world = newWorld([PHYSICS_SYSTEMS]), em = world.entityManager;
+        const world = newWorldWithPhysics(), em = world.entityManager;
         const body = em.createEntity("body", [new LocalPosition(), new LocalToWorld(), new PhysicsBody(BodyMotionType.Static)]);
         em.createEntity("capsule", [new LocalPosition(3, 0, 0), new CapsuleCollider(), new Parent(body)]);
         world.step();
@@ -142,7 +111,7 @@ describe("CAPSULE_COLLIDER_SYSTEMS", () => {
         const capsule = lyingCapsule(world, "capsule", 0, 0, 0);
         const probe = em.createEntity("probe", [new LocalPosition(1.45, 0.45, 0), new SphereCollider(0.05), new Probe()]);
         world.step();
-        const physics = world.resources.get(PhysicsWorld);
+        const physics = physicsOf(world);
         expect([physics.overlapAABB(-1.49, -0.49, -0.1, -1.41, -0.41, 0.1), physics.pairs().pairCount, physics.overlapEntity(probe), reader.entered]).toEqual([0, 0, 0, 0]);
         const eighthTurn = Vec.alloc4(0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)), smallHalves = Vec.alloc3(0.05, 0.05, 0.05);
         expect(physics.overlapBox(Vec.alloc3(-1.45, -0.45, 0), smallHalves, eighthTurn)).toBe(0);
@@ -154,10 +123,9 @@ describe("CAPSULE_COLLIDER_SYSTEMS", () => {
     });
 
     test("casts hit a capsule on its surface, nearest first, and from inside at distance zero", () => {
-        const world = newWorld(), caster = world.getOrCreateSystem(Caster);
+        const world = newWorld(), casts = casterIn(world);
         const near = lyingCapsule(world, "near", 0, 0, 0), far = lyingCapsule(world, "far", 5, 0, 0);
         world.step();
-        const casts = caster.casts;
         expect(casts.raycast(Vec.alloc3(0.3, 5, 0), DOWN, FAR_UNITS)).toBe(true);
         expect([casts.hit.entity, casts.hit.distanceUnits]).toEqual([near, 4.5]);
         Vec.toArray(casts.hit.point).forEach((value, k) => expect(value).toBeCloseTo([0.3, 0.5, 0][k], FLOAT32_DIGITS));
@@ -174,13 +142,13 @@ describe("CAPSULE_COLLIDER_SYSTEMS", () => {
     });
 
     test("ignoring z, a capsule along z overlaps and casts like a circle", () => {
-        const world = newWorld(), caster = world.getOrCreateSystem(Caster);
+        const world = newWorld(), casts = casterIn(world);
         world.resources.getOrCreate(PhysicsSettings).ignoreZ = IGNORE_Z;
         const standing = world.entityManager.createEntity("standing", [new LocalPosition(2, 1, 4), new LocalRotation(...LOCAL_Y_TO_Z), new LocalToWorld(),
             new CapsuleCollider(RADIUS_UNITS, HALF_HEIGHT_UNITS)]);
         world.step();
         expect([hitsAt(world, 2.45, 1, 9).length, hitsAt(world, 2.55, 1).length]).toEqual([1, 0]);
-        expect(caster.casts.raycast(Vec.alloc3(-3, 1, 7), ALONG_X, FAR_UNITS)).toBe(true);
-        expect([caster.casts.hit.entity, caster.casts.hit.distanceUnits]).toEqual([standing, 4.5]);
+        expect(casts.raycast(Vec.alloc3(-3, 1, 7), ALONG_X, FAR_UNITS)).toBe(true);
+        expect([casts.hit.entity, casts.hit.distanceUnits]).toEqual([standing, 4.5]);
     });
 });

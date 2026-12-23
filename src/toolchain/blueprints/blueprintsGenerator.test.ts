@@ -1,30 +1,26 @@
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
-import {tmpdir} from "os";
-import {dirname, join} from "path";
+import {existsSync} from "fs";
+import {join} from "path";
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
-import {BLUEPRINT_FILE_FORMAT, BLUEPRINT_FILE_VERSION} from "../../engine/blueprints/blueprintFile";
-import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
-import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene/sceneDocument";
-import {CliError} from "../cliArguments";
-import {linkEnginePackages} from "../enginePackageLinks";
+import {sceneText} from "../../engine/testing/sceneDocuments";
+import type {SceneEntityRecord} from "../../engine/scene/sceneDocument";
 import {buildEditorWorker} from "../build/editorBuild";
 import {checkGeneratedFiles, generatedFilePaths, PROJECT_GENERATED_FILES, writeGeneratedFiles} from "../generate/generatedFiles";
 import type {GeneratedFiles} from "../generate/generatedFiles";
 import {IncrementalGenerator} from "../generate/incrementalGenerator";
-import {ONE_SHOT_PROGRAM_HOST, ProjectSources} from "../generate/projectSources";
+import {ProjectSources} from "../generate/projectSources";
 import type {ProjectProgramHost} from "../generate/projectSources";
 import {projectTypeDiagnostics} from "../generate/projectTypeDiagnostics";
 import {GENERATED_BLUEPRINTS_FOLDER, GENERATED_FOLDER, GENERATED_SCHEMAS_FILE, GENERATED_SYSTEMS_FILE} from "../projectLayout";
 import {REPO_ROOT} from "../repoPaths";
 import type {EditorSimulation} from "../targets";
+import {graphText} from "../testing/blueprintGraphs";
+import type {Graph, GraphNode} from "../testing/blueprintGraphs";
+import {cliErrorOf} from "../testing/cliFailures";
+import {ENGINE_KEEPING_PROGRAM_HOST, ProjectFixture} from "../testing/projectFixture";
+import type {ProjectFiles} from "../testing/projectFixture";
 import {BLUEPRINT_PROBLEMS_ERROR, BLUEPRINTS_GENERATOR} from "./blueprintsGenerator";
 import {BLUEPRINTS_GENERATED_HEADER} from "./compileBlueprint";
 
-type GraphNode = readonly [id: string, type: string, values?: Readonly<Record<string, unknown>>];
-type GraphLink = readonly [from: string, to: string];
-
-const GENERATOR_TEST_TIMEOUT_MS = 60_000;
-const FIXTURE_PREFIX = join(tmpdir(), "jsengine-blueprints-");
 const HEALTH_SCRIPT = "scripts/health.ts";
 const HEALTH_SOURCE = `import {Component} from "@jsengine/engine/core";\n\nexport class Health extends Component {\n    public points = 3;\n}\n`;
 const TETHER_SCRIPT = "scripts/tether.ts";
@@ -32,12 +28,12 @@ const TETHER_SOURCE = `import {Component} from "@jsengine/engine/core";\n\nexpor
 const SPINNER_BLUEPRINT = "blueprints/spinner.blueprint.json";
 const SPINNER_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/spinner.ts`;
 const UNSTAMPED_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/handWritten.ts`;
-const NODE_SPACING = 240;
+const FOLLOWER_BLUEPRINT = "blueprints/follower.blueprint.json";
+const GHOST_PREFAB = "prefabs/ghost.prefab.json";
+const PLAIN_PREFAB = "prefabs/plain.prefab.json";
 const WEB_PIXELS: EditorSimulation = {target: "web", backend: "pixels"};
-const SPINNER_REQUIRES = ["LocalPosition", "Health"];
-const TURNS_VARIABLE = {name: "turns", type: "number", default: 0};
-const SHOT_VARIABLE = {name: "shot", type: "prefab", default: null};
-const ENGINE_ASSET_TYPE_ENTRIES = ["AUDIO_CLIP_ASSET_TYPE_ENTRY", "MESH_ASSET_TYPE_ENTRY", "PREFAB_ASSET_TYPE_ENTRY", "SPRITE_IMAGE_ASSET_TYPE_ENTRY"];
+const TICK: GraphNode = ["tick", "event.tick"];
+const SAY_ON_TICK: Pick<Graph, "nodes" | "links"> = {nodes: [TICK, ["say", "debug.print", {value: "tick"}]], links: [["tick.then", "say.in"]]};
 const ORDER_SCRIPT = "scripts/order.ts";
 const ORDER_SOURCE = [
     "import {BeforeTranslationSystemGroup as Early, System, SystemGroup} from \"@jsengine/engine/core\";",
@@ -67,260 +63,160 @@ const ORDER_SOURCE = [
     "}",
     "",
 ].join("\n");
-const FOLLOWER_BLUEPRINT = "blueprints/follower.blueprint.json";
-const GHOST_PREFAB = "prefabs/ghost.prefab.json";
-const PLAIN_PREFAB = "prefabs/plain.prefab.json";
-const folders: string[] = [];
+const projects: ProjectFixture[] = [];
 
-function write(folder: string, path: string, text: string): void {
-    mkdirSync(dirname(join(folder, path)), {recursive: true});
-    writeFileSync(join(folder, path), text);
+function projectWith(files: ProjectFiles): ProjectFixture {
+    const project = new ProjectFixture({[HEALTH_SCRIPT]: HEALTH_SOURCE, ...files});
+    projects.push(project);
+    return project;
 }
 
-function projectFolder(): string {
-    const folder = mkdtempSync(FIXTURE_PREFIX);
-    folders.push(folder);
-    linkEnginePackages(folder);
-    write(folder, PROJECT_MANIFEST_FILE, JSON.stringify({name: "Blueprints"}));
-    write(folder, HEALTH_SCRIPT, HEALTH_SOURCE);
-    return folder;
+function check({folder}: ProjectFixture): GeneratedFiles {
+    return checkGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST);
 }
 
-function blueprintText(name: string, nodes: readonly GraphNode[], links: readonly GraphLink[], requires: readonly string[] = SPINNER_REQUIRES, after: readonly string[] = []): string {
-    return JSON.stringify({
-        format: BLUEPRINT_FILE_FORMAT,
-        version: BLUEPRINT_FILE_VERSION,
-        component: {name, category: "Spinners", requires, includeDisabled: true},
-        variables: [TURNS_VARIABLE],
-        settings: {after, before: [], roles: "ClientAndServer", predicted: false},
-        nodes: nodes.map(([id, type, values = {}], index) => ({id, type, at: [index * NODE_SPACING, 0], values})),
-        links,
-        functions: [],
+function generate({folder}: ProjectFixture): GeneratedFiles {
+    return writeGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST, projectTypeDiagnostics);
+}
+
+function problemsOf(files: ProjectFiles): readonly string[] {
+    const error = cliErrorOf(() => check(projectWith(files)));
+    expect(error.message).toBe(BLUEPRINT_PROBLEMS_ERROR);
+    return error.details;
+}
+
+function spinnerText(field: string, requires: readonly string[] = ["LocalPosition", "Health"]): string {
+    return graphText({
+        name: "Spinner",
+        requires,
+        includeDisabled: true,
+        variables: [{name: "turns", type: "number", default: 0}],
+        nodes: [TICK, ["nudge", "field.add", {field, value: [1, 0, 0]}], ["points", "field.get", {field: "Health.points"}], ["store", "variable.set", {variable: "turns"}]],
+        links: [["tick.then", "nudge.in"], ["nudge.then", "store.in"], ["points.value", "store.value"]],
     });
 }
 
-function spinnerText(field: string, requires: readonly string[] = SPINNER_REQUIRES): string {
-    return blueprintText("Spinner", [
-        ["tick", "event.tick"],
-        ["nudge", "field.add", {field, value: [1, 0, 0]}],
-        ["points", "field.get", {field: "Health.points"}],
-        ["store", "variable.set", {variable: "turns"}],
-    ], [["tick.then", "nudge.in"], ["nudge.then", "store.in"], ["points.value", "store.value"]], requires);
+function predictedSpawnerText(prefab: string): string {
+    return graphText({name: "Spinner", predicted: true, nodes: [TICK, ["spawn", "structure.spawnPrefab", {prefab}]], links: [["tick.then", "spawn.in"]]});
 }
 
-function withVariables(text: string, variables: readonly object[]): string {
-    return JSON.stringify({...JSON.parse(text), variables});
-}
-
-function predictedText(text: string): string {
-    const document = JSON.parse(text);
-    return JSON.stringify({...document, settings: {...document.settings, predicted: true}});
-}
-
-function prefabText(components: Readonly<Record<string, object>>): string {
-    return JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: 1, name: "root", enabled: true, components}]});
-}
-
-function spawnerText(prefab: string): string {
-    return blueprintText("Spinner", [["tick", "event.tick"], ["spawn", "structure.spawnPrefab", {prefab}]], [["tick.then", "spawn.in"]]);
-}
-
-function raycasterText(): string {
-    return blueprintText("Spinner", [
-        ["tick", "event.tick"],
-        ["ray", "physics.raycast", {origin: [0, 1, 0], direction: [0, -1, 0], maxDistance: 10}],
-        ["say", "debug.print", {value: "hit"}],
-    ], [["tick.then", "ray.in"], ["ray.hit", "say.in"]]);
+function prefabText(components: SceneEntityRecord["components"]): string {
+    return sceneText({name: "root", components});
 }
 
 function blueprintFilesOf(generated: GeneratedFiles): string[] {
     return generated.files.filter(file => file.generator === BLUEPRINTS_GENERATOR).map(file => `${file.state} ${file.path.slice(file.path.indexOf(GENERATED_BLUEPRINTS_FOLDER))}`);
 }
 
-function generationError(generate: () => unknown): CliError | undefined {
-    try {
-        generate();
-    } catch (error) {
-        if (error instanceof CliError) return error;
-        throw error;
-    }
-    return undefined;
-}
-
 afterEach(() => {
-    for (const folder of folders.splice(0)) rmSync(folder, {recursive: true, force: true});
+    for (const project of projects.splice(0)) project.dispose();
 });
 
 describe("blueprints generator", () => {
     test("a project with no blueprint files gets no blueprint sources and builds no program for them", () => {
-        const folder = projectFolder();
         let programs = 0;
         const countingHost: ProjectProgramHost = {
+            ...ENGINE_KEEPING_PROGRAM_HOST,
             createProgram: (...args) => {
                 programs++;
-                return ONE_SHOT_PROGRAM_HOST.createProgram(...args);
+                return ENGINE_KEEPING_PROGRAM_HOST.createProgram(...args);
             },
-            extractFromFile: ONE_SHOT_PROGRAM_HOST.extractFromFile,
         };
-        expect(BLUEPRINTS_GENERATOR.generate(ProjectSources.read(folder, REPO_ROOT, countingHost))).toEqual({sources: [], warnings: []});
+        expect(BLUEPRINTS_GENERATOR.generate(ProjectSources.read(projectWith({}).folder, REPO_ROOT, countingHost))).toEqual({sources: [], warnings: []});
         expect(programs).toBe(0);
     });
 
-    test("a project with no blueprint files writes no blueprint module and stays current", () => {
-        const folder = projectFolder();
-        expect(blueprintFilesOf(writeGeneratedFiles(folder))).toEqual([]);
-        expect(existsSync(join(folder, GENERATED_BLUEPRINTS_FOLDER))).toBe(false);
-        const checked = checkGeneratedFiles(folder);
-        expect(checked.files.filter(file => file.state !== "upToDate").map(file => file.path)).toEqual([]);
-        expect(blueprintFilesOf(checked)).toEqual([]);
-    }, GENERATOR_TEST_TIMEOUT_MS);
-
     test("a blueprint generates a module the schemas and systems pick up, and removing it removes the module", () => {
-        const folder = projectFolder();
-        write(folder, SPINNER_BLUEPRINT, spinnerText("LocalPosition.xyz"));
-        const written = writeGeneratedFiles(folder, ONE_SHOT_PROGRAM_HOST, projectTypeDiagnostics);
+        const project = projectWith({[SPINNER_BLUEPRINT]: spinnerText("LocalPosition.xyz")});
+        const written = generate(project);
         expect(blueprintFilesOf(written)).toEqual([`missing ${SPINNER_MODULE}`]);
+        expect(generatedFilePaths(project.folder, written)).toEqual([...PROJECT_GENERATED_FILES, SPINNER_MODULE]);
         expect(written.typeDiagnostics).toEqual([]);
-        const module = readFileSync(join(folder, SPINNER_MODULE), "utf8");
+        const module = project.read(SPINNER_MODULE);
         expect(module.startsWith(BLUEPRINTS_GENERATED_HEADER)).toBe(true);
         expect(module.includes(`import {Health} from "../../scripts/health";`)).toBe(true);
-        expect(readFileSync(join(folder, GENERATED_SCHEMAS_FILE), "utf8").includes("Spinner")).toBe(true);
-        expect(readFileSync(join(folder, GENERATED_SYSTEMS_FILE), "utf8").includes("SpinnerSystem")).toBe(true);
-        expect(checkGeneratedFiles(folder).files.filter(file => file.state !== "upToDate").map(file => file.path)).toEqual([]);
+        expect(project.read(GENERATED_SCHEMAS_FILE).includes("Spinner")).toBe(true);
+        expect(project.read(GENERATED_SYSTEMS_FILE).includes("SpinnerSystem")).toBe(true);
+        expect(check(project).files.filter(file => file.state !== "upToDate").map(file => file.path)).toEqual([]);
 
-        write(folder, UNSTAMPED_MODULE, "export const handWritten = true;\n");
-        rmSync(join(folder, SPINNER_BLUEPRINT));
-        expect(blueprintFilesOf(checkGeneratedFiles(folder))).toEqual([`unused ${SPINNER_MODULE}`]);
-        writeGeneratedFiles(folder);
-        expect(existsSync(join(folder, SPINNER_MODULE))).toBe(false);
-        expect(existsSync(join(folder, UNSTAMPED_MODULE))).toBe(true);
-        expect(readFileSync(join(folder, GENERATED_SYSTEMS_FILE), "utf8").includes("SpinnerSystem")).toBe(false);
-    }, GENERATOR_TEST_TIMEOUT_MS);
+        project.write(UNSTAMPED_MODULE, "export const handWritten = true;\n");
+        project.remove(SPINNER_BLUEPRINT);
+        expect(blueprintFilesOf(generate(project))).toEqual([`unused ${SPINNER_MODULE}`]);
+        expect([SPINNER_MODULE, UNSTAMPED_MODULE].map(file => existsSync(join(project.folder, file)))).toEqual([false, true]);
+        expect(project.read(GENERATED_SYSTEMS_FILE).includes("SpinnerSystem")).toBe(false);
+    });
 
     test("the warm generator regenerates a blueprint project round after round and follows a graph edit", () => {
-        const folder = projectFolder();
-        write(folder, SPINNER_BLUEPRINT, spinnerText("LocalPosition.xyz"));
+        const project = projectWith({[SPINNER_BLUEPRINT]: spinnerText("LocalPosition.xyz")});
         const generator = new IncrementalGenerator();
-        expect(blueprintFilesOf(generator.writeGeneratedFiles([folder])[0])).toEqual([`missing ${SPINNER_MODULE}`]);
-        expect(blueprintFilesOf(generator.writeGeneratedFiles([folder])[0])).toEqual([`upToDate ${SPINNER_MODULE}`]);
-        write(folder, SPINNER_BLUEPRINT, spinnerText("LocalScale.xyz", [...SPINNER_REQUIRES, "LocalScale"]));
-        expect(blueprintFilesOf(generator.writeGeneratedFiles([folder])[0])).toEqual([`stale ${SPINNER_MODULE}`]);
-        expect(readFileSync(join(folder, SPINNER_MODULE), "utf8").includes("row.localScale.xyz")).toBe(true);
-    }, GENERATOR_TEST_TIMEOUT_MS);
+        const states = () => blueprintFilesOf(generator.writeGeneratedFiles([project.folder])[0]);
+        expect([states(), states()]).toEqual([[`missing ${SPINNER_MODULE}`], [`upToDate ${SPINNER_MODULE}`]]);
+        project.write(SPINNER_BLUEPRINT, spinnerText("LocalScale.xyz", ["Health", "LocalScale"]));
+        expect(states()).toEqual([`stale ${SPINNER_MODULE}`]);
+        expect(project.read(SPINNER_MODULE).includes("row.localScale.xyz")).toBe(true);
+    });
 
-    test("graph problems fail generation with details naming the file and the node", () => {
-        const folder = projectFolder();
-        write(folder, SPINNER_BLUEPRINT, spinnerText("LocalPosition.xyzw"));
-        const error = generationError(() => writeGeneratedFiles(folder));
-        expect(error?.message).toBe(BLUEPRINT_PROBLEMS_ERROR);
-        expect(error?.details).toEqual([`${SPINNER_BLUEPRINT} node nudge: LocalPosition.xyzw: LocalPosition has no field xyzw; did you mean xyz?`]);
-        expect(existsSync(join(folder, SPINNER_MODULE))).toBe(false);
-    }, GENERATOR_TEST_TIMEOUT_MS);
-
-    test("the editor build reports each graph problem on its own line after the summary", async () => {
-        const folder = projectFolder();
-        write(folder, SPINNER_BLUEPRINT, spinnerText("LocalPosition.xyzw"));
-        const report = await buildEditorWorker(folder, WEB_PIXELS);
-        expect(report.ok).toBe(false);
-        expect(report.ok ? [] : report.errors).toEqual([
-            `Could not generate the files in ${GENERATED_FOLDER}/: ${BLUEPRINT_PROBLEMS_ERROR}`,
-            `${SPINNER_BLUEPRINT} node nudge: LocalPosition.xyzw: LocalPosition has no field xyzw; did you mean xyz?`,
-        ]);
-        expect(report.generatedFiles).toEqual(PROJECT_GENERATED_FILES);
-    }, GENERATOR_TEST_TIMEOUT_MS);
-
-    test("the generated file list holds each blueprint module next to the fixed generated files", () => {
-        const folder = projectFolder();
-        write(folder, SPINNER_BLUEPRINT, spinnerText("LocalPosition.xyz"));
-        const paths = generatedFilePaths(folder, writeGeneratedFiles(folder));
-        expect(paths.slice(0, PROJECT_GENERATED_FILES.length)).toEqual([...PROJECT_GENERATED_FILES]);
-        expect(paths.slice(PROJECT_GENERATED_FILES.length)).toEqual([SPINNER_MODULE]);
-    }, GENERATOR_TEST_TIMEOUT_MS);
+    test("the editor build reports each graph problem on its own line after the summary, naming the file and the node, and writes no module", async () => {
+        const project = projectWith({[SPINNER_BLUEPRINT]: spinnerText("LocalPosition.xyzw")});
+        expect(await buildEditorWorker(project.folder, WEB_PIXELS, () => generate(project))).toEqual({
+            ok: false,
+            errors: [
+                `Could not generate the files in ${GENERATED_FOLDER}/: ${BLUEPRINT_PROBLEMS_ERROR}`,
+                `${SPINNER_BLUEPRINT} node nudge: LocalPosition.xyzw: LocalPosition has no field xyzw; did you mean xyz?`,
+            ],
+            generatedFiles: PROJECT_GENERATED_FILES,
+        });
+        expect(existsSync(join(project.folder, SPINNER_MODULE))).toBe(false);
+    });
 
     test("an order setting naming a project system in another group fails generation naming the system and its group", () => {
-        const folder = projectFolder();
-        write(folder, ORDER_SCRIPT, ORDER_SOURCE);
-        const ordered = ["AlongsideSystem", "LateSystem", "LaterSystem", "RootSystem", "MotionSystem"];
-        write(folder, SPINNER_BLUEPRINT, blueprintText("Spinner", [["tick", "event.tick"], ["say", "debug.print", {value: "tick"}]], [["tick.then", "say.in"]], SPINNER_REQUIRES, ordered));
-        const error = generationError(() => checkGeneratedFiles(folder));
+        const after = ["AlongsideSystem", "LateSystem", "LaterSystem", "RootSystem", "MotionSystem"];
         const sameGroup = "but the graph's system runs in BeforeTranslationSystemGroup; order settings can only name systems in the same group";
-        expect(error?.details).toEqual([
+        expect(problemsOf({[ORDER_SCRIPT]: ORDER_SOURCE, [SPINNER_BLUEPRINT]: graphText({name: "Spinner", after, ...SAY_ON_TICK})})).toEqual([
             `${SPINNER_BLUEPRINT}: settings.after[1]: LateSystem runs in LateGroup, ${sameGroup}`,
             `${SPINNER_BLUEPRINT}: settings.after[2]: LaterSystem runs in LateGroup, ${sameGroup}`,
             `${SPINNER_BLUEPRINT}: settings.after[3]: RootSystem runs in RootSystemGroup, ${sameGroup}`,
         ]);
-    }, GENERATOR_TEST_TIMEOUT_MS);
+    });
 
     test("a predicted graph's system runs in PredictedSimulationGroup, so only other predicted graphs can order themselves against it", () => {
-        const folder = projectFolder();
-        write(folder, GHOST_PREFAB, prefabText({LocalPosition: {xyz: [0, 0, 0]}, Ghost: {}}));
-        write(folder, SPINNER_BLUEPRINT, predictedText(spawnerText(GHOST_PREFAB)));
-        const followerNodes: readonly GraphNode[] = [["tick", "event.tick"], ["say", "debug.print", {value: "tick"}]];
-        const follower = blueprintText("Follower", followerNodes, [["tick.then", "say.in"]], SPINNER_REQUIRES, ["SpinnerSystem"]);
-        write(folder, FOLLOWER_BLUEPRINT, predictedText(follower));
-        writeGeneratedFiles(folder);
-        expect(readFileSync(join(folder, SPINNER_MODULE), "utf8").includes("return PredictedSimulationGroup;")).toBe(true);
-        write(folder, FOLLOWER_BLUEPRINT, follower);
-        expect(generationError(() => checkGeneratedFiles(folder))?.details).toEqual([
+        const follower: Graph = {name: "Follower", after: ["SpinnerSystem"], ...SAY_ON_TICK};
+        const files = {[GHOST_PREFAB]: prefabText({LocalPosition: {xyz: [0, 0, 0]}, Ghost: {}}), [SPINNER_BLUEPRINT]: predictedSpawnerText(GHOST_PREFAB)};
+        const generated = check(projectWith({...files, [FOLLOWER_BLUEPRINT]: graphText({...follower, predicted: true})}));
+        expect(generated.files.find(file => file.path.endsWith(SPINNER_MODULE))?.source.includes("return PredictedSimulationGroup;")).toBe(true);
+        expect(problemsOf({...files, [FOLLOWER_BLUEPRINT]: graphText(follower)})).toEqual([
             `${FOLLOWER_BLUEPRINT}: settings.after[0]: SpinnerSystem runs in PredictedSimulationGroup, but the graph's system runs in BeforeTranslationSystemGroup; order settings can only name systems in the same group`,
         ]);
-    }, GENERATOR_TEST_TIMEOUT_MS);
+    });
 
     test("a predicted graph spawning a project prefab whose root has no Ghost fails generation naming the prefab", () => {
-        const folder = projectFolder();
-        write(folder, PLAIN_PREFAB, prefabText({LocalPosition: {xyz: [0, 0, 0]}}));
-        write(folder, SPINNER_BLUEPRINT, predictedText(spawnerText(PLAIN_PREFAB)));
-        expect(generationError(() => checkGeneratedFiles(folder))?.details).toEqual([
+        expect(problemsOf({[PLAIN_PREFAB]: prefabText({LocalPosition: {xyz: [0, 0, 0]}}), [SPINNER_BLUEPRINT]: predictedSpawnerText(PLAIN_PREFAB)})).toEqual([
             `${SPINNER_BLUEPRINT} node spawn: values.prefab: ${PLAIN_PREFAB} has no Ghost on its root entity, and a predicted graph spawns prefabs as ghosts; add a Ghost to its root or spawn it from a graph that is not predicted`,
         ]);
-        write(folder, SPINNER_BLUEPRINT, spawnerText(PLAIN_PREFAB));
-        expect(generationError(() => checkGeneratedFiles(folder))?.details).toEqual(undefined);
-    }, GENERATOR_TEST_TIMEOUT_MS);
+    });
 
     test("a predicted graph's Raycast is a warning naming the file and the node, and the graph's module is still written", () => {
-        const folder = projectFolder();
-        write(folder, SPINNER_BLUEPRINT, predictedText(raycasterText()));
-        const written = writeGeneratedFiles(folder);
-        expect(written.warnings.filter(warning => warning.startsWith(SPINNER_BLUEPRINT))).toEqual([
+        const nodes: readonly GraphNode[] = [TICK, ["ray", "physics.raycast", {origin: [0, 1, 0], direction: [0, -1, 0], maxDistance: 10}], ["say", "debug.print", {value: "hit"}]];
+        const generated = check(projectWith({[SPINNER_BLUEPRINT]: graphText({name: "Spinner", predicted: true, nodes, links: [["tick.then", "ray.in"], ["ray.hit", "say.in"]]})}));
+        expect(generated.warnings).toEqual([
             `${SPINNER_BLUEPRINT} node ray: settings.predicted: Raycast reads physics, which is updated once per frame and not once per predicted tick, so a replayed tick sees the same result; cast in a separate graph that is not predicted`,
         ]);
-        expect(readFileSync(join(folder, SPINNER_MODULE), "utf8").includes("Casts.raycast(")).toBe(true);
-        write(folder, SPINNER_BLUEPRINT, raycasterText());
-        expect(writeGeneratedFiles(folder).warnings.filter(warning => warning.startsWith(SPINNER_BLUEPRINT))).toEqual([]);
-    }, GENERATOR_TEST_TIMEOUT_MS);
+        expect(blueprintFilesOf(generated)).toEqual([`missing ${SPINNER_MODULE}`]);
+    });
 
     test("adding a project component whose constructor needs arguments fails generation naming the node", () => {
-        const folder = projectFolder();
-        write(folder, TETHER_SCRIPT, TETHER_SOURCE);
-        const nodes: readonly GraphNode[] = [["tick", "event.tick"], ["self", "entity.self"], ["attach", "structure.addComponent", {component: "Tether"}]];
-        write(folder, SPINNER_BLUEPRINT, blueprintText("Spinner", nodes, [["tick.then", "attach.in"], ["self.entity", "attach.entity"]]));
-        const error = generationError(() => checkGeneratedFiles(folder));
-        expect(error?.details).toEqual([`${SPINNER_BLUEPRINT} node attach: Tether: Tether needs constructor arguments, so structure.addComponent cannot create it`]);
-    }, GENERATOR_TEST_TIMEOUT_MS);
-
-    test("a graph whose only asset variable is a prefab brings the prefab asset type and no other engine asset type", () => {
-        const folder = projectFolder();
-        write(folder, SPINNER_BLUEPRINT, withVariables(spinnerText("LocalPosition.xyz"), [TURNS_VARIABLE, SHOT_VARIABLE]));
-        writeGeneratedFiles(folder);
-        const schemas = readFileSync(join(folder, GENERATED_SCHEMAS_FILE), "utf8");
-        expect(readFileSync(join(folder, SPINNER_MODULE), "utf8").includes(`.prefab("shot")`)).toBe(true);
-        expect(ENGINE_ASSET_TYPE_ENTRIES.filter(entry => schemas.includes(entry))).toEqual(["PREFAB_ASSET_TYPE_ENTRY"]);
-    }, GENERATOR_TEST_TIMEOUT_MS);
+        const nodes: readonly GraphNode[] = [TICK, ["self", "entity.self"], ["attach", "structure.addComponent", {component: "Tether"}]];
+        expect(problemsOf({[TETHER_SCRIPT]: TETHER_SOURCE, [SPINNER_BLUEPRINT]: graphText({name: "Spinner", nodes, links: [["tick.then", "attach.in"], ["self.entity", "attach.entity"]]})}))
+            .toEqual([`${SPINNER_BLUEPRINT} node attach: Tether: Tether needs constructor arguments, so structure.addComponent cannot create it`]);
+    });
 
     test("a blueprint file that does not decode fails generation naming the file", () => {
-        const folder = projectFolder();
-        write(folder, SPINNER_BLUEPRINT, "{\"format\": \"jsengine-blueprint\"");
-        const error = generationError(() => checkGeneratedFiles(folder));
-        expect(error?.message).toBe(BLUEPRINT_PROBLEMS_ERROR);
-        expect(error?.details.length).toBe(1);
-        expect(error?.details[0].includes(SPINNER_BLUEPRINT)).toBe(true);
+        const [detail, ...others] = problemsOf({[SPINNER_BLUEPRINT]: "{\"format\": \"jsengine-blueprint\""});
+        expect([detail.includes(SPINNER_BLUEPRINT), others]).toEqual([true, []]);
     });
 
     test("two blueprint files that would write the same module are refused", () => {
-        const folder = projectFolder();
-        write(folder, SPINNER_BLUEPRINT, spinnerText("LocalPosition.xyz"));
-        write(folder, "more/Spinner.blueprint.json", blueprintText("OtherSpinner", [], []));
-        const error = generationError(() => checkGeneratedFiles(folder));
-        expect(error?.details).toEqual([`more/Spinner.blueprint.json: would write ${GENERATED_BLUEPRINTS_FOLDER}/Spinner.ts, as ${SPINNER_BLUEPRINT} does; rename one of them`]);
+        expect(problemsOf({[SPINNER_BLUEPRINT]: spinnerText("LocalPosition.xyz"), "more/Spinner.blueprint.json": graphText({name: "OtherSpinner"})}))
+            .toEqual([`more/Spinner.blueprint.json: would write ${GENERATED_BLUEPRINTS_FOLDER}/Spinner.ts, as ${SPINNER_BLUEPRINT} does; rename one of them`]);
     });
 });

@@ -1,7 +1,6 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import {NetworkCloseReason} from "../../engine/network/networkCloseReason";
 import {PERFECT_NETWORK_CONDITIONS} from "../../engine/network/networkConditions";
-import type {NetworkConditions} from "../../engine/network/networkConditions";
 import type {NetworkListener, NetworkTransportConnection, NetworkTransportHandlers} from "../../engine/network/networkTransport";
 import {MESSAGE_PORT_SERVER_URL, MessagePortClientTransport} from "./messagePortClientTransport";
 import {MessagePortServerTransport} from "./messagePortServerTransport";
@@ -12,7 +11,6 @@ const POLL_INTERVAL_MS = 1;
 const LATENCY_MS = 40;
 const JITTER_MS = 25;
 const RETRANSMIT_DELAY_MS = 60;
-const SETTLE_MS = 30;
 const QUICK_DELIVERY_MS = 25;
 const ORDERED_MESSAGES = 30;
 const NO_JITTER_DRAW = 0;
@@ -21,8 +19,6 @@ const LOST_DRAW = 0;
 const DELIVERED_DRAW = 0.99;
 const HALF_LOSS = 0.5;
 const CLOCK_SLACK_MS = 1;
-const FIRST_VALUE = 7;
-const OVERWRITTEN_VALUE = 9;
 
 interface Recorded {
     readonly handlers: NetworkTransportHandlers;
@@ -79,10 +75,6 @@ async function until(condition: () => boolean, what: string): Promise<void> {
     }
 }
 
-function sleep(ms: number): Promise<void> {
-    return new Promise(done => setTimeout(done, ms));
-}
-
 interface AcceptedConnection {
     readonly connection: NetworkTransportConnection;
     readonly recorded: Recorded;
@@ -103,12 +95,12 @@ interface ConnectedPair {
     readonly serverEvents: Recorded;
 }
 
-function rig(conditions: NetworkConditions = PERFECT_NETWORK_CONDITIONS): Rig {
+function rig(): Rig {
     const channel = new MessageChannel();
     const random = new ScriptedRandom();
     const server = new MessagePortServerTransport();
     server.addPort(channel.port1);
-    const client = new MessagePortClientTransport(channel.port2, {conditions, random});
+    const client = new MessagePortClientTransport(channel.port2, {random});
     const built: Rig = {client, server, random, accepted: [], listener: undefined};
     disposables.push(() => {
         built.listener?.close();
@@ -119,12 +111,14 @@ function rig(conditions: NetworkConditions = PERFECT_NETWORK_CONDITIONS): Rig {
     return built;
 }
 
-function listen(built: Rig): void {
+function listening(): Rig {
+    const built = rig();
     built.listener = built.server.listen(ANY_PORT, connection => {
         const recorded = recorder();
         built.accepted.push({connection, recorded});
         return recorded.handlers;
     });
+    return built;
 }
 
 async function connected(built: Rig): Promise<ConnectedPair> {
@@ -142,78 +136,34 @@ function byte(value: number): Uint8Array {
 }
 
 describe("MessagePortClientTransport and MessagePortServerTransport", () => {
-    test("a client connects over its port and messages arrive once and in order both ways", async () => {
-        const built = rig();
-        listen(built);
-        const {client, clientEvents, server, serverEvents} = await connected(built);
+    test("a client connects over its port and messages arrive once and in order both ways, as copies of the sender's buffer", async () => {
+        const {client, clientEvents, server, serverEvents} = await connected(listening()), message = byte(0);
         for (let value = 0; value < ORDERED_MESSAGES; value++) {
-            client.send(byte(value));
-            server.send(byte(value));
+            message[0] = value;
+            client.send(message);
+            server.send(message);
         }
         await until(() => serverEvents.received.length === ORDERED_MESSAGES && clientEvents.received.length === ORDERED_MESSAGES, "every message");
         const expected = Array.from({length: ORDERED_MESSAGES}, (_, value) => value);
-        expect(serverEvents.received).toEqual(expected);
-        expect(clientEvents.received).toEqual(expected);
+        expect([serverEvents.received, clientEvents.received]).toEqual([expected, expected]);
     });
 
-    test("the sender keeps its buffer: the transport sends a copy", async () => {
-        const built = rig();
-        listen(built);
-        const {client, serverEvents} = await connected(built);
-        const message = byte(FIRST_VALUE);
-        client.send(message);
-        message[0] = OVERWRITTEN_VALUE;
-        await until(() => serverEvents.received.length === 1, "the message");
-        expect(serverEvents.received).toEqual([FIRST_VALUE]);
-        expect(message.byteLength).toBe(1);
-    });
-
-    test("one-way latency delays messages in both directions", async () => {
-        const built = rig();
-        listen(built);
-        const {client, clientEvents, server, serverEvents} = await connected(built);
-        built.client.conditions = {...PERFECT_NETWORK_CONDITIONS, oneWayLatencyMs: LATENCY_MS};
+    test("latency, jitter and the retransmit of a lost message delay both directions, and hold back everything sent after", async () => {
+        const built = listening(), {client, clientEvents, server, serverEvents} = await connected(built);
+        built.client.conditions = {oneWayLatencyMs: LATENCY_MS, jitterMs: JITTER_MS, lossFraction: HALF_LOSS, retransmitDelayMs: RETRANSMIT_DELAY_MS};
+        built.random.draws = [FULL_JITTER_DRAW, LOST_DRAW, NO_JITTER_DRAW, DELIVERED_DRAW];
         const sentMs = performance.now();
         client.send(byte(1));
-        server.send(byte(2));
-        await until(() => serverEvents.received.length === 1 && clientEvents.received.length === 1, "both messages");
-        expect(serverEvents.receivedAtMs[0] - sentMs).toBeGreaterThan(LATENCY_MS - CLOCK_SLACK_MS);
+        client.send(byte(2));
+        server.send(byte(3));
+        await until(() => serverEvents.received.length === 2 && clientEvents.received.length === 1, "every message");
+        expect([serverEvents.received, clientEvents.received]).toEqual([[1, 2], [3]]);
+        for (const receivedAtMs of serverEvents.receivedAtMs) expect(receivedAtMs - sentMs).toBeGreaterThan(LATENCY_MS + JITTER_MS + RETRANSMIT_DELAY_MS - CLOCK_SLACK_MS);
         expect(clientEvents.receivedAtMs[0] - sentMs).toBeGreaterThan(LATENCY_MS - CLOCK_SLACK_MS);
     });
 
-    test("jitter adds up to its range to a message and never lets a later one overtake it", async () => {
-        const built = rig();
-        listen(built);
-        const {client, serverEvents} = await connected(built);
-        built.client.conditions = {...PERFECT_NETWORK_CONDITIONS, oneWayLatencyMs: LATENCY_MS, jitterMs: JITTER_MS};
-        built.random.draws = [FULL_JITTER_DRAW, DELIVERED_DRAW, NO_JITTER_DRAW, DELIVERED_DRAW];
-        const sentMs = performance.now();
-        client.send(byte(1));
-        client.send(byte(2));
-        await until(() => serverEvents.received.length === 2, "both messages");
-        expect(serverEvents.received).toEqual([1, 2]);
-        expect(serverEvents.receivedAtMs[0] - sentMs).toBeGreaterThan(LATENCY_MS + JITTER_MS - CLOCK_SLACK_MS);
-        expect(serverEvents.receivedAtMs[1] >= serverEvents.receivedAtMs[0]).toBe(true);
-    });
-
-    test("a lost message arrives after the retransmit delay and holds back everything sent after it", async () => {
-        const built = rig();
-        listen(built);
-        const {client, serverEvents} = await connected(built);
-        built.client.conditions = {oneWayLatencyMs: 0, jitterMs: 0, lossFraction: HALF_LOSS, retransmitDelayMs: RETRANSMIT_DELAY_MS};
-        built.random.draws = [NO_JITTER_DRAW, LOST_DRAW, NO_JITTER_DRAW, DELIVERED_DRAW];
-        const sentMs = performance.now();
-        client.send(byte(1));
-        client.send(byte(2));
-        await until(() => serverEvents.received.length === 2, "both messages");
-        expect(serverEvents.received).toEqual([1, 2]);
-        expect(serverEvents.receivedAtMs[0] - sentMs).toBeGreaterThan(RETRANSMIT_DELAY_MS - CLOCK_SLACK_MS);
-        expect(serverEvents.receivedAtMs[1] - sentMs).toBeGreaterThan(RETRANSMIT_DELAY_MS - CLOCK_SLACK_MS);
-    });
-
     test("changed conditions apply to the next message while queued ones keep their order", async () => {
-        const built = rig();
-        listen(built);
+        const built = listening();
         const {client, serverEvents} = await connected(built);
         built.client.conditions = {...PERFECT_NETWORK_CONDITIONS, oneWayLatencyMs: RETRANSMIT_DELAY_MS};
         const sentMs = performance.now();
@@ -230,8 +180,7 @@ describe("MessagePortClientTransport and MessagePortServerTransport", () => {
     });
 
     test("closing either end tells the other end the peer closed", async () => {
-        const built = rig();
-        listen(built);
+        const built = listening();
         const first = await connected(built);
         first.client.close();
         await until(() => first.serverEvents.closeReason !== undefined, "the server to see the close");
@@ -245,8 +194,7 @@ describe("MessagePortClientTransport and MessagePortServerTransport", () => {
     });
 
     test("closing the listener closes its connections locally and the client sees the peer close", async () => {
-        const built = rig();
-        listen(built);
+        const built = listening();
         const {clientEvents, serverEvents} = await connected(built);
         built.listener!.close();
         expect(serverEvents.closeReason).toBe(NetworkCloseReason.ClosedLocally);
@@ -265,8 +213,7 @@ describe("MessagePortClientTransport and MessagePortServerTransport", () => {
     });
 
     test("a URL other than the message-port server is refused at once", () => {
-        const built = rig();
-        listen(built);
+        const built = listening();
         const events = recorder();
         built.client.connect("ws://localhost:7777", events.handlers);
         expect(events.closeReason).toBe(NetworkCloseReason.Refused);
@@ -274,19 +221,17 @@ describe("MessagePortClientTransport and MessagePortServerTransport", () => {
     });
 
     test("one port carries one connection at a time and reconnects after a close", async () => {
-        const built = rig();
-        listen(built);
-        const {client} = await connected(built);
+        const built = listening();
+        const {client, serverEvents} = await connected(built);
         expect(() => built.client.connect(MESSAGE_PORT_SERVER_URL, recorder().handlers)).toThrow("one connection at a time");
         client.close();
-        await sleep(SETTLE_MS);
+        await until(() => serverEvents.closeReason !== undefined, "the server to see the close");
         await connected(built);
         expect(built.accepted.length).toBe(2);
     });
 
     test("listening twice without closing throws", () => {
-        const built = rig();
-        listen(built);
+        const built = listening();
         expect(() => built.server.listen(ANY_PORT, () => recorder().handlers)).toThrow("already listens");
     });
 });

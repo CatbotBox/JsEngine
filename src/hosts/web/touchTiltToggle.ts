@@ -64,10 +64,6 @@ export class TouchTiltToggle<E extends TouchOverlayElement> {
         this.element = element;
     }
 
-    public get on(): boolean {
-        return this.active;
-    }
-
     public recalibrate(): void {
         this.calibration.reset();
     }

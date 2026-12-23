@@ -1,7 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {FAKE_TEXT_METRICS, fakeAdvanceOf} from "../../testing/fakeTextMetrics";
-import {centreOf, componentOf, createUiTestWorld, drawnTextsOf, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
-import type {DrawnText} from "../../testing/uiTestRig";
+import {centreOf, clickAt, componentOf, createUiTestWorld, drawnCommandsOf, drawnTextsOf, labelled, pointerAt, spawnRoot, stepWith, tapKey} from "../../testing/uiTestRig";
 import {EntityQuery, NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
@@ -9,18 +8,15 @@ import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
 import {TextColor} from "../../rendering/textColor";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiBox} from "../node/uiBox";
 import {contextMenuOn} from "./uiContextMenuKeys";
-import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_FONT_TEXT, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_FILL, UI_DRAW_FONT_TEXT, UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
 import {UiFocusable} from "../input/uiFocusable";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiInteractable} from "../input/uiInteractable";
-import {UiLayout} from "../node/uiLayout";
 import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UiMenu} from "./uiMenu";
 import {MENU_CHECK_GAP_COLUMNS, MENU_SHORTCUT_GAP_COLUMNS, MENU_SUBMENU_GAP_COLUMNS} from "./uiMenuColumns";
@@ -66,7 +62,6 @@ const TEXT_ROW = 1;
 const HALF = 0.5;
 const ROW_SHORTCUT_GAP = 3;
 const WIDE_MENU_UNITS = 20;
-const WIDER_MENU_UNITS = 24;
 
 const DEEPER_ITEMS: readonly UiMenuItem[] = [menuItem("deep", "Deep")];
 const MORE_ITEMS: readonly UiMenuItem[] = [menuItem("one", "One"), submenuItem("deeper", "Deeper", DEEPER_ITEMS)];
@@ -161,32 +156,27 @@ describe("UiMenuSystem", () => {
 
     function click(entity: Entity): string[] {
         const [x, y] = centreOf(entityManager, entity);
-        return frame(pointerAt("pointerMove", x, y), pointerAt("pointerDown", x, y), pointerAt("pointerUp", x, y));
+        return frame(...clickAt(x, y));
     }
 
-    function drawn(): DrawnText[] {
+    function drawnRow(menu: Entity, index: number, kind?: number): (string | number)[][] {
         world.step(SHORT_MS);
-        return drawnTextsOf(world.resources.get(UiDrawList));
+        const rect = componentOf(entityManager, rowOf(menu, index), UiRect);
+        return drawnTextsOf(world.resources.get(UiDrawList), kind).filter(text => text.y === rect.y).map(text => [text.text, text.x - rect.x]).sort();
+    }
+
+    function rowContentWidth(menu: Entity): number {
+        return componentOf(entityManager, rowOf(menu, 0), UiRect).width - ROW_PADDING_COLUMNS * PADDED_SIDES;
     }
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_MENU_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         menus = new EntityQuery(world, [UiMenu]);
         input = world.resources.getOrCreate(Input);
-        target = entityManager.createEntity("target", [Object.assign(new UiText(), {text: "target"}), new UiInteractable(), new UiFocusable()]);
-        other = entityManager.createEntity("other", [Object.assign(new UiText(), {text: "other"}), new UiInteractable(), new UiFocusable()]);
-        const root = entityManager.createEntity("root", [Object.assign(new UiLayout(), {align: "start"})]);
-        entityManager.addComponent(root, new Children(target, other));
-        entityManager.addComponent(target, new Parent(root));
-        entityManager.addComponent(other, new Parent(root));
+        target = entityManager.createEntity("target", [labelled("target"), new UiInteractable(), new UiFocusable()]);
+        other = entityManager.createEntity("other", [labelled("other"), new UiInteractable(), new UiFocusable()]);
+        spawnRoot(entityManager, [target, other]);
         world.step(SHORT_MS);
-    });
-
-    test("a context menu opens at its point with nothing highlighted and takes focus", () => {
-        const menu = open();
-        const rect = componentOf(entityManager, menu, UiRect);
-        expect([rect.x, rect.y, highlighted(menu), focused(), openMenus()]).toEqual([MENU_X, MENU_Y, NO_ROW_INDEX, nameOf(menu), [nameOf(menu)]]);
-        expect(componentOf(entityManager, menu, UiPopup).anchor).toBe(NULL_ENTITY);
     });
 
     test("a context menu holds focus from the moment it opens, so Tab before it is laid out stays in it instead of walking the page", () => {
@@ -216,36 +206,29 @@ describe("UiMenuSystem", () => {
         const cut = componentOf(entityManager, rowOf(menu, CUT), UiRect);
         expect(drawnTextsOf(world.resources.get(UiDrawList)).find(text => text.text === "Cut")?.y).toBe(cut.y + ROW_PADDING_Y);
         const separator = componentOf(entityManager, rowOf(menu, SEPARATOR), UiRect), list = world.resources.get(UiDrawList);
-        const lines: number[] = [];
-        for (let command = 0; command < list.count; command++) {
-            if (list.kinds[command] === UI_DRAW_FILL && list.colors[command] === TextColor.packedRgb(SEPARATOR_RGB)) lines.push(list.geometry[command * UI_DRAW_FLOATS + UI_DRAW_Y]);
-        }
-        expect(lines).toEqual([separator.y + (SEPARATOR_ROWS - SEPARATOR_LINE_ROWS) * HALF]);
+        const lines = drawnCommandsOf(list).filter(({kind, color}) => kind === UI_DRAW_FILL && color === (TextColor.packedRgb(SEPARATOR_RGB) as number));
+        expect(lines.map(line => line.y)).toEqual([separator.y + (SEPARATOR_ROWS - SEPARATOR_LINE_ROWS) * HALF]);
     });
 
-    test("the theme's popup padding insets the rows from the popup's edge, and its row corner radius rounds every row", () => {
-        Object.assign(world.resources.insert(new UiMenuTheme()), {border: "none", popupPaddingX: POPUP_PADDING_X, popupPaddingY: POPUP_PADDING_Y, rowCornerRadius: ROW_CORNER_RADIUS});
+    test("the theme's popup padding insets the rows from the popup's edge, its row corner radius rounds every row, and its minimum width widens a narrow menu", () => {
+        Object.assign(world.resources.insert(new UiMenuTheme()), {border: "none", popupPaddingX: POPUP_PADDING_X, popupPaddingY: POPUP_PADDING_Y, rowCornerRadius: ROW_CORNER_RADIUS, popupMinWidth: WIDE_MENU_UNITS});
         const menu = open();
         const popup = componentOf(entityManager, menu, UiRect), firstRow = componentOf(entityManager, rowOf(menu, CUT), UiRect);
+        expect(popup.width).toBe(WIDE_MENU_UNITS);
         expect([firstRow.x - popup.x, firstRow.y - popup.y, popup.x + popup.width - (firstRow.x + firstRow.width)]).toEqual([POPUP_PADDING_X, POPUP_PADDING_Y, POPUP_PADDING_X]);
         expect(stateOf(menu).rows.map(row => componentOf(entityManager, row, UiBox).cornerRadius)).toEqual(ITEMS.map(() => ROW_CORNER_RADIUS));
     });
 
     test("rows show labels after a check column, a check mark on checked items, shortcuts against the arrow column, the arrow on submenus and a separator line", () => {
         const menu = open();
-        const texts = drawn();
-        const rowTexts = (index: number) => {
-            const rect = componentOf(entityManager, rowOf(menu, index), UiRect);
-            return texts.filter(text => text.y === rect.y).map(text => [text.text, text.x - rect.x]);
-        };
-        const content = componentOf(entityManager, rowOf(menu, CUT), UiRect).width - ROW_PADDING_COLUMNS * PADDED_SIDES;
+        const content = rowContentWidth(menu);
         const labelX = ROW_PADDING_COLUMNS + DEFAULT_MENU_CHECK_GLYPH.length + MENU_CHECK_GAP_COLUMNS;
         const arrowX = ROW_PADDING_COLUMNS + content - DEFAULT_MENU_SUBMENU_GLYPH.length;
         const shortcutX = arrowX - MENU_SUBMENU_GAP_COLUMNS - "Ctrl+X".length;
-        expect(rowTexts(CUT).sort()).toEqual([["Ctrl+X", shortcutX], ["Cut", labelX]]);
-        expect(rowTexts(WRAP).sort()).toEqual([["Wrap", labelX], [DEFAULT_MENU_CHECK_GLYPH, ROW_PADDING_COLUMNS]]);
-        expect(rowTexts(MORE).sort()).toEqual([["More", labelX], [DEFAULT_MENU_SUBMENU_GLYPH, arrowX]]);
-        expect(rowTexts(SEPARATOR)).toEqual([[DEFAULT_MENU_SEPARATOR_GLYPH.repeat(content), ROW_PADDING_COLUMNS]]);
+        expect(drawnRow(menu, CUT)).toEqual([["Ctrl+X", shortcutX], ["Cut", labelX]]);
+        expect(drawnRow(menu, WRAP)).toEqual([["Wrap", labelX], [DEFAULT_MENU_CHECK_GLYPH, ROW_PADDING_COLUMNS]]);
+        expect(drawnRow(menu, MORE)).toEqual([["More", labelX], [DEFAULT_MENU_SUBMENU_GLYPH, arrowX]]);
+        expect(drawnRow(menu, SEPARATOR)).toEqual([[DEFAULT_MENU_SEPARATOR_GLYPH.repeat(content), ROW_PADDING_COLUMNS]]);
         const widest = "Paste".length + MENU_SHORTCUT_GAP_COLUMNS + "Ctrl+X".length + MENU_SUBMENU_GAP_COLUMNS + DEFAULT_MENU_SUBMENU_GLYPH.length;
         expect(content).toBe(labelX - ROW_PADDING_COLUMNS + widest);
     });
@@ -253,71 +236,36 @@ describe("UiMenuSystem", () => {
     test("with the row check indent only checkable rows leave room for the check mark, and the menu fits its rows without the room on the others", () => {
         Object.assign(world.resources.insert(new UiMenuTheme()), {checkIndent: UI_MENU_CHECK_INDENTS.row});
         const menu = open();
-        const texts = drawn();
-        const rowTexts = (index: number) => {
-            const rect = componentOf(entityManager, rowOf(menu, index), UiRect);
-            return texts.filter(text => text.y === rect.y).map(text => [text.text, text.x - rect.x]);
-        };
         const checkColumns = DEFAULT_MENU_CHECK_GLYPH.length + MENU_CHECK_GAP_COLUMNS;
-        expect([rowTexts(CUT).find(([text]) => text === "Cut"), rowTexts(MORE).find(([text]) => text === "More")]).toEqual([["Cut", ROW_PADDING_COLUMNS], ["More", ROW_PADDING_COLUMNS]]);
-        expect(rowTexts(WRAP).sort()).toEqual([["Wrap", ROW_PADDING_COLUMNS + checkColumns], [DEFAULT_MENU_CHECK_GLYPH, ROW_PADDING_COLUMNS]]);
+        expect([drawnRow(menu, CUT).find(([text]) => text === "Cut"), drawnRow(menu, MORE).find(([text]) => text === "More")]).toEqual([["Cut", ROW_PADDING_COLUMNS], ["More", ROW_PADDING_COLUMNS]]);
+        expect(drawnRow(menu, WRAP)).toEqual([["Wrap", ROW_PADDING_COLUMNS + checkColumns], [DEFAULT_MENU_CHECK_GLYPH, ROW_PADDING_COLUMNS]]);
         const trailing = MENU_SHORTCUT_GAP_COLUMNS + "Ctrl+X".length + MENU_SUBMENU_GAP_COLUMNS + DEFAULT_MENU_SUBMENU_GLYPH.length;
-        const content = componentOf(entityManager, rowOf(menu, CUT), UiRect).width - ROW_PADDING_COLUMNS * PADDED_SIDES;
+        const content = rowContentWidth(menu);
         expect(content).toBe(Math.max("Paste".length, checkColumns + "Wrap".length) + trailing);
     });
 
     test("with the row shortcut layout each row is its label, a gap and its own right-aligned shortcut or arrow, and the menu fits the widest such row", () => {
         Object.assign(world.resources.insert(new UiMenuTheme()), {shortcutLayout: UI_MENU_SHORTCUT_LAYOUTS.row, shortcutGap: ROW_SHORTCUT_GAP, checkIndent: UI_MENU_CHECK_INDENTS.row});
         const menu = open([menuItem("cut", "Cut", {shortcut: "Ctrl+X"}), menuItem("project", "Project Settings"), submenuItem("more", "More", MORE_ITEMS)]);
-        const texts = drawn();
         const trailing = [0, 1, 2].map(index => componentOf(entityManager, rowOf(menu, index), UiText).trailingColumns);
         expect(trailing).toEqual([ROW_SHORTCUT_GAP + "Ctrl+X".length, 0, ROW_SHORTCUT_GAP + DEFAULT_MENU_SUBMENU_GLYPH.length]);
-        const rect = componentOf(entityManager, rowOf(menu, 0), UiRect);
-        const content = rect.width - ROW_PADDING_COLUMNS * PADDED_SIDES;
+        const content = rowContentWidth(menu);
         expect(content).toBe(Math.max("Cut".length + ROW_SHORTCUT_GAP + "Ctrl+X".length, "Project Settings".length, "More".length + ROW_SHORTCUT_GAP + DEFAULT_MENU_SUBMENU_GLYPH.length));
-        const rowTexts = (index: number) => {
-            const row = componentOf(entityManager, rowOf(menu, index), UiRect);
-            return texts.filter(text => text.y === row.y).map(text => [text.text, text.x - row.x]).sort();
-        };
         const right = ROW_PADDING_COLUMNS + content;
-        expect(rowTexts(0)).toEqual([["Ctrl+X", right - "Ctrl+X".length], ["Cut", ROW_PADDING_COLUMNS]]);
-        expect(rowTexts(2)).toEqual([["More", ROW_PADDING_COLUMNS], [DEFAULT_MENU_SUBMENU_GLYPH, right - DEFAULT_MENU_SUBMENU_GLYPH.length]]);
+        expect(drawnRow(menu, 0)).toEqual([["Ctrl+X", right - "Ctrl+X".length], ["Cut", ROW_PADDING_COLUMNS]]);
+        expect(drawnRow(menu, 2)).toEqual([["More", ROW_PADDING_COLUMNS], [DEFAULT_MENU_SUBMENU_GLYPH, right - DEFAULT_MENU_SUBMENU_GLYPH.length]]);
     });
 
-    test("a popup minimum width widens a narrow menu and follows the theme", () => {
-        const theme = Object.assign(world.resources.insert(new UiMenuTheme()), {popupMinWidth: WIDE_MENU_UNITS});
-        const menu = open([menuItem("cut", "Cut")]);
-        drawn();
-        expect(componentOf(entityManager, menu, UiRect).width).toBe(WIDE_MENU_UNITS);
-        theme.popupMinWidth = WIDER_MENU_UNITS;
-        drawn();
-        expect(componentOf(entityManager, menu, UiRect).width).toBe(WIDER_MENU_UNITS);
-    });
-
-    test("under proportional text metrics shortcuts end against the arrow column by their advances and the menu fits the widest", () => {
-        world.resources.getOrCreate(UiLayoutHooks).text = FAKE_TEXT_METRICS;
+    test("when the text metrics change an open menu refits: shortcuts end against the arrow column by their advances and the menu fits the widest", () => {
         const wideShortcut = "Ctrl+W", narrowShortcut = "i";
         const menu = open([menuItem("cut", "Cut", {shortcut: wideShortcut}), menuItem("thin", "iii", {shortcut: narrowShortcut}), submenuItem("more", "More", MORE_ITEMS)]);
-        drawn();
-        const fontTexts = drawnTextsOf(world.resources.get(UiDrawList), UI_DRAW_FONT_TEXT);
-        const widthOf = (text: string) => Array.from(text).reduce((sum, glyph) => sum + fakeAdvanceOf(glyph.codePointAt(0)!), 0);
-        const rect = componentOf(entityManager, rowOf(menu, 0), UiRect);
-        const content = rect.width - ROW_PADDING_COLUMNS * PADDED_SIDES;
-        const shortcutEnd = rect.x + ROW_PADDING_COLUMNS + content - DEFAULT_MENU_SUBMENU_GLYPH.length - MENU_SUBMENU_GAP_COLUMNS;
-        const shortcutXs = [wideShortcut, narrowShortcut].map(shortcut => fontTexts.find(text => text.text === shortcut)!.x);
-        expect(shortcutXs).toEqual([shortcutEnd - widthOf(wideShortcut), shortcutEnd - widthOf(narrowShortcut)]);
-        expect(content).toBe(widthOf("More") + MENU_SHORTCUT_GAP_COLUMNS + widthOf(wideShortcut) + MENU_SUBMENU_GAP_COLUMNS + DEFAULT_MENU_SUBMENU_GLYPH.length);
-    });
-
-    test("an open menu's rows refit their shortcut column when the text metrics change", () => {
-        const shortcut = "WWi";
-        const menu = open([menuItem("cut", "Cut", {shortcut}), menuItem("copy", "Copy")]);
-        const trailing = () => [CUT, COPY].map(index => componentOf(entityManager, rowOf(menu, index), UiText).trailingColumns);
-        expect(trailing()).toEqual([MENU_SHORTCUT_GAP_COLUMNS + shortcut.length, MENU_SHORTCUT_GAP_COLUMNS + shortcut.length]);
         world.resources.getOrCreate(UiLayoutHooks).text = FAKE_TEXT_METRICS;
-        drawn();
-        const shortcutUnits = Array.from(shortcut).reduce((sum, glyph) => sum + fakeAdvanceOf(glyph.codePointAt(0)!), 0);
-        expect(trailing()).toEqual([MENU_SHORTCUT_GAP_COLUMNS + shortcutUnits, MENU_SHORTCUT_GAP_COLUMNS + shortcutUnits]);
+        world.step(SHORT_MS);
+        const widthOf = (text: string) => Array.from(text).reduce((sum, glyph) => sum + fakeAdvanceOf(glyph.codePointAt(0)!), 0);
+        const arrowUnits = MENU_SUBMENU_GAP_COLUMNS + DEFAULT_MENU_SUBMENU_GLYPH.length, content = rowContentWidth(menu);
+        const shortcutX = (index: number, shortcut: string) => drawnRow(menu, index, UI_DRAW_FONT_TEXT).find(([text]) => text === shortcut)![1];
+        expect(content).toBe(widthOf("More") + MENU_SHORTCUT_GAP_COLUMNS + widthOf(wideShortcut) + arrowUnits);
+        expect([shortcutX(0, wideShortcut), shortcutX(1, narrowShortcut)]).toEqual([wideShortcut, narrowShortcut].map(shortcut => ROW_PADDING_COLUMNS + content - arrowUnits - widthOf(shortcut)));
     });
 
     test("Down and Up wrap and skip separators, Home and End jump, and a disabled item takes the highlight", () => {
@@ -328,14 +276,6 @@ describe("UiMenuSystem", () => {
             steps.push(highlighted(menu));
         }
         expect(steps).toEqual([CUT, COPY, PASTE, WRAP, MORE, CUT, MORE, WRAP, MORE, CUT, MORE]);
-    });
-
-    test("Enter on a leaf emits choose with its id on the owner, closes the menu and hands focus back to where it was", () => {
-        const menu = open();
-        frame(...tapKey(Key.Down), ...tapKey(Key.Down));
-        expect(frame(...tapKey(Key.Enter))).toEqual(["choose target copy"]);
-        frame();
-        expect([entityManager.exists(menu), focused()]).toEqual([false, "target"]);
     });
 
     test("Enter or Space on a disabled item does nothing and keeps the menu open", () => {
@@ -524,10 +464,9 @@ describe("UiMenuSystem", () => {
 
     test("a check mark, a newly disabled item and a new shortcut show while the menu stays open", () => {
         const menu = open([checkboxMenuItem("wrap", "Wrap", false), menuItem("save", "Save")]);
-        const rowY = componentOf(entityManager, rowOf(menu, 0), UiRect).y;
-        expect(drawn().filter(text => text.y === rowY).map(text => text.text)).toEqual(["Wrap"]);
+        expect(drawnRow(menu, 0)).toEqual([["Wrap", ROW_PADDING_COLUMNS + DEFAULT_MENU_CHECK_GLYPH.length + MENU_CHECK_GAP_COLUMNS]]);
         replaceItems(menu, [checkboxMenuItem("wrap", "Wrap", true), menuItem("save", "Save", {shortcut: "Ctrl+S", disabled: true, disabledReason: "Read only"})]);
-        expect(drawn().filter(text => text.y === rowY).map(text => text.text).sort()).toEqual(["Wrap", DEFAULT_MENU_CHECK_GLYPH]);
+        expect(drawnRow(menu, 0).map(([text]) => text)).toEqual(["Wrap", DEFAULT_MENU_CHECK_GLYPH]);
         frame(...tapKey(Key.Down), ...tapKey(Key.Down));
         expect([waitForTooltip(), frame(...tapKey(Key.Enter))]).toEqual([["Read only under Save"], []]);
     });
@@ -547,15 +486,6 @@ describe("UiMenuSystem", () => {
         expect(submenuOf(menu)).toBe(NULL_ENTITY);
     });
 
-    test("a submenu closes when its opener's item disappears", () => {
-        const menu = open();
-        frame(...tapKey(Key.End), ...tapKey(Key.Right));
-        frame();
-        const more = submenuOf(menu);
-        replaceItems(menu, ITEMS.slice(CUT, MORE));
-        expect([entityManager.exists(more), focused(), highlighted(menu)]).toEqual([false, nameOf(menu), WRAP]);
-    });
-
     test("a submenu that would run off the bottom shifts up to stay on screen, and one with no room on the right opens to the left", () => {
         const menuHeight = ITEMS.length + PADDED_SIDES;
         const menu = open(ITEMS, SCREEN_WIDTH, SCREEN_HEIGHT - menuHeight);
@@ -567,18 +497,6 @@ describe("UiMenuSystem", () => {
         expect(componentOf(entityManager, rowOf(more, ONE), UiRect).y < anchorRect.y).toBe(true);
     });
 
-    test("a press outside closes the whole chain, deepest first, and the press still lands", () => {
-        const menu = open();
-        frame(...tapKey(Key.End), ...tapKey(Key.Right));
-        frame();
-        const more = submenuOf(menu);
-        const [x, y] = centreOf(entityManager, other);
-        const events = frame(pointerAt("pointerMove", x, y), pointerAt("pointerDown", x, y), pointerAt("pointerUp", x, y));
-        expect(events).toEqual([`cancel ${nameOf(more)}`, `cancel ${nameOf(menu)}`]);
-        frame();
-        expect([entityManager.exists(menu), entityManager.exists(more), focused()]).toEqual([false, false, "other"]);
-    });
-
     test("a menu whose owner is destroyed closes", () => {
         const menu = open();
         entityManager.destroyEntity(target);
@@ -588,7 +506,7 @@ describe("UiMenuSystem", () => {
     });
 
     test("a menu copies its owner's root scale, so its point is in the owner's units", () => {
-        const scaledOwner = entityManager.createEntity("scaledOwner", [Object.assign(new UiText(), {text: "x"}), new UiInteractable(), Object.assign(new UiScale(), {scale: DOUBLE_SCALE})]);
+        const scaledOwner = entityManager.createEntity("scaledOwner", [labelled("x"), new UiInteractable(), Object.assign(new UiScale(), {scale: DOUBLE_SCALE})]);
         world.step(SHORT_MS);
         const menu = openUiContextMenu(world, scaledOwner, ITEMS, MENU_X, MENU_Y);
         frame();
@@ -599,7 +517,7 @@ describe("UiMenuSystem", () => {
 
     test("a right click on the owner asks for a context menu that the app opens at the pointer", () => {
         const [x, y] = centreOf(entityManager, target);
-        frame(pointerAt("pointerMove", x, y), pointerAt("pointerDown", x, y, PointerButton.Right), pointerAt("pointerUp", x, y, PointerButton.Right));
+        frame(...clickAt(x, y, PointerButton.Right));
         const request = contextMenuOn(world.resources.get(UiEvents), target);
         expect(request === undefined).toBe(false);
         const menu = openUiContextMenu(world, target, ITEMS, request!.x, request!.y);

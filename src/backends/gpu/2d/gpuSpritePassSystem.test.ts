@@ -4,6 +4,7 @@ import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import {DebugWorld, World} from "../../../engine/core";
 import type {Component} from "../../../engine/core";
 import {Camera} from "../../../engine/rendering/camera";
+import {RenderCameraOverride} from "../../../engine/rendering/renderCameraOverride";
 import {RenderMesh} from "../../../engine/rendering/3d/renderMesh";
 import {createUnitCubeMesh} from "../../../engine/rendering/3d/meshAssetType";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
@@ -17,12 +18,10 @@ import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
 import type {PixelFrame} from "../../pixels/pixelFrame";
 import {SpritePixelPassSettings} from "../../pixels/2d/spritePixelPassSettings";
 import {SpritePixelPassSystem} from "../../pixels/2d/spritePixelPassSystem";
-import {GpuDeviceResource} from "../gpuDeviceResource";
-import {DEPTH_FORMAT, GpuFrame, SPRITE_LAYER_LABEL} from "../gpuFrame";
-import {GpuCanvasPixelPresenter} from "../gpuCanvasPixelPresenter";
+import {DEPTH_FORMAT, SPRITE_LAYER_LABEL} from "../gpuFrame";
 import {GpuMeshPassSystem} from "../gpuMeshPassSystem";
 import {GpuMeshPassSettings} from "../gpuMeshPassSettings";
-import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "../testing/fakeGpuDevice";
+import {FakeGpuDevice} from "../testing/fakeGpuDevice";
 import type {FakeGpuTexture, FakeRenderPass} from "../testing/fakeGpuDevice";
 import {GpuSpritePassSystem} from "./gpuSpritePassSystem";
 import {OWN_PAGE_LABEL, SHARED_PAGE_LABEL, SPRITE_ATLAS_PAGE_PX} from "./gpuSpriteAtlas";
@@ -51,7 +50,8 @@ import {
     SPRITE_QUAD_VERTICES,
 } from "./shaders/spriteShader";
 import {consoleRecorderPerTest} from "../testing/consoleRecording";
-import {nextTask} from "../testing/gpuTestWorld";
+import {createGpuTestWorld, stepGpuWorld} from "../testing/gpuTestWorld";
+import type {GpuTestWorld} from "../testing/gpuTestWorld";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const OTHER_FORMAT: GPUTextureFormat = "rgba8unorm";
@@ -71,66 +71,43 @@ const FAR_OFF_SCREEN = 100;
 const BEYOND_DEPTH_EXTENT = SPRITE_DEPTH_EXTENT + 10;
 const MANY_SPRITES = 70;
 const FINE_PIXELS_PER_UNIT = 4;
-const INITIAL_INSTANCE_CAPACITY = 64;
 const KEEP_FRAMES = 2;
 const DEVICE_RENDER_SCALE = 2;
 const ALPHA_BYTE = 3;
 const GREEN_BYTE = 1;
 const BLUE_BYTE = 2;
-const FLOAT_BYTES = Float32Array.BYTES_PER_ELEMENT;
 const PIXEL_CENTRE = 0.5;
 const OPAQUE = 1;
 const DOUBLE = 2;
-const WITHOUT_SETTINGS = false;
-const WITH_SETTINGS = true;
-
-function ignore(): void {
-}
 
 const recordConsole = consoleRecorderPerTest();
 
-interface GpuRig {
-    readonly world: World;
-    readonly device: FakeGpuDevice;
-    readonly canvas: FakeCanvas;
-    readonly errors: unknown[];
-}
-
-function gpuRig(entities: readonly Component[][], withSettings: boolean = WITH_SETTINGS, format: GPUTextureFormat = FORMAT): GpuRig {
-    const world = new DebugWorld({platform: new MemoryPlatform()});
-    const errors: unknown[] = [];
-    world.onStopped.add(event => errors.push(event.error));
-    const device = new FakeGpuDevice();
-    const canvas = new FakeCanvas();
-    const gpu = new GpuDeviceResource(device, new GpuFrame(device, new FakeCanvasContext(canvas, format), canvas, format));
-    world.resources.insert(gpu);
-    world.resources.insert(new PixelPresenterResource(new GpuCanvasPixelPresenter(new MemoryPixelPresenter(SIZE), gpu, ignore)));
-    populate(world, entities, withSettings);
-    world.getOrCreateSystem(GpuSpritePassSystem);
-    return {world, device, canvas, errors};
-}
-
-function populate(world: World, entities: readonly Component[][], withSettings: boolean): void {
-    const em = world.entityManager;
-    em.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition()]);
+function populate(world: World, entities: readonly Component[][]): void {
     world.resources.insert(Object.assign(new PixelRenderSettings(), {backgroundColor: BACKGROUND}));
-    if (withSettings) world.resources.insert(Object.assign(new SpritePixelPassSettings(), {maxDepthFade: MAX_DEPTH_FADE}));
-    for (const components of entities) em.createEntity(undefined, components);
+    world.resources.insert(Object.assign(new SpritePixelPassSettings(), {maxDepthFade: MAX_DEPTH_FADE}));
+    for (const components of entities) world.entityManager.createEntity(undefined, components);
 }
 
-async function step({world, device}: GpuRig, times: number = SETTLE_STEPS): Promise<void> {
-    for (let i = 0; i < times; i++) {
-        world.step();
-        device.queue.completeSubmittedWork();
-        await nextTask();
-    }
+async function drawnRig(entities: readonly Component[][], arrange: (world: World) => void = () => {}, format?: GPUTextureFormat): Promise<GpuTestWorld> {
+    const rig = createGpuTestWorld(SIZE, DebugWorld, format);
+    populate(rig.world, entities);
+    rig.world.getOrCreateSystem(GpuSpritePassSystem);
+    arrange(rig.world);
+    await settle(rig);
+    return rig;
+}
+
+async function settle(rig: GpuTestWorld, steps: number = SETTLE_STEPS): Promise<void> {
+    await stepGpuWorld(rig, steps);
+    expect(rig.errors).toEqual([]);
 }
 
 function cpuFrame(entities: readonly Component[][]): PixelFrame {
     const presenter = new MemoryPixelPresenter(SIZE);
     const world = new World({platform: new MemoryPlatform()});
     world.resources.insert(new PixelPresenterResource(presenter));
-    populate(world, entities, WITH_SETTINGS);
+    world.entityManager.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition()]);
+    populate(world, entities);
     world.getOrCreateSystem(SpritePixelPassSystem);
     for (let i = 0; i < SETTLE_STEPS; i++) world.step();
     return presenter.lastFrame!;
@@ -154,8 +131,12 @@ function lastSpritePass(device: FakeGpuDevice): FakeRenderPass | undefined {
     return spritePasses(device).at(-1);
 }
 
+function instanceWrites(device: FakeGpuDevice): Float32Array[] {
+    return device.queue.bufferWrites.filter(write => write.buffer.descriptor.label === "sprite instances").map(write => write.data as Float32Array);
+}
+
 function lastInstances(device: FakeGpuDevice): Float32Array {
-    return device.queue.bufferWrites.filter(write => write.buffer.descriptor.label === "sprite instances").at(-1)!.data as Float32Array;
+    return instanceWrites(device).at(-1)!;
 }
 
 function lastUniforms(device: FakeGpuDevice): Float32Array {
@@ -263,13 +244,6 @@ function largestDifference(a: number[][], b: number[][]): number {
 }
 
 describe("GpuSpritePassSystem", () => {
-    test("draws nothing without a SpritePixelPassSettings resource", async () => {
-        const rig = gpuRig([sprite(checker(), 0, 0, 0)], WITHOUT_SETTINGS);
-        await step(rig);
-        expect(rig.errors).toEqual([]);
-        expect(spritePasses(rig.device)).toEqual([]);
-    });
-
     test("the sprites match the CPU sprite pass pixel for pixel: scaling, tint, depth fade, opacity, depth order and ties going to the later sprite", async () => {
         const scene = [
             sprite(checker(), 0, 0, 0),
@@ -279,27 +253,30 @@ describe("GpuSpritePassSystem", () => {
             sprite(checker(), -2, -1, 0, PURPLE, HALF_OPACITY),
             sprite(SpriteImage.solid(5, 2, WHITE), -3.3, 1.7, 12, GREEN),
         ];
-        const rig = gpuRig(scene);
-        await step(rig);
-        expect(rig.errors).toEqual([]);
-        const gpu = emulateSpritePass(rig.device);
+        const {device} = await drawnRig(scene);
+        const gpu = emulateSpritePass(device);
         const cpu = rgbChannelsOf(cpuFrame(scene));
         expect(largestDifference(gpu, cpu) <= COLOR_TOLERANCE).toBe(true);
         expect(gpu.some(channels => channels.join() !== channelsOf(BACKGROUND).map(channel => Math.round(channel * CHANNEL_MAX)).join())).toBe(true);
     });
 
+    test("more sprites than the instances first have room for, made in no depth order, match the CPU sprite pass too", async () => {
+        const scene = Array.from({length: MANY_SPRITES}, (_, index) => sprite(checker(), index % 7 - 3, index % 5 - 2, index % 3, index % 2 === 0 ? WHITE : PURPLE, index % 4 === 0 ? HALF_OPACITY : OPAQUE));
+        const {device} = await drawnRig(scene);
+        expect(drawsOf(lastSpritePass(device)!)).toEqual([[SPRITE_QUAD_VERTICES, MANY_SPRITES, 0, 0]]);
+        expect(instanceWrites(device).map(instances => [...instances])).toEqual(instanceWrites(device).map(() => [...lastInstances(device)]));
+        expect(largestDifference(emulateSpritePass(device), rgbChannelsOf(cpuFrame(scene))) <= COLOR_TOLERANCE).toBe(true);
+    });
+
     test("an image with more pixels per unit covers the same pixels as the plain one", async () => {
-        const rig = gpuRig([sprite(finerSpriteImage(checker(), FINE_PIXELS_PER_UNIT), 1, 0, 0)]);
-        await step(rig);
-        expect(rig.errors).toEqual([]);
-        expect(largestDifference(emulateSpritePass(rig.device), rgbChannelsOf(cpuFrame([sprite(checker(), 1, 0, 0)])))).toBe(0);
+        const {device} = await drawnRig([sprite(finerSpriteImage(checker(), FINE_PIXELS_PER_UNIT), 1, 0, 0)]);
+        expect(largestDifference(emulateSpritePass(device), rgbChannelsOf(cpuFrame([sprite(checker(), 1, 0, 0)])))).toBe(0);
     });
 
     test("snaps each sprite to whole framebuffer pixels the way the CPU pass does and passes depth, tint times depth fade and opacity per instance", async () => {
         const image = SpriteImage.solid(1, 2, WHITE);
-        const rig = gpuRig([sprite(image, 2, 0, 0), sprite(image, 0.3, -0.6, MAX_DEPTH_FADE / 4, PURPLE, HALF_OPACITY)]);
-        await step(rig);
-        const [second, first] = instancesOf(lastInstances(rig.device));
+        const {device} = await drawnRig([sprite(image, 2, 0, 0), sprite(image, 0.3, -0.6, MAX_DEPTH_FADE / 4, PURPLE, HALF_OPACITY)]);
+        const [second, first] = instancesOf(lastInstances(device));
         expect([first.rect, first.depth, first.color]).toEqual([[44, 16, UNIT_PX, 2 * UNIT_PX], 0, [1, 1, 1, 1]]);
         expect(second.rect).toEqual([30, 11, UNIT_PX, 2 * UNIT_PX]);
         expect(second.depth).toBeCloseTo(MAX_DEPTH_FADE / 4);
@@ -308,14 +285,14 @@ describe("GpuSpritePassSystem", () => {
         expect(second.color[COLOR_OPACITY]).toBe(HALF_OPACITY);
         expect(first.atlas).toEqual(second.atlas);
         expect(first.atlas.slice(ATLAS_WIDTH)).toEqual([1, 2]);
-        const uniforms = lastUniforms(rig.device);
+        const uniforms = lastUniforms(device);
         expect([...uniforms.slice(SPRITE_FRAME_SIZE_OFFSET, SPRITE_FRAME_SIZE_OFFSET + 2), ...uniforms.slice(SPRITE_FRAME_RENDER_SCALE_OFFSET, SPRITE_FRAME_RENDER_SCALE_OFFSET + 2)])
             .toEqual([SIZE.widthPx, SIZE.heightPx, 1, 1]);
     });
 
     test("culls sprites outside the view and the depth range and skips invisible ones", async () => {
         const image = SpriteImage.solid(1, 1, WHITE);
-        const rig = gpuRig([
+        const {device} = await drawnRig([
             sprite(image, 0, 0, 0),
             sprite(image, FAR_OFF_SCREEN, 0, 0),
             sprite(image, 0, -FAR_OFF_SCREEN, 0),
@@ -325,122 +302,97 @@ describe("GpuSpritePassSystem", () => {
             [new Sprite(), new LocalToWorld(), new LocalPosition()],
             sprite(image, 1, 1, 0),
         ]);
-        await step(rig);
-        expect(drawsOf(lastSpritePass(rig.device)!)).toEqual([[SPRITE_QUAD_VERTICES, 2, 0, 0]]);
-        expect(lastInstances(rig.device).length).toBe(2 * SPRITE_INSTANCE_FLOATS);
+        expect(drawsOf(lastSpritePass(device)!)).toEqual([[SPRITE_QUAD_VERTICES, 2, 0, 0]]);
+        expect(lastInstances(device).length).toBe(2 * SPRITE_INSTANCE_FLOATS);
     });
 
     test("keeps the CPU draw order and splits the instanced draw only where the atlas page changes", async () => {
         const small = SpriteImage.solid(1, 1, WHITE);
         const oversized = SpriteImage.solid(SPRITE_ATLAS_PAGE_PX + 1, 1, RED);
         const other = SpriteImage.solid(2, 1, GREEN);
-        const rig = gpuRig([sprite(small, 0, 0, 0), sprite(oversized, 0, 1, 0), sprite(other, 1, 0, 0), sprite(small, 2, 0, 0)]);
-        await step(rig);
-        const pass = lastSpritePass(rig.device)!;
+        const {device} = await drawnRig([sprite(small, 0, 0, 0), sprite(oversized, 0, 1, 0), sprite(other, 1, 0, 0), sprite(small, 2, 0, 0)]);
+        const pass = lastSpritePass(device)!;
         expect(drawsOf(pass)).toEqual([[SPRITE_QUAD_VERTICES, 1, 0, 0], [SPRITE_QUAD_VERTICES, 1, 0, 1], [SPRITE_QUAD_VERTICES, 2, 0, 2]]);
         const pageBindings = pass.callsOf("setBindGroup").filter(call => call.args[0] === SPRITE_PAGE_BIND_GROUP).map(call => call.args[1]);
         expect([pageBindings[0] === pageBindings[2], pageBindings[0] === pageBindings[1]]).toEqual([true, false]);
-        expect(instancesOf(lastInstances(rig.device)).map(instance => instance.atlas.slice(ATLAS_WIDTH))).toEqual([[1, 1], [SPRITE_ATLAS_PAGE_PX + 1, 1], [2, 1], [1, 1]]);
+        expect(instancesOf(lastInstances(device)).map(instance => instance.atlas.slice(ATLAS_WIDTH))).toEqual([[1, 1], [SPRITE_ATLAS_PAGE_PX + 1, 1], [2, 1], [1, 1]]);
     });
 
     test("draws farther sprites first, so a translucent sprite shows what lies behind it whichever was made first", async () => {
         const glass = sprite(SpriteImage.solid(3, 3, RED), 0, 0, -1, WHITE, HALF_OPACITY), wall = sprite(SpriteImage.solid(3, 3, GREEN), 0, 0, 0);
-        const frames: number[][][] = [];
+        const expected = rgbChannelsOf(cpuFrame([glass, wall]));
         for (const entities of [[glass, wall], [wall, glass]]) {
-            const rig = gpuRig(entities);
-            await step(rig);
-            expect(instancesOf(lastInstances(rig.device)).map(instance => instance.depth)).toEqual([0, -1]);
-            frames.push(emulateSpritePass(rig.device));
+            const {device} = await drawnRig(entities);
+            expect(instancesOf(lastInstances(device)).map(instance => instance.depth)).toEqual([0, -1]);
+            expect(largestDifference(emulateSpritePass(device), expected) <= COLOR_TOLERANCE).toBe(true);
         }
-        expect(frames[0]).toEqual(frames[1]);
-        expect(largestDifference(frames[0], rgbChannelsOf(cpuFrame([glass, wall]))) <= COLOR_TOLERANCE).toBe(true);
     });
 
     test("uploads each image once while it stays in use, evicts it after GpuMeshPassSettings.evictUnusedAfterFrames frames unused and destroys the page it leaves empty", async () => {
-        const rig = gpuRig([]);
-        const em = rig.world.entityManager;
-        rig.world.resources.insert(Object.assign(new GpuMeshPassSettings(), {evictUnusedAfterFrames: KEEP_FRAMES}));
+        const rig = await drawnRig([], world => {
+            world.resources.insert(Object.assign(new GpuMeshPassSettings(), {evictUnusedAfterFrames: KEEP_FRAMES}));
+        }), {world, device} = rig, em = world.entityManager, {atlas} = world.getOrCreateSystem(GpuSpritePassSystem);
         const first = em.createEntity(undefined, sprite(SpriteImage.solid(1, 1, WHITE), 0, 0, 0));
-        await step(rig, KEEP_FRAMES * DOUBLE);
-        const sharedPageWrites = () => rig.device.queue.textureWrites.filter(write => write.texture.descriptor.label === SHARED_PAGE_LABEL);
-        expect(sharedPageWrites().length).toBe(1);
-        const sharedPage = sharedPageWrites()[0].texture;
+        await settle(rig, KEEP_FRAMES * 2);
+        const sharedPages = device.queue.textureWrites.map(write => write.texture).filter(texture => texture.descriptor.label === SHARED_PAGE_LABEL);
+        expect(sharedPages.length).toBe(1);
         em.destroyEntity(first);
         em.createEntity(undefined, sprite(SpriteImage.solid(SPRITE_ATLAS_PAGE_PX + 1, 1, RED), 0, 0, 0));
-        const pass = rig.world.getOrCreateSystem(GpuSpritePassSystem);
-        await step(rig, KEEP_FRAMES);
-        expect([sharedPage.destroyed, pass.atlas.imageCount]).toEqual([false, 2]);
-        await step(rig);
-        expect([sharedPage.destroyed, pass.atlas.imageCount, pass.atlas.pages.length]).toEqual([true, 1, 1]);
-        expect(rig.device.liveTextures().filter(texture => texture.descriptor.label === OWN_PAGE_LABEL).length).toBe(1);
-    });
-
-    test("grows its instance buffer by doubling and writes only the used range each frame", async () => {
-        const image = SpriteImage.solid(1, 1, WHITE);
-        const rig = gpuRig(Array.from({length: MANY_SPRITES}, () => sprite(image, 0, 0, 0)));
-        await step(rig);
-        const buffers = rig.device.buffers.filter(buffer => buffer.descriptor.label === "sprite instances");
-        expect(buffers.map(buffer => [buffer.size, buffer.destroyed])).toEqual([[INITIAL_INSTANCE_CAPACITY * DOUBLE * SPRITE_INSTANCE_FLOATS * FLOAT_BYTES, false]]);
-        expect(lastInstances(rig.device).length).toBe(MANY_SPRITES * SPRITE_INSTANCE_FLOATS);
-        expect(drawsOf(lastSpritePass(rig.device)!)).toEqual([[SPRITE_QUAD_VERTICES, MANY_SPRITES, 0, 0]]);
+        await settle(rig, KEEP_FRAMES);
+        expect([sharedPages[0].destroyed, atlas.imageCount]).toEqual([false, 2]);
+        await settle(rig);
+        expect([sharedPages[0].destroyed, atlas.imageCount, atlas.pages.length]).toEqual([true, 1, 1]);
+        expect(device.liveTextures().filter(texture => texture.descriptor.label === OWN_PAGE_LABEL).length).toBe(1);
     });
 
     test("blends over the canvas and depth-tests nearer or later sprites in, with one pipeline per canvas format", async () => {
         for (const format of [FORMAT, OTHER_FORMAT]) {
-            const rig = gpuRig([sprite(checker(), 0, 0, 0)], WITH_SETTINGS, format);
-            await step(rig);
-            const pipelines = rig.device.pipelines.filter(pipeline => pipeline.label?.startsWith(SPRITE.name));
-            expect(pipelines.length).toBe(1);
-            const [pipeline] = pipelines;
-            expect(pipeline.label).toBe(`sprite|${format}`);
+            const {device} = await drawnRig([sprite(checker(), 0, 0, 0)], undefined, format);
+            const pipelines = device.pipelines.filter(pipeline => pipeline.label?.startsWith(SPRITE.name)), [pipeline] = pipelines;
+            expect(pipelines.map(({label, multisample}) => [label, multisample])).toEqual([[`sprite|${format}`, undefined]]);
             const [target] = [...pipeline.fragment!.targets] as GPUColorTargetState[];
             expect([target.format, target.blend]).toEqual([format, {
                 color: {srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha", operation: "add"},
                 alpha: {srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add"},
             }]);
             expect(pipeline.depthStencil).toEqual({format: DEPTH_FORMAT, depthWriteEnabled: true, depthCompare: "less-equal"});
-            expect(pipeline.multisample).toBeUndefined();
-            expect(lastSpritePass(rig.device)!.callsOf("setPipeline").map(call => call.args[0])).toEqual([pipeline]);
+            expect(lastSpritePass(device)!.callsOf("setPipeline").map(call => call.args[0])).toEqual([pipeline]);
         }
     });
 
     test("draws after the mesh pass in the same frame, over the canvas the meshes drew, at the mesh pass's render scale", async () => {
         recordConsole();
-        const rig = gpuRig([sprite(checker(), 0, 0, 0)]);
-        rig.world.resources.insert(Object.assign(new GpuMeshPassSettings(), {renderScale: DEVICE_RENDER_SCALE}));
-        rig.world.entityManager.createEntity("cube", [new RenderMesh(createUnitCubeMesh()), new LocalToWorld(), new LocalPosition(0, 0, 4)]);
-        rig.world.getOrCreateSystem(GpuMeshPassSystem);
-        await step(rig);
-        expect(rig.errors).toEqual([]);
-        const submitted = rig.device.queue.submissions.at(-1)!.flatMap(buffer => [...buffer.passes]);
-        expect(submitted.map(pass => pass.descriptor.label)).toEqual(["scene", SPRITE_LAYER_LABEL]);
-        expect([...submitted[1].descriptor.colorAttachments][0]!.loadOp).toBe("load");
-        expect([rig.canvas.width, rig.canvas.height]).toEqual([SIZE.widthPx * DEVICE_RENDER_SCALE, SIZE.heightPx * DEVICE_RENDER_SCALE]);
-        const uniforms = lastUniforms(rig.device);
-        expect([...uniforms.slice(SPRITE_FRAME_RENDER_SCALE_OFFSET, SPRITE_FRAME_RENDER_SCALE_OFFSET + 2)]).toEqual([DEVICE_RENDER_SCALE, DEVICE_RENDER_SCALE]);
+        const {device, canvas} = await drawnRig([sprite(checker(), 0, 0, 0), [new RenderMesh(createUnitCubeMesh()), new LocalToWorld(), new LocalPosition(0, 0, 4)]], world => {
+            world.resources.insert(Object.assign(new GpuMeshPassSettings(), {renderScale: DEVICE_RENDER_SCALE}));
+            world.getOrCreateSystem(GpuMeshPassSystem);
+        });
+        const submitted = device.queue.submissions.at(-1)!.flatMap(buffer => [...buffer.passes]);
+        expect(submitted.map(pass => [pass.descriptor.label, [...pass.descriptor.colorAttachments][0]!.loadOp])).toEqual([["scene", "clear"], [SPRITE_LAYER_LABEL, "load"]]);
+        expect([canvas.width, canvas.height]).toEqual([SIZE.widthPx * DEVICE_RENDER_SCALE, SIZE.heightPx * DEVICE_RENDER_SCALE]);
+        expect([...lastUniforms(device).slice(SPRITE_FRAME_RENDER_SCALE_OFFSET, SPRITE_FRAME_RENDER_SCALE_OFFSET + 2)]).toEqual([DEVICE_RENDER_SCALE, DEVICE_RENDER_SCALE]);
     });
 
-    test("draws nothing more once the last sprite is gone", async () => {
-        const rig = gpuRig([]);
-        const only = rig.world.entityManager.createEntity(undefined, sprite(checker(), 0, 0, 0));
-        await step(rig);
-        const drawnPasses = spritePasses(rig.device).length;
-        expect(drawsOf(lastSpritePass(rig.device)!)).toEqual([[SPRITE_QUAD_VERTICES, 1, 0, 0]]);
-        rig.world.entityManager.destroyEntity(only);
-        await step(rig);
-        expect(spritePasses(rig.device).length).toBe(drawnPasses);
-    });
-
-    test("draws on the GPU while enabled and releases its buffers and atlas when destroyed", async () => {
-        const rig = gpuRig([sprite(checker(), 0, 0, 0)]);
-        const pass = rig.world.getOrCreateSystem(GpuSpritePassSystem);
-        expect(rig.world.renderers.count("gpu")).toBe(1);
+    test("draws on the GPU while enabled, nothing without a SpritePixelPassSettings, in a view without the world, with every sprite out of view or once the last is gone, and releases its buffers and atlas when destroyed", async () => {
+        const rig = await drawnRig([], world => world.resources.remove(SpritePixelPassSettings)), {world, device} = rig;
+        const only = world.entityManager.createEntity(undefined, sprite(checker(), 0, 0, 0));
+        const passesOver = async (arrange: () => void) => {
+            const before = spritePasses(device).length;
+            arrange();
+            await settle(rig);
+            return spritePasses(device).length - before;
+        };
+        expect(await passesOver(() => {})).toBe(0);
+        expect(await passesOver(() => world.resources.insert(new SpritePixelPassSettings()))).toBe(SETTLE_STEPS);
+        const overview = Object.assign(new RenderCameraOverride(world.entityManager.createEntity("overview", [new Camera(), new LocalToWorld(), new LocalPosition()])), {worldEnabled: false});
+        expect(await passesOver(() => world.resources.insert(overview))).toBe(0);
+        overview.worldEnabled = true;
+        expect(await passesOver(() => world.entityManager.setComponent(only, new LocalPosition(FAR_OFF_SCREEN, 0, 0)))).toBe(0);
+        expect(await passesOver(() => world.entityManager.destroyEntity(only))).toBe(0);
+        const pass = world.getOrCreateSystem(GpuSpritePassSystem), gpuRenderers = [world.renderers.count("gpu")];
         pass.enabled = false;
-        expect(rig.world.renderers.count("gpu")).toBe(0);
-        pass.enabled = true;
-        await step(rig);
-        rig.world.stop();
-        expect(rig.device.buffers.filter(buffer => buffer.descriptor.label?.startsWith("sprite")).every(buffer => buffer.destroyed)).toBe(true);
-        expect(rig.device.liveTextures().filter(texture => texture.descriptor.label === SHARED_PAGE_LABEL)).toEqual([]);
+        expect([...gpuRenderers, world.renderers.count("gpu")]).toEqual([1, 0]);
+        world.stop();
+        expect(device.liveBuffers().filter(buffer => buffer.descriptor.label?.startsWith("sprite"))).toEqual([]);
+        expect(device.liveTextures().filter(texture => texture.descriptor.label === SHARED_PAGE_LABEL)).toEqual([]);
     });
 });

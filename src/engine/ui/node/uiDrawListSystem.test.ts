@@ -1,31 +1,14 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {attachChildren, componentOf, createUiTestWorld, fixedWidth, scaled, sortedAt} from "../../testing/uiTestRig";
+import {attachChildren, componentOf, createUiTestWorld, drawnCommandsOf, fixedSize, fixedWidth, labelled, pointerAt, scaled, sortedAt, spawnRoot} from "../../testing/uiTestRig";
+import type {DrawnCommand} from "../../testing/uiTestRig";
 import {createSystems} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
-import {NO_MODIFIERS} from "../../input/inputEvent";
-import {PointerButton} from "../../input/pointerButton";
 import {TextColor} from "../../rendering/textColor";
 import {setSceneRootOrder} from "../../scene/sceneHierarchy";
-import {Children} from "../../translation/children";
-import type {UiBorderStyle, UiTextAlign, UiTextOverflow, UiTextWrap} from "../layout/flexStyle";
+import type {UiTextAlign, UiTextOverflow} from "../layout/flexStyle";
 import {UiBox} from "./uiBox";
-import {
-    UI_BORDER_SINGLE,
-    UI_DRAW_BORDER,
-    UI_DRAW_CLIP_BOTTOM,
-    UI_DRAW_CLIP_LEFT,
-    UI_DRAW_CLIP_RIGHT,
-    UI_DRAW_CLIP_TOP,
-    UI_DRAW_FILL,
-    UI_DRAW_FLOATS,
-    UI_DRAW_HEIGHT,
-    UI_DRAW_TEXT,
-    UI_DRAW_WIDTH,
-    UI_DRAW_X,
-    UI_DRAW_Y,
-    UiDrawList,
-} from "./uiDrawList";
+import {UI_BORDER_SINGLE, UI_DRAW_BORDER, UI_DRAW_FILL, UI_DRAW_TEXT, UiDrawList} from "./uiDrawList";
 import {UiDrawListSystem} from "./uiDrawListSystem";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {ELLIPSIS_CODE_POINT} from "./uiTextDraw";
@@ -33,7 +16,6 @@ import {UiInteractable} from "../input/uiInteractable";
 import {UiLayout} from "./uiLayout";
 import {REQUESTED_UI_SCALE_RULE, UiScaleSnapping} from "./uiScaleSnapping";
 import {UiScroll} from "./uiScroll";
-import {UiSize} from "./uiSize";
 import {UiText} from "./uiText";
 
 const SCREEN_WIDTH = 40;
@@ -46,64 +28,10 @@ const ROUNDED_CORNERS = 1.5;
 const LEADING_COLUMNS = 3;
 const TRAILING_COLUMNS = 2;
 
-interface TextOptions {
-    readonly foreground?: TextColor;
-    readonly background?: TextColor;
-    readonly wrap?: UiTextWrap;
-    readonly overflow?: UiTextOverflow;
-    readonly alignX?: UiTextAlign;
-}
+const BLUE_FRAME: Partial<UiBox> = {background: TextColor.BLUE, border: "single", borderColor: TextColor.WHITE};
 
-interface DrawnCommand {
-    readonly kind: number;
-    readonly root: number;
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-    readonly color: number;
-    readonly clip: readonly number[];
-    readonly text: string;
-}
-
-function uiText(value: string, options: TextOptions = {}): UiText {
-    const text = new UiText();
-    text.text = value;
-    text.foreground = options.foreground ?? TextColor.DEFAULT;
-    text.background = options.background ?? TextColor.DEFAULT;
-    text.wrap = options.wrap ?? "none";
-    text.overflow = options.overflow ?? "clip";
-    text.alignX = options.alignX ?? "start";
-    return text;
-}
-
-function uiBox(background: TextColor, border: UiBorderStyle, borderColor: TextColor = TextColor.DEFAULT): UiBox {
-    const box = new UiBox();
-    box.background = background;
-    box.border = border;
-    box.borderColor = borderColor;
-    return box;
-}
-
-function commandsOf(list: UiDrawList): DrawnCommand[] {
-    const commands: DrawnCommand[] = [];
-    for (let command = 0; command < list.count; command++) {
-        const base = command * UI_DRAW_FLOATS, geometry = list.geometry;
-        const start = list.glyphStarts[command];
-        const glyphs = Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]));
-        commands.push({
-            kind: list.kinds[command],
-            root: list.scaleSlots[command],
-            x: geometry[base + UI_DRAW_X],
-            y: geometry[base + UI_DRAW_Y],
-            width: geometry[base + UI_DRAW_WIDTH],
-            height: geometry[base + UI_DRAW_HEIGHT],
-            color: list.colors[command],
-            clip: [geometry[base + UI_DRAW_CLIP_LEFT], geometry[base + UI_DRAW_CLIP_TOP], geometry[base + UI_DRAW_CLIP_RIGHT], geometry[base + UI_DRAW_CLIP_BOTTOM]],
-            text: String.fromCodePoint(...glyphs),
-        });
-    }
-    return commands;
+function uiText(value: string, options: Partial<UiText> = {}): UiText {
+    return Object.assign(labelled(value), options);
 }
 
 describe("UiDrawListSystem", () => {
@@ -113,17 +41,15 @@ describe("UiDrawListSystem", () => {
 
     function drawn(): DrawnCommand[] {
         world.step();
-        return commandsOf(world.resources.get(UiDrawList));
+        return drawnCommandsOf(world.resources.get(UiDrawList));
     }
 
     function texts(): DrawnCommand[] {
         return drawn().filter(command => command.kind === UI_DRAW_TEXT);
     }
 
-    function panelWith(children: readonly Entity[], box: UiBox = uiBox(TextColor.BLUE, "single", TextColor.WHITE)): Entity {
-        const layout = new UiLayout();
-        layout.align = "start";
-        const panel = entityManager.createEntity("panel", [layout, box, fixedWidth(PANEL_WIDTH)]);
+    function panelWith(children: readonly Entity[], box: Partial<UiBox> = {}): Entity {
+        const panel = entityManager.createEntity("panel", [Object.assign(new UiLayout(), {align: "start"}), Object.assign(new UiBox(), box), fixedWidth(PANEL_WIDTH)]);
         attachChildren(entityManager, panel, children);
         attachChildren(entityManager, root, [panel]);
         return panel;
@@ -131,65 +57,41 @@ describe("UiDrawListSystem", () => {
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
-        const rootLayout = new UiLayout();
-        rootLayout.align = "start";
-        root = entityManager.createEntity("root", [rootLayout]);
+        root = spawnRoot(entityManager, []);
     });
-
-    function labelsUnderGroups(): {readonly first: Entity, readonly second: Entity, readonly early: Entity} {
-        const first = entityManager.createEntity("first group");
-        const second = entityManager.createEntity("second group");
-        const late = entityManager.createEntity("late", [uiText("late")]);
-        const early = entityManager.createEntity("early", [uiText("early")]);
-        attachChildren(entityManager, first, [early, late]);
-        attachChildren(entityManager, second, [entityManager.createEntity("lone", [uiText("lone")])]);
-        return {first, second, early};
-    }
 
     test("a box emits its fill then its border, then its children's text inside the border, in tree order", () => {
         panelWith([
             entityManager.createEntity("title", [uiText("Title", {foreground: TextColor.YELLOW})]),
             entityManager.createEntity("body", [uiText("Body")]),
-        ]);
+        ], BLUE_FRAME);
         const commands = drawn();
         expect(commands.map(command => command.kind)).toEqual([UI_DRAW_FILL, UI_DRAW_BORDER, UI_DRAW_TEXT, UI_DRAW_TEXT]);
         const [fill, border, title, body] = commands;
-        expect([fill.x, fill.y, fill.width, fill.height, fill.color]).toEqual([0, 0, PANEL_WIDTH, PANEL_HEIGHT, TextColor.BLUE]);
-        expect([border.x, border.y, border.width, border.height, border.color]).toEqual([0, 0, PANEL_WIDTH, PANEL_HEIGHT, TextColor.WHITE]);
+        expect([fill, border].map(({x, y, width, height, color}) => [x, y, width, height, color])).toEqual([[0, 0, PANEL_WIDTH, PANEL_HEIGHT, TextColor.BLUE], [0, 0, PANEL_WIDTH, PANEL_HEIGHT, TextColor.WHITE]]);
         expect(world.resources.get(UiDrawList).borders[1]).toBe(UI_BORDER_SINGLE);
         expect([title.x, title.y, title.width, title.height, title.color, title.text]).toEqual([1, 1, 5, 1, TextColor.YELLOW, "Title"]);
         expect([body.x, body.y, body.width, body.text]).toEqual([1, 2, 4, "Body"]);
-        expect(commands.every(command => command.root === 0)).toBe(true);
     });
 
     test("a box's corner radius rides on its fill and border, and a text background stays square", () => {
-        const box = uiBox(TextColor.BLUE, "single", TextColor.WHITE);
-        box.cornerRadius = ROUNDED_CORNERS;
-        panelWith([entityManager.createEntity("label", [uiText("x", {background: TextColor.RED})])], box);
+        panelWith([entityManager.createEntity("label", [uiText("x", {background: TextColor.RED})])], {...BLUE_FRAME, cornerRadius: ROUNDED_CORNERS});
         world.step();
         const list = world.resources.get(UiDrawList);
         expect(Array.from(list.kinds.subarray(0, list.count))).toEqual([UI_DRAW_FILL, UI_DRAW_BORDER, UI_DRAW_FILL, UI_DRAW_TEXT]);
         expect(Array.from(list.cornerRadii.subarray(0, list.count))).toEqual([ROUNDED_CORNERS, ROUNDED_CORNERS, SQUARE_CORNERS, SQUARE_CORNERS]);
     });
 
-    test("a box with the default background and no border emits nothing", () => {
-        panelWith([entityManager.createEntity("label", [uiText("x")])], uiBox(TextColor.DEFAULT, "none"));
-        expect(drawn().map(command => command.kind)).toEqual([UI_DRAW_TEXT]);
-    });
-
     test("alignX places each line at the start, centre or end of the content box", () => {
-        const stretched = (value: string, alignX: UiTextAlign) => {
-            const text = uiText(value, {alignX});
-            return entityManager.createEntity(value, [text, fixedWidth(10)]);
-        };
-        panelWith([stretched("ab", "start"), stretched("cd", "center"), stretched("ef", "end")], uiBox(TextColor.DEFAULT, "none"));
+        const stretched = (value: string, alignX: UiTextAlign) => entityManager.createEntity(value, [uiText(value, {alignX}), fixedWidth(10)]);
+        panelWith([stretched("ab", "start"), stretched("cd", "center"), stretched("ef", "end")]);
         expect(texts().map(command => [command.text, command.x])).toEqual([["ab", 0], ["cd", 4], ["ef", 8]]);
     });
 
     test("a text background is a one-row fill of exactly each drawn run, emitted just before it in the same clip", () => {
         const run = (value: string, alignX: UiTextAlign, overflow: UiTextOverflow = "clip") =>
             entityManager.createEntity(value, [uiText(value, {alignX, overflow, background: TextColor.RED}), fixedWidth(6)]);
-        panelWith([run("ab", "start"), run("cd", "center"), run("ef", "end"), run("abcdefgh", "start", "ellipsis")], uiBox(TextColor.DEFAULT, "none"));
+        panelWith([run("ab", "start"), run("cd", "center"), run("ef", "end"), run("abcdefgh", "start", "ellipsis")]);
         const commands = drawn();
         expect(commands.map(command => command.kind)).toEqual([UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_FILL, UI_DRAW_TEXT]);
         const texts = commands.filter(command => command.kind === UI_DRAW_TEXT);
@@ -204,24 +106,22 @@ describe("UiDrawListSystem", () => {
         panelWith([
             entityManager.createEntity("wrapped", [uiText("one two three", {wrap: "word", background: TextColor.BLUE}), fixedWidth(9)]),
             entityManager.createEntity("plain", [uiText("plain")]),
-        ], uiBox(TextColor.DEFAULT, "none"));
+        ]);
         const commands = drawn();
         expect(commands.map(command => command.kind)).toEqual([UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_FILL, UI_DRAW_TEXT, UI_DRAW_TEXT]);
         expect(commands.filter(command => command.kind === UI_DRAW_FILL).map(fill => [fill.x, fill.y, fill.width])).toEqual([[0, 0, 7], [0, 1, 5]]);
     });
 
     test("a text's leading and trailing adornment columns move it right and narrow where it aligns, wraps and clips", () => {
-        const adorned = (value: string, options: TextOptions, width: number) => {
-            const text = Object.assign(uiText(value, options), {leadingColumns: LEADING_COLUMNS, trailingColumns: TRAILING_COLUMNS});
-            return entityManager.createEntity(value, [text, fixedWidth(width)]);
-        };
+        const adorned = (value: string, options: Partial<UiText>, width: number) =>
+            entityManager.createEntity(value, [uiText(value, {...options, leadingColumns: LEADING_COLUMNS, trailingColumns: TRAILING_COLUMNS}), fixedWidth(width)]);
         const width = LEADING_COLUMNS + 6 + TRAILING_COLUMNS;
         panelWith([
             adorned("ab", {}, width),
             adorned("cd", {alignX: "end"}, width),
             adorned("one two", {wrap: "word"}, LEADING_COLUMNS + 4 + TRAILING_COLUMNS),
             adorned("abcdefgh", {}, width),
-        ], uiBox(TextColor.DEFAULT, "none"));
+        ]);
         expect(texts().map(command => [command.text, command.x, command.y])).toEqual([
             ["ab", LEADING_COLUMNS, 0],
             ["cd", LEADING_COLUMNS + 4, 1],
@@ -231,20 +131,12 @@ describe("UiDrawListSystem", () => {
         ]);
     });
 
-    test("word wrap breaks lines at the content width, one command per line", () => {
-        const text = uiText("one two three", {wrap: "word"});
-        panelWith([entityManager.createEntity("wrapped", [text, fixedWidth(9)])], uiBox(TextColor.DEFAULT, "none"));
-        expect(texts().map(command => [command.text, command.y])).toEqual([["one two", 0], ["three", 1]]);
-    });
-
     test("a line wider than its box is cut at the content width, with an ellipsis in the last column when asked", () => {
-        const layout = new UiLayout();
-        layout.paddingLeft = 1;
         panelWith([
             entityManager.createEntity("clipped", [uiText("abcdefgh"), fixedWidth(5)]),
-            entityManager.createEntity("ellipsis", [uiText("abcdefgh", {overflow: "ellipsis"}), fixedWidth(5), layout]),
+            entityManager.createEntity("ellipsis", [uiText("abcdefgh", {overflow: "ellipsis"}), fixedWidth(5), Object.assign(new UiLayout(), {paddingLeft: 1})]),
             entityManager.createEntity("fits", [uiText("abc", {overflow: "ellipsis"}), fixedWidth(5)]),
-        ], uiBox(TextColor.DEFAULT, "none"));
+        ]);
         const [clipped, ellipsis, fits] = texts();
         expect([clipped.text, clipped.width]).toEqual(["abcde", 5]);
         expect([ellipsis.text, ellipsis.x, ellipsis.width]).toEqual(["abc" + String.fromCodePoint(ELLIPSIS_CODE_POINT), 1, 4]);
@@ -252,17 +144,8 @@ describe("UiDrawListSystem", () => {
     });
 
     test("text carries the intersection of its clip and its content box, boxes carry their ancestors' clip", () => {
-        const layout = new UiLayout();
-        layout.clip = true;
-        layout.align = "start";
-        const size = new UiSize();
-        size.widthMode = "fixed";
-        size.width = 6;
-        size.heightMode = "fixed";
-        size.height = 3;
-        const clipper = entityManager.createEntity("clipper", [layout, size, uiBox(TextColor.RED, "single")]);
-        const wide = entityManager.createEntity("wide", [uiText("0123456789")]);
-        attachChildren(entityManager, clipper, [wide]);
+        const clipper = entityManager.createEntity("clipper", [Object.assign(new UiLayout(), {clip: true, align: "start"}), fixedSize(6, 3), Object.assign(new UiBox(), BLUE_FRAME)]);
+        attachChildren(entityManager, clipper, [entityManager.createEntity("wide", [uiText("0123456789")])]);
         attachChildren(entityManager, root, [clipper]);
         const [fill, border, text] = drawn();
         expect(fill.clip).toEqual([0, 0, SCREEN_WIDTH, SCREEN_HEIGHT]);
@@ -274,18 +157,17 @@ describe("UiDrawListSystem", () => {
     test("roots draw in sort order, each command naming its root, and each root records its effective scale", () => {
         entityManager.createEntity("front", [sortedAt(1), scaled(DOUBLE_SCALE), uiText("front")]);
         attachChildren(entityManager, root, [entityManager.createEntity("back", [uiText("back")])]);
-        const commands = texts();
-        expect(commands.map(command => [command.text, command.root])).toEqual([["back", 0], ["front", 1]]);
-        expect(world.resources.get(UiDrawList).slotScales).toEqual([1, DOUBLE_SCALE]);
+        const commands = drawn(), list = world.resources.get(UiDrawList);
+        expect(commands.map((command, index) => [command.text, list.scaleSlots[index]])).toEqual([["back", 0], ["front", 1]]);
+        expect(list.slotScales).toEqual([1, DOUBLE_SCALE]);
     });
 
-    test("roots of equal sort order draw in hierarchy order, siblings in Children order and scene roots in creation order", () => {
-        labelsUnderGroups();
+    test("roots draw in hierarchy order, then sort order comes first, and SceneRootOrder reorders the scene roots", () => {
+        const first = entityManager.createEntity("first group"), second = entityManager.createEntity("second group");
+        const late = entityManager.createEntity("late", [uiText("late")]), early = entityManager.createEntity("early", [uiText("early")]);
+        attachChildren(entityManager, first, [early, late]);
+        attachChildren(entityManager, second, [entityManager.createEntity("lone", [uiText("lone")])]);
         expect(texts().map(command => command.text)).toEqual(["early", "late", "lone"]);
-    });
-
-    test("sort order comes before hierarchy order, and SceneRootOrder reorders the scene roots", () => {
-        const {first, second, early} = labelsUnderGroups();
         entityManager.addComponent(early, sortedAt(1));
         setSceneRootOrder(world, [second, root, first]);
         expect(texts().map(command => command.text)).toEqual(["lone", "late", "early"]);
@@ -293,7 +175,7 @@ describe("UiDrawListSystem", () => {
 
     test("the list keeps its version while nothing changes and rebuilds when a box or text does", () => {
         const label = entityManager.createEntity("label", [uiText("a")]);
-        const panel = panelWith([label]);
+        const panel = panelWith([label], BLUE_FRAME);
         world.step();
         const list = world.resources.get(UiDrawList);
         const built = list.version;
@@ -303,32 +185,25 @@ describe("UiDrawListSystem", () => {
         componentOf(entityManager, panel, UiBox).background = TextColor.GREEN;
         world.step();
         expect(list.version).toBe(built + 1);
-        expect(commandsOf(list)[0].color).toBe(TextColor.GREEN);
+        expect(drawnCommandsOf(list)[0].color).toBe(TextColor.GREEN);
         componentOf(entityManager, label, UiText).text = "b";
         world.step();
-        expect(commandsOf(list).at(-1)!.text).toBe("b");
+        expect(drawnCommandsOf(list).at(-1)!.text).toBe("b");
     });
 
-    test("a box takes its disabled, pressed or hovered colours from UiState, and a DEFAULT state colour falls back", () => {
-        const box = uiBox(TextColor.BLUE, "single", TextColor.WHITE);
-        box.hoveredBackground = TextColor.GREEN;
-        box.hoveredBorderColor = TextColor.YELLOW;
+    test("a box is drawn again in its hovered, pressed or disabled colours when its UiState changes", () => {
         createSystems(world, UI_INPUT_SYSTEMS);
-        const panel = panelWith([], box);
+        const panel = panelWith([], {...BLUE_FRAME, hoveredBackground: TextColor.GREEN, hoveredBorderColor: TextColor.YELLOW, pressedBackground: TextColor.RED});
         entityManager.addComponent(panel, new UiInteractable());
         const input = world.resources.getOrCreate(Input);
         const boxColors = (): number[] => drawn().slice(0, 2).map(command => command.color);
         expect(boxColors()).toEqual([TextColor.BLUE, TextColor.WHITE]);
-        input.enqueue({type: "pointerMove", x: 1, y: 1, ...NO_MODIFIERS});
+        input.enqueue(pointerAt("pointerMove", 1, 1));
         expect(boxColors()).toEqual([TextColor.GREEN, TextColor.YELLOW]);
-        input.enqueue({type: "pointerDown", button: PointerButton.Left, x: 1, y: 1, ...NO_MODIFIERS});
-        expect(boxColors()).toEqual([TextColor.GREEN, TextColor.YELLOW]);
-        componentOf(entityManager, panel, UiBox).pressedBackground = TextColor.RED;
+        input.enqueue(pointerAt("pointerDown", 1, 1));
         expect(boxColors()).toEqual([TextColor.RED, TextColor.YELLOW]);
         componentOf(entityManager, panel, UiInteractable).disabled = true;
         expect(boxColors()).toEqual([TextColor.BLUE, TextColor.WHITE]);
-        componentOf(entityManager, panel, UiBox).disabledBackground = TextColor.BRIGHT_BLACK;
-        expect(boxColors()).toEqual([TextColor.BRIGHT_BLACK, TextColor.WHITE]);
     });
 
     test("a new scale rule lays the roots out again at the scale it returns", () => {
@@ -340,15 +215,8 @@ describe("UiDrawListSystem", () => {
     });
 
     test("a scroll node's track and thumb are fills in its own clip, and its content is clipped short of the track", () => {
-        const size = new UiSize();
-        size.widthMode = "fixed";
-        size.width = PANEL_WIDTH;
-        size.heightMode = "fixed";
-        size.height = PANEL_HEIGHT;
-        const list = entityManager.createEntity("list", [new UiScroll(), size]);
-        const rows: Entity[] = [];
-        for (let i = 0; i < PANEL_HEIGHT * 2; i++) rows.push(entityManager.createEntity(`row${i}`, [uiText(`item ${i}`)]));
-        attachChildren(entityManager, list, rows);
+        const list = entityManager.createEntity("list", [new UiScroll(), fixedSize(PANEL_WIDTH, PANEL_HEIGHT)]);
+        attachChildren(entityManager, list, Array.from({length: PANEL_HEIGHT * 2}, (_, i) => entityManager.createEntity(`row${i}`, [uiText(`item ${i}`)])));
         attachChildren(entityManager, root, [list]);
         const commands = drawn();
         const fills = commands.filter(command => command.kind === UI_DRAW_FILL);

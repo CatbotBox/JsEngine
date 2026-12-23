@@ -4,8 +4,9 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {ENGINE_SCHEMAS} from "../../engine/scene/engineComponentSchemas";
 import {engineSchemaModuleExportOf} from "../generate/engineCatalog";
 import type {SourceExport} from "../generate/engineCatalog";
-import {classConstructsWithoutArguments, compareText, projectCompilerOptions} from "../generate/projectSources";
+import {classConstructsWithoutArguments, compareText} from "../generate/projectSources";
 import {ENTRY_POINT_BARREL_FILE, entryPointSegments} from "../publicEntryPoints";
+import {programOf} from "../testing/projectFixture";
 import {ENGINE_TYPES_NEEDING_CONSTRUCTOR_ARGUMENTS} from "./engineBlueprintCatalog";
 
 const SOURCE_FOLDER = resolve(__dirname, "..", "..");
@@ -24,7 +25,7 @@ function engineComponentExports(): SourceExport[] {
 
 function componentsNeedingConstructorArguments(): string[] {
     const sources = engineComponentExports();
-    const program = ts.createProgram([...new Set(sources.map(barrelOf))], projectCompilerOptions());
+    const program = programOf([...new Set(sources.map(barrelOf))]);
     const checker = program.getTypeChecker();
     const needing = sources.filter(source => {
         const barrel = program.getSourceFile(barrelOf(source));

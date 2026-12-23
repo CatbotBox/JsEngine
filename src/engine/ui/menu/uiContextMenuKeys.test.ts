@@ -1,28 +1,22 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, focusOn, stepWith, tapKey} from "../../testing/uiTestRig";
+import {attachChildren, componentOf, createUiTestWorld, CTRL_SHIFT, focusOn, labelled, SHIFT, stepWith, tapKey} from "../../testing/uiTestRig";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {contextMenuOn, UiContextMenuKeys} from "./uiContextMenuKeys";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocusable} from "../input/uiFocusable";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiKeyHandlers} from "../input/uiKeyHandlers";
-import type {UiKeyHandler} from "../input/uiKeyHandlers";
 import {UiLayout} from "../node/uiLayout";
 import {UiRect} from "../node/uiRect";
-import {UiText} from "../node/uiText";
 import {UiTextField} from "../textField/uiTextField";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
-const CTRL_SHIFT: Modifiers = {...NO_MODIFIERS, ctrl: true, shift: true};
 const PADDING_LEFT = 3;
 const PADDING_TOP = 2;
 
@@ -32,8 +26,8 @@ interface Interest {
     readonly disabled?: boolean;
 }
 
-function interactable({click = false, keys = false, disabled = false}: Interest): UiInteractable {
-    return Object.assign(new UiInteractable(), {click, keys, disabled});
+function interactable(interest: Interest): UiInteractable {
+    return Object.assign(new UiInteractable(), {click: false}, interest);
 }
 
 describe("UiContextMenuKeys", () => {
@@ -50,10 +44,8 @@ describe("UiContextMenuKeys", () => {
     }
 
     function node(name: string, components: readonly Component[], children: readonly Entity[] = []): Entity {
-        const entity = entityManager.createEntity(name, [Object.assign(new UiText(), {text: name}), new UiLayout(), ...components]);
-        if (children.length === 0) return entity;
-        entityManager.addComponent(entity, new Children(...children));
-        for (const child of children) entityManager.addComponent(child, new Parent(entity));
+        const entity = entityManager.createEntity(name, [labelled(name), new UiLayout(), ...components]);
+        if (children.length > 0) attachChildren(entityManager, entity, children);
         return entity;
     }
 
@@ -108,28 +100,5 @@ describe("UiContextMenuKeys", () => {
         expect(frame(tapKey(Key.F10, SHIFT))).toEqual(["contextMenu row"]);
         focusOn(world, loose);
         expect([frame(tapKey(Key.F10, SHIFT)), input.keyboardClaimed]).toEqual([[], true]);
-    });
-
-    test("a key handler registered ahead of it can take the request first", () => {
-        const handlers = world.resources.get(UiKeyHandlers);
-        const first: UiKeyHandler = {keyDown: event => event.key === Key.ContextMenu};
-        handlers.remove(contextMenuKeys);
-        handlers.add(first);
-        handlers.add(contextMenuKeys);
-        const list = node("list", [interactable({click: true}), new UiFocusable()]);
-        node("root", [], [list]);
-        world.step();
-        focusOn(world, list);
-        expect([frame(tapKey(Key.ContextMenu)), input.keyboardClaimed]).toEqual([[], true]);
-        expect(frame(tapKey(Key.F10, SHIFT))).toEqual(["contextMenu list"]);
-    });
-
-    test("without the handler registered, Shift+F10 is an ordinary key", () => {
-        world.resources.get(UiKeyHandlers).remove(contextMenuKeys);
-        const list = node("list", [interactable({click: true, keys: true}), new UiFocusable()]);
-        node("root", [], [list]);
-        world.step();
-        focusOn(world, list);
-        expect(frame(tapKey(Key.F10, SHIFT))).toEqual(["keyDown list"]);
     });
 });

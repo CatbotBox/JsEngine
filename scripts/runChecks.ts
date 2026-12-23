@@ -23,8 +23,10 @@ const STEPS: readonly CheckStep[] = [
     {label: "unit tests (node)", script: "test:node", runtime: "node"},
     {label: "integration tests (bun)", script: "test:integration", runtime: "bun"},
     {label: "integration tests (node)", script: "test:integration:node", runtime: "node"},
-    {label: "frame hashes", script: "test:frame-hashes", runtime: "bun"},
-    {label: "demo frame hashes", script: "test:demo-frame-hashes", runtime: "bun"},
+    {label: "frame hashes (bun)", script: "test:frame-hashes", runtime: "bun"},
+    {label: "frame hashes (node)", script: "test:frame-hashes:node", runtime: "node"},
+    {label: "demo frame hashes (bun)", script: "test:demo-frame-hashes", runtime: "bun"},
+    {label: "demo frame hashes (node)", script: "test:demo-frame-hashes:node", runtime: "node"},
     {label: "bundle baseline and target features", script: "test:bundles", runtime: "bun"},
 ];
 

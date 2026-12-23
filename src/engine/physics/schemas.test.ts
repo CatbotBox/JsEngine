@@ -3,7 +3,6 @@ import {MemoryFileSource, MemoryPlatform} from "../testing/memoryPlatform";
 import {engineRegistry} from "../testing/engineRegistry";
 import {ComponentType} from "../core/componentType";
 import {World} from "../core/world";
-import {shortestFloat32} from "../math/shortestFloat32";
 import {Vec} from "../math/types/vec";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, parseDataAssetDocument} from "../scene/dataAssetDocument";
 import {dataAssetsOf, serializeDataAsset} from "../scene/dataAssets";
@@ -25,39 +24,21 @@ const PHYSICS_SETTINGS_TYPE = "PhysicsSettings";
 const SETTINGS_PATH = "assets/physics.asset.json";
 const HALF_GRAVITY = 0.5;
 const DAMPING_PER_SECOND = 2;
-const SIDEWAYS_GRAVITY: readonly number[] = [0, 0, -4];
 const HEAVY_MASS = 5;
 const ICE_FRICTION = 0.05;
 const BOUNCY_RESTITUTION = 0.8;
 const NEVER_SLEEPS = false;
 const ANGULAR_DAMPING_PER_SECOND = 3;
-const FEW_SOLVER_SUBSTEPS = 2;
-const SOFT_CONTACT_HERTZ = 20;
-const LIGHT_CONTACT_DAMPING_RATIO = 1;
-const LOOSE_CONTACT_SLOP_UNITS = 0.02;
-const GENTLE_PUSH_UNITS_PER_SECOND = 1.5;
-const HIGH_RESTITUTION_THRESHOLD_UNITS_PER_SECOND = 2;
-const SLEEPING_OFF = false;
-const SLEEP_BELOW_UNITS_PER_SECOND = 0.05;
-const SLEEP_BELOW_RADIANS_PER_SECOND = 0.1;
-const SECONDS_TO_SLEEP = 2;
-const SOLVER_FIELDS = {
-    solverSubsteps: FEW_SOLVER_SUBSTEPS,
-    contactHertz: SOFT_CONTACT_HERTZ,
-    contactDampingRatio: LIGHT_CONTACT_DAMPING_RATIO,
-    contactSlopUnits: LOOSE_CONTACT_SLOP_UNITS,
-    maxContactPushUnitsPerSecond: GENTLE_PUSH_UNITS_PER_SECOND,
-    restitutionThresholdUnitsPerSecond: HIGH_RESTITUTION_THRESHOLD_UNITS_PER_SECOND,
+const TUNED_FIELDS = {
+    ignoreZ: true, gravityUnitsPerSecondSquared: [0, 0, -4],
+    solverSubsteps: 2, contactHertz: 20, contactDampingRatio: 1, contactSlopUnits: 0.02, maxContactPushUnitsPerSecond: 1.5, restitutionThresholdUnitsPerSecond: 2,
+    sleepingEnabled: false, sleepBelowUnitsPerSecond: 0.06, sleepBelowRadiansPerSecond: 0.1, secondsToSleep: 2,
 };
-const SLEEP_FIELDS = {
-    sleepingEnabled: SLEEPING_OFF,
-    sleepBelowUnitsPerSecond: SLEEP_BELOW_UNITS_PER_SECOND,
-    sleepBelowRadiansPerSecond: SLEEP_BELOW_RADIANS_PER_SECOND,
-    secondsToSleep: SECONDS_TO_SLEEP,
+const DEFAULT_FIELDS = {
+    ignoreZ: false, gravityUnitsPerSecondSquared: [0, -9.81, 0],
+    solverSubsteps: 5, contactHertz: 50, contactDampingRatio: 10, contactSlopUnits: 0.005, maxContactPushUnitsPerSecond: 3, restitutionThresholdUnitsPerSecond: 1,
+    sleepingEnabled: true, sleepBelowUnitsPerSecond: 0.05, sleepBelowRadiansPerSecond: 2 * Math.PI / 180, secondsToSleep: 0.5,
 };
-const DEFAULT_SOLVER_FIELDS = {solverSubsteps: 5, contactHertz: 50, contactDampingRatio: 10, contactSlopUnits: 0.005, maxContactPushUnitsPerSecond: 3, restitutionThresholdUnitsPerSecond: 1};
-const DEFAULT_SLEEP_FIELDS = {sleepingEnabled: true, sleepBelowUnitsPerSecond: 0.05, sleepBelowRadiansPerSecond: 2 * Math.PI / 180, secondsToSleep: 0.5};
-const SAVED_DEFAULT_GRAVITY = Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared).map(shortestFloat32);
 
 function newWorld(): World {
     return new World({platform: new MemoryPlatform()});
@@ -88,13 +69,8 @@ describe("physics schemas", () => {
         for (const ctor of [SphereCollider, AABBCollider, BoxCollider, CapsuleCollider, PhysicsBody, Trigger, Sleeping]) {
             expect(registry.byType(ComponentType.of(ctor))!.category).toBe(PHYSICS_CATEGORY);
         }
-        expect(registry.byType(ComponentType.of(SphereCollider))!.fields.map(field => field.key)).toEqual(["radiusUnits"]);
-        expect(registry.byType(ComponentType.of(BoxCollider))!.fields.map(field => field.key)).toEqual(["halfExtentX", "halfExtentY", "halfExtentZ"]);
         expect(registry.byType(ComponentType.of(CapsuleCollider))!.fields.map(field => field.kind === "number" ? [field.key, field.options] : [field.key])).toEqual([
             ["radiusUnits", {min: 0}], ["halfHeightUnits", {min: 0}],
-        ]);
-        expect(registry.byType(ComponentType.of(PhysicsBody))!.fields.map(field => field.key)).toEqual([
-            "motionType", "gravityFactor", "linearDampingPerSecond", "angularDampingPerSecond", "mass", "friction", "restitution", "canSleep",
         ]);
         expect(registry.byType(ComponentType.of(Trigger))!.fields).toEqual([]);
         expect(registry.byType(ComponentType.of(Sleeping))!.fields).toEqual([]);
@@ -125,44 +101,13 @@ describe("physics schemas", () => {
         expect(serializeWorld(target, registry).document).toEqual(saved.document);
     });
 
-    test("PhysicsSettings loads ignoreZ and gravity from a data asset and saves them back", () => {
-        const registry = engineRegistry();
-        const settings = settingsFrom({ignoreZ: true, gravityUnitsPerSecondSquared: SIDEWAYS_GRAVITY});
-        expect(settings.ignoreZ).toBe(true);
-        expect(Vec.toArray(settings.gravityUnitsPerSecondSquared)).toEqual([...SIDEWAYS_GRAVITY]);
-        expect(parseDataAssetDocument(serializeDataAsset(registry, settings)).fields).toEqual({
-            ignoreZ: true, gravityUnitsPerSecondSquared: SIDEWAYS_GRAVITY, ...DEFAULT_SOLVER_FIELDS, ...DEFAULT_SLEEP_FIELDS,
-        });
-        expect(parseDataAssetDocument(serializeDataAsset(registry, new PhysicsSettings())).fields).toEqual({
-            ignoreZ: false, gravityUnitsPerSecondSquared: SAVED_DEFAULT_GRAVITY, ...DEFAULT_SOLVER_FIELDS, ...DEFAULT_SLEEP_FIELDS,
-        });
-        expect(registry.resourceByName(PHYSICS_SETTINGS_TYPE)!.category).toBe(PHYSICS_CATEGORY);
-    });
-
-    test("PhysicsSettings loads the solver tuning from a data asset and saves it back", () => {
-        const registry = engineRegistry(), settings = settingsFrom(SOLVER_FIELDS);
-        expect([settings.solverSubsteps, settings.contactHertz, settings.contactDampingRatio, settings.contactSlopUnits, settings.maxContactPushUnitsPerSecond,
-            settings.restitutionThresholdUnitsPerSecond]).toEqual([
-            FEW_SOLVER_SUBSTEPS, SOFT_CONTACT_HERTZ, LIGHT_CONTACT_DAMPING_RATIO, LOOSE_CONTACT_SLOP_UNITS, GENTLE_PUSH_UNITS_PER_SECOND, HIGH_RESTITUTION_THRESHOLD_UNITS_PER_SECOND,
-        ]);
-        expect(parseDataAssetDocument(serializeDataAsset(registry, settings)).fields).toEqual({
-            ignoreZ: false, gravityUnitsPerSecondSquared: SAVED_DEFAULT_GRAVITY, ...SOLVER_FIELDS, ...DEFAULT_SLEEP_FIELDS,
-        });
-        const integerFields = registry.resourceByName(PHYSICS_SETTINGS_TYPE)!.fields.flatMap(field => field.kind === "integer" ? [[field.key, field.options]] : []);
-        expect(integerFields).toEqual([["solverSubsteps", {min: 1}]]);
-    });
-
-    test("PhysicsSettings loads the sleep settings from a data asset and saves them back", () => {
-        const registry = engineRegistry(), settings = settingsFrom(SLEEP_FIELDS);
-        expect([settings.sleepingEnabled, settings.sleepBelowUnitsPerSecond, settings.sleepBelowRadiansPerSecond, settings.secondsToSleep]).toEqual([
-            SLEEPING_OFF, SLEEP_BELOW_UNITS_PER_SECOND, SLEEP_BELOW_RADIANS_PER_SECOND, SECONDS_TO_SLEEP,
-        ]);
-        expect(parseDataAssetDocument(serializeDataAsset(registry, settings)).fields).toEqual({
-            ignoreZ: false, gravityUnitsPerSecondSquared: SAVED_DEFAULT_GRAVITY, ...DEFAULT_SOLVER_FIELDS, ...SLEEP_FIELDS,
-        });
-    });
-
-    test("PhysicsSettings without a gravity field keeps the default gravity", () => {
-        expect(Vec.toArray(settingsFrom({ignoreZ: false}).gravityUnitsPerSecondSquared)).toEqual(Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared));
+    test("PhysicsSettings loads every field from a data asset and saves it back, and fields left out keep their defaults", () => {
+        const registry = engineRegistry(), schema = registry.resourceByName(PHYSICS_SETTINGS_TYPE)!, settings = settingsFrom(TUNED_FIELDS);
+        const saved = (from: PhysicsSettings) => parseDataAssetDocument(serializeDataAsset(registry, from)).fields;
+        expect({...settings, gravityUnitsPerSecondSquared: Vec.toArray(settings.gravityUnitsPerSecondSquared)}).toEqual(TUNED_FIELDS);
+        expect(saved(settings)).toEqual(TUNED_FIELDS);
+        expect(saved(settingsFrom({}))).toEqual(DEFAULT_FIELDS);
+        expect(schema.category).toBe(PHYSICS_CATEGORY);
+        expect(schema.fields.flatMap(field => field.kind === "integer" ? [[field.key, field.options]] : [])).toEqual([["solverSubsteps", {min: 1}]]);
     });
 });

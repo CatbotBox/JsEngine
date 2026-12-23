@@ -16,16 +16,10 @@ function drawnTileList(tiles: PixelDrawnTiles): number[] {
 }
 
 describe("PixelDrawnTiles", () => {
-    test("covers the frame with whole tiles, the last column and row clipped by the frame", () => {
+    test("covers the frame with whole tiles and marks every one a pixel rectangle touches, clamped to the frame", () => {
         const tiles = new PixelDrawnTiles();
         tiles.begin(WIDTH_PX, HEIGHT_PX, BACKGROUND_PIXEL);
-        expect([tiles.tileSizePx, tiles.columns, tiles.rows, tiles.drawn.length, tiles.backgroundPixel]).toEqual([DRAWN_TILE_SIZE_PX, COLUMNS, ROWS, COLUMNS * ROWS, BACKGROUND_PIXEL]);
-        expect(drawnTileList(tiles)).toEqual([]);
-    });
-
-    test("marks every tile a pixel rectangle touches, clamped to the frame", () => {
-        const tiles = new PixelDrawnTiles();
-        tiles.begin(WIDTH_PX, HEIGHT_PX, BACKGROUND_PIXEL);
+        expect([tiles.tileSizePx, tiles.columns, tiles.rows, tiles.drawn.length]).toEqual([DRAWN_TILE_SIZE_PX, COLUMNS, ROWS, COLUMNS * ROWS]);
         tiles.mark(DRAWN_TILE_SIZE_PX - 1, 0, DRAWN_TILE_SIZE_PX + 1, 1);
         expect(drawnTileList(tiles)).toEqual([0, 1]);
         tiles.mark(WIDTH_PX - 1, HEIGHT_PX - 1, WIDTH_PX + 100, HEIGHT_PX + 100);

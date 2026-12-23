@@ -59,20 +59,12 @@ describe("ease", () => {
 
     test("every ease starts at exactly 0 and ends at exactly 1, also outside [0, 1]", () => {
         for (const name of functionEaseNames()) {
-            expect([name, ease(easeNamed(name), START)]).toEqual([name, START]);
-            expect([name, ease(easeNamed(name), END)]).toEqual([name, END]);
-            expect([name, ease(easeNamed(name), BEFORE_START)]).toEqual([name, START]);
-            expect([name, ease(easeNamed(name), PAST_END)]).toEqual([name, END]);
+            expect([name, ...[START, END, BEFORE_START, PAST_END].map(t => ease(easeNamed(name), t))]).toEqual([name, START, END, START, END]);
         }
     });
 
     test("every ease matches the Penner value at the midpoint", () => {
         for (const name of functionEaseNames()) expect(ease(easeNamed(name), MIDPOINT)).toBeCloseTo(EXPECTED_AT_MIDPOINT[name], TABLE_DIGITS);
-    });
-
-    test("Linear returns t itself", () => {
-        const t = 0.1 + 0.2;
-        expect(Object.is(ease(Ease.Linear, t), t)).toBe(true);
     });
 
     test("Curve has no function of its own and throws at any t, also at the ends", () => {

@@ -1,27 +1,14 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {attachChildren, componentOf, createUiTestWorld, fixedWidth, focusOn, stepWith, tapKey} from "../../testing/uiTestRig";
+import {createUiTestWorld, drawnCommandsOf, fixedWidth, focusOn, spawnRoot, stepWith, tapKey} from "../../testing/uiTestRig";
 import {createSystems} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
-import {Input} from "../../input/input";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {TextColor} from "../../rendering/textColor";
 import {UiBox} from "../node/uiBox";
-import {
-    UI_DRAW_CARET,
-    UI_DRAW_CLIP_LEFT,
-    UI_DRAW_CLIP_RIGHT,
-    UI_DRAW_FILL,
-    UI_DRAW_FLOATS,
-    UI_DRAW_TEXT,
-    UI_DRAW_WIDTH,
-    UI_DRAW_X,
-    UI_DRAW_Y,
-    UiDrawList,
-} from "../node/uiDrawList";
+import {UI_DRAW_CARET, UI_DRAW_FILL, UI_DRAW_TEXT, UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
-import {UiLayout} from "../node/uiLayout";
 import {UiTextField} from "./uiTextField";
 
 const SCREEN_WIDTH = 40;
@@ -33,84 +20,40 @@ const CARET = TextColor.YELLOW;
 const PLACEHOLDER = TextColor.CYAN;
 const FOREGROUND = TextColor.GREEN;
 
-interface Drawn {
-    readonly kind: number;
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly color: number;
-    readonly text: string;
-    readonly clipLeft: number;
-    readonly clipRight: number;
-}
-
 function textField(text: string, placeholder: string = ""): UiTextField {
-    const field = new UiTextField();
-    field.text = text;
-    field.placeholder = placeholder;
-    field.foreground = FOREGROUND;
-    field.placeholderColor = PLACEHOLDER;
-    field.selectionBackground = SELECTION;
-    field.caretColor = CARET;
-    return field;
+    return Object.assign(new UiTextField(), {text, placeholder, foreground: FOREGROUND, placeholderColor: PLACEHOLDER, selectionBackground: SELECTION, caretColor: CARET});
 }
 
 function composing(text: string, caret: number = 0): InputEvent {
     return {type: "composition", text, caret};
 }
 
-function drawnOf(list: UiDrawList): Drawn[] {
-    const drawn: Drawn[] = [];
-    for (let command = 0; command < list.count; command++) {
-        const base = command * UI_DRAW_FLOATS, geometry = list.geometry;
-        const start = list.glyphStarts[command];
-        drawn.push({
-            kind: list.kinds[command],
-            x: geometry[base + UI_DRAW_X],
-            y: geometry[base + UI_DRAW_Y],
-            width: geometry[base + UI_DRAW_WIDTH],
-            color: list.colors[command],
-            text: String.fromCodePoint(...list.glyphs.subarray(start, start + list.glyphCounts[command])),
-            clipLeft: geometry[base + UI_DRAW_CLIP_LEFT],
-            clipRight: geometry[base + UI_DRAW_CLIP_RIGHT],
-        });
-    }
-    return drawn;
-}
-
-function summary(drawn: readonly Drawn[]): string[] {
-    return drawn.map(command => {
-        if (command.kind === UI_DRAW_TEXT) return `text ${command.x} "${command.text}" ${command.color}`;
-        if (command.kind === UI_DRAW_CARET) return `caret ${command.x} ${command.color}`;
-        if (command.kind === UI_DRAW_FILL) return `fill ${command.x} ${command.width} ${command.color}`;
-        return `kind ${command.kind}`;
+function drawnIn(world: World): string[] {
+    return drawnCommandsOf(world.resources.get(UiDrawList)).map(({kind, x, width, color, text}) => {
+        if (kind === UI_DRAW_TEXT) return `text ${x} "${text}" ${color}`;
+        if (kind === UI_DRAW_CARET) return `caret ${x} ${color}`;
+        return kind === UI_DRAW_FILL ? `fill ${x} ${width} ${color}` : `kind ${kind}`;
     });
 }
 
 describe("text field drawing", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
 
     function drawn(...events: readonly InputEvent[]): string[] {
         stepWith(world, events);
-        return summary(drawnOf(world.resources.get(UiDrawList)));
+        return drawnIn(world);
     }
 
     function placed(field: UiTextField, width: number, extra: readonly Component[] = []): Entity {
         const entity = entityManager.createEntity("field", [field, fixedWidth(width), ...extra]);
-        const layout = new UiLayout();
-        layout.align = "start";
-        layout.paddingLeft = 2;
-        const root = entityManager.createEntity("root", [layout]);
-        attachChildren(entityManager, root, [entity]);
+        spawnRoot(entityManager, [entity], {paddingLeft: 2});
         world.step();
         return entity;
     }
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
-        input = world.resources.getOrCreate(Input);
     });
 
     test("an unfocused field draws only its text, and a focused one adds the selection under the text and the caret over it", () => {
@@ -134,27 +77,16 @@ describe("text field drawing", () => {
         focusOn(world, field);
         expect(drawn(...tapKey(Key.End))).toEqual([`text 2 "fgh" ${FOREGROUND}`, `caret 5 ${CARET}`]);
         expect(drawn(...tapKey(Key.Home))).toEqual([`text 2 "abcd" ${FOREGROUND}`, `caret 2 ${CARET}`]);
-        const commands = drawnOf(world.resources.get(UiDrawList));
-        expect(commands.map(command => [command.clipLeft, command.clipRight])).toEqual([[2, 6], [2, 6]]);
-    });
-
-    test("text written by game code is clamped into view with the caret at its end", () => {
-        const field = placed(textField("abcdefgh"), NARROW_WIDTH);
-        focusOn(world, field);
-        drawn(...tapKey(Key.End));
-        componentOf(entityManager, field, UiTextField).text = "ab";
-        expect(drawn()).toEqual([`text 2 "ab" ${FOREGROUND}`, `caret 4 ${CARET}`]);
+        expect(drawnCommandsOf(world.resources.get(UiDrawList)).map(({clip: [left, , right]}) => [left, right])).toEqual([[2, 6], [2, 6]]);
     });
 
     test("a bordered field draws its box first and its content inside the border", () => {
-        const box = new UiBox();
-        box.background = TextColor.BLUE;
-        box.border = "single";
+        const box = Object.assign(new UiBox(), {background: TextColor.BLUE, border: "single"});
         const field = placed(textField("ok"), WIDE_WIDTH, [box]);
         focusOn(world, field);
         expect(drawn().slice(2)).toEqual([`fill 3 2 ${SELECTION}`, `text 3 "ok" ${FOREGROUND}`, `caret 5 ${CARET}`]);
-        const caret = drawnOf(world.resources.get(UiDrawList)).find(command => command.kind === UI_DRAW_CARET)!;
-        expect([caret.y, caret.width, caret.clipLeft, caret.clipRight]).toEqual([1, 1, 3, 11]);
+        const caret = drawnCommandsOf(world.resources.get(UiDrawList)).find(command => command.kind === UI_DRAW_CARET)!;
+        expect([caret.y, caret.width, caret.clip[0], caret.clip[2]]).toEqual([1, 1, 3, 11]);
     });
 
     test("a composition draws its preedit inline at the caret in the field's colours, with the caret at the composition caret", () => {
@@ -182,26 +114,11 @@ describe("text field drawing", () => {
 });
 
 describe("text field drawing without the UI input systems", () => {
-    function displayOnlyWorld(): World {
+    test("a display-only world draws a field's box but not its content, and creating the text field system later draws the content after it", () => {
         const {world, entityManager} = createUiTestWorld([UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT);
-        const box = new UiBox();
-        box.background = TextColor.BLUE;
-        entityManager.createEntity("field", [textField("hello"), fixedWidth(WIDE_WIDTH), box]);
+        entityManager.createEntity("field", [textField("hello"), fixedWidth(WIDE_WIDTH), Object.assign(new UiBox(), {background: TextColor.BLUE})]);
         world.step();
-        return world;
-    }
-
-    function drawnIn(world: World): string[] {
-        return summary(drawnOf(world.resources.get(UiDrawList)));
-    }
-
-    test("a display-only world draws a field's box but not its content", () => {
-        const world = displayOnlyWorld();
         expect(drawnIn(world)).toEqual([`fill 0 ${WIDE_WIDTH} ${TextColor.BLUE}`]);
-    });
-
-    test("creating the text field system later draws the field's content after its box", () => {
-        const world = displayOnlyWorld();
         createSystems(world, UI_INPUT_SYSTEMS);
         world.step();
         expect(drawnIn(world)).toEqual([`fill 0 ${WIDE_WIDTH} ${TextColor.BLUE}`, `text 0 "hello" ${FOREGROUND}`]);

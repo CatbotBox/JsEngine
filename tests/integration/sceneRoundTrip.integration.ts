@@ -1,7 +1,6 @@
 import {DebugWorld} from "../../src/engine/core";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {Input, Key, NO_MODIFIERS} from "../../src/engine/input";
-import {GREEN_SHIFT, RED_SHIFT} from "../../src/engine/rendering";
 import {RenderMesh} from "../../src/engine/rendering/3d/renderMesh";
 import {MeshRenderStats} from "../../src/engine/rendering/3d/meshRenderStats";
 import {
@@ -19,12 +18,12 @@ import {
     installPixelsBackend,
     MemoryPixelPresenter,
     PIXELS_UI_PASSES,
-    RGBA_BYTES_PER_PIXEL,
     registerPixelsComponentSchemas,
 } from "../../src/backends/pixels";
-import type {PixelFrame, PixelPresenterSize} from "../../src/backends/pixels";
+import type {PixelPresenterSize} from "../../src/backends/pixels";
 import {PIXELS_MESH_PASSES} from "../../src/backends/pixels/3d";
 import {Ansi, AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
+import {pixelsDifferingFrom} from "../support/pixelFrameText";
 import {TerminalScreen} from "../support/terminalScreen";
 import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, startCellsDemo, startPixelsDemo} from "../support/demoProjects";
 import {expect, finishTest, log, recordConsole, TestEnd} from "../support/integrationReport";
@@ -37,7 +36,6 @@ const CELLS = {columns: 120, rows: 40};
 const PROMPT_ROWS = 1;
 const MIN_CROSS_CELLS = 10;
 const PIXELS: PixelPresenterSize = {widthPx: 640, heightPx: 384};
-const BACKGROUND_RGB = 0x000000;
 const MIN_SCENE_PIXEL_DIVISOR = 50;
 const SPAWNED_MODELS = 2;
 const GROUND_MESHES = 1;
@@ -62,15 +60,6 @@ function stepFrames(world: DebugWorld, frames: number, afterEach: () => void = (
         world.step(FRAME_MS);
         afterEach();
     }
-}
-
-function nonBackgroundPixels(frame: PixelFrame): number {
-    let count = 0;
-    for (let i = 0; i < frame.rgba.length; i += RGBA_BYTES_PER_PIXEL) {
-        const rgb = (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
-        if (rgb !== BACKGROUND_RGB) count++;
-    }
-    return count;
 }
 
 async function runDemo2dOnCells(): Promise<void> {
@@ -161,7 +150,7 @@ async function runDemo3dOnPixels(): Promise<void> {
     const frame = presenter.lastFrame;
     expect(frame !== undefined, "the loaded world presented a pixel frame");
     if (frame !== undefined) {
-        const scenePixels = nonBackgroundPixels(frame);
+        const scenePixels = pixelsDifferingFrom(frame);
         const framePixels = PIXELS.widthPx * PIXELS.heightPx;
         expect(scenePixels > framePixels / MIN_SCENE_PIXEL_DIVISOR, `the loaded scene painted pixels (${scenePixels}/${framePixels})`);
     }

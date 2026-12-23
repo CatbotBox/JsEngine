@@ -1,10 +1,8 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, stepWith} from "../../testing/uiTestRig";
-import {EntityQuery} from "../../core";
+import {componentOf, createUiTestWorld, fixedSize, pointerAt, rectOf, stepWith} from "../../testing/uiTestRig";
+import {MapTreeSource, shownTreeRow} from "./treeTestRig";
 import type {Entity, EntityManager, World} from "../../core";
-import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
-import {PointerButton} from "../../input/pointerButton";
 import {UNPARENT_TARGET} from "../tree/hierarchyDrop";
 import {UiDragDrop} from "../input/uiDragDrop";
 import {DRAG_AUTO_SCROLL_INTERVAL_MS, UI_DRAG_DROP_SYSTEMS} from "../input/uiDragDropSystem";
@@ -13,7 +11,6 @@ import {UiDropTarget} from "../input/uiDropTarget";
 import {UiEvents} from "../input/uiEvents";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiList} from "./uiList";
-import {UiListRow} from "./uiListRow";
 import {selectListRows} from "./uiListSelecting";
 import {UI_LIST_SYSTEMS} from "./uiListLookSystem";
 import {UiRect} from "../node/uiRect";
@@ -23,7 +20,6 @@ import {UiSize} from "../node/uiSize";
 import {draggedTreeKeys, treeDropTargetOf} from "./uiTreeDrop";
 import {setTreeNodeExpanded, treeRowAt, treeRowIndexOf} from "./uiTreeNodes";
 import {UiTreeSources} from "./uiTreeSources";
-import type {UiTreeSource} from "./uiTreeSources";
 import {UiTreeView} from "./uiTreeView";
 import type {UiTreeKey} from "./uiTreeView";
 import {TREE_HOVER_EXPAND_MS} from "./uiTreeViewSystem";
@@ -39,49 +35,15 @@ const TOP_EDGE = 0.1;
 const MIDDLE = 0.5;
 const COLLAPSED = false;
 const PLANET = "planet";
-const NO_KEYS: readonly UiTreeKey[] = [];
-const ENABLED_ONLY = {includeEntity: true as const};
 const HOVER_STEP_MS = 100;
 const SHORT_VIEW_ROWS = 4;
 const SCROLLED_TO_END = 4;
 const BOTTOM_ROW = 3;
 const TOP_ROW = 0;
 
-const PLANETS: ReadonlyMap<UiTreeKey, readonly UiTreeKey[]> = new Map<UiTreeKey, readonly UiTreeKey[]>([
-    ["sun", ["mercury", "earth", "mars"]],
-    ["earth", ["moon"]],
-    ["mars", ["phobos", "deimos"]],
-]);
-const PLANET_ROOTS: readonly UiTreeKey[] = ["sun", "comet"];
-
 interface Point {
     readonly x: number;
     readonly y: number;
-}
-
-class PlanetSource implements UiTreeSource {
-    public constructor(private readonly _view: () => Entity) {
-    }
-
-    public sourcesTreeOf(view: Entity): boolean {
-        return view === this._view();
-    }
-
-    public versionOf(): number {
-        return 0;
-    }
-
-    public rootsOf(): readonly UiTreeKey[] {
-        return PLANET_ROOTS;
-    }
-
-    public childrenOf(_view: Entity, key: UiTreeKey): readonly UiTreeKey[] {
-        return PLANETS.get(key) ?? NO_KEYS;
-    }
-
-    public labelOf(_view: Entity, key: UiTreeKey): string {
-        return String(key);
-    }
 }
 
 describe("tree drag and drop", () => {
@@ -104,24 +66,26 @@ describe("tree drag and drop", () => {
     }
 
     function on(key: UiTreeKey, fraction: number = MIDDLE): Point {
-        const index = rowOf(key);
-        let row: Entity | undefined;
-        new EntityQuery(world, [UiListRow]).stream({read: {row: UiListRow}}, ENABLED_ONLY).forEach(({entity, row: listRow}) => {
-            if (listRow.list === view && listRow.index === index) row = entity;
-        });
-        if (row === undefined) throw new Error(`no shown row holds ${key}`);
-        const rect = componentOf(entityManager, row, UiRect);
-        return {x: rect.x + LABEL_COLUMN, y: rect.y + rect.height * fraction};
+        const [x, y, , height] = rectOf(entityManager, shownTreeRow(world, view, key));
+        return {x: x + LABEL_COLUMN, y: y + height * fraction};
+    }
+
+    function waitFor(ms: number): void {
+        for (let waited = 0; waited < ms; waited += HOVER_STEP_MS) world.step(HOVER_STEP_MS);
+    }
+
+    function move(to: Point): void {
+        frame(pointerAt("pointerMove", to.x, to.y));
     }
 
     function dragFrom(key: UiTreeKey, over: Point): void {
         const start = on(key);
-        frame({type: "pointerMove", ...start, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, ...start, ...NO_MODIFIERS});
-        frame({type: "pointerMove", ...over, ...NO_MODIFIERS});
+        frame(pointerAt("pointerMove", start.x, start.y), pointerAt("pointerDown", start.x, start.y));
+        move(over);
     }
 
     function release(at: Point): void {
-        frame({type: "pointerUp", button: PointerButton.Left, ...at, ...NO_MODIFIERS});
+        frame(pointerAt("pointerUp", at.x, at.y));
     }
 
     function session(): UiDragDrop {
@@ -130,8 +94,8 @@ describe("tree drag and drop", () => {
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
-        world.resources.getOrCreate(UiTreeSources).add(new PlanetSource(() => view));
-        const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: VIEW_WIDTH, height: VIEW_ROWS});
+        world.resources.getOrCreate(UiTreeSources).add(new MapTreeSource(() => view));
+        const size = fixedSize(VIEW_WIDTH, VIEW_ROWS);
         view = entityManager.createEntity("planets", [
             new UiTreeView(),
             Object.assign(new UiList(), {selection: "multi"}),
@@ -158,11 +122,11 @@ describe("tree drag and drop", () => {
     test("a drop onto or into a dragged node's own subtree is refused, a drop beside it or elsewhere is accepted", () => {
         dragFrom("sun", on("moon"));
         expect([session().targetIndex, session().zone, session().accepted]).toEqual([rowOf("moon"), "onto", false]);
-        frame({type: "pointerMove", ...on("sun"), ...NO_MODIFIERS});
+        move(on("sun"));
         expect([session().zone, session().accepted]).toEqual(["onto", false]);
-        frame({type: "pointerMove", ...on("sun", TOP_EDGE), ...NO_MODIFIERS});
+        move(on("sun", TOP_EDGE));
         expect([session().zone, session().accepted]).toEqual(["before", true]);
-        frame({type: "pointerMove", ...on("comet"), ...NO_MODIFIERS});
+        move(on("comet"));
         expect([session().targetIndex, session().accepted]).toEqual([rowOf("comet"), true]);
         release(on("moon"));
         expect(drops).toBe(0);
@@ -190,29 +154,23 @@ describe("tree drag and drop", () => {
         ]);
     });
 
-    test("hovering onto a collapsed node with children during a drag expands it after the hover delay; moving away first starts the wait again", () => {
+    test("hovering onto a collapsed node with children during a drag rather than beside it expands it after the hover delay; moving away first starts the wait again", () => {
         setTreeNodeExpanded(world, view, "mars", COLLAPSED);
         settle();
-        dragFrom("mercury", on("mars"));
         const expanded = (): boolean => treeRowAt(world, view, rowOf("mars"))!.expanded;
-        for (let waited = 0; waited < TREE_HOVER_EXPAND_MS - HOVER_STEP_MS; waited += HOVER_STEP_MS) world.step(HOVER_STEP_MS);
-        frame({type: "pointerMove", ...on("earth"), ...NO_MODIFIERS});
-        frame({type: "pointerMove", ...on("mars"), ...NO_MODIFIERS});
-        for (let waited = 0; waited < TREE_HOVER_EXPAND_MS - HOVER_STEP_MS; waited += HOVER_STEP_MS) world.step(HOVER_STEP_MS);
+        dragFrom("mercury", on("mars", TOP_EDGE));
+        waitFor(TREE_HOVER_EXPAND_MS * 2);
+        expect(expanded()).toBe(false);
+        move(on("mars"));
+        waitFor(TREE_HOVER_EXPAND_MS - HOVER_STEP_MS);
+        move(on("earth"));
+        move(on("mars"));
+        waitFor(TREE_HOVER_EXPAND_MS - HOVER_STEP_MS);
         expect(expanded()).toBe(false);
         world.step(HOVER_STEP_MS);
         world.step(HOVER_STEP_MS);
         expect(expanded()).toBe(true);
         expect(rowOf("phobos")).toBe(rowOf("mars") + 1);
-        release(on("comet"));
-    });
-
-    test("a node hovered beside rather than onto, or one without children, does not expand", () => {
-        setTreeNodeExpanded(world, view, "mars", COLLAPSED);
-        settle();
-        dragFrom("mercury", on("mars", TOP_EDGE));
-        for (let waited = 0; waited <= TREE_HOVER_EXPAND_MS * 2; waited += HOVER_STEP_MS) world.step(HOVER_STEP_MS);
-        expect(treeRowAt(world, view, rowOf("mars"))!.expanded).toBe(false);
         release(on("comet"));
     });
 
@@ -229,7 +187,7 @@ describe("tree drag and drop", () => {
             scrolls.push(scroll.scrollY);
         }
         expect(scrolls).toEqual([1, 2, 3, 4, 4, 4]);
-        frame({type: "pointerMove", x: bottom.x, y: rect.y + TOP_ROW + MIDDLE, ...NO_MODIFIERS});
+        move({x: bottom.x, y: rect.y + TOP_ROW + MIDDLE});
         world.step(DRAG_AUTO_SCROLL_INTERVAL_MS);
         world.step(DRAG_AUTO_SCROLL_INTERVAL_MS);
         expect(scroll.scrollY).toBeLessThan(SCROLLED_TO_END);

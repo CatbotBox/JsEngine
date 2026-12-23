@@ -1,6 +1,6 @@
 ﻿import {existsSync} from "fs";
 import {registerBuiltinImageDecoders} from "../../src/engine/assets/image/builtinDecoders";
-import {MeshRasterizer, RasterWorkerPool} from "../../src/engine/rendering/3d/software";
+import {MeshRasterizer} from "../../src/engine/rendering/3d/software";
 import {CellResolveTarget} from "../../src/backends/cells/3d/cellResolveTarget";
 import {ScreenBuffer} from "../../src/backends/cells/screenBuffer";
 import {Mesh} from "../../src/engine/rendering/3d/mesh";
@@ -16,6 +16,7 @@ import {browserWorkerFactory} from "../../src/hosts/web/worker";
 import {AnsiCellEncoder, nodePlatform} from "../../src/hosts/terminal";
 import type {WorkerFactory} from "../../src/engine/platform";
 import {WHITE_RGB, PACKED_RGB_MASK} from "../../src/engine/rendering/packedRgb";
+import {expect, finishTest, log} from "../support/integrationReport";
 import {waitUntil} from "../support/waiting";
 
 registerBuiltinImageDecoders();
@@ -59,22 +60,29 @@ const normalMatrix = new Float32Array(9);
 const checker = Texture.fromFile("./demo/3d/models/cube/checker.png", nodePlatform());
 for (const material of mesh.materials) material.diffuseTexture = checker;
 
-interface PassConfig {
-    readonly workerCount: number;
-    readonly threadTriangleThreshold: number;
+interface RasterPass {
+    readonly name: string;
     readonly lit: boolean;
     readonly textured: boolean;
     readonly halfBlock: boolean;
 }
 
-interface PassResult {
-    readonly ms: number;
-    readonly frames: string[];
-    readonly poolUsable: boolean;
-    readonly booted: boolean;
+interface ThreadConfig {
+    readonly workerCount: number;
+    readonly threadTriangleThreshold: number;
 }
 
-function renderFrame(rasterizer: MeshRasterizer, frame: number, config: PassConfig): string {
+const THREADED: ThreadConfig = {workerCount: WORKERS, threadTriangleThreshold: 1};
+const SINGLE_THREADED: ThreadConfig = {workerCount: 0, threadTriangleThreshold: Number.MAX_SAFE_INTEGER};
+const PASSES: readonly RasterPass[] = [
+    {name: "unlit", lit: false, textured: false, halfBlock: false},
+    {name: "lit", lit: true, textured: false, halfBlock: false},
+    {name: "lit and textured", lit: true, textured: true, halfBlock: false},
+    {name: "lit and textured in half blocks", lit: true, textured: true, halfBlock: true},
+];
+const FULL_PASS = PASSES[PASSES.length - 1];
+
+function renderFrame(rasterizer: MeshRasterizer, frame: number, pass: RasterPass, threads: ThreadConfig): string {
     const transform = new LocalToWorld();
     const quat = Quaternions.eulerToQuat(Vec3.alloc(frame * PITCH_RAD_PER_FRAME, frame * YAW_RAD_PER_FRAME, 0));
     LocalToWorld.fromTRS(transform.matrix, Vec3.alloc(0, 0, MESH_Z), quat, Vec3.alloc(MESH_SCALE, MESH_SCALE, MESH_SCALE));
@@ -87,13 +95,13 @@ function renderFrame(rasterizer: MeshRasterizer, frame: number, config: PassConf
         maxDepthFade: 15,
         colorQuantMask: PACKED_RGB_MASK,
         supersample: NO_SUPERSAMPLING,
-        workerCount: config.workerCount,
-        threadTriangleThreshold: config.threadTriangleThreshold,
+        workerCount: threads.workerCount,
+        threadTriangleThreshold: threads.threadTriangleThreshold,
         threadAreaThreshold: Number.POSITIVE_INFINITY,
-        textures: config.textured,
-        halfBlock: config.halfBlock,
+        textures: pass.textured,
+        halfBlock: pass.halfBlock,
     });
-    if (config.lit) {
+    if (pass.lit) {
         const viewMesh = viewSpaceMesh.transformFrom(mesh, modelView, LocalToWorld.normalMatrix3(fromFloat32Array<16>(modelView), normalMatrix));
         rasterizer.addViewSpaceMesh(mesh, viewMesh, focal, CELL_ASPECT_RATIO, WHITE_RGB, vertexLighting.shade(viewMesh, SHADE_RGB));
     } else {
@@ -103,87 +111,28 @@ function renderFrame(rasterizer: MeshRasterizer, frame: number, config: PassConf
     return encoder.encodeRows(buffer.toCellFrame()).join(ROW_SEPARATOR);
 }
 
-async function renderAll(workers: WorkerFactory, config: PassConfig): Promise<PassResult> {
-    const rasterizer = new MeshRasterizer(workers);
-    let booted = true;
-    if (config.workerCount > 0) {
-        renderFrame(rasterizer, 0, config);
-        booted = await waitUntil(() => rasterizer.activeWorkerCount === config.workerCount, BOOT_TIMEOUT_MS, {pollIntervalMs: POLL_INTERVAL_MS});
-    }
-    const frames: string[] = [];
-    const start = performance.now();
-    for (let f = 0; f < FRAMES; f++) frames.push(renderFrame(rasterizer, f, config));
-    const ms = performance.now() - start;
-    const poolUsable = ((rasterizer as any).pool?.usable ?? false) && !(rasterizer as any).poolBroken;
-    rasterizer.dispose();
-    return {ms, frames, poolUsable, booted};
+function renderedFrames(rasterizer: MeshRasterizer, pass: RasterPass, threads: ThreadConfig): string[] {
+    return Array.from({length: FRAMES}, (_, frame) => renderFrame(rasterizer, frame, pass, threads));
 }
 
-const passes = [
-    ["unlit", false, false, false],
-    ["lit", true, false, false],
-    ["lit+textured", true, true, false],
-    ["lit+textured+halfblock", true, true, true],
-] as const;
-
-function constructPoolOrUndefined(workers: WorkerFactory, prefix: string): RasterWorkerPool | undefined {
-    try {
-        const pool = new RasterWorkerPool(WORKERS, workers);
-        console.log(`${prefix}pool constructed: workers=${pool.workerCount} usable=${pool.usable}`);
-        return pool;
-    } catch (error) {
-        console.log(`${prefix}pool construction FAILED:`, error);
-        return undefined;
-    }
-}
-
-async function allPassesMatch(workers: WorkerFactory, labelOrUndefined?: string): Promise<boolean> {
-    const prefix = labelOrUndefined === undefined ? "" : labelOrUndefined + " ";
-    const pool = constructPoolOrUndefined(workers, prefix);
-
-    let failed = false;
-    for (const [pass, lit, textured, halfBlock] of passes) {
-        const label = prefix + pass;
-        const threaded = await renderAll(workers, {workerCount: WORKERS, threadTriangleThreshold: 1, lit, textured, halfBlock});
-        const sync = await renderAll(workers, {workerCount: 0, threadTriangleThreshold: Number.MAX_SAFE_INTEGER, lit, textured, halfBlock});
-
-        let identical = 0;
-        let bytes = 0;
-        for (let f = 0; f < FRAMES; f++) {
-            if (threaded.frames[f] === sync.frames[f]) identical++;
-            bytes += sync.frames[f].length;
-        }
-
-        console.log(`[${label}] threaded: ${(threaded.ms / FRAMES).toFixed(3)} ms/frame | sync: ${(sync.ms / FRAMES).toFixed(3)} ms/frame | ${(bytes / FRAMES).toFixed(0)} bytes/frame`);
-        console.log(`[${label}] identical frames: ${identical}/${FRAMES} | workers booted: ${threaded.booted} | pool survived threaded run: ${threaded.poolUsable}`);
-
-        if (identical !== FRAMES) {
-            console.error(`THREADING MISMATCH [${label}]: threaded output differs from single-threaded output`);
-            failed = true;
-        }
-        if (!threaded.booted) {
-            console.error(`THREADING FAILURE [${label}]: workers did not boot within ${BOOT_TIMEOUT_MS} ms, so the frames were rasterized synchronously`);
-            failed = true;
-        }
-        if (!threaded.poolUsable) {
-            console.error(`THREADING FAILURE [${label}]: pool broke during the threaded run (fell back to sync)`);
-            failed = true;
-        }
-    }
-    pool?.dispose();
-    return !failed;
+async function expectThreadedEqualsSingleThreaded(workersName: string, workers: WorkerFactory, pass: RasterPass): Promise<void> {
+    const label = `${workersName}, ${pass.name}`, threaded = new MeshRasterizer(workers);
+    renderFrame(threaded, 0, pass, THREADED);
+    const booted = await waitUntil(() => threaded.activeWorkerCount === WORKERS, BOOT_TIMEOUT_MS, {pollIntervalMs: POLL_INTERVAL_MS});
+    expect(booted, `${label}: ${WORKERS} raster workers booted`);
+    const threadedFrames = renderedFrames(threaded, pass, THREADED);
+    expect(threaded.activeWorkerCount === WORKERS, `${label}: the workers rasterized every frame, without falling back to this thread`);
+    threaded.dispose();
+    const expected = renderedFrames(new MeshRasterizer(), pass, SINGLE_THREADED);
+    const identical = threadedFrames.filter((text, frame) => text === expected[frame]).length;
+    expect(identical === FRAMES, `${label}: threaded frames equal the single-threaded ones (${identical}/${FRAMES})`);
 }
 
 async function main(): Promise<void> {
-    if (!await allPassesMatch(nodePlatform().workers!)) process.exit(1);
-    console.log("threading OK");
-
-    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") {
-        console.log("browser worker factory: skipped, this runtime has no Web Worker global");
-        return;
-    }
-    if (!await allPassesMatch(browserWorkerFactory(), "browser workers")) process.exit(1);
-    console.log("browser worker factory OK");
+    for (const pass of PASSES) await expectThreadedEqualsSingleThreaded("terminal workers", nodePlatform().workers!, pass);
+    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") log("browser worker factory: skipped, this runtime has no Web Worker global");
+    else await expectThreadedEqualsSingleThreaded("browser workers", browserWorkerFactory(), FULL_PASS);
+    finishTest("threaded raster");
 }
 
 void main();

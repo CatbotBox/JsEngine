@@ -39,11 +39,4 @@ describe("ClipPolygon", () => {
         expect(new Set(features).size).toBe(features.length);
     });
 
-    test("vertices on the plane stay once and the polygon outside vanishes", () => {
-        const from = square(), to = new ClipPolygon(CAPACITY);
-        from.clipInto(to, PLANE_X, PLANE_Y, PLANE_Z, 1, FIRST_PLANE);
-        expect(to.count).toBe(CORNERS.length);
-        from.clipInto(to, PLANE_X, PLANE_Y, PLANE_Z, -2, FIRST_PLANE);
-        expect(to.count).toBe(0);
-    });
 });

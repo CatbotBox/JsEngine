@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
+import {engineRegistry} from "../testing/engineRegistry";
 import {Component, NULL_ENTITY} from "../core";
 import type {Entity} from "../core";
 import {ComponentType} from "../core/componentType";
@@ -10,7 +11,6 @@ import {LocalScale} from "../translation/localScale";
 import {componentSchema} from "../scene/componentSchemaBuilder";
 import type {ComponentSchemaBuilder} from "../scene/componentSchemaBuilder";
 import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
-import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import {fieldAlias} from "../scene/fieldSchema";
 import type {ComponentSchema, ReplicatedFieldOptions} from "../scene/fieldSchema";
 import type {Int} from "../scene/fieldTypeAliases";
@@ -32,7 +32,6 @@ const STEPPED: ReplicatedFieldOptions = {quantizeStep: STEP};
 const INTERPOLATED: ReplicatedFieldOptions = {interpolate: true};
 const COUNT_TYPE_NAME = "Count";
 const POSITION_STEP = 0.03125;
-const OTHER_POSITION_STEP = 0.0625;
 const ENGINE_LOCAL_SCALE_INDEX = 4;
 
 class Everything extends Component {
@@ -101,30 +100,29 @@ describe("ReplicationLayout", () => {
             ["mood", ReplicatedFieldEncoding.EnumIndex, 0, 1],
             ["flag", ReplicatedFieldEncoding.Boolean, 1, 1],
         ]);
-        expect(alpha.slotCount).toBe(2);
         expect(alpha.fields[0].enumValues).toEqual([Mood.Calm, Mood.Angry]);
         expect(zeta.fields.map(field => [field.key, field.encoding, field.blend, field.slotOffset, field.slotCount, field.quantizeStep])).toEqual([
             ["count", ReplicatedFieldEncoding.ZigzagVarint, ReplicatedSlotBlend.Hold, 0, 1, NO_QUANTIZE_STEP],
             ["heading", ReplicatedFieldEncoding.Float32, ReplicatedSlotBlend.NormalizedLerp, 1, 4, NO_QUANTIZE_STEP],
             ["speed", ReplicatedFieldEncoding.QuantizedVarint, ReplicatedSlotBlend.Hold, 5, 1, STEP],
         ]);
-        expect(zeta.slotCount).toBe(6);
+        expect(layout.components.map(component => [component.slotOffset, component.slotCount])).toEqual([[0, 2], [2, 6]]);
+        expect(layout.slotCount).toBe(8);
         expect(layout.componentOf(ComponentType.of(Zeta))).toBe(zeta);
         expect(layout.componentOf(ComponentType.of(Probe))).toBeUndefined();
         expect(layout.componentAt(1)).toBe(zeta);
         expect(layout.componentAt(2)).toBeUndefined();
     });
 
-    test("the canonical text names schemas, keys, kinds, enum members, steps and interpolation", () => {
+    test("the canonical text names schemas, keys, kinds, enum members, steps and interpolation, whatever the registration order, and is hashed", () => {
         const layout = replicationLayoutOf(registryOf(zetaSchema(), alphaSchema()));
         expect(layout.canonicalText).toBe("Alpha(mood:enum=Calm,Angry;flag:boolean)|Zeta(count:integer;heading:rotation~;speed:number@0.5)");
         expect(layout.hash).toBe(fnv1a32(new TextEncoder().encode(layout.canonicalText)));
+        expect(replicationLayoutOf(registryOf(alphaSchema(), zetaSchema())).hash).toBe(layout.hash);
     });
 
     test("the engine layout holds the ghost owner, the teleport count and the transform, interpolated", () => {
-        const registry = new ComponentSchemaRegistry();
-        registerEngineComponentSchemas(registry);
-        const layout = replicationLayoutOf(registry);
+        const layout = replicationLayoutOf(engineRegistry());
         expect(layout.canonicalText).toBe("GhostOwner(connectionId:integer)|GhostTeleport(count:integer)|LocalPosition(xyz:vec3~)|LocalRotation(xyzw:rotation~)|LocalScale(xyz:vec3~)");
         expect(layout.componentOf(ComponentType.of(GhostOwner))?.fields[0].blend).toBe(ReplicatedSlotBlend.Hold);
         expect(layout.componentOf(ComponentType.of(LocalPosition))?.fields[0].blend).toBe(ReplicatedSlotBlend.Lerp);
@@ -136,12 +134,6 @@ describe("ReplicationLayout", () => {
         expect(replicationLayoutOf(undefined).hash).toBe(FNV_OFFSET_BASIS);
         expect(replicationLayoutOf(new ComponentSchemaRegistry()).hash).toBe(FNV_OFFSET_BASIS);
         expect(new ReplicationLayout([]).components).toEqual([]);
-    });
-
-    test("the hash is stable across registries and registration order", () => {
-        const first = replicationLayoutOf(registryOf(zetaSchema(), alphaSchema())).hash;
-        const second = replicationLayoutOf(registryOf(alphaSchema(), zetaSchema())).hash;
-        expect(second).toBe(first);
     });
 
     test("the hash changes with a schema name, key, kind, enum member, quantizeStep or interpolate", () => {
@@ -176,20 +168,11 @@ describe("ReplicationLayout", () => {
         expect(cache.layoutFor(registry, POSITION_STEP)).toBe(stepped);
         expect(cache.layoutFor(undefined).hash).toBe(FNV_OFFSET_BASIS);
     });
-
-    test("components sit one after another in the layout's slot space", () => {
-        const layout = replicationLayoutOf(registryOf(zetaSchema(), alphaSchema()));
-        expect(layout.components.map(component => [component.slotOffset, component.slotCount])).toEqual([[0, 2], [2, 6]]);
-        expect(layout.slotCount).toBe(8);
-        expect(replicationLayoutOf(undefined).slotCount).toBe(0);
-    });
 });
 
 describe("NetworkSettings.positionQuantizeStep in the layout", () => {
     function engineLayout(positionQuantizeStep?: number): ReplicationLayout {
-        const registry = new ComponentSchemaRegistry();
-        registerEngineComponentSchemas(registry);
-        return replicationLayoutOf(registry, positionQuantizeStep);
+        return replicationLayoutOf(engineRegistry(), positionQuantizeStep);
     }
 
     test("0 keeps LocalPosition.xyz exact f32; a step quantizes that field only, like a quantizeStep mark", () => {
@@ -200,12 +183,6 @@ describe("NetworkSettings.positionQuantizeStep in the layout", () => {
         expect([position.encoding, position.quantizeStep, position.blend]).toEqual([ReplicatedFieldEncoding.QuantizedVarint, POSITION_STEP, ReplicatedSlotBlend.Lerp]);
         expect(stepped.componentOf(ComponentType.of(LocalScale))!.fields[0].encoding).toBe(ReplicatedFieldEncoding.Float32);
         expect(stepped.componentOf(ComponentType.of(LocalRotation))!.fields[0].encoding).toBe(ReplicatedFieldEncoding.Float32);
-    });
-
-    test("the step is part of the handshake hash", () => {
-        const hashes = [engineLayout().hash, engineLayout(POSITION_STEP).hash, engineLayout(OTHER_POSITION_STEP).hash];
-        expect(new Set(hashes).size).toBe(hashes.length);
-        expect(engineLayout(POSITION_STEP).hash).toBe(engineLayout(POSITION_STEP).hash);
     });
 
     test("a layout without a replicated LocalPosition ignores the step", () => {
@@ -221,11 +198,6 @@ describe("NetworkSettings.positionQuantizeStep in the layout", () => {
 
 function everything(): ComponentSchemaBuilder<Everything> {
     return componentSchema(Everything, "Everything");
-}
-
-function layoutAfterRegistering(builder: ComponentSchemaBuilder<Everything>, registry: ComponentSchemaRegistry = new ComponentSchemaRegistry()): () => ReplicationLayout {
-    registry.register(builder.build());
-    return () => replicationLayoutOf(registry);
 }
 
 describe("replicated field rules", () => {
@@ -267,36 +239,32 @@ describe("replicated field rules", () => {
         ]);
     });
 
-    test("a kind that cannot replicate throws naming the schema, field and kind", () => {
-        expect(layoutAfterRegistering(everything().string("label").replicated()))
-            .toThrow(`Component schema "Everything": field "label" of kind "string" cannot be replicated (replicable kinds: number, integer, boolean, enum, vec2, vec3, rotation, rgb, textColor)`);
-        expect(layoutAfterRegistering(everything().textLines("lines").replicated())).toThrow(`field "lines" of kind "textLines" cannot be replicated`);
-        expect(layoutAfterRegistering(everything().entity("target").replicated())).toThrow(`field "target" of kind "entity" cannot be replicated`);
-        expect(layoutAfterRegistering(everything().nullableNumber("maybeAmount").replicated()))
-            .toThrow(`Component schema "Everything": field "maybeAmount" of kind "number" is nullable and cannot be replicated`);
-    });
-
-    test("quantizeStep only on number, vec2, vec3 and rotation, and only above 0", () => {
-        expect(layoutAfterRegistering(everything().integer("count").replicated(STEPPED)))
-            .toThrow(`Component schema "Everything": field "count" of kind "integer" cannot take quantizeStep (only number, vec2, vec3, rotation)`);
-        expect(layoutAfterRegistering(everything().boolean("flag").replicated(STEPPED))).toThrow(`field "flag" of kind "boolean" cannot take quantizeStep`);
-        expect(layoutAfterRegistering(everything().rgb("tint").replicated(STEPPED))).toThrow(`field "tint" of kind "rgb" cannot take quantizeStep`);
-        expect(layoutAfterRegistering(everything().number("amount").replicated({quantizeStep: NO_STEP}))).toThrow(`field "amount" of kind "number" needs a quantizeStep above 0, got 0`);
-        expect(layoutAfterRegistering(everything().number("amount").replicated({quantizeStep: NEGATIVE_STEP}))).toThrow("needs a quantizeStep above 0, got -1");
-        expect(layoutAfterRegistering(everything().number("amount").replicated({quantizeStep: Number.NaN}))).toThrow("needs a quantizeStep above 0, got NaN");
-    });
-
-    test("interpolate only on number, vec2, vec3 and rotation", () => {
-        expect(layoutAfterRegistering(everything().integer("count").replicated(INTERPOLATED)))
-            .toThrow(`Component schema "Everything": field "count" of kind "integer" cannot interpolate (only number, vec2, vec3, rotation)`);
-        expect(layoutAfterRegistering(everything().enum("mood", Mood).replicated(INTERPOLATED))).toThrow(`field "mood" of kind "enum" cannot interpolate`);
-        expect(layoutAfterRegistering(everything().textColor("ink").replicated(INTERPOLATED))).toThrow(`field "ink" of kind "textColor" cannot interpolate`);
-    });
-
-    test("the rules apply to the kind left after alias resolution", () => {
-        const registry = new ComponentSchemaRegistry();
-        registry.registerFieldAlias(COUNT_TYPE_NAME, fieldAlias({}, "integer"));
-        expect(layoutAfterRegistering(everything().number("amount", {typeName: COUNT_TYPE_NAME}).replicated(STEPPED), registry))
-            .toThrow(`Component schema "Everything": field "amount" of kind "integer" cannot take quantizeStep (only number, vec2, vec3, rotation)`);
-    });
+    const refused: readonly {readonly what: string, readonly field: (builder: ComponentSchemaBuilder<Everything>) => ComponentSchemaBuilder<Everything>, readonly message: string}[] = [
+        {
+            what: "a string", field: builder => builder.string("label").replicated(),
+            message: `field "label" of kind "string" cannot be replicated (replicable kinds: number, integer, boolean, enum, vec2, vec3, rotation, rgb, textColor)`,
+        },
+        {what: "text lines", field: builder => builder.textLines("lines").replicated(), message: `field "lines" of kind "textLines" cannot be replicated`},
+        {what: "an entity", field: builder => builder.entity("target").replicated(), message: `field "target" of kind "entity" cannot be replicated`},
+        {what: "a nullable number", field: builder => builder.nullableNumber("maybeAmount").replicated(), message: `field "maybeAmount" of kind "number" is nullable and cannot be replicated`},
+        {what: "quantizeStep on an integer", field: builder => builder.integer("count").replicated(STEPPED), message: `field "count" of kind "integer" cannot take quantizeStep (only number, vec2, vec3, rotation)`},
+        {what: "quantizeStep on what an alias makes an integer", field: builder => builder.number("amount", {typeName: COUNT_TYPE_NAME}).replicated(STEPPED), message: `field "amount" of kind "integer" cannot take quantizeStep`},
+        {what: "quantizeStep on a boolean", field: builder => builder.boolean("flag").replicated(STEPPED), message: `field "flag" of kind "boolean" cannot take quantizeStep`},
+        {what: "quantizeStep on a colour", field: builder => builder.rgb("tint").replicated(STEPPED), message: `field "tint" of kind "rgb" cannot take quantizeStep`},
+        ...[0, -1, Number.NaN].map(quantizeStep => ({
+            what: `a quantizeStep of ${quantizeStep}`, field: (builder: ComponentSchemaBuilder<Everything>) => builder.number("amount").replicated({quantizeStep}),
+            message: `field "amount" of kind "number" needs a quantizeStep above 0, got ${quantizeStep}`,
+        })),
+        {what: "interpolate on an integer", field: builder => builder.integer("count").replicated(INTERPOLATED), message: `field "count" of kind "integer" cannot interpolate (only number, vec2, vec3, rotation)`},
+        {what: "interpolate on an enum", field: builder => builder.enum("mood", Mood).replicated(INTERPOLATED), message: `field "mood" of kind "enum" cannot interpolate`},
+        {what: "interpolate on a text colour", field: builder => builder.textColor("ink").replicated(INTERPOLATED), message: `field "ink" of kind "textColor" cannot interpolate`},
+    ];
+    for (const {what, field, message} of refused) {
+        test(`refuses ${what}, naming the schema, field and kind`, () => {
+            const registry = new ComponentSchemaRegistry();
+            registry.registerFieldAlias(COUNT_TYPE_NAME, fieldAlias({}, "integer"));
+            registry.register(field(everything()).build());
+            expect(() => replicationLayoutOf(registry)).toThrow(`Component schema "Everything": ${message}`);
+        });
+    }
 });

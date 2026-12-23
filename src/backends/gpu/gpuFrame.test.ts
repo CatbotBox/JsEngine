@@ -32,16 +32,10 @@ const UNIT_X = 8, UNIT_Y = 16;
 const UNSCALED = MIN_RENDER_SCALE;
 const DEVICE_RENDER_SCALE = 2;
 const BLOOM_LEVELS = 3;
-const FEWER_BLOOM_LEVELS = 2;
-const NO_BLOOM = 0;
 const TINY_WIDTH = 4, TINY_HEIGHT = 2;
-const LEVELS_FITTING_TINY = 1;
-const MANY_BLOOM_LEVELS = 6;
 const COMPOSED_PASS_LABEL = "composed";
 const SCENE_PASS_LABEL = "scene";
 const UI_VERTICES = 4;
-const NOTHING_DRAWN = 0, ONE_TILE_DRAWN = 1;
-const NO_DRAWS = 0, ONE_DRAW = 1;
 
 interface Composition {
     readonly targets: GpuHdrTargets;
@@ -73,36 +67,52 @@ class RecordingUi implements GpuFrameUi {
     }
 }
 
-function hdrFrame(frame: GpuFrame, composer: GpuHdrSceneComposer, widthPx: number = WIDTH, heightPx: number = HEIGHT, bloomLevels: number = BLOOM_LEVELS): void {
-    frame.beginHdrScene(BACKGROUND, MULTISAMPLE_COUNT, widthPx, heightPx, UNSCALED, bloomLevels).end();
-    frame.composeHdrScene(composer);
-    frame.finish(pixelFrame(widthPx, heightPx));
+interface SceneSize {
+    readonly samples?: number;
+    readonly widthPx?: number;
+    readonly heightPx?: number;
+    readonly scale?: number;
+    readonly bloomLevels?: number;
 }
 
-function hdrTextures(device: FakeGpuDevice): FakeGpuTexture[] {
-    return device.textures.filter(texture => texture.descriptor.label === HDR_SCENE_LABEL || texture.descriptor.label === BLOOM_LEVEL_LABEL);
+class Rig {
+    public readonly device = new FakeGpuDevice();
+    public readonly canvas = new FakeCanvas();
+    public readonly context = new FakeCanvasContext(this.canvas, FORMAT);
+    public readonly frame = new GpuFrame(this.device, this.context, this.canvas, FORMAT);
+
+    public drawScene({samples = MULTISAMPLE_COUNT, widthPx = WIDTH, heightPx = HEIGHT, scale = UNSCALED}: SceneSize = {}): void {
+        this.frame.beginScene(BACKGROUND, samples, widthPx, heightPx, scale).end();
+    }
+
+    public drawHdrScene(composer: GpuHdrSceneComposer, {samples = MULTISAMPLE_COUNT, widthPx = WIDTH, heightPx = HEIGHT, scale = UNSCALED, bloomLevels = BLOOM_LEVELS}: SceneSize = {}): void {
+        this.frame.beginHdrScene(BACKGROUND, samples, widthPx, heightPx, scale, bloomLevels).end();
+        this.frame.composeHdrScene(composer);
+    }
+
+    public drawSprites({widthPx = WIDTH, heightPx = HEIGHT, scale = UNSCALED}: SceneSize = {}): void {
+        this.frame.beginSpriteLayer(BACKGROUND, widthPx, heightPx, scale).end();
+    }
+
+    public get canvasSize(): number[] {
+        return [this.canvas.width, this.canvas.height];
+    }
+
+    public passes(): (string | undefined)[][] {
+        return this.device.submittedPasses.map(pass => [pass.descriptor.label, colorAttachment(pass).loadOp]);
+    }
+
+    public liveSizes(...labels: string[]): GPUExtent3D[] {
+        return this.device.liveTextures().filter(texture => labels.some(label => texture.descriptor.label?.startsWith(label))).map(texture => texture.descriptor.size);
+    }
 }
 
-function liveHdrSizes(device: FakeGpuDevice): GPUExtent3D[] {
-    return hdrTextures(device).filter(texture => !texture.destroyed).map(texture => texture.descriptor.size);
+function sizeOf(widthPx: number, heightPx: number, scale: number = UNSCALED): GPUExtent3D {
+    return {width: widthPx * scale, height: heightPx * scale};
 }
 
 function chainSizes(widthPx: number, heightPx: number, levels: number): GPUExtent3D[] {
-    return [{width: widthPx, height: heightPx}, ...Array.from({length: levels}, (_, level) => ({width: bloomLevelPx(widthPx, level), height: bloomLevelPx(heightPx, level)}))];
-}
-
-interface Rig {
-    readonly device: FakeGpuDevice;
-    readonly canvas: FakeCanvas;
-    readonly context: FakeCanvasContext;
-    readonly frame: GpuFrame;
-}
-
-function rig(): Rig {
-    const device = new FakeGpuDevice();
-    const canvas = new FakeCanvas();
-    const context = new FakeCanvasContext(canvas, FORMAT);
-    return {device, canvas, context, frame: new GpuFrame(device, context, canvas, FORMAT)};
+    return [sizeOf(widthPx, heightPx), ...Array.from({length: levels}, (_, level) => sizeOf(bloomLevelPx(widthPx, level), bloomLevelPx(heightPx, level)))];
 }
 
 function pixelFrame(widthPx: number = WIDTH, heightPx: number = HEIGHT): PixelFrame {
@@ -124,340 +134,227 @@ function colorAttachment(pass: FakeRenderPass): GPURenderPassColorAttachment {
     return [...pass.descriptor.colorAttachments][0]!;
 }
 
-function overlayPipelineLabel(device: FakeGpuDevice, pass: FakeRenderPass): string | undefined {
-    const pipeline = pass.callsOf("setPipeline")[0]?.args[0] as GPURenderPipelineDescriptor | undefined;
-    return device.pipelines.includes(pipeline!) ? pipeline!.label : undefined;
+function drawsOf(pass: FakeRenderPass): unknown[] {
+    const pipelines = pass.callsOf("setPipeline").map(call => (call.args[0] as GPURenderPipelineDescriptor).label);
+    return [...pipelines, ...pass.callsOf("draw").map(call => call.args[0])];
 }
+
+const OVERLAY_DRAWN = [OVERLAY.name, FULL_SCREEN_TRIANGLE_VERTICES];
 
 describe("GpuFrame", () => {
     test("finishing a frame without a scene clears the canvas to black, blends the 2D overlay over it and submits once", () => {
-        const {device, canvas, context, frame} = rig();
+        const {device, canvas, context, frame} = new Rig();
         frame.finish(pixelFrame());
-        expect([canvas.width, canvas.height]).toEqual([WIDTH, HEIGHT]);
-        expect(device.queue.submissions.length).toBe(1);
-        const passes = device.submittedPasses;
-        expect(passes.length).toBe(1);
-        const attachment = colorAttachment(passes[0]);
-        expect([attachment.loadOp, attachment.storeOp, attachment.clearValue]).toEqual(["clear", "store", clearColorOf(BLACK_RGB)]);
-        expect(textureOf(attachment.view)).toBe(context.currentTextures[0]);
-        expect(overlayPipelineLabel(device, passes[0])).toBe(OVERLAY.name);
-        expect(passes[0].callsOf("draw").map(call => call.args[0])).toEqual([FULL_SCREEN_TRIANGLE_VERTICES]);
-        expect(passes[0].ended).toBe(true);
-        const upload = device.queue.textureWrites[0];
-        expect([upload.texture.descriptor.format, upload.size, upload.layout.bytesPerRow]).toEqual([OVERLAY_TEXTURE_FORMAT, {width: WIDTH, height: HEIGHT}, WIDTH * RGBA_BYTES_PER_PIXEL]);
-    });
-
-    test("without a scene the canvas clears to the framebuffer's background, so antialiased overlay edges blend with it", () => {
-        const {device, frame} = rig();
-        const framebuffer = new PixelFramebuffer();
-        framebuffer.beginFrame({widthPx: WIDTH, heightPx: HEIGHT}, BACKGROUND, UNIT_X, TRANSPARENT_ALPHA);
-        frame.finish(framebuffer.toPixelFrame());
-        const [overlayPass] = device.submittedPasses;
-        expect([colorAttachment(overlayPass).loadOp, colorAttachment(overlayPass).clearValue]).toEqual(["clear", clearColorOf(BACKGROUND)]);
+        expect([canvas.width, canvas.height, device.queue.submissions.length, device.submittedPasses.length]).toEqual([WIDTH, HEIGHT, 1, 1]);
+        const [pass] = device.submittedPasses, attachment = colorAttachment(pass);
+        expect([attachment.loadOp, attachment.storeOp, attachment.clearValue, textureOf(attachment.view)]).toEqual(["clear", "store", clearColorOf(BLACK_RGB), context.currentTextures[0]]);
+        expect([drawsOf(pass), pass.ended]).toEqual([OVERLAY_DRAWN, true]);
         expect(device.pipelines.map(pipeline => [...pipeline.fragment!.targets][0]?.blend?.color.srcFactor)).toEqual(["src-alpha"]);
+        const upload = device.queue.textureWrites[0];
+        expect([upload.texture.descriptor.format, upload.size, upload.layout.bytesPerRow]).toEqual([OVERLAY_TEXTURE_FORMAT, sizeOf(WIDTH, HEIGHT), WIDTH * RGBA_BYTES_PER_PIXEL]);
     });
 
-    test("a framebuffer that drew nothing is neither uploaded nor drawn, so without a scene or UI the overlay pass only clears the canvas to the background", () => {
-        const {device, frame} = rig();
-        frame.finish(framebufferFrame(NOTHING_DRAWN));
-        const passes = device.submittedPasses;
-        expect(passes.map(pass => [pass.descriptor.label, colorAttachment(pass).loadOp, colorAttachment(pass).clearValue, pass.callsOf("draw").length]))
-            .toEqual([[OVERLAY_PASS_LABEL, "clear", clearColorOf(BACKGROUND), NO_DRAWS]]);
-        expect(device.queue.textureWrites).toEqual([]);
+    test("without a scene the canvas clears to the framebuffer's background, and the overlay is uploaded and drawn only for a drawn tile or an opaque background", () => {
+        for (const [drawnTiles, backgroundAlpha, overlay] of [[0, TRANSPARENT_ALPHA, []], [1, TRANSPARENT_ALPHA, OVERLAY_DRAWN], [0, OPAQUE_ALPHA, OVERLAY_DRAWN]] as const) {
+            const {device, frame} = new Rig();
+            frame.finish(framebufferFrame(drawnTiles, backgroundAlpha));
+            expect(device.submittedPasses.map(pass => [pass.descriptor.label, colorAttachment(pass).loadOp, colorAttachment(pass).clearValue, drawsOf(pass)]))
+                .toEqual([[OVERLAY_PASS_LABEL, "clear", clearColorOf(BACKGROUND), [...overlay]]]);
+            expect(device.queue.textureWrites.map(write => write.size)).toEqual(overlay.length === 0 ? [] : [sizeOf(WIDTH, HEIGHT)]);
+        }
     });
 
     test("with nothing on the overlay the UI pass clears the canvas to the background itself, a UI over a scene loads it, and a scene alone needs no other pass", () => {
-        const {device, frame} = rig();
-        const ui = new RecordingUi();
+        const rig = new Rig(), {device, frame} = rig, ui = new RecordingUi();
         frame.drawUi(ui);
-        frame.finish(framebufferFrame(NOTHING_DRAWN));
-        frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED).end();
+        frame.finish(framebufferFrame(0));
+        rig.drawScene();
         frame.drawUi(ui);
-        frame.finish(framebufferFrame(NOTHING_DRAWN));
-        frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED).end();
-        frame.finish(framebufferFrame(NOTHING_DRAWN));
-        expect(device.submittedPasses.map(pass => [pass.descriptor.label, colorAttachment(pass).loadOp])).toEqual([
-            [UI_PASS_LABEL, "clear"], [SCENE_PASS_LABEL, "clear"], [UI_PASS_LABEL, "load"], [SCENE_PASS_LABEL, "clear"],
-        ]);
+        frame.finish(framebufferFrame(0));
+        rig.drawScene();
+        frame.finish(framebufferFrame(0));
+        expect(rig.passes()).toEqual([[UI_PASS_LABEL, "clear"], [SCENE_PASS_LABEL, "clear"], [UI_PASS_LABEL, "load"], [SCENE_PASS_LABEL, "clear"]]);
         expect(colorAttachment(device.submittedPasses[0]).clearValue).toEqual(clearColorOf(BACKGROUND));
         expect([device.queue.submissions.length, device.queue.textureWrites.length]).toEqual([3, 0]);
     });
 
-    test("a drawn tile uploads and draws the overlay, and an opaque background draws it with no tile drawn", () => {
-        const {device, frame} = rig();
-        frame.finish(framebufferFrame(ONE_TILE_DRAWN));
-        frame.finish(framebufferFrame(NOTHING_DRAWN, OPAQUE_ALPHA));
-        const passes = device.submittedPasses;
-        expect(passes.map(pass => [overlayPipelineLabel(device, pass), pass.callsOf("draw").length])).toEqual([[OVERLAY.name, ONE_DRAW], [OVERLAY.name, ONE_DRAW]]);
-        expect(device.queue.textureWrites.map(write => write.size)).toEqual([{width: WIDTH, height: HEIGHT}, {width: WIDTH, height: HEIGHT}]);
+    test("a scene pass clears to the background with reversed depth, resolves its multisamples into the canvas or draws a single sample straight into it, and the overlay blends over it", () => {
+        for (const samples of [MULTISAMPLE_COUNT, SINGLE_SAMPLE_COUNT]) {
+            const rig = new Rig(), {device, context, frame} = rig;
+            rig.drawScene({samples});
+            frame.finish(pixelFrame());
+            const [scenePass, overlayPass] = device.submittedPasses, color = colorAttachment(scenePass), depth = scenePass.descriptor.depthStencilAttachment!, [canvas] = context.currentTextures;
+            expect(color.clearValue).toEqual(clearColorOf(BACKGROUND));
+            if (samples === SINGLE_SAMPLE_COUNT) expect([textureOf(color.view), color.resolveTarget, color.storeOp]).toEqual([canvas, undefined, "store"]);
+            else expect([textureOf(color.view)?.descriptor.sampleCount, textureOf(color.resolveTarget)]).toEqual([samples, canvas]);
+            expect([depth.depthClearValue, depth.depthLoadOp, textureOf(depth.view)?.descriptor.format]).toEqual([0, "clear", DEPTH_FORMAT]);
+            expect([colorAttachment(overlayPass).loadOp, drawsOf(overlayPass)]).toEqual(["load", OVERLAY_DRAWN]);
+            expect([device.queue.submissions.length, context.currentTextures.length]).toEqual([1, 1]);
+        }
     });
 
-    test("a scene pass clears to the background with reversed depth, resolves its multisamples into the canvas, and the overlay blends over it", () => {
-        const {device, context, frame} = rig();
-        const scene = frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED);
-        scene.end();
+    test("depth and multisample targets follow the canvas size and sample count, are kept otherwise and destroyed by dispose", () => {
+        const rig = new Rig(), {device, frame} = rig, resized = {widthPx: RESIZED_WIDTH, heightPx: RESIZED_HEIGHT};
+        for (let i = 0; i < 2; i++) {
+            rig.drawScene();
+            frame.finish(pixelFrame());
+        }
+        const made = () => device.textures.filter(texture => texture.descriptor.label?.startsWith(SCENE_PASS_LABEL)).length;
+        expect(made()).toBe(2);
+        rig.drawScene(resized);
+        frame.finish(pixelFrame(RESIZED_WIDTH, RESIZED_HEIGHT));
+        expect([rig.canvasSize, made(), rig.liveSizes(SCENE_PASS_LABEL)]).toEqual([[RESIZED_WIDTH, RESIZED_HEIGHT], 4, [sizeOf(RESIZED_WIDTH, RESIZED_HEIGHT), sizeOf(RESIZED_WIDTH, RESIZED_HEIGHT)]]);
+        rig.drawScene({...resized, samples: SINGLE_SAMPLE_COUNT});
+        frame.finish(pixelFrame(RESIZED_WIDTH, RESIZED_HEIGHT));
+        expect(device.liveTextures().map(texture => texture.descriptor.format).sort()).toEqual([DEPTH_FORMAT, OVERLAY_TEXTURE_FORMAT].sort());
+        frame.dispose();
+        expect(device.liveTextures()).toEqual([]);
+    });
+
+    test("a render scale draws the scene into a canvas that many times the framebuffer, the framebuffer-sized overlay stretches over it, and frames without a scene keep the scale", () => {
+        const rig = new Rig(), {device, context, frame} = rig, scaledSize = sizeOf(WIDTH, HEIGHT, DEVICE_RENDER_SCALE), scaledCanvas = [WIDTH * DEVICE_RENDER_SCALE, HEIGHT * DEVICE_RENDER_SCALE];
+        rig.drawScene({scale: DEVICE_RENDER_SCALE});
         frame.finish(pixelFrame());
         const [scenePass, overlayPass] = device.submittedPasses;
-        const sceneColor = colorAttachment(scenePass);
-        expect(sceneColor.clearValue).toEqual(clearColorOf(BACKGROUND));
-        expect(textureOf(sceneColor.view)?.descriptor.sampleCount).toBe(MULTISAMPLE_COUNT);
-        expect(textureOf(sceneColor.resolveTarget)).toBe(context.currentTextures[0]);
-        const depth = scenePass.descriptor.depthStencilAttachment!;
-        expect([depth.depthClearValue, depth.depthLoadOp, textureOf(depth.view)?.descriptor.format]).toEqual([0, "clear", DEPTH_FORMAT]);
-        expect(colorAttachment(overlayPass).loadOp).toBe("load");
-        expect(overlayPipelineLabel(device, overlayPass)).toBe(OVERLAY.name);
+        expect([rig.canvasSize, context.currentTextures.map(texture => texture.descriptor.size)]).toEqual([scaledCanvas, [scaledSize]]);
+        expect([colorAttachment(scenePass).view, scenePass.descriptor.depthStencilAttachment!.view].map(view => textureOf(view)?.descriptor.size)).toEqual([scaledSize, scaledSize]);
+        expect([textureOf(colorAttachment(overlayPass).view), drawsOf(overlayPass), device.queue.textureWrites[0].size]).toEqual([context.currentTextures[0], OVERLAY_DRAWN, sizeOf(WIDTH, HEIGHT)]);
+        frame.finish(pixelFrame());
+        expect([rig.canvasSize, context.currentTextures.length]).toEqual([scaledCanvas, 2]);
+        rig.drawScene();
+        frame.finish(pixelFrame());
+        expect(rig.canvasSize).toEqual([WIDTH, HEIGHT]);
+    });
+
+    test("an HDR scene renders into a float target resolved from its multisamples, clears to the background in linear light, and is composed into the canvas before the sprites and the overlay", () => {
+        const rig = new Rig(), {device, context, frame} = rig, composer = new RecordingComposer();
+        rig.drawHdrScene(composer);
+        rig.drawSprites();
+        frame.finish(pixelFrame());
+        expect(rig.passes()).toEqual([[SCENE_PASS_LABEL, "clear"], [COMPOSED_PASS_LABEL, "clear"], [SPRITE_LAYER_LABEL, "load"], [OVERLAY_PASS_LABEL, "load"]]);
         expect([device.queue.submissions.length, context.currentTextures.length]).toEqual([1, 1]);
-    });
-
-    test("a single-sample scene draws straight into the canvas texture", () => {
-        const {device, context, frame} = rig();
-        frame.beginScene(BACKGROUND, SINGLE_SAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED).end();
-        frame.finish(pixelFrame());
-        const sceneColor = colorAttachment(device.submittedPasses[0]);
-        expect([textureOf(sceneColor.view), sceneColor.resolveTarget, sceneColor.storeOp]).toEqual([context.currentTextures[0], undefined, "store"]);
-    });
-
-    test("depth and multisample targets follow the canvas size and sample count, and are kept otherwise", () => {
-        const {device, canvas, frame} = rig();
-        const sceneTargets = () => device.textures.filter(texture => texture.descriptor.label?.startsWith("scene"));
-        frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED).end();
-        frame.finish(pixelFrame());
-        frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED).end();
-        frame.finish(pixelFrame());
-        expect(sceneTargets().length).toBe(2);
-        frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, RESIZED_WIDTH, RESIZED_HEIGHT, UNSCALED).end();
-        frame.finish(pixelFrame(RESIZED_WIDTH, RESIZED_HEIGHT));
-        expect([canvas.width, canvas.height]).toEqual([RESIZED_WIDTH, RESIZED_HEIGHT]);
-        const live = sceneTargets().filter(texture => !texture.destroyed);
-        expect(live.map(texture => texture.descriptor.size)).toEqual([{width: RESIZED_WIDTH, height: RESIZED_HEIGHT}, {width: RESIZED_WIDTH, height: RESIZED_HEIGHT}]);
-        expect(sceneTargets().length).toBe(4);
-        frame.beginScene(BACKGROUND, SINGLE_SAMPLE_COUNT, RESIZED_WIDTH, RESIZED_HEIGHT, UNSCALED).end();
-        frame.finish(pixelFrame(RESIZED_WIDTH, RESIZED_HEIGHT));
-        expect(sceneTargets().filter(texture => !texture.destroyed).map(texture => texture.descriptor.format)).toEqual([DEPTH_FORMAT]);
-    });
-
-    test("a render scale draws the scene into a canvas that many times the framebuffer, and the framebuffer-sized overlay stretches over it", () => {
-        const {device, canvas, context, frame} = rig();
-        const scaledSize = {width: WIDTH * DEVICE_RENDER_SCALE, height: HEIGHT * DEVICE_RENDER_SCALE};
-        frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, DEVICE_RENDER_SCALE).end();
-        frame.finish(pixelFrame());
-        expect([canvas.width, canvas.height]).toEqual([scaledSize.width, scaledSize.height]);
-        const [scenePass, overlayPass] = device.submittedPasses;
-        expect(textureOf(colorAttachment(scenePass).view)?.descriptor.size).toEqual(scaledSize);
-        expect(textureOf(scenePass.descriptor.depthStencilAttachment!.view)?.descriptor.size).toEqual(scaledSize);
-        expect(textureOf(colorAttachment(overlayPass).view)).toBe(context.currentTextures[0]);
-        expect(context.currentTextures[0].descriptor.size).toEqual(scaledSize);
-        expect([colorAttachment(overlayPass).loadOp, context.currentTextures.length, device.queue.submissions.length]).toEqual(["load", 1, 1]);
-        expect(overlayPass.callsOf("draw").map(call => call.args[0])).toEqual([FULL_SCREEN_TRIANGLE_VERTICES]);
-        expect(device.queue.textureWrites[0].size).toEqual({width: WIDTH, height: HEIGHT});
-    });
-
-    test("frames without a scene keep the last render scale, so the canvas is not resized between them", () => {
-        const {canvas, context, frame} = rig();
-        frame.beginScene(BACKGROUND, SINGLE_SAMPLE_COUNT, WIDTH, HEIGHT, DEVICE_RENDER_SCALE).end();
-        frame.finish(pixelFrame());
-        frame.finish(pixelFrame());
-        expect([canvas.width, canvas.height]).toEqual([WIDTH * DEVICE_RENDER_SCALE, HEIGHT * DEVICE_RENDER_SCALE]);
-        expect(context.currentTextures.length).toBe(2);
-        frame.beginScene(BACKGROUND, SINGLE_SAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED).end();
-        frame.finish(pixelFrame());
-        expect([canvas.width, canvas.height]).toEqual([WIDTH, HEIGHT]);
-    });
-
-    test("an HDR scene renders into a float target resolved from its multisamples, clears to the background in linear light, and is composed into the canvas before the overlay", () => {
-        const {device, context, frame} = rig();
-        const composer = new RecordingComposer();
-        hdrFrame(frame, composer);
-        const passes = device.submittedPasses;
-        expect(passes.map(pass => pass.descriptor.label)).toEqual(["scene", COMPOSED_PASS_LABEL, "overlay"]);
-        expect(device.queue.submissions.length).toBe(1);
-        const sceneColor = colorAttachment(passes[0]);
-        expect(sceneColor.clearValue).toEqual(linearClearColorOf(BACKGROUND));
-        expect([textureOf(sceneColor.view)?.descriptor.format, textureOf(sceneColor.view)?.descriptor.sampleCount, sceneColor.storeOp]).toEqual([HDR_SCENE_FORMAT, MULTISAMPLE_COUNT, "discard"]);
-        const resolved = textureOf(sceneColor.resolveTarget)!;
-        expect([resolved.descriptor.label, resolved.descriptor.format, resolved.descriptor.size, resolved.descriptor.usage])
-            .toEqual([HDR_SCENE_LABEL, HDR_SCENE_FORMAT, {width: WIDTH, height: HEIGHT}, GPU_TEXTURE_USAGE.RENDER_ATTACHMENT | GPU_TEXTURE_USAGE.TEXTURE_BINDING]);
-        const [composition] = composer.compositions;
-        expect([textureOf(composition.canvasView), composition.canvasFormat, composition.targets.sceneView]).toEqual([context.currentTextures[0], FORMAT, sceneColor.resolveTarget]);
-        expect(composition.targets.bloomLevelCount).toBe(BLOOM_LEVELS);
-        expect(liveHdrSizes(device)).toEqual(chainSizes(WIDTH, HEIGHT, BLOOM_LEVELS));
-        expect(colorAttachment(passes[2]).loadOp).toBe("load");
-        expect(overlayPipelineLabel(device, passes[2])).toBe(OVERLAY.name);
-        expect(context.currentTextures.length).toBe(1);
+        const color = colorAttachment(device.submittedPasses[0]), drawn = textureOf(color.view)!.descriptor, resolved = textureOf(color.resolveTarget)!.descriptor;
+        expect([color.clearValue, color.storeOp, drawn.format, drawn.sampleCount]).toEqual([linearClearColorOf(BACKGROUND), "discard", HDR_SCENE_FORMAT, MULTISAMPLE_COUNT]);
+        expect([resolved.label, resolved.format, resolved.size, resolved.usage])
+            .toEqual([HDR_SCENE_LABEL, HDR_SCENE_FORMAT, sizeOf(WIDTH, HEIGHT), GPU_TEXTURE_USAGE.RENDER_ATTACHMENT | GPU_TEXTURE_USAGE.TEXTURE_BINDING]);
+        const [{targets, canvasView, canvasFormat}] = composer.compositions;
+        expect([textureOf(canvasView), canvasFormat, targets.sceneView, targets.bloomLevelCount]).toEqual([context.currentTextures[0], FORMAT, color.resolveTarget, BLOOM_LEVELS]);
+        expect(rig.liveSizes(HDR_SCENE_LABEL, BLOOM_LEVEL_LABEL)).toEqual(chainSizes(WIDTH, HEIGHT, BLOOM_LEVELS));
     });
 
     test("a single-sample HDR scene draws straight into the float target", () => {
-        const {device, frame} = rig();
-        frame.beginHdrScene(BACKGROUND, SINGLE_SAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED, NO_BLOOM).end();
-        frame.composeHdrScene(new RecordingComposer());
-        frame.finish(pixelFrame());
-        const sceneColor = colorAttachment(device.submittedPasses[0]);
-        expect([textureOf(sceneColor.view)?.descriptor.label, sceneColor.resolveTarget, sceneColor.storeOp]).toEqual([HDR_SCENE_LABEL, undefined, "store"]);
-        expect(liveHdrSizes(device)).toEqual(chainSizes(WIDTH, HEIGHT, NO_BLOOM));
+        const rig = new Rig();
+        rig.drawHdrScene(new RecordingComposer(), {samples: SINGLE_SAMPLE_COUNT, bloomLevels: 0});
+        rig.frame.finish(pixelFrame());
+        const color = colorAttachment(rig.device.submittedPasses[0]);
+        expect([textureOf(color.view)?.descriptor.label, color.resolveTarget, color.storeOp]).toEqual([HDR_SCENE_LABEL, undefined, "store"]);
+        expect(rig.liveSizes(HDR_SCENE_LABEL, BLOOM_LEVEL_LABEL)).toEqual(chainSizes(WIDTH, HEIGHT, 0));
     });
 
     test("HDR targets are kept while the size and bloom levels hold, made again when either changes, capped by size, released by a display scene and by dispose", () => {
-        const {device, frame} = rig();
-        const composer = new RecordingComposer();
-        hdrFrame(frame, composer);
-        hdrFrame(frame, composer);
-        expect(hdrTextures(device).length).toBe(1 + BLOOM_LEVELS);
-        hdrFrame(frame, composer, WIDTH, HEIGHT, FEWER_BLOOM_LEVELS);
-        expect(hdrTextures(device).filter(texture => texture.descriptor.label === HDR_SCENE_LABEL).length).toBe(1);
-        expect(liveHdrSizes(device)).toEqual(chainSizes(WIDTH, HEIGHT, FEWER_BLOOM_LEVELS));
-        hdrFrame(frame, composer, RESIZED_WIDTH, RESIZED_HEIGHT, FEWER_BLOOM_LEVELS);
-        expect(liveHdrSizes(device)).toEqual(chainSizes(RESIZED_WIDTH, RESIZED_HEIGHT, FEWER_BLOOM_LEVELS));
-        hdrFrame(frame, composer, TINY_WIDTH, TINY_HEIGHT, MANY_BLOOM_LEVELS);
-        expect(liveHdrSizes(device)).toEqual(chainSizes(TINY_WIDTH, TINY_HEIGHT, LEVELS_FITTING_TINY));
-        frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, TINY_WIDTH, TINY_HEIGHT, UNSCALED).end();
+        const rig = new Rig(), {device, frame} = rig, composer = new RecordingComposer();
+        const made = (label: string) => device.textures.filter(texture => texture.descriptor.label === label).length;
+        const sizesAfter = (widthPx: number, heightPx: number, bloomLevels: number) => {
+            rig.drawHdrScene(composer, {widthPx, heightPx, bloomLevels});
+            frame.finish(pixelFrame(widthPx, heightPx));
+            return rig.liveSizes(HDR_SCENE_LABEL, BLOOM_LEVEL_LABEL);
+        };
+        for (let i = 0; i < 2; i++) expect(sizesAfter(WIDTH, HEIGHT, BLOOM_LEVELS)).toEqual(chainSizes(WIDTH, HEIGHT, BLOOM_LEVELS));
+        expect(made(BLOOM_LEVEL_LABEL)).toBe(BLOOM_LEVELS);
+        expect([sizesAfter(WIDTH, HEIGHT, 2), made(HDR_SCENE_LABEL)]).toEqual([chainSizes(WIDTH, HEIGHT, 2), 1]);
+        expect(sizesAfter(RESIZED_WIDTH, RESIZED_HEIGHT, 2)).toEqual(chainSizes(RESIZED_WIDTH, RESIZED_HEIGHT, 2));
+        expect(sizesAfter(TINY_WIDTH, TINY_HEIGHT, 6)).toEqual(chainSizes(TINY_WIDTH, TINY_HEIGHT, 1));
+        rig.drawScene({widthPx: TINY_WIDTH, heightPx: TINY_HEIGHT});
         frame.finish(pixelFrame(TINY_WIDTH, TINY_HEIGHT));
-        expect(liveHdrSizes(device)).toEqual([]);
         expect(device.liveTextures().map(texture => texture.descriptor.format).sort()).toEqual([FORMAT, DEPTH_FORMAT, OVERLAY_TEXTURE_FORMAT].sort());
-        hdrFrame(frame, composer);
+        sizesAfter(WIDTH, HEIGHT, BLOOM_LEVELS);
         frame.dispose();
-        expect(device.liveTextures().length).toBe(0);
+        expect(device.liveTextures()).toEqual([]);
     });
 
     test("composing needs an HDR scene begun in the same frame", () => {
-        const {frame} = rig();
-        const composer = new RecordingComposer();
-        expect(() => frame.composeHdrScene(composer)).toThrow(COMPOSE_WITHOUT_HDR_SCENE);
-        hdrFrame(frame, composer);
-        expect(() => frame.composeHdrScene(composer)).toThrow(COMPOSE_WITHOUT_HDR_SCENE);
-        frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED).end();
-        expect(() => frame.composeHdrScene(composer)).toThrow(COMPOSE_WITHOUT_HDR_SCENE);
+        const rig = new Rig(), {frame} = rig, composer = new RecordingComposer(), composeAlone = () => frame.composeHdrScene(composer);
+        expect(composeAlone).toThrow(COMPOSE_WITHOUT_HDR_SCENE);
+        rig.drawHdrScene(composer);
+        frame.finish(pixelFrame());
+        expect(composeAlone).toThrow(COMPOSE_WITHOUT_HDR_SCENE);
+        rig.drawScene();
+        expect(composeAlone).toThrow(COMPOSE_WITHOUT_HDR_SCENE);
         expect(composer.compositions.length).toBe(1);
     });
 
     test("a sprite layer without a scene sizes the canvas, clears it to the background and depth-tests against its own single-sample target cleared far", () => {
-        const {device, canvas, context, frame} = rig();
-        frame.beginSpriteLayer(BACKGROUND, WIDTH, HEIGHT, DEVICE_RENDER_SCALE).end();
+        const rig = new Rig(), {device, context, frame} = rig, scaledSize = sizeOf(WIDTH, HEIGHT, DEVICE_RENDER_SCALE);
+        rig.drawSprites({scale: DEVICE_RENDER_SCALE});
         frame.finish(pixelFrame());
-        const scaledSize = {width: WIDTH * DEVICE_RENDER_SCALE, height: HEIGHT * DEVICE_RENDER_SCALE};
-        expect([canvas.width, canvas.height]).toEqual([scaledSize.width, scaledSize.height]);
-        const [spritePass, overlayPass] = device.submittedPasses;
-        expect(spritePass.descriptor.label).toBe(SPRITE_LAYER_LABEL);
-        const color = colorAttachment(spritePass);
-        expect([color.loadOp, color.storeOp, color.clearValue, textureOf(color.view), color.resolveTarget])
-            .toEqual(["clear", "store", clearColorOf(BACKGROUND), context.currentTextures[0], undefined]);
-        const depth = spritePass.descriptor.depthStencilAttachment!;
-        const depthTexture = textureOf(depth.view)!;
+        expect([rig.canvasSize, rig.passes()]).toEqual([[WIDTH * DEVICE_RENDER_SCALE, HEIGHT * DEVICE_RENDER_SCALE], [[SPRITE_LAYER_LABEL, "clear"], [OVERLAY_PASS_LABEL, "load"]]]);
+        const [spritePass] = device.submittedPasses, color = colorAttachment(spritePass), depth = spritePass.descriptor.depthStencilAttachment!, {label, format, sampleCount, size} = textureOf(depth.view)!.descriptor;
+        expect([color.storeOp, color.clearValue, textureOf(color.view), color.resolveTarget]).toEqual(["store", clearColorOf(BACKGROUND), context.currentTextures[0], undefined]);
         expect([depth.depthClearValue, depth.depthLoadOp, depth.depthStoreOp]).toEqual([SPRITE_LAYER_FAR_DEPTH, "clear", "discard"]);
-        expect([depthTexture.descriptor.label, depthTexture.descriptor.format, depthTexture.descriptor.sampleCount, depthTexture.descriptor.size])
-            .toEqual([SPRITE_LAYER_DEPTH_LABEL, DEPTH_FORMAT, SINGLE_SAMPLE_COUNT, scaledSize]);
-        expect([colorAttachment(overlayPass).loadOp, overlayPipelineLabel(device, overlayPass)]).toEqual(["load", OVERLAY.name]);
+        expect([label, format, sampleCount, size]).toEqual([SPRITE_LAYER_DEPTH_LABEL, DEPTH_FORMAT, SINGLE_SAMPLE_COUNT, scaledSize]);
         expect([device.queue.submissions.length, context.currentTextures.length]).toEqual([1, 1]);
     });
 
     test("a sprite layer after a scene pass loads the canvas the scene drew, keeps its size and uses its own depth target", () => {
-        const {device, canvas, context, frame} = rig();
-        frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED).end();
-        frame.beginSpriteLayer(BACKGROUND, WIDTH, HEIGHT, DEVICE_RENDER_SCALE).end();
+        const rig = new Rig(), {device, context, frame} = rig;
+        rig.drawScene();
+        rig.drawSprites({scale: DEVICE_RENDER_SCALE});
         frame.finish(pixelFrame());
-        expect([canvas.width, canvas.height]).toEqual([WIDTH, HEIGHT]);
-        const [scenePass, spritePass, overlayPass] = device.submittedPasses;
-        expect(colorAttachment(spritePass).loadOp).toBe("load");
-        expect(textureOf(colorAttachment(spritePass).view)).toBe(context.currentTextures[0]);
-        expect(textureOf(spritePass.descriptor.depthStencilAttachment!.view)).not.toBe(textureOf(scenePass.descriptor.depthStencilAttachment!.view));
-        expect(colorAttachment(overlayPass).loadOp).toBe("load");
+        expect([rig.canvasSize, rig.passes()]).toEqual([[WIDTH, HEIGHT], [[SCENE_PASS_LABEL, "clear"], [SPRITE_LAYER_LABEL, "load"], [OVERLAY_PASS_LABEL, "load"]]]);
+        const [sceneDepth, spriteDepth] = device.submittedPasses.map(pass => textureOf(pass.descriptor.depthStencilAttachment?.view));
+        expect([textureOf(colorAttachment(device.submittedPasses[1]).view), spriteDepth === sceneDepth]).toEqual([context.currentTextures[0], false]);
         expect([device.queue.submissions.length, context.currentTextures.length]).toEqual([1, 1]);
     });
 
-    test("a sprite layer after a composed HDR scene loads the canvas and keeps the HDR targets", () => {
-        const {device, frame} = rig();
-        const composer = new RecordingComposer();
-        frame.beginHdrScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED, BLOOM_LEVELS).end();
-        frame.composeHdrScene(composer);
-        frame.beginSpriteLayer(BACKGROUND, WIDTH, HEIGHT, UNSCALED).end();
-        frame.finish(pixelFrame());
-        const passes = device.submittedPasses;
-        expect(passes.map(pass => pass.descriptor.label)).toEqual(["scene", COMPOSED_PASS_LABEL, SPRITE_LAYER_LABEL, "overlay"]);
-        expect(colorAttachment(passes[2]).loadOp).toBe("load");
-        expect(liveHdrSizes(device)).toEqual(chainSizes(WIDTH, HEIGHT, BLOOM_LEVELS));
-    });
-
     test("the sprite depth target is kept while the canvas size holds, made again on resize and destroyed by dispose", () => {
-        const {device, frame} = rig();
-        const spriteDepths = () => device.textures.filter(texture => texture.descriptor.label === SPRITE_LAYER_DEPTH_LABEL);
-        frame.beginSpriteLayer(BACKGROUND, WIDTH, HEIGHT, UNSCALED).end();
-        frame.finish(pixelFrame());
-        frame.beginSpriteLayer(BACKGROUND, WIDTH, HEIGHT, UNSCALED).end();
-        frame.finish(pixelFrame());
-        expect(spriteDepths().length).toBe(1);
-        frame.beginSpriteLayer(BACKGROUND, RESIZED_WIDTH, RESIZED_HEIGHT, UNSCALED).end();
-        frame.finish(pixelFrame(RESIZED_WIDTH, RESIZED_HEIGHT));
-        expect(spriteDepths().filter(texture => !texture.destroyed).map(texture => texture.descriptor.size)).toEqual([{width: RESIZED_WIDTH, height: RESIZED_HEIGHT}]);
-        expect(spriteDepths().length).toBe(2);
+        const rig = new Rig(), {device, frame} = rig, resized = {widthPx: RESIZED_WIDTH, heightPx: RESIZED_HEIGHT};
+        for (const size of [{widthPx: WIDTH, heightPx: HEIGHT}, {widthPx: WIDTH, heightPx: HEIGHT}, resized]) {
+            rig.drawSprites(size);
+            frame.finish(pixelFrame(size.widthPx, size.heightPx));
+        }
+        expect(rig.liveSizes(SPRITE_LAYER_DEPTH_LABEL)).toEqual([sizeOf(RESIZED_WIDTH, RESIZED_HEIGHT)]);
+        expect(device.textures.filter(texture => texture.descriptor.label === SPRITE_LAYER_DEPTH_LABEL).length).toBe(2);
         frame.dispose();
-        expect(device.liveTextures().length).toBe(0);
+        expect(device.liveTextures()).toEqual([]);
     });
 
     test("a frame whose sprite layer was abandoned by a resize at finish starts over on a fresh canvas texture", () => {
-        const {device, context, frame} = rig();
-        frame.beginSpriteLayer(BACKGROUND, WIDTH, HEIGHT, UNSCALED).end();
-        frame.finish(pixelFrame(RESIZED_WIDTH, RESIZED_HEIGHT));
-        const passes = device.submittedPasses;
-        expect(passes.map(pass => pass.descriptor.label)).toEqual(["overlay"]);
-        expect([colorAttachment(passes[0]).loadOp, context.currentTextures.length]).toEqual(["clear", 2]);
+        const rig = new Rig();
+        rig.drawSprites();
+        rig.frame.finish(pixelFrame(RESIZED_WIDTH, RESIZED_HEIGHT));
+        expect([rig.passes(), rig.context.currentTextures.length]).toEqual([[[OVERLAY_PASS_LABEL, "clear"]], 2]);
     });
 
-    test("an empty frame submits nothing", () => {
-        const {device, frame} = rig();
-        frame.finish(pixelFrame(0, 0));
-        expect(device.queue.submissions.length).toBe(0);
-        expect(frame.framesInFlight).toBe(0);
-    });
-
-    test("a frame's UI is encoded in its own pass after the overlay, loading and storing the canvas the overlay drew, once the canvas has the frame's size", () => {
-        const {device, canvas, context, frame} = rig();
-        const ui = new RecordingUi();
+    test("a frame's UI is encoded in its own pass after the overlay, storing the canvas the overlay drew, once the canvas has the frame's size", () => {
+        const rig = new Rig(), {device, context, frame} = rig, ui = new RecordingUi();
         frame.drawUi(ui);
         expect(device.encoders.length).toBe(0);
         frame.finish(pixelFrame(RESIZED_WIDTH, RESIZED_HEIGHT));
-        const passes = device.submittedPasses;
-        expect(passes.map(pass => pass.descriptor.label)).toEqual([OVERLAY_PASS_LABEL, UI_PASS_LABEL]);
-        const attachment = colorAttachment(passes[1]);
-        expect([attachment.loadOp, attachment.storeOp, textureOf(attachment.view) === context.currentTextures[0]]).toEqual(["load", "store", true]);
-        expect(ui.encoded.map(({pass, canvasWidthPx, canvasHeightPx}) => [pass === passes[1], canvasWidthPx, canvasHeightPx])).toEqual([[true, RESIZED_WIDTH, RESIZED_HEIGHT]]);
-        expect([passes[1].callsOf("draw").map(call => call.args), passes[1].ended, device.queue.submissions.length]).toEqual([[[UI_VERTICES]], true, 1]);
-        expect([canvas.width, canvas.height]).toEqual([RESIZED_WIDTH, RESIZED_HEIGHT]);
+        expect(rig.passes()).toEqual([[OVERLAY_PASS_LABEL, "clear"], [UI_PASS_LABEL, "load"]]);
+        const uiPass = device.submittedPasses[1], attachment = colorAttachment(uiPass);
+        expect([attachment.storeOp, textureOf(attachment.view), uiPass.ended, drawsOf(uiPass)]).toEqual(["store", context.currentTextures[0], true, [UI_VERTICES]]);
+        expect(ui.encoded).toEqual([{pass: uiPass, canvasWidthPx: RESIZED_WIDTH, canvasHeightPx: RESIZED_HEIGHT}]);
+        expect([rig.canvasSize, device.queue.submissions.length]).toEqual([[RESIZED_WIDTH, RESIZED_HEIGHT], 1]);
     });
 
-    test("the UI is drawn over the scene and the overlay, whenever in the frame it was handed over", () => {
-        const {device, frame} = rig();
-        const ui = new RecordingUi();
+    test("a UI is drawn over the scene and the overlay of the frame it was handed to only, whenever in it, and an empty frame submits nothing and drops it", () => {
+        const rig = new Rig(), {device, frame} = rig, ui = new RecordingUi();
         frame.drawUi(ui);
-        frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED).end();
-        frame.finish(pixelFrame());
-        expect(device.submittedPasses.map(pass => pass.descriptor.label)).toEqual([SCENE_PASS_LABEL, OVERLAY_PASS_LABEL, UI_PASS_LABEL]);
-    });
-
-    test("a UI is drawn in the frame it was handed to only, and an empty frame drops it", () => {
-        const {device, frame} = rig();
-        const ui = new RecordingUi();
-        frame.drawUi(ui);
+        rig.drawScene();
         frame.finish(pixelFrame());
         frame.finish(pixelFrame());
         frame.drawUi(ui);
         frame.finish(pixelFrame(0, 0));
+        expect([device.queue.submissions.length, frame.framesInFlight]).toEqual([2, 2]);
         frame.finish(pixelFrame());
+        expect(rig.passes().map(([label]) => label)).toEqual([SCENE_PASS_LABEL, OVERLAY_PASS_LABEL, UI_PASS_LABEL, OVERLAY_PASS_LABEL, OVERLAY_PASS_LABEL]);
         expect(ui.encoded.length).toBe(1);
-        expect(device.submittedPasses.filter(pass => pass.descriptor.label === UI_PASS_LABEL).length).toBe(1);
-    });
-
-    test("dispose destroys the targets and the overlay texture", () => {
-        const {device, frame} = rig();
-        frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED).end();
-        frame.finish(pixelFrame());
-        frame.dispose();
-        expect(device.liveTextures().length).toBe(0);
     });
 });
 
 describe("GpuCanvasPixelPresenter", () => {
     test("overlays the scene, takes its size from the page surface and reports the screen unit of each frame", () => {
-        const {device, frame} = rig();
-        const surface = new MemoryPixelPresenter({widthPx: WIDTH, heightPx: HEIGHT});
+        const {device, frame} = new Rig(), surface = new MemoryPixelPresenter({widthPx: WIDTH, heightPx: HEIGHT});
         const reported: [number, number][] = [];
         const presenter = new GpuCanvasPixelPresenter(surface, new GpuDeviceResource(device, frame), (x, y) => reported.push([x, y]));
         let resized = 0;
@@ -465,41 +362,30 @@ describe("GpuCanvasPixelPresenter", () => {
         surface.resize(RESIZED_WIDTH, RESIZED_HEIGHT);
         expect([presenter.overlaysScene, presenter.size(), resized]).toEqual([true, {widthPx: RESIZED_WIDTH, heightPx: RESIZED_HEIGHT}, 1]);
         presenter.present(pixelFrame());
-        expect(reported).toEqual([[UNIT_X, UNIT_Y]]);
-        expect(device.queue.submissions.length).toBe(1);
+        expect([reported, device.queue.submissions.length]).toEqual([[[UNIT_X, UNIT_Y]], 1]);
     });
 
-    test(`is backlogged while ${MAX_GPU_FRAMES_IN_FLIGHT} submitted frames are unfinished on the GPU`, async () => {
-        const {device, frame} = rig();
-        const presenter = new GpuCanvasPixelPresenter(new MemoryPixelPresenter(), new GpuDeviceResource(device, frame), () => {});
-        presenter.present(pixelFrame());
-        expect(presenter.backlogged()).toBe(false);
-        presenter.present(pixelFrame());
-        expect(presenter.backlogged()).toBe(true);
-        device.queue.completeSubmittedWork();
-        await nextTask();
-        expect([presenter.backlogged(), frame.framesInFlight]).toEqual([false, 0]);
-    });
-
-    test("tells its presented listeners each time a submitted frame finishes on the GPU, until they stop listening", async () => {
-        const {device, frame} = rig();
-        const presenter = new GpuCanvasPixelPresenter(new MemoryPixelPresenter(), new GpuDeviceResource(device, frame), () => {});
-        const inFlightWhenHeard: number[] = [];
-        const stopListening = presenter.onPresented(() => inFlightWhenHeard.push(frame.framesInFlight));
-        presenter.present(pixelFrame());
-        presenter.present(pixelFrame());
-        device.queue.completeSubmittedWork();
-        await nextTask();
-        expect(inFlightWhenHeard).toEqual([1, 0]);
+    test(`is backlogged while ${MAX_GPU_FRAMES_IN_FLIGHT} submitted frames are unfinished on the GPU, and tells its listeners each time one finishes, until they stop listening`, async () => {
+        const {device, frame} = new Rig(), presenter = new GpuCanvasPixelPresenter(new MemoryPixelPresenter(), new GpuDeviceResource(device, frame), () => {});
+        const inFlightWhenHeard: number[] = [], stopListening = presenter.onPresented(() => inFlightWhenHeard.push(frame.framesInFlight));
+        const finishOnGpu = async () => {
+            device.queue.completeSubmittedWork();
+            await nextTask();
+        };
+        const backlogged = [1, 2].map(() => {
+            presenter.present(pixelFrame());
+            return presenter.backlogged();
+        });
+        await finishOnGpu();
+        expect([backlogged, presenter.backlogged(), inFlightWhenHeard]).toEqual([[false, true], false, [1, 0]]);
         stopListening();
         presenter.present(pixelFrame());
-        device.queue.completeSubmittedWork();
-        await nextTask();
+        await finishOnGpu();
         expect(inFlightWhenHeard).toEqual([1, 0]);
     });
 
     test("dispose releases the device once", () => {
-        const {device, frame} = rig();
+        const {device, frame} = new Rig();
         let releases = 0;
         const presenter = new GpuCanvasPixelPresenter(new MemoryPixelPresenter(), new GpuDeviceResource(device, frame, () => releases++), () => {});
         presenter.dispose();

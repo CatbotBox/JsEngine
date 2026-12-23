@@ -1,94 +1,52 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
-import {createLinesScene} from "../../engine/testing/uiLinesScene";
-import type {ShownSize} from "../../engine/testing/worldViewScene";
-import {World} from "../../engine/core/world";
-import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
 import type {UiLines} from "../../engine/ui/lines/uiLines";
-import {MemoryPixelPresenter} from "./memoryPixelPresenter";
-import type {PixelFrame} from "./pixelFrame";
-import {PixelFramebuffer} from "./pixelFramebuffer";
-import {installPixelsBackend} from "./pixelsBackend";
+import {createLinesScene} from "../../engine/testing/uiLinesScene";
+import type {ShownSize} from "../../engine/testing/worldViewScene";
+import {FRONTMOST_DEPTH} from "./pixelFramebuffer";
+import {boundsOf, rgbAt, tileMarksOf} from "./testing/pixelFrames";
+import {PixelScene} from "./testing/pixelScene";
 import {PIXELS_UI_LINES_PASSES} from "./uiLinesPixelPassSystem";
 import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
-import {rgbAt} from "./testing/pixelFrames";
 
-const SIZE = {widthPx: 240, heightPx: 192};
-const SETTLE_STEPS = 3;
 const LINES_UNITS: ShownSize = {width: 20, height: 10};
-const NARROW_PANEL_UNITS: ShownSize = {width: 6, height: 10};
-const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
-const BACKGROUND_RGB = 0x000000;
-const RED_RGB = resolveTextColorRgb(TextColor.RED, BACKGROUND_RGB);
-const GREEN_RGB = resolveTextColorRgb(TextColor.GREEN, BACKGROUND_RGB);
-const THICK = 3;
-const REDRAWN_FRAMES = 1;
+const RED = resolveTextColorRgb(TextColor.RED, 0), GREEN = resolveTextColorRgb(TextColor.GREEN, 0);
 
-interface Rendered {
-    readonly frame: PixelFrame;
-    readonly framebuffer: PixelFramebuffer;
-}
-
-function render(draw: (lines: UiLines) => void, panelUnits: ShownSize = LINES_UNITS): Rendered {
-    const presenter = new MemoryPixelPresenter(SIZE);
-    const world = new World({platform: new MemoryPlatform()});
-    installPixelsBackend(world, presenter, [...PIXELS_UI_PASSES, ...PIXELS_UI_LINES_PASSES]);
-    world.entityManager.createEntity("camera", [new Camera()]);
-    draw(createLinesScene(world.entityManager, LINES_UNITS, panelUnits));
-    for (let step = 0; step < SETTLE_STEPS; step++) world.step();
-    return {frame: presenter.lastFrame!, framebuffer: world.resources.get(PixelFramebuffer)};
-}
-
-function column(frame: PixelFrame, x: number, from: number, to: number): number[] {
-    return Array.from({length: to - from}, (_, index) => rgbAt(frame, x, from + index));
+function render(draw: (lines: UiLines) => void, panelUnits: ShownSize = LINES_UNITS): {scene: PixelScene, lines: UiLines} {
+    const scene = new PixelScene({size: {widthPx: 240, heightPx: 192}, passes: [...PIXELS_UI_PASSES, ...PIXELS_UI_LINES_PASSES]});
+    const lines = createLinesScene(scene.entityManager, LINES_UNITS, panelUnits);
+    draw(lines);
+    scene.settle();
+    return {scene, lines};
 }
 
 describe("UiLines on the pixels backend", () => {
-    test("draws a one pixel line between its endpoints in UI units, at UI depth, in its colour", () => {
-        const {frame, framebuffer} = render(lines => lines.line(1, 1, 8, 1, TextColor.RED));
-        const y = UNIT_HEIGHT_PX;
-        expect([rgbAt(frame, UNIT_WIDTH_PX, y), rgbAt(frame, 4 * UNIT_WIDTH_PX, y), rgbAt(frame, 8 * UNIT_WIDTH_PX, y)]).toEqual([RED_RGB, RED_RGB, RED_RGB]);
-        expect([rgbAt(frame, UNIT_WIDTH_PX - 1, y), rgbAt(frame, 8 * UNIT_WIDTH_PX + 1, y), rgbAt(frame, 4 * UNIT_WIDTH_PX, y + 1)]).toEqual([BACKGROUND_RGB, BACKGROUND_RGB, BACKGROUND_RGB]);
-        expect(framebuffer.depthAt(4 * UNIT_WIDTH_PX, y)).toBe(-Infinity);
-    });
-
-    test("a thicker line spreads a brush across it, and a diagonal one steps through both axes", () => {
-        const {frame} = render(lines => {
-            lines.line(2, 2, 6, 2, TextColor.GREEN, THICK);
-            lines.line(10, 1, 14, 3, TextColor.RED);
+    test("draws a one pixel line between its endpoints in UI units, at UI depth, in its colour, a thicker line with a brush across it and a diagonal one through both axes", () => {
+        const {scene} = render(lines => {
+            lines.line(1, 1, 8, 1, TextColor.RED);
+            lines.line(2, 2, 6, 2, TextColor.GREEN, 3);
         });
-        const x = 4 * UNIT_WIDTH_PX, y = 2 * UNIT_HEIGHT_PX;
-        expect(column(frame, x, y - 2, y + 3)).toEqual([BACKGROUND_RGB, GREEN_RGB, GREEN_RGB, GREEN_RGB, BACKGROUND_RGB]);
-        expect([rgbAt(frame, 10 * UNIT_WIDTH_PX, UNIT_HEIGHT_PX), rgbAt(frame, 14 * UNIT_WIDTH_PX, 3 * UNIT_HEIGHT_PX)]).toEqual([RED_RGB, RED_RGB]);
-        expect(rgbAt(frame, 12 * UNIT_WIDTH_PX, 2 * UNIT_HEIGHT_PX)).toBe(RED_RGB);
+        expect(boundsOf(scene.frame(), RED)).toEqual({left: 8, top: 16, right: 65, bottom: 17, pixels: 57});
+        const {top, bottom} = boundsOf(scene.frame(), GREEN);
+        expect([top, bottom, scene.framebuffer.depthAt(32, 16)]).toEqual([31, 34, FRONTMOST_DEPTH]);
+        const diagonal = render(lines => lines.line(10, 1, 14, 3, TextColor.RED)).scene.frame();
+        expect([[80, 16], [96, 32], [112, 48]].map(([x, y]) => rgbAt(diagonal, x, y))).toEqual([RED, RED, RED]);
     });
 
     test("is clipped by its node's clip rect and marks what it drew for the gpu overlay", () => {
-        const {frame, framebuffer} = render(lines => lines.line(0, 3, 19, 3, TextColor.RED), NARROW_PANEL_UNITS);
-        const y = 3 * UNIT_HEIGHT_PX, edge = NARROW_PANEL_UNITS.width * UNIT_WIDTH_PX;
-        expect([rgbAt(frame, edge - 1, y), rgbAt(frame, edge, y)]).toEqual([RED_RGB, BACKGROUND_RGB]);
-        const tiles = framebuffer.drawnTiles;
-        const tileOf = (px: number, py: number): number => tiles.drawn[Math.floor(py / tiles.tileSizePx) * tiles.columns + Math.floor(px / tiles.tileSizePx)];
-        expect(tileOf(edge - 1, y)).not.toBe(0);
+        const {scene} = render(lines => lines.line(0, 3, 19, 3, TextColor.RED), {width: 6, height: 10});
+        expect(boundsOf(scene.frame(), RED)).toEqual({left: 0, top: 48, right: 48, bottom: 49, pixels: 48});
+        expect(tileMarksOf(scene.framebuffer, 0).unmarkedDrawnPixels).toBe(0);
     });
 
     test("unchanged lines present no new frame, and redrawn lines present one with the new line", () => {
-        const presenter = new MemoryPixelPresenter(SIZE);
-        const world = new World({platform: new MemoryPlatform()});
-        installPixelsBackend(world, presenter, [...PIXELS_UI_PASSES, ...PIXELS_UI_LINES_PASSES]);
-        world.entityManager.createEntity("camera", [new Camera()]);
-        const lines = createLinesScene(world.entityManager, LINES_UNITS, LINES_UNITS);
-        lines.line(1, 1, 8, 1, TextColor.RED);
-        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
-        const settledFrames = presenter.frames.length;
-        world.step();
-        const framesOfUnchangedStep = presenter.frames.length;
+        const {scene, lines} = render(drawn => drawn.line(1, 1, 8, 1, TextColor.RED)), settledFrames = scene.presenter.frames.length;
+        scene.world.step();
+        expect(scene.presenter.frames.length).toBe(settledFrames);
         lines.clear();
         lines.line(1, 2, 8, 2, TextColor.GREEN);
-        world.step();
-        expect([framesOfUnchangedStep, presenter.frames.length]).toEqual([settledFrames, settledFrames + REDRAWN_FRAMES]);
-        expect([rgbAt(presenter.lastFrame!, 4 * UNIT_WIDTH_PX, UNIT_HEIGHT_PX), rgbAt(presenter.lastFrame!, 4 * UNIT_WIDTH_PX, 2 * UNIT_HEIGHT_PX)]).toEqual([BACKGROUND_RGB, GREEN_RGB]);
+        scene.world.step();
+        expect([scene.presenter.frames.length, boundsOf(scene.frame(), RED).pixels, boundsOf(scene.frame(), GREEN).top]).toEqual([settledFrames + 1, 0, 32]);
     });
 });

@@ -1,16 +1,14 @@
 import {describe, expect, test} from "../testing/harness";
+import {engineRegistry} from "../testing/engineRegistry";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {positionAt, rotationAt, velocityOf} from "../testing/physicsTestRig";
+import {angularVelocityOf, newWorldWithRigidBodies, positionAt, rotationAt, velocityOf} from "../testing/physicsTestRig";
 import {createSystems} from "../core/createSystems";
 import {World} from "../core/world";
 import {Vec} from "../math/types/vec";
 import {ANGULAR_MOTION_SYSTEMS} from "../motion/angularMotionSystem";
-import {AngularVelocity} from "../motion/angularVelocity";
 import {ExternallyMoved} from "../motion/externallyMoved";
 import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
-import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
-import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import {parseSceneDocument} from "../scene/sceneDocument";
 import {serializeWorld} from "../scene/sceneSerialization";
 import {deserializeInto} from "../scene/sceneDeserialization";
@@ -18,27 +16,12 @@ import {LocalPosition} from "../translation/localPosition";
 import {LocalRotation} from "../translation/localRotation";
 import {BodyMotionType} from "./bodyMotionType";
 import {PhysicsBody} from "./physicsBody";
-import {PhysicsSettings} from "./physicsSettings";
-import {PHYSICS_SYSTEMS} from "./physicsSystems";
-import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
 
 const HALF_SECOND_MS = 500;
 const IDENTITY_ROTATION = [0, 0, 0, 1];
 
 function newWorld(): World {
-    const world = new World({platform: new MemoryPlatform()});
-    world.getOrCreateSystem(MotionSystem);
-    createSystems(world, ANGULAR_MOTION_SYSTEMS);
-    createSystems(world, PHYSICS_SYSTEMS);
-    createSystems(world, RIGID_BODY_SYSTEMS);
-    world.resources.getOrCreate(PhysicsSettings).gravityUnitsPerSecondSquared = Vec.alloc3(0, 0, 0);
-    return world;
-}
-
-function spinAboutZ(radiansPerSecond: number): AngularVelocity {
-    const angular = new AngularVelocity();
-    angular.zRadiansPerSecond = radiansPerSecond;
-    return angular;
+    return newWorldWithRigidBodies(MotionSystem, settings => settings.gravityUnitsPerSecondSquared = Vec.alloc3(0, 0, 0));
 }
 
 describe("ExternallyMoved", () => {
@@ -46,7 +29,7 @@ describe("ExternallyMoved", () => {
         const world = new World({platform: new MemoryPlatform()});
         world.getOrCreateSystem(MotionSystem);
         createSystems(world, ANGULAR_MOTION_SYSTEMS);
-        const wall = world.entityManager.createEntity("wall", [new LocalPosition(), new LocalRotation(), velocityOf(1, 0, 0), spinAboutZ(1), new PhysicsBody(BodyMotionType.Static)]);
+        const wall = world.entityManager.createEntity("wall", [new LocalPosition(), new LocalRotation(), velocityOf(1, 0, 0), angularVelocityOf(0, 0, 1), new PhysicsBody(BodyMotionType.Static)]);
         expect(world.entityManager.hasComponent(wall, ExternallyMoved)).toBe(true);
         world.step(HALF_SECOND_MS);
         expect([positionAt(world, wall), rotationAt(world, wall)]).toEqual([[0, 0, 0], IDENTITY_ROTATION]);
@@ -54,8 +37,8 @@ describe("ExternallyMoved", () => {
 
     test("an entity without a body is still moved and turned by the motion systems next to bodies", () => {
         const world = newWorld();
-        world.entityManager.createEntity("box", [new LocalPosition(), new LocalRotation(), velocityOf(2, 0, 0), spinAboutZ(1), new PhysicsBody()]);
-        const drone = world.entityManager.createEntity("drone", [new LocalPosition(), new LocalRotation(), velocityOf(2, 0, 0), spinAboutZ(1)]);
+        world.entityManager.createEntity("box", [new LocalPosition(), new LocalRotation(), velocityOf(2, 0, 0), angularVelocityOf(0, 0, 1), new PhysicsBody()]);
+        const drone = world.entityManager.createEntity("drone", [new LocalPosition(), new LocalRotation(), velocityOf(2, 0, 0), angularVelocityOf(0, 0, 1)]);
         world.step(HALF_SECOND_MS);
         expect(positionAt(world, drone)).toEqual([1, 0, 0]);
         expect(rotationAt(world, drone)).not.toEqual(IDENTITY_ROTATION);
@@ -84,9 +67,7 @@ describe("ExternallyMoved", () => {
     });
 
     test("scenes never save it and loading a body adds it back", () => {
-        const registry = new ComponentSchemaRegistry();
-        registerEngineComponentSchemas(registry);
-        const source = newWorld();
+        const registry = engineRegistry(), source = newWorld();
         source.entityManager.createEntity("crate", [new LocalPosition(), new Velocity(), new PhysicsBody()]);
         const saved = serializeWorld(source, registry);
         expect(saved.report.skippedComponentTypes).toEqual([]);

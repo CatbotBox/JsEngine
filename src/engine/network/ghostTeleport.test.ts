@@ -16,11 +16,13 @@ const END_TICK = 90;
 const STEP_X_UNITS = 0.25;
 const JUMP_X_UNITS = 100;
 const SLIDE_MARGIN_UNITS = 2;
+const TELEPORTS = true;
+const SLIDES = false;
 
-abstract class HopperScript extends System {
+class HopperScript extends System {
     private readonly hoppers = this.createEntityQuery([GhostTeleport, LocalPosition]);
     private hopper: Entity | undefined;
-    protected abstract readonly countsTeleport: boolean;
+    public countsTeleport = true;
 
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
@@ -49,17 +51,10 @@ abstract class HopperScript extends System {
     }
 }
 
-class TeleportingHopperScript extends HopperScript {
-    protected readonly countsTeleport = true;
-}
-
-class SlidingHopperScript extends HopperScript {
-    protected readonly countsTeleport = false;
-}
-
-function clientXsDuringRun(script: SystemCtor<HopperScript>): number[] {
+function clientXsDuringRun(countsTeleport: boolean): number[] {
     const rig = new ReplicationRig(CONDITIONS);
-    createSystems(rig.server.world, [script], NetworkRoles.Server);
+    createSystems(rig.server.world, [HopperScript], NetworkRoles.Server);
+    rig.server.world.getOrCreateSystem(HopperScript).countsTeleport = countsTeleport;
     const client = rig.addClient();
     const xs: number[] = [];
     while (rig.server.world.time.tickCount < END_TICK) {
@@ -76,11 +71,11 @@ function slidingXs(xs: readonly number[]): number[] {
 
 describe("GhostTeleport", () => {
     test("an interpolated ghost slides across a jump its server did not count as a teleport", () => {
-        expect(slidingXs(clientXsDuringRun(SlidingHopperScript)).length > 0).toBe(true);
+        expect(slidingXs(clientXsDuringRun(SLIDES)).length > 0).toBe(true);
     });
 
     test("an interpolated ghost jumps without sliding when its teleport count changes", () => {
-        const xs = clientXsDuringRun(TeleportingHopperScript);
+        const xs = clientXsDuringRun(TELEPORTS);
         expect(xs.some(x => x >= (JUMP_TICK - SPAWN_TICK) * STEP_X_UNITS + JUMP_X_UNITS)).toBe(true);
         expect(slidingXs(xs)).toEqual([]);
     });

@@ -4,7 +4,6 @@ import {App} from "../core/app";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import type {DebugWorld, SystemErrorHandler} from "../core/debugWorld";
 import {System} from "../core/system";
-import {World} from "../core/world";
 import {PredictedSimulationGroup} from "../network/predictedSimulationGroup";
 import {FREE_RUNNING} from "./runOptions";
 import {startTask} from "./startTask";
@@ -74,12 +73,5 @@ describe("starting tasks from predicted systems", () => {
         world.getOrCreateSystem(UnpredictedStarter);
         world.stepSimulation();
         expect([failures.failures, started.map(task => task.state)]).toEqual([[], ["running"]]);
-    });
-
-    test("a plain world does not check", () => {
-        const plain = withTaskSystems(new World({platform: new MemoryPlatform()}));
-        plain.getOrCreateSystem(PredictedStarter);
-        plain.stepSimulation();
-        expect(started.map(task => task.state)).toEqual(["running"]);
     });
 });

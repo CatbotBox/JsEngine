@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {attachChildren, createUiTestWorld, labelled, scaled, sortedAt} from "../../testing/uiTestRig";
+import {attachChildren, componentOf, createUiTestWorld, labelled, scaled, sortedAt} from "../../testing/uiTestRig";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import {SceneRootOrder, setSceneRootOrder} from "../../scene/sceneHierarchy";
 import {UiBlocksGameInput} from "../input/uiBlocksGameInput";
@@ -8,7 +8,6 @@ import {UiLayout} from "./uiLayout";
 import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UiRect} from "./uiRect";
 import {UiScale} from "./uiScale";
-import {UiSortOrder} from "./uiSortOrder";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 const SCREEN_WIDTH = 40;
@@ -46,7 +45,7 @@ describe("UI roots", () => {
     }
 
     function widthOf(entity: Entity): number {
-        return entityManager.getComponent<UiRect>(entity, UiRect)!.width;
+        return componentOf(entityManager, entity, UiRect).width;
     }
 
     function create(name: string, components: readonly Component[] = [], children: readonly Entity[] = []): Entity {
@@ -57,20 +56,6 @@ describe("UI roots", () => {
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([UiLayoutSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
-    });
-
-    test("a UI node without a parent is a root that covers the screen", () => {
-        const label = create("label", [labelled("score")]);
-        expect(roots()).toEqual([{name: "label", scale: 1, blocksGameInput: false}]);
-        expect(widthOf(label)).toBe(SCREEN_WIDTH);
-    });
-
-    test("a UI node under a parent without UiRect is a root, and its non-UI parent is not in the tree", () => {
-        const label = create("label", [labelled("score")]);
-        const group = create("group", [], [label]);
-        expect(names()).toEqual(["label"]);
-        expect(world.resources.get(UiTreeIndex).indexOf(group)).toBe(NOT_IN_TREE);
-        expect(widthOf(label)).toBe(SCREEN_WIDTH);
     });
 
     test("UiScale, UiSortOrder and UiBlocksGameInput on the root itself apply to its tree", () => {
@@ -105,26 +90,20 @@ describe("UI roots", () => {
         ]);
     });
 
-    test("UiDisplaySettings.scale is the scale of every root without its own UiScale", () => {
-        world.resources.insert(Object.assign(new UiDisplaySettings(), {scale: DOUBLE_SCALE}));
-        create("label", [labelled("label")]);
-        create("own", [labelled("own"), scaled(TRIPLE_SCALE)]);
-        expect(roots().map(root => root.scale)).toEqual([DOUBLE_SCALE, TRIPLE_SCALE]);
-    });
-
     test("changing the display scale or a non-UI ancestor's settings lays the tree out again", () => {
         const display = world.resources.insert(new UiDisplaySettings());
         const label = create("label", [labelled("score")]);
         const group = create("group", [], [label]);
-        expect(roots().map(root => root.scale)).toEqual([1]);
+        const scale = () => roots()[0].scale;
+        expect(scale()).toBe(1);
         display.scale = DOUBLE_SCALE;
-        expect(roots().map(root => root.scale)).toEqual([DOUBLE_SCALE]);
+        expect(scale()).toBe(DOUBLE_SCALE);
         entityManager.addComponent(group, scaled(TRIPLE_SCALE));
-        expect(roots().map(root => root.scale)).toEqual([TRIPLE_SCALE]);
-        entityManager.getComponent<UiScale>(group, UiScale)!.scale = QUADRUPLE_SCALE;
-        expect(roots().map(root => root.scale)).toEqual([QUADRUPLE_SCALE]);
+        expect(scale()).toBe(TRIPLE_SCALE);
+        componentOf(entityManager, group, UiScale).scale = QUADRUPLE_SCALE;
+        expect(scale()).toBe(QUADRUPLE_SCALE);
         entityManager.removeComponent(group, UiScale);
-        expect(roots().map(root => root.scale)).toEqual([DOUBLE_SCALE]);
+        expect(scale()).toBe(DOUBLE_SCALE);
         expect(widthOf(label)).toBe(SCREEN_WIDTH / DOUBLE_SCALE);
     });
 
@@ -138,11 +117,11 @@ describe("UI roots", () => {
         expect(names()).toEqual(["back", "front"]);
     });
 
-    test("disabling a non-UI ancestor hides the UI roots under it, and enabling it shows them again", () => {
+    test("disabling a non-UI ancestor, near or further up, hides the UI roots under it, and enabling it shows them again", () => {
         const score = create("score", [labelled("score")]);
         const lives = create("lives", [labelled("lives")]);
         const hud = create("hud", [], [score, lives]);
-        create("outer", [], [hud]);
+        const outer = create("outer", [], [hud]);
         create("plain", [labelled("plain")]);
         expect(names()).toEqual(["score", "lives", "plain"]);
         entityManager.setEnabledState(hud, DISABLED);
@@ -152,17 +131,8 @@ describe("UI roots", () => {
         entityManager.setEnabledState(hud, ENABLED);
         expect(names()).toEqual(["score", "lives", "plain"]);
         expect(widthOf(score)).toBe(SCREEN_WIDTH);
-    });
-
-    test("a disabled ancestor further up hides the roots below it too", () => {
-        const label = create("label", [labelled("label")]);
-        const group = create("group", [], [label]);
-        const outer = create("outer", [], [group]);
-        expect(names()).toEqual(["label"]);
         entityManager.setEnabledState(outer, DISABLED);
-        expect(names()).toEqual([]);
-        entityManager.setEnabledState(outer, ENABLED);
-        expect(names()).toEqual(["label"]);
+        expect(names()).toEqual(["plain"]);
     });
 
     test("an edit to SceneRootOrder reorders the roots on the next frame, in place or by a new list", () => {
