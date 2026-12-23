@@ -4,4 +4,4 @@ export {CanvasGlyphAtlas, GLYPH_ATLAS_CAPACITY_GLYPHS, GLYPH_ATLAS_SLOT_COLUMNS,
 export type {CanvasCellGeometry} from "./canvasGlyphAtlas";
 export {CssColors, cssColor, paletteRgb, textColorRgb, THEME_BACKGROUND_RGB, THEME_FOREGROUND_RGB} from "./canvasCellColors";
 export type {CanvasCellContext, CanvasCellSurface, CanvasGlyphAtlasCanvas, CanvasGlyphContext, CanvasTextMetrics} from "./canvasCellSurface";
-export {drawHostedCells, HostedCanvasCellPresenter} from "./hostedCanvasCellPresenter";
+export {drawHostedCells, HostedPictureCellPresenter} from "./hostedPictureCellPresenter";
