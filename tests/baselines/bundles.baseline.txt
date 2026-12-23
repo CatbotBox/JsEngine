@@ -15,7 +15,7 @@ demo/3d web pixels page: 32 modules, 32127 bytes minified
 demo/3d web pixels worker: 454 modules, 544971 bytes minified
 demo/3d web gpu page: 33 modules, 32615 bytes minified
 demo/3d web gpu worker: 519 modules, 648072 bytes minified
-demo/swarm terminal cells main: 827 modules, 959634 bytes minified
+demo/swarm terminal cells main: 832 modules, 968251 bytes minified
 demo/swarm web all bootstrap: 5 modules, 1934 bytes minified
 demo/swarm web cells page: 71 modules, 83888 bytes minified
 demo/swarm web cells worker: 822 modules, 961942 bytes minified
@@ -55,7 +55,7 @@ demo/shopkeeper web pixels page: 71 modules, 78034 bytes minified
 demo/shopkeeper web pixels worker: 610 modules, 673814 bytes minified
 demo/shopkeeper web gpu page: 72 modules, 78530 bytes minified
 demo/shopkeeper web gpu worker: 662 modules, 764198 bytes minified
-demo/tanks terminal cells main: 810 modules, 1011797 bytes minified
+demo/tanks terminal cells main: 815 modules, 1020402 bytes minified
 demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
 demo/tanks web cells page: 71 modules, 83888 bytes minified
 demo/tanks web cells worker: 805 modules, 1014079 bytes minified
@@ -63,14 +63,14 @@ demo/tanks web pixels page: 71 modules, 78024 bytes minified
 demo/tanks web pixels worker: 840 modules, 1043625 bytes minified
 demo/tanks web gpu page: 72 modules, 78515 bytes minified
 demo/tanks web gpu worker: 896 modules, 1137571 bytes minified
-src/editor/app terminal cells main: 1478 modules, 1886767 bytes minified
+src/editor/app terminal cells main: 1477 modules, 1885949 bytes minified
 src/editor/app web all bootstrap: 5 modules, 1840 bytes minified
 src/editor/app web cells page: 56 modules, 59817 bytes minified
-src/editor/app web cells worker: 1477 modules, 1883514 bytes minified
+src/editor/app web cells worker: 1476 modules, 1882696 bytes minified
 src/editor/app web pixels page: 58 modules, 54338 bytes minified
-src/editor/app web pixels worker: 1492 modules, 1900284 bytes minified
+src/editor/app web pixels worker: 1491 modules, 1899466 bytes minified
 src/editor/app web gpu page: 60 modules, 54989 bytes minified
-src/editor/app web gpu worker: 1535 modules, 1977418 bytes minified
+src/editor/app web gpu worker: 1534 modules, 1976598 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -2717,8 +2717,13 @@ src/editor/app web gpu worker: 1535 modules, 1977418 bytes minified
   src/engine/util/event.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/util/tokenUtils.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/hosts/server/bunWebSocketServerTransport.ts: 17,57
+  src/hosts/server/bunWebSocketUpgrades.ts: 17,57
   src/hosts/server/gameServer.ts: 17,57
   src/hosts/server/localGameServer.ts: 17,57
+  src/hosts/server/nodeWebSocketServerTransport.ts: 17,57
+  src/hosts/server/nodeWebSocketUpgrades.ts: 17,57
+  src/hosts/server/webSocketFrames.ts: 17,57
+  src/hosts/server/webSocketServerLimits.ts: 17,57
   src/hosts/terminal/ansi/ansiCellEncoder.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/ansi/ansiCellPresenter.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/ansi/ansiEncoding.ts: 1,9,17,25,33,41,49,57,65
