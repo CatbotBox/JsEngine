@@ -8,7 +8,8 @@ import type {Component, ComponentCtor, Entity, EntityManager} from "../../core";
 import {SpriteImage} from "../../rendering/2d/spriteImage";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
-import {UI_ALIGNS, UI_BORDER_STYLES, UI_DIRECTIONS, UI_JUSTIFIES, UI_SCROLLBAR_MODES, UI_SIZE_MODES, UI_TEXT_WRAPS} from "../layout/flexStyle";
+import {UI_ALIGNS, UI_BORDER_STYLES, UI_DIRECTIONS, UI_JUSTIFIES, UI_SCROLLBAR_MODES, UI_TEXT_WRAPS} from "../layout/flexStyle";
+import type {UiAlign, UiJustify} from "../layout/flexStyle";
 import {UiTextField} from "../textField/uiTextField";
 import {UiBox} from "./uiBox";
 import {DEFAULT_UI_SCALE, UiDisplaySettings} from "./uiDisplaySettings";
@@ -24,7 +25,7 @@ import {UiSize} from "./uiSize";
 import {UiSortOrder} from "./uiSortOrder";
 import {UiText} from "./uiText";
 
-const SEEDS = [1, 2, 3, 5, 7, 11, 13, 19, 34, 42, 77, 89];
+const SEEDS = [4, 5, 7, 11, 16, 23, 40, 81, 99, 134, 138, 163, 171, 214];
 const STEPS = 60;
 const DEPTH = 3;
 const SHALLOWER_DEPTH = 2;
@@ -46,6 +47,8 @@ const SCREEN_SPREAD = {columns: 80, rows: 32};
 const OFTEN = 0.5;
 const SOMETIMES = 0.25;
 const RARELY = 0.1;
+const CROWDINGS = [1, 2];
+const SIZE_MODES = ["fit", "fit", "fixed", "fill"] as const;
 const INK = 0;
 const SCALES = [0.5, 2, 1.5, 0.75];
 const DISPLAY_SCALES = [DEFAULT_UI_SCALE, DEFAULT_UI_SCALE, 2, 1.5];
@@ -71,24 +74,28 @@ function scrolled(dice: Dice): {readonly scrollX: number, readonly scrollY: numb
     return {scrollX: dice.upTo(SCROLL_MAX), scrollY: dice.upTo(SCROLL_MAX)};
 }
 
+function arranged(dice: Dice): {readonly justify: UiJustify, readonly align: UiAlign, readonly clip: boolean} {
+    return {justify: dice.pick(Object.values(UI_JUSTIFIES)), align: dice.pick(Object.values(UI_ALIGNS)), clip: dice.chance(SOMETIMES)};
+}
+
 function moved(dice: Dice): {readonly x: number, readonly y: number} {
     return {x: dice.signedUpTo(OFFSET_MAX), y: dice.signedUpTo(OFFSET_MAX)};
 }
 
 const PARTS: readonly GeneratedPart[] = [
     {ctor: UiLayout, likelihood: OFTEN, fields: dice => ({
-        direction: dice.pick(Object.values(UI_DIRECTIONS)), justify: dice.pick(Object.values(UI_JUSTIFIES)), align: dice.pick(Object.values(UI_ALIGNS)), clip: dice.chance(SOMETIMES),
+        ...arranged(dice), direction: dice.pick(Object.values(UI_DIRECTIONS)),
         paddingLeft: dice.upTo(SPACING_MAX), paddingTop: dice.upTo(SPACING_MAX), paddingRight: dice.upTo(SPACING_MAX), paddingBottom: dice.upTo(SPACING_MAX), gap: dice.upTo(SPACING_MAX),
     })},
-    {ctor: UiSize, likelihood: OFTEN, fields: dice => ({
-        widthMode: dice.pick(Object.values(UI_SIZE_MODES)), heightMode: dice.pick(Object.values(UI_SIZE_MODES)), width: dice.upTo(WIDTH_MAX), height: dice.upTo(HEIGHT_MAX),
+    {ctor: UiSize, likelihood: SOMETIMES, fields: dice => ({
+        widthMode: dice.pick(SIZE_MODES), heightMode: dice.pick(SIZE_MODES), width: dice.upTo(WIDTH_MAX), height: dice.upTo(HEIGHT_MAX),
         minWidth: sometimes(dice, dice.upTo(MIN_MAX), 0), maxWidth: sometimes(dice, LIMIT_MIN + dice.upTo(LIMIT_SPREAD), Infinity),
         minHeight: sometimes(dice, dice.upTo(MIN_MAX), 0), maxHeight: sometimes(dice, LIMIT_MIN + dice.upTo(LIMIT_SPREAD), Infinity),
     })},
     {ctor: UiText, likelihood: SOMETIMES, fields: dice => ({
         text: words(dice), wrap: dice.pick(Object.values(UI_TEXT_WRAPS)), leadingColumns: sometimes(dice, dice.upTo(SPACING_MAX), 0), trailingColumns: sometimes(dice, dice.upTo(SPACING_MAX), 0),
     })},
-    {ctor: UiScroll, likelihood: RARELY, fields: dice => {
+    {ctor: UiScroll, likelihood: SOMETIMES, fields: dice => {
         const horizontalScrollEnabled = dice.chance(OFTEN);
         return {...scrolled(dice), horizontalScrollEnabled, verticalScrollEnabled: !horizontalScrollEnabled || dice.chance(OFTEN), scrollbar: dice.pick(Object.values(UI_SCROLLBAR_MODES))};
     }},
@@ -104,12 +111,14 @@ class GeneratedScene {
     private readonly _entityManager: EntityManager;
     private readonly _check: UiFullLayoutCheckSystem;
     private readonly _nodes = new Set<Entity>();
+    private readonly _crowding: number;
     private _named = 0;
 
     public constructor(private readonly _dice: Dice) {
         this._ui = createUiTestWorld([UiLayoutSystem, UiScrollLayoutSystem], SCREEN_MIN.columns, SCREEN_MIN.rows);
         this._entityManager = this._ui.entityManager;
         this._check = this._ui.world.getOrCreateSystem(UiFullLayoutCheckSystem);
+        this._crowding = _dice.pick(CROWDINGS);
         this.resizeScreen();
         this.grow(DEPTH);
         if (_dice.chance(OFTEN)) this.grow(SHALLOWER_DEPTH);
@@ -127,6 +136,7 @@ class GeneratedScene {
         const edit = (): void => this.edit(node, dice.pick(PARTS));
         dice.pick<() => void>([
             edit, edit, edit, edit, edit, edit,
+            () => this.assign(node, UiLayout, arranged(dice)),
             () => this.assign(node, UiScroll, scrolled(dice)),
             () => this.assign(node, UiOffset, moved(dice)),
             () => this.toggle(node, dice.pick(PARTS)),
@@ -144,7 +154,7 @@ class GeneratedScene {
 
     private grow(depth: number): Entity {
         const dice = this._dice;
-        const parts = PARTS.filter(({ctor, likelihood}) => dice.chance(likelihood) || ctor === UiLayout).map(({ctor, fields}) => Object.assign(new ctor(), fields(dice)));
+        const parts = PARTS.filter(({ctor, likelihood}) => ctor === UiBox || dice.chance(likelihood * this._crowding)).map(({ctor, fields}) => Object.assign(new ctor(), fields(dice)));
         const node = this._entityManager.createEntity(`n${this._named++}`, parts);
         this._nodes.add(node);
         if (depth > 0) for (let i = dice.upTo(CHILDREN_MAX); i > 0; i--) this.adopt(node, this.grow(depth - 1), 0);

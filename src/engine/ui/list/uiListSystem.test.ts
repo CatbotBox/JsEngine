@@ -183,14 +183,11 @@ describe("UiListSystem", () => {
         rows = new EntityQuery(world, [UiListRow]);
         changes = 0;
         activations = [];
+        names = list({rowCount: ROW_COUNT, selection: "multi"});
+        settle();
     });
 
     describe("rows", () => {
-        beforeEach(() => {
-            names = list({rowCount: ROW_COUNT, selection: "multi"});
-            settle();
-        });
-
         test("a list pools rows for its viewport plus overscan, places each at its index times the row height, and scrolls over every row", () => {
             expect([poolSize(), shownRows()]).toEqual([DEFAULT_POOL, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]]);
             expect(rowRect(3)).toEqual([0, 3, LIST_WIDTH - 1, 1]);
@@ -278,11 +275,6 @@ describe("UiListSystem", () => {
     });
 
     describe("selection", () => {
-        beforeEach(() => {
-            names = list({rowCount: ROW_COUNT, selection: "multi"});
-            settle();
-        });
-
         test("a press selects its row, Ctrl toggles, Shift selects from the anchor, and Ctrl+Shift adds the range, each reporting change", () => {
             press(1);
             expect([selectionOf().selected, selectionOf().cursor, selectionOf().anchor, changes]).toEqual([[1], 1, 1, 1]);
@@ -452,11 +444,6 @@ describe("UiListSystem", () => {
     });
 
     describe("look", () => {
-        beforeEach(() => {
-            names = list({rowCount: ROW_COUNT, selection: "multi"});
-            settle();
-        });
-
         function backgroundOf(index: number): TextColor {
             return componentOf(entityManager, shownListRow(world, names, index), UiBox).background;
         }
@@ -544,8 +531,6 @@ describe("UiListSystem", () => {
     });
 
     test("the selection, its anchor and the cursor survive a world snapshot reloaded into a fresh world, as hot reload does", () => {
-        names = list({rowCount: ROW_COUNT, selection: "multi"});
-        settle();
         selectListRows(world, names, [4, 7, 30]);
         selectionOf().cursor = 12;
         settle();
