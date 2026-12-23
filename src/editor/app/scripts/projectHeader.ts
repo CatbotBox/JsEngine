@@ -6,9 +6,9 @@ import type {Command} from "../../model/commandRegistry";
 import {EMPTY_FOLDER_TEXT, NO_SEARCH_RESULTS_TEXT, projectCrumbs, SEARCH_RESULTS_TEXT} from "../../model/projectListing";
 import type {ProjectPanel} from "../../model/projectPanel";
 import type {EditorAppCommands} from "./editorAppCommands";
-import {EditorAppLookSystem} from "./editorAppLookSystem";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
+import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";
 import {EditorAppProjectCommand, EditorAppProjectEmpty, EditorAppProjectPath, EditorAppProjectSearch} from "./projectComponents";
 import {EditorAppProjectPanelSystem} from "./projectPanelHost";
 
@@ -44,7 +44,7 @@ export class EditorAppProjectHeaderSystem extends EditorAppSystem {
     private _shownSearch = NO_TEXT;
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup, EditorAppLookSystem, EditorAppProjectPanelSystem];
+        return [TranslationSystemGroup, EditorAppLookDetailsSystem, EditorAppProjectPanelSystem];
     }
 
     protected onCreate(): void {
