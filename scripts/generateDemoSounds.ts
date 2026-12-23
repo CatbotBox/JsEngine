@@ -1,15 +1,20 @@
 import type * as FileSystem from "fs";
 import {SAMPLE_RATE_HZ, sampleCountOf, TWO_PI, writeSound} from "./audio/soundSynth";
-import {writeSwarmSounds} from "./swarm/sounds";
-import {writeSwarmMusic} from "./swarm/music";
-import {writeMarbleSounds} from "./marble/sounds";
-import {writeMarbleMusic} from "./marble/music";
-import {writeShopkeeperSounds} from "./shopkeeper/sounds";
-import {writeShopkeeperMusic} from "./shopkeeper/music";
-import {writeTanksSounds} from "./tanks/sounds";
-import {writeTanksMusic} from "./tanks/music";
+import {SWARM_SONGS} from "./swarm/music";
+import {SWARM_SOUNDS} from "./swarm/sounds";
+import {MARBLE_SONGS} from "./marble/music";
+import {MARBLE_SOUNDS} from "./marble/sounds";
+import {shopkeeperSongs} from "./shopkeeper/music";
+import {recordingsFolder} from "./shopkeeper/recordingsFolder";
+import {shopkeeperSounds} from "./shopkeeper/sounds";
+import {TANKS_SONGS} from "./tanks/music";
+import {TANKS_SOUNDS} from "./tanks/sounds";
 import {writeWidgetsSounds} from "./widgets/sounds";
-import {MUSIC_SAMPLE_RATE_HZ} from "./audio/chipSynth";
+import {writeDemoSounds} from "./audio/demoSounds";
+import {vorbisEncoderIsInstalled} from "./audio/oggFile";
+import {Recordings} from "./audio/recordings";
+
+const FIRST_ARGUMENT = 2;
 
 const BEEP_FILE = "demo/audio/sounds/beep.wav";
 const BEEP_SECONDS = 0.15;
@@ -44,24 +49,35 @@ function humSamples(): Float32Array {
 }
 
 const fs = require("fs") as typeof FileSystem;
-writeSound(fs, BEEP_FILE, beepSamples());
-writeSound(fs, HUM_FILE, humSamples());
-console.log(`wrote ${BEEP_FILE} (${BEEP_SECONDS} s) and ${HUM_FILE} (${HUM_SECONDS} s loop), 16-bit mono at ${SAMPLE_RATE_HZ} Hz`);
-const swarmFiles = writeSwarmSounds(fs);
-console.log(`wrote ${swarmFiles.join(", ")}, 16-bit mono at ${SAMPLE_RATE_HZ} Hz`);
-const swarmMusicFiles = writeSwarmMusic(fs);
-console.log(`wrote ${swarmMusicFiles.join(", ")}, 8-bit mono loops at ${MUSIC_SAMPLE_RATE_HZ} Hz`);
-const marbleFiles = writeMarbleSounds(fs);
-console.log(`wrote ${marbleFiles.join(", ")}, 16-bit mono at ${SAMPLE_RATE_HZ} Hz`);
-const marbleMusicFiles = writeMarbleMusic(fs);
-console.log(`wrote ${marbleMusicFiles.join(", ")}, 8-bit mono loops at ${MUSIC_SAMPLE_RATE_HZ} Hz`);
-const shopkeeperFiles = writeShopkeeperSounds(fs);
-console.log(`wrote ${shopkeeperFiles.join(", ")}, 16-bit mono at ${SAMPLE_RATE_HZ} Hz`);
-const shopkeeperMusicFiles = writeShopkeeperMusic(fs);
-console.log(`wrote ${shopkeeperMusicFiles.join(", ")}, 8-bit mono loops at ${MUSIC_SAMPLE_RATE_HZ} Hz`);
-const tanksFiles = writeTanksSounds(fs);
-console.log(`wrote ${tanksFiles.join(", ")}, 16-bit mono at ${SAMPLE_RATE_HZ} Hz`);
-const tanksMusicFiles = writeTanksMusic(fs);
-console.log(`wrote ${tanksMusicFiles.join(", ")}, 8-bit mono at ${MUSIC_SAMPLE_RATE_HZ} Hz`);
-const widgetsFiles = writeWidgetsSounds(fs);
-console.log(`wrote ${widgetsFiles.join(", ")}, 16-bit mono at ${SAMPLE_RATE_HZ} Hz`);
+
+function writeAudioDemoSounds(): readonly string[] {
+    writeSound(fs, BEEP_FILE, beepSamples());
+    writeSound(fs, HUM_FILE, humSamples());
+    return [BEEP_FILE, HUM_FILE];
+}
+
+function writeShopkeeperSounds(): readonly string[] {
+    const recordings = new Recordings(fs, recordingsFolder());
+    return writeDemoSounds(fs, {directory: "demo/shopkeeper/sounds", songs: shopkeeperSongs(recordings), sounds: shopkeeperSounds(recordings)});
+}
+
+const WRITERS: Readonly<Record<string, () => readonly string[]>> = {
+    audio: writeAudioDemoSounds,
+    widgets: () => writeWidgetsSounds(fs),
+    swarm: () => writeDemoSounds(fs, {directory: "demo/swarm/sounds", songs: SWARM_SONGS, sounds: SWARM_SOUNDS}),
+    tanks: () => writeDemoSounds(fs, {directory: "demo/tanks/sounds", songs: TANKS_SONGS, sounds: TANKS_SOUNDS}),
+    marble: () => writeDemoSounds(fs, {directory: "demo/marble/sounds", songs: MARBLE_SONGS, sounds: MARBLE_SOUNDS}),
+    shopkeeper: writeShopkeeperSounds,
+};
+
+const demosAsked = process.argv.slice(FIRST_ARGUMENT);
+const unknownDemo = demosAsked.find(name => WRITERS[name] === undefined);
+if (unknownDemo !== undefined) {
+    console.error(`"${unknownDemo}" is not a demo with generated sounds: use ${Object.keys(WRITERS).join(", ")}, or no name for all of them`);
+    process.exit(1);
+}
+if (!vorbisEncoderIsInstalled()) {
+    console.error("the music is stored as Ogg Vorbis, so this needs ffmpeg with the libvorbis encoder on the PATH");
+    process.exit(1);
+}
+for (const demo of demosAsked.length === 0 ? Object.keys(WRITERS) : demosAsked) console.log(`wrote ${WRITERS[demo]().join(", ")}`);

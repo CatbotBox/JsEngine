@@ -211,6 +211,31 @@ export class FromBuild extends Component {}
 `,
 };
 
+const REPEATED_STRUCT_FIXTURE: ProjectFiles = {
+    "sounds.ts": `
+import {Component} from "@jsengine/engine/core";
+
+export class Range {
+    public min = 0;
+}
+
+export class Sound {
+    public pitch = new Range();
+    public volume = new Range();
+}
+
+export class Once {
+    public min = 0;
+}
+
+export class rangeFields extends Component {
+    public shot = new Sound();
+    public hits: Sound[] = [];
+    public once = new Once();
+}
+`,
+};
+
 const STRUCT_FIXTURE: ProjectFiles = {
     "shapes/range.ts": `
 export class Range {
@@ -477,46 +502,49 @@ describe("schemas generator structs", () => {
 
     test("expands classes with create, interfaces and object aliases with type names, and falls back to custom for named types it cannot expand", () => {
         expect(registrationBlock(structs.source, "Structs").split("\n").slice(1, -1)).toEqual([
-            `{key: "range", kind: "struct", typeName: "Range", create: () => new Range(), fields: [`,
-            `{key: "min", kind: "number"},`,
-            `{key: "max", kind: "number"},`,
-            `]},`,
-            `{key: "tint", kind: "struct", typeName: "Tint", fields: [`,
-            `{key: "r", kind: "number"},`,
-            `{key: "g", kind: "number"},`,
-            `]},`,
-            `{key: "offset", kind: "struct", typeName: "Offset", fields: [`,
-            `{key: "dx", kind: "number"},`,
-            `{key: "dy", kind: "number"},`,
-            `]},`,
+            `{key: "range", kind: "struct", typeName: "Range", create: () => new Range(), fields: rangeFields},`,
+            `{key: "tint", kind: "struct", typeName: "Tint", fields: tintFields},`,
+            `{key: "offset", kind: "struct", typeName: "Offset", fields: offsetFields},`,
             `{key: "inline", kind: "struct", fields: [`,
             `{key: "x", kind: "number"},`,
             `{key: "y", kind: "number"},`,
             `]},`,
-            `{key: "ranges", kind: "list", element: {kind: "struct", typeName: "Range", create: () => new Range(), fields: [`,
-            `{key: "min", kind: "number"},`,
-            `{key: "max", kind: "number"},`,
-            `]}},`,
+            `{key: "ranges", kind: "list", element: {kind: "struct", typeName: "Range", create: () => new Range(), fields: rangeFields}},`,
             `{key: "hidden", kind: "custom", typeName: "Hidden"},`,
             `{key: "needsArguments", kind: "custom", typeName: "NeedsArguments"},`,
             `{key: "frozen", kind: "custom", typeName: "Frozen"},`,
             `{key: "tree", kind: "struct", typeName: "TreeNode", create: () => new TreeNode(), fields: [`,
             `{key: "value", kind: "number"},`,
             `]},`,
-            `{key: "maybeRange", kind: "struct", nullable: true, typeName: "Range", create: () => new Range(), fields: [`,
-            `{key: "min", kind: "number"},`,
-            `{key: "max", kind: "number"},`,
-            `]},`,
-            `{key: "optionalTint", kind: "struct", nullable: true, typeName: "Tint", fields: [`,
-            `{key: "r", kind: "number"},`,
-            `{key: "g", kind: "number"},`,
-            `]},`,
-            `{key: "nullOffset", kind: "struct", nullable: true, typeName: "Offset", fields: [`,
-            `{key: "dx", kind: "number"},`,
-            `{key: "dy", kind: "number"},`,
-            `]},`,
+            `{key: "maybeRange", kind: "struct", nullable: true, typeName: "Range", create: () => new Range(), fields: rangeFields},`,
+            `{key: "optionalTint", kind: "struct", nullable: true, typeName: "Tint", fields: tintFields},`,
+            `{key: "nullOffset", kind: "struct", nullable: true, typeName: "Offset", fields: offsetFields},`,
             `{key: "namedPair", kind: "custom", typeName: "Pair"},`,
             `{key: "namedLookup", kind: "custom", typeName: "Lookup"},`,
+        ]);
+    });
+
+    test("writes the fields of a struct used more than once in one list, before the lists that use it, under a name no import has", () => {
+        const {source} = generateFixture(REPEATED_STRUCT_FIXTURE);
+        const lines = source.split(LINE_BREAK), lists = lines.slice(lines.findIndex(line => line.startsWith("const ")), lines.findIndex(line => line.startsWith("export const ")));
+        expect(lines[1]).toBe(`import type {FieldSchema, SchemaEntry} from "@jsengine/engine/scene";`);
+        expect(lists.map(line => line.trim())).toEqual([
+            `const rangeFields_2: readonly FieldSchema[] = [`,
+            `{key: "min", kind: "number"},`,
+            `];`,
+            ``,
+            `const soundFields: readonly FieldSchema[] = [`,
+            `{key: "pitch", kind: "struct", typeName: "Range", create: () => new Range(), fields: rangeFields_2},`,
+            `{key: "volume", kind: "struct", typeName: "Range", create: () => new Range(), fields: rangeFields_2},`,
+            `];`,
+            ``,
+        ]);
+        expect(registrationBlock(source, "rangeFields").split("\n").slice(1, -1)).toEqual([
+            `{key: "shot", kind: "struct", typeName: "Sound", create: () => new Sound(), fields: soundFields},`,
+            `{key: "hits", kind: "list", element: {kind: "struct", typeName: "Sound", create: () => new Sound(), fields: soundFields}},`,
+            `{key: "once", kind: "struct", typeName: "Once", create: () => new Once(), fields: [`,
+            `{key: "min", kind: "number"},`,
+            `]},`,
         ]);
     });
 

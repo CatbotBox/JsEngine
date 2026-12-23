@@ -10,7 +10,8 @@ import type {GamepadCommand} from "../../../src/engine/input/gamepadCommandDecod
 import {DESKTOP_WINDOW, reportHostWindow} from "../hostWindow";
 
 const SOUNDS_DIRECTORY = join(__dirname, "..", "..", "..", "demo", "tanks", "sounds");
-const WAV_SUFFIX = ".wav";
+const SOUND_SUFFIXES = [".wav", ".ogg"];
+const TAKE_NUMBER = /\d+(?=\.wav$)/;
 const NO_PLAYS = 0;
 const UNMATCHED_FILE = "unmatched";
 
@@ -47,7 +48,7 @@ export class TankSoundLog {
     private readonly player = new MemoryHostCommandPlayer();
     private readonly reader = new HostCommandReader();
     private readonly fileBytes = new Map<string, Uint8Array>(readdirSync(SOUNDS_DIRECTORY)
-        .filter(file => file.endsWith(WAV_SUFFIX))
+        .filter(file => SOUND_SUFFIXES.some(suffix => file.endsWith(suffix)))
         .map(file => [file, new Uint8Array(readFileSync(join(SOUNDS_DIRECTORY, file)))]));
     private readonly clipFiles = new Map<number, string>();
     private readonly plays: PlayRecord[] = [];
@@ -138,7 +139,7 @@ export class TankSoundLog {
     }
 
     private fileOf(bytes: Uint8Array): string {
-        for (const [file, expected] of this.fileBytes) if (sameBytes(bytes, expected)) return file;
+        for (const [file, expected] of this.fileBytes) if (sameBytes(bytes, expected)) return file.replace(TAKE_NUMBER, "");
         return UNMATCHED_FILE;
     }
 }

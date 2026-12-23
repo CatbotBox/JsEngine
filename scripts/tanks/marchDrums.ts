@@ -1,0 +1,22 @@
+import type {DrumBeat} from "../audio/songParts";
+
+export const CADENCE: DrumBeat = {snare: "X...g.g.X...g.g.", great: "x.......x......."};
+export const CADENCE_PUSH: DrumBeat = {snare: "X.g.X.g.g.X.g.g.", great: "x.........x....."};
+export const CADENCE_RUN: DrumBeat = {snare: "X...X.g.gggggggg", great: "x...x..........."};
+export const CADENCE_STOP: DrumBeat = {snare: "X...X...X.......", great: "X...X...X......."};
+export const ADVANCE: DrumBeat = {snare: "x...g.g.X...g.g.", great: "X.........x.....", plate: "........x......."};
+export const ADVANCE_PUSH: DrumBeat = {snare: "x.g.g.X.g.g.X.g.", great: "X.....x.......x.", plate: "........x......."};
+export const ADVANCE_ROLL: DrumBeat = {snare: "x...x...........", buzz: "........x.x.X...", great: "X...x.......X..."};
+export const TENOR_CALL: DrumBeat = {tenorA: "X...x...........", tenorB: "..x...x.........", tenorC: "........X.x.....", tenorD: "............X...", great: "X..............."};
+export const TENOR_ANSWER: DrumBeat = {tenorD: "X.x.....X.x.....", tenorC: "....x.......x...", tenorB: "......x.......x.", great: "x.......x......."};
+export const TENOR_RUN: DrumBeat = {tenorA: "X.x.x...........", tenorB: "......x.x.......", tenorC: "..........x.x...", tenorD: "..............X.", snare: "g...g...g...g..."};
+export const TENOR_STOP: DrumBeat = {tenorA: "X...............", tenorB: "X...............", tenorC: "....X...........", tenorD: "....X...X.......", great: "X...X...X.......", plate: "........X......."};
+export const CHARGE: DrumBeat = {snare: "X.g.x.g.X.g.x.gg", great: "X...x...X...x...", plate: "....x.......x...", tenorD: "x.....x.x.....x."};
+export const CHARGE_RUN: DrumBeat = {snare: "X.g.X.g.xgxgXgXg", great: "X...x...X...X...", tenorA: "........x.x.....", tenorB: "............x.x.", plate: "....x..........."};
+export const HALT: DrumBeat = {snare: "X...X...X.......", great: "X...X...X.......", plate: "X.......X.......", tenorD: "X...X...X......."};
+export const HUSH: DrumBeat = {snare: "g...............", great: "x...............", tenorD: "......g...g....."};
+export const HUSH_ANSWER: DrumBeat = {snare: "g.......g.g.....", tenorC: "....g...........", tenorD: "............g..."};
+export const HUSH_SWELL: DrumBeat = {buzz: "2...3...4...6...", great: "x..............."};
+export const ASSAULT: DrumBeat = {snare: "XgggxgggXggxgggg", great: "X...X...X...X...", plate: "....X.......X...", tenorD: "x.x.....x.x....."};
+export const ASSAULT_PUSH: DrumBeat = {snare: "XggxggXgXggxggXg", great: "X..x..X.X..x..X.", plate: "X.......X.......", tenorB: "...x..x....x..x."};
+export const ASSAULT_RUN: DrumBeat = {snare: "XgXgXgXgXXXXXXXX", great: "X...X...X...X...", tenorA: "X.x.............", tenorB: "....X.x.........", tenorC: "........X.x.....", tenorD: "............X.x."};

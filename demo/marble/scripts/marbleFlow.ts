@@ -1,7 +1,5 @@
 import {System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
-import {AudioOneShot} from "@jsengine/engine/audio";
-import type {AudioClip} from "@jsengine/engine/audio";
 import {Input} from "@jsengine/engine/input";
 import {MS_PER_SECOND, Vec} from "@jsengine/engine/math";
 import type {ReadonlyVec} from "@jsengine/engine/math";
@@ -9,7 +7,7 @@ import {AngularVelocity, Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, ContactEvents} from "@jsengine/engine/physics";
 import {reloadDataAsset, SceneLoader, worldSceneLoading} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {EFFECT_OPTIONS} from "./audioBuses";
+import {playEffect} from "./effectSounds";
 import {Checkpoint, Goal, Marble, StartPad} from "./components";
 import {levelIndexOfScene} from "./levels";
 import {finishMarathonLevel, marathonRunning, restartMarathon} from "./marathon";
@@ -30,10 +28,6 @@ const LEVEL_RAD = 0;
 const UNNAMED_CHECKPOINT = "";
 const POSITION_ROWS = {read: {position: LocalPosition}};
 const BRAKE_ROWS = {write: {velocity: Velocity, spin: AngularVelocity}};
-
-function playSound(world: World, clip: AudioClip | undefined): void {
-    if (clip !== undefined) AudioOneShot.play(world, clip, EFFECT_OPTIONS);
-}
 
 function showBanner(state: MarbleState, text: string, config: MarbleConfig): void {
     state.bannerText = text;
@@ -129,7 +123,7 @@ export class MarbleFlowSystem extends System {
                 recordLevelResult(this.world, config, state);
                 finishMarathonLevel(this.world, config, state);
                 showFinishSplit(this.world, state, config);
-                playSound(this.world, config.sounds.goal);
+                playEffect(this.world, config.sounds.goal);
                 spawnSparkles(this.world, config.goalCelebration.burst, this.originOf(zone));
             }
             if (state.phase !== MarblePhase.Playing || !entities.hasComponent(zone, Checkpoint)) continue;
@@ -138,7 +132,7 @@ export class MarbleFlowSystem extends System {
             Vec.copy(state.checkpointUnits, position);
             showBanner(state, config.checkpointText, config);
             showCheckpointSplit(this.world, state, config, entities.nameOf(zone) ?? UNNAMED_CHECKPOINT);
-            playSound(this.world, config.sounds.checkpoint);
+            playEffect(this.world, config.sounds.checkpoint);
             state.padFlashRemainingMs = config.checkpointFlash.flashMs;
             spawnSparkles(this.world, config.checkpointFlash.burst, this.originOf(zone));
         }
@@ -152,7 +146,7 @@ export class MarbleFlowSystem extends System {
         if (!this._fell) return;
         state.falls++;
         showBanner(state, config.fallText, config);
-        playSound(this.world, config.sounds.fall);
+        playEffect(this.world, config.sounds.fall);
         rumbleOnFall(this.world);
         this.placeMarbles(state.checkpointUnits);
         state.dropInRemainingMs = config.respawnDrop.dropMs;

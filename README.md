@@ -152,3 +152,20 @@ the network.
 - `src/editor/app/scripts/fileIconPictureAlphas.ts`: icons from [Lucide](https://lucide.dev)
   v1.94.0 (`lucide-static`), ISC License (`assets/editor/fileIcons/LICENSE`), rasterised to opacity maps
   by `scripts/generateFileIconPictures.ts`.
+- `demo/shopkeeper/sounds`: the coins, paper, wood, cloth, door and bell noises are cut from public domain recordings on
+  Wikimedia Commons: [Book paper pages assorted](https://commons.wikimedia.org/wiki/File:Book_paper_pages_assorted.ogg),
+  [Door handle creaking](https://commons.wikimedia.org/wiki/File:Door_handle_creaking.ogg),
+  [Knocking on wood or door](https://commons.wikimedia.org/wiki/File:Knocking_on_wood_or_door.ogg),
+  [Soothing jingling little bells ambience](https://commons.wikimedia.org/wiki/File:Soothing_jingling_little_bells_ambience.ogg)
+  and [Striking a bell 15cm large](https://commons.wikimedia.org/wiki/File:Striking_a_bell_15cm_large.ogg) by stephan;
+  [Closing an old door](https://commons.wikimedia.org/wiki/File:Closing_an_old_door.ogg),
+  [Coins dropped in wooden moneybox](https://commons.wikimedia.org/wiki/File:Coins_dropped_in_wooden_moneybox.ogg)
+  and [Shaking coins in palm](https://commons.wikimedia.org/wiki/File:Shaking_coins_in_palm.ogg) by ezwa;
+  [Hardcover books dropped](https://commons.wikimedia.org/wiki/File:Hardcover_books_dropped.ogg)
+  and [Softcover books dropped](https://commons.wikimedia.org/wiki/File:Softcover_books_dropped.ogg) by stilgar;
+  [Turning a page](https://commons.wikimedia.org/wiki/File:Turning_a_page.ogg) by planish;
+  [Wooden desk drawer](https://commons.wikimedia.org/wiki/File:Wooden_desk_drawer.ogg) by hugh.
+- `demo/shopkeeper/sounds/music*.ogg`: the frame drum and tambourine come from the
+  [Versilian Community Sample Library](https://github.com/sgossner/VCSL) by Versilian Studios, Sam Gossner and
+  contributors, CC0 1.0. `scripts/fetchRecordings.ts` downloads every recording listed in
+  `scripts/shopkeeper/shopRecordings.ts` into the folder named by `SOUND_RECORDINGS`.
