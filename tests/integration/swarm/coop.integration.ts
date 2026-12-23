@@ -34,6 +34,7 @@ import {SwarmGameOverAction, SwarmGameOverButton} from "../../../demo/swarm/scri
 import {enabledMenuActionOf} from "../../../demo/swarm/scripts/ui/menuButtons";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/config";
 import {seededSwarmPlatform, startSwarmServerWorld} from "../../support/swarm/coopWorlds";
+import {checkDasherHitTints} from "../../support/swarm/dasherChecks";
 import {unlockEverySwarmOption} from "../../support/swarm/progress";
 import {fullLogoRow} from "../../support/swarm/screens";
 import {expect, finishTest, log, NETWORK_WARNINGS, recordConsole} from "../../support/integrationReport";
@@ -797,6 +798,7 @@ async function main(): Promise<void> {
     const shotHit = await session.runUntil(() => server.state.lives < livesBeforeShot);
     expect(vulnerable && shotHit && shipOf(server.world, SECOND_PLAYER)!.hitsTaken > shotTarget.hitsTaken,
         `a spitter shot hits whichever ship it reaches (${livesBeforeShot} -> ${server.state.lives} lives, second ship hits ${shotTarget.hitsTaken} -> ${shipOf(server.world, SECOND_PLAYER)?.hitsTaken})`);
+    await checkDasherHitTints({player: "a co-op guest", simulated: server.world, shown: second.world, tickMs: TICK_MS, x: FAR_SHOT_X_UNITS, y: FAR_SHOT_Y_UNITS, tick: () => session.run(ONE_TICK)});
     await checkCoopBoss(session, config, second);
     server.state.intermissionRemainingMs = config.waves.intermissionMs;
 
