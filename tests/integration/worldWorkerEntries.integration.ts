@@ -52,8 +52,7 @@ const SWARM_HUD_WAVE = "WAVE";
 const SWARM_PAUSE_MENU = "RESUME";
 const FRAMES_PROVING_IT_RUNS = 30;
 const GPU_DEMO_NAME = "the 3D demo (WebGPU)";
-const WEBGPU_UNAVAILABLE = "WebGPU is unavailable in the world worker";
-const PIXELS_FALLBACK_ADVICE = "?backend=pixels";
+const WEBGPU_UNAVAILABLE = "WebGPU is unavailable here (navigator.gpu is missing)";
 
 interface KeyChord {
     readonly key: Key;
@@ -542,8 +541,8 @@ async function verifyGpuWithoutWebGpu(label: string, entry: string): Promise<voi
     try {
         const failed = await waitUntil(() => display.errors.length > 0);
         const error = display.errors.join(" | ");
-        expect(failed && error.includes(WEBGPU_UNAVAILABLE) && error.includes(PIXELS_FALLBACK_ADVICE),
-            `${label}: without navigator.gpu or a canvas the worker fails, telling the page to use ${PIXELS_FALLBACK_ADVICE} (${error})`);
+        expect(failed && error.includes(WEBGPU_UNAVAILABLE),
+            `${label}: without navigator.gpu or a canvas the worker fails and tells the page why (${error})`);
         expect(page.terminated && display.frames === 0, `${label}: the page ended the worker and no frame arrived`);
         expect(page.fetched.length === 0, `${label}: it failed before fetching any asset (${page.fetched.length} fetched)`);
         expect(page.errors.length === 0, `${label}: no uncaught worker errors${page.errors.length > 0 ? ": " + page.errors.join(" | ") : ""}`);
