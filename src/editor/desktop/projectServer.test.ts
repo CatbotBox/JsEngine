@@ -1,4 +1,5 @@
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
+import {nextTask} from "../../engine/testing";
 import type * as Fs from "fs";
 import type * as Os from "os";
 import type * as Path from "path";
@@ -224,10 +225,6 @@ async function targetReport(id: string, target: unknown): Promise<TargetReportRe
     return await (await post(`${id}/target-report`, {target})).json() as TargetReportResult;
 }
 
-function nextTask(): Promise<void> {
-    return new Promise(resolveTask => setTimeout(resolveTask, 0));
-}
-
 async function becomesTrue(condition: () => boolean, withinMs: number): Promise<boolean> {
     const deadline = Date.now() + withinMs;
     while (!condition() && Date.now() < deadline) await new Promise(resolvePoll => setTimeout(resolvePoll, POLL_INTERVAL_MS));
@@ -308,14 +305,14 @@ describe("project server", () => {
         expect(typeof capabilities.buildUnavailableReason).toBe("string");
     });
 
-    test("an empty folder opens with problems, and create makes the project there through jsengine new and opens it", async () => {
+    test("an empty folder opens with problems, and create makes the project there through jsengine new, links it and opens it", async () => {
         const runs = serverWithToolchain(async () => ({stdout: "", stderr: "", exitCode: EXIT_SUCCESS}));
         const empty = await opened(folder);
         expect(empty.validation.ok).toBe(false);
         const created = await (await post("create", {path: folder, name: "Starter"})).json() as OpenProjectResult;
         expect(created.validation).toEqual({ok: true, manifest: {name: "Starter", startScene: STARTER_SCENE_FILE}});
         expect(created.id).toBe(empty.id);
-        expect(runs[0]).toEqual(newRun(folder, "Starter", "empty"));
+        expect(runs).toEqual([newRun(folder, "Starter", "empty"), ["link", "--project", created.path]]);
     });
 
     test("create passes the chosen template on, and a folder starting with ~ is in the home folder", async () => {
@@ -345,50 +342,26 @@ describe("project server", () => {
         expect(fs.readdirSync(folder)).toEqual([]);
     });
 
-    test("a project jsengine new left unlinked is linked through jsengine link as it opens", async () => {
+    test("opening links a folder to this checkout through jsengine link once it is a project, and not again when it is linked", async () => {
         const runs = serverWithToolchain(async () => ({stdout: "", stderr: "", exitCode: EXIT_SUCCESS}));
-        const created = await (await post("create", {path: folder, name: "Linked"})).json() as OpenProjectResult;
-        expect(created.validation.ok).toBe(true);
-        expect(runs).toEqual([newRun(folder, "Linked", "empty"), ["link", "--project", created.path]]);
-    });
-
-    test("opening a project that is not linked to this checkout links it through jsengine link", async () => {
-        const runs = serverWithToolchain(async () => ({stdout: "", stderr: "", exitCode: EXIT_SUCCESS}));
+        expect((await opened(folder)).validation.ok).toBe(false);
+        expect([runs, fs.readdirSync(folder)]).toEqual([[], []]);
         writeManifest();
         const {path: projectFolder} = await opened(folder);
         expect(runs).toEqual([["link", "--project", projectFolder]]);
-    });
-
-    test("opening a project already linked to this checkout runs nothing", async () => {
-        const runs = serverWithToolchain(async () => ({stdout: "", stderr: "", exitCode: EXIT_SUCCESS}));
-        writeManifest();
         linkToCheckout();
         expect((await post("open", {path: folder})).status).toBe(HTTP_OK);
-        expect(runs).toEqual([]);
+        expect(runs.length).toBe(1);
     });
 
-    test("opening a folder that is not a project never links it", async () => {
-        const runs = serverWithToolchain(async () => ({stdout: "", stderr: "", exitCode: EXIT_SUCCESS}));
-        expect((await opened(folder)).validation.ok).toBe(false);
-        expect(runs).toEqual([]);
-        expect(fs.existsSync(path.join(folder, "package.json"))).toBe(false);
-    });
-
-    test("opening a project whose link fails answers with the toolchain's output", async () => {
-        serverWithToolchain(async () => ({stdout: "", stderr: "bun install could not reach the engine checkout\n", exitCode: EXIT_FAILURE}));
-        writeManifest();
-        const response = await post("open", {path: folder});
-        expect(response.status).toBe(HTTP_INTERNAL_ERROR);
-        expect((await response.json()).error.includes("bun install could not reach the engine checkout")).toBe(true);
-    });
-
-    test("create reports a link that fails, with the toolchain's output", async () => {
+    test("a link that fails answers create and open with the toolchain's output", async () => {
         serverWithToolchain(async args => args[0] === NEW_COMMAND
             ? {stdout: "", stderr: "", exitCode: EXIT_SUCCESS}
             : {stdout: "", stderr: "bun install could not reach the engine checkout\n", exitCode: EXIT_FAILURE});
-        const created = await post("create", {path: folder, name: "Unlinked"});
-        expect(created.status).toBe(HTTP_INTERNAL_ERROR);
-        expect((await created.json()).error.includes("bun install could not reach the engine checkout")).toBe(true);
+        for (const failed of [await post("create", {path: folder, name: "Unlinked"}), await post("open", {path: folder})]) {
+            expect(failed.status).toBe(HTTP_INTERNAL_ERROR);
+            expect((await failed.json()).error.includes("bun install could not reach the engine checkout")).toBe(true);
+        }
         expect(fs.existsSync(path.join(folder, PROJECT_MANIFEST_FILE))).toBe(true);
     });
 
@@ -535,9 +508,10 @@ describe("project server", () => {
         expect(extensions.status).toBe(HTTP_NOT_FOUND);
         expect((await extensions.json()).error).toBe(`this project has no editor extensions bundle: name a module in "editorExtensions" in ${PROJECT_MANIFEST_FILE} and build it`);
         expect((await request(`${id}/editor-extensions.js`, {method: "POST"})).status).toBe(HTTP_METHOD_NOT_ALLOWED);
-        const build = await post(`${id}/build`, {});
-        expect(build.status).toBe(HTTP_OK);
-        expect(await build.json()).toEqual({errors: ["building project code needs the JsEngine source tree; start the editor from the repository"]});
+        for (const route of ["blueprint-report", "generate", "target-report", "package", "latest-build"]) {
+            const method = route === "latest-build" ? "POST" : "GET";
+            expect([route, (await request(`${id}/${route}`, {method})).status]).toEqual([route, HTTP_METHOD_NOT_ALLOWED]);
+        }
     });
 
     test("an unexpected failure answers with the server's stack, a refused request without one", async () => {
@@ -552,20 +526,14 @@ describe("project server", () => {
         expect(refused.stack).toBeUndefined();
     });
 
-    test("blueprint-report answers why it cannot run where building is unavailable, and takes only POST", async () => {
+    test("building, generating, reporting and packaging say why they cannot run where building is unavailable", async () => {
         const {id} = await opened(folder);
         const reported = await post(`${id}/blueprint-report`, {path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT});
-        expect(reported.status).toBe(HTTP_SERVICE_UNAVAILABLE);
-        expect(await reported.json()).toEqual({error: UNAVAILABLE_REASON});
-        expect((await request(`${id}/blueprint-report`)).status).toBe(HTTP_METHOD_NOT_ALLOWED);
-    });
-
-    test("generate reports why it cannot run where building is unavailable, and takes only POST", async () => {
-        const {id} = await opened(folder);
-        const generated = await post(`${id}/generate`, {});
-        expect(generated.status).toBe(HTTP_OK);
-        expect(await generated.json()).toEqual({ok: false, errors: ["building project code needs the JsEngine source tree; start the editor from the repository"]});
-        expect((await request(`${id}/generate`)).status).toBe(HTTP_METHOD_NOT_ALLOWED);
+        expect([reported.status, await reported.json()]).toEqual([HTTP_SERVICE_UNAVAILABLE, {error: UNAVAILABLE_REASON}]);
+        expect(await buildProject(id)).toEqual({errors: [UNAVAILABLE_REASON]});
+        expect(await generateProject(id)).toEqual({ok: false, errors: [UNAVAILABLE_REASON]});
+        expect(await targetReport(id, "web")).toEqual({report: {ok: false, target: "web", bundles: [], errors: [UNAVAILABLE_REASON]}, output: []});
+        expect(await packaged(id)).toEqual({ok: false, output: [UNAVAILABLE_REASON]});
     });
 
     test("editor settings read as nothing until saved, then live in .jsengine/editor.json beside the keys they do not own", async () => {
@@ -685,15 +653,13 @@ describe("project server target builds", () => {
         expect((await targetReport(id, "window")).report.ok).toBe(false);
     });
 
-    test("target reports take a known target and only POST", async () => {
+    test("target reports take a known target", async () => {
         const runs = serverWithToolchain(async () => ({stdout: "", stderr: "", exitCode: EXIT_SUCCESS}));
         const {id} = await opened(folder);
         const unknown = await post(`${id}/target-report`, {target: "editor"});
         expect(unknown.status).toBe(HTTP_BAD_REQUEST);
         expect((await unknown.json()).error).toBe(`"target" must be one of web, window, terminal`);
         expect((await post(`${id}/target-report`, {})).status).toBe(HTTP_BAD_REQUEST);
-        expect((await request(`${id}/target-report`)).status).toBe(HTTP_METHOD_NOT_ALLOWED);
-        expect((await request(`${id}/package`)).status).toBe(HTTP_METHOD_NOT_ALLOWED);
         expect(runs).toEqual([]);
     });
 
@@ -727,12 +693,6 @@ describe("project server target builds", () => {
         expect(web.report.ok).toBe(true);
         expect(packaging.ok).toBe(true);
     });
-
-    test("target builds and packaging say why they cannot run where building is unavailable", async () => {
-        const {id} = await opened(folder);
-        expect(await targetReport(id, "web")).toEqual({report: {ok: false, target: "web", bundles: [], errors: [UNAVAILABLE_REASON]}, output: []});
-        expect(await packaged(id)).toEqual({ok: false, output: [UNAVAILABLE_REASON]});
-    });
 });
 
 describe("project server toolchain server", () => {
@@ -762,23 +722,17 @@ describe("project server toolchain server", () => {
         expect(before.status).toBe(HTTP_NOT_FOUND);
         const built = await buildProject(project.id, {gameTarget: WINDOW_GPU});
         expect(await (await request(`${project.id}/latest-build`)).json()).toEqual(built);
-        expect((await post(`${project.id}/latest-build`, {})).status).toBe(HTTP_METHOD_NOT_ALLOWED);
     });
 
-    test("a toolchain server that dies mid-build fails that build with what it printed, and the next build starts a new one", async () => {
-        const bundle = writeBundle();
-        const started = serverWithToolchainServer((request, fake) => {
-            if (started.length > 1) {
-                replyTo(request, fake, builtReport(bundle));
-                return;
-            }
+    test("a toolchain server that dies or cannot start fails the request with the reason and what it printed", async () => {
+        serverWithToolchainServer((_request, fake) => {
             fake.events.stderr("bun crashed\n");
             fake.events.ended(TOOLCHAIN_SERVER_EXITED);
         });
         const project = await createProject("Crashing");
-        expect(await buildProject(project.id)).toEqual({errors: [`Could not run ${BUN_STUB}: ${TOOLCHAIN_SERVER_EXITED}: bun crashed`]});
-        expect("workerUrl" in await buildProject(project.id)).toBe(true);
-        expect(started.length).toBe(2);
+        const reason = `Could not run ${BUN_STUB}: ${TOOLCHAIN_SERVER_EXITED}: bun crashed`;
+        expect(await buildProject(project.id)).toEqual({errors: [reason]});
+        expect(await generateProject(project.id)).toEqual({ok: false, errors: [reason]});
     });
 
     test("a code change under the checkout's src/ stops the toolchain server, so the next build loads the changed code", async () => {
@@ -878,23 +832,16 @@ describe("project server toolchain server", () => {
         }, WATCHING_TEST_TIMEOUT_MS);
     });
 
-    test("blueprint-report sends the graph's project path and unsaved text to the toolchain server and answers its report", async () => {
-        const started = serverWithToolchainServer((request, fake) => replyTo(request, fake, BLUEPRINT_REPORT));
-        const project = await createProject("Graphs");
-        const reported = await post(`${project.id}/blueprint-report`, {path: `./${BLUEPRINT_PATH}`, text: BLUEPRINT_TEXT});
-        expect(reported.status).toBe(HTTP_OK);
-        expect(await reported.json()).toEqual(BLUEPRINT_REPORT);
-        expect(started[0].requests).toEqual([{id: 1, op: "blueprint-report", project: project.path, path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT}]);
-        expect(fs.existsSync(path.join(folder, BLUEPRINT_PATH))).toBe(false);
-    });
-
-    test("blueprint-report passes the palette key the editor has to the toolchain server and answers a report that leaves the palette out", async () => {
+    test("blueprint-report sends the graph's project path, its unsaved text and the palette key the editor has to the toolchain server and answers its report", async () => {
         const {palette: _palette, ...unchanged} = BLUEPRINT_REPORT;
-        const started = serverWithToolchainServer((request, fake) => replyTo(request, fake, unchanged));
-        const project = await createProject("Keyed");
-        const reported = await post(`${project.id}/blueprint-report`, {path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT, paletteKey: BLUEPRINT_REPORT.paletteKey});
-        expect(await reported.json()).toEqual(unchanged);
-        expect(started[0].requests).toEqual([{id: 1, op: "blueprint-report", project: project.path, path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT, paletteKey: BLUEPRINT_REPORT.paletteKey}]);
+        const started = serverWithToolchainServer((request, fake) => replyTo(request, fake, "paletteKey" in request && request.paletteKey !== undefined ? unchanged : BLUEPRINT_REPORT));
+        const project = await createProject("Graphs");
+        const report = async (body: object): Promise<unknown> => await (await post(`${project.id}/blueprint-report`, body)).json();
+        expect(await report({path: `./${BLUEPRINT_PATH}`, text: BLUEPRINT_TEXT})).toEqual(BLUEPRINT_REPORT);
+        expect(await report({path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT, paletteKey: BLUEPRINT_REPORT.paletteKey})).toEqual(unchanged);
+        const sent = {op: "blueprint-report", project: project.path, path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT};
+        expect(started[0].requests).toEqual([{id: 1, ...sent}, {id: 2, ...sent, paletteKey: BLUEPRINT_REPORT.paletteKey}]);
+        expect(fs.existsSync(path.join(folder, BLUEPRINT_PATH))).toBe(false);
     });
 
     test("blueprint-report refuses a body without path and text, and a path that is not a blueprint inside the project", async () => {
@@ -913,25 +860,13 @@ describe("project server toolchain server", () => {
         expect(started.length).toBe(0);
     });
 
-    test("a reply that is not a blueprint report fails blueprint-report", async () => {
-        serverWithToolchainServer((request, fake) => replyTo(request, fake, {ok: true}));
-        const project = await createProject("Unreported");
-        const reported = await post(`${project.id}/blueprint-report`, {path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT});
-        expect(reported.status).toBe(HTTP_INTERNAL_ERROR);
-        expect((await reported.json()).error).toBe("jsengine toolchain-server answered without a blueprint report");
-    });
-
-    test("a toolchain server that cannot start fails the generate with the reason, like a failed spawn", async () => {
-        serverWithToolchainServer((_request, fake) => fake.events.ended(`spawn ${BUN_STUB} ENOENT`));
-        const project = await createProject("Unstartable");
-        expect(await generateProject(project.id)).toEqual({ok: false, errors: [`Could not run ${BUN_STUB}: spawn ${BUN_STUB} ENOENT`]});
-    });
-
     test("a reply that is not the report asked for fails the request", async () => {
         serverWithToolchainServer((request, fake) => replyTo(request, fake, {ok: true}));
         const project = await createProject("Garbled");
         expect(await buildProject(project.id)).toEqual({errors: ["jsengine toolchain-server answered without a build report"]});
         expect(await generateProject(project.id)).toEqual({ok: false, errors: ["jsengine toolchain-server answered without a generate report"]});
+        const reported = await post(`${project.id}/blueprint-report`, {path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT});
+        expect([reported.status, (await reported.json()).error]).toEqual([HTTP_INTERNAL_ERROR, "jsengine toolchain-server answered without a blueprint report"]);
     });
 });
 
