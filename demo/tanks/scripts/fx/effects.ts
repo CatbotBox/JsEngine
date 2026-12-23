@@ -25,15 +25,22 @@ const VARIANTS = 16;
 const JUST_BEGUN = 0;
 
 export class TanksEffects extends Resource {
-    private readonly _random = new Random();
+    private readonly _randomByBursts = new Map<readonly BurstConfig[], Random>();
 
     public spawnBursts(world: World, buffer: EntityCommandBuffer, seed: number, bursts: readonly BurstConfig[], x: number, y: number, riseUnitsPerSecond: number = NO_RISE, direction: number = NO_DIRECTION): void {
-        this._random.reseedIfChanged(seed);
-        for (const burst of bursts) this.spawnBurst(world, buffer, burst, x, y, riseUnitsPerSecond, direction);
+        const random = this.randomOf(bursts);
+        random.reseedIfChanged(seed);
+        for (const burst of bursts) this.spawnBurst(world, buffer, random, burst, x, y, riseUnitsPerSecond, direction);
     }
 
-    private spawnBurst(world: World, buffer: EntityCommandBuffer, burst: BurstConfig, x: number, y: number, riseUnitsPerSecond: number, direction: number): void {
-        const art = fineArtOf(world), random = this._random, spawner = world.resources.get(PrefabSpawner), prefab = requirePrefab(burst.prefab, BURST_PREFAB_FIELD, TANKS_CONFIG_FILE);
+    private randomOf(bursts: readonly BurstConfig[]): Random {
+        let random = this._randomByBursts.get(bursts);
+        if (random === undefined) this._randomByBursts.set(bursts, random = new Random());
+        return random;
+    }
+
+    private spawnBurst(world: World, buffer: EntityCommandBuffer, random: Random, burst: BurstConfig, x: number, y: number, riseUnitsPerSecond: number, direction: number): void {
+        const art = fineArtOf(world), spawner = world.resources.get(PrefabSpawner), prefab = requirePrefab(burst.prefab, BURST_PREFAB_FIELD, TANKS_CONFIG_FILE);
         const restMs = spawner.templateOf(prefab).rootComponentDefaults(FlyingPiece)?.restMs ?? NO_REST, fadesInFlight = restMs === NO_REST;
         for (let i = 0; i < burst.count; i++) {
             const angle = random.next() * FULL_TURN_RAD;
