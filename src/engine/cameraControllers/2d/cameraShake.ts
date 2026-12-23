@@ -8,7 +8,7 @@ import {LocalPosition} from "../../translation/localPosition";
 const NO_SHAKE = 0;
 const FULL_SCALE = 1;
 const ONE_STEP = 1;
-const GOLDEN_ANGLE_RAD = Math.PI * (3 - Math.sqrt(5));
+const GOLDEN_ANGLE_RAD = 2.399963229728653;
 const CAMERA_ROWS = {write: {position: LocalPosition}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 
