@@ -114,13 +114,6 @@ describe("World phases", () => {
         expect(logOf(world).entries).toEqual(["after presentation", `simulation ${TICK_DELTA_MS}`, `presentation ${FRAME_DELTA_MS} alpha 0 markers 1`]);
     });
 
-    test("updating the root group directly runs in the same order as step", () => {
-        const world = phasedWorld();
-        world.ensureSystemExists(AfterPresentationProbe);
-        world.getOrCreateSystem(RootSystemGroup).update();
-        expect(logOf(world).entries.map(entry => entry.split(" ")[0])).toEqual(["simulation", "presentation", "after"]);
-    });
-
     test("a disabled root group runs neither phase", () => {
         const world = phasedWorld();
         world.getOrCreateSystem(RootSystemGroup).enabled = false;

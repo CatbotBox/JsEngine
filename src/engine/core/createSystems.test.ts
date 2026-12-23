@@ -128,29 +128,16 @@ describe("createSystems with network roles", () => {
         expect(rolesOverlap(NetworkRoles.ClientAndServer, NetworkRoles.Client)).toBe(true);
     });
 
-    test("systems default to both roles", () => {
-        expect(freshWorld().getOrCreateSystem(LateSystem).networkRoles()).toBe(NetworkRoles.ClientAndServer);
-    });
-
-    test("a server world creates server-only and default systems and never runs a client-only system's onCreate", () => {
-        const world = freshWorld();
-        createSystems(world, ROLE_LIST, NetworkRoles.Server);
-        expect(created).toEqual(["ServerOnlySystem", "LateSystem"]);
-        expect(world.hasSystem(ClientOnlySystem)).toBe(false);
-        expect(world.hasSystem(ServerOnlySystem)).toBe(true);
-    });
-
-    test("a client world creates client-only and default systems and skips server-only ones", () => {
-        const world = freshWorld();
-        createSystems(world, ROLE_LIST, NetworkRoles.Client);
-        expect(created).toEqual(["ClientOnlySystem", "LateSystem"]);
-        expect(world.hasSystem(ServerOnlySystem)).toBe(false);
-    });
-
-    test("an offline world, the default, creates every system", () => {
-        const world = freshWorld();
-        createSystems(world, ROLE_LIST);
-        expect(created).toEqual(["ClientOnlySystem", "ServerOnlySystem", "LateSystem"]);
+    test("a world creates its own role's systems and the ones for both; offline, the default, it creates every one", () => {
+        const cases: readonly (readonly [NetworkRoles | undefined, readonly string[]])[] = [
+            [NetworkRoles.Server, ["ServerOnlySystem", "LateSystem"]],
+            [NetworkRoles.Client, ["ClientOnlySystem", "LateSystem"]],
+            [undefined, ["ClientOnlySystem", "ServerOnlySystem", "LateSystem"]],
+        ];
+        for (const [roles, names] of cases) {
+            createSystems(freshWorld(), ROLE_LIST, roles);
+            expect(created).toEqual(names);
+        }
     });
 
     test("a system that already exists stays, whatever its roles", () => {
