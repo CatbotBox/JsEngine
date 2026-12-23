@@ -5,6 +5,7 @@ import type {EditorCommands} from "../model/editorCommandSet";
 import {gameViewAspectMenu, snapMenu} from "../model/editorMenus";
 import {EDITOR_TOOLS} from "../model/editorTools";
 import type {EditorWorkspace} from "../model/editorWorkspace";
+import {documentTitleText} from "../model/documentTitle";
 import {playStateText, worldStoppedReason, worldStoppedText} from "../model/playModeRules";
 import {GAME_VIEW_OPTIONS} from "../model/gameViewOptions";
 import {HANDLE_POSITION_LABELS, HANDLE_ROTATION_LABELS} from "../model/handleModes";
@@ -29,15 +30,8 @@ import type {DropdownId} from "../project/editorUiHooks";
 
 const ERROR_CLASS = "error";
 const WARNING_CLASS = "warn";
-const DIRTY_MARK = " *";
-const TITLE_SEPARATOR = " - ";
 const NOT_SAVED_TITLE = "Not saved yet";
 const DROPDOWN_IDS: Readonly<Record<DropdownId, DropdownId>> = {snapSteps: "snapSteps", gameTarget: "gameTarget", gameViewAspect: "gameViewAspect"};
-
-export function editorTitleText(projectName: string, documentName: string, dirty: boolean): string {
-    const document = `${documentName}${dirty ? DIRTY_MARK : ""}`;
-    return projectName.length === 0 ? document : `${projectName}${TITLE_SEPARATOR}${document}`;
-}
 
 export interface ToolbarOptions {
     gameViewAspectLabel(): string;
@@ -141,7 +135,7 @@ export class EditorStatusView {
     private showTitle(): void {
         const scenes = this.workspace.scenes;
         const tab = scenes.activeTab;
-        const text = editorTitleText(this.workspace.session.project.name, tab.name, tab.dirty);
+        const text = documentTitleText(this.workspace.session.project.name, tab.name, tab.dirty);
         this.title.textContent = text;
         this.title.title = scenes.activeEntry()?.path ?? NOT_SAVED_TITLE;
         this.title.ownerDocument.title = text;

@@ -11,7 +11,7 @@ import {PixelFramebuffer} from "../../pixels/pixelFramebuffer";
 import {backgroundColorOf, PixelRenderSettings} from "../../pixels/pixelRenderSettings";
 import {selectedUiGlyphSource} from "../../pixels/uiGlyphPlacement";
 import {UiWorldViewPixelPainter} from "../../pixels/uiWorldViewPixelPainter";
-import {worldViewPixelScaleOf} from "../../../engine/ui/node/uiWorldView";
+import {magnifiedWorldViewPx, worldViewMagnificationOf} from "../../../engine/ui/node/uiWorldView";
 import {UiGlyphAtlas} from "../ui/uiGlyphAtlas";
 import {isUiGpuBoundTexture} from "../ui/uiGpuBatches";
 import type {UiGpuBatchTexture, UiGpuTextureSource} from "../ui/uiGpuBatches";
@@ -48,9 +48,9 @@ export class UiWorldViewPixelsEncoder implements UiGpuPainterEncoder {
         if (!(painter instanceof UiWorldViewPixelPainter)) return false;
         const view = painter.view, frame = view.source?.frame;
         if (!isPixelFrame(frame) || frame.rgba.byteOffset % RGBA_BYTES_PER_PIXEL !== 0) return true;
-        const pixelScale = worldViewPixelScaleOf(view), widthPx = frame.widthPx, heightPx = frame.heightPx;
-        const extent = new SnappedUiRect().set(area.left, area.top, area.left + widthPx * pixelScale, area.top + heightPx * pixelScale);
-        sink.placeViewTexture(worldViewTextureOf(frame), widthPx, heightPx, extent, visibleWorldViewOf(area, clip, widthPx, heightPx, pixelScale, new SnappedUiRect()));
+        const magnification = worldViewMagnificationOf(view), widthPx = magnifiedWorldViewPx(frame.widthPx, magnification), heightPx = magnifiedWorldViewPx(frame.heightPx, magnification);
+        const extent = new SnappedUiRect().set(area.left, area.top, area.left + widthPx, area.top + heightPx);
+        sink.placeViewTexture(worldViewTextureOf(frame), frame.widthPx, frame.heightPx, extent, visibleWorldViewOf(area, clip, widthPx, heightPx, new SnappedUiRect()));
         return true;
     }
 }

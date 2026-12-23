@@ -5,7 +5,7 @@ import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtoco
 import {editorAppLookOf} from "./editorAppLook";
 import {plainButton} from "./inspectorDrawer";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
-import {fieldRowLabelParts} from "./inspectorFoldoutParts";
+import {editableFieldTooltip, fieldRowLabelParts} from "./inspectorFoldoutParts";
 
 export type DrawerFactory = (context: DrawerContext, values: readonly EditorFieldValue[]) => InspectorDrawer;
 
@@ -58,7 +58,8 @@ export function nestedContext(parent: DrawerContext, field: EditorFieldDescripti
 export function spawnNestedRow(parent: DrawerContext, spec: NestedRowSpec, values: readonly EditorFieldValue[], create: DrawerFactory): NestedRow {
     const services = parent.services;
     const row = services.spawnUnder(spec.under, spec.name, [spec.layout]);
-    const items = [services.spawnUnder(row, partName(spec.name, LABEL_PART), fieldRowLabelParts(spec.field, editorAppLookOf(parent.world), spec.label, spec.labelColumns))];
+    const label = {text: spec.label, columns: spec.labelColumns, tooltip: editableFieldTooltip(spec.field, spec.field.key)};
+    const items = [services.spawnUnder(row, partName(spec.name, LABEL_PART), fieldRowLabelParts(spec.field, editorAppLookOf(parent.world), label))];
     const drawer = create(nestedContext(parent, spec.field, row, spec.name, items), values);
     return {row, drawer, items};
 }

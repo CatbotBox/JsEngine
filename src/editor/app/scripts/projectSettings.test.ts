@@ -203,6 +203,25 @@ describe("EditorAppProjectSettingsSystem (File > Project Settings… in the edit
         expect([app.modalCount, JSON.parse(files.text(MANIFEST_PATH) ?? "{}").name]).toEqual([0, "Game"]);
     });
 
+    test("the tabs mark unsaved changes and problems, and Ctrl+S saves once the problems are gone", async () => {
+        const titles = (): string[] => [...app.component(app.named("projectSettings.tabs"), UiTabs).titles];
+        const saveKeys = async (): Promise<void> => {
+            await app.frame({type: "keyDown", key: Key.S, repeat: false, ...NO_MODIFIERS, ctrl: true});
+            await app.settle();
+        };
+        expect(titles()).toEqual(["Manifest", "Input Map", "Render", "Network"]);
+        await showTab("inputMap");
+        const actionName = app.named("projectSettings.inputMap.action0Name");
+        await app.typeAndSubmit(actionName, " ");
+        await saveKeys();
+        expect([titles()[1], files.text(INPUT_PATH)]).toEqual(["Input Map * !", INPUT_MAP]);
+        await app.focus(app.named("projectSettings.save"));
+        await app.typeAndSubmit(actionName, "leap");
+        expect(titles()[1]).toBe("Input Map *");
+        await saveKeys();
+        expect([titles()[1], (files.text(INPUT_PATH) ?? "").includes("leap")]).toEqual(["Input Map", true]);
+    });
+
     test("without a project server the Network tab says there is nowhere to keep the network play settings", async () => {
         await showTab("network");
         expect(app.shownTexts().some(text => text.startsWith(NETWORK_UNAVAILABLE_TEXT.slice(0, PREFIX_LENGTH)))).toBe(true);

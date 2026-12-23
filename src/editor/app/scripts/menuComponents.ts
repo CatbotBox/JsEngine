@@ -5,6 +5,12 @@ const NO_MENU = "";
 export class EditorAppMenuBar extends EditorAppComponent {
 }
 
+export class EditorAppStatusMessage extends EditorAppComponent {
+}
+
+export class EditorAppDocumentTitle extends EditorAppComponent {
+}
+
 export class EditorAppCommandPalette extends EditorAppComponent {
 }
 

@@ -2,12 +2,13 @@ import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {Input, Key} from "@jsengine/engine/input";
 import type {InputEvent, Modifiers, PointerButton} from "@jsengine/engine/input";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {POINTER_FOCUS, UiFocus, UiPointerDowns} from "@jsengine/engine/ui";
+import {POINTER_FOCUS, UiFocus, UiKeyHandlers, UiPointerDowns} from "@jsengine/engine/ui";
 import type {SceneViewModifiers} from "../../model/sceneViewGestures";
 import type {UiViewController} from "../../model/uiViewController";
 import {EditorAppUiView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
+import {EditorAppUiViewKeys} from "./uiViewKeys";
 import {EditorAppUiViewSystem} from "./uiViewPanel";
 import type {EditorAppUiViews} from "./uiViews";
 
@@ -23,6 +24,7 @@ export class EditorAppUiViewInputSystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppUiView]);
     private readonly _held = new Set<PointerButton>();
     private _captured = false;
+    private _keys!: EditorAppUiViewKeys;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppUiViewSystem];
@@ -30,6 +32,12 @@ export class EditorAppUiViewInputSystem extends EditorAppSystem {
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._views);
+        this._keys = new EditorAppUiViewKeys(this.world);
+        this.world.resources.getOrCreate(UiKeyHandlers).add(this._keys);
+    }
+
+    protected override onDestroy(): void {
+        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
     }
 
     onUpdate(): void {

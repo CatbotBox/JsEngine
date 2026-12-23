@@ -9,7 +9,8 @@ import {consoleTimeText} from "../../model/consoleLog";
 import {COLLAPSED_STACK_MARKER, EXPANDED_STACK_MARKER} from "../../model/consoleViewState";
 import type {StackLine} from "../../model/sourceMaps";
 import type {StackMapper} from "../../model/stackMapper";
-import {EditorAppConsoleLevelToggle} from "./components";
+import {DOCK_PANEL_TITLES} from "../../project/dockPanelTitles";
+import {EditorAppConsoleLevelToggle, EditorAppPanel} from "./components";
 import {EditorAppConsolePanel} from "./consolePanelState";
 import {EditorAppProject} from "./editorAppProject";
 import {ConsoleTestWorld} from "./consoleTestHarness";
@@ -92,6 +93,19 @@ describe("the editor app's Console panel", () => {
         const labels = EDITOR_CONSOLE_LEVELS.map(level => component(levelToggle(level), UiText).text);
         expect(labels).toEqual(["Log 0", "Info 0", "Warnings 1", "Errors 0", "Debug 0"]);
         expect(EDITOR_CONSOLE_LEVELS.every(level => component(levelToggle(level), UiToggle).on)).toBe(true);
+    });
+
+    test("the tab counts the warnings and errors, also those a search hides", () => {
+        const panel = Object.assign(new EditorAppPanel(), {panel: "console", title: DOCK_PANEL_TITLES.console});
+        consoleWorld.world.entityManager.addComponent(consoleWorld.entity("consolePanel"), panel);
+        log("info", "ready");
+        consoleWorld.settle();
+        expect(panel.title).toBe("Console");
+        log("warn", "careful");
+        log("error", "broken");
+        component(consoleWorld.entity("consoleSearch"), UiTextField).text = "nothing like this";
+        consoleWorld.settle();
+        expect(panel.title).toBe("Console (2)");
     });
 
     test("entries become rows: the level's colour, the time, the message, a marker when there is a stack, continuation lines of their own", () => {

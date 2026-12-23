@@ -9,13 +9,16 @@ import type {ConsoleLevelCounts} from "../../model/consoleLog";
 import type {ConsoleToggles} from "../../model/consoleToggles";
 import {CONSOLE_LEVEL_LABELS} from "../../model/consoleViewState";
 import type {ConsoleViewState} from "../../model/consoleViewState";
+import type {DockPanelKind} from "../../project/dockPanelIds";
+import {DOCK_PANEL_TITLES} from "../../project/dockPanelTitles";
 import {EditorAppDockSystem} from "./appDock";
 import {
     EditorAppConsoleClear, EditorAppConsoleCollapse, EditorAppConsoleCollapseButton, EditorAppConsoleCount, EditorAppConsoleCountPill, EditorAppConsoleLevelFilter,
-    EditorAppConsoleLevelToggle, EditorAppConsoleSearch,
+    EditorAppConsoleLevelToggle, EditorAppConsoleSearch, EditorAppPanel,
 } from "./components";
 import {EditorAppConsolePanel} from "./consolePanelState";
 import {consoleLevelNamed, ConsoleToggleMemory} from "./consoleToggleMemory";
+import {showDockPanelTitle} from "./dockPanelTitle";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppConsoleFilterColors, EditorAppConsoleFilterLook} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
@@ -39,10 +42,17 @@ const SEARCH_FIELDS = {read: {field: UiTextField}};
 const SEARCH_LOOKS = {write: {field: UiTextField}};
 const CLEAR_BUTTONS = {read: {clear: EditorAppConsoleClear}};
 const COUNT_ROWS = 1;
+const CONSOLE_PANEL: DockPanelKind = "console";
+const NO_PROBLEMS = 0;
 const PADDED_SIDES = 2;
 
 export function consoleLevelToggleLabel(level: EditorConsoleLevel, counts: ConsoleLevelCounts): string {
     return `${CONSOLE_LEVEL_LABELS[level]} ${counts[level]}`;
+}
+
+export function consoleTabTitle(counts: ConsoleLevelCounts): string {
+    const problems = counts.error + counts.warn;
+    return problems === NO_PROBLEMS ? DOCK_PANEL_TITLES.console : `${DOCK_PANEL_TITLES.console} (${problems})`;
 }
 
 export function consoleCountWidth(count: number, filters: EditorAppConsoleFilterLook, metrics: UiTextMetrics): number {
@@ -70,6 +80,7 @@ export class EditorAppConsoleHeaderSystem extends EditorAppSystem {
     private readonly _counts = this.createEntityQuery([EditorAppConsoleCount, UiText, UiSize]);
     private readonly _searchFields = this.createEntityQuery([EditorAppConsoleSearch, UiTextField]);
     private readonly _clearButtons = this.createEntityQuery([EditorAppConsoleClear]);
+    private readonly _panels = this.createEntityQuery([EditorAppPanel]);
     private readonly _countWidths = new Map<EditorConsoleLevel, number>();
     private _memory!: ConsoleToggleMemory;
 
@@ -97,6 +108,7 @@ export class EditorAppConsoleHeaderSystem extends EditorAppSystem {
         this._searchFields.stream(SEARCH_FIELDS, ALSO_DISABLED).consume(({field}) => {
             view.setSearch(field.text);
         });
+        showDockPanelTitle(this.world, this._panels, CONSOLE_PANEL, consoleTabTitle(log.levelCounts));
         const counts = view.counts(log);
         this.showToggles(view, counts);
         const filters = editorAppLookOf(this.world).consoleFiltersOrNone;

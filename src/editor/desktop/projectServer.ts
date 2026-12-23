@@ -775,7 +775,7 @@ export class ProjectServer {
     }
 
     private async browse(requested: string | null): Promise<BrowseResult> {
-        const path = requested === null || requested.trim().length === 0 ? homedir() : resolve(requested);
+        const path = requested === null || requested.trim().length === 0 ? homedir() : this.requestedFolder(requested);
         const info = await stat(path).catch(() => undefined);
         if (info === undefined || !info.isDirectory()) throw new HttpError(HTTP_NOT_FOUND, `${path} is not a folder`);
         let children;

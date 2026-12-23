@@ -2,7 +2,8 @@ import {commandBufferOf} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {NOT_IN_TREE, selectListRows, UiEvents, UiList, UiListSelection, UiTreeIndex} from "@jsengine/engine/ui";
 import {DataAssetsPanel} from "../../model/dataAssetsPanel";
-import {DATA_ASSET_DIRTY_MARKER, dataAssetsToolbarOf} from "../../model/dataAssetsPanelView";
+import {CLOSED_DATA_ASSETS_TOOLBAR, DATA_ASSET_DIRTY_MARKER, dataAssetsToolbarOf} from "../../model/dataAssetsPanelView";
+import type {DataAssetsToolbarView} from "../../model/dataAssetsPanelView";
 import type {EditorSession} from "../../model/editorSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {SchemaSections, schemaServicesOf} from "../../model/schemaSections";
@@ -14,6 +15,8 @@ import {showDataAssetDetails} from "./dataAssetDetails";
 import {EditorAppDataAssetsAction, EditorAppDataAssetsDetails, EditorAppDataAssetsList, EditorAppDataAssetsNote} from "./dataAssetsComponents";
 import {layDataAssetsOut} from "./dataAssetsLayout";
 import {dataAssetLinesOf, EditorAppDataAssetsPanel, NOT_SHOWN} from "./dataAssetsPanelState";
+import type {DataAssetLine} from "./dataAssetsPanelState";
+import {showDockPanelTitle} from "./dockPanelTitle";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppFieldForms} from "./fieldForms";
@@ -22,6 +25,7 @@ import {entitiesIncludingDisabled} from "./shownEntities";
 import {destroyUiTrees} from "./uiTrees";
 
 const ASSETS_PANEL: DockPanelKind = "assets";
+const NO_LINES: readonly DataAssetLine[] = [];
 
 export class EditorAppDataAssetsSystem extends EditorAppSystem {
     private readonly _lists = this.createEntityQuery([EditorAppDataAssetsList, UiList]);
@@ -81,7 +85,11 @@ export class EditorAppDataAssetsSystem extends EditorAppSystem {
         state.shownChanges = NOT_SHOWN;
         const panel = project.dataAssets = workspace === undefined ? undefined : new DataAssetsPanel(workspace, {editing: () => state.form.editing});
         state.schemaSectionsOrNone = panel === undefined ? undefined : new SchemaSections(schemaServicesOf(panel));
-        if (workspace === undefined || panel === undefined) return;
+        if (workspace === undefined || panel === undefined) {
+            this.showLines(state, NO_LINES);
+            this.showToolbar(CLOSED_DATA_ASSETS_TOOLBAR);
+            return;
+        }
         const changed = (): void => {
             state.changes++;
         };
@@ -109,22 +117,27 @@ export class EditorAppDataAssetsSystem extends EditorAppSystem {
         const details = entitiesIncludingDisabled(this._details)[0];
         if (details !== undefined && !showDataAssetDetails(this.world, state, panel, details)) return;
         state.shownChanges = state.changes;
-        state.lines = dataAssetLinesOf(panel);
-        state.linesVersion++;
-        const component = widgetOf(this.world, list, UiList);
-        if (component !== undefined && component.rowCount !== state.lines.length) component.rowCount = state.lines.length;
+        this.showLines(state, dataAssetLinesOf(panel));
         const selected = state.lines.findIndex(line => line.kind === "item" && line.item.selected);
         selectListRows(this.world, list, selected < 0 ? [] : [selected]);
-        const toolbar = dataAssetsToolbarOf(panel);
+        this.showToolbar(dataAssetsToolbarOf(panel));
+        showDockPanelTitle(this.world, this._panels, ASSETS_PANEL, DOCK_PANEL_TITLES.assets + (panel.dirty ? DATA_ASSET_DIRTY_MARKER : ""));
+    }
+
+    private showLines(state: EditorAppDataAssetsPanel, lines: readonly DataAssetLine[]): void {
+        state.lines = lines;
+        state.linesVersion++;
+        for (const list of entitiesIncludingDisabled(this._lists)) {
+            const component = widgetOf(this.world, list, UiList);
+            if (component !== undefined && component.rowCount !== lines.length) component.rowCount = lines.length;
+        }
+    }
+
+    private showToolbar(toolbar: DataAssetsToolbarView): void {
         for (const note of entitiesIncludingDisabled(this._notes)) showText(this.world, note, toolbar.note);
         for (const action of entitiesIncludingDisabled(this._actions)) {
             const kind = widgetOf(this.world, action, EditorAppDataAssetsAction)?.action;
             showDisabled(this.world, action, kind === "save" ? !toolbar.saveEnabled : kind === "revert" ? !toolbar.revertEnabled : false);
-        }
-        const title = DOCK_PANEL_TITLES.assets + (panel.dirty ? DATA_ASSET_DIRTY_MARKER : "");
-        for (const entity of entitiesIncludingDisabled(this._panels)) {
-            const shown = widgetOf(this.world, entity, EditorAppPanel);
-            if (shown !== undefined && shown.panel === ASSETS_PANEL && shown.title !== title) shown.title = title;
         }
     }
 }

@@ -196,6 +196,7 @@ export class EditorViews {
     public apply(): void {
         for (const slot of this.slots.values()) this.ensureEditorCamera(slot);
         if (this.uiSlot.presenter !== undefined && this.liveCamera(this.uiSlot) === undefined) this.createUiCamera();
+        this.sizeUnseenGameCamera();
     }
 
     public dispose(): void {
@@ -369,13 +370,22 @@ export class EditorViews {
     }
 
     private screenExtent(camera: Entity): ScreenExtent {
-        const screenSizeType = ComponentType.of(ScreenSize);
-        for (const candidate of [camera, this.primaryGameCamera()]) {
-            if (candidate === undefined || !this.world.entityManager.exists(candidate)) continue;
-            const size = untrackedComponentOf<ScreenSize>(this.world, candidate, screenSizeType);
-            if (size !== undefined && size.x > 0 && size.y > 0) return {width: size.x, height: size.y};
-        }
-        return {width: 0, height: 0};
+        return this.sizedScreenOf(camera) ?? this.sizedScreenOf(this.primaryGameCamera()) ?? NO_SCREEN;
+    }
+
+    private sizedScreenOf(cameraOrNone: Entity | undefined): ScreenExtent | undefined {
+        if (cameraOrNone === undefined || !this.world.entityManager.exists(cameraOrNone)) return undefined;
+        const size = untrackedComponentOf<ScreenSize>(this.world, cameraOrNone, ComponentType.of(ScreenSize));
+        return size !== undefined && size.x > 0 && size.y > 0 ? {width: size.x, height: size.y} : undefined;
+    }
+
+    private sizeUnseenGameCamera(): void {
+        const shownUi = this.sizedScreenOf(this.liveCamera(this.uiSlot)), gameCamera = this.primaryGameCamera();
+        if (shownUi === undefined || gameCamera === undefined || this.sizedScreenOf(gameCamera) !== undefined) return;
+        const unseen = this.world.entityManager.getComponent<ScreenSize>(gameCamera, ScreenSize);
+        if (unseen === undefined) return;
+        unseen.x = shownUi.width;
+        unseen.y = shownUi.height;
     }
 
     private slotOf(view: SceneViewId): SceneViewSlot {

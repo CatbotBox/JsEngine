@@ -32,8 +32,8 @@ export class GameSizedView implements SceneViewSizing {
     }
 
     public surfaceSize(own: ProjectWorldFrames): ProjectWorldSurface {
-        const game = this.gameSurface;
-        return game !== undefined && isShownSurface(own.surface) ? game : projectWorldSurface(this.backend, HIDDEN_EXTENT, HIDDEN_EXTENT);
+        if (!isShownSurface(own.surface)) return projectWorldSurface(this.backend, HIDDEN_EXTENT, HIDDEN_EXTENT);
+        return this.gameSurface ?? (this.last = own.surface);
     }
 
     public onResize(own: ProjectWorldFrames, listener: () => void): () => void {

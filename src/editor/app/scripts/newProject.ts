@@ -1,15 +1,17 @@
 import type {System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {closeUiModal, KEYBOARD_FOCUS, UiEvents, UiFocus, WITHOUT_CANCEL} from "@jsengine/engine/ui";
+import {closeUiModal, KEYBOARD_FOCUS, UiEvents, UiFocus, UiTextField, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {defaultNewProjectParent} from "../../model/newProjectForm";
 import type {ProjectStart} from "../../model/projectStart";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
+import {widgetOf} from "./inspectorDrawer";
 import {spawnNewProjectModal} from "./newProjectModal";
 import type {NewProjectModal} from "./newProjectModal";
 import {newProjectRequestIn, showNewProjectState} from "./newProjectState";
 import {EditorAppStartScreenSystem} from "./startScreen";
 import {enteredWithKey} from "./textFieldEntry";
+import {textIn} from "./widgetValues";
 
 const NOT_SHOWN = undefined;
 
@@ -61,6 +63,12 @@ export class EditorAppNewProjectSystem extends EditorAppSystem {
             closeUiModal(this.world, shown.modal, WITHOUT_CANCEL);
             this.dismiss(start);
             return;
+        }
+        if (events.clicked(shown.browse)) {
+            void start.browseNewProjectParent(textIn(this.world, shown.parentFolder), project.opener, path => {
+                const field = widgetOf(this.world, shown.parentFolder, UiTextField);
+                if (field !== undefined) field.text = path;
+            });
         }
         const submitted = enteredWithKey(events, shown.name) || enteredWithKey(events, shown.parentFolder) || events.clicked(shown.create);
         if (submitted) void start.create(newProjectRequestIn(this.world, shown), project.opener);

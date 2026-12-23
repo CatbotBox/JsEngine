@@ -17,7 +17,7 @@ import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppInspectorLook} from "./editorAppLook";
 import {textOf} from "./dialogTree";
 import {
-    componentEnabledField, componentToggleDrawer, disabledMenuButtonParts, fieldLabelParts, fieldRowLabelParts, fieldRowLayout, foldoutLabelOf, menuButtonParts, NO_FIELDS_TEXT, overrideMarkerParts, rowLayout,
+    componentEnabledField, componentToggleDrawer, disabledMenuButtonParts, editableFieldTooltip, fieldLabelParts, fieldRowLabelParts, fieldRowLayout, foldoutLabelOf, menuButtonParts, NO_FIELDS_TEXT, overrideMarkerParts, rowLayout,
 } from "./inspectorFoldoutParts";
 import {componentMarkText, fieldLabelColor} from "./inspectorOverrideMarks";
 import type {EditorAppInspectorPanel} from "./inspectorPanelState";
@@ -97,7 +97,12 @@ export class InspectorFoldoutBuilder {
         const typeName = component.typeName, name = `inspector.${typeName}.${field.key}`;
         const look = editorAppLookOf(this.world);
         const row = this.child(foldout, name, [paddedRow(fieldRowLayout(this.world, field), look.inspector)]);
-        const label = this.child(row, `${name}.label`, fieldRowLabelParts(field, look, field.key, look.inspector.labelColumns, fieldLabelColor(this.world, this.marks.fieldKeys(typeName).has(field.key))));
+        const label = this.child(row, `${name}.label`, fieldRowLabelParts(field, look, {
+            text: field.key,
+            columns: look.inspector.labelColumns,
+            tooltip: this.workspace.readOnly ? field.key : editableFieldTooltip(field, field.key),
+            foreground: fieldLabelColor(this.world, this.marks.fieldKeys(typeName).has(field.key)),
+        }));
         this.panel.fieldLabels.set(label, {typeName, key: field.key});
         const items = [label];
         this.bind(component, field, this.context(row, name, component, field, items), this.workspace.readOnly ? readOnlyDrawer : drawerFor);

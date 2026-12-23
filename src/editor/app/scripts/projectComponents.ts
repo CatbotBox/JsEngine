@@ -3,7 +3,7 @@ import {EditorAppComponent} from "./editorAppComponent";
 const NO_COMMAND = "";
 const NO_PART = "";
 
-export const PROJECT_ITEM_PARTS = {name: "name", badge: "badge", badgeText: "badgeText", badgeImage: "badgeImage", thumbnail: "thumbnail", thumbnailImage: "thumbnailImage"} as const;
+export const PROJECT_ITEM_PARTS = {item: "item", name: "name", badge: "badge", badgeText: "badgeText", badgeImage: "badgeImage", thumbnail: "thumbnail", thumbnailImage: "thumbnailImage"} as const;
 
 export class EditorAppProjectFolders extends EditorAppComponent {
 }

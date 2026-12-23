@@ -23,6 +23,7 @@ export function fakeOrthographicWorldToScreen(): number[] {
 export class FakeSceneWorld extends FakeInspectedWorld {
     public projection: EditorProjection = "orthographic";
     public hits: readonly Entity[] = [];
+    public viewProblemOrNone: string | undefined = undefined;
 
     public viewInfo(entities: readonly Entity[] = NO_ENTITIES): EditorViewInfo {
         return {
@@ -41,6 +42,7 @@ export class FakeSceneWorld extends FakeInspectedWorld {
     protected override answer(request: EditorRequest): EditorResult {
         switch (request.op) {
             case "getViewInfo":
+                if (this.viewProblemOrNone !== undefined) throw new Error(this.viewProblemOrNone);
                 return this.viewInfo(request.entities);
             case "setEditorCamera":
                 return this.viewInfo();

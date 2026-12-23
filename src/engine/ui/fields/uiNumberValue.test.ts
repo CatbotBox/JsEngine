@@ -23,6 +23,10 @@ describe("number values", () => {
         expect([clampedNumber(-3, LIVES), clampedNumber(12, LIVES), clampedNumber(4.4, LIVES)]).toEqual([1, 9, 4]);
     });
 
+    test("a part of a step keeps its decimals in an exact field and is rounded to the shown decimals in others", () => {
+        expect([steppedNumber(0.5, 0.1, EXACT), steppedNumber(0.5, 0.3, EXACT), steppedNumber(0.25, 0.1, JITTER), steppedNumber(3, 0.4, LIVES)]).toEqual([0.51, 0.53, 0.26, 3]);
+    });
+
     test("snapping lands on the nearest step counted from the minimum, inside the range, and a stepless range only rounds", () => {
         expect([snappedNumber(4.4, LIVES), snappedNumber(4.6, LIVES), snappedNumber(42, LIVES)]).toEqual([4, 5, 9]);
         expect([snappedNumber(0.26, JITTER), snappedNumber(0.274, JITTER)]).toEqual([0.25, 0.25]);

@@ -4,6 +4,7 @@ import type {ScreenBox} from "../../model/projectViewPointer";
 import {UiViewController} from "../../model/uiViewController";
 import type {UiViewMetrics} from "../../model/uiViewController";
 import type {UiViewExtent} from "../../model/uiViewPlacement";
+import {MAX_UI_VIEW_ZOOM, MIN_UI_VIEW_ZOOM, uiViewZoomAfter} from "../../model/uiViewZoom";
 import type {ScreenPoint} from "../../model/viewProjection";
 
 export const APP_UI_VIEW_METRICS: UiViewMetrics = {handleReach: 1, clickSlop: 0.5};
@@ -17,6 +18,7 @@ export class EditorAppUiViews {
     public panel: UiViewExtent | undefined;
     public frame: UiViewExtent | undefined;
     public rootScale = UNSCALED;
+    private zooms = false;
     private boundController: UiViewController | undefined;
     private workspace: EditorWorkspace | undefined;
 
@@ -27,6 +29,16 @@ export class EditorAppUiViews {
         return this.boundController;
     }
 
+    public get zoomable(): boolean {
+        return this.zooms;
+    }
+
+    public set zoomable(zoomable: boolean) {
+        if (zoomable === this.zooms) return;
+        this.zooms = zoomable;
+        this.boundController?.resetView();
+    }
+
     public bind(workspaceOrNone: EditorWorkspace | undefined): UiViewController | undefined {
         if (workspaceOrNone === this.workspace) return this.boundController;
         this.boundController?.dispose();
@@ -35,8 +47,9 @@ export class EditorAppUiViews {
             metrics: APP_UI_VIEW_METRICS,
             panel: () => this.panel,
             frame: () => this.frame,
-            zoomAfter: zoom => zoom,
-            initialZoom: () => NATURAL_ZOOM,
+            zoomAfter: (zoom, notches) => this.zoomable ? uiViewZoomAfter(zoom, notches) : NATURAL_ZOOM,
+            initialZoom: fitting => this.zoomable ? Math.min(NATURAL_ZOOM, fitting) : NATURAL_ZOOM,
+            zoomFitting: fitting => this.zoomable ? Math.min(MAX_UI_VIEW_ZOOM, Math.max(MIN_UI_VIEW_ZOOM, fitting)) : NATURAL_ZOOM,
             nowMs: this.nowMs,
         });
         return this.boundController;

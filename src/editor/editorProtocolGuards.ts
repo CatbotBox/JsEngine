@@ -92,8 +92,16 @@ function isRecordIdList(value: unknown): boolean {
     return Array.isArray(value) && value.every(isRecordId);
 }
 
+function isAssignedRecordId(value: unknown): boolean {
+    return value !== null && isRecordId(value);
+}
+
 function isAssignedRecordIdList(value: unknown): boolean {
-    return Array.isArray(value) && value.every(recordId => recordId !== null && isRecordId(recordId));
+    return Array.isArray(value) && value.every(isAssignedRecordId);
+}
+
+function isNextRecordIdList(value: unknown): boolean {
+    return Array.isArray(value) && value.every(next => isRecord(next) && isWholeNumber(next.sceneId) && isAssignedRecordId(next.nextRecordId));
 }
 
 function isPrefabUpdateSceneList(value: unknown): boolean {
@@ -169,7 +177,7 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "removeComponent":
             return targetsComponent(value);
         case "createEntity":
-            return isAbsentOr(value.name, isString) && isAbsentOr(value.parent, isEntityHandle) && isAbsentOr(value.components, isComponentValues);
+            return isAbsentOr(value.name, isString) && isAbsentOr(value.parent, isEntityHandle) && isAbsentOr(value.components, isComponentValues) && isAbsentOr(value.recordId, isAssignedRecordId) && isAbsentOr(value.scene, isSceneRef);
         case "setEnabled":
             return isEntityHandle(value.entity) && typeof value.enabled === "boolean";
         case "renameEntity":
@@ -179,10 +187,11 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "renumberSubtree":
             return isEntityHandle(value.entity) && isAssignedRecordIdList(value.recordIds);
         case "serializeEntities":
-        case "getEntityLinks":
         case "setSelection":
         case "startTweenPreview":
             return isEntityList(value.entities);
+        case "captureEntities":
+            return Array.isArray(value.groups) && value.groups.every(isEntityList);
         case "instantiateEntities":
             return isString(value.documentText)
                 && isAbsentOr(value.parent, isNullableEntityHandle)
@@ -223,6 +232,7 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
                 && isAbsentOr(value.gameplayTicks, isWholeNumber)
                 && isAbsentOr(value.unlistedResources, isUnlistedResources)
                 && isAbsentOr(value.recordIds, isRecordIdList)
+                && isAbsentOr(value.nextRecordIds, isNextRecordIdList)
                 && isAbsentOr(value.editSnapshotRecordIds, isRecordIdList);
         case "setMode":
             return isEditorMode(value.mode);
@@ -271,6 +281,10 @@ export function isEditorEvent(value: unknown): value is EditorEvent {
     switch (value.kind) {
         case "console":
             return isConsoleLevel(value.level) && isString(value.text) && isFiniteNumber(value.timeMs) && isAbsentOr(value.stack, isString) && isAbsentOr(value.blueprint, isBlueprintSource);
+        case "notice":
+            return (value.level === "info" || value.level === "warn") && isString(value.text);
+        case "prefabsOutdated":
+            return isStringList(value.sourcePaths);
         case "worldStopped":
             return isString(value.error) && isAbsentOr(value.stack, isString);
         case "modeChanged":

@@ -32,8 +32,7 @@ export interface ShownPicture {
 
 export type ProjectImageOf = (path: string) => DecodedImage | undefined;
 
-export const THUMBNAIL_WIDTH_UNITS = 10;
-export const THUMBNAIL_HEIGHT_UNITS = 3;
+const THUMBNAIL_BOX: ThumbnailBox = {width: 10, height: 3};
 export const BADGE_FOREGROUND = TextColor.packedRgb(0xe8edf5);
 export const DARK_BADGE_FOREGROUND = TextColor.packedRgb(0x15181d);
 export const NO_PROJECT_IMAGES: ProjectImageOf = () => undefined;
@@ -121,9 +120,9 @@ export function thumbnailSpriteOf(image: DecodedImage): SpriteImage {
     return sprite;
 }
 
-export function thumbnailBoxOf(image: DecodedImage): ThumbnailBox {
+export function thumbnailBoxOf(image: DecodedImage, available: ThumbnailBox = THUMBNAIL_BOX): ThumbnailBox {
     const naturalWidth = Math.max(SMALLEST_UNITS, imageWidthUnits(image.width)), naturalHeight = Math.max(SMALLEST_UNITS, imageHeightUnits(image.height));
-    const scale = Math.min(THUMBNAIL_WIDTH_UNITS / naturalWidth, THUMBNAIL_HEIGHT_UNITS / naturalHeight);
+    const scale = Math.min(available.width / naturalWidth, available.height / naturalHeight);
     return {
         width: Math.max(SMALLEST_UNITS, Math.round(imageWidthUnits(image.width) * scale)),
         height: Math.max(SMALLEST_UNITS, Math.round(imageHeightUnits(image.height * scale))),

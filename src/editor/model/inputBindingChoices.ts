@@ -1,5 +1,6 @@
-import {bindingText, INPUT_BUTTON_NAMES, INPUT_KEY_NAMES, INPUT_PAD_BUTTON_NAMES, INPUT_PAD_STICK_CHOICES, padStickBinding, padStickText} from "./inputMapDraft";
+import {bindingOfCapturedKey, bindingOfPadAxis, bindingOfPadButton, bindingText, INPUT_BUTTON_NAMES, INPUT_KEY_NAMES, INPUT_PAD_BUTTON_NAMES, INPUT_PAD_STICK_CHOICES, padStickBinding, padStickText} from "./inputMapDraft";
 import type {InputBinding} from "./inputMapDraft";
+import type {UiCapturedInput} from "../../engine/ui";
 
 export interface InputBindingChoice {
     readonly label: string;
@@ -14,6 +15,17 @@ export const PAD_STICK_GROUP = "Pad stick";
 
 export function inputBindingLabel(binding: InputBinding): string {
     return binding.kind === "gamepadAxis" ? padStickText(binding) : bindingText(binding);
+}
+
+export function inputBindingOf(captured: UiCapturedInput): InputBinding | undefined {
+    switch (captured.kind) {
+        case "key":
+            return bindingOfCapturedKey(captured);
+        case "gamepadButton":
+            return bindingOfPadButton(captured.button);
+        case "gamepadAxis":
+            return bindingOfPadAxis(captured.axis, captured.direction);
+    }
 }
 
 export function inputBindingChoices(): InputBindingChoice[] {

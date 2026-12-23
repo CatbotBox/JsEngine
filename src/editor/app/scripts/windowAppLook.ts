@@ -67,6 +67,8 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
         badgeHeight: spacing.projectItemIconHeight,
         badgeCornerRadius: WINDOW_SHAPES.badgeRadius,
         itemCornerRadius: WINDOW_SHAPES.projectItemRadius,
+        startSceneBorderOrNone: undefined,
+        startSceneOutlineOrNone: css.accent,
         pictureOrNone: pictureBoxOf("grid"),
     },
     spacings: {

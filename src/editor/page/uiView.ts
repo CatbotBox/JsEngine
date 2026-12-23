@@ -91,6 +91,7 @@ export class UiView {
             frame: () => this.frameExtent(),
             zoomAfter,
             initialZoom: fitting => Math.min(UNIT_RATIO, fitting),
+            zoomFitting: fitting => fitting,
             nowMs: () => performance.now(),
             infoShown: info => this.showInfoHooks(info),
         });

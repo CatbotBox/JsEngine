@@ -4,6 +4,7 @@ import type {InputEvent, WindowStateEvent} from "../input/inputEvent";
 import {fieldOfFlag, HOST_WINDOW_CHANNEL_NAME, HOST_WINDOW_OPCODES} from "./hostWindowCommands";
 
 const NO_CHANNEL = -1;
+const NO_TITLE = "";
 
 export class HostWindow extends Resource {
     private _reported = false;
@@ -14,6 +15,7 @@ export class HostWindow extends Resource {
     private _fullscreenRefused = false;
     private _requestedFullscreen: boolean | undefined = undefined;
     private _pointerHidden = false;
+    private _title = NO_TITLE;
     private _commands: HostCommands | undefined = undefined;
     private _channel = NO_CHANNEL;
 
@@ -45,6 +47,10 @@ export class HostWindow extends Resource {
         return this._pointerHidden;
     }
 
+    public get title(): string {
+        return this._title;
+    }
+
     public useHostCommands(commands: HostCommands): void {
         if (commands === this._commands) return;
         this._commands = commands;
@@ -67,6 +73,12 @@ export class HostWindow extends Resource {
         this.beginRecord(HOST_WINDOW_OPCODES.setPointerHidden).pushField(fieldOfFlag(hidden));
     }
 
+    public showTitle(title: string): void {
+        if (title === this._title) return;
+        this._title = title;
+        if (this._reported) this.sendTitle();
+    }
+
     public beginFrame(events: readonly InputEvent[]): void {
         this._fullscreenChanged = false;
         this._fullscreenRefused = false;
@@ -80,10 +92,15 @@ export class HostWindow extends Resource {
         if (this._reported && event.fullscreen !== this._fullscreen) this._fullscreenChanged = true;
         if (this._requestedFullscreen !== undefined && event.fullscreen !== this._requestedFullscreen) this._fullscreenRefused = true;
         this._requestedFullscreen = undefined;
+        if (!this._reported && this._title !== NO_TITLE) this.sendTitle();
         this._reported = true;
         this._fullscreen = event.fullscreen;
         this._fullscreenSwitchable = event.fullscreenSwitchable;
         this._fullscreenNeedsPlayerAction = event.fullscreenNeedsPlayerAction;
+    }
+
+    private sendTitle(): void {
+        this.beginRecord(HOST_WINDOW_OPCODES.setTitle).pushPayload(new TextEncoder().encode(this._title).slice().buffer);
     }
 
     private beginRecord(opcode: number): HostCommands {
