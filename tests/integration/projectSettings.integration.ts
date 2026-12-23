@@ -1,5 +1,5 @@
-import {mkdirSync, readFileSync, writeFileSync} from "fs";
-import {dirname, join} from "path";
+import {readFileSync} from "fs";
+import {join} from "path";
 import {connectWorldWorker} from "../../src/hosts/web";
 import type {PixelSurfaceSize, PixelWorldDisplay, WorldWorker, WorldWorkerPage} from "../../src/hosts/web";
 import type {PixelPresenterSize} from "../../src/backends/pixels";
@@ -28,7 +28,7 @@ import {entityRemapOf} from "../../src/editor/model/snapshotEntityPairing";
 import {inputMapText, withBinding, withNewAction} from "../../src/editor/model/inputMapDraft";
 import {ProjectSettingsModel} from "../../src/editor/model/projectSettingsModel";
 import type {EditorNoticeLevel} from "../../src/editor/model/editorSession";
-import {createBuildingProjectServer, postJson, serverFetch, withServedProject} from "../support/editorProjectServer";
+import {createBuildingProjectServer, postJson, serverFetch, withServedProject, writeProjectFiles} from "../support/editorProjectServer";
 import {sleep, waiterWithin} from "../support/waiting";
 import {expect, finishTest, log} from "../support/integrationReport";
 
@@ -122,11 +122,7 @@ class EditorWorkerPage {
 }
 
 function writeFixture(folder: string): void {
-    for (const [path, text] of Object.entries(FIXTURE_FILES)) {
-        const target = join(folder, ...path.split("/"));
-        mkdirSync(dirname(target), {recursive: true});
-        writeFileSync(target, text);
-    }
+    writeProjectFiles(folder, FIXTURE_FILES);
 }
 
 async function verifyProjectSettingsSave(server: ProjectServer, folder: string): Promise<void> {

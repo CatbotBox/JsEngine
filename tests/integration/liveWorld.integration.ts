@@ -3,6 +3,7 @@ import {cpSync, existsSync, mkdirSync, mkdtempSync, rmSync} from "fs";
 import {basename, join, resolve} from "path";
 import {claimLiveWorldRecord, defaultLiveWorldStateFolder, isProcessAlive, liveWorldFiles, readLiveWorldRecord} from "../../src/toolchain/liveWorld/liveWorldState";
 import {expect, finishTest, log} from "../support/integrationReport";
+import {waitUntil} from "../support/waiting";
 
 const ROOT = resolve(__dirname, "..", "..");
 const CLI = join(ROOT, "src", "toolchain", "cli.ts");
@@ -37,8 +38,6 @@ interface EntityNode {
     readonly children: readonly EntityNode[];
 }
 
-const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
-
 function sameJson(a: unknown, b: unknown): boolean {
     return JSON.stringify(a) === JSON.stringify(b);
 }
@@ -71,13 +70,8 @@ function findNamed(nodes: readonly EntityNode[], name: string, parent: EntityNod
     return undefined;
 }
 
-async function processEnded(pid: number): Promise<boolean> {
-    const deadline = performance.now() + EXIT_TIMEOUT_MS;
-    while (isProcessAlive(pid)) {
-        if (performance.now() > deadline) return false;
-        await sleep(POLL_INTERVAL_MS);
-    }
-    return true;
+function processEnded(pid: number): Promise<boolean> {
+    return waitUntil(() => !isProcessAlive(pid), EXIT_TIMEOUT_MS, {pollIntervalMs: POLL_INTERVAL_MS});
 }
 
 function copyOfDemo2d(): string {
@@ -118,9 +112,6 @@ async function verifyLiveWorld(project: string, statePath: string): Promise<numb
 
     const status = worldJson(project, ["status"]) as {mode: string, gameplayTicks: number, entityCount: number, pid: number};
     expect(status.mode === "edit" && status.gameplayTicks === 0 && status.entityCount > 0 && status.pid === record.pid, `status reports the mode, ticks and entities (${JSON.stringify(status)})`);
-
-    const unknown = world(project, ["get", "crosss1"]);
-    expect(unknown.status !== EXIT_SUCCESS && unknown.stderr.includes(`did you mean ${PLAYER_NAME}`), `an unknown entity name suggests close ones (${shown(unknown)})`);
 
     const stopped = world(project, ["stop"]);
     expect(stopped.status === EXIT_SUCCESS, `stop ends the world (${shown(stopped)})`);

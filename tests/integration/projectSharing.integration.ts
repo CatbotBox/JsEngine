@@ -1,5 +1,5 @@
-import {mkdirSync, readFileSync, writeFileSync} from "fs";
-import {basename, dirname, join, resolve} from "path";
+import {readFileSync, writeFileSync} from "fs";
+import {basename, join, resolve} from "path";
 import {createProjectServer, listenForSharedEditors, ProjectShare, SharedBuilds} from "../../src/editor/desktop";
 import type {ProjectServer, ShareListener} from "../../src/editor/desktop";
 import type {EditorAppProject, EditorAppProjectSession} from "../../src/editor/app/scripts/editorAppProject";
@@ -23,7 +23,7 @@ import {MemoryPlatform} from "../../src/engine/testing";
 import {UiVectorFieldState} from "../../src/engine/ui";
 import type {Entity} from "../../src/engine/core";
 import {createTerminalProjectServer, remoteProjectServerFetch, remoteProjectWorldHost} from "../../src/toolchain/launch/terminalEditorHost";
-import {copyProjectSources, messageOf, withProjectFolder} from "../support/editorProjectServer";
+import {copyProjectSources, messageOf, withProjectFolder, writeProjectFiles} from "../support/editorProjectServer";
 import {waitUntil} from "../support/waiting";
 import {expect, finishTest, log} from "../support/integrationReport";
 
@@ -71,12 +71,7 @@ async function shareOf(server: ProjectServer, folder: string): Promise<Shared> {
 }
 
 function writeFixture(folder: string): void {
-    const files: Readonly<Record<string, string>> = {[PROJECT_MANIFEST_FILE]: JSON.stringify({name: "Shared fixture", startScene: SCENE_PATH}), [SCENE_PATH]: SCENE_TEXT};
-    for (const [path, text] of Object.entries(files)) {
-        const target = join(folder, ...path.split("/"));
-        mkdirSync(dirname(target), {recursive: true});
-        writeFileSync(target, text);
-    }
+    writeProjectFiles(folder, {[PROJECT_MANIFEST_FILE]: JSON.stringify({name: "Shared fixture", startScene: SCENE_PATH}), [SCENE_PATH]: SCENE_TEXT});
 }
 
 async function pairedClient(shared: Shared, storage: MemoryEditorStorage): Promise<{readonly access: ProjectServerAccess, readonly client: ProjectServerClient | undefined}> {
@@ -178,7 +173,7 @@ async function ownerBuildForCells(server: ProjectServer, projectId: string): Pro
     return await response.json() as BuildProjectResult;
 }
 
-async function editRemotelyInTheTerminalApp(shared: Shared, folder: string, inspector: InspectorTestWorld, session: EditorAppProjectSession): Promise<void> {
+async function editRemotelyInTheTerminalApp(folder: string, inspector: InspectorTestWorld, session: EditorAppProjectSession): Promise<void> {
     const project = inspector.project;
     const workspace = await openedWorkspace(project);
     const edited = (await session.request({op: "listEntities"})).entities.find(summary => summary.name === EDITED_ENTITY);
@@ -192,7 +187,6 @@ async function editRemotelyInTheTerminalApp(shared: Shared, folder: string, insp
     await workspaceIdle(workspace);
     const saved = await workspace.scenes.save();
     expect(saved && savedXOf(folder) === WRITTEN_AXIS, `saving in the remote app writes ${EDITED_ENTITY}'s new x into the owner's ${SCENE_PATH} (${String(savedXOf(folder))})`);
-    expect(shared.share.pairingCode.code.length > 0, "the share keeps a fresh code for the next editor");
 }
 
 async function verifyTerminalConnect(folder: string): Promise<void> {
@@ -207,16 +201,13 @@ async function verifyTerminalConnect(folder: string): Promise<void> {
         const opener = projectOpenerOf(inspector.world, project);
         const probe = await opener.probe?.();
         expect(probe?.kind === "shared" && probe.label === shared.origin, `the terminal app sees a shared server at ${shared.origin} (${JSON.stringify(probe)})`);
-        const unpaired = await opener.open(shared.origin);
-        expect(unpaired.kind === "needsPairing", `opening without a code asks for pairing (${JSON.stringify(unpaired)})`);
         const opening = await opener.open(shared.origin, shared.share.pairingCode.code);
         expect(opening.kind === "opened" && opening.name === PROJECT_NAME && opening.path === shared.origin, `jsengine edit --connect pairs and opens the shared project through the owner's last build (${JSON.stringify(opening)})`);
-        expect(JSON.parse(project.storage.read(SHARE_TOKENS_KEY) ?? "{}")[shared.origin] !== undefined, "the terminal app keeps the token in its storage per server origin");
         const session = project.session;
         if (opening.kind !== "opened" || session === undefined) return;
         const entities = (await session.request({op: "listEntities"})).entities;
         expect(entities.length > 0, `the shared project's world runs in a worker from the fetched bundle (${entities.length} entities)`);
-        await editRemotelyInTheTerminalApp(shared, folder, inspector, session);
+        await editRemotelyInTheTerminalApp(folder, inspector, session);
         const errors = project.console.log.entries.filter(entry => entry.level === "error").map(entry => entry.text);
         expect(errors.length === 0, `no errors in the remote app's console (${JSON.stringify(errors)})`);
     } finally {

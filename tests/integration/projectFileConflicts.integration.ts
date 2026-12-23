@@ -1,5 +1,5 @@
-import {mkdirSync, readFileSync, writeFileSync} from "fs";
-import {dirname, join} from "path";
+import {readFileSync} from "fs";
+import {join} from "path";
 import {createProjectServer} from "../../src/editor/desktop";
 import type {ProjectServer} from "../../src/editor/desktop";
 import {PROJECT_MANIFEST_FILE} from "../../src/engine/project/projectManifest";
@@ -10,7 +10,7 @@ import type {OpenProjectResult} from "../../src/editor/project/projectServerApi"
 import {ServerEventStream} from "../../src/editor/project/serverEvents";
 import {versionToOverwrite, writeExpectingVersion} from "../../src/editor/model/fileConflicts";
 import {LoadedFileVersions, readVersionedText} from "../../src/editor/model/loadedFileVersions";
-import {serverFetch, withServedProject} from "../support/editorProjectServer";
+import {serverFetch, withServedProject, writeProjectFiles} from "../support/editorProjectServer";
 import {waiterWithin} from "../support/waiting";
 import {expect, finishTest} from "../support/integrationReport";
 
@@ -93,12 +93,7 @@ async function verifyTwoClients(server: ProjectServer, folder: string): Promise<
 }
 
 function writeFixture(folder: string): void {
-    const files: Readonly<Record<string, string>> = {[PROJECT_MANIFEST_FILE]: JSON.stringify({name: "Conflicts fixture", startScene: SCENE_PATH}), [SCENE_PATH]: ORIGINAL_TEXT};
-    for (const [path, text] of Object.entries(files)) {
-        const target = join(folder, ...path.split("/"));
-        mkdirSync(dirname(target), {recursive: true});
-        writeFileSync(target, text);
-    }
+    writeProjectFiles(folder, {[PROJECT_MANIFEST_FILE]: JSON.stringify({name: "Conflicts fixture", startScene: SCENE_PATH}), [SCENE_PATH]: ORIGINAL_TEXT});
 }
 
 async function main(): Promise<void> {
