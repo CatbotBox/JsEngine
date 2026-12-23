@@ -86,7 +86,7 @@ describe("editor prefabs", () => {
         const created = await ask(harnessed, {op: "instantiateEntities", documentText, prefabSourcePath: ENEMY_PREFAB});
         const instance = created.roots[0];
         const gun = childrenOf(harnessed.world, instance)[0];
-        expect(await ask(harnessed, {op: "getPrefabOverrides", entity: instance})).toEqual({sourcePath: ENEMY_PREFAB, overrides: []});
+        expect(await ask(harnessed, {op: "getPrefabOverrides", entity: instance})).toEqual({sourcePath: ENEMY_PREFAB, overrides: [], entities: [{entity: instance, id: 1}, {entity: gun, id: 2}]});
         const listed = (await ask(harnessed, {op: "listEntities"})).entities;
         expect([byName(listed, "Enemy")?.prefabSourcePath, byName(listed, "Gun")?.prefabSourcePath]).toEqual([ENEMY_PREFAB, null]);
 
@@ -95,10 +95,10 @@ describe("editor prefabs", () => {
         await ask(harnessed, {op: "renameEntity", entity: gun, name: "Big Gun"});
         await ask(harnessed, {op: "addComponent", entity: gun, typeName: "Camera"});
         expect((await ask(harnessed, {op: "getPrefabOverrides", entity: instance})).overrides)
-            .toEqual(["0/@name", "0/LocalPosition.xyz", "0/Camera"]);
+            .toEqual(["2/@name", "2/LocalPosition.xyz", "2/Camera"]);
 
-        const reverted = await ask(harnessed, {op: "revertPrefabInstance", entity: instance, paths: ["0/@name", "0/Camera"]});
-        expect(reverted.overrides).toEqual(["0/LocalPosition.xyz"]);
+        const reverted = await ask(harnessed, {op: "revertPrefabInstance", entity: instance, paths: ["2/@name", "2/Camera"]});
+        expect(reverted.overrides).toEqual(["2/LocalPosition.xyz"]);
         expect(nameOf(harnessed, gun)).toBe("Gun");
         expect((await ask(harnessed, {op: "getEntity", entity: gun})).components.some(component => component.typeName === "Camera")).toBe(false);
 
@@ -141,7 +141,7 @@ describe("editor prefabs", () => {
             expect(children.map(child => nameOf(harnessed, child))).toEqual(["Rifle", "Scope"]);
             expect(harnessed.world.entityManager.isEnabled(children[1])).toBe(false);
         }
-        expect((await ask(harnessed, {op: "getPrefabOverrides", entity: first})).overrides).toEqual(["0/LocalPosition.xyz"]);
+        expect((await ask(harnessed, {op: "getPrefabOverrides", entity: first})).overrides).toEqual(["2/LocalPosition.xyz"]);
         expect((await ask(harnessed, {op: "getPrefabOverrides", entity: second})).overrides).toEqual([]);
 
         const withoutScope = editedPrefab(withScope, document => {

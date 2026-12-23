@@ -8,8 +8,10 @@ import type {EditorSession} from "../../model/editorSession";
 import {EditorWorkspace} from "../../model/editorWorkspace";
 import {memoryWorkspaceServices} from "../../model/editorWorkspaceTestHarness";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
+import {sceneContentOf} from "../../model/sceneContent";
+import type {SceneContent} from "../../model/sceneContent";
 import {HOLDS_NO_ENTITIES} from "../../model/undoStack";
-import {ask, byName, disposeEditorWorlds, editorWorld, fieldsOf} from "./editorServiceTestHarness";
+import {ask, byName, disposeEditorWorlds, editorWorld, eventsOf, fieldsOf} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
 export const LEVEL_PATH = "scenes/level.scene.json";
@@ -42,7 +44,7 @@ export class Goal extends Resource {
     public target: Entity = NULL_ENTITY;
 }
 
-function sceneText(entities: readonly SceneJsonObject[], resources?: SceneJsonObject): string {
+export function sceneText(entities: readonly SceneJsonObject[], resources?: SceneJsonObject): string {
     return JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [...entities], ...(resources === undefined ? {} : {resources})});
 }
 
@@ -70,18 +72,19 @@ export function disposePages(): void {
 }
 
 export async function openedPage(startScene: string | null = LEVEL_PATH): Promise<Page> {
+    const files = new MemoryProjectTree();
     const harnessed = editorWorld(undefined, {
+        readProjectText: path => files.readText(path),
         register: registry => {
             registry.registerComponentClass(Lever);
             registry.registerComponentClass(Guard);
             registry.registerResourceClass(Goal);
         },
     });
-    const files = new MemoryProjectTree();
     await files.write(PROJECT_MANIFEST_FILE, JSON.stringify(startScene === null ? {name: "Game"} : {name: "Game", startScene}));
     await files.write(LEVEL_PATH, LEVEL_TEXT);
     await files.write(OTHER_PATH, OTHER_TEXT);
-    const session: EditorSession = {client: harnessed.client, events: {onEvent: () => () => undefined}, files, project: {name: "Game", startScene}};
+    const session: EditorSession = {client: harnessed.client, events: eventsOf(harnessed), files, project: {name: "Game", startScene}};
     const workspace = new EditorWorkspace(session, memoryWorkspaceServices());
     opened.push(workspace);
     await workspace.loadSchemas();
@@ -110,4 +113,8 @@ export async function seeEdits(page: Page): Promise<void> {
 export async function savedText(page: Page): Promise<string> {
     const {main} = page.workspace.scenes.activeTab;
     return (await ask(page.harnessed, {op: "saveScene", scene: {id: main!.sceneId!, path: main!.path}})).sceneText;
+}
+
+export async function savedContent(page: Page): Promise<SceneContent> {
+    return await sceneContentOf(await savedText(page));
 }

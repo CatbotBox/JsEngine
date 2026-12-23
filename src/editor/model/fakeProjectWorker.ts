@@ -31,9 +31,9 @@ function answerTo(request: EditorRequest, worker: FakeProjectWorker): unknown {
     const entityCount = worker.entityCount;
     switch (request.op) {
         case "listEntities":
-            return {entities: entities(entityCount), scenes: [], activeSceneId: 0, editedSceneIds: []};
+            return {entities: entities(entityCount), scenes: [], nextRecordIds: [], activeSceneId: 0, editedSceneIds: []};
         case "exportSnapshot":
-            return {documentText: EXPORTED_DOCUMENT, mode: "edit", gameplayTicks: 0, entities: entities(entityCount), records: records(entityCount)};
+            return {documentText: EXPORTED_DOCUMENT, mode: "edit", gameplayTicks: 0, entities: entities(entityCount), records: records(entityCount), nextRecordIds: []};
         case "importSnapshot":
             return {
                 entities: inOrder(entities(entityCount, FIRST_ENTITY + entityCount), worker.importsInReverse),

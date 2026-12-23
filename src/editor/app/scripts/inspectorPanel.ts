@@ -69,14 +69,14 @@ export class EditorAppInspectorSystem extends EditorAppSystem {
         if (workspace === undefined || list === NULL_ENTITY) return;
         panel.entities = inspection.entities;
         panel.rotations.retainEntities(new Set(workspace.entities.map(summary => summary.entity)));
-        const marks = prefabOverrideMarksOf(inspection.selectionDetails ?? EMPTY_SELECTION_DETAILS, entity => workspace.summaryOf(entity));
+        const marks = prefabOverrideMarksOf(inspection.selectionDetails ?? EMPTY_SELECTION_DETAILS);
         const builder = new InspectorFoldoutBuilder(this.world, buffer, workspace, panel, marks, this.world.resources.getOrCreate(EditorAppProject).commands.component);
         panel.foldouts = components.map(component => builder.build(list, component));
     }
 
     private showValues(workspace: EditorWorkspace | undefined, panel: EditorAppInspectorPanel, inspection: Inspection, components: readonly SharedComponent[]): void {
         panel.shownDetails = inspection.selectionDetails;
-        if (workspace !== undefined && inspection.selectionDetails !== undefined) showOverrideMarks(this.world, panel, prefabOverrideMarksOf(inspection.selectionDetails, entity => workspace.summaryOf(entity)));
+        if (workspace !== undefined && inspection.selectionDetails !== undefined) showOverrideMarks(this.world, panel, prefabOverrideMarksOf(inspection.selectionDetails));
         const byTypeName = new Map(components.map(component => [component.typeName, component]));
         for (const {typeName, key, binding} of panel.fields) {
             const component = byTypeName.get(typeName);

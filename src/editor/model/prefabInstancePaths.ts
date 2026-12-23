@@ -1,13 +1,14 @@
 import type {Entity} from "../../engine/core";
 import {isSceneJsonObject} from "../../engine/scene/sceneDocument";
 import type {SceneDocument, SceneEntityRecord} from "../../engine/scene";
-import type {EditorEntitySummary} from "../editorProtocol";
+import type {EditorEntitySummary, EditorPrefabEntity} from "../editorProtocol";
 
 export type SummaryLookup = (entity: Entity) => EditorEntitySummary | undefined;
 
 export const PREFAB_INSTANCE_TYPE_NAME = "PrefabInstance";
 export const PARENT_COMPONENT_TYPE_NAME = "Parent";
 
+export const ROOT_ENTITY_PATH = "";
 const PATH_SEPARATOR = "/";
 const FIELD_SEPARATOR = ".";
 const PARENT_ENTITY_KEY = "entity";
@@ -21,17 +22,23 @@ export function prefabInstanceRootOf(entity: Entity, summaryOf: SummaryLookup): 
     return undefined;
 }
 
-export function pathWithinInstance(entity: Entity, root: Entity, summaryOf: SummaryLookup): string | undefined {
-    const indices: number[] = [];
-    const visited = new Set<Entity>();
-    let current = summaryOf(entity);
-    while (current !== undefined && current.entity !== root) {
-        if (visited.has(current.entity) || current.parent === null) return undefined;
-        visited.add(current.entity);
-        indices.unshift(current.siblingIndex);
-        current = summaryOf(current.parent);
-    }
-    return current === undefined ? undefined : indices.join(PATH_SEPARATOR);
+export function pathWithinInstance(entity: Entity, root: Entity, entities: readonly EditorPrefabEntity[]): string | undefined {
+    if (entity === root) return ROOT_ENTITY_PATH;
+    const listed = entities.find(candidate => candidate.entity === entity);
+    return listed === undefined ? undefined : `${listed.id}`;
+}
+
+export function prefabIdInPath(path: string): number {
+    const [entityPath] = path.split(PATH_SEPARATOR);
+    return entityPath === ROOT_ENTITY_PATH ? Number.NaN : Number(entityPath);
+}
+
+export function propertyInPath(path: string): string {
+    return path.slice(path.indexOf(PATH_SEPARATOR) + PATH_SEPARATOR.length);
+}
+
+export function entityPropertyPath(entityPath: string, property: string): string {
+    return `${entityPath}${PATH_SEPARATOR}${property}`;
 }
 
 export function componentOverridePath(entityPath: string, typeName: string): string {

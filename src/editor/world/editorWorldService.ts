@@ -24,6 +24,7 @@ import {
     sceneDocumentText,
     sceneEntitiesInCreationOrder,
     serializeEntities,
+    serializeEntityGroups,
     serializeWorld,
     instantiateDocument,
     withoutSceneMembership,
@@ -92,7 +93,7 @@ import {QueryAccessRecorder} from "../../engine/core/systemIntrospection";
 import {entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneEntityCount, sceneRoots} from "./entityInspection";
 import {describeSchemas} from "./schemaDescription";
 import {SceneMembership} from "./sceneMembership";
-import {documentRecordIds, SceneRecordIds} from "./sceneRecordIds";
+import {SceneRecordIds} from "./sceneRecordIds";
 import {serializeSceneRoots} from "./sceneRootSerialization";
 import {
     addComponentTo,
@@ -103,7 +104,7 @@ import {
     renameEntity,
     setEntityEnabled,
 } from "./entityEditing";
-import {linksAcrossSubtrees} from "./entityLinks";
+import {linksAcrossGroups} from "./entityLinks";
 import {assetReferencesOf, assetReferencesOfEdits, assignField, assignFields, fullFieldValueOf} from "./fieldEditing";
 import {setParent} from "./hierarchyEditing";
 import {EditorViews} from "./editorViews";
@@ -111,6 +112,9 @@ import type {SceneViewPresenter} from "./editorViews";
 import {isUiViewId} from "../project/dockPanelIds";
 import type {FramedViewId, SceneViewId} from "../project/dockPanelIds";
 import {PrefabLibrary} from "./prefabEditing";
+import type {SyncedPrefabInstance} from "./prefabEditing";
+import {prefabPathsIn} from "./prefabMatching";
+import {missingPrefabIdsNotice, syncNotices} from "./prefabNotices";
 import {BlueprintDebugging} from "./blueprintDebugging";
 import {BlueprintFailures} from "./blueprintFailures";
 import {ConsoleForwarder} from "./consoleForwarding";
@@ -151,6 +155,12 @@ export interface EditorWorldServiceOptions {
     readonly networkServer?: EditorNetworkServerHost;
 }
 
+interface ReadPrefab {
+    readonly path: string;
+    readonly document: SceneDocument;
+}
+
+const UNSAVED_SCENE_NAME = "this scene";
 const NO_VALUES: SceneJsonObject = {};
 const NO_ENTITIES: readonly Entity[] = [];
 const NO_COMPONENT_VALUES: EditorComponentValues = {};
@@ -473,7 +483,12 @@ export class EditorWorldService {
             case "createEntity": {
                 const components = request.components ?? NO_COMPONENT_VALUES;
                 await this.preloadForEdit(Object.entries(components).flatMap(([typeName, values]) => assetReferencesOf(registry, typeName, values)));
-                return this.edit([request.parent], () => this.details(createEditorEntity(world, registry, this.assets, request.name, request.parent, components)), created => [created.entity]);
+                return this.edit([request.parent], () => {
+                    const created = createEditorEntity(world, registry, this.assets, request.name, request.parent, components);
+                    if (request.parent === undefined && request.scene !== undefined) this.membership.placeRoot(created, request.scene);
+                    if (request.recordId !== undefined) this.recordIds.adopt([created], [request.recordId]);
+                    return this.details(created);
+                }, created => [created.entity]);
             }
             case "destroyEntity": {
                 const parent = parentOf(world, requireSceneEntity(world, request.entity));
@@ -509,8 +524,21 @@ export class EditorWorldService {
                 this.assignMissingRecordIds();
                 return {documentText: sceneDocumentText(saved.document), entities: saved.entities, recordIds: this.recordIds.recordIdsOf(saved.entities), report: saved.report};
             }
-            case "getEntityLinks":
-                return linksAcrossSubtrees(world, registry, request.entities.map(entity => requireSceneEntity(world, entity)));
+            case "captureEntities": {
+                const groups = request.groups.map(entities => entities.map(entity => requireSceneEntity(world, entity)));
+                applyPresentationDerivations(world);
+                const saved = serializeEntityGroups(world, registry, groups);
+                this.assignMissingRecordIds();
+                const links = linksAcrossGroups(world, registry, groups);
+                return {
+                    groups: saved.map(({document, entities}, index) => ({
+                        documentText: sceneDocumentText(document),
+                        entities,
+                        recordIds: this.recordIds.recordIdsOf(entities),
+                        links: links[index],
+                    })),
+                };
+            }
             case "instantiateEntities":
                 return this.instantiateEntities(request);
             case "getPrefabOverrides":
@@ -524,15 +552,14 @@ export class EditorWorldService {
             case "revertPrefabInstance": {
                 const scenes = this.scenesOf([request.entity]);
                 if (request.documentText !== undefined) await this.rememberPrefabOf(request.entity, request.documentText);
-                const reverted = this.prefabs.revert(request.entity, request.paths);
-                if (request.recordIds !== undefined) this.adoptCreated(reverted.created, request.recordIds);
+                const {created} = this.prefabs.revert(request.entity, request.paths);
+                if (request.recordIds !== undefined) this.adoptCreated(created, request.recordIds);
                 this.markScenesEdited(scenes);
-                return reverted.overrides;
+                return this.prefabs.overridesOf(request.entity);
             }
             case "applyPrefabInstance": {
-                const applied = {documentText: sceneDocumentText(this.prefabs.apply(request.entity))};
-                this.markScenesEdited(this.scenesOf([request.entity]));
-                return applied;
+                const {document, entities} = this.prefabs.apply(request.entity);
+                return {documentText: sceneDocumentText(document), entities};
             }
             case "updatePrefabInstances":
                 return await this.updatePrefabInstances(request);
@@ -756,8 +783,9 @@ export class EditorWorldService {
     private async updatePrefabInstances(request: UpdatePrefabInstancesRequest): Promise<UpdatePrefabInstancesResult> {
         const document = parseSceneDocument(request.documentText);
         await this.preloadDocument(document);
+        await this.learnUnknownPrefabs(document);
         const scopes = request.scenes;
-        if (scopes === undefined) return {updated: this.prefabs.update(request.sourcePath, document).updated};
+        if (scopes === undefined) return this.reportSynced(request.sourcePath, this.prefabs.update(request.sourcePath, document));
         this.assignMissingRecordIds();
         const sceneOf = this.membership.sceneLookup();
         const recordIdsByScene = new Map(scopes.map(scope => [scope.sceneId, scope.recordIds]));
@@ -765,14 +793,59 @@ export class EditorWorldService {
         const roots = this.prefabs.instancesOf(request.sourcePath).filter(root => recordIdsByScene.has(sceneOf(root))).sort((a, b) => rankOf(a) - rankOf(b));
         const synced = this.prefabs.update(request.sourcePath, document, roots);
         const createdByScene = new Map<number, Entity[]>();
-        for (const root of roots) {
+        for (const {root, created} of synced) {
             const sceneId = sceneOf(root);
-            let created = createdByScene.get(sceneId);
-            if (created === undefined) createdByScene.set(sceneId, created = []);
-            created.push(...synced.created.get(root) ?? NO_ENTITIES);
+            let createdInScene = createdByScene.get(sceneId);
+            if (createdInScene === undefined) createdByScene.set(sceneId, createdInScene = []);
+            createdInScene.push(...created);
         }
         for (const [sceneId, created] of createdByScene) this.adoptCreated(created, recordIdsByScene.get(sceneId) ?? []);
-        return {updated: synced.updated};
+        return this.reportSynced(request.sourcePath, synced);
+    }
+
+    private reportSynced(sourcePath: string, synced: readonly SyncedPrefabInstance[]): UpdatePrefabInstancesResult {
+        for (const instance of synced) for (const notice of syncNotices(this.world, sourcePath, instance)) this.postEvent(notice);
+        return {updated: synced.map(({root}) => root)};
+    }
+
+    private async readPrefab(path: string): Promise<SceneDocument | undefined> {
+        try {
+            await this.options.refetchFiles?.([path]);
+            await this.preload([{kind: PREFAB_ASSET_TYPE_NAME, path}]);
+            return parseSceneDocument(this.assets.loadText(path), path);
+        } catch (error) {
+            this.postEvent({kind: "notice", level: "warn", text: `The instances of ${path} do not follow it, as it could not be read: ${errorText(error)}`});
+            return undefined;
+        }
+    }
+
+    private async readPrefabs(paths: readonly string[]): Promise<ReadPrefab[]> {
+        const documents = await Promise.all(paths.map(path => this.readPrefab(path)));
+        return paths.flatMap((path, index) => {
+            const document = documents[index];
+            return document === undefined ? [] : [{path, document}];
+        });
+    }
+
+    private async learnUnknownPrefabs(document: SceneDocument): Promise<void> {
+        for (const prefab of await this.readPrefabs(prefabPathsIn(document).filter(path => !this.prefabs.knows(path)))) this.prefabs.remember(prefab.path, prefab.document);
+    }
+
+    private checkPrefabs(prefabs: readonly ReadPrefab[]): Entity[] {
+        const outdated: string[] = [], withoutIds: Entity[] = [];
+        for (const {path, document} of prefabs) {
+            const checked = this.prefabs.check(path, document);
+            if (checked.outdated.length > 0) outdated.push(path);
+            withoutIds.push(...checked.withoutIds);
+        }
+        if (outdated.length > 0) this.postEvent({kind: "prefabsOutdated", sourcePaths: outdated});
+        return withoutIds;
+    }
+
+    private checkOpenedPrefabs(prefabs: readonly ReadPrefab[], path: string | undefined, opened: readonly Entity[]): void {
+        const inScene = new Set(opened);
+        const withoutIds = this.checkPrefabs(prefabs).filter(entity => inScene.has(entity));
+        if (withoutIds.length > 0) this.postEvent(missingPrefabIdsNotice(path ?? UNSAVED_SCENE_NAME, withoutIds.map(entity => this.world.entityManager.nameOf(entity))));
     }
 
     private renumberSubtree(entity: Entity, recordIds: readonly number[]): RenumberSubtreeResult {
@@ -789,6 +862,7 @@ export class EditorWorldService {
     private async instantiateEntities(request: InstantiateEntitiesRequest): Promise<InstantiateEntitiesResult> {
         const document = withoutSceneMembership(parseSceneDocument(request.documentText));
         requireOneRecordIdPerRecord(request.recordIds, document, "instantiateEntities: recordIds");
+        await this.learnUnknownPrefabs(document);
         await this.preloadForEdit(sceneAssetPaths(document, this.registry));
         const parent = request.parent ?? null;
         if (parent !== null) requireSceneEntity(this.world, parent);
@@ -806,8 +880,7 @@ export class EditorWorldService {
             if (request.recordIds !== undefined) this.recordIds.adopt(created.entities, request.recordIds);
             this.assignMissingRecordIds();
             return {roots: created.roots, entities: created.entities, recordIds: this.recordIds.recordIdsOf(created.entities), report: created.report};
-        });
-        this.markScenesEdited(this.scenesOf(instantiated.roots));
+        }, created => created.entities);
         return instantiated;
     }
 
@@ -816,20 +889,22 @@ export class EditorWorldService {
         return {
             entities: entitySummaries(this.world, this.registry, this.membership.sceneLookup(), entity => this.recordIds.recordIdOf(entity)),
             scenes: this.membership.loadedScenes(),
+            nextRecordIds: this.recordIds.nextRecordIds(),
             activeSceneId: this.membership.activeSceneId(),
             editedSceneIds: [...this.editedScenes],
         };
     }
 
-    private savedDocument(document: SceneDocument): string {
-        return sceneDocumentText(withoutDataAssetResources(this.world, this.registry, withoutSceneMembership(document)));
+    private savedDocument(document: SceneDocument, sceneId: number): string {
+        const saved = withoutDataAssetResources(this.world, this.registry, withoutSceneMembership(document));
+        return sceneDocumentText(this.recordIds.withNextId(saved, sceneId));
     }
 
     private saveWorld(sceneId: number): SaveSceneResult {
         this.assignMissingRecordIds();
         applyPresentationDerivations(this.world);
         const saved = serializeWorld(this.world, this.registry, this.recordIds.saveOptions);
-        return {sceneText: this.savedDocument(saved.document), report: saved.report, sceneId};
+        return {sceneText: this.savedDocument(saved.document, sceneId), report: saved.report, sceneId};
     }
 
     private saveScene(scene: EditorSceneRef | undefined): SaveSceneResult {
@@ -842,7 +917,7 @@ export class EditorWorldService {
         this.assignMissingRecordIds();
         applyPresentationDerivations(this.world);
         const saved = serializeSceneRoots(this.world, this.registry, roots, sceneId === this.membership.activeSceneId(), this.recordIds.saveOptions);
-        return {sceneText: this.savedDocument(saved.document), report: saved.report, sceneId};
+        return {sceneText: this.savedDocument(saved.document, sceneId), report: saved.report, sceneId};
     }
 
     private savedSceneId(scene: EditorSceneRef): number {
@@ -906,7 +981,8 @@ export class EditorWorldService {
         const document = parseSceneDocument(request.sceneText);
         if (request.additive === true) this.requireEditing("add a scene");
         await this.preloadDocument(document);
-        if (request.additive === true) return this.addScene(document, request.path);
+        const prefabs = await this.readPrefabs(prefabPathsIn(document));
+        if (request.additive === true) return this.addScene(document, request.path, prefabs);
         return this.changeMode(() => {
             this.abandonPlay();
             const loaded = this.scenes.loadDocument(document, {
@@ -915,21 +991,23 @@ export class EditorWorldService {
                 path: request.path,
             });
             this.recordIds.clear();
-            this.recordIds.adopt(loaded.entities, documentRecordIds(document));
+            this.recordIds.adoptDocument(loaded.handle.id, loaded.entities, document);
             this.sceneResources.holdListed(document);
             this.sceneResources.resetUnlistedForOpenedScene(document);
             this.editedScenes.clear();
             this.clearWorldStop();
+            this.checkOpenedPrefabs(prefabs, request.path, loaded.entities);
             return {entityCount: loaded.entities.length, report: loaded.report, sceneId: loaded.handle.id};
         });
     }
 
-    private addScene(document: SceneDocument, path: string | undefined): LoadSceneResult {
+    private addScene(document: SceneDocument, path: string | undefined, prefabs: readonly ReadPrefab[]): LoadSceneResult {
         this.requireEditing("add a scene");
         this.membership.adoptUntaggedRoots();
         const loaded = this.scenes.loadDocument(document, {mode: ADDED_SCENE_MODE, path});
-        this.recordIds.adopt(loaded.entities, documentRecordIds(document));
+        this.recordIds.adoptDocument(loaded.handle.id, loaded.entities, document);
         this.sceneResources.holdListed(document);
+        this.checkOpenedPrefabs(prefabs, path, loaded.entities);
         return {entityCount: loaded.entities.length, report: loaded.report, sceneId: loaded.handle.id};
     }
 
@@ -940,10 +1018,14 @@ export class EditorWorldService {
         if (editDocument !== undefined) requireOneRecordIdPerRecord(request.editSnapshotRecordIds, editDocument, "importSnapshot: editSnapshotRecordIds");
         await this.preloadDocument(document);
         if (editDocument !== undefined) await this.preloadDocument(editDocument);
+        const prefabs = await this.readPrefabs(prefabPathsIn(editDocument ?? document));
         return this.changeMode(() => {
             const loaded = this.replaceWorldWith(document);
             if (request.recordIds !== undefined) this.recordIds.adopt(loaded.entities, request.recordIds);
+            if (request.nextRecordIds !== undefined) this.recordIds.continueFrom(request.nextRecordIds);
             if (request.unlistedResources === RESET_UNLISTED_RESOURCES) this.sceneResources.removeUnlistedForSnapshot(document);
+            if (request.mode === "edit") this.checkPrefabs(prefabs);
+            else for (const prefab of prefabs) this.prefabs.remember(prefab.path, prefab.document);
             if (request.mode === "play") this.play();
             else if (request.mode === "paused") this.pause();
             if (request.mode !== "edit" && editDocument !== undefined) {

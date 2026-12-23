@@ -30,7 +30,25 @@
         "TiltPivot": {},
         "PrefabInstance": {
           "sourcePath": "prefabs/boardRig.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 1,
+              "id": 1
+            },
+            {
+              "entity": 2,
+              "id": 2
+            },
+            {
+              "entity": 3,
+              "id": 3
+            },
+            {
+              "entity": 4,
+              "id": 4
+            }
+          ]
         }
       }
     },
@@ -174,6 +192,12 @@
           "sourcePath": "prefabs/floor.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 5,
+              "id": 1
+            }
           ]
         }
       }
@@ -216,6 +240,12 @@
           "sourcePath": "prefabs/floor.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 6,
+              "id": 1
+            }
           ]
         }
       }
@@ -258,6 +288,12 @@
           "sourcePath": "prefabs/floor.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 7,
+              "id": 1
+            }
           ]
         }
       }
@@ -300,6 +336,12 @@
           "sourcePath": "prefabs/floor.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 8,
+              "id": 1
+            }
           ]
         }
       }
@@ -342,6 +384,12 @@
           "sourcePath": "prefabs/floor.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 9,
+              "id": 1
+            }
           ]
         }
       }
@@ -396,6 +444,12 @@
           "sourcePath": "prefabs/iceFloor.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 10,
+              "id": 1
+            }
           ]
         }
       }
@@ -438,6 +492,12 @@
           "sourcePath": "prefabs/floor.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 11,
+              "id": 1
+            }
           ]
         }
       }
@@ -480,6 +540,12 @@
           "sourcePath": "prefabs/floor.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 12,
+              "id": 1
+            }
           ]
         }
       }
@@ -522,6 +588,12 @@
           "sourcePath": "prefabs/floor.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 13,
+              "id": 1
+            }
           ]
         }
       }
@@ -574,6 +646,12 @@
           "overrides": [
             "/LocalScale.xyz",
             "/Ramp"
+          ],
+          "entities": [
+            {
+              "entity": 14,
+              "id": 1
+            }
           ]
         }
       }
@@ -616,6 +694,12 @@
           "sourcePath": "prefabs/floor.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 15,
+              "id": 1
+            }
           ]
         }
       }
@@ -658,6 +742,12 @@
           "sourcePath": "prefabs/wall.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 16,
+              "id": 1
+            }
           ]
         }
       }
@@ -700,6 +790,12 @@
           "sourcePath": "prefabs/wall.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 17,
+              "id": 1
+            }
           ]
         }
       }
@@ -742,6 +838,12 @@
           "sourcePath": "prefabs/wall.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 18,
+              "id": 1
+            }
           ]
         }
       }
@@ -784,6 +886,12 @@
           "sourcePath": "prefabs/wall.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 19,
+              "id": 1
+            }
           ]
         }
       }
@@ -826,6 +934,12 @@
           "sourcePath": "prefabs/wall.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 20,
+              "id": 1
+            }
           ]
         }
       }
@@ -868,6 +982,12 @@
           "sourcePath": "prefabs/wall.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 21,
+              "id": 1
+            }
           ]
         }
       }
@@ -910,6 +1030,12 @@
           "sourcePath": "prefabs/wall.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 22,
+              "id": 1
+            }
           ]
         }
       }
@@ -952,6 +1078,12 @@
           "sourcePath": "prefabs/wall.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 23,
+              "id": 1
+            }
           ]
         }
       }
@@ -994,6 +1126,12 @@
           "sourcePath": "prefabs/wall.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 24,
+              "id": 1
+            }
           ]
         }
       }
@@ -1036,6 +1174,12 @@
           "sourcePath": "prefabs/wall.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 25,
+              "id": 1
+            }
           ]
         }
       }
@@ -1078,6 +1222,12 @@
           "sourcePath": "prefabs/wall.prefab.json",
           "overrides": [
             "/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 26,
+              "id": 1
+            }
           ]
         }
       }
@@ -1130,7 +1280,21 @@
         "PrefabInstance": {
           "sourcePath": "prefabs/sweeper.prefab.json",
           "overrides": [
-            "0/LocalScale.xyz"
+            "2/LocalScale.xyz"
+          ],
+          "entities": [
+            {
+              "entity": 27,
+              "id": 1
+            },
+            {
+              "entity": 28,
+              "id": 2
+            },
+            {
+              "entity": 29,
+              "id": 3
+            }
           ]
         }
       }
@@ -1257,7 +1421,13 @@
         "RenderBounds": {},
         "PrefabInstance": {
           "sourcePath": "prefabs/bumper.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 30,
+              "id": 1
+            }
+          ]
         }
       }
     },
@@ -1307,7 +1477,13 @@
         "RenderBounds": {},
         "PrefabInstance": {
           "sourcePath": "prefabs/bumper.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 31,
+              "id": 1
+            }
+          ]
         }
       }
     },
@@ -1376,6 +1552,12 @@
             "/MovingPlatform.maxUnits",
             "/MovingPlatform.pauseAtEndsMs",
             "/MovingPlatform.headingToMax"
+          ],
+          "entities": [
+            {
+              "entity": 32,
+              "id": 1
+            }
           ]
         }
       }
@@ -1407,7 +1589,21 @@
         "LocalToWorld": {},
         "PrefabInstance": {
           "sourcePath": "prefabs/switch.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 33,
+              "id": 1
+            },
+            {
+              "entity": 34,
+              "id": 2
+            },
+            {
+              "entity": 35,
+              "id": 3
+            }
+          ]
         }
       }
     },
@@ -1546,7 +1742,13 @@
         "RenderBounds": {},
         "PrefabInstance": {
           "sourcePath": "prefabs/gate.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 36,
+              "id": 1
+            }
+          ]
         }
       }
     },
@@ -1596,7 +1798,13 @@
         "RenderBounds": {},
         "PrefabInstance": {
           "sourcePath": "prefabs/boostPad.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 37,
+              "id": 1
+            }
+          ]
         }
       }
     },
@@ -1630,6 +1838,20 @@
           "overrides": [
             "/FloorSwitch.channel",
             "/FloorSwitch.openMs"
+          ],
+          "entities": [
+            {
+              "entity": 38,
+              "id": 1
+            },
+            {
+              "entity": 39,
+              "id": 2
+            },
+            {
+              "entity": 40,
+              "id": 3
+            }
           ]
         }
       }
@@ -1772,6 +1994,12 @@
           "overrides": [
             "/SwitchGate.channel",
             "/SwitchGate.closedYUnits"
+          ],
+          "entities": [
+            {
+              "entity": 41,
+              "id": 1
+            }
           ]
         }
       }
@@ -1792,7 +2020,17 @@
         "StartPad": {},
         "PrefabInstance": {
           "sourcePath": "prefabs/startPad.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 42,
+              "id": 1
+            },
+            {
+              "entity": 43,
+              "id": 2
+            }
+          ]
         }
       }
     },
@@ -1853,7 +2091,17 @@
         "LocalToWorld": {},
         "PrefabInstance": {
           "sourcePath": "prefabs/checkpoint.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 44,
+              "id": 1
+            },
+            {
+              "entity": 45,
+              "id": 2
+            }
+          ]
         }
       }
     },
@@ -1914,7 +2162,17 @@
         "LocalToWorld": {},
         "PrefabInstance": {
           "sourcePath": "prefabs/checkpoint.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 46,
+              "id": 1
+            },
+            {
+              "entity": 47,
+              "id": 2
+            }
+          ]
         }
       }
     },
@@ -1975,7 +2233,17 @@
         "LocalToWorld": {},
         "PrefabInstance": {
           "sourcePath": "prefabs/checkpoint.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 48,
+              "id": 1
+            },
+            {
+              "entity": 49,
+              "id": 2
+            }
+          ]
         }
       }
     },
@@ -2036,7 +2304,17 @@
         "LocalToWorld": {},
         "PrefabInstance": {
           "sourcePath": "prefabs/goal.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 50,
+              "id": 1
+            },
+            {
+              "entity": 51,
+              "id": 2
+            }
+          ]
         }
       }
     },
@@ -2125,7 +2403,13 @@
         "RenderBounds": {},
         "PrefabInstance": {
           "sourcePath": "prefabs/gem.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 52,
+              "id": 1
+            }
+          ]
         }
       }
     },
@@ -2179,7 +2463,13 @@
         "RenderBounds": {},
         "PrefabInstance": {
           "sourcePath": "prefabs/gem.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 53,
+              "id": 1
+            }
+          ]
         }
       }
     },
@@ -2233,7 +2523,13 @@
         "RenderBounds": {},
         "PrefabInstance": {
           "sourcePath": "prefabs/gem.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 54,
+              "id": 1
+            }
+          ]
         }
       }
     },
@@ -2301,7 +2597,13 @@
         "RenderBounds": {},
         "PrefabInstance": {
           "sourcePath": "prefabs/marble.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 55,
+              "id": 1
+            }
+          ]
         }
       }
     },
@@ -2312,7 +2614,29 @@
       "components": {
         "PrefabInstance": {
           "sourcePath": "prefabs/hud.prefab.json",
-          "overrides": []
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 56,
+              "id": 1
+            },
+            {
+              "entity": 57,
+              "id": 2
+            },
+            {
+              "entity": 58,
+              "id": 3
+            },
+            {
+              "entity": 59,
+              "id": 4
+            },
+            {
+              "entity": 60,
+              "id": 5
+            }
+          ]
         }
       }
     },

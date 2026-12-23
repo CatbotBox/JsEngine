@@ -102,6 +102,37 @@ describe("stable record ids", () => {
         expect(await recordIdsByName(harnessed)).toEqual([["Level", 2], ["Key", 7], ["Lock", 9], ["Added", 10], ["Child", 11]]);
     });
 
+    test("the id of a deleted newest entity is never given again: not in this session, after saving and loading, or in a world that takes over the scene", async () => {
+        const harnessed = pointerWorld();
+        await ask(harnessed, {op: "loadScene", sceneText: LEVEL_TEXT, path: LEVEL_PATH});
+        await ask(harnessed, {op: "destroyEntity", entity: await named(harnessed, "Lock")});
+        const savedText = await savedLevel(harnessed);
+        expect(parseSceneDocument(savedText).nextEntityId).toBe(10);
+
+        const loaded = pointerWorld();
+        await ask(loaded, {op: "loadScene", sceneText: savedText, path: LEVEL_PATH});
+        expect(await savedLevel(loaded)).toBe(savedText);
+        expect((await ask(loaded, {op: "createEntity", name: "After loading"})).recordId).toBe(10);
+        expect(parseSceneDocument(await savedLevel(loaded)).nextEntityId).toBeUndefined();
+
+        const exported = await ask(harnessed, {op: "exportSnapshot"});
+        const successor = pointerWorld();
+        await ask(successor, {op: "importSnapshot", documentText: exported.documentText, mode: exported.mode, recordIds: recordIdsOf(exported.records), nextRecordIds: exported.nextRecordIds});
+        expect((await ask(successor, {op: "createEntity", name: "In the next world"})).recordId).toBe(10);
+
+        expect((await ask(harnessed, {op: "createEntity", name: "Here"})).recordId).toBe(10);
+    });
+
+    test("an entity that moves to another scene leaves its id unused in the scene it came from", async () => {
+        const harnessed = pointerWorld();
+        const level = (await ask(harnessed, {op: "loadScene", sceneText: LEVEL_TEXT, path: LEVEL_PATH})).sceneId;
+        await ask(harnessed, {op: "loadScene", sceneText: OTHER_TEXT, path: OTHER_PATH, additive: true});
+        await ask(harnessed, {op: "setParent", entity: await named(harnessed, "Lock"), parent: await named(harnessed, "Sign")});
+        await listed(harnessed);
+        const {sceneText} = await ask(harnessed, {op: "saveScene", scene: {id: level, path: LEVEL_PATH}});
+        expect(parseSceneDocument(sceneText).nextEntityId).toBe(10);
+    });
+
     test("an entity the game destroys during play comes back with its id when play stops", async () => {
         const harnessed = pointerWorld();
         await ask(harnessed, {op: "loadScene", sceneText: LEVEL_TEXT, path: LEVEL_PATH});
@@ -232,7 +263,7 @@ describe("stable record ids", () => {
         expect((await recordIdsByName(harnessed)).filter(([name]) => name === "First" || name === "Second")).toEqual([["First", 1], ["Second", 2]]);
     });
 
-    test("applying a prefab instance keeps the prefab file's ids by child path and numbers an added child after them", async () => {
+    test("applying a prefab instance keeps the prefab file's ids and numbers an added child after them", async () => {
         const harnessed = pointerWorld();
         const created = await ask(harnessed, {op: "instantiateEntities", documentText: ROBOT_TEXT, prefabSourcePath: ROBOT_PREFAB});
         const robot = created.roots[0];
