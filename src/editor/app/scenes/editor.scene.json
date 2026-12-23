@@ -3431,6 +3431,118 @@
         },
         "EditorAppUiViewScreen": {}
       }
+    },
+    {
+      "id": 148,
+      "name": "uiViewZoomBar",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 127
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 1
+        },
+        "UiLayout": {
+          "direction": "row"
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
+        },
+        "EditorAppLookOnly": {
+          "look": "window"
+        }
+      }
+    },
+    {
+      "id": 149,
+      "name": "uiViewZoomOut",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 148
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "-"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppUiViewZoom": {
+          "action": "out"
+        }
+      }
+    },
+    {
+      "id": 150,
+      "name": "uiViewActualSize",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 148
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "100%"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppUiViewZoom": {
+          "action": "actual"
+        }
+      }
+    },
+    {
+      "id": 151,
+      "name": "uiViewZoomIn",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 148
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "+"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppUiViewZoom": {
+          "action": "in"
+        }
+      }
+    },
+    {
+      "id": 152,
+      "name": "uiViewZoomFit",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 148
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Fit"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppUiViewZoom": {
+          "action": "fit"
+        }
+      }
     }
   ],
   "resources": {
