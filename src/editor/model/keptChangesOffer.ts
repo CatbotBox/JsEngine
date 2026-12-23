@@ -16,10 +16,11 @@ export type KeptChangesAnswer =
 
 export interface KeptChangesOffer {
     readonly record: KeptRecord;
-    readonly shared: boolean;
+    readonly sharedWithOthers: () => boolean;
+    readonly loadedTexts: ReadonlyMap<string, string>;
 }
 
-type FileState = "asKept" | "alreadySaved" | "changed";
+type FileState = "asKept" | "alreadyThere" | "changed";
 type FileStates = ReadonlyMap<string, FileState>;
 
 interface KeptFile {
@@ -41,15 +42,15 @@ function filesOf({sceneTabs, blueprints, dataAssets, settings}: KeptChanges): Ke
     return [...scenes, ...blueprints, ...dataAssets, ...[settings?.manifest, settings?.inputMap].filter(file => file !== undefined)];
 }
 
-async function stateOf({path, text, baseVersion, baseText}: KeptFile, files: ProjectFileSystem): Promise<FileState> {
+async function stateOf({path, text, baseVersion, baseText}: KeptFile, loadedTexts: ReadonlyMap<string, string>, files: ProjectFileSystem): Promise<FileState> {
     const onDisk = await readVersionedText(files, path).catch(() => undefined);
-    if (onDisk !== undefined && onDisk.text === text) return "alreadySaved";
+    if (text !== undefined && (onDisk?.text === text || loadedTexts.get(path) === text)) return "alreadyThere";
     return onDisk !== undefined && (onDisk.version === baseVersion || onDisk.text === baseText) ? "asKept" : "changed";
 }
 
-async function fileStates(changes: KeptChanges, files: ProjectFileSystem): Promise<FileStates> {
+async function fileStates(changes: KeptChanges, loadedTexts: ReadonlyMap<string, string>, files: ProjectFileSystem): Promise<FileStates> {
     const states = new Map<string, FileState>();
-    for (const file of filesOf(changes)) states.set(file.path, await stateOf(file, files));
+    for (const file of filesOf(changes)) states.set(file.path, await stateOf(file, loadedTexts, files));
     return states;
 }
 
@@ -74,10 +75,15 @@ function inTabsOfTheirOwn(tabs: readonly KeptSceneTab[]): KeptSceneTab[] {
     return tabs.flatMap(({shown, scenes}) => scenes.flatMap(({changes}) => changes === undefined ? [] : [{kind: "scene", shown, scenes: [{path: null, loaded: true, active: true, changes}]}]));
 }
 
-function offerText({keptAtMs}: KeptRecord, changes: KeptChanges, changedFiles: readonly string[], shared: boolean): string {
+export function besideSharedScenes(changes: KeptChanges, loadedTexts: ReadonlyMap<string, string>): KeptChanges {
+    const missing = changes.sceneTabs.map(tab => ({...tab, scenes: tab.scenes.filter(scene => scene.path === null || loadedTexts.get(scene.path) !== scene.changes?.sceneText)}));
+    return {...changes, sceneTabs: inTabsOfTheirOwn(missing)};
+}
+
+function offerText({keptAtMs}: KeptRecord, changes: KeptChanges, changedFiles: readonly string[], sharedWithOthers: boolean): string {
     const lines = [`This project was closed with unsaved changes in ${namesText(namesOfChanges(changes))}. They were last kept on ${new Date(keptAtMs).toLocaleString()}.`];
     if (changedFiles.length > 0) lines.push(`Changed on disk since then: ${namesText(changedFiles)}. The kept changes do not contain what changed there, so saving them would undo it.`);
-    if (shared && changes.sceneTabs.length > 0) lines.push("The project is shared, so changed scenes come back as untitled scenes in tabs of their own; the shared scenes stay as they are.");
+    if (sharedWithOthers && changes.sceneTabs.length > 0) lines.push("Others have this project open, so changed scenes come back as untitled scenes in tabs of their own; the shared scenes stay as they are.");
     lines.push("Cancel asks again the next time the project opens.");
     return lines.join(" ");
 }
@@ -87,14 +93,14 @@ function choicesFor(allChanged: boolean, someChanged: boolean): readonly ChoiceO
     return someChanged ? [LEAVE_OUT_CHANGED_FILES, BRING_BACK_ALL, DISCARD] : [{...BRING_BACK, primary: true}, DISCARD];
 }
 
-export async function askToBringBack({record, shared}: KeptChangesOffer, prompts: EditorPrompts, files: ProjectFileSystem): Promise<KeptChangesAnswer> {
-    const states = await fileStates(record.changes, files), changedOnDisk = (path: string | null): boolean => path !== null && states.get(path) === "changed";
-    const changes = partOf(record.changes, path => path === null || states.get(path) !== "alreadySaved");
+export async function askToBringBack({record, sharedWithOthers, loadedTexts}: KeptChangesOffer, prompts: EditorPrompts, files: ProjectFileSystem): Promise<KeptChangesAnswer> {
+    const states = await fileStates(record.changes, loadedTexts, files), changedOnDisk = (path: string | null): boolean => path !== null && states.get(path) === "changed";
+    const changes = partOf(record.changes, path => path === null || states.get(path) !== "alreadyThere");
     if (!holdsChanges(changes)) return DISCARDED;
     const changedFiles = [...states].filter(([, state]) => state === "changed").map(([path]) => path), unchanged = partOf(changes, path => !changedOnDisk(path));
-    const choice = await prompts.askForChoice({title: KEPT_CHANGES_TITLE, message: offerText(record, changes, changedFiles, shared), choices: choicesFor(!holdsChanges(unchanged), changedFiles.length > 0)});
+    const choice = await prompts.askForChoice({title: KEPT_CHANGES_TITLE, message: offerText(record, changes, changedFiles, sharedWithOthers()), choices: choicesFor(!holdsChanges(unchanged), changedFiles.length > 0)});
     if (choice === undefined) return LATER;
     if (choice === "discard") return DISCARDED;
     const now = choice === "all" ? changes : unchanged, later = partOf(changes, path => choice !== "all" && changedOnDisk(path));
-    return {kind: "bringBack", now: shared ? {...now, sceneTabs: inTabsOfTheirOwn(now.sceneTabs)} : now, later};
+    return {kind: "bringBack", now: sharedWithOthers() ? besideSharedScenes(now, loadedTexts) : now, later};
 }

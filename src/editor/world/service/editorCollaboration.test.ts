@@ -982,28 +982,76 @@ async function waitFor(condition: () => boolean, timeoutMs: number = QUIET_TIMEO
 }
 
 describe("unsaved changes an ended editor left, brought back in a shared session", () => {
-    test("a changed scene comes back in an untitled tab of its own; the shared scene and the other editors stay as they are", async () => {
-        const server = sharedProject(), saves = new SharedSaves();
-        const keepingOf = async ({workspace}: Client, opened: OpenedSaves): Promise<ChangeKeeping> => {
-            const documents = {workspace, blueprints: undefined, dataAssets: undefined, settings: undefined};
-            return new ChangeKeeping(await KeptChangeRecords.of(opened.saveData, PROJECT_NAME), {documents: () => documents, openSettings: () => undefined});
-        };
-        const alone = await join(server, new CollabRoom(), "Ana"), aloneSaves = await saves.opened(), keeping = await keepingOf(alone, aloneSaves);
-        await alone.workspace.rename(await entityNamed(alone, "Lamp"), "Changed");
-        await quiet([alone]);
-        await alone.workspace.markEditedScenes();
-        await keeping.check();
-        await aloneSaves.saveData.flush();
-        aloneSaves.program.ended = true;
+    async function keepingOf({workspace}: Client, {saveData}: OpenedSaves): Promise<ChangeKeeping> {
+        const documents = {workspace, blueprints: undefined, dataAssets: undefined, settings: undefined};
+        return new ChangeKeeping(await KeptChangeRecords.of(saveData, PROJECT_NAME), {documents: () => documents, openSettings: () => undefined});
+    }
 
+    async function endedAfterRenaming(client: Client, saves: SharedSaves, name: string, newName: string, keptFor: "nextOpening" | "reload" = "nextOpening"): Promise<void> {
+        const opened = await saves.opened(), keeping = await keepingOf(client, opened);
+        await client.workspace.rename(await entityNamed(client, name), newName);
+        await quiet([client]);
+        await client.workspace.markEditedScenes();
+        await (keptFor === "reload" ? keeping.keepForReload() : keeping.check());
+        await opened.saveData.flush();
+        opened.program.ended = true;
+        client.session.detach();
+    }
+
+    async function broughtBack(client: Client, saves: SharedSaves): Promise<void> {
+        client.prompts.choiceAnswer = "all";
+        await (await keepingOf(client, await saves.opened())).bringBack();
+        await quiet([client]);
+    }
+
+    function tabLabels({workspace}: Client): string[] {
+        return workspace.scenes.tabs.tabs.map(tab => tab.label);
+    }
+
+    test("with others in it, a changed scene comes back in an untitled tab of its own; the shared scene and the other editors stay as they are", async () => {
+        const server = sharedProject(), saves = new SharedSaves();
+        await endedAfterRenaming(await join(server, new CollabRoom(), "Ana"), saves, "Lamp", "Changed");
         const room = new CollabRoom(), ana = await join(server, room, "Ana"), ben = await join(server, room, "Ben");
-        ana.prompts.choiceAnswer = "all";
-        await (await keepingOf(ana, await saves.opened())).bringBack();
-        await quiet([ana, ben]);
+        await broughtBack(ana, saves);
         const {scenes} = ana.workspace, [{message}] = ana.prompts.askedChoices;
-        expect([message.includes("tabs of their own"), scenes.tabs.tabs.map(tab => tab.label), (await namesIn(ana)).includes("Changed")]).toEqual([true, ["level", "Untitled *"], true]);
+        expect([message.includes("tabs of their own"), tabLabels(ana), (await namesIn(ana)).includes("Changed")]).toEqual([true, ["level", "Untitled *"], true]);
         await scenes.activate(scenes.tabs.tabs[0]);
         expect((await namesIn(ana)).includes("Changed")).toBe(false);
         await expectConverged([ana, ben]);
+    });
+
+    test("with nobody else in it, a changed scene comes back in place, and whoever joins later sees the changes", async () => {
+        const server = sharedProject(), saves = new SharedSaves();
+        await endedAfterRenaming(await join(server, new CollabRoom(), "Ana"), saves, "Lamp", "Changed");
+        const room = new CollabRoom(), ana = await join(server, room, "Ana");
+        await broughtBack(ana, saves);
+        expect([ana.prompts.askedChoices[0].message.includes("tabs of their own"), tabLabels(ana)]).toEqual([false, ["level *"]]);
+        const ben = await join(server, room, "Ben");
+        await quiet([ana, ben]);
+        expect([await namesIn(ben), await ben.workspace.scenes.loadedTexts()]).toEqual([["Level", "Door", "Changed"], await ana.workspace.scenes.loadedTexts()]);
+    });
+
+    test("changes the others still have are not offered, and a reload doesn't apply them twice", async () => {
+        const {server, room, a, b} = await twoClients(), saves = new SharedSaves();
+        await endedAfterRenaming(a, saves, "Lamp", "Changed");
+        const again = await join(server, room, "Ana");
+        await broughtBack(again, saves);
+        expect([again.prompts.askedChoices, tabLabels(again).length, await namesIn(again)]).toEqual([[], 1, ["Level", "Door", "Changed"]]);
+        await endedAfterRenaming(again, saves, "Door", "Gate", "reload");
+        const reloaded = await join(server, room, "Ana");
+        await broughtBack(reloaded, saves);
+        expect([reloaded.prompts.askedChoices, tabLabels(reloaded).length, await namesIn(b)]).toEqual([[], 1, ["Level", "Gate", "Changed"]]);
+        await expectConverged([reloaded, b]);
+    });
+
+    test("an editor that hasn't heard yet who else is there waits for that and for their changes before it offers its own", async () => {
+        const {server, room, a} = await twoClients(), saves = new SharedSaves(), announcer = new EditorCountAnnouncer();
+        await endedAfterRenaming(a, saves, "Lamp", "Changed");
+        const again = await join(server, room, "Ana", {presence: announcer}), bringing = broughtBack(again, saves);
+        await quiet([again]);
+        expect([again.session.joined, again.prompts.askedChoices]).toEqual([false, []]);
+        announcer.announce(PAIR);
+        await bringing;
+        expect([again.prompts.askedChoices, tabLabels(again).length, await namesIn(again)]).toEqual([[], 1, ["Level", "Door", "Changed"]]);
     });
 });

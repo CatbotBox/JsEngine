@@ -125,6 +125,7 @@ const PreviewPolicy = {
 type PreviewPolicy = typeof PreviewPolicy[keyof typeof PreviewPolicy];
 
 export const SETTLE_TIMEOUT_MS = 5000;
+export const CATCH_UP_TIMEOUT_MS = 10_000;
 export const ALLOCATION_TIMEOUT_MS = 10_000;
 export const REPLAY_RETRY_DELAY_MS = 250;
 export const REPLAY_ATTEMPTS = 8;
@@ -178,6 +179,8 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     private readonly stopListening: (() => void)[];
     private readonly connection: Promise<boolean>;
     private resolveConnection: (connected: boolean) => void = () => undefined;
+    private readonly editorsCounted: Promise<void>;
+    private resolveEditorsCounted: () => void = () => undefined;
     private link: NetworkMessageLink | undefined;
     private phase: Phase = Phase.Waiting;
     private resyncing = false;
@@ -217,6 +220,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
             refused: reason => this.left(reason),
         });
         this.connection = new Promise(resolve => this.resolveConnection = resolve);
+        this.editorsCounted = new Promise(resolve => this.resolveEditorsCounted = resolve);
         const presenceChanged = (): void => this.sendPresence();
         this.stopListening = [workspace.on("selection", presenceChanged), workspace.on("document", presenceChanged), workspace.on("entities", presenceChanged)];
         const presence = options.presence;
@@ -242,6 +246,10 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
 
     public get relaying(): boolean {
         return (this.phase === Phase.Joined || this.phase === Phase.Rejoining) && this.workspace.mode === "edit";
+    }
+
+    public get sharesWithOthers(): boolean {
+        return this.relaying && this.members.length > ALONE;
     }
 
     public get joined(): boolean {
@@ -362,6 +370,18 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         }
     }
 
+    public async whenCaughtUp(): Promise<void> {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const timeout = new Promise<void>(resolve => timer = setTimeout(resolve, CATCH_UP_TIMEOUT_MS));
+        await Promise.race([this.catchUp(), timeout]).finally(() => clearTimeout(timer));
+    }
+
+    private async catchUp(): Promise<void> {
+        await this.editorsCounted;
+        if (this.phase === Phase.Waiting || !(await this.connection)) return;
+        await this.workspace.run(() => this.settle());
+    }
+
     public sceneSaved(path: string): void {
         const settled = this.settledCleanly;
         this.settledCleanly = false;
@@ -394,6 +414,11 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
             }
         }
         this.reportDropped();
+    }
+
+    public async shareUnsavedScenes(paths: readonly string[]): Promise<void> {
+        for (const path of paths) this.untrackedPaths.add(path);
+        await this.shareLoadedUntrackedEdits();
     }
 
     public async allocateRecordIds(path: string, count: number): Promise<CollabRecordId[]> {
@@ -462,6 +487,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         if (this.phase === Phase.Ended) return;
         this.rejoinTimer = undefined;
         if (this.phase === Phase.Waiting) this.phase = Phase.Joining;
+        this.resolveEditorsCounted();
         this.link = connectToRoom(this.room, this.options.transport, this.options.url, (reason, detail) => this.disconnected(reason, detail), {settings: this.options.linkSettings ?? COLLAB_LINK_SETTINGS});
     }
 
@@ -477,6 +503,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     private editorsChanged(data: unknown): void {
         if (this.phase !== Phase.Waiting || !isCollabEditorsEvent(data)) return;
         if (data.shared || data.count >= EDITORS_TO_COLLABORATE) this.connect();
+        this.resolveEditorsCounted();
     }
 
     private requestAllocation(path: string, count: number, floor: number): Promise<CollabAllocatedNews | undefined> {
@@ -623,6 +650,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         if (this.rejoinTimer !== undefined) clearTimeout(this.rejoinTimer);
         this.rejoinTimer = undefined;
         this.resolveConnection(false);
+        this.resolveEditorsCounted();
         for (const stop of this.stopListening) stop();
         for (const finish of [...this.allocations.values()]) finish(undefined);
         this.inbox.length = 0;

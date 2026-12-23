@@ -16,6 +16,7 @@ export interface WorkspaceCollaboration {
     readonly selfIdOrNone: CollabMemberId | undefined;
     readonly undoGuard: UndoGuard | undefined;
     readonly relaying: boolean;
+    readonly sharesWithOthers: boolean;
     readonly settled: boolean;
     readonly position: CollabPosition;
     readonly chat: readonly NetworkRoomChatMessage[];
@@ -29,6 +30,8 @@ export interface WorkspaceCollaboration {
 
     settle(): Promise<boolean>;
 
+    whenCaughtUp(): Promise<void>;
+
     sceneLoaded(path: string, version: ProjectFileVersion): void;
 
     sceneSaved(path: string): void;
@@ -36,6 +39,8 @@ export interface WorkspaceCollaboration {
     awaitSaveNotice(path: string, version: ProjectFileVersion): Promise<void>;
 
     documentsRestored(): Promise<void>;
+
+    shareUnsavedScenes(paths: readonly string[]): Promise<void>;
 
     canReturnTo(position: CollabPosition): boolean;
 
