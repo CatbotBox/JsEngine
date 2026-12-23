@@ -1074,6 +1074,11 @@ function checkPausedShopIgnoresInput(shop: Shop): void {
     expect(shop.paused() && shop.state().phase === ShopPhase.Haggling && shop.state().gold === goldBefore, "while paused the shop's buttons, keys and pad do nothing");
     shop.tap(Key.Escape);
     expect(!shop.state().paused && shop.state().phase === ShopPhase.Haggling, "Esc resumes the haggle");
+    for (const button of [GamepadButton.South, GamepadButton.East]) {
+        shop.tapPad(GamepadButton.Start);
+        shop.tapPad(button);
+    }
+    expect(!shop.state().paused && shop.state().phase === ShopPhase.Haggling && shop.state().gold === goldBefore, "the pad button that closes the pause menu neither sells nor refuses");
 }
 
 function coachText(shop: Shop): string | undefined {
@@ -1907,6 +1912,12 @@ async function checkDecorate(): Promise<void> {
     shop.click(decorArrow(shop, plant, 1));
     shop.touch(decorArrow(shop, cat, -1));
     expect(names("Fern", "Ginger cat") && decorSprite(shop, "Plant").opacity === SHOWN && decorSprite(shop, "Cat").opacity === SHOWN, "a click on > and a tap on < bring in the fern and the cat");
+    moveTo(shop, ShopMenuAction.ClosePage);
+    const rowsAndBack = slots.length + 1, stepped = Array.from({length: rowsAndBack}, () => {
+        shop.tap(Key.Down);
+        return shop.focusedMenuAction();
+    });
+    expect(stepped.join() === [...slots.map(() => ShopMenuAction.ChangeDecor), ShopMenuAction.ClosePage].join(), `Down walks the rows and Back and never stops on an arrow (${stepped.join()})`);
     shop.tap(Key.Escape);
     const backOnGoals = names("Goals: 3 of");
     shop.tap(Key.Escape);
