@@ -20,6 +20,12 @@ export interface FlowShape {
     readonly scale: number;
 }
 
+export interface FilledLine {
+    readonly columns: number;
+    readonly top: number;
+    readonly rows: number;
+}
+
 interface TextLine {
     readonly place: NodePlace;
     readonly spans: UiRichTextSpan[];
@@ -43,6 +49,7 @@ export class FlowText {
     private readonly _backLayer: Entity | undefined;
     private _followers: Entity[] = [];
     private _laidOutColumns: number[] = [];
+    private _lineColumns: number[] = [];
 
     public constructor(private readonly world: World, private readonly nodes: UiNodes, private readonly widths: FontWidths, parent: Entity, private readonly runs: readonly FlowRun[], private readonly shape: FlowShape) {
         this.entity = nodes.create("flow", parent, [new UiLayout(), fixedSize(shape.columns, TEXT_ROWS), ...shape.scale === UNSCALED ? [] : [Object.assign(new UiScale(), {scale: shape.scale})]]);
@@ -59,6 +66,11 @@ export class FlowText {
         return this._boxes.size > 0;
     }
 
+    public get filledLines(): readonly FilledLine[] {
+        const {scale} = this.shape, rows = this.pitch * scale;
+        return this._lineColumns.map((columns, line) => ({columns: columns * scale, top: line * rows, rows}));
+    }
+
     public update(): void {
         let index = 0;
         for (const box of this._boxes.values()) {
@@ -71,6 +83,8 @@ export class FlowText {
     private layOut(): void {
         const {placed, lines} = placePieces(this.runs.map((run, index) => this.pieceOf(run, index)), this.shape.columns / this.shape.scale, this.shape.breaking);
         this._laidOutColumns = [...this._boxes.values()].map(({columns}) => columns);
+        this._lineColumns = Array.from({length: lines}, () => 0);
+        for (const {line, x, columns} of placed) this._lineColumns[line] = Math.max(this._lineColumns[line], x + columns);
         writeInto(this.world, this.entity, UiSize, {heightMode: "fixed", height: lines * this.pitch * this.shape.scale});
         for (const follower of this._followers) destroyWithDescendants(this.world, this.world.entityManager, follower);
         this._followers = [];

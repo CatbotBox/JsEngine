@@ -1,4 +1,3 @@
-import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {destroyWithDescendants, Parent} from "@jsengine/engine/translation";
 import {UiInteractable, UiLayout, UiOffset, UiScroll, uiTextMetricsOf} from "@jsengine/engine/ui";
@@ -30,7 +29,7 @@ import {ReaderScrollSystem} from "./scrollSystem";
 
 const OUT_OF_SIGHT_COLUMNS = 10000;
 const IN_PLACE = 0;
-const NOTHING_BUILT: BuiltPage = {blocks: [], worlds: [], texts: [], keys: new Map()};
+const NOTHING_BUILT: BuiltPage = {blocks: [], worlds: [], pageWorld: undefined, texts: [], keys: new Map()};
 const END_GAPS = 4;
 const PHONE_SCROLLBAR = "never";
 const WIDE_SCROLLBAR = "auto";
@@ -46,7 +45,7 @@ interface Drawing {
 export class ReaderPageSystem extends ReaderSystem {
     private _drawn: Drawing | undefined;
     private _next: Drawing | undefined;
-    private _replaced: Entity = NULL_ENTITY;
+    private _replaced: readonly Entity[] = [];
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [ReaderScrollSystem];
@@ -74,9 +73,8 @@ export class ReaderPageSystem extends ReaderSystem {
     }
 
     private destroyReplaced(): void {
-        if (this._replaced === NULL_ENTITY) return;
-        destroyWithDescendants(this.world, this.entityManager, this._replaced);
-        this._replaced = NULL_ENTITY;
+        for (const entity of this._replaced) destroyWithDescendants(this.world, this.entityManager, entity);
+        this._replaced = [];
     }
 
     private isUpToDate({content, palette, textMetrics, textVersion, shown}: Drawing, wanted: ReaderPage | PageFailure, size: ShellSize): boolean {
@@ -97,16 +95,17 @@ export class ReaderPageSystem extends ReaderSystem {
         this._drawn = next;
         reader.shown = shown;
         scrollTo(this.world, shown.scroller, rowsOfEntry(this.world, shown, shown.entry));
-        entityManager.getComponent<UiOffset>(shown.scroller, UiOffset)!.x = IN_PLACE;
+        for (const entity of [shown.scroller, shown.controls]) entityManager.getComponent<UiOffset>(entity, UiOffset)!.x = IN_PLACE;
         if (previous === undefined) return;
-        this._replaced = previous.shown.scroller;
-        entityManager.getComponent<UiOffset>(previous.shown.scroller, UiOffset)!.x = OUT_OF_SIGHT_COLUMNS;
+        this._replaced = [previous.shown.scroller, previous.shown.controls];
+        for (const entity of this._replaced) entityManager.getComponent<UiOffset>(entity, UiOffset)!.x = OUT_OF_SIGHT_COLUMNS;
     }
 
     private draw(parent: Entity, entry: HistoryEntry, content: ReaderPage | PageFailure, size: ShellSize): Drawing {
         const {world} = this, palette = paletteOf(world), nodes = uiNodesOf(world), {metrics} = nodes, widths = fontWidthsOf(world), textMetrics = uiTextMetricsOf(world);
         const page = isPageFailure(content) ? undefined : content, layout = shellLayoutOf(size, metrics), {text, opening} = layout, isByTouch = layout.kind !== "wide";
         const scroller = this.createScroller(parent, layout);
+        const controls = nodes.name(nodes.layer(parent, "page controls", {columns: layout.page.width, rows: layout.page.height}, {x: OUT_OF_SIGHT_COLUMNS, y: 0}, [new UiLayout()]), "page controls");
         const article = nodes.name(nodes.column(scroller, layout.page.width, {paddingTop: metrics.topRows, paddingBottom: metrics.topRows + metrics.blockGapRows * END_GAPS}), "article");
         const built = page === undefined ? NOTHING_BUILT : new PageBuilder({
             world, nodes, widths, palette, page,
@@ -114,12 +113,13 @@ export class ReaderPageSystem extends ReaderSystem {
             repositoryUrl: world.resources.get(DocsReader).repositoryUrl,
             pictureAt: pictureFinderOf(world),
             isByTouch,
+            view: {columns: layout.page.width, rows: layout.page.height},
             room: {text, opening, grid: deviceGridOf(world), isByTouch, hasDirections: layout.kind === "phone"},
-        }).build(article);
+        }).build(article, controls);
         if (page === undefined) addPageProblem({nodes, widths, palette, text}, article, (content as PageFailure).problem);
         else addPageEnd({nodes, widths, palette, text, texts: pageTextsOf(world), hasPlainPages: readerOf(world).hasPlainPages}, article, page);
         const ring = nodes.drawing(article, "focus ring");
-        return {content, palette, textMetrics, textVersion: textMetrics.version, shown: {page, entry, layout, scroller, article, ring, built}};
+        return {content, palette, textMetrics, textVersion: textMetrics.version, shown: {page, entry, layout, scroller, article, controls, ring, built}};
     }
 
     private createScroller(parent: Entity, {kind, page: {width, height}}: ShellLayout): Entity {

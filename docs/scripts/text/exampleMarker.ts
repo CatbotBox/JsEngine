@@ -1,6 +1,7 @@
 const EXAMPLE_MARKER = /^example:\s*(\S.*)$/s;
 const MARKER_WORDS = /\s+/;
 const LIVE_NAME = /^\w+(?:\.\w+)+$/;
+const PAGE_SCENE = /^page#(\w+)$/;
 const WORLD_SHAPE = /^([1-9]\d*):([1-9]\d*)$/;
 const USUAL_SHAPE: WorldShape = {width: 5, height: 2};
 const NAME_SEPARATOR = ".";
@@ -24,6 +25,7 @@ export interface ExampleMarker {
     readonly scene: string | undefined;
     readonly shape: WorldShape;
     readonly drawings: readonly ExampleDrawing[];
+    readonly pageScene: string | undefined;
 }
 
 function isExampleDrawing(word: string): word is ExampleDrawing {
@@ -31,7 +33,7 @@ function isExampleDrawing(word: string): word is ExampleDrawing {
 }
 
 function isMarkerWord(word: string): boolean {
-    return isExampleDrawing(word) || WORLD_SHAPE.test(word);
+    return isExampleDrawing(word) || WORLD_SHAPE.test(word) || PAGE_SCENE.test(word);
 }
 
 function shapeAmong(words: readonly string[]): WorldShape {
@@ -60,5 +62,6 @@ export function exampleMarkerOf(commentText: string): ExampleMarker | undefined 
         scene,
         shape: shapeAmong(words),
         drawings: words.filter(isExampleDrawing),
+        pageScene: words.map(word => PAGE_SCENE.exec(word)?.[1]).find(found => found !== undefined),
     };
 }

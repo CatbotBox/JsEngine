@@ -75,6 +75,7 @@ export class WorldPointing {
             this._pressed = live;
             this._buttons.add(button);
             live.touch();
+            if (live.isWholePage) continue;
             live.hasKeys = true;
             focus.focus(target, POINTER_FOCUS);
         }
@@ -94,7 +95,7 @@ export class WorldPointing {
         if (this._isPointerUp) return;
         for (const {target} of events.of("click")) {
             const live = this.worldOf(worlds, target);
-            if (live !== undefined) live.hasKeys = true;
+            if (live?.isWholePage === false) live.hasKeys = true;
         }
     }
 
@@ -112,7 +113,7 @@ export class WorldPointing {
     }
 
     private forward(live: LiveWorld, surface: Entity, hasKeys: boolean): void {
-        const {run} = live, state = this.world.entityManager.getComponent<UiState>(surface, UiState), isHovered = !this._isTouch && state?.hovered === true;
+        const {run} = live, state = this.world.entityManager.getComponent<UiState>(surface, UiState), isHovered = !this._isTouch && (live.isWholePage || state?.hovered === true);
         if (run === undefined || !run.isLive) return;
         const isFed = isHovered || hasKeys || !this._isTouch && state?.pressed === true || run.input.isFed && this._isPointerHeld;
         if (!isFed && !run.input.isFed) return;

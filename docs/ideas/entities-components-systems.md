@@ -9,7 +9,7 @@ A JsEngine game has no `Player` class with an `update` method. It is built from 
 What an entity does follows from the components it has. There are `40`<!-- live: Flock.size --> sheep in this flock, and these two
 components make them walk around and run away:
 
-<!-- example: examples/flock 5:3 -->
+<!-- example: examples/flock 5:3 page#meadow -->
 ![White and orange sheep on a green field; the orange ones are not afraid](../images/flock.png)
 
 <!-- code: examples/flock/scripts/sheep.ts#Wandering, Afraid live: Wandering.unitsPerSecond Afraid.distanceUnits Afraid.unitsPerSecond -->
