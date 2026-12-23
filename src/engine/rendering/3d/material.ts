@@ -1,6 +1,6 @@
 import {Texture} from "./texture";
 import type {AssetLoadOptions} from "../../platform";
-import {WHITE_RGB, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK, CHANNEL_MAX} from "../packedRgb";
+import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, WHITE_RGB, clampToByte} from "../packedRgb";
 
 
 export class Material {
@@ -64,8 +64,4 @@ export function multiplyPackedRgb(a: number, b: number): number {
     const g = (((a >> GREEN_SHIFT) & CHANNEL_MASK) * ((b >> GREEN_SHIFT) & CHANNEL_MASK)) / CHANNEL_MAX;
     const bl = ((a & CHANNEL_MASK) * (b & CHANNEL_MASK)) / CHANNEL_MAX;
     return (clampToByte(r) << RED_SHIFT) | (clampToByte(g) << GREEN_SHIFT) | clampToByte(bl);
-}
-
-function clampToByte(value: number): number {
-    return value <= 0 ? 0 : value >= CHANNEL_MAX ? CHANNEL_MAX : Math.round(value);
 }

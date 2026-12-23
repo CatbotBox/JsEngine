@@ -35,9 +35,7 @@ export {
     targetSettingsOf,
 } from "./projectTargets";
 export {
-    isInsideProjectDirectory,
     joinProjectPath,
-    parentProjectPath,
     projectFileExtension,
     projectPathSegments,
     projectRelativePath,

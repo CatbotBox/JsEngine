@@ -4,7 +4,6 @@ import {TextColor} from "../../rendering/textColor";
 import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
 import type {UiLook, UiLookThemes} from "../uiLook";
 import {uiWindowColors} from "../uiWindowColors";
-import {UiThemeWatch} from "../uiThemeWatch";
 
 export const UI_VECTOR_FIELD_THEME_RESOURCE_NAME = "UiVectorFieldTheme";
 export const DEFAULT_VECTOR_LABEL_GAP_COLUMNS = 1;
@@ -53,10 +52,4 @@ export function vectorFieldThemeOf(world: World): Readonly<UiVectorFieldTheme> {
 
 export function vectorLabelColor(theme: Readonly<UiVectorFieldTheme>, axis: number): TextColor {
     return theme[LABEL_COLOR_KEYS[axis]];
-}
-
-export class UiVectorFieldThemeWatch extends UiThemeWatch<UiVectorFieldTheme> {
-    public constructor() {
-        super(builtInUiVectorFieldTheme());
-    }
 }

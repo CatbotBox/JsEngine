@@ -1,9 +1,9 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
-import {EntityQuery, NULL_ENTITY, World} from "../../core";
+import {attachChildren, componentOf, createUiTestWorld, labelled, pointerAt, stepWith} from "../../testing/uiTestRig";
+import {EntityQuery, NULL_ENTITY} from "../../core";
 import {RootSystemGroup} from "../../core/rootSystemGroup";
-import type {Component, Entity, EntityManager} from "../../core";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS, PointerKind} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
@@ -12,12 +12,8 @@ import {UiPointerDowns} from "./uiPointerDowns";
 import {InputSystem} from "../../input/inputSystem";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import {SpriteImage} from "../../rendering/2d/spriteImage";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiBox} from "../node/uiBox";
 import {contextMenuOn} from "../menu/uiContextMenuKeys";
 import {UiEvents} from "./uiEvents";
@@ -79,19 +75,6 @@ function rootSettingComponents({scale, sortOrder, blocksGameInput}: RootSettings
     return components;
 }
 
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    const ordered = new Children(...children);
-    if (entityManager.hasComponent(parent, Children)) entityManager.setComponent(parent, ordered);
-    else entityManager.addComponent(parent, ordered);
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
-
 function interactable(interest: Interest): UiInteractable {
     const component = new UiInteractable();
     component.click = interest.click ?? false;
@@ -128,26 +111,12 @@ function padded(): UiLayout {
     return layout;
 }
 
-function label(value: string): UiText {
-    const text = new UiText();
-    text.text = value;
-    return text;
-}
-
-function move(x: number, y: number): InputEvent {
-    return {type: "pointerMove", x, y, ...NO_MODIFIERS};
-}
-
 function down(x: number, y: number, button: PointerButton = PointerButton.Left): InputEvent {
     return {type: "pointerDown", button, x, y, ...NO_MODIFIERS};
 }
 
 function touchDown(x: number, y: number): InputEvent {
     return {type: "pointerDown", button: PointerButton.Left, x, y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS};
-}
-
-function up(x: number, y: number, button: PointerButton = PointerButton.Left): InputEvent {
-    return {type: "pointerUp", button, x, y, ...NO_MODIFIERS};
 }
 
 function wheel(x: number, y: number, delta: number): InputEvent {
@@ -176,25 +145,24 @@ describe("UiPointerSystem", () => {
     }
 
     function frame(...events: InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         return uiEvents().map(event => `${event.type} ${nameOf(event.target)}`);
     }
 
     function stateOf(entity: Entity): {hovered: boolean, pressed: boolean, disabled: boolean} {
-        const state = component(entityManager, entity, UiState);
+        const state = componentOf(entityManager, entity, UiState);
         return {hovered: state.hovered, pressed: state.pressed, disabled: state.disabled};
     }
 
     function rootWith(name: string, settings: RootSettings, children: readonly Entity[]): Entity {
         const entity = named(name, [...rootSettingComponents(settings), new UiLayout()]);
-        attach(entityManager, entity, children);
+        attachChildren(entityManager, entity, children);
         return entity;
     }
 
     function button(name: string, placement: Placement, interest: Interest = {click: true}, children: readonly Entity[] = []): Entity {
         const entity = named(name, [...placed(placement), filled(), interactable(interest), padded()]);
-        if (children.length > 0) attach(entityManager, entity, children);
+        if (children.length > 0) attachChildren(entityManager, entity, children);
         return entity;
     }
 
@@ -204,14 +172,8 @@ describe("UiPointerSystem", () => {
 
     beforeEach(() => {
         names.clear();
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiPointerSystem);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld([UiPointerSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
     });
 
     test("the UI input group runs right after InputSystem, before any game system", () => {
@@ -226,14 +188,14 @@ describe("UiPointerSystem", () => {
     });
 
     test("the deepest drawn node under the pointer is the origin, and a click bubbles to the nearest clickable ancestor", () => {
-        const ok = named("okLabel", [label("OK")]);
+        const ok = named("okLabel", [labelled("OK")]);
         const okButton = button("ok", {x: 2, y: 2, width: 10, height: 3}, {click: true}, [ok]);
         root = rootWith("root", {}, [okButton]);
         settle();
-        expect(frame(down(3, 3), up(3, 3))).toEqual(["pointerEnter ok", "click ok"]);
+        expect(frame(down(3, 3), pointerAt("pointerUp", 3, 3))).toEqual(["pointerEnter ok", "click ok"]);
         const click = uiEvents()[1];
         expect([nameOf(click.origin), click.x, click.y]).toEqual(["okLabel", 3, 3]);
-        expect(frame(down(5, 4), up(5, 4)).at(-1)).toBe("click ok");
+        expect(frame(down(5, 4), pointerAt("pointerUp", 5, 4)).at(-1)).toBe("click ok");
         expect(nameOf(uiEvents().at(-1)!.origin)).toBe("ok");
     });
 
@@ -245,12 +207,12 @@ describe("UiPointerSystem", () => {
         const layout = new UiLayout();
         layout.align = "start";
         const target = named("target", [...placed({x: 0, y: 0, width: 10, height: 3}), interactable({click: true}), layout]);
-        attach(entityManager, target, [icon, blank]);
+        attachChildren(entityManager, target, [icon, blank]);
         root = rootWith("root", {}, [target]);
         settle();
-        frame(down(1, 0), up(1, 0));
+        frame(down(1, 0), pointerAt("pointerUp", 1, 0));
         expect(nameOf(uiEvents().at(-1)!.origin)).toBe("icon");
-        frame(down(5, 0), up(5, 0));
+        frame(down(5, 0), pointerAt("pointerUp", 5, 0));
         expect(nameOf(uiEvents().at(-1)!.origin)).toBe("target");
     });
 
@@ -259,10 +221,10 @@ describe("UiPointerSystem", () => {
         text.background = TextColor.BLUE;
         const swatch = named("swatch", [text, ...placed({x: 0, y: 0, width: 3, height: 1})]);
         const target = named("target", [...placed({x: 0, y: 0, width: 10, height: 3}), interactable({click: true})]);
-        attach(entityManager, target, [swatch]);
+        attachChildren(entityManager, target, [swatch]);
         root = rootWith("root", {}, [target]);
         settle();
-        frame(down(1, 0), up(1, 0));
+        frame(down(1, 0), pointerAt("pointerUp", 1, 0));
         expect(nameOf(uiEvents().at(-1)!.origin)).toBe("swatch");
     });
 
@@ -272,11 +234,11 @@ describe("UiPointerSystem", () => {
         layout.align = "start";
         const wide = button("wide", {x: 0, y: 0, width: 12, height: 1});
         const clipper = named("clipper", [layout, ...placed({x: 0, y: 0, width: 6, height: 3})]);
-        attach(entityManager, clipper, [wide]);
+        attachChildren(entityManager, clipper, [wide]);
         root = rootWith("root", {}, [clipper]);
         settle();
-        expect(frame(down(8, 0), up(8, 0))).toEqual([]);
-        expect(frame(down(5, 0), up(5, 0))).toEqual(["pointerEnter wide", "click wide"]);
+        expect(frame(down(8, 0), pointerAt("pointerUp", 8, 0))).toEqual([]);
+        expect(frame(down(5, 0), pointerAt("pointerUp", 5, 0))).toEqual(["pointerEnter wide", "click wide"]);
     });
 
     test("roots hit in reverse sort order and their undrawn areas let the pointer through to the roots below", () => {
@@ -285,8 +247,8 @@ describe("UiPointerSystem", () => {
         const back = button("back", {x: 0, y: 0, width: 10, height: 3});
         rootWith("backRoot", {sortOrder: 0}, [back]);
         settle();
-        expect(frame(down(6, 1), up(6, 1))).toEqual(["pointerEnter front", "click front"]);
-        expect(frame(down(2, 1), up(2, 1))).toEqual(["pointerLeave front", "pointerEnter back", "click back"]);
+        expect(frame(down(6, 1), pointerAt("pointerUp", 6, 1))).toEqual(["pointerEnter front", "click front"]);
+        expect(frame(down(2, 1), pointerAt("pointerUp", 2, 1))).toEqual(["pointerLeave front", "pointerEnter back", "click back"]);
     });
 
     test("UiHitTest always makes an undrawn node catch the pointer, and never lets it through a node and everything inside", () => {
@@ -296,36 +258,36 @@ describe("UiPointerSystem", () => {
         rootWith("blockerRoot", {sortOrder: 1}, [blocker]);
         const glassButton = button("glassButton", {x: 0, y: 0, width: 2, height: 1});
         const glass = named("glass", [...placed({x: 5, y: 0, width: 5, height: 3}), filled(), Object.assign(new UiHitTest(), {mode: "never"})]);
-        attach(entityManager, glass, [glassButton]);
+        attachChildren(entityManager, glass, [glassButton]);
         rootWith("glassRoot", {sortOrder: 2}, [glass]);
         settle();
-        expect(frame(down(1, 1), up(1, 1))).toEqual([]);
-        expect(frame(down(6, 0), up(6, 0))).toEqual(["pointerEnter back", "click back"]);
+        expect(frame(down(1, 1), pointerAt("pointerUp", 1, 1))).toEqual([]);
+        expect(frame(down(6, 0), pointerAt("pointerUp", 6, 0))).toEqual(["pointerEnter back", "click back"]);
     });
 
     test("each event goes to the nearest ancestor of the origin that declared interest in it", () => {
-        const text = named("text", [label("go")]);
+        const text = named("text", [labelled("go")]);
         const inner = button("inner", {x: 1, y: 1, width: 6, height: 3}, {press: true}, [text]);
         const card = button("card", {x: 0, y: 0, width: 20, height: 8}, {click: true}, [inner]);
         root = rootWith("root", {}, [card]);
         settle();
-        expect(frame(down(3, 3), up(3, 3))).toEqual(["pointerEnter card", "pointerEnter inner", "press inner", "release inner", "click card"]);
+        expect(frame(down(3, 3), pointerAt("pointerUp", 3, 3))).toEqual(["pointerEnter card", "pointerEnter inner", "press inner", "release inner", "click card"]);
         const press = uiEvents()[2];
         expect([nameOf(press.target), nameOf(press.origin)]).toEqual(["inner", "text"]);
     });
 
     test("pointerEnter and pointerLeave follow the hover path, and hovered marks every node on it", () => {
-        const aLabel = named("aLabel", [label("a")]);
+        const aLabel = named("aLabel", [labelled("a")]);
         const a = button("a", {x: 0, y: 0, width: 5, height: 3}, {click: true}, [aLabel]);
         const b = button("b", {x: 6, y: 0, width: 5, height: 3});
         root = rootWith("root", {}, [a, b]);
         settle();
-        expect(frame(move(1, 1))).toEqual(["pointerEnter a"]);
+        expect(frame(pointerAt("pointerMove", 1, 1))).toEqual(["pointerEnter a"]);
         expect([stateOf(aLabel).hovered, stateOf(a).hovered, stateOf(root).hovered, stateOf(b).hovered]).toEqual([true, true, true, false]);
-        expect(frame(move(0, 0))).toEqual([]);
+        expect(frame(pointerAt("pointerMove", 0, 0))).toEqual([]);
         expect(stateOf(aLabel).hovered).toBe(false);
-        expect(frame(move(7, 1))).toEqual(["pointerLeave a", "pointerEnter b"]);
-        expect(frame(move(FAR_FROM_UI, 1))).toEqual(["pointerLeave b"]);
+        expect(frame(pointerAt("pointerMove", 7, 1))).toEqual(["pointerLeave a", "pointerEnter b"]);
+        expect(frame(pointerAt("pointerMove", FAR_FROM_UI, 1))).toEqual(["pointerLeave b"]);
         expect([stateOf(a).hovered, stateOf(b).hovered, stateOf(root).hovered]).toEqual([false, false, false]);
     });
 
@@ -336,7 +298,7 @@ describe("UiPointerSystem", () => {
         settle();
         expect(frame(down(1, 1))).toEqual(["pointerEnter a", "press a"]);
         expect([stateOf(a).pressed, stateOf(root).pressed, stateOf(b).pressed]).toEqual([true, true, false]);
-        expect(frame(move(7, 1), up(7, 1))).toEqual(["pointerLeave a", "pointerEnter b", "release a"]);
+        expect(frame(pointerAt("pointerMove", 7, 1), pointerAt("pointerUp", 7, 1))).toEqual(["pointerLeave a", "pointerEnter b", "release a"]);
         expect(nameOf(uiEvents()[2].origin)).toBe("b");
         expect([stateOf(a).pressed, stateOf(root).pressed]).toEqual([false, false]);
     });
@@ -345,28 +307,28 @@ describe("UiPointerSystem", () => {
         const target = button("target", {x: 0, y: 0, width: 10, height: 3});
         root = rootWith("root", {}, [target]);
         settle();
-        expect(frame(down(1, 1), up(1, 1))).toEqual(["pointerEnter target", "click target"]);
-        expect(frame(down(1, 1), up(1, 1))).toEqual(["click target", "doubleClick target"]);
-        expect(frame(down(1, 1), up(1, 1))).toEqual(["click target"]);
+        expect(frame(down(1, 1), pointerAt("pointerUp", 1, 1))).toEqual(["pointerEnter target", "click target"]);
+        expect(frame(down(1, 1), pointerAt("pointerUp", 1, 1))).toEqual(["click target", "doubleClick target"]);
+        expect(frame(down(1, 1), pointerAt("pointerUp", 1, 1))).toEqual(["click target"]);
         world.step(PAST_DOUBLE_CLICK_MS);
-        expect(frame(down(1, 1), up(1, 1))).toEqual(["click target"]);
-        expect(frame(down(3, 1), up(3, 1))).toEqual(["click target"]);
-        expect(frame(down(3, 1, PointerButton.Right), up(3, 1, PointerButton.Right))).toEqual(["click target", "contextMenu target"]);
+        expect(frame(down(1, 1), pointerAt("pointerUp", 1, 1))).toEqual(["click target"]);
+        expect(frame(down(3, 1), pointerAt("pointerUp", 3, 1))).toEqual(["click target"]);
+        expect(frame(down(3, 1, PointerButton.Right), pointerAt("pointerUp", 3, 1, PointerButton.Right))).toEqual(["click target", "contextMenu target"]);
         expect(world.resources.get(UiEvents).clicked(target)).toBe(false);
         expect(world.resources.get(UiEvents).clicked(target, PointerButton.Right)).toBe(true);
     });
 
     test("a right-button click also asks its target for a context menu at the pointer in the root's units; other buttons and releases elsewhere do not", () => {
-        const icon = named("icon", [label("ic")]);
+        const icon = named("icon", [labelled("ic")]);
         const target = button("target", {x: 2, y: 1, width: 6, height: 2}, {click: true}, [icon]);
         const other = button("other", {x: 10, y: 1, width: 4, height: 2});
         root = rootWith("root", {scale: DOUBLE_SCALE}, [target, other]);
         settle();
-        expect(frame(down(7, 5, PointerButton.Right), up(7, 5, PointerButton.Right))).toEqual(["pointerEnter target", "click target", "contextMenu target"]);
+        expect(frame(down(7, 5, PointerButton.Right), pointerAt("pointerUp", 7, 5, PointerButton.Right))).toEqual(["pointerEnter target", "click target", "contextMenu target"]);
         const request = contextMenuOn(world.resources.get(UiEvents), target)!;
         expect([request.type, request.x, request.y, nameOf(request.origin)]).toEqual(["contextMenu", 3.5, 2.5, "icon"]);
-        expect(frame(down(7, 5, PointerButton.Middle), up(7, 5, PointerButton.Middle))).toEqual(["click target"]);
-        expect(frame(down(7, 5, PointerButton.Right), move(22, 5), up(22, 5, PointerButton.Right))).toEqual(["pointerLeave target", "pointerEnter other"]);
+        expect(frame(down(7, 5, PointerButton.Middle), pointerAt("pointerUp", 7, 5, PointerButton.Middle))).toEqual(["click target"]);
+        expect(frame(down(7, 5, PointerButton.Right), pointerAt("pointerMove", 22, 5), pointerAt("pointerUp", 22, 5, PointerButton.Right))).toEqual(["pointerLeave target", "pointerEnter other"]);
         expect([contextMenuOn(world.resources.get(UiEvents), target), contextMenuOn(world.resources.get(UiEvents), other)]).toEqual([undefined, undefined]);
     });
 
@@ -375,11 +337,11 @@ describe("UiPointerSystem", () => {
         root = rootWith("root", {}, [slider]);
         settle();
         expect(frame(down(1, 0))).toEqual(["pointerEnter slider", "press slider"]);
-        expect(frame(move(20, 5))).toEqual(["pointerLeave slider", "drag slider"]);
+        expect(frame(pointerAt("pointerMove", 20, 5))).toEqual(["pointerLeave slider", "drag slider"]);
         const drag = world.resources.get(UiEvents).of("drag")[0];
         expect([drag.dx, drag.dy, drag.x, drag.y, drag.origin]).toEqual([19, 5, 20, 5, 0]);
         expect(input.buttonHeld(PointerButton.Left)).toBe(false);
-        expect(frame(move(22, 6), up(22, 6))).toEqual(["drag slider", "release slider"]);
+        expect(frame(pointerAt("pointerMove", 22, 6), pointerAt("pointerUp", 22, 6))).toEqual(["drag slider", "release slider"]);
         expect(input.buttonReleased(PointerButton.Left)).toBe(false);
         expect(frame(down(22, 6))).toEqual([]);
         expect(input.buttonPressed(PointerButton.Left)).toBe(true);
@@ -390,15 +352,15 @@ describe("UiPointerSystem", () => {
         const card = button("card", {x: 0, y: 0, width: 20, height: 6}, {click: true, wheel: true}, [off]);
         root = rootWith("root", {}, [card]);
         settle();
-        expect(frame(down(3, 2), up(3, 2))).toEqual(["pointerEnter card"]);
+        expect(frame(down(3, 2), pointerAt("pointerUp", 3, 2))).toEqual(["pointerEnter card"]);
         expect(stateOf(off)).toEqual({hovered: true, pressed: false, disabled: true});
         expect(frame(wheel(3, 2, NOTCH))).toEqual(["wheel card"]);
         expect(input.pointerClaimed).toBe(true);
-        component(entityManager, off, UiInteractable).disabled = false;
+        componentOf(entityManager, off, UiInteractable).disabled = false;
         expect(frame()).toEqual(["pointerEnter off"]);
-        expect(frame(down(3, 2), up(3, 2))).toEqual(["click off"]);
+        expect(frame(down(3, 2), pointerAt("pointerUp", 3, 2))).toEqual(["click off"]);
         expect(stateOf(off).disabled).toBe(false);
-        component(entityManager, off, UiInteractable).disabled = true;
+        componentOf(entityManager, off, UiInteractable).disabled = true;
         expect(frame()).toEqual(["pointerLeave off"]);
         expect(stateOf(off).disabled).toBe(true);
     });
@@ -409,9 +371,9 @@ describe("UiPointerSystem", () => {
         settle();
         frame(down(1, 0));
         entityManager.destroyEntity(slider);
-        expect(frame(move(10, 3))).toEqual([]);
+        expect(frame(pointerAt("pointerMove", 10, 3))).toEqual([]);
         expect([input.pointerClaimed, input.buttonHeld(PointerButton.Left)]).toEqual([true, false]);
-        expect(frame(up(12, 3))).toEqual([]);
+        expect(frame(pointerAt("pointerUp", 12, 3))).toEqual([]);
         expect([input.pointerClaimed, input.buttonReleased(PointerButton.Left)]).toEqual([true, false]);
         expect(frame(down(12, 3))).toEqual([]);
         expect(input.pointerClaimed).toBe(false);
@@ -423,13 +385,13 @@ describe("UiPointerSystem", () => {
         settle();
         frame(down(1, 1));
         expect(frame({type: "focus", focused: false})).toEqual(["release target"]);
-        expect(frame(down(1, 1), up(1, 1))).toEqual(["press target", "release target", "click target"]);
+        expect(frame(down(1, 1), pointerAt("pointerUp", 1, 1))).toEqual(["press target", "release target", "click target"]);
     });
 
     test("the wheel goes to the nearest scroll region, and the game sees none of it", () => {
-        const item = named("item", [label("item")]);
+        const item = named("item", [labelled("item")]);
         const list = named("list", [new UiScroll(), ...placed({x: 0, y: 0, width: 10, height: 4})]);
-        attach(entityManager, list, [item]);
+        attachChildren(entityManager, list, [item]);
         root = rootWith("root", {}, [list]);
         settle();
         expect(frame(wheel(1, 0, -NOTCH))).toEqual(["wheel list"]);
@@ -444,10 +406,10 @@ describe("UiPointerSystem", () => {
         const target = button("target", {x: 2, y: 1, width: 4, height: 2}, {click: true, drag: true});
         root = rootWith("root", {scale: DOUBLE_SCALE}, [target]);
         settle();
-        expect(frame(down(3.9, 3), up(3.9, 3))).toEqual([]);
+        expect(frame(down(3.9, 3), pointerAt("pointerUp", 3.9, 3))).toEqual([]);
         expect(frame(down(5, 3))).toEqual(["pointerEnter target", "press target"]);
         expect([uiEvents()[1].x, uiEvents()[1].y]).toEqual([2.5, 1.5]);
-        frame(move(9, 4));
+        frame(pointerAt("pointerMove", 9, 4));
         const drag = world.resources.get(UiEvents).of("drag")[0];
         expect([drag.dx, drag.dy, drag.x, drag.y]).toEqual([2, 0.5, 4.5, 2]);
     });
@@ -455,13 +417,13 @@ describe("UiPointerSystem", () => {
     test("a scaled subtree is hit where it is drawn, and its events are in the subtree's own units", () => {
         const target = button("target", {x: 4, y: 2, width: 4, height: 2}, {click: true, drag: true});
         const panel = named("panel", [...placed({x: 0, y: 0, width: 20, height: 10}), Object.assign(new UiScale(), {scale: HALF_SCALE})]);
-        attach(entityManager, panel, [target]);
+        attachChildren(entityManager, panel, [target]);
         root = rootWith("root", {}, [panel]);
         settle();
-        expect(frame(down(1.5, 1), up(1.5, 1))).toEqual([]);
+        expect(frame(down(1.5, 1), pointerAt("pointerUp", 1.5, 1))).toEqual([]);
         expect(frame(down(3, 1.5))).toEqual(["pointerEnter target", "press target"]);
         expect([uiEvents()[1].x, uiEvents()[1].y]).toEqual([6, 3]);
-        frame(move(4, 2));
+        frame(pointerAt("pointerMove", 4, 2));
         const drag = world.resources.get(UiEvents).of("drag")[0];
         expect([drag.dx, drag.dy, drag.x, drag.y]).toEqual([2, 1, 8, 4]);
     });
@@ -470,21 +432,21 @@ describe("UiPointerSystem", () => {
         const target = button("target", {x: 0, y: 0, width: 10, height: 3});
         root = rootWith("root", {}, [target]);
         settle();
-        frame(move(1, 1));
+        frame(pointerAt("pointerMove", 1, 1));
         const states = new EntityQuery(world, [UiState]);
         const mark = world.changeStamps.advance();
-        frame(move(2, 1));
+        frame(pointerAt("pointerMove", 2, 1));
         world.step();
         expect(states.stream({read: {state: UiState}}, {filterLastUpdated: mark}).hasAny()).toBe(false);
-        frame(move(FAR_FROM_UI, 1));
+        frame(pointerAt("pointerMove", FAR_FROM_UI, 1));
         expect(states.stream({read: {state: UiState}}, {filterLastUpdated: mark}).hasAny()).toBe(true);
     });
 
     test("a node that appears under a still pointer is entered without the pointer moving", () => {
         root = rootWith("root", {}, []);
         settle();
-        expect(frame(move(1, 1))).toEqual([]);
-        attach(entityManager, root, [button("late", {x: 0, y: 0, width: 5, height: 3})]);
+        expect(frame(pointerAt("pointerMove", 1, 1))).toEqual([]);
+        attachChildren(entityManager, root, [button("late", {x: 0, y: 0, width: 5, height: 3})]);
         settle();
         expect(frame()).toEqual(["pointerEnter late"]);
     });
@@ -494,11 +456,11 @@ describe("UiPointerSystem", () => {
         const card = button("card", {x: 10, y: 0, width: 4, height: 1});
         root = rootWith("root", {}, [slider, card]);
         settle();
-        const sliderRect = component(entityManager, slider, UiRect), cardRect = component(entityManager, card, UiRect);
+        const sliderRect = componentOf(entityManager, slider, UiRect), cardRect = componentOf(entityManager, card, UiRect);
         const cardX = cardRect.x + 1, cardY = cardRect.y;
         frame(down(sliderRect.x + 1, sliderRect.y));
-        expect(frame(move(cardX, cardY))).toEqual(["pointerLeave slider", "pointerEnter card", "drag slider"]);
-        component(entityManager, card, UiOffset).x += CARD_SHIFT;
+        expect(frame(pointerAt("pointerMove", cardX, cardY))).toEqual(["pointerLeave slider", "pointerEnter card", "drag slider"]);
+        componentOf(entityManager, card, UiOffset).x += CARD_SHIFT;
         settle();
         expect(frame()).toEqual(["pointerLeave card", "drag slider"]);
         const drag = world.resources.get(UiEvents).of("drag")[0];
@@ -509,11 +471,11 @@ describe("UiPointerSystem", () => {
     test("within lists the events aimed at a node or its subtree", () => {
         const a = button("a", {x: 0, y: 0, width: 5, height: 3});
         const panel = named("panel", [new UiLayout()]);
-        attach(entityManager, panel, [a]);
+        attachChildren(entityManager, panel, [a]);
         const b = button("b", {x: 6, y: 0, width: 5, height: 3});
         root = rootWith("root", {}, [panel, b]);
         settle();
-        frame(down(1, 1), up(1, 1));
+        frame(down(1, 1), pointerAt("pointerUp", 1, 1));
         const events = world.resources.get(UiEvents);
         expect(events.within(panel).map(event => `${event.type} ${nameOf(event.target)}`)).toEqual(["pointerEnter a", "click a"]);
         expect(events.within(b)).toEqual([]);
@@ -527,24 +489,17 @@ describe("UiPointerSystem and the Input claim", () => {
     let input: Input;
 
     function frame(...events: InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiPointerSystem);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld([UiPointerSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
     });
 
     function rootOf(blocksGameInput: boolean, children: readonly Entity[]): Entity {
         const entity = entityManager.createEntity("root", [...rootSettingComponents({blocksGameInput}), new UiLayout()]);
-        attach(entityManager, entity, children);
+        attachChildren(entityManager, entity, children);
         return entity;
     }
 
@@ -557,7 +512,7 @@ describe("UiPointerSystem and the Input claim", () => {
         expect([input.pointerClaimed, input.buttonPressed(PointerButton.Left), input.buttonHeld(PointerButton.Left)]).toEqual([true, false, false]);
         expect([input.actionPressed(fire), input.actionHeld(fire), input.actionPressed(aim), input.actionHeld(aim)]).toEqual([true, true, false, false]);
         expect(input.events.map(event => event.type)).toEqual(["pointerDown", "keyDown"]);
-        frame(up(1, 1));
+        frame(pointerAt("pointerUp", 1, 1));
         expect([input.buttonReleased(PointerButton.Left), input.actionReleased(aim), input.actionHeld(fire)]).toEqual([false, false, true]);
     });
 
@@ -566,9 +521,9 @@ describe("UiPointerSystem and the Input claim", () => {
         world.step();
         frame(down(FAR_FROM_UI, 1));
         expect([input.pointerClaimed, input.buttonPressed(PointerButton.Left)]).toEqual([false, true]);
-        frame(move(1, 1));
+        frame(pointerAt("pointerMove", 1, 1));
         expect([input.pointerClaimed, input.buttonHeld(PointerButton.Left)]).toEqual([false, true]);
-        frame(up(1, 1));
+        frame(pointerAt("pointerUp", 1, 1));
         expect([input.pointerClaimed, input.buttonReleased(PointerButton.Left)]).toEqual([false, true]);
         expect(world.resources.get(UiEvents).of("click")).toEqual([]);
         frame();
@@ -579,21 +534,21 @@ describe("UiPointerSystem and the Input claim", () => {
         const panel = (): Entity => entityManager.createEntity("panel", [...placed({x: 0, y: 0, width: 5, height: 3}), filled()]);
         rootOf(true, [panel()]);
         world.step();
-        frame(down(1, 1), up(1, 1));
+        frame(down(1, 1), pointerAt("pointerUp", 1, 1));
         expect(input.pointerClaimed).toBe(true);
-        frame(down(FAR_FROM_UI, 1), up(FAR_FROM_UI, 1));
+        frame(down(FAR_FROM_UI, 1), pointerAt("pointerUp", FAR_FROM_UI, 1));
         expect([input.pointerClaimed, input.buttonPressed(PointerButton.Left)]).toEqual([false, true]);
     });
 
     test("UiBlocksGameInput on a non-UI ancestor blocks game input over the roots under it, and removing it lets presses through", () => {
         const blocker = entityManager.createEntity("blocker", [new UiBlocksGameInput()]);
-        attach(entityManager, blocker, [rootOf(false, [entityManager.createEntity("panel", [...placed({x: 0, y: 0, width: 5, height: 3}), filled()])])]);
+        attachChildren(entityManager, blocker, [rootOf(false, [entityManager.createEntity("panel", [...placed({x: 0, y: 0, width: 5, height: 3}), filled()])])]);
         world.step();
-        frame(down(1, 1), up(1, 1));
+        frame(down(1, 1), pointerAt("pointerUp", 1, 1));
         expect(input.pointerClaimed).toBe(true);
         entityManager.removeComponent(blocker, UiBlocksGameInput);
         world.step();
-        frame(down(1, 1), up(1, 1));
+        frame(down(1, 1), pointerAt("pointerUp", 1, 1));
         expect([input.pointerClaimed, input.buttonPressed(PointerButton.Left)]).toEqual([false, true]);
     });
 
@@ -621,9 +576,9 @@ describe("UiPointerSystem and the Input claim", () => {
         const panel = entityManager.createEntity("panel", [...placed({x: 0, y: 0, width: 5, height: 3}), filled()]);
         rootOf(false, [panel]);
         world.step();
-        frame(down(1, 1), up(1, 1));
+        frame(down(1, 1), pointerAt("pointerUp", 1, 1));
         expect([input.pointerClaimed, input.buttonPressed(PointerButton.Left)]).toEqual([false, true]);
-        expect(component(entityManager, panel, UiState).hovered).toBe(true);
+        expect(componentOf(entityManager, panel, UiState).hovered).toBe(true);
     });
 });
 
@@ -634,8 +589,7 @@ describe("UiPointerSystem pointer shapes", () => {
     let host: MemoryUiHost;
 
     function frame(...events: InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
     }
 
     function textField(placement: Placement, extra: readonly Component[] = []): Entity {
@@ -643,48 +597,42 @@ describe("UiPointerSystem pointer shapes", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiPointerSystem);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld([UiPointerSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
         host = new MemoryUiHost();
         world.resources.insert(new UiHost(host));
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
         const button = entityManager.createEntity("button", [...placed({x: 0, y: 0, width: 5, height: 2}), filled(), interactable({click: true})]);
         const off = entityManager.createEntity("off", [...placed({x: 6, y: 0, width: 5, height: 2}), filled(), interactable({click: true, disabled: true})]);
         const offField = textField({x: 12, y: 3, width: 6, height: 1}, [interactable({disabled: true})]);
         const root = entityManager.createEntity("root", [new UiLayout()]);
-        attach(entityManager, root, [button, off, textField({x: 12, y: 0, width: 6, height: 1}), offField]);
+        attachChildren(entityManager, root, [button, off, textField({x: 12, y: 0, width: 6, height: 1}), offField]);
         world.step();
     });
 
     test("the shape is text over an enabled field, pointer over an enabled clickable, default elsewhere, and is sent only when it changes", () => {
-        frame(move(1, 1));
-        frame(move(2, 1));
-        frame(move(7, 1));
-        frame(move(13, 0));
-        frame(move(14, 0));
-        frame(move(13, 3));
-        frame(move(FAR_FROM_UI, 10));
-        frame(move(1, 0));
+        frame(pointerAt("pointerMove", 1, 1));
+        frame(pointerAt("pointerMove", 2, 1));
+        frame(pointerAt("pointerMove", 7, 1));
+        frame(pointerAt("pointerMove", 13, 0));
+        frame(pointerAt("pointerMove", 14, 0));
+        frame(pointerAt("pointerMove", 13, 3));
+        frame(pointerAt("pointerMove", FAR_FROM_UI, 10));
+        frame(pointerAt("pointerMove", 1, 0));
         expect(host.pointerShapes).toEqual(["pointer", "default", "text", "default", "pointer"]);
     });
 
     test("a drag that starts in a field keeps the text shape until the button is released", () => {
-        frame(move(13, 0));
+        frame(pointerAt("pointerMove", 13, 0));
         frame(down(13, 0));
-        frame(move(FAR_FROM_UI, 10));
-        frame(move(2, 1));
+        frame(pointerAt("pointerMove", FAR_FROM_UI, 10));
+        frame(pointerAt("pointerMove", 2, 1));
         expect(host.pointerShapes).toEqual(["text"]);
-        frame(up(2, 1));
+        frame(pointerAt("pointerUp", 2, 1));
         expect(host.pointerShapes).toEqual(["text", "pointer"]);
     });
 
     test("disabling the pointer system restores the default shape", () => {
-        frame(move(1, 1));
+        frame(pointerAt("pointerMove", 1, 1));
         world.getOrCreateSystem(UiPointerSystem).enabled = false;
         expect(host.pointerShapes).toEqual(["pointer", "default"]);
     });

@@ -3,8 +3,6 @@ import {App, commandBufferOf, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
 import {Input, InputDevice, Key, keyForCharacter, NO_MODIFIERS} from "../../../src/engine/input";
 import type {Modifiers} from "../../../src/engine/input";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../../src/engine/saveData";
 import type {SaveDataStore, SaveDataTexts} from "../../../src/engine/saveData";
@@ -25,6 +23,7 @@ import {settingOf} from "../../../demo/swarm/scripts/ui/settings/settingRows";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/config";
 import type {TipConfig} from "../../../demo/swarm/generated/config";
 import {fullLogoRow} from "../../support/swarm/screens";
+import {ConsoleOutput, expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {offerAugments} from "../../../demo/swarm/scripts/augments/augmentOffers";
 import {hintValuesFor} from "../../../demo/swarm/scripts/input/controlHints";
 import {SWARM_CONFIG_FILE} from "../../../demo/swarm/scripts/session";
@@ -117,27 +116,7 @@ const SAVED_MASTER_VOLUME = 0.5;
 const SHOW_FPS_FIELD = "showFps";
 const ENEMIES_TEXT = "ENEMIES ";
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const warnings: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-recorder.warn = (...data: unknown[]) => warnings.push(data.map(String).join(" "));
-recorder.log = () => undefined;
-consoleOverride.removeConsoleEventListener(originalConsole);
-consoleOverride.addConsoleEventListener(recorder);
+const {warnings} = recordConsole({output: ConsoleOutput.Hidden});
 
 class ProgressRun {
     public readonly input: Input;
@@ -788,15 +767,7 @@ async function main(): Promise<void> {
     await checkFpsToggle();
     await checkSmallTerminal();
     await checkSmallTerminalHud();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    consoleOverride.addConsoleEventListener(originalConsole);
-    if (failures > 0) {
-        console.error(`${failures} swarm progress integration failures`);
-        process.exit(1);
-    }
-    log("swarm progress integration test OK");
-    process.exit(0);
+    finishTest("swarm progress integration test");
 }
 
 void main();

@@ -1,7 +1,5 @@
 import {App} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {HostCommands} from "../../../src/engine/hostCommands";
 import {GamepadButton, Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
 import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCommandPlayer";
@@ -15,6 +13,7 @@ import {centerOf, menuButtonOf, movePointer, pressPointer, releasePointer} from 
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {TerminalScreen} from "../../support/terminalScreen";
+import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 
 const TERMINAL_SIZE = {columns: 80, rows: 24};
 const UNKNOWN_FRAMES = 10;
@@ -53,23 +52,7 @@ type ComparedMenu = typeof ComparedMenu[keyof typeof ComparedMenu];
 
 type HostKind = typeof HostKind[keyof typeof HostKind];
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole();
 
 interface Game {
     readonly world: DebugWorld;
@@ -244,14 +227,7 @@ async function main(): Promise<void> {
     await checkBrowserPause();
     await checkQuittingHost(HostKind.Desktop);
     await checkQuittingHost(HostKind.Terminal);
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks web quitting integration failures`);
-        process.exit(1);
-    }
-    log("tanks web quitting integration test OK");
-    process.exit(0);
+    finishTest("tanks web quitting integration test");
 }
 
 void main();

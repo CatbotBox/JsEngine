@@ -6,10 +6,11 @@ import {INPUT_MAP_RESOURCE_NAME} from "../../engine/input/inputMap";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {closeMatchHint} from "../projectData/closeMatchHint";
 import type {BlueprintCatalogField, BlueprintCatalogFunction} from "./blueprintCatalog";
-import type {CustomEvent} from "./blueprintCustomEvents";
-import {resolveEntityFilter} from "./blueprintEntityFilters";
-import {InteropSetup, settingPath} from "./blueprintInteropSetup";
-import {identifierFrom, upperFirst} from "./blueprintNames";
+import {eventNameOf, eventParametersOf} from "./blueprintCustomEvents";
+import type {CustomEvent, NameProblem} from "./blueprintCustomEvents";
+import {componentTypeNamed, resolveEntityFilter} from "./blueprintEntityFilters";
+import {raiseMethodName} from "./blueprintInteropNames";
+import {identifierFrom, settingPath, upperFirst} from "./blueprintNames";
 import type {
     BlueprintFieldOwner,
     BlueprintFieldReference,
@@ -27,10 +28,13 @@ import type {BlueprintBody} from "./blueprintGraphBodies";
 import type {BlueprintScope, ScopeType} from "./blueprintScope";
 
 const FIELD_SEPARATOR = ".";
+const EVENT_SEPARATOR = ".";
+const CALLABLE_TYPES = "number, boolean, string, Entity and ReadonlyVec<2> or <3> values";
 const ADDABLE_TYPES: readonly BlueprintValueType[] = ["number", "integer", "vec2", "vec3"];
 const ADDING_USES: readonly FieldUse[] = ["add", "entityAdd"];
 const OWN_ROW_WRITES: readonly FieldUse[] = ["write", "add"];
 const HANDLED_TYPES = `number, integer, boolean, string, vec2, vec3 and entity fields, and ${BLUEPRINT_ASSET_TYPES.join(", ")} assets`;
+const NO_EVENTS: ReadonlyMap<string, CustomEvent> = new Map<string, CustomEvent>();
 const NO_FIELDS: ReadonlyMap<string, BlueprintCatalogField> = new Map<string, BlueprintCatalogField>();
 
 function missingSetting(kind: string, setting: string): never {
@@ -54,7 +58,7 @@ export class NodeSettingsResolver implements NodeSetup {
     private readonly customEvents = new Map<string, CustomEvent>();
     private readonly raisedEvents = new Map<string, RaisedEvent>();
     private readonly entityFilters = new Map<string, EntityFilter>();
-    private readonly interop: InteropSetup;
+    private readonly problem: NameProblem = (subject, message) => this.problems.node(this.node.id, subject, message);
 
     public readonly settings: NodeSettings = {
         field: setting => this.fields.get(setting) ?? missingSetting("field", setting),
@@ -71,38 +75,73 @@ export class NodeSettingsResolver implements NodeSetup {
         entityFilter: withSetting => this.entityFilters.get(withSetting) ?? missingSetting("entity filter", withSetting),
     };
 
-    public constructor(private readonly node: BlueprintNode, private readonly scope: BlueprintScope, private readonly problems: BlueprintProblems, body: BlueprintBody) {
-        this.interop = new InteropSetup(node, scope, body, (subject, message) => this.problem(subject, message));
+    public constructor(private readonly node: BlueprintNode, private readonly scope: BlueprintScope, private readonly problems: BlueprintProblems, private readonly body: BlueprintBody) {
     }
 
     public projectFunction(setting: string): BlueprintCatalogFunction | undefined {
-        return remembered(this.projectFunctions, setting, this.interop.projectFunction(setting));
+        const key = this.nameIn(setting, "an exported project function as \"file#name\"");
+        if (key === undefined) return undefined;
+        const functions = this.scope.catalog.functions, found = functions.get(key);
+        if (found === undefined) this.problem(key, `${key} names no exported project function that takes and gives only ${CALLABLE_TYPES}${closeMatchHint(key, functions.keys())}`);
+        return remembered(this.projectFunctions, setting, found);
     }
 
     public graphFunction(setting: string): BlueprintFunction | undefined {
-        return remembered(this.graphFunctions, setting, this.interop.graphFunction(setting));
+        const name = this.nameIn(setting, "one of the graph's functions");
+        if (name === undefined) return undefined;
+        const functions = this.scope.functions, found = functions.get(name);
+        if (found === undefined) this.problem(name, `no graph function is named ${name}${closeMatchHint(name, functions.keys())}`);
+        return remembered(this.graphFunctions, setting, found);
     }
 
     public functionInputs(): readonly BlueprintParameter[] | undefined {
-        return this.interop.functionParameters("inputs");
+        return this.functionParameters("inputs");
     }
 
     public functionOutputs(): readonly BlueprintParameter[] | undefined {
-        return this.interop.functionParameters("outputs");
+        return this.functionParameters("outputs");
+    }
+
+    private functionParameters(direction: "inputs" | "outputs"): readonly BlueprintParameter[] | undefined {
+        if (this.body.kind === "function") return this.body.graphFunction[direction];
+        this.problem(this.node.type, `${this.node.type} belongs in one of the graph's functions`);
+        return undefined;
     }
 
     public customEvent(setting: string, parametersSetting: string): CustomEvent | undefined {
-        return remembered(this.customEvents, setting, this.interop.customEvent(setting, parametersSetting));
+        const name = eventNameOf(this.node.values[setting], settingPath(setting), this.problem);
+        if (name === undefined) return undefined;
+        const declarer = this.scope.customEventDeclarers.get(raiseMethodName(name));
+        if (declarer !== this.node.id) {
+            this.problem(name, `${declarer} already declares an event raised by ${raiseMethodName(name)}; give this one another name`);
+            return undefined;
+        }
+        const parameters = eventParametersOf(this.node.values[parametersSetting], settingPath(parametersSetting), this.scope.moduleNames, this.problem);
+        return remembered(this.customEvents, setting, parameters && {name, parameters});
     }
 
     public raisedEvent(setting: string): RaisedEvent | undefined {
-        return remembered(this.raisedEvents, setting, this.interop.raisedEvent(setting));
+        const text = this.node.values[setting];
+        const [componentName = "", ...rest] = typeof text === "string" ? text.split(EVENT_SEPARATOR) : [];
+        const eventName = rest.join(EVENT_SEPARATOR);
+        if (typeof text !== "string" || componentName === "" || eventName === "") {
+            this.problem(settingPath(setting), `names a custom event as "Component.event", got ${describeJson(text)}`);
+            return undefined;
+        }
+        const type = this.scope.type(componentName);
+        if (type === undefined || type.owner.role !== "component") {
+            this.problem(text, `no component is named ${componentName}${closeMatchHint(componentName, this.scope.componentNames())}`);
+            return undefined;
+        }
+        const events = type.kind === "own" ? this.scope.customEvents : type.type.events ?? NO_EVENTS;
+        const event = events.get(eventName);
+        if (event === undefined) this.problem(text, `${componentName} has no custom event ${eventName}${closeMatchHint(eventName, events.keys())}`);
+        return remembered(this.raisedEvents, setting, event && {owner: type.owner, event});
     }
 
     public entityFilter(withSetting: string, withoutSetting: string, includeDisabledSetting: string): EntityFilter | undefined {
         const settings = {withSetting, withoutSetting, includeDisabledSetting};
-        const filter = resolveEntityFilter(this.node.values, this.node.type, settings, this.scope, (subject, message) => this.problem(subject, message));
-        return remembered(this.entityFilters, withSetting, filter);
+        return remembered(this.entityFilters, withSetting, resolveEntityFilter(this.node.values, this.node.type, settings, this.scope, this.problem));
     }
 
     public field(setting: string, use: FieldUse): BlueprintFieldReference | undefined {
@@ -133,11 +172,8 @@ export class NodeSettingsResolver implements NodeSetup {
     }
 
     public variable(setting: string): BlueprintFieldReference | undefined {
-        const name = this.node.values[setting];
-        if (typeof name !== "string" || name.length === 0) {
-            this.problem(settingPath(setting), `names one of the graph's variables, got ${describeJson(name)}`);
-            return undefined;
-        }
+        const name = this.nameIn(setting, "one of the graph's variables");
+        if (name === undefined) return undefined;
         const field = this.scope.variables.get(name);
         if (field === undefined) {
             this.problem(name, `no variable is named ${name}${closeMatchHint(name, this.scope.variables.keys())}`);
@@ -147,10 +183,7 @@ export class NodeSettingsResolver implements NodeSetup {
     }
 
     public component(setting: string): BlueprintFieldOwner | undefined {
-        const type = this.componentType(setting);
-        if (type === undefined) return undefined;
-        this.components.set(setting, type.owner);
-        return type.owner;
+        return remembered(this.components, setting, this.componentType(setting)?.owner);
     }
 
     public createdComponent(setting: string): CreatedComponent | undefined {
@@ -177,30 +210,14 @@ export class NodeSettingsResolver implements NodeSetup {
     }
 
     private componentType(setting: string): ScopeType | undefined {
-        const name = this.node.values[setting];
-        if (typeof name !== "string" || name.length === 0) {
-            this.problem(settingPath(setting), `names a component, got ${describeJson(name)}`);
-            return undefined;
-        }
-        const type = this.scope.type(name);
-        if (type === undefined) {
-            this.problem(name, `no component is named ${name}${closeMatchHint(name, this.scope.componentNames())}`);
-            return undefined;
-        }
-        if (type.owner.role !== "component") {
-            this.problem(name, `${name} is a resource; ${this.node.type} works on components`);
-            return undefined;
-        }
-        return type;
+        const name = this.nameIn(setting, "a component");
+        return name === undefined ? undefined : componentTypeNamed(name, `${this.node.type} works on components`, this.scope, this.problem);
     }
 
     public action(setting: string): string | undefined {
-        const name = this.node.values[setting];
+        const name = this.nameIn(setting, "an input action");
+        if (name === undefined) return undefined;
         const actions = this.scope.catalog.inputActions;
-        if (typeof name !== "string" || name.length === 0) {
-            this.problem(settingPath(setting), `names an input action, got ${describeJson(name)}`);
-            return undefined;
-        }
         if (actions.size === 0) {
             this.problem(name, `the project has no input actions; bind an ${INPUT_MAP_RESOURCE_NAME} asset under "resources" in ${PROJECT_MANIFEST_FILE} and name the action there`);
             return undefined;
@@ -214,12 +231,9 @@ export class NodeSettingsResolver implements NodeSetup {
     }
 
     public scene(setting: string): string | undefined {
-        const path = this.node.values[setting];
+        const path = this.nameIn(setting, "a scene file");
+        if (path === undefined) return undefined;
         const scenes = this.scope.catalog.scenes;
-        if (typeof path !== "string" || path.length === 0) {
-            this.problem(settingPath(setting), `names a scene file, got ${describeJson(path)}`);
-            return undefined;
-        }
         if (!scenes.has(path)) {
             this.problem(settingPath(setting), `no scene file is named ${path}${closeMatchHint(path, scenes)}`);
             return undefined;
@@ -268,7 +282,10 @@ export class NodeSettingsResolver implements NodeSetup {
         return reference;
     }
 
-    private problem(subject: string, message: string): void {
-        this.problems.node(this.node.id, subject, message);
+    private nameIn(setting: string, what: string): string | undefined {
+        const name = this.node.values[setting];
+        if (typeof name === "string" && name.length > 0) return name;
+        this.problem(settingPath(setting), `names ${what}, got ${describeJson(name)}`);
+        return undefined;
     }
 }

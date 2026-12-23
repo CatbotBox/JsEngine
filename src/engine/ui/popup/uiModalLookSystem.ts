@@ -6,7 +6,8 @@ import {UiBox} from "../node/uiBox";
 import {UI_HIT_TEST_MODES, UiHitTest} from "../input/uiHitTest";
 import {UiLayout} from "../node/uiLayout";
 import {UiModal} from "./uiModal";
-import {modalThemeOf, UiModalThemeWatch} from "./uiModalTheme";
+import {builtInUiModalTheme, modalThemeOf} from "./uiModalTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import type {UiModalTheme} from "./uiModalTheme";
 import {UI_POPUP_SORT_ORDER} from "./uiPopup";
 import {UiSortOrder} from "../node/uiSortOrder";
@@ -70,7 +71,7 @@ function applyDialogLayout(modal: Readonly<UiModal>, style: Readonly<UiModalThem
 
 export class UiModalLookSystem extends System {
     private readonly _modals = this.createEntityQuery([UiModal, UiBox, UiLayout, UiSortOrder, UiHitTest]);
-    private readonly _themeWatch = new UiModalThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiModalTheme());
 
     override systemGroup() {
         return RenderingSystemGroup;
@@ -90,8 +91,7 @@ export class UiModalLookSystem extends System {
 
     onUpdate() {
         const style = modalThemeOf(this.world);
-        const themeChanged = this._themeWatch.differs(style);
-        if (themeChanged) this._themeWatch.record(style);
+        const themeChanged = this._themeWatch.changed(style);
         const filter = themeChanged
             ? {includeDisabled: INCLUDE_DISABLED}
             : {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: this.lastUpdateStamp, filterBlackList: DERIVED_COMPONENTS, structuralFilter: "additions" as const};

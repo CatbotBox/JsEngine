@@ -9,6 +9,7 @@ import type {PreloadedFileSource} from "./preloadedFileSource";
 import {projectFilePreload} from "./projectFilePreload";
 import {WebProjectAssetFiles} from "./webProjectAssets";
 import type {PageConnection} from "./worldWorkerPlatform";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface WorkerProject {
     readonly directory: string;
@@ -25,10 +26,6 @@ export interface DataAssetReloadLog {
 }
 
 export const FRAMES_SHOWN_BEFORE_READY = 10;
-
-function errorText(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 export async function reloadProjectDataAssets(world: World, files: RefetchableFiles, directory: string, paths: readonly string[], log: DataAssetReloadLog = console): Promise<void> {
     const fetchedPaths = paths.map(path => joinPath(directory, path)).filter(path => files.exists(path));

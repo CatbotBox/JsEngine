@@ -8,6 +8,7 @@ import {contentTypeOf, distFileFor, ISOLATION_HEADERS} from "../../hosts/desktop
 import {PROJECT_API_PREFIX} from "../project/projectServerApi";
 import {joinOverWebSocket, refuseUpgradeWith} from "./collabSessionSockets";
 import type {ProjectShare} from "./projectShare";
+import {errorText} from "../../engine/debugging/errorText";
 
 export type SiteResponder = (request: Request) => Promise<Response>;
 
@@ -47,10 +48,6 @@ const NEVER_ABORTED = new AbortController().signal;
 interface ListenerOrigin {
     readonly scheme: string;
     readonly fallbackHost: string;
-}
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 function headersOf(incoming: IncomingHttpHeaders): Headers {
@@ -126,7 +123,7 @@ export function listenForSharedEditors(options: ShareListenerOptions): Promise<S
         try {
             request = await requestOf(incoming, abort.signal, origin);
         } catch (error) {
-            await writeResponse(plainResponse(HTTP_BAD_REQUEST, describeError(error)), outgoing, abort.signal);
+            await writeResponse(plainResponse(HTTP_BAD_REQUEST, errorText(error)), outgoing, abort.signal);
             return;
         }
         let response: Response;
@@ -134,7 +131,7 @@ export function listenForSharedEditors(options: ShareListenerOptions): Promise<S
             const clientAddress = incoming.socket.remoteAddress ?? UNKNOWN_ADDRESS;
             response = new URL(request.url).pathname.startsWith(PROJECT_API_PREFIX) ? await options.share.handle(request, clientAddress) : await options.respondToSite(request);
         } catch (error) {
-            response = plainResponse(HTTP_INTERNAL_ERROR, describeError(error));
+            response = plainResponse(HTTP_INTERNAL_ERROR, errorText(error));
         }
         await writeResponse(response, outgoing, abort.signal).catch(() => outgoing.destroy());
     };
@@ -148,7 +145,7 @@ export function listenForSharedEditors(options: ShareListenerOptions): Promise<S
             if (join instanceof Response) await refuseUpgradeWith(socket, join);
             else joinOverWebSocket(incoming.headers, socket, head, join);
         } catch (error) {
-            await refuseUpgradeWith(socket, plainResponse(HTTP_BAD_REQUEST, describeError(error))).catch(() => socket.destroy());
+            await refuseUpgradeWith(socket, plainResponse(HTTP_BAD_REQUEST, errorText(error))).catch(() => socket.destroy());
         }
     };
     const server = serverFor(options.tlsOrNone, (incoming, outgoing) => void respond(incoming, outgoing));

@@ -23,6 +23,7 @@ import {ProjectWorkerSession} from "./projectWorkerSession";
 import type {EditorViewports, SessionVisibility} from "./projectWorkerSession";
 import type {EditorViewport, SceneViewport} from "./editorViewport";
 import type {UiViewport} from "./uiViewport";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface WorkerBuild {
     readonly workerUrl: string;
@@ -62,10 +63,6 @@ const NO_CLIENT_SLOTS: readonly ClientViewSlot[] = [];
 const GAME_VIEW_SHOWN = true;
 
 function nothingToStop(): void {
-}
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 interface SceneSlotState {
@@ -367,7 +364,7 @@ export class ProjectRunner {
             if (next !== undefined && this.current !== next) next.dispose();
             if (viewports !== this.viewports) disposeViewports(viewports);
             const failure = switching ? `Switching to ${gameTargetLabelText(build.gameTarget)} failed` : RELOAD_FAILED_SUMMARY;
-            this.notice("error", `${failure}, the previous game code keeps running: ${describeError(error)}`, errorFramesOf(error));
+            this.notice("error", `${failure}, the previous game code keeps running: ${errorText(error)}`, errorFramesOf(error));
         } finally {
             this.reloading = false;
             void this.networkPlay.resume();

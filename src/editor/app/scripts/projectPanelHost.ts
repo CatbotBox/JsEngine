@@ -1,9 +1,6 @@
-import {System} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {ProjectPanel} from "../../model/projectPanel";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppProjectItems} from "./projectComponents";
 import {EditorAppProjectPanel} from "./projectPanelResource";
 
@@ -11,17 +8,9 @@ const REBUILDS_ON_CODE_CHANGE = true;
 const NO_ROOT_FOLDER = undefined;
 const NO_ROOT_LABEL = "";
 
-export class EditorAppProjectPanelSystem extends System {
+export class EditorAppProjectPanelSystem extends EditorAppSystem {
     private readonly _grids = this.createEntityQuery([EditorAppProjectItems]);
     private _unsubscribes: (() => void)[] = [];
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._grids);

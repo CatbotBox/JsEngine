@@ -7,7 +7,7 @@ import {untrackedComponentOf} from "../../scene/sceneHierarchy";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
 import {UiOffset} from "../node/uiOffset";
 import {UI_POPUP_PLACEMENTS, UI_POPUP_SORT_ORDER, UiPopup} from "./uiPopup";
-import {isClippedAway, placePopup, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
+import {boxPopupAnchor, isClippedAway, movePopupTo, placePopup, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
 import {UiRect} from "../node/uiRect";
 import {UiSize} from "../node/uiSize";
 import {UiSortOrder} from "../node/uiSortOrder";
@@ -15,8 +15,6 @@ import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiSplitLayoutGroup} from "../dock/uiSplitLayoutGroup";
 import type {SystemCtor} from "../../core/system";
-
-const OFFSET_ANCHOR = 0;
 
 export class UiPopupPlacementSystem extends System {
     private readonly _popups = this.createEntityQuery([UiPopup, UiRect, UiOffset, UiSize, UiSortOrder]);
@@ -76,12 +74,8 @@ export class UiPopupPlacementSystem extends System {
         const anchorRect = untrackedComponentOf<UiRect>(this.world, popup.anchor, ComponentType.of(UiRect))!;
         if (isClippedAway(anchorRect)) return false;
         const popupScale = tree.scaleOf(popupNode);
-        const toPopupUnits = tree.scaleOf(anchorNode) / popupScale;
         const anchor = this._anchor;
-        anchor.left = anchorRect.x * toPopupUnits;
-        anchor.top = anchorRect.y * toPopupUnits;
-        anchor.right = (anchorRect.x + anchorRect.width) * toPopupUnits;
-        anchor.bottom = (anchorRect.y + anchorRect.height) * toPopupUnits;
+        boxPopupAnchor(anchor, anchorRect, tree.scaleOf(anchorNode) / popupScale);
         let changed = false;
         const anchorWidth = anchor.right - anchor.left;
         if (popup.matchAnchorWidth && size.minWidth !== anchorWidth) {
@@ -90,11 +84,6 @@ export class UiPopupPlacementSystem extends System {
         }
         const width = popup.matchAnchorWidth ? Math.max(rect.width, anchorWidth) : rect.width;
         const position = placePopup(popup.placement, anchor, width, rect.height, this._screenWidth / popupScale, this._screenHeight / popupScale, this._position);
-        if (offset.x === position.x && offset.y === position.y && offset.anchorX === OFFSET_ANCHOR && offset.anchorY === OFFSET_ANCHOR) return changed;
-        offset.x = position.x;
-        offset.y = position.y;
-        offset.anchorX = OFFSET_ANCHOR;
-        offset.anchorY = OFFSET_ANCHOR;
-        return true;
+        return movePopupTo(offset, position) || changed;
     }
 }

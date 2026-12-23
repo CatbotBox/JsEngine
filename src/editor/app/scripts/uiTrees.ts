@@ -22,6 +22,12 @@ function destroyInto(world: World, buffer: EntityCommandBuffer, entity: Entity, 
     buffer.destroyEntity(entity);
 }
 
+export function returnLostFocus(world: World, target: Entity, closed: Entity = NULL_ENTITY): void {
+    const focus = world.resources.getOrCreate(UiFocus), entityManager = world.entityManager;
+    const lost = focus.focused === NULL_ENTITY || focus.focused === closed || !entityManager.exists(focus.focused);
+    if (lost && target !== NULL_ENTITY && entityManager.exists(target)) focus.focus(target, focus.focusVisible);
+}
+
 export function destroyUiTrees(world: World, buffer: EntityCommandBuffer, roots: readonly Entity[]): void {
     const destroyed = new Set<Entity>();
     for (const root of roots) destroyInto(world, buffer, root, destroyed);

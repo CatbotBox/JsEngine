@@ -1,15 +1,13 @@
-import {NULL_ENTITY, System, Unchanged} from "../../core";
+import {NULL_ENTITY, Unchanged} from "../../core";
 import type {Entity} from "../../core";
 import {PointerButton} from "../../input/pointerButton";
 import {UiContentBox} from "../node/uiContentBox";
-import {UiContentDrawers} from "../node/uiContentDrawers";
 import {measuredContentOf} from "../node/uiEntityContent";
 import {UiEvents} from "../input/uiEvents";
 import type {UiDragEvent, UiPressEvent} from "../input/uiEvents";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {acceptsUiInput} from "../input/uiInputTarget";
 import {UiInteractable} from "../input/uiInteractable";
-import {UiKeyHandlers} from "../input/uiKeyHandlers";
 import {pointerUnitsFrom} from "../input/uiPointerUnits";
 import {UiSlider} from "./uiSlider";
 import {UiSliderDrawer} from "./uiSliderDrawer";
@@ -18,23 +16,19 @@ import {sliderThemeOf} from "./uiSliderTheme";
 import {sliderStartColumns, sliderTrackColumns, sliderValueAtColumn, sliderWidthColumns} from "./uiSliderTrack";
 import {UiKeyboardSystem} from "../input/uiKeyboardSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
-import type {SystemCtor} from "../../core/system";
+import {UiSliderLookSystem} from "./uiSliderLookSystem";
+import type {System, SystemCtor} from "../../core/system";
 
 const INCLUDE_DISABLED = true;
 const DRAG_INTEREST_COMPONENTS = {read: {slider: UiSlider}, write: {interactable: UiInteractable}};
 
-export class UiSliderSystem extends System {
+export class UiSliderSystem extends UiControlSystem {
     private readonly _sliders = this.createEntityQuery([UiSlider, UiInteractable]);
     private readonly _changedSliders = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _drawer = new UiSliderDrawer(this);
     private readonly _content = new UiContentBox();
-    private _keys!: UiSliderKeys;
     private _sliding: Entity = NULL_ENTITY;
     private _trackColumns = 0;
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiKeyboardSystem];
@@ -46,17 +40,9 @@ export class UiSliderSystem extends System {
 
     protected onCreate() {
         this.requireAnyForUpdate(this._sliders);
-        const resources = this.world.resources;
-        resources.getOrCreate(UiEvents);
-        resources.getOrCreate(UiContentDrawers).add(this._drawer);
-        this._keys = new UiSliderKeys(this.world);
-        resources.getOrCreate(UiKeyHandlers).add(this._keys);
-    }
-
-    protected override onDestroy(): void {
-        const resources = this.world.resources;
-        resources.tryGet(UiContentDrawers)?.remove(this._drawer);
-        resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+        this.world.resources.getOrCreate(UiEvents);
+        this.useDrawer(this._drawer);
+        this.useKeys(new UiSliderKeys(this.world));
     }
 
     onUpdate() {
@@ -121,3 +107,5 @@ export class UiSliderSystem extends System {
         return slider?.dragEnabled === true ? slider : undefined;
     }
 }
+
+export const UI_SLIDER_SYSTEMS: readonly SystemCtor<System>[] = [UiSliderSystem, UiSliderLookSystem];

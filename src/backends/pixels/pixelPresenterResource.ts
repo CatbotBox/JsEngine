@@ -1,5 +1,5 @@
 import {Resource} from "../../engine/core";
-import type {Entity, World} from "../../engine/core";
+import type {World} from "../../engine/core";
 import type {RenderTarget} from "../../engine/rendering/renderCameraOverride";
 import type {PixelPresenter} from "./pixelPresenter";
 

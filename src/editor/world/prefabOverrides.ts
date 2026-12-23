@@ -1,14 +1,7 @@
 import {isSceneJsonObject, PARENT_COMPONENT_NAME, refersToEntities, SCENE_INSTANCE_COMPONENT_NAME} from "../../engine/scene";
 import type {ComponentSchemaRegistry, FieldType, SceneDocument, SceneFieldValues, SceneJsonObject, SceneJsonValue} from "../../engine/scene";
-import {
-    childEntityPath,
-    componentOverridePath,
-    documentTree,
-    entityPathsOf,
-    entityPropertyPath,
-    fieldOverridePath,
-    ROOT_ENTITY_PATH,
-} from "./prefabDocumentTree";
+import {componentOverridePath, fieldOverridePath} from "../model/prefabInstancePaths";
+import {childEntityPath, documentTree, entityPathsOf, entityPropertyPath, ROOT_ENTITY_PATH} from "./prefabDocumentTree";
 import type {DocumentTree} from "./prefabDocumentTree";
 
 export const PREFAB_INSTANCE_COMPONENT_NAME = "PrefabInstance";

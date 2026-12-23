@@ -1,7 +1,4 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import type {Entity} from "@jsengine/engine/core";
 import {dragSessionOf, UiDropValidators, UiEvents, UiFoldout} from "@jsengine/engine/ui";
 import type {UiEventOfType} from "@jsengine/engine/ui";
 import {CLOSED_FOLDOUTS_STORAGE_KEY, closedFoldoutsText, parseClosedFoldouts} from "../../model/closedFoldouts";
@@ -9,25 +6,18 @@ import type {EditorStorage} from "../../model/editorStorage";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {EditorAppProject} from "./editorAppProject";
 import {editorAppStorageOf} from "./editorAppStorage";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppInspector} from "./inspectorComponents";
 import {widgetOf} from "./inspectorDrawer";
 import {FieldBindingDrops} from "./inspectorDrops";
 import {draggedPayloadOf} from "./projectDragPayload";
 import {EditorAppInspectorPanel} from "./inspectorPanelState";
 
-export class EditorAppInspectorEditSystem extends System {
+export class EditorAppInspectorEditSystem extends EditorAppSystem {
     private readonly _lists = this.createEntityQuery([EditorAppInspector]);
     private _drops!: FieldBindingDrops;
     private _storage!: EditorStorage;
     private _restored = false;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._lists);

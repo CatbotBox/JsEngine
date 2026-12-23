@@ -4,7 +4,6 @@ import {TextColor} from "../../rendering/textColor";
 import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
 import type {UiLook, UiLookThemes} from "../uiLook";
 import {uiWindowColors} from "../uiWindowColors";
-import {UiThemeWatch} from "../uiThemeWatch";
 
 export const UI_FOLDOUT_THEME_RESOURCE_NAME = "UiFoldoutTheme";
 export const DEFAULT_FOLDOUT_OPEN_GLYPH = "▾";
@@ -54,10 +53,4 @@ export function builtInUiFoldoutTheme(look: UiLook = UI_LOOKS.terminal): Readonl
 
 export function foldoutThemeOf(world: World): Readonly<UiFoldoutTheme> {
     return world.resources.tryGet(UiFoldoutTheme) ?? builtInUiFoldoutTheme(uiLookOf(world));
-}
-
-export class UiFoldoutThemeWatch extends UiThemeWatch<UiFoldoutTheme> {
-    public constructor() {
-        super(builtInUiFoldoutTheme());
-    }
 }

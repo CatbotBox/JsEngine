@@ -1,13 +1,12 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryFileSource, MemoryPlatform} from "../testing/memoryPlatform";
+import {engineRegistry} from "../testing/engineRegistry";
 import {ComponentType} from "../core/componentType";
 import {World} from "../core/world";
 import {shortestFloat32} from "../math/shortestFloat32";
 import {Vec} from "../math/types/vec";
-import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, parseDataAssetDocument} from "../scene/dataAssetDocument";
 import {dataAssetsOf, serializeDataAsset} from "../scene/dataAssets";
-import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import {parseSceneDocument} from "../scene/sceneDocument";
 import {serializeWorld} from "../scene/sceneSerialization";
 import {deserializeInto} from "../scene/sceneDeserialization";
@@ -59,12 +58,6 @@ const SLEEP_FIELDS = {
 const DEFAULT_SOLVER_FIELDS = {solverSubsteps: 5, contactHertz: 50, contactDampingRatio: 10, contactSlopUnits: 0.005, maxContactPushUnitsPerSecond: 3, restitutionThresholdUnitsPerSecond: 1};
 const DEFAULT_SLEEP_FIELDS = {sleepingEnabled: true, sleepBelowUnitsPerSecond: 0.05, sleepBelowRadiansPerSecond: 2 * Math.PI / 180, secondsToSleep: 0.5};
 const SAVED_DEFAULT_GRAVITY = Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared).map(shortestFloat32);
-
-function engineRegistry(): ComponentSchemaRegistry {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
-    return registry;
-}
 
 function newWorld(): World {
     return new World({platform: new MemoryPlatform()});

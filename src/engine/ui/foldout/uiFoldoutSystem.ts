@@ -1,23 +1,18 @@
-import {NULL_ENTITY, System} from "../../core";
-import type {SystemCtor} from "../../core";
+import {NULL_ENTITY} from "../../core";
+import type {System, SystemCtor} from "../../core";
 import {PointerButton} from "../../input/pointerButton";
 import {UiEvents} from "../input/uiEvents";
 import {UiFoldout} from "./uiFoldout";
 import {UiFoldoutKeys} from "./uiFoldoutKeys";
 import {setUiFoldoutOpen} from "./uiFoldoutOpening";
 import {foldoutOfHeader} from "./uiFoldoutPart";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {acceptsUiInput} from "../input/uiInputTarget";
-import {UiKeyHandlers} from "../input/uiKeyHandlers";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
+import {UiFoldoutLookSystem} from "./uiFoldoutLookSystem";
 
-export class UiFoldoutSystem extends System {
+export class UiFoldoutSystem extends UiControlSystem {
     private readonly _foldouts = this.createEntityQuery([UiFoldout]);
-    private _keys!: UiFoldoutKeys;
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiTextFieldHostSystem];
@@ -26,12 +21,7 @@ export class UiFoldoutSystem extends System {
     protected onCreate() {
         this.requireAnyForUpdate(this._foldouts);
         this.world.resources.getOrCreate(UiEvents);
-        this._keys = new UiFoldoutKeys(this.world);
-        this.world.resources.getOrCreate(UiKeyHandlers).add(this._keys);
-    }
-
-    protected override onDestroy(): void {
-        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+        this.useKeys(new UiFoldoutKeys(this.world));
     }
 
     onUpdate() {
@@ -46,3 +36,5 @@ export class UiFoldoutSystem extends System {
         }
     }
 }
+
+export const UI_FOLDOUT_SYSTEMS: readonly SystemCtor<System>[] = [UiFoldoutSystem, UiFoldoutLookSystem];

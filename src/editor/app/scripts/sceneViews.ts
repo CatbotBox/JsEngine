@@ -1,4 +1,3 @@
-import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {EditorStorage} from "../../model/editorStorage";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
@@ -44,10 +43,6 @@ export class EditorAppSceneViews {
 
     public get selectionRotated(): boolean {
         return this.focused?.controller.selectionRotated ?? UNROTATED;
-    }
-
-    public of(view: SceneViewId): EditorAppSceneView | undefined {
-        return this.views.get(view);
     }
 
     public bind(view: SceneViewId, entity: Entity, workspace: EditorWorkspace): EditorAppSceneView {
@@ -97,10 +92,6 @@ export class EditorAppSceneViews {
 
     public focusSelection(): Promise<void> {
         return this.focused?.controller.focusSelection() ?? Promise.resolve();
-    }
-
-    public entityOf(view: SceneViewId): Entity {
-        return this.views.get(view)?.entity ?? NULL_ENTITY;
     }
 
     public dispose(): void {

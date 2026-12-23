@@ -3,8 +3,6 @@ import {join} from "path";
 import {App, commandBufferOf, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
 import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCommandPlayer";
 import {HostCommandReader, HostCommands} from "../../../src/engine/hostCommands";
@@ -17,6 +15,7 @@ import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {seededSwarmFiles} from "../../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
+import {ConsoleOutput, expect, finishTest, log, recordConsole, TestEnd} from "../../support/integrationReport";
 import {Boss} from "../../../demo/swarm/scripts/bosses/bossComponents";
 import {Enemy, EnemyShot} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {SwarmSetting, SwarmSettingValue} from "../../../demo/swarm/scripts/ui/settings/settingsComponents";
@@ -87,26 +86,7 @@ const VOLUME_SLIDERS: readonly VolumeSlider[] = [
     },
 ];
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-recorder.warn = () => undefined;
-recorder.log = () => undefined;
-consoleOverride.removeConsoleEventListener(originalConsole);
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole({output: ConsoleOutput.Hidden});
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
     if (a.length !== b.length) return false;
@@ -414,12 +394,7 @@ async function main(): Promise<void> {
     const settingsTitle = await checkTitleMusic(settingsRun);
     if (settingsTitle !== undefined) await checkVolumeSettings(settingsRun, store, settingsTitle);
 
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    if (failures > 0) {
-        console.error(`${failures} swarm music integration failures`);
-        process.exit(1);
-    }
-    log("swarm music integration test OK");
+    finishTest("swarm music integration test", TestEnd.WhenIdle);
 }
 
 void main();

@@ -10,6 +10,7 @@ import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import {HALF} from "../../src/engine/math";
 import {MemoryPlatform} from "../../src/engine/testing";
 import {UiModal, UiText} from "../../src/engine/ui";
+import {expect, finishTest} from "../support/integrationReport";
 
 const MOVED_NODE = "tick";
 const DRAG_ACROSS = 10;
@@ -21,19 +22,6 @@ const PROMPT_MESSAGE_NAME = `${PROMPT_NAME}.message`;
 const CANCEL_NAME = `${PROMPT_NAME}.cancel`;
 const DISCARD_LABEL = "Quit Without Saving";
 const PROMPT_WAIT_STEPS = 20;
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 function named(app: BlueprintViewTestWorld, name: string): Entity | undefined {
     let found: Entity | undefined;
@@ -139,12 +127,7 @@ async function main(): Promise<void> {
     } catch (error) {
         expect(false, `editor app quit: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
     }
-    if (failures > 0) {
-        console.error(`${failures} editor app quit failures`);
-        process.exit(1);
-    }
-    log("editor app quit OK");
-    process.exit(0);
+    finishTest("editor app quit");
 }
 
 void main();

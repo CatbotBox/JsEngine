@@ -1,8 +1,6 @@
-import {commandBufferOf, System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {commandBufferOf, Unchanged} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {parseSceneDocument, PrefabAsset, PrefabSpawner} from "@jsengine/engine/scene";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiOffset, UiRect, UiSortOrder, UiText} from "@jsengine/engine/ui";
 import {gameStatsLines} from "../../model/gameStats";
 import type {ProjectGameView} from "../../model/projectGameView";
@@ -10,6 +8,7 @@ import type {ProjectWorldSurface} from "../../model/projectWorldFrames";
 import gameStatsPrefab from "../prefabs/gameStats.prefab.json";
 import {EditorAppGameView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {GameStatsPoll} from "./gameStatsPoll";
 import {EditorAppGameStats} from "./menuComponents";
 import {uiRootSortOrderOf} from "./viewPointerCover";
@@ -48,21 +47,13 @@ function statsTextOf(poll: GameStatsPoll, gameView: ProjectGameView): string {
     }).join(LINE_BREAK);
 }
 
-export class EditorAppGameStatsSystem extends System {
+export class EditorAppGameStatsSystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppGameView, UiRect]);
     private readonly _overlays = this.createEntityQuery([EditorAppGameStats, UiText, UiOffset, UiSortOrder]);
     private readonly _byView = new Map<Entity, ViewStats>();
     private readonly _byOverlay = new Map<Entity, ViewStats>();
     private readonly _seen = new Set<Entity>();
     private _prefab: PrefabAsset | undefined;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     onUpdate(): void {
         const project = this.world.resources.getOrCreate(EditorAppProject);

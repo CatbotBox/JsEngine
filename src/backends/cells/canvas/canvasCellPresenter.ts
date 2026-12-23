@@ -1,3 +1,4 @@
+import {measuredFontBox} from "../../../engine/rendering/text/measuredFontBox";
 import {TextColor} from "../../../engine/rendering/textColor";
 import {CellKind, NO_COLOR} from "../cellFrame";
 import type {CellBackgroundStyle, CellFrame} from "../cellFrame";
@@ -25,10 +26,6 @@ export interface CanvasCellPresenterOptions<Image> {
     readonly font?: CanvasCellFont;
 }
 
-const MEASURED_TEXT = "M";
-const FALLBACK_WIDTH_PER_EM = 0.6;
-const FALLBACK_ASCENT_PER_EM = 0.8;
-const FALLBACK_DESCENT_PER_EM = 0.2;
 const MIN_CELL_DEVICE_PX = 1;
 const HALVES_PER_CELL = 2;
 
@@ -55,10 +52,6 @@ interface StoredFrame {
     rgb: Int32Array;
     rgbTop: Int32Array;
     backgroundStyle: {glyph: number, foreground: TextColor, background: TextColor};
-}
-
-function positiveOr(value: number | undefined, fallback: number): number {
-    return value !== undefined && value > 0 ? value : fallback;
 }
 
 function drawableGlyph(codePoint: number): number {
@@ -133,10 +126,10 @@ export class CanvasCellPresenter<Image> implements CellPresenter {
         this.font = options.font ?? DEFAULT_CANVAS_CELL_FONT;
         const sizeCssPx = this.font.sizeCssPx;
         this.context.font = `${sizeCssPx}px ${this.font.family}`;
-        const metrics = this.context.measureText(MEASURED_TEXT);
-        this.cellWidthCssPx = positiveOr(metrics.width, sizeCssPx * FALLBACK_WIDTH_PER_EM);
-        this.cellAscentCssPx = positiveOr(metrics.fontBoundingBoxAscent, sizeCssPx * FALLBACK_ASCENT_PER_EM);
-        this.cellDescentCssPx = positiveOr(metrics.fontBoundingBoxDescent, sizeCssPx * FALLBACK_DESCENT_PER_EM);
+        const box = measuredFontBox(this.context, sizeCssPx);
+        this.cellWidthCssPx = box.advancePx;
+        this.cellAscentCssPx = box.ascentPx;
+        this.cellDescentCssPx = box.descentPx;
         this.ratio = options.devicePixelRatio;
         this.geometry = this.geometryFor(this.ratio);
         this.atlas = new CanvasGlyphAtlas(this.atlasCanvas, this.geometry, this.colors);

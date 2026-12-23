@@ -17,6 +17,7 @@ import type {DemoProject} from "../support/demoProjects";
 import type {HashedDemo} from "../support/demoFrameHashLaunch";
 import {openEditorDemoWorld, RecordingCellPresenter, RecordingPixelPresenter} from "../support/editorDemoWorld";
 import type {DemoBackend, EditorDemoWorld, RecordingPresenter} from "../support/editorDemoWorld";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 interface ProjectCase {
     readonly demo: HashedDemo;
@@ -66,20 +67,6 @@ const PROJECTS: readonly ProjectCase[] = [
     {demo: "widgets", project: WIDGETS_PROJECT},
     {demo: "tanks", project: TANKS_PROJECT, outlinedNode: TITLE_PANEL},
 ];
-
-let failures = 0;
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 function sameArrays(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
     if (a.length !== b.length) return false;
@@ -275,12 +262,7 @@ async function main(): Promise<void> {
         await checkProject(pixelRun(), projectCase);
         await checkProject(cellRun(), projectCase);
     }
-    if (failures > 0) {
-        console.error(`${failures} UI view parity failures`);
-        process.exit(1);
-    }
-    log("UI view parity OK");
-    process.exit(0);
+    finishTest("UI view parity");
 }
 
 void main();

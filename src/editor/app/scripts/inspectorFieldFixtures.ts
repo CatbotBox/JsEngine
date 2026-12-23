@@ -1,4 +1,4 @@
-import {TEXT_ANIMATION_FILE_FORMAT, TEXT_ANIMATION_FILE_VERSION} from "@jsengine/engine/animation";
+import {SPRITE_ANIMATION_FILE_FORMAT, SPRITE_ANIMATION_FILE_VERSION} from "@jsengine/engine/animation";
 import type {EditorAssetTypeDescription, EditorComponentDescription} from "../../editorProtocol";
 import {schema} from "./inspectorFixtures";
 
@@ -6,10 +6,10 @@ export const WAYPOINTS = "Waypoints";
 export const ART = "Art";
 export const LIMITS = "Limits";
 export const IMAGE_ASSET_TYPE = "spriteImage";
-export const ANIMATION_ASSET_TYPE = "textAnimation";
+export const ANIMATION_ASSET_TYPE = "spriteAnimation";
 export const DOT_IMAGE = "art/dot.pattern.json";
 export const RING_IMAGE = "art/ring.png";
-export const WAVE_ANIMATION = "art/wave.textanim.json";
+export const WAVE_ANIMATION = "art/wave.spriteanim.json";
 export const WAVE_CLIPS: readonly string[] = ["idle", "wave"];
 
 const NO_BUILT_IN_PATHS: readonly string[] = [];
@@ -21,7 +21,7 @@ function assetType(name: string, fileSuffixes: readonly string[]): EditorAssetTy
 
 export const FIELD_ASSET_TYPES: readonly EditorAssetTypeDescription[] = [
     assetType(IMAGE_ASSET_TYPE, [".png", ".pattern.json"]),
-    assetType(ANIMATION_ASSET_TYPE, [".textanim.json"]),
+    assetType(ANIMATION_ASSET_TYPE, [".spriteanim.json"]),
 ];
 
 export const FIELD_SCHEMAS: readonly EditorComponentDescription[] = [
@@ -44,5 +44,5 @@ export const FIXTURE_FILES: ReadonlyMap<string, string> = new Map([
     [DOT_IMAGE, "{}"],
     [RING_IMAGE, ""],
     ["notes/readme.md", ""],
-    [WAVE_ANIMATION, JSON.stringify({format: TEXT_ANIMATION_FILE_FORMAT, version: TEXT_ANIMATION_FILE_VERSION, frames: [["*"]], clips: WAVE_CLIPS.map(name => ({name, frames: [0], frameMs: 100, loop: "Loop"}))})],
+    [WAVE_ANIMATION, JSON.stringify({format: SPRITE_ANIMATION_FILE_FORMAT, version: SPRITE_ANIMATION_FILE_VERSION, source: {images: [DOT_IMAGE]}, clips: WAVE_CLIPS.map(name => ({name, frames: [0], frameMs: 100, loop: "Loop"}))})],
 ]);

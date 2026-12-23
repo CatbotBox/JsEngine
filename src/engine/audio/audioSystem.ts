@@ -7,6 +7,7 @@ import {Unchanged} from "../core/entityQueryStream";
 import type {EntityStreamOptions} from "../core/entityStreamOptions";
 import {NO_ENDED_PLAY_SESSIONS, PlaySessions} from "../core/playSessions";
 import {System} from "../core/system";
+import {grownFloat64} from "../datatypes/grownArrays";
 import {MAT4_ELEMENT} from "../math/mat4Layout";
 import type {ReadonlyVec16} from "../math/types/vec";
 import {asFloat32Array} from "../math/types/vec";
@@ -52,12 +53,6 @@ interface VoiceSettings {
     readonly spatial: boolean;
     readonly minDistanceUnits: number;
     readonly maxDistanceUnits: number;
-}
-
-function grownFloat64(values: Float64Array, capacity: number): Float64Array {
-    const grown = new Float64Array(capacity);
-    grown.set(values);
-    return grown;
 }
 
 export class AudioSystem extends System {

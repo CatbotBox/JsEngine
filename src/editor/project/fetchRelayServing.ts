@@ -2,6 +2,7 @@ import {FETCH_RELAY_MESSAGE_TYPE, isFetchRelayCallMessage} from "./fetchRelayPro
 import type {FetchRelayAnswerMessage, FetchRelayRequestMessage} from "./fetchRelayProtocol";
 import type {HttpRequestInit, HttpResponseLike} from "./httpFetch";
 import type {StreamReaderLike} from "./serverEvents";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface CancellableReader extends StreamReaderLike {
     cancel?(): Promise<void>;
@@ -25,10 +26,6 @@ export interface FetchRelayServing {
 type ChunkSink = (bytes: Uint8Array) => void;
 
 const NO_TRANSFER: Transferable[] = [];
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 async function relayBody(response: RelayableResponse, signal: AbortSignal, send: ChunkSink): Promise<void> {
     const body = response.body;
@@ -77,7 +74,7 @@ export function serveFetchRelay(port: FetchRelayServedPort, fetch: RelayableFetc
             await relayBody(response, signal, sendChunk);
             if (!signal.aborted) post({type: FETCH_RELAY_MESSAGE_TYPE, kind: "end", requestId});
         } catch (error) {
-            if (!signal.aborted) post({type: FETCH_RELAY_MESSAGE_TYPE, kind: "failed", requestId, error: describeError(error)});
+            if (!signal.aborted) post({type: FETCH_RELAY_MESSAGE_TYPE, kind: "failed", requestId, error: errorText(error)});
         } finally {
             if (running.get(requestId) === abort) running.delete(requestId);
         }

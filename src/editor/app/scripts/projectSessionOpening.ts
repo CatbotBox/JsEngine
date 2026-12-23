@@ -6,7 +6,6 @@ import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {launchedInsideAnEditor, nestingRefusalOf, projectWorldQueryOf} from "../../model/editorNesting";
 import type {LaunchParameterLookup} from "../../model/editorNesting";
 import type {EditorNoticeLevel} from "../../model/editorSession";
-import {errorText} from "../../model/errorText";
 import {NO_PROJECT_CREATION} from "../../model/newProjectForm";
 import type {NewProjectRequest} from "../../model/newProjectForm";
 import {pairedConnection} from "../../model/projectServerPairing";
@@ -23,6 +22,7 @@ import {browserFetch, ProjectServerClient} from "../../project/projectServerClie
 import type {FetchRelayPort} from "../../project/relayedFetch";
 import type {EditorAppProject} from "./editorAppProject";
 import {NO_PROJECT_WORLD_HOST_STATUS, NO_RENDER_BACKEND_STATUS} from "./projectStatus";
+import {errorText} from "@jsengine/engine/debugging";
 
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 const LOCAL_SERVER: ProjectServerProbe = {kind: "local"};

@@ -270,17 +270,8 @@ describe("removing Parent", () => {
     });
 });
 
-describe("LocalToWorld direction helpers", () => {
+describe("LocalToWorld normal matrix", () => {
     const rounded = (values: ArrayLike<number>) => Array.from(values).map(v => Math.round(v * 1e6) / 1e6 + 0);
-
-    test("transformDirection ignores translation", () => {
-        const m = LocalToWorld.identity();
-        Vec.set(m, 12, 100);
-        Vec.set(m, 13, 200);
-        Vec.set(m, 14, 300);
-        const out = LocalToWorld.transformDirection(m, Vec.alloc3(0, 0, 1));
-        expect(rounded(Vec.toArray(out))).toEqual([0, 0, 1]);
-    });
 
     test("normalMatrix3 of a pure rotation is that rotation", () => {
         const quarterTurnAboutZ = Quaternions.qFromAxisAngle(Vec.alloc3(0, 0, 1), Math.PI / 2);

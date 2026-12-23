@@ -20,6 +20,7 @@ import type {NetworkStats} from "./networkStats";
 import type {NetworkClientTransport} from "./networkTransport";
 import {ReplicationLayoutCache} from "./replicationLayout";
 import type {ReplicationLayout} from "./replicationLayout";
+import {errorText} from "../debugging/errorText";
 
 export const NetworkClientState = {
     Disconnected: "disconnected",
@@ -39,10 +40,6 @@ const NO_INPUT_MAP = undefined;
 const NO_BYTES = 0;
 const CONNECTED_COUNT = 1;
 const DISCONNECTED_COUNT = 0;
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 export class NetworkClient extends Resource {
     private _state: NetworkClientState = NetworkClientState.Disconnected;
@@ -246,7 +243,7 @@ export class NetworkClient extends Resource {
             return;
         }
         if (scenes.active()?.path === path) return;
-        scenes.prepare(path).then(prepared => scenes.loadPrepared(prepared)).catch(error => console.error(`NetworkClient: could not load the scene ${path} the server asked for: ${describeError(error)}`));
+        scenes.prepare(path).then(prepared => scenes.loadPrepared(prepared)).catch(error => console.error(`NetworkClient: could not load the scene ${path} the server asked for: ${errorText(error)}`));
     }
 
     private finish(commands: EntityCommandBuffer, reason: NetworkCloseReason, detail: string): void {

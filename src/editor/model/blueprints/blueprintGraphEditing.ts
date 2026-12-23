@@ -1,6 +1,5 @@
 import type {BlueprintDocument} from "../../../engine/blueprints/blueprintDocument";
 import type {BlueprintReport, BlueprintReportRequest} from "../../project/blueprintReportApi";
-import {errorText} from "../errorText";
 import {UndoStack} from "../undoStack";
 import type {BlueprintEditorHost} from "./blueprintFileAccess";
 import type {BlueprintEdit, BlueprintState} from "./blueprintGraphJson";
@@ -14,6 +13,7 @@ import type {BlueprintGraphName, BlueprintSnapshot} from "./blueprintShownGraph"
 import {BlueprintStateCommand, detachedUndoContext} from "./blueprintStateCommand";
 import type {BlueprintStateTarget} from "./blueprintStateCommand";
 import {BlueprintStateMemos} from "./blueprintStateMemos";
+import {errorText} from "../../../engine/debugging/errorText";
 
 export class BlueprintGraphEditing implements BlueprintStateTarget {
     public readonly undo = new UndoStack(detachedUndoContext());

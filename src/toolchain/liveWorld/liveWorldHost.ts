@@ -1,7 +1,6 @@
 import {randomBytes} from "crypto";
 import type {ProjectServer} from "../../editor/desktop";
 import type {EditorEvent, EditorMode} from "../../editor/editorProtocol";
-import {errorText} from "../../editor/model/errorText";
 import {openProjectWorld} from "../../editor/model/projectWorldOpening";
 import type {OpenedProjectWorld} from "../../editor/model/projectWorldOpening";
 import {ProjectWorldFrames} from "../../editor/model/projectWorldFrames";
@@ -13,6 +12,7 @@ import {AUTHORIZATION_HEADER, bearerOf, isLiveWorldCall, LIVE_WORLD_HOSTNAME} fr
 import type {LiveWorldAnswer, LiveWorldCall, LiveWorldStatus} from "./liveWorldProtocol";
 import {readLiveWorldRecord, removeLiveWorldRecord, replaceLiveWorldRecord} from "./liveWorldState";
 import type {LiveWorldBackend} from "./liveWorldState";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface LiveWorldHostOptions {
     readonly projectFolder: string;

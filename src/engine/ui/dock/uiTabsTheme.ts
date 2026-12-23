@@ -4,7 +4,6 @@ import {TextColor} from "../../rendering/textColor";
 import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
 import type {UiLook, UiLookThemes} from "../uiLook";
 import {uiWindowColors} from "../uiWindowColors";
-import {UiThemeWatch} from "../uiThemeWatch";
 
 export const UI_TABS_THEME_RESOURCE_NAME = "UiTabsTheme";
 export const DEFAULT_TAB_SEPARATOR_GLYPH = "│";
@@ -69,10 +68,4 @@ export function builtInUiTabsTheme(look: UiLook = UI_LOOKS.terminal): Readonly<U
 
 export function tabsThemeOf(world: World): Readonly<UiTabsTheme> {
     return world.resources.tryGet(UiTabsTheme) ?? builtInUiTabsTheme(uiLookOf(world));
-}
-
-export class UiTabsThemeWatch extends UiThemeWatch<UiTabsTheme> {
-    public constructor() {
-        super(builtInUiTabsTheme());
-    }
 }

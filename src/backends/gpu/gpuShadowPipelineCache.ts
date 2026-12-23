@@ -1,5 +1,6 @@
 import type {GpuDevice} from "./gpuTypes";
 import {SOFTWARE_FRONT_FACE} from "./gpuFaceCulling";
+import {evictStale} from "./gpuStaleEntries";
 import {SHADOW_CASTER_SHADER_NAME, SHADOW_CASTER_VERTEX_BUFFERS, SHADOW_CASTER_VERTEX_ENTRY_POINT, SHADOW_CASTER_WGSL} from "./shaders/shadowCasterShader";
 
 export const SHADOW_MAP_FORMAT: GPUTextureFormat = "depth32float";
@@ -38,9 +39,7 @@ export class GpuShadowPipelineCache {
     }
 
     public evictUnused(frame: number, maxUnusedFrames: number): void {
-        for (const [slopeBias, entry] of this.pipelines) {
-            if (frame - entry.lastUsedFrame > maxUnusedFrames) this.pipelines.delete(slopeBias);
-        }
+        evictStale(this.pipelines, frame, maxUnusedFrames);
     }
 
     private descriptorFor(module: GPUShaderModule, slopeBias: number): GPURenderPipelineDescriptor {

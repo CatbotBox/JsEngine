@@ -16,7 +16,7 @@ export interface IconMotif {
 
 export const EMPTY_CELL = ".";
 
-const FILE_SIZES_PX = [16, 32, 48, 64, 128, 256, 512];
+const ICO_SIZES_PX = [16, 32, 48, 64, 128, 256, 512];
 const PRIMARY_PNG_SIZE_PX = 512;
 const ICNS_SIZES_PX = [...ICNS_PNG_TYPES_BY_SIZE_PX.keys()];
 const BACKGROUND_TOP: Rgb = [26, 34, 56];
@@ -103,8 +103,7 @@ export function writeAppIconFiles(motif: IconMotif, directory: string): void {
         console.log(`wrote ${relative(REPO_ROOT, path).replace(/\\/g, "/")} (${bytes.length} bytes)`);
     };
     mkdirSync(directory, {recursive: true});
-    for (const sizePx of FILE_SIZES_PX) writeIconFile(`icon-${sizePx}.png`, pngOfSize(sizePx).png);
     writeIconFile(APP_ICON_PNG_FILE, pngOfSize(PRIMARY_PNG_SIZE_PX).png);
-    writeIconFile(APP_ICON_ICO_FILE, encodeIco(FILE_SIZES_PX.filter(sizePx => sizePx <= ICO_MAX_DIMENSION_PX).map(pngOfSize)));
+    writeIconFile(APP_ICON_ICO_FILE, encodeIco(ICO_SIZES_PX.filter(sizePx => sizePx <= ICO_MAX_DIMENSION_PX).map(pngOfSize)));
     writeIconFile(APP_ICON_ICNS_FILE, encodeIcns(ICNS_SIZES_PX.map(pngOfSize)));
 }

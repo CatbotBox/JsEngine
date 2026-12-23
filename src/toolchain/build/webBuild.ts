@@ -122,6 +122,7 @@ const BACKEND_QUERY = "?backend=";
 
 const MIN_GZIP_SAVING_FRACTION = 0.1;
 const MIN_GZIP_BYTES = 64 * KB;
+const JSON_EXTENSION = ".json";
 const PRECOMPRESSED_EXTENSIONS = new Set([".png", ".jpg", ".jpeg", ".gif", ".webp", ".gz", ".zip", ".mp3", ".ogg", ".opus"]);
 const GZIP_PART_BYTES = 20 * MB;
 const GZIP_LEVEL_MAX = 9;
@@ -347,21 +348,29 @@ class WebSiteBuild {
         return this.options.prod && file.size >= MIN_GZIP_BYTES && !PRECOMPRESSED_EXTENSIONS.has(extname(file.path).toLowerCase());
     }
 
+    private shippedBytes(source: string): Uint8Array {
+        const bytes = readFileSync(source);
+        const isCompacted = this.options.prod && extname(source).toLowerCase() === JSON_EXTENSION;
+        return isCompacted ? Buffer.from(JSON.stringify(JSON.parse(bytes.toString("utf8")))) : bytes;
+    }
+
     private async writeProjectAssets(project: SiteProject): Promise<WrittenAssets> {
         const built = buildProjectAssetManifest(project.folder, WEB_PROJECT_DIRECTORY, nodePlatform(), await projectAssetRegistry(project.folder));
         const written: string[] = [];
-        const files = built.files.map((file): AssetManifestFile => {
-            if (file.statOnly === true) return file;
-            const source = join(project.folder, file.path);
-            const target = this.projectFileTarget(project, file.path, source);
+        const files = built.files.map((sourceFile): AssetManifestFile => {
+            if (sourceFile.statOnly === true) return sourceFile;
+            const source = join(project.folder, sourceFile.path);
+            const target = this.projectFileTarget(project, sourceFile.path, source);
+            const bytes = this.shippedBytes(source);
+            const file: AssetManifestFile = {...sourceFile, size: bytes.length};
             if (this.shouldGzip(file)) {
-                const gzipParts = this.gzipPartSizesIfWorthIt(readFileSync(source), target);
+                const gzipParts = this.gzipPartSizesIfWorthIt(bytes, target);
                 if (gzipParts !== undefined) {
                     written.push(...gzipParts.map((_, part) => this.siteRelative(gzipPartPath(target, part))));
                     return {...file, gzipParts};
                 }
             }
-            copyFileSync(source, target);
+            writeFileSync(target, bytes);
             written.push(this.siteRelative(target));
             return file;
         });
@@ -469,7 +478,7 @@ class WebSiteBuild {
                 outdir: join(this.out, entry.siteFolder),
                 naming: `${entry.output}.${OUTPUT_EXTENSION_PLACEHOLDER}`,
                 target: "browser",
-                sourcemap: "linked",
+                sourcemap: this.options.prod ? "none" : "linked",
                 minify: this.options.prod,
                 metafile: true,
                 throw: false,

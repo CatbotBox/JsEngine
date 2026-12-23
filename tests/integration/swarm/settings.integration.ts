@@ -5,8 +5,6 @@ import type {DebugWorld, Entity} from "../../../src/engine/core";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {Input, Key, keyForCharacter, NO_MODIFIERS, PointerButton} from "../../../src/engine/input";
 import type {Modifiers} from "../../../src/engine/input";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {Parent} from "../../../src/engine/translation";
 import {
     borderInsetOf,
@@ -53,6 +51,7 @@ import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {SwarmHud} from "../../../demo/swarm/scripts/ui/hud/hudComponents";
 import {SwarmTitleAction} from "../../../demo/swarm/scripts/ui/title/titleComponents";
 import {titleButtonOf} from "../../support/swarm/titleChecks";
+import {expect, expectNoErrorsLogged, finishTest, log, stopRecordingConsole, TestEnd} from "../../support/integrationReport";
 import {SwarmPauseMenu} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
 import {SwarmSetting, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../../demo/swarm/scripts/ui/settings/settingsComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
@@ -126,27 +125,9 @@ const FIELD_ON = 1;
 const FIELD_OFF = 0;
 const POINTER_INSIDE = {x: 10, y: 10};
 
-function log(message: string) {
-    process.stdout.write(message + "\n");
-}
-
 function savedSettingsOf(world: DebugWorld): ReadonlyMap<string, SavedSetting> {
     return world.resources.getOrCreate(SaveData).load(SETTINGS_DOCUMENT);
 }
-
-let failures = 0;
-function expect(condition: boolean, label: string) {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const errorRecorder: Console = Object.create(originalConsole);
-errorRecorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-consoleOverride.addConsoleEventListener(errorRecorder);
 
 interface DrivenBackend {
     readonly label: string;
@@ -1046,14 +1027,9 @@ async function main(): Promise<void> {
     await runAtUiScaleOnPixels();
     await runHostWindowOnPixels();
     await runBrowserWindowOnPixels();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(errorRecorder);
-
-    if (failures > 0) {
-        console.error(`${failures} swarm settings integration failures`);
-        process.exit(1);
-    }
-    log("swarm settings integration test OK");
+    expectNoErrorsLogged();
+    stopRecordingConsole();
+    finishTest("swarm settings integration test", TestEnd.WhenIdle);
 }
 
 void main();

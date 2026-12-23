@@ -1,46 +1,34 @@
-import {Component} from "@jsengine/engine/core";
+import {EditorAppComponent} from "./editorAppComponent";
 
-const EDITOR_CATEGORY = "Editor";
 const NO_SYSTEM = "";
 
-export class EditorAppSystemTree extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppSystemTree extends EditorAppComponent {
 }
 
-export class EditorAppSystemsPlaceholder extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppSystemsPlaceholder extends EditorAppComponent {
 }
 
-export class EditorAppSystemRowState extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppSystemRowState extends EditorAppComponent {
 }
 
-export class EditorAppSystemRowTiming extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppSystemRowTiming extends EditorAppComponent {
 }
 
-export class EditorAppEntitySystems extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppEntitySystems extends EditorAppComponent {
 }
 
-export class EditorAppEntitySystemsPlaceholder extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppEntitySystemsPlaceholder extends EditorAppComponent {
 }
 
-export class EditorAppEntitySystemsHeading extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppEntitySystemsHeading extends EditorAppComponent {
 }
 
-export class EditorAppSystemInspector extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppSystemInspector extends EditorAppComponent {
 }
 
-export class EditorAppInspectorEntityParts extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppInspectorEntityParts extends EditorAppComponent {
 }
 
-export class EditorAppSystemLink extends Component {
-    public static readonly category = EDITOR_CATEGORY;
-
+export class EditorAppSystemLink extends EditorAppComponent {
     public system = NO_SYSTEM;
 }

@@ -49,8 +49,6 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             [--fingerprint <sha256>]            --connect https:// only: trusts the sharing editor's self-signed certificate
                                                 with that fingerprint (browsers must trust the certificate themselves)
             --target terminal opens the engine-drawn editor in this terminal (cells, under bun), its project server in-process
-  migrate   [--project <dir>] [--check]         rewrites the project's older .scene.json, .prefab.json and .asset.json
-            files at the current version and lists them; --check lists them and fails instead of writing
   new       <dir> [--name <name>] [--template empty|2d|3d]
             makes a new project in <dir>, which must be empty or not exist yet: empty is a start scene with a
             camera; 2d adds a sprite, an input map and a script that moves it with the arrow keys or WASD; 3d adds

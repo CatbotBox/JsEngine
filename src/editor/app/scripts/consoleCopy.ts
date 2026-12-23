@@ -1,6 +1,5 @@
-import {NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiClipboard, UiEvents, UiFocus, UiHost, UiListSelection, UiTextField, UiTextFieldState} from "@jsengine/engine/ui";
 import type {UiClipboardHost} from "@jsengine/engine/ui";
@@ -8,13 +7,14 @@ import {EditorAppConsole} from "./components";
 import {consoleListCopyText} from "./consoleLines";
 import {EditorAppConsoleListSystem} from "./consoleList";
 import {EditorAppConsolePanel} from "./consolePanelState";
+import {EditorAppSystem} from "./editorAppSystem";
 
 export const CONSOLE_COPY_SHORTCUT = "console.copy";
 
 const NO_COPY_TEXT = "";
 const NO_LINES_VERSION = -1;
 
-export class EditorAppConsoleCopySystem extends System {
+export class EditorAppConsoleCopySystem extends EditorAppSystem {
     private readonly _lists = this.createEntityQuery([EditorAppConsole, UiListSelection]);
     private _pushedOrNone: string | undefined = undefined;
     private _copiedList: Entity = NULL_ENTITY;
@@ -24,10 +24,6 @@ export class EditorAppConsoleCopySystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppConsoleListSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

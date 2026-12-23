@@ -1,20 +1,16 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {createSystems, EntityQuery, NULL_ENTITY, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {componentOf, createUiTestWorld, fixedSize, stepWith} from "../../testing/uiTestRig";
+import {EntityQuery, NULL_ENTITY} from "../../core";
+import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import type {UiDropZone} from "../tree/hierarchyDrop";
 import {UiBox} from "../node/uiBox";
 import {UI_DRAG_PHASES, UiDragDrop} from "./uiDragDrop";
-import {UI_DRAG_DROP_SYSTEMS} from "./uiDragDropSystems";
-import {UI_DRAG_START_DISTANCE_UNITS} from "./uiDragDropSystem";
+import {UI_DRAG_DROP_SYSTEMS, UI_DRAG_START_DISTANCE_UNITS} from "./uiDragDropSystem";
 import {UiDraggable} from "./uiDraggable";
 import {UiDropTarget} from "./uiDropTarget";
 import {UiDropValidators} from "./uiDropValidators";
@@ -26,12 +22,11 @@ import {DEFAULT_LIST_ROW_HEIGHT_UNITS, UiList} from "../list/uiList";
 import {UiListRow} from "../list/uiListRow";
 import {selectListRows} from "../list/uiListSelecting";
 import {UiListSelection} from "../list/uiListSelection";
-import {UI_LIST_SYSTEMS} from "../list/uiListSystems";
+import {UI_LIST_SYSTEMS} from "../list/uiListLookSystem";
 import {UiOffset} from "../node/uiOffset";
 import {UiRect} from "../node/uiRect";
 import {NO_ROW_INDEX} from "../list/uiRowIndex";
 import {UiScroll} from "../node/uiScroll";
-import {UiSize} from "../node/uiSize";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -82,16 +77,6 @@ function dragRecordOf(event: UiEvent): DragRecord | undefined {
     }
 }
 
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function fixedSize(width: number, height: number): UiSize {
-    return Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width, height});
-}
-
 function placedAt(x: number, y: number): UiOffset {
     return Object.assign(new UiOffset(), {x, y});
 }
@@ -99,15 +84,13 @@ function placedAt(x: number, y: number): UiOffset {
 describe("UiDragDropSystem", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let names: Entity;
     let basket: Entity;
     let acorn: Entity;
     let records: DragRecord[] = [];
 
     function frame(...events: readonly InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         const uiEvents = world.resources.get(UiEvents);
         for (const event of uiEvents.events) {
             const record = dragRecordOf(event);
@@ -133,12 +116,12 @@ describe("UiDragDropSystem", () => {
     }
 
     function onRow(index: number, fraction: number = MIDDLE): Point {
-        const rect = component(entityManager, rowShowing(index), UiRect);
+        const rect = componentOf(entityManager, rowShowing(index), UiRect);
         return {x: rect.x + ROW_X_OFFSET, y: rect.y + rect.height * fraction};
     }
 
     function within(entity: Entity): Point {
-        const rect = component(entityManager, entity, UiRect);
+        const rect = componentOf(entityManager, entity, UiRect);
         return {x: rect.x + rect.width * MIDDLE, y: rect.y + rect.height * MIDDLE};
     }
 
@@ -163,18 +146,11 @@ describe("UiDragDropSystem", () => {
     }
 
     function dropTargetOf(entity: Entity): UiDropTarget {
-        return component(entityManager, entity, UiDropTarget);
+        return componentOf(entityManager, entity, UiDropTarget);
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         names = entityManager.createEntity("names", [
             Object.assign(new UiList(), {rowCount: ROW_COUNT, selection: "multi"}),
             fixedSize(LIST_WIDTH, VIEWPORT_ROWS),
@@ -195,11 +171,11 @@ describe("UiDragDropSystem", () => {
         expect([session().phase, session().source, session().sourceIndex, session().kind, session().data]).toEqual([UI_DRAG_PHASES.pending, names, 2, FRUIT, "basket fruit"]);
         move({x: start.x + UI_DRAG_START_DISTANCE_UNITS, y: start.y});
         up({x: start.x + UI_DRAG_START_DISTANCE_UNITS, y: start.y});
-        expect([records, session().phase, component(entityManager, names, UiListSelection).selected]).toEqual([[], UI_DRAG_PHASES.idle, [2]]);
+        expect([records, session().phase, componentOf(entityManager, names, UiListSelection).selected]).toEqual([[], UI_DRAG_PHASES.idle, [2]]);
     });
 
     test("a drag past the start distance keeps a multi-selection and reports the row and zone under the pointer on pooled rows after scrolling, once per change", () => {
-        component(entityManager, names, UiScroll).scrollY = SCROLLED_ROWS;
+        componentOf(entityManager, names, UiScroll).scrollY = SCROLLED_ROWS;
         settle();
         selectListRows(world, names, [SCROLLED_ROWS + 1, SCROLLED_ROWS + 2]);
         settle();
@@ -216,7 +192,7 @@ describe("UiDragDropSystem", () => {
             {type: "dragOver", target: names, origin: names, index: SCROLLED_ROWS + 3, zone: "after"},
             {type: "drop", target: names, origin: names, index: SCROLLED_ROWS + 3, zone: "after"},
         ]);
-        expect([session().phase, component(entityManager, names, UiListSelection).selected]).toEqual([UI_DRAG_PHASES.idle, [SCROLLED_ROWS + 1, SCROLLED_ROWS + 2]]);
+        expect([session().phase, componentOf(entityManager, names, UiListSelection).selected]).toEqual([UI_DRAG_PHASES.idle, [SCROLLED_ROWS + 1, SCROLLED_ROWS + 2]]);
     });
 
     test("only a drop target that accepts the dragged kind takes the drop, and a release over none cancels", () => {
@@ -258,9 +234,9 @@ describe("UiDragDropSystem", () => {
     });
 
     test("below the last row the drop appends: no row index and the after zone", () => {
-        component(entityManager, names, UiList).rowCount = SHORT_ROW_COUNT;
+        componentOf(entityManager, names, UiList).rowCount = SHORT_ROW_COUNT;
         settle();
-        const lastRow = component(entityManager, rowShowing(SHORT_ROW_COUNT - 1), UiRect);
+        const lastRow = componentOf(entityManager, rowShowing(SHORT_ROW_COUNT - 1), UiRect);
         const below = {x: lastRow.x + ROW_X_OFFSET, y: lastRow.y + lastRow.height + BELOW_ROWS};
         down(onRow(0));
         move(below);
@@ -287,7 +263,7 @@ describe("UiDragDropSystem", () => {
         down(scrollbar);
         move({x: scrollbar.x, y: scrollbar.y + 2});
         up({x: scrollbar.x, y: scrollbar.y + 2});
-        expect([records, session().phase, component(entityManager, names, UiScroll).scrollY > 0]).toEqual([[], UI_DRAG_PHASES.idle, true]);
+        expect([records, session().phase, componentOf(entityManager, names, UiScroll).scrollY > 0]).toEqual([[], UI_DRAG_PHASES.idle, true]);
     });
 
     test("the wheel during a drag moves the drop target to the row that scrolls under the still pointer, and the drop lands there", () => {
@@ -297,7 +273,7 @@ describe("UiDragDropSystem", () => {
         records = [];
         frame({type: "wheel", delta: WHEEL_DOWN, ...still, ...NO_MODIFIERS});
         settle();
-        const scrolledRows = component(entityManager, names, UiScroll).scrollY / DEFAULT_LIST_ROW_HEIGHT_UNITS;
+        const scrolledRows = componentOf(entityManager, names, UiScroll).scrollY / DEFAULT_LIST_ROW_HEIGHT_UNITS;
         const landed = 2 + scrolledRows;
         up(still);
         expect([scrolledRows > 0, records]).toEqual([true, [
@@ -309,7 +285,7 @@ describe("UiDragDropSystem", () => {
     test("removing UiDraggable turns off the drag interest the system declared, but keeps one another owner declared", () => {
         const declaredElsewhere = entityManager.createEntity("declaredElsewhere", [fixedSize(BASKET_SIZE, 1), Object.assign(new UiInteractable(), {drag: true}), new UiDraggable()]);
         settle();
-        const dragOf = (entity: Entity) => component(entityManager, entity, UiInteractable).drag;
+        const dragOf = (entity: Entity) => componentOf(entityManager, entity, UiInteractable).drag;
         expect([dragOf(acorn), dragOf(declaredElsewhere)]).toEqual([true, true]);
         entityManager.removeComponent(acorn, UiDraggable);
         entityManager.removeComponent(declaredElsewhere, UiDraggable);
