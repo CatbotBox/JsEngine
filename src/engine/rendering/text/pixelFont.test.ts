@@ -15,12 +15,15 @@ const LAST_PRINTABLE_ASCII_CODE_POINT = 0x7E;
 const PRINTABLE_ASCII_GLYPHS = LAST_PRINTABLE_ASCII_CODE_POINT - FONT8X8_BASIC_FIRST_CODE_POINT + 1;
 const DELETE_CODE_POINT = 0x7F;
 const SPACE_CODE_POINT = 0x20;
+const NO_BREAK_SPACE_CODE_POINT = 0x00A0;
+const FIGURE_SPACE_CODE_POINT = 0x2007;
+const NARROW_NO_BREAK_SPACE_CODE_POINT = 0x202F;
 const BYTE_LIMIT = 0x100;
 const LAST_BASIC_PLANE_CODE_POINT = 0xFFFF;
 const CHECKSUM_BASE = 257;
 const CHECKSUM_PRIME = 1_000_003;
-const PINNED_GLYPHS = 111;
-const PINNED_CHECKSUM = 297793;
+const PINNED_GLYPHS = 114;
+const PINNED_CHECKSUM = 369976;
 const GLYPH_AREA_PX = ASCII_PIXEL_FONT_WIDTH_PX * ASCII_PIXEL_FONT_HEIGHT_PX;
 const QUARTER = 0.25, HALF = 0.5, THREE_QUARTERS = 0.75;
 
@@ -82,6 +85,12 @@ describe("ASCII_PIXEL_FONT", () => {
         }
         expect(ASCII_PIXEL_FONT.hasGlyph(DELETE_CODE_POINT)).toBe(false);
         expect(litShare(ASCII_PIXEL_FONT, SPACE_CODE_POINT)).toBe(0);
+    });
+
+    test("the no-break, figure and narrow no-break spaces are blank, not a hollow box", () => {
+        for (const codePoint of [NO_BREAK_SPACE_CODE_POINT, FIGURE_SPACE_CODE_POINT, NARROW_NO_BREAK_SPACE_CODE_POINT]) {
+            expect([codePoint, ASCII_PIXEL_FONT.hasGlyph(codePoint), litShare(ASCII_PIXEL_FONT, codePoint)]).toEqual([codePoint, true, 0]);
+        }
     });
 
     test("a code point without a glyph draws a hollow box", () => {

@@ -134,6 +134,7 @@ const LIGHT_SHADE_ROW_BITS: readonly number[] = [0x88, 0x22];
 const MEDIUM_SHADE_ROW_BITS: readonly number[] = [0xAA, 0x55];
 const DARK_SHADE_ROW_BITS: readonly number[] = [0x77, 0xDD];
 const HORIZONTAL_ELLIPSIS_SOURCE_ROWS: readonly number[] = [0x00, 0x00, 0x00, 0x00, 0x00, 0xDB, 0xDB, 0x00];
+const BLANK_SPACE_CODE_POINTS: readonly number[] = [0x00A0, 0x2007, 0x202F];
 const RIGHT_POINTING_SMALL_TRIANGLE_ROWS: readonly number[] = [0x00, 0x00, 0x00, 0x00, 0x04, 0x0C, 0x1C, 0x3C, 0x3C, 0x1C, 0x0C, 0x04, 0x00, 0x00, 0x00, 0x00];
 const DOWN_POINTING_SMALL_TRIANGLE_ROWS: readonly number[] = [0x00, 0x00, 0x00, 0x00, 0x00, 0x7E, 0x7E, 0x3C, 0x3C, 0x18, 0x18, 0x00, 0x00, 0x00, 0x00, 0x00];
 const CHECK_MARK_SOURCE_ROWS: readonly number[] = [0x00, 0x00, 0xC0, 0x60, 0x33, 0x1E, 0x0C, 0x00];
@@ -174,6 +175,7 @@ function asciiPixelFontGlyphs(): PixelFontGlyph[] {
         [DEGREE_SIGN_CODE_POINT, repeatedRows(DEGREE_SIGN_SOURCE_ROWS)],
         [SINGLE_LEFT_ANGLE_QUOTE_CODE_POINT, repeatedRows(SINGLE_LEFT_ANGLE_QUOTE_SOURCE_ROWS)],
         [SINGLE_RIGHT_ANGLE_QUOTE_CODE_POINT, repeatedRows(SINGLE_RIGHT_ANGLE_QUOTE_SOURCE_ROWS)],
+        ...BLANK_SPACE_CODE_POINTS.map((codePoint): PixelFontGlyph => [codePoint, new Array<number>(ASCII_PIXEL_FONT_HEIGHT_PX).fill(EMPTY_ROW_BITS)]),
     );
     return glyphs;
 }
