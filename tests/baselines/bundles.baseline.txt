@@ -63,14 +63,14 @@ demo/tanks web pixels page: 71 modules, 78404 bytes minified
 demo/tanks web pixels worker: 840 modules, 1043397 bytes minified
 demo/tanks web gpu page: 72 modules, 78952 bytes minified
 demo/tanks web gpu worker: 896 modules, 1137342 bytes minified
-src/editor/app terminal cells main: 1479 modules, 1891080 bytes minified
+src/editor/app terminal cells main: 1476 modules, 1885127 bytes minified
 src/editor/app web all bootstrap: 5 modules, 1840 bytes minified
 src/editor/app web cells page: 56 modules, 60197 bytes minified
-src/editor/app web cells worker: 1478 modules, 1887828 bytes minified
+src/editor/app web cells worker: 1475 modules, 1881875 bytes minified
 src/editor/app web pixels page: 58 modules, 54711 bytes minified
-src/editor/app web pixels worker: 1493 modules, 1904389 bytes minified
+src/editor/app web pixels worker: 1490 modules, 1898435 bytes minified
 src/editor/app web gpu page: 60 modules, 55419 bytes minified
-src/editor/app web gpu worker: 1536 modules, 1981520 bytes minified
+src/editor/app web gpu worker: 1533 modules, 1975566 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -1171,11 +1171,6 @@ src/editor/app web gpu worker: 1536 modules, 1981520 bytes minified
   src/editor/app/scripts/editorAppStorage.ts: 65,68,70,72
   src/editor/app/scripts/editorAppSystem.ts: 65,68,70,72
   src/editor/app/scripts/editorAppUi.ts: 65,68,70,72
-  src/editor/app/scripts/editorCssColors.ts: 65,68,70,72
-  src/editor/app/scripts/editorCssFont.ts: 65,68,70,72
-  src/editor/app/scripts/editorCssLengths.ts: 65,68,70,72
-  src/editor/app/scripts/editorCssShapes.ts: 65,68,70,72
-  src/editor/app/scripts/editorCssSpacing.ts: 65,68,70,72
   src/editor/app/scripts/entityAncestry.ts: 65,68,70,72
   src/editor/app/scripts/entityPickDrawer.ts: 65,68,70,72
   src/editor/app/scripts/entitySystemsList.ts: 65,68,70,72
@@ -1379,10 +1374,15 @@ src/editor/app web gpu worker: 1536 modules, 1981520 bytes minified
   src/editor/app/scripts/windowAppLook.ts: 65,68,70,72
   src/editor/app/scripts/windowBlueprintLook.ts: 65,68,70,72
   src/editor/app/scripts/windowBoxPaints.ts: 65,68,70,72
+  src/editor/app/scripts/windowColors.ts: 65,68,70,72
   src/editor/app/scripts/windowConsoleLook.ts: 65,68,70,72
   src/editor/app/scripts/windowControlThemes.ts: 65,68,70,72
   src/editor/app/scripts/windowFieldThemes.ts: 65,68,70,72
+  src/editor/app/scripts/windowFont.ts: 65,68,70,72
+  src/editor/app/scripts/windowLengths.ts: 65,68,70,72
   src/editor/app/scripts/windowListThemes.ts: 65,68,70,72
+  src/editor/app/scripts/windowShapes.ts: 65,68,70,72
+  src/editor/app/scripts/windowSpacing.ts: 65,68,70,72
   src/editor/app/scripts/wrappedMessage.ts: 65,68,70,72
   src/editor/editorProtocol.ts: 65,68,70,72
   src/editor/editorProtocolGuards.ts: 65,68,70,72
@@ -1394,7 +1394,6 @@ src/editor/app web gpu worker: 1536 modules, 1981520 bytes minified
   src/editor/model/assetCommands.ts: 65,68,70,72
   src/editor/model/assetSettingsFiles.ts: 65,68,70,72
   src/editor/model/audioClipFiles.ts: 65,68,70,72
-  src/editor/model/audioClipPreview.ts: 65,68,70,72
   src/editor/model/audioClipSettings.ts: 65,68,70,72
   src/editor/model/blueprintCreation.ts: 65,68,70,72
   src/editor/model/blueprintDebugGraphs.ts: 65,68,70,72
@@ -1679,7 +1678,6 @@ src/editor/app web gpu worker: 1536 modules, 1981520 bytes minified
   src/editor/model/schemaTypesFlows.ts: 65,68,70,72
   src/editor/model/schemaValueConversion.ts: 65,68,70,72
   src/editor/model/schemaValueDefaults.ts: 65,68,70,72
-  src/editor/model/scrubMath.ts: 65,68,70,72
   src/editor/model/settingsLooks.ts: 65,68,70,72
   src/editor/model/settingsResources.ts: 65,68,70,72
   src/editor/model/shortcutRows.ts: 65,68,70,72
@@ -1721,7 +1719,6 @@ src/editor/app web gpu worker: 1536 modules, 1981520 bytes minified
   src/editor/project/collabProtocol.ts: 65,68,70,72
   src/editor/project/dockPanelIds.ts: 65,68,70,72
   src/editor/project/dockPanelTitles.ts: 65,68,70,72
-  src/editor/project/dockWindows.ts: 65,68,70,72
   src/editor/project/editorExtensions.ts: 65,68,70,72
   src/editor/project/editorSettings.ts: 65,68,70,72
   src/editor/project/fetchRelayProtocol.ts: 65,68,70,72
