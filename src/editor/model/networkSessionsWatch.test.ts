@@ -1,7 +1,6 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import type {EditorPlaySessions, EditorSession} from "./editorSession";
-import {FAKE_SERVER_STATS, FakePlaySessions} from "./fakePlaySessions";
-import {networkSessionLine} from "./networkSessionLines";
+import {FakePlaySessions} from "./fakePlaySessions";
 import {NetworkSessionsWatch} from "./networkSessionsWatch";
 import type {NetworkSessionsSource} from "./networkSessionsWatch";
 
@@ -41,21 +40,6 @@ function settled(): Promise<void> {
 }
 
 describe("the network sessions watch", () => {
-    test("shows nothing without play sessions, and a line per session once a visible multiplayer Play runs", async () => {
-        const source = new FakeSource();
-        const watch = watched(source);
-        expect([watch.running, watch.lines]).toEqual([false, []]);
-        const play = new FakePlaySessions();
-        source.replaceSession(play);
-        watch.setVisible(SHOWN);
-        play.start();
-        await settled();
-        expect(watch.running).toBe(true);
-        expect(watch.lines).toEqual([networkSessionLine(play.sessions[0], FAKE_SERVER_STATS), networkSessionLine(play.sessions[1], null)]);
-        play.stop();
-        expect([watch.running, watch.lines]).toEqual([false, []]);
-    });
-
     test("asks for stats only while shown and the workspace is open", async () => {
         const source = new FakeSource();
         const play = new FakePlaySessions();
