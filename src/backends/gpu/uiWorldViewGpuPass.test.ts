@@ -7,7 +7,7 @@ import {GpuUiScene} from "./testing/gpuUiScene";
 import {bitmapWorldViewFrame} from "./testing/uiGpuWorldViews";
 import {UI_GPU_TEXTURE_BIND_GROUP} from "./ui/shaders/uiGpuDrawShader";
 import {UI_GPU_WORLD_VIEW} from "./ui/uiGpuInstances";
-import {GPU_UI_PASSES} from "./ui/uiGpuPassSystem";
+import {GPU_UI_PASSES, UiGpuPassSystem} from "./ui/uiGpuPassSystem";
 import {GPU_UI_WORLD_VIEW_PASSES} from "./uiWorldViewGpuPassSystem";
 
 const VIEW_PX = {width: 80, height: 64};
@@ -45,7 +45,7 @@ describe("UiWorldView on the gpu backend", () => {
         expect([copies.length, copies[1].texture === copies[0].texture, textureGroup() === bound]).toEqual([2, true, true]);
     });
 
-    test("a view no longer drawn is hidden and its texture destroyed while the others keep theirs, and it is shown again once it is drawn", async () => {
+    test("a view no longer drawn is hidden and its texture destroyed while the others keep theirs, it is shown again once it is drawn, and removing the pass destroys them all", async () => {
         const {scene, views: [hidden, kept]} = sceneOf(2);
         await scene.settle();
         const textures = scene.device.textures.filter(({descriptor}) => descriptor.label === WORLD_VIEW_NAME);
@@ -55,6 +55,8 @@ describe("UiWorldView on the gpu backend", () => {
             expect([hidden.source.shown, kept.source.shown, viewsDrawn(scene)]).toEqual([shown, VIEW_PX, drawn]);
             expect(textures.map(({destroyed}) => destroyed).sort()).toEqual([false, true]);
         }
+        scene.world.removeSystem(UiGpuPassSystem);
+        expect(scene.device.liveTextures().filter(({descriptor}) => descriptor.label === WORLD_VIEW_NAME)).toEqual([]);
     });
 
     test("the last view hidden with nothing else drawn has its texture destroyed", async () => {
