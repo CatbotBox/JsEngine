@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {casterIn, FixedStepMotionSystem, hitEntities, newWorldWithPhysics, newWorldWithRigidBodies, physicsOf, positionAt, rotationAt, runTicks, STEP_MS, velocityAt, velocityOf} from "../testing/physicsTestRig";
+import {casterIn, FixedStepMotionSystem, hitEntities, newWorldWithPhysics, newWorldWithRigidBodies, physicsOf, positionAt, rotationAt, runTicks, velocityAt, velocityOf} from "../testing/physicsTestRig";
 import {Component} from "../core/component";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
@@ -8,7 +8,6 @@ import type {World} from "../core/world";
 import {Mulberry32Random} from "../math/randomSource";
 import {Vec} from "../math/types/vec";
 import {AngularVelocity} from "../motion/angularVelocity";
-import {Velocity} from "../motion/velocity";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalRotation} from "../translation/localRotation";
 import {LocalToWorld} from "../translation/localToWorld";
