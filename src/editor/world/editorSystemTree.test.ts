@@ -79,6 +79,22 @@ class ReshakeSystem extends RerunSystem {
     }
 }
 
+class RipenSystem extends System {
+    private readonly fruit = this.createEntityQuery([Ripe]);
+
+    public onUpdate(): void {
+        this.fruit.stream({write: {ripe: Ripe}}).forEach(() => undefined);
+    }
+}
+
+class TasteSystem extends System {
+    private readonly fruit = this.createEntityQuery([Ripe, LocalPosition]);
+
+    public onUpdate(): void {
+        this.fruit.stream({read: {ripe: Ripe, position: LocalPosition}}).forEach(() => undefined);
+    }
+}
+
 afterEach(disposeEditorWorlds);
 
 function orchard(debugWorld: boolean): Harnessed {
@@ -88,6 +104,17 @@ function orchard(debugWorld: boolean): Harnessed {
         world.getOrCreateSystem(PickSystem);
         world.entityManager.createEntity("apple", [new LocalPosition(), new Ripe()]);
     }, {debugWorld, gameplaySystems: [OrchardGroup]});
+}
+
+async function playedOrchardWithoutOrder(): Promise<Harnessed> {
+    const harnessed = editorWorld((world: World) => {
+        world.getOrCreateSystem(RipenSystem);
+        world.getOrCreateSystem(TasteSystem);
+        world.entityManager.createEntity("apple", [new LocalPosition(), new Ripe()]);
+    });
+    await ask(harnessed, {op: "setMode", mode: "play"});
+    await framesPass(harnessed);
+    return harnessed;
 }
 
 function nodeNamed(systems: readonly EditorSystemNode[], name: string): EditorSystemNode | undefined {
@@ -134,6 +161,12 @@ describe("listSystems", () => {
         expect(nodeNamed(playing, "PickSystem")?.averageMs).toBeDefined();
     });
 
+    test("names the systems that use the same component data without a stated order", async () => {
+        const {systems} = await ask(await playedOrchardWithoutOrder(), {op: "listSystems"});
+
+        expect(systems.filter(system => system.unorderedWith !== undefined).map(system => [system.name, system.unorderedWith])).toEqual([["RipenSystem", ["TasteSystem"]], ["TasteSystem", ["RipenSystem"]]]);
+    });
+
     test("leaves timing out in a world without timing", async () => {
         const {systems} = await ask(orchard(PLAIN_WORLD), {op: "listSystems"});
 
@@ -167,6 +200,16 @@ describe("getSystem", () => {
         expect(sort.updateLast).toBe(false);
         expect(sort.accessRecorded).toBe(false);
         expect(sort.queries).toEqual([]);
+    });
+
+    test("shows who runs first and who writes in a pair without a stated order, and whether the system ran at all", async () => {
+        const harnessed = await playedOrchardWithoutOrder();
+        const ripen = await ask(harnessed, {op: "getSystem", name: "RipenSystem"}), taste = await ask(harnessed, {op: "getSystem", name: "TasteSystem"});
+
+        expect([ripen.orderChecked, ripen.unordered]).toEqual([true, [{name: "TasteSystem", runsFirst: false, shared: [{typeName: "Ripe", writes: true, otherWrites: false}]}]]);
+        expect(taste.unordered).toEqual([{name: "RipenSystem", runsFirst: true, shared: [{typeName: "Ripe", writes: false, otherWrites: true}]}]);
+        const pick = await ask(orchard(DEBUG_WORLD), {op: "getSystem", name: "PickSystem"});
+        expect([pick.orderChecked, pick.unordered]).toEqual([false, []]);
     });
 
     test("names the group a rerun system updates again", async () => {
