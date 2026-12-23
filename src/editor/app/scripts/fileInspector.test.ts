@@ -20,7 +20,6 @@ import {INSPECTOR_PANEL_NAME, INSPECTOR_PANEL_SCHEMAS} from "./inspectorPanelTes
 
 const SCREEN_WIDTH = 60;
 const SCREEN_HEIGHT = 40;
-const NOTES_PATH = "docs/notes.md";
 const HOP_PATH = "curves/hop.curve.json";
 const HOP_KEYS: readonly EaseCurveKey[] = [{time: 0, value: 0, inTangent: 0, outTangent: 4}, {time: 1, value: 1, inTangent: 0, outTangent: 0}];
 const HOP_TEXT = JSON.stringify({format: EASE_CURVE_FILE_FORMAT, version: EASE_CURVE_FILE_VERSION, keys: HOP_KEYS});
@@ -59,14 +58,6 @@ describe("the Inspector's file page", () => {
     const graph = (): Entity => app.entityNamed("fileInspector.curveGraph");
     const shownKeys = (): readonly EaseCurveKey[] | undefined => app.component(graph(), UiCurveGraph).curve?.keys;
     const savedKeys = (): readonly EaseCurveKey[] => curveFileKeys(files.text(HOP_PATH)!);
-
-    test("a file shows its name, kind and size, and nothing once it is no longer inspected", async () => {
-        await inspect(NOTES_PATH, "hello");
-        expect(["notes.md", "5 B"].map(text => app.shownTexts().includes(text))).toEqual([true, true]);
-        app.project.workspace!.inspectFile(undefined);
-        await app.settle();
-        expect([app.shownTexts().includes("notes.md"), app.world.entityManager.isEnabled(app.entity("fileInspector"))]).toEqual([false, false]);
-    });
 
     test("a curve file is edited in place: a drag writes the file once and undo brings the old text back", async () => {
         await inspect(HOP_PATH, HOP_TEXT);

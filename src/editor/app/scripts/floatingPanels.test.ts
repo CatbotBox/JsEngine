@@ -1,22 +1,20 @@
 import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {createSystems, EntityQuery, World} from "@jsengine/engine/core";
+import {EntityQuery, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import type {InputEvent} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
 import type {Platform} from "@jsengine/engine/platform";
-import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {MemorySaveDataStore, SaveData} from "@jsengine/engine/saveData";
 import {Parent} from "@jsengine/engine/translation";
-import {dockStacks, findDockSplit, findDockStack, isDockPanelOpen, stackOfPanel, UI_DOCK_SYSTEMS, UI_DRAG_DROP_SYSTEMS, UI_INPUT_SYSTEMS, UI_SPLIT_SYSTEMS, UI_TABS_SYSTEMS, UiDock, UiDockState, UiFocusable, UiFocusScope, UiInteractable, UiLayout, UiPointerDowns, UiRect, UiSize, UiSortOrder, UiSplitState, UiWorldView} from "@jsengine/engine/ui";
+import {dockStacks, findDockSplit, findDockStack, isDockPanelOpen, stackOfPanel, UiDock, UiDockState, UiFocusable, UiFocusScope, UiInteractable, UiPointerDowns, UiRect, UiSortOrder, UiSplitState, UiWorldView} from "@jsengine/engine/ui";
 import type {DockLayout} from "@jsengine/engine/ui";
 import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import type {DockPanelId} from "../../project/dockPanelIds";
-import editorScene from "../scenes/editor.scene.json";
-import {EditorAppDockSystem} from "./appDock";
 import {editorAppDockLayout} from "./appDockLayout";
-import {EditorAppDock, EditorAppGameView, EditorAppPanel} from "./components";
+import {EditorAppGameView} from "./components";
 import {DOCK_LAYOUT_STORAGE_KEY} from "./dockLayoutMemory";
+import {DOCK_SCREEN_HEIGHT, dockScenePanels, filledSize} from "./dockTestHarness";
 import {EditorAppProject} from "./editorAppProject";
 import {editorAppStorageOf} from "./editorAppStorage";
 import {EditorAppFloatingPanelPart, FLOATING_PANEL_PARTS} from "./floatingPanelComponents";
@@ -24,12 +22,8 @@ import {floatingPanelUnder} from "./floatingPanelGestures";
 import {EditorAppFloatingPanelsSystem} from "./floatingPanels";
 import {EditorAppGameInputSystem} from "./gameInput";
 
-const SCREEN_WIDTH = 160;
-const SCREEN_HEIGHT = 48;
 const SETTLE_STEPS = 5;
 const GAME_PANEL = "game";
-const HIDDEN = false;
-const FILL = 1;
 const PARTS = {read: {shown: EditorAppFloatingPanelPart}};
 const WITH_ENTITY = {includeEntity: true as const};
 const COLUMN_SPLIT = "split-2";
@@ -47,16 +41,12 @@ const CONSOLE_ONLY_POINT = {x: 35, y: 13};
 const VIEW_POINT = {x: 3, y: 2};
 const COVERED_ROWS = 2;
 
-function filled(): UiSize {
-    return Object.assign(new UiSize(), {widthMode: "fill", width: FILL, heightMode: "fill", height: FILL});
-}
-
 class FloatingDockWorld {
     public readonly world: World;
     public readonly project: EditorAppProject;
     public readonly session = new FakeProjectWorldSession("cells");
     public readonly dock: Entity;
-    public readonly contents = new Map<string, Entity>();
+    public readonly contents: ReadonlyMap<string, Entity>;
     public readonly gameView: Entity;
 
     public constructor(platform: Platform, saveData: SaveData) {
@@ -64,20 +54,9 @@ class FloatingDockWorld {
         world.resources.insert(saveData);
         this.project = world.resources.getOrCreate(EditorAppProject);
         this.project.session = this.session;
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SPLIT_SYSTEMS, ...UI_TABS_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, ...UI_DOCK_SYSTEMS, EditorAppDockSystem, EditorAppFloatingPanelsSystem, EditorAppGameInputSystem]);
-        const screenSize = entityManager.getComponent<ScreenSize>(entityManager.createEntity("camera", [new Camera()]), ScreenSize)!;
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
-        const root = entityManager.createEntity("root", [new UiLayout()]);
-        this.dock = entityManager.createEntity("dock", [new UiDock(), new EditorAppDock(), filled(), new Parent(root)]);
-        const holder = entityManager.createEntity("holder", [new UiLayout(), new Parent(root)]);
-        entityManager.setEnabledState(holder, HIDDEN);
-        for (const entity of editorScene.entities) {
-            const shown = (entity.components as {EditorAppPanel?: {panel: string, title: string}}).EditorAppPanel;
-            if (shown !== undefined) this.contents.set(shown.panel, entityManager.createEntity(shown.panel, [new UiLayout(), filled(), Object.assign(new EditorAppPanel(), shown), new Parent(holder)]));
-        }
+        ({dock: this.dock, contents: this.contents} = dockScenePanels(world, [EditorAppFloatingPanelsSystem, EditorAppGameInputSystem]));
         this.gameView = entityManager.createEntity("gameView", [
-            new Parent(this.contents.get(GAME_PANEL)!), filled(), Object.assign(new UiWorldView(), {source: this.session.frames}),
+            new Parent(this.contents.get(GAME_PANEL)!), filledSize(), Object.assign(new UiWorldView(), {source: this.session.frames}),
             Object.assign(new UiInteractable(), {click: false, wheel: true}), new UiFocusable(), new UiFocusScope(), new EditorAppGameView(),
         ]);
     }
@@ -167,7 +146,7 @@ describe("floating panels in the editor app (Window > Float Tab / Dock Tab)", ()
         app.project.commands.window.floatPanel.runWith("console");
         app.settle();
         const root = app.rootOf("console")!, floated = app.layout.floating[0].bounds;
-        expect([app.parentOf(app.contents.get("console")!), floated.x, floated.width, floated.y + floated.height <= SCREEN_HEIGHT]).toEqual([app.partOf("console", "body"), stackX + FLOATED_OFFSET_X, stackWidth, true]);
+        expect([app.parentOf(app.contents.get("console")!), floated.x, floated.width, floated.y + floated.height <= DOCK_SCREEN_HEIGHT]).toEqual([app.partOf("console", "body"), stackX + FLOATED_OFFSET_X, stackWidth, true]);
         expect([app.rect(root).x, app.rect(root).y, app.rect(root).width, app.rect(root).height]).toEqual([floated.x, floated.y, floated.width, floated.height]);
         const [titleX, titleY] = app.centreOf(app.partOf("console", "title")!);
         app.press(titleX, titleY);

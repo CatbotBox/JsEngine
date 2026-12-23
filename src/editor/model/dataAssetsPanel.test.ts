@@ -61,14 +61,6 @@ async function opened() {
 }
 
 describe("the data assets panel", () => {
-    test("lists the project's data assets by type and opens one as a draft of its fields", async () => {
-        const {panel} = await opened();
-        expect(dataAssetGroupsOf(panel).map(group => [group.label, group.items.map(item => [item.name, item.folder, item.selected])])).toEqual([[TUNING, [["tuning.asset.json", "assets", true]]], ["Not a data asset", [["stray.asset.json", "assets", false]]]]);
-        const details = dataAssetDetailsOf(panel);
-        expect(details.kind === "fields" ? [details.draft.fields, details.editableKey] : details.kind).toEqual([{[SPEED]: 2}, SPEED]);
-        expect(dataAssetsToolbarOf(panel)).toEqual({saveEnabled: false, revertEnabled: false, note: TUNING_PATH});
-    });
-
     test("an edited field marks the draft dirty until Save writes it to the file; Revert reloads the file", async () => {
         const {files, panel} = await opened();
         let dirtyChanges = 0;

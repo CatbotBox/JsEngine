@@ -3,6 +3,7 @@ import {originalConsole} from "../../src/engine/debugging/originalConsole";
 import {GAMEPAD_CHANNEL_NAME} from "../../src/engine/input/gamepadCommands";
 import {recordSkip} from "./integrationSkips";
 
+const BUILT_SITE_FLAG = "--dist";
 const NO_FAILURES = 0;
 const FAILED_EXIT_CODE = 1;
 const PASSED_EXIT_CODE = 0;
@@ -57,6 +58,13 @@ export function log(message: string): void {
 export function skipFile(reason: string): void {
     log(`skipped, nothing checked: ${reason}`);
     recordSkip({partOrNullForWholeFile: null, reason});
+}
+
+export function skippedWithoutProjectBuilds(): boolean {
+    const servesBuiltSite = process.argv.includes(BUILT_SITE_FLAG);
+    if (!servesBuiltSite && process.versions.bun !== undefined) return false;
+    skipFile(servesBuiltSite ? "a built site holds no project sources to build" : "building projects needs bun");
+    return true;
 }
 
 export function skipPart(part: string, reason: string): void {

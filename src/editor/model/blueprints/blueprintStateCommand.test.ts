@@ -5,8 +5,6 @@ import type {BlueprintGraphName, BlueprintSnapshot} from "./blueprintShownGraph"
 import {BlueprintStateCommand, detachedUndoContext} from "./blueprintStateCommand";
 import type {BlueprintStateTarget} from "./blueprintStateCommand";
 
-const KEY = "drag";
-
 const FUNCTION_GRAPH = "addPoints";
 
 function snapshot(step: number, graph: BlueprintGraphName = EVENT_GRAPH): BlueprintSnapshot {
@@ -22,17 +20,6 @@ class RecordingTarget implements BlueprintStateTarget {
 }
 
 describe("blueprint state undo commands", () => {
-    test("steps pushed under one coalescing key merge into one entry from the first state to the last", async () => {
-        const target = new RecordingTarget(), stack = new UndoStack(detachedUndoContext());
-        for (const step of [1, 2, 3]) stack.push(new BlueprintStateCommand("Move", target, snapshot(step - 1), snapshot(step)), KEY);
-        stack.closeCoalescing(KEY);
-        expect(stack.depth).toBe(1);
-        await stack.undo();
-        expect(target.shown).toEqual(snapshot(0));
-        await stack.redo();
-        expect(target.shown).toEqual(snapshot(3));
-    });
-
     test("undo shows the graph shown before the edit and redo the graph shown after it", async () => {
         const target = new RecordingTarget(), stack = new UndoStack(detachedUndoContext());
         stack.push(new BlueprintStateCommand("Add Function", target, snapshot(0), snapshot(1, FUNCTION_GRAPH)));

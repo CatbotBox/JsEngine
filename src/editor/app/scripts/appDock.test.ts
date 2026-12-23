@@ -3,19 +3,13 @@ import {createSystems, EntityQuery, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
-import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
 import {
     builtInUiTabsTheme,
     dockStacks,
     openDockPanels,
-    UI_DOCK_SYSTEMS,
-    UI_DRAG_DROP_SYSTEMS,
-    UI_INPUT_SYSTEMS,
     UI_MENU_SYSTEMS,
     UI_POPUP_SYSTEMS,
-    UI_SPLIT_SYSTEMS,
-    UI_TABS_SYSTEMS,
     UiBox,
     UiDock,
     UiDockState,
@@ -26,37 +20,20 @@ import {
     UiTabsState,
 } from "@jsengine/engine/ui";
 import {BLUEPRINT_PANEL, BOTTOM_PANELS, DOCK_PANEL_KINDS} from "../../project/dockPanelIds";
-import editorScene from "../scenes/editor.scene.json";
-import {EditorAppDockSystem} from "./appDock";
 import {editorAppDockLayout} from "./appDockLayout";
-import {EditorAppDock, EditorAppPanel} from "./components";
 import {EditorAppBlueprintView} from "./blueprintComponents";
 import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
 import {dockTabTargetOf, EditorAppDockTabMenuSystem} from "./dockTabMenu";
+import {dockScenePanels} from "./dockTestHarness";
 import {EditorAppProject} from "./editorAppProject";
 
-const SCREEN_WIDTH = 160;
-const SCREEN_HEIGHT = 48;
 const SETTLE_STEPS = 5;
-const PANEL_COMPONENT = "EditorAppPanel";
 const BOTTOM_STACK = "stack-7";
 const CONSOLE_TAB = 1;
 const GAME_TAB = 0;
 const BLUEPRINT_TAB = 1;
 const MENU_LABELS = ["Close Tab", "Maximize"];
 const GAME_STACK = "stack-6";
-
-interface ScenePanel {
-    readonly panel: string;
-    readonly title: string;
-}
-
-function scenePanels(): ScenePanel[] {
-    return editorScene.entities.flatMap(entity => {
-        const panel = (entity.components as Record<string, unknown>)[PANEL_COMPONENT] as ScenePanel | undefined;
-        return panel === undefined ? [] : [panel];
-    });
-}
 
 describe("the editor app dock layout", () => {
     test("Hierarchy, Scene and Game with Blueprint behind it sit side by side over the bottom panels, with the Inspector on the right", () => {
@@ -68,18 +45,12 @@ describe("the editor app dock layout", () => {
     test("every panel kind is open once", () => {
         expect([...openDockPanels(editorAppDockLayout())].sort()).toEqual([...DOCK_PANEL_KINDS].sort());
     });
-
-    test("the start scene holds one titled panel for each panel in the layout", () => {
-        const panels = scenePanels();
-        expect(panels.map(panel => panel.panel).sort()).toEqual([...openDockPanels(editorAppDockLayout())].sort());
-        expect(panels.filter(panel => panel.title.length === 0)).toEqual([]);
-    });
 });
 
 describe("EditorAppDockSystem", () => {
     let world: World;
     let dock: Entity;
-    const contents = new Map<string, Entity>();
+    let contents: ReadonlyMap<string, Entity>;
 
     function settle(): void {
         for (let step = 0; step < SETTLE_STEPS; step++) world.step();
@@ -87,19 +58,7 @@ describe("EditorAppDockSystem", () => {
 
     beforeEach(() => {
         world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SPLIT_SYSTEMS, ...UI_TABS_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, ...UI_DOCK_SYSTEMS, EditorAppDockSystem]);
-        const entityManager = world.entityManager;
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = entityManager.getComponent<ScreenSize>(camera, ScreenSize)!;
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
-        const root = entityManager.createEntity("root", [new UiLayout()]);
-        dock = entityManager.createEntity("dock", [new UiDock(), new EditorAppDock(), new Parent(root)]);
-        const holder = entityManager.createEntity("holder", [new UiLayout(), new Parent(root)]);
-        entityManager.setEnabledState(holder, false);
-        for (const {panel, title} of scenePanels()) {
-            contents.set(panel, entityManager.createEntity(panel, [new UiLayout(), Object.assign(new EditorAppPanel(), {panel, title}), new Parent(holder)]));
-        }
+        ({dock, contents} = dockScenePanels(world));
         settle();
     });
 

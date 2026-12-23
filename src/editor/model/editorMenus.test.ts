@@ -1,5 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {describe, expect, test} from "../../engine/testing/harness";
+import type {EditorFieldValue} from "../editorProtocol";
 import {NOT_IMPORTABLE_AS_ASEPRITE_REASON} from "./asepriteImport";
 import {commandEntry} from "./commandMenuEntries";
 import type {MenuEntry} from "./commandMenuEntries";
@@ -182,35 +183,26 @@ describe("scene management commands", () => {
         expect(editor.calls).toEqual(["closeTab level"]);
     });
 
-    test("a component menu offers Extract to File for each inline image field, on one entity while editing", () => {
+    test("a component menu offers Extract for an inline image or pattern and Inline for a pattern file, on one entity while editing", () => {
         const editor = fakeEditor();
         editor.mount();
-        const first = {typeName: "Sprite", inspectable: true, inferred: false, fields: {image: {inline: {width: 2, height: 2}}, tint: "#ffffff"}};
-        const menu = (entities: readonly Entity[]) => menuItemsOf(componentMenu(editor.commands.component, {entities, typeName: "Sprite", first, resettable: true}));
-        expect(labels(menu([FIRST]))).toEqual(["Reset", "Remove Component", "-", "Copy Component Values", "Paste Component Values", "-", "Extract image to File…"]);
-        expect(labels(menuItemsOf(componentMenu(editor.commands.component, {entities: [FIRST], typeName: "Sprite", first: {...first, fields: {tint: "#ffffff"}}, resettable: true}))))
-            .toEqual(["Reset", "Remove Component", "-", "Copy Component Values", "Paste Component Values"]);
-        expect(action(menu([FIRST, SECOND]), "Extract image to File…").title).toBe(EXTRACT_ONE_ENTITY_REASON);
+        const plainEntries = ["Reset", "Remove Component", "-", "Copy Component Values", "Paste Component Values"];
+        const menuOf = (fields: Record<string, EditorFieldValue>, entities: readonly Entity[] = [FIRST]) =>
+            menuItemsOf(componentMenu(editor.commands.component, {entities, typeName: "Sprite", first: {typeName: "Sprite", inspectable: true, inferred: false, fields}, resettable: true}));
+        const inlineImage = {image: {inline: {width: 2, height: 2}}, tint: "#ffffff"};
+        const patterns = {image: {rows: ["#"], palette: [{char: "#", rgb: "#ffffff"}]}, mask: {path: "art/mask.pattern.json"}};
+        expect([{tint: "#ffffff"}, inlineImage, patterns].map(fields => labels(menuOf(fields)))).toEqual([
+            plainEntries,
+            [...plainEntries, "-", "Extract image to File…"],
+            [...plainEntries, "-", "Extract image to File…", "Inline mask Pattern File"],
+        ]);
+        const reasons = (entities: readonly Entity[]) => ["Extract image to File…", "Inline mask Pattern File"].map(label => action(menuOf(patterns, entities), label).title);
+        expect(reasons([FIRST, SECOND])).toEqual([EXTRACT_ONE_ENTITY_REASON, INLINE_ONE_ENTITY_REASON]);
         editor.workspace.mode = "play";
-        expect(action(menu([FIRST]), "Extract image to File…").title).toBe(STOP_GAME_REASON);
+        expect(reasons([FIRST])).toEqual([STOP_GAME_REASON, STOP_GAME_REASON]);
         editor.workspace.mode = "edit";
-        action(menu([FIRST]), "Extract image to File…").run();
-        expect(editor.calls).toEqual([`extractInlineImage ${FIRST} Sprite.image`]);
-    });
-
-    test("a component menu offers Extract for an inline pattern and Inline for a pattern file, on one entity while editing", () => {
-        const editor = fakeEditor();
-        editor.mount();
-        const inlinePattern = {rows: ["#"], palette: [{char: "#", rgb: "#ffffff"}]};
-        const first = {typeName: "Sprite", inspectable: true, inferred: false, fields: {image: inlinePattern, mask: {path: "art/mask.pattern.json"}}};
-        const menu = (entities: readonly Entity[]) => menuItemsOf(componentMenu(editor.commands.component, {entities, typeName: "Sprite", first, resettable: true}));
-        expect(labels(menu([FIRST]))).toEqual(["Reset", "Remove Component", "-", "Copy Component Values", "Paste Component Values", "-", "Extract image to File…", "Inline mask Pattern File"]);
-        expect(action(menu([FIRST, SECOND]), "Inline mask Pattern File").title).toBe(INLINE_ONE_ENTITY_REASON);
-        editor.workspace.mode = "play";
-        expect(action(menu([FIRST]), "Inline mask Pattern File").title).toBe(STOP_GAME_REASON);
-        editor.workspace.mode = "edit";
-        action(menu([FIRST]), "Inline mask Pattern File").run();
-        action(menu([FIRST]), "Extract image to File…").run();
+        action(menuOf(patterns), "Inline mask Pattern File").run();
+        action(menuOf(inlineImage), "Extract image to File…").run();
         expect(editor.calls).toEqual([`inlinePatternFile ${FIRST} Sprite.mask`, `extractInlineImage ${FIRST} Sprite.image`]);
     });
 });

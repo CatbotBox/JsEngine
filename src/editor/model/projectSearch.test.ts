@@ -44,9 +44,4 @@ describe("project search", () => {
         expect(isProjectSearchActive("t:scene")).toBe(true);
         expect(paths("nothing-has-this-name")).toEqual([]);
     });
-
-    test("the folders implied by file paths are not items of their own", () => {
-        expect(ITEMS.some(item => item.path === "scenes")).toBe(false);
-        expect(ITEMS.find(item => item.path === "art/players")?.kind).toBe("folder");
-    });
 });

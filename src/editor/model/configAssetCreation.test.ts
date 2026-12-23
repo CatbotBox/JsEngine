@@ -2,42 +2,29 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {parseDataAssetDocumentWithSchema} from "../../engine/scene/dataAssetSchemaDocument";
 import {askForConfigAsset, configAssetText, configTypeNameProblem, createConfigAsset, manifestResourceTypes} from "./configAssetCreation";
-import type {ChoiceOptions, ChosenSavePath, EditorPrompts, SavePathOptions, TextPromptOptions} from "./editorPrompts";
-import {MemoryProjectFiles, undoStackOver} from "./projectFilesTestHarness";
-import type {SchemaKeyAnswer, SchemaKeyOptions} from "./schemaKeyPrompt";
+import type {TextPromptOptions} from "./editorPrompts";
+import {RecordingEditorPrompts} from "./editorWorkspaceTestHarness";
+import {projectTreeOf} from "./memoryProjectTree";
+import type {MemoryProjectTree} from "./memoryProjectTree";
+import {undoStackOver} from "./projectFilesTestHarness";
 
 const MANIFEST_TEXT = `{\n  "name": "Fixture",\n  "resources": [\n    {"type": "InputMap", "path": "assets/input.asset.json"}\n  ]\n}\n`;
 const CONFIG_PATH = "assets/tuning.asset.json";
 const TAKEN = new Set(["InputMap", "Transform", "prefab"]);
 
-class AnsweringPrompts implements EditorPrompts {
-    public readonly asked: TextPromptOptions[] = [];
-
+class AnsweringPrompts extends RecordingEditorPrompts {
     public constructor(private readonly answers: (string | undefined)[]) {
+        super();
     }
 
     public askForText(options: TextPromptOptions): Promise<string | undefined> {
-        this.asked.push(options);
-        return Promise.resolve(this.answers.shift());
-    }
-
-    public askForSavePath(_options: SavePathOptions): Promise<ChosenSavePath | undefined> {
-        return Promise.resolve(undefined);
-    }
-
-    public askForChoice<T>(_options: ChoiceOptions<T>): Promise<T | undefined> {
-        return Promise.resolve(undefined);
-    }
-
-    public askForSchemaKey(_options: SchemaKeyOptions): Promise<SchemaKeyAnswer | undefined> {
-        return Promise.resolve(undefined);
+        this.textAnswer = this.answers.shift();
+        return super.askForText(options);
     }
 }
 
-function projectFiles(): MemoryProjectFiles {
-    const files = new MemoryProjectFiles();
-    files.files.set(PROJECT_MANIFEST_FILE, new TextEncoder().encode(MANIFEST_TEXT));
-    return files;
+function projectFiles(): MemoryProjectTree {
+    return projectTreeOf({[PROJECT_MANIFEST_FILE]: MANIFEST_TEXT});
 }
 
 describe("New Config Asset", () => {
@@ -53,7 +40,7 @@ describe("New Config Asset", () => {
         const prompts = new AnsweringPrompts([" Tuning ", ` ${CONFIG_PATH} `]);
         const request = await askForConfigAsset(prompts, {existingPaths: new Set(["assets/tuning.asset.json"]), takenTypeNames: TAKEN, folder: "assets"});
         expect(request).toEqual({typeName: "Tuning", path: CONFIG_PATH});
-        const [named, placed] = prompts.asked;
+        const [named, placed] = prompts.askedTexts;
         expect(named.validate?.("InputMap")).toBe("InputMap is already the name of a resource, component or asset type");
         expect(placed.initialValue).toBe("assets/tuning 1.asset.json");
         expect(placed.validate?.(CONFIG_PATH)).toBe(`${CONFIG_PATH} already exists`);

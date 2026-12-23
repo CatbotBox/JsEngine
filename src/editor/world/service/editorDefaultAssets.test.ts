@@ -1,16 +1,16 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
+import {sceneText} from "../../../engine/testing/sceneDocuments";
 import {Component, Resource} from "../../../engine/core";
 import type {Entity} from "../../../engine/core";
 import {LocalPosition} from "../../../engine/translation/localPosition";
-import {componentSchema, FIRST_SCENE_ENTITY_ID, resourceSchema, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, structFields} from "../../../engine/scene";
-import type {PrefabAsset, SceneEntityRecord} from "../../../engine/scene";
-import {ask, disposeEditorWorlds, editorWorld, fieldsOf} from "./editorServiceTestHarness";
+import {componentSchema, resourceSchema, structFields} from "../../../engine/scene";
+import type {PrefabAsset} from "../../../engine/scene";
+import {ask, disposeEditorWorlds, editorWorld, fieldsOf, savedSceneText} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
 const SHOT_PATH = "prefabs/shot.prefab.json";
 const SHOT_REFERENCE = {path: SHOT_PATH};
 const RANGE_PATH = "scenes/range.scene.json";
-const SCENE_TEXT_INDENT_SPACES = 2;
 
 class Launcher extends Component {
     public static readonly schema = componentSchema(Launcher, "Launcher").prefab("shot", {defaultPath: SHOT_PATH}).build();
@@ -55,26 +55,19 @@ class Arsenal extends Resource {
 
 afterEach(disposeEditorWorlds);
 
-function shotText(): string {
-    return JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: FIRST_SCENE_ENTITY_ID, name: "shot", enabled: true, components: {}}]});
-}
-
-function sceneText(entities: readonly SceneEntityRecord[]): string {
-    return JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities}, null, SCENE_TEXT_INDENT_SPACES);
-}
-
-const RANGE_TEXT = sceneText([
-    {id: 1, name: "defaulted", enabled: true, components: {Launcher: {}}},
-    {id: 2, name: "emptied", enabled: true, components: {Launcher: {shot: null}}},
-    {id: 3, name: "held", enabled: true, components: {Holder: {shot: SHOT_REFERENCE}}},
-    {id: 4, name: "unheld", enabled: true, components: {Holder: {shot: null}}},
-]);
+const SHOT_TEXT = sceneText({name: "shot"});
+const RANGE_TEXT = savedSceneText(
+    {name: "defaulted", components: {Launcher: {}}},
+    {name: "emptied", components: {Launcher: {shot: null}}},
+    {name: "held", components: {Holder: {shot: SHOT_REFERENCE}}},
+    {name: "unheld", components: {Holder: {shot: null}}},
+);
 
 function launcherWorld(): {readonly harnessed: Harnessed, readonly target: Entity} {
     let target = 0 as Entity;
     const harnessed = editorWorld(world => {
         target = world.entityManager.createEntity("target", [new LocalPosition()]);
-    }, {files: {[SHOT_PATH]: shotText()}, register: registry => {
+    }, {files: {[SHOT_PATH]: SHOT_TEXT}, register: registry => {
         registry.registerComponentClass(Launcher);
         registry.registerComponentClass(Holder);
         registry.registerComponentClass(Rack);

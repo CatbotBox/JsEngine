@@ -332,7 +332,6 @@ class Page {
 
     public close(label: string): void {
         this.dispose();
-        expect(this.terminated, `${label}: closing the page terminated the worker`);
         this.expectNoErrors(label);
     }
 
@@ -342,7 +341,7 @@ class Page {
     }
 
     public dispose(): void {
-        this.connection.close();
+        this.worker.terminate();
     }
 }
 

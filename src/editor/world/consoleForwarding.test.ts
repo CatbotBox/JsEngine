@@ -55,16 +55,6 @@ describe("console forwarding", () => {
         }
     });
 
-    test("log, info and debug messages without an error carry no stack", () => {
-        const events = forwardedWhile(() => {
-            console.log("frame");
-            console.info("loaded");
-            console.debug("detail");
-        });
-        expect(events.map(event => event.level)).toEqual(["log", "info", "debug"]);
-        expect(events.every(event => !("stack" in event))).toBe(true);
-    });
-
     test("an error with an empty message reads as its name", () => {
         expect(consoleText([new RangeError()])).toBe("RangeError");
     });

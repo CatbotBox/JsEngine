@@ -17,10 +17,9 @@ import {insertRenderBackendMarker} from "../../src/engine/rendering";
 import {MemoryPlatform} from "../../src/engine/testing";
 import {UiText, UiTextField} from "../../src/engine/ui";
 import {terminalProjectWorldHost} from "../../src/toolchain/launch/terminalEditorHost";
-import {expect, finishTest, skipFile} from "../support/integrationReport";
+import {expect, finishTest, skippedWithoutProjectBuilds} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
-const DIST_FLAG = "--dist";
 const PARENT_PREFIX = "jsengine-new-project-";
 const REMOVAL_RETRIES = 5;
 const BACKEND = "pixels";
@@ -104,14 +103,7 @@ async function verifyNewProjectFlow(server: ProjectServer, parent: string): Prom
 }
 
 async function main(): Promise<void> {
-    if (process.argv.includes(DIST_FLAG)) {
-        skipFile("a built site holds no project server");
-        return;
-    }
-    if (process.versions.bun === undefined || typeof (globalThis as {Worker?: unknown}).Worker !== "function") {
-        skipFile("making and building a project needs bun");
-        return;
-    }
+    if (skippedWithoutProjectBuilds()) return;
     const parent = mkdtempSync(join(tmpdir(), PARENT_PREFIX));
     const server = createProjectServer({repoRoot: ROOT, bun: {path: process.execPath}, browse: false});
     try {

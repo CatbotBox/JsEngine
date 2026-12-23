@@ -23,7 +23,7 @@ function modelOf(report: (target: ProjectTarget) => Promise<TargetReportResult>,
     });
 }
 
-describe("build target status texts (shared by both Build windows)", () => {
+describe("build target status texts", () => {
     test("a target reads not built, building, then its report summary, and the window target adds its package result", async () => {
         let finish: ((result: TargetReportResult) => void) | undefined;
         const model = modelOf(() => new Promise(resolve => finish = resolve));

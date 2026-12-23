@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {nextTask, waitUntil} from "../../engine/testing/promises";
 import type {GameTarget} from "../project/editorSettings";
 import {PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
 import {FAKE_PROJECT_NAME, FAKE_PROJECT_WORLD_TARGET, FakeProjectServer, fakeWorkerUrl, rebuiltEvent} from "./fakeProjectServer";
@@ -8,8 +9,6 @@ import {ProjectWorldSession} from "./projectWorldSession";
 import {projectWorldTargetChoice, projectWorldTargetProblem} from "./projectWorldTargets";
 
 const ENTITY_COUNT = 3;
-const WAIT_LIMIT_MS = 2000;
-const POLL_MS = 1;
 const PROJECT_WORLD_BACKEND = "pixels";
 const WINDOW_PIXELS: GameTarget = {target: "window", backend: "pixels"};
 const WEB_GPU: GameTarget = {target: "web", backend: "gpu"};
@@ -24,15 +23,6 @@ interface Opened {
     readonly lines: string[];
     readonly spawned: FakeProjectWorker[];
     readonly changes: ProjectWorldChange[];
-}
-
-async function waitUntil(condition: () => boolean): Promise<boolean> {
-    const deadline = Date.now() + WAIT_LIMIT_MS;
-    while (!condition()) {
-        if (Date.now() > deadline) return false;
-        await new Promise(done => setTimeout(done, POLL_MS));
-    }
-    return true;
 }
 
 async function opened(server: FakeProjectServer): Promise<Opened> {
@@ -84,7 +74,7 @@ describe("the project world's target", () => {
         expect([spawned.map(worker => worker.url).at(-1), spawned[0].terminated, changes]).toEqual([SECOND_WORKER_URL, true, ["started", "reloaded"]]);
         expect(lines.includes("info: Switched to Target: Window (Pixels)")).toBe(true);
         server.send(PROJECT_EVENT_REBUILT, rebuiltEvent(THIRD_WORKER_URL, FAKE_PROJECT_WORLD_TARGET));
-        await new Promise(done => setTimeout(done, POLL_MS));
+        await nextTask();
         expect(spawned.length).toBe(2);
         session.dispose();
     });

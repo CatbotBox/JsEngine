@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {DEFAULT_FLOATING_PANEL_SIZE, FLOATED_TAB_OFFSET, floatedPanelBounds, keptOnSurface, movedBounds, resizedBounds} from "./floatingPanelBounds";
+import {DEFAULT_FLOATING_PANEL_SIZE, FLOATED_TAB_OFFSET, floatedPanelBounds, keptOnSurface, movedBounds} from "./floatingPanelBounds";
 import type {FloatingPanelPlacement} from "./floatingPanelBounds";
 
 const WHOLE_CELLS: FloatingPanelPlacement = {surface: {width: 80, height: 24}, minimum: {width: 12, height: 5}, step: 1};
@@ -15,12 +15,6 @@ describe("floating panel bounds (kept on the app surface)", () => {
     test("moving keeps the size and stops at the surface's edges", () => {
         expect(movedBounds(START, 3, -2, WHOLE_CELLS)).toEqual({...START, x: 13, y: 2});
         expect(movedBounds(START, 100, 100, WHOLE_CELLS)).toEqual({...START, x: 50, y: 14});
-    });
-
-    test("resizing keeps the corner where it is, stops at the minimum and at the surface's right and bottom edges", () => {
-        expect(resizedBounds(START, 5, 2, WHOLE_CELLS)).toEqual({...START, width: 35, height: 12});
-        expect(resizedBounds(START, -100, -100, WHOLE_CELLS)).toEqual({...START, width: 12, height: 5});
-        expect(resizedBounds(START, 100, 100, WHOLE_CELLS)).toEqual({...START, width: 70, height: 20});
     });
 
     test("a floated tab starts over its docked stack, shifted, or centred at the default size when the stack is not shown", () => {

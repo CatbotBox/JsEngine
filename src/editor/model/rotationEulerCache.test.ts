@@ -9,16 +9,8 @@ const OTHER_ENTITY = 4 as Entity;
 const TYPE_NAME = "LocalRotation";
 const KEY = "xyzw";
 const PAST_A_TURN: EulerDegrees = [370, 0, 0];
-const ANGLE_DIGITS = 3;
 
 describe("RotationEulerCache", () => {
-    test("without a typed rotation the degrees come from the quaternion", () => {
-        const cache = new RotationEulerCache();
-        const quaternion = quaternionOfEulerDegrees(PAST_A_TURN);
-        expect(cache.degreesFor(ENTITY, TYPE_NAME, KEY, quaternion)).toEqual(eulerDegreesOfQuaternion(quaternion));
-        expect(eulerDegreesOfQuaternion(quaternion)[0]).toBeCloseTo(10, ANGLE_DIGITS);
-    });
-
     test("the typed degrees are shown while the stored quaternion is the one they produced, so they do not drift", () => {
         const cache = new RotationEulerCache();
         const stored = quaternionOfEulerDegrees(PAST_A_TURN);

@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {nextTask} from "../../engine/testing/promises";
 import type {Entity} from "../../engine/core";
 import {CommandRegistry, keyChordOf} from "./commandRegistry";
 import {registerEditCommands} from "./editCommands";
@@ -84,7 +85,7 @@ describe("edit commands", () => {
         const undo = registry.get("edit.undo")!, redo = registry.get("edit.redo")!;
         expect([undo.stateAlone().label, undo.stateAlone().enabled, redo.stateAlone().reason]).toEqual([`Undo ${FOCUSED_STEP_LABEL}`, true, "Nothing to redo"]);
         expect(undo.runAlone()).toBe(true);
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await nextTask();
         expect([steps, redo.stateAlone().label, undo.stateAlone().enabled]).toEqual([["undo"], `Redo ${FOCUSED_STEP_LABEL}`, false]);
         focused = undefined;
         expect([undo.stateAlone().reason, redo.stateAlone().label]).toEqual([WAITING_REASON, "Redo"]);

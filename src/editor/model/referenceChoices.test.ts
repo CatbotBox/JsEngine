@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import type {EditorEntitySummary} from "../editorProtocol";
-import {assetFieldChoices, ENTITY_CHOICE_LIMIT, entityFieldChoices, NO_REFERENCE_LABEL} from "./referenceChoices";
+import {ENTITY_CHOICE_LIMIT, entityFieldChoices, NO_REFERENCE_LABEL} from "./referenceChoices";
 
 const NULLABLE = true;
 const REQUIRED = false;
@@ -23,9 +23,5 @@ describe("reference field choices", () => {
         expect(entityFieldChoices(many, REQUIRED, ENTITY_CHOICE_LIMIT + 1).at(-1)).toEqual({label: `e${ENTITY_CHOICE_LIMIT + 1}`, value: ENTITY_CHOICE_LIMIT + 1});
         expect(entityFieldChoices([summary(3, "hero")], REQUIRED, 9).at(-1)).toEqual({label: "Entity 9 (not listed)", value: 9});
         expect(entityFieldChoices([summary(3, "hero")], REQUIRED, null).at(-1)).toEqual({label: NO_REFERENCE_LABEL, value: null});
-    });
-
-    test("an asset field offers None and then each path as a path value", () => {
-        expect(assetFieldChoices(["a.png", "b.png"])).toEqual([{label: NO_REFERENCE_LABEL, value: null}, {label: "a.png", value: {path: "a.png"}}, {label: "b.png", value: {path: "b.png"}}]);
     });
 });

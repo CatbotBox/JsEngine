@@ -10,7 +10,6 @@ import type {PixelPresenterSize} from "./pixelPresenter";
 
 const ENDIANNESS_PROBE = 1;
 const NOT_DRAWN = 0;
-const NO_PIXEL = -1;
 const NATIVE_COPY_MIN_PX = 48;
 const BACKGROUND_DEPTH = Number.POSITIVE_INFINITY;
 const NOT_LITTLE_ENDIAN = "PixelFramebuffer writes RGBA bytes through a Uint32Array view and needs a little-endian platform";
@@ -37,7 +36,7 @@ function blendedPixel(below: number, over: number, alpha: number): number {
         | mixedChannel(below, over, PIXEL_BLUE_SHIFT, overWeight) | mixedChannel(below, over, PIXEL_GREEN_SHIFT, overWeight) | mixedChannel(below, over, PIXEL_RED_SHIFT, overWeight);
 }
 
-function copyShortRun(pixels: Uint32Array, depths: Float32Array, index: number, depth: number, source: Uint32Array, from: number, to: number): void {
+function copyShortRun(pixels: Int32Array, depths: Float32Array, index: number, depth: number, source: Int32Array, from: number, to: number): void {
     for (let i = from, target = index; i < to; i++, target++) {
         pixels[target] = source[i];
         depths[target] = depth;
@@ -51,6 +50,7 @@ export class PixelFramebuffer extends Resource {
     private _pixelsPerScreenUnitY = SCREEN_UNIT_HEIGHT_PER_WIDTH;
     private _rgba = new Uint8ClampedArray(0);
     private _pixels = new Uint32Array(0);
+    private _signedPixels = new Int32Array(0);
     private _depth = new Float32Array(0);
     private readonly _drawnTiles = new PixelDrawnTiles();
     private readonly _redrawArea = new SnappedUiRect();
@@ -162,30 +162,27 @@ export class PixelFramebuffer extends Resource {
     public blendRgb(index: number, depth: number, rgb: number, alpha: number): void {
         if (alpha <= 0 || this._depth[index] < depth) return;
         this._depth[index] = depth;
-        this._pixels[index] = blendedPixel(this._pixels[index], pixelOfRgb(rgb), alpha);
+        this._signedPixels[index] = blendedPixel(this._signedPixels[index], pixelOfRgb(rgb), alpha);
     }
 
-    public copyPixels(index: number, depth: number, source: Uint32Array, from: number, to: number): void {
+    public copyPixels(index: number, depth: number, source: Int32Array, from: number, to: number): void {
         if (to - from < NATIVE_COPY_MIN_PX) {
-            copyShortRun(this._pixels, this._depth, index, depth, source, from, to);
+            copyShortRun(this._signedPixels, this._depth, index, depth, source, from, to);
             return;
         }
-        this._pixels.set(source.subarray(from, to), index);
+        this._signedPixels.set(source.subarray(from, to), index);
         this._depth.fill(depth, index, index + to - from);
     }
 
-    public blendPixels(index: number, depth: number, source: Uint32Array, from: number, to: number, opacity: number): void {
-        const pixels = this._pixels, depths = this._depth;
-        let lastOver = NO_PIXEL, lastBelow = NO_PIXEL, blended = NO_PIXEL;
-        for (let i = from, target = index; i < to; i++, target++) {
-            const over = source[i], below = pixels[target];
-            if (over !== lastOver || below !== lastBelow) {
-                lastOver = over;
-                lastBelow = below;
-                blended = blendedPixel(below, over, (over >>> PIXEL_ALPHA_SHIFT) / CHANNEL_MAX * opacity);
-            }
-            depths[target] = depth;
-            pixels[target] = blended;
+    public blendPixels(index: number, depth: number, source: Int32Array, from: number, to: number, opacity: number): void {
+        const pixels = this._signedPixels, depths = this._depth, toTarget = index - from;
+        for (let i = from; i < to;) {
+            const over = source[i], below = pixels[i + toTarget], blended = blendedPixel(below, over, (over >>> PIXEL_ALPHA_SHIFT) / CHANNEL_MAX * opacity);
+            do {
+                pixels[i + toTarget] = blended;
+                depths[i + toTarget] = depth;
+                i++;
+            } while (i < to && source[i] === over && pixels[i + toTarget] === below);
         }
     }
 
@@ -259,6 +256,7 @@ export class PixelFramebuffer extends Resource {
         const pixelCount = widthPx * heightPx;
         this._rgba = new Uint8ClampedArray(pixelCount * RGBA_BYTES_PER_PIXEL);
         this._pixels = new Uint32Array(this._rgba.buffer);
+        this._signedPixels = new Int32Array(this._rgba.buffer);
         this._depth = new Float32Array(pixelCount);
     }
 }

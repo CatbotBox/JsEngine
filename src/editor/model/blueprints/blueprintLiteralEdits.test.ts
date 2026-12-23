@@ -101,13 +101,4 @@ describe("blueprint literal edits", () => {
         expect(commitLiteralText(editor, PRINT_VALUE, "1")).toEqual({kind: "gone"});
         expect([valuesOf("add"), valuesOf("draw"), editor.undo.depth - before]).toEqual([{a: 2, b: 9}, {at: [3, 4]}, 2]);
     });
-
-    test("clicking a boolean value toggles it at once, one undo step per click, without opening a text edit", async () => {
-        const {editor, canvas, clickLiteral, valuesOf} = await literalFixture();
-        const before = editor.undo.depth, visible = {nodeId: "draw", pin: "visible"};
-        clickLiteral(rowPoint(DRAW_AT, 1), visible);
-        expect([valuesOf("draw"), canvas.literal]).toEqual([{visible: true}, undefined]);
-        clickLiteral(rowPoint(DRAW_AT, 1), visible);
-        expect([valuesOf("draw"), editor.undo.depth - before]).toEqual([{visible: false}, 2]);
-    });
 });

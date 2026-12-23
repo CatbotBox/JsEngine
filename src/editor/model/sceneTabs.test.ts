@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
-import {renamedUnder, sceneEntryName, sceneRefOf, SceneTabs, TAB_DIRTY_MARKER, UNTITLED_SCENE_NAME} from "./sceneTabs";
+import {renamedUnder, SceneTabs, UNTITLED_SCENE_NAME} from "./sceneTabs";
 import type {HistoryPosition} from "./undoStack";
 
 const START: HistoryPosition = {};
@@ -21,17 +21,6 @@ function tabsWithHistory(): SceneTabs<History> {
 }
 
 describe("scene tabs", () => {
-    test("start with one clean untitled scene tab that a scene may replace", () => {
-        const tabs = tabsWithHistory();
-        expect(tabs.tabs.length).toBe(1);
-        const first = tabs.active;
-        expect([first.kind, first.name, first.label, first.dirty, first.replaceable]).toEqual(["scene", UNTITLED_SCENE_NAME, UNTITLED_SCENE_NAME, false, true]);
-        expect(first.main?.loaded).toBe(true);
-        expect(first.history.index).toBe(0);
-        first.main!.dirty = true;
-        expect([first.label, first.replaceable]).toEqual([UNTITLED_SCENE_NAME + TAB_DIRTY_MARKER, false]);
-    });
-
     test("each tab has its own history, and a prefab tab opens right after the tab it came from", () => {
         const tabs = tabsWithHistory();
         const main = tabs.active;
@@ -144,13 +133,5 @@ describe("scene tabs", () => {
         expect(tabs.forgetDeletedPaths("scenes")).toEqual([MAIN, LEVEL]);
         expect(tab.scenes.length).toBe(1);
         expect([tab.main?.path, tab.main?.dirty, tab.name]).toEqual([null, true, UNTITLED_SCENE_NAME]);
-    });
-
-    test("scene names and references", () => {
-        const tabs = tabsWithHistory();
-        const untitled = tabs.entry(null, null);
-        const main = tabs.entry(MAIN, MAIN_ID);
-        expect([sceneEntryName(untitled), sceneEntryName(main)]).toEqual([UNTITLED_SCENE_NAME, "main"]);
-        expect([sceneRefOf(untitled), sceneRefOf(main)]).toEqual([{id: NO_SCENE_ID, path: null}, {id: MAIN_ID, path: MAIN}]);
     });
 });

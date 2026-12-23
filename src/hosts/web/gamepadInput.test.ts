@@ -6,13 +6,13 @@ import {GamepadAxis} from "../../engine/input/gamepadAxis";
 import {GamepadButton} from "../../engine/input/gamepadButton";
 import {GAMEPAD_CHANNEL_NAME, GAMEPAD_OPCODES} from "../../engine/input/gamepadCommands";
 import {ANY_PAD, Gamepads} from "../../engine/input/gamepads";
-import {GamepadSettings} from "../../engine/input/gamepadSettings";
+import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, GamepadSettings} from "../../engine/input/gamepadSettings";
 import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT} from "../../engine/input/inputEvent";
 import {isInputEvent} from "../../engine/input/inputEventValidation";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import {CHROMIUM_MAX_RUMBLE_DURATION_MS, DUAL_RUMBLE_EFFECT} from "./gamepadCommandPlayer";
 import type {GamepadHapticActuator, GamepadRumbleEffect} from "./gamepadCommandPlayer";
-import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, installGamepadInput} from "./gamepadInput";
+import {installGamepadPoller} from "./gamepadInput";
 import {GAMEPAD_PAGE_FEATURE} from "./gamepadPageFeature";
 import type {GamepadPageDocument} from "./gamepadInput";
 import type {GamepadSource, GamepadWindow} from "./gamepadSource";
@@ -102,7 +102,7 @@ function installed(focused = FOCUSED): Polled {
         if (!isInputEvent(event)) throw new Error(`invalid input event ${JSON.stringify(event)}`);
         events.push(event);
     };
-    installGamepadInput(target, {sink: {enqueue}, windowOf: () => gamepadWindow, focused});
+    installGamepadPoller(target, {sink: {enqueue}, windowOf: () => gamepadWindow, focused});
     return {
         target,
         gamepadWindow,
@@ -114,7 +114,7 @@ function installed(focused = FOCUSED): Polled {
     };
 }
 
-describe("installGamepadInput polling", () => {
+describe("installGamepadPoller polling", () => {
     test("polls once per timer, only while the target has focus; focus moves within the target change nothing", () => {
         const {target, gamepadWindow, poll} = installed(UNFOCUSED);
         const child = {};
@@ -134,30 +134,17 @@ describe("installGamepadInput polling", () => {
     test("polls are scheduled on the window windowOf names at the time, and uninstall cancels the pending one there and removes the listeners", () => {
         const target = new FakeDomTarget(), first = new FakeWindow(), second = new FakeWindow();
         let current = first;
-        const uninstall = installGamepadInput(target, {sink: {enqueue: () => undefined}, windowOf: () => current, focused: FOCUSED});
+        const poller = installGamepadPoller(target, {sink: {enqueue: () => undefined}, windowOf: () => current, focused: FOCUSED});
         current = second;
         first.runTimers();
         expect([first.polls, first.waiting, second.waiting]).toEqual([1, 0, 1]);
         current = first;
-        uninstall();
+        poller.uninstall();
         expect([second.waiting, target.registrations]).toEqual([0, []]);
-    });
-
-    test("the poll interval is HTML's 4 ms nested timer minimum, or a longer finite one that is asked for", () => {
-        const delaysWith = (pollIntervalMs: number | undefined): number[] => {
-            const gamepadWindow = new FakeWindow();
-            installGamepadInput(new FakeDomTarget(), {sink: {enqueue: () => undefined}, windowOf: () => gamepadWindow, focused: FOCUSED, pollIntervalMs});
-            gamepadWindow.runTimers();
-            return gamepadWindow.delaysMs;
-        };
-        expect(delaysWith(CUSTOM_POLL_INTERVAL_MS)).toEqual([CUSTOM_POLL_INTERVAL_MS, CUSTOM_POLL_INTERVAL_MS]);
-        for (const invalid of [undefined, Number.NaN, Number.POSITIVE_INFINITY, 0, -1, HTML_NESTED_TIMER_MINIMUM_DELAY_MS - 1]) {
-            expect([invalid, ...delaysWith(invalid)]).toEqual([invalid, HTML_NESTED_TIMER_MINIMUM_DELAY_MS, HTML_NESTED_TIMER_MINIMUM_DELAY_MS]);
-        }
     });
 });
 
-describe("installGamepadInput pads", () => {
+describe("installGamepadPoller pads", () => {
     const CASES: [proves: string, polls: ((pad: FakePad) => void)[], events: InputEvent[]][] = [
         ["a press and a release seen by two consecutive polls are both sent", [pad => press(pad, South), pad => release(pad, South)], [padDown(South), padUp(South)]],
         ["what is held unchanged is sent once", [pad => {
@@ -355,14 +342,15 @@ describe("GAMEPAD_PAGE_FEATURE", () => {
         expect(errors).toEqual([]);
     });
 
-    test("setPollInterval changes the interval from the next scheduled poll, with the option's validation", () => {
+    test("setPollInterval changes the interval from the next scheduled poll; what is not a finite 4 ms or more, HTML's nested timer minimum, falls back to 4 ms", () => {
         const {gamepadWindow, install, setPollInterval} = featurePage();
         install();
-        setPollInterval(CUSTOM_POLL_INTERVAL_MS);
-        gamepadWindow.runTimers();
-        setPollInterval(DEFAULT_GAMEPAD_POLL_INTERVAL_MS - 1);
-        gamepadWindow.runTimers();
-        expect(gamepadWindow.delaysMs).toEqual([DEFAULT_GAMEPAD_POLL_INTERVAL_MS, CUSTOM_POLL_INTERVAL_MS, DEFAULT_GAMEPAD_POLL_INTERVAL_MS]);
+        for (const [asked, scheduled] of [[CUSTOM_POLL_INTERVAL_MS, CUSTOM_POLL_INTERVAL_MS], ...[Number.NaN, Number.POSITIVE_INFINITY, 0, -1, HTML_NESTED_TIMER_MINIMUM_DELAY_MS - 1].map(invalid => [invalid, HTML_NESTED_TIMER_MINIMUM_DELAY_MS])]) {
+            setPollInterval(asked);
+            gamepadWindow.runTimers();
+            expect([asked, gamepadWindow.delaysMs.at(-1)]).toEqual([asked, scheduled]);
+        }
+        expect(gamepadWindow.delaysMs[0]).toBe(HTML_NESTED_TIMER_MINIMUM_DELAY_MS);
     });
 
     test("a hosted game's rumble reaches the pad, and its poll interval leaves the page's own alone", () => {

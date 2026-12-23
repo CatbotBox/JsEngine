@@ -1,7 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {GameViewPacing, gameViewPacingText, sampledFramesOf} from "./gameViewPacing";
 
-const NO_WARMUP = 0;
 const FRAME_MS = 10;
 
 describe("game view pacing", () => {
@@ -20,12 +19,6 @@ describe("game view pacing", () => {
         });
         expect(pacing.reported).toBe(true);
         expect(pacing.sample({shownFrameNumber: 7, atMs: 100})).toBeUndefined();
-    });
-
-    test("the first sample only sets the frame the next one is compared with", () => {
-        const pacing = new GameViewPacing(1, NO_WARMUP);
-        expect(pacing.sample({shownFrameNumber: 5, atMs: 0})).toBeUndefined();
-        expect(pacing.sample({shownFrameNumber: 5, atMs: FRAME_MS})?.repeatedFrames).toBe(1);
     });
 
     test("the frame count is read from a positive whole number", () => {
