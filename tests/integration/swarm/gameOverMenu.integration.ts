@@ -187,9 +187,8 @@ async function checkButtons(): Promise<void> {
     expect(state.phase === SwarmPhase.Playing, "a tap on RETRY restarts");
     endRunPastDelay(run);
     pressPointerAt(world, driver, EMPTY_SPACE_UNITS, EMPTY_SPACE_UNITS, PointerKind.Touch);
-    expect(state.phase === SwarmPhase.Playing, "a tap beside the buttons restarts as before");
+    expect(state.phase === SwarmPhase.GameOver, "a tap beside the buttons restarts nothing");
 
-    endRunPastDelay(run);
     pressButton(run, SwarmGameOverAction.Title, PointerKind.Touch);
     expect(await reachesTitle(driver), `a tap on TITLE returns to the title without restarting (${state.phase})`);
     await startRunFromTitle(driver);

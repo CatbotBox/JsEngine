@@ -42,5 +42,5 @@ export function activatedByRepeat(input: Input): boolean {
 }
 
 export function padConfirms(input: Input, actions: ProjectInputActions): boolean {
-    return input.actionPressed(actions.menuConfirm) && !input.tapped;
+    return input.actionPressed(actions.menuConfirm);
 }
