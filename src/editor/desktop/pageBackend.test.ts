@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {renderBackendMatches, requestedRenderBackend} from "./smokeBackend";
+import {renderBackendMatches, requestedRenderBackend} from "./pageBackend";
 
 describe("requestedRenderBackend", () => {
     test("reads the backend query of a page path", () => {
