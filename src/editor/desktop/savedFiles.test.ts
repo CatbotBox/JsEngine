@@ -1,9 +1,9 @@
-import {chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync} from "fs";
+import {chmodSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync} from "fs";
 import {readFile} from "fs/promises";
 import {tmpdir} from "os";
 import {join} from "path";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
-import {isUnfinishedSave, saveFile} from "./savedFiles";
+import {ABANDONED_SAVE_AGE_MS, isUnfinishedSave, removeAbandonedSaves, saveFile} from "./savedFiles";
 
 const SCENE = "main.scene.json";
 const OLD_TEXT = "{\"entities\": []}\n";
@@ -14,6 +14,11 @@ const PERMISSION_BITS = 0o777;
 const OWNER_AND_GROUP_WRITE = 0o664;
 const READ_ONLY = 0o444;
 const HAS_POSIX_PERMISSIONS = process.platform !== "win32";
+const ABANDONED_SAVE = ".jsengine-0123456789abcdef.saving";
+const RECENT_SAVE = ".jsengine-fedcba9876543210.saving";
+const NOT_OUR_SAVES: readonly string[] = [".jsengine-0123456789abcdef.saving.txt", ".jsengine-0123.saving", "jsengine-0123456789abcdef.saving", ".jsengine-0123456789ABCDEF.saving", "notes.saving"];
+const MS_PER_SECOND = 1000;
+const ONE_MINUTE_MS = 60_000;
 const DISK_FULL = "ENOSPC: no space left on device";
 
 let folder = "";
@@ -120,5 +125,24 @@ describe("saving a project file", () => {
         expect(seen.filter(name => !isUnfinishedSave(name))).toEqual([SCENE]);
         expect(seen.length).toBe(2);
         expect(isUnfinishedSave(join("scenes", SCENE))).toBe(false);
+    });
+
+    test("only saves abandoned more than a day ago are removed, by their exact name, in every folder but the ones no save goes to", async () => {
+        const nowMs = Date.now();
+        const write = (name: string, ageMs: number, ...folders: string[]) => {
+            mkdirSync(join(folder, ...folders), {recursive: true});
+            writeFileSync(join(folder, ...folders, name), NEW_TEXT);
+            const seconds = (nowMs - ageMs) / MS_PER_SECOND;
+            utimesSync(join(folder, ...folders, name), seconds, seconds);
+        };
+        const longAgoMs = ABANDONED_SAVE_AGE_MS + ONE_MINUTE_MS;
+        for (const folders of [[], ["scenes", "caves"], [".jsengine"], ["node_modules"]]) write(ABANDONED_SAVE, longAgoMs, ...folders);
+        write(RECENT_SAVE, ABANDONED_SAVE_AGE_MS - ONE_MINUTE_MS);
+        for (const name of NOT_OUR_SAVES) write(name, longAgoMs);
+        mkdirSync(join(folder, "scenes", ABANDONED_SAVE));
+        await removeAbandonedSaves(folder, nowMs);
+        expect(readdirSync(folder).sort()).toEqual([SCENE, "scenes", ".jsengine", "node_modules", RECENT_SAVE, ...NOT_OUR_SAVES].sort());
+        expect([["scenes"], ["scenes", "caves"], [".jsengine"], ["node_modules"]].map(folders => readdirSync(join(folder, ...folders)).sort())).toEqual([[ABANDONED_SAVE, "caves"], [], [], [ABANDONED_SAVE]]);
+        expect(NOT_OUR_SAVES.filter(isUnfinishedSave)).toEqual([]);
     });
 });

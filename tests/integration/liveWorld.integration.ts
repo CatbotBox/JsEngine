@@ -2,7 +2,7 @@ import {spawnSync} from "child_process";
 import {cpSync, existsSync, mkdirSync, mkdtempSync, rmSync} from "fs";
 import {basename, join, resolve} from "path";
 import {claimLiveWorldRecord, defaultLiveWorldStateFolder, isProcessAlive, liveWorldFiles, readLiveWorldRecord} from "../../src/toolchain/liveWorld/liveWorldState";
-import {expect, finishTest, log} from "../support/integrationReport";
+import {expect, finishTest, skipFile} from "../support/integrationReport";
 import {waitUntil} from "../support/waiting";
 
 const ROOT = resolve(__dirname, "..", "..");
@@ -131,11 +131,11 @@ function verifyStaleState(project: string, statePath: string): void {
 
 async function main(): Promise<void> {
     if (process.versions.bun === undefined) {
-        log("live world check: skipped, jsengine world runs under bun");
+        skipFile("jsengine world runs under bun");
         return;
     }
     if (process.argv.includes(DIST_FLAG)) {
-        log("live world check: skipped, the world is built from the project sources, not a built site");
+        skipFile("the world is built from the project sources, not a built site");
         return;
     }
     const project = copyOfDemo2d();

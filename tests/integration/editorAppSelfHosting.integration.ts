@@ -17,7 +17,7 @@ import {MemoryPlatform} from "../../src/engine/testing";
 import {terminalProjectWorldHost} from "../../src/toolchain/launch/terminalEditorHost";
 import {createBuildingProjectServer, stackOf} from "../support/editorProjectServer";
 import {sleep, waiterWithin} from "../support/waiting";
-import {expect, finishTest} from "../support/integrationReport";
+import {expect, finishTest, skipFile} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const EDITOR_APP = join(ROOT, "src", "editor", "app");
@@ -179,7 +179,7 @@ async function withAppInspector(backend: RenderBackendKind, verify: (inspector: 
 
 async function main(): Promise<void> {
     if (typeof (globalThis as {Worker?: unknown}).Worker !== "function" || process.versions.bun === undefined || process.argv.includes("--dist")) {
-        process.stdout.write("editor app self-hosting check: skipped, it builds and runs the app's editor worker under bun from the sources\n");
+        skipFile("it builds and runs the app's editor worker under bun from the sources");
         return;
     }
     const server = createBuildingProjectServer();

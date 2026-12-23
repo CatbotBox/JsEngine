@@ -17,6 +17,7 @@ import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
 import type {ProjectWorldChange} from "./projectPlayWorld";
 import {NO_PROJECT_SERVER} from "./projectWorldOpening";
 import {ProjectWorldSession} from "./projectWorldSession";
+import {PIXELS_TARGET_ADVICE} from "./projectWorldWorker";
 import {EditorEventRelay} from "./editorEventRelay";
 import type {EntityRemap} from "./editorSession";
 import {BundleStackMapper} from "./stackMapper";
@@ -46,7 +47,7 @@ const PIXEL_BYTES = 4;
 const SECOND_FRAME_BYTE = 255;
 const APP_WORKER_URL = "http://localhost:4000/editor-app/main.web-pixels.worker.js";
 const DEVICE_LOST_MESSAGE = {type: "gpuDeviceLost", message: "the WebGPU device was lost (unknown): the driver was reset"};
-const NO_ADAPTER = "WebGPU is unavailable in the world worker (no WebGPU adapter is available)";
+const NO_ADAPTER = "WebGPU is unavailable here (no WebGPU adapter is available)";
 const TYPE_ERROR = "scripts/hud.ts:2:7 Type 'string' is not assignable to type 'number'.";
 const OPENED_PIXEL_SCALE = 3;
 const EDITED_PIXEL_SCALE = 2;
@@ -280,7 +281,7 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         expect(await waitUntil(() => spawned.length === 1)).toBe(true);
         spawned[0].send({type: "gpuUnavailable", message: NO_ADAPTER});
         await opening;
-        expect([lines.at(-1), session.running, spawned[0].terminated]).toEqual([`error: Could not start ${PROJECT_NAME}: ${NO_ADAPTER}`, false, true]);
+        expect([lines.at(-1), session.running, spawned[0].terminated]).toEqual([`error: Could not start ${PROJECT_NAME}: ${NO_ADAPTER}; ${PIXELS_TARGET_ADVICE}`, false, true]);
         session.dispose();
     });
 

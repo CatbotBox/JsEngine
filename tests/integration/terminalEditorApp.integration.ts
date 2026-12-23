@@ -22,7 +22,7 @@ import {createTerminalProjectServer, terminalProjectWorldHost} from "../../src/t
 import {TERMINAL_EDITOR_MAIN} from "../../src/toolchain/launch/terminalEditorLaunch";
 import {copyProjectSources, withServedProject} from "../support/editorProjectServer";
 import {waitUntil} from "../support/waiting";
-import {expect, finishTest, log} from "../support/integrationReport";
+import {expect, finishTest, skipFile} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -197,11 +197,11 @@ async function verifyTerminalEditor(server: ProjectServer, folder: string): Prom
 
 async function main(): Promise<void> {
     if (typeof (globalThis as {Worker?: unknown}).Worker !== "function" || process.versions.bun === undefined) {
-        log("terminal editor app check: skipped, the terminal editor runs its project worker under bun only");
+        skipFile("the terminal editor runs its project worker under bun only");
         return;
     }
     if (process.argv.includes(DIST_FLAG)) {
-        log("terminal editor app check: skipped, a built site holds no project bundles");
+        skipFile("a built site holds no project bundles");
         return;
     }
     await withServedProject({prefix: FIXTURE_PREFIX, label: "terminal editor app", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createTerminalProjectServer(), verifyTerminalEditor);

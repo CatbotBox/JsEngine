@@ -12,7 +12,8 @@
         "chords": [],
         "buttons": [],
         "gamepadButtons": [],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "fire",
@@ -22,7 +23,8 @@
         "chords": [],
         "buttons": [],
         "gamepadButtons": [],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "clear",
@@ -32,7 +34,8 @@
         "chords": [],
         "buttons": [],
         "gamepadButtons": [],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       }
     ]
   }

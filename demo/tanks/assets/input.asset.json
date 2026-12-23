@@ -21,7 +21,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "back",
@@ -40,7 +41,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "turnLeft",
@@ -59,7 +61,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "turnRight",
@@ -78,7 +81,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "fire",
@@ -91,7 +95,8 @@
           "South",
           "RightBumper"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "quit",
@@ -107,7 +112,8 @@
         ],
         "buttons": [],
         "gamepadButtons": [],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "pause",
@@ -119,7 +125,8 @@
         "gamepadButtons": [
           "Start"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "navigateUp",
@@ -138,7 +145,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "navigateDown",
@@ -157,7 +165,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "navigateLeft",
@@ -176,7 +185,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "navigateRight",
@@ -195,7 +205,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "menuConfirm",
@@ -218,7 +229,8 @@
         "gamepadButtons": [
           "East"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "hostCoop",
@@ -228,7 +240,8 @@
         "gamepadButtons": [
           "North"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "hostVersus",
@@ -238,7 +251,8 @@
         "gamepadButtons": [
           "West"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "addressCharacterNext",
@@ -248,7 +262,8 @@
         "gamepadButtons": [
           "DPadUp"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "addressCharacterPrevious",
@@ -258,7 +273,8 @@
         "gamepadButtons": [
           "DPadDown"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "addressCharacterAdd",
@@ -268,7 +284,8 @@
         "gamepadButtons": [
           "DPadRight"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "addressCharacterRemove",
@@ -278,7 +295,8 @@
         "gamepadButtons": [
           "DPadLeft"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "recentAddressPrevious",
@@ -288,7 +306,8 @@
         "gamepadButtons": [
           "LeftBumper"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "recentAddressNext",
@@ -298,7 +317,8 @@
         "gamepadButtons": [
           "RightBumper"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       }
     ]
   }

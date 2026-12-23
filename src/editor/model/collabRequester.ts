@@ -5,7 +5,6 @@ import type {
     AddResourceRequest,
     CreateEntityRequest,
     DestroyEntityRequest,
-    DuplicateEntitiesRequest,
     EditorEntityDetails,
     EditorOp,
     EditorRequest,
@@ -115,8 +114,6 @@ export class CollabRequester implements EditorRequester {
                 return await this.removeComponent(request);
             case "createEntity":
                 return await this.createEntity(request);
-            case "duplicateEntities":
-                return {roots: await this.duplicate(request)};
             case "instantiateEntities":
                 return await this.instantiate(request);
             case "destroyEntity":
@@ -291,24 +288,9 @@ export class CollabRequester implements EditorRequester {
         return await this.world.raw.request({op: "getEntity", entity: root});
     }
 
-    private async duplicate(request: DuplicateEntitiesRequest): Promise<Entity[]> {
-        const {records} = this.world;
-        const {roots} = await this.forwardedStructural(request);
-        const renumbered: Entity[] = [];
-        for (const root of roots) {
-            await records.ensure();
-            const path = records.pathOf(root);
-            renumbered.push(path === undefined ? root : await this.renumbered(path, root, undefined));
-        }
-        return renumbered;
-    }
-
-    private async renumbered(path: string, root: Entity, allocatedOrNone: CollabRecordId[] | undefined): Promise<Entity> {
+    private async renumbered(path: string, root: Entity, recordIds: readonly CollabRecordId[]): Promise<Entity> {
         const {records, raw} = this.world;
         const serialized = await raw.request({op: "serializeEntities", entities: [root]});
-        const recordIds = allocatedOrNone !== undefined && allocatedOrNone.length === serialized.recordIds.length
-            ? allocatedOrNone
-            : await this.sink.allocateRecordIds(path, serialized.recordIds.length);
         await records.refresh();
         const summary = records.summaryOf(root);
         const sceneId = records.sceneIdOf(path);

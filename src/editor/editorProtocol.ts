@@ -136,11 +136,6 @@ export interface RenumberSubtreeRequest {
     readonly recordIds: readonly number[];
 }
 
-export interface DuplicateEntitiesRequest {
-    readonly op: "duplicateEntities";
-    readonly entities: readonly Entity[];
-}
-
 export interface SerializeEntitiesRequest {
     readonly op: "serializeEntities";
     readonly entities: readonly Entity[];
@@ -148,7 +143,7 @@ export interface SerializeEntitiesRequest {
 
 export interface GetEntityLinksRequest {
     readonly op: "getEntityLinks";
-    readonly entity: Entity;
+    readonly entities: readonly Entity[];
 }
 
 export interface EditorSceneRef {
@@ -389,7 +384,6 @@ export type EditorRequest =
     | RenameEntityRequest
     | SetParentRequest
     | RenumberSubtreeRequest
-    | DuplicateEntitiesRequest
     | SerializeEntitiesRequest
     | GetEntityLinksRequest
     | InstantiateEntitiesRequest
@@ -625,12 +619,9 @@ export interface DestroyEntityResult {
     readonly destroyed: readonly Entity[];
 }
 
-export interface DuplicateEntitiesResult {
-    readonly roots: readonly Entity[];
-}
-
 export interface SerializeEntitiesResult {
     readonly documentText: string;
+    readonly entities: readonly Entity[];
     readonly recordIds: readonly EditorRecordId[];
     readonly report: SceneSaveReport;
 }
@@ -945,7 +936,6 @@ export interface EditorResultByOp {
     readonly renameEntity: EditorEntityDetails;
     readonly setParent: EditorEntityDetails;
     readonly renumberSubtree: RenumberSubtreeResult;
-    readonly duplicateEntities: DuplicateEntitiesResult;
     readonly serializeEntities: SerializeEntitiesResult;
     readonly getEntityLinks: EditorEntityLinks;
     readonly instantiateEntities: InstantiateEntitiesResult;

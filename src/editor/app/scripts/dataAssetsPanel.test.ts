@@ -1,8 +1,14 @@
 import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {UiInteractable, UiText} from "@jsengine/engine/ui";
+import {EntityQuery} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
+import {ScreenSize} from "@jsengine/engine/rendering";
+import {UiInteractable, UiRect, UiText} from "@jsengine/engine/ui";
 import {DataAssetsTestWorld, SPEED, TUNING, TUNING_PATH} from "./dataAssetsTestHarness";
 
 const TUNING_FILE = "tuning.asset.json";
+const LIST_WIDTH = 32;
+const WIDE_WIDTH = 100;
+const NARROW_WIDTH = 30;
 const DIRTY_TUNING_FILE = `${TUNING_FILE} *`;
 
 const worlds: DataAssetsTestWorld[] = [];
@@ -49,6 +55,23 @@ describe("the editor app's Data Assets panel", () => {
         await app.click(app.entity("assetsSave"));
         await app.settle();
         expect([savedSpeed(app), panel.dirty, app.rowNames()[1]]).toEqual([6, false, TUNING_FILE]);
+    });
+
+    test("the list sits beside the details, and above them in a panel too narrow for both", async () => {
+        const app = await opened(), list = app.entity("assetsList"), details = app.entity("assetsDetails");
+        const rectOf = (entity: Entity) => app.component(entity, UiRect), wide = [rectOf(list), rectOf(details)].map(({x, y, width}) => ({x, y, width}));
+        expect([wide[0].width, wide[1].x > wide[0].x + wide[0].width, wide[1].y === wide[0].y]).toEqual([LIST_WIDTH, true, true]);
+        const setWidth = async (width: number) => {
+            new EntityQuery(app.world, [ScreenSize]).stream({write: {screenSize: ScreenSize}}).consume(({screenSize}) => {
+                screenSize.x = width;
+            });
+            await app.settle();
+            await app.settle();
+        };
+        await setWidth(NARROW_WIDTH);
+        expect([rectOf(list).width, rectOf(details).width, rectOf(details).x, rectOf(details).y >= rectOf(list).y + rectOf(list).height]).toEqual([NARROW_WIDTH, NARROW_WIDTH, rectOf(list).x, true]);
+        await setWidth(WIDE_WIDTH);
+        expect([rectOf(list), rectOf(details)].map(({x, y, width}) => ({x, y, width}))).toEqual(wide);
     });
 
     test("Revert drops the edits and loads the file again", async () => {

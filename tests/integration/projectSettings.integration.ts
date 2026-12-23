@@ -30,7 +30,7 @@ import {ProjectSettingsModel} from "../../src/editor/model/projectSettingsModel"
 import type {EditorNoticeLevel} from "../../src/editor/model/editorSession";
 import {createBuildingProjectServer, postJson, serverFetch, withServedProject, writeProjectFiles} from "../support/editorProjectServer";
 import {sleep, waiterWithin} from "../support/waiting";
-import {expect, finishTest, log} from "../support/integrationReport";
+import {expect, finishTest, skipFile} from "../support/integrationReport";
 
 const DIST_FLAG = "--dist";
 const FIXTURE_PREFIX = "projectSettings-fixture-";
@@ -215,15 +215,15 @@ async function verifyProjectSettingsSave(server: ProjectServer, folder: string):
 
 async function main(): Promise<void> {
     if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") {
-        log("project settings check: skipped, this runtime has no Web Worker global");
+        skipFile("this runtime has no Web Worker global");
         return;
     }
     if (process.argv.includes(DIST_FLAG)) {
-        log("project settings check: skipped, a built site holds no project bundles");
+        skipFile("a built site holds no project bundles");
         return;
     }
     if (process.versions.bun === undefined) {
-        log("project settings check: skipped, building project workers needs bun");
+        skipFile("building project workers needs bun");
         return;
     }
     await withServedProject({prefix: FIXTURE_PREFIX, label: "project settings", fill: writeFixture}, createBuildingProjectServer(), verifyProjectSettingsSave);

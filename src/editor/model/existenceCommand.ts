@@ -1,6 +1,6 @@
 import type {Entity} from "../../engine/core";
 import type {EditorRecordId, EditorSceneRef, InstantiateEntitiesRequest, InstantiateEntitiesResult} from "../editorProtocol";
-import {linksLeftByRemoval, restoreLinks} from "./subtreeLinks";
+import {linksLeftByRemoval, NO_LINKS, restoreLinks} from "./subtreeLinks";
 import type {SubtreeLinks} from "./subtreeLinks";
 import {handleOf, needsAll, PresenceCommand} from "./undoStack";
 import type {EntityRef, EntityRefs, UndoContext, UndoDirection, UndoWrite} from "./undoStack";
@@ -13,7 +13,7 @@ export interface RecordedSubtree {
     readonly parent: EntityRef | null;
     readonly siblingIndex: number;
     readonly scene?: EditorSceneRef;
-    readonly links?: SubtreeLinks;
+    readonly links: SubtreeLinks;
 }
 
 export interface SubtreeRecord {
@@ -34,10 +34,10 @@ export function recordSubtree(refs: EntityRefs, record: SubtreeRecord): Recorded
         documentText: record.documentText,
         parent: record.parent === null ? null : refs.refOf(record.parent),
         siblingIndex: record.siblingIndex,
+        links: record.links ?? NO_LINKS,
     };
     const withRecordIds = record.recordIds === undefined ? recorded : {...recorded, recordIds: record.recordIds};
-    const withScene = record.scene === undefined ? withRecordIds : {...withRecordIds, scene: record.scene};
-    return record.links === undefined ? withScene : {...withScene, links: record.links};
+    return record.scene === undefined ? withRecordIds : {...withRecordIds, scene: record.scene};
 }
 
 function rebindRecreated(refs: EntityRefs, subtree: RecordedSubtree, created: InstantiateEntitiesResult): void {
@@ -94,7 +94,7 @@ export class ExistenceCommand extends PresenceCommand {
     protected async add(context: UndoContext): Promise<void> {
         const recreated = new Set(this.subtrees.flatMap(subtree => [subtree.root, ...subtree.entities]));
         const links: SubtreeLinks[] = [];
-        for (const subtree of this.subtrees) if (subtree.links !== undefined) links.push(await linksLeftByRemoval(context, subtree.links, recreated));
+        for (const subtree of this.subtrees) links.push(await linksLeftByRemoval(context, subtree.links, recreated));
         const ordered = [...this.subtrees].sort((a, b) => a.siblingIndex - b.siblingIndex);
         for (const subtree of ordered) {
             const parent = subtree.parent === null ? null : handleOf(subtree.parent);

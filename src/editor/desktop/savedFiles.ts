@@ -1,11 +1,15 @@
 import {randomBytes} from "crypto";
 import {constants} from "fs";
-import {access, open, realpath, rename, rm, stat} from "fs/promises";
-import {dirname, join} from "path";
+import {access, open, readdir, realpath, rename, rm, stat} from "fs/promises";
+import {basename, dirname, join} from "path";
 
 const UNFINISHED_SAVE_PREFIX = ".jsengine-";
 const UNFINISHED_SAVE_SUFFIX = ".saving";
 const UNFINISHED_SAVE_NAME_BYTES = 8;
+const HEX_DIGITS_PER_BYTE = 2;
+const UNFINISHED_SAVE_NAME = new RegExp(`^\\${UNFINISHED_SAVE_PREFIX}[0-9a-f]{${UNFINISHED_SAVE_NAME_BYTES * HEX_DIGITS_PER_BYTE}}\\${UNFINISHED_SAVE_SUFFIX}$`);
+const FOLDERS_WITHOUT_SAVES: ReadonlySet<string> = new Set([".git", "node_modules"]);
+export const ABANDONED_SAVE_AGE_MS = 24 * 60 * 60 * 1000;
 const ONLY_NEW_FILE = "wx";
 const MISSING_FILE = "ENOENT";
 const FILE_IN_USE: ReadonlySet<string | undefined> = new Set(["EPERM", "EACCES", "EBUSY"]);
@@ -42,7 +46,20 @@ async function writeNewFile(path: string, contents: string | Uint8Array, modeOrU
 }
 
 export function isUnfinishedSave(path: string): boolean {
-    return path.endsWith(UNFINISHED_SAVE_SUFFIX);
+    return UNFINISHED_SAVE_NAME.test(basename(path));
+}
+
+export async function removeAbandonedSaves(folder: string, nowMs: number = Date.now()): Promise<void> {
+    await Promise.all((await readdir(folder, {withFileTypes: true})).map(async entry => {
+        const path = join(folder, entry.name);
+        if (entry.isDirectory()) {
+            if (!FOLDERS_WITHOUT_SAVES.has(entry.name)) await removeAbandonedSaves(path, nowMs);
+            return;
+        }
+        if (!entry.isFile() || !isUnfinishedSave(entry.name)) return;
+        const info = await stat(path).catch(undefinedIfMissing);
+        if (info !== undefined && nowMs - info.mtimeMs > ABANDONED_SAVE_AGE_MS) await rm(path, {force: true});
+    }));
 }
 
 export async function renameOver(from: string, to: string): Promise<void> {

@@ -18,7 +18,10 @@
             "meta": false
           }
         ],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "inspector",
@@ -26,7 +29,10 @@
           "F4"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "fields",
@@ -34,7 +40,10 @@
           "F6"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "grid",
@@ -42,7 +51,10 @@
           "F7"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "lines",
@@ -50,7 +62,10 @@
           "F8"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "textArea",
@@ -58,7 +73,10 @@
           "F9"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "blueprints",
@@ -66,7 +84,10 @@
           "F3"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       }
     ]
   }

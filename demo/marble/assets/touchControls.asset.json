@@ -6,6 +6,8 @@
     "visibility": "Auto",
     "leftStick": true,
     "rightStick": false,
+    "leftStickLabel": "",
+    "rightStickLabel": "",
     "buttons": [
       {
         "button": "Start",
@@ -23,6 +25,7 @@
     "gyroXDirection": "Normal",
     "gyroYDirection": "Normal",
     "placement": "Beside",
+    "reservedCssPx": 0,
     "orientation": "Landscape"
   }
 }

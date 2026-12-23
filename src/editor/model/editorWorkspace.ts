@@ -5,7 +5,7 @@ import {parseDataAssetDocumentWithSchema} from "../../engine/scene/dataAssetSche
 import {parseSceneDocument, sceneDocumentText} from "../../engine/scene/sceneDocument";
 import {withoutSceneMembership} from "../../engine/scene";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
-import {parentLookupOf, planMoves, siblingIndexIn, siblingListsOf, subtreeInListOrder, topmostKeys} from "../../engine/ui/tree/hierarchyDrop";
+import {parentLookupOf, planMoves, siblingIndexIn, siblingListsOf, topmostKeys} from "../../engine/ui/tree/hierarchyDrop";
 import type {DropTarget, HierarchyLink} from "../../engine/ui/tree/hierarchyDrop";
 import type {
     EditorAssetTypeDescription,
@@ -19,12 +19,12 @@ import type {
     EditorFieldDescription,
     EditorFieldValue,
     EditorMode,
-    EditorRecordId,
     EditorRequest,
     EditorResourceDescription,
     EditorResourceDetails,
     EditorResultOf,
     EditorFrameInfo,
+    EditorSceneRef,
     EditorServiceState,
     EditorUiViewInfo,
     EditorViewInfo,
@@ -117,7 +117,10 @@ import {
 import type {EditorRequester, EntityValueShape, FieldChange, StoredValues, UndoCommand, UndoContext, UndoGuard} from "./undoStack";
 import {ExistenceCommand, recordSubtree} from "./existenceCommand";
 import type {RecordedSubtree} from "./existenceCommand";
-import {storedLinksOf} from "./subtreeLinks";
+import {CreatedHandles, copiedEntities} from "./entityCopies";
+import type {CopiedEntities} from "./entityCopies";
+import {droppedLinksStatus} from "./sceneStatusText";
+import {droppedLinks, restoreLinks, storedLinksOf} from "./subtreeLinks";
 import {sameTransform, transformOf} from "./entityTransforms";
 import {displayNameOf, storedDisplayName, storeDisplayName} from "./displayName";
 import {GUEST_EDIT_REFUSED, GUEST_JOINED_NOTICE, GuestRequester} from "./guestAccess";
@@ -214,6 +217,11 @@ export interface EditorWorkspaceServices {
     readonly consoleLog?: ConsoleLog;
 }
 
+interface PlaceInScene {
+    readonly parent: Entity | null;
+    readonly scene?: EditorSceneRef;
+}
+
 export class EditorWorkspace implements UndoContext {
     public readonly consoleLog: ConsoleLog;
     public readonly refresh: EditorRefresh;
@@ -242,7 +250,7 @@ export class EditorWorkspace implements UndoContext {
     public selectionDetails: SelectionDetails = EMPTY_SELECTION_DETAILS;
     public entitySystemsPanelShown = false;
     public drag: DragPayload | undefined;
-    public entityClipboard: string | undefined;
+    public entityClipboard: CopiedEntities | undefined;
     public componentClipboard: ComponentValuesClipboard | undefined;
     public status: WorkspaceStatus = {level: "info", text: ""};
     public revealedPath: string | undefined;
@@ -837,8 +845,9 @@ export class EditorWorkspace implements UndoContext {
         }
         await this.run(async () => {
             await this.stopTweenPreviewFirst();
+            this.scenes.leavingHistoryPosition();
             await this.undo.undo();
-            await this.scenes.unmarkScenesBackAtSaved();
+            await this.scenes.historyMoved();
         });
     }
 
@@ -849,8 +858,9 @@ export class EditorWorkspace implements UndoContext {
         }
         await this.run(async () => {
             await this.stopTweenPreviewFirst();
+            this.scenes.leavingHistoryPosition();
             await this.undo.redo();
-            await this.scenes.unmarkScenesBackAtSaved();
+            await this.scenes.historyMoved();
         });
     }
 
@@ -863,8 +873,9 @@ export class EditorWorkspace implements UndoContext {
         await this.run(async () => {
             await this.stopTweenPreviewFirst();
             if (this.undo !== history) return;
+            this.scenes.leavingHistoryPosition();
             await history.jumpTo(depth);
-            await this.scenes.unmarkScenesBackAtSaved();
+            await this.scenes.historyMoved();
         });
     }
 
@@ -874,6 +885,7 @@ export class EditorWorkspace implements UndoContext {
 
     public record(command: UndoCommand, coalesceKey?: string): void {
         if (!this.recording) return;
+        this.scenes.leavingHistoryPosition();
         this.undo.push(command, coalesceKey);
     }
 
@@ -917,7 +929,23 @@ export class EditorWorkspace implements UndoContext {
     public async duplicate(entities: readonly Entity[]): Promise<void> {
         if (entities.length === 0) return;
         await this.run(async () => {
-            const {roots} = await this.request({op: "duplicateEntities", entities});
+            const links = await this.freshLinks();
+            const parentOf = parentLookupOf(links), siblings = siblingListsOf(links);
+            const originals = topmostKeys(entities, parentOf);
+            const copies: CopiedEntities[] = [];
+            for (const original of originals) copies.push(await copiedEntities(this, [original]));
+            const created = new CreatedHandles();
+            const roots: Entity[] = [];
+            for (const [index, original] of originals.entries()) {
+                const parent = parentOf(original) ?? null;
+                const siblingIndex = siblingIndexIn(siblings, parent, original) + 1;
+                const {documentText, entities: copied} = copies[index];
+                const result = await this.request({op: "instantiateEntities", documentText, siblingIndex, ...this.besideEntity(original, parent)});
+                created.add(copied, result);
+                siblings.get(parent)!.splice(siblingIndex, 0, result.roots[0]);
+                roots.push(result.roots[0]);
+            }
+            for (const {links: outgoing} of copies) await restoreLinks(this, outgoing, created.handleOr());
             await this.recordCreation("Duplicate", roots);
             this.select(roots);
         });
@@ -927,7 +955,7 @@ export class EditorWorkspace implements UndoContext {
         if (entities.length === 0) return false;
         const copied = await this.run(async () => {
             const roots = topmostKeys(entities, parentLookupOf(this.links()));
-            this.entityClipboard = (await this.request({op: "serializeEntities", entities: roots})).documentText;
+            this.entityClipboard = await copiedEntities(this, roots);
             this.notice("info", `Copied ${roots.length === 1 ? "1 entity" : `${roots.length} entities`}`);
             return true;
         });
@@ -939,16 +967,24 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public async paste(): Promise<void> {
-        const documentText = this.entityClipboard;
-        if (documentText === undefined) return;
+        const copied = this.entityClipboard;
+        if (copied === undefined) return;
         await this.run(async () => {
+            const {documentText} = copied;
             const anchor = this.primary === undefined ? undefined : this.summaries.get(this.primary);
-            const parent = anchor?.parent ?? null;
-            const request: InstantiateEntitiesRequest = anchor === undefined
+            const result = await this.request(anchor === undefined
                 ? {op: "instantiateEntities", documentText}
-                : {op: "instantiateEntities", documentText, parent, siblingIndex: anchor.siblingIndex + 1};
-            const {roots} = await this.request(request);
+                : {op: "instantiateEntities", documentText, siblingIndex: anchor.siblingIndex + 1, ...this.besideEntity(anchor.entity, anchor.parent)});
+            await this.freshLinks();
+            const {roots} = result;
+            const sceneId = this.summaries.get(roots[0])?.sceneId;
+            const created = new CreatedHandles();
+            created.add(copied.entities, result);
+            const linked = created.handleOr(ref => this.refs.holds(ref) && this.summaries.get(ref.handle)?.sceneId === sceneId ? ref.handle : null);
+            await restoreLinks(this, copied.links, linked);
             await this.recordCreation("Paste", roots);
+            const dropped = droppedLinks(copied.links, linked);
+            if (dropped.length > 0) this.notice("warn", droppedLinksStatus(dropped));
             this.select(roots);
         });
     }
@@ -1143,6 +1179,9 @@ export class EditorWorkspace implements UndoContext {
             const created = await this.request(previous.scene === undefined
                 ? {op: "instantiateEntities", documentText, parent, siblingIndex: previous.siblingIndex, prefabSourcePath: path, recordIds}
                 : {op: "instantiateEntities", documentText, parent, siblingIndex: previous.siblingIndex, prefabSourcePath: path, scene: previous.scene, recordIds});
+            const replaced = new CreatedHandles();
+            replaced.add(previous.entities, created);
+            await restoreLinks(this, previous.links, replaced.handleOr());
             const root = created.roots[0];
             const [instance] = await this.captureSubtrees([root], await this.freshLinks());
             this.record(new CompositeCommand("Create Prefab", [new ExistenceCommand("Create Prefab", [previous], false), new ExistenceCommand("Create Prefab", [instance], true)]));
@@ -1362,38 +1401,30 @@ export class EditorWorkspace implements UndoContext {
         return this.links();
     }
 
+    private besideEntity(entity: Entity, parent: Entity | null): PlaceInScene {
+        const sceneId = this.summaries.get(entity)?.sceneId;
+        return parent === null && sceneId !== undefined ? {parent, scene: this.scenes.sceneRefFor(sceneId)} : {parent};
+    }
+
     private async captureSubtrees(roots: readonly Entity[], links: readonly HierarchyLink<Entity>[]): Promise<RecordedSubtree[]> {
         const lists = siblingListsOf(links);
         const linkOf = new Map(links.map(link => [link.entity, link]));
         const subtrees: RecordedSubtree[] = [];
         for (const root of roots) {
-            const {documentText, recordIds} = await this.request({op: "serializeEntities", entities: [root]});
+            const {documentText, entities, recordIds} = await this.request({op: "serializeEntities", entities: [root]});
             const parent = linkOf.get(root)?.parent ?? null;
-            const sceneId = this.summaries.get(root)?.sceneId;
-            const entityLinks = await this.request({op: "getEntityLinks", entity: root});
+            const entityLinks = await this.request({op: "getEntityLinks", entities: [root]});
             subtrees.push(recordSubtree(this.refs, {
                 root,
-                entitiesInCreationOrder: this.entitiesInDocumentOrder(recordIds, subtreeInListOrder(links, root), root),
+                entitiesInCreationOrder: entities,
                 recordIds,
                 documentText,
-                parent,
                 siblingIndex: siblingIndexIn(lists, parent, root),
-                scene: parent === null && sceneId !== undefined ? this.scenes.sceneRefFor(sceneId) : undefined,
+                ...this.besideEntity(root, parent),
                 links: storedLinksOf(this.refs, entityLinks, this),
             }));
         }
         return subtrees;
-    }
-
-    private entitiesInDocumentOrder(recordIds: readonly EditorRecordId[], inListOrder: readonly Entity[], root: Entity): readonly Entity[] {
-        const memberByRecordId = new Map<number, Entity>();
-        for (const member of inListOrder) {
-            const recordId = this.summaries.get(member)?.recordId ?? null;
-            if (recordId !== null) memberByRecordId.set(recordId, member);
-        }
-        const byRecordId = recordIds.map(recordId => recordId === null ? undefined : memberByRecordId.get(recordId));
-        if (byRecordId.every((member): member is Entity => member !== undefined)) return byRecordId;
-        return inListOrder.length === recordIds.length ? inListOrder : [root];
     }
 
     private async recordCreation(label: string, roots: readonly Entity[]): Promise<void> {

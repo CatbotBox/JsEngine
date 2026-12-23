@@ -3,6 +3,7 @@
   "version": 1,
   "type": "UiDisplaySettings",
   "fields": {
+    "scale": 1,
     "glyphSource": "host"
   }
 }

@@ -1,6 +1,7 @@
 import {consoleOverride} from "../../src/engine/debugging";
 import {originalConsole} from "../../src/engine/debugging/originalConsole";
 import {GAMEPAD_CHANNEL_NAME} from "../../src/engine/input/gamepadCommands";
+import {recordSkip} from "./integrationSkips";
 
 const NO_FAILURES = 0;
 const FAILED_EXIT_CODE = 1;
@@ -51,6 +52,16 @@ let activeRecording: ConsoleRecording | undefined;
 
 export function log(message: string): void {
     process.stdout.write(message + "\n");
+}
+
+export function skipFile(reason: string): void {
+    log(`skipped, nothing checked: ${reason}`);
+    recordSkip({partOrNullForWholeFile: null, reason});
+}
+
+export function skipPart(part: string, reason: string): void {
+    log(`skipped ${part}: ${reason}`);
+    recordSkip({partOrNullForWholeFile: part, reason});
 }
 
 export function expect(condition: boolean, label: string): void {

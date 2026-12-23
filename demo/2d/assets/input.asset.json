@@ -20,7 +20,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "movePlayerDown",
@@ -38,7 +39,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "movePlayerLeft",
@@ -56,7 +58,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "movePlayerRight",
@@ -74,7 +77,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "panCameraUp",
@@ -90,7 +94,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "panCameraDown",
@@ -106,7 +111,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "panCameraLeft",
@@ -122,7 +128,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "panCameraRight",
@@ -138,7 +145,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "spawnPixels",
@@ -150,7 +158,8 @@
         "gamepadButtons": [
           "South"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "toggleRendering",
@@ -160,7 +169,8 @@
         "chords": [],
         "buttons": [],
         "gamepadButtons": [],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "toggleSpritePass",
@@ -170,7 +180,8 @@
         "chords": [],
         "buttons": [],
         "gamepadButtons": [],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "toggleHalfBlockCells",
@@ -180,7 +191,8 @@
         "chords": [],
         "buttons": [],
         "gamepadButtons": [],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "logSystemOrder",
@@ -190,7 +202,8 @@
         "chords": [],
         "buttons": [],
         "gamepadButtons": [],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "toggleHud",
@@ -200,7 +213,8 @@
         "chords": [],
         "buttons": [],
         "gamepadButtons": [],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "quit",
@@ -218,7 +232,8 @@
         ],
         "buttons": [],
         "gamepadButtons": [],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       }
     ]
   }

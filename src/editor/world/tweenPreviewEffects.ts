@@ -19,7 +19,6 @@ export const TWEEN_PREVIEW_EFFECTS: Readonly<Record<EditorOp, TweenPreviewEffect
     renameEntity: "rejects",
     setParent: "rejects",
     renumberSubtree: "rejects",
-    duplicateEntities: "rejects",
     serializeEntities: "ends",
     getEntityLinks: "ends",
     instantiateEntities: "rejects",
