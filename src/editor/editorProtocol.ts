@@ -249,6 +249,11 @@ export interface SaveSceneRequest {
     readonly scene?: EditorSceneRef;
 }
 
+export interface ReadSceneRequest {
+    readonly op: "readScene";
+    readonly scene: EditorSceneRef;
+}
+
 export interface LoadSceneRequest {
     readonly op: "loadScene";
     readonly sceneText: string;
@@ -404,6 +409,7 @@ export type EditorRequest =
     | GetUiViewInfoRequest
     | SetSelectionRequest
     | SaveSceneRequest
+    | ReadSceneRequest
     | LoadSceneRequest
     | UnloadSceneRequest
     | SetActiveSceneRequest
@@ -876,6 +882,12 @@ export interface SaveSceneResult {
     readonly sceneId: number;
 }
 
+export interface ReadSceneResult {
+    readonly sceneText: string;
+    readonly mode: EditorMode;
+    readonly tookMs: number;
+}
+
 export interface LoadSceneResult {
     readonly entityCount: number;
     readonly report: SceneLoadReport;
@@ -890,7 +902,7 @@ export interface SetActiveSceneResult {
     readonly sceneId: number;
 }
 
-export interface ExportSnapshotResult {
+export interface WorldSnapshot {
     readonly documentText: string;
     readonly mode: EditorMode;
     readonly gameplayTicks: number;
@@ -900,6 +912,10 @@ export interface ExportSnapshotResult {
     readonly editSnapshotText?: string;
     readonly editSnapshotRecords?: readonly number[];
     readonly editSnapshotRecordIds?: readonly EditorRecordId[];
+}
+
+export interface ExportSnapshotResult extends WorldSnapshot {
+    readonly tookMs: number;
 }
 
 export interface ImportSnapshotResult {
@@ -981,6 +997,7 @@ export interface EditorResultByOp {
     readonly getUiViewInfo: EditorUiViewInfo;
     readonly setSelection: SetSelectionResult;
     readonly saveScene: SaveSceneResult;
+    readonly readScene: ReadSceneResult;
     readonly loadScene: LoadSceneResult;
     readonly unloadScene: UnloadSceneResult;
     readonly setActiveScene: SetActiveSceneResult;

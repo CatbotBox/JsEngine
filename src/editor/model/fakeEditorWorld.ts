@@ -61,6 +61,8 @@ export class FakeEditorWorld {
                 return {sceneId: FAKE_SCENE_ID};
             case "saveScene":
                 return {sceneText: EMPTY_SCENE_TEXT, sceneId: FAKE_SCENE_ID, report: {skippedComponentTypes: [], danglingEntityRefs: [], unsavedAssets: []}};
+            case "readScene":
+                return {sceneText: EMPTY_SCENE_TEXT, mode: "edit", tookMs: 0};
             case "getEntity":
                 return this.detailsOf(request.entity);
             case "renameEntity":

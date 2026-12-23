@@ -123,6 +123,19 @@ describe("PixelRenderSystemGroup frames", () => {
         }
     });
 
+    test("a surface resized and back again between two frames has lost its picture, so the next frame is presented though its size is the same", () => {
+        const presenter = presenterOf(80, 48), {camera, update} = rendering(presenter);
+        camera();
+        update();
+        update();
+        expect(presenter.frames.length).toBe(1);
+        presenter.resize(96, 48);
+        presenter.resize(80, 48);
+        update();
+        update();
+        expect(presenter.frames.map(({widthPx}) => widthPx)).toEqual([80, 80]);
+    });
+
     test("a fitted view picks the largest whole screen unit that shows the fit area, follows resizes and sizes the camera", () => {
         const presenter = presenterOf(200, 120), {camera, update, resources, screenSizeOf} = rendering(presenter);
         const settings = resources.insert(Object.assign(new PixelRenderSettings(), {fitWidthUnits: 40, fitHeightUnits: 20}));

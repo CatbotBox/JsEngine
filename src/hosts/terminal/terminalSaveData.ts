@@ -1,6 +1,6 @@
 import type {World} from "../../engine/core/world";
 import {isAbsolutePath, joinPath} from "../../engine/platform/paths";
-import {FileSaveDataStore, SaveData, saveFolderNameOf} from "../../engine/saveData";
+import {FileSaveDataStore, SaveData, saveDataProcessesOf, saveFolderNameOf} from "../../engine/saveData";
 import type {SaveDataFileSystem} from "../../engine/saveData";
 
 export type EnvironmentVariables = Readonly<Record<string, string | undefined>>;
@@ -31,14 +31,16 @@ export function terminalSaveDataDirectory(gameName: string, userDataDirectory: s
     return joinPath(joinPath(userDataDirectory, saveFolderNameOf(gameName)), SAVE_FOLDER);
 }
 
-function nodeUserDataDirectory(): string {
-    const os = require("os") as {homedir(): string};
-    return userDataDirectoryOf(process.env, process.platform, os.homedir());
+interface NodeMachine {
+    homedir(): string;
+
+    uptime(): number;
 }
 
 export async function installSaveData(world: World, gameName: string): Promise<SaveData> {
-    const files = require("fs") as SaveDataFileSystem;
-    const store = new FileSaveDataStore(files, terminalSaveDataDirectory(gameName, nodeUserDataDirectory()));
+    const files = require("fs") as SaveDataFileSystem, machine = require("os") as NodeMachine;
+    const directory = terminalSaveDataDirectory(gameName, userDataDirectoryOf(process.env, process.platform, machine.homedir()));
+    const store = new FileSaveDataStore(files, directory, saveDataProcessesOf(process, machine));
     const saveData = world.resources.insert(await SaveData.open(store));
     world.platform.holdQuitUntil?.(() => saveData.flush());
     return saveData;

@@ -3,6 +3,7 @@ import {errorText} from "../../engine/debugging/errorText";
 
 type MessageListener = (event: {readonly data: unknown}) => void;
 type ErrorListener = (event: {readonly message?: string}) => void;
+type CloseListener = () => void;
 
 interface QueuedMessage {
     readonly message: unknown;
@@ -19,6 +20,7 @@ export class DeferredProjectWorker implements ProjectWorker {
     private readonly queued: QueuedMessage[] = [];
     private readonly messageListeners: MessageListener[] = [];
     private readonly errorListeners: ErrorListener[] = [];
+    private readonly closeListeners: CloseListener[] = [];
     private terminated = false;
     private failed = false;
 
@@ -33,10 +35,14 @@ export class DeferredProjectWorker implements ProjectWorker {
 
     public addEventListener(type: "message", listener: MessageListener): void;
     public addEventListener(type: "error", listener: ErrorListener): void;
-    public addEventListener(type: "message" | "error", listener: MessageListener | ErrorListener): void {
+    public addEventListener(type: "close", listener: CloseListener): void;
+    public addEventListener(type: "message" | "error" | "close", listener: MessageListener | ErrorListener | CloseListener): void {
         if (type === "message") {
             this.messageListeners.push(listener as MessageListener);
             this.spawned?.addEventListener("message", listener as MessageListener);
+        } else if (type === "close") {
+            this.closeListeners.push(listener as CloseListener);
+            this.spawned?.addEventListener("close", listener as CloseListener);
         } else {
             this.errorListeners.push(listener as ErrorListener);
             this.spawned?.addEventListener("error", listener as ErrorListener);
@@ -62,6 +68,7 @@ export class DeferredProjectWorker implements ProjectWorker {
         this.spawned = worker;
         for (const listener of this.messageListeners) worker.addEventListener("message", listener);
         for (const listener of this.errorListeners) worker.addEventListener("error", listener);
+        for (const listener of this.closeListeners) worker.addEventListener("close", listener);
         for (const {message, transfer} of this.queued.splice(0)) worker.postMessage(message, transfer);
     }
 

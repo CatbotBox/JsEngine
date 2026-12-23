@@ -26,4 +26,8 @@ export class MemorySaveDataStore implements SaveDataStore {
     public async remove(key: string): Promise<void> {
         this._texts.delete(key);
     }
+
+    public async hold(): Promise<boolean> {
+        return true;
+    }
 }

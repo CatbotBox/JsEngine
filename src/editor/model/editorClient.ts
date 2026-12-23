@@ -2,7 +2,7 @@ import {adoptStackFrames} from "../../engine/debugging/errorStack";
 import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
 import {isEditorResponseMessage} from "../editorProtocolGuards";
 import type {EditorOp, EditorRequest, EditorRequestMessage, EditorResult, EditorResultOf} from "../editorProtocol";
-import {isReadOnlyOp} from "./readOnlyOps";
+import {isLongOp, isReadOnlyOp} from "./requestKinds";
 
 export interface EditorChannel {
     postMessage(message: EditorRequestMessage): void;
@@ -11,12 +11,16 @@ export interface EditorChannel {
 
 export interface EditorClientOptions {
     readonly timeoutMs?: number;
+    readonly now?: () => number;
 }
 
 export const DEFAULT_EDITOR_REQUEST_TIMEOUT_MS = 10_000;
 export const PROJECT_WORKER_REQUEST_TIMEOUT_MS = 60_000;
 
+export const LONG_REQUEST_AFTERMATH_MS = 3_000;
+
 const FIRST_REQUEST_ID = 1;
+const NEVER_MS = -Infinity;
 
 export class EditorRequestTimeoutError extends Error {
     public override readonly name = "EditorRequestTimeoutError";
@@ -54,11 +58,14 @@ export class EditorClient {
     private nextRequestId = FIRST_REQUEST_ID;
     private closed = false;
     private changes = 0;
+    private longRequestEndedMs = NEVER_MS;
     private readonly pending = new Map<number, PendingRequest>();
     private readonly timeoutMs: number;
+    private readonly now: () => number;
 
     public constructor(private readonly channel: EditorChannel, options: EditorClientOptions = {}) {
         this.timeoutMs = options.timeoutMs ?? DEFAULT_EDITOR_REQUEST_TIMEOUT_MS;
+        this.now = options.now ?? (() => performance.now());
         channel.addEventListener("message", event => this.receive(event.data));
     }
 
@@ -68,6 +75,12 @@ export class EditorClient {
 
     public get changesRequested(): number {
         return this.changes;
+    }
+
+    public get busyWithLongRequest(): boolean {
+        if (this.now() - this.longRequestEndedMs < LONG_REQUEST_AFTERMATH_MS) return true;
+        for (const {op} of this.pending.values()) if (isLongOp(op)) return true;
+        return false;
     }
 
     public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
@@ -106,6 +119,7 @@ export class EditorClient {
         if (pending === undefined) return;
         this.pending.delete(data.requestId);
         clearTimeout(pending.timer);
+        if (isLongOp(pending.op)) this.longRequestEndedMs = this.now();
         if (data.ok) pending.resolve(data.result);
         else pending.reject(new EditorRequestError(pending.op, data.error, data.stack));
     }

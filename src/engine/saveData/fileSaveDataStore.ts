@@ -1,5 +1,6 @@
 import {joinPath} from "../platform/paths";
 import {isSaveDataKey} from "./saveDataKeys";
+import type {SaveDataProcesses} from "./saveDataProcesses";
 import type {SaveDataStore, SaveDataTexts} from "./saveDataStore";
 
 export interface SaveDataFileSystem {
@@ -13,6 +14,7 @@ export interface SaveDataFileSystem {
 }
 
 export const SAVE_DATA_FILE_EXTENSION = ".json";
+export const SAVE_DATA_HOLDER_EXTENSION = ".holder";
 
 const PENDING_FILE_EXTENSION = ".pending";
 const TEXT_ENCODING = "utf8";
@@ -20,7 +22,7 @@ const CREATE_PARENTS = {recursive: true} as const;
 const IGNORE_MISSING = {force: true} as const;
 
 export class FileSaveDataStore implements SaveDataStore {
-    public constructor(private readonly _files: SaveDataFileSystem, public readonly location: string) {
+    public constructor(private readonly _files: SaveDataFileSystem, public readonly location: string, private readonly _processes: SaveDataProcesses) {
     }
 
     public async readAll(): Promise<SaveDataTexts> {
@@ -43,10 +45,19 @@ export class FileSaveDataStore implements SaveDataStore {
 
     public async remove(key: string): Promise<void> {
         this._files.rmSync(this.pathOf(key), IGNORE_MISSING);
+        this._files.rmSync(this.pathOf(key, SAVE_DATA_HOLDER_EXTENSION), IGNORE_MISSING);
     }
 
-    private pathOf(key: string): string {
+    public async hold(key: string): Promise<boolean> {
+        const path = this.pathOf(key, SAVE_DATA_HOLDER_EXTENSION);
+        if (this._files.existsSync(path) && this._processes.runsElsewhere(this._files.readFileSync(path, TEXT_ENCODING))) return false;
+        this._files.mkdirSync(this.location, CREATE_PARENTS);
+        this._files.writeFileSync(path, this._processes.ownMark(), TEXT_ENCODING);
+        return true;
+    }
+
+    private pathOf(key: string, extension: string = SAVE_DATA_FILE_EXTENSION): string {
         if (!isSaveDataKey(key)) throw new Error(`"${key}" is not a save data key`);
-        return joinPath(this.location, key + SAVE_DATA_FILE_EXTENSION);
+        return joinPath(this.location, key + extension);
     }
 }
