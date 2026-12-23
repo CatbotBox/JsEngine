@@ -7,6 +7,7 @@ import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import type {Mesh} from "@jsengine/engine/rendering/3d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {EFFECTS_BUS} from "./audioBuses";
+import {richLooksShown} from "./looks/visuals";
 import {FloorSwitch, SwitchGate} from "./pieceComponents";
 import {MarbleConfig, MarbleState} from "../generated/config";
 import type {Gates, SwitchChannel} from "../generated/config";
@@ -34,6 +35,7 @@ export class SwitchGateSystem extends System {
     private readonly gates = this.createEntityQuery([SwitchGate, LocalPosition, Velocity, RenderMesh]);
     private _openChannels = NO_CHANNELS;
     private _stepSeconds = NO_STEP_SECONDS;
+    private _rich = false;
     private _closed = NO_GATES_CLOSED;
     private _config!: MarbleConfig;
     private _tuning!: Gates;
@@ -54,6 +56,7 @@ export class SwitchGateSystem extends System {
         this._stepSeconds = this.world.time.deltaTimeMs / MS_PER_SECOND;
         this._openChannels = NO_CHANNELS;
         this._closed = NO_GATES_CLOSED;
+        this._rich = richLooksShown(this.world);
         this.switches.stream(SWITCH_ROWS).consume(this.collectOpenChannel);
         this.gates.stream(GATE_ROWS).consume(this.move);
         const clip = this._config.sounds.gateClose;
@@ -71,7 +74,7 @@ export class SwitchGateSystem extends System {
         const targetY = open ? gate.closedYUnits - tuning.sinkUnits : gate.closedYUnits;
         const offsetUnits = targetY - position.y, settled = Math.abs(offsetUnits) < SETTLED_UNITS || this._stepSeconds <= NO_STEP_SECONDS;
         const speed = settled ? STILL : Math.max(-tuning.speedUnitsPerSecond, Math.min(tuning.speedUnitsPerSecond, offsetUnits / this._stepSeconds));
-        const channel = switchChannelOf(this._config, gate.channel), color = channel?.color ?? BLACK_RGB, look = channelMeshOr(channel?.gateMesh, mesh.mesh);
+        const channel = switchChannelOf(this._config, gate.channel), color = channel?.color ?? BLACK_RGB, look = this._rich ? mesh.mesh : channelMeshOr(channel?.gateMesh, mesh.mesh);
         if (gate.open === open && velocity.yUnitsPerSecond === speed && mesh.color === color && mesh.mesh === look) return Unchanged;
         gate.open = open;
         velocity.yUnitsPerSecond = speed;
