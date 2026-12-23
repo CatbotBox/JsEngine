@@ -671,6 +671,19 @@ export interface EditorSystemNode extends EditorSystemRunState {
     readonly isGroup: boolean;
     readonly rerunOf?: string;
     readonly averageMs?: number;
+    readonly unorderedWith?: readonly string[];
+}
+
+export interface EditorSharedComponent {
+    readonly typeName: string;
+    readonly writes: boolean;
+    readonly otherWrites: boolean;
+}
+
+export interface EditorUnorderedSystem {
+    readonly name: string;
+    readonly runsFirst: boolean;
+    readonly shared: readonly EditorSharedComponent[];
 }
 
 export interface SystemTreeResult {
@@ -699,6 +712,8 @@ export interface EditorSystemDetails extends EditorSystemRunState {
     readonly updateLast: boolean;
     readonly averageMs?: number;
     readonly accessRecorded: boolean;
+    readonly orderChecked: boolean;
+    readonly unordered: readonly EditorUnorderedSystem[];
     readonly queries: readonly EditorSystemQuery[];
 }
 

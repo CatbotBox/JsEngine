@@ -86,6 +86,7 @@ import type {EditorNetworkServerHost} from "./editorNetworkServer";
 import {GameplaySystemGate, GameplayTickCounterSystem} from "./gameplaySystemGate";
 import {applyPresentationDerivations} from "./presentationDerivations";
 import {entitySystems} from "./entitySystems";
+import {SystemOrderCheck} from "./systemOrderCheck";
 import {systemDetails, systemTree} from "./systemTree";
 import {QueryAccessRecorder} from "../../engine/core/systemIntrospection";
 import {entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneEntityCount, sceneRoots} from "./entityInspection";
@@ -224,6 +225,7 @@ export class EditorWorldService {
     private readonly errorReporter: EditorErrorReporter;
     private readonly blueprints: BlueprintDebugging;
     private readonly queryAccess: QueryAccessRecorder;
+    private readonly orderCheck: SystemOrderCheck;
     private readonly onWorldStopped = (event: WorldStoppedEvent) => this.worldStopped(event.error);
     private readonly onDataAssetSchemaChanged = (report: DataAssetSchemaChanges) => warnDataAssetSchemaChanges(report);
 
@@ -248,6 +250,7 @@ export class EditorWorldService {
         this.consoleForwarder = new ConsoleForwarder(event => this.postEvent(event), blueprintFailures);
         this.firstFrameListener = options.onFirstFrame;
         this.queryAccess = new QueryAccessRecorder(world);
+        this.orderCheck = new SystemOrderCheck(world, this.queryAccess);
     }
 
     public get mode(): EditorMode {
@@ -516,9 +519,9 @@ export class EditorWorldService {
             case "getEntitySystems":
                 return entitySystems(world, registry, this.queryAccess, this.gate, request.entity);
             case "listSystems":
-                return systemTree(world, this.queryAccess, this.gate);
+                return systemTree(world, this.queryAccess, this.gate, this.orderCheck);
             case "getSystem":
-                return systemDetails(world, registry, this.queryAccess, this.gate, request.name);
+                return systemDetails(world, registry, this.queryAccess, this.gate, this.orderCheck, request.name);
             case "revertPrefabInstance": {
                 const scenes = this.scenesOf([request.entity]);
                 if (request.documentText !== undefined) await this.rememberPrefabOf(request.entity, request.documentText);

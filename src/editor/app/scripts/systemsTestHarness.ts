@@ -1,5 +1,5 @@
 import {createSystems, EntityQuery, World} from "@jsengine/engine/core";
-import type {Entity, SystemCtor, System} from "@jsengine/engine/core";
+import type {Component, ComponentCtor, Entity, SystemCtor, System} from "@jsengine/engine/core";
 import type {Platform} from "@jsengine/engine/platform";
 import {Parent} from "@jsengine/engine/translation";
 import {UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TREE_VIEW_SYSTEMS, UiListRow, UiText} from "@jsengine/engine/ui";
@@ -17,7 +17,7 @@ import {INSPECTOR_PANEL_SCHEMAS} from "./inspectorPanelTestSchemas";
 import {EditorAppSystemInspectorSystem} from "./systemInspector";
 import {EditorAppSystemLinkSystem} from "./systemLinks";
 import {EditorAppSystemRowFillSystem} from "./systemRowFill";
-import {EditorAppSystemRowState, EditorAppSystemRowTiming} from "./systemsComponents";
+import {EditorAppSystemRowState, EditorAppSystemRowTiming, EditorAppSystemRowWarning} from "./systemsComponents";
 import {EditorAppSystemsSystem} from "./systemsPanel";
 
 export type SystemsPanelName = "systemsPanel" | "entitySystemsPanel" | "inspectorPanel";
@@ -28,6 +28,7 @@ export interface ShownSystemRow {
     readonly label: Readonly<UiText>;
     readonly state: string;
     readonly timing: string;
+    readonly warning: string;
 }
 
 const SCREEN_WIDTH = 80;
@@ -95,18 +96,20 @@ export class SystemsTestWorld extends AppUiTestWorld {
 
     public shownSystemRows(): ShownSystemRow[] {
         const entityManager = this.world.entityManager;
-        const parts = new Map<Entity, {state: string, timing: string}>();
-        new EntityQuery(this.world, [EditorAppSystemRowState, UiText, Parent]).stream({read: {text: UiText, parent: Parent}}).forEach(({text, parent}) => {
-            parts.set(parent.entity, {...parts.get(parent.entity) ?? {timing: ""}, state: text.text});
-        });
-        new EntityQuery(this.world, [EditorAppSystemRowTiming, UiText, Parent]).stream({read: {text: UiText, parent: Parent}}).forEach(({text, parent}) => {
-            parts.set(parent.entity, {...parts.get(parent.entity) ?? {state: ""}, timing: text.text});
-        });
+        const states = this.rowPartTexts(EditorAppSystemRowState), timings = this.rowPartTexts(EditorAppSystemRowTiming), warnings = this.rowPartTexts(EditorAppSystemRowWarning);
         const rows: ShownSystemRow[] = [];
         new EntityQuery(this.world, [UiListRow, UiText]).stream({read: {row: UiListRow, label: UiText}}, {includeEntity: true}).forEach(({entity, row, label}) => {
-            if (row.index >= 0 && entityManager.isEnabled(entity)) rows.push({index: row.index, row: entity, label, state: parts.get(entity)?.state ?? "", timing: parts.get(entity)?.timing ?? ""});
+            if (row.index >= 0 && entityManager.isEnabled(entity)) rows.push({index: row.index, row: entity, label, state: states.get(entity) ?? "", timing: timings.get(entity) ?? "", warning: warnings.get(entity) ?? ""});
         });
         return rows.sort((a, b) => a.index - b.index);
+    }
+
+    private rowPartTexts(marker: ComponentCtor<Component>): ReadonlyMap<Entity, string> {
+        const texts = new Map<Entity, string>();
+        new EntityQuery(this.world, [marker, UiText, Parent]).stream({read: {text: UiText, parent: Parent}}).forEach(({text, parent}) => {
+            texts.set(parent.entity, text.text);
+        });
+        return texts;
     }
 
     public rowLabeled(label: string): ShownSystemRow {

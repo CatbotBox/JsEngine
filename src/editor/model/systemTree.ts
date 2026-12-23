@@ -16,6 +16,8 @@ export const RUNNING_STATE_TEXT: SystemStateText = "running";
 export const SYSTEMS_LOADING_TEXT = "Loading…";
 export const NO_SYSTEMS_TEXT = "This world has no systems.";
 
+const MAX_NAMED_SYSTEMS = 3;
+const NAME_SEPARATOR = ", ";
 const NOTHING_HIDDEN = Number.POSITIVE_INFINITY;
 const ROOT_DEPTH = 0;
 const CHILD_DEPTH_STEP = 1;
@@ -37,6 +39,13 @@ export function systemStateText(state: EditorSystemRunState): SystemStateText {
     if (!state.enabled) return "disabled";
     if (state.suspendedWhileEditing) return "paused while editing";
     return state.running ? "running" : "idle";
+}
+
+export function unorderedWarningText(node: Pick<EditorSystemNode, "unorderedWith">): string | undefined {
+    const others = node.unorderedWith;
+    if (others === undefined) return undefined;
+    const named = others.slice(0, MAX_NAMED_SYSTEMS).join(NAME_SEPARATOR), unnamed = others.length - MAX_NAMED_SYSTEMS;
+    return `No stated order with ${named}${unnamed > 0 ? ` and ${unnamed} more` : ""}`;
 }
 
 export function averageMsText(averageMs: number | undefined): string {

@@ -15,7 +15,8 @@
         "UiLayout": {
           "paddingLeft": 1,
           "paddingRight": 1
-        }
+        },
+        "UiTooltip": {}
       }
     },
     {
@@ -54,6 +55,24 @@
           "anchorY": 0.5
         },
         "EditorAppSystemRowTiming": {}
+      }
+    },
+    {
+      "id": 4,
+      "name": "warning",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppSystemRowWarning": {}
       }
     }
   ]
