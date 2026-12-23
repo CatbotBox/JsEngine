@@ -2,6 +2,7 @@ import {commandBufferOf, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
 import {Velocity} from "../../../src/engine/motion";
+import {particleSpots} from "../particleSpots";
 import {expect} from "./report";
 import {LocalPosition} from "../../../src/engine/translation";
 import {Bullet, Explosive, Homing, Needle, Ricochet} from "../../../demo/swarm/scripts/combat/combatComponents";
@@ -166,7 +167,7 @@ function checkBulletAugments(world: DebugWorld, driver: SwarmDriver, config: Swa
         driver.step(SPAWN_AND_ACT_FRAMES);
     }
     expect(first !== undefined && state.kills - killsBefore === TWO_KILLS && driver.enemyCount() === 0 && audio.playsOf("burst.wav").length > burstsBefore
-        && driver.animationsOf(config.explosion.prefab).length > 0,
+        && particleSpots(world, config.effects.enemyExplosion).length > 0,
         `an explosive bullet's last hit bursts, killing its neighbour too, with the burst sound and explosion (${state.kills - killsBefore} kills)`);
     clearField(driver);
 }

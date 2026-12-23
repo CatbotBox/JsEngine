@@ -1,6 +1,6 @@
 import type {System, SystemCtor} from "@jsengine/engine/core";
-import {SpriteAnimationSystem} from "@jsengine/engine/animation";
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
+import {ParticleSystem} from "@jsengine/engine/particles";
 import {AugmentPickSystem} from "../../augments/augmentPickSystem";
 import {BossBoundsSystem} from "../../bosses/bossBoundsSystem";
 import {BossPhaseSystem} from "../../bosses/bossPhaseSystem";
@@ -14,7 +14,6 @@ import {RicochetSystem} from "../../combat/ricochetSystem";
 import {BombSystem} from "../../combat/bombSystem";
 import {BulletHitSystem} from "../../combat/bulletHitSystem";
 import {ShipContactSystem} from "../../combat/shipContactSystem";
-import {SparkFadeSystem} from "../../combat/sparkFadeSystem";
 import {DasherLookSystem} from "../../enemies/dasherLookSystem";
 import {DasherSystem} from "../../enemies/dasherSystem";
 import {ScatterSystem} from "../../enemies/scatterSystem";
@@ -33,7 +32,7 @@ export function simulationSystems(): readonly SystemCtor<System>[] {
     return [
         WaveSystem, EnemySeekSystem, DasherSystem, DasherLookSystem, WeaverSystem, SpitterSystem, ScatterSystem,
         HiveQueenSystem, JuggernautSystem, TwinLancerSystem, BossPhaseSystem, BossBoundsSystem, BossLookSystem, ExplosionChainSystem,
-        SwarmMotionSystem, SwarmLifetimeSystem, SparkFadeSystem, RicochetSystem, HomingSystem, BulletHitSystem, BombSystem, ShipContactSystem,
-        GameFeelSystem, HitFlashSystem, ScorePopupSystem, AugmentPickSystem, AimMarkerSystem, PredictedSimulationGroup, SpriteAnimationSystem,
+        SwarmMotionSystem, SwarmLifetimeSystem, RicochetSystem, HomingSystem, BulletHitSystem, BombSystem, ShipContactSystem,
+        GameFeelSystem, HitFlashSystem, ScorePopupSystem, AugmentPickSystem, AimMarkerSystem, PredictedSimulationGroup, ParticleSystem,
     ];
 }

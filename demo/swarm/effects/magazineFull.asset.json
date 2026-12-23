@@ -1,0 +1,44 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ParticleEffect",
+  "fields": {
+    "seed": 1,
+    "maxPerLayer": 1000,
+    "layers": [
+      {
+        "image": null,
+        "frames": {
+          "path": "sprites/magazineFull.spriteanim.json"
+        },
+        "mesh": null,
+        "burst": 1,
+        "perSecond": 0,
+        "lifetimeMs": {
+          "min": 180,
+          "max": 180
+        },
+        "offsetUnits": [
+          0,
+          0,
+          2
+        ],
+        "start": null,
+        "forces": null,
+        "turn": null,
+        "scale": {
+          "min": 1,
+          "max": 1
+        },
+        "scaleOverLife": null,
+        "opacity": 1,
+        "opacityOverLife": null,
+        "colors": [
+          "#ffffff"
+        ],
+        "endColor": null,
+        "reports": false
+      }
+    ]
+  }
+}

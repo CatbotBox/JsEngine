@@ -1,6 +1,7 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
+import {particlesOf} from "@jsengine/engine/particles";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {NO_AUGMENT_CHOICE, Ship, ShipCommand} from "../player/shipComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
@@ -9,16 +10,14 @@ import {SwarmGameFlowSystem} from "../flow/gameFlowSystem";
 import {offerAugments} from "./augmentOffers";
 import {shipLoadoutOf, teamLoadoutOf} from "./shipLoadouts";
 import {picksOf} from "./augmentPicks";
-import {presentPickBursts} from "./pickBursts";
-import type {ShipSpot} from "./pickBursts";
 
 const MIN_LIVES = 1;
 const ONE_PICK = 1;
 const NO_QUEUED_OFFERS = 0;
 const NO_REROLLS = 0;
+const AT_THE_SHIP = 0;
 const PICK_ROWS = {write: {command: ShipCommand}};
 const REFILL_ROWS = {write: {ship: Ship}};
-const SHIP_ROWS = {read: {ship: Ship, position: LocalPosition}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 
 export class AugmentPickSystem extends System {
@@ -28,7 +27,6 @@ export class AugmentPickSystem extends System {
     private _rerollRequested = false;
     private _skipRequested = false;
     private _picking = false;
-    private readonly _spots: ShipSpot[] = [];
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
@@ -105,11 +103,8 @@ export class AugmentPickSystem extends System {
             ship.magazineShots = shipLoadoutOf(this.world, ship.model).magazineCapacity;
         });
         if (!presentsEffects(this.world)) return;
-        this._spots.length = 0;
-        this._ships.stream(SHIP_ROWS, WITH_ENTITIES).consume(({entity, ship}) => {
-            this._spots.push({entity, x: ship.xUnits, y: ship.yUnits});
-        });
-        presentPickBursts(this.world, this._spots);
+        const particles = particlesOf(this.world), burst = config.effects.augmentPicked;
+        this._ships.stream({}, WITH_ENTITIES).consume(({entity}) => particles.burst(burst, AT_THE_SHIP, AT_THE_SHIP, AT_THE_SHIP, {follow: entity}));
     }
 
     private offerNextOrResume(state: SwarmState): void {

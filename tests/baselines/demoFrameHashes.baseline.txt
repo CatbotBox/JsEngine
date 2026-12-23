@@ -1,12 +1,12 @@
 swarm/cells title ticks=13 frames=10 sha1=d53f668b061a5585e5f3caa9043cd3ff3593d230
 swarm/cells start ticks=2 frames=2 sha1=e4575277f9a8b568002593c99fb6ef18aa553d0d
 swarm/cells intermission ticks=120 frames=57 sha1=9139e5b62f2255f7ce8c56ed8c13957020efa252
-swarm/cells wave ticks=840 frames=753 sha1=604a290da5b518cf851729dfec2d8dbaab6790c8
+swarm/cells wave ticks=840 frames=753 sha1=88ef82f804196382fb68cadd84582895add7bf14
 swarm/cells late ticks=301 frames=140 sha1=2d1e5d2cdc2ef9208ad02d52fec360976f9ddaf3
 swarm/pixels title ticks=13 frames=12 sha1=4dfde73cc038d886b72847467ff13ee23f3d6ff4
 swarm/pixels start ticks=2 frames=2 sha1=3aac1991d54e5a20a385fc005e6bef9e018d103e
 swarm/pixels intermission ticks=120 frames=120 sha1=e0139ec480ef7a75011c0e29a7cbef0b0114cefd
-swarm/pixels wave ticks=840 frames=840 sha1=ca5db63c6ecbd944cb66f2efacd763d65f5448d6
+swarm/pixels wave ticks=840 frames=840 sha1=23c309538a6e588927e8d1b1ba0660c895ef628f
 swarm/pixels late ticks=301 frames=301 sha1=b8cbfbee94c793efaf9cee45b36bda8af8a27a02
 tanks/cells attract ticks=240 frames=151 sha1=ac61af2ff43503e3bda6986d8a870504ba4a8c2b
 tanks/cells title ticks=10 frames=10 sha1=4c90155ef9aae6a0087b8de5bc5e811e890a02a6

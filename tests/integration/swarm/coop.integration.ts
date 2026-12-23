@@ -16,6 +16,7 @@ import {
 } from "../../../src/engine/network";
 import {PrefabSpawner, SceneLoader} from "../../../src/engine/scene";
 import type {PrefabAsset, Rgb} from "../../../src/engine/scene";
+import {particlesOf} from "../../../src/engine/particles";
 import {LocalPosition} from "../../../src/engine/translation";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import type {MemoryNetworkConditions} from "../../../src/engine/testing/memoryNetwork";
@@ -24,7 +25,6 @@ import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
-import {BombShockwave} from "../../../demo/swarm/scripts/combat/combatComponents";
 import {Boss, BossPhase, ExplosionChain} from "../../../demo/swarm/scripts/bosses/bossComponents";
 import {Enemy, EnemyShot} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {Spitter} from "../../../demo/swarm/scripts/enemies/enemyKindComponents";
@@ -312,10 +312,7 @@ function shipMagazinesIn(world: World): number[] {
 }
 
 function shockwavesIn(world: World): number {
-    const query = new EntityQuery(world, [BombShockwave]);
-    const count = query.enabledEntityCount();
-    query.dispose();
-    return count;
+    return world.resources.get(SwarmConfig).bomb.shockwaves.reduce((count, {effect}) => count + particlesOf(world).aliveCount(effect), 0);
 }
 
 function explosionChainsIn(world: World): number {
