@@ -11,6 +11,7 @@ import {PixelScene} from "./testing/pixelScene";
 import {PIXELS_UI_LINES_PASSES} from "./uiLinesPixelPassSystem";
 import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 
+const NOTHING_CHANGED = {left: 0, top: 0, right: 0, bottom: 0};
 const CLIPPED = true;
 const ENABLED = true;
 const DISABLED = false;
@@ -73,16 +74,20 @@ function coversWholeFrame({changedArea, widthPx, heightPx}: PixelFrame): boolean
 }
 
 describe("partial UI redraws on the pixels backend", () => {
-    test("each change redraws only its changed area, and the frame is byte for byte the frame a full redraw draws, on its own background or over a gpu scene", () => {
+    test("a still screen is not redrawn and presented only over a gpu scene, with nothing changed; each change redraws only its changed area, and the frame is byte for byte the frame a full redraw draws, on its own background or over a gpu scene", () => {
         for (const overlaysScene of [false, true]) {
             const pixels = new PixelScene({size: {widthPx: 320, heightPx: 192}, passes: [...PIXELS_UI_PASSES, ...PIXELS_UI_LINES_PASSES], overlaysScene});
-            const scene = buildScene(pixels.entityManager);
+            const scene = buildScene(pixels.entityManager), redraw = pixels.world.resources.getOrCreate(FrameRedraw);
             pixels.settle();
+            const presented = pixels.presenter.frames.length;
+            pixels.settle();
+            const areasWhenStill = pixels.presenter.frames.slice(presented).map(({changedArea}) => changedArea);
+            expect(areasWhenStill).toEqual(overlaysScene ? [NOTHING_CHANGED, NOTHING_CHANGED, NOTHING_CHANGED] : []);
             for (const [change, apply] of MUTATIONS) {
                 apply(pixels.entityManager, scene);
                 pixels.world.step();
                 const partial = pixels.frame();
-                pixels.world.resources.getOrCreate(FrameRedraw).request();
+                redraw.request();
                 pixels.world.step();
                 const full = pixels.frame(), differingBytes = partial.rgba.reduce((count, byte, index) => count + (byte === full.rgba[index] ? 0 : 1), 0);
                 expect([change, coversWholeFrame(partial), full.changedArea, differingBytes]).toEqual([change, false, undefined, 0]);
