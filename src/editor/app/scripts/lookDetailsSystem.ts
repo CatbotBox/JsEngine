@@ -8,6 +8,7 @@ import type {EditorAppLookKind} from "./editorAppLook";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
 import {EditorAppSystem} from "./editorAppSystem";
 import {WINDOW_SHAPES} from "./editorCssShapes";
+import {EditorAppInspectorHeaderSystem} from "./inspectorHeader";
 import {EditorAppLookOnly, EditorAppLookRole} from "./lookComponents";
 import {windowBarUnderline, windowDialogOutline} from "./windowBoxPaints";
 
@@ -39,7 +40,7 @@ export class EditorAppLookDetailsSystem extends EditorAppSystem {
     private readonly _dialogs: Entity[] = [];
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [...super.updateAfter(), EditorAppLookSystem];
+        return [...super.updateAfter(), EditorAppLookSystem, EditorAppInspectorHeaderSystem];
     }
 
     onUpdate(): void {
