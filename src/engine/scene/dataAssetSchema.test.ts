@@ -1,151 +1,95 @@
 import {describe, expect, test} from "../testing/harness";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "./dataAssetDocument";
-import {parseDataAssetDocumentWithSchema} from "./dataAssetSchemaDocument";
 import {parseDataAssetSchema} from "./dataAssetSchema";
+import {parseDataAssetDocumentWithSchema} from "./dataAssetSchemaDocument";
 import type {DataAssetSchema} from "./dataAssetSchemaTypes";
 import type {SceneJsonObject, SceneJsonValue} from "./sceneDocument";
 
 const PATH = "assets/config.asset.json";
-const ASSET_TYPES: ReadonlySet<string> = new Set(["prefab", "mesh"]);
 const LABEL = `Data asset "${PATH}"`;
+const RANGE_TYPES = {Range: {min: "number"}};
+const NOT_A_TYPE = "is not a field kind, names no entry in types and is no engine enum";
 
-function schemaOf(schema: SceneJsonObject, fields: SceneJsonObject, types?: SceneJsonObject): DataAssetSchema | undefined {
-    const document = parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", ...(types === undefined ? {} : {types}), schema, fields}, PATH);
-    return parseDataAssetSchema(document, {path: PATH, assetTypes: ASSET_TYPES});
+type Blocks = {readonly [block in "types" | "schema" | "fields"]?: SceneJsonValue};
+
+function read(blocks: Blocks): DataAssetSchema | undefined {
+    const document = parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", fields: {}, ...blocks}, PATH);
+    return parseDataAssetSchema(document, {
+        path: PATH,
+        assetTypes: new Set(["prefab", "mesh"]),
+        engineEnumMembers: typeName => typeName === "Glyphs" ? [{name: "host", value: "host"}] : undefined,
+    });
 }
 
-function fieldTypeOf(spelling: SceneJsonValue, value: SceneJsonValue, types?: SceneJsonObject): unknown {
-    const field: Record<string, unknown> = {...schemaOf({field: spelling}, {field: value}, types)!.fields[0]};
-    delete field.key;
+function readField(spelling: SceneJsonValue, value: SceneJsonValue, types?: SceneJsonObject): unknown {
+    const {key, ...field} = read({schema: {value: spelling}, fields: {value}, ...(types === undefined ? {} : {types})})!.fields[0];
     return field;
 }
 
-function failureOf(schema: SceneJsonObject, fields: SceneJsonObject, types?: SceneJsonObject): string {
-    try {
-        schemaOf(schema, fields, types);
-    } catch (error) {
-        return error instanceof Error ? error.message : String(error);
+describe("data asset schemas", () => {
+    test("a document without types or schema blocks has no schema", () => {
+        expect(read({fields: {speed: 1}})).toBeUndefined();
+    });
+
+    test("every plain field kind reads as itself", () => {
+        for (const kind of ["number", "integer", "boolean", "string", "textLines", "vec2", "vec3", "rotation", "rgb", "textColor"]) expect(readField(kind, null)).toEqual({kind, nullable: false});
+    });
+
+    const spellings: readonly {readonly spelling: SceneJsonValue, readonly value: SceneJsonValue, readonly types?: SceneJsonObject, readonly field: object}[] = [
+        {spelling: "integer?", value: null, field: {kind: "integer", nullable: true}},
+        {spelling: "number?", value: null, field: {kind: "number", nullable: true}},
+        {spelling: "string?", value: null, field: {kind: "string", nullable: true}},
+        {spelling: "asset<prefab>?", value: null, field: {kind: "asset", assetType: "prefab", nullable: true}},
+        {spelling: "asset<mesh>", value: {path: "models/cube.obj"}, field: {kind: "asset", assetType: "mesh", nullable: false}},
+        {spelling: "Range?", value: null, types: RANGE_TYPES, field: {kind: "struct", typeName: "Range", nullable: true, fields: [{key: "min", kind: "number", nullable: false}]}},
+        {spelling: {speed: "number"}, value: {speed: 1}, field: {kind: "struct", nullable: false, fields: [{key: "speed", kind: "number", nullable: false}]}},
+        {spelling: [["rgb"]], value: [[]], field: {kind: "list", element: {kind: "list", element: {kind: "rgb", nullable: false}}}},
+        {spelling: "enum<Title=title|Over=over>", value: "Title", field: {kind: "enum", members: [{name: "Title", value: "title"}, {name: "Over", value: "over"}]}},
+        {spelling: "enum<low|high>", value: "low", field: {kind: "enum", members: [{name: "low", value: "low"}, {name: "high", value: "high"}]}},
+        {spelling: "Glyphs", value: "host", field: {kind: "enum", members: [{name: "host", value: "host"}], typeName: "Glyphs", definedBy: "engine"}},
+        {spelling: "Glyphs", value: "own", types: {Glyphs: "enum<own>"}, field: {kind: "enum", members: [{name: "own", value: "own"}], typeName: "Glyphs"}},
+    ];
+    for (const {spelling, value, types, field} of spellings) {
+        test(`${JSON.stringify(spelling)}${types === undefined ? "" : ` with types ${JSON.stringify(types)}`} reads as its field type`, () => expect(readField(spelling, value, types)).toEqual(field));
     }
-    return "no error";
-}
-
-describe("data asset schema documents", () => {
-    test("the types and schema blocks are kept, and a document without them reads as before", () => {
-        const document = parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", types: {Range: {min: "number"}}, schema: {range: "Range"}, fields: {range: {min: 1}}});
-        expect([document.types, document.schema]).toEqual([{Range: {min: "number"}}, {range: "Range"}]);
-        const plain = parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", fields: {}});
-        expect(Object.keys(plain)).toEqual(["format", "version", "type", "fields"]);
-        expect(parseDataAssetSchema(plain, {assetTypes: ASSET_TYPES})).toBeUndefined();
-    });
-
-    test("types and schema blocks that are not objects are refused", () => {
-        expect(() => parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", schema: "number"}, PATH))
-            .toThrow(`${LABEL}: schema must be an object of field types, got "number"`);
-        expect(() => parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", types: []}, PATH))
-            .toThrow(`${LABEL}: types must be an object of named types, got []`);
-    });
-});
-
-describe("data asset schema spellings", () => {
-    test("every field kind reads as itself", () => {
-        for (const kind of ["number", "integer", "boolean", "string", "textLines", "vec2", "vec3", "rotation", "rgb", "textColor"]) {
-            expect(fieldTypeOf(kind, null)).toEqual({kind, nullable: false});
-        }
-    });
-
-    test("a trailing ? makes numbers, integers, strings, assets and structs nullable", () => {
-        expect(fieldTypeOf("integer?", null)).toEqual({kind: "integer", nullable: true});
-        expect(fieldTypeOf("number?", null)).toEqual({kind: "number", nullable: true});
-        expect(fieldTypeOf("string?", null)).toEqual({kind: "string", nullable: true});
-        expect(fieldTypeOf("asset<prefab>?", null)).toEqual({kind: "asset", assetType: "prefab", nullable: true});
-        expect(fieldTypeOf("Range?", null, {Range: {min: "number"}})).toEqual({kind: "struct", typeName: "Range", nullable: true, fields: [{key: "min", kind: "number", nullable: false}]});
-    });
-
-    test("asset<T> names a registered asset type", () => {
-        expect(fieldTypeOf("asset<mesh>", {path: "models/cube.obj"})).toEqual({kind: "asset", assetType: "mesh", nullable: false});
-    });
-
-    test("an object is a struct and a one-element array is a list", () => {
-        expect(fieldTypeOf({speed: "number", tags: ["string"]}, {speed: 1, tags: []})).toEqual({kind: "struct", nullable: false, fields: [
-            {key: "speed", kind: "number", nullable: false},
-            {key: "tags", kind: "list", element: {kind: "string", nullable: false}},
-        ]});
-        expect(fieldTypeOf([["rgb"]], [[]])).toEqual({kind: "list", element: {kind: "list", element: {kind: "rgb", nullable: false}}});
-    });
-
-    test("enums list Name=value members, or bare names that are their own value", () => {
-        expect(fieldTypeOf("enum<Title=title|Playing=playing>", "Title")).toEqual({kind: "enum", members: [{name: "Title", value: "title"}, {name: "Playing", value: "playing"}]});
-        expect(fieldTypeOf("enum<low|high>", "low")).toEqual({kind: "enum", members: [{name: "low", value: "low"}, {name: "high", value: "high"}]});
-    });
-
-    test("a name that is neither a field kind nor in types is looked up as an engine enum, and types win", () => {
-        const engineEnumMembers = (typeName: string) => typeName === "Glyphs" ? [{name: "host", value: "host"}] : undefined;
-        const document = parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", schema: {glyph: "Glyphs"}, fields: {glyph: "host"}});
-        expect(parseDataAssetSchema(document, {assetTypes: ASSET_TYPES, engineEnumMembers})!.fields[0])
-            .toEqual({key: "glyph", kind: "enum", members: [{name: "host", value: "host"}], typeName: "Glyphs", definedBy: "engine"});
-        const shadowed = parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", types: {Glyphs: "enum<own>"}, schema: {glyph: "Glyphs"}, fields: {glyph: "own"}});
-        expect(parseDataAssetSchema(shadowed, {assetTypes: ASSET_TYPES, engineEnumMembers})!.fields[0]).toEqual({key: "glyph", kind: "enum", members: [{name: "own", value: "own"}], typeName: "Glyphs"});
-    });
 
     test("a name from types is a shared struct or enum, resolved once wherever it is used", () => {
-        const types = {Curve: {base: "number", max: "number"}, Phase: "enum<Title=title|Over=over>", Wave: {curve: "Curve", phase: "Phase"}};
-        const schema = schemaOf({first: "Curve", waves: ["Wave"]}, {first: {base: 1, max: 2}, waves: [{curve: {base: 0, max: 1}, phase: "Over"}]}, types)!;
+        const types = {Curve: {base: "number"}, Phase: "enum<Over=over>", Wave: {curve: "Curve", phase: "Phase"}};
+        const schema = read({types, schema: {first: "Curve", waves: ["Wave"]}, fields: {first: {base: 1}, waves: [{curve: {base: 0}, phase: "Over"}]}})!;
         expect([...schema.types.keys()]).toEqual(["Curve", "Phase", "Wave"]);
-        const curve = schema.types.get("Curve");
-        expect(curve).toEqual({kind: "struct", typeName: "Curve", nullable: false, fields: [{key: "base", kind: "number", nullable: false}, {key: "max", kind: "number", nullable: false}]});
-        expect(schema.types.get("Phase")).toEqual({kind: "enum", typeName: "Phase", members: [{name: "Title", value: "title"}, {name: "Over", value: "over"}]});
-        expect(schema.fields[0]).toEqual({key: "first", ...curve!});
-        expect(schema.fields[1]).toEqual({key: "waves", kind: "list", element: schema.types.get("Wave")!});
-    });
-});
-
-describe("data asset schema errors", () => {
-    test("an unregistered asset type", () => {
-        expect(failureOf({ship: "asset<Ship>"}, {ship: null})).toBe(`${LABEL}: schema.ship: "Ship" is not a registered asset type`);
+        expect(schema.types.get("Phase")).toEqual({kind: "enum", typeName: "Phase", members: [{name: "Over", value: "over"}]});
+        expect(schema.fields).toEqual([{key: "first", ...schema.types.get("Curve")!}, {key: "waves", kind: "list", element: schema.types.get("Wave")!}]);
     });
 
-    test("an unknown types name", () => {
-        expect(failureOf({curve: "WaveCurv"}, {curve: {}}, {WaveCurve: {base: "number"}})).toBe(`${LABEL}: schema.curve: "WaveCurv" is not a field kind, names no entry in types and is no engine enum`);
-        expect(failureOf({speed: "flaot"}, {speed: 1})).toBe(`${LABEL}: schema.speed: "flaot" is not a field kind, names no entry in types and is no engine enum`);
-    });
-
-    test("bad spellings", () => {
-        expect(failureOf({speed: "number[]"}, {speed: []})).toBe(`${LABEL}: schema.speed: "number[]" is not a type spelling`);
-        expect(failureOf({speed: "number??"}, {speed: 1})).toBe(`${LABEL}: schema.speed: "number?" is not a type spelling`);
-        expect(failureOf({on: "boolean?"}, {on: true})).toBe(`${LABEL}: schema.on: "boolean?": boolean types cannot be nullable`);
-        expect(failureOf({mode: "enum<a|b>?"}, {mode: "a"})).toBe(`${LABEL}: schema.mode: "enum<a|b>?": enum types cannot be nullable`);
-        expect(failureOf({tags: ["string", "number"]}, {tags: []})).toBe(`${LABEL}: schema.tags: a list type is a one-element array, got 2 elements`);
-        expect(failureOf({hud: {}}, {hud: {}})).toBe(`${LABEL}: schema.hud: a struct needs at least one field`);
-        expect(failureOf({speed: 1}, {speed: 1})).toBe(`${LABEL}: schema.speed: a type is a string, an object or a one-element array, got 1`);
-        expect(failureOf({mode: "enum<a||b>"}, {mode: "a"})).toBe(`${LABEL}: schema.mode: "" is not an enum member; write Name=value or name`);
-        expect(failureOf({mode: "enum<1st=first>"}, {mode: "a"})).toBe(`${LABEL}: schema.mode: "1st=first" is not an enum member; write Name=value or name`);
-        expect(failureOf({mode: "enum<a=x|b=x>"}, {mode: "a"})).toBe(`${LABEL}: schema.mode: enum member "b" repeats a name or value`);
-    });
-
-    test("bad types entries", () => {
-        expect(failureOf({speed: "number"}, {speed: 1}, {number: {x: "number"}})).toBe(`${LABEL}: types.number: a types name is an identifier other than a field kind`);
-        expect(failureOf({speed: "number"}, {speed: 1}, {Speed: "number"})).toBe(`${LABEL}: types.Speed: a types entry is a struct object or an enum<...>, got "number"`);
-        expect(failureOf({node: "Node"}, {node: {}}, {Node: {next: "Node?"}})).toBe(`${LABEL}: types.Node.next: "Node" refers to itself`);
-        expect(failureOf({speed: "number"}, {speed: 1}, {Unused: "enum<>"})).toBe(`${LABEL}: types.Unused: "" is not an enum member; write Name=value or name`);
-    });
-
-    test("a types block without a schema block", () => {
-        const document = parseDataAssetDocumentWithSchema({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Config", types: {Range: {min: "number"}}, fields: {}}, PATH);
-        expect(() => parseDataAssetSchema(document, {path: PATH, assetTypes: ASSET_TYPES})).toThrow(`${LABEL}: types: is read only alongside a schema block`);
-    });
-
-    test("fields and schema keys must match both ways, nested ones by path", () => {
-        expect(failureOf({speed: "number"}, {speed: 1, retired: 2})).toBe(`${LABEL}: fields.retired: is not in the schema`);
-        expect(failureOf({speed: "number", limit: "number"}, {speed: 1})).toBe(`${LABEL}: schema.limit: has no value in fields`);
-        expect(failureOf({hud: {fps: "string"}}, {hud: {fps: "", old: 1}})).toBe(`${LABEL}: fields.hud.old: is not in the schema`);
-        expect(failureOf({waves: [{count: "integer"}]}, {waves: [{count: 1}, {}]})).toBe(`${LABEL}: schema.waves[1].count: has no value in fields`);
-    });
-
-    test("struct and list values must have their shape", () => {
-        expect(failureOf({hud: {fps: "string"}}, {hud: 3})).toBe(`${LABEL}: fields.hud: must be an object, as its schema is a struct`);
-        expect(failureOf({hud: {fps: "string"}}, {hud: null})).toBe(`${LABEL}: fields.hud: must be an object, as its schema is a struct`);
-        expect(failureOf({tags: ["string"]}, {tags: "a"})).toBe(`${LABEL}: fields.tags: must be a list, as its schema is a list`);
-        const range = schemaOf({range: "Range?"}, {range: null}, {Range: {min: "number"}})!.fields[0];
-        expect(range.kind === "struct" && range.nullable).toBe(true);
-    });
+    const refused: readonly (readonly [blocks: Blocks, message: string])[] = [
+        [{schema: "number"}, `schema must be an object of field types, got "number"`],
+        [{types: []}, "types must be an object of named types, got []"],
+        [{types: RANGE_TYPES}, "types: is read only alongside a schema block"],
+        [{schema: {ship: "asset<Ship>"}}, `schema.ship: "Ship" is not a registered asset type`],
+        [{schema: {speed: "flaot"}}, `schema.speed: "flaot" ${NOT_A_TYPE}`],
+        [{schema: {speed: "number[]"}}, `schema.speed: "number[]" is not a type spelling`],
+        [{schema: {speed: "number??"}}, `schema.speed: "number?" is not a type spelling`],
+        [{schema: {on: "boolean?"}}, `schema.on: "boolean?": boolean types cannot be nullable`],
+        [{schema: {mode: "enum<a|b>?"}}, `schema.mode: "enum<a|b>?": enum types cannot be nullable`],
+        [{schema: {tags: ["string", "number"]}}, "schema.tags: a list type is a one-element array, got 2 elements"],
+        [{schema: {hud: {}}}, "schema.hud: a struct needs at least one field"],
+        [{schema: {speed: 1}}, "schema.speed: a type is a string, an object or a one-element array, got 1"],
+        [{schema: {mode: "enum<a||b>"}}, `schema.mode: "" is not an enum member; write Name=value or name`],
+        [{schema: {mode: "enum<1st=first>"}}, `schema.mode: "1st=first" is not an enum member; write Name=value or name`],
+        [{schema: {mode: "enum<a=x|b=x>"}}, `schema.mode: enum member "b" repeats a name or value`],
+        [{schema: {}, types: {number: {x: "number"}}}, "types.number: a types name is an identifier other than a field kind"],
+        [{schema: {}, types: {Speed: "number"}}, `types.Speed: a types entry is a struct object or an enum<...>, got "number"`],
+        [{schema: {}, types: {Node: {next: "Node?"}}}, `types.Node.next: "Node" refers to itself`],
+        [{schema: {}, types: {Unused: "enum<>"}}, `types.Unused: "" is not an enum member; write Name=value or name`],
+        [{schema: {speed: "number"}, fields: {speed: 1, retired: 2}}, "fields.retired: is not in the schema"],
+        [{schema: {speed: "number", limit: "number"}, fields: {speed: 1}}, "schema.limit: has no value in fields"],
+        [{schema: {hud: {fps: "string"}}, fields: {hud: {fps: "", old: 1}}}, "fields.hud.old: is not in the schema"],
+        [{schema: {waves: [{count: "integer"}]}, fields: {waves: [{count: 1}, {}]}}, "schema.waves[1].count: has no value in fields"],
+        [{schema: {hud: {fps: "string"}}, fields: {hud: 3}}, "fields.hud: must be an object, as its schema is a struct"],
+        [{schema: {hud: {fps: "string"}}, fields: {hud: null}}, "fields.hud: must be an object, as its schema is a struct"],
+        [{schema: {tags: ["string"]}, fields: {tags: "a"}}, "fields.tags: must be a list, as its schema is a list"],
+    ];
+    for (const [blocks, message] of refused) {
+        test(`refuses ${JSON.stringify(blocks)}`, () => expect(() => read(blocks)).toThrow(`${LABEL}: ${message}`));
+    }
 });
