@@ -1,6 +1,6 @@
 const EXAMPLE_MARKER = /^example:\s*(\S.*)$/s;
 const MARKER_WORDS = /\s+/;
-const LIVE_NAME = /^\w+(?:\.\w+)+$/;
+const LIVE_NAME = /^(\w+(?:\.\w+)+)(?:>=(\d+(?:\.\d+)?))?$/;
 const WORLD_SHAPE = /^([1-9]\d*):([1-9]\d*)$/;
 const USUAL_SHAPE: WorldShape = {width: 5, height: 2};
 const NAME_SEPARATOR = ".";
@@ -10,6 +10,7 @@ const EXAMPLE_DRAWINGS = ["text", "pixels", "3D"] as const;
 export interface LiveName {
     readonly owner: string;
     readonly path: readonly string[];
+    readonly least?: number;
 }
 
 export interface WorldShape {
@@ -40,9 +41,10 @@ function shapeAmong(words: readonly string[]): WorldShape {
 }
 
 export function liveNameOf(text: string): LiveName {
-    if (!LIVE_NAME.test(text)) throw new Error(`"${text}" is not written Component.field`);
-    const [owner, ...path] = text.split(NAME_SEPARATOR);
-    return {owner, path};
+    const [, name, least] = LIVE_NAME.exec(text) ?? [];
+    if (name === undefined) throw new Error(`"${text}" is not written Component.field or Component.field>=number`);
+    const [owner, ...path] = name.split(NAME_SEPARATOR);
+    return least === undefined ? {owner, path} : {owner, path, least: Number(least)};
 }
 
 export function liveNameText({owner, path}: LiveName): string {

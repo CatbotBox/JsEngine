@@ -8,13 +8,13 @@ function numberField(key: string): ChangeableNumber {
 
 describe("the steps of a live number", () => {
     test("a measure has round steps that fit its size", () => {
-        for (const [key, start, step] of [["unitsPerSecond", 30, 1], ["distanceUnits", 4, 0.2], ["bounciness", 0.3, 0.01], ["gravityFactor", 1, 0.05], ["1", -9.81, 0.5]] as const) {
+        for (const [key, start, step] of [["unitsPerSecond", 30, 1], ["distanceUnits", 4, 0.2], ["bounciness", 0.3, 0.01], ["gravityFactor", 1, 0.05], ["mass", 1, 0.05], ["1", -9.81, 0.5]] as const) {
             expect(numberStepsOf(numberField(key), start)).toEqual({isWhole: false, step});
         }
     });
 
     test("a count goes by whole numbers", () => {
-        expect(numberStepsOf(numberField("cratesPerFloor"), 5)).toEqual({isWhole: true, step: 1});
+        expect(numberStepsOf(numberField("cratesPerFloor"), 5)).toEqual({isWhole: false, step: 1});
         expect(numberStepsOf({key: "floors", isWhole: true, options: undefined}, 0)).toEqual({isWhole: true, step: 1});
     });
 

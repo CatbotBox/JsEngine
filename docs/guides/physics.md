@@ -16,7 +16,7 @@ an `AngularVelocity` if it should turn. These are the crates here:
 <!-- example: examples/physics#bodies -->
 ![A crate rides on a pink lift, three more crates stand beside it](../images/physics-bodies.png)
 
-<!-- code: examples/physics/scenes/bodies.scene.json#/entities/0/components keys: PhysicsBody BoxCollider Velocity AngularVelocity live: PhysicsBody.motionType PhysicsBody.mass -->
+<!-- code: examples/physics/scenes/bodies.scene.json#/entities/0/components keys: PhysicsBody BoxCollider Velocity AngularVelocity live: PhysicsBody.motionType PhysicsBody.mass>=0.00001 -->
 ```json
 {
   "PhysicsBody": {
@@ -41,7 +41,8 @@ an `AngularVelocity` if it should turn. These are the crates here:
 | `Kinematic` | its velocity only; nothing can push it | lifts, doors |
 | `Static` | nothing | floors, walls |
 
-The lift is kinematic, so the crate on it can't press it down. The floor is static, so it needs no `Velocity`.
+The lift is kinematic, so the crate on it can't press it down. The floor is static, so it needs no `Velocity`. The mass
+of a dynamic body must be above 0.
 
 The engine moves bodies with its `MotionSystem`. Your project has to name it in `jsengine.project.json`:
 
@@ -120,7 +121,7 @@ Click or tap the wall, or **throw a ball**<!-- press: throwBall -->:
 <!-- example: examples/physics#wall -->
 ![Pink balls fly at a wall of crates](../images/physics-wall.png)
 
-<!-- code: examples/physics/scenes/wall.scene.json#/entities/0/components live: BallThrower.unitsPerSecond BallThrower.mass BallThrower.bounciness -->
+<!-- code: examples/physics/scenes/wall.scene.json#/entities/0/components live: BallThrower.unitsPerSecond BallThrower.mass>=0.00001 BallThrower.bounciness -->
 ```json
 {
   "BallThrower": {
