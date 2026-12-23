@@ -31,15 +31,6 @@ function layers(values: (number | null)[]): { depth: Float32Array, color: Int32A
 }
 
 describe("ScreenBuffer half-block cells", () => {
-    test("a split cell keeps its top and bottom colours", () => {
-        const buffer = makeBuffer();
-        const top = layers([0xFF0000, null, null, null]);
-        const bottom = layers([0x0000FF, null, null, null]);
-        buffer.mergeRgbSplitLayer(top.depth, top.color, bottom.depth, bottom.color);
-        expect(buffer.splitRgbAt(0, 0)).toEqual([0xFF0000, 0x0000FF]);
-        expect(buffer.rgbAt(0, 0)).toBeUndefined();
-    });
-
     test("an uncovered half is reported as missing, and a black covered half is not mistaken for one", () => {
         const buffer = makeBuffer();
         const top = layers([0x000000, null, null, null]);
@@ -58,7 +49,7 @@ describe("ScreenBuffer half-block cells", () => {
         buffer.setText(1, 0, 2, 0x59, TextColor.DEFAULT, TextColor.DEFAULT);
         expect(buffer.splitRgbAt(0, 0)).toBeUndefined();
         expect(buffer.glyphAt(0, 0)).toBe(0x58);
-        expect(buffer.splitRgbAt(1, 0)).toEqual([0xFF0000, 0x0000FF]);
+        expect([buffer.splitRgbAt(1, 0), buffer.rgbAt(1, 0)]).toEqual([[0xFF0000, 0x0000FF], undefined]);
     });
 
     test("the cell depth is the nearer half, so a farther split layer loses to an existing cell", () => {
