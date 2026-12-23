@@ -31,7 +31,7 @@ const UNNAMED_CHECKPOINT = "";
 const POSITION_ROWS = {read: {position: LocalPosition}};
 const BRAKE_ROWS = {write: {velocity: Velocity, spin: AngularVelocity}};
 
-function playSound(world: World, clip: AudioClip | undefined): void {
+export function playSound(world: World, clip: AudioClip | undefined): void {
     if (clip !== undefined) AudioOneShot.play(world, clip, EFFECT_OPTIONS);
 }
 
