@@ -6,6 +6,7 @@ import {blueprintProblemText, graphProblems} from "../../model/blueprints";
 import type {BlueprintCanvasController} from "../../model/blueprints";
 import {EditorAppBlueprintInputSystem} from "./blueprintCanvasInput";
 import {EditorAppBlueprintStatus} from "./blueprintComponents";
+import {EditorAppLookSystem} from "./editorAppLookSystem";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
 
@@ -34,6 +35,10 @@ export class EditorAppBlueprintStatusSystem extends EditorAppSystem {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppBlueprintInputSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [...super.updateBefore(), EditorAppLookSystem];
     }
 
     protected onCreate(): void {

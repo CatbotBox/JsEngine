@@ -1,11 +1,12 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {Unchanged} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {Children} from "@jsengine/engine/translation";
 import {UI_SIZE_MODES, UiBox, UiLayout, UiModal, UiSize, UiTextField} from "@jsengine/engine/ui";
 import {UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
 import {editorAppLookKindOf, editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLookKind} from "./editorAppLook";
+import {EditorAppLookSystem} from "./editorAppLookSystem";
+import {EditorAppSystem} from "./editorAppSystem";
 import {WINDOW_SHAPES} from "./editorCssShapes";
 import {EditorAppLookOnly, EditorAppLookRole} from "./lookComponents";
 import {windowBarUnderline, windowDialogOutline} from "./windowBoxPaints";
@@ -25,7 +26,7 @@ interface UnpaddedField {
     readonly paddingY: number;
 }
 
-export class EditorAppLookDetailsSystem extends System {
+export class EditorAppLookDetailsSystem extends EditorAppSystem {
     private readonly _lookOnly = this.createEntityQuery([EditorAppLookOnly]);
     private readonly _roles = this.createEntityQuery([EditorAppLookRole, UiBox]);
     private readonly _modals = this.createEntityQuery([UiModal, Children]);
@@ -37,8 +38,8 @@ export class EditorAppLookDetailsSystem extends System {
     private readonly _underlined: Entity[] = [];
     private readonly _dialogs: Entity[] = [];
 
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), EditorAppLookSystem];
     }
 
     onUpdate(): void {
