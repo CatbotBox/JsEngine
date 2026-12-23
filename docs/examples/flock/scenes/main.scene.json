@@ -1,0 +1,47 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "Camera": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "Flock",
+      "enabled": true,
+      "components": {
+        "Flock": {
+          "sheep": {
+            "path": "prefabs/sheep.prefab.json"
+          }
+        },
+        "Field": {}
+      }
+    }
+  ],
+  "resources": {
+    "SpriteCellPassSettings": {},
+    "SpritePixelPassSettings": {},
+    "CellRenderSettings": {
+      "backgroundColor": "#3f7d3a"
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#3f7d3a",
+      "fitWidthUnits": 80,
+      "fitHeightUnits": 48
+    }
+  }
+}
