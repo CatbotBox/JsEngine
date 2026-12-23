@@ -13,6 +13,7 @@ import {GUEST_EDITS_REFUSED} from "../project/collabRoom";
 import type {HttpRequestInit, HttpResponseLike} from "../project/httpFetch";
 import {AUTHORIZATION_HEADER, BEARER_SCHEME, projectApiUrl, SHARE_TOKEN_QUERY_PARAMETER} from "../project/projectServerApi";
 import type {PairResult} from "../project/projectServerApi";
+import type {ProjectFileUses} from "../project/projectFileUses";
 import {ServerEventStream} from "../project/serverEvents";
 import type {StreamingResponse} from "../project/serverEvents";
 import {projectSessionRoute, webSocketSessionUrl} from "../project/sessionRoutes";
@@ -122,6 +123,23 @@ describe("collaboration sessions on the project server", () => {
         expect(await waitUntil(() => ben.news.some(news => news.type === "op" && news.opId === 1))).toBe(true);
         ben.leave();
         expect(await ana.sees("Ana")).toBe(true);
+        ana.leave();
+    });
+
+    test("the search for the uses of a file says who has unsaved edits in the files it found", async () => {
+        const ART = "art/hero.png", TUNING = "data/tuning.asset.json";
+        for (const [name, text] of Object.entries({[ART]: "", [SCENE]: `{"picture": "${ART}"}`, [TUNING]: `{"skin": "${ART}"}`})) {
+            fs.mkdirSync(path.dirname(path.join(folder, name)), {recursive: true});
+            fs.writeFileSync(path.join(folder, name), text);
+        }
+        const ana = new SessionTestMember(new StreamedSessionTransport(inProcessFetch(server)), projectSessionRoute(projectId), "Ana");
+        expect(await ana.sees("Ana")).toBe(true);
+        ana.room.send({type: "op", opId: 1, path: SCENE, op: {kind: "rename", target: 1, name: "Gate"}});
+        ana.room.setPresence({activeScene: SCENE, selection: [], unsavedFiles: [TUNING, "data/free.asset.json"]});
+        expect(await waitUntil(() => ana.room.members[0].presence.unsavedFiles.length > 0)).toBe(true);
+        const answer = await inProcessFetch(server)(projectApiUrl(`${projectId}/file-uses`), {method: "POST", body: JSON.stringify({paths: [ART]})});
+        const editorOrNone = {id: ana.room.members[0].id, name: "Ana"};
+        expect((JSON.parse(await answer.text()) as ProjectFileUses).unsavedEdits).toEqual([{path: TUNING, editorOrNone}, {path: SCENE, editorOrNone}]);
         ana.leave();
     });
 

@@ -24,7 +24,7 @@ async function pathsNotPutBack(steps: readonly UndoStep[]): Promise<string[]> {
 }
 
 function consequenceText(notPutBack: readonly string[]): string {
-    return notPutBack.length === 0 ? "nothing was renamed" : `${notPutBack.join(", ")} could not be put back`;
+    return notPutBack.length === 0 ? "nothing was renamed or moved" : `${notPutBack.join(", ")} could not be put back`;
 }
 
 async function updateFile(folder: string, {path, before, after}: PlannedUpdate): Promise<UndoStep> {

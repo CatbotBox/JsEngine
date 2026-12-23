@@ -62,7 +62,7 @@ describe("the files a rename updates", () => {
     test("a file that changed, appeared or stopped using the path since it was searched refuses the rename and is named", async () => {
         const texts = {[SCENE]: `"${CUBE}"`}, version = await projectFileVersionOf(texts[SCENE]);
         const refusal = async (expectedOrAny: readonly {path: string, version: string}[], found: Readonly<Record<string, string>> = texts): Promise<unknown> => await planned(found, {moves: RENAME, updates: {expectedOrAny}}).then(updates => updates.length, error => [error instanceof UsesChangedError, error.message]);
-        const problemWith = (path: string): unknown => [true, `${path} changed in the meantime; nothing was renamed`];
+        const problemWith = (path: string): unknown => [true, `${path} changed in the meantime; nothing was renamed or moved`];
         expect(await refusal([{path: SCENE, version}])).toBe(1);
         expect(await refusal([{path: SCENE, version: await projectFileVersionOf("older")}])).toEqual(problemWith(SCENE));
         expect(await refusal([])).toEqual(problemWith(SCENE));

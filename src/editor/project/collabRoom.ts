@@ -28,6 +28,7 @@ import type {
     CollabSavedRequest,
     CollabStampedOperation,
 } from "./collabProtocol";
+import type {UnsavedEdits} from "./projectFileUses";
 
 export type CollabJoinOptions = NetworkRoomJoinOptions<CollabRole>;
 
@@ -66,7 +67,7 @@ const SMALLEST_ALLOCATION = 1;
 const ROOM_SETTINGS: NetworkRoomSettings<CollabPresence, CollabRole> = {
     version: COLLAB_PROTOCOL_VERSION,
     roles: {editor: {defaultName: "Collaborator"}, guest: {defaultName: "Guest"}},
-    noPresence: {activeScene: null, selection: []},
+    noPresence: {activeScene: null, selection: [], unsavedFiles: []},
     isPresence: isCollabPresence,
     maxPayloadBytes: MAX_COLLAB_MESSAGE_BYTES - LINK_FRAME_KIND_BYTES,
     maxPresenceBytes: 256 * 1024,
@@ -103,6 +104,15 @@ export class CollabRoom implements NetworkRoomApplication<CollabPresence, Collab
 
     public loggedOperationCount(path: string): number {
         return this.scenes.get(path)?.ops.length ?? 0;
+    }
+
+    public unsavedEditsIn(paths: Iterable<string>): UnsavedEdits[] {
+        const members = this.members, present = new Map(members.map(member => [member.id, member]));
+        return [...paths].flatMap(path => {
+            const authors = (this.scenes.get(path)?.ops ?? []).map(({stamped}) => present.get(stamped.memberId));
+            const holders = members.filter(({presence}) => presence.unsavedFiles.includes(path));
+            return [...new Set([...authors, ...holders])].map(member => member === undefined ? {path} : {path, editorOrNone: {id: member.id, name: member.name}});
+        });
     }
 
     public acceptor(options: CollabJoinOptions): NetworkTransportAcceptor {

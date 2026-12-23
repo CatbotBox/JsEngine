@@ -1,9 +1,9 @@
 import type {FileMove} from "../project/projectFileMoves";
-import type {ProjectFileUses} from "../project/projectFileUses";
+import type {FoundFileUses} from "../project/projectFileUses";
 import {filePathsOf, movesTo, withAssetsOfSettings, withSettingsFiles} from "./assetSettingsFiles";
 import {captureFileTree, FileExistenceCommand, FileMoveCommand, relocatedSnapshot, restoreFileTree, treeSizeBytes} from "./fileUndo";
 import type {FileTreeSnapshot} from "./fileUndo";
-import {askAboutUses, unsavedUsersProblem} from "./fileMoveQuestion";
+import {askAboutUses, isShared, othersProblem, unsavedProblem} from "./fileMoveQuestion";
 import type {MoveQuestion} from "./fileMoveQuestion";
 import {countText, usedByList} from "./fileUseTexts";
 import {baseNameOf, duplicatePaths, isAncestorFolder, joinProjectPath, parentFolderOf, renamedPath, ROOT_FOLDER_PATH} from "./projectFiles";
@@ -21,7 +21,7 @@ export const PERMANENT_DELETE_TEXT = "This cannot be undone.";
 export const PLAYING_DELETE_REASON = "File changes made while the game runs are not undoable.";
 export const TOO_LARGE_DELETE_REASON = `More than ${MAX_UNDOABLE_DELETE_BYTES / BYTES_PER_MEGABYTE} MB, so it is not kept for undo.`;
 export const DELETE_TITLE = "Delete";
-export const STARTED_MEANWHILE_TEXT = "The game was started in the meantime; nothing was renamed";
+export const STARTED_MEANWHILE_TEXT = "The game was started in the meantime; nothing was renamed or moved";
 
 function itemCountText(count: number, single: string): string {
     return count === SINGLE_ITEM ? single : `${count} items`;
@@ -40,8 +40,12 @@ async function moveProjectFiles(panel: ProjectPanelState, label: string, questio
     const before = panel.selection, inspected = workspace.inspectedFile;
     const updated = await workspace.run(async () => {
         if (expectedOrNone !== undefined && !workspace.recording) throw new Error(STARTED_MEANWHILE_TEXT);
+        const problem = isShared(workspace) ? await othersProblem(panel, moves) : undefined;
+        if (problem !== undefined) throw new Error(problem);
         const result = await workspace.files.move(expectedOrNone === undefined ? {moves} : {moves, updates: {expectedOrAny: expectedOrNone}});
-        workspace.record(new FileMoveCommand(label, moves, expectedOrNone === undefined ? undefined : {files: result.updated, problemOf: reversed => unsavedUsersProblem(panel, reversed)}));
+        workspace.record(new FileMoveCommand(label, moves, expectedOrNone === undefined
+            ? {problemOf: reversed => othersProblem(panel, reversed)}
+            : {updatedOrNone: result.updated, problemOf: reversed => unsavedProblem(panel, reversed)}));
         return result.updated;
     });
     if (updated === undefined) return;
@@ -115,7 +119,7 @@ export function deleteQuestion(targets: readonly string[], undoable: boolean, re
     return `Delete ${named}? ${consequence}`;
 }
 
-function usesOutside({dataFiles, codeLines}: ProjectFileUses, removed: readonly string[]): ProjectFileUses {
+function usesOutside({dataFiles, codeLines}: FoundFileUses, removed: readonly string[]): FoundFileUses {
     const stays = (path: string): boolean => !removed.some(each => isAncestorFolder(each, path));
     return {dataFiles: dataFiles.filter(({path}) => stays(path)), codeLines: codeLines.filter(({path}) => stays(path))};
 }

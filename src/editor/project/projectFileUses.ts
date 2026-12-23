@@ -17,9 +17,18 @@ export interface VersionedPath {
     readonly version: ProjectFileVersion;
 }
 
-export interface ProjectFileUses {
+export interface FoundFileUses {
     readonly dataFiles: readonly VersionedPath[];
     readonly codeLines: readonly CodeLine[];
+}
+
+export interface UnsavedEdits {
+    readonly path: string;
+    readonly editorOrNone?: {readonly id: number; readonly name: string};
+}
+
+export interface ProjectFileUses extends FoundFileUses {
+    readonly unsavedEdits: readonly UnsavedEdits[];
 }
 
 export interface ProjectFileContents {
@@ -33,7 +42,7 @@ export interface RenamedPaths {
     readonly alreadyNamed: readonly number[];
 }
 
-export const NO_FILE_USES: ProjectFileUses = {dataFiles: [], codeLines: []};
+export const NO_FILE_USES: ProjectFileUses = {dataFiles: [], codeLines: [], unsavedEdits: []};
 
 const PATH_SEPARATOR = "/";
 const LINE_BREAK = "\n";
@@ -112,7 +121,7 @@ export function textOfFile(contents: Uint8Array): string {
     return new TextDecoder("utf-8", {ignoreBOM: true}).decode(contents);
 }
 
-export async function fileUsesIn(read: readonly ProjectFileContents[], files: ReadonlySet<string>): Promise<ProjectFileUses> {
+export async function fileUsesIn(read: readonly ProjectFileContents[], files: ReadonlySet<string>): Promise<FoundFileUses> {
     const data = read.filter(({path}) => isProjectDataFile(path)), code = read.filter(({path}) => !isProjectDataFile(path));
     return {
         dataFiles: await Promise.all(data.filter(({contents}) => namesAny(textOfFile(contents), files)).map(async ({path, contents}) => ({path, version: await projectFileVersionOf(contents)}))),

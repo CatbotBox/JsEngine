@@ -4,7 +4,7 @@ import type {CollabMember} from "../project/collabProtocol";
 import {chatAvailable, chatLines, chatLineText, chatTimeText} from "./collabChat";
 import type {WorkspaceCollaboration} from "./workspaceCollaboration";
 
-const ANA: CollabMember = {id: 1, name: "Ana", color: 0x0090FF, role: "editor", presence: {activeScene: null, selection: []}};
+const ANA: CollabMember = {id: 1, name: "Ana", color: 0x0090FF, role: "editor", presence: {activeScene: null, selection: [], unsavedFiles: []}};
 const SENT_AT = new Date(2026, 11, 4, 7, 3).getTime();
 const HELLO: NetworkRoomChatMessage = {id: 4, memberId: ANA.id, name: "Ana", color: ANA.color, text: "hello", timeMs: SENT_AT};
 

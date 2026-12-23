@@ -157,7 +157,7 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
 
     public onChange(listener: (change: ProjectFileChange) => void): () => void {
         return this.events.on(PROJECT_EVENT_FILES_CHANGED, data => {
-            if (isFilesChangedEvent(data)) listener({paths: data.paths});
+            if (isFilesChangedEvent(data)) listener({paths: data.paths, moves: data.moves});
         });
     }
 

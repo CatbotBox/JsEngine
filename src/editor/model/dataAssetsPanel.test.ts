@@ -80,10 +80,11 @@ describe("the data assets panel", () => {
         await files.write(other, dataAssetText({type: TUNING}, {[SPEED]: 2}));
         panel.editField(TUNING_PATH, SPEED, 5);
         await panel.open(other);
+        expect(panel.unsavedPaths).toEqual([TUNING_PATH]);
         panel.editField(other, SPEED, 6);
         await panel.saveAll();
         expect([TUNING_PATH, other].map(path => JSON.parse(files.text(path)!).fields)).toEqual([{[SPEED]: 5}, {[SPEED]: 6}]);
-        expect([panel.dirty, panel.selectedPath]).toEqual([false, other]);
+        expect([panel.dirty, panel.selectedPath, panel.unsavedPaths]).toEqual([false, other, []]);
     });
 
     test("a change on disk reloads a clean draft and warns about a dirty one", async () => {

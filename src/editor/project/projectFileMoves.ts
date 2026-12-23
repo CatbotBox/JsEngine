@@ -41,7 +41,7 @@ export const NOTHING_UPDATED: MoveFilesResult = {updated: []};
 
 export class UsesChangedError extends Error {
     public constructor(public readonly path: string) {
-        super(`${path} changed in the meantime; nothing was renamed`);
+        super(`${path} changed in the meantime; nothing was renamed or moved`);
         this.name = "UsesChangedError";
     }
 }
@@ -68,9 +68,13 @@ function isPathUpdates({expectedOrAny, left}: PathUpdates): boolean {
     return (expectedOrAny === undefined || isListOf(expectedOrAny, isVersionedPath)) && (left === undefined || isListOf(left, isUpdatedFile));
 }
 
+export function isFileMoves(value: unknown): value is readonly FileMove[] {
+    return isListOf(value, isFileMove);
+}
+
 export function isMoveFilesRequest(body: object): body is MoveFilesRequest {
     const {moves, updates} = body as Partial<MoveFilesRequest>;
-    return isListOf(moves, isFileMove) && moves.length > NONE && (updates === undefined || (typeof updates === "object" && updates !== null && isPathUpdates(updates)));
+    return isFileMoves(moves) && moves.length > NONE && (updates === undefined || (typeof updates === "object" && updates !== null && isPathUpdates(updates)));
 }
 
 export function reversedMoves(moves: readonly FileMove[]): FileMove[] {

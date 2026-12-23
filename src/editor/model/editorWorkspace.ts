@@ -247,6 +247,7 @@ export class EditorWorkspace implements UndoContext {
     public readonly collaboration: WorkspaceCollaboration | undefined;
     public displayName: string | null;
     public mode: EditorMode = "edit";
+    public unsavedFiles: readonly string[] = [];
     public tweenPreviewing = false;
     public tool: EditorTool = "move";
     public snapSteps: SnapSteps;
@@ -295,10 +296,7 @@ export class EditorWorkspace implements UndoContext {
         this.displayName = storedDisplayName(services.storage);
         this.scenes = new SceneDocuments(this, services, currentSession.project.startScene, () => this.createHistory());
         this.files = new ObservedProjectFiles(() => this.currentSession.files, {
-            moved: (from, to) => {
-                this.fileVersions.moved(from, to);
-                this.scenes.pathRenamed(from, to);
-            },
+            moved: (from, to) => this.fileMoved(from, to),
             removed: path => {
                 this.fileVersions.forget(path);
                 this.scenes.pathDeleted(path);
@@ -451,6 +449,17 @@ export class EditorWorkspace implements UndoContext {
 
     public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
         return this.client.request(request);
+    }
+
+    public fileMoved(from: string, to: string): void {
+        this.fileVersions.moved(from, to);
+        this.scenes.pathRenamed(from, to);
+    }
+
+    public setUnsavedFiles(paths: readonly string[]): void {
+        if (paths.length === this.unsavedFiles.length && paths.every((path, index) => path === this.unsavedFiles[index])) return;
+        this.unsavedFiles = paths;
+        this.emit("document");
     }
 
     public run<T>(work: () => Promise<T>): Promise<T | undefined> {

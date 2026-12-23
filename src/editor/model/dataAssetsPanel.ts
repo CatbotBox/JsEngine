@@ -62,6 +62,10 @@ export class DataAssetsPanel {
         return [...this.drafts.values()].some(isDraftDirty);
     }
 
+    public get unsavedPaths(): string[] {
+        return [...this.drafts.values()].filter(isDraftDirty).map(({path}) => path);
+    }
+
     public get selectedPath(): string | undefined {
         return this.selected;
     }

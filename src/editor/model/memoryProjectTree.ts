@@ -2,7 +2,7 @@ import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../projec
 import {plannedUpdates} from "../project/projectFileMoves";
 import type {FileMove, MoveFilesRequest, MoveFilesResult} from "../project/projectFileMoves";
 import {filesUnder, fileUsesIn, mayNameProjectFiles} from "../project/projectFileUses";
-import type {ProjectFileContents, ProjectFileUses} from "../project/projectFileUses";
+import type {ProjectFileContents, ProjectFileUses, UnsavedEdits} from "../project/projectFileUses";
 import {projectFileVersionOf, throwIfVersionDiffers} from "../project/projectFileVersions";
 import type {ProjectFileVersion} from "../project/projectFileVersions";
 
@@ -20,6 +20,7 @@ export class MemoryProjectTree implements ProjectFileSystem {
     public readonly directories = new Set<string>();
     public readonly otherProjects = new Set<string>();
     public readonly log: string[] = [];
+    public unsavedEdits: readonly UnsavedEdits[] = [];
     private readonly listeners = new Set<(change: ProjectFileChange) => void>();
 
     public constructor(public readonly rootLabel: string = DEFAULT_ROOT_LABEL) {
@@ -114,7 +115,7 @@ export class MemoryProjectTree implements ProjectFileSystem {
     }
 
     public async usesOf(paths: readonly string[]): Promise<ProjectFileUses> {
-        return await fileUsesIn(this.filesNamingPaths(), filesUnder(paths, [...this.files.keys()]));
+        return {...await fileUsesIn(this.filesNamingPaths(), filesUnder(paths, [...this.files.keys()])), unsavedEdits: this.unsavedEdits};
     }
 
     public onChange(listener: (change: ProjectFileChange) => void): () => void {
