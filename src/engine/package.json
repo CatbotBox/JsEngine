@@ -38,6 +38,7 @@
     "./testing": "./testing/index.ts",
     "./translation": "./translation/index.ts",
     "./ui": "./ui/index.ts",
+    "./ui/audio": "./ui/audio/index.ts",
     "./ui/boxPaint": "./ui/boxPaint/index.ts",
     "./ui/checkbox": "./ui/checkbox/index.ts",
     "./ui/curve": "./ui/curve/index.ts",

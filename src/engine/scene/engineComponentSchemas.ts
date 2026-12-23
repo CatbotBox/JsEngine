@@ -13,6 +13,7 @@ import {FIELD_OF_VIEW_SCHEMA_ENTRY, MESH_ASSET_TYPE_ENTRY, MESH_RENDER_SETTINGS_
 import * as renderingSchemas from "../rendering/schemas";
 import * as translationSchemas from "../translation/schemas";
 import * as uiSchemas from "../ui/schemas";
+import {UI_AUDIO_PREVIEW_SCHEMA_ENTRY} from "../ui/audio/uiAudioPreviewSchema";
 import {UI_CURVE_GRAPH_SCHEMA_ENTRY, UI_CURVE_GRAPH_STATE_SCHEMA_ENTRY} from "../ui/curve/uiCurveGraphSchema";
 import {UI_GRID_SCHEMA_ENTRY} from "../ui/grid/uiGridSchema";
 import {UI_LINES_SCHEMA_ENTRY} from "../ui/lines/uiLinesSchema";
@@ -131,6 +132,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     uiSchemas.UI_PICKER_SCHEMA_ENTRY,
     UI_GRID_SCHEMA_ENTRY,
     UI_LINES_SCHEMA_ENTRY,
+    UI_AUDIO_PREVIEW_SCHEMA_ENTRY,
     UI_CURVE_GRAPH_SCHEMA_ENTRY,
     UI_CURVE_GRAPH_STATE_SCHEMA_ENTRY,
     UI_TEXT_AREA_SCHEMA_ENTRY,
