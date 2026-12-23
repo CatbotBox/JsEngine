@@ -672,9 +672,15 @@ export interface InstantiateEntitiesResult {
     readonly report: SceneLoadReport;
 }
 
+export interface EditorPrefabEntity {
+    readonly entity: Entity;
+    readonly id: number;
+}
+
 export interface PrefabOverridesResult {
     readonly sourcePath: string;
     readonly overrides: readonly string[];
+    readonly entities: readonly EditorPrefabEntity[];
 }
 
 export type EditorComponentAccess = "write" | "read" | "optional" | "required";
@@ -755,6 +761,7 @@ export interface EditorSystemDetails extends EditorSystemRunState {
 
 export interface ApplyPrefabInstanceResult {
     readonly documentText: string;
+    readonly entities: readonly EditorPrefabEntity[];
 }
 
 export interface UpdatePrefabInstancesResult {
@@ -1056,8 +1063,21 @@ export interface EditorBlueprintTraceEvent {
     readonly hitBreakpoint?: string;
 }
 
+export interface EditorNoticeEvent {
+    readonly kind: "notice";
+    readonly level: "info" | "warn";
+    readonly text: string;
+}
+
+export interface EditorPrefabsOutdatedEvent {
+    readonly kind: "prefabsOutdated";
+    readonly sourcePaths: readonly string[];
+}
+
 export type EditorEvent =
     | EditorConsoleEvent
+    | EditorNoticeEvent
+    | EditorPrefabsOutdatedEvent
     | EditorWorldStoppedEvent
     | EditorModeChangedEvent
     | EditorGameCameraChangedEvent

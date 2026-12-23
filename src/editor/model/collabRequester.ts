@@ -336,7 +336,7 @@ export class CollabRequester implements EditorRequester {
         await this.sink.sentInServerOrder(ref.path, {kind: "revertPrefab", target: ref.recordId, paths: request.paths ?? null, documentText, recordIds});
         await records.ensure();
         const root = records.entityOf(ref.path, ref.recordId);
-        return root === undefined ? {sourcePath, overrides: []} : await raw.request({op: "getPrefabOverrides", entity: root});
+        return root === undefined ? {sourcePath, overrides: [], entities: []} : await raw.request({op: "getPrefabOverrides", entity: root});
     }
 
     private async updatePrefabInstances(request: UpdatePrefabInstancesRequest): Promise<UpdatePrefabInstancesResult> {

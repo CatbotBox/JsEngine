@@ -9,7 +9,7 @@ import {EditorWorkspace} from "../../model/editorWorkspace";
 import {memoryWorkspaceServices} from "../../model/editorWorkspaceTestHarness";
 import {parentFolderOf} from "../../model/projectFiles";
 import {HOLDS_NO_ENTITIES} from "../../model/undoStack";
-import {ask, byName, disposeEditorWorlds, editorWorld} from "./editorServiceTestHarness";
+import {ask, byName, disposeEditorWorlds, editorWorld, eventsOf} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
 const LEVEL_PATH = "scenes/level.scene.json";
@@ -118,16 +118,16 @@ afterEach(() => {
 });
 
 function editorPage(startScene: string | null = LEVEL_PATH): Page {
-    const harnessed = editorWorld();
     const files = new MemoryProjectFiles({
         [PROJECT_MANIFEST_FILE]: manifestText(startScene),
         [LEVEL_PATH]: LEVEL_TEXT,
         [OTHER_PATH]: OTHER_TEXT,
         [PREFAB_PATH]: PREFAB_TEXT,
     });
+    const harnessed = editorWorld(undefined, {readProjectText: path => files.readText(path)});
     const session: EditorSession = {
         client: harnessed.client,
-        events: {onEvent: () => () => undefined},
+        events: eventsOf(harnessed),
         files,
         project: {name: PROJECT_NAME, startScene},
     };
@@ -248,11 +248,10 @@ describe("editor scene tabs against the world", () => {
         await ask(page.harnessed, {op: "setField", entity: gun, typeName: "LocalPosition", key: "xyz", value: EDITED_GUN_XYZ});
         expect(await scenes.save()).toBe(true);
         expect(parseSceneDocument(page.files.texts.get(PREFAB_PATH)!).entities[1].components.LocalPosition.xyz).toEqual(EDITED_GUN_XYZ);
-        expect([...sceneTab.pendingPrefabPaths]).toEqual([PREFAB_PATH]);
 
         expect(await scenes.activate(sceneTab)).toBe(true);
+        await workspace.run(async () => undefined);
         expect(await fieldOf(page, "Gun", "LocalPosition", "xyz")).toEqual(EDITED_GUN_XYZ);
-        expect(sceneTab.pendingPrefabPaths.size).toBe(0);
         expect(await names(page)).toEqual(["Level", "Door", "Enemy", "Gun"]);
     });
 

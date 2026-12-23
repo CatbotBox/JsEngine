@@ -1,5 +1,6 @@
 import {expect} from "../../../engine/testing/harness";
 import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
+import type {MemoryFileSource} from "../../../engine/testing/memoryPlatform";
 import {ManualFrameScheduler} from "../../../engine/testing/manualFrameScheduler";
 import {App, EntityCommandBufferSystem, System} from "../../../engine/core";
 import type {Entity, RequestedQuitHandling, SystemCtor, World} from "../../../engine/core";
@@ -11,6 +12,7 @@ import {ComponentSchemaRegistry, registerEngineComponentSchemas} from "../../../
 import {isEditorEventMessage} from "../../editorProtocolGuards";
 import type {EditorEntityDetails, EditorEntitySummary, EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {EditorClient, EditorRequestError} from "../../model/editorClient";
+import type {EditorEventSource} from "../../model/editorSession";
 import type {EditorNetworkServerHost} from "../editorNetworkServer";
 import {attachEditorWorldService} from "../editorWorldService";
 import type {EditorWorldService} from "../editorWorldService";
@@ -98,6 +100,7 @@ export interface EditorWorldOptions {
     readonly files?: Readonly<Record<string, string | Uint8Array>>;
     readonly drivenFrames?: boolean;
     readonly refetchFiles?: (paths: readonly string[]) => Promise<void>;
+    readonly readProjectText?: (path: string) => Promise<string>;
     readonly gameplaySystems?: readonly SystemCtor<System>[];
     readonly systemsRecreatedOnStop?: readonly SystemCtor<System>[];
     readonly onFirstFrame?: () => void;
@@ -134,6 +137,25 @@ function driveOneTickPerFrame(harnessed: Harnessed): () => void {
     return () => clearInterval(driver);
 }
 
+function refetchedFrom(readTextOrNone: EditorWorldOptions["readProjectText"], files: MemoryFileSource): EditorWorldOptions["refetchFiles"] {
+    if (readTextOrNone === undefined) return undefined;
+    return async paths => {
+        for (const path of paths) files.set(path, await readTextOrNone(path));
+    };
+}
+
+export function eventsOf(harnessed: Harnessed): EditorEventSource {
+    return {
+        onEvent: listener => {
+            let listening = true;
+            harnessed.toPage.listen(({data}) => {
+                if (listening && isEditorEventMessage(data)) listener(data.event);
+            });
+            return () => listening = false;
+        },
+    };
+}
+
 export function editorWorld(populate: (world: World) => void = () => undefined, options: EditorWorldOptions = {}): Harnessed {
     const scheduler = new ManualFrameScheduler();
     const platform = new MemoryPlatform({files: {[SPRITE_PATH]: encodePpm(1, 1, RED_PIXEL_RGBA), ...options.files}, frameScheduler: scheduler});
@@ -162,7 +184,7 @@ export function editorWorld(populate: (world: World) => void = () => undefined, 
         postMessage: message => toPage.deliver(message),
         addEventListener: (_type, listener) => toWorld.listen(listener),
     }, world, registry, {
-        refetchFiles: options.refetchFiles,
+        refetchFiles: options.refetchFiles ?? refetchedFrom(options.readProjectText, platform.files as MemoryFileSource),
         onFirstFrame: options.onFirstFrame,
         networkServer: options.networkServer?.(world),
         gameplaySystems: [...HARNESS_GAMEPLAY_SYSTEMS, ...options.gameplaySystems ?? NO_EXTRA_GAMEPLAY_SYSTEMS],

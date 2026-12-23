@@ -75,19 +75,19 @@ describe("prefab instance paths", () => {
         expect(prefabInstanceRootOf(5 as Entity, lookup)).toBeUndefined();
     });
 
-    test("an entity's path inside the instance is its chain of sibling indices", () => {
-        expect(pathWithinInstance(1 as Entity, 1 as Entity, lookup)).toBe("");
-        expect(pathWithinInstance(3 as Entity, 1 as Entity, lookup)).toBe("1");
-        expect(pathWithinInstance(4 as Entity, 1 as Entity, lookup)).toBe("1/0");
-        expect(pathWithinInstance(5 as Entity, 1 as Entity, lookup)).toBeUndefined();
+    test("an entity's path inside the instance is its prefab id, and the root's is empty", () => {
+        const listed = [{entity: 1 as Entity, id: 1}, {entity: 4 as Entity, id: 12}];
+        expect(pathWithinInstance(1 as Entity, 1 as Entity, listed)).toBe("");
+        expect(pathWithinInstance(4 as Entity, 1 as Entity, listed)).toBe("12");
+        expect(pathWithinInstance(5 as Entity, 1 as Entity, listed)).toBeUndefined();
     });
 
     test("override paths name fields and whole components", () => {
-        const overrides = ["/Sprite.tint", "1/0/LocalPosition.xyz", "1/0/Spin"];
-        expect(fieldOverridePath("1/0", "LocalPosition", "xyz")).toBe("1/0/LocalPosition.xyz");
+        const overrides = ["/Sprite.tint", "12/LocalPosition.xyz", "12/Spin"];
+        expect(fieldOverridePath("12", "LocalPosition", "xyz")).toBe("12/LocalPosition.xyz");
         expect([...overriddenFieldKeys(overrides, "", "Sprite")]).toEqual(["tint"]);
-        expect([...overriddenFieldKeys(overrides, "1/0", "LocalPosition")]).toEqual(["xyz"]);
-        expect(isComponentOverridden(overrides, "1/0", "Spin")).toBe(true);
+        expect([...overriddenFieldKeys(overrides, "12", "LocalPosition")]).toEqual(["xyz"]);
+        expect(isComponentOverridden(overrides, "12", "Spin")).toBe(true);
         expect(isComponentOverridden(overrides, "", "Spin")).toBe(false);
     });
 

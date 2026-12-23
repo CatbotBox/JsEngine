@@ -281,6 +281,10 @@ export function isEditorEvent(value: unknown): value is EditorEvent {
     switch (value.kind) {
         case "console":
             return isConsoleLevel(value.level) && isString(value.text) && isFiniteNumber(value.timeMs) && isAbsentOr(value.stack, isString) && isAbsentOr(value.blueprint, isBlueprintSource);
+        case "notice":
+            return (value.level === "info" || value.level === "warn") && isString(value.text);
+        case "prefabsOutdated":
+            return isStringList(value.sourcePaths);
         case "worldStopped":
             return isString(value.error) && isAbsentOr(value.stack, isString);
         case "modeChanged":

@@ -329,7 +329,7 @@ export class InspectorView {
         }
         const entities = details.map(entry => entry.entity);
         const key = entities.join(",");
-        this.inspected = {entities, details, marks: prefabOverrideMarksOf(selectionDetails, entity => this.workspace.summaryOf(entity))};
+        this.inspected = {entities, details, marks: prefabOverrideMarksOf(selectionDetails)};
         const selectionChanged = key !== this.shownKey;
         if (selectionChanged) {
             this.closeAddPopup();

@@ -263,7 +263,7 @@ describe("stable record ids", () => {
         expect((await recordIdsByName(harnessed)).filter(([name]) => name === "First" || name === "Second")).toEqual([["First", 1], ["Second", 2]]);
     });
 
-    test("applying a prefab instance keeps the prefab file's ids by child path and numbers an added child after them", async () => {
+    test("applying a prefab instance keeps the prefab file's ids and numbers an added child after them", async () => {
         const harnessed = pointerWorld();
         const created = await ask(harnessed, {op: "instantiateEntities", documentText: ROBOT_TEXT, prefabSourcePath: ROBOT_PREFAB});
         const robot = created.roots[0];
