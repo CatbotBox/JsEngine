@@ -1,5 +1,6 @@
-import {existsSync, mkdirSync, readFileSync, writeFileSync} from "fs";
+import {existsSync, mkdirSync, readFileSync} from "fs";
 import {dirname, join, relative, resolve} from "path";
+import {saveFile} from "../../editor/desktop/savedFiles";
 import {importAsepriteSpriteAnimation, SPRITE_ANIMATION_FILE_SUFFIX, spriteAnimationFileText} from "../../engine/animation";
 import type {AsepriteSpriteAnimationImport} from "../../engine/animation";
 import {CliError, EXIT_SUCCESS, parseOptions, usageError} from "../cliArguments";
@@ -64,7 +65,7 @@ async function importAseprite(jsonArgument: string, args: readonly string[]): Pr
     const target = outputPathOf(folder, options.value("out"), imported.animationPath);
     if (existsSync(target) && !options.flag("force")) throw new CliError(`${displayPath(target)} already exists; pass --force to overwrite it`);
     mkdirSync(dirname(target), {recursive: true});
-    writeFileSync(target, spriteAnimationFileText(imported.document));
+    await saveFile(target, spriteAnimationFileText(imported.document));
     console.log(`wrote ${displayPath(target)}`);
     for (const warning of imported.warnings) console.warn(`warning: ${warning}`);
     return EXIT_SUCCESS;

@@ -1,8 +1,9 @@
 import {createHash} from "crypto";
-import {existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync} from "fs";
+import {existsSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
 import {basename, dirname, isAbsolute, join, resolve} from "path";
 import {folderKey} from "../../editor/desktop/projectLinks";
+import {renameOver} from "../../editor/desktop/savedFiles";
 
 export type LiveWorldBackend = "cells" | "pixels";
 
@@ -57,10 +58,6 @@ const ALREADY_EXISTS = "EEXIST";
 const PROCESS_EXISTS_SIGNAL = 0;
 const NO_SUCH_PROCESS = "ESRCH";
 const UTF8 = "utf8";
-const REPLACE_ATTEMPTS = 16;
-const FIRST_REPLACE_RETRY_MS = 25;
-const MAX_REPLACE_RETRY_MS = 250;
-const RETRY_BACKOFF_FACTOR = 2;
 const NONE: LiveWorldLookup = {kind: "none"};
 
 function errorCodeOf(error: unknown): string | undefined {
@@ -135,23 +132,13 @@ export function claimLiveWorldRecord(statePath: string, record: StartingLiveWorl
     }
 }
 
-const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
-
 export async function replaceLiveWorldRecord(statePath: string, record: LiveWorldRecord): Promise<void> {
     const temporary = writtenTemporaryRecord(statePath, record);
-    let retryMs = FIRST_REPLACE_RETRY_MS;
-    for (let attempt = 1; ; attempt++) {
-        try {
-            renameSync(temporary, statePath);
-            return;
-        } catch (error) {
-            if (attempt >= REPLACE_ATTEMPTS) {
-                rmSync(temporary, {force: true});
-                throw error;
-            }
-            await sleep(retryMs);
-            retryMs = Math.min(MAX_REPLACE_RETRY_MS, retryMs * RETRY_BACKOFF_FACTOR);
-        }
+    try {
+        await renameOver(temporary, statePath);
+    } catch (error) {
+        rmSync(temporary, {force: true});
+        throw error;
     }
 }
 
