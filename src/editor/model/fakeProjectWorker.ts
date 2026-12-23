@@ -60,6 +60,7 @@ export class FakeProjectWorker implements ProjectWorker {
     public hostsNetworkSessions = true;
     public hanging = false;
     public networkStats: EditorNetworkStats | null = null;
+    private latestPulse: number | undefined;
     private readonly messageListeners: MessageListener[] = [];
     private readonly errorListeners: ErrorListener[] = [];
     private readonly closeListeners: CloseListener[] = [];
@@ -70,6 +71,7 @@ export class FakeProjectWorker implements ProjectWorker {
     public postMessage(message: unknown, _transfer: Transferable[] = []): void {
         const pulse = pulseIdOf(message);
         if (pulse !== undefined) {
+            this.latestPulse = pulse;
             if (!this.hanging) this.send(pulseMessage(pulse));
             return;
         }
@@ -99,6 +101,11 @@ export class FakeProjectWorker implements ProjectWorker {
     public send(data: unknown): void {
         if (this.terminated) return;
         for (const listener of [...this.messageListeners]) listener({data});
+    }
+
+    public answerAgain(): void {
+        this.hanging = false;
+        if (this.latestPulse !== undefined) this.send(pulseMessage(this.latestPulse));
     }
 
     public ready(): void {

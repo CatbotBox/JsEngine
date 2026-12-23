@@ -1,5 +1,5 @@
 import {UiText} from "@jsengine/engine/ui";
-import {worldTroubleText} from "../../model/worldTrouble";
+import {troubleIsNoticed, worldTroubleText} from "../../model/worldTrouble";
 import {EditorAppWorldTroubleNotice, EditorAppWorldTroubleText} from "./components";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
@@ -13,7 +13,8 @@ export class EditorAppWorldTroubleNoticeSystem extends EditorAppSystem {
 
     onUpdate(): void {
         const trouble = this.world.resources.getOrCreate(EditorAppProject).session?.trouble;
-        for (const notice of entitiesIncludingDisabled(this._notices)) showIf(this.world, notice, trouble !== undefined);
-        if (trouble !== undefined) writeNoticeText(this._texts, worldTroubleText(trouble), editorAppLookOf(this.world).consoleLevels.warn);
+        const noticed = troubleIsNoticed(trouble);
+        for (const notice of entitiesIncludingDisabled(this._notices)) showIf(this.world, notice, noticed);
+        if (noticed) writeNoticeText(this._texts, worldTroubleText(trouble), editorAppLookOf(this.world).consoleLevels.warn);
     }
 }
