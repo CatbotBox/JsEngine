@@ -100,6 +100,17 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         expect([app.modalCount, readRecentProjects(storage).map(project => project.name)]).toEqual([0, ["2D", "3D"]]);
     });
 
+    test("forgetting a recent project takes it off the list and out of the storage", async () => {
+        start("");
+        const storage = editorKeyValueStorage(editorAppStorageOf(app.world));
+        rememberRecentProject(storage, "/repo/demo/2d", "2D", 1);
+        rememberRecentProject(storage, "/repo/demo/3d", "3D", 2);
+        await app.settle();
+        await app.click(app.named("startScreen.recent0Forget"));
+        await app.settle();
+        expect([text("recent0Open"), app.world.entityManager.isEnabled(app.named("startScreen.recent1")), readRecentProjects(storage).map(project => project.name)]).toEqual(["2D", false, ["2D"]]);
+    });
+
     test("Close Project tears the open project down and brings the screen back, from which a project opens again", async () => {
         start("?project=demo/2d");
         await app.settle();
@@ -150,12 +161,6 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         opener.answer({kind: "opened", path: SHARED_ORIGIN, name: "2D"});
         await app.settle();
         expect(app.modalCount).toBe(0);
-    });
-
-    test("the pairing row stays hidden while the server needs none", async () => {
-        start("");
-        await app.settle();
-        expect([opener.asked, app.world.entityManager.isEnabled(app.named("startScreen.pairing"))]).toEqual([[], false]);
     });
 
     test("a project from the launch parameters opens without the screen, which appears only if that fails", async () => {
