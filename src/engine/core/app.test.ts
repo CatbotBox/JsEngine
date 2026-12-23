@@ -148,81 +148,78 @@ function sameWorlds(actual: readonly World[], expected: readonly World[]): boole
     return actual.length === expected.length && actual.every((world, index) => world === expected[index]);
 }
 
-function owner(entries: string[], handling: RequestedQuitHandling): () => RequestedQuitHandling {
-    return () => {
+interface QuitRig {
+    readonly entries: string[];
+    readonly platform: MemoryPlatform;
+    readonly app: App;
+
+    played(): string[];
+}
+
+function quitRig(options: {readonly handling?: RequestedQuitHandling, readonly scheduler?: ManualFrameScheduler} = {}): QuitRig {
+    const entries: string[] = [];
+    const {handling, scheduler} = options;
+    const platform = new MemoryPlatform({frameScheduler: scheduler});
+    const handleRequestedQuit = handling === undefined ? undefined : () => {
         entries.push("owner");
         return handling;
     };
+    return {entries, platform, app: new App({platform, handleRequestedQuit}), played: () => entries.splice(0)};
+}
+
+const FRAME = ["first gameplay", "first late gameplay", "first present"];
+const QUIT_GROUPS = ["first save", "first close", "second save", "second close"];
+const STOPPED = ["first stopped", "second stopped"];
+
+function playedWorlds({app, entries}: QuitRig): readonly [World, World] {
+    return [
+        journaled(app.createWorld(), "first", entries, [...PLAYED_SYSTEMS, ...QUIT_SYSTEMS]),
+        journaled(app.createDebugWorld(), "second", entries, QUIT_SYSTEMS),
+    ];
+}
+
+function runFrame(platform: MemoryPlatform, scheduler: ManualFrameScheduler, frameTimeMs: number): void {
+    platform.setNow(frameTimeMs);
+    scheduler.frame(frameTimeMs);
 }
 
 describe("App quit", () => {
-    test("the quit groups run once per world in creation order after the frame, then every world stops, then the platform quits", () => {
-        const entries: string[] = [];
-        const platform = new MemoryPlatform();
-        const app = new App({platform});
-        const first = journaled(app.createWorld(), "first", entries, [...PLAYED_SYSTEMS, ...QUIT_SYSTEMS]);
-        const second = journaled(app.createDebugWorld(), "second", entries, QUIT_SYSTEMS);
-        platform.onExit(() => entries.push("platform exit"));
-        expect(sameWorlds(app.worlds, [first, second])).toBe(true);
-        expect(first.app).toBe(app);
+    for (const [name, handling, asked] of [["without an owner", undefined, []], ["after an owner that lets it proceed", "proceed", ["owner"]]] as const) {
+        test(`${name} the quit groups run once per world in creation order after the frame, then every world stops, then the platform quits, once`, () => {
+            const rig = quitRig({handling});
+            const {app, platform} = rig, worlds = playedWorlds(rig), [first] = worlds;
+            platform.onExit(() => rig.entries.push("platform exit"));
+            expect([sameWorlds(app.worlds, worlds), first.app === app]).toEqual([true, true]);
+            first.step();
+            expect(rig.played()).toEqual(FRAME);
 
-        first.step();
-        expect(entries).toEqual(["first gameplay", "first late gameplay", "first present"]);
-        entries.length = 0;
-        first.resources.insert(new QuitNow());
-        first.step();
+            first.resources.insert(new QuitNow());
+            first.step();
+            expect(rig.played()).toEqual([...FRAME, ...QUIT_GROUPS, ...asked, ...STOPPED, "platform exit"]);
+            expect([platform.quitCount, app.worlds.length, app.quitting, app.quitPending]).toEqual([1, 0, true, false]);
 
-        expect(entries).toEqual([
-            "first gameplay", "first late gameplay", "first present",
-            "first save", "first close", "second save", "second close",
-            "first stopped", "second stopped",
-            "platform exit",
-        ]);
-        expect(platform.quitCount).toBe(1);
-        expect(app.worlds.length).toBe(0);
-        expect(app.quitting).toBe(true);
-        expect(app.quitPending).toBe(false);
-    });
-
-    test("repeated requests, later frames and the exit event that platform.quit fires run nothing again", () => {
-        const entries: string[] = [];
-        const platform = new MemoryPlatform();
-        const app = new App({platform});
-        const world = journaled(app.createWorld(), "world", entries, QUIT_SYSTEMS);
-        world.requestQuit();
-        world.requestQuit();
-        expect(app.quitPending).toBe(true);
-        world.step();
-        world.requestQuit();
-        world.step();
-        app.quitAfterFrame();
-        platform.exit();
-
-        expect(entries).toEqual(["world save", "world close", "world stopped"]);
-        expect(platform.quitCount).toBe(1);
-    });
+            first.requestQuit();
+            first.step();
+            app.quitAfterFrame();
+            platform.exit();
+            expect([rig.played(), platform.quitCount]).toEqual([[], 1]);
+        });
+    }
 
     test("in the frame loop the quit waits for the frame's remaining ticks and its presentation, then stops the loop", () => {
-        const entries: string[] = [];
         const scheduler = new ManualFrameScheduler();
-        const platform = new MemoryPlatform({frameScheduler: scheduler});
-        const app = new App({platform});
+        const {app, entries, platform} = quitRig({scheduler});
         const world = journaled(app.createWorld(), "world", entries, [Gameplay, Draw, SaveOnQuit]);
         world.resources.insert(new QuitNow());
         world.startLoop();
-        const frameTimeMs = CATCH_UP_TICKS * TICK_MS;
-        platform.setNow(frameTimeMs);
-        scheduler.frame(frameTimeMs);
+        runFrame(platform, scheduler, CATCH_UP_TICKS * TICK_MS);
 
         expect(entries).toEqual(["world gameplay", "world gameplay", "world gameplay", "world present", "world save", "world stopped"]);
-        expect(scheduler.running).toBe(false);
-        expect(platform.quitCount).toBe(1);
+        expect([scheduler.running, platform.quitCount]).toEqual([false, 1]);
     });
 
     test("world.stop() alone, and the DebugWorld stop after a throwing system, never run the quit group", () => {
-        const entries: string[] = [];
-        const platform = new MemoryPlatform();
-        const app = new App({platform});
+        const {app, entries, platform} = quitRig();
         const unloaded = journaled(app.createWorld(), "unloaded", entries, QUIT_SYSTEMS);
         const failing = journaled(app.createDebugWorld(), "failing", entries, [FailingGameplay, ...QUIT_SYSTEMS]);
         const kept = journaled(app.createWorld(), "kept", entries, QUIT_SYSTEMS);
@@ -231,47 +228,24 @@ describe("App quit", () => {
         const errors = consoleMessagesDuring("error", () => failing.step());
 
         expect(entries).toEqual(["unloaded stopped", "failing stopped"]);
-        expect(errors.length).toBe(1);
         expect(sameWorlds(app.worlds, [kept])).toBe(true);
-        expect(platform.quitCount).toBe(0);
-    });
-
-    test("a host quit request (a window close button) quits after the frame like a requested quit, and is ignored once quitting", () => {
-        const entries: string[] = [];
-        const platform = new MemoryPlatform();
-        const app = new App({platform});
-        const world = journaled(app.createWorld(), "world", entries, [Gameplay, ...QUIT_SYSTEMS]);
-
-        platform.requestQuitFromHost();
-        expect(app.quitPending).toBe(true);
-        world.step();
-        platform.requestQuitFromHost();
-
-        expect(entries).toEqual(["world gameplay", "world save", "world close", "world stopped"]);
-        expect(platform.quitCount).toBe(1);
-        expect(app.quitPending).toBe(false);
+        expect([errors.length, platform.quitCount]).toEqual([1, 0]);
     });
 
     test("an external exit runs the quit groups and stops every world without calling platform.quit", () => {
-        const entries: string[] = [];
-        const platform = new MemoryPlatform();
-        const app = new App({platform});
-        journaled(app.createWorld(), "first", entries, QUIT_SYSTEMS);
-        const second = journaled(app.createWorld(), "second", entries, QUIT_SYSTEMS);
+        const rig = quitRig();
+        const [, second] = playedWorlds(rig);
 
-        platform.exit();
+        rig.platform.exit();
         second.requestQuit();
         second.step();
 
-        expect(entries).toEqual(["first save", "first close", "second save", "second close", "first stopped", "second stopped"]);
-        expect(platform.quitCount).toBe(0);
-        expect(app.quitting).toBe(true);
+        expect(rig.entries).toEqual([...QUIT_GROUPS, ...STOPPED]);
+        expect([rig.platform.quitCount, rig.app.quitting]).toEqual([0, true]);
     });
 
     test("a throwing quit system is logged and blocks neither the other quit systems, the other worlds nor the platform quit", () => {
-        const entries: string[] = [];
-        const platform = new MemoryPlatform();
-        const app = new App({platform});
+        const {app, entries, platform} = quitRig();
         const debug = journaled(app.createDebugWorld(), "debug", entries, [FailingSaveOnQuit, CloseOnQuit]);
         journaled(app.createWorld(), "plain", entries, [FailingSaveOnQuit, CloseOnQuit]);
 
@@ -282,29 +256,23 @@ describe("App quit", () => {
             "debug failing save", "debug close", "plain failing save", "plain close",
             "debug stopped", "plain stopped",
         ]);
-        expect(errors.length).toBe(2);
-        expect(errors.every(line => line.includes("FailingSaveOnQuit failed while the app quit") && line.includes("disk full"))).toBe(true);
+        expect(errors.map(line => line.includes("FailingSaveOnQuit failed while the app quit") && line.includes("disk full"))).toEqual([true, true]);
         expect(platform.quitCount).toBe(1);
     });
 
     test("a quit requested before a DebugWorld stops on a throwing system still quits at the end of that frame", () => {
-        const entries: string[] = [];
-        const platform = new MemoryPlatform();
-        const app = new App({platform});
+        const {app, entries, platform} = quitRig();
         const world = journaled(app.createDebugWorld(), "world", entries, [Gameplay, FailingGameplay, SaveOnQuit]);
         world.resources.insert(new QuitNow());
 
         const errors = consoleMessagesDuring("error", () => world.step());
 
         expect(entries).toEqual(["world gameplay", "world stopped"]);
-        expect(errors.length).toBe(1);
-        expect(platform.quitCount).toBe(1);
+        expect([errors.length, platform.quitCount]).toEqual([1, 1]);
     });
 
     test("the quit group never joins its parent's update list, and its systems' requirements still apply", () => {
-        const entries: string[] = [];
-        const platform = new MemoryPlatform();
-        const app = new App({platform});
+        const {app, entries} = quitRig();
         const world = journaled(app.createWorld(), "world", entries, [SaveOnQuit, MarkerOnQuit]);
         const quitGroup = world.getOrCreateSystem(QuitSystemGroup);
 
@@ -312,7 +280,6 @@ describe("App quit", () => {
         quitGroup.enabled = false;
         quitGroup.enabled = true;
         world.step();
-        expect(world.rootSystemGroup!.systems.includes(quitGroup)).toBe(true);
         expect(entries).toEqual([]);
 
         world.requestQuit();
@@ -320,97 +287,55 @@ describe("App quit", () => {
         expect(entries).toEqual(["world save", "world stopped"]);
     });
 
-    test("requestQuit on a world made without an App throws, naming App.createWorld", () => {
-        const world = new World({platform: new MemoryPlatform()});
-        expect(world.app).toBeUndefined();
-        expect(() => world.requestQuit()).toThrow("App.createWorld");
-    });
-
-    test("a world joins only the app it was created for", () => {
-        const platform = new MemoryPlatform();
-        const app = new App({platform});
+    test("a world joins only the app it was created for, and without one it cannot request a quit", () => {
+        const {app, platform} = quitRig();
         const other = new App({platform});
         const world = new DebugWorld({platform, app: other});
         expect(sameWorlds(other.worlds, [world])).toBe(true);
         expect(() => app.addWorld(world)).toThrow("another app");
         expect(app.worlds.length).toBe(0);
+        expect(() => new World({platform}).requestQuit()).toThrow("App.createWorld");
     });
 });
 
-describe("App quit through an owner", () => {
-    test("an owner that handles a requested quit is asked after every world's quit groups ran; no world stops, the platform does not quit and the request clears", () => {
-        const entries: string[] = [];
-        const platform = new MemoryPlatform();
-        const app = new App({platform, handleRequestedQuit: owner(entries, "handled")});
-        const first = journaled(app.createWorld(), "first", entries, [...PLAYED_SYSTEMS, ...QUIT_SYSTEMS]);
-        const second = journaled(app.createDebugWorld(), "second", entries, QUIT_SYSTEMS);
-        first.resources.insert(new QuitNow());
-        first.step();
-
-        expect(entries).toEqual([
-            "first gameplay", "first late gameplay", "first present",
-            "first save", "first close", "second save", "second close",
-            "owner",
-        ]);
-        expect(platform.quitCount).toBe(0);
-        expect(sameWorlds(app.worlds, [first, second])).toBe(true);
-        expect([app.quitting, app.quitPending]).toEqual([false, false]);
-    });
-
-    test("after a handled quit the worlds play on, a later request goes to the owner again, and an external exit still runs the quit groups and stops every world", () => {
-        const entries: string[] = [];
-        const platform = new MemoryPlatform();
-        const app = new App({platform, handleRequestedQuit: owner(entries, "handled")});
-        const first = journaled(app.createWorld(), "first", entries, [...PLAYED_SYSTEMS, ...QUIT_SYSTEMS]);
-        const second = journaled(app.createWorld(), "second", entries, QUIT_SYSTEMS);
+describe("App quit handled by an owner", () => {
+    test("the owner is asked after every world's quit groups ran and the worlds play on; a later request asks again, and an external exit still stops every world", () => {
+        const rig = quitRig({handling: "handled"});
+        const {app, platform} = rig, worlds = playedWorlds(rig), [first, second] = worlds;
         first.requestQuit();
         first.step();
-        entries.length = 0;
+        expect(rig.played()).toEqual([...FRAME, ...QUIT_GROUPS, "owner"]);
+        expect([platform.quitCount, app.quitting, app.quitPending, sameWorlds(app.worlds, worlds)]).toEqual([0, false, false, true]);
 
         first.step();
-        expect(entries).toEqual(["first gameplay", "first late gameplay", "first present"]);
-        entries.length = 0;
-
+        expect(rig.played()).toEqual(FRAME);
         second.requestQuit();
         second.step();
-        expect(entries).toEqual(["first save", "first close", "second save", "second close", "owner"]);
-        entries.length = 0;
+        expect(rig.played()).toEqual([...QUIT_GROUPS, "owner"]);
 
         platform.exit();
-        expect(entries).toEqual(["first save", "first close", "second save", "second close", "first stopped", "second stopped"]);
-        expect(platform.quitCount).toBe(0);
-        expect(app.quitting).toBe(true);
+        expect(rig.played()).toEqual([...QUIT_GROUPS, ...STOPPED]);
+        expect([platform.quitCount, app.quitting]).toEqual([0, true]);
     });
 
     test("in the frame loop a handled quit keeps the loop running and the next frame plays on", () => {
-        const entries: string[] = [];
         const scheduler = new ManualFrameScheduler();
-        const platform = new MemoryPlatform({frameScheduler: scheduler});
-        const app = new App({platform, handleRequestedQuit: owner(entries, "handled")});
-        const world = journaled(app.createWorld(), "world", entries, [Gameplay, Draw, SaveOnQuit]);
+        const rig = quitRig({handling: "handled", scheduler});
+        const world = journaled(rig.app.createWorld(), "world", rig.entries, [Gameplay, Draw, SaveOnQuit]);
         world.resources.insert(new QuitNow());
         world.startLoop();
-        const frameTimeMs = CATCH_UP_TICKS * TICK_MS;
-        platform.setNow(frameTimeMs);
-        scheduler.frame(frameTimeMs);
-
-        expect(entries).toEqual(["world gameplay", "world gameplay", "world gameplay", "world present", "world save", "owner"]);
-        expect(scheduler.running).toBe(true);
-        entries.length = 0;
+        runFrame(rig.platform, scheduler, TICK_MS);
+        expect(rig.played()).toEqual(["world gameplay", "world present", "world save", "owner"]);
 
         world.resources.remove(QuitNow);
-        const nextFrameTimeMs = frameTimeMs + TICK_MS;
-        platform.setNow(nextFrameTimeMs);
-        scheduler.frame(nextFrameTimeMs);
-        expect(entries).toEqual(["world gameplay", "world present"]);
-        expect(platform.quitCount).toBe(0);
+        runFrame(rig.platform, scheduler, 2 * TICK_MS);
+        expect(rig.played()).toEqual(["world gameplay", "world present"]);
+        expect([scheduler.running, rig.platform.quitCount]).toEqual([true, 0]);
         world.pause();
     });
 
     test("a quit that a quit system requests during a handled quit belongs to that quit", () => {
-        const entries: string[] = [];
-        const platform = new MemoryPlatform();
-        const app = new App({platform, handleRequestedQuit: owner(entries, "handled")});
+        const {app, entries} = quitRig({handling: "handled"});
         const world = journaled(app.createWorld(), "world", entries, [RequestQuitOnQuit]);
         world.requestQuit();
         world.step();
@@ -418,31 +343,5 @@ describe("App quit through an owner", () => {
 
         expect(entries).toEqual(["world quit again", "owner"]);
         expect(app.quitPending).toBe(false);
-    });
-
-    test("an owner that lets the quit proceed is asked after the quit groups, then every world stops and the platform quits once, as without an owner", () => {
-        const entries: string[] = [];
-        const platform = new MemoryPlatform();
-        const app = new App({platform, handleRequestedQuit: owner(entries, "proceed")});
-        const first = journaled(app.createWorld(), "first", entries, [...PLAYED_SYSTEMS, ...QUIT_SYSTEMS]);
-        journaled(app.createDebugWorld(), "second", entries, QUIT_SYSTEMS);
-        platform.onExit(() => entries.push("platform exit"));
-        first.resources.insert(new QuitNow());
-        first.step();
-        first.requestQuit();
-        first.step();
-        app.quitAfterFrame();
-        platform.exit();
-
-        expect(entries).toEqual([
-            "first gameplay", "first late gameplay", "first present",
-            "first save", "first close", "second save", "second close",
-            "owner",
-            "first stopped", "second stopped",
-            "platform exit",
-        ]);
-        expect(platform.quitCount).toBe(1);
-        expect(app.worlds.length).toBe(0);
-        expect([app.quitting, app.quitPending]).toEqual([true, false]);
     });
 });

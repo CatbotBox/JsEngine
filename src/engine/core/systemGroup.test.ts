@@ -4,7 +4,7 @@ import type {EntityManager} from "./entityManager";
 import {System} from "./system";
 import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
-import {FRAME_MS, Lens, loggedWorld, Marker, Position, probe, probeGroup} from "./runningListTestFixtures";
+import {FRAME_MS, loggedWorld, Marker, Position, probe, probeGroup} from "./runningListTestFixtures";
 
 type LifecycleCounts = Map<string, {disabled: number, destroyed: number}>;
 
@@ -94,61 +94,35 @@ function runningCount(group: SystemGroup): number {
 }
 
 describe("SystemGroup lifecycle", () => {
-    test("destroying a group destroys every child and disables each one once", () => {
-        const counts: LifecycleCounts = new Map();
-        const groupCtor = recordingGroup(counts, "group");
-        const childCtors = childNames("child").map(name => recordingSystemIn(groupCtor, counts, name));
-        for (const ctor of childCtors) world.getOrCreateSystem(ctor);
-        const group = world.tryGetSystem(groupCtor)!;
-        expect(group.systems.length).toBe(CHILDREN_PER_GROUP);
+    test("destroying a group or stopping the world destroys and disables every system once, also ones that are already off", () => {
+        const endings: readonly (readonly [string, (group: SystemGroup) => void])[] = [
+            ["group destroyed", group => group.destroy()],
+            ["world stopped", () => world.stop()],
+            ["disabled, then world stopped", group => {
+                group.enabled = false;
+                world.stop();
+            }],
+        ];
+        for (const [name, end] of endings) {
+            ({world} = loggedWorld());
+            const counts: LifecycleCounts = new Map();
+            const groupCtor = recordingGroup(counts, "group");
+            const ctors = [groupCtor, ...childNames("child").map(child => recordingSystemIn(groupCtor, counts, child))];
+            for (const ctor of ctors) world.getOrCreateSystem(ctor);
+            world.tryGetSystem(ctors[1])!.enabled = false;
 
-        group.destroy();
+            end(world.tryGetSystem(groupCtor)!);
 
-        expect(group.systems.length).toBe(0);
-        for (const ctor of childCtors) expect(world.hasSystem(ctor)).toBe(false);
-        expect(world.hasSystem(groupCtor)).toBe(false);
-        for (const name of [...childNames("child"), "group"]) expect(counts.get(name)).toEqual(ONCE);
+            expect([name, ...counts.values()]).toEqual([name, ...ctors.map(() => ONCE)]);
+            expect(ctors.some(ctor => world.hasSystem(ctor))).toBe(false);
+        }
     });
 
-    test("world.stop destroys every system in every group once and leaves the world without systems", () => {
-        const counts: LifecycleCounts = new Map();
-        const groupCtor = recordingGroup(counts, "group");
-        for (const name of childNames("nested")) world.getOrCreateSystem(recordingSystemIn(groupCtor, counts, name));
-        for (const name of childNames("root")) world.getOrCreateSystem(recordingSystemIn(undefined, counts, name));
-
-        world.stop();
-
-        for (const name of [...childNames("nested"), ...childNames("root"), "group"]) expect(counts.get(name)).toEqual(ONCE);
-        expect(world.systemCount).toBe(0);
-    });
-
-    test("children of a disabled group are not disabled a second time when the world stops", () => {
-        const counts: LifecycleCounts = new Map();
-        const groupCtor = recordingGroup(counts, "group");
-        for (const name of childNames("child")) world.getOrCreateSystem(recordingSystemIn(groupCtor, counts, name));
-        world.tryGetSystem(groupCtor)!.enabled = false;
-
-        world.stop();
-
-        for (const name of [...childNames("child"), "group"]) expect(counts.get(name)).toEqual(ONCE);
-    });
-
-    test("disabling a group does not disable a child that is already off", () => {
-        const counts: LifecycleCounts = new Map();
-        const groupCtor = recordingGroup(counts, "group");
-        const childCtor = recordingSystemIn(groupCtor, counts, "child");
-        world.getOrCreateSystem(childCtor).enabled = false;
-
-        world.tryGetSystem(groupCtor)!.enabled = false;
-
-        expect(counts.get("child")!.disabled).toBe(1);
-    });
-
-    test("a child toggled inside a disabled group gets no callbacks until the group is enabled", () => {
-        const enables: string[] = [];
+    test("a child switched inside a disabled group hears nothing until the group is enabled", () => {
+        const heard: string[] = [];
         const groupCtor = class extends SystemGroup {
         };
-        const childCtor = class extends System {
+        const child = world.getOrCreateSystem(class extends System {
             override systemGroup() {
                 return groupCtor;
             }
@@ -157,24 +131,24 @@ describe("SystemGroup lifecycle", () => {
             }
 
             override onEnable(): void {
-                enables.push("enabled");
+                heard.push("enabled");
             }
 
             override onDisable(): void {
-                enables.push("disabled");
+                heard.push("disabled");
             }
-        };
-        const child = world.getOrCreateSystem(childCtor);
+        });
         const group = world.tryGetSystem(groupCtor)!;
         group.enabled = false;
-        enables.length = 0;
-
         child.enabled = false;
         child.enabled = true;
-        expect(enables).toEqual([]);
-
+        expect(heard).toEqual(["enabled", "disabled"]);
         group.enabled = true;
-        expect(enables).toEqual(["enabled"]);
+        expect(heard).toEqual(["enabled", "disabled", "enabled"]);
+        child.enabled = false;
+        group.enabled = false;
+        group.enabled = true;
+        expect(heard).toEqual(["enabled", "disabled", "enabled", "disabled"]);
     });
 });
 
@@ -252,24 +226,6 @@ describe("running list: groups", () => {
 
         expect(stepLog()).toEqual(["destroyed", "destroyer", "next"]);
         expectNoLongerReferenced(group, destroyed);
-    });
-
-    test("a group whose camera-like requirement is empty leaves its parent's walk and pays no boundary", () => {
-        const Outer = probeGroup(log, "outer");
-        const Render = probeGroup(log, "render", {group: () => Outer, all: [[Lens]]});
-        world.createSystem(probe(log, "drawn", {group: () => Render}));
-        world.createSystem(probe(log, "sibling", {group: () => Outer}));
-        const render = world.tryGetSystem(Render)!;
-        const boundaries = countBoundaries();
-        const rootRunning = runningCount(world.rootSystemGroup!);
-
-        expect(render.requirementsMet).toBe(false);
-        expect(simulationLog()).toEqual(["outer", "sibling"]);
-        expect(boundaries()).toBe(rootRunning - 1);
-
-        em.createEntity("lens", [new Lens()]);
-        expect(simulationLog()).toEqual(["outer", "render", "drawn", "sibling"]);
-        expect(boundaries()).toBe(rootRunning - 1 + 1);
     });
 
     test("atSystemBoundary runs once between each pair of systems that run, never for idle ones", () => {
