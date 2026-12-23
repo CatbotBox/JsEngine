@@ -25,8 +25,10 @@ import {NO_SPLASH} from "../../engine/project/projectSplash";
 import type {StartProject} from "../../engine/project/startGameTypes";
 import type {ProjectFilesChannel} from "../project/projectFileSource";
 import {preloadProjectAssets, SetupStatusAssetFiles} from "./projectAssetPreloading";
+import {reportUncaughtErrors} from "./uncaughtErrors";
+import type {UncaughtErrorScope} from "./uncaughtErrors";
 
-type ProjectEditorWorkerScope = WorldWorkerScope & EditorServiceScope & ProjectFilesChannel & SceneViewScope & NetworkSessionScope & GameViewScope;
+type ProjectEditorWorkerScope = WorldWorkerScope & EditorServiceScope & ProjectFilesChannel & SceneViewScope & NetworkSessionScope & GameViewScope & UncaughtErrorScope;
 type SystemList = readonly SystemCtor<System>[];
 
 export interface ProjectSystemLists {
@@ -91,6 +93,7 @@ async function startProjectWorld(
         ...(networkClient === undefined ? {networkServer: new EditorNetworkServer(world, network.server)} : {}),
     });
     editorService = service;
+    reportUncaughtErrors(scope, () => world.platform.now());
     const backend = activeRenderBackend(world);
     if (backend === undefined) return;
     sceneView.attach({
