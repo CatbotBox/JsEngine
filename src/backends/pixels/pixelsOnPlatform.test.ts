@@ -174,7 +174,7 @@ describe("PixelRenderSystemGroup frames", () => {
     });
 
     test("nothing renders without a game camera until an override names one, which may be disabled, wins over several game cameras and is sized by the presenter", () => {
-        const presenter = presenterOf(640, 384), {camera, disabledCamera, group, update, resources, passWalks, screenSizeOf} = rendering(presenter), walks = passWalks();
+        const presenter = presenterOf(640, 384), {camera, disabledCamera, update, resources, passWalks, screenSizeOf} = rendering(presenter), walks = passWalks();
         const override = disabledCamera();
         update();
         expect([presenter.frames.length, walks.length]).toEqual([0, 0]);
@@ -184,7 +184,7 @@ describe("PixelRenderSystemGroup frames", () => {
         update();
         expect([presenter.frames.length, walks, screenSizeOf(override)]).toEqual([1, [[override, 640]], [80, 24]]);
         resources.remove(RenderCameraOverride);
-        group.update();
+        update();
         expect([walks.length, showsOnlyACameraError(presenter)]).toEqual([1, true]);
     });
 
