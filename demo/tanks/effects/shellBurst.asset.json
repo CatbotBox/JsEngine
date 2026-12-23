@@ -1,0 +1,206 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ParticleEffect",
+  "fields": {
+    "seed": 7,
+    "maxPerLayer": 1000,
+    "layers": [
+      {
+        "image": {
+          "rows": [
+            "#"
+          ],
+          "palette": [
+            {
+              "char": "#",
+              "rgb": "#ffffff"
+            }
+          ]
+        },
+        "frames": null,
+        "mesh": null,
+        "burst": 6,
+        "perSecond": 0,
+        "lifetimeMs": {
+          "min": 150,
+          "max": 260
+        },
+        "offsetUnits": [
+          0,
+          0,
+          -3
+        ],
+        "start": {
+          "boxUnits": [
+            0,
+            0,
+            0
+          ],
+          "aim": "Fan",
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "spreadRad": 3.141592653589793,
+          "evenly": false,
+          "radiusUnits": {
+            "min": 0,
+            "max": 0
+          },
+          "speedUnitsPerSecond": {
+            "min": 6,
+            "max": 16
+          },
+          "minDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ],
+          "maxDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ]
+        },
+        "forces": null,
+        "turn": null,
+        "scale": {
+          "min": 1,
+          "max": 1
+        },
+        "scaleOverLife": null,
+        "opacity": 1,
+        "opacityOverLife": {
+          "path": "effects/fade.curve.json"
+        },
+        "colors": [
+          "#ffffff",
+          "#ffd060"
+        ],
+        "endColor": {
+          "color": "#ff5010",
+          "fraction": 1
+        },
+        "reports": false
+      },
+      {
+        "image": null,
+        "frames": null,
+        "mesh": null,
+        "burst": 1,
+        "perSecond": 0,
+        "lifetimeMs": {
+          "min": 160,
+          "max": 160
+        },
+        "offsetUnits": [
+          0,
+          0,
+          3.5
+        ],
+        "start": null,
+        "forces": null,
+        "turn": null,
+        "scale": {
+          "min": 1,
+          "max": 1
+        },
+        "scaleOverLife": null,
+        "opacity": 1,
+        "opacityOverLife": {
+          "path": "effects/fade.curve.json"
+        },
+        "colors": [
+          "#ffa040"
+        ],
+        "endColor": {
+          "color": "#ff6010",
+          "fraction": 1
+        },
+        "reports": false
+      },
+      {
+        "image": {
+          "rows": [
+            ".#.",
+            "###",
+            ".#."
+          ],
+          "palette": [
+            {
+              "char": "#",
+              "rgb": "#ffffff"
+            }
+          ]
+        },
+        "frames": null,
+        "mesh": null,
+        "burst": 1,
+        "perSecond": 0,
+        "lifetimeMs": {
+          "min": 280,
+          "max": 420
+        },
+        "offsetUnits": [
+          0,
+          0,
+          -2.5
+        ],
+        "start": {
+          "boxUnits": [
+            0,
+            0,
+            0
+          ],
+          "aim": "Fan",
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "spreadRad": 3.141592653589793,
+          "evenly": false,
+          "radiusUnits": {
+            "min": 0,
+            "max": 0
+          },
+          "speedUnitsPerSecond": {
+            "min": 0.5,
+            "max": 2
+          },
+          "minDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ],
+          "maxDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ]
+        },
+        "forces": null,
+        "turn": null,
+        "scale": {
+          "min": 1,
+          "max": 1
+        },
+        "scaleOverLife": null,
+        "opacity": 0.55,
+        "opacityOverLife": {
+          "path": "effects/fade.curve.json"
+        },
+        "colors": [
+          "#8a8580"
+        ],
+        "endColor": {
+          "color": "#4a4642",
+          "fraction": 1
+        },
+        "reports": false
+      }
+    ]
+  }
+}

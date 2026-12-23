@@ -1,14 +1,14 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
+import type {SpriteAnimation} from "@jsengine/engine/animation";
+import {ParticleEffect} from "@jsengine/engine/particles";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
-import type {TankModel} from "../../generated/config";
-import {DIRECTIONS} from "../directions";
+import type {EffectLook, TankModel, TanksEffect} from "../../generated/config";
 import {arenaDrawing} from "./arenaArt";
 import type {ArenaPlan} from "./arenaArt";
 import {ArtScale} from "./artScale";
-import {DECAL_VARIANTS, drawnScorch, drawnShellTrail, drawnSplinterPile, drawnTreadMark, drawnWallMark} from "./decalArt";
-import {drawnEffect, drawnSpawnRing, effectSheetOf} from "./effectArt";
-import type {EffectLook} from "./effectArt";
+import {DECAL_VARIANTS, drawnScorch, drawnSplinterPile, drawnTreadMark, drawnWallMark} from "./decalArt";
+import {drawnEffect, EFFECT_LOOKS, finerLayer} from "./effectArt";
 import {drawnLogo, drawnPlate} from "./plateArt";
 import type {PlateStyle} from "./plateArt";
 import {drawnPopup} from "./popupArt";
@@ -22,7 +22,6 @@ const NO_FLASH = 0;
 const WOBBLE_UNITS = 0.3;
 const SINGLE_IMAGE = 0;
 const ARENA_STEPS_PER_FRAME = 2;
-const RING_STEPS_PER_UNIT = 3;
 
 type Drawer = () => SpriteImage | undefined;
 
@@ -30,6 +29,8 @@ export class TanksArt extends Resource {
     private readonly _tanks: TankImageSet[] = [];
     private readonly _images = new Map<string, (SpriteImage | undefined)[]>();
     private readonly _arenas = new Map<string, SpriteImage>();
+    private readonly _effectFrames = new Map<EffectLook, SpriteAnimation>();
+    private readonly _effects = new Map<TanksEffect, ParticleEffect>();
     private _drawingArena: Generator<void, SpriteImage> | undefined;
     private _drawingKey = "";
     private _pixelsPerUnit = 0;
@@ -46,6 +47,8 @@ export class TanksArt extends Resource {
         this._tanks.length = 0;
         this._images.clear();
         this._arenas.clear();
+        this._effectFrames.clear();
+        this._effects.clear();
         this._drawingArena = undefined;
     }
 
@@ -57,7 +60,9 @@ export class TanksArt extends Resource {
     }
 
     public warm(): void {
-        this._tanks.find(set => !set.isWarm)?.warmNext();
+        const undrawn = EFFECT_LOOKS.find(look => !this._effectFrames.has(look));
+        if (undrawn !== undefined) this.effectFrames(undrawn);
+        else this._tanks.find(set => !set.isWarm)?.warmNext();
     }
 
     public arena(plan: ArenaPlan): SpriteImage | undefined {
@@ -90,16 +95,13 @@ export class TanksArt extends Resource {
         return this.cached("pickup", kind * PICKUP_FRAMES + frame, () => drawnPickup(kind, tint, frame, this._pixelsPerUnit))!;
     }
 
-    public effect(look: EffectLook, variant: number, progress: number, direction: number): SpriteImage | undefined {
-        const sheet = effectSheetOf(look);
-        if (sheet === undefined) return undefined;
-        const frame = Math.min(sheet.frames - 1, Math.floor(progress * sheet.frames)), kind = variant % sheet.variants, facing = sheet.turns ? direction : 0;
-        return this.cached(look, (frame * sheet.variants + kind) * DIRECTIONS + facing, () => drawnEffect(look, kind, frame, facing, this._pixelsPerUnit));
-    }
-
-    public spawnRing(radiusUnits: number): SpriteImage {
-        const step = Math.round(radiusUnits * RING_STEPS_PER_UNIT);
-        return this.cached("spawnRing", step, () => drawnSpawnRing(step / RING_STEPS_PER_UNIT, this._pixelsPerUnit))!;
+    public effect(coarse: TanksEffect): ParticleEffect | undefined {
+        const {effect, looks} = coarse;
+        let fine = this._effects.get(coarse);
+        if (fine !== undefined || effect === undefined) return fine;
+        fine = Object.assign(new ParticleEffect(), effect, {layers: effect.layers.map((layer, index) => finerLayer(layer, looks[index], this.effectFrames(looks[index])))});
+        this._effects.set(coarse, fine);
+        return fine;
     }
 
     public popup(text: string): SpriteImage | undefined {
@@ -108,10 +110,6 @@ export class TanksArt extends Resource {
 
     public treadMark(direction: number): SpriteImage {
         return this.cached("treadMark", direction, () => drawnTreadMark(direction, this._pixelsPerUnit))!;
-    }
-
-    public shellTrail(direction: number): SpriteImage {
-        return this.cached("shellTrail", direction, () => drawnShellTrail(direction, this._pixelsPerUnit))!;
     }
 
     public scorch(variant: number): SpriteImage {
@@ -132,6 +130,12 @@ export class TanksArt extends Resource {
 
     public logo(lines: readonly string[], rgb: number): SpriteImage {
         return this.cached(`logo ${rgb}`, SINGLE_IMAGE, () => drawnLogo(lines, rgb, this._uiPixelsPerUnit))!;
+    }
+
+    private effectFrames(look: EffectLook): SpriteAnimation {
+        let frames = this._effectFrames.get(look);
+        if (frames === undefined) this._effectFrames.set(look, frames = drawnEffect(look, this._pixelsPerUnit));
+        return frames;
     }
 
     private cached(kind: string, index: number, draw: Drawer): SpriteImage | undefined {
