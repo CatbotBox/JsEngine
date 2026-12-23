@@ -3,13 +3,13 @@ import {createSystems, NULL_ENTITY, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input, Key, NO_MODIFIERS} from "@jsengine/engine/input";
 import type {InputEvent} from "@jsengine/engine/input";
-import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {
     builtInUiPickerTheme, filteredPickerItems, UI_BUTTON_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS,
     UiDock, UiOffset, UiPicker, UiPickerState, UiSize,
 } from "@jsengine/engine/ui";
 import {CommandRegistry} from "../../model/commandRegistry";
 import {editorAppDockLayout} from "./appDockLayout";
+import {addScreen} from "./appUiTestWorld";
 import {EditorAppDock} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppMenuBarSystem} from "./menuBar";
@@ -83,8 +83,7 @@ describe("EditorAppCommandPaletteSystem (Help > Command Palette in the app)", ()
         world = new World({platform: new MemoryPlatform()});
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS,
             EditorAppMenuBarSystem, EditorAppCommandPaletteSystem]);
-        const camera = world.entityManager.createEntity("camera", [new Camera()]);
-        Object.assign(world.entityManager.getComponent<ScreenSize>(camera, ScreenSize)!, {x: SCREEN_WIDTH, y: SCREEN_HEIGHT});
+        addScreen(world, SCREEN_WIDTH, SCREEN_HEIGHT);
         project = world.resources.getOrCreate(EditorAppProject);
         world.entityManager.createEntity("dock", [Object.assign(new UiDock(), {layout: editorAppDockLayout()}), new EditorAppDock()]);
         palette = world.entityManager.createEntity("commandPalette", [

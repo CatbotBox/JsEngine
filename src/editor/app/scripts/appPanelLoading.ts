@@ -1,9 +1,9 @@
 import type {Entity, World} from "@jsengine/engine/core";
-import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {ComponentSchemaRegistry, deserializeInto, parseSceneDocument, platformSceneAssetLoader, PrefabAsset, prefabSpawnerOf, registerEngineComponentSchemas, registerSchemaEntries} from "@jsengine/engine/scene";
 import type {SchemaEntry} from "@jsengine/engine/scene";
 import {UiList} from "@jsengine/engine/ui";
 import {appPanelDocument} from "./appPanelDocument";
+import {addScreen} from "./appUiTestWorld";
 import {LOOK_ONLY_SCHEMA, LOOK_ROLE_SCHEMA, LOOK_SPACING_SCHEMA} from "./lookComponents";
 
 export interface AppPanelList {
@@ -23,10 +23,7 @@ export interface AppPanelLoad {
 const UNNAMED = "";
 
 export function appPanelRegistry(world: World, load: Omit<AppPanelLoad, "panelName" | "list">): ComponentSchemaRegistry {
-    const entityManager = world.entityManager;
-    const screenSize = entityManager.getComponent<ScreenSize>(entityManager.createEntity("camera", [new Camera()]), ScreenSize)!;
-    screenSize.x = load.screenWidth;
-    screenSize.y = load.screenHeight;
+    addScreen(world, load.screenWidth, load.screenHeight);
     const registry = new ComponentSchemaRegistry();
     registerEngineComponentSchemas(registry);
     registerSchemaEntries(registry, [...load.schemas, LOOK_ROLE_SCHEMA, LOOK_ONLY_SCHEMA, LOOK_SPACING_SCHEMA]);
