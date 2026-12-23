@@ -267,10 +267,6 @@ export class ShopTitle extends Component {
     public record: Entity = NULL_ENTITY;
 }
 
-export class ShopPauseMenu extends Component {
-    public static readonly category = SHOP_CATEGORY;
-}
-
 export class ShopStepArrow extends Component {
     public static readonly category = SHOP_CATEGORY;
 
