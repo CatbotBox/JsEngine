@@ -69,7 +69,7 @@ const FIELD = "field";
 const BESIDE_BUTTONS = [SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1] as const;
 
 const MENU_KEYS = inputMapOf({
-    navigateUp: {keys: [Key.Up]}, navigateDown: {keys: [Key.Down], gamepadAxes: [{axis: GamepadAxis.LeftY, direction: GamepadAxisDirection.Positive, threshold: STICK_THRESHOLD}]},
+    navigateUp: {keys: [Key.Up]}, navigateDown: {keys: [Key.Down, Key.S], gamepadAxes: [{axis: GamepadAxis.LeftY, direction: GamepadAxisDirection.Positive, threshold: STICK_THRESHOLD}]},
     navigateLeft: {keys: [Key.Left]}, navigateRight: {keys: [Key.Right]}, menuConfirm: {keys: [Key.C]}, menuBack: {keys: [Key.Escape]}, pause: {keys: [Key.Down, Key.P]},
 });
 
@@ -133,11 +133,11 @@ describe("GameMenu", () => {
         expect(pressed(game, Key.Left)).toEqual([undefined, TestAction.Play, []]);
     });
 
-    test("a held direction walks on with a move each, opposite ones cancel out, and back is heard between the repeats", () => {
+    test("a held direction walks on with a move each, a press comes before a repeat, and back is heard between the repeats", () => {
         const {world, system, cues} = openTitle(), {title, dialog} = system, repeat = keyDown(Key.Down, REPEATED);
         const walked = [keyDown(Key.Down), repeat, repeat].map(event => [focusedAfter(world, title, event), cues.take()]);
         expect(walked).toEqual([[TestAction.Settings, [MenuCue.Move]], [TestAction.Quit, [MenuCue.Move]], [TestAction.Play, [MenuCue.Move]]]);
-        expect([focusedAfter(world, title, repeat, ...tapKey(Key.Up)), cues.take()]).toEqual([TestAction.Play, []]);
+        expect([focusedAfter(world, title, repeat, ...tapKey(Key.Up)), cues.take()]).toEqual([TestAction.Quit, [MenuCue.Move]]);
         dialog.openOver(menuPrefab("dialog", PANEL));
         settle(world);
         stepWith(world, [keyUp(Key.Down), keyDown(Key.Down)]);
@@ -145,12 +145,12 @@ describe("GameMenu", () => {
         expect(system.chosen).toBe(TestAction.Quit);
     });
 
-    test("a direction held while a menu opens or comes back does nothing until it is pressed again", () => {
+    test("a direction held while a menu opens or comes back does nothing until it is let go and pressed again, whichever key it has", () => {
         const {world, system} = openTitle(), {title, dialog} = system, press = keyDown(Key.Down), repeat = keyDown(Key.Down, REPEATED), release = keyUp(Key.Down);
         expect(focusedAfter(world, title, press)).toBe(TestAction.Settings);
         dialog.openOver(menuPrefab("dialog", PANEL));
         settle(world);
-        expect([[repeat], [release, press], [repeat]].map(events => focusedAfter(world, dialog, ...events))).toEqual([TestAction.Play, TestAction.Settings, TestAction.Quit]);
+        expect([[repeat], tapKey(Key.S), [release, press], [repeat]].map(events => focusedAfter(world, dialog, ...events))).toEqual([TestAction.Play, TestAction.Play, TestAction.Settings, TestAction.Quit]);
         dialog.close();
         settle(world);
         expect([[repeat], [release, press], [repeat]].map(events => focusedAfter(world, title, ...events))).toEqual([TestAction.Settings, TestAction.Quit, TestAction.Play]);

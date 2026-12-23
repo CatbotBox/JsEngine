@@ -23,9 +23,9 @@ import {UiModal} from "../popup/uiModal";
 import {closeUiModal} from "../popup/uiModalClose";
 import {UiTextField} from "../textField/uiTextField";
 import {isWithinEntity, popupContaining} from "../popup/uiPopupScope";
+import {HeldDirections} from "./heldDirections";
 import type {MenuButtonComponent} from "./menuButtonComponent";
 import {cueMenu, MenuCue} from "./menuCues";
-import {MenuDirections} from "./menuDirections";
 import {isUiDisabled, isUiHovered, MenuPointer, pressesDisabledNode, tabMovedFocus} from "./menuPointer";
 
 export const MENU_ACTION_NAMES = {
@@ -79,7 +79,7 @@ function isShownWithin(world: World, entity: Entity, root: Entity): boolean {
 
 export class GameMenu<Button extends MenuButtonComponent> {
     private readonly _pointer = new MenuPointer();
-    private readonly _directions = new MenuDirections();
+    private readonly _held = new HeldDirections();
     private readonly _buttons: Entity[] = [];
     private _actions: ResolvedInputActions<typeof MENU_ACTION_NAMES> | undefined;
     private _root: Entity = NULL_ENTITY;
@@ -184,8 +184,9 @@ export class GameMenu<Button extends MenuButtonComponent> {
         if (!this.gatherButtons() || this.waitsForPopup()) return undefined;
         this.placeFocus(this._buttons);
         this.showFocus();
-        const step = this.stepOf(input), turns = this.pressesDirection(input), confirms = input.actionPressed(this.actions().confirm);
-        if (back !== undefined && !turns && !confirms && this.pressesBack(input)) return this.goBack(back);
+        const pressed = this.stepOf(direction => this.isPressed(input, direction)), step = this.isBelowModal() ? NO_STEP : this.heldStepOf(input, pressed);
+        const confirms = input.actionPressed(this.actions().confirm);
+        if (back !== undefined && pressed === NO_STEP && !confirms && this.pressesBack(input)) return this.goBack(back);
         this._chosen = this.clickedButton();
         if (this._chosen === NULL_ENTITY && confirms && this.focusedButton() !== undefined) this._chosen = this.uiFocus().focused;
         const chosen = this._chosen === NULL_ENTITY ? undefined : this.enabledButtonOf(this._chosen);
@@ -252,7 +253,7 @@ export class GameMenu<Button extends MenuButtonComponent> {
         this._returnFocus = NULL_ENTITY;
         this._focusWanted = undefined;
         this._buttons.length = 0;
-        this._directions.forgetPresses();
+        this._held.forgetPresses();
     }
 
     private isModal(): boolean {
@@ -321,23 +322,22 @@ export class GameMenu<Button extends MenuButtonComponent> {
         return click?.target ?? NULL_ENTITY;
     }
 
-    private stepOf(input: Input): number {
-        if (this._axis === MenuAxis.None || this.isBelowModal()) return NO_STEP;
-        this._directions.follow(this._world, !input.keyboardClaimed || this.isModal());
-        const {up, down, left, right} = this.actions(), stepsOf = (action: InputAction): number => this._directions.stepsOf(this._world, action);
-        if (this._axis === MenuAxis.Vertical) return stepsOf(down) - stepsOf(up);
-        return Math.max(stepsOf(down), stepsOf(right)) - Math.max(stepsOf(up), stepsOf(left));
+    private stepOf(goes: (direction: InputAction) => boolean): number {
+        if (this._axis === MenuAxis.None) return NO_STEP;
+        const {up, down, left, right} = this.actions(), sideways = this._axis === MenuAxis.Both;
+        if (goes(down) || (sideways && goes(right))) return MenuStep.Next;
+        return goes(up) || (sideways && goes(left)) ? MenuStep.Previous : NO_STEP;
+    }
+
+    private heldStepOf(input: Input, pressed: number): number {
+        const {up, down, left, right} = this.actions(), hearsKeys = !input.keyboardClaimed || this.isModal();
+        this._held.follow(this._world, [up, down, left, right], direction => this.isPressed(input, direction));
+        return pressed === NO_STEP ? this.stepOf(direction => this._held.repeats(this._world, direction, hearsKeys)) : pressed;
     }
 
     private isBelowModal(): boolean {
         const modal = this.uiFocus().trap;
         return modal !== NULL_ENTITY && !isWithinEntity(this._world, this._root, modal);
-    }
-
-    private pressesDirection(input: Input): boolean {
-        if (this._axis === MenuAxis.None) return false;
-        const {up, down, left, right} = this.actions(), directions = this._axis === MenuAxis.Both ? [up, down, left, right] : [up, down];
-        return directions.some(direction => this.isPressed(input, direction));
     }
 
     private isPressed(input: Input, action: InputAction): boolean {
@@ -359,7 +359,7 @@ export class GameMenu<Button extends MenuButtonComponent> {
         });
         if (enabled.length === 0) return false;
         const current = enabled.indexOf(this.uiFocus().focused);
-        if (current === NOT_FOUND) return this.takesFocus(enabled[step > NO_STEP ? FIRST : enabled.length - 1]);
+        if (current === NOT_FOUND) return this.takesFocus(enabled[step === MenuStep.Next ? FIRST : enabled.length - 1]);
         return this.takesFocus(enabled[wrappedIndex(current + step, enabled.length)]);
     }
 
