@@ -85,6 +85,7 @@ export class HierarchyTestWorld {
         session.editorSession = editorSessionOf({client: this.editorWorld.client, events: this.project.workspaceHost.events}, {files: FILES, project: PROJECT});
         this.project.session = session;
         this.project.worldChanged("started");
+        await this.project.workspaceHost.whenSettled();
         await this.settle();
     }
 

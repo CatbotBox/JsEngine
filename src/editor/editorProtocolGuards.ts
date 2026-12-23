@@ -153,7 +153,6 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "getSystem":
             return isString(value.name);
         case "getEntity":
-        case "getEntityLinks":
         case "destroyEntity":
         case "getPrefabOverrides":
         case "getEntitySystems":
@@ -179,8 +178,8 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
             return isEntityHandle(value.entity) && isNullableEntityHandle(value.parent) && isAbsentOr(value.siblingIndex, isWholeNumber) && isAbsentOr(value.scene, isSceneRef);
         case "renumberSubtree":
             return isEntityHandle(value.entity) && isAssignedRecordIdList(value.recordIds);
-        case "duplicateEntities":
         case "serializeEntities":
+        case "getEntityLinks":
         case "setSelection":
         case "startTweenPreview":
             return isEntityList(value.entities);

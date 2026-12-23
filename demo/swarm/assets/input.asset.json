@@ -20,7 +20,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "moveDown",
@@ -38,7 +39,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "moveLeft",
@@ -56,7 +58,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "moveRight",
@@ -74,7 +77,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "fireUp",
@@ -90,7 +94,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "fireDown",
@@ -106,7 +111,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "fireLeft",
@@ -122,7 +128,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "fireRight",
@@ -138,7 +145,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "fireAtPointer",
@@ -148,7 +156,8 @@
           "Left"
         ],
         "gamepadButtons": [],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "bomb",
@@ -160,7 +169,8 @@
         "gamepadButtons": [
           "South"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "start",
@@ -204,7 +214,8 @@
         ],
         "buttons": [],
         "gamepadButtons": [],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "toggleHud",
@@ -216,7 +227,8 @@
         "gamepadButtons": [
           "Select"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "openSettings",
@@ -228,7 +240,8 @@
         "gamepadButtons": [
           "North"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "cycleHighScores",
@@ -240,7 +253,8 @@
         "gamepadButtons": [
           "Select"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "closeSettings",
@@ -252,7 +266,8 @@
         "gamepadButtons": [
           "East"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "chooseFirstAugment",
@@ -264,7 +279,8 @@
         "gamepadButtons": [
           "West"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "chooseSecondAugment",
@@ -276,7 +292,8 @@
         "gamepadButtons": [
           "North"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "chooseThirdAugment",
@@ -288,7 +305,8 @@
         "gamepadButtons": [
           "East"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "pause",
@@ -300,7 +318,8 @@
         "gamepadButtons": [
           "Start"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "reroll",
@@ -313,7 +332,8 @@
         "gamepadButtons": [
           "LeftBumper"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "skipAugment",
@@ -326,7 +346,8 @@
         "gamepadButtons": [
           "RightBumper"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "navigateUp",
@@ -345,7 +366,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "navigateDown",
@@ -364,7 +386,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "navigateLeft",
@@ -383,7 +406,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "navigateRight",
@@ -402,7 +426,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "menuConfirm",
@@ -423,7 +448,8 @@
         "gamepadButtons": [
           "East"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "openCoop",
@@ -435,7 +461,8 @@
         "gamepadButtons": [
           "West"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "hostCoop",
@@ -445,7 +472,8 @@
         "gamepadButtons": [
           "North"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "addressCharacterNext",
@@ -455,7 +483,8 @@
         "gamepadButtons": [
           "DPadUp"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "addressCharacterPrevious",
@@ -465,7 +494,8 @@
         "gamepadButtons": [
           "DPadDown"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "addressCharacterAdd",
@@ -475,7 +505,8 @@
         "gamepadButtons": [
           "DPadRight"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "addressCharacterRemove",
@@ -486,7 +517,8 @@
           "DPadLeft",
           "West"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "recentAddressPrevious",
@@ -496,7 +528,8 @@
         "gamepadButtons": [
           "LeftBumper"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "recentAddressNext",
@@ -506,7 +539,8 @@
         "gamepadButtons": [
           "RightBumper"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       }
     ]
   }

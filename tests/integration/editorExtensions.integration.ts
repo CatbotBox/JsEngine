@@ -15,7 +15,7 @@ import {World} from "../../src/engine/core";
 import type {Component, Entity} from "../../src/engine/core";
 import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
 import {UiText} from "../../src/engine/ui";
-import {expect, finishTest, log, TestEnd} from "../support/integrationReport";
+import {expect, finishTest, skipFile, TestEnd} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -127,11 +127,11 @@ async function expectBundleDrawsWithTheEditorsEngine(source: string, label: stri
 
 async function main(): Promise<void> {
     if (process.argv.includes(DIST_FLAG)) {
-        log("editor extensions check: skipped, a built site holds no project bundles");
+        skipFile("a built site holds no project bundles");
         return;
     }
     if (process.versions.bun === undefined) {
-        log("editor extensions check: skipped, building project bundles needs bun");
+        skipFile("building project bundles needs bun");
         return;
     }
     mkdirSync(FIXTURE_PARENT, {recursive: true});

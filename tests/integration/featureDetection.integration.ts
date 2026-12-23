@@ -6,7 +6,7 @@ import {runCli} from "../../src/toolchain/cli";
 import {EXIT_FAILURE, EXIT_SUCCESS} from "../../src/toolchain/cliArguments";
 import type {CommandResult} from "../../src/toolchain/commands/command";
 import {GENERATED_GAME_FILE, GENERATED_SYSTEMS_FILE, TERMINAL_MAIN_FILE} from "../../src/toolchain/projectLayout";
-import {expect, finishTest, log, TestEnd} from "../support/integrationReport";
+import {expect, finishTest, skipFile, TestEnd} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const FIXTURE_PARENT = join(ROOT, "dist");
@@ -70,7 +70,7 @@ async function checkTerminalBuilds(folder: string): Promise<void> {
 
 async function main(): Promise<void> {
     if (typeof Bun === "undefined") {
-        log("skipped: the feature check bundles with Bun.build, so it runs under bun only");
+        skipFile("the feature check bundles with Bun.build, so it runs under bun only");
         return;
     }
     mkdirSync(FIXTURE_PARENT, {recursive: true});

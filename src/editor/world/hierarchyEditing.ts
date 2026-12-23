@@ -8,8 +8,7 @@ import {LocalScale} from "../../engine/translation/localScale";
 import {LocalToWorld} from "../../engine/translation/localToWorld";
 import {nearlyEqual} from "../../engine/translation/nearlyEqualTransforms";
 import {ReadonlyVec3, ReadonlyVec4, Vec, Vec16, Vec3, Vec4} from "../../engine/math/types/vec";
-import {instantiateDocument, serializeEntities, setSceneRootOrder, untrackedComponentOf} from "../../engine/scene";
-import type {ComponentSchemaRegistry, SceneAssetLoader} from "../../engine/scene";
+import {setSceneRootOrder, untrackedComponentOf} from "../../engine/scene";
 import {isSceneEntityHandle, parentOf, requireSceneEntity, sceneRoots, siblingIndexOf} from "./entityInspection";
 
 const IDENTITY_ROTATION: ReadonlyVec4 = Vec.alloc4(0, 0, 0, 1);
@@ -108,35 +107,4 @@ export function setParent(world: World, entity: Entity, parent: Entity | null, s
         setEngineParent(entityManager, entity, parent, siblingIndex);
     }
     setLocalsFromMatrix(world, entity, local);
-}
-
-function topmostOf(world: World, entities: readonly Entity[]): Entity[] {
-    const listed = new Set(entities);
-    const topmost: Entity[] = [];
-    for (const entity of entities) {
-        if (topmost.includes(entity)) continue;
-        let ancestor = parentOf(world, entity);
-        let nested = false;
-        const visited = new Set<Entity>([entity]);
-        while (ancestor !== undefined && !visited.has(ancestor)) {
-            if (listed.has(ancestor)) {
-                nested = true;
-                break;
-            }
-            visited.add(ancestor);
-            ancestor = parentOf(world, ancestor);
-        }
-        if (!nested) topmost.push(entity);
-    }
-    return topmost;
-}
-
-export function duplicateEntities(world: World, registry: ComponentSchemaRegistry, assets: SceneAssetLoader, entities: readonly Entity[]): Entity[] {
-    for (const entity of entities) requireSceneEntity(world, entity);
-    return topmostOf(world, entities).map(original => {
-        const document = serializeEntities(world, registry, [original]).document;
-        const parent = parentOf(world, original) ?? null;
-        const created = instantiateDocument(world, registry, document, {assets, parent, siblingIndex: siblingIndexOf(world, original) + 1});
-        return created.roots[0];
-    });
 }

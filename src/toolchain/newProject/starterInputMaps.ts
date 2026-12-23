@@ -27,7 +27,7 @@ const MOVEMENT_ACTIONS: readonly StarterAction[] = [
 
 function actionFields(action: StarterAction): SceneJsonObject {
     const axes = action.stick === undefined ? [] : [{...action.stick, threshold: DEFAULT_GAMEPAD_AXIS_THRESHOLD}];
-    return {name: action.name, keys: [...action.keys], chords: [...action.chords ?? []], buttons: [], gamepadButtons: [...action.gamepadButtons ?? []], gamepadAxes: axes};
+    return {name: action.name, keys: [...action.keys], chords: [...action.chords ?? []], buttons: [], gamepadButtons: [...action.gamepadButtons ?? []], gamepadAxes: axes, taps: false};
 }
 
 function inputMapText(actions: readonly StarterAction[]): string {

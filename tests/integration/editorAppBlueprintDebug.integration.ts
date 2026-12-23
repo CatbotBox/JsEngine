@@ -14,7 +14,7 @@ import {HALF} from "../../src/engine/math";
 import {MemoryPlatform} from "../../src/engine/testing";
 import {UiText} from "../../src/engine/ui";
 import {appWaitsFor, BundleWorkers, copyProjectSources, createBuildingProjectServer, noCanvas, serverFetch, withServedProject} from "../support/editorProjectServer";
-import {expect, finishTest, log} from "../support/integrationReport";
+import {expect, finishTest, skipFile} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -157,15 +157,15 @@ async function verifyBlueprintDebugging(server: ProjectServer, folder: string): 
 
 async function main(): Promise<void> {
     if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") {
-        log("editor app blueprint debugging check: skipped, this runtime has no Web Worker global");
+        skipFile("this runtime has no Web Worker global");
         return;
     }
     if (process.argv.includes(DIST_FLAG)) {
-        log("editor app blueprint debugging check: skipped, a built site holds no project bundles");
+        skipFile("a built site holds no project bundles");
         return;
     }
     if (process.versions.bun === undefined) {
-        log("editor app blueprint debugging check: skipped, building project workers needs bun");
+        skipFile("building project workers needs bun");
         return;
     }
     await withServedProject({prefix: FIXTURE_PREFIX, label: "editor app blueprint debugging", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createBuildingProjectServer(), verifyBlueprintDebugging);

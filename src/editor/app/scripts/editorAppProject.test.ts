@@ -12,6 +12,7 @@ const PROJECT = {name: "Fixture", startScene: null};
 const NO_ENTRIES: readonly ProjectEntry[] = [];
 const FILES = {rootLabel: "fixture", list: () => Promise.resolve(NO_ENTRIES)} as unknown as ProjectFileSystem;
 const PROJECT_WORLD_BACKEND = "pixels";
+const RELOAD_TIMEOUT_MS = 5000;
 
 function consoleEvent(text: string): EditorEvent {
     return {kind: "console", level: "log", text, timeMs: 1};
@@ -63,9 +64,9 @@ describe("EditorAppProject (the app's project world, its play state, console and
         workspace.select([entity]);
         attach(second);
         project.worldChanged("reloaded", new Map<Entity, Entity>([[entity, carried]]));
-        await settled();
+        await project.workspaceHost.whenSettled();
         expect([project.workspace, workspace.session.client, workspace.selection]).toEqual([workspace, second.client, [carried]]);
-    });
+    }, RELOAD_TIMEOUT_MS);
 
     test("without an editor session (no world running) no workspace is made", () => {
         project.worldChanged("stopped");

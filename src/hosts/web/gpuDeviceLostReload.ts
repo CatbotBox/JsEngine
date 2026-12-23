@@ -34,11 +34,11 @@ export interface NoticeHost {
 export type NoticeWarning = (notice: string) => void;
 
 export function gpuDeviceLostNotice(message: string): string {
-    return `Reloaded with ?${BACKEND_QUERY_PARAMETER}=${RELOADED_BACKEND} because ${message}`;
+    return `Reloaded with the ${RELOADED_BACKEND} backend because ${message}`;
 }
 
 export function gpuStartupFallbackNotice(message: string): string {
-    return `Started with ?${BACKEND_QUERY_PARAMETER}=${RELOADED_BACKEND} because ${message}`;
+    return `Started with the ${RELOADED_BACKEND} backend because ${message}`;
 }
 
 export function searchWithPixelsBackend(search: string): string {

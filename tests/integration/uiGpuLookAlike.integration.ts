@@ -40,7 +40,7 @@ import {
     stepFor,
     WORKSPACE_STEPS,
 } from "../../bench/editorAppFrames/editorUiSteps";
-import {expect, finishTest, log} from "../support/integrationReport";
+import {expect, finishTest, log, skipFile} from "../support/integrationReport";
 
 const ZOOM_IN_STEPS = 2;
 const COMPARED_SWEEP_ZOOMS: readonly number[] = [0.25, 1, 2];
@@ -178,8 +178,8 @@ async function checkZoomSweep(world: World, zoom: BlueprintCanvasZoom): Promise<
 
 async function main(): Promise<void> {
     if (process.versions.bun === undefined) {
-        log("gpu UI look-alike check: skipped, opening the editor app's project needs bun");
-        process.exit(0);
+        skipFile("opening the editor app's project needs bun");
+        return;
     }
     const {world} = await bootEditor(EDITOR_UI_SIZE, EDITOR_UI_PROJECT);
     const project = world.resources.getOrCreate(EditorAppProject);

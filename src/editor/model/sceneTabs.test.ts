@@ -1,7 +1,9 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
 import {renamedUnder, sceneEntryName, sceneRefOf, SceneTabs, TAB_DIRTY_MARKER, UNTITLED_SCENE_NAME} from "./sceneTabs";
+import type {HistoryPosition} from "./undoStack";
 
+const START: HistoryPosition = {};
 const MAIN = "scenes/main.scene.json";
 const LEVEL = "scenes/level.scene.json";
 const ENEMY = "prefabs/enemy.prefab.json";
@@ -86,20 +88,20 @@ describe("scene tabs", () => {
         const tab = tabs.active;
         tab.scenes.splice(0, tab.scenes.length, tabs.entry(MAIN, MAIN_ID), tabs.entry(LEVEL, LEVEL_ID));
         const [main, level] = tab.scenes;
-        expect(tab.markEdited([LEVEL_ID])).toBe(true);
+        expect(tab.markEdited([LEVEL_ID], START)).toBe(true);
         expect([main.dirty, level.dirty, tab.dirty]).toEqual([false, true, true]);
-        expect(tab.markEdited([LEVEL_ID])).toBe(false);
+        expect(tab.markEdited([LEVEL_ID], START)).toBe(false);
         level.loaded = false;
         level.dirty = false;
-        expect(tab.markEdited([LEVEL_ID])).toBe(false);
-        expect(tab.markEdited([ENEMY_ID])).toBe(false);
+        expect(tab.markEdited([LEVEL_ID], START)).toBe(false);
+        expect(tab.markEdited([ENEMY_ID], START)).toBe(false);
         expect(tabs.dirty).toBe(false);
     });
 
     test("the no-scene id marks the loaded entry the world has no id for", () => {
         const tabs = tabsWithHistory();
         const tab = tabs.active;
-        expect(tab.markEdited([NO_SCENE_ID])).toBe(true);
+        expect(tab.markEdited([NO_SCENE_ID], START)).toBe(true);
         expect(tab.main?.dirty).toBe(true);
     });
 

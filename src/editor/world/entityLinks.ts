@@ -37,8 +37,8 @@ function linkingFields(registry: ComponentSchemaRegistry, schema: Pick<Component
     return schema.fields.filter(field => refersToEntities(field) && targetsOf(registry, field, values[field.key], `${schema.name}.${field.key}`).some(links));
 }
 
-export function linksAcrossSubtree(world: World, registry: ComponentSchemaRegistry, root: Entity): EditorEntityLinks {
-    const members = new Set(subtreeOf(world, root));
+export function linksAcrossSubtrees(world: World, registry: ComponentSchemaRegistry, roots: readonly Entity[]): EditorEntityLinks {
+    const members = new Set(roots.flatMap(root => subtreeOf(world, root)));
     const linkable = new Map<AnyCT, ComponentSchema | undefined>();
     const linkableSchemaOf = (type: AnyCT): ComponentSchema | undefined => {
         if (!linkable.has(type)) {
