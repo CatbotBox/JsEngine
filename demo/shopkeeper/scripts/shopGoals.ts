@@ -2,7 +2,6 @@ import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
 import {formatHudText} from "@jsengine/engine/ui";
-import type {Customer} from "./components";
 import {CONFIG_FILE} from "./configFile";
 import {difficultyOf} from "./runOptions";
 import {isGreatSale} from "./salePopup";
@@ -10,7 +9,7 @@ import {customersPerDayOf} from "./shopEvents";
 import {recordTableOf} from "./shopRecords";
 import {GOALS_DOCUMENT, loadShopRecords} from "./shopSave";
 import {ShopConfig, ShopGoalRule, ShopState} from "../generated/config";
-import type {ShopGoal} from "../generated/config";
+import type {ShopGoal, Visit} from "../generated/config";
 
 const NONE = 0;
 const ANY_DAY = 0;
@@ -60,16 +59,16 @@ function earnGoals(world: World, isReached: GoalTest): void {
     saveShopGoals(world);
 }
 
-export function earnSaleGoals(world: World, customer: Readonly<Customer>, priceGold: number): void {
+export function earnSaleGoals(world: World, {goods, kind: visitorKind}: Readonly<Visit>, priceGold: number): void {
     const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
     earnGoals(world, ({rule, amount, item, kind}) => {
         switch (rule) {
             case ShopGoalRule.GreatSale:
-                return isGreatSale(config, customer.item, priceGold);
+                return isGreatSale(config, goods, priceGold);
             case ShopGoalRule.ItemsSold:
                 return state.run.itemsSold >= amount;
             case ShopGoalRule.SoldTo:
-                return config.items[customer.item]?.name === item && config.customerKinds[customer.kind]?.name === kind;
+                return goods.some(each => config.items[each.item]?.name === item) && config.customerKinds[visitorKind]?.name === kind;
             default:
                 return false;
         }
@@ -83,13 +82,25 @@ export function earnRentGoals(world: World): void {
             case ShopGoalRule.RentPaid:
                 return true;
             case ShopGoalRule.EveryoneBought:
-                return state.salesToday >= customersPerDayOf(config, state);
+                return state.today.deals >= customersPerDayOf(config, state);
             case ShopGoalRule.DayEarnings:
                 return state.earnedToday >= amount;
             default:
                 return false;
         }
     });
+}
+
+export function earnTrustGoals(world: World): void {
+    earnGoals(world, ({rule}) => rule === ShopGoalRule.FullTrust);
+}
+
+export function earnOrderGoals(world: World): void {
+    earnGoals(world, ({rule}) => rule === ShopGoalRule.OrderDelivered);
+}
+
+export function earnInspectionGoals(world: World): void {
+    earnGoals(world, ({rule}) => rule === ShopGoalRule.InspectionPassed);
 }
 
 export function earnUpgradeGoals(world: World): void {

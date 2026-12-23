@@ -1,9 +1,10 @@
 import type {Point} from "../canvas";
 import {flat, shaded} from "../ink";
-import {CENTRE_X, drawFarArm, drawNearArm, headPlace} from "./body";
+import {CENTRE_X, drawArms, headPlace} from "./body";
+import type {ArmLook} from "./body";
 import type {PersonArt} from "./customers";
 import {drawHead} from "./face";
-import {Mood, STANDING} from "./pose";
+import {ArmPlace, Mood, STANDING} from "./pose";
 import type {PersonClip, Pose} from "./pose";
 
 const SKIN = shaded(0xfcdcb8, 0xf0c09a, 0xc88c6c);
@@ -15,7 +16,7 @@ const GLASSES = flat(0xc8963c);
 const SMALL_MOUTH = ["mmm"];
 const GAPING_MOUTH = ["mmm", "mmm", " m "];
 const HEAD_TOP = 5;
-const SHOULDERS_Y = 20;
+const ARMS: ArmLook = {sleeve: SHIRT, hand: SKIN, shoulderY: 20};
 
 export const SHOPKEEPER: PersonArt = {
     name: "shopkeeper",
@@ -23,8 +24,8 @@ export const SHOPKEEPER: PersonArt = {
         const [left, top] = headPlace(pose, HEAD_TOP), lean = CENTRE_X + pose.leanPx, bob = pose.bobPx;
         canvas.layer(layer => layer.polygon([[lean - 8, 18 + bob], [lean + 8, 18 + bob], [lean + 9, 34], [lean - 9, 34]], SHIRT));
         canvas.layer(layer => layer.polygon([[lean - 5, 20 + bob], [lean + 5, 20 + bob], [lean + 7, 34], [lean - 7, 34]], APRON));
-        drawFarArm(canvas, pose, {sleeve: SHIRT, hand: SKIN}, SHOULDERS_Y);
-        drawNearArm(canvas, pose, {sleeve: SHIRT, hand: SKIN}, SHOULDERS_Y);
+        drawArms(canvas, pose, ArmPlace.BehindBody, ARMS);
+        drawArms(canvas, pose, ArmPlace.BeforeBody, ARMS);
         drawHead(canvas, left, top, pose.mood, {skin: SKIN, brow: BEARD, cheek: flat(0xec9c84)});
         canvas.detail(layer => layer.stamp(["  g  gggg  g", "ggg  g g   g", "  g  g g  g ", "   gg   gg  "], left + 2, top + 4, {g: GLASSES}));
         canvas.layer(layer => layer.stamp(["bbb", "bbbb", "bbbb", "bbb", "bbb"], left - 1, top + 3, {b: BEARD}));

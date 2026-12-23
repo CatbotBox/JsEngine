@@ -177,6 +177,16 @@ describe("NetworkServer", () => {
         expect([link.state, connectionIdsIn(server.world)]).toEqual([NetworkLinkState.Closed, []]);
     });
 
+    test("a GameMessage to a server whose game takes none closes that connection", () => {
+        const sessions = new NetworkSessions();
+        const server = sessions.serverWorld();
+        const link = openRawLink(sessions, server.url);
+        sendMessage(link, HELLO);
+        sendMessage(link, {kind: NetworkMessageKind.GameMessage, payload: new Uint8Array(0)});
+        sessions.run(HANDSHAKE_MS);
+        expect([link.state, link.closeReason, server.server.connectionCount]).toEqual([NetworkLinkState.Closed, NetworkCloseReason.ClosedByPeer, 0]);
+    });
+
     test("a silent network times both sides out and drops their entities, and a link that never said Hello too", () => {
         const sessions = new NetworkSessions();
         const server = sessions.serverWorld(QUICK_TIMEOUT);

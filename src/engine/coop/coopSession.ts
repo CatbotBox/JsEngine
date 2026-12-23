@@ -119,6 +119,11 @@ export function leaveCoop(world: World): void {
     if (session.role === CoopRole.Hosting) local?.stop();
 }
 
+export function endCoop(world: World, notice: CoopNotice): void {
+    leaveCoop(world);
+    coopSessionOf(world).notice = notice;
+}
+
 export function takeCoopEnded(world: World): boolean {
     const session = world.resources.tryGet(CoopSession);
     if (session === undefined || !session.ended) return false;

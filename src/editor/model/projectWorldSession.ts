@@ -41,7 +41,7 @@ import type {ProjectWorldTextInput} from "./projectWorldTextInput";
 import type {BundleStackMapper} from "./stackMapper";
 import type {ProjectWorkerFactory} from "./projectWorker";
 import {collaborationOf, globalWebSocketOrNone} from "./collabConnector";
-import type {CollabWebSocketConstructor} from "../project/collabChannels";
+import type {WebSocketConstructor} from "../../engine/network";
 import {CollabRole} from "../project/collabProtocol";
 import type {WorkspaceCollaborationFactory} from "./workspaceCollaboration";
 import {errorText} from "../../engine/debugging/errorText";
@@ -54,7 +54,7 @@ export interface ProjectWorldHost {
     readonly stackMapper?: BundleStackMapper;
     readonly serverOrigin?: string;
     readonly authorizeUrl?: (url: string) => string;
-    readonly webSocketOrNone?: CollabWebSocketConstructor;
+    readonly webSocketOrNone?: WebSocketConstructor;
 }
 
 export interface ProjectWorldSessionOptions extends ProjectWorldHost {

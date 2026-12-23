@@ -21,7 +21,7 @@ const ShopkeeperClip = {
 
 type ShopkeeperClip = typeof ShopkeeperClip[keyof typeof ShopkeeperClip];
 
-function answerTo({mood, moodMs, reply, leaving}: Readonly<Customer>, showMs: number): ShopkeeperClip {
+function answerTo({mood, moodMs, leaving}: Readonly<Customer>, reply: string, showMs: number): ShopkeeperClip {
     if (leaving && moodMs < showMs) return mood === CustomerMood.Happy ? ShopkeeperClip.Sale : mood === CustomerMood.Stormed ? ShopkeeperClip.Shocked : ShopkeeperClip.Idle;
     return !leaving && reply !== "" ? ShopkeeperClip.Think : ShopkeeperClip.Idle;
 }
@@ -51,12 +51,12 @@ export class ShopkeeperLookSystem extends ShopSystem {
     }
 
     private shownClip(): ShopkeeperClip {
-        const phase = this.world.resources.get(ShopState).phase, showMs = this.world.resources.get(ShopConfig).reactions.showMs;
+        const {phase, customer} = this.world.resources.get(ShopState), reply = customer?.visit.reply ?? "", showMs = this.world.resources.get(ShopConfig).reactions.showMs;
         if (phase === ShopPhase.Won) return ShopkeeperClip.GreatSale;
         if (phase === ShopPhase.Bankrupt) return ShopkeeperClip.Shocked;
         let clip: ShopkeeperClip = ShopkeeperClip.Idle;
         this._customers.stream(CUSTOMERS, ENTITIES_INCLUDING_DISABLED).consume(({customer}) => {
-            clip = answerTo(customer, showMs);
+            clip = answerTo(customer, reply, showMs);
         });
         this._popups.stream(POPUPS, ENTITIES_INCLUDING_DISABLED).consume(({popup}) => {
             if (popup.great) clip = ShopkeeperClip.GreatSale;
