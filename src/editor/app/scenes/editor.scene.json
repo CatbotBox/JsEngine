@@ -2385,6 +2385,10 @@
           "heightMode": "fill",
           "height": 1
         },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
+        },
         "EditorAppGameCameraNotice": {}
       }
     },
