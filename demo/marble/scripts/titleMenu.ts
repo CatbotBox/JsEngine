@@ -11,7 +11,6 @@ import type {ProjectInputActions} from "../generated/inputActions";
 import {FIRST_LEVEL_INDEX, LEVEL_NUMBER_OFFSET, levelNumberText, secondsText} from "./levels";
 import {cellColorOf, cellTextOf, gemTotalTextOf} from "./levelCells";
 import {levelSetCount, levelSetOf, NO_LEVEL, wrappedSet} from "./levelSets";
-import {CompleteParts} from "./completeParts";
 import {FrontDetailText, GemTotalText, LevelCell, LevelDetailText, LevelSelect, LevelSetHeading, LevelSlot, MarbleMenuAction, MarbleMenuButton, NO_SET_CHOSEN, ShownWhenComplete, TitlePage, TitlePageBody} from "./menuComponents";
 import {attractPlaybackOf} from "./attractPlayback";
 import {anyMarathonOpen, firstMarathonLockText} from "./marathonCourses";
@@ -69,7 +68,7 @@ export class MarbleTitleSystem extends System {
     private readonly _gemTotals = this.createEntityQuery([GemTotalText, UiText]);
     private readonly _menu = new GameMenu(this, MarbleMenuButton);
     private readonly _sets = new TitleLevelSets(this.createEntityQuery([LevelSlot, MarbleMenuButton]), this.createEntityQuery([LevelSlot, LevelCell]), this.createEntityQuery([LevelSetHeading, UiText]));
-    private readonly _completeParts = new CompleteParts(this.createEntityQuery([ShownWhenComplete]));
+    private readonly _completeParts = this.createEntityQuery([ShownWhenComplete]);
     private readonly _pagesToShow: Entity[] = [];
     private readonly _pagesToHide: Entity[] = [];
     private _actions!: ProjectInputActions;
@@ -158,7 +157,7 @@ export class MarbleTitleSystem extends System {
 
     private showSet(select: LevelSelect, revision: number): void {
         this._sets.show(this.entityManager, this._config, select.setIndex);
-        this._completeParts.show(this.entityManager, everyLevelCleared(this._config, this._progress));
+        this.entityManager.setEnabledStateForQuery(this._completeParts, everyLevelCleared(this._config, this._progress));
         this.refreshRows();
         select.shownProgressRevision = revision;
         select.shownSetIndex = select.setIndex;
