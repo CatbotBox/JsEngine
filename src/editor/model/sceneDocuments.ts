@@ -1,3 +1,4 @@
+import type {Entity} from "../../engine/core";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, sceneDocumentText} from "../../engine/scene/sceneDocument";
@@ -7,7 +8,7 @@ import {projectFileVersionOf} from "../project/projectFileVersions";
 import type {ProjectFileConflictError, ProjectFileVersion} from "../project/projectFileVersions";
 import {sceneLoadStatus, sceneSaveStatus} from "./sceneStatusText";
 import {EditorClientClosedError} from "./editorClient";
-import type {EditorSession} from "./editorSession";
+import type {EditorSession, EntityRemap} from "./editorSession";
 import type {EditorWorkspace, EditorWorkspaceServices} from "./editorWorkspace";
 import {askForFileConflictChoice, conflictOf, versionToOverwrite, writeExpectingVersion} from "./fileConflicts";
 import {GUEST_EDIT_REFUSED} from "./guestAccess";
@@ -38,9 +39,9 @@ import {selectionAfterReload} from "./sceneReloadSelection";
 import {sceneContentOf} from "./sceneContent";
 import type {SceneContent} from "./sceneContent";
 import {markUnchanged, renamedUnder, sceneEntryName, sceneRefOf, SceneTabs} from "./sceneTabs";
-import type {SceneEntry, SceneTab} from "./sceneTabs";
+import type {SceneEntry, SceneTab, StashedScene, TabStash} from "./sceneTabs";
 import {entityRemapOf, recordIdsOfRecords} from "./snapshotEntityPairing";
-import type {EntityRefs, UndoStack} from "./undoStack";
+import type {EntityRefs, UndoCommand, UndoStack} from "./undoStack";
 
 export interface TabHistory {
     readonly undo: UndoStack;
@@ -52,6 +53,14 @@ export type EditorSceneTab = SceneTab<TabHistory>;
 export interface ShownScenes {
     readonly tab: EditorSceneTab;
     readonly saved: KeptSceneTab;
+    readonly selection: readonly Entity[];
+}
+
+export type RestartPoint = "latest" | "older";
+
+interface BroughtBack {
+    readonly remap: EntityRemap;
+    readonly steppedBack: readonly UndoCommand[];
 }
 
 interface HeldTab {
@@ -75,12 +84,20 @@ const EMPTY_SCENE_TEXT = sceneDocumentText({format: SCENE_DOCUMENT_FORMAT, versi
 const RESET_UNLISTED_RESOURCES: UnlistedResources = "reset";
 const SAVE_CHOICES = [{label: "Save", value: "save" as const, primary: true}, {label: "Don't save", value: "discard" as const}];
 const SAVED = "saved";
+const NOTHING_STEPPED_BACK: readonly UndoCommand[] = [];
+
+function startedAgainText(steppedBack: readonly UndoCommand[]): string {
+    if (steppedBack.length === 0) return "The game was started again with your scene as it was";
+    const labels = steppedBack.map(command => `"${command.label}"`).join(", ");
+    return `The game was started again with your scene as it was before ${labels}; Redo applies ${steppedBack.length === 1 ? "it" : "them"} again`;
+}
 
 export class SceneDocuments {
     public readonly tabs: SceneTabs<TabHistory>;
     public worldScenes: WorldScenes = NO_WORLD_SCENES;
     private start: string | null;
     private held: HeldTab | undefined;
+    private versionsSeen = 0;
     private readonly warnedVersions = new Map<string, ProjectFileVersion>();
 
     public constructor(private readonly workspace: EditorWorkspace, private readonly services: EditorWorkspaceServices, startScene: string | null, createHistory: () => TabHistory) {
@@ -118,21 +135,46 @@ export class SceneDocuments {
         if (broughtBack === true) this.worldReplaced();
     }
 
-    public shownScenes(): ShownScenes {
-        const tab = this.tabs.active;
-        return {tab, saved: this.savedScenesOf(tab, this.activeEntry())};
+    public get showsWorld(): boolean {
+        return this.isInWorld(this.tabs.active);
     }
 
-    public async reopen({tab, saved}: ShownScenes): Promise<void> {
-        const shared = this.workspace.collaboration?.relaying === true;
-        const lost = this.workspace.readOnly || shared ? [] : tab.scenes.filter(entry => entry.dirty).map(entry => entry.path ?? sceneEntryName(entry));
-        const reopened = await this.workspace.run(async () => {
-            if (tab !== this.tabs.active || this.isInWorld(tab)) return false;
+    public get versionsRemembered(): number {
+        return this.versionsSeen;
+    }
+
+    public async stashShown(): Promise<void> {
+        if (this.showsWorld) await this.stash(this.tabs.active);
+    }
+
+    public shownScenes(): ShownScenes {
+        const tab = this.tabs.active;
+        return {tab, saved: this.savedScenesOf(tab, this.activeEntry()), selection: this.workspace.selection};
+    }
+
+    public async reopen({tab, saved, selection}: ShownScenes, point: RestartPoint): Promise<void> {
+        const shared = this.isShared(tab), lost = this.workspace.readOnly || shared ? [] : tab.scenes.filter(entry => entry.dirty).map(entry => entry.path ?? sceneEntryName(entry));
+        if (point === "older" && tab.olderStash !== undefined) {
+            tab.stash = tab.olderStash;
+            tab.olderStash = undefined;
+        }
+        const reopened = await this.workspace.run(async (): Promise<BroughtBack | "fromFiles" | undefined> => {
+            if (tab !== this.tabs.active || this.isInWorld(tab)) return undefined;
+            const stash = this.usableStashOf(tab);
+            if (stash !== undefined) return await this.returnTo(tab, stash);
             await this.loadSaved(tab, saved);
-            return true;
+            return "fromFiles";
         });
-        if (reopened === true) this.worldReplaced();
-        if (lost.length > 0) this.workspace.notice("warn", `The game was started again without the unsaved changes in ${lost.join(", ")}; saved files are unchanged`);
+        if (reopened === undefined) return;
+        if (reopened === "fromFiles") {
+            this.worldReplaced();
+            if (lost.length > 0) this.workspace.notice("warn", `The game was started again without the unsaved changes in ${lost.join(", ")}; saved files are unchanged`);
+            return;
+        }
+        await this.workspace.run(() => this.reloadPending(tab));
+        this.workspace.select(selection.map(entity => reopened.remap.get(entity)).filter((entity): entity is Entity => entity !== undefined));
+        this.workspace.notice(reopened.steppedBack.length === 0 ? "info" : "warn", startedAgainText(reopened.steppedBack));
+        this.changed();
     }
 
     public activeEntry(): SceneEntry | undefined {
@@ -477,6 +519,7 @@ export class SceneDocuments {
         }
         if (active !== undefined) tab.bindScene(active, (await this.workspace.request({op: "setActiveScene", scene: sceneRefOf(active)})).sceneId);
         this.nowHolds(tab);
+        this.dropStashes(tab);
         await this.rememberUneditedContents(tab);
     }
 
@@ -555,6 +598,7 @@ export class SceneDocuments {
         tab.scenes.splice(0, tab.scenes.length, entry);
         tab.bindScene(entry, sceneId);
         this.nowHolds(tab);
+        this.dropStashes(tab);
         this.worldScenes = {scenes: [sceneRefOf(entry)], activeSceneId: sceneId};
         entry.savedContentOrUnknown = await this.contentInWorld(tab, entry);
     }
@@ -666,10 +710,7 @@ export class SceneDocuments {
     }
 
     private async show(tab: EditorSceneTab): Promise<void> {
-        if (this.held?.tab === tab) {
-            tab.stash = undefined;
-            return;
-        }
+        if (this.held?.tab === tab) return;
         await this.stashHeld();
         await this.restore(tab);
     }
@@ -683,16 +724,98 @@ export class SceneDocuments {
         if (tab === undefined || !this.isInWorld(tab)) return;
         await this.workspace.collaboration?.settle();
         await this.markEditedScenes(tab);
-        const exported = await this.workspace.request({op: "exportSnapshot"});
-        tab.stash = {documentText: exported.documentText, entities: exported.entities, records: exported.records, nextRecordIds: exported.nextRecordIds};
+        await this.stash(tab);
+    }
+
+    private async stash(tab: EditorSceneTab): Promise<void> {
+        const exporting = this.workspace.request({op: "exportSnapshot"});
+        const {undo, refs} = tab.history;
+        const state = {scenes: tab.scenes.map(entry => this.stashedScene(entry)), history: undo.mark(), refs: refs.mark(), sharedPositionOrNone: this.workspace.collaboration?.position};
+        const {documentText, entities, records, nextRecordIds, mode} = await exporting;
+        if (mode !== "edit") return;
+        tab.olderStash = tab.stash;
+        tab.stash = {documentText, entities, records, nextRecordIds, ...state};
+    }
+
+    private stashedScene(entry: SceneEntry): StashedScene {
+        const {sceneId, loaded, dirty, savedContentOrUnknown, savedAt, path} = entry;
+        return {entry, sceneId, loaded, dirty, savedContentOrUnknown, savedAt: [...savedAt], versionOrNone: path === null ? undefined : this.versions().of(path)};
+    }
+
+    private dropStashes(tab: EditorSceneTab): void {
+        tab.stash = undefined;
+        tab.olderStash = undefined;
+    }
+
+    private isShared(tab: EditorSceneTab): boolean {
+        return this.workspace.collaboration?.relaying === true && tab.main?.path !== null;
+    }
+
+    private versionsChangedSince(stash: TabStash): string[] {
+        return stash.scenes.flatMap(({entry: {path}, loaded, versionOrNone}) => path !== null && loaded && this.versions().of(path) !== versionOrNone ? [path] : []);
+    }
+
+    private usableStashOf(tab: EditorSceneTab): TabStash | undefined {
+        const stash = tab.stash;
+        if (stash === undefined || !this.isShared(tab)) return stash;
+        const position = stash.sharedPositionOrNone;
+        const reachable = position !== undefined && this.workspace.collaboration?.canReturnTo(position) === true;
+        return reachable && this.versionsChangedSince(stash).length === 0 ? stash : undefined;
     }
 
     private async restore(tab: EditorSceneTab): Promise<void> {
-        const stash = tab.stash;
+        const shown = tab === this.tabs.active, stash = shown ? this.usableStashOf(tab) : tab.stash;
         if (stash === undefined) {
             await this.loadSaved(tab, this.savedScenesOf(tab, tab.main));
             return;
         }
+        if (shown) {
+            await this.returnTo(tab, stash);
+            return;
+        }
+        await this.importStash(tab, stash);
+        await this.workspace.collaboration?.documentsRestored();
+        await this.rememberUneditedContents(tab);
+    }
+
+    private async returnTo(tab: EditorSceneTab, stash: TabStash): Promise<BroughtBack> {
+        const collaboration = this.workspace.collaboration, shared = this.isShared(tab);
+        const steppedBack = shared ? NOTHING_STEPPED_BACK : tab.history.undo.returnTo(stash.history);
+        tab.history.refs.returnTo(stash.refs);
+        this.returnScenes(tab, stash);
+        const remap = await this.importStash(tab, stash);
+        if (shared && stash.sharedPositionOrNone !== undefined) {
+            await collaboration?.returnedTo(stash.sharedPositionOrNone, tab.loadedScenes().flatMap(({path}) => path === null ? [] : [path]));
+        }
+        await collaboration?.documentsRestored();
+        await this.markChangedScenes(tab);
+        return {remap, steppedBack};
+    }
+
+    private returnScenes(tab: EditorSceneTab, stash: TabStash): void {
+        for (const path of this.versionsChangedSince(stash)) tab.pendingReloadPaths.add(normalizeProjectPath(path));
+        tab.scenes.splice(0, tab.scenes.length, ...stash.scenes.map(({entry}) => entry));
+        for (const {entry, sceneId, loaded, dirty, savedContentOrUnknown, savedAt, versionOrNone} of stash.scenes) {
+            entry.sceneId = sceneId;
+            entry.loaded = loaded;
+            entry.dirty = dirty;
+            entry.savedContentOrUnknown = savedContentOrUnknown;
+            entry.savedAt.clear();
+            for (const position of savedAt) entry.savedAt.add(position);
+            if (entry.path !== null && versionOrNone !== undefined) this.versions().remember(entry.path, versionOrNone);
+        }
+    }
+
+    private async markChangedScenes(tab: EditorSceneTab): Promise<void> {
+        for (const entry of tab.unchangedScenes()) {
+            const saved = entry.savedContentOrUnknown, content = await this.contentInWorld(tab, entry);
+            if (saved === undefined || saved === content) entry.savedContentOrUnknown = content;
+            else entry.dirty = true;
+        }
+        this.changed();
+    }
+
+    private async importStash(tab: EditorSceneTab, stash: TabStash): Promise<EntityRemap> {
         const imported = await this.replacingWorld({
             op: "importSnapshot",
             documentText: stash.documentText,
@@ -701,12 +824,11 @@ export class SceneDocuments {
             recordIds: recordIdsOfRecords(stash.records),
             nextRecordIds: stash.nextRecordIds,
         });
-        tab.history.refs.remap(entityRemapOf(stash, imported));
-        tab.stash = undefined;
+        const remap = entityRemapOf(stash, imported);
+        tab.history.refs.remap(remap);
         this.nowHolds(tab);
         await this.refreshWorldScenes();
-        await this.workspace.collaboration?.documentsRestored();
-        await this.rememberUneditedContents(tab);
+        return remap;
     }
 
     private async saveTab(tab: EditorSceneTab, includeActive: boolean): Promise<boolean> {
@@ -771,6 +893,7 @@ export class SceneDocuments {
         entry.path = path;
         markUnchanged(entry);
         entry.savedContentOrUnknown = await sceneContentOf(result.sceneText);
+        this.versionsSeen++;
         this.warnedVersions.delete(path);
         if (tab.kind !== "prefab") this.rememberRecent(path);
         this.workspace.collaboration?.sceneSaved(path);
@@ -860,6 +983,7 @@ export class SceneDocuments {
     }
 
     private rememberDiskVersion(path: string, version: ProjectFileVersion): void {
+        this.versionsSeen++;
         this.versions().remember(path, version);
         this.warnedVersions.delete(path);
     }

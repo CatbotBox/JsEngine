@@ -9,6 +9,7 @@ import {reloadIntoSession} from "../../model/hotReload";
 import type {KeptSceneTab} from "../../model/keptChanges";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
 import {ProjectWorldWorkspace} from "../../model/projectWorldWorkspace";
+import {STASH_AFTER_QUIET_MS, STASH_CHECK_INTERVAL_MS} from "../../model/stashRefresh";
 import {ask, byName, disposeEditorWorlds, editorWorld, entityNames, eventsOf, LEVEL_PATH, LEVEL_TEXT, OTHER_PATH, placed, savedSceneText, workspaceOver} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
@@ -263,6 +264,7 @@ describe("a world that starts again after the game stopped", () => {
         await Promise.resolve();
         await workspace.scenes.activate(level);
         await restarting;
+        expect(await entityNames(second)).toEqual(["Level", "Door"]);
         await workspace.scenes.activate(other);
         expect([await entityNames(second), labels(workspace)]).toEqual([["Other"], ["level", "[other]"]]);
         await workspace.scenes.activate(level);
@@ -306,5 +308,148 @@ describe("a world that starts again after the game stopped", () => {
         await host.sessionChanged("started", sessionOver(await worldShowingItsStartScene(), files), NOTHING_CARRIED_OVER);
         expect(workspace.mode).toBe("edit");
         expect(await workspace.scenes.save()).toBe(true);
+    });
+
+    describe("with the scene that was kept while editing", () => {
+        interface Restarted {
+            readonly world: Harnessed;
+            readonly names: readonly (string | null)[];
+        }
+
+        async function startedAgain({host, files}: Editor, change: "started" | "startedFromOlder" = "started"): Promise<Restarted> {
+            const world = await worldShowingItsStartScene();
+            await host.sessionChanged("stopped", undefined, NOTHING_CARRIED_OVER);
+            await host.sessionChanged(change, sessionOver(world, files), NOTHING_CARRIED_OVER);
+            return {world, names: await entityNames(world)};
+        }
+
+        test("unsaved edits, undo, redo and the selection are there again", async () => {
+            const editor = await editorWithChangedSecondTab(), {workspace, first, files} = editor;
+            await rename(workspace, first, "Changed", "Twice");
+            await workspace.undoLast();
+            workspace.select([byName((await ask(first, {op: "listEntities"})).entities, "Changed")!.entity]);
+            await workspace.keepShownScene();
+            const {world, names} = await startedAgain(editor);
+            expect([names, labels(workspace), warnings(workspace)]).toEqual([["Changed"], ["level", "[other *]"], []]);
+            expect(workspace.selection).toEqual([byName((await ask(world, {op: "listEntities"})).entities, "Changed")!.entity]);
+            await workspace.redoLast();
+            expect(await entityNames(world)).toEqual(["Twice"]);
+            await workspace.undoLast();
+            await workspace.undoLast();
+            expect([await entityNames(world), labels(workspace)]).toEqual([["Other"], ["level", "[other]"]]);
+            await workspace.redoLast();
+            expect([await workspace.scenes.save(), files.text(OTHER_PATH)?.includes("Changed"), files.text(LEVEL_PATH)]).toEqual([true, true, LEVEL_TEXT]);
+        });
+
+        test("an edit made after it was kept is named and is the next redo step", async () => {
+            const editor = await openedEditor(), {workspace, first} = editor;
+            await rename(workspace, first, "Level", "Changed");
+            await workspace.keepShownScene();
+            await workspace.destroy([byName((await ask(first, {op: "listEntities"})).entities, "Door")!.entity]);
+            await workspace.createEmpty(null);
+            const {world, names} = await startedAgain(editor);
+            expect([names, workspace.undo.history]).toEqual([["Changed", "Door"], {doneOldestFirst: ["Rename"], undoneNextFirst: ["Delete", "Create Empty"]}]);
+            expect(warnings(workspace).filter(text => text.includes('"Delete", "Create Empty"')).length).toBe(1);
+            await workspace.redoLast();
+            expect(await entityNames(world)).toEqual(["Changed"]);
+            await workspace.redoLast();
+            expect(await entityNames(world)).toEqual(["Changed", "Entity"]);
+            for (let step = 0; step < 3; step++) await workspace.undoLast();
+            expect(await entityNames(world)).toEqual(["Level", "Door"]);
+        });
+
+        test("a game that stops again goes back one kept scene more, and the steps since are redo steps", async () => {
+            const editor = await openedEditor(), {workspace, first} = editor;
+            await rename(workspace, first, "Level", "Good");
+            await workspace.keepShownScene();
+            await rename(workspace, first, "Good", "Bad");
+            await workspace.keepShownScene();
+            expect((await startedAgain(editor)).names).toEqual(["Bad", "Door"]);
+            const {world, names} = await startedAgain(editor, "startedFromOlder");
+            expect([names, workspace.undo.redoLabel]).toEqual([["Good", "Door"], "Rename"]);
+            await workspace.redoLast();
+            expect(await entityNames(world)).toEqual(["Bad", "Door"]);
+        });
+
+        test("a scene saved after it was kept comes back as the kept one, and saving asks before the newer file is written over", async () => {
+            const editor = await openedEditor(), {workspace, first, files} = editor;
+            await rename(workspace, first, "Level", "Kept");
+            await workspace.keepShownScene();
+            await rename(workspace, first, "Kept", "Saved");
+            await workspace.scenes.save();
+            const {names} = await startedAgain(editor);
+            expect([names, labels(workspace), await workspace.scenes.save()]).toEqual([["Kept", "Door"], ["[level *]"], false]);
+            expect(files.text(LEVEL_PATH)?.includes("Saved")).toBe(true);
+        });
+
+        test("a saved scene that was kept unchanged comes back unchanged, or as the file is by then", async () => {
+            const editor = await openedEditor(), {workspace, first, files} = editor;
+            await rename(workspace, first, "Level", "Saved");
+            await workspace.scenes.save();
+            await workspace.keepShownScene();
+            const {names} = await startedAgain(editor);
+            expect([names, labels(workspace)]).toEqual([["Saved", "Door"], ["[level]"]]);
+            await workspace.keepShownScene();
+            await files.write(LEVEL_PATH, OTHER_TEXT);
+            await workspace.scenes.fileChangedOnDisk(LEVEL_PATH);
+            const {names: fromDisk} = await startedAgain(editor);
+            expect([fromDisk, labels(workspace)]).toEqual([["Other"], ["[level]"]]);
+        });
+
+        test("an unchanged scene that was edited after it was kept comes back unchanged, and redo changes it", async () => {
+            const editor = await openedEditor(), {workspace, first} = editor;
+            await workspace.keepShownScene();
+            await rename(workspace, first, "Level", "Changed");
+            const {names} = await startedAgain(editor);
+            expect([names, labels(workspace)]).toEqual([["Level", "Door"], ["[level]"]]);
+            await workspace.redoLast();
+            expect(labels(workspace)).toEqual(["[level *]"]);
+        });
+
+        test("an edit in a scene that was kept unchanged marks it changed", async () => {
+            const editor = await openedEditor(), {workspace, first} = editor;
+            await ask(first, {op: "renameEntity", entity: byName((await ask(first, {op: "listEntities"})).entities, "Level")!.entity, name: "Changed"});
+            await workspace.keepShownScene();
+            const {names} = await startedAgain(editor);
+            expect([names, labels(workspace)]).toEqual([["Changed", "Door"], ["[level *]"]]);
+        });
+
+        test("a new scene without a file and its entities are there again", async () => {
+            const editor = await openedEditor(), {workspace} = editor;
+            await workspace.scenes.newScene();
+            await workspace.createEmpty(null);
+            await workspace.keepShownScene();
+            expect([(await startedAgain(editor)).names, labels(workspace)]).toEqual([["Entity"], ["level", "[Untitled *]"]]);
+        });
+
+        test("a scene added after it was kept is not in the tab, and the tab still switches and saves", async () => {
+            const editor = await openedEditor(), {workspace, first, files} = editor;
+            await rename(workspace, first, "Level", "Changed");
+            await workspace.keepShownScene();
+            await workspace.scenes.openSceneAdditive(OTHER_PATH);
+            const {world, names} = await startedAgain(editor);
+            expect([names, workspace.scenes.activeTab.scenes.map(({path}) => path)]).toEqual([["Changed", "Door"], [LEVEL_PATH]]);
+            await workspace.scenes.openScene(OTHER_PATH);
+            await workspace.scenes.activate(workspace.scenes.tabs.tabs[0]);
+            expect([await entityNames(world), await workspace.scenes.save(), files.text(OTHER_PATH)]).toEqual([["Changed", "Door"], true, OTHER_TEXT]);
+        });
+
+        test("nothing is kept during play, so the scene is the one from before", async () => {
+            const editor = await openedEditor(), {workspace, first} = editor;
+            await rename(workspace, first, "Level", "Changed");
+            await editor.host.whenSceneKept();
+            const playing = [ask(first, {op: "setMode", mode: "play"}), ask(first, {op: "createEntity", name: "Bullet"}), workspace.keepShownScene()];
+            await Promise.all(playing);
+            await workspace.keepShownScene();
+            const {names} = await startedAgain(editor);
+            expect([names, workspace.mode, labels(workspace)]).toEqual([["Changed", "Door"], "edit", ["[level *]"]]);
+        });
+
+        test("it is kept by itself while the workspace runs", async () => {
+            const editor = await openedEditor(), {workspace, first} = editor;
+            await rename(workspace, first, "Level", "Changed");
+            await new Promise(resolve => setTimeout(resolve, STASH_AFTER_QUIET_MS + 3 * STASH_CHECK_INTERVAL_MS));
+            expect((await startedAgain(editor)).names).toEqual(["Changed", "Door"]);
+        });
     });
 });

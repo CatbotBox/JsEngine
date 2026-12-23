@@ -31,6 +31,16 @@ interface MutableEntityRef {
 
 export type EntityRef = Readonly<MutableEntityRef>;
 
+interface RefsSince {
+    readonly added: Map<Entity, EntityRef>;
+    next: RefsSince | undefined;
+}
+
+export interface EntityRefsMark {
+    readonly bound: ReadonlyMap<Entity, EntityRef>;
+    readonly since: Readonly<RefsSince>;
+}
+
 export class DeadEntityRefError extends Error {
     public override readonly name = "DeadEntityRefError";
 
@@ -39,8 +49,13 @@ export class DeadEntityRefError extends Error {
     }
 }
 
+function noRefsYet(): RefsSince {
+    return {added: new Map(), next: undefined};
+}
+
 export class EntityRefs {
     private readonly byHandle = new Map<Entity, MutableEntityRef>();
+    private sinceMark = noRefsYet();
 
     public get size(): number {
         return this.byHandle.size;
@@ -51,6 +66,7 @@ export class EntityRefs {
         if (existing !== undefined) return existing;
         const created: MutableEntityRef = {handle, alive: true, stable: undefined};
         this.byHandle.set(handle, created);
+        this.sinceMark.added.set(handle, this.sinceMark.added.get(handle) ?? created);
         return created;
     }
 
@@ -95,6 +111,7 @@ export class EntityRefs {
     }
 
     public remap(remap: ReadonlyMap<Entity, Entity>): void {
+        this.sinceMark = noRefsYet();
         const alive = [...this.byHandle.values()];
         this.byHandle.clear();
         for (const ref of alive) {
@@ -106,6 +123,21 @@ export class EntityRefs {
             ref.handle = handle;
             this.byHandle.set(handle, ref);
         }
+    }
+
+    public mark(): EntityRefsMark {
+        this.sinceMark = this.sinceMark.next = noRefsYet();
+        return {bound: new Map(this.byHandle), since: this.sinceMark};
+    }
+
+    public returnTo({bound, since}: EntityRefsMark): void {
+        const refs = new Map(bound);
+        for (let later: RefsSince | undefined = since; later !== undefined; later = later.next) {
+            for (const [handle, ref] of later.added) if (!refs.has(handle)) refs.set(handle, ref);
+        }
+        for (const ref of this.byHandle.values()) ref.alive = false;
+        this.byHandle.clear();
+        for (const [handle, ref] of refs) this.rebind(ref, handle);
     }
 
     public clear(): void {
@@ -558,8 +590,20 @@ export interface UndoHistory {
 }
 
 const INITIAL_DEPTH = 0;
+const NOT_FOUND = -1;
 
 export type HistoryPosition = object;
+
+export interface HistoryMark {
+    readonly done: readonly UndoEntry[];
+    readonly undone: readonly UndoEntry[];
+    readonly position: HistoryPosition;
+    readonly latestOrNone: UndoCommand | undefined;
+}
+
+function changesScene(command: UndoCommand): boolean {
+    return (command.writes?.("redo").length ?? 0) > 0;
+}
 
 export class UndoStack {
     private readonly done: UndoEntry[] = [];
@@ -645,6 +689,36 @@ export class UndoStack {
         this.done.push(entry);
         this.changed();
         return true;
+    }
+
+    public mark(): HistoryMark {
+        return {done: [...this.done], undone: [...this.undone], position: this.position, latestOrNone: this.done[this.done.length - 1]?.command};
+    }
+
+    public returnTo(mark: HistoryMark): readonly UndoCommand[] {
+        const doneBefore = new Set(this.done);
+        const line = [...this.done, ...[...this.undone].reverse()], doneCount = this.done.length;
+        const latest = mark.done[mark.done.length - 1], latestIndex = latest === undefined ? NOT_FOUND : line.indexOf(latest);
+        const onSameLine = latest === undefined ? mark.position === this.oldestPosition : latestIndex !== NOT_FOUND;
+        const done: UndoEntry[] = [], undone: UndoEntry[] = [];
+        if (onSameLine) {
+            line.forEach((entry, index) => {
+                const inScene = changesScene(entry.command);
+                const extended = inScene && entry === latest && entry.command !== mark.latestOrNone;
+                if (extended && mark.latestOrNone !== undefined) done.push({command: mark.latestOrNone, coalesceKey: undefined, skipped: false});
+                const applied = inScene ? index <= latestIndex && !extended : index < doneCount;
+                (applied ? done : undone).push(entry);
+            });
+            undone.reverse();
+        } else {
+            done.push(...mark.done);
+            undone.push(...mark.undone);
+            if (latest === undefined) this.oldestPosition = mark.position;
+        }
+        this.done.splice(0, this.done.length, ...done);
+        this.undone.splice(0, this.undone.length, ...undone);
+        this.changed();
+        return undone.filter(entry => doneBefore.has(entry)).map(entry => entry.command).reverse();
     }
 
     private async step(entry: UndoEntry, direction: UndoDirection): Promise<void> {

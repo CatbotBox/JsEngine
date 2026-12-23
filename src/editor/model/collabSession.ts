@@ -48,7 +48,7 @@ import type {CollabWrite} from "./collabWrites";
 import type {EditorWorkspace} from "./editorWorkspace";
 import {readVersionedText} from "./loadedFileVersions";
 import type {EditorRequester, EntityRef, EntityStableKey, UndoCommand, UndoDirection, UndoGuard, UndoWrite} from "./undoStack";
-import type {WorkspaceCollaboration} from "./workspaceCollaboration";
+import type {CollabPosition, WorkspaceCollaboration} from "./workspaceCollaboration";
 import {isFieldOfComponent, isPresenceField} from "./writtenFields";
 
 export interface CollabPresenceSource {
@@ -167,6 +167,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     private readonly awaiting = new Map<string, AwaitedReplay>();
     private readonly backlog = new Map<string, CollabStampedOperation[]>();
     private readonly lastAppliedSeqs = new Map<string, number>();
+    private readonly ownAppliedBefore = new Map<string, number>();
     private readonly savedVersions = new Map<string, ProjectFileVersion>();
     private readonly idBlocks = new Map<string, IdBlock>();
     private readonly allocations = new Map<number, (reply: CollabAllocatedNews | undefined) => void>();
@@ -188,6 +189,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     private nextRequestId = FIRST_ID;
     private lastSeq = NO_SEQ;
     private writeOrder = 0;
+    private roomsLeft = 0;
 
     public constructor(private readonly workspace: EditorWorkspace, private readonly options: CollabSessionOptions) {
         const raw: EditorRequester = {request: request => workspace.session.client.request(request)};
@@ -255,6 +257,14 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         return !settling && this.pending.length === 0 && this.inbox.length === 0 && this.awaiting.size === 0 && !this.drainScheduled;
     }
 
+    public get settled(): boolean {
+        return this.rejoining || this.idle;
+    }
+
+    public get position(): CollabPosition {
+        return {room: this.roomsLeft, appliedSeqs: new Map(this.lastAppliedSeqs), nextOpId: this.nextOpId};
+    }
+
     public get undoGuard(): UndoGuard | undefined {
         return this.relaying ? this : undefined;
     }
@@ -291,6 +301,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     }
 
     public sessionReplaced(): void {
+        this.pinRefs();
         this.records.invalidate();
     }
 
@@ -313,9 +324,29 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         this.untrackedPaths.delete(path);
         this.backlog.delete(path);
         this.lastAppliedSeqs.delete(path);
+        this.ownAppliedBefore.delete(path);
         this.records.invalidate();
         if (!this.connected) return;
         this.awaitReplay(path, version);
+    }
+
+    public canReturnTo(position: CollabPosition): boolean {
+        return position.room === this.roomsLeft;
+    }
+
+    public async returnedTo({appliedSeqs, nextOpId}: CollabPosition, paths: readonly string[]): Promise<void> {
+        this.records.invalidate();
+        if (this.phase === Phase.Ended) return;
+        for (const path of paths) {
+            this.backlog.delete(path);
+            this.lastAppliedSeqs.set(path, appliedSeqs.get(path) ?? NO_SEQ);
+            this.ownAppliedBefore.set(path, nextOpId);
+        }
+        await this.redo(this.liveOwnOperations().filter(pending => pending.opId >= nextOpId && paths.includes(pending.path)), []);
+        for (const path of paths) {
+            const version = this.workspace.fileVersions.of(path);
+            if (this.connected && version !== undefined) this.awaitReplay(path, version);
+        }
     }
 
     public async settle(): Promise<boolean> {
@@ -494,6 +525,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     }
 
     private forgetFormerRoom(): void {
+        this.roomsLeft++;
         this.lastSeq = NO_SEQ;
         this.lastAppliedSeqs.clear();
         this.idBlocks.clear();
@@ -818,24 +850,26 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         await this.records.ensure();
         const route = this.routeOf(path);
         const seen = Math.max(this.lastAppliedSeqs.get(path) ?? NO_SEQ, ...(this.backlog.get(path) ?? []).map(op => op.seq));
+        const ownAppliedBefore = this.ownAppliedBefore.get(path) ?? FIRST_ID;
         let fresh: CollabStampedOperation[] = [];
         for (const op of ops) {
             this.lastSeq = Math.max(this.lastSeq, op.seq);
-            const index = this.room.isOwn(op.memberId) ? this.pending.findIndex(pending => pending.opId === op.opId) : NOT_FOUND;
+            const own = this.room.isOwn(op.memberId);
+            const index = own ? this.pending.findIndex(pending => pending.opId === op.opId) : NOT_FOUND;
             if (index >= 0) {
-                const own = this.pending[index];
-                if (!own.detached && !own.appliedOnEcho) {
+                const pending = this.pending[index];
+                if (!pending.detached && !pending.appliedOnEcho) {
                     await this.deliver(route, path, fresh);
                     fresh = [];
-                    this.forget(own);
+                    this.forget(pending);
                     this.lastAppliedSeqs.set(path, Math.max(this.lastAppliedSeqs.get(path) ?? NO_SEQ, op.seq));
                     continue;
                 }
-                this.forget(own);
+                this.forget(pending);
                 fresh.push(op);
                 continue;
             }
-            if (op.seq > seen) fresh.push(op);
+            if (op.seq > seen && !(own && op.opId < ownAppliedBefore)) fresh.push(op);
         }
         await this.deliver(route, path, fresh);
         this.resendUnsent(path);

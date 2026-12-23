@@ -54,7 +54,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         toast: (level, text) => this.notices.add(level, text),
         notice: (level, text) => this.notice(level, text),
     });
-    public readonly play = new ProjectPlay(this, (level, text) => this.notice(level, text), () => this.workspaceHost.whenSettled());
+    public readonly play = new ProjectPlay(this, (level, text) => this.notice(level, text), () => this.workspaceHost.whenSceneKept());
     public readonly gameInput = new ProjectWorldInput();
     public readonly prompts = new EditorAppPrompts();
     public readonly dialogs = new EditorAppDialogs();

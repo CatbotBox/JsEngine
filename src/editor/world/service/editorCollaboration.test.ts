@@ -153,6 +153,18 @@ async function join(server: FakeProjectServer, room: CollabRoom, name: string, o
     return joined;
 }
 
+async function startedAgain(client: Client): Promise<Client> {
+    const {workspace} = client;
+    const harnessed = editorWorld(() => undefined, {
+        register: registry => {
+            registry.registerResourceClasses([Weather]);
+            registry.registerComponentClass(Switch);
+        },
+    });
+    await workspace.startInNewWorld({...workspace.session, client: harnessed.client, events: eventsOf(harnessed)}, "latest");
+    return {...client, harnessed};
+}
+
 async function flushed(client: Client): Promise<void> {
     await client.workspace.run(async () => undefined);
 }
@@ -695,13 +707,7 @@ describe("per-user undo, relayed gaps, rejoin, display names and solo editing", 
         await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
         await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
         await expectConverged([a, b]);
-        const restarted: Client = {...a, harnessed: editorWorld(() => undefined, {
-            register: registry => {
-                registry.registerResourceClasses([Weather]);
-                registry.registerComponentClass(Switch);
-            },
-        })};
-        await a.workspace.startInNewWorld({...a.workspace.session, client: restarted.harnessed.client, events: eventsOf(restarted.harnessed)});
+        const restarted = await startedAgain(a);
         await expectConverged([restarted, b]);
         expect(await namesIn(restarted)).toEqual(["Level", "Gate", "Torch"]);
         expect(a.workspace.consoleLog.entries.filter(entry => entry.level !== "info").map(entry => entry.text)).toEqual([]);
@@ -709,6 +715,73 @@ describe("per-user undo, relayed gaps, rejoin, display names and solo editing", 
         await expectConverged([restarted, b]);
         expect(await a.workspace.scenes.save()).toBe(true);
         expect(["World", "Gate", "Torch"].every(name => server.text(LEVEL_PATH)?.includes(name))).toBe(true);
+    });
+
+    test("an editor whose game was started again catches up from its kept scene: nothing is lost or doubled, and it can still undo", async () => {
+        const {a, b} = await twoClients();
+        await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+        await a.workspace.createEmpty(null);
+        await expectConverged([a, b]);
+        await a.workspace.keepShownScene();
+        const restarting = a.workspace.rename(await entityNamed(a, "Gate"), "Portal").then(() => a.workspace.createEmpty(null));
+        await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+        await restarting;
+        const restarted = await startedAgain(a);
+        await expectConverged([restarted, b]);
+        expect((await namesIn(restarted)).sort()).toEqual(["Entity", "Entity", "Level", "Portal", "Torch"]);
+        expect(a.workspace.undo.history).toEqual({doneOldestFirst: ["Rename", "Create Empty", "Rename", "Create Empty"], undoneNextFirst: []});
+        for (let step = 0; step < 3; step++) await a.workspace.undoLast();
+        await expectConverged([restarted, b]);
+        expect(await namesIn(b)).toEqual(["Level", "Gate", "Torch"]);
+        await a.workspace.redoLast();
+        await expectConverged([restarted, b]);
+        expect((await namesIn(b)).length).toBe(4);
+    });
+
+    test("an editor whose game was started again while disconnected keeps its edits, and shares them once it rejoined", async () => {
+        const {a, b} = await twoClients();
+        let restarted = a;
+        await dropUntilReconnected(a, async () => {
+            await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+            await a.workspace.keepShownScene();
+            await a.workspace.rename(await entityNamed(a, "Lamp"), "Torch");
+            restarted = await startedAgain(a);
+            expect(await namesIn(restarted)).toEqual(["Level", "Gate", "Torch"]);
+            await b.workspace.rename(await entityNamed(b, "Level"), "World");
+            await quiet([b]);
+        });
+        await expectConverged([restarted, b]);
+        expect(await namesIn(b)).toEqual(["World", "Gate", "Torch"]);
+    });
+
+    test("edits kept while disconnected and shared since are not applied a second time when the game is started again", async () => {
+        const {a, b} = await twoClients();
+        await a.workspace.createEmpty(null);
+        await dropUntilReconnected(a, async () => {
+            await a.workspace.createEmpty(null);
+            await a.workspace.destroy([await entityNamed(a, "Door")]);
+            await a.workspace.keepShownScene();
+        });
+        await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+        await expectConverged([a, b]);
+        const restarted = await startedAgain(a);
+        await expectConverged([restarted, b]);
+        expect(await namesIn(restarted)).toEqual(["Level", "Torch", "Entity", "Entity"]);
+        expect(noticed(a, "Dropped")).toBe(false);
+    });
+
+    test("an editor whose game was started again after a collaborator saved the scene opens the saved one with the edits made since", async () => {
+        const {a, b} = await twoClients();
+        await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+        await expectConverged([a, b]);
+        await a.workspace.keepShownScene();
+        await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+        expect(await b.workspace.scenes.save()).toBe(true);
+        await b.workspace.rename(await entityNamed(b, "Level"), "World");
+        await expectConverged([a, b]);
+        const restarted = await startedAgain(a);
+        await expectConverged([restarted, b]);
+        expect(await namesIn(restarted)).toEqual(["World", "Gate", "Torch"]);
     });
 
     test("edits made while disconnected stay local with a notice when a collaborator saved the scene meanwhile", async () => {
