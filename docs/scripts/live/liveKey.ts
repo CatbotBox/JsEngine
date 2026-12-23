@@ -37,7 +37,6 @@ export type KeyRole =
 
 const SIDES = 2;
 const FACE_ROWS = 1;
-const NOTHING_TYPED = " ";
 
 export function valueLook({value, valueEdge, valueText}: Readonly<DocsPalette>, place: KeyPlace): KeyLook {
     return {font: "code", face: value, edge: valueEdge, text: valueText, place};
@@ -119,7 +118,8 @@ export class LiveKey implements FlowBox {
     }
 
     private get typedText(): string {
-        return this.kit.world.entityManager.getComponent<UiTextField>(this.face, UiTextField)!.text || NOTHING_TYPED;
+        const {text, placeholder} = this.kit.world.entityManager.getComponent<UiTextField>(this.face, UiTextField)!;
+        return text || placeholder;
     }
 
     private get caretColumns(): number {
@@ -168,15 +168,15 @@ export class LiveKey implements FlowBox {
         writeInto(this.kit.world, entity, UiSize, {width});
     }
 
-    private becomeReady({steps, current}: LiveValue): void {
+    private becomeReady({name, steps, current, startText}: LiveValue): void {
         const {world, palette} = this.kit, {entityManager} = world;
         this._isReady = true;
         writeInto(world, this.face, UiInteractable, {disabled: false});
         if (steps === undefined || typeof current !== "number") return;
         const added: readonly Component[] = [
             new HoldsSideways(),
-            Object.assign(new UiTextField(), {foreground: this.look.face, selectionBackground: palette.valueEdge, caretColor: this.look.text}),
-            Object.assign(new UiNumberField(), {value: current, min: -Infinity, max: Infinity, step: steps.step, exact: true}),
+            Object.assign(new UiTextField(), {foreground: this.look.face, selectionBackground: palette.valueEdge, caretColor: this.look.text, placeholder: startText, placeholderColor: palette.valueEdge}),
+            Object.assign(new UiNumberField(), {value: current, min: name.least ?? -Infinity, max: Infinity, step: steps.step, exact: true}),
         ];
         for (const component of added) entityManager.addComponent(this.face, component);
         if (this._touchArea !== undefined) entityManager.addComponent(this._touchArea, new HoldsSideways());

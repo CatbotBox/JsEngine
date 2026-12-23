@@ -1,6 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {UI_LOOKS, uiLookOf} from "@jsengine/engine/ui";
 import type {UiLook} from "@jsengine/engine/ui";
+import type {NodePlace} from "./uiNodes";
 
 const UNIT_WIDTH_PX = 8;
 const UNIT_HEIGHT_PX = 16;
@@ -29,6 +30,8 @@ export const BODY_TEXT_ROWS = BODY_TEXT_PX / ROW_PX;
 export interface ReaderMetrics {
     readonly menuColumns: number;
     readonly drawerColumns: number;
+    readonly menuShowColumns: number;
+    readonly menuShowInset: NodePlace;
     readonly searchColumns: number;
     readonly leastWideRows: number;
     readonly mostTextColumns: number;
@@ -78,6 +81,8 @@ export interface ReaderMetrics {
 export const DRAWN_METRICS: ReaderMetrics = {
     menuColumns: 27,
     drawerColumns: 31,
+    menuShowColumns: 8.6,
+    menuShowInset: {x: 1, y: 0.8},
     searchColumns: 68,
     leastWideRows: 24,
     mostTextColumns: 64,
@@ -127,6 +132,8 @@ export const DRAWN_METRICS: ReaderMetrics = {
 export const CELL_METRICS: ReaderMetrics = {
     menuColumns: 28,
     drawerColumns: 34,
+    menuShowColumns: 7,
+    menuShowInset: {x: 0, y: 0},
     searchColumns: 76,
     leastWideRows: 12,
     mostTextColumns: 74,

@@ -14,7 +14,7 @@ import type {NodePlace, NodeSize} from "../look/uiNodes";
 import {writeInto} from "../look/writeInto";
 import type {LetterShape} from "./letterShape";
 import {holdsSetting, liveFieldOf, readSetting, writeSetting} from "./liveField";
-import type {SettableValue} from "./liveField";
+import type {LiveField, SettableValue} from "./liveField";
 import type {LiveValue} from "./liveValue";
 
 export type EntityChoice = Readonly<{includeEntity: true, includeDisabled: boolean}>;
@@ -28,6 +28,7 @@ const NO_LENGTH = 0;
 interface WrittenValue {
     readonly value: SettableValue;
     readonly stamp: number;
+    readonly originals: Map<Entity, SettableValue>;
 }
 
 export interface SceneViewPlan extends Omit<HostedWorldViewOptions, "drawnBy"> {
@@ -43,7 +44,7 @@ export class SceneView {
     private readonly _cameras: EntityQuery<[typeof Camera, typeof ScreenSize]>;
     private readonly _queries = new Map<string, EntityQuery>();
     private readonly _found: Entity[] = [];
-    private readonly _written = new WeakMap<LiveValue, WrittenValue>();
+    private readonly _written = new Map<LiveValue, WrittenValue>();
     private _screenUnits: HostedWorldViewSize | undefined;
 
     public constructor(private readonly parent: World, band: Entity, {drawnBy, letterShape, ...options}: SceneViewPlan, {columns, rows}: NodeSize) {
@@ -131,18 +132,36 @@ export class SceneView {
     }
 
     public write(value: LiveValue): void {
-        const {field, wanted} = value;
-        if (field === undefined || wanted === undefined) return;
+        const {field, wanted, current} = value, written = this._written.get(value);
+        if (field === undefined || current === undefined || wanted === undefined && written === undefined) return;
+        const {changeStamps} = this.child, stamp = changeStamps.advance(), originals = written?.originals ?? new Map<Entity, SettableValue>();
         if (field.resource !== undefined) {
             const resource = this.child.resources.tryGet(field.resource.ctor);
-            if (resource !== undefined && writeSetting(resource, field.path, wanted)) this.wake(this.entitiesWith(SLEEPING_BODY, EVERY_ENTITY));
-            return;
+            if (resource !== undefined && writeSetting(resource, field.path, current)) this.wake(this.entitiesWith(SLEEPING_BODY, EVERY_ENTITY));
+        } else if (wanted === undefined) {
+            this.putBack(field, originals);
+        } else {
+            this.writeOwners(value, field, wanted, originals, written?.value === wanted ? written.stamp : undefined);
         }
-        const {ctor} = field.component!, {entityManager, changeStamps} = this.child, written = this._written.get(value), stamp = changeStamps.advance();
-        for (const entity of this.ownersWithout(value, ctor, wanted, written?.value === wanted ? written.stamp : undefined)) {
-            if (writeSetting(entityManager.getComponent(entity, ctor)!, field.path, wanted)) this.wakeOne(entity);
+        if (wanted === undefined) this._written.delete(value);
+        else this._written.set(value, {value: wanted, stamp, originals});
+    }
+
+    private writeOwners(value: LiveValue, {component, path}: LiveField, wanted: SettableValue, originals: Map<Entity, SettableValue>, changedSince: number | undefined): void {
+        const {ctor} = component!;
+        for (const entity of this.ownersWithout(value, ctor, wanted, changedSince)) {
+            const owner = this.child.entityManager.getComponent(entity, ctor)!, original = readSetting(owner, path);
+            if (original !== undefined && !originals.has(entity)) originals.set(entity, original);
+            if (writeSetting(owner, path, wanted)) this.wakeOne(entity);
         }
-        this._written.set(value, {value: wanted, stamp});
+    }
+
+    private putBack({component, path}: LiveField, originals: ReadonlyMap<Entity, SettableValue>): void {
+        const {entityManager} = this.child, {ctor} = component!;
+        for (const [entity, original] of originals) {
+            const owner = entityManager.exists(entity) ? entityManager.getComponent(entity, ctor) : undefined;
+            if (owner !== undefined && writeSetting(owner, path, original)) this.wakeOne(entity);
+        }
     }
 
     private firstOwner(value: LiveValue): object | undefined {

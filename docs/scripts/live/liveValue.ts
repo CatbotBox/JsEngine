@@ -21,6 +21,7 @@ export class LiveValue {
     private _ready: ReadyValue | undefined;
     private _wanted: SettableValue | undefined;
     private _text: string;
+    private _revision = 0;
 
     public constructor(public readonly name: LiveName, public readonly scope: readonly string[], writtenText: string = NOT_WRITTEN_YET) {
         this._text = writtenText;
@@ -46,6 +47,14 @@ export class LiveValue {
         return this._wanted !== undefined && this._wanted !== this._ready?.start;
     }
 
+    public get revision(): number {
+        return this._revision;
+    }
+
+    public get startText(): string {
+        return this._ready === undefined ? this._text : valueText(this._ready.start);
+    }
+
     public get text(): string {
         return this._text;
     }
@@ -60,10 +69,8 @@ export class LiveValue {
     public change(value: SettableValue): void {
         const {steps, current} = this;
         if (current === undefined || typeof value === "number" && !Number.isFinite(value)) return;
-        const wanted = typeof value === "number" && steps?.isWhole === true ? Math.round(value) : value;
-        if (wanted === current) return;
-        this._wanted = wanted;
-        this.writeText();
+        const wanted = typeof value === "number" ? Math.max(this.name.least ?? -Infinity, steps?.isWhole === true ? Math.round(value) : value) : value;
+        if (wanted !== current) this.want(wanted);
     }
 
     public changeToNext(): void {
@@ -74,8 +81,10 @@ export class LiveValue {
         this.change(members[(at + 1) % members.length].value);
     }
 
-    public reset(): void {
-        this._wanted = undefined;
+    public want(wanted: SettableValue | undefined): void {
+        if (wanted === this._wanted) return;
+        this._wanted = wanted;
+        this._revision++;
         this.writeText();
     }
 

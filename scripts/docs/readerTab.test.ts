@@ -186,6 +186,18 @@ describe("the reader in a browser tab", () => {
         expect(tab.stored.get("jsengine-docs-theme")).toBe("light");
     });
 
+    test("a hidden menu stays hidden after a reload, until it is shown again", async () => {
+        const tab = new FakeTab(START), run = await readerIn(tab);
+        run.press(Key.M);
+        FakeChannel.open.length = 0;
+        const next = await readerIn(tab);
+        expect(tab.url.search).toBe(`?page=${firstPage.address}`);
+        expect(next.shown.layout.sideMenu).toBe("hidden");
+        next.press(Key.M);
+        FakeChannel.open.length = 0;
+        expect((await readerIn(tab)).shown.layout.sideMenu).toBe("shown");
+    });
+
     test("two tabs do not steer each other", async () => {
         const one = new FakeTab(START), other = new FakeTab(START);
         const run = await readerIn(one);

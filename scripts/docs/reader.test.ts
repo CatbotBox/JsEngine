@@ -12,6 +12,7 @@ import {UiRichText} from "../../src/engine/ui/richText";
 import {InlineText, NO_LINK} from "../../docs/scripts/flow/inlineText";
 import {WorldSurface} from "../../docs/scripts/live/components";
 import {screenRectOf} from "../../docs/scripts/look/screenRect";
+import {headingReadIn} from "../../docs/scripts/page/pagePosition";
 import {PageLink, ReaderAction, ReaderButton, ReaderShell} from "../../docs/scripts/shell/components";
 import {exampleMarkerOf} from "../../docs/scripts/text/exampleMarker";
 import {readTarget} from "../../docs/scripts/text/linkTarget";
@@ -165,6 +166,19 @@ describe("the documentation reader", () => {
         expect(run.address).toBe(firstPage.address);
         run.press(Key.N);
         expect(run.address).toBe(secondPage.address);
+    });
+
+    test("a button hides the menu beside the text, another brings it back, and the place in the text stays", async () => {
+        const run = await runReader("pixels", WIDE), shell = run.component(run.shownWith(ReaderShell)[0], ReaderShell);
+        run.press(Key.End);
+        const heading = headingReadIn(run.world, run.shown), pageLeft = (): number => run.component(shell.page, UiRect).x;
+        expect(pageLeft()).toBeGreaterThan(0);
+        run.click(shell.menuClose);
+        expect([pageLeft(), run.shownWith(ReaderButton).includes(shell.menuClose), headingReadIn(run.world, run.shown)]).toEqual([0, false, heading]);
+        run.world.resources.get(UiFocus).focus(shell.menuShow);
+        run.press(Key.Enter);
+        expect(pageLeft()).toBeGreaterThan(0);
+        expect([run.world.resources.get(UiFocus).focused, run.shownWith(ReaderButton).includes(shell.menuShow)]).toEqual([shell.menuClose, false]);
     });
 
     test("Tab reaches the links of the text and Enter opens the focused one", async () => {

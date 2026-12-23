@@ -2,7 +2,7 @@ import {BeforeTranslationSystemGroup, commandBufferOf, Component, System} from "
 import {HALF, seededRandomOf} from "@jsengine/engine/math";
 import {MotionSystem} from "@jsengine/engine/motion";
 import {PrefabSpawner} from "@jsengine/engine/scene";
-import type {PrefabAsset} from "@jsengine/engine/scene";
+import type {Int, PrefabAsset} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Field} from "./field";
 import {FreeGround, FreeGroundSystem} from "./freeGround";
@@ -14,7 +14,7 @@ const OUT_OF_SIGHT = {x: -Infinity, y: -Infinity};
 
 export class Flock extends Component {
     public sheep: PrefabAsset | undefined = undefined;
-    public size = 40;
+    public size: Int = 40;
 }
 
 export class FlockSizeSystem extends System {
