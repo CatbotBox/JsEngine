@@ -15,9 +15,13 @@ export interface OrderScope {
     groupContainingOrNull(system: System): System | null;
 }
 
-export function resolveOrder(scope: OrderScope): System[] {
+interface StatedEdges {
+    readonly predecessors: readonly number[][];
+    readonly successors: readonly number[][];
+}
+
+function statedEdgesOf(scope: OrderScope): StatedEdges {
     const members = scope.members;
-    const count = members.length;
     const positions = new Map(members.map((system, index): [System, number] => [system, index]));
     const predecessors: number[][] = members.map(() => []);
     const successors: number[][] = members.map(() => []);
@@ -26,7 +30,7 @@ export function resolveOrder(scope: OrderScope): System[] {
         predecessors[to].push(from);
     };
     const updatedLast = [...members.keys()].filter(index => members[index].updateLast());
-    for (let index = FIRST_INDEX; index < count; index++) {
+    for (let index = FIRST_INDEX; index < members.length; index++) {
         const system = members[index];
         for (const ctor of system.updateAfter()) {
             const other = memberPositionOrNull(scope, system, ctor, positions);
@@ -39,6 +43,13 @@ export function resolveOrder(scope: OrderScope): System[] {
         if (system.updateLast()) continue;
         for (const last of updatedLast) addEdge(index, last);
     }
+    return {predecessors, successors};
+}
+
+export function resolveOrder(scope: OrderScope): System[] {
+    const members = scope.members;
+    const count = members.length;
+    const {predecessors, successors} = statedEdgesOf(scope);
     const waiting = predecessors.map(list => list.length);
     const placed = new Array<boolean>(count).fill(NOT_PLACED);
     const resolved: System[] = [];
@@ -51,6 +62,26 @@ export function resolveOrder(scope: OrderScope): System[] {
         for (const successor of successors[next]) waiting[successor]--;
     }
     return resolved;
+}
+
+export class StatedOrder {
+    private readonly followers = new Map<System, ReadonlySet<System>>();
+
+    public constructor(scope: OrderScope) {
+        const {successors} = statedEdgesOf(scope), members = scope.members;
+        for (const system of resolveOrder(scope).reverse()) {
+            const after = new Set<System>();
+            for (const index of successors[members.indexOf(system)]) {
+                after.add(members[index]);
+                for (const follower of this.followers.get(members[index])!) after.add(follower);
+            }
+            this.followers.set(system, after);
+        }
+    }
+
+    public puts(first: System, second: System): boolean {
+        return this.followers.get(first)?.has(second) === true;
+    }
 }
 
 export function throwIfOrderedFromOutside(scope: OrderScope, systemInstance: System, worldSystems: Iterable<System>): void {
