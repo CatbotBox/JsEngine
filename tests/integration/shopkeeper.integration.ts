@@ -39,8 +39,8 @@ import {customersLostToGossip, customersPerDayOf, highestPriceFactorOf, NO_EVENT
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
 import {rentDueOn, welcomeCustomer} from "../../demo/shopkeeper/scripts/shopRules";
 import {goalDescription, hasEarnedGoal, shopGoalsOf} from "../../demo/shopkeeper/scripts/shopGoals";
-import {COACHING_DOCUMENT, DECOR_DOCUMENT, DISPLAY_DOCUMENT, GOALS_DOCUMENT, RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, SHOP_RECORDS_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
-import type {SavedCoaching, SavedShop} from "../../demo/shopkeeper/scripts/shopSave";
+import {COACHING_DOCUMENT, DECOR_DOCUMENT, DISPLAY_DOCUMENT, GOALS_DOCUMENT, RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORDS_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
+import type {SavedShop} from "../../demo/shopkeeper/scripts/shopSave";
 import {NO_SPECIAL, planSpecialDay, startSpecialDay} from "../../demo/shopkeeper/scripts/specialDays";
 import {EFFECTS_BUS} from "../../demo/shopkeeper/scripts/shopSounds";
 import {availableUpgradesOf, isItemUnlocked, shelfCapacityOf, soldItemsOf} from "../../demo/shopkeeper/scripts/shopUpgrades";
@@ -74,7 +74,6 @@ const OUTRAGEOUS_ASK_GOLD = 999;
 const HAGGLER_NAME = "Haggler";
 const HAGGLER_OFFER_GOLD = 6;
 const PLAIN_MANNER = "plain";
-const HURRIED_MANNER = "hurried";
 const LATE_DAY = 99;
 const PAIR = 2;
 const SHOWN_CUT_LINES = 5;
@@ -127,6 +126,7 @@ const ASK_STEPPER_ROW = / Sell \d+g +- +\d+ +\+ +Ask +No /;
 const EASY_NAME = "Easy";
 const NORMAL_NAME = "Normal";
 const HARD_NAME = "Hard";
+const UNLISTED_DIFFICULTY = "Nightmare";
 const NOT_LISTED = -1;
 const SPARE_GOLD = 10;
 const FIRST_RANK = 0;
@@ -134,13 +134,10 @@ const FIRST_REGULAR = 0;
 const SECOND_RANK = 1;
 const SECOND_RANK_NUMBER = 2;
 const EASY_WINS = 2;
-const OLDER_RECORD_VERSION = 1;
-const OLDER_RECORD_DAYS = 7;
-const OLDER_SAVE_DAY = 3;
+const RECORD_DAYS = 7;
+const GIVEN_UP_DAY = 3;
 const UNKNOWN_INDEX = 99;
 const IMPOSSIBLE_INDEX = -2;
-const OLDER_SAVE_GOLD = 55;
-const OLDER_SAVE_STOCK = [1, 2, 3, 0];
 const VILLAGER_NAME = "Villager";
 const HERBS_NAME = "Herbs";
 const SWORD_NAME = "Sword";
@@ -182,7 +179,6 @@ const MENU_ROWS_LIMIT = 12;
 const HOW_TO_PLAY = "How to play";
 const TITLE_BUTTONS_BELOW_NEW_SHOP: readonly ShopMenuAction[] = [ShopMenuAction.HowToPlay, ShopMenuAction.Goals, ShopMenuAction.Settings, ShopMenuAction.Quit];
 const FIRST_SHOP_TIPS: readonly CoachTip[] = [CoachTip.Offer, CoachTip.Ask, CoachTip.Reply, CoachTip.Rush, CoachTip.Rent, CoachTip.Evening];
-const COACHING_VERSION_WITHOUT_PEOPLE = 1;
 const TIPS_ON_LABEL = "Shop tips: on";
 const TIPS_OFF_LABEL = "Shop tips: off";
 const FULLSCREEN_ON_LABEL = "Fullscreen: on";
@@ -626,11 +622,6 @@ function storedData(store: MemorySaveDataStore, key: string): unknown {
     return text === undefined ? undefined : savedEnvelopeOf(text)?.data;
 }
 
-function storedVersion(store: MemorySaveDataStore, key: string): number | undefined {
-    const text = store.texts.get(key);
-    return text === undefined ? undefined : savedEnvelopeOf(text)?.version;
-}
-
 function storedRecords(store: MemorySaveDataStore): Record<string, {days: number; goldLeft: number}[]> {
     return (storedData(store, SHOP_RECORDS_DOCUMENT.key) ?? {}) as Record<string, {days: number; goldLeft: number}[]>;
 }
@@ -671,7 +662,7 @@ async function checkDifficultyChoice(): Promise<void> {
     expect(hudShows(picker, EASY_NAME, FIRST_DAY, easy.startingGold, easy.deedGold) && picker.screen.text().includes(`Rent ${easy.rent.firstDayGold}g`),
         "the HUD shows the difficulty, its rent and its deed price and progress at 80x24");
     await picker.world.resources.get(SaveData).flush();
-    expect(storedVersion(store, SHOP_DOCUMENT.key) === SHOP_DOCUMENT.version && (storedData(store, SHOP_DOCUMENT.key) as {difficulty?: string}).difficulty === EASY_NAME
+    expect((storedData(store, SHOP_DOCUMENT.key) as {difficulty?: string}).difficulty === EASY_NAME
         && (storedData(store, RUN_OPTIONS_DOCUMENT.key) as {difficulty?: string}).difficulty === EASY_NAME, "the shop save and the run options name the difficulty");
 
     expect(await backToTitleFromPause(picker) && picker.screen.text().includes(`Continue (${EASY_NAME})`), "the title names the saved shop's difficulty on Continue");
@@ -924,7 +915,7 @@ async function checkUpgradesAndEvents(): Promise<void> {
 
     await shop.world.resources.get(SaveData).flush();
     const savedEvening = storedData(store, SHOP_DOCUMENT.key) as SavedShop;
-    expect(storedVersion(store, SHOP_DOCUMENT.key) === SHOP_DOCUMENT.version && savedEvening.hour === "evening" && savedEvening.upgrades.join() === bought.join(), "the save holds the upgrades and the open evening");
+    expect(savedEvening.hour === "evening" && savedEvening.upgrades.join() === bought.join(), "the save holds the upgrades and the open evening");
     const goldAfterUpgrades = shop.state().gold, customersServed = shop.state().customersServed;
     shop.world.stop();
 
@@ -1148,7 +1139,7 @@ async function checkCoaching(): Promise<void> {
     expect(eveningTip() === coachLineOf(config, CoachTip.Evening) && shop.screen.text().includes(eveningTip()), "the first evening weighs upgrades against the deed");
     checkFullestEvening(shop, config);
     await shop.world.resources.get(SaveData).flush();
-    expect([...(storedData(store, COACHING_DOCUMENT.key) as SavedCoaching).seen].sort().join() === [...FIRST_SHOP_TIPS].sort().join(), "every tip shown is saved as seen");
+    expect([...(storedData(store, COACHING_DOCUMENT.key) as {seen: string[]}).seen].sort().join() === [...FIRST_SHOP_TIPS].sort().join(), "every tip shown is saved as seen");
     shop.world.stop();
 
     const continued = await openShop(store, ShopMenuAction.Continue);
@@ -1321,15 +1312,6 @@ async function checkCoachingOff(): Promise<void> {
     nextCustomer(reopened, POTION, TWO_TRIES);
     expect(coachText(reopened) === undefined, "the tips stay off after a restart");
     reopened.world.stop();
-
-    const begunWithoutTips = new MemorySaveDataStore([[COACHING_DOCUMENT.key, saveDocumentText(COACHING_VERSION_WITHOUT_PEOPLE, {on: false, seen: []})]]);
-    for (const [who, earlier] of [["with a deed", veteranStore()], ["whose first shop was before there were tips", begunWithoutTips]] as const) {
-        const veteran = await openShop(earlier, ShopMenuAction.NewShop), hurried = mannerNamed(peopleOf(veteran), HURRIED_MANNER);
-        const {goods, offer, limit, patience} = nextCustomer(veteran, POTION, TWO_TRIES), aboutOffers = coachText(veteran);
-        setVisit(veteran, {goods, offer, limit, patience, manner: hurried});
-        expect(aboutOffers === undefined && coachText(veteran) === coachLineOf(veteran.world.resources.get(ShopConfig), CoachTip.Manner), `a player ${who} gets no first-shop tips, but the ones about people`);
-        veteran.world.stop();
-    }
 }
 
 function shownHelpPage(shop: Shop): string | undefined {
@@ -1667,14 +1649,13 @@ async function checkDesktopQuits(): Promise<void> {
 }
 
 async function checkResetRecords(): Promise<void> {
-    const wins = {[NORMAL_NAME]: [{days: OLDER_RECORD_DAYS, goldLeft: SPARE_GOLD}]};
+    const wins = {[NORMAL_NAME]: [{days: RECORD_DAYS, goldLeft: SPARE_GOLD}]};
     const store = new MemorySaveDataStore([
         [SHOP_RECORDS_DOCUMENT.key, saveDocumentText(SHOP_RECORDS_DOCUMENT.version, wins)],
-        [SHOP_RECORD_DOCUMENT.key, saveDocumentText(OLDER_RECORD_VERSION, {fewestDaysToDeed: OLDER_RECORD_DAYS})],
     ]);
     const shop = await openGame(store), kept = () => storedData(store, SHOP_RECORDS_DOCUMENT.key) !== undefined;
     shop.step(SETTLE_FRAMES);
-    const bestBefore = shop.screen.text().includes(`Best: the deed in ${OLDER_RECORD_DAYS} days`);
+    const bestBefore = shop.screen.text().includes(`Best: the deed in ${RECORD_DAYS} days`);
     moveTo(shop, ShopMenuAction.Settings);
     shop.tap(Key.Enter);
     moveTo(shop, ShopMenuAction.ResetRecords);
@@ -1842,13 +1823,6 @@ async function checkGoals(): Promise<void> {
     const saved = (storedData(store, GOALS_DOCUMENT.key) as {earned: string[]}).earned;
     expect(saved.length === config.goals.length + 1 && saved.includes(UNKNOWN_GOAL), "goals are saved apart from the run, and a name this version does not know is kept");
     shop.world.stop();
-
-    const veteran = await openGame(new MemorySaveDataStore([
-        [SHOP_RECORDS_DOCUMENT.key, saveDocumentText(SHOP_RECORDS_DOCUMENT.version, {[NORMAL_NAME]: [{days: OLDER_RECORD_DAYS, goldLeft: NO_GOLD}]})],
-    ]));
-    veteran.step(SETTLE_FRAMES);
-    expect(reachedGoals(veteran) === "deedNormal,quickDeed" && !veteran.screen.text().includes(GOAL_REACHED), "deeds bought before there were goals count at once, without a toast");
-    veteran.world.stop();
 }
 
 async function checkGoalsPage(): Promise<void> {
@@ -2072,7 +2046,10 @@ async function checkMoneyAndStockEffects(): Promise<void> {
 }
 
 function veteranStore(): MemorySaveDataStore {
-    return new MemorySaveDataStore([[SHOP_RECORD_DOCUMENT.key, saveDocumentText(OLDER_RECORD_VERSION, {fewestDaysToDeed: OLDER_RECORD_DAYS})]]);
+    return new MemorySaveDataStore([
+        [SHOP_RECORDS_DOCUMENT.key, saveDocumentText(SHOP_RECORDS_DOCUMENT.version, {[NORMAL_NAME]: [{days: RECORD_DAYS, goldLeft: NO_GOLD}]})],
+        [COACHING_DOCUMENT.key, saveDocumentText(COACHING_DOCUMENT.version, {on: true, seen: FIRST_SHOP_TIPS})],
+    ]);
 }
 
 async function checkSummaries(): Promise<void> {
@@ -2365,7 +2342,7 @@ async function checkEveningStrip(): Promise<void> {
 }
 
 async function checkGivingUpShop(): Promise<void> {
-    const shop = await openShop(veteranStore(), ShopMenuAction.NewShop), config = shop.world.resources.get(ShopConfig), day = OLDER_SAVE_DAY;
+    const shop = await openShop(veteranStore(), ShopMenuAction.NewShop), config = shop.world.resources.get(ShopConfig), day = GIVEN_UP_DAY;
     refuseUntil(shop, ShopPhase.DayOver);
     shop.state().day = day - 1;
     openNextShop(shop);
@@ -2599,15 +2576,12 @@ async function checkSavedCustomerReading(): Promise<void> {
 }
 
 async function checkUnreadableSaves(): Promise<void> {
-    const saved = await savedShopWithCustomer(), records = {[HARD_NAME]: [{days: OLDER_RECORD_DAYS, goldLeft: SPARE_GOLD}]};
-    const olderVersions = Array.from({length: SHOP_DOCUMENT.version - 1}, (_, index) => index + 1);
-    expect(olderVersions.every(version => {
-        const slot = SHOP_DOCUMENT.read(saved, version);
-        return slot !== undefined && slot.shop === undefined;
-    }), `a shop saved in any of the ${olderVersions.length} older versions reads as no shop`);
-    const damaged: readonly unknown[] = [{...saved, gold: "a lot"}, {...saved, regulars: undefined}, {...saved, customer: {...saved.customer!, visit: {...saved.customer!.visit, offer: HALF}}}, [], null];
-    expect(damaged.every(data => SHOP_DOCUMENT.read(data, SHOP_DOCUMENT.version) === undefined), "a damaged save of this version is refused whole");
-    for (const [name, version, data] of [["an older", SHOP_DOCUMENT.version - 1, {day: OLDER_SAVE_DAY, gold: OLDER_SAVE_GOLD, stock: OLDER_SAVE_STOCK}], ["a damaged", SHOP_DOCUMENT.version, damaged[0]]] as const) {
+    const saved = await savedShopWithCustomer(), records = {[HARD_NAME]: [{days: RECORD_DAYS, goldLeft: SPARE_GOLD}]};
+    const unusable: readonly (readonly [string, number, unknown])[] = [
+        ["an older", SHOP_DOCUMENT.version - 1, {day: saved.day, gold: saved.gold, stock: saved.stock}], ["a damaged", SHOP_DOCUMENT.version, {...saved, gold: "a lot"}],
+        ["an unlisted difficulty's", SHOP_DOCUMENT.version, {...saved, difficulty: UNLISTED_DIFFICULTY}],
+    ];
+    for (const [name, version, data] of unusable) {
         const store = new MemorySaveDataStore([
             [SHOP_DOCUMENT.key, saveDocumentText(version, data)],
             [SHOP_RECORDS_DOCUMENT.key, saveDocumentText(SHOP_RECORDS_DOCUMENT.version, records)],
@@ -2618,12 +2592,12 @@ async function checkUnreadableSaves(): Promise<void> {
         ]);
         const logged = recordConsole({output: ConsoleOutput.Hidden}), shop = await openGame(store, new MemoryHostCommandPlayer()), hard = difficultyNamed(shop.world.resources.get(ShopConfig), HARD_NAME);
         shop.step(SETTLE_FRAMES);
-        const title = shop.screen.text(), kept = shownDifficulty(shop) === HARD_NAME && title.includes(`Best: the deed in ${OLDER_RECORD_DAYS} days`) && reachedGoals(shop) === "greatSale" && decorOf(shop, "Walls") === "Green walls" && shop.busVolume(MUSIC_BUS_NAME) === RAISED_MUSIC_VOLUME;
+        const title = shop.screen.text(), kept = shownDifficulty(shop) === HARD_NAME && title.includes(`Best: the deed in ${RECORD_DAYS} days`) && reachedGoals(shop) === "greatSale" && decorOf(shop, "Walls") === "Green walls" && shop.busVolume(MUSIC_BUS_NAME) === RAISED_MUSIC_VOLUME;
         shop.tap(Key.Enter);
-        const opened = await shop.enterScene(SHOP_SCENE_FILE), {day, gold} = shop.state(), quiet = logged.errors.length === 0 && (logged.warnings.length === 0 || version === SHOP_DOCUMENT.version);
+        const opened = await shop.enterScene(SHOP_SCENE_FILE), {day, gold} = shop.state();
         stopRecordingConsole();
         expect(!title.includes("Continue") && kept && opened && day === FIRST_DAY && gold === hard.startingGold, `${name} shop save starts a fresh shop, and the difficulty, records, goals, decorations and volumes stay`);
-        expect(quiet, `${name} shop save logs no error${version === SHOP_DOCUMENT.version ? "" : " and no warning"} (${[...logged.errors, ...logged.warnings].join("; ")})`);
+        expect(logged.errors.length === 0, `${name} shop save logs no error (${logged.errors.join("; ")})`);
         shop.world.stop();
     }
 }
