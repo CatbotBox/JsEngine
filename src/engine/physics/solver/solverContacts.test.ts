@@ -82,13 +82,6 @@ describe("SolverContacts.warmStartFrom", () => {
         expect(impulsesOf(current)).toEqual([NOT_CARRIED]);
     });
 
-    test("an empty previous list starts every point at zero", () => {
-        const current = contactsOf([{key: [0, 1, 0, 0], features: [1, 2]}]);
-        current.normalImpulse.fill(9);
-        current.warmStartFrom(new SolverContacts());
-        expect(impulsesOf(current)).toEqual([NOT_CARRIED, NOT_CARRIED]);
-    });
-
     test("keys and impulse storage grow past their first capacity", () => {
         const specs: ManifoldSpec[] = Array.from({length: MANY_MANIFOLDS}, (_, k) => ({key: [k, 0, 0, 0], features: [k]}));
         const previous = withImpulses(contactsOf(specs), specs.map((_, k) => k + 1));

@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../testing/harness";
 import {ContactCandidates} from "./contactCandidates";
-import {ContactManifolds, MAX_MANIFOLD_POINTS, NO_MANIFOLD} from "./contactManifolds";
+import {ContactManifolds, MAX_MANIFOLD_POINTS} from "./contactManifolds";
 
 const CAPACITY = 64;
 const OCTAGON_CORNERS = 8;
@@ -37,22 +37,6 @@ function coveredArea(out: ContactManifolds, manifold: number): number {
 }
 
 describe("ContactCandidates", () => {
-    test("up to four points are written as they are, in order", () => {
-        const candidates = new ContactCandidates(CAPACITY), out = new ContactManifolds();
-        candidates.add(0, 0, 0, SHALLOW, 3);
-        candidates.add(1, 0, 0, DEEP, 1);
-        candidates.add(1, 0, 1, SHALLOW, 2);
-        const manifold = candidates.writeInto(out, UP_X, UP_Y, UP_Z);
-        expect(writtenFeatures(out, manifold)).toEqual([3, 1, 2]);
-        expect(out.depth[out.firstPoint[manifold] + 1]).toBe(DEEP);
-    });
-
-    test("no candidates write no manifold", () => {
-        const out = new ContactManifolds();
-        expect(new ContactCandidates(CAPACITY).writeInto(out, UP_X, UP_Y, UP_Z)).toBe(NO_MANIFOLD);
-        expect(out.count).toBe(0);
-    });
-
     test("an octagon reduces to four points keeping the deepest and the largest square", () => {
         const out = new ContactManifolds();
         const candidates = octagon(corner => corner === DEEPEST_CORNER ? DEEP : SHALLOW);

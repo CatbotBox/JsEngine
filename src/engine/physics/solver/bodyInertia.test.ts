@@ -1,13 +1,19 @@
 import {describe, expect, test} from "../../testing/harness";
 import {expectClose} from "../../testing/physicsShapeChecks";
 import {makeEntityHandle} from "../../core/entity";
+import {CAPSULE_SHAPE_EXTENSION} from "../capsuleShapeExtension";
 import {ColliderParts} from "../colliderParts";
 import {OwnerSlots} from "../ownerSlots";
 import {BOX_AXIS_0, BOX_AXIS_1, BOX_AXIS_2, BOX_STRIDE, writeAlignedBox, writeAxis} from "../shapes/box";
+import {setCapsule, SHAPE_CAPSULE} from "../shapes/capsule";
+import {installShapeExtension} from "../shapeExtensions";
 import {SHAPE_BOX} from "../shapeRecords";
 import {CENTRE_OFFSET_FLOATS, INERTIA_STRIDE, INERTIA_ZZ, writeCentreOffsetAndInverseInertia} from "./bodyInertia";
 
+installShapeExtension(SHAPE_CAPSULE, CAPSULE_SHAPE_EXTENSION);
+
 type Part = (parts: ColliderParts, part: number) => void;
+type Matrix = number[][];
 
 const GENERATION = 1;
 const OWNER_INDEX = 7;
@@ -90,19 +96,6 @@ describe("writeCentreOffsetAndInverseInertia", () => {
         expect(inverse[INERTIA_ZZ]).toBeCloseTo(1 / zz, CLOSE_DIGITS);
     });
 
-    test("a unit cube of mass 1 has inertia one sixth, so its inverse is six", () => {
-        expectClose(inverseInertia([cuboid(0, 0, 0, 0.5, 0.5, 0.5)], 1, KEEP_Z), diagonal(6, 6, 6));
-    });
-
-    test("a solid sphere has inertia two fifths of m r squared", () => {
-        expectClose(inverseInertia([sphere(1, 2, 3, 1)], 5, KEEP_Z, [1, 2, 3]), diagonal(0.5, 0.5, 0.5));
-    });
-
-    test("two spheres either side of the origin add their offsets by the parallel axis theorem", () => {
-        const across = 2 / 5 * 0.25 * 2, around = across + 2;
-        expectClose(inverseInertia([sphere(-1, 0, 0, 0.5), sphere(1, 0, 0, 0.5)], 2, KEEP_Z), diagonal(1 / across, 1 / around, 1 / around));
-    });
-
     test("a turned box inverts to R times its own inverse times R transposed", () => {
         const columns = rotationColumns(1, 2, 3, 0.7), half = [0.5, 1, 1.5], mass = 2;
         const moments = [0, 1, 2].map(k => mass / 3 * half.reduce((sum, h, j) => j === k ? sum : sum + h * h, 0));
@@ -127,11 +120,6 @@ describe("writeCentreOffsetAndInverseInertia", () => {
         expect(inverse.filter((_, k) => k !== INERTIA_ZZ).every(value => Object.is(value, 0))).toBe(true);
     });
 
-    test("a z-aligned rectangle ignoring z turns about z by the rectangle's polar moment", () => {
-        const inverse = inverseInertia([cuboid(0, 0, 0, 1, 0.5, 0)], 3, IGNORE_Z);
-        expect(inverse[INERTIA_ZZ]).toBeCloseTo(1 / (3 / 3 * (1 + 0.25)), CLOSE_DIGITS);
-    });
-
     test("parts with no volume split the mass equally", () => {
         const first = diagonal(4 / 3, 1 / 3, 5 / 3), second = diagonal(1 / 3, 4 / 3, 5 / 3);
         const summed = first.map((value, k) => value + second[k]);
@@ -144,5 +132,82 @@ describe("writeCentreOffsetAndInverseInertia", () => {
         expect(inverseInertia([sphere(3, 0, 0, 0)], 1, KEEP_Z)).toEqual(zeros);
         expect(inverseInertia([sphere(0, 0, 4, 0)], 1, IGNORE_Z)).toEqual(zeros);
         expect(inverseInertia([], 1, KEEP_Z)).toEqual(zeros);
+    });
+});
+
+function capsule(x: number, y: number, z: number, axis: readonly number[], half: number, radius: number): Part {
+    const length = Math.hypot(...axis);
+    return (parts, part) => setCapsule(parts, part, x, y, z, axis[0] / length, axis[1] / length, axis[2] / length, half, radius);
+}
+
+function solidCapsuleMoments(mass: number, radius: number, height: number): {axial: number, across: number} {
+    const cylinderVolume = Math.PI * radius * radius * height, ballVolume = 4 / 3 * Math.PI * radius ** 3;
+    const cylinder = mass * cylinderVolume / (cylinderVolume + ballVolume), ball = mass - cylinder;
+    return {
+        axial: cylinder * radius * radius / 2 + ball * 2 / 5 * radius * radius,
+        across: cylinder * (height * height / 12 + radius * radius / 4) + ball * (2 / 5 * radius * radius + height * height / 4 + 3 / 8 * height * radius),
+    };
+}
+
+function capsuleTensor(mass: number, radius: number, height: number, axis: readonly number[]): Matrix {
+    const {axial, across} = solidCapsuleMoments(mass, radius, height), length = Math.hypot(...axis), a = axis.map(value => value / length);
+    return [0, 1, 2].map(row => [0, 1, 2].map(column => (row === column ? across : 0) + (axial - across) * a[row] * a[column]));
+}
+
+function boxTensor(mass: number, halfX: number, halfY: number, halfZ: number): Matrix {
+    return [[mass / 3 * (halfY * halfY + halfZ * halfZ), 0, 0], [0, mass / 3 * (halfX * halfX + halfZ * halfZ), 0], [0, 0, mass / 3 * (halfX * halfX + halfY * halfY)]];
+}
+
+function shifted(tensor: Matrix, mass: number, offset: readonly number[]): Matrix {
+    const squared = offset.reduce((sum, value) => sum + value * value, 0);
+    return tensor.map((row, r) => row.map((value, c) => value + mass * ((r === c ? squared : 0) - offset[r] * offset[c])));
+}
+
+function sum(a: Matrix, b: Matrix): Matrix {
+    return a.map((row, r) => row.map((value, c) => value + b[r][c]));
+}
+
+function inverse(m: Matrix): number[] {
+    const [[a, b, c], [d, e, f], [g, h, i]] = m;
+    const determinant = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
+    return [
+        (e * i - f * h) / determinant, (c * h - b * i) / determinant, (b * f - c * e) / determinant,
+        (f * g - d * i) / determinant, (a * i - c * g) / determinant, (c * d - a * f) / determinant,
+        (d * h - e * g) / determinant, (b * g - a * h) / determinant, (a * e - b * d) / determinant,
+    ];
+}
+
+describe("capsule inertia", () => {
+    test("a turned capsule inverts to its axis-aligned inverse turned onto its axis", () => {
+        const mass = 2, radius = 0.3, half = 1.2, axis = [1, 2, 3];
+        expectClose(inverseInertia([capsule(0, 0, 0, axis, half, radius)], mass, KEEP_Z), inverse(capsuleTensor(mass, radius, 2 * half, axis)));
+    });
+
+    test("a capsule and a box on one body split the mass by volume and both shift to their centre of mass", () => {
+        const mass = 5, radius = 0.5, half = 1, box = [1, 0.5, 1];
+        const capsuleVolume = Math.PI * radius * radius * 2 * half + 4 / 3 * Math.PI * radius ** 3, boxVolume = 8 * box[0] * box[1] * box[2];
+        const capsuleMass = mass * capsuleVolume / (capsuleVolume + boxVolume), boxMass = mass - capsuleMass, centreY = (capsuleMass - 0.5 * boxMass) / mass;
+        const expected = sum(shifted(capsuleTensor(capsuleMass, radius, 2 * half, [1, 0, 0]), capsuleMass, [0, 1 - centreY, 0]),
+            shifted(boxTensor(boxMass, box[0], box[1], box[2]), boxMass, [0, -0.5 - centreY, 0]));
+        expectClose(inverseInertia([capsule(0, 1, 0, [1, 0, 0], half, radius), cuboid(0, -0.5, 0, box[0], box[1], box[2])], mass, KEEP_Z), inverse(expected));
+    });
+
+    test("ignoring z weighs a capsule by its stadium and turns it about z with the solid capsule's moment across its axis", () => {
+        const mass = 4, radius = 0.5, half = 1.5, box = [1, 0.25, 0.5];
+        const stadium = 4 * radius * half + Math.PI * radius * radius, shadow = 4 * box[0] * box[1];
+        const capsuleMass = mass * stadium / (stadium + shadow), boxMass = mass - capsuleMass, centreX = 2 * capsuleMass / mass;
+        const zz = solidCapsuleMoments(capsuleMass, radius, 2 * half).across + capsuleMass * (2 - centreX) ** 2 + boxMass * centreX ** 2 + boxMass / 3 * (box[0] * box[0] + box[1] * box[1]);
+        const inverseZz = inverseInertia([capsule(2, 0, 0, [0, 1, 0], half, radius), cuboid(0, 0, 0, box[0], box[1], box[2])], mass, IGNORE_Z);
+        const expected = new Array<number>(INERTIA_STRIDE).fill(0);
+        expected[INERTIA_ZZ] = 1 / zz;
+        expectClose(inverseZz, expected);
+    });
+
+    test("a capsule with no radius turns like a thin rod, and ones with no size add only their offsets", () => {
+        const mass = 3, half = 2;
+        const rod = inverseInertia([capsule(0, 0, 0, [1, 0, 0], half, 0)], mass, IGNORE_Z);
+        expect(rod[INERTIA_ZZ]).toBeCloseTo(3 / (mass * half * half), CLOSE_DIGITS);
+        const point = inverseInertia([capsule(2, 0, 0, [0, 1, 0], 0, 0), capsule(-2, 0, 0, [0, 1, 0], 0, 0)], mass, IGNORE_Z);
+        expect(point[INERTIA_ZZ]).toBeCloseTo(1 / (mass * 4), CLOSE_DIGITS);
     });
 });

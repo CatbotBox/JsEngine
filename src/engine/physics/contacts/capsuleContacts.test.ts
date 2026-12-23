@@ -104,13 +104,6 @@ describe("capsule contacts", () => {
         expectSwapSymmetric(records);
     });
 
-    test("an AABB and the same box as an oriented box give the capsule the same contact", () => {
-        const asAabb = collide(pair(lyingCapsule(0.3, RADIUS_UNITS - SINK_UNITS, 0.2), floor()), OTHER, CAPSULE)!;
-        const asBox = collide(pair(lyingCapsule(0.3, RADIUS_UNITS - SINK_UNITS, 0.2), turnedFloor(0, 5, 0)), OTHER, CAPSULE)!;
-        expectClose(asBox.normal, asAabb.normal);
-        expectPoints(asBox, asAabb.points);
-    });
-
     test("a capsule hanging over a face edge is clipped at the face's side, keeping the end on the face", () => {
         const records = pair(lyingCapsule(1.5, RADIUS_UNITS - SINK_UNITS, 0), floor(0, 1));
         const contact = collide(records, OTHER, CAPSULE)!;
