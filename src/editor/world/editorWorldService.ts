@@ -24,6 +24,7 @@ import {
     sceneDocumentText,
     sceneEntitiesInCreationOrder,
     serializeEntities,
+    serializeEntityGroups,
     serializeWorld,
     instantiateDocument,
     withoutSceneMembership,
@@ -103,7 +104,7 @@ import {
     renameEntity,
     setEntityEnabled,
 } from "./entityEditing";
-import {linksAcrossSubtrees} from "./entityLinks";
+import {linksAcrossGroups} from "./entityLinks";
 import {assetReferencesOf, assetReferencesOfEdits, assignField, assignFields, fullFieldValueOf} from "./fieldEditing";
 import {setParent} from "./hierarchyEditing";
 import {EditorViews} from "./editorViews";
@@ -509,8 +510,21 @@ export class EditorWorldService {
                 this.assignMissingRecordIds();
                 return {documentText: sceneDocumentText(saved.document), entities: saved.entities, recordIds: this.recordIds.recordIdsOf(saved.entities), report: saved.report};
             }
-            case "getEntityLinks":
-                return linksAcrossSubtrees(world, registry, request.entities.map(entity => requireSceneEntity(world, entity)));
+            case "captureEntities": {
+                const groups = request.groups.map(entities => entities.map(entity => requireSceneEntity(world, entity)));
+                applyPresentationDerivations(world);
+                const saved = serializeEntityGroups(world, registry, groups);
+                this.assignMissingRecordIds();
+                const links = linksAcrossGroups(world, registry, groups);
+                return {
+                    groups: saved.map(({document, entities}, index) => ({
+                        documentText: sceneDocumentText(document),
+                        entities,
+                        recordIds: this.recordIds.recordIdsOf(entities),
+                        links: links[index],
+                    })),
+                };
+            }
             case "instantiateEntities":
                 return this.instantiateEntities(request);
             case "getPrefabOverrides":

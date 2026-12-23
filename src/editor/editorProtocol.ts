@@ -141,9 +141,9 @@ export interface SerializeEntitiesRequest {
     readonly entities: readonly Entity[];
 }
 
-export interface GetEntityLinksRequest {
-    readonly op: "getEntityLinks";
-    readonly entities: readonly Entity[];
+export interface CaptureEntitiesRequest {
+    readonly op: "captureEntities";
+    readonly groups: readonly (readonly Entity[])[];
 }
 
 export interface EditorSceneRef {
@@ -385,7 +385,7 @@ export type EditorRequest =
     | SetParentRequest
     | RenumberSubtreeRequest
     | SerializeEntitiesRequest
-    | GetEntityLinksRequest
+    | CaptureEntitiesRequest
     | InstantiateEntitiesRequest
     | GetPrefabOverridesRequest
     | GetEntitySystemsRequest
@@ -643,6 +643,17 @@ export interface EditorLinkedResource {
 export interface EditorEntityLinks {
     readonly components: readonly EditorLinkedComponent[];
     readonly resources: readonly EditorLinkedResource[];
+}
+
+export interface EditorCapturedEntities {
+    readonly documentText: string;
+    readonly entities: readonly Entity[];
+    readonly recordIds: readonly EditorRecordId[];
+    readonly links: EditorEntityLinks;
+}
+
+export interface CaptureEntitiesResult {
+    readonly groups: readonly EditorCapturedEntities[];
 }
 
 export interface InstantiateEntitiesResult {
@@ -937,7 +948,7 @@ export interface EditorResultByOp {
     readonly setParent: EditorEntityDetails;
     readonly renumberSubtree: RenumberSubtreeResult;
     readonly serializeEntities: SerializeEntitiesResult;
-    readonly getEntityLinks: EditorEntityLinks;
+    readonly captureEntities: CaptureEntitiesResult;
     readonly instantiateEntities: InstantiateEntitiesResult;
     readonly getPrefabOverrides: PrefabOverridesResult;
     readonly getEntitySystems: EntitySystemsResult;
