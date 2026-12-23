@@ -142,11 +142,11 @@ marble/cells wake ticks=10 frames=10 sha1=ffd0ff54ae3a45a7f429d6b5c671d8ed7473f2
 marble/cells start ticks=60 frames=60 sha1=c70d51e82ec3f54b6a7ee0e633a2eb4b748d90eb
 marble/cells roll ticks=300 frames=300 sha1=3e86b31c7b080a8deddecd6599e4d596b263d23f
 marble/cells pause ticks=47 frames=19 sha1=ef9fa2cbed83c2f095ee9de3bac1b7614d220e3a
-marble/cells goal ticks=840 frames=840 sha1=b1c781cac36a3d7abf89abcb1ddef32b0b388dc7
+marble/cells goal ticks=840 frames=840 sha1=41a556623e4e33e88c3747ec6007a0fe9b6482e4
 marble/pixels title ticks=30 frames=29 sha1=44b9cb273f5888706c7f2c7630e2ddb7c13fc251
 marble/pixels attract ticks=660 frames=660 sha1=192752b6c61bc97be40d9bde536c9d174080114d
 marble/pixels wake ticks=10 frames=10 sha1=c539c048845f0c4545811863f22fcd5782c64143
 marble/pixels start ticks=60 frames=60 sha1=eede51b3334a33d8814c6ba0149c34179f229bc7
 marble/pixels roll ticks=300 frames=300 sha1=a81106b04fc46720281aeda19a477db1f3eef1c5
 marble/pixels pause ticks=47 frames=47 sha1=7e343b2268c488ee04221bae42fe7e303f040c21
-marble/pixels goal ticks=840 frames=840 sha1=1f52ab9a7a41fffe426164caf04644399628b649
+marble/pixels goal ticks=840 frames=840 sha1=5d24c74304872d600d40569a4b65d0ba7533440e

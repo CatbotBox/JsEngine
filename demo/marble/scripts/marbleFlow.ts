@@ -16,8 +16,8 @@ import {finishMarathonLevel, marathonRunning, restartMarathon} from "./marathon"
 import {recordLevelResult} from "./progress";
 import {showCheckpointSplit, showFinishSplit} from "./ghostSplits";
 import {rumbleOnFall} from "./rumble";
-import {spawnSparkles} from "./sparkles";
-import type {BurstOrigin} from "./sparkles";
+import {burstSparkles} from "./effectsLevel";
+import type {BurstOrigin} from "./effectsLevel";
 import {loadMarbleLevel} from "./sceneFlow";
 import {BannerTone, MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
@@ -130,7 +130,7 @@ export class MarbleFlowSystem extends System {
                 finishMarathonLevel(this.world, config, state);
                 showFinishSplit(this.world, state, config);
                 playSound(this.world, config.sounds.goal);
-                spawnSparkles(this.world, config.goalCelebration.burst, this.originOf(zone));
+                burstSparkles(this.world, config.goalCelebration.burst, this.originOf(zone));
             }
             if (state.phase !== MarblePhase.Playing || !entities.hasComponent(zone, Checkpoint)) continue;
             const position = entities.getComponent<LocalPosition>(zone, LocalPosition)!.xyz;
@@ -140,7 +140,7 @@ export class MarbleFlowSystem extends System {
             showCheckpointSplit(this.world, state, config, entities.nameOf(zone) ?? UNNAMED_CHECKPOINT);
             playSound(this.world, config.sounds.checkpoint);
             state.padFlashRemainingMs = config.checkpointFlash.flashMs;
-            spawnSparkles(this.world, config.checkpointFlash.burst, this.originOf(zone));
+            burstSparkles(this.world, config.checkpointFlash.burst, this.originOf(zone));
         }
     }
 

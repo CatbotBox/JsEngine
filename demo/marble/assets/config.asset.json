@@ -170,29 +170,8 @@
       "surfaceColor": "rgb",
       "drawOnGpu": "boolean"
     },
-    "SparkleShape": "enum<Fountain=fountain|Ring=ring>",
-    "SparkleBurst": {
-      "count": "integer",
-      "shape": "SparkleShape",
-      "colors": [
-        "rgb"
-      ],
-      "minSpeedUnitsPerSecond": "number",
-      "maxSpeedUnitsPerSecond": "number",
-      "minUpSpeedUnitsPerSecond": "number",
-      "maxUpSpeedUnitsPerSecond": "number",
-      "minLifetimeMs": "number",
-      "maxLifetimeMs": "number",
-      "minSizeUnits": "number",
-      "maxSizeUnits": "number"
-    },
-    "Sparkles": {
-      "prefab": "asset<prefab>",
-      "gravityUnitsPerSecondSquared": "number",
-      "seed": "integer"
-    },
     "GoalCelebration": {
-      "burst": "SparkleBurst",
+      "burst": "asset<ParticleEffect>",
       "resultsDelayMs": "number",
       "padColor": "rgb",
       "pulseColor": "rgb",
@@ -212,7 +191,7 @@
     "PadFlash": {
       "flashColor": "rgb",
       "flashMs": "number",
-      "burst": "SparkleBurst"
+      "burst": "asset<ParticleEffect>"
     },
     "FallFade": {
       "startBelowUnits": "number",
@@ -223,12 +202,12 @@
       "ghostPrefab": "asset<prefab>",
       "heightUnits": "number",
       "dropMs": "number",
-      "landingBurst": "SparkleBurst",
+      "landingBurst": "asset<ParticleEffect>",
       "landingShake": "ShakeKick"
     },
     "GemPickup": {
       "volume": "number",
-      "burst": "SparkleBurst"
+      "burst": "asset<ParticleEffect>"
     },
     "Bumpers": {
       "color": "rgb",
@@ -247,7 +226,7 @@
     },
     "JumpLanding": {
       "volume": "number",
-      "burst": "SparkleBurst",
+      "burst": "asset<ParticleEffect>",
       "shake": "ShakeKick"
     },
     "JumpPads": {
@@ -257,7 +236,7 @@
       "touchHeightUnits": "number",
       "landedBelowUnitsPerSecond": "number",
       "volume": "number",
-      "burst": "SparkleBurst",
+      "burst": "asset<ParticleEffect>",
       "springMs": "number",
       "springBounces": "number",
       "springRiseUnits": "number",
@@ -454,7 +433,7 @@
     },
     "MarbleEnding": {
       "prefab": "asset<prefab>",
-      "burst": "SparkleBurst",
+      "burst": "asset<ParticleEffect>",
       "burstOriginsUnits": [
         "vec3"
       ],
@@ -506,8 +485,7 @@
       "ripple2": "asset<mesh>",
       "ripple3": "asset<mesh>",
       "ripple4": "asset<mesh>",
-      "raceGhost": "asset<mesh>",
-      "spark": "asset<mesh>"
+      "raceGhost": "asset<mesh>"
     },
     "RippleLook": {
       "color": "rgb",
@@ -618,7 +596,6 @@
     "settingsTexts": "SettingsTexts",
     "reducedEffects": "ReducedEffects",
     "shadow": "BlobShadow",
-    "sparkles": "Sparkles",
     "goalCelebration": "GoalCelebration",
     "viewShake": "ViewShake",
     "checkpointFlash": "PadFlash",
@@ -1302,32 +1279,9 @@
       "surfaceColor": "#3f5f80",
       "drawOnGpu": false
     },
-    "sparkles": {
-      "prefab": {
-        "path": "prefabs/sparkle.prefab.json"
-      },
-      "gravityUnitsPerSecondSquared": 9,
-      "seed": 20261210
-    },
     "goalCelebration": {
       "burst": {
-        "count": 36,
-        "shape": "Fountain",
-        "colors": [
-          "#ffd24a",
-          "#ff8a3c",
-          "#ff5ca8",
-          "#7ce8ff",
-          "#ffffff"
-        ],
-        "minSpeedUnitsPerSecond": 2.2,
-        "maxSpeedUnitsPerSecond": 5.2,
-        "minUpSpeedUnitsPerSecond": 2,
-        "maxUpSpeedUnitsPerSecond": 4.5,
-        "minLifetimeMs": 650,
-        "maxLifetimeMs": 1050,
-        "minSizeUnits": 0.24,
-        "maxSizeUnits": 0.4
+        "path": "effects/goalBurst.asset.json"
       },
       "resultsDelayMs": 1100,
       "padColor": "#4cc76b",
@@ -1348,21 +1302,7 @@
       "flashColor": "#e6fbff",
       "flashMs": 450,
       "burst": {
-        "count": 12,
-        "shape": "Fountain",
-        "colors": [
-          "#7ce8ff",
-          "#e6fbff",
-          "#40b8e0"
-        ],
-        "minSpeedUnitsPerSecond": 1.2,
-        "maxSpeedUnitsPerSecond": 2.8,
-        "minUpSpeedUnitsPerSecond": 1.5,
-        "maxUpSpeedUnitsPerSecond": 3,
-        "minLifetimeMs": 350,
-        "maxLifetimeMs": 600,
-        "minSizeUnits": 0.18,
-        "maxSizeUnits": 0.28
+        "path": "effects/checkpointBurst.asset.json"
       }
     },
     "fallFade": {
@@ -1377,20 +1317,7 @@
       "heightUnits": 2.5,
       "dropMs": 320,
       "landingBurst": {
-        "count": 16,
-        "shape": "Ring",
-        "colors": [
-          "#7ce8ff",
-          "#e6fbff"
-        ],
-        "minSpeedUnitsPerSecond": 4.2,
-        "maxSpeedUnitsPerSecond": 5,
-        "minUpSpeedUnitsPerSecond": 0.4,
-        "maxUpSpeedUnitsPerSecond": 0.8,
-        "minLifetimeMs": 360,
-        "maxLifetimeMs": 440,
-        "minSizeUnits": 0.2,
-        "maxSizeUnits": 0.28
+        "path": "effects/respawnBurst.asset.json"
       },
       "landingShake": {
         "amplitudeRad": 0.015,
@@ -1400,22 +1327,7 @@
     "gems": {
       "volume": 0.8,
       "burst": {
-        "count": 20,
-        "shape": "Fountain",
-        "colors": [
-          "#ff8ae8",
-          "#ff4fd8",
-          "#ffffff",
-          "#ffc4f3"
-        ],
-        "minSpeedUnitsPerSecond": 1.2,
-        "maxSpeedUnitsPerSecond": 3,
-        "minUpSpeedUnitsPerSecond": 2,
-        "maxUpSpeedUnitsPerSecond": 3.4,
-        "minLifetimeMs": 350,
-        "maxLifetimeMs": 720,
-        "minSizeUnits": 0.14,
-        "maxSizeUnits": 0.32
+        "path": "effects/gemBurst.asset.json"
       }
     },
     "bumpers": {
@@ -1444,21 +1356,7 @@
       "landedBelowUnitsPerSecond": 0.5,
       "volume": 0.7,
       "burst": {
-        "count": 12,
-        "shape": "Ring",
-        "colors": [
-          "#86e82e",
-          "#ecffc0",
-          "#ffffff"
-        ],
-        "minSpeedUnitsPerSecond": 2.2,
-        "maxSpeedUnitsPerSecond": 3,
-        "minUpSpeedUnitsPerSecond": 1.5,
-        "maxUpSpeedUnitsPerSecond": 2.4,
-        "minLifetimeMs": 300,
-        "maxLifetimeMs": 460,
-        "minSizeUnits": 0.16,
-        "maxSizeUnits": 0.24
+        "path": "effects/jumpBurst.asset.json"
       },
       "springMs": 520,
       "springBounces": 2,
@@ -1469,20 +1367,7 @@
       "landing": {
         "volume": 0.6,
         "burst": {
-          "count": 8,
-          "shape": "Ring",
-          "colors": [
-            "#ffffff",
-            "#dfe4f0"
-          ],
-          "minSpeedUnitsPerSecond": 1.8,
-          "maxSpeedUnitsPerSecond": 2.4,
-          "minUpSpeedUnitsPerSecond": 0.3,
-          "maxUpSpeedUnitsPerSecond": 0.6,
-          "minLifetimeMs": 220,
-          "maxLifetimeMs": 320,
-          "minSizeUnits": 0.14,
-          "maxSizeUnits": 0.2
+          "path": "effects/jumpLandingBurst.asset.json"
         },
         "shake": {
           "amplitudeRad": 0.008,
@@ -1693,23 +1578,7 @@
         "path": "prefabs/endingPanel.prefab.json"
       },
       "burst": {
-        "count": 26,
-        "shape": "Fountain",
-        "colors": [
-          "#ffd24a",
-          "#ff8a3c",
-          "#ff5ca8",
-          "#7ce8ff",
-          "#ffffff"
-        ],
-        "minSpeedUnitsPerSecond": 0.8,
-        "maxSpeedUnitsPerSecond": 3.2,
-        "minUpSpeedUnitsPerSecond": 3,
-        "maxUpSpeedUnitsPerSecond": 6,
-        "minLifetimeMs": 900,
-        "maxLifetimeMs": 1500,
-        "minSizeUnits": 0.22,
-        "maxSizeUnits": 0.4
+        "path": "effects/endingBurst.asset.json"
       },
       "burstOriginsUnits": [
         [
@@ -1893,9 +1762,6 @@
         },
         "raceGhost": {
           "path": "models/looks/raceGhost.obj"
-        },
-        "spark": {
-          "path": "models/looks/spark.obj"
         }
       },
       "jewel": {

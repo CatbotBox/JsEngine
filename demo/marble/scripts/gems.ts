@@ -6,7 +6,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {EFFECTS_BUS} from "./audioBuses";
 import {Gem, Marble} from "./components";
 import {MarbleFlowSystem} from "./marbleFlow";
-import {spawnSparkles} from "./sparkles";
+import {burstSparkles} from "./effectsLevel";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 
 const NO_GEMS = 0;
@@ -50,7 +50,7 @@ export class GemPickupSystem extends System {
         this.burstOrigin.xUnits = position?.x ?? ORIGIN_UNITS;
         this.burstOrigin.yUnits = position?.y ?? ORIGIN_UNITS;
         this.burstOrigin.zUnits = position?.z ?? ORIGIN_UNITS;
-        spawnSparkles(this.world, config.gems.burst, this.burstOrigin);
+        burstSparkles(this.world, config.gems.burst, this.burstOrigin);
         if (config.sounds.gem !== undefined) AudioOneShot.play(this.world, config.sounds.gem, {volume: config.gems.volume, bus: EFFECTS_BUS});
         commandBufferOf(this.world).destroyEntity(gemEntity);
     }

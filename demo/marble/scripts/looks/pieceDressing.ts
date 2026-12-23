@@ -6,11 +6,11 @@ import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {LocalToWorld, Parent, TranslationSystemGroup} from "@jsengine/engine/translation";
-import {BoostPad, Bumper, CheckpointMarker, Gem, GoalPad, MovingPlatform, RaceGhost, Sparkle} from "../components";
+import {BoostPad, Bumper, CheckpointMarker, Gem, GoalPad, MovingPlatform, RaceGhost} from "../components";
 import {ConveyorArrow, ConveyorBelt, FloorSwitch, JumpLandingMark, JumpPad, JumpSpring, SweeperArm, SwitchButton, SwitchGate} from "../pieceComponents";
 import {dressBelt, dressBeltArrow, dressPlatform, dressSweeperPart} from "./dressMovers";
 import {dressBoostPad, dressGoal, dressJumpSocket, dressJumpSpring, dressLandingMark, dressMarker} from "./dressPads";
-import {dressBumper, dressGem, dressRaceGhost, dressSparkle} from "./dressSolids";
+import {dressBumper, dressGem, dressRaceGhost} from "./dressSolids";
 import {dressGate, dressSwitchButton, dressSwitchHousing} from "./dressSwitches";
 import {SizedMeshes} from "./partLayouts";
 import type {Point} from "./partAssembler";
@@ -22,7 +22,7 @@ import {BoardMeshSystem} from "../board/boardMeshSystem";
 const PIECES: readonly (readonly [piece: ComponentCtor<Component>, dress: Dress])[] = [
     [Bumper, dressBumper], [Gem, dressGem], [BoostPad, dressBoostPad], [CheckpointMarker, dressMarker], [GoalPad, dressGoal],
     [MovingPlatform, dressPlatform], [ConveyorBelt, dressBelt], [ConveyorArrow, dressBeltArrow], [SwitchGate, dressGate],
-    [SwitchButton, dressSwitchButton], [JumpSpring, dressJumpSpring], [JumpLandingMark, dressLandingMark], [RaceGhost, dressRaceGhost], [Sparkle, dressSparkle],
+    [SwitchButton, dressSwitchButton], [JumpSpring, dressJumpSpring], [JumpLandingMark, dressLandingMark], [RaceGhost, dressRaceGhost],
 ];
 const PARTS_BY_PARENT: readonly (readonly [parent: ComponentCtor<Component>, dress: Dress])[] = [[SweeperArm, dressSweeperPart], [FloorSwitch, dressSwitchHousing], [JumpPad, dressJumpSocket]];
 const ROWS = {read: {localToWorld: LocalToWorld}, write: {mesh: RenderMesh}};

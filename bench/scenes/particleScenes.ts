@@ -1,10 +1,8 @@
-import {Random} from "../../src/engine/math";
+import {Random, Vec} from "../../src/engine/math";
 import {ParticleEffect, ParticleRange, ParticleStart, particlesOf} from "../../src/engine/particles";
 import {worldSceneLoading} from "../../src/engine/scene";
 import {FixedCalendarDate} from "../../src/engine/saveData";
-import {SparkleShape} from "../../demo/marble/generated/config";
-import type {SparkleBurst} from "../../demo/marble/generated/config";
-import {spawnSparkles} from "../../demo/marble/scripts/sparkles";
+import {MarbleConfig} from "../../demo/marble/generated/config";
 import {SwarmConfig} from "../../demo/swarm/generated/config";
 import {ALL_BACKENDS} from "./benchOutput";
 import type {BenchBackend} from "./benchOutput";
@@ -25,19 +23,12 @@ const MOST_ALIVE = 20_000;
 const MARBLE_DATE = "2026-11-16";
 
 const SPARKLE_FIELD_HALF_UNITS = 6;
-const SPARKLE_BURST: SparkleBurst = {
-    shape: SparkleShape.Fountain,
-    count: 1,
-    minSpeedUnitsPerSecond: 1,
-    maxSpeedUnitsPerSecond: 3,
-    minUpSpeedUnitsPerSecond: 2,
-    maxUpSpeedUnitsPerSecond: 6,
-    minLifetimeMs: MIN_LIFETIME_MS,
-    maxLifetimeMs: MAX_LIFETIME_MS,
-    minSizeUnits: 0.05,
-    maxSizeUnits: 0.15,
-    colors: [],
-};
+const SLOWEST_SPARKLE = 1;
+const FASTEST_SPARKLE = 3;
+const LEAST_RISE = 2;
+const MOST_RISE = 6;
+const SMALLEST_SPARKLE = 0.05;
+const LARGEST_SPARKLE = 0.15;
 
 function perFrame(alive: number): number {
     return Math.round(alive / MEAN_LIFETIME_FRAMES);
@@ -66,11 +57,16 @@ async function startSparkles(backend: BenchBackend, alive: number = PARTICLES): 
     const {world} = game, random = new Random(SEED);
     await game.runUntil(() => !worldSceneLoading(world), "Marble's title");
     await game.run(TITLE_FRAMES);
+    const goal = world.resources.get(MarbleConfig).goalCelebration.burst!.layers[0], lifetimeMs = new ParticleRange(MIN_LIFETIME_MS, MAX_LIFETIME_MS), scale = new ParticleRange(SMALLEST_SPARKLE, LARGEST_SPARKLE);
+    const start = Object.assign(new ParticleStart(), goal.start, {
+        speedUnitsPerSecond: new ParticleRange(SLOWEST_SPARKLE, FASTEST_SPARKLE), minDriftUnitsPerSecond: Vec.alloc3(0, LEAST_RISE), maxDriftUnitsPerSecond: Vec.alloc3(0, MOST_RISE),
+    });
+    const sparkles = Object.assign(new ParticleEffect(), {maxPerLayer: MOST_ALIVE, layers: [{...goal, burst: 1, lifetimeMs, scale, start}]});
     const between = (): number => random.between(-SPARKLE_FIELD_HALF_UNITS, SPARKLE_FIELD_HALF_UNITS);
     return {
         game,
         beforeFrame: () => {
-            for (let n = 0; n < perFrame(alive); n++) spawnSparkles(world, SPARKLE_BURST, {xUnits: between(), yUnits: 0, zUnits: between()});
+            for (let n = 0; n < perFrame(alive); n++) particlesOf(world).burst(sparkles, between(), 0, between());
         },
     };
 }

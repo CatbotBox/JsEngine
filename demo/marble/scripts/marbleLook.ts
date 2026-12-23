@@ -12,7 +12,7 @@ import {Marble, MarbleGhost} from "./components";
 import {fractionBetween} from "./fractions";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
-import {spawnSparkles} from "./sparkles";
+import {burstSparkles} from "./effectsLevel";
 import {startShake} from "./viewShake";
 import {MarbleConfig, MarbleState} from "../generated/config";
 import type {FallFade, RespawnDrop} from "../generated/config";
@@ -97,7 +97,7 @@ export class MarbleLookSystem extends System {
         this.landing.xUnits = Vec.x(checkpoint);
         this.landing.yUnits = Vec.y(checkpoint);
         this.landing.zUnits = Vec.z(checkpoint);
-        spawnSparkles(this.world, drop.landingBurst, this.landing);
+        burstSparkles(this.world, drop.landingBurst, this.landing);
         startShake(this.world, drop.landingShake);
     }
 

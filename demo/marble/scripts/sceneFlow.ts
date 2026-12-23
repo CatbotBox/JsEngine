@@ -1,4 +1,5 @@
 import type {World} from "@jsengine/engine/core";
+import {particlesOf} from "@jsengine/engine/particles";
 import {loadWorldScene} from "@jsengine/engine/scene";
 import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState, TitleLanding} from "../generated/config";
 import {recordUnfinishedAttempt} from "./progress";
@@ -12,6 +13,7 @@ export function loadMarbleLevel(world: World, levelIndex: number): void {
     recordUnfinishedAttempt(world, state);
     state.levelIndex = levelIndex;
     state.phase = MarblePhase.Loading;
+    particlesOf(world).clear();
     state.paused = false;
     loadWorldScene(world, path);
 }
