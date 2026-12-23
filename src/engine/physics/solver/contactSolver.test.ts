@@ -23,6 +23,7 @@ interface Shape {
 
 const FLOOR = 10 as Entity, CRATE = 11 as Entity, OTHER_CRATE = 12 as Entity, FAR_CRATE = 13 as Entity;
 const HALF_UNIT = 0.5, FLOOR_HALF_UNITS = 20, FLOOR_TOP_Y = 0;
+const SLAB_HALF_UNITS = 8, PILLAR_PLACES = [3, -6, 6, 0, -3, 5, -1, 2];
 const SHALLOW_DEPTH_UNITS = 0.001;
 const STEP_SECONDS = 1 / 60;
 const UNIT_MASS = 1;
@@ -92,6 +93,17 @@ describe("ContactSolver contact collection", () => {
         solver.findContacts();
         expect(keysOf(solver)).toEqual([[crate, floor, 0, 0], [crate, other, 0, 0], [other, floor, 0, 0]]);
         expect([solver.bodies.isTouching(floor), solver.bodies.isTouching(crate), solver.bodies.isTouching(other)]).toEqual([true, true, true]);
+    });
+
+    test("a body touching many others lists its manifolds by the other's slot, whatever their places", () => {
+        const snapshot = new OwnerSnapshot(), solver = new ContactSolver(), slab: Shape = {owner: CRATE, kind: "box", x: 0, y: SLAB_HALF_UNITS - SHALLOW_DEPTH_UNITS, half: SLAB_HALF_UNITS};
+        const pillars = PILLAR_PLACES.map((x, k): Shape => ({owner: (FAR_CRATE + 1 + k) as Entity, kind: "aabb", x, y: -HALF_UNIT}));
+        gather(snapshot, KEEP_Z, [slab, ...pillars]);
+        solver.beginTick(snapshot);
+        const slot = makeDynamic(solver, snapshot, CRATE, slab, WITH_SPIN);
+        solver.findContacts();
+        const others = pillars.map(({owner}) => slotOf(snapshot, owner)).sort((a, b) => a - b);
+        expect(keysOf(solver)).toEqual(others.map(other => [slot, other, 0, 0]));
     });
 
     test("static and kinematic owners collide only with dynamic ones, and trigger owners with nothing", () => {
