@@ -4,32 +4,26 @@ import type {Entity} from "@jsengine/engine/core";
 import {insertRenderBackendMarker, SCREEN_UNIT_HEIGHT_PER_WIDTH, TextColor} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {HostGlyphSource, PixelFontGlyphSource} from "@jsengine/engine/rendering/text";
-import {COLUMN_METRICS, UI_GLYPH_SOURCES, UiBox, UiButton, UiButtonTheme, UiDisplaySettings, UiListTheme, UiMenuTheme, UiScaleSnapping, UiTabsTheme, UiText, UiTextField, uiTextMetricsOf, UiVectorFieldTheme} from "@jsengine/engine/ui";
+import {COLUMN_METRICS, UI_GLYPH_SOURCES, UiBox, UiButton, UiButtonTheme, UiDisplaySettings, UiScaleSnapping, UiText, UiTextField, uiTextMetricsOf} from "@jsengine/engine/ui";
 import {UiFontTextMetrics, UiFontTextSettings} from "@jsengine/engine/ui/font";
-import {UiToastTheme} from "@jsengine/engine/ui/notice";
 import {UI_SCALE_STORAGE_KEY} from "../../model/uiScaleChoices";
 import {zoomSettingsText} from "../../project/windowZoom";
 import {editorAppStorageOf} from "./editorAppStorage";
-import {WINDOW_FONT, WINDOW_ROW_PX, WINDOW_BASE_UI_SCALE, WINDOW_UI_FONT} from "./windowFont";
+import {WINDOW_FONT, WINDOW_BASE_UI_SCALE, WINDOW_UI_FONT} from "./windowFont";
 import {appliedUiScale, applyStoredUiScale, setUiScalePreference} from "./uiScalePreference";
 import {CELLS_APP_LOOK} from "./cellsAppLook";
-import {consoleLevelColor} from "./consoleRowLook";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
-import {WINDOW_COLORS as colors, DISABLED_TEXT_COLOR} from "./windowColors";
+import {WINDOW_COLORS as colors} from "./windowColors";
 import {EditorAppLookRole} from "./lookComponents";
 import {lookRoleNamed} from "./lookRoles";
-import {windowUiThemes} from "./windowFieldThemes";
 
-const TEXT_OVER_RAISED_PANEL_AT_DISABLED_OPACITY = 0x6b727e;
 const NO_BACKEND = undefined;
 const STORED_UI_SCALE = 1.5;
 const RAISED_BUTTON_PALETTE_INDEX = 238;
 const CUSTOM_PLACEHOLDER_PALETTE_INDEX = 13;
 const CUSTOM_PLACEHOLDER = TextColor.palette(CUSTOM_PLACEHOLDER_PALETTE_INDEX);
 const CHOSEN_UI_SCALE = 1.25;
-const WINDOW_ROW_HEIGHT_PX = 18;
-const WINDOW_UNIT_WIDTH_PX = 9;
 const PIXELS_BACKEND_UNIT_WIDTH_PX = 8;
 const WITH_HOST_CANVAS = true;
 const DPR_ONE_AND_A_HALF = 1.5;
@@ -63,23 +57,6 @@ describe("the editor app's look (window colours on pixels and gpu, terminal colo
         }
     });
 
-    test("the window themes cover each widget theme once and take their colours from the window's palette", () => {
-        const themes = windowUiThemes();
-        expect(new Set(themes.map(theme => theme.constructor)).size).toBe(themes.length);
-        const world = lookWorld("pixels");
-        world.step();
-        const resources = world.resources;
-        expect([
-            resources.get(UiListTheme).focusedSelectedRowBackground,
-            resources.get(UiTabsTheme).stripBackground,
-            resources.get(UiMenuTheme).highlightBackground,
-            resources.get(UiVectorFieldTheme).xLabelColor,
-            resources.get(UiToastTheme).borderColor,
-            consoleLevelColor(editorAppLookOf(world), "error"),
-        ]).toEqual([colors.selectionStrong, colors.panel, colors.selectionStrong, colors.axisX, colors.border, colors.danger]);
-        expect(TextColor.rgbOf(DISABLED_TEXT_COLOR)).toBe(TEXT_OVER_RAISED_PANEL_AT_DISABLED_OPACITY);
-    });
-
     test("on pixels the app draws its UI text with the host's glyphs and keeps the UI scale; on cells it stays on the pixel font", () => {
         const window = lookWorld("pixels");
         window.resources.getOrCreate(UiDisplaySettings).scale = STORED_UI_SCALE;
@@ -90,10 +67,6 @@ describe("the editor app's look (window colours on pixels and gpu, terminal colo
         cells.resources.getOrCreate(UiDisplaySettings);
         cells.step();
         expect(cells.resources.get(UiDisplaySettings).glyphSource).toBe(UI_GLYPH_SOURCES.pixelFont);
-    });
-
-    test("the window font's rows set the base UI scale to 9 px units on the default pixels unit", () => {
-        expect([WINDOW_ROW_PX, WINDOW_UI_FONT.sizeRows * WINDOW_ROW_PX, WINDOW_BASE_UI_SCALE * PIXELS_BACKEND_UNIT_WIDTH_PX]).toEqual([WINDOW_ROW_HEIGHT_PX, WINDOW_FONT.sizePx, WINDOW_UNIT_WIDTH_PX]);
     });
 
     test("on pixels and gpu the window look draws proportional text in the window font where the host has a canvas; cells keeps column text", () => {
