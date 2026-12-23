@@ -54,6 +54,7 @@ const HALF_PIXEL: f32 = {{HALF_PIXEL}};
 const HALF_WORD_BITS: u32 = {{HALF_WORD_BITS}}u;
 const HALF_WORD_MASK: u32 = {{HALF_WORD_MASK}}u;
 const CHANNEL_MAX: f32 = {{CHANNEL_MAX}};
+const MAX_SAMPLES_PER_AXIS: u32 = {{MAX_SAMPLES_PER_AXIS}}u;
 
 fn lowHalf(word: u32) -> f32 {
     return f32(bitcast<i32>(word << HALF_WORD_BITS) >> HALF_WORD_BITS);
@@ -145,6 +146,22 @@ fn worldViewTexel(px: vec2f, rect: vec4f, textureSize: vec2u) -> vec2i {
     return vec2i(min(texel, textureSize - vec2u(1u)));
 }
 
+fn worldViewColor(px: vec2f, rect: vec4f, textureSize: vec2u) -> vec3f {
+    let texelsPerPx = vec2f(textureSize) / (rect.zw - rect.xy);
+    if (all(texelsPerPx <= vec2f(1.0))) {
+        return textureLoad(imageTexture, worldViewTexel(px, rect, textureSize), 0).rgb;
+    }
+    let samples = min(vec2u(ceil(texelsPerPx)), vec2u(MAX_SAMPLES_PER_AXIS));
+    var sum = vec3f(0.0);
+    for (var row = 0u; row < samples.y; row++) {
+        for (var column = 0u; column < samples.x; column++) {
+            let offset = (vec2f(vec2u(column, row)) + vec2f(HALF)) / vec2f(samples) - vec2f(HALF);
+            sum += textureLoad(imageTexture, worldViewTexel(px + offset, rect, textureSize), 0).rgb;
+        }
+    }
+    return sum / f32(samples.x * samples.y);
+}
+
 fn tintedTexel(texel: vec4f, tint: vec4f) -> vec4f {
     return vec4f(round(texel.rgb * tint.rgb * CHANNEL_MAX) / CHANNEL_MAX, texel.a * tint.a);
 }
@@ -155,7 +172,7 @@ fn colorAt(shaded: UiShaded, px: vec2f) -> vec4f {
         return tintedTexel(textureLoad(imageTexture, imageTexel(px, shaded.rect, shaded.textureSize), 0), shaded.color);
     }
     if (kind == UI_GPU_WORLD_VIEW) {
-        return vec4f(textureLoad(imageTexture, worldViewTexel(px, shaded.rect, shaded.textureSize), 0).rgb, 1.0);
+        return vec4f(worldViewColor(px, shaded.rect, shaded.textureSize), 1.0);
     }
     return vec4f(shaded.color.rgb, shaded.color.a * coverageAt(shaded, px));
 }

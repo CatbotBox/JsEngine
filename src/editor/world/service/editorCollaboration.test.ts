@@ -4,6 +4,7 @@ import type {Entity} from "../../../engine/core";
 import {NULL_ENTITY} from "../../../engine/core/entity";
 import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
 import {componentSchema, parseSceneDocument, resourceSchema, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
+import type {SceneEntityRecord} from "../../../engine/scene";
 import {MemoryCollabLink} from "../../project/collabChannels";
 import {CollabRole, MAX_CHAT_TEXT_LENGTH, SESSION_EDITORS_EVENT} from "../../project/collabProtocol";
 import type {CollabEditorsEvent} from "../../project/collabProtocol";
@@ -23,7 +24,7 @@ import {reactToChangedFiles} from "../../model/projectFileReactions";
 import type {WorkspaceCollaborationFactory} from "../../model/workspaceCollaboration";
 import {READ_ONLY_GUEST_REASON} from "../../model/guestAccess";
 import type {EditorEntitySummary, EditorOp, EditorRequest, EditorResultOf} from "../../editorProtocol";
-import {ask, byName, disposeEditorWorlds, editorWorld, fieldsOf, sleep} from "./editorServiceTestHarness";
+import {ask, byName, childrenOf, disposeEditorWorlds, editorWorld, eventsOf, fieldsOf, sleep} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
 const LEVEL_PATH = "scenes/level.scene.json";
@@ -125,14 +126,15 @@ function sharedProject(): FakeProjectServer {
 }
 
 async function join(server: FakeProjectServer, room: CollabRoom, name: string, options: JoinOptions = {}): Promise<Client> {
+    const events = new ServerEventStream(projectApiUrl(`${FAKE_PROJECT_ID}/events`), {fetch: server.fetch, retryDelayMs: EVENT_RETRY_DELAY_MS});
+    const files = new HttpProjectFileSystem({projectId: FAKE_PROJECT_ID, rootLabel: ROOT_LABEL, fetch: server.fetch, events});
     const harnessed = editorWorld(() => undefined, {
+        readProjectText: path => files.readText(path),
         register: registry => {
             registry.registerResourceClasses([Weather]);
             registry.registerComponentClass(Switch);
         },
     });
-    const events = new ServerEventStream(projectApiUrl(`${FAKE_PROJECT_ID}/events`), {fetch: server.fetch, retryDelayMs: EVENT_RETRY_DELAY_MS});
-    const files = new HttpProjectFileSystem({projectId: FAKE_PROJECT_ID, rootLabel: ROOT_LABEL, fetch: server.fetch, events});
     const role = options.role ?? CollabRole.Editor;
     const link = new MemoryCollabLink(room, {role});
     const requestedOps: EditorOp[] = [];
@@ -145,7 +147,7 @@ async function join(server: FakeProjectServer, room: CollabRoom, name: string, o
     let attached: CollabSession | undefined;
     const presence = options.presence;
     const collaboration: WorkspaceCollaborationFactory = {attach: workspace => attached = new CollabSession(workspace, presence === undefined ? {open: link.open, name} : {open: link.open, name, presence})};
-    const session: EditorSession = {client: harnessed.client, events: {onEvent: () => () => undefined}, files, project: {name: PROJECT_NAME, startScene: LEVEL_PATH}, collaboration, role};
+    const session: EditorSession = {client: harnessed.client, events: eventsOf(harnessed), files, project: {name: PROJECT_NAME, startScene: LEVEL_PATH}, collaboration, role};
     const prompts = new RecordingEditorPrompts();
     const storage = new MemoryEditorStorage();
     const workspace = new EditorWorkspace(session, {...memoryWorkspaceServices(), storage, prompts});
@@ -599,6 +601,47 @@ describe("per-user undo, relayed gaps, rejoin, display names and solo editing", 
         const restored = (listed: readonly EditorEntitySummary[]) => listed.filter(summary => summary.name === "Lid").map(summary => summary.recordId);
         expect(restored(await summaries(a)).length).toBe(2);
         expect(restored(await summaries(a))).toEqual(restored(await summaries(b)));
+        expect([...errorsOf(a), ...errorsOf(b)]).toEqual([]);
+    });
+
+    test("a prefab's reordered, inserted and removed children reach both editors, which keep an override and a link on a child, and undo gives a removed one back", async () => {
+        const {server, a, b} = await twoClients();
+        await a.workspace.instantiateAsset(CRATE_PATH, {target: {parent: null, before: null}});
+        await expectConverged([a, b]);
+        await b.workspace.addComponent([await entityNamed(b, "Lamp")], SWITCH, {lights: await entityNamed(b, "Lid")});
+        await moveTo(b, "Lid", [0, 5, 0]);
+        await expectConverged([a, b]);
+        const expectLidKept = async () => {
+            await expectConverged([a, b]);
+            for (const client of [a, b]) {
+                const lid = await entityNamed(client, "Lid");
+                const {overrides} = await ask(client.harnessed, {op: "getPrefabOverrides", entity: await entityNamed(client, "Crate")});
+                expect([await positionOf(client, "Lid"), fieldsOf(await ask(client.harnessed, {op: "getEntity", entity: await entityNamed(client, "Lamp")}), SWITCH)?.lights, overrides]).toEqual([[0, 5, 0], lid, ["2/LocalPosition.xyz"]]);
+            }
+        };
+        await expectLidKept();
+
+        const [crate, lid] = parseSceneDocument(CRATE_TEXT).entities;
+        const strap: SceneEntityRecord = {id: 3, name: "Strap", enabled: true, components: {LocalPosition: {xyz: [0, 2, 0]}, Parent: {entity: 1}}};
+        const useCrate = async (entities: readonly SceneEntityRecord[]) => {
+            server.files.set(CRATE_PATH, new TextEncoder().encode(JSON.stringify({...parseSceneDocument(CRATE_TEXT), entities})));
+            await a.workspace.updateInstancesOf([CRATE_PATH]);
+            await quiet([a, b]);
+        };
+        await useCrate([strap, crate, lid]);
+        await expectLidKept();
+        const order = async (client: Client) => childrenOf(client.harnessed.world, await entityNamed(client, "Crate")).map(child => client.harnessed.world.entityManager.nameOf(child));
+        expect([await order(a), await order(b)]).toEqual([["Strap", "Lid"], ["Strap", "Lid"]]);
+        await useCrate([crate, {...lid, siblingIndex: 0}, {...strap, siblingIndex: 1}]);
+        await expectLidKept();
+        expect([await order(a), await order(b)]).toEqual([["Lid", "Strap"], ["Lid", "Strap"]]);
+
+        await useCrate([crate, strap]);
+        await expectConverged([a, b]);
+        expect([await order(a), await order(b)]).toEqual([["Strap"], ["Strap"]]);
+        await a.workspace.undoLast();
+        await quiet([a, b]);
+        await expectLidKept();
         expect([...errorsOf(a), ...errorsOf(b)]).toEqual([]);
     });
 

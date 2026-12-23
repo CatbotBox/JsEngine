@@ -8,7 +8,7 @@ import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
 import {drawerFor} from "./inspectorDrawers";
 import {InspectorFieldBinding} from "./inspectorFieldBinding";
 import {editorAppLookOf} from "./editorAppLook";
-import {fieldLabelParts, fieldRowLabelParts, fieldRowLayout, NO_FIELDS_TEXT} from "./inspectorFoldoutParts";
+import {editableFieldTooltip, fieldLabelParts, fieldRowLabelParts, fieldRowLayout, NO_FIELDS_TEXT} from "./inspectorFoldoutParts";
 import {workspaceInspectorServices} from "./inspectorServices";
 import type {InspectorServices} from "./inspectorServices";
 
@@ -57,7 +57,7 @@ export class FieldFormBuilder {
     private row(parent: Entity, name: string, source: FieldRowsSource, field: EditorFieldDescription): Entity {
         const row = this.child(parent, name, [fieldRowLayout(this.world, field)]);
         const label = source.labelOrNoneOf === undefined ? field.key : source.labelOrNoneOf(field);
-        const items = label === undefined ? [] : [this.child(row, `${name}.label`, fieldRowLabelParts(field, editorAppLookOf(this.world), label, this.labelColumns))];
+        const items = label === undefined ? [] : [this.child(row, `${name}.label`, fieldRowLabelParts(field, editorAppLookOf(this.world), {text: label, columns: this.labelColumns, tooltip: editableFieldTooltip(field, label)}))];
         this.bind(row, name, source, field, items);
         this.buffer.addComponents(row, [new Children(...items)]);
         return row;

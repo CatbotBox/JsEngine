@@ -6,7 +6,7 @@ import type {UiDrawList, UiDrawPainter} from "./uiDrawList";
 import {UiRect} from "./uiRect";
 import {NOT_IN_TREE} from "./uiTreeIndex";
 import type {UiTreeIndex} from "./uiTreeIndex";
-import {UiWorldView, worldViewPixelScaleOf} from "./uiWorldView";
+import {UiWorldView, worldViewMagnificationOf} from "./uiWorldView";
 import type {ReadonlyUiWorldView} from "./uiWorldView";
 import type {UiWorldViewSource} from "./uiWorldViewSource";
 
@@ -56,8 +56,8 @@ export class UiWorldViewDrawer implements UiContentDrawer {
 
     public painted(view: ReadonlyUiWorldView, width: number, height: number): void {
         this._paintedViews.add(view);
-        const scale = worldViewPixelScaleOf(view);
-        view.source?.show(Math.floor(width / scale), Math.floor(height / scale));
+        const magnification = worldViewMagnificationOf(view);
+        view.source?.show(Math.floor(width / magnification), Math.floor(height / magnification));
         this.watchNewFrames(view);
     }
 

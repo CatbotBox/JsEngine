@@ -1,6 +1,7 @@
 import {NULL_ENTITY, Resource} from "../../core";
 import type {Entity, World} from "../../core";
-import type {KeyDownEvent} from "../../input/inputEvent";
+import type {Input} from "../../input/input";
+import type {InputEvent, KeyDownEvent} from "../../input/inputEvent";
 import {parentEntityOf} from "../../scene/sceneHierarchy";
 
 export interface UiKeyHandler {
@@ -8,6 +9,10 @@ export interface UiKeyHandler {
     typed?(text: string, focused: Entity): boolean;
     ownerOf?(focused: Entity): Entity;
     reportsChangesOf?(field: Entity): boolean;
+}
+
+export interface UiKeyboardTaker {
+    take(event: InputEvent, input: Input): boolean;
 }
 
 const NOT_HOLDING_FOCUS = -1;
@@ -32,6 +37,7 @@ function keyDownIn(handlers: readonly UiKeyHandler[], event: KeyDownEvent, focus
 export class UiKeyHandlers extends Resource {
     private _handlers: readonly UiKeyHandler[] = [];
     private _afterTextField: readonly UiKeyHandler[] = [];
+    private _keyboardTaker: UiKeyboardTaker | undefined;
 
     public get handlers(): readonly UiKeyHandler[] {
         return this._handlers;
@@ -39,6 +45,18 @@ export class UiKeyHandlers extends Resource {
 
     public get afterTextField(): readonly UiKeyHandler[] {
         return this._afterTextField;
+    }
+
+    public get keyboardTaker(): UiKeyboardTaker | undefined {
+        return this._keyboardTaker;
+    }
+
+    public giveKeyboardTo(taker: UiKeyboardTaker): void {
+        this._keyboardTaker = taker;
+    }
+
+    public takeKeyboardFrom(taker: UiKeyboardTaker): void {
+        if (this._keyboardTaker === taker) this._keyboardTaker = undefined;
     }
 
     public add(handler: UiKeyHandler): void {

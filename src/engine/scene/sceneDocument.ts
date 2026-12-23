@@ -28,6 +28,7 @@ export interface SceneEntityRecord {
 export interface SceneDocument {
     format: typeof SCENE_DOCUMENT_FORMAT;
     version: typeof SCENE_DOCUMENT_VERSION;
+    nextEntityId?: number;
     entities: SceneEntityRecord[];
     resources?: { [resourceName: string]: SceneFieldValues };
 }
@@ -91,12 +92,16 @@ export function documentError(label: string, path: string, expectation: string, 
     return new Error(`${label}: ${path} must be ${expectation}, got ${describeJson(actual)}`);
 }
 
+function parseEntityId(id: unknown, path: string, label: string): number {
+    if (typeof id !== "number" || !Number.isSafeInteger(id) || id < FIRST_SCENE_ENTITY_ID) {
+        throw documentError(label, path, `a whole number >= ${FIRST_SCENE_ENTITY_ID}`, id);
+    }
+    return id;
+}
+
 function parseEntityRecord(value: unknown, path: string, label: string): SceneEntityRecord {
     if (!isSceneJsonObject(value)) throw documentError(label, path, "an object", value);
-    const id = value.id;
-    if (typeof id !== "number" || !Number.isSafeInteger(id) || id < FIRST_SCENE_ENTITY_ID) {
-        throw documentError(label, `${path}.id`, `a whole number >= ${FIRST_SCENE_ENTITY_ID}`, id);
-    }
+    const id = parseEntityId(value.id, `${path}.id`, label);
     const name = value.name ?? null;
     if (name !== null && typeof name !== "string") throw documentError(label, `${path}.name`, "a string or null", name);
     const enabled = value.enabled ?? true;
@@ -135,6 +140,7 @@ export function parseSceneDocument(source: unknown, documentPath?: string): Scen
         indexById.set(record.id, index);
     });
     const document: SceneDocument = {format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: records};
+    if (value.nextEntityId !== undefined) document.nextEntityId = parseEntityId(value.nextEntityId, "nextEntityId", label);
     if (value.resources !== undefined) document.resources = parseFieldValueGroups(value.resources, "resources", label);
     return document;
 }

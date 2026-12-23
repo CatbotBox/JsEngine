@@ -4,6 +4,7 @@ import {PrefabInstance} from "../../engine/scene/prefabInstance";
 import {ComponentType} from "../../engine/core/componentType";
 import {parseSceneDocument} from "../../engine/scene";
 import type {ComponentSchemaRegistry, SceneDocument, SceneEntityRecord} from "../../engine/scene";
+import {listedEntitiesOf} from "../../editor/world/prefabMatching";
 import {diffPrefabOverrides} from "../../editor/world/prefabOverrides";
 import {withEntityReferencesReplaced} from "./sceneEntityReferences";
 import {parentIdOf} from "./sceneEntities";
@@ -56,7 +57,7 @@ export class PrefabOverrideRefresh {
         const root = document.entities.find(record => record.id === rootId)!;
         const instance = root.components[typeName];
         const sourcePath = instance[SOURCE_PATH_KEY];
-        if (typeof sourcePath !== "string") return document;
+        if (typeof sourcePath !== "string" || listedEntitiesOf(root).length === 0) return document;
         const prefab = readPrefabOrNone(this.projectFolder, sourcePath);
         if (prefab === undefined) return document;
         const overrides = diffPrefabOverrides(prefab, this.instanceDocument(document, rootId), this.registry);

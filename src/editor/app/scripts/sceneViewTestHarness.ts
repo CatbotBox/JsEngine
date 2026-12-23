@@ -9,11 +9,12 @@ import {SCENE_OVERLAY_UNITS_PER_ROW} from "../../model/sceneViewArea";
 import type {ScreenPoint} from "../../model/viewProjection";
 import {AppUiTestWorld} from "./appUiTestWorld";
 import {loadAppPanel} from "./appPanelLoading";
-import {EditorAppSceneView} from "./components";
+import {EditorAppSceneProblem, EditorAppSceneView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSceneInputSystem} from "./sceneViewInput";
 import {EditorAppSceneOverlaySystem} from "./sceneViewOverlay";
 import {EditorAppSceneViewSystem} from "./sceneViewPanel";
+import {EditorAppSceneProblemSystem} from "./sceneViewProblem";
 import {EditorAppPrefabBreadcrumb, EditorAppSceneTabs} from "./sceneTabsComponents";
 import type {EditorAppSceneView as BoundSceneView} from "./sceneViews";
 import {BLUEPRINT_VIEW_COMPONENTS} from "./blueprintComponents";
@@ -21,9 +22,10 @@ import {BLUEPRINT_VIEW_COMPONENTS} from "./blueprintComponents";
 const SCENE_PANEL_NAME = "scenePanel";
 export const SCENE_PANEL_SCHEMAS: readonly SchemaEntry[] = [
     {kind: "component", ctor: EditorAppSceneView, name: EditorAppSceneView.name, fields: [{key: "view", kind: "string", nullable: false}]},
-    ...[EditorAppSceneTabs, EditorAppPrefabBreadcrumb, ...BLUEPRINT_VIEW_COMPONENTS].map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []})),
+    ...[EditorAppSceneProblem, EditorAppSceneTabs, EditorAppPrefabBreadcrumb, ...BLUEPRINT_VIEW_COMPONENTS].map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []})),
 ];
 const SCENE_VIEW_NAME = "sceneView";
+const SCENE_PROBLEM_NAME = "sceneViewProblem";
 export const SCENE_SCREEN_WIDTH = 60;
 export const SCENE_SCREEN_HEIGHT = 30;
 const DRAG_STEPS = 4;
@@ -31,12 +33,13 @@ const DRAG_STEPS = 4;
 export class SceneViewTestWorld extends AppUiTestWorld {
     public readonly project: EditorAppProject;
     public readonly view: Entity;
+    public readonly problem: Entity;
 
     public constructor(platform: Platform, sharedProjectOrNone?: EditorAppProject) {
         super(new World({platform}));
         const world = this.world;
         if (sharedProjectOrNone !== undefined) world.resources.insert(sharedProjectOrNone);
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, EditorAppSceneViewSystem, EditorAppSceneInputSystem, EditorAppSceneOverlaySystem]);
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, EditorAppSceneViewSystem, EditorAppSceneInputSystem, EditorAppSceneOverlaySystem, EditorAppSceneProblemSystem]);
         const named = loadAppPanel(world, {
             panelName: SCENE_PANEL_NAME,
             schemas: SCENE_PANEL_SCHEMAS,
@@ -46,6 +49,7 @@ export class SceneViewTestWorld extends AppUiTestWorld {
         const view = named.get(SCENE_VIEW_NAME);
         if (view === undefined) throw new Error(`the Scene panel has no entity named ${SCENE_VIEW_NAME}`);
         this.view = view;
+        this.problem = named.get(SCENE_PROBLEM_NAME)!;
         this.project = world.resources.getOrCreate(EditorAppProject);
     }
 

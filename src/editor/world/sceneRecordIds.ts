@@ -1,7 +1,7 @@
 import type {Entity, World} from "../../engine/core";
-import {FIRST_SCENE_ENTITY_ID, sceneEntitiesInCreationOrder} from "../../engine/scene";
+import {FIRST_SCENE_ENTITY_ID, nextEntityIdOf, nextIdAfter, sceneEntitiesInCreationOrder, withNextEntityId} from "../../engine/scene";
 import type {SceneDocument, SceneSaveOptions} from "../../engine/scene";
-import type {EditorRecordId, EditorRecordRef} from "../editorProtocol";
+import type {EditorNextRecordId, EditorRecordId, EditorRecordRef} from "../editorProtocol";
 import type {SceneMembership} from "./sceneMembership";
 
 interface HeldRecordId {
@@ -9,38 +9,47 @@ interface HeldRecordId {
     readonly recordId: number;
 }
 
-const HIGHEST_OF_NO_RECORD_IDS = FIRST_SCENE_ENTITY_ID - 1;
-
-function highestOf(ids: Iterable<number>): number {
-    let highest = HIGHEST_OF_NO_RECORD_IDS;
-    for (const id of ids) highest = Math.max(highest, id);
-    return highest;
-}
-
-export function uniqueRecordIds(heldIds: readonly (EditorRecordId | undefined)[]): number[] {
+export function uniqueRecordIds(heldIds: readonly (EditorRecordId | undefined)[], lowestNew: number = FIRST_SCENE_ENTITY_ID): number[] {
     const taken = new Set<number>();
     const kept = heldIds.map(id => {
         if (id === null || id === undefined || taken.has(id)) return undefined;
         taken.add(id);
         return id;
     });
-    let highest = highestOf(taken);
-    return kept.map(id => id ?? ++highest);
-}
-
-export function documentRecordIds(document: SceneDocument): number[] {
-    return document.entities.map(record => record.id);
+    let next = nextIdAfter(taken, lowestNew);
+    return kept.map(id => id ?? next++);
 }
 
 export class SceneRecordIds {
     public readonly saveOptions: SceneSaveOptions = {recordIdsOf: entities => uniqueRecordIds(this.recordIdsOf(entities))};
     private readonly held = new Map<Entity, HeldRecordId>();
+    private readonly lowestNewByScene = new Map<number, number>();
 
     public constructor(private readonly world: World, private readonly membership: SceneMembership) {
     }
 
     public clear(): void {
         this.held.clear();
+        this.lowestNewByScene.clear();
+    }
+
+    public adoptDocument(sceneId: number, entities: readonly Entity[], document: SceneDocument): void {
+        this.adopt(entities, document.entities.map(record => record.id));
+        this.lowestNewByScene.set(sceneId, nextEntityIdOf(document));
+    }
+
+    public continueFrom(nextRecordIds: readonly EditorNextRecordId[]): void {
+        for (const {sceneId, nextRecordId} of nextRecordIds) this.raiseLowestNew(sceneId, nextRecordId);
+    }
+
+    public nextRecordIds(): EditorNextRecordId[] {
+        const nextByScene = new Map(this.lowestNewByScene);
+        for (const {sceneId, recordId} of this.held.values()) nextByScene.set(sceneId, nextIdAfter([recordId], nextByScene.get(sceneId)));
+        return [...nextByScene].map(([sceneId, nextRecordId]) => ({sceneId, nextRecordId}));
+    }
+
+    public withNextId(document: SceneDocument, sceneId: number): SceneDocument {
+        return withNextEntityId(document, this.lowestNewByScene.get(sceneId) ?? FIRST_SCENE_ENTITY_ID);
     }
 
     public adopt(entities: readonly Entity[], recordIds: readonly EditorRecordId[]): void {
@@ -76,6 +85,7 @@ export class SceneRecordIds {
             const held = this.held.get(entity);
             const sceneId = sceneOf(entity);
             const used = usedIn(sceneId);
+            if (held !== undefined && held.sceneId !== sceneId) this.retire(held);
             if (held === undefined || used.has(held.recordId)) {
                 unnumbered.push(entity);
                 continue;
@@ -83,11 +93,11 @@ export class SceneRecordIds {
             used.add(held.recordId);
             this.held.set(entity, {sceneId, recordId: held.recordId});
         }
-        const highestByScene = new Map<number, number>();
+        const nextByScene = new Map<number, number>();
         for (const entity of unnumbered) {
             const sceneId = sceneOf(entity);
-            const recordId = (highestByScene.get(sceneId) ?? highestOf(usedIn(sceneId))) + 1;
-            highestByScene.set(sceneId, recordId);
+            const recordId = nextByScene.get(sceneId) ?? nextIdAfter(usedIn(sceneId), this.lowestNewByScene.get(sceneId));
+            nextByScene.set(sceneId, nextIdAfter([recordId]));
             this.held.set(entity, {sceneId, recordId});
         }
     }
@@ -108,7 +118,19 @@ export class SceneRecordIds {
         });
     }
 
+    private raiseLowestNew(sceneId: number, nextRecordId: number): void {
+        this.lowestNewByScene.set(sceneId, Math.max(nextRecordId, this.lowestNewByScene.get(sceneId) ?? FIRST_SCENE_ENTITY_ID));
+    }
+
+    private retire({sceneId, recordId}: HeldRecordId): void {
+        this.raiseLowestNew(sceneId, nextIdAfter([recordId]));
+    }
+
     private forgetAllBut(live: ReadonlySet<Entity>): void {
-        for (const entity of [...this.held.keys()]) if (!live.has(entity)) this.held.delete(entity);
+        for (const [entity, held] of [...this.held]) {
+            if (live.has(entity)) continue;
+            this.retire(held);
+            this.held.delete(entity);
+        }
     }
 }

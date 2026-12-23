@@ -3,8 +3,9 @@ import type {Entity} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UiText} from "@jsengine/engine/ui";
 import {addSampleEntity, INSPECTED_SCHEMAS, LABEL, SPRITE} from "./inspectorFixtures";
-import {ADDED_COMPONENT_MARK, PREFAB_OVERRIDE_COLOR} from "./inspectorOverrideMarks";
+import {ADDED_COMPONENT_MARK} from "./inspectorOverrideMarks";
 import {InspectorTestWorld} from "./inspectorTestHarness";
+import {PREFAB_COLOR} from "./prefabColor";
 
 const PREFAB_PATH = "prefabs/sample.prefab.json";
 const NO_MARK = "";
@@ -35,7 +36,7 @@ describe("the editor app's Inspector prefab override marks", () => {
         inspector = new InspectorTestWorld(new MemoryPlatform());
         inspector.editorWorld.schemas.push(...INSPECTED_SCHEMAS);
         instance = addSampleEntity(inspector.editorWorld, "instance", 1, 0.5);
-        inspector.editorWorld.prefabs.set(instance, {sourcePath: PREFAB_PATH, overrides: [`/${SPRITE}.opacity`, `/${LABEL}`]});
+        inspector.editorWorld.prefabs.set(instance, {sourcePath: PREFAB_PATH, overrides: [`/${SPRITE}.opacity`, `/${LABEL}`], entities: []});
         await inspector.open();
         await inspector.select(instance);
     });
@@ -43,14 +44,14 @@ describe("the editor app's Inspector prefab override marks", () => {
     afterEach(() => inspector.dispose());
 
     test("an overridden field's label takes the prefab colour and an added component gets the + mark", () => {
-        expect([labelColorOf(SPRITE, "opacity"), labelColorOf(SPRITE, "layer")]).toEqual([PREFAB_OVERRIDE_COLOR, TextColor.DEFAULT]);
+        expect([labelColorOf(SPRITE, "opacity"), labelColorOf(SPRITE, "layer")]).toEqual([PREFAB_COLOR, TextColor.DEFAULT]);
         expect([markOf(LABEL), markOf(SPRITE)]).toEqual([ADDED_COMPONENT_MARK, NO_MARK]);
     });
 
     test("the marks follow the instance's overrides without a rebuild", async () => {
-        inspector.editorWorld.prefabs.set(instance, {sourcePath: PREFAB_PATH, overrides: [`/${SPRITE}.layer`]});
+        inspector.editorWorld.prefabs.set(instance, {sourcePath: PREFAB_PATH, overrides: [`/${SPRITE}.layer`], entities: []});
         await inspector.refreshFromWorld();
-        expect([labelColorOf(SPRITE, "opacity"), labelColorOf(SPRITE, "layer"), markOf(LABEL)]).toEqual([TextColor.DEFAULT, PREFAB_OVERRIDE_COLOR, NO_MARK]);
+        expect([labelColorOf(SPRITE, "opacity"), labelColorOf(SPRITE, "layer"), markOf(LABEL)]).toEqual([TextColor.DEFAULT, PREFAB_COLOR, NO_MARK]);
     });
 
     test("a component's … menu offers Apply and Revert of the instance's overrides", async () => {

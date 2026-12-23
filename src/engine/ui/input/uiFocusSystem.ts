@@ -9,6 +9,7 @@ import {UiFocusScope} from "./uiFocusScope";
 import {isBelowTrap, lowestInputRootSlot} from "./uiInputRoots";
 import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UiInteractable} from "./uiInteractable";
+import {UiKeyHandlers} from "./uiKeyHandlers";
 import {UiPointerDowns} from "./uiPointerDowns";
 import {UiRect} from "../node/uiRect";
 import {UiScroll} from "../node/uiScroll";
@@ -67,7 +68,8 @@ export class UiFocusSystem extends System {
         const input = resources.getOrCreate(Input);
         this.dropInvalidFocus(focus, tree);
         if (tree !== undefined) this.focusOnPointerDowns(focus, tree, resources.getOrCreate(UiPointerDowns).origins);
-        if (tree !== undefined && this.traverse(focus, tree, input)) input.claimKeyboard();
+        const keyboardTaken = resources.tryGet(UiKeyHandlers)?.keyboardTaker !== undefined;
+        if (tree !== undefined && !keyboardTaken && this.traverse(focus, tree, input)) input.claimKeyboard();
         this.showFocus(focus, resources.getOrCreate(UiEvents));
         this.revealFocus(focus, tree);
     }

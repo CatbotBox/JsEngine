@@ -10,6 +10,7 @@ import type {EditorNoticeLevel} from "../../model/editorSession";
 import {loadedFieldDrawers} from "../../model/fieldDrawerExtensions";
 import {NO_PROJECT_CREATION} from "../../model/newProjectForm";
 import type {NewProjectRequest} from "../../model/newProjectForm";
+import type {FolderSource} from "../../model/folderPicking";
 import {pairedConnection} from "../../model/projectServerPairing";
 import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../model/projectStart";
 import {providedProjectWorldHost} from "../../model/providedProjectWorldHost";
@@ -108,6 +109,21 @@ async function probedServer(project: EditorAppProject, host: ProjectWorldHost): 
     return shared ? {kind: "shared", label: access.origin} : LOCAL_SERVER;
 }
 
+async function serverFolders(project: EditorAppProject, host: ProjectWorldHost): Promise<FolderSource | undefined> {
+    const connection = await ProjectServerClient.connection(serverAccessOf(project, host)?.fetch ?? host.fetch);
+    if (connection.kind !== "connected") return undefined;
+    const {client} = connection, {pickFolder, browse} = client.capabilities;
+    return {
+        systemDialogOrNone: pickFolder ? () => client.pickFolder() : undefined,
+        listingOrNone: browse ? path => client.browse(path) : undefined,
+    };
+}
+
+function usableHostOrNone(world: World): ProjectWorldHost | undefined {
+    const parameters = world.resources.tryGet(LaunchParameters);
+    return nestingRefusalOf(parameters) === undefined ? projectWorldHostOrNone(world, parameters) : undefined;
+}
+
 async function openProjectSession(project: EditorAppProject, launch: ProjectSessionLaunch, unauthorizedHost: ProjectWorldHost, pairingCodeOrNone: string | undefined): Promise<ProjectOpening> {
     const authorized = await authorizedHost(project, unauthorizedHost, pairingCodeOrNone);
     if ("kind" in authorized) {
@@ -184,9 +200,12 @@ export function projectOpenerOf(world: World, project: EditorAppProject): Projec
         open: (projectPath, pairingCodeOrNone) => startedSession(world, project, projectPath, (launch, host) => openProjectSession(project, launch, host, pairingCodeOrNone)),
         create: (projectFolder, request) => startedSession(world, project, projectFolder, (launch, host) => createProjectSession(project, launch, host, request)),
         probe: async () => {
-            const parameters = world.resources.tryGet(LaunchParameters);
-            const host = nestingRefusalOf(parameters) === undefined ? projectWorldHostOrNone(world, parameters) : undefined;
+            const host = usableHostOrNone(world);
             return host === undefined ? LOCAL_SERVER : await probedServer(project, host);
+        },
+        folders: async () => {
+            const host = usableHostOrNone(world);
+            return host === undefined ? undefined : await serverFolders(project, host);
         },
     };
 }

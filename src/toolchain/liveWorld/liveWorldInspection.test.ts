@@ -34,7 +34,7 @@ const ENTITIES: readonly EditorEntitySummary[] = [
 ];
 
 function listed(scenes: ListEntitiesResult["scenes"]): ListEntitiesResult {
-    return {entities: ENTITIES, scenes, activeSceneId: MAIN_SCENE, editedSceneIds: []};
+    return {entities: ENTITIES, scenes, nextRecordIds: [], activeSceneId: MAIN_SCENE, editedSceneIds: []};
 }
 
 describe("live world entity tree", () => {

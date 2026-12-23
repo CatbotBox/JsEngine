@@ -2,6 +2,7 @@ import {commandBufferOf, EntityCommandBufferSystem, System, Unchanged} from "../
 import type {EntityCommandBuffer} from "../../core";
 import {ComponentLookup} from "../../core/componentLookup";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
+import type {TextColor} from "../../rendering/textColor";
 import type {TreeRow} from "../tree/treeRows";
 import {UiContentDrawers} from "../node/uiContentDrawers";
 import {uiTextMetricsOf} from "../node/uiLayoutHooks";
@@ -12,6 +13,7 @@ import {UiText} from "../node/uiText";
 import {UiTreeRowDrawer} from "./uiTreeRowDrawer";
 import {sameTreeBadge, treeRowLeadingColumns} from "./uiTreeRowBadge";
 import type {UiTreeRowBadge} from "./uiTreeRowBadge";
+import type {UiTreeSource} from "./uiTreeSources";
 import {treeThemeOf, UiTreeThemeWatch} from "./uiTreeTheme";
 import {UiTreeView} from "./uiTreeView";
 import type {UiTreeKey} from "./uiTreeView";
@@ -29,6 +31,7 @@ const SYNCED_COMPONENTS = [UiTreeViewRow, UiText];
 const VIEW_COMPONENTS = {read: {view: UiTreeView, state: UiTreeViewState}};
 const NEW_ROW_COMPONENTS = {read: {row: UiListRow}, write: {text: UiText}};
 const TREE_ROW_COMPONENTS = {read: {row: UiListRow}, write: {treeRow: UiTreeViewRow, text: UiText}};
+const COLORED_ROW_COMPONENTS = {write: {row: UiListRow}};
 const EVERY_NEW_ROW = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 const EVERY_TREE_ROW = {includeDisabled: INCLUDE_DISABLED};
 
@@ -46,6 +49,7 @@ function syncTreeRow(treeRow: UiTreeViewRow, shown: TreeRow<UiTreeKey>, badge: U
 export class UiTreeRowSystem extends System {
     private readonly _views = this.createEntityQuery([UiTreeView, UiTreeViewState]);
     private readonly _newRows = this.createEntityQuery([UiListRow, UiText], [UiTreeViewRow]);
+    private readonly _textRows = this.createEntityQuery([UiListRow, UiText]);
     private readonly _treeRows = this.createEntityQuery([UiListRow, UiTreeViewRow, UiText]);
     private readonly _viewLookup = new ComponentLookup(this, UiTreeView);
     private readonly _stateLookup = new ComponentLookup(this, UiTreeViewState);
@@ -105,6 +109,12 @@ export class UiTreeRowSystem extends System {
             const rowChanged = syncTreeRow(treeRow, shown, badge);
             return this.syncText(row, shown, badge, text) || rowChanged ? undefined : Unchanged;
         });
+        this._textRows.stream(COLORED_ROW_COMPONENTS, resyncsAll ? EVERY_TREE_ROW : this._changedTreeRows).consume(({row}) => {
+            const foreground = this.foregroundOf(row);
+            if (foreground === row.foreground) return Unchanged;
+            row.foreground = foreground;
+            return undefined;
+        });
     }
 
     private shownRowOf(row: Readonly<UiListRow>): TreeRow<UiTreeKey> | undefined {
@@ -113,13 +123,22 @@ export class UiTreeRowSystem extends System {
         return state.rows[row.index];
     }
 
+    private sourceOf(row: Readonly<UiListRow>): UiTreeSource | undefined {
+        return this._stateLookup.tryGetComponent(row.list, READ_ONLY)?.builtSource;
+    }
+
+    private foregroundOf(row: Readonly<UiListRow>): TextColor {
+        const shown = this.shownRowOf(row);
+        return shown === undefined ? row.foreground : this.sourceOf(row)?.foregroundOf?.(row.list, shown.key) ?? row.foreground;
+    }
+
     private badgeOf(row: Readonly<UiListRow>, shown: TreeRow<UiTreeKey>): UiTreeRowBadge | undefined {
-        return this._stateLookup.tryGetComponent(row.list, READ_ONLY)?.builtSource?.badgeOf?.(row.list, shown.key);
+        return this.sourceOf(row)?.badgeOf?.(row.list, shown.key);
     }
 
     private syncText(row: Readonly<UiListRow>, shown: TreeRow<UiTreeKey>, badge: UiTreeRowBadge | undefined, text: UiText): boolean {
         const view = this._viewLookup.tryGetComponent(row.list, READ_ONLY);
-        const source = this._stateLookup.tryGetComponent(row.list, READ_ONLY)?.builtSource;
+        const source = this.sourceOf(row);
         if (view === undefined) return false;
         const label = source === undefined ? NO_LABEL : source.labelOf(row.list, shown.key);
         const leadingColumns = treeRowLeadingColumns(view, shown.depth, badge, treeThemeOf(this.world), uiTextMetricsOf(this.world));

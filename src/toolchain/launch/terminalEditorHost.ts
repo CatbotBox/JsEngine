@@ -25,10 +25,10 @@ export const TERMINAL_HAS_NO_CANVAS = "the terminal host draws project worlds as
 const ROUTE_SEPARATOR = "/";
 const PROJECT_ID_SEGMENT = 0;
 const MODULE_WORKER: WorkerOptions = {type: "module"};
-const NO_FOLDER_BROWSER = false;
+const WITH_FOLDER_LISTING = true;
 
 export function createTerminalProjectServer(): ProjectServer {
-    return createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: NO_FOLDER_BROWSER, allowedHostnames: LOOPBACK_HOSTNAMES});
+    return createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: WITH_FOLDER_LISTING, allowedHostnames: LOOPBACK_HOSTNAMES});
 }
 
 export function projectServerFetch(server: InProcessProjectServer): HttpFetch & StreamingFetch {

@@ -67,6 +67,12 @@
           "sourcePath": "prefabs/ship.prefab.json",
           "overrides": [
             "/Ghost"
+          ],
+          "entities": [
+            {
+              "entity": 3,
+              "id": 1
+            }
           ]
         },
         "LocalToWorld": {},

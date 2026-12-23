@@ -173,29 +173,15 @@ function linkedChildrenByParent(world: World, rows: readonly EntityRow[]): Map<E
     return byParent;
 }
 
-export function serializeEntities(world: World, registry: ComponentSchemaRegistry, roots: readonly Entity[], options: SceneSaveOptions = POSITIONAL_RECORD_IDS): SerializedScene {
-    for (const root of roots) {
-        if (!isSceneEntity(world, root)) throw new Error(`serializeEntities: entity ${root} is not a scene entity of this world`);
+function withLinkedDescendants(roots: readonly Entity[], linkedChildren: ReadonlyMap<Entity, readonly Entity[]>, isSaved: (entity: Entity) => boolean): Set<Entity> {
+    const included = new Set(roots);
+    for (const entity of included) {
+        for (const child of linkedChildren.get(entity) ?? []) if (isSaved(child)) included.add(child);
     }
-    const allRows = sceneRowsInCreationOrder(world);
-    const rowByEntity = new Map<Entity, EntityRow>();
-    for (const row of allRows) rowByEntity.set(row.entity, row);
-    const linkedChildren = linkedChildrenByParent(world, allRows);
-    const included = new Set<Entity>();
-    const queue: Entity[] = [];
-    for (const root of roots) {
-        if (included.has(root)) continue;
-        included.add(root);
-        queue.push(root);
-    }
-    for (let i = 0; i < queue.length; i++) {
-        for (const child of linkedChildren.get(queue[i]) ?? []) {
-            if (included.has(child) || !rowByEntity.has(child)) continue;
-            included.add(child);
-            queue.push(child);
-        }
-    }
-    const rows = allRows.filter(row => included.has(row.entity));
+    return included;
+}
+
+function serializeIncluded(world: World, registry: ComponentSchemaRegistry, roots: readonly Entity[], included: ReadonlySet<Entity>, rows: readonly EntityRow[], options: SceneSaveOptions): SerializedScene {
     const documentRoots = roots.filter(root => {
         const parent = parentEntityOf(world, root);
         return parent === undefined || !included.has(parent);
@@ -214,4 +200,23 @@ export function serializeEntities(world: World, registry: ComponentSchemaRegistr
             unsavedAssets: serialized.unsavedAssets,
         },
     };
+}
+
+export function serializeEntityGroups(world: World, registry: ComponentSchemaRegistry, groups: readonly (readonly Entity[])[], options: SceneSaveOptions = POSITIONAL_RECORD_IDS): SerializedScene[] {
+    for (const root of groups.flat()) {
+        if (!isSceneEntity(world, root)) throw new Error(`serializeEntities: entity ${root} is not a scene entity of this world`);
+    }
+    const allRows = sceneRowsInCreationOrder(world);
+    const rowIndexOf = new Map<Entity, number>();
+    allRows.forEach((row, index) => rowIndexOf.set(row.entity, index));
+    const linkedChildren = linkedChildrenByParent(world, allRows);
+    return groups.map(roots => {
+        const included = withLinkedDescendants(roots, linkedChildren, entity => rowIndexOf.has(entity));
+        const rowIndices = [...included].map(entity => rowIndexOf.get(entity)!).sort((a, b) => a - b);
+        return serializeIncluded(world, registry, roots, included, rowIndices.map(index => allRows[index]), options);
+    });
+}
+
+export function serializeEntities(world: World, registry: ComponentSchemaRegistry, roots: readonly Entity[], options: SceneSaveOptions = POSITIONAL_RECORD_IDS): SerializedScene {
+    return serializeEntityGroups(world, registry, [roots], options)[0];
 }

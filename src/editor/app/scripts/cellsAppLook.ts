@@ -58,7 +58,7 @@ export const CELLS_APP_LOOK: EditorAppLook = {
     textFieldOrNone: undefined,
     glyphs: {moveUp: "^", moveDown: "v", removeItem: "×", componentMenu: "…", pickEntity: "@", resizeGrip: "◢"},
     chevronColorOrNone: undefined,
-    projectItem: {badgeWidth: BADGE_WIDTH_COLUMNS, badgeHeight: BADGE_HEIGHT_ROWS, badgeCornerRadius: SQUARE_CORNERS, itemCornerRadius: SQUARE_CORNERS, pictureOrNone: undefined},
+    projectItem: {badgeWidth: BADGE_WIDTH_COLUMNS, badgeHeight: BADGE_HEIGHT_ROWS, badgeCornerRadius: SQUARE_CORNERS, itemCornerRadius: SQUARE_CORNERS, startSceneBorderOrNone: TextColor.BRIGHT_BLUE, startSceneOutlineOrNone: undefined, pictureOrNone: undefined},
     spacings: {},
     inspector: {labelColumns: CELLS_LABEL_COLUMNS, columnGap: ROW_GAP_COLUMNS, rowPaddingX: NO_SPACING, rowGap: NO_SPACING, foldoutPaddingBottom: NO_SPACING, pickPaddingX: NO_SPACING, rowAlign: "stretch"},
     readOnlyBadgeOrNone: undefined,
