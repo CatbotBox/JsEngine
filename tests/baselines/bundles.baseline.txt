@@ -55,14 +55,14 @@ demo/shopkeeper web pixels page: 69 modules, 75719 bytes minified
 demo/shopkeeper web pixels worker: 584 modules, 640930 bytes minified
 demo/shopkeeper web gpu page: 70 modules, 76196 bytes minified
 demo/shopkeeper web gpu worker: 641 modules, 735514 bytes minified
-demo/tanks terminal cells main: 805 modules, 1005205 bytes minified
+demo/tanks terminal cells main: 807 modules, 1005881 bytes minified
 demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
 demo/tanks web cells page: 69 modules, 81569 bytes minified
-demo/tanks web cells worker: 799 modules, 1006263 bytes minified
+demo/tanks web cells worker: 801 modules, 1006941 bytes minified
 demo/tanks web pixels page: 69 modules, 75709 bytes minified
-demo/tanks web pixels worker: 832 modules, 1031143 bytes minified
+demo/tanks web pixels worker: 834 modules, 1031819 bytes minified
 demo/tanks web gpu page: 70 modules, 76181 bytes minified
-demo/tanks web gpu worker: 888 modules, 1126036 bytes minified
+demo/tanks web gpu worker: 890 modules, 1126708 bytes minified
 src/editor/app terminal cells main: 1280 modules, 1626402 bytes minified
 src/editor/app web all bootstrap: 5 modules, 1840 bytes minified
 src/editor/app web cells page: 41 modules, 44497 bytes minified
@@ -723,6 +723,8 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/tanks/scripts/ui/settings/settingsComponents.ts: 57,60,62,64
   demo/tanks/scripts/ui/settings/settingsMenu.ts: 57,60,62,64
   demo/tanks/scripts/ui/settings/settingsMenuSystem.ts: 57,60,62,64
+  demo/tanks/scripts/ui/skin/plateParts.ts: 57,60,62,64
+  demo/tanks/scripts/ui/skin/uiPlatePlacementSystem.ts: 57,60,62,64
   demo/tanks/scripts/ui/skin/uiPlates.ts: 57,60,62,64
   demo/tanks/scripts/ui/skin/uiSkinSystem.ts: 57,60,62,64
   demo/tanks/scripts/ui/stats/statsComponents.ts: 57,60,62,64

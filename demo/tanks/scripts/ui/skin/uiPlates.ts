@@ -5,13 +5,18 @@ import type {PlateStyle} from "../../art/plateArt";
 export class UiPlate {
     public entity: Entity = NULL_ENTITY;
     public shown = true;
-    public ready = false;
 
     public constructor(public readonly host: Entity, public style: PlateStyle, public accentRgb: number) {
     }
 }
 
+export class UiFocusPlate {
+    public entity: Entity = NULL_ENTITY;
+    public host: Entity = NULL_ENTITY;
+}
+
 export class UiPlates extends Resource {
+    public readonly focus = new UiFocusPlate();
     private readonly _plates = new Map<Entity, UiPlate>();
 
     public get all(): Iterable<UiPlate> {
