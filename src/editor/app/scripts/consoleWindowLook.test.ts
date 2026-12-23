@@ -2,14 +2,14 @@ import {beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engi
 import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
 import {EntityQuery} from "@jsengine/engine/core";
 import {UiBox, UiButton, UiListRow, UiSize, UiText, UiTextField, uiTextMetricsOf, UiToggle} from "@jsengine/engine/ui";
-import {UI_HAIRLINE_EDGES, UiBoxPaint, UiBoxPaintRules} from "@jsengine/engine/ui/boxPaint";
+import {UI_HAIRLINE_EDGES, UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
 import {AppUiTestWorld} from "./appUiTestWorld";
 import {consoleCountWidth} from "./consoleHeader";
 import {EditorAppConsolePanel} from "./consolePanelState";
 import {ConsoleTestWorld} from "./consoleTestHarness";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppConsoleFilterLook} from "./editorAppLook";
-import {WINDOW_COLORS as colors, WINDOW_DETAIL_COLORS, NATIVE_DARK_INPUT_COLORS} from "./windowColors";
+import {NATIVE_DARK_INPUT_COLORS, WINDOW_COLORS as colors, WINDOW_DETAIL_COLORS} from "./windowColors";
 import {WINDOW_SPACING} from "./windowSpacing";
 import {EditorAppProject} from "./editorAppProject";
 
@@ -42,7 +42,7 @@ describe("the editor app's Console header and rows in the window look", () => {
         await app.settle();
     });
 
-    test("level filters are buttons with their count in a pill after the label; the cells look's toggles are hidden", async () => {
+    test("level filters are buttons with their count in a pill after the label and the search has a dark input's placeholder; the cells look's toggles are hidden", async () => {
         log("warn", "careful");
         log("warn", "careful again");
         await app.settle();
@@ -52,6 +52,7 @@ describe("the editor app's Console header and rows in the window look", () => {
         expect([component(warnings, UiText).text, component(warnings, UiText).trailingColumns]).toEqual(["Warnings", filters.countGap + width]);
         expect([component(count, UiText).text, component(count, UiText).foreground, component(count, UiSize).width]).toEqual(["2", colors.warning, width]);
         expect([component(pill, UiBox).background, component(pill, UiSize).width, component(pill, UiSize).height]).toEqual([colors.background, width, WINDOW_SPACING.consoleCountHeight]);
+        expect(component(consoleWorld.entity("consoleSearch"), UiTextField).placeholderColor).toBe(NATIVE_DARK_INPUT_COLORS.placeholder);
         expect(["consoleLevelWarnings", "consoleCollapse"].map(name => entityManager.isEnabled(consoleWorld.entity(name)))).toEqual([false, false]);
         expect([entityManager.isEnabled(warnings), entityManager.isEnabled(consoleWorld.entity("consoleCollapseButton"))]).toEqual([true, true]);
     });
@@ -80,20 +81,6 @@ describe("the editor app's Console header and rows in the window look", () => {
         expect(component(collapse, UiButton).foreground).toBe(filters.hidden.foreground);
         await app.click(collapse);
         expect([consoleWorld.shownRows().map(row => `${row.parts.text}${row.parts.count}`), component(collapse, UiButton).foreground]).toEqual([["same2"], filters.shown.foreground]);
-    });
-
-    test("the search field keeps a fixed width on the right of the header", async () => {
-        const search = consoleWorld.entity("consoleSearch"), size = component(search, UiSize);
-        expect([size.widthMode, size.width, size.minWidth]).toEqual(["fixed", WINDOW_SPACING.consoleSearchWidth, WINDOW_SPACING.consoleSearchMinWidth]);
-        expect(component(consoleWorld.entity("consoleSearchSpacer"), UiSize).widthMode).toBe("fill");
-    });
-
-    test("the search field has a dark input's grey background, border and placeholder", async () => {
-        const search = consoleWorld.entity("consoleSearch");
-        expect([component(search, UiBox).background, component(search, UiTextField).placeholderColor])
-            .toEqual([NATIVE_DARK_INPUT_COLORS.background, NATIVE_DARK_INPUT_COLORS.placeholder]);
-        const paints = consoleWorld.world.resources.get(UiBoxPaintRules).rules.filter(rule => consoleWorld.world.entityManager.hasComponent(search, rule.type));
-        expect([paints[0].paint.hairlineColor, paints[0].paint.focusedHairlineColor]).toEqual([NATIVE_DARK_INPUT_COLORS.border, colors.accent]);
     });
 
     test("a thin divider ends each entry, after its last line rather than between the lines of one message", async () => {

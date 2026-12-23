@@ -34,7 +34,7 @@ const PART_LOOKS: ReadonlyMap<string, ConsoleRowPartLook> = new Map<ConsoleRowPa
     ["count", {text: line => isHead(line) ? consoleRepeatText(line.row.count) : NO_TEXT, color: (_line, look) => look.note}],
 ]);
 
-export function consoleLevelColor(look: EditorAppLook, level: EditorConsoleLevel): TextColor {
+function consoleLevelColor(look: EditorAppLook, level: EditorConsoleLevel): TextColor {
     return look.consoleLevels[level];
 }
 

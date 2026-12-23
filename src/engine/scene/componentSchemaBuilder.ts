@@ -57,6 +57,7 @@ export interface EntityFieldOptions {
 
 export interface NumberFieldBuildOptions extends NumberFieldOptions {
     readonly uncapped?: boolean;
+    readonly float32?: boolean;
     readonly typeName?: string;
 }
 
@@ -94,11 +95,12 @@ function hasNumberOptions(options: NumberFieldOptions): boolean {
     return Object.keys(options).length > 0;
 }
 
-function numberFieldType(nullable: boolean, {uncapped, typeName, ...options}: NumberFieldBuildOptions): NumberFieldType {
+function numberFieldType(nullable: boolean, {uncapped, float32, typeName, ...options}: NumberFieldBuildOptions): NumberFieldType {
     return {
         kind: "number",
         ...(nullable ? {nullable} : {}),
         ...(uncapped === true ? {uncapped} : {}),
+        ...(float32 === true ? {float32} : {}),
         ...(typeName === undefined ? {} : {typeName}),
         ...(hasNumberOptions(options) ? {options} : {}),
     };

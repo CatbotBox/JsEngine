@@ -7,8 +7,6 @@ import {FIXED_TERMINAL_LIMITS, fixedTerminalSizeFromQuery} from "./pageQueryPara
 import type {FixedTerminalSize} from "./pageQueryParameters";
 import type {CellSurfaceSize} from "./worldWorkerProtocol";
 
-const VISIBLE = true;
-
 function fittedCells(availableDevicePx: number, cellDevicePx: number, min: number): number {
     return Math.min(FIXED_TERMINAL_LIMITS.max, Math.max(min, Math.floor(availableDevicePx / cellDevicePx)));
 }
@@ -16,7 +14,7 @@ function fittedCells(availableDevicePx: number, cellDevicePx: number, min: numbe
 export class CellCanvasDisplay extends CanvasDisplay<CellFrame> implements CellWorldDisplay {
     private readonly presenter: CanvasCellPresenter<HTMLCanvasElement>;
 
-    public constructor(container: HTMLElement, private readonly fixed: FixedTerminalSize = {}, visible: boolean = VISIBLE) {
+    public constructor(container: HTMLElement, private readonly fixed: FixedTerminalSize = {}) {
         super(container);
         this.presenter = new CanvasCellPresenter<HTMLCanvasElement>({
             canvas: this.canvas,
@@ -24,7 +22,7 @@ export class CellCanvasDisplay extends CanvasDisplay<CellFrame> implements CellW
             atlasCanvas: document.createElement("canvas"),
             devicePixelRatio: this.shell.devicePixelRatio(),
         });
-        this.shell.mount(this.fit, visible);
+        this.shell.mount(this.fit);
     }
 
     public surfaceSize(): CellSurfaceSize {
@@ -62,6 +60,6 @@ export class CellCanvasDisplay extends CanvasDisplay<CellFrame> implements CellW
     };
 }
 
-export function cellCanvasDisplayFromQuery(container: HTMLElement, search: string, visible: boolean = VISIBLE): CellCanvasDisplay {
-    return new CellCanvasDisplay(container, fixedTerminalSizeFromQuery(search), visible);
+export function cellCanvasDisplayFromQuery(container: HTMLElement, search: string): CellCanvasDisplay {
+    return new CellCanvasDisplay(container, fixedTerminalSizeFromQuery(search));
 }

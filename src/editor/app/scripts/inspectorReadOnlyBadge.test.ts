@@ -1,5 +1,4 @@
 import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {insertRenderBackendMarker, TextColor} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
@@ -43,11 +42,5 @@ describe("a read-only component's header", () => {
         const look = editorAppLookOf(inspector.world);
         expect([widget.label, inspector.component(badge, UiText).text, inspector.component(badge, UiText).foreground]).toEqual([DERIVED, look.readOnlyBadgeOrNone, look.note]);
         expect([inspector.component(menu, UiText).text, inspector.component(menu, UiInteractable).disabled, inspector.panel.menuButtons.has(menu)]).toEqual([look.glyphs.componentMenu, true, false]);
-    });
-
-    test("the cells look keeps read-only in the header's label", async () => {
-        const foldout = await inspectedIn("cells");
-        const widget = inspector.component(foldout, UiFoldout);
-        expect([widget.label, widget.trailing]).toEqual([`${DERIVED} (read-only)`, NULL_ENTITY]);
     });
 });

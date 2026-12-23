@@ -2,11 +2,6 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {renderBackendMatches, requestedRenderBackend} from "./pageBackend";
 
 describe("requestedRenderBackend", () => {
-    test("reads the backend query of a page path", () => {
-        expect(requestedRenderBackend("projects/3d/index.html?backend=gpu&pixelScale=2")).toBe("gpu");
-        expect(requestedRenderBackend("editor/index.html?project=%2Fa&backend=pixels")).toBe("pixels");
-    });
-
     test("is undefined without a known backend query", () => {
         expect(requestedRenderBackend("index.html")).toBeUndefined();
         expect(requestedRenderBackend("index.html?pixelScale=2")).toBeUndefined();

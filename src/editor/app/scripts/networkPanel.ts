@@ -20,7 +20,7 @@ import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
-import {markedWidgetOf, widgetOf} from "./inspectorDrawer";
+import {markedWidgetOf} from "./inspectorDrawer";
 import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";
 import {EditorAppNetworkChatInput, EditorAppNetworkEmpty, EditorAppNetworkSessionLine, EditorAppNetworkSessions} from "./networkComponents";
 import {entitiesIncludingDisabled, showIf} from "./shownEntities";

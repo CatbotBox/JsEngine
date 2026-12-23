@@ -46,12 +46,6 @@ export function changedAreaFieldsOf(frame: PixelFrame): {readonly changedArea?: 
     return area === undefined ? {} : {changedArea: {left: area.left, top: area.top, right: area.right, bottom: area.bottom}};
 }
 
-export function wholePixelFrameOf(frame: PixelFrame): PixelFrame {
-    if (frame.changedArea === undefined) return frame;
-    const {widthPx, heightPx, rgba, pixelsPerScreenUnitX, pixelsPerScreenUnitY, drawnTiles} = frame;
-    return drawnTiles === undefined ? {widthPx, heightPx, rgba, pixelsPerScreenUnitX, pixelsPerScreenUnitY} : {widthPx, heightPx, rgba, pixelsPerScreenUnitX, pixelsPerScreenUnitY, drawnTiles};
-}
-
 function isPixelCount(value: unknown): value is number {
     return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }

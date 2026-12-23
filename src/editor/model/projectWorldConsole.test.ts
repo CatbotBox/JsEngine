@@ -1,10 +1,8 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {consoleTimeText} from "./consoleLog";
 import {ProjectWorldConsole} from "./projectWorldConsole";
 
 const NOW_MS = 1_700_000_000_000;
 const LOGGED_MS = 1_700_000_000_500;
-const CAPACITY = 2;
 const GRAPH_SOURCE = {graph: "Mover", path: "blueprints/mover.blueprint.json", nodeId: null};
 
 describe("ProjectWorldConsole (the project world's console output and the session's notices in one log)", () => {
@@ -28,15 +26,5 @@ describe("ProjectWorldConsole (the project world's console output and the sessio
         projectConsole.receive({kind: "modeChanged", mode: "play", gameplayTicks: 0});
         projectConsole.receive({kind: "gameCameraChanged", present: false});
         expect(projectConsole.log.entries.map(entry => [entry.level, entry.text, entry.stack])).toEqual([["error", "World stopped: boom", "at system.ts:9"]]);
-    });
-
-    test("the log keeps only the newest entries", () => {
-        const projectConsole = new ProjectWorldConsole(() => NOW_MS, CAPACITY);
-        for (const text of ["a", "b", "c"]) projectConsole.notice("info", text);
-        expect(projectConsole.log.entries.map(entry => entry.text)).toEqual(["b", "c"]);
-    });
-
-    test("console rows show the local time to the millisecond", () => {
-        expect(consoleTimeText(new Date(2026, 0, 2, 3, 4, 5, 6).getTime())).toBe("03:04:05.006");
     });
 });

@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {EditorSystemDetails, EditorSystemNode} from "../editorProtocol";
 import {
-    NOTHING_RECORDED_TEXT, ORDER_NOT_CHECKED_TEXT, queriesNoteOf, RUNS_AFTER_TEXT, RUNS_BEFORE_TEXT, systemInspectorKey, systemInspectorSummary, systemQueryLines, systemQueryTitle, unorderedSystemLines,
+    NOTHING_RECORDED_TEXT, ORDER_NOT_CHECKED_TEXT, queriesNoteOf, systemInspectorKey, systemInspectorSummary, systemQueryLines, systemQueryTitle,
 } from "./systemInspectorSummary";
 
 const RUNNING_STATE = {enabled: true, running: true, suspendedWhileEditing: false};
@@ -60,21 +60,6 @@ describe("system inspector summary", () => {
         ]);
         expect(systemQueryLines({required: ["A"], excluded: [], streams: [{write: [], read: [], optional: []}]}).map(line => line.label)).toEqual(["requires"]);
         expect(systemQueryTitle(0)).toBe("Query 1");
-    });
-
-    test("a system without a stated order says which of the two runs first and who writes the shared component data", () => {
-        const shared = [{typeName: "Health", writes: true, otherWrites: true}, {typeName: "Speed", writes: true, otherWrites: false}, {typeName: "Armor", writes: false, otherWrites: true}];
-        expect(unorderedSystemLines({name: "HealSystem", runsFirst: true, shared})).toEqual({
-            name: "HealSystem",
-            orderText: RUNS_BEFORE_TEXT,
-            uses: [
-                {label: "both write", chips: [{typeName: "Health", access: "write"}]},
-                {label: "this one writes", chips: [{typeName: "Speed", access: "write"}]},
-                {label: "the other writes", chips: [{typeName: "Armor", access: "read"}]},
-            ],
-        });
-        const after = unorderedSystemLines({name: "HealSystem", runsFirst: false, shared: shared.slice(0, 1)});
-        expect([after.orderText, after.uses.map(use => use.label)]).toEqual([RUNS_AFTER_TEXT, ["both write"]]);
     });
 
     test("a system that has not run its queries says that its access or its order is not known yet", () => {

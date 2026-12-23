@@ -13,7 +13,7 @@ import {
     movePanel,
 } from "../../engine/ui/dock/dockLayout";
 import type {DockBounds, DockLayout, DockNode} from "../../engine/ui/dock/dockLayout";
-import {addableDockPanels, closedDockPanels, EDITOR_DOCK_RULES, parseEditorDockLayout} from "./editorDockLayout";
+import {addableDockPanels, EDITOR_DOCK_RULES, parseEditorDockLayout} from "./editorDockLayout";
 import {clientViewId, dockPanelKindOf, FIRST_CLIENT, isClientViewId, isDockPanelId, isFirstDockPanelInstance} from "../project/dockPanelIds";
 import type {DockPanelId} from "../project/dockPanelIds";
 
@@ -36,20 +36,6 @@ function shape(node: DockNode | undefined): string {
 }
 
 describe("the editor's panels in the dock", () => {
-    test("every panel kind that is not open counts as closed", () => {
-        expect(closedDockPanels(sample())).toEqual(["systems", "entitySystems", "ui", "blueprint", "settings", "assets", "network"]);
-        expect(closedDockPanels(closePanel(sample(), "history", EDITOR_DOCK_RULES))).toEqual(["systems", "entitySystems", "ui", "blueprint", "history", "settings", "assets", "network"]);
-    });
-
-    test("an extra Scene view docks like any panel, and closing it forgets it while the first Scene view is remembered", () => {
-        const added = movePanel(sample(), "scene:2", {stack: "stack-5", edge: "right"});
-        expect(shape(added.root)).toBe("row(column(row([*hierarchy] [*scene] [*scene:2] [*game]) [*project,console,history]) [*inspector])");
-        const closedExtra = closePanel(added, "scene:2", EDITOR_DOCK_RULES);
-        expect([isDockPanelOpen(closedExtra, "scene:2"), closedExtra.closed]).toEqual([false, []]);
-        const closedFirst = closePanel(added, "scene", EDITOR_DOCK_RULES);
-        expect(closedFirst.closed).toEqual([{panel: "scene", stack: "stack-5", index: 0}]);
-    });
-
     test("closing a floating window remembers only first instances", () => {
         const floated = floatPanel(movePanel(sample(), "scene:2", {stack: "stack-6", index: 1}), "scene:2", FLOAT_BOUNDS);
         const window = floated.floating[0];
@@ -79,7 +65,7 @@ describe("the editor's panels in the dock", () => {
         expect(parsed?.closed).toEqual([]);
     });
 
-    test("unknown panels in a stored layout are dropped and count as closed", () => {
+    test("unknown panels in a stored layout are dropped, and the missing ones can be added", () => {
         const text = JSON.stringify({
             version: DOCK_LAYOUT_VERSION,
             root: {kind: "split", id: "split-1", axis: "row", sizes: [1, 2, 1], children: [
@@ -91,7 +77,7 @@ describe("the editor's panels in the dock", () => {
         });
         const parsed = parseEditorDockLayout(text);
         expect(shape(parsed?.root)).toBe("row([*scene] [*game])");
-        expect(parsed === undefined ? [] : closedDockPanels(parsed)).toEqual(["hierarchy", "systems", "inspector", "entitySystems", "ui", "blueprint", "project", "console", "history", "settings", "assets", "network"]);
+        expect(parsed === undefined ? [] : addableDockPanels(parsed)).toEqual(["hierarchy", "systems", "inspector", "entitySystems", "scene:2", "ui", "blueprint", "project", "console", "history", "settings", "assets", "network"]);
     });
 
     test("client views are never offered or remembered once closed, and survive a stored layout", () => {

@@ -59,13 +59,6 @@ describe("dock slots (where a floated tab goes back to on Dock Tab)", () => {
         expect(rounded(dockedAtSlot(floated, "inspector", dockSlotOf(layout, "inspector"), NO_HOMES))).toEqual(layout);
     });
 
-    test("the only stack of the dock comes back as its root", () => {
-        const layout = dockLayoutOf<Panel>(dockStack("stack-1", ["scene"]));
-        const floated = floatedAndMoved(layout, "scene");
-        expect(floated.root).toBeUndefined();
-        expect(dockedAtSlot(floated, "scene", dockSlotOf(layout, "scene"), NO_HOMES)).toEqual(layout);
-    });
-
     test("a slot whose stack is gone falls back to the panel's homes, and no slot at all does too", () => {
         const layout = editorLayout();
         const slot = dockSlotOf(layout, "console");

@@ -47,13 +47,6 @@ function clipNamesOver(fake: FakeFiles): AnimationClipNames {
 }
 
 describe("animation clip names", () => {
-    test("reads the clip names of a sprite animation file in file order", async () => {
-        const fake = new FakeFiles();
-        fake.texts.set(SPRITE_PATH, spriteAnimationText(["run", "idle", "jump"]));
-        const names = clipNamesOver(fake);
-        expect(await names.names(SPRITE_PATH)).toEqual(["run", "idle", "jump"]);
-    });
-
     test("caches by normalised path, so a second query does not read the file again", async () => {
         const fake = new FakeFiles();
         fake.texts.set(SPRITE_PATH, spriteAnimationText(["idle"]));
@@ -63,15 +56,15 @@ describe("animation clip names", () => {
         expect(fake.reads).toEqual([SPRITE_PATH]);
     });
 
-    test("a change to a cached path drops it and reads the new names", async () => {
+    test("a change to a cached path drops it and reads the new names, in file order", async () => {
         const fake = new FakeFiles();
         fake.texts.set(SPRITE_PATH, spriteAnimationText(["idle"]));
         const names = clipNamesOver(fake);
         await names.names(SPRITE_PATH);
         fake.change(UNREAD_PATH);
-        fake.texts.set(SPRITE_PATH, spriteAnimationText(["idle", "run"]));
+        fake.texts.set(SPRITE_PATH, spriteAnimationText(["run", "idle"]));
         fake.change(SPRITE_PATH, UNREAD_PATH);
-        expect(await names.names(SPRITE_PATH)).toEqual(["idle", "run"]);
+        expect(await names.names(SPRITE_PATH)).toEqual(["run", "idle"]);
         expect(fake.reads).toEqual([SPRITE_PATH, SPRITE_PATH]);
     });
 

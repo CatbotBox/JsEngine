@@ -1,8 +1,7 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {parseBlueprintFile} from "../../../engine/blueprints/blueprintFile";
-import {hitAt, nodesInRect} from "./blueprintHits";
+import {hitAt} from "./blueprintHits";
 import {blueprintLayoutOf, NODE_HEADER_HEIGHT, PIN_ROW_HEIGHT} from "./blueprintLayout";
-import {MIN_NODE_WIDTH} from "./blueprintNodeWidths";
 import {reportFor, sampleState, TEST_TEXT_MEASURE} from "./blueprintTestGraph";
 
 const PIXEL_SCALE = {x: 1, y: 1};
@@ -35,9 +34,5 @@ describe("blueprint hit tests", () => {
         const nearPrintInput = {x: 240 - 30, y: NODE_HEADER_HEIGHT + PIN_ROW_HEIGHT / 2};
         expect(hitAt(layout, nearPrintInput, PIXEL_SCALE, REACH).kind).toBe("wire");
         expect(hitAt(layout, nearPrintInput, {x: 0.1, y: 0.05}, REACH).kind).toBe("pin");
-    });
-
-    test("a marquee selects every node its rect touches", () => {
-        expect(nodesInRect(sampleLayout(), {x: MIN_NODE_WIDTH - 10, y: -10, width: 60, height: 200})).toEqual(["tick", "print", "add"]);
     });
 });

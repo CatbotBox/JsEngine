@@ -18,14 +18,11 @@ import type {PixelSurfaceSize} from "../../hosts/web/worldWorkerProtocol";
 import type {EditorEntityBounds, EditorFrameInfo, EditorVec3, EditorViewInfo} from "../editorProtocol";
 import {isUiViewInfo} from "../model/uiViewNodes";
 import {FIRST_SCENE_VIEW} from "../project/dockPanelIds";
-import type {SceneViewId} from "../project/dockPanelIds";
 import {ask, disposeEditorWorlds, editorWorld} from "../world/service/editorServiceTestHarness";
 import type {Harnessed} from "../world/service/editorServiceTestHarness";
-import type {EditorWorldService} from "../world/editorWorldService";
 import {SceneViewChannel} from "./sceneViewChannel";
-import type {SceneViewHost, SceneViewScope} from "./sceneViewChannel";
 import {SCENE_VIEW_MESSAGE_TYPE} from "./sceneViewProtocol";
-import type {SceneViewPixelFrameMessage, SceneViewWorkerMessage} from "./sceneViewProtocol";
+import {FakeWorkerScope, framedViewHost} from "./sceneViewTestHarness";
 
 const SCENE_SURFACE: PixelSurfaceSize = {kind: "pixels", widthPx: 160, heightPx: 96};
 const HOST_SIZE = {widthPx: 160, heightPx: 96};
@@ -123,39 +120,9 @@ function movingScene(world: World, scene: MovingScene): void {
     world.getOrCreateSystem(StepRightSystem);
 }
 
-class PageEnd implements SceneViewScope {
-    public readonly frames: SceneViewPixelFrameMessage[] = [];
-    private readonly listeners: ((event: {readonly data: unknown}) => void)[] = [];
-
-    public postMessage(message: SceneViewWorkerMessage): void {
-        if (message.kind === "pixelFrame") this.frames.push(message);
-    }
-
-    public addEventListener(_type: "message", listener: (event: {readonly data: unknown}) => void): void {
-        this.listeners.push(listener);
-    }
-
-    public send(data: unknown): void {
-        for (const listener of this.listeners) listener({data});
-    }
-
-    public acknowledge(view: SceneViewId): void {
-        this.send({type: SCENE_VIEW_MESSAGE_TYPE, view, kind: "presented"});
-    }
-}
-
-function hostOver(service: EditorWorldService): SceneViewHost {
-    return {
-        backend: "pixels",
-        open: (view, presenter) => service.showFramedView(view, presenter),
-        close: view => service.closeFramedView(view),
-        frameInfo: view => service.framedViewInfo(view),
-    };
-}
-
-function runFrame(harnessed: Harnessed, page: PageEnd): void {
+function runFrame(harnessed: Harnessed, page: FakeWorkerScope): void {
     harnessed.frameAfter(harnessed.world.loopTiming.tickDeltaMs * HALF_TICK);
-    page.acknowledge(FIRST_SCENE_VIEW);
+    page.send({type: SCENE_VIEW_MESSAGE_TYPE, view: FIRST_SCENE_VIEW, kind: "presented"});
 }
 
 function sceneInfoOf(info: EditorFrameInfo | undefined): EditorViewInfo | undefined {
@@ -178,12 +145,12 @@ describe("scene view frames carry their view info", () => {
         const probe = world.getOrCreateSystem(DrawnSceneProbe);
         probe.sceneCamera = () => service.sceneCameraOf(FIRST_SCENE_VIEW);
         probe.entities = [scene.plain, scene.interpolated];
-        const page = new PageEnd();
-        new SceneViewChannel(page).attach(hostOver(service));
+        const page = new FakeWorkerScope();
+        new SceneViewChannel(page).attach(framedViewHost(service, "pixels"));
         page.send({type: SCENE_VIEW_MESSAGE_TYPE, view: FIRST_SCENE_VIEW, kind: "open", surface: SCENE_SURFACE});
         expect((await ask(harnessed, {op: "setSelection", entities: [scene.plain, scene.interpolated]})).entities).toEqual([scene.plain, scene.interpolated]);
         runFrame(harnessed, page);
-        const settled = page.frames.length;
+        const settled = page.sent("pixelFrame").length;
 
         for (let frame = 0; frame < EDIT_FRAMES; frame++) {
             const position = world.entityManager.getComponent<LocalPosition>(scene.plain, LocalPosition)!;
@@ -196,8 +163,8 @@ describe("scene view frames carry their view info", () => {
             runFrame(harnessed, page);
         }
 
-        const drawn = probe.drawn.slice(-(page.frames.length - settled));
-        const sent = page.frames.slice(settled);
+        const drawn = probe.drawn.slice(-(page.sent("pixelFrame").length - settled));
+        const sent = page.sent("pixelFrame").slice(settled);
         expect(sent.length).toBe(EDIT_FRAMES + PLAY_FRAMES);
         expect(sent.map(message => reported(message.info))).toEqual(drawn.map(({camera, bounds}) => ({camera, bounds})));
         expect(sent.map(message => message.info?.presentedFrames)).toEqual(sent.map((_, index) => settled + index + 1));
@@ -210,20 +177,20 @@ describe("scene view frames carry their view info", () => {
     test("a hidden scene view presents nothing, so it computes no view info", async () => {
         const scene = {} as MovingScene;
         const harnessed = editorWorld(world => movingScene(world, scene), {drivenFrames: false});
-        const page = new PageEnd();
+        const page = new FakeWorkerScope();
         let computed = 0;
-        const host = hostOver(harnessed.service);
+        const host = framedViewHost(harnessed.service, "pixels");
         new SceneViewChannel(page).attach({...host, frameInfo: view => {
             computed++;
             return host.frameInfo(view);
         }});
         page.send({type: SCENE_VIEW_MESSAGE_TYPE, view: FIRST_SCENE_VIEW, kind: "open", surface: {kind: "pixels", widthPx: 0, heightPx: 0}});
         for (let frame = 0; frame < EDIT_FRAMES; frame++) runFrame(harnessed, page);
-        expect([page.frames.length, computed]).toEqual([0, 0]);
+        expect([page.sent("pixelFrame").length, computed]).toEqual([0, 0]);
         page.send({type: SCENE_VIEW_MESSAGE_TYPE, view: FIRST_SCENE_VIEW, kind: "resize", surface: SCENE_SURFACE});
         for (let frame = 0; frame < EDIT_FRAMES; frame++) runFrame(harnessed, page);
-        expect(page.frames.length).toBe(EDIT_FRAMES);
+        expect(page.sent("pixelFrame").length).toBe(EDIT_FRAMES);
         expect(computed).toBe(EDIT_FRAMES);
-        expect(page.frames.every(message => sceneInfoOf(message.info)?.bounds.length === 0)).toBe(true);
+        expect(page.sent("pixelFrame").every(message => sceneInfoOf(message.info)?.bounds.length === 0)).toBe(true);
     });
 });

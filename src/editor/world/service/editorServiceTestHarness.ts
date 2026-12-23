@@ -2,17 +2,25 @@ import {expect} from "../../../engine/testing/harness";
 import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import type {MemoryFileSource} from "../../../engine/testing/memoryPlatform";
 import {ManualFrameScheduler} from "../../../engine/testing/manualFrameScheduler";
+import {sceneOf} from "../../../engine/testing/sceneDocuments";
 import {App, EntityCommandBufferSystem, System} from "../../../engine/core";
 import type {Entity, RequestedQuitHandling, SystemCtor, World} from "../../../engine/core";
 import {Children} from "../../../engine/translation/children";
 import {RenderingSystemGroup} from "../../../engine/rendering/renderingSystemGroup";
 import {encodePpm} from "../../../engine/assets/image/ppm";
 import {registerBuiltinImageDecoders} from "../../../engine/assets/image/builtinDecoders";
-import {ComponentSchemaRegistry, registerEngineComponentSchemas} from "../../../engine/scene";
+import {ComponentSchemaRegistry, FIRST_SCENE_ENTITY_ID, registerEngineComponentSchemas, sceneDocumentText} from "../../../engine/scene";
+import type {SceneEntityRecord} from "../../../engine/scene";
 import {isEditorEventMessage} from "../../editorProtocolGuards";
 import type {EditorEntityDetails, EditorEntitySummary, EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {EditorClient, EditorRequestError} from "../../model/editorClient";
-import type {EditorEventSource} from "../../model/editorSession";
+import type {EditorEventSource, EditorSessionExtras} from "../../model/editorSession";
+import {editorSessionOf} from "../../model/editorSession";
+import {EditorWorkspace} from "../../model/editorWorkspace";
+import type {EditorWorkspaceServices} from "../../model/editorWorkspace";
+import {memoryWorkspaceServices} from "../../model/editorWorkspaceTestHarness";
+import {MemoryProjectTree} from "../../model/memoryProjectTree";
+import type {ProjectFileSystem} from "../../project/projectFileSystem";
 import type {EditorNetworkServerHost} from "../editorNetworkServer";
 import {attachEditorWorldService} from "../editorWorldService";
 import type {EditorWorldService} from "../editorWorldService";
@@ -22,6 +30,8 @@ export const SETTLE_FRAMES = 5;
 export const SPRITE_PATH = "sprites/dot.ppm";
 export const RED_PIXEL_RGBA = new Uint8Array([255, 0, 0, 255]);
 
+const PROJECT_NAME = "Game";
+const NO_START_SCENE = null;
 const WAIT_TIMEOUT_MS = 3_000;
 const POLL_INTERVAL_MS = 2;
 const DELIVERY_DELAY_MS = 0;
@@ -108,6 +118,15 @@ export interface EditorWorldOptions {
     readonly networkServer?: (world: World) => EditorNetworkServerHost;
 }
 
+export const LEVEL_PATH = "scenes/level.scene.json";
+export const OTHER_PATH = "scenes/other.scene.json";
+export const LEVEL_TEXT = savedSceneText(placed("Level", 0), placed("Door", 1, FIRST_SCENE_ENTITY_ID));
+
+export interface WorkspaceSetup extends Partial<EditorWorkspaceServices> {
+    readonly files?: ProjectFileSystem;
+    readonly startScene?: string | null;
+}
+
 interface RunningEditorWorld {
     readonly harnessed: Harnessed;
     readonly stopDrivingFrames: () => void;
@@ -119,10 +138,20 @@ const NO_FRAME_DRIVER = (): void => undefined;
 const QUIT_WITHOUT_EDITOR: RequestedQuitHandling = "proceed";
 
 const running: RunningEditorWorld[] = [];
+const workspaces: EditorWorkspace[] = [];
 
 export const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
+export function placed(name: string, x: number, parentIdOrNone?: number): Partial<SceneEntityRecord> {
+    return {name, components: {LocalPosition: {xyz: [x, 0, 0]}, ...parentIdOrNone === undefined ? {} : {Parent: {entity: parentIdOrNone}}}};
+}
+
+export function savedSceneText(...entities: readonly Partial<SceneEntityRecord>[]): string {
+    return sceneDocumentText(sceneOf(...entities));
+}
+
 export function disposeEditorWorlds(): void {
+    for (const workspace of workspaces.splice(0)) workspace.stop();
     for (const {harnessed, stopDrivingFrames} of running.splice(0)) {
         stopDrivingFrames();
         harnessed.client.close();
@@ -211,8 +240,19 @@ export function editorWorld(populate: (world: World) => void = () => undefined, 
     return harnessed;
 }
 
+export function workspaceOver(harnessed: Harnessed, {files = new MemoryProjectTree(), startScene = NO_START_SCENE, ...services}: WorkspaceSetup = {}, extras?: EditorSessionExtras): EditorWorkspace {
+    const session = editorSessionOf({client: harnessed.client, events: eventsOf(harnessed)}, {files, project: {name: PROJECT_NAME, startScene}}, extras);
+    const workspace = new EditorWorkspace(session, {...memoryWorkspaceServices(), ...services});
+    workspaces.push(workspace);
+    return workspace;
+}
+
 export function ask<R extends EditorRequest>(harnessed: Harnessed, request: R): Promise<EditorResultOf<R>> {
     return harnessed.client.request(request);
+}
+
+export async function entityNames(harnessed: Harnessed): Promise<(string | null)[]> {
+    return (await ask(harnessed, {op: "listEntities"})).entities.map(entity => entity.name);
 }
 
 export async function failureOf(promise: Promise<unknown>): Promise<string> {

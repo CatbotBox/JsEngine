@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {nextTask} from "../../engine/testing/promises";
 import {FREE_RUNNING} from "../../engine/tasks/runOptions";
 import type {NetworkConditions} from "../../engine/network/networkConditions";
 import type {InputEvent} from "../../engine/input/inputEvent";
@@ -36,6 +37,7 @@ const ENTITY_COUNT = 3;
 const TWO_CLIENTS: NetworkPlaySettings = {clientCount: 2, oneWayLatencyMs: 40, jitterMs: 5, lossFraction: 0, retransmitDelayMs: 120};
 const SINGLE_PLAYER: NetworkPlaySettings = {...TWO_CLIENTS, clientCount: 0};
 const SLOWER_LATENCY_MS = 90;
+const SERVER = 0;
 const FIRST_CLIENT = 1;
 const SECOND_CLIENT = 2;
 const PORT_CHECK_TEXT = "the server end";
@@ -45,15 +47,12 @@ const CLIENT_STATS: EditorNetworkStats = {
     roundTripMs: 30, bytesSentPerSecond: 100, bytesReceivedPerSecond: 900, lastSnapshotBytes: 120, ghostCount: 4, deferredGhostCount: 0,
     connectionCount: 1, inputMarginTicks: 2, lateInputCount: 0, earlyInputCount: 0, mispredictionCount: 0, resimulatedTickCount: 0, predictedSpawnMissCount: 0,
 };
+const SERVER_STATS: EditorNetworkStats = {...CLIENT_STATS, connectionCount: 2};
 const PLAY_STOPPED: EditorEvent = {kind: "modeChanged", mode: "edit", gameplayTicks: 0};
 const UNUSED_FETCH: RelayableFetch = () => Promise.reject(new Error("not fetched in these tests"));
 const NO_CANVAS = (): OffscreenCanvas => {
     throw new Error("cells worlds take no canvas");
 };
-
-function nextTask(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
-}
 
 function portMessagesOf(worker: FakeProjectWorker, kind: string): PostedPortMessage[] {
     return worker.posted.filter((message): message is PostedPortMessage => {
@@ -163,19 +162,20 @@ describe("ProjectNetworkPlay (multiplayer Play over the project's editor workers
         expect(await received).toBe(PORT_CHECK_TEXT);
         expect(rig.play.views.views.map(view => [view.client, view.panel, view.title])).toEqual([[FIRST_CLIENT, "client:1", "Game (Client 1)"], [SECOND_CLIENT, "client:2", "Game (Client 2)"]]);
         expect(rig.play.views.focusRequest).toBe(FIRST_CLIENT);
-        expect(rig.play.sessions.sessions.map(session => session.label)).toEqual(["Server", "Client 1", "Client 2"]);
+        expect(rig.play.sessions.sessions.map(session => [session.label, session.role])).toEqual([["Server", "server"], ["Client 1", "client"], ["Client 2", "client"]]);
     });
 
-    test("a client world's frames reach its own view, input sent to the view reaches that world, and its stats reach its session line", async () => {
+    test("a client world's frames reach its own view, input sent to the view reaches that world, and its stats and the server's reach their session lines", async () => {
         const rig = rigWith(TWO_CLIENTS);
         await rig.playing();
         const [first, second] = rig.play.views.views;
         rig.clients[0].networkStats = CLIENT_STATS;
+        rig.server.networkStats = SERVER_STATS;
         rig.clients[1].send({type: "frame", frame: CELL_FRAME});
         expect([first.frames.frameNumber, second.frames.frameNumber, second.frames.frame]).toEqual([0, 1, CELL_FRAME]);
         first.sendInput([FOCUS_GAINED]);
         expect([inputMessagesOf(rig.clients[0]), inputMessagesOf(rig.clients[1])]).toEqual([[inputEventsMessage([FOCUS_GAINED])], []]);
-        expect(await rig.play.sessions.sessions[FIRST_CLIENT].networkStats()).toEqual(CLIENT_STATS);
+        expect([await rig.play.sessions.sessions[SERVER].networkStats(), await rig.play.sessions.sessions[FIRST_CLIENT].networkStats()]).toEqual([SERVER_STATS, CLIENT_STATS]);
     });
 
     test("Stop ends every client world and closes the views; the server world leaving play on its own does the same", async () => {

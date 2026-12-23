@@ -1,7 +1,6 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
 import {TweenPosition, TweenPositionCurve} from "../../../engine/animation";
 import type {EaseCurveKey} from "../../../engine/animation/easeCurve";
-import {EASE_CURVE_ASSET_TYPE_NAME} from "../../../engine/animation/easeCurveAssetType";
 import {EASE_CURVE_FILE_FORMAT, EASE_CURVE_FILE_VERSION} from "../../../engine/animation/easeCurveFile";
 import {NULL_ENTITY} from "../../../engine/core";
 import type {Entity} from "../../../engine/core";
@@ -10,14 +9,13 @@ import type {SceneJsonValue} from "../../../engine/scene";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {CURVE_PRESETS, withKeyMoved} from "../../../engine/ui/curve/curveKeys";
 import {curveFileTextWithKeys, inlineCurveValue} from "../../model/curveEditing";
-import type {EditorSession} from "../../model/editorSession";
 import {EditorWorkspace} from "../../model/editorWorkspace";
-import {memoryWorkspaceServices} from "../../model/editorWorkspaceTestHarness";
-import {LINEAR_CURVE_VALUE} from "../../model/tweenCurveCompanions";
+import {projectTreeOf} from "../../model/memoryProjectTree";
+import type {MemoryProjectTree} from "../../model/memoryProjectTree";
+import {LINEAR_CURVE_COMPANION_VALUES, LINEAR_CURVE_VALUE} from "../../model/tweenCurveCompanions";
 import {HOLDS_NO_ENTITIES} from "../../model/undoStack";
 import type {FieldChange} from "../../model/undoStack";
-import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../../project/projectFileSystem";
-import {ask, disposeEditorWorlds, editorWorld, fieldsOf} from "./editorServiceTestHarness";
+import {ask, disposeEditorWorlds, editorWorld, fieldsOf, workspaceOver} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
 const TWEEN = "TweenPosition";
@@ -30,14 +28,13 @@ const MOVE_KEY_LABEL = "Move Curve Key";
 const DRAG_GESTURE = "curve:drag";
 const DURATION_MS = 500;
 const TARGET_X = 4;
-const PROJECT_NAME = "Curves";
-const NO_START_SCENE = null;
 const HOP_PATH = "curves/hop.curve.json";
 const BROKEN_PATH = "curves/broken.curve.json";
 const MISSING_PATH = "curves/missing.curve.json";
 const CLOSE_DIGITS = 6;
 const UNCHANGED_TEXT = (text: string): string => text;
 
+const HOP_CURVE_VALUES = {curve: {keys: [{time: 0, value: 0, inTangent: 0, outTangent: 2}, {time: 1, value: 0, inTangent: -2, outTangent: 0}]}};
 const LINEAR = presetKeys("Linear");
 const EASE_IN = presetKeys("Ease In");
 const HOP_FILE_TEXT = JSON.stringify({format: EASE_CURVE_FILE_FORMAT, version: EASE_CURVE_FILE_VERSION, keys: LINEAR}, null, "\t") + "\n";
@@ -46,66 +43,14 @@ function presetKeys(name: string): readonly EaseCurveKey[] {
     return CURVE_PRESETS.find(preset => preset.name === name)!.keys;
 }
 
-class MemoryProjectFiles implements ProjectFileSystem {
-    public readonly rootLabel = "curves";
-    public readonly texts = new Map<string, string>();
-    public writes = 0;
-
-    public constructor(files: Readonly<Record<string, string>>) {
-        for (const [path, text] of Object.entries(files)) this.texts.set(path, text);
-    }
-
-    public async list(): Promise<readonly ProjectEntry[]> {
-        return [...this.texts].map(([path, text]): ProjectEntry => ({path, kind: "file", size: text.length, mtimeMs: this.writes}));
-    }
-
-    public async read(path: string): Promise<Uint8Array> {
-        return new TextEncoder().encode(await this.readText(path));
-    }
-
-    public async readText(path: string): Promise<string> {
-        const text = this.texts.get(path);
-        if (text === undefined) throw new Error(`No file ${path}`);
-        return text;
-    }
-
-    public async write(path: string, contents: Uint8Array | string): Promise<void> {
-        this.writes++;
-        this.texts.set(path, typeof contents === "string" ? contents : new TextDecoder().decode(contents));
-    }
-
-    public async remove(path: string): Promise<void> {
-        this.texts.delete(path);
-    }
-
-    public async rename(from: string, to: string): Promise<void> {
-        const text = await this.readText(from);
-        this.texts.delete(from);
-        this.texts.set(to, text);
-    }
-
-    public async makeDirectory(): Promise<void> {
-        return;
-    }
-
-    public onChange(_listener: (change: ProjectFileChange) => void): () => void {
-        return () => undefined;
-    }
-}
-
 interface CurvePage {
     readonly harnessed: Harnessed;
     readonly workspace: EditorWorkspace;
-    readonly files: MemoryProjectFiles;
+    readonly files: MemoryProjectTree;
     readonly entity: Entity;
 }
 
-const pages: EditorWorkspace[] = [];
-
-afterEach(() => {
-    for (const workspace of pages.splice(0)) workspace.stop();
-    disposeEditorWorlds();
-});
+afterEach(disposeEditorWorlds);
 
 async function curvePage(): Promise<CurvePage> {
     let entity = NULL_ENTITY;
@@ -113,15 +58,8 @@ async function curvePage(): Promise<CurvePage> {
         entity = world.entityManager.createEntity("mover", [new LocalPosition()]);
         TweenPosition.start(world.entityManager, entity, Vec3.alloc(TARGET_X, 0, 0), DURATION_MS);
     });
-    const files = new MemoryProjectFiles({[HOP_PATH]: HOP_FILE_TEXT, [BROKEN_PATH]: "{"});
-    const session: EditorSession = {
-        client: harnessed.client,
-        events: {onEvent: () => () => undefined},
-        files,
-        project: {name: PROJECT_NAME, startScene: NO_START_SCENE},
-    };
-    const workspace = new EditorWorkspace(session, memoryWorkspaceServices());
-    pages.push(workspace);
+    const files = projectTreeOf({[HOP_PATH]: HOP_FILE_TEXT, [BROKEN_PATH]: "{"});
+    const workspace = workspaceOver(harnessed, {files});
     await workspace.loadSchemas();
     return {harnessed, workspace, files, entity};
 }
@@ -134,6 +72,11 @@ async function curveOf(page: CurvePage): Promise<unknown> {
     return fieldsOf(await ask(page.harnessed, {op: "getEntity", entity: page.entity}), COMPANION)?.[CURVE_KEY];
 }
 
+async function easeAndCurveOf(page: CurvePage): Promise<[unknown, unknown]> {
+    const details = await ask(page.harnessed, {op: "getEntity", entity: page.entity});
+    return [fieldsOf(details, TWEEN)?.[EASE_KEY], fieldsOf(details, COMPANION)];
+}
+
 function worldCurveAt(page: CurvePage, time: number): number | undefined {
     return page.harnessed.world.entityManager.getComponent<TweenPositionCurve>(page.entity, TweenPositionCurve)?.curve?.evaluate(time);
 }
@@ -142,12 +85,81 @@ function movedLast(keys: readonly EaseCurveKey[], value: number): SceneJsonValue
     return inlineCurveValue(withKeyMoved(keys, keys.length - 1, 1, value));
 }
 
-describe("curve editing in the editor", () => {
-    test("a companion's curve is an easeCurve asset field with editable inline keys", async () => {
+describe("tween eases and curves edited in the editor", () => {
+    test("picking the Curve ease adds a linear curve companion and any other ease removes it, each one undo step", async () => {
         const page = await curvePage();
-        const curve = page.workspace.schemas.get(COMPANION)?.fields.find(field => field.key === CURVE_KEY);
-        expect(curve?.kind).toBe("asset");
-        expect(curve?.kind === "asset" ? [curve.assetType, curve.editableStruct?.typeName] : []).toEqual([EASE_CURVE_ASSET_TYPE_NAME, "EaseCurve"]);
+        const {workspace, entity} = page;
+        expect(await easeAndCurveOf(page)).toEqual(["Linear", undefined]);
+
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Linear", "Curve")], EDIT_EASE_LABEL);
+        expect(await easeAndCurveOf(page)).toEqual(["Curve", LINEAR_CURVE_COMPANION_VALUES]);
+        expect([workspace.undo.depth, workspace.undo.undoLabel]).toEqual([1, EDIT_EASE_LABEL]);
+
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Curve", "SineIn")], EDIT_EASE_LABEL);
+        expect(await easeAndCurveOf(page)).toEqual(["SineIn", undefined]);
+        expect(workspace.undo.depth).toBe(2);
+
+        await workspace.undoLast();
+        expect(await easeAndCurveOf(page)).toEqual(["Curve", LINEAR_CURVE_COMPANION_VALUES]);
+        await workspace.undoLast();
+        expect(await easeAndCurveOf(page)).toEqual(["Linear", undefined]);
+        await workspace.redoLast();
+        expect(await easeAndCurveOf(page)).toEqual(["Curve", LINEAR_CURVE_COMPANION_VALUES]);
+    });
+
+    test("leaving the Curve ease and undoing it brings back the curve the companion held", async () => {
+        const page = await curvePage();
+        const {workspace, entity} = page;
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Linear", "Curve")], EDIT_EASE_LABEL);
+        await ask(page.harnessed, {op: "setField", entity, typeName: COMPANION, key: "curve", value: HOP_CURVE_VALUES.curve});
+
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Curve", "Linear")], EDIT_EASE_LABEL);
+        expect(await easeAndCurveOf(page)).toEqual(["Linear", undefined]);
+        await workspace.undoLast();
+        expect(await easeAndCurveOf(page)).toEqual(["Curve", HOP_CURVE_VALUES]);
+    });
+
+    test("an ease edit that keeps Curve leaves the existing companion alone", async () => {
+        const page = await curvePage();
+        const {workspace, entity} = page;
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Linear", "Curve")], EDIT_EASE_LABEL);
+        await ask(page.harnessed, {op: "setField", entity, typeName: COMPANION, key: "curve", value: HOP_CURVE_VALUES.curve});
+
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Curve", "Curve")], EDIT_EASE_LABEL);
+        expect(await easeAndCurveOf(page)).toEqual(["Curve", HOP_CURVE_VALUES]);
+    });
+
+    test("removing a tween removes its curve companion in the same undo step, and undo brings both back", async () => {
+        const page = await curvePage();
+        const {workspace, entity} = page;
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Linear", "Curve")], EDIT_EASE_LABEL);
+        const depth = workspace.undo.depth;
+
+        await workspace.removeComponent([entity], TWEEN);
+        expect(await easeAndCurveOf(page)).toEqual([undefined, undefined]);
+        expect(workspace.undo.depth).toBe(depth + 1);
+
+        await workspace.undoLast();
+        expect(await easeAndCurveOf(page)).toEqual(["Curve", LINEAR_CURVE_COMPANION_VALUES]);
+    });
+
+    test("resetting a tween to its default ease drops its curve companion with it", async () => {
+        const page = await curvePage();
+        const {workspace, entity} = page;
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Linear", "Curve")], EDIT_EASE_LABEL);
+
+        await workspace.resetComponent([entity], TWEEN);
+        expect(await easeAndCurveOf(page)).toEqual(["Linear", undefined]);
+        await workspace.undoLast();
+        expect(await easeAndCurveOf(page)).toEqual(["Curve", LINEAR_CURVE_COMPANION_VALUES]);
+    });
+
+    test("loading unchanged schemas again does not announce them", async () => {
+        const page = await curvePage();
+        let announced = 0;
+        page.workspace.on("schemas", () => announced++);
+        await page.workspace.loadSchemas();
+        expect(announced).toBe(0);
     });
 
     test("a curve dragged under one gesture and a preset are one undo step each, and the world's curve follows every edit", async () => {
@@ -181,15 +193,15 @@ describe("curve editing in the editor", () => {
         const {workspace, files} = page;
         const moved = withKeyMoved(LINEAR, 1, 1, 0.5);
         expect(await workspace.editProjectFile(HOP_PATH, MOVE_KEY_LABEL, text => curveFileTextWithKeys(text, moved, HOP_PATH))).toBe(true);
-        const edited = files.texts.get(HOP_PATH)!;
+        const edited = files.text(HOP_PATH)!;
         expect(edited).toBe(curveFileTextWithKeys(HOP_FILE_TEXT, moved));
         expect(edited.includes("\n\t\"keys\"")).toBe(true);
         expect([workspace.undo.depth, workspace.undo.undoLabel]).toEqual([1, MOVE_KEY_LABEL]);
 
         await workspace.undoLast();
-        expect(files.texts.get(HOP_PATH)).toBe(HOP_FILE_TEXT);
+        expect(files.text(HOP_PATH)).toBe(HOP_FILE_TEXT);
         await workspace.redoLast();
-        expect(files.texts.get(HOP_PATH)).toBe(edited);
+        expect(files.text(HOP_PATH)).toBe(edited);
     });
 
     test("a file edit that changes nothing records nothing, and one that cannot apply writes nothing and reports it", async () => {
@@ -197,7 +209,7 @@ describe("curve editing in the editor", () => {
         const {workspace, files} = page;
         expect(await workspace.editProjectFile(HOP_PATH, MOVE_KEY_LABEL, UNCHANGED_TEXT)).toBe(true);
         expect(await workspace.editProjectFile(BROKEN_PATH, MOVE_KEY_LABEL, text => curveFileTextWithKeys(text, EASE_IN, BROKEN_PATH))).toBe(false);
-        expect([files.writes, workspace.undo.depth, files.texts.get(BROKEN_PATH)]).toEqual([0, 0, "{"]);
+        expect([files.log.length, workspace.undo.depth, files.text(BROKEN_PATH)]).toEqual([0, 0, "{"]);
         expect(workspace.status.level).toBe("error");
     });
 

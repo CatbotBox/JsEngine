@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {nextTask} from "../../engine/testing/promises";
 import {PointerButton} from "../../engine/input/pointerButton";
 import type {Entity} from "../../engine/core";
 import type {EditorRequest, EditorUiBox, EditorUiNode} from "../editorProtocol";
@@ -39,7 +40,7 @@ afterEach(() => {
 });
 
 async function settle(): Promise<void> {
-    for (let turn = 0; turn < SETTLE_TURNS; turn++) await new Promise(done => setTimeout(done, 0));
+    for (let turn = 0; turn < SETTLE_TURNS; turn++) await nextTask();
 }
 
 function box(x: number, y: number, width: number, height: number): EditorUiBox {

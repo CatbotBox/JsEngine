@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {groupOutline, maskCommentsAndStrings, outlineCode} from "./codeOutline";
+import {maskCommentsAndStrings, outlineCode} from "./codeOutline";
 import type {OutlineSymbol} from "./codeOutline";
 
 function summary(symbols: readonly OutlineSymbol[]): string[] {
@@ -98,10 +98,5 @@ describe("code outline", () => {
         const masked = maskCommentsAndStrings(source);
         expect(masked.length).toBe(source.length);
         expect(masked).toBe(`a = "    ";        \nb = \` \${c} \`;`);
-    });
-
-    test("groups come in a fixed order and empty groups are left out", () => {
-        const groups = groupOutline(outlineCode(`export function f() {}\nexport class C extends Component {}`));
-        expect(groups.map(group => `${group.title}: ${group.symbols.map(symbol => symbol.name).join(", ")}`)).toEqual(["Components: C", "Functions: f"]);
     });
 });

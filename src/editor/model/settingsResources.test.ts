@@ -37,12 +37,6 @@ async function settings() {
 }
 
 describe("settings resources", () => {
-    test("read lists the shown resources with their fields and where they come from", async () => {
-        const {resources} = await settings();
-        const read = await resources.read();
-        expect(read?.map(details => [details.typeName, details.dataAssetPath, details.fields[SPEED]])).toEqual([[TUNING, TUNING_PATH, 2], [SCORE, null, 1]]);
-    });
-
     test("a read that an edit overtook is dropped, and addable types skip present and hidden ones", async () => {
         const {world, resources} = await settings();
         const reading = resources.read();

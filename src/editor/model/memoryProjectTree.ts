@@ -42,14 +42,23 @@ export class MemoryProjectTree implements ProjectFileSystem {
         return contents === undefined ? undefined : new TextDecoder().decode(contents);
     }
 
+    public json(path: string): unknown {
+        const text = this.text(path);
+        return text === undefined ? undefined : JSON.parse(text);
+    }
+
+    public put(path: string, contents: Uint8Array | string): void {
+        this.addParents(path);
+        this.files.set(path, typeof contents === "string" ? new TextEncoder().encode(contents) : contents);
+    }
+
     public async write(path: string, contents: Uint8Array | string, expectedVersion?: ProjectFileVersion): Promise<void> {
         if (expectedVersion !== undefined) {
             const current = this.files.get(path);
             throwIfVersionDiffers(path, current === undefined ? null : await projectFileVersionOf(current), expectedVersion);
         }
         this.log.push(`write ${path}`);
-        this.addParents(path);
-        this.files.set(path, typeof contents === "string" ? new TextEncoder().encode(contents) : contents);
+        this.put(path, contents);
     }
 
     public async remove(path: string): Promise<void> {
@@ -95,4 +104,10 @@ export class MemoryProjectTree implements ProjectFileSystem {
         const parts = path.split(PATH_SEPARATOR);
         for (let end = 1; end < parts.length; end++) this.directories.add(parts.slice(0, end).join(PATH_SEPARATOR));
     }
+}
+
+export function projectTreeOf(files: Readonly<Record<string, Uint8Array | string>>): MemoryProjectTree {
+    const tree = new MemoryProjectTree();
+    for (const [path, contents] of Object.entries(files)) tree.put(path, contents);
+    return tree;
 }
