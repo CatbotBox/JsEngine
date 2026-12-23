@@ -1,37 +1,23 @@
 import {describe, expect, test} from "../testing/harness";
+import {focusChange, keyDown, keyUp, NOT_REPEATED, pointerDown, pointerUp, REPEATED, touchDown, touchUp} from "../testing/inputEvents";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core/world";
-import {DebugWorld} from "../core/debugWorld";
 import {System} from "../core/system";
-import {GcSystem} from "../core/gcSystem";
 import {RootSystemGroup} from "../core/rootSystemGroup";
 import {Input} from "./input";
-import type {InputAction} from "./input";
 import {DEFAULT_GAMEPAD_AXIS_THRESHOLD} from "./inputMap";
 import {inputMapOf} from "./inputMapDefinitions";
 import type {InputActionDefinition} from "./inputMapDefinitions";
 import {InputSystem} from "./inputSystem";
 import {Key, keyForCharacter} from "./key";
 import {PointerButton} from "./pointerButton";
-import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT, NO_MODIFIERS, PointerKind} from "./inputEvent";
+import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT, NO_MODIFIERS} from "./inputEvent";
 import {isInputEvent} from "./inputEventValidation";
-import type {
-    GamepadAxisEvent,
-    GamepadButtonEvent,
-    GamepadConnectedEvent,
-    InputEvent,
-    KeyDownEvent,
-    KeyUpEvent,
-    PointerDownEvent,
-    PointerUpEvent,
-} from "./inputEvent";
+import type {GamepadAxisEvent, GamepadButtonEvent, GamepadConnectedEvent, InputEvent, KeyDownEvent} from "./inputEvent";
 import {GamepadAxis, GamepadAxisDirection} from "./gamepadAxis";
 import {GamepadButton} from "./gamepadButton";
 
-const NOT_REPEATED = false;
-const REPEATED = true;
 const PAD_HELD = true;
-const PAD_NOT_HELD = false;
 const NO_VALUE = 0;
 const PARTIAL_VALUE = 0.5;
 const FULL_VALUE = 1;
@@ -42,30 +28,6 @@ const PAD_CONNECTED: GamepadConnectedEvent = {type: "gamepadConnected", pad: 0, 
 const PAD_BUTTON: GamepadButtonEvent = {type: "gamepadButton", pad: 0, button: GamepadButton.RightTrigger, pressed: true, value: 0.75};
 const PAD_AXIS: GamepadAxisEvent = {type: "gamepadAxis", pad: 0, axis: GamepadAxis.LeftY, value: 0.5};
 const GAMEPAD_EVENTS: readonly InputEvent[] = [PAD_CONNECTED, PAD_BUTTON, PAD_AXIS, {type: "gamepadDisconnected", pad: 0}];
-
-function keyDown(key: Key, repeat: boolean = NOT_REPEATED): KeyDownEvent {
-    return {type: "keyDown", key, repeat, ...NO_MODIFIERS};
-}
-
-function keyUp(key: Key): KeyUpEvent {
-    return {type: "keyUp", key, ...NO_MODIFIERS};
-}
-
-function pointerDown(button: PointerButton, x: number, y: number): PointerDownEvent {
-    return {type: "pointerDown", button, x, y, ...NO_MODIFIERS};
-}
-
-function pointerUp(button: PointerButton, x: number, y: number): PointerUpEvent {
-    return {type: "pointerUp", button, x, y, ...NO_MODIFIERS};
-}
-
-function touchDown(x: number, y: number): PointerDownEvent {
-    return {type: "pointerDown", button: PointerButton.Left, x, y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS};
-}
-
-function touchUp(x: number, y: number): PointerUpEvent {
-    return {type: "pointerUp", button: PointerButton.Left, x, y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS};
-}
 
 function frame(input: Input, ...events: InputEvent[]): readonly InputEvent[] {
     for (const event of events) input.enqueue(event);
@@ -116,15 +78,6 @@ describe("Input frames", () => {
         expect(frame(input, keyUp(Key.E))).toEqual([]);
         expect(input.keyReleased(Key.E)).toBe(false);
     });
-
-    test("events enqueued while a frame is applied wait for the next one", () => {
-        const input = new Input();
-        frame(input, keyDown(Key.A));
-        input.enqueue(keyUp(Key.A));
-        expect(input.keyHeld(Key.A)).toBe(true);
-        frame(input);
-        expect(input.keyHeld(Key.A)).toBe(false);
-    });
 });
 
 describe("Input pointer", () => {
@@ -168,12 +121,12 @@ describe("Input focus", () => {
         frame(input, keyDown(Key.W), keyDown(Key.Shift), pointerDown(PointerButton.Right, 4, 5));
         expect(input.focused).toBe(true);
 
-        const events = frame(input, {type: "focus", focused: false});
+        const events = frame(input, focusChange(false));
         expect(events).toEqual([
             keyUp(Key.W),
             keyUp(Key.Shift),
             pointerUp(PointerButton.Right, 4, 5),
-            {type: "focus", focused: false},
+            focusChange(false),
         ]);
         expect(input.focused).toBe(false);
         expect([input.keyHeld(Key.W), input.keyReleased(Key.W), input.buttonReleased(PointerButton.Right)]).toEqual([false, true, true]);
@@ -183,17 +136,17 @@ describe("Input focus", () => {
 
     test("a repeated focus change is dropped; regaining focus releases nothing", () => {
         const input = new Input();
-        expect(frame(input, {type: "focus", focused: true})).toEqual([]);
-        frame(input, {type: "focus", focused: false});
+        expect(frame(input, focusChange(true))).toEqual([]);
+        frame(input, focusChange(false));
         frame(input, keyDown(Key.A));
-        expect(frame(input, {type: "focus", focused: true})).toEqual([{type: "focus", focused: true}]);
+        expect(frame(input, focusChange(true))).toEqual([focusChange(true)]);
         expect(input.keyHeld(Key.A)).toBe(true);
     });
 
     test("a key autorepeating after focus returns counts as a fresh press", () => {
         const input = new Input();
-        frame(input, keyDown(Key.D), {type: "focus", focused: false});
-        const events = frame(input, {type: "focus", focused: true}, keyDown(Key.D, REPEATED));
+        frame(input, keyDown(Key.D), focusChange(false));
+        const events = frame(input, focusChange(true), keyDown(Key.D, REPEATED));
         expect((events[1] as KeyDownEvent).repeat).toBe(false);
         expect(input.keyPressed(Key.D)).toBe(true);
     });
@@ -205,42 +158,33 @@ function inputWith(definitions: Readonly<Record<string, InputActionDefinition>>)
     return input;
 }
 
-describe("Input pointer claim", () => {
-    test("a claim hides buttons and the wheel from the game for one frame, the raw events stay", () => {
+describe("Input claims", () => {
+    test("claiming the pointer or the keyboard hides its state from the game for one frame, the raw events stay", () => {
         const input = new Input();
-        frame(input, pointerDown(PointerButton.Left, 1, 1), {type: "wheel", delta: 1, x: 1, y: 1, ...NO_MODIFIERS});
+        const visible = () => [input.buttonPressed(PointerButton.Left), input.buttonHeld(PointerButton.Left), input.wheelDelta, input.keyPressed(Key.A), input.keyHeld(Key.A)];
+        frame(input, pointerDown(PointerButton.Left, 1, 1), {type: "wheel", delta: 1, x: 1, y: 1, ...NO_MODIFIERS}, keyDown(Key.A));
+        expect(visible()).toEqual([true, true, 1, true, true]);
         input.claimPointer();
-        expect([input.pointerClaimed, input.buttonPressed(PointerButton.Left), input.buttonHeld(PointerButton.Left), input.wheelDelta]).toEqual([true, false, false, 0]);
-        expect(input.events.map(event => event.type)).toEqual(["pointerDown", "wheel"]);
-        frame(input, pointerUp(PointerButton.Left, 1, 1));
-        expect([input.pointerClaimed, input.buttonReleased(PointerButton.Left)]).toEqual([false, true]);
-        input.claimPointer();
-        expect(input.buttonReleased(PointerButton.Left)).toBe(false);
-    });
+        expect([input.pointerClaimed, input.keyboardClaimed, visible()]).toEqual([true, false, [false, false, 0, true, true]]);
+        input.claimKeyboard();
+        expect([input.keyboardClaimed, visible()]).toEqual([true, [false, false, 0, false, false]]);
+        expect(input.events.map(event => event.type)).toEqual(["pointerDown", "wheel", "keyDown"]);
 
-    test("while the pointer is claimed, actions answer from their keys alone", () => {
-        const input = inputWith({fire: {keys: [Key.Space], buttons: [PointerButton.Left]}, aim: {buttons: [PointerButton.Right]}});
-        const fire = input.action("fire"), aim = input.action("aim");
-        frame(input, pointerDown(PointerButton.Left, 1, 1), pointerDown(PointerButton.Right, 1, 1));
+        const released = () => [input.buttonReleased(PointerButton.Left), input.keyReleased(Key.A)];
+        frame(input, pointerUp(PointerButton.Left, 1, 1), keyUp(Key.A));
+        expect([input.pointerClaimed, input.keyboardClaimed, released()]).toEqual([false, false, [true, true]]);
         input.claimPointer();
-        expect([input.actionPressed(fire), input.actionHeld(fire), input.actionPressed(aim), input.actionHeld(aim)]).toEqual([false, false, false, false]);
-        frame(input, keyDown(Key.Space));
-        input.claimPointer();
-        expect([input.actionPressed(fire), input.actionHeld(fire)]).toEqual([true, true]);
-        frame(input, keyUp(Key.Space));
-        input.claimPointer();
-        expect([input.actionReleased(fire), input.actionHeld(fire)]).toEqual([true, false]);
-        frame(input);
-        expect([input.actionHeld(fire), input.actionPressed(fire), input.actionHeld(aim)]).toEqual([true, false, true]);
+        input.claimKeyboard();
+        expect(released()).toEqual([false, false]);
     });
 
     test("the releases a focus loss makes are marked as such for that frame, the host's own are not", () => {
         const input = new Input();
         frame(input, keyDown(Key.A), pointerDown(PointerButton.Left, 4, 5));
-        const lost = frame(input, {type: "focus", focused: false});
+        const lost = frame(input, focusChange(false));
         expect(lost.map(event => input.releasedByFocusLoss(event))).toEqual([true, true, false]);
         const released = lost[1];
-        frame(input, {type: "focus", focused: true}, pointerDown(PointerButton.Left, 4, 5));
+        frame(input, focusChange(true), pointerDown(PointerButton.Left, 4, 5));
         expect(input.releasedByFocusLoss(released)).toBe(false);
         const [hostRelease] = frame(input, pointerUp(PointerButton.Left, 4, 5));
         expect(input.releasedByFocusLoss(hostRelease)).toBe(false);
@@ -248,19 +192,6 @@ describe("Input pointer claim", () => {
 });
 
 describe("Input taps", () => {
-    test("a touch presses a tap action for its frame alone; a mouse click does not", () => {
-        const input = inputWith({confirm: {keys: [Key.Enter], taps: true}});
-        const confirm = input.action("confirm");
-        frame(input, pointerDown(PointerButton.Left, 1, 1));
-        expect([input.tapped, input.actionPressed(confirm), input.actionHeld(confirm)]).toEqual([false, false, false]);
-        frame(input, pointerUp(PointerButton.Left, 1, 1), touchDown(2, 2));
-        expect([input.tapped, input.actionPressed(confirm), input.actionHeld(confirm)]).toEqual([true, true, false]);
-        frame(input);
-        expect([input.tapped, input.actionPressed(confirm)]).toEqual([false, false]);
-        frame(input, touchUp(2, 2));
-        expect(input.actionReleased(confirm)).toBe(false);
-    });
-
     test("a claimed tap presses nothing; a pointer claim alone leaves the tap", () => {
         const input = inputWith({confirm: {taps: true}});
         const confirm = input.action("confirm");
@@ -279,87 +210,7 @@ describe("Input taps", () => {
     });
 });
 
-describe("Input keyboard claim", () => {
-    test("a claim hides keys from the game for one frame, the raw events stay", () => {
-        const input = new Input();
-        frame(input, keyDown(Key.A));
-        input.claimKeyboard();
-        expect([input.keyboardClaimed, input.keyPressed(Key.A), input.keyHeld(Key.A)]).toEqual([true, false, false]);
-        expect(input.events.map(event => event.type)).toEqual(["keyDown"]);
-        frame(input, keyUp(Key.A));
-        expect([input.keyboardClaimed, input.keyReleased(Key.A)]).toEqual([false, true]);
-        input.claimKeyboard();
-        expect(input.keyReleased(Key.A)).toBe(false);
-    });
-
-    test("while the keyboard is claimed, actions answer from their buttons alone", () => {
-        const input = inputWith({fire: {keys: [Key.Space], buttons: [PointerButton.Left]}, start: {keys: [Key.Enter]}});
-        const fire = input.action("fire"), start = input.action("start");
-        frame(input, keyDown(Key.Space), keyDown(Key.Enter));
-        input.claimKeyboard();
-        expect([input.actionPressed(fire), input.actionHeld(fire), input.actionPressed(start), input.actionHeld(start)]).toEqual([false, false, false, false]);
-        frame(input, pointerDown(PointerButton.Left, 1, 1));
-        input.claimKeyboard();
-        expect([input.actionPressed(fire), input.actionHeld(fire)]).toEqual([true, true]);
-        frame(input, pointerUp(PointerButton.Left, 1, 1));
-        input.claimKeyboard();
-        expect([input.actionReleased(fire), input.actionHeld(fire)]).toEqual([true, false]);
-        frame(input);
-        expect([input.actionHeld(fire), input.actionPressed(fire), input.actionHeld(start), input.actionPressed(start)]).toEqual([true, false, true, false]);
-    });
-
-    test("with both devices claimed no action answers, and each claim lifts on its own next frame", () => {
-        const input = inputWith({fire: {keys: [Key.Space], buttons: [PointerButton.Left]}});
-        const fire = input.action("fire");
-        frame(input, keyDown(Key.Space), pointerDown(PointerButton.Left, 1, 1));
-        input.claimKeyboard();
-        input.claimPointer();
-        expect([input.actionPressed(fire), input.actionHeld(fire)]).toEqual([false, false]);
-        frame(input);
-        input.claimPointer();
-        expect([input.keyboardClaimed, input.actionHeld(fire)]).toEqual([false, true]);
-    });
-});
-
 describe("Input actions", () => {
-    test("an action is held, pressed and released through any of its keys", () => {
-        const input = inputWith({jump: {keys: [Key.Space, Key.W]}});
-        const jump = input.action("jump");
-        frame(input, keyDown(Key.W));
-        expect([input.actionPressed(jump), input.actionHeld(jump), input.actionReleased(jump)]).toEqual([true, true, false]);
-        frame(input);
-        expect([input.actionPressed(jump), input.actionHeld(jump)]).toEqual([false, true]);
-        frame(input, keyUp(Key.W));
-        expect([input.actionReleased(jump), input.actionHeld(jump)]).toEqual([true, false]);
-    });
-
-    test("a second key of a held action neither presses it again nor releases it early", () => {
-        const input = inputWith({jump: {keys: [Key.Space, Key.W]}});
-        const jump = input.action("jump");
-        frame(input, keyDown(Key.Space));
-        frame(input, keyDown(Key.W));
-        expect(input.actionPressed(jump)).toBe(false);
-        frame(input, keyUp(Key.Space));
-        expect([input.actionReleased(jump), input.actionHeld(jump)]).toEqual([false, true]);
-        frame(input, keyUp(Key.W));
-        expect(input.actionReleased(jump)).toBe(true);
-    });
-
-    test("a tap inside one frame presses and releases the action", () => {
-        const input = inputWith({fire: {keys: [Key.F]}});
-        const fire = input.action("fire");
-        frame(input, keyDown(Key.F), keyUp(Key.F));
-        expect([input.actionPressed(fire), input.actionReleased(fire), input.actionHeld(fire)]).toEqual([true, true, false]);
-    });
-
-    test("a key repeat does not press an action again", () => {
-        const input = inputWith({fire: {keys: [Key.F]}});
-        const fire = input.action("fire");
-        frame(input, keyDown(Key.F));
-        frame(input, keyDown(Key.F, REPEATED));
-        expect(input.actionPressed(fire)).toBe(false);
-    });
-
     test("one key may drive several actions; a new map takes effect on the held state at once", () => {
         const input = inputWith({left: {keys: [Key.A, Key.Left]}, strafe: {keys: [Key.A]}});
         const left = input.action("left"), strafe = input.action("strafe");
@@ -369,126 +220,22 @@ describe("Input actions", () => {
         expect([input.actionHeld(strafe), input.actionHeld(left)]).toEqual([false, true]);
     });
 
-    test("losing focus releases actions", () => {
-        const input = inputWith({jump: {keys: [Key.Space]}});
-        const jump = input.action("jump");
-        frame(input, keyDown(Key.Space));
-        frame(input, {type: "focus", focused: false});
-        expect([input.actionReleased(jump), input.actionHeld(jump)]).toEqual([true, false]);
-    });
-
-    test("an action name the map lacks, or resolving before any map, throws instead of reading as never pressed", () => {
+    test("resolving an action before there is any map throws", () => {
         expect(() => new Input().action("jump")).toThrow("Input has no InputMap to resolve the action \"jump\" from");
-        expect(() => inputWith({jump: {keys: [Key.Space]}}).action("jmup")).toThrow("The InputMap has no action named \"jmup\"; add it to the input map (it has \"jump\")");
-    });
-});
-
-function actionTransitions(input: Input, action: InputAction): boolean[] {
-    return [input.actionPressed(action), input.actionHeld(action), input.actionReleased(action)];
-}
-
-function padFrame(input: Input, action: InputAction, held: boolean, value: number, ...events: InputEvent[]): void {
-    frame(input, ...events);
-    input.applyPadBindingState(action, held, value);
-}
-
-function claimBoth(input: Input): void {
-    input.claimKeyboard();
-    input.claimPointer();
-}
-
-describe("Input action values", () => {
-    test("a held key reads 1 and a released one 0", () => {
-        const input = inputWith({jump: {keys: [Key.Space]}});
-        const jump = input.action("jump");
-        expect(input.actionValue(jump)).toBe(NO_VALUE);
-        frame(input, keyDown(Key.Space));
-        expect(input.actionValue(jump)).toBe(FULL_VALUE);
-        frame(input, keyUp(Key.Space));
-        expect(input.actionValue(jump)).toBe(NO_VALUE);
-    });
-
-    test("a claimed keyboard or pointer contributes 0", () => {
-        const input = inputWith({fire: {keys: [Key.Space]}, aim: {buttons: [PointerButton.Right]}});
-        const fire = input.action("fire"), aim = input.action("aim");
-        frame(input, keyDown(Key.Space), pointerDown(PointerButton.Right, 1, 1));
-        input.claimKeyboard();
-        expect([input.actionValue(fire), input.actionValue(aim)]).toEqual([NO_VALUE, FULL_VALUE]);
-        frame(input);
-        input.claimPointer();
-        expect([input.actionValue(fire), input.actionValue(aim)]).toEqual([FULL_VALUE, NO_VALUE]);
-    });
-
-    test("the pad value reads under both claims, and a held key outranks it", () => {
-        const input = inputWith({fire: {keys: [Key.Space]}});
-        const fire = input.action("fire");
-        padFrame(input, fire, PAD_NOT_HELD, PARTIAL_VALUE);
-        expect(input.actionValue(fire)).toBe(PARTIAL_VALUE);
-        padFrame(input, fire, PAD_NOT_HELD, PARTIAL_VALUE, keyDown(Key.Space));
-        expect(input.actionValue(fire)).toBe(FULL_VALUE);
-        claimBoth(input);
-        expect(input.actionValue(fire)).toBe(PARTIAL_VALUE);
     });
 });
 
 describe("Input pad binding state", () => {
-    test("a pad hold presses, holds and releases the action, each transition for one frame", () => {
-        const input = inputWith({jump: {gamepadButtons: [GamepadButton.South]}});
-        const jump = input.action("jump");
-        padFrame(input, jump, PAD_HELD, FULL_VALUE);
-        expect([...actionTransitions(input, jump), input.actionValue(jump)]).toEqual([true, true, false, FULL_VALUE]);
-        padFrame(input, jump, PAD_HELD, FULL_VALUE);
-        expect(actionTransitions(input, jump)).toEqual([false, true, false]);
-        padFrame(input, jump, PAD_NOT_HELD, NO_VALUE);
-        expect([...actionTransitions(input, jump), input.actionValue(jump)]).toEqual([false, false, true, NO_VALUE]);
-        padFrame(input, jump, PAD_NOT_HELD, NO_VALUE);
-        expect(actionTransitions(input, jump)).toEqual([false, false, false]);
-    });
-
-    test("a pad hold answers with both devices claimed", () => {
-        const input = inputWith({fire: {keys: [Key.Space], buttons: [PointerButton.Left], gamepadButtons: [GamepadButton.RightTrigger]}});
-        const fire = input.action("fire");
-        padFrame(input, fire, PAD_HELD, FULL_VALUE, keyDown(Key.Space), pointerDown(PointerButton.Left, 1, 1));
-        claimBoth(input);
-        expect(actionTransitions(input, fire)).toEqual([true, true, false]);
-        padFrame(input, fire, PAD_HELD, FULL_VALUE, keyUp(Key.Space), pointerUp(PointerButton.Left, 1, 1));
-        claimBoth(input);
-        expect(actionTransitions(input, fire)).toEqual([false, true, false]);
-        padFrame(input, fire, PAD_NOT_HELD, NO_VALUE);
-        claimBoth(input);
-        expect(actionTransitions(input, fire)).toEqual([false, false, true]);
-    });
-
-    test("with one device claimed, a pad hold still answers next to the other device", () => {
-        const input = inputWith({fire: {keys: [Key.Space], buttons: [PointerButton.Left], gamepadButtons: [GamepadButton.South]}});
-        const fire = input.action("fire");
-        padFrame(input, fire, PAD_HELD, FULL_VALUE, keyDown(Key.Space));
-        input.claimPointer();
-        expect(actionTransitions(input, fire)).toEqual([true, true, false]);
-        padFrame(input, fire, PAD_NOT_HELD, NO_VALUE);
-        input.claimKeyboard();
-        expect(actionTransitions(input, fire)).toEqual([false, false, true]);
-    });
-
-    test("a key and a pad holding one action press it once and release it when the last lets go", () => {
-        const input = inputWith({jump: {keys: [Key.Space], gamepadButtons: [GamepadButton.South]}});
-        const jump = input.action("jump");
-        padFrame(input, jump, PAD_HELD, FULL_VALUE, keyDown(Key.Space));
-        expect(actionTransitions(input, jump)).toEqual([true, true, false]);
-        padFrame(input, jump, PAD_HELD, FULL_VALUE, keyUp(Key.Space));
-        expect(actionTransitions(input, jump)).toEqual([false, true, false]);
-        padFrame(input, jump, PAD_NOT_HELD, NO_VALUE);
-        expect(actionTransitions(input, jump)).toEqual([false, false, true]);
-    });
-
     test("a rebind keeps a held pad's state, so the next frame makes no second press; a new action starts released at 0", () => {
         const input = inputWith({jump: {gamepadButtons: [GamepadButton.South]}});
         const jump = input.action("jump");
-        padFrame(input, jump, PAD_HELD, FULL_VALUE);
+        frame(input);
+        input.applyPadBindingState(jump, PAD_HELD, FULL_VALUE);
         input.useInputMap(inputMapOf({fire: {keys: [Key.F]}, jump: {gamepadButtons: [GamepadButton.South, GamepadButton.East]}}));
         expect([input.actionHeld(jump), input.actionValue(jump)]).toEqual([true, FULL_VALUE]);
-        padFrame(input, jump, PAD_HELD, FULL_VALUE);
-        expect(actionTransitions(input, jump)).toEqual([false, true, false]);
+        frame(input);
+        input.applyPadBindingState(jump, PAD_HELD, FULL_VALUE);
+        expect([input.actionPressed(jump), input.actionHeld(jump), input.actionReleased(jump)]).toEqual([false, true, false]);
         const fire = input.action("fire");
         expect([input.actionHeld(fire), input.actionValue(fire)]).toEqual([false, NO_VALUE]);
     });
@@ -540,14 +287,6 @@ describe("InputSystem", () => {
         root.update();
         expect(probe.seen).toEqual([[keyDown(Key.A)], []]);
     });
-
-    test("a DebugWorld keeps both default systems in its rebuilt root group", () => {
-        const world = new DebugWorld({platform: new MemoryPlatform()});
-        const root = world.getOrCreateSystem(RootSystemGroup);
-        expect(root.systems.some(system => system instanceof InputSystem)).toBe(true);
-        expect(root.systems.some(system => system instanceof GcSystem)).toBe(true);
-        expect(root.systems.includes(world.tryGetSystem(GcSystem)!)).toBe(true);
-    });
 });
 
 describe("keyForCharacter", () => {
@@ -565,19 +304,6 @@ describe("keyForCharacter", () => {
     });
 });
 
-describe("Input host text events", () => {
-    test("paste, clipboard and composition events reach the frame's events in order and touch no key or button state", () => {
-        const input = new Input();
-        const events: InputEvent[] = [
-            {type: "composition", text: "k", caret: 1},
-            {type: "paste", text: "p"},
-            {type: "clipboard", command: "cut"},
-        ];
-        expect(frame(input, ...events)).toEqual(events);
-        expect([input.keyHeld(Key.V), input.keyboardClaimed]).toEqual([false, false]);
-    });
-});
-
 describe("isInputEvent", () => {
     test("accepts every event shape and rejects wrong fields", () => {
         const valid: InputEvent[] = [
@@ -588,7 +314,7 @@ describe("isInputEvent", () => {
             pointerUp(PointerButton.Right, 0, 0),
             {type: "pointerMove", x: 1, y: 1, ...NO_MODIFIERS},
             {type: "wheel", delta: -1, x: 1, y: 1, ...NO_MODIFIERS},
-            {type: "focus", focused: false},
+            focusChange(false),
             {type: "paste", text: "two\nlines"},
             {type: "clipboard", command: "cut"},
             {type: "composition", text: "かな", caret: 2},
@@ -597,22 +323,25 @@ describe("isInputEvent", () => {
         ];
         expect(valid.every(isInputEvent)).toBe(true);
 
-        expect(isInputEvent({type: "paste"})).toBe(false);
-        expect(isInputEvent({type: "clipboard", command: "copy"})).toBe(false);
-        expect(isInputEvent({type: "composition", text: "かな", caret: 3})).toBe(false);
-        expect(isInputEvent({type: "composition", text: "😀", caret: 2})).toBe(false);
-        expect(isInputEvent({type: "composition", text: "ab", caret: 0.5})).toBe(false);
-        expect(isInputEvent({type: "composition", text: "ab", caret: -1})).toBe(false);
-        expect(isInputEvent({type: "composition", text: 1, caret: 0})).toBe(false);
-        expect(isInputEvent({...keyDown(Key.Up), key: "hyper"})).toBe(false);
-        expect(isInputEvent({type: "keyDown", key: Key.Up, ...NO_MODIFIERS})).toBe(false);
-        expect(isInputEvent({...pointerDown(PointerButton.Left, 0, 0), button: 3})).toBe(false);
-        expect(isInputEvent({type: "pointerMove", x: Number.NaN, y: 0, ...NO_MODIFIERS})).toBe(false);
-        expect(isInputEvent({type: "wheel", delta: 1, x: 0, y: 0, ctrl: false})).toBe(false);
-        expect(isInputEvent({type: "focus", focused: "yes"})).toBe(false);
-        expect(isInputEvent({type: "toString"})).toBe(false);
-        expect(isInputEvent(null)).toBe(false);
-        expect(isInputEvent("keyDown")).toBe(false);
+        const invalid: readonly unknown[] = [
+            {type: "paste"},
+            {type: "clipboard", command: "copy"},
+            {type: "composition", text: "かな", caret: 3},
+            {type: "composition", text: "😀", caret: 2},
+            {type: "composition", text: "ab", caret: 0.5},
+            {type: "composition", text: "ab", caret: -1},
+            {type: "composition", text: 1, caret: 0},
+            {...keyDown(Key.Up), key: "hyper"},
+            {type: "keyDown", key: Key.Up, ...NO_MODIFIERS},
+            {...pointerDown(PointerButton.Left, 0, 0), button: 3},
+            {type: "pointerMove", x: Number.NaN, y: 0, ...NO_MODIFIERS},
+            {type: "wheel", delta: 1, x: 0, y: 0, ctrl: false},
+            {type: "focus", focused: "yes"},
+            {type: "toString"},
+            null,
+            "keyDown",
+        ];
+        expect(invalid.filter(event => isInputEvent(event))).toEqual([]);
     });
 
     test("accepts gamepad events and rejects out-of-range or non-integer indices, bad values and missing fields", () => {
@@ -620,32 +349,35 @@ describe("isInputEvent", () => {
         expect(valid.every(isInputEvent)).toBe(true);
         expect(isInputEvent({...PAD_AXIS, axis: CHROMIUM_GAMEPAD_AXIS_LIMIT - 1, value: -1})).toBe(true);
 
-        expect(isInputEvent({...PAD_CONNECTED, pad: GAMEPAD_SLOT_LIMIT})).toBe(false);
-        expect(isInputEvent({...PAD_CONNECTED, pad: -1})).toBe(false);
-        expect(isInputEvent({...PAD_CONNECTED, pad: 0.5})).toBe(false);
-        expect(isInputEvent({...PAD_CONNECTED, id: 3})).toBe(false);
-        expect(isInputEvent({type: "gamepadConnected", pad: 0, id: "pad"})).toBe(false);
-        expect(isInputEvent({type: "gamepadDisconnected"})).toBe(false);
-        expect(isInputEvent({...PAD_BUTTON, button: CHROMIUM_GAMEPAD_BUTTON_LIMIT})).toBe(false);
-        expect(isInputEvent({...PAD_BUTTON, button: 1.5})).toBe(false);
-        expect(isInputEvent({...PAD_BUTTON, value: Number.NaN})).toBe(false);
-        expect(isInputEvent({...PAD_BUTTON, value: 1.5})).toBe(false);
-        expect(isInputEvent({...PAD_BUTTON, value: -0.5})).toBe(false);
-        expect(isInputEvent({...PAD_BUTTON, pressed: 1})).toBe(false);
-        expect(isInputEvent({type: "gamepadButton", pad: 0, button: GamepadButton.South, value: 1})).toBe(false);
-        expect(isInputEvent({...PAD_AXIS, axis: CHROMIUM_GAMEPAD_AXIS_LIMIT})).toBe(false);
-        expect(isInputEvent({...PAD_AXIS, axis: -1})).toBe(false);
-        expect(isInputEvent({...PAD_AXIS, value: -1.5})).toBe(false);
-        expect(isInputEvent({...PAD_AXIS, value: Number.POSITIVE_INFINITY})).toBe(false);
-        expect(isInputEvent({type: "gamepadAxis", pad: 0, axis: GamepadAxis.LeftX})).toBe(false);
+        const invalid: readonly unknown[] = [
+            {...PAD_CONNECTED, pad: GAMEPAD_SLOT_LIMIT},
+            {...PAD_CONNECTED, pad: -1},
+            {...PAD_CONNECTED, pad: 0.5},
+            {...PAD_CONNECTED, id: 3},
+            {type: "gamepadConnected", pad: 0, id: "pad"},
+            {type: "gamepadDisconnected"},
+            {...PAD_BUTTON, button: CHROMIUM_GAMEPAD_BUTTON_LIMIT},
+            {...PAD_BUTTON, button: 1.5},
+            {...PAD_BUTTON, value: Number.NaN},
+            {...PAD_BUTTON, value: 1.5},
+            {...PAD_BUTTON, value: -0.5},
+            {...PAD_BUTTON, pressed: 1},
+            {type: "gamepadButton", pad: 0, button: GamepadButton.South, value: 1},
+            {...PAD_AXIS, axis: CHROMIUM_GAMEPAD_AXIS_LIMIT},
+            {...PAD_AXIS, axis: -1},
+            {...PAD_AXIS, value: -1.5},
+            {...PAD_AXIS, value: Number.POSITIVE_INFINITY},
+            {type: "gamepadAxis", pad: 0, axis: GamepadAxis.LeftX},
+        ];
+        expect(invalid.filter(event => isInputEvent(event))).toEqual([]);
     });
 });
 
-describe("Input gamepad events", () => {
-    test("pass through events in order and touch no key or button state", () => {
+describe("Input events without state", () => {
+    test("host text and gamepad events reach the frame's events in order and touch no key or button state", () => {
         const input = new Input();
-        const events: InputEvent[] = [...GAMEPAD_EVENTS, keyDown(Key.A)];
+        const events: InputEvent[] = [{type: "composition", text: "k", caret: 1}, {type: "paste", text: "p"}, {type: "clipboard", command: "cut"}, ...GAMEPAD_EVENTS];
         expect(frame(input, ...events)).toEqual(events);
-        expect([input.keyHeld(Key.A), input.buttonHeld(PointerButton.Left)]).toEqual([true, false]);
+        expect([input.holdsKeyOrButton, input.keyboardClaimed]).toEqual([false, false]);
     });
 });

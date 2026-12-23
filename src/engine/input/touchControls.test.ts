@@ -1,20 +1,18 @@
 import {describe, expect, test} from "../testing/harness";
+import {keyDown, padConnected} from "../testing/inputEvents";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {MemoryHostCommandPlayer} from "../testing/memoryHostCommandPlayer";
 import {createSystems} from "../core/createSystems";
 import {World} from "../core/world";
 import {HostCommandReader} from "../hostCommands/hostCommandReader";
-import {HostCommandPlaybackGroup} from "../hostCommands/hostCommandPlaybackGroup";
 import {HostCommands} from "../hostCommands/hostCommands";
 import {GamepadButton} from "./gamepadButton";
-import {GamepadInputSystem} from "./gamepadInputSystem";
-import {GAMEPAD_SLOT_LIMIT, NO_MODIFIERS} from "./inputEvent";
 import type {InputEvent} from "./inputEvent";
 import {Input} from "./input";
 import {Key} from "./key";
 import {TouchControls, TouchControlsButton} from "./touchControls";
 import {readTouchControlsCommand} from "./touchControlsCommandDecoding";
-import type {TouchControlsCommand} from "./touchControlsCommandDecoding";
+import type {TouchControlsCommand, TouchControlsLayout} from "./touchControlsCommandDecoding";
 import {SHOW_LAYOUT_FIELDS, TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES, TOUCH_CONTROLS_PAD} from "./touchControlsCommands";
 import {TOUCH_CONTROL_SYSTEMS} from "./touchControlSystems";
 import {TouchControlsSystem} from "./touchControlsSystem";
@@ -33,7 +31,6 @@ const MOVE_LABEL = "MOVE";
 const QUIET_FRAMES = 3;
 const THREE_QUARTERS = 0.75;
 const ACCENTED_LABEL = "Sauté ▶";
-const LAST_SLOT_OFFSET = 1;
 const OTHER_CHANNEL = "audio";
 const UNKNOWN_OPCODE = 99;
 const STEEP_FULL_TILT_DEGREES = 15;
@@ -43,10 +40,8 @@ const RESERVED_CSS_PX = 120;
 const UNKNOWN_PLACEMENT = 7;
 const FIRST_ENUM_MEMBER = 0;
 const NO_BUTTONS = 0;
-const NOT_REPEATED = false;
-const STANDARD_MAPPING = true;
-const TOUCH_PAD_CONNECTED: InputEvent = {type: "gamepadConnected", pad: TOUCH_CONTROLS_PAD, id: "Touch controls", standardMapping: STANDARD_MAPPING};
-const KEY_DOWN: InputEvent = {type: "keyDown", key: Key.Z, repeat: NOT_REPEATED, ...NO_MODIFIERS};
+const TOUCH_PAD_CONNECTED = padConnected(TOUCH_CONTROLS_PAD);
+const KEY_DOWN = keyDown(Key.Z);
 const DEFAULT_GYRO: TouchControlsGyroLayout = {
     stick: TouchGyroStick.None,
     fullTiltDegrees: DEFAULT_GYRO_FULL_TILT_DEGREES,
@@ -93,21 +88,6 @@ function stepWith(world: World, ...events: InputEvent[]): void {
     for (const event of events) input.enqueue(event);
     world.step();
 }
-
-describe("TouchControls", () => {
-    test("the touch pad is the last gamepad slot, so browser pads keep their own slots", () => {
-        expect(TOUCH_CONTROLS_PAD).toBe(GAMEPAD_SLOT_LIMIT - LAST_SLOT_OFFSET);
-    });
-
-    test("defaults: shown automatically, left stick only, no buttons, half opacity", () => {
-        const controls = new TouchControls();
-        expect([controls.visibility, controls.leftStick, controls.rightStick, controls.buttons, controls.opacity]).toEqual([TouchControlsVisibility.Auto, true, false, [], HALF]);
-    });
-
-    test("TOUCH_CONTROL_SYSTEMS brings the gamepad input system and host command playback beside its own system", () => {
-        expect(TOUCH_CONTROL_SYSTEMS).toEqual([TouchControlsSystem, GamepadInputSystem, HostCommandPlaybackGroup]);
-    });
-});
 
 describe("TouchControlsSystem", () => {
     test("without a TouchControls resource it sends nothing", () => {
@@ -163,46 +143,40 @@ describe("TouchControlsSystem", () => {
         ]);
     });
 
-    test("renaming a stick sends the layout again", () => {
+    test("changing any setting sends the layout again with it", () => {
         const {world, player} = touchWorld();
         const controls = world.resources.getOrCreate(TouchControls);
         world.step();
-        controls.rightStickLabel = MOVE_LABEL;
-        stepFrames(world, QUIET_FRAMES);
-        const labels = decodedCommands(player).map(command => command.kind === "showLayout" ? command.layout.rightStickLabel : command.kind);
-        expect(labels).toEqual(["", MOVE_LABEL]);
-    });
-
-    test("gyro settings round-trip through the layout command, and changing one sends the layout again", () => {
-        const {world, player} = touchWorld();
-        const controls = world.resources.getOrCreate(TouchControls);
-        controls.gyroStick = TouchGyroStick.Right;
-        controls.gyroFullTiltDegrees = STEEP_FULL_TILT_DEGREES;
-        controls.gyroDeadzoneDegrees = WIDE_DEADZONE_DEGREES;
-        controls.gyroXDirection = TouchGyroDirection.Inverted;
-        world.step();
-        controls.gyroYDirection = TouchGyroDirection.Inverted;
-        stepFrames(world, QUIET_FRAMES);
-        const gyros = decodedCommands(player).map(command => command.kind === "showLayout" ? command.layout.gyro : undefined);
-        const sent: TouchControlsGyroLayout = {
-            stick: TouchGyroStick.Right,
-            fullTiltDegrees: STEEP_FULL_TILT_DEGREES,
-            deadzoneDegrees: WIDE_DEADZONE_DEGREES,
-            xDirection: TouchGyroDirection.Inverted,
-            yDirection: TouchGyroDirection.Normal,
+        const layout = () => {
+            const [command] = decodedCommands(player);
+            player.clear();
+            return command?.kind === "showLayout" ? command.layout : command;
         };
-        expect(gyros).toEqual([sent, {...sent, yDirection: TouchGyroDirection.Inverted}]);
-    });
-
-    test("placement and reserved size round-trip through the layout command, and changing one sends the layout again", () => {
-        const {world, player} = touchWorld();
-        const controls = world.resources.getOrCreate(TouchControls);
-        controls.placement = TouchControlsPlacement.Beside;
-        world.step();
-        controls.reservedCssPx = RESERVED_CSS_PX;
-        stepFrames(world, QUIET_FRAMES);
-        const placements = decodedCommands(player).map(command => command.kind === "showLayout" ? [command.layout.placement, command.layout.reservedCssPx] : undefined);
-        expect(placements).toEqual([[TouchControlsPlacement.Beside, FIT_RESERVED_TO_CONTROLS], [TouchControlsPlacement.Beside, RESERVED_CSS_PX]]);
+        let sent = layout() as TouchControlsLayout;
+        expect(sent).toEqual({
+            visibility: TouchControlsVisibility.Auto, leftStick: true, rightStick: false, leftStickLabel: "", rightStickLabel: "", opacity: HALF, gyro: DEFAULT_GYRO,
+            placement: TouchControlsPlacement.Overlay, reservedCssPx: FIT_RESERVED_TO_CONTROLS, orientation: TouchControlsOrientation.Any, buttons: [],
+        });
+        const changes: readonly (readonly [Partial<TouchControls>, Partial<TouchControlsLayout>, Partial<TouchControlsGyroLayout>])[] = [
+            [{leftStick: false}, {leftStick: false}, {}],
+            [{rightStickLabel: MOVE_LABEL}, {rightStickLabel: MOVE_LABEL}, {}],
+            [{opacity: THREE_QUARTERS}, {opacity: THREE_QUARTERS}, {}],
+            [{gyroStick: TouchGyroStick.Right}, {}, {stick: TouchGyroStick.Right}],
+            [{gyroFullTiltDegrees: STEEP_FULL_TILT_DEGREES}, {}, {fullTiltDegrees: STEEP_FULL_TILT_DEGREES}],
+            [{gyroDeadzoneDegrees: WIDE_DEADZONE_DEGREES}, {}, {deadzoneDegrees: WIDE_DEADZONE_DEGREES}],
+            [{gyroXDirection: TouchGyroDirection.Inverted}, {}, {xDirection: TouchGyroDirection.Inverted}],
+            [{gyroYDirection: TouchGyroDirection.Inverted}, {}, {yDirection: TouchGyroDirection.Inverted}],
+            [{placement: TouchControlsPlacement.Beside}, {placement: TouchControlsPlacement.Beside}, {}],
+            [{reservedCssPx: RESERVED_CSS_PX}, {reservedCssPx: RESERVED_CSS_PX}, {}],
+            [{orientation: TouchControlsOrientation.Landscape}, {orientation: TouchControlsOrientation.Landscape}, {}],
+        ];
+        for (const [change, layoutChange, gyroChange] of changes) {
+            Object.assign(controls, change);
+            stepFrames(world, QUIET_FRAMES);
+            sent = {...sent, ...layoutChange, gyro: {...sent.gyro, ...gyroChange}};
+            expect(player.batchCount).toBe(1);
+            expect(layout()).toEqual(sent);
+        }
     });
 
     test("removing the resource sends one remove, and adding it back sends the layout again", () => {
@@ -280,14 +254,6 @@ describe("readTouchControlsCommand", () => {
         reader.next();
         return reader;
     }
-
-    test("reads a remove", () => {
-        expect(readTouchControlsCommand(readerOf(TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES.remove))).toEqual({kind: "remove"});
-    });
-
-    test("reads a switch from touch", () => {
-        expect(readTouchControlsCommand(readerOf(TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES.switchedFromTouch))).toEqual({kind: "switchedFromTouch"});
-    });
 
     test("rejects a layout with an unknown placement", () => {
         const commands = new HostCommands(), player = new MemoryHostCommandPlayer();

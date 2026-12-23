@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
+import {focusChange, keyDown, padAxis, padConnected, padDown, padUp} from "../testing/inputEvents";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core/world";
 import {System} from "../core/system";
@@ -17,23 +18,16 @@ import {inputMapOf} from "./inputMapDefinitions";
 import {resolveInputActions} from "./inputActionResolution";
 import type {ResolvedInputActions} from "./inputActionResolution";
 import {Key} from "./key";
-import {NO_MODIFIERS} from "./inputEvent";
-import type {GamepadAxisEvent, GamepadButtonEvent, GamepadConnectedEvent, InputEvent} from "./inputEvent";
+import type {InputEvent} from "./inputEvent";
 
 const PAD_0 = 0;
 const PAD_1 = 1;
-const PRESSED = true;
-const NOT_PRESSED = false;
-const STANDARD_MAPPING = true;
-const FULL_PRESS = 1;
-const NO_PRESS = 0;
 const NO_VALUE = 0;
 const FULL_VALUE = 1;
 const RIGHT_THRESHOLD = 0.5;
 const STICK_AT_REST = 0;
 const STICK_BELOW_THRESHOLD = 0.3;
 const STICK_PAST_THRESHOLD = 0.9;
-const NOT_REPEATED = false;
 const DIGITS = 5;
 const ACTIONS = {right: "right", left: "left"} as const;
 const REPEAT_DELAY_MS = 100;
@@ -49,20 +43,18 @@ const LONGER_REPEAT_INTERVAL_MS = 50;
 const FOCUSED = true;
 const UNFOCUSED = false;
 
-function connected(pad: number): GamepadConnectedEvent {
-    return {type: "gamepadConnected", pad, id: "pad", standardMapping: STANDARD_MAPPING};
+const connected = padConnected;
+
+function press(pad: number, button: GamepadButton): InputEvent {
+    return padDown(button, pad);
 }
 
-function press(pad: number, button: GamepadButton): GamepadButtonEvent {
-    return {type: "gamepadButton", pad, button, pressed: PRESSED, value: FULL_PRESS};
+function release(pad: number, button: GamepadButton): InputEvent {
+    return padUp(button, pad);
 }
 
-function release(pad: number, button: GamepadButton): GamepadButtonEvent {
-    return {type: "gamepadButton", pad, button, pressed: NOT_PRESSED, value: NO_PRESS};
-}
-
-function stickX(pad: number, value: number): GamepadAxisEvent {
-    return {type: "gamepadAxis", pad, axis: GamepadAxis.LeftX, value};
+function stickX(pad: number, value: number): InputEvent {
+    return padAxis(GamepadAxis.LeftX, value, pad);
 }
 
 function deadzonedStick(value: number): number {
@@ -131,13 +123,6 @@ describe("applyGamepadActions through GAMEPAD_SYSTEMS", () => {
         expect(pads.rightTransitions()).toEqual([false, false, false]);
     });
 
-    test("a full stick holds a binding whose threshold is 1", () => {
-        const pads = new PadWorld();
-        pads.input.actionGamepadAxes(pads.actions.right)[0].threshold = FULL_VALUE;
-        pads.tick(connected(PAD_0), stickX(PAD_0, FULL_VALUE));
-        expect(pads.input.actionHeld(pads.actions.right)).toBe(true);
-    });
-
     test("a stick below the binding's threshold gives a value without holding, and past it holds", () => {
         const pads = new PadWorld();
         pads.tick(connected(PAD_0), stickX(PAD_0, STICK_BELOW_THRESHOLD));
@@ -150,6 +135,9 @@ describe("applyGamepadActions through GAMEPAD_SYSTEMS", () => {
         expect(pads.input.actionValue(pads.actions.right)).toBeCloseTo(deadzonedStick(STICK_PAST_THRESHOLD), DIGITS);
         pads.tick(stickX(PAD_0, -STICK_PAST_THRESHOLD));
         expect([...pads.rightTransitions(), pads.input.actionValue(pads.actions.right)]).toEqual([false, false, true, NO_VALUE]);
+        pads.input.actionGamepadAxes(pads.actions.right)[0].threshold = FULL_VALUE;
+        pads.tick(stickX(PAD_0, FULL_VALUE));
+        expect(pads.input.actionHeld(pads.actions.right)).toBe(true);
     });
 
     test("the strongest binding over every pad gives the value", () => {
@@ -163,7 +151,7 @@ describe("applyGamepadActions through GAMEPAD_SYSTEMS", () => {
     test("losing focus releases a held pad action", () => {
         const pads = new PadWorld();
         pads.tick(connected(PAD_0), press(PAD_0, GamepadButton.South), stickX(PAD_0, STICK_PAST_THRESHOLD));
-        pads.tick({type: "focus", focused: false});
+        pads.tick(focusChange(UNFOCUSED));
         expect([...pads.rightTransitions(), pads.input.actionValue(pads.actions.right)]).toEqual([false, false, true, NO_VALUE]);
     });
 
@@ -172,7 +160,7 @@ describe("applyGamepadActions through GAMEPAD_SYSTEMS", () => {
         const axis = () => actionAxis(pads.input, pads.actions.right, pads.actions.left);
         pads.tick(connected(PAD_0), stickX(PAD_0, STICK_PAST_THRESHOLD));
         expect(axis()).toBeCloseTo(deadzonedStick(STICK_PAST_THRESHOLD), DIGITS);
-        pads.tick({type: "keyDown", key: Key.A, repeat: NOT_REPEATED, ...NO_MODIFIERS});
+        pads.tick(keyDown(Key.A));
         expect(axis()).toBeCloseTo(deadzonedStick(STICK_PAST_THRESHOLD) - FULL_VALUE, DIGITS);
         pads.tick(stickX(PAD_0, STICK_AT_REST));
         expect(axis()).toBe(-FULL_VALUE);
@@ -229,24 +217,12 @@ const REPEATS_WITH_CARRIED_OVERSHOOT = [false, true, true, false, true, true];
 const REPEATS_AFTER_LONG_FRAME = [true, false, true];
 const REPEATS_AT_LONGER_INTERVAL = [false, true];
 
-function focus(focused: boolean): InputEvent {
-    return {type: "focus", focused};
-}
-
 describe("stick repeats of an action held by a stick binding", () => {
-    test("a held stick does not repeat before the delay, repeats once at it, and the repeat is not a press", () => {
+    test("a held stick repeats once at the delay, then once per interval, carrying the overshoot; a repeat is not a press", () => {
         const pads = new RepeatWorld();
         expect(pads.tick(stickX(PAD_0, STICK_PAST_THRESHOLD))).toBe(false);
-        expect(pads.repeatsOver(FRAMES_BEFORE_DELAY).includes(true)).toBe(false);
-        expect(pads.tick()).toBe(true);
-        expect([pads.input.actionPressed(pads.actions.right), pads.input.actionHeld(pads.actions.right)]).toEqual([false, true]);
-        expect(pads.tick()).toBe(false);
-    });
-
-    test("after the delay it repeats once per interval, carrying the overshoot into the next interval", () => {
-        const pads = new RepeatWorld();
-        pads.tick(stickX(PAD_0, STICK_PAST_THRESHOLD));
         expect(pads.repeatsUntilDelay()).toEqual(NO_REPEATS_THEN_ONE);
+        expect([pads.input.actionPressed(pads.actions.right), pads.input.actionHeld(pads.actions.right)]).toEqual([false, true]);
         expect(pads.repeatsOver(REPEATS_WITH_CARRIED_OVERSHOOT.length)).toEqual(REPEATS_WITH_CARRIED_OVERSHOOT);
     });
 
@@ -258,52 +234,31 @@ describe("stick repeats of an action held by a stick binding", () => {
         expect(pads.repeatsOver(REPEATS_AFTER_LONG_FRAME.length)).toEqual(REPEATS_AFTER_LONG_FRAME);
     });
 
-    test("a held D-pad button never repeats", () => {
-        const pads = new RepeatWorld();
-        expect(pads.tick(press(PAD_0, GamepadButton.DPadRight))).toBe(false);
-        expect(pads.repeatsOver(FRAMES_PAST_TWO_DELAYS).includes(true)).toBe(false);
-    });
-
-    test("a D-pad and the stick on the same action: the D-pad press steps once; repeats only while the stick is past its threshold", () => {
+    test("a held D-pad button never repeats, also while the stick on the same action rests", () => {
         const pads = new RepeatWorld();
         pads.tick(press(PAD_0, GamepadButton.DPadRight));
-        expect(pads.stepsRight()).toBe(true);
-        pads.tick();
-        expect(pads.stepsRight()).toBe(false);
         expect(pads.repeatsOver(FRAMES_PAST_TWO_DELAYS).includes(true)).toBe(false);
         expect(pads.tick(stickX(PAD_0, STICK_PAST_THRESHOLD))).toBe(false);
         expect(pads.repeatsUntilDelay()).toEqual(NO_REPEATS_THEN_ONE);
-        expect(pads.stepsRight()).toBe(true);
         expect(pads.tick(stickX(PAD_0, STICK_AT_REST))).toBe(false);
         expect(pads.repeatsOver(FRAMES_PAST_TWO_DELAYS).includes(true)).toBe(false);
         expect(pads.input.actionHeld(pads.actions.right)).toBe(true);
     });
 
-    test("bringing the stick back below its threshold resets the timer", () => {
-        const pads = new RepeatWorld();
-        pads.tick(stickX(PAD_0, STICK_PAST_THRESHOLD));
-        pads.repeatsOver(FRAMES_PARTWAY_TO_DELAY);
-        expect(pads.tick(stickX(PAD_0, STICK_BELOW_THRESHOLD))).toBe(false);
-        expect(pads.tick(stickX(PAD_0, STICK_PAST_THRESHOLD))).toBe(false);
-        expect(pads.repeatsUntilDelay()).toEqual(NO_REPEATS_THEN_ONE);
-    });
-
-    test("losing focus resets the timer", () => {
-        const pads = new RepeatWorld();
-        pads.tick(stickX(PAD_0, STICK_PAST_THRESHOLD));
-        pads.repeatsOver(FRAMES_PARTWAY_TO_DELAY);
-        expect(pads.tick(focus(UNFOCUSED))).toBe(false);
-        expect(pads.tick(focus(FOCUSED), stickX(PAD_0, STICK_PAST_THRESHOLD))).toBe(false);
-        expect(pads.repeatsUntilDelay()).toEqual(NO_REPEATS_THEN_ONE);
-    });
-
-    test("disconnecting the pad resets the timer", () => {
-        const pads = new RepeatWorld();
-        pads.tick(stickX(PAD_0, STICK_PAST_THRESHOLD));
-        pads.repeatsOver(FRAMES_PARTWAY_TO_DELAY);
-        expect(pads.tick({type: "gamepadDisconnected", pad: PAD_0})).toBe(false);
-        expect(pads.tick(connected(PAD_0), stickX(PAD_0, STICK_PAST_THRESHOLD))).toBe(false);
-        expect(pads.repeatsUntilDelay()).toEqual(NO_REPEATS_THEN_ONE);
+    test("bringing the stick back, losing focus or disconnecting the pad resets the timer", () => {
+        const interruptions: readonly (readonly [InputEvent, readonly InputEvent[]])[] = [
+            [stickX(PAD_0, STICK_BELOW_THRESHOLD), []],
+            [focusChange(UNFOCUSED), [focusChange(FOCUSED)]],
+            [{type: "gamepadDisconnected", pad: PAD_0}, [connected(PAD_0)]],
+        ];
+        for (const [interruption, recovery] of interruptions) {
+            const pads = new RepeatWorld();
+            pads.tick(stickX(PAD_0, STICK_PAST_THRESHOLD));
+            pads.repeatsOver(FRAMES_THROUGH_DELAY + 1);
+            expect(pads.tick(interruption)).toBe(false);
+            expect(pads.tick(...recovery, stickX(PAD_0, STICK_PAST_THRESHOLD))).toBe(false);
+            expect([interruption.type, pads.repeatsUntilDelay()]).toEqual([interruption.type, NO_REPEATS_THEN_ONE]);
+        }
     });
 
     test("changing the delay or the interval takes effect on the next frame", () => {
@@ -314,5 +269,31 @@ describe("stick repeats of an action held by a stick binding", () => {
         expect(pads.tick()).toBe(true);
         pads.settings.stickRepeatIntervalMs = LONGER_REPEAT_INTERVAL_MS;
         expect(pads.repeatsOver(REPEATS_AT_LONGER_INTERVAL.length)).toEqual(REPEATS_AT_LONGER_INTERVAL);
+    });
+});
+
+describe("actionStepWithoutKeyDown", () => {
+    test("steps on a pad press, a stick crossing its threshold and each stick repeat, but not while held", () => {
+        const pads = new RepeatWorld();
+        const stepsAfter = (...events: InputEvent[]) => {
+            pads.tick(...events);
+            return pads.stepsRight();
+        };
+        expect([stepsAfter(), stepsAfter(press(PAD_0, GamepadButton.DPadRight)), stepsAfter()]).toEqual([false, true, false]);
+        expect([stepsAfter(release(PAD_0, GamepadButton.DPadRight)), stepsAfter(stickX(PAD_0, STICK_PAST_THRESHOLD))]).toEqual([false, true]);
+        expect(NO_REPEATS_THEN_ONE.map(() => stepsAfter())).toEqual(NO_REPEATS_THEN_ONE);
+    });
+
+    test("leaves a key press to its keyDown event, also in a world without the gamepad systems", () => {
+        const pads = new RepeatWorld();
+        pads.tick(keyDown(Key.D));
+        expect([pads.input.actionPressed(pads.actions.right), pads.stepsRight()]).toEqual([true, false]);
+
+        const world = new World({platform: new MemoryPlatform()});
+        world.resources.insert(inputMapOf({right: {keys: [Key.D]}}));
+        const {right} = resolveInputActions(world, {right: "right"});
+        world.resources.get(Input).enqueue(keyDown(Key.D));
+        world.step();
+        expect(actionStepWithoutKeyDown(world, right)).toBe(false);
     });
 });
