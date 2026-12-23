@@ -70,6 +70,10 @@ class ReshakeSystem extends RerunSystem {
         return [SortSystem];
     }
 
+    override updateLast(): boolean {
+        return true;
+    }
+
     public rerunOf(): SystemCtor<System> {
         return TreeGroup;
     }
@@ -160,6 +164,7 @@ describe("getSystem", () => {
 
         expect(sort.updateAfter).toEqual(["TreeGroup"]);
         expect(sort.updateBefore).toEqual(["AbsentSystem"]);
+        expect(sort.updateLast).toBe(false);
         expect(sort.accessRecorded).toBe(false);
         expect(sort.queries).toEqual([]);
     });
@@ -169,6 +174,7 @@ describe("getSystem", () => {
 
         expect(reshake.rerunOf).toBe("TreeGroup");
         expect(reshake.updateAfter).toEqual(["SortSystem"]);
+        expect(reshake.updateLast).toBe(true);
         expect("averageMs" in reshake).toBe(false);
     });
 

@@ -1,7 +1,8 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Component, Entity} from "@jsengine/engine/core";
-import {NO_DROPDOWN_SELECTION, UiDropdown, UiDropdownState, UiText, UiToggle} from "@jsengine/engine/ui";
+import {NO_DROPDOWN_SELECTION, UiDropdown, UiDropdownState, UiState, UiText, UiToggle} from "@jsengine/engine/ui";
 import type {EditorFieldValue} from "../../editorProtocol";
+import {assetPathOf} from "../../model/fieldValueText";
 import {mixedValueOf} from "../../model/multiSelection";
 import {focusedOrPressed, NO_EDIT, plainButton, sameValueForAll, SEPARATE_STEPS, valuesEdit, widgetOf} from "./inspectorDrawer";
 import type {DrawerContext, DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
@@ -15,6 +16,11 @@ export function shownChoiceOf(values: readonly EditorFieldValue[]): ShownChoice 
     const shared = mixedValueOf(values);
     if (shared === undefined) return {value: undefined, mixed: false};
     return shared.mixed ? {value: shared.first, mixed: true} : {value: shared.value, mixed: false};
+}
+
+export function sharedAssetPathOf(values: readonly EditorFieldValue[]): string | undefined {
+    const shown = shownChoiceOf(values);
+    return shown.mixed ? undefined : assetPathOf(shown.value);
 }
 
 const NO_TOGGLE_LABEL = "";
@@ -71,7 +77,7 @@ class EnumDrawer implements InspectorDrawer {
 
     public editing(): boolean {
         const state = widgetOf(this.context.world, this.dropdown, UiDropdownState);
-        return focusedOrPressed(this.context.world, this.widgets) || (state !== undefined && (state.opening || state.popup !== NULL_ENTITY));
+        return widgetOf(this.context.world, this.dropdown, UiState)?.pressed === true || (state !== undefined && (state.opening || state.popup !== NULL_ENTITY));
     }
 
     public edited(target: Entity, event: DrawerEvent, values: readonly EditorFieldValue[]): DrawerEdit | undefined {

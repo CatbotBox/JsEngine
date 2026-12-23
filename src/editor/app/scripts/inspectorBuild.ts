@@ -17,7 +17,7 @@ import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppInspectorLook} from "./editorAppLook";
 import {textOf} from "./dialogTree";
 import {
-    componentEnabledField, componentToggleDrawer, disabledMenuButtonParts, fieldLabelParts, fieldRowLayout, foldoutLabelOf, menuButtonParts, NO_FIELDS_TEXT, overrideMarkerParts, rowLayout,
+    componentEnabledField, componentToggleDrawer, disabledMenuButtonParts, fieldLabelParts, fieldRowLabelParts, fieldRowLayout, foldoutLabelOf, menuButtonParts, NO_FIELDS_TEXT, overrideMarkerParts, rowLayout,
 } from "./inspectorFoldoutParts";
 import {componentMarkText, fieldLabelColor} from "./inspectorOverrideMarks";
 import type {EditorAppInspectorPanel} from "./inspectorPanelState";
@@ -35,7 +35,7 @@ export class InspectorFoldoutBuilder {
 
     public constructor(private readonly world: World, private readonly buffer: EntityCommandBuffer, private readonly workspace: EditorWorkspace, private readonly panel: EditorAppInspectorPanel,
                        private readonly marks: PrefabOverrideMarks, componentCommands: ComponentCommands) {
-        this.services = workspaceInspectorServices(workspace, buffer, panel.clipNamesOf(workspace), panel, componentCommands);
+        this.services = workspaceInspectorServices(workspace, buffer, panel.files.of(workspace), panel, componentCommands);
     }
 
     public build(list: Entity, component: SharedComponent): Entity {
@@ -96,8 +96,8 @@ export class InspectorFoldoutBuilder {
     private row(foldout: Entity, component: SharedComponent, field: EditorFieldDescription): Entity {
         const typeName = component.typeName, name = `inspector.${typeName}.${field.key}`;
         const look = editorAppLookOf(this.world);
-        const row = this.child(foldout, name, [paddedRow(fieldRowLayout(field, look), look.inspector)]);
-        const label = this.child(row, `${name}.label`, fieldLabelParts(field.key, look.inspector.labelColumns, fieldLabelColor(this.world, this.marks.fieldKeys(typeName).has(field.key))));
+        const row = this.child(foldout, name, [paddedRow(fieldRowLayout(this.world, field), look.inspector)]);
+        const label = this.child(row, `${name}.label`, fieldRowLabelParts(field, look, field.key, look.inspector.labelColumns, fieldLabelColor(this.world, this.marks.fieldKeys(typeName).has(field.key))));
         this.panel.fieldLabels.set(label, {typeName, key: field.key});
         const items = [label];
         this.bind(component, field, this.context(row, name, component, field, items), this.workspace.readOnly ? readOnlyDrawer : drawerFor);

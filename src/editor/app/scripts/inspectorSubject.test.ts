@@ -9,8 +9,8 @@ import {BlueprintViewTestWorld} from "./blueprintViewTestHarness";
 import {HIERARCHY_TREE_NAME} from "./hierarchyTestHarness";
 
 const BACKENDS: readonly RenderBackendKind[] = ["cells", "pixels"];
-const PARTS_OF: Readonly<Record<InspectorSubject, string>> = {entity: "inspectorEntityParts", system: "systemInspector", blueprint: "blueprintDetails"};
-const SUBJECTS: readonly InspectorSubject[] = ["entity", "system", "blueprint"];
+const PARTS_OF: Readonly<Record<InspectorSubject, string>> = {entity: "inspectorEntityParts", system: "systemInspector", blueprint: "blueprintDetails", file: "fileInspector"};
+const SUBJECTS: readonly InspectorSubject[] = ["entity", "system", "blueprint", "file"];
 const SELECTED_SYSTEM = "MoverSystem";
 
 for (const backend of BACKENDS) {
@@ -34,7 +34,7 @@ for (const backend of BACKENDS) {
             return found;
         }
 
-        test("it follows the last subject chosen: an entity picked in the Hierarchy, a node clicked on the graph, the same entity's row again, then a system", async () => {
+        test("it follows the last subject chosen: an entity picked in the Hierarchy, a node clicked on the graph, the same entity's row again, a system, then a file", async () => {
             app = new BlueprintViewTestWorld(new MemoryPlatform(), backend).withHierarchy();
             const player = app.editorWorld.add("player");
             await app.open(GRAPH_PATH, sampleText());
@@ -52,6 +52,9 @@ for (const backend of BACKENDS) {
             await app.project.blueprints.close(GRAPH_PATH);
             await app.frame();
             expect(shownSubjects()).toEqual(["system"]);
+            await app.project.workspace!.openProjectFile(GRAPH_PATH);
+            await app.frame();
+            expect(shownSubjects()).toEqual(["file"]);
         });
     });
 }

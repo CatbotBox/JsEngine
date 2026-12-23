@@ -7,7 +7,8 @@ import {InvalidFieldText, numericOf} from "../../model/fieldValueEdits";
 import {wireNumber} from "../../model/fieldValueText";
 import {componentOfIndex} from "../../model/multiSelection";
 import {sharedVectorAxis, withVectorComponent} from "../../model/vectorFieldValues";
-import {COALESCES, fillWidth, invalidEdit, NO_EDIT, valuesEdit, widgetOf} from "./inspectorDrawer";
+import {changedValuesEdit, steppedVectorValue, StepStart} from "./fieldSteps";
+import {COALESCES, fillWidth, invalidEdit, NO_EDIT, stepOf, valuesEdit, widgetOf} from "./inspectorDrawer";
 import type {DrawerContext, DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
 import {NUMBER_DECIMALS} from "./numberLimits";
 import {editedVectorAxes, showVector, shownVectorOf, vectorEditing} from "./vectorDrawerAxes";
@@ -16,6 +17,7 @@ import type {ShownVector} from "./vectorDrawerAxes";
 const VECTOR_STEP = 0.1;
 const EXACT = true;
 const UNUSED_AXIS_VALUE = 0;
+const NO_AXES: readonly number[] = [];
 
 function shownVectorOfValues(values: readonly EditorFieldValue[], length: number): ShownVector {
     const numbers: number[] = [], mixed: boolean[] = [];
@@ -31,6 +33,7 @@ class VectorDrawer implements InspectorDrawer {
     public readonly widgets: readonly Entity[];
     public readonly coalesces = COALESCES;
     private readonly vector: Entity;
+    private readonly stepStart = new StepStart<EditorFieldValue>();
     private shown: ShownVector;
 
     public constructor(private readonly context: DrawerContext, private readonly length: number, values: readonly EditorFieldValue[]) {
@@ -51,10 +54,12 @@ class VectorDrawer implements InspectorDrawer {
     }
 
     public edited(target: Entity, event: DrawerEvent, values: readonly EditorFieldValue[]): DrawerEdit | undefined {
-        const vector = target === this.vector && event === "change" ? widgetOf(this.context.world, this.vector, UiVectorField) : undefined;
-        const axes = vector === undefined ? [] : editedVectorAxes(vector, this.shown);
-        if (vector === undefined || axes.length === 0) return NO_EDIT;
+        const vector = target === this.vector ? widgetOf(this.context.world, this.vector, UiVectorField) : undefined;
+        if (vector === undefined) return NO_EDIT;
+        const step = stepOf(event), axes = event === "change" ? editedVectorAxes(vector, this.shown) : NO_AXES;
+        if (step === undefined && axes.length === 0) return NO_EDIT;
         try {
+            if (step !== undefined) return changedValuesEdit(values, this.stepStart.valuesAt(step, () => values).map(value => steppedVectorValue(value, this.length, step, vector)));
             return valuesEdit(values.map(current => axes.reduce<SceneJsonValue>((value, axis) =>
                 withVectorComponent(value as EditorFieldValue, this.length, axis, wireNumber(vectorAxisValue(vector, axis))), current as SceneJsonValue)));
         } catch (error) {

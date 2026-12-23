@@ -1,16 +1,16 @@
 import type {DataAssetHeader} from "../../engine/scene/dataAssetSchemaDocument";
 import type {SceneJsonObject} from "../../engine/scene";
 import {schemaDocumentOf} from "../model/schemaDocuments";
+import {SchemaKeyFlows} from "../model/schemaKeyFlows";
+import type {SchemaAuthoringServices} from "../model/schemaKeyFlows";
 import {schemaRowsOf, typesEntriesOf} from "../model/schemaRows";
 import type {SchemaRow} from "../model/schemaRows";
 import {SCHEMA_ROOT, schemaKeyPathText} from "../model/schemaStructs";
 import type {SchemaDocument, SchemaStructPath} from "../model/schemaStructs";
+import {SchemaTypesFlows} from "../model/schemaTypesFlows";
 import {SCHEMA_ACTION_HOOK, SCHEMA_KEY_HOOK} from "../project/editorUiHooks";
 import type {SchemaAction} from "../project/editorUiHooks";
 import {createButton, createElement} from "./dom";
-import {SchemaKeyFlows} from "./schemaKeyFlows";
-import type {SchemaAuthoringServices} from "./schemaKeyFlows";
-import {SchemaTypesFlows} from "./schemaTypesFlows";
 
 const INDENT_REM_PER_DEPTH = 1;
 const TOP_DEPTH = 0;

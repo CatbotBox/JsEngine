@@ -1,7 +1,7 @@
 import {randomBytes} from "crypto";
 import {existsSync, statSync, watch} from "fs";
 import type {FSWatcher} from "fs";
-import {copyFile, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile} from "fs/promises";
+import {copyFile, mkdir, readFile, readdir, realpath, rename, rm, stat} from "fs/promises";
 import {homedir, userInfo} from "os";
 import {basename, dirname, isAbsolute, join, relative, resolve, sep} from "path";
 import {BLUEPRINT_FILE_SUFFIX, isBlueprintFile} from "../../engine/blueprints/blueprintFile";
@@ -77,6 +77,7 @@ import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf, Project
 import type {ProjectFileConflictBody, ProjectFileVersion} from "../project/projectFileVersions";
 import {ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
 import {folderKey, isLinkedToCheckout} from "./projectLinks";
+import {isUnfinishedSave, saveFile} from "./savedFiles";
 import {ToolchainServerClient} from "./toolchainServerClient";
 import {spawnToolchainServer, watchSourceTree} from "./toolchainServerProcess";
 import type {ToolchainServerStarter} from "./toolchainServerProcess";
@@ -682,7 +683,7 @@ export class ProjectServer {
             return json({});
         }
         await mkdir(dirname(absolute), RECURSIVE);
-        await writeFile(absolute, contentsOrUndefinedToRemove);
+        await saveFile(absolute, contentsOrUndefinedToRemove);
         return json({}, HTTP_OK, {[ETAG_HEADER]: entityTagOf(await projectFileVersionOf(contentsOrUndefinedToRemove))});
     }
 
@@ -730,7 +731,7 @@ export class ProjectServer {
         const merged = {...parsedObjectOrEmpty(await this.editorSettingsText(project)), ...body};
         const path = await this.confinedPath(project, EDITOR_SETTINGS_FILE);
         await mkdir(dirname(path), RECURSIVE);
-        await writeFile(path, JSON.stringify(merged, null, EDITOR_SETTINGS_INDENT) + TRAILING_LINE_BREAK);
+        await saveFile(path, JSON.stringify(merged, null, EDITOR_SETTINGS_INDENT) + TRAILING_LINE_BREAK);
         return editorSettingsOf(merged);
     }
 
@@ -749,7 +750,7 @@ export class ProjectServer {
         const entries: ProjectEntry[] = [];
         const walk = async (directory: string, prefix: string): Promise<void> => {
             for (const child of await readdir(directory, {withFileTypes: true})) {
-                if (child.isSymbolicLink()) continue;
+                if (child.isSymbolicLink() || isUnfinishedSave(child.name)) continue;
                 const path = prefix.length === 0 ? child.name : `${prefix}/${child.name}`;
                 const absolute = join(directory, child.name);
                 if (child.isDirectory()) {
@@ -1091,7 +1092,7 @@ export class ProjectServer {
 
     private projectFileChanged(project: OpenProject, filename: string): void {
         const path = slashed(filename);
-        if (IGNORED_CHANGE_DIRECTORIES.has(path.split("/")[0])) return;
+        if (IGNORED_CHANGE_DIRECTORIES.has(path.split("/")[0]) || isUnfinishedSave(path)) return;
         project.pendingChanges.add(path);
         if (project.changeTimer !== undefined) clearTimeout(project.changeTimer);
         project.changeTimer = setTimeout(() => {

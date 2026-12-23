@@ -27,6 +27,9 @@ const PLAY_CLIP_CALLER = "AudioSource.playClip";
 const SET_CLIP_VOLUME_CALLER = "AudioSource.setClipVolume";
 const SET_CLIP_PITCH_CALLER = "AudioSource.setClipPitch";
 const STOP_CLIP_CALLER = "AudioSource.stopClip";
+const IS_CLIP_PLAYING_CALLER = "AudioSource.isClipPlaying";
+const LOAD_CLIP_CALLER = "AudioSource.loadClip";
+const UNLOAD_CLIP_CALLER = "AudioSource.unloadClip";
 
 export class AudioSource extends Component {
     public clip: AudioClip | undefined = undefined;
@@ -64,6 +67,18 @@ export class AudioSource extends Component {
     public static stopClip(world: World, voice: AudioVoice): void {
         const playback = openAudioPlayback(world, STOP_CLIP_CALLER);
         if (voice !== NO_AUDIO_VOICE) playback.recordStop(voice);
+    }
+
+    public static isClipPlaying(world: World, voice: AudioVoice): boolean {
+        return openAudioPlayback(world, IS_CLIP_PLAYING_CALLER).isSounding(voice);
+    }
+
+    public static loadClip(world: World, clip: AudioClip): void {
+        openAudioPlayback(world, LOAD_CLIP_CALLER).loadClip(clip);
+    }
+
+    public static unloadClip(world: World, clip: AudioClip): void {
+        openAudioPlayback(world, UNLOAD_CLIP_CALLER).unloadClip(clip);
     }
 
     public get pendingRequest(): AudioSourceRequest {

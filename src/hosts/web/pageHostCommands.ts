@@ -5,5 +5,10 @@ import type {PageConnection} from "./worldWorkerPlatform";
 
 export function installPageHostCommands(world: World, page: PageConnection): void {
     const player: HostCommandPlayer = {play: batch => page.postHostCommands(batch)};
-    world.resources.getOrCreate(HostCommands).player = player;
+    const commands = world.resources.getOrCreate(HostCommands);
+    commands.player = player;
+    page.onHostReply(reply => {
+        commands.receive(reply);
+        world.wake();
+    });
 }

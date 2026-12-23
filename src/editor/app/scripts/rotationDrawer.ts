@@ -4,7 +4,8 @@ import type {EditorFieldValue} from "../../editorProtocol";
 import {quaternionOfEulerDegrees} from "../../model/fieldValueText";
 import type {EulerDegrees} from "../../model/fieldValueText";
 import {areFiniteDegrees, degreesWithAxis, rememberRotationDegrees, rotationDegreesOf, sharedEulerAxisText, VEC3_AXES} from "../../model/vectorFieldValues";
-import {COALESCES, fillWidth, invalidEdit, NO_EDIT, valuesEdit, widgetOf} from "./inspectorDrawer";
+import {steppedFinite, StepStart} from "./fieldSteps";
+import {COALESCES, fillWidth, invalidEdit, NO_EDIT, stepOf, valuesEdit, widgetOf} from "./inspectorDrawer";
 import type {DrawerContext, DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
 import {editedVectorAxes, showVector, shownVectorOf, vectorEditing} from "./vectorDrawerAxes";
 import type {ShownVector} from "./vectorDrawerAxes";
@@ -17,11 +18,13 @@ const ROTATION_DECIMALS = 1;
 const EXACT = true;
 const AXES = [0, 1, 2];
 const UNREADABLE_DEGREES = Number.NaN;
+const NO_AXES: readonly number[] = [];
 
 class RotationDrawer implements InspectorDrawer {
     public readonly widgets: readonly Entity[];
     public readonly coalesces = COALESCES;
     private readonly vector: Entity;
+    private readonly stepStart = new StepStart<EulerDegrees>();
     private shown: ShownVector;
 
     public constructor(private readonly context: DrawerContext, values: readonly EditorFieldValue[]) {
@@ -42,14 +45,18 @@ class RotationDrawer implements InspectorDrawer {
     }
 
     public edited(target: Entity, event: DrawerEvent, values: readonly EditorFieldValue[]): DrawerEdit | undefined {
-        const vector = target === this.vector && event === "change" ? widgetOf(this.context.world, this.vector, UiVectorField) : undefined;
-        const axes = vector === undefined ? [] : editedVectorAxes(vector, this.shown);
-        if (vector === undefined || axes.length === 0) return NO_EDIT;
-        let degrees = this.degreesOf(values);
-        for (const axis of axes) degrees = degreesWithAxis(degrees, axis, () => vectorAxisValue(vector, axis));
+        const vector = target === this.vector ? widgetOf(this.context.world, this.vector, UiVectorField) : undefined;
+        if (vector === undefined) return NO_EDIT;
+        const step = stepOf(event);
+        if (step !== undefined) return this.degreesEdit(degreesWithAxis(this.stepStart.valuesAt(step, () => this.degreesOf(values)), step.index, current => steppedFinite(current, step.steps, vector)));
+        const axes = event === "change" ? editedVectorAxes(vector, this.shown) : NO_AXES;
+        if (axes.length === 0) return NO_EDIT;
+        return this.degreesEdit(axes.reduce((degrees, axis) => degreesWithAxis(degrees, axis, () => vectorAxisValue(vector, axis)), this.degreesOf(values)));
+    }
+
+    private degreesEdit(degrees: readonly EulerDegrees[]): DrawerEdit {
         if (!areFiniteDegrees(degrees)) return invalidEdit(NOT_FINITE_ROTATION_REASON);
-        const typed = degrees;
-        return valuesEdit(typed.map(quaternionOfEulerDegrees), stored => rememberRotationDegrees(this.context.rotations, this.context.inspected, stored, typed));
+        return valuesEdit(degrees.map(quaternionOfEulerDegrees), stored => rememberRotationDegrees(this.context.rotations, this.context.inspected, stored, degrees));
     }
 
     private degreesOf(values: readonly EditorFieldValue[]): EulerDegrees[] {

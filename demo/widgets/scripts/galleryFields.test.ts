@@ -118,19 +118,28 @@ describe("GalleryFieldsSystem", () => {
         expect(text(picked)).toBe(NO_PICK);
     });
 
-    test("an edit writes the field's value to every sample", () => {
+    test("an arrow step changes every sample's own value by the step, and they stay mixed", () => {
         focus(speed);
         frame(...tap(Key.Up));
+        frame(...tap(Key.Up));
+        expect([sample(0).speed, sample(1).speed, world.entityManager.getComponent<UiNumberField>(speed, UiNumberField)!.mixed]).toEqual([3, 6, true]);
+    });
+
+    test("a typed value is written to every sample", () => {
+        focus(speed);
+        frame({type: "text", text: "2.5"}, ...tap(Key.Enter));
         expect([sample(0).speed, sample(1).speed, world.entityManager.getComponent<UiNumberField>(speed, UiNumberField)!.mixed]).toEqual([2.5, 2.5, false]);
         expect(text(status)).toBe(`${gallerySampleText(sample(0))}\n${gallerySampleText(sample(1))}`);
         expect(text(status).startsWith("A: enabled, speed 2.5")).toBe(true);
     });
 
-    test("an edit on one vector axis writes only that axis and keeps each sample's other axes", () => {
+    test("an edit on one vector axis changes only that axis and keeps each sample's other axes", () => {
         const z = world.entityManager.getComponent<UiVectorFieldState>(position, UiVectorFieldState)!.values[Z_AXIS];
         focus(z);
         frame(...tap(Key.Up));
-        expect([[sample(0).x, sample(0).z], [sample(1).x, sample(1).z]]).toEqual([[4, 0.1], [7, 0.1]]);
+        expect([[sample(0).x, sample(0).z], [sample(1).x, sample(1).z]]).toEqual([[4, 0.1], [7, 3.1]]);
+        frame({type: "text", text: "2"}, ...tap(Key.Enter));
+        expect([[sample(0).x, sample(0).z], [sample(1).x, sample(1).z]]).toEqual([[4, 2], [7, 2]]);
         expect(world.entityManager.getComponent<UiVectorField>(position, UiVectorField)!.mixedAxes).toBe(vectorAxisBit(X_AXIS));
     });
 

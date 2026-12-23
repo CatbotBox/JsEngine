@@ -1,5 +1,6 @@
 import {
     AUDIO_OPCODES,
+    AUDIO_REPLY_OPCODES,
     LOAD_CLIP_FIELDS,
     LOOPING,
     PLAY_FIELDS,
@@ -7,10 +8,13 @@ import {
     SET_VOICE_GAIN_FIELDS,
     SET_VOICE_RATE_FIELDS,
     STOP_FIELDS,
+    UNLOAD_CLIP_FIELDS,
     UPDATE_FIELDS,
 } from "../../engine/audio/audioCommands";
 import {MASTER_BUS_INDEX} from "../../engine/audio/audioDefaults";
+import {errorText} from "../../engine/debugging/errorText";
 import type {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
+import type {HostCommandReplier} from "./hostCommandRouter";
 import {fieldCountOf, isBus, isGain, isId, isLoopFlag, isPan, isRate, UNKNOWN_FIELD_COUNT} from "./audioCommandValidation";
 import type {WebAudioBuffer, WebAudioBufferSourceNode, WebAudioContext, WebAudioGainNode, WebAudioPannerNode} from "../../engine/audio/webAudioContext";
 
@@ -32,6 +36,9 @@ const NOT_WAITING = -1;
 const RUNNING_CONTEXT = "running";
 
 function tellNobody(): void {
+}
+
+function repliesToNobody(): void {
 }
 
 class ClipState {
@@ -65,7 +72,7 @@ export class WebAudioPlayer {
     private readonly warnSuspendFailed = (error: unknown): void => this.warnOnce(`Audio could not suspend: ${String(error)}`);
     private readonly warnCloseFailed = (error: unknown): void => this.warnOnce(`Audio could not close: ${String(error)}`);
 
-    public constructor(private readonly context: WebAudioContext) {
+    public constructor(private readonly context: WebAudioContext, private readonly reply: HostCommandReplier = repliesToNobody) {
         this.master = context.createGain();
         this.master.connect(context.destination);
     }
@@ -104,6 +111,8 @@ export class WebAudioPlayer {
         switch (opcode) {
             case AUDIO_OPCODES.loadClip:
                 return this.loadClip(reader);
+            case AUDIO_OPCODES.unloadClip:
+                return this.unloadClip(reader);
             case AUDIO_OPCODES.play:
                 return this.playVoice(reader);
             case AUDIO_OPCODES.update:
@@ -148,7 +157,7 @@ export class WebAudioPlayer {
 
     private startHeld(voice: VoiceState): void {
         const buffer = this.clips.get(voice.clip)?.buffer;
-        if (!voice.loop) this.voices.delete(voice.id);
+        if (!voice.loop) this.forgetVoice(voice.id);
         else if (buffer !== undefined) this.start(voice, buffer);
     }
 
@@ -161,18 +170,33 @@ export class WebAudioPlayer {
         if (clip.loading) return;
         clip.loading = true;
         this.context.decodeAudioData(bytes).then(
-            buffer => this.clipDecoded(clip, buffer),
+            buffer => this.clipDecoded(id, clip, buffer),
             (error: unknown) => this.clipFailed(id, clip, error),
         );
     }
 
-    private clipDecoded(clip: ClipState, buffer: WebAudioBuffer): void {
-        clip.buffer = buffer;
+    private unloadClip(reader: HostCommandReader): void {
+        const id = reader.field(UNLOAD_CLIP_FIELDS.clip);
+        if (!isId(id)) return this.ignore(INVALID_CLIP);
+        const clip = this.clips.get(id);
+        if (clip === undefined) return;
+        this.clips.delete(id);
+        clip.waitingVoices.length = 0;
+        for (const voice of this.voices.values()) {
+            if (voice.clip !== id) continue;
+            this.release(voice);
+            this.forgetVoice(voice.id);
+        }
+    }
+
+    private clipDecoded(id: number, clip: ClipState, buffer: WebAudioBuffer): void {
         const waiting = clip.waitingVoices;
-        if (this.closed) {
+        if (this.closed || this.clips.get(id) !== clip) {
             waiting.length = 0;
             return;
         }
+        clip.buffer = buffer;
+        this.reply({opcode: AUDIO_REPLY_OPCODES.clipDecoded, fields: [id, buffer.duration]});
         for (let i = 0; i < waiting.length; i++) {
             const voice = this.voices.get(waiting[i]);
             if (voice !== undefined && voice.source === undefined) this.start(voice, buffer);
@@ -185,9 +209,10 @@ export class WebAudioPlayer {
         const waiting = clip.waitingVoices;
         for (let i = 0; i < waiting.length; i++) {
             const voice = this.voices.get(waiting[i]);
-            if (voice !== undefined && voice.source === undefined) this.voices.delete(voice.id);
+            if (voice !== undefined && voice.source === undefined) this.forgetVoice(voice.id);
         }
         waiting.length = 0;
+        this.reply({opcode: AUDIO_REPLY_OPCODES.clipFailed, fields: [id], textOrNone: errorText(error)});
         this.warnOnce(`Audio could not decode clip ${id}; its voices stay silent: ${String(error)}`);
     }
 
@@ -200,7 +225,7 @@ export class WebAudioPlayer {
         const problem = this.voiceStateProblem(bus, gain, pan, rate, loop);
         if (problem !== undefined) return this.ignore(problem);
         const clip = this.clipState(clipId);
-        if (clip.failed || (this.locked && loop !== LOOPING)) return;
+        if (clip.failed || (this.locked && loop !== LOOPING)) return this.voiceEnded(id);
         const previous = this.voices.get(id);
         if (previous !== undefined) this.release(previous);
         const voice = new VoiceState(id, clipId, bus, gain, pan, rate, loop === LOOPING);
@@ -346,8 +371,17 @@ export class WebAudioPlayer {
 
     private ended(voice: VoiceState): void {
         if (this.voices.get(voice.id) !== voice) return;
-        this.voices.delete(voice.id);
+        this.forgetVoice(voice.id);
         this.disconnect(voice);
+    }
+
+    private forgetVoice(id: number): void {
+        this.voices.delete(id);
+        this.voiceEnded(id);
+    }
+
+    private voiceEnded(id: number): void {
+        this.reply({opcode: AUDIO_REPLY_OPCODES.voiceEnded, fields: [id]});
     }
 
     private release(voice: VoiceState): void {

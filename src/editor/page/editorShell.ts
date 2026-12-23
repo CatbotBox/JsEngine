@@ -14,12 +14,12 @@ import {titleWithUnread} from "../model/collabChat";
 import {createBrowserPreviewContext} from "./browserPreviewAudio";
 import {DialogPrompts} from "./dialogs";
 import {createElement, isFocusWithin, isHtmlElement, isTextEntryElement, isValueInputElement, readStorage, visualScaleOf, writeStorage} from "./dom";
-import {closePanel, dockLayoutText, openDockPanels} from "../../engine/ui/dock/dockLayout";
+import {dockLayoutText, openDockPanels} from "../../engine/ui/dock/dockLayout";
 import type {DockLayout} from "../../engine/ui/dock/dockLayout";
 import {DockView} from "./dockView";
 import type {DockPanel} from "./dockView";
 import type {DockSize} from "../../engine/ui/dock/dockGeometry";
-import {EDITOR_DOCK_RULES, parseEditorDockLayout} from "../model/editorDockLayout";
+import {parseEditorDockLayout, withoutClientViews} from "../model/editorDockLayout";
 import {newSceneViewHomes, nextSceneView} from "../model/sceneViewDocking";
 import {TypeDiagnosticsReporter} from "../model/typeDiagnostics";
 import {registerEditorCommands} from "./editorCommands";
@@ -240,10 +240,6 @@ function buildClientViewParts(document: Document, view: ClientViewId): ClientVie
     const clientPanel = panel(document, "section", "editor-view game-view client-view", `${dockPanelTitleOf(view)} view`);
     clientPanel.append(stage);
     return {panel: clientPanel, viewport};
-}
-
-function withoutClientViews(layout: DockLayout<DockPanelId>): DockLayout<DockPanelId> {
-    return openDockPanels(layout).filter(isClientViewId).reduce((current, view) => closePanel(current, view, EDITOR_DOCK_RULES), layout);
 }
 
 function buildLayout(body: HTMLElement): ShellLayout {

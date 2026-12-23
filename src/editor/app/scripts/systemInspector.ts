@@ -105,7 +105,7 @@ export class EditorAppSystemInspectorSystem extends EditorAppSystem {
         const name = `row${index}`;
         const shown = this.labeledRow(build, inspector, name, row.label);
         if (row.kind === "state") tree.add(shown, `${name}Value`, [textOf(row.text, row.running ? look.runningColor : appLook.text)]);
-        else if (row.kind === "timing") tree.add(shown, `${name}Value`, [textOf(row.text, appLook.text)]);
+        else if (row.kind === "text") tree.add(shown, `${name}Value`, [textOf(row.text, appLook.text)]);
         else this.links(build, shown, `${name}Links`, row.names, this.valueWidth(build));
         return shown;
     }

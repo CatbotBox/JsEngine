@@ -12,6 +12,19 @@ export const RELOAD_FAILED_SUMMARY = "Hot reload failed";
 
 const REBUILT_GAME = "The rebuilt game";
 
+export interface ReloadTexts {
+    readonly starting: string;
+    readonly done: string;
+    readonly failed: string;
+}
+
+export const HOT_RELOAD_TEXTS: ReloadTexts = {starting: RELOADING_SUMMARY, done: RELOADED_SUMMARY, failed: `${RELOAD_FAILED_SUMMARY}, the previous game code keeps running`};
+export const GRAPHICS_RESTART_TEXTS: ReloadTexts = {
+    starting: "Starting the game's views again...",
+    done: "The game's views are back",
+    failed: "The game's views could not start again and show no new pictures; changes can still be saved",
+};
+
 export interface ReloadNotice {
     readonly level: EditorNoticeLevel;
     readonly text: string;

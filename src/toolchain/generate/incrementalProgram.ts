@@ -74,8 +74,12 @@ export class SourceFileCache {
     }
 
     public beginRound(): void {
-        this.round++;
+        this.rereadChangedFiles();
         this.parsedInRound = 0;
+    }
+
+    public rereadChangedFiles(): void {
+        this.round++;
     }
 
     public useOptions(options: ts.CompilerOptions): void {
@@ -221,6 +225,11 @@ export class IncrementalProjectProgram implements ProjectProgramHost {
         const result = this.extract(sources, file, extraction);
         cachedByFile.set(file, {dependencies, result});
         return result;
+    }
+
+    public rereadChangedFiles(): void {
+        this.sourceFiles.rereadChangedFiles();
+        this.probes.revalidate();
     }
 
     private extract<T>(sources: ProjectSources, file: string, extraction: CacheableFileExtraction<T>): T {

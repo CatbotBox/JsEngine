@@ -21,6 +21,10 @@ export class InspectorTestFiles {
         return text === undefined ? Promise.reject(new Error(`the fixture project has no file ${path}`)) : Promise.resolve(text);
     }
 
+    public async read(path: string): Promise<Uint8Array> {
+        return new TextEncoder().encode(await this.readText(path));
+    }
+
     public onChange(): () => void {
         return NO_SUBSCRIPTION;
     }

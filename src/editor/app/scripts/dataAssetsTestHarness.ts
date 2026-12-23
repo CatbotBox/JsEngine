@@ -2,21 +2,27 @@ import {EntityQuery} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {Platform} from "@jsengine/engine/platform";
 import {parseSceneDocument, PrefabAsset} from "@jsengine/engine/scene";
-import type {SchemaEntry} from "@jsengine/engine/scene";
+import type {SceneJsonObject, SchemaEntry} from "@jsengine/engine/scene";
 import {Parent} from "@jsengine/engine/translation";
-import {UiList, UiListRow, UiText} from "@jsengine/engine/ui";
+import {UI_MODAL_SYSTEMS, UiList, UiListRow, UiText} from "@jsengine/engine/ui";
 import {dataAssetText} from "../../model/dataAssetDrafts";
+import type {DataAssetDraft} from "../../model/dataAssetDrafts";
+import type {EditorSessionExtras} from "../../model/editorSession";
 import {FakeSettingsWorld} from "../../model/fakeSettingsWorld";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
 import dataAssetRowPrefab from "../prefabs/dataAssetRow.prefab.json";
 import {openFakeWorkspace} from "./appTestWorkspace";
 import {EditorAppPanel} from "./components";
+import {EditorAppChoicePromptSystem} from "./choicePrompt";
 import {EditorAppDataAssetRowFillSystem} from "./dataAssetRowFill";
 import {EditorAppDataAssetRowPart, EditorAppDataAssetsAction, EditorAppDataAssetsDetails, EditorAppDataAssetsList, EditorAppDataAssetsNote} from "./dataAssetsComponents";
 import {EditorAppDataAssetsSystem} from "./dataAssetsPanel";
 import {EditorAppDataAssetsPanel} from "./dataAssetsPanelState";
 import type {EditorAppProject} from "./editorAppProject";
 import {FieldFormTestWorld, markerSchemas} from "./fieldFormTestHarness";
+import {EditorAppSchemaKeyPromptSystem} from "./schemaKeyPrompt";
+import {EditorAppSchemaSectionSystem} from "./schemaSectionSystem";
+import {EditorAppTextPromptSystem} from "./textPrompt";
 
 export const TUNING = "Tuning";
 export const TUNING_PATH = "assets/tuning.asset.json";
@@ -35,6 +41,8 @@ const DATA_ASSETS_SCHEMAS: readonly SchemaEntry[] = [
     {kind: "component", ctor: EditorAppDataAssetRowPart, name: EditorAppDataAssetRowPart.name, fields: [{key: "part", kind: "string", nullable: false}]},
 ];
 
+export type TestAssetHeader = Pick<DataAssetDraft, "type" | "types" | "schema">;
+
 interface ShownRow {
     readonly index: number;
     readonly name: string;
@@ -46,7 +54,7 @@ export class DataAssetsPanelWorld extends FieldFormTestWorld {
         super(platform, {
             panelName: PANEL_NAME,
             schemas: DATA_ASSETS_SCHEMAS,
-            systems: [EditorAppDataAssetsSystem, EditorAppDataAssetRowFillSystem],
+            systems: [...UI_MODAL_SYSTEMS, EditorAppDataAssetsSystem, EditorAppDataAssetRowFillSystem, EditorAppSchemaSectionSystem, EditorAppSchemaKeyPromptSystem, EditorAppTextPromptSystem, EditorAppChoicePromptSystem],
             screenWidth: SCREEN_WIDTH,
             screenHeight: SCREEN_HEIGHT,
         }, sharedProjectOrNone);
@@ -91,9 +99,9 @@ export class DataAssetsTestWorld extends DataAssetsPanelWorld {
         this.editorWorld.defaults.set(TUNING, {[SPEED]: 1});
     }
 
-    public async open(): Promise<void> {
-        await this.files.write(TUNING_PATH, dataAssetText({type: TUNING}, {[SPEED]: 2}));
-        openFakeWorkspace(this.project, this.editorWorld.client, this.files);
+    public async open(header: TestAssetHeader = {type: TUNING}, fields: SceneJsonObject = {[SPEED]: 2}, extras: EditorSessionExtras = {}): Promise<void> {
+        await this.files.write(TUNING_PATH, dataAssetText(header, fields));
+        openFakeWorkspace(this.project, this.editorWorld.client, this.files, extras);
         await this.settle();
         await this.settle();
     }

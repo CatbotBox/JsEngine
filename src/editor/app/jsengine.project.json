@@ -3,9 +3,11 @@
   "startScene": "scenes/editor.scene.json",
   "schemas": {
     "exclude": [
+      "EditorAppAudioClips",
       "EditorAppConsolePanel",
       "EditorAppDataAssetsPanel",
       "EditorAppEntitySystemsPanel",
+      "EditorAppFieldDrawers",
       "EditorAppFieldForms",
       "EditorAppHierarchyPanel",
       "EditorAppHistoryPanel",

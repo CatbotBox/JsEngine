@@ -1,5 +1,6 @@
-import {existsSync, writeFileSync} from "fs";
+import {existsSync} from "fs";
 import {join} from "path";
+import {saveFile} from "../editor/desktop/savedFiles";
 import {CliError} from "./cliArguments";
 import {displayPath} from "./project";
 import {projectSlug} from "./projectLayout";
@@ -61,9 +62,9 @@ export function projectTsconfig(): JsonObject {
 }
 
 export async function linkProject(folder: string): Promise<void> {
-    writeFileSync(join(folder, PACKAGE_MANIFEST_FILE), jsonText(linkedPackageManifest(folder)));
+    await saveFile(join(folder, PACKAGE_MANIFEST_FILE), jsonText(linkedPackageManifest(folder)));
     const tsconfig = join(folder, TSCONFIG_FILE);
-    if (!existsSync(tsconfig)) writeFileSync(tsconfig, jsonText(projectTsconfig()));
+    if (!existsSync(tsconfig)) await saveFile(tsconfig, jsonText(projectTsconfig()));
     const install = Bun.spawn([process.execPath, INSTALL_COMMAND], {cwd: folder, stdout: "inherit", stderr: "inherit"});
     const exitCode = await install.exited;
     if (exitCode !== SUCCESS_EXIT_CODE) throw new CliError(`bun ${INSTALL_COMMAND} in ${displayPath(folder)} exited with ${exitCode}`);

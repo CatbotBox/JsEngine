@@ -87,6 +87,52 @@ it headless in a background process (one per project, starting in edit mode), th
 [Type[.key]]` (non-default fields unless `--all`), `set <entity> <Type.key> <value>`, `step [N]`, `play`, `pause`,
 `edit` (stop play and restore the scene), `status` and `stop`. Changes stay in the world; the files are untouched.
 
+### Editor extensions
+
+`"editorExtensions": "editor/extensions.ts"` in `jsengine.project.json` names a module of the project that runs inside the
+editor. It is built with the project and stays out of the game. The module exports `registerEditorExtensions(editor)`.
+
+`editor.registerFieldDrawer(typeName, factory)` gives the Inspector your own controls for every field of a type, also
+inside lists. The type is one your code names, such as `type Fraction = number` or an interface. This one shows a
+`Fraction` as a percentage:
+
+```ts
+import type {EditorExtensions} from "@jsengine/editor/extensions";
+import {steppedNumber, UiNumberField} from "@jsengine/engine/ui";
+
+export function registerEditorExtensions(editor: EditorExtensions): void {
+    editor.registerFieldDrawer("Fraction", ({world, spawn}) => {
+        const control = spawn("percent", [Object.assign(new UiNumberField(), {max: 100})]);
+        const percent = () => world.entityManager.getComponent<UiNumberField>(control, UiNumberField)!;
+        let start: readonly number[] = [];
+        return {
+            controls: [control],
+            dragIsOneUndoStep: true,
+            show: values => {
+                percent().value = Number(values[0]) * 100;
+                percent().mixed = values.some(value => value !== values[0]);
+            },
+            edited: (_control, event, values) => {
+                if (event === "change") return {values: values.map(() => percent().value / 100)};
+                if (typeof event === "string") return undefined;
+                if (event.begins) start = values.map(Number);
+                return {values: start.map(value => steppedNumber(value * 100, event.steps, percent()) / 100)};
+            },
+        };
+    });
+}
+```
+
+- The factory spawns every control and returns them in `controls`.
+- `show` and `edited` get one value per selected entity. `edited` returns the new values as one undo step,
+  `{problem: "…"}` to refuse the edit with a message, or `undefined` to change nothing.
+- The event is `"change"`, `"submit"` or `"click"`. While the selected values differ, a drag or an arrow key on a number
+  field sends an object instead: `steps` counts from where the gesture began, `begins` marks its first event and `index`
+  is the axis of a vector field.
+
+An extension can import `@jsengine/engine/core`, `/input`, `/rendering`, `/ui`, `/ui/audio`, `/ui/curve` and
+`/ui/textArea`, which it shares with the editor. The build warns about any other engine module.
+
 ## Deploying
 
 `bun run web:deploy` builds the samples (2D, 3D and Swarm) with Tanks and Marble into `dist/web-prod` and uploads them
