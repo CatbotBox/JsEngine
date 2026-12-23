@@ -39,7 +39,7 @@ function particleLayerType(): StructFieldType {
             .nullableStruct("forces", structFields<ParticleForces>().vec3("gravityUnitsPerSecondSquared").number("dragPerSecond", NON_NEGATIVE)
                 .nullableNumber("landsBelowUnits", NON_NEGATIVE).build(), FORCES_OPTIONS)
             .nullableStruct("turn", structFields<ParticleTurn>().struct("angleRad", rangeFields(), RANGE_OPTIONS)
-                .struct("spinRadiansPerSecond", rangeFields(), RANGE_OPTIONS).build(), TURN_OPTIONS)
+                .struct("spinRadiansPerSecond", rangeFields(), RANGE_OPTIONS).boolean("alongFlight").build(), TURN_OPTIONS)
             .struct("scale", rangeFields(), RANGE_OPTIONS).asset("scaleOverLife", EASE_CURVE_ASSET_TYPE_NAME)
             .number("opacity", FRACTION).asset("opacityOverLife", EASE_CURVE_ASSET_TYPE_NAME)
             .list("colors", {kind: "rgb"})

@@ -1,6 +1,6 @@
 import {SpriteImage} from "../rendering/2d/spriteImage";
 import {describe, expect, test} from "../testing/harness";
-import {turnedPicture} from "./turnedPicture";
+import {drawTurnsOf, turnedPicture} from "./turnedPicture";
 
 const QUARTER_TURN_RAD = Math.PI / 2;
 const LINE = SpriteImage.fromPattern(["ab"], {a: 0x110000, b: 0x000022});
@@ -16,5 +16,15 @@ describe("turnedPicture", () => {
         expect([blue - red, pixels.filter(([r, b]) => r + b > 0).length]).toEqual([down.sizeX, 2]);
         expect(turnedPicture(LINE, QUARTER_TURN_RAD - 4 * Math.PI)).toBe(down);
         expect(turnedPicture(LINE, 0)).toBe(LINE);
+    });
+
+    test("a picture whose turns are drawn shows the drawings instead of copies, each drawn once", () => {
+        const plain = SpriteImage.solid(1, 1, 0xFFFFFF), drawnRad: number[] = [];
+        drawTurnsOf(plain, angleRad => {
+            drawnRad.push(angleRad);
+            return LINE;
+        });
+        expect([turnedPicture(plain, QUARTER_TURN_RAD), turnedPicture(plain, QUARTER_TURN_RAD), turnedPicture(plain, 0)]).toEqual([LINE, LINE, plain]);
+        expect(drawnRad).toEqual([QUARTER_TURN_RAD]);
     });
 });

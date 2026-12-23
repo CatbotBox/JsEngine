@@ -43,6 +43,7 @@ export class ParticleForces {
 export class ParticleTurn {
     public angleRad = new ParticleRange();
     public spinRadiansPerSecond = new ParticleRange();
+    public alongFlight = false;
 }
 
 export class ParticleEndColor {

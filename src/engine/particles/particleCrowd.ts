@@ -8,8 +8,8 @@ import {ParticleAim} from "./particleAim";
 import type {ParticleForces, ParticleLayer, ParticleRange, ParticleStart} from "./particleEffect";
 
 const X = 0, Y = 1, Z = 2, LAST_X = 3, LAST_Y = 4, LAST_Z = 5, SPEED_X = 6, SPEED_Y = 7, SPEED_Z = 8;
-const AGE = 9, LIFETIME = 10, SCALE = 11, ANGLE = 12, SPIN = 13, COLOR = 14, FLOOR = 15;
-const PARTICLE_FLOATS = 16;
+const AGE = 9, LIFETIME = 10, SCALE = 11, ANGLE = 12, SPIN = 13, COLOR = 14, FLOOR = 15, CLIP = 16;
+const PARTICLE_FLOATS = 17;
 const INITIAL_PARTICLES = 32;
 const GROWTH_FACTOR = 2;
 const JUST_BORN = 0;
@@ -17,6 +17,8 @@ const NEVER_LANDS = Number.POSITIVE_INFINITY;
 const LANDED = Number.NEGATIVE_INFINITY;
 const STILL = 0;
 const FLAT = 0;
+const UNTURNED = 0;
+const ONLY_CLIP = 0;
 const NO_BLEND = 0;
 const ALONG_Z = 0.9;
 const ANY_LENGTH = 1;
@@ -27,9 +29,13 @@ export interface ParticleSpot {
     readonly z: number;
 }
 
+export interface ParticleReport extends ParticleSpot {
+    readonly scale: number;
+}
+
 export interface ParticleReports {
-    readonly landings: ParticleSpot[];
-    readonly ends: ParticleSpot[];
+    readonly landings: ParticleReport[];
+    readonly ends: ParticleReport[];
 }
 
 export interface ParticleBirth extends ParticleSpot {
@@ -48,6 +54,7 @@ export class DrawnParticle {
     public angle = 0;
     public color = WHITE_RGB;
     public opacity = 0;
+    public clip = ONLY_CLIP;
 }
 
 function pick(random: RandomSource, min: number, max: number): number {
@@ -82,7 +89,7 @@ export class ParticleCrowd {
         for (let at = 0; at < settled; at += PARTICLE_FLOATS) {
             const age = values[at + AGE] + seconds;
             if (age >= values[at + LIFETIME]) {
-                if (layer.reports) reports.ends.push({x: values[at + X], y: values[at + Y], z: values[at + Z]});
+                if (layer.reports) reports.ends.push(this.reportOf(at));
                 continue;
             }
             if (to !== at) for (let part = 0; part < PARTICLE_FLOATS; part++) values[to + part] = values[at + part];
@@ -99,9 +106,7 @@ export class ParticleCrowd {
                 values[to + SPEED_Y] = speedY * kept;
                 values[to + SPEED_Z] = speedZ * kept;
                 values[to + ANGLE] += values[to + SPIN] * seconds;
-                if (forces !== undefined && values[to + FLOOR] !== NEVER_LANDS && this.landsAt(to, forces) && layer.reports) {
-                    reports.landings.push({x: values[to + X], y: values[to + Y], z: values[to + Z]});
-                }
+                if (forces !== undefined && values[to + FLOOR] !== NEVER_LANDS && this.landsAt(to, forces) && layer.reports) reports.landings.push(this.reportOf(to));
             }
             to += PARTICLE_FLOATS;
         }
@@ -121,7 +126,13 @@ export class ParticleCrowd {
         out.angle = values[at + ANGLE] - values[at + SPIN] * secondsBack;
         out.color = endColor === undefined ? values[at + COLOR] : lerpPackedRgb(values[at + COLOR], endColor.color, life * endColor.fraction);
         out.opacity = layer.opacity * (layer.opacityOverLife?.evaluate(life) ?? 1);
+        out.clip = values[at + CLIP];
         return out.scale > 0 && out.opacity > 0;
+    }
+
+    private reportOf(at: number): ParticleReport {
+        const values = this._values;
+        return {x: values[at + X], y: values[at + Y], z: values[at + Z], scale: values[at + SCALE]};
     }
 
     private makeRoom(count: number, mostAlive: number): void {
@@ -139,7 +150,7 @@ export class ParticleCrowd {
     }
 
     private giveOne(layer: ParticleLayer, birth: ParticleBirth, random: RandomSource, share: number): void {
-        const values = this._values, at = this._count++ * PARTICLE_FLOATS, {offsetUnits: offset, start, forces, turn, colors} = layer;
+        const values = this._values, at = this._count++ * PARTICLE_FLOATS, {offsetUnits: offset, start, forces, turn, colors} = layer, way = this._way, clips = layer.frames?.clips.length ?? ONLY_CLIP;
         values[at + X] = birth.x + Vec.x(offset);
         values[at + Y] = birth.y + Vec.y(offset);
         values[at + Z] = birth.z + Vec.z(offset);
@@ -151,10 +162,11 @@ export class ParticleCrowd {
         values[at + AGE] = JUST_BORN;
         values[at + LIFETIME] = pickIn(random, layer.lifetimeMs) / MS_PER_SECOND;
         values[at + SCALE] = pickIn(random, layer.scale);
-        values[at + ANGLE] = turn === undefined ? 0 : pickIn(random, turn.angleRad);
+        values[at + ANGLE] = turn === undefined ? UNTURNED : pickIn(random, turn.angleRad) + (turn.alongFlight && start !== undefined ? Math.atan2(way.y, way.x) : UNTURNED);
         values[at + SPIN] = turn === undefined ? STILL : pickIn(random, turn.spinRadiansPerSecond);
         values[at + COLOR] = colors.length > 0 ? colors[Math.floor(random.next() * colors.length)] : birth.color ?? WHITE_RGB;
         values[at + FLOOR] = forces?.landsBelowUnits === undefined ? NEVER_LANDS : this.fallenUnits(at, forces.gravityUnitsPerSecondSquared) + forces.landsBelowUnits;
+        values[at + CLIP] = clips > 1 ? Math.floor(random.next() * clips) : ONLY_CLIP;
     }
 
     private sendOff(at: number, start: ParticleStart, direction: ReadonlyVec3, random: RandomSource, share: number): void {

@@ -1,6 +1,8 @@
 import {createSystems, World} from "../core";
 import type {Entity} from "../core";
 import {EaseCurve} from "../animation/easeCurve";
+import {LoopMode} from "../animation/loopMode";
+import {SpriteAnimation, SpriteAnimationClip} from "../animation/spriteAnimation";
 import {MAT4_FLOATS} from "../math/mat4Layout";
 import {Vec} from "../math/types/vec";
 import {SpriteCrowd} from "../rendering/2d/spriteCrowd";
@@ -22,6 +24,7 @@ import {particlesOf} from "./particles";
 import {PARTICLE_MESH_SYSTEMS} from "./particleMeshSystem";
 import {PARTICLE_SPRITE_SYSTEMS, ParticleSpriteSystem} from "./particleSpriteSystem";
 import {PARTICLE_SYSTEMS, ParticleSystem} from "./particleSystem";
+import {turnedPicture} from "./turnedPicture";
 
 const FRAME_MS = 100;
 const PICTURE = SpriteImage.solid(2, 2, 0xFFFFFF);
@@ -142,15 +145,15 @@ describe("particles", () => {
 
     test("a falling particle lands once, lies where it landed and reports its end", () => {
         const world = newWorld(), particles = particlesOf(world);
-        const effect = effectOf({forces: Object.assign(new ParticleForces(), {gravityUnitsPerSecondSquared: DOWN_2D, landsBelowUnits: 0.5}), lifetimeMs: new ParticleRange(550), reports: true});
+        const effect = effectOf({forces: Object.assign(new ParticleForces(), {gravityUnitsPerSecondSquared: DOWN_2D, landsBelowUnits: 0.5}), lifetimeMs: new ParticleRange(550), scale: new ParticleRange(2), reports: true});
         particles.burst(effect, 2, 1);
         const landed: string[] = [], ended: string[] = [];
         for (let tick = 0; tick < 8; tick++) {
             world.step(FRAME_MS);
-            for (const {x, y} of particles.takeLanded(effect)) landed.push(`${tick}: ${rounded(x)}, ${rounded(y)}`);
+            for (const {x, y, scale} of particles.takeLanded(effect)) landed.push(`${tick}: ${rounded(x)}, ${rounded(y)}, ${scale} times its size`);
             for (const {x, y} of particles.takeEnded(effect)) ended.push(`${tick}: ${rounded(x)}, ${rounded(y)}`);
         }
-        expect({landed, ended}).toEqual({landed: ["3: 2, 1.5"], ended: ["6: 2, 1.5"]});
+        expect({landed, ended}).toEqual({landed: ["3: 2, 1.5, 2 times its size"], ended: ["6: 2, 1.5"]});
     });
 
     test("the same seed gives the same particles", () => {
@@ -239,6 +242,18 @@ describe("particles", () => {
         expect(drawnIn(world)).toEqual([]);
         world.stop();
         expect(world.resources.tryGet(MeshCrowd)).toBeUndefined();
+    });
+
+    test("each particle plays one clip of an animation over its life, turned the way it flies", () => {
+        const world = newWorld(), pictures = [[1, 2], [3, 4]].map(widths => widths.map(width => SpriteImage.solid(width, 1, 0xFFFFFF)));
+        const frames = new SpriteAnimation(pictures.map((shown, clip) => new SpriteAnimationClip(`${clip}`, shown, [FRAME_MS, FRAME_MS], LoopMode.Once))), turn = Object.assign(new ParticleTurn(), {alongFlight: true});
+        particlesOf(world).burst(effectOf({...flyingRight(10), frames, turn, burst: 40, lifetimeMs: new ParticleRange(2 * FRAME_MS)}), 0, 0, 0, {direction: UP});
+        for (const frame of [0, 1]) {
+            const painted = new Set<SpriteImage | undefined>();
+            world.step(FRAME_MS);
+            paintIn(world, ({image}) => painted.add(image));
+            expect(painted).toEqual(new Set(pictures.map(clip => turnedPicture(clip[frame], QUARTER_TURN_RAD))));
+        }
     });
 
     test("a color given with the burst fills only the layers that name none", () => {

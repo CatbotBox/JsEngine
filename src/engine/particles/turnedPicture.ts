@@ -6,7 +6,10 @@ const RGBA_BYTES = 4;
 const NOT_TURNED = 0;
 const PIXEL_CENTER = 0.5;
 
+export type TurnDrawer = (angleRad: number) => SpriteImage;
+
 const turnedPictures = new WeakMap<SpriteImage, (SpriteImage | undefined)[]>();
+const turnDrawers = new WeakMap<SpriteImage, TurnDrawer>();
 
 function turnedCopy(image: SpriteImage, angleRad: number): SpriteImage {
     const {sizeX, sizeY, rgba} = image, side = Math.ceil(Math.hypot(sizeX, sizeY)), turned = new Uint8Array(side * side * RGBA_BYTES);
@@ -23,10 +26,15 @@ function turnedCopy(image: SpriteImage, angleRad: number): SpriteImage {
     return SpriteImage.fromPixels(side, side, turned, image.pixelsPerUnit);
 }
 
+export function drawTurnsOf(image: SpriteImage, draw: TurnDrawer): void {
+    turnDrawers.set(image, draw);
+}
+
 export function turnedPicture(image: SpriteImage, angleRad: number): SpriteImage {
     const turn = ((Math.round(angleRad / FULL_TURN_RAD * TURNS) % TURNS) + TURNS) % TURNS;
     if (turn === NOT_TURNED) return image;
     let turned = turnedPictures.get(image);
     if (turned === undefined) turnedPictures.set(image, turned = []);
-    return turned[turn] ??= turnedCopy(image, turn / TURNS * FULL_TURN_RAD);
+    const turnRad = turn / TURNS * FULL_TURN_RAD;
+    return turned[turn] ??= turnDrawers.get(image)?.(turnRad) ?? turnedCopy(image, turnRad);
 }

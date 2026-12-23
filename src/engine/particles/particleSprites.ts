@@ -31,10 +31,10 @@ export class ParticleSprites {
         this._used = 0;
         this.particles.visitCrowds((crowd, layer, origin, stepsBack, stepSeconds) => {
             if (layer.mesh !== undefined) return;
-            const drawn = this._drawn, frames = layer.frames?.clips[0].frames;
+            const drawn = this._drawn, clips = layer.frames?.clips;
             for (let index = 0; index < crowd.count; index++) {
                 if (!crowd.drawnInto(drawn, layer, index, stepsBack, stepSeconds)) continue;
-                const image = frames === undefined ? layer.image : frames[Math.floor(drawn.life * frames.length)];
+                const frames = clips?.[drawn.clip % clips.length].frames, image = frames === undefined ? layer.image : frames[Math.floor(drawn.life * frames.length)];
                 if (image === undefined) return;
                 this.paintOne(turnedPicture(image, drawn.angle), origin, view, painter);
             }
