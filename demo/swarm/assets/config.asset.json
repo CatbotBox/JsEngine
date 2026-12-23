@@ -2567,7 +2567,7 @@
         "start": {
           "keys": "press ENTER",
           "pad": "press START",
-          "touch": "tap"
+          "touch": "tap PLAY"
         },
         "select": {
           "keys": "press ENTER",
@@ -2607,7 +2607,7 @@
         "restart": {
           "keys": "press R",
           "pad": "press START",
-          "touch": "tap"
+          "touch": "tap RETRY"
         },
         "quit": {
           "keys": "   ESC to quit",

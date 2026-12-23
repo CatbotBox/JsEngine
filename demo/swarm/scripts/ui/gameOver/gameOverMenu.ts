@@ -70,7 +70,6 @@ export class SwarmGameOverMenuSystem extends System {
     }
 
     private waitForFreshPress(input: Input): void {
-        input.claimTap();
         this._delayRemainingMs -= this.world.time.deltaTimeMs;
         if (this._delayRemainingMs > NO_DELAY_MS || this.confirmHeld(input)) return;
         this._accepting = true;

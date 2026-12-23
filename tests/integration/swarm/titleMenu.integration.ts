@@ -217,7 +217,7 @@ async function checkStatsPanel(size: {columns: number, rows: number}, networking
 
 async function checkPlay(): Promise<void> {
     log("--- Swarm title PLAY");
-    const {world, driver, screen} = await startTitle(TERMINAL_SIZE, WITHOUT_NETWORKING);
+    const {world, driver} = await startTitle(TERMINAL_SIZE, WITHOUT_NETWORKING);
     const config = world.resources.get(SwarmConfig), state = driver.state, options = world.resources.get(SwarmRunOptions);
     tapKey(driver, Key.Left);
     chooseTitleDifficulty(world, driver, HARD_DIFFICULTY);
@@ -241,8 +241,7 @@ async function checkPlay(): Promise<void> {
     pressPointerAt(world, driver, EMPTY_SPACE_UNITS, EMPTY_SPACE_UNITS, PointerKind.Touch);
     await pendingWorkSettled();
     driver.step(RESTART_FRAMES);
-    expect(state.phase === SwarmPhase.Playing && !settingsMenuOpen(world), "a tap on empty space starts a run as before, and does not press the focused SETTINGS");
-    expect(await quitToTitle(world, driver) && screen.text().includes(config.hud.hints.start.keys), "the title comes back");
+    expect(state.phase === SwarmPhase.Title && !settingsMenuOpen(world) && focusedAction(world) === SwarmTitleAction.Settings, "a tap on empty space starts no run and does not press the focused SETTINGS");
     world.stop();
 }
 
