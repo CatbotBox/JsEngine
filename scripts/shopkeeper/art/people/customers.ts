@@ -5,7 +5,7 @@ import type {ArmLook} from "./body";
 import {drawHead} from "./face";
 import {ArmPlace, Luggage} from "./pose";
 import type {Pose} from "./pose";
-import {DARK_LEATHER, DEEP, FAIR, GOLD, LEATHER, LINEN, ROSY, STEEL, TANNED, WARM_CHEEK} from "./wardrobe";
+import {DARK_LEATHER, DEEP, FAIR, GOLD, LEATHER, LINEN, ROSY, STEEL, TANNED, WARM_CHEEK, WICKER} from "./wardrobe";
 
 export interface PersonArt {
     readonly name: string;
@@ -53,7 +53,6 @@ const BARGAIN_HUNTER: PersonArt = {
 const TEAL_DRESS = shaded(0x5cc4b8, 0x3a9a9a, 0x24666e);
 const TEAL_HAIR = shaded(0xfce48c, 0xe0b850, 0xa87c34);
 const TEAL_KERCHIEF = shaded(0xf4f0e4, 0xd8ccbc, 0xa4948c);
-const WICKER = shaded(0xd8a860, 0xb07e40, 0x7a5028);
 
 const BASKET_ON_FLOOR: Point = [2, 37];
 

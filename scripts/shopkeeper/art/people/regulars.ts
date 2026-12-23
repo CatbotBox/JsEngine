@@ -1,12 +1,12 @@
 import type {Point} from "../canvas";
 import {flat, shaded} from "../ink";
 import {STEEL} from "../materials";
-import {CENTRE_X, childSized, drawArms, drawFacing, drawGroundShadow, drawLegs, drawTorso, headPlace} from "./body";
+import {CENTRE_X, childSized, drawArms, drawFacing, drawGroundShadow, drawLegs, drawTorso, farHandSpot, headPlace, nearHandSpot} from "./body";
 import type {ArmLook} from "./body";
 import type {PersonArt} from "./customers";
 import {drawHead} from "./face";
 import {ArmPlace, Holding, Luggage} from "./pose";
-import {DARK_LEATHER, FAIR, GOLD, LEATHER, LINEN, ROSY, TANNED, WARM_CHEEK} from "./wardrobe";
+import {CRIMSON, DARK_LEATHER, FAIR, GOLD, GREY_HAIR, LEATHER, LENS, LINEN, PARCHMENT, ROSY, SNOW_BEARD, TANNED, WARM_CHEEK} from "./wardrobe";
 
 const FLOUR = shaded(0xffffff, 0xf0ece4, 0xbcb4b4);
 const BRICK_DRESS = shaded(0xe88868, 0xc4604a, 0x883a36);
@@ -45,11 +45,8 @@ const MARTA: PersonArt = {
 
 const MOSS_WAISTCOAT = shaded(0x8aa050, 0x647a38, 0x425428);
 const SLATE_TROUSERS = shaded(0x74707c, 0x54505e, 0x383644);
-const GREY_HAIR = shaded(0xd4d4d8, 0xa8a8b0, 0x74747e);
 const PACK_CANVAS = shaded(0xb8865a, 0x8e623e, 0x60402c);
-const PARCHMENT = shaded(0xfcf2d4, 0xe8d8ac, 0xb09a70);
 const SPECTACLES = flat(0xb4602c);
-const LENS = flat(0xcfe8f0);
 const TOBIAS_ARMS: ArmLook = {sleeve: LINEN, hand: FAIR};
 
 const TOBIAS: PersonArt = {
@@ -87,6 +84,7 @@ const NAVY_TROUSERS = shaded(0x54586c, 0x3c4054, 0x282c3c);
 const GINGER = shaded(0xf0a050, 0xcc7430, 0x8c4a22);
 const LANTERN_GLOW = flat(0xffe880);
 const LANTERN_ON_FLOOR: Point = [2, 33];
+const LANTERN_REACH: Point = [-3, 0];
 const LANTERN_ROWS = [
     " iii ",
     "i   i",
@@ -107,7 +105,7 @@ const BRAM: PersonArt = {
         drawLegs(canvas, pose, {trousers: NAVY_TROUSERS, boots: DARK_LEATHER});
         drawTorso(canvas, pose, [[-8, 18], [8, 18], [9, 26], [8, 36], [-8, 36], [-9, 26]], NAVY_COAT);
         canvas.detail(layer => layer.rect(lean - 8, 30 + bob, 16, 2, flat(0x4e3022)).rect(lean + 1, 30 + bob, 3, 2, GOLD).stamp(["g  g", "    ", "g  g", "    ", "g  g"], lean, 22 + bob, {g: GOLD}));
-        const [lanternX, lanternY] = pose.luggage === Luggage.SetDown ? LANTERN_ON_FLOOR : [Math.round(CENTRE_X + pose.nearHand[0]) - 3, Math.round(22 + bob + pose.nearHand[1])];
+        const [lanternX, lanternY] = pose.luggage === Luggage.SetDown ? LANTERN_ON_FLOOR : nearHandSpot(pose, LANTERN_REACH);
         canvas.layer(layer => layer.stamp(LANTERN_ROWS, lanternX, lanternY, {i: DARK_LEATHER, y: GOLD, w: LANTERN_GLOW}));
         drawArms(canvas, pose, ArmPlace.BeforeBody, BRAM_ARMS);
         canvas.layer(layer => layer.stamp([" ggggg ", "ggggggg", "g g g g"], lean - 10, 18 + bob, {g: GOLD}));
@@ -179,7 +177,6 @@ const PIP: PersonArt = {
 };
 
 const NIGHT_CLOAK = shaded(0x5c7088, 0x3c4c60, 0x263242);
-const CRIMSON = shaded(0xd04048, 0x9c2836, 0x641a2a);
 const SABLE_LEATHER = shaded(0x6c5650, 0x4e3c3a, 0x342828);
 const PALE_HAIR = shaded(0xffffff, 0xdce0e8, 0x9ca4b4);
 const PATCH = flat(0x18121a);
@@ -266,7 +263,6 @@ const NETTIE: PersonArt = {
 };
 
 const BLUE_ROBE = shaded(0x78a0e8, 0x4a70c4, 0x2e4888);
-const SNOW_BEARD = shaded(0xffffff, 0xe4e6ec, 0xa8acbc);
 const HERB = flat(0x7cc850);
 const ALDO_ARMS: ArmLook = {sleeve: BLUE_ROBE, hand: FAIR, shoulderY: 22};
 
@@ -362,7 +358,7 @@ const ODILE: PersonArt = {
             canvas.detail(layer => layer.put(left + 9, top + 8, flat(0x5a2a34)));
         });
         drawArms(canvas, pose, ArmPlace.BeforeHead, ODILE_ARMS);
-        if (pose.holding === Holding.Nothing && pose.farArm !== ArmPlace.BeforeBody) canvas.layer(layer => layer.stamp(FAN_ROWS, Math.round(CENTRE_X + pose.farHand[0]) + FAN_REACH[0], Math.round(22 + bob + pose.farHand[1]) + FAN_REACH[1], {f: FAN, p: PLUM_DRESS}));
+        if (pose.holding === Holding.Nothing && pose.farArm !== ArmPlace.BeforeBody) canvas.layer(layer => layer.stamp(FAN_ROWS, ...farHandSpot(pose, FAN_REACH), {f: FAN, p: PLUM_DRESS}));
         drawGroundShadow(canvas, 13);
     },
 };

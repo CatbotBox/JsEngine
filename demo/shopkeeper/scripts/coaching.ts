@@ -8,10 +8,11 @@ export const CoachTip = {
     Offer: "offer",
     Ask: "ask",
     Reply: "reply",
-    Restock: "restock",
     Rush: "rush",
     Rent: "rent",
     Evening: "evening",
+    Market: "market",
+    Rumour: "rumour",
     Manner: "manner",
     Wince: "wince",
     Mixed: "mixed",
@@ -25,7 +26,7 @@ export const CoachTip = {
 
 export type CoachTip = typeof CoachTip[keyof typeof CoachTip];
 
-const FIRST_SHOP_TIPS: readonly CoachTip[] = [CoachTip.Offer, CoachTip.Ask, CoachTip.Reply, CoachTip.Restock, CoachTip.Rush, CoachTip.Rent, CoachTip.Evening];
+const FIRST_SHOP_TIPS: readonly CoachTip[] = [CoachTip.Offer, CoachTip.Ask, CoachTip.Reply, CoachTip.Rush, CoachTip.Rent, CoachTip.Evening];
 
 export const EVERY_COACH_TIP: readonly CoachTip[] = Object.values(CoachTip);
 

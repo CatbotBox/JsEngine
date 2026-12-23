@@ -19,6 +19,7 @@ const SHOP_UI = {shopUi: ShopUi};
 const SHELF_ITEMS = {read: {shelfItem: ShelfItem, position: LocalPosition}, write: {sprite: Sprite}};
 const DECOR = {read: {decor: ShopUpgradeDecor, position: LocalPosition}, write: {sprite: Sprite}};
 const CUSTOMERS = {read: {customer: Customer, position: LocalPosition}};
+const SHUT_PHASES: readonly ShopPhase[] = [ShopPhase.DayOver, ShopPhase.Morning];
 const SHOWN = 1;
 const HIDDEN = 0;
 const NONE = 0;
@@ -74,7 +75,7 @@ export class ShopShelfSystem extends ShopSystem {
         const config = this.world.resources.get(ShopConfig), {decorDropUnits, decorDropMs} = config.effects;
         this._decor.stream(DECOR, ENTITIES_INCLUDING_DISABLED).consume(({entity, decor, position, sprite}) => {
             const place = this.restingPlaceOf(entity, position), opacity = isUpgradeInUse(config, state, decor.upgrade) ? SHOWN : HIDDEN;
-            const waitsForMorning = !opening && opacity === SHOWN && state.phase === ShopPhase.DayOver;
+            const waitsForMorning = !opening && opacity === SHOWN && SHUT_PHASES.includes(state.phase);
             if (sprite.opacity === opacity || waitsForMorning) return Unchanged;
             sprite.opacity = opacity;
             if (!opening && opacity === SHOWN) this.drop(entity, place, decorDropUnits, decorDropMs, Ease.BounceOut);

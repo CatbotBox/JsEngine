@@ -2,6 +2,8 @@ import {PEOPLE_FILE} from "./configFile";
 import {ShopStance} from "../generated/config";
 import type {Manner, ShopPeople, Visit} from "../generated/config";
 
+export const PLAIN_MANNER = "plain";
+export const SHIFTY_MANNER = "bluffing";
 export const NO_MANNER = -1;
 
 const USUAL_FACTOR = 1;

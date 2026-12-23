@@ -9,6 +9,7 @@ export const THINKING_SECONDS = {
     ask: 2.5,
     restock: 1,
     evening: 12,
+    morning: 8,
     upgrade: 4,
 } as const;
 
@@ -18,6 +19,6 @@ function walkSecondsPerCustomer(config: ShopConfig): number {
 
 export function minutesPlayed(config: ShopConfig, counts: VisitCounts, evenings: number, upgrades: number): number {
     const seconds = counts.customers * (walkSecondsPerCustomer(config) + THINKING_SECONDS.customer) + counts.asks * THINKING_SECONDS.ask
-        + counts.restocks * THINKING_SECONDS.restock + evenings * THINKING_SECONDS.evening + upgrades * THINKING_SECONDS.upgrade;
+        + counts.restocks * THINKING_SECONDS.restock + evenings * (THINKING_SECONDS.evening + THINKING_SECONDS.morning) + upgrades * THINKING_SECONDS.upgrade;
     return seconds / SECONDS_PER_MINUTE;
 }

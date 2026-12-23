@@ -1,13 +1,17 @@
 import type {Random} from "@jsengine/engine/math";
 import {CONFIG_FILE, PEOPLE_FILE} from "./configFile";
-import {goodsCountOf, listPriceOf, requireItemNamed, stockOf, totalOver, unitsIn} from "./goods";
-import {leaningOf, mannerNamed, NO_MANNER, priceMannerOf, requireMannerNamed, temperMannerOf} from "./manners";
+import {goodsCountOf, listPriceOf, requireItemNamed, stockOf, unitsIn} from "./goods";
+import {leaningOf, mannerNamed, NO_MANNER, PLAIN_MANNER, priceMannerOf, requireMannerNamed, SHIFTY_MANNER, temperMannerOf} from "./manners";
 import {amountIn, countIn, happens, pickedByWeight, pickedOf} from "./picking";
 import {canVisit, NO_REGULAR} from "./regulars";
-import {customersPerDayOf, highestPriceFactorOf, kindWeightOf} from "./shopEvents";
-import {isItemSold, isItemUnlocked, meetsRequirement, shelfCapacityOf, upgradeTotalsOf} from "./shopUpgrades";
+import {customersPerDayOf, kindWeightOf} from "./shopEvents";
+import {isItemSold, isItemUnlocked, meetsRequirement, shelfCapacityOf} from "./shopUpgrades";
+import {isSpecialVisitorDue, NO_SPECIAL, specialToday} from "./specialDays";
+import {compareWithRival, rollSpecialVisit} from "./specialVisits";
+import {giveTries, LEAST_GOLD, limitOf, openingOfferOf, pickedLotOf, rollWince} from "./visitParts";
+import type {Shop} from "./visitParts";
 import {freshTemplate, wordsFor} from "./visitWords";
-import {Visit, VisitForm, Wince} from "../generated/config";
+import {Visit, VisitForm} from "../generated/config";
 import type {AdviceNeed, CustomerKind, GoodsCount, Manner, ShopConfig, ShopOrder, ShopPeople, ShopState} from "../generated/config";
 
 export const NO_NEED = -1;
@@ -15,10 +19,7 @@ export const NO_NEED = -1;
 const NONE = 0;
 const ONE = 1;
 const PAIR = 2;
-const LEAST_GOLD = 1;
 const FULL_PRICE = 1;
-const PLAIN_MANNER = "plain";
-const SHIFTY_MANNER = "bluffing";
 const FIRST_FORMS: readonly VisitForm[] = [VisitForm.Lot, VisitForm.Seller, VisitForm.Advice, VisitForm.Order];
 const ROLLED_FORMS = [VisitForm.Single, VisitForm.Lot, VisitForm.Seller, VisitForm.Advice, VisitForm.Order] as const;
 
@@ -34,13 +35,6 @@ interface Introduction {
     readonly kind: typeof FirstKind[keyof typeof FirstKind];
     readonly form: VisitForm;
     readonly manner: number;
-}
-
-interface Shop {
-    readonly config: ShopConfig;
-    readonly people: ShopPeople;
-    readonly state: ShopState;
-    readonly random: Random;
 }
 
 export function wantedItemsOf(config: ShopConfig, kind: CustomerKind): number[] {
@@ -82,8 +76,17 @@ function introductionsOn(people: ShopPeople, day: number): Introduction[] {
     ];
 }
 
-function dueOrderOf(state: ShopState): ShopOrder | undefined {
-    return state.orders.find(({dueDay}) => dueDay <= state.day);
+function usualCustomersServed(people: ShopPeople, state: ShopState): number {
+    const {customersServed} = state, comesAfter = specialToday(people, state)?.comesAfter ?? customersServed;
+    return comesAfter < customersServed ? customersServed - ONE : customersServed;
+}
+
+function isIntroducedLater(people: ShopPeople, state: ShopState, manner: number): boolean {
+    return introductionsOn(people, state.day).slice(Math.max(NONE, usualCustomersServed(people, state) - ONE)).some(introduction => introduction.manner === manner);
+}
+
+function dueOrdersOf(state: ShopState): ShopOrder[] {
+    return state.orders.filter(({dueDay}) => dueDay <= state.day);
 }
 
 function visitingKindsOf(shop: Shop): number[] {
@@ -98,9 +101,9 @@ function pickedKindOf(shop: Shop, weightOf: (kind: CustomerKind) => number): num
 }
 
 function pickedMannerOf({config, people, state, random}: Shop, kind: number, regular: number): number {
-    const known = (manner: Manner | undefined): boolean => manner !== undefined && manner.fromDay <= state.day;
-    const own = regular === NO_REGULAR ? [] : people.regulars[regular].manners.map(({manner, weight}) => ({manner: mannerNamed(people, manner), weight})).filter(({manner}) => known(people.manners[manner]));
-    const choices = own.length !== NONE ? own : people.manners.map((manner, index) => ({manner: index, weight: known(manner) ? manner.weight * leaningOf(people, config.customerKinds[kind].name, manner.name) : NONE}));
+    const known = (manner: number): boolean => people.manners[manner].fromDay <= state.day && !isIntroducedLater(people, state, manner);
+    const own = regular === NO_REGULAR ? [] : people.regulars[regular].manners.map(({manner, weight}) => ({manner: mannerNamed(people, manner), weight})).filter(({manner}) => known(manner));
+    const choices = own.length !== NONE ? own : people.manners.map((manner, index) => ({manner: index, weight: known(index) ? manner.weight * leaningOf(people, config.customerKinds[kind].name, manner.name) : NONE}));
     return pickedByWeight(choices, ({weight}) => weight, random)?.manner ?? mannerNamed(people, PLAIN_MANNER);
 }
 
@@ -130,52 +133,17 @@ function likedItemsOf(shop: Shop, kind: number, regular: number): number[] {
     return liked.length === NONE ? wanted : liked;
 }
 
-interface LotSize {
-    readonly units: number;
-    readonly secondItemChance: number;
-    readonly mostListGold: number;
-}
-
-function pickedLotOf({config, state, random}: Shop, items: readonly number[], {units, secondItemChance, mostListGold}: LotSize): GoodsCount[] {
-    const first = pickedOf(items, random), others = items.filter(item => item !== first), capacity = shelfCapacityOf(config, state);
-    const second = others.length !== NONE && units > ONE && happens(secondItemChance, random) ? pickedOf(others, random) : undefined;
-    const goods = second === undefined ? [goodsCountOf(first)] : [goodsCountOf(first), goodsCountOf(second)];
-    while (unitsIn(goods) < units) {
-        const {price} = config.items[goods[NONE].item], open = goods.filter(({count}) => count < capacity);
-        if (open.length === NONE || listPriceOf(config, goods) + price > mostListGold) break;
-        pickedOf(open, random).count++;
-    }
-    return goods;
-}
-
-function limitOf({config, people, state, random}: Shop, visit: Visit, formFactor: number): number {
-    const {limitFraction} = config.customerKinds[visit.kind], trustFactor = visit.regular === NO_REGULAR ? FULL_PRICE : people.trust.priceFactors[state.regulars[visit.regular].trust];
-    const worthGold = totalOver(visit.goods, item => config.items[item].price * config.items[item].leeway * highestPriceFactorOf(config, state, item));
-    const factor = amountIn(limitFraction, random) * amountIn(priceMannerOf(people, visit).limitFraction, random) * trustFactor * formFactor;
-    return Math.max(LEAST_GOLD, Math.round(worthGold * factor));
-}
-
-function openingOfferOf({config, people, state}: Shop, {goods, limit, regular}: Visit, openingFraction: number): number {
-    const trusts = regular !== NO_REGULAR && state.regulars[regular].trust >= people.trust.newsFrom;
-    const fairGold = trusts ? Math.floor(listPriceOf(config, goods) * people.trust.trustedOfferFraction) : NONE;
-    return Math.min(limit, Math.max(LEAST_GOLD, fairGold, Math.round(limit * openingFraction)));
-}
-
-function giveTries({config, state}: Shop, visit: Visit, tries: number): void {
-    visit.patience = Math.max(ONE, tries + upgradeTotalsOf(config, state).patience);
-    visit.startingPatience = visit.patience;
-}
-
-function rollWince({people, state, random}: Shop, visit: Visit): void {
-    if (state.day >= people.wincesFromDay && happens(priceMannerOf(people, visit).winceChance, random)) visit.wince = Wince.Coming;
-}
-
 function rollBuyer(shop: Shop, visit: Visit, form: VisitForm, introducedManner: number): Visit {
     const {config, people, state, random} = shop, liked = likedItemsOf(shop, visit.kind, visit.regular), introduced = introducedManner !== NO_MANNER;
     const buysTwo = visit.regular !== NO_REGULAR && state.regulars[visit.regular].trust >= people.trust.most && happens(people.trust.doubleChance, random);
-    const lot = form === VisitForm.Lot, {secondItemChance, mostListGold, limitFactor} = people.lot;
+    const lot = form === VisitForm.Lot, {fewestUnits, secondItemChance, mostListGold, stockWeight, limitFactor} = people.lot;
     visit.form = form;
-    visit.goods = pickedLotOf(shop, liked, {units: lot ? countIn(people.lot.units, random) : buysTwo ? PAIR : ONE, secondItemChance: lot ? secondItemChance : NONE, mostListGold});
+    visit.goods = pickedLotOf(shop, liked, {units: lot ? countIn({fewest: fewestUnits, most: Math.max(fewestUnits, shelfCapacityOf(config, state))}, random) : buysTwo ? PAIR : ONE, secondItemChance: lot ? secondItemChance : NONE, mostListGold, stockWeight: lot ? stockWeight : NONE});
+    if (state.special.rivalFraction !== NONE && visit.regular === NO_REGULAR) {
+        giveTries(shop, visit, countIn(temperMannerOf(people, visit).patience, random) + config.customerKinds[visit.kind].patience);
+        compareWithRival(shop, visit);
+        return visit;
+    }
     visit.manner = introduced ? introducedManner : pickedMannerOf(shop, visit.kind, visit.regular);
     const pairs = people.pairs.filter(({price, temper}) => [price, temper].every(name => leaningOf(people, config.customerKinds[visit.kind].name, name) > NONE));
     const pair = !introduced && visit.regular === NO_REGULAR && state.day >= people.pairsFromDay && pairs.length !== NONE && happens(people.pairChance, random) ? pickedOf(pairs, random) : undefined;
@@ -185,9 +153,11 @@ function rollBuyer(shop: Shop, visit: Visit, form: VisitForm, introducedManner: 
     }
     const priceManner = priceMannerOf(people, visit), temper = temperMannerOf(people, visit);
     visit.limit = limitOf(shop, visit, unitsIn(visit.goods) > ONE ? limitFactor : FULL_PRICE);
-    visit.offer = openingOfferOf(shop, visit, amountIn(priceManner.openingFraction, random));
+    const listGold = listPriceOf(config, visit.goods);
+    if (introduced) visit.limit = Math.max(visit.limit, Math.ceil(listGold * priceManner.limitFraction.lowest));
+    visit.offer = Math.max(LEAST_GOLD, Math.min(openingOfferOf(shop, visit, amountIn(priceManner.openingFraction, random)), Math.floor(listGold * priceManner.mostOffered)));
     giveTries(shop, visit, countIn(temper.patience, random) + config.customerKinds[visit.kind].patience);
-    rollWince(shop, visit);
+    if (!introduced) rollWince(shop, visit);
     const disguised = !introduced && priceManner.disguises.length !== NONE && state.day >= people.disguisesFromDay && happens(people.disguiseChance, random);
     const templates = pair?.openings ?? (disguised ? priceManner.disguises : priceManner.openings);
     visit.words = wordsFor(config, visit, introduced ? priceManner.firstWords : freshTemplate(people, state, templates, random));
@@ -234,14 +204,14 @@ function rollOrder(shop: Shop, visit: Visit): Visit {
     return visit;
 }
 
-function collectOrder({config, people, state, random}: Shop, visit: Visit, {kind, regular, goods, priceGold, dueDay}: ShopOrder): Visit {
-    Object.assign(visit, {form: VisitForm.Collect, kind, regular, goods: goods.map(({item, count}) => goodsCountOf(item, count)), offer: priceGold, limit: priceGold, patience: ONE, startingPatience: ONE, dueDay});
-    visit.words = wordsFor(config, visit, freshTemplate(people, state, people.order.collectWords, random));
+function collectOrder({config, people, state, random}: Shop, visit: Visit, {kind, regular, special, goods, priceGold, dueDay}: ShopOrder): Visit {
+    Object.assign(visit, {form: VisitForm.Collect, kind, regular, special, goods: goods.map(({item, count}) => goodsCountOf(item, count)), offer: priceGold, limit: priceGold, patience: ONE, startingPatience: ONE, dueDay});
+    visit.words = wordsFor(config, visit, special === NO_SPECIAL ? freshTemplate(people, state, people.order.collectWords, random) : people.specials.feast.collectWords);
     return visit;
 }
 
 function blankVisit(people: ShopPeople): Visit {
-    return Object.assign(new Visit(), {regular: NO_REGULAR, manner: mannerNamed(people, PLAIN_MANNER), temper: NO_MANNER, need: NO_NEED});
+    return Object.assign(new Visit(), {regular: NO_REGULAR, special: NO_SPECIAL, manner: mannerNamed(people, PLAIN_MANNER), temper: NO_MANNER, need: NO_NEED});
 }
 
 function kindFor(shop: Shop, form: VisitForm, manner: number): number {
@@ -251,9 +221,10 @@ function kindFor(shop: Shop, form: VisitForm, manner: number): number {
 }
 
 export function rollVisit(config: ShopConfig, people: ShopPeople, state: ShopState, random: Random): Visit {
-    const shop: Shop = {config, people, state, random}, visit = blankVisit(people), due = dueOrderOf(state);
-    if (due !== undefined && state.customersServed + ONE >= customersPerDayOf(config, state)) return collectOrder(shop, visit, due);
-    const introduction = introductionsOn(people, state.day)[state.customersServed - ONE];
+    const shop: Shop = {config, people, state, random}, visit = blankVisit(people), due = dueOrdersOf(state);
+    if (isSpecialVisitorDue(people, state)) return rollSpecialVisit(shop, visit, state.special.today);
+    if (due.length !== NONE && state.customersServed + due.length >= customersPerDayOf(config, state)) return collectOrder(shop, visit, due[NONE]);
+    const introduction = introductionsOn(people, state.day)[usualCustomersServed(people, state) - ONE];
     const form = introduction?.form ?? pickedFormOf(shop), manner = introduction?.manner ?? NO_MANNER;
     const comesAsRegular = introduction?.kind === FirstKind.Regular || introduction === undefined && happens(people.trust.regularChance, random);
     visit.regular = comesAsRegular && form !== VisitForm.Seller && form !== VisitForm.Advice ? pickedRegularOf(shop) : NO_REGULAR;

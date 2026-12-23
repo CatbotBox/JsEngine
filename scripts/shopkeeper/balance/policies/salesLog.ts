@@ -28,7 +28,7 @@ export class SalesLog {
         this.profit += priceGold - costGold;
     }
 
-    public payRush(extraGold: number): void {
+    public payDelivery(extraGold: number): void {
         this.profit -= extraGold;
     }
 

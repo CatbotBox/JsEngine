@@ -37,8 +37,8 @@ export interface GroupSummary {
     readonly minutesToDeed: Spread;
     readonly upgradesBought: number;
     readonly salesPercent: number;
-    readonly rushesPerDay: number;
-    readonly rushGoldPerDay: number;
+    readonly deliveriesPerDay: number;
+    readonly deliveryGoldPerDay: number;
     readonly askedOncePercent: number;
     readonly forms: readonly FormSummary[];
     readonly upgrades: readonly UpgradeSummary[];
@@ -81,7 +81,7 @@ export function groupSummaryOf(results: readonly RunResult[]): GroupSummary {
         timedOut: played.length - won.length - bankrupt.length, daysToDeed: spreadOf(won.map(run => run.days)), daysToBankruptcy: spreadOf(bankrupt.map(run => run.days)),
         minutesToDeed: spreadOf(won.map(run => run.minutes)), upgradesBought: mean(played.map(run => run.upgrades.length)),
         salesPercent: share(sum(played.map(run => run.counts.sales)), sum(played.map(run => run.counts.customers))),
-        rushesPerDay: sum(played.map(run => run.counts.rushes)) / daysPlayed, rushGoldPerDay: sum(played.map(run => run.counts.rushGold)) / daysPlayed,
+        deliveriesPerDay: sum(played.map(run => run.counts.deliveries)) / daysPlayed, deliveryGoldPerDay: sum(played.map(run => run.counts.deliveryGold)) / daysPlayed,
         askedOncePercent: share(sum(played.map(run => run.counts.askedOnce)), sum(played.map(run => run.counts.customers))), forms: formSummariesOf(played),
         upgrades: names.map(name => upgradeSummaryOf(name, played)).sort((left, right) => left.dayP50 - right.dayP50 || right.boughtPercent - left.boughtPercent),
         goals: goalSummariesOf(played),

@@ -3,15 +3,16 @@ import {SaveData} from "@jsengine/engine/saveData";
 import type {SaveDocument} from "@jsengine/engine/saveData";
 import {NO_MANNER} from "./manners";
 import {NO_REGULAR} from "./regulars";
-import {isCount, isFlag, isRecord, isText, isWhole, listOf, maybe, oneOf, recordOf} from "./savedShape";
+import {isAmount, isCount, isFlag, isRecord, isText, isWhole, listOf, maybe, oneOf, recordOf} from "./savedShape";
 import {difficultyAt, difficultyNamed, NOT_LISTED, savedDifficultyOf} from "./runOptions";
 import {addShopRecord, emptyShopRecordBook, shopRecordBookData, shopRecordBookOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
-import {sellsGoods} from "./visitForms";
+import {NO_SPECIAL} from "./specialDays";
+import {wantsGoods} from "./visitForms";
 import {ShopConfig, ShopPeople, ShopPhase, ShopRunOptions, ShopState, VisitForm, Wince} from "../generated/config";
 import type {GoodsCount, Visit} from "../generated/config";
 
-const PEOPLE_VERSION = 8;
+const SPECIALS_VERSION = 9;
 const NOTHING_YET = 0;
 const LAST_TRY = 1;
 const LEAST_GOLD = 1;
@@ -19,17 +20,33 @@ const NO_NAME = "";
 const UNNAMED_DIFFICULTY = NO_NAME;
 const LIST_GAP = "|";
 
+const SavedHour = {
+    Market: "market",
+    Open: "open",
+    Evening: "evening",
+} as const;
+
+type SavedHour = typeof SavedHour[keyof typeof SavedHour];
+
+const PHASE_AT: Readonly<Record<SavedHour, ShopPhase>> = {
+    [SavedHour.Market]: ShopPhase.Morning,
+    [SavedHour.Open]: ShopPhase.Waiting,
+    [SavedHour.Evening]: ShopPhase.DayOver,
+};
+
 const isGoods = listOf(recordOf({item: isCount, count: isCount}));
 
 const isVisit = recordOf({
-    form: oneOf(Object.values(VisitForm)), kind: isCount, regular: isWhole, manner: isCount, temper: isWhole, goods: isGoods, need: isWhole, offer: isCount, limit: isCount,
+    form: oneOf(Object.values(VisitForm)), kind: isCount, regular: isWhole, special: isWhole, manner: isCount, temper: isWhole, goods: isGoods, need: isWhole, offer: isCount, limit: isCount,
     patience: isCount, startingPatience: isCount, flawed: isFlag, looked: isFlag, wince: oneOf(Object.values(Wince)), dueDay: isCount, words: isText, reply: isText,
 });
+
+const isNews = recordOf({event: isWhole, demandItem: isWhole});
 
 const isSavedShop = recordOf({
     contents: isText,
     difficulty: isText,
-    evening: isFlag,
+    hour: oneOf(Object.values(SavedHour)),
     day: isCount,
     gold: isCount,
     stock: listOf(isCount),
@@ -38,19 +55,22 @@ const isSavedShop = recordOf({
     earnedToday: isCount,
     spentToday: isCount,
     rentPaid: isCount,
-    today: recordOf({asks: isCount, stormedOut: isCount, sentAway: isCount, missed: listOf(isCount), rushGold: isCount, deals: isCount, bestItem: isText, bestGold: isCount}),
+    today: recordOf({asks: isCount, stormedOut: isCount, sentAway: isCount, missed: listOf(isCount), deliveryGold: isCount, deals: isCount, bestItem: isText, bestGold: isCount}),
     run: recordOf({itemsSold: isCount, bestItem: isText, bestGold: isCount}),
     ledger: listOf(isText),
     upgrades: listOf(isText),
     event: isWhole,
     demandItem: isWhole,
-    shortageItem: isWhole,
+    gossipCustomers: isCount,
+    marketGold: listOf(isCount),
     customer: maybe(recordOf({visit: isVisit, atCounter: isFlag})),
     customerAnswered: isFlag,
     regulars: listOf(recordOf({trust: isCount, met: isFlag, lastDay: isCount, awayUntilDay: isCount, gifted: isFlag})),
-    orders: listOf(recordOf({kind: isCount, regular: isWhole, goods: isGoods, priceGold: isCount, dueDay: isCount})),
-    tomorrow: recordOf({event: isWhole, demandItem: isWhole, shortageItem: isWhole}),
-    newsHeard: isText,
+    orders: listOf(recordOf({kind: isCount, regular: isWhole, special: isWhole, goods: isGoods, priceGold: isCount, dueDay: isCount})),
+    tomorrow: isNews,
+    rumour: isNews,
+    rumourRegular: isWhole,
+    special: recordOf({today: isWhole, next: isWhole, nextDay: isCount, seen: listOf(isCount), rivalFraction: isAmount, rivalCustomers: isWhole, inspectorBackDay: isCount}),
     recentWords: listOf(isText),
 });
 
@@ -63,21 +83,21 @@ interface ShopSlot {
 const EMPTY_SLOT: ShopSlot = {shop: undefined};
 
 function shopSlotOf(data: unknown, storedVersion: number): ShopSlot | undefined {
-    if (storedVersion < PEOPLE_VERSION) return EMPTY_SLOT;
-    return storedVersion === PEOPLE_VERSION && isSavedShop(data) ? {shop: data} : undefined;
+    if (storedVersion < SPECIALS_VERSION) return EMPTY_SLOT;
+    return storedVersion === SPECIALS_VERSION && isSavedShop(data) ? {shop: data} : undefined;
 }
 
 export const SHOP_DOCUMENT: SaveDocument<ShopSlot> = {
     key: "shop",
-    version: PEOPLE_VERSION,
+    version: SPECIALS_VERSION,
     fallback: () => EMPTY_SLOT,
     read: shopSlotOf,
     write: ({shop}) => shop,
 };
 
 function contentsOf(world: World): string {
-    const {items, customerKinds, dailyEvents} = world.resources.get(ShopConfig), {manners, regulars, advice} = world.resources.get(ShopPeople);
-    return [...[...items, ...customerKinds, ...dailyEvents, ...manners, ...regulars].map(({name}) => name), advice.needs.length].join(LIST_GAP);
+    const {items, customerKinds, dailyEvents} = world.resources.get(ShopConfig), {manners, regulars, advice, specials} = world.resources.get(ShopPeople);
+    return [...[...items, ...customerKinds, ...dailyEvents, ...manners, ...regulars].map(({name}) => name), ...specials.days.map(({kind}) => kind), advice.needs.length].join(LIST_GAP);
 }
 
 function goodsListed(config: ShopConfig, goods: readonly GoodsCount[]): boolean {
@@ -88,8 +108,9 @@ function isListedOrNone(index: number, list: readonly unknown[], none: number): 
     return index === none || index > none && index < list.length;
 }
 
-function isPersonListed(world: World, {kind, regular}: Pick<Visit, "kind" | "regular">): boolean {
-    return kind < world.resources.get(ShopConfig).customerKinds.length && isListedOrNone(regular, world.resources.get(ShopPeople).regulars, NO_REGULAR);
+function isPersonListed(world: World, {kind, regular, special}: Pick<Visit, "kind" | "regular" | "special">): boolean {
+    const {regulars, specials} = world.resources.get(ShopPeople);
+    return kind < world.resources.get(ShopConfig).customerKinds.length && isListedOrNone(regular, regulars, NO_REGULAR) && isListedOrNone(special, specials.days, NO_SPECIAL);
 }
 
 function isPlayable(world: World, visit: Visit): boolean {
@@ -97,6 +118,7 @@ function isPlayable(world: World, visit: Visit): boolean {
     if (!isPersonListed(world, visit) || visit.manner >= people.manners.length || !isListedOrNone(visit.temper, people.manners, NO_MANNER)) return false;
     if (!goodsListed(config, visit.goods) || visit.patience < LAST_TRY || visit.patience > visit.startingPatience) return false;
     if (visit.form === VisitForm.Advice && people.advice.needs[visit.need] === undefined) return false;
+    if (visit.form === VisitForm.Special) return visit.special !== NO_SPECIAL;
     if (visit.goods.length === NOTHING_YET) return visit.form === VisitForm.Advice;
     const offerFits = visit.form === VisitForm.Seller ? visit.offer >= visit.limit : visit.offer <= visit.limit;
     return offerFits && visit.offer >= LEAST_GOLD;
@@ -106,7 +128,8 @@ function savedShopIn(world: World): SavedShop | undefined {
     const saved = world.resources.getOrCreate(SaveData).load(SHOP_DOCUMENT).shop;
     if (saved === undefined || saved.contents !== contentsOf(world)) return undefined;
     const config = world.resources.get(ShopConfig), people = world.resources.get(ShopPeople);
-    return saved.regulars.length === people.regulars.length && saved.orders.every(order => goodsListed(config, order.goods) && isPersonListed(world, order)) ? saved : undefined;
+    if (![saved.special.today, saved.special.next, ...saved.special.seen].every(special => isListedOrNone(special, people.specials.days, NO_SPECIAL))) return undefined;
+    return isListedOrNone(saved.rumourRegular, people.regulars, NO_REGULAR) && saved.regulars.length === people.regulars.length && saved.orders.every(order => goodsListed(config, order.goods) && isPersonListed(world, order)) ? saved : undefined;
 }
 
 export function hasSavedShop(world: World): boolean {
@@ -121,25 +144,36 @@ export function savedShopDifficulty(world: World): number | undefined {
 export function restoreSavedShop(world: World): void {
     const saved = savedShopIn(world);
     if (saved === undefined) return;
-    const state = world.resources.get(ShopState), {contents: _, difficulty, evening, customer, customerAnswered, stock, ...rest} = structuredClone(saved);
+    const state = world.resources.get(ShopState), {contents: _, difficulty, hour, customer, customerAnswered, stock, ...rest} = structuredClone(saved), open = hour === SavedHour.Open;
     Object.assign(state, rest);
     state.difficulty = savedDifficultyOf(world.resources.get(ShopConfig), difficulty);
     state.stock = state.stock.map((count, item) => stock[item] ?? count);
-    state.phase = evening ? ShopPhase.DayOver : ShopPhase.Waiting;
-    state.customerAnswered = customerAnswered && !evening;
-    state.customer = customer === undefined || evening || !customerAnswered && !isPlayable(world, customer.visit) ? undefined : customer;
-    if (state.customer?.atCounter === true && !customerAnswered && sellsGoods(state.customer.visit)) state.counterGoods = state.customer.visit.goods;
-    state.message = evening ? `Welcome back. Day ${saved.day} is over.` : `Welcome back to day ${saved.day}.`;
+    state.phase = PHASE_AT[hour];
+    state.customerAnswered = customerAnswered && open;
+    state.customer = customer === undefined || !open || !customerAnswered && !isPlayable(world, customer.visit) ? undefined : customer;
+    if (state.customer?.atCounter === true && !customerAnswered && wantsGoods(state.customer.visit)) state.counterGoods = state.customer.visit.goods;
+    state.message = hour === SavedHour.Evening ? `Welcome back. Day ${saved.day} is over.` : `Welcome back to day ${saved.day}.`;
+}
+
+function hourOf(phase: ShopPhase): SavedHour {
+    switch (phase) {
+        case ShopPhase.Morning:
+            return SavedHour.Market;
+        case ShopPhase.DayOver:
+            return SavedHour.Evening;
+        default:
+            return SavedHour.Open;
+    }
 }
 
 export function saveShop(world: World): void {
     const state = world.resources.get(ShopState);
-    const {day, gold, stock, customersServed, salesToday, earnedToday, spentToday, rentPaid, today, run, ledger, upgrades, event, demandItem, shortageItem} = state;
-    const {customer, customerAnswered, regulars, orders, tomorrow, newsHeard, recentWords} = state;
+    const {day, gold, stock, marketGold, customersServed, salesToday, earnedToday, spentToday, rentPaid, today, run, ledger, upgrades, event, demandItem, gossipCustomers} = state;
+    const {customer, customerAnswered, regulars, orders, tomorrow, rumour, rumourRegular, special, recentWords} = state;
     world.resources.getOrCreate(SaveData).save(SHOP_DOCUMENT, {shop: {
-        contents: contentsOf(world), difficulty: difficultyAt(world.resources.get(ShopConfig), state.difficulty).name, evening: state.phase === ShopPhase.DayOver,
-        day, gold, stock, customersServed, salesToday, earnedToday, spentToday, rentPaid, today, run, ledger, upgrades, event, demandItem, shortageItem,
-        customer, customerAnswered, regulars, orders, tomorrow, newsHeard, recentWords,
+        contents: contentsOf(world), difficulty: difficultyAt(world.resources.get(ShopConfig), state.difficulty).name, hour: hourOf(state.phase),
+        day, gold, stock, marketGold, customersServed, salesToday, earnedToday, spentToday, rentPaid, today, run, ledger, upgrades, event, demandItem, gossipCustomers,
+        customer, customerAnswered, regulars, orders, tomorrow, rumour, rumourRegular, special, recentWords,
     }});
 }
 

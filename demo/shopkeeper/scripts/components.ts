@@ -16,6 +16,7 @@ export const ShopAction = {
     BuyStock: "buyStock",
     BuyUpgrade: "buyUpgrade",
     NextDay: "nextDay",
+    OpenShop: "openShop",
     StartOver: "startOver",
     BackToTitle: "backToTitle",
 } as const;
@@ -103,6 +104,7 @@ export const ShopHintKind = {
     OrderAnswers: "orderAnswers",
     CollectAnswers: "collectAnswers",
     AdviceAnswers: "adviceAnswers",
+    ThankAnswers: "thankAnswers",
     Restock: "restock",
     DaySummary: "daySummary",
     Evening: "evening",

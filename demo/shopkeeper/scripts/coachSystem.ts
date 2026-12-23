@@ -10,19 +10,20 @@ import {ShopDaySummary, ShopUi} from "./components";
 import {hintTextFor} from "./controlHints";
 import {ShopCustomerSystem} from "./customerSystem";
 import {eveningTipOf} from "./eveningTips";
-import {listPriceOf, missingGoodsOf, NO_ITEM, stockOf, supplierCostOf} from "./goods";
+import {marketTipOf} from "./marketSummary";
+import {marketCostOf, restockCostOf} from "./market";
+import {listPriceOf, missingGoodsOf, NO_ITEM, supplierCostOf} from "./goods";
 import {NO_MANNER, priceMannerOf} from "./manners";
 import {NO_REGULAR} from "./regulars";
 import {difficultyOf} from "./runOptions";
 import {ShopActionSystem} from "./shopActionSystem";
-import {customersPerDayOf, restockCostOf, usualRestockCostOf} from "./shopEvents";
+import {customersPerDayOf, isQuiet} from "./shopEvents";
 import {itemName, rentDueOn} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
-import {unlockedItemsOf} from "./shopUpgrades";
 import {ShopTouchLayoutSystem} from "./touchLayoutSystem";
 import {slideEndOrPlace} from "./touchPlace";
 import {setUiShown, showUiText} from "./uiWrites";
-import {canHaggle, sellsGoods} from "./visitForms";
+import {canHaggle, wantsGoods} from "./visitForms";
 import {ShopConfig, ShopPeople, ShopPhase, ShopStance, ShopState, VisitForm, Wince} from "../generated/config";
 import type {Visit} from "../generated/config";
 
@@ -32,6 +33,8 @@ const NONE = 0;
 const CUSTOMERS_LEFT_FOR_RENT_TIP = 2;
 const NO_VALUES: HudValues = {};
 const OPEN_PHASES: readonly ShopPhase[] = [ShopPhase.Waiting, ShopPhase.Arriving, ShopPhase.Haggling, ShopPhase.Leaving];
+
+const SUMMARY_TIPS: readonly CoachTip[] = [CoachTip.Evening, CoachTip.Market, CoachTip.Rumour];
 
 const FORM_TIPS: Readonly<Partial<Record<VisitForm, CoachTip>>> = {
     [VisitForm.Lot]: CoachTip.Lot,
@@ -50,7 +53,6 @@ export class ShopCoachSystem extends ShopSystem {
     private readonly _shopUi = this.createEntityQuery([ShopUi]);
     private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
     private readonly _unfinished = new Set<CoachTip>();
-    private _restockItem = NO_ITEM;
     private _shownTip: CoachTip | undefined;
 
     override updateAfter(): readonly SystemCtor<System>[] {
@@ -71,11 +73,18 @@ export class ShopCoachSystem extends ShopSystem {
         }
         const shown = shopCoachingOf(this.world).on ? this.tipToShow(this.fittingTips(state)) : undefined;
         const text = shown === undefined ? "" : this.textOf(shown);
-        this.showInShop(shown?.tip === CoachTip.Evening ? undefined : shown?.tip, text);
+        const inSummary = shown !== undefined && SUMMARY_TIPS.includes(shown.tip);
+        this.showInShop(inSummary ? undefined : shown?.tip, text);
         const summary = this._summaries.tryGetSingleton(DAY_SUMMARY, INCLUDING_DISABLED)?.summary;
         if (summary === undefined) return;
-        setUiShown(this.world, summary.tip, state.phase === ShopPhase.DayOver);
-        showUiText(this.world, summary.tip, shown?.tip === CoachTip.Evening ? text : eveningTipOf(this.world));
+        const tip = inSummary ? text : this.usualTipOf(state.phase);
+        setUiShown(this.world, summary.tip, tip !== "");
+        showUiText(this.world, summary.tip, tip);
+    }
+
+    private usualTipOf(phase: ShopPhase): string {
+        if (phase === ShopPhase.Morning) return marketTipOf(this.world);
+        return phase === ShopPhase.DayOver ? eveningTipOf(this.world) : "";
     }
 
     private textOf({tip, values}: FittingTip): string {
@@ -96,19 +105,19 @@ export class ShopCoachSystem extends ShopSystem {
     }
 
     private fittingTips(state: ShopState): FittingTip[] {
-        if (state.phase === ShopPhase.DayOver) return [{tip: CoachTip.Evening, values: NO_VALUES}];
+        if (state.phase === ShopPhase.Morning) return [{tip: CoachTip.Market, values: NO_VALUES}];
+        if (state.phase === ShopPhase.DayOver) return [{tip: CoachTip.Evening, values: NO_VALUES}, ...isQuiet(state.rumour) ? [] : [{tip: CoachTip.Rumour, values: NO_VALUES}]];
         if (!OPEN_PHASES.includes(state.phase)) return [];
         const config = this.world.resources.get(ShopConfig), fitting: FittingTip[] = [];
         const visit = state.phase === ShopPhase.Haggling && !state.customerAnswered ? state.customer?.visit : undefined;
-        const wantedItem = visit === undefined || !sellsGoods(visit) ? NO_ITEM : missingGoodsOf(state, visit.goods)[NONE]?.item ?? NO_ITEM;
-        const restock = this.restockTip(config, state);
+        const wantedItem = visit === undefined || !wantsGoods(visit) ? NO_ITEM : missingGoodsOf(state, visit.goods)[NONE]?.item ?? NO_ITEM;
         if (visit !== undefined) {
             if (visit.wince === Wince.Shown) fitting.push({tip: CoachTip.Wince, values: NO_VALUES});
             else if (visit.reply !== "" && canHaggle(visit) && visit.form !== VisitForm.Seller) fitting.push({tip: CoachTip.Reply, values: NO_VALUES});
             fitting.push(...this.visitTips(config, visit));
             const rushCost = restockCostOf(config, state, wantedItem);
             if (wantedItem !== NO_ITEM && state.gold >= rushCost) {
-                fitting.push({tip: CoachTip.Rush, values: {item: itemName(this.world, wantedItem), cost: rushCost, usual: usualRestockCostOf(config, state, wantedItem)}});
+                fitting.push({tip: CoachTip.Rush, values: {item: itemName(this.world, wantedItem), cost: rushCost, usual: marketCostOf(config, state, wantedItem)}});
             }
             if (wantedItem === NO_ITEM && visit.reply === "" && visit.form === VisitForm.Single) {
                 fitting.push({tip: CoachTip.Offer, values: {offer: visit.offer, price: listPriceOf(config, visit.goods)}}, {tip: CoachTip.Ask, values: NO_VALUES});
@@ -116,7 +125,6 @@ export class ShopCoachSystem extends ShopSystem {
         }
         const customersLeft = customersPerDayOf(config, state) - state.customersServed;
         if (customersLeft <= CUSTOMERS_LEFT_FOR_RENT_TIP) fitting.push({tip: CoachTip.Rent, values: {rent: rentDueOn(difficultyOf(this.world), state.day)}});
-        if (restock !== undefined && wantedItem === NO_ITEM) fitting.push(restock);
         return fitting;
     }
 
@@ -128,15 +136,6 @@ export class ShopCoachSystem extends ShopSystem {
         const mixedTips = visit.temper === NO_MANNER ? [] : [{tip: CoachTip.Mixed, values: NO_VALUES}];
         const mannerTips = priceMannerOf(people, visit).stance === ShopStance.Rest ? [] : [{tip: CoachTip.Manner, values: NO_VALUES}];
         return [...formTips, ...regularTips, ...mixedTips, ...mannerTips];
-    }
-
-    private restockTip(config: ShopConfig, state: ShopState): FittingTip | undefined {
-        if (!this._unfinished.has(CoachTip.Restock)) {
-            this._restockItem = unlockedItemsOf(config, state).find(item => stockOf(state, item) === NONE) ?? NO_ITEM;
-        }
-        const item = this._restockItem, cost = restockCostOf(config, state, item);
-        if (item === NO_ITEM || stockOf(state, item) > NONE || state.gold < cost) return undefined;
-        return {tip: CoachTip.Restock, values: {item: itemName(this.world, item), cost}};
     }
 
     private showInShop(tipOrUndefined: CoachTip | undefined, text: string): void {

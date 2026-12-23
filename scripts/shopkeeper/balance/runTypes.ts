@@ -47,8 +47,8 @@ export interface VisitCounts {
     readonly walkOuts: number;
     readonly missed: number;
     readonly restocks: number;
-    readonly rushes: number;
-    readonly rushGold: number;
+    readonly deliveries: number;
+    readonly deliveryGold: number;
     readonly askedOnce: number;
 }
 

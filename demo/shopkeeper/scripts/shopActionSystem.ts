@@ -5,17 +5,18 @@ import {Input, PointerButton} from "@jsengine/engine/input";
 import {clampedNumber, closeUiModal, modalContaining, UiEvents, UiFocus, UiInteractable, UiListSelection, UiNumberField, UiTabs, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {Customer, ShopAction, ShopButton, ShopDaySummary, ShopUi, ShopUpgradeButton} from "./components";
 import {ShopCustomerSystem} from "./customerSystem";
-import {askCustomer, DealOutcome, lookAtGoods, obstacleOf, refuseCustomer, suggestItem, takeOffer} from "./dealRules";
+import {DealOutcome} from "./dealEnds";
+import {askCustomer, lookAtGoods, obstacleOf, refuseCustomer, suggestItem, takeOffer} from "./dealRules";
 import {NO_ITEM} from "./goods";
 import {moveFocusAmong} from "./menuButtons";
 import {menuStepOf, NO_MENU_STEP, pressedOverPanel} from "./menuInput";
 import {quitWhereOffered} from "./quitting";
 import {shopRunRequestsOf} from "./runRequests";
 import {pickedItemIn} from "./pickedItem";
-import {buyStock, buyUpgrade, openNextDay, startNewShop, UpgradeOutcome} from "./shopRules";
+import {buyStock, buyUpgrade, openNextDay, openShop, startNewShop, UpgradeOutcome} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
 import {wrappedIndex} from "./wrappedIndex";
-import {availableUpgradesOf, soldItemsOf} from "./shopUpgrades";
+import {availableUpgradesOf, soldItemsOf, unlockedItemsOf} from "./shopUpgrades";
 import {awaitsAdvice} from "./visitForms";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
@@ -55,7 +56,7 @@ export class ShopActionSystem extends ShopSystem {
     private readonly _summaryOrder: Entity[] = [];
     private _actions!: ProjectInputActions;
     private _highlightedSummaryButton: Entity = NULL_ENTITY;
-    private _upgradeGuardMs = NO_GUARD;
+    private _repeatGuardMs = NO_GUARD;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [...super.updateAfter(), ShopCustomerSystem];
@@ -73,7 +74,7 @@ export class ShopActionSystem extends ShopSystem {
             return;
         }
         if (this.world.resources.get(ShopState).paused) return;
-        this._upgradeGuardMs = Math.max(NO_GUARD, this._upgradeGuardMs - this.world.time.deltaTimeMs);
+        this._repeatGuardMs = Math.max(NO_GUARD, this._repeatGuardMs - this.world.time.deltaTimeMs);
         const summary = this._summaries.tryGetSingleton(DAY_SUMMARY, ENTITIES_INCLUDING_DISABLED);
         const shopUi = this._shopUi.tryGetSingleton(SHOP_UI, INCLUDING_DISABLED)?.shopUi;
         if (summary !== undefined) this.runSummary(input, summary.summary, summary.entity);
@@ -137,20 +138,23 @@ export class ShopActionSystem extends ShopSystem {
                 this.stepAsk(HIGHER);
                 break;
             case ShopAction.Refuse:
-                this.answerCustomer(customer => {
-                    refuseCustomer(this.world, customer);
-                    return LEAVES;
-                });
+                this.answerCustomer(customer => leavesAfter(refuseCustomer(this.world, customer)));
                 break;
             case ShopAction.BuyStock:
                 this.buySelected();
                 break;
             case ShopAction.BuyUpgrade:
-                this.buyUpgradeOn(button);
+                this.buyRowOn(button);
                 break;
             case ShopAction.NextDay:
                 closeUiModal(this.world, modalContaining(this.world, button), WITHOUT_CANCEL);
                 openNextDay(this.world);
+                this._repeatGuardMs = this.world.resources.get(ShopConfig).repeatGuardMs;
+                break;
+            case ShopAction.OpenShop:
+                if (this._repeatGuardMs > NO_GUARD) break;
+                closeUiModal(this.world, modalContaining(this.world, button), WITHOUT_CANCEL);
+                openShop(this.world);
                 break;
             case ShopAction.StartOver:
                 closeUiModal(this.world, modalContaining(this.world, button), WITHOUT_CANCEL);
@@ -234,13 +238,18 @@ export class ShopActionSystem extends ShopSystem {
         buyStock(this.world, item);
     }
 
-    private buyUpgradeOn(button: Entity): void {
-        if (this._upgradeGuardMs > NO_GUARD) return;
+    private buyRowOn(button: Entity): void {
         const slot = this.entityManager.getComponent<ShopUpgradeButton>(button, ShopUpgradeButton)?.slot;
+        if (slot === undefined) return;
         const config = this.world.resources.get(ShopConfig), state = this.world.resources.get(ShopState);
-        const upgrade = slot === undefined ? undefined : availableUpgradesOf(config, state)[slot];
-        if (slot === undefined || upgrade === undefined || buyUpgrade(this.world, upgrade) !== UpgradeOutcome.Bought) return;
-        this._upgradeGuardMs = config.repeatGuardMs;
+        if (state.phase === ShopPhase.Morning) buyStock(this.world, unlockedItemsOf(config, state)[slot] ?? NO_ITEM);
+        else this.buyUpgradeIn(slot, config, state);
+    }
+
+    private buyUpgradeIn(slot: number, config: ShopConfig, state: ShopState): void {
+        const upgrade = availableUpgradesOf(config, state)[slot];
+        if (this._repeatGuardMs > NO_GUARD || upgrade === undefined || buyUpgrade(this.world, upgrade) !== UpgradeOutcome.Bought) return;
+        this._repeatGuardMs = config.repeatGuardMs;
         const shownRows = Math.min(availableUpgradesOf(config, state).length, this._upgradeButtons.entityCountIncludingDisabled());
         if (slot < shownRows) return;
         const summary = this._summaries.tryGetSingleton(DAY_SUMMARY, INCLUDING_DISABLED)?.summary;

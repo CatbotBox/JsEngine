@@ -99,6 +99,10 @@ export function earnOrderGoals(world: World): void {
     earnGoals(world, ({rule}) => rule === ShopGoalRule.OrderDelivered);
 }
 
+export function earnInspectionGoals(world: World): void {
+    earnGoals(world, ({rule}) => rule === ShopGoalRule.InspectionPassed);
+}
+
 export function earnUpgradeGoals(world: World): void {
     const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
     earnGoals(world, ({rule}) => rule === ShopGoalRule.EveryUpgrade && config.upgrades.every(({name}) => state.upgrades.includes(name)));

@@ -2,30 +2,22 @@ import type {World} from "@jsengine/engine/core";
 import {Random} from "@jsengine/engine/math";
 import {CustomerMood} from "./components";
 import type {Customer} from "./components";
+import {continueDeal, DealOutcome, finishDeal, react} from "./dealEnds";
 import {countOf, goodsCountOf, goodsPhrase, goodsTally, hasGoods, listPriceOf, stockChangedBy, stockOf, supplierCostOf, unitsIn} from "./goods";
 import {priceMannerOf, temperMannerOf} from "./manners";
 import {amountIn} from "./picking";
 import {DealFeeling, dealFeeling, lowerTrust, meetRegular, NO_REGULAR, raiseTrust, takeGift, TrustChange, trustStars} from "./regulars";
+import {hearFromRegular, newsPhraseOf} from "./rumours";
 import {isGreatSale, showGreatSalePopup, showSalePopup} from "./salePopup";
-import {newsTextOf} from "./shopEvents";
 import {earnOrderGoals, earnSaleGoals, earnTrustGoals} from "./shopGoals";
 import {itemName, record, signedGold} from "./shopRules";
-import {saveShop} from "./shopSave";
 import {playShopSound} from "./shopSounds";
+import {agreeWithSpecial, refuseSpecial} from "./specialDeals";
 import {awaitsAdvice, canHaggle, canLook, sellsGoods} from "./visitForms";
 import {adviceFactorOf, answerAdvice, hasRoomFor} from "./visitRolling";
 import {freshTemplate, wordsFor} from "./visitWords";
 import {ShopConfig, ShopOrder, ShopPeople, ShopState, VisitForm, Wince} from "../generated/config";
 import type {DayNotes, Manner, RunTotals, Visit} from "../generated/config";
-
-export const DealOutcome = {
-    Agreed: "agreed",
-    Continued: "continued",
-    WalkedOut: "walkedOut",
-    Impossible: "impossible",
-} as const;
-
-export type DealOutcome = typeof DealOutcome[keyof typeof DealOutcome];
 
 const NONE = 0;
 const ONE = 1;
@@ -64,22 +56,14 @@ export function obstacleOf(config: ShopConfig, state: ShopState, visit: Readonly
     return sellsGoods(visit) && !hasGoods(state, visit.goods) ? "Not on the shelf." : undefined;
 }
 
-function react(customer: Customer, mood: CustomerMood): void {
-    customer.mood = mood;
-    customer.moodMs = NONE;
+function ordersWithout({orders}: ShopState, {dueDay, special}: Readonly<Visit>): ShopOrder[] {
+    return orders.filter(order => order.dueDay !== dueDay || order.special !== special);
 }
 
 function noteBestSale(best: DayNotes | RunTotals, name: string, priceGold: number): void {
     if (priceGold <= best.bestGold) return;
     best.bestItem = name;
     best.bestGold = priceGold;
-}
-
-function finishDeal(world: World): void {
-    const state = world.resources.get(ShopState);
-    state.counterGoods = [];
-    state.customerAnswered = true;
-    saveShop(world);
 }
 
 function regularNameOf({people, visit}: Deal): string {
@@ -93,9 +77,9 @@ function trustLineOf(deal: Deal, change: TrustChange): string {
 }
 
 function hearNews({config, people, state, visit}: Deal): string | undefined {
-    if (state.newsHeard !== "" || state.regulars[visit.regular].trust < people.trust.newsFrom) return undefined;
-    state.newsHeard = `${people.regulars[visit.regular].name}: ${newsTextOf(config, state.tomorrow)}`;
-    return `${people.regulars[visit.regular].newsWords}. ${newsTextOf(config, state.tomorrow)}`;
+    if (state.rumourRegular !== NO_REGULAR || state.regulars[visit.regular].trust < people.trust.newsFrom) return undefined;
+    hearFromRegular(state, visit.regular);
+    return `${people.regulars[visit.regular].newsWords}. Tomorrow: ${newsPhraseOf(config, state.rumour)}.`;
 }
 
 function receiveGift({config, people, state, visit}: Deal): string | undefined {
@@ -132,7 +116,7 @@ function sellGoods(world: World, customer: Customer, deal: Deal, priceGold: numb
     noteBestSale(state.today, short, priceGold);
     noteBestSale(state.run, short, priceGold);
     const delivered = visit.form === VisitForm.Collect;
-    if (delivered) state.orders = state.orders.filter(({dueDay}) => dueDay !== visit.dueDay);
+    if (delivered) state.orders = ordersWithout(state, visit);
     const feeling = visit.regular === NO_REGULAR ? DealFeeling.Fine : delivered ? DealFeeling.Fair : dealFeeling(config, people.regulars[visit.regular], goods, priceGold);
     const sold = `(${signedGold(margin)})`, told = rememberDeal(world, deal, feeling);
     record(world, `Sold ${name}: ${priceGold}g ${sold}.${told === "" ? "" : ` ${told}`}`, `Sold ${short}: ${priceGold}g ${sold}.`);
@@ -161,7 +145,7 @@ function buyFromSeller(world: World, customer: Customer, {config, people, state,
 }
 
 function agreeOnOrder(world: World, customer: Customer, {config, state, visit}: Deal, priceGold: number): void {
-    state.orders = [...state.orders, Object.assign(new ShopOrder(), {kind: visit.kind, regular: visit.regular, goods: visit.goods.map(({item, count}) => goodsCountOf(item, count)), priceGold, dueDay: visit.dueDay})];
+    state.orders = [...state.orders, Object.assign(new ShopOrder(), {kind: visit.kind, regular: visit.regular, special: visit.special, goods: visit.goods.map(({item, count}) => goodsCountOf(item, count)), priceGold, dueDay: visit.dueDay})];
     state.today.deals++;
     meetRegular(state, visit.regular);
     record(world, `Order for day ${visit.dueDay}: ${goodsTally(config, visit.goods)} for ${priceGold}g.`, `Order for day ${visit.dueDay}: ${priceGold}g.`);
@@ -188,14 +172,6 @@ function stormOut(world: World, customer: Customer, deal: Deal, line: string): D
     return DealOutcome.WalkedOut;
 }
 
-function reply(world: World, customer: Customer, {visit, config}: Deal, words: string, mood: CustomerMood): DealOutcome {
-    visit.reply = words;
-    react(customer, mood);
-    playShopSound(world, config.sounds.haggle);
-    saveShop(world);
-    return DealOutcome.Continued;
-}
-
 function closeMarginOf(config: ShopConfig, {limit}: Readonly<Visit>): number {
     return Math.ceil(limit * config.haggle.closeFraction);
 }
@@ -218,7 +194,7 @@ function winceAt(world: World, customer: Customer, deal: Deal, askGold: number):
     visit.wince = Wince.Shown;
     visit.patience--;
     visit.offer = Math.min(askGold - ONE, Math.max(visit.offer + ONE, Math.round(visit.offer + (askGold - visit.offer) * amountIn(raiseFraction, random))));
-    return reply(world, customer, deal, wordsFor(config, visit, freshTemplate(people, state, winceReplies, random)), CustomerMood.Close);
+    return continueDeal(world, customer, visit, wordsFor(config, visit, freshTemplate(people, state, winceReplies, random)), CustomerMood.Close);
 }
 
 function meetHalfway(visit: Visit, raiseFraction: number): void {
@@ -242,6 +218,7 @@ function temperOf({people, visit}: Deal): Temper {
 
 export function takeOffer(world: World, customer: Customer): DealOutcome {
     const deal = dealIn(world);
+    if (deal.visit.form === VisitForm.Special) return agreeWithSpecial(world, customer, deal.visit);
     return awaitsAdvice(deal.visit) ? DealOutcome.Impossible : agreeOn(world, customer, deal, deal.visit.offer);
 }
 
@@ -259,7 +236,7 @@ export function askCustomer(world: World, customer: Customer, askGold: number): 
     if (visit.patience <= NONE) return stormOut(world, customer, deal, `${selling ? "Asked" : "Offered"} ${askGold}g for ${goodsTally(config, visit.goods)}; the customer stormed out.`);
     if (!close) visit.limit = Math.max(visit.offer, Math.round(visit.limit * (WHOLE - coolFraction)));
     meetHalfway(visit, amountIn(raiseFraction, random));
-    return reply(world, customer, deal, wordsFor(config, visit, freshTemplate(people, state, close ? closeReplies : steepReplies, random)), close ? CustomerMood.Close : CustomerMood.Steep);
+    return continueDeal(world, customer, visit, wordsFor(config, visit, freshTemplate(people, state, close ? closeReplies : steepReplies, random)), close ? CustomerMood.Close : CustomerMood.Steep);
 }
 
 export function suggestItem(world: World, customer: Customer, item: number): DealOutcome {
@@ -269,15 +246,12 @@ export function suggestItem(world: World, customer: Customer, item: number): Dea
     if (suits) {
         answerAdvice(config, people, state, random, visit, item);
         state.counterGoods = visit.goods;
-        react(customer, CustomerMood.Close);
-        playShopSound(world, config.sounds.haggle);
-        saveShop(world);
-        return DealOutcome.Continued;
+        return continueDeal(world, customer, visit, "", CustomerMood.Close);
     }
     visit.patience--;
     if (visit.patience <= NONE) return stormOut(world, customer, deal, `${itemName(world, item)} was no help either; the customer left.`);
     const suggested = {...visit, goods: [goodsCountOf(item)]};
-    return reply(world, customer, deal, wordsFor(config, suggested, freshTemplate(people, state, people.advice.wrongReplies, random)), CustomerMood.Steep);
+    return continueDeal(world, customer, visit, wordsFor(config, suggested, freshTemplate(people, state, people.advice.wrongReplies, random)), CustomerMood.Steep);
 }
 
 export function lookAtGoods(world: World, customer: Customer): DealOutcome {
@@ -290,14 +264,14 @@ export function lookAtGoods(world: World, customer: Customer): DealOutcome {
         visit.limit = Math.min(visit.offer, Math.max(LEAST_GOLD, Math.round(visit.limit * (WHOLE - seller.caughtFraction))));
     } else visit.patience--;
     if (visit.patience <= NONE) return stormOut(world, customer, deal, "Nothing was wrong with it, and the seller had enough.");
-    return reply(world, customer, deal, wordsFor(config, visit, freshTemplate(people, state, visit.flawed ? seller.caughtReplies : seller.soundReplies, random)), visit.flawed ? CustomerMood.Close : CustomerMood.Steep);
+    return continueDeal(world, customer, visit, wordsFor(config, visit, freshTemplate(people, state, visit.flawed ? seller.caughtReplies : seller.soundReplies, random)), visit.flawed ? CustomerMood.Close : CustomerMood.Steep);
 }
 
 function missOrder(deal: Deal): string {
     const {people, state, visit} = deal, fineGold = orderFineOf(people, state, visit.offer);
     state.gold -= fineGold;
     state.spentToday += fineGold;
-    state.orders = state.orders.filter(({dueDay}) => dueDay !== visit.dueDay);
+    state.orders = ordersWithout(state, visit);
     return `The order was not ready: you paid back ${fineGold}g.`;
 }
 
@@ -310,12 +284,14 @@ function turnDownLine({config, state, visit}: Deal): string {
             return `Turned down an order of ${name}.`;
         default:
             if (awaitsAdvice(visit)) return "Had no advice to give.";
-            return hasGoods(state, visit.goods) ? `Turned down ${visit.offer}g for ${name}.` : `Missed a sale: not enough ${name}.`;
+            return hasGoods(state, visit.goods) ? `Turned down ${visit.offer}g for ${name}.` : `Missed a sale: ${name}.`;
     }
 }
 
-export function refuseCustomer(world: World, customer: Customer): void {
-    const deal = dealIn(world), {config, state, visit} = deal, buys = sellsGoods(visit), ready = hasGoods(state, visit.goods);
+export function refuseCustomer(world: World, customer: Customer): DealOutcome {
+    const deal = dealIn(world), {config, state, visit} = deal;
+    if (visit.form === VisitForm.Special) return refuseSpecial(world, customer, visit);
+    const buys = sellsGoods(visit), ready = hasGoods(state, visit.goods);
     if (visit.form === VisitForm.Collect) {
         const line = missOrder(deal), told = disappoint(deal);
         record(world, told === "" ? line : `${line} ${told}`, "An order was not ready.");
@@ -329,6 +305,7 @@ export function refuseCustomer(world: World, customer: Customer): void {
     react(customer, CustomerMood.Sad);
     playShopSound(world, config.sounds.walkOut);
     finishDeal(world);
+    return DealOutcome.WalkedOut;
 }
 
 export function openingAskOf(config: ShopConfig, state: ShopState, people: ShopPeople, visit: Readonly<Visit>): number {

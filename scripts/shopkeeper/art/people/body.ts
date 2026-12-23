@@ -49,6 +49,7 @@ const COIN_ROWS = [
 ];
 const COIN_ABOVE_HAND_PX = 6;
 const SHOULDER_OUT_PX = 5;
+const CARRIED_FROM_Y = 22;
 const HEAD_MIDDLE_PX = 6;
 const CHILD_REACH: Point = [0.8, 0.6];
 const CHILD_STRIDE: Point = [0.75, 1];
@@ -124,6 +125,18 @@ export function drawFacing(canvas: Canvas, pose: Pose, draw: () => void): void {
 
 export function headPlace(pose: Pose, top: number = HEAD_TOP): Point {
     return [HEAD_LEFT + pose.leanPx + pose.headShiftPx, top + pose.bobPx + pose.headDropPx];
+}
+
+function handSpot([handX, handY]: Point, bobPx: number, [reachX, reachY]: Point): Point {
+    return [Math.round(CENTRE_X + handX) + reachX, Math.round(CARRIED_FROM_Y + bobPx + handY) + reachY];
+}
+
+export function nearHandSpot(pose: Pose, reach: Point): Point {
+    return handSpot(pose.nearHand, pose.bobPx, reach);
+}
+
+export function farHandSpot(pose: Pose, reach: Point): Point {
+    return handSpot(pose.farHand, pose.bobPx, reach);
 }
 
 export function drawGroundShadow(canvas: Canvas, radiusX: number): void {

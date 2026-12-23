@@ -7,14 +7,17 @@ import type {Customer} from "./components";
 import {goodsCountOf, stockChangedBy, stockOf} from "./goods";
 import {freshRegularNotes} from "./regulars";
 import {difficultyAt, difficultyOf} from "./runOptions";
-import {customersPerDayOf, eventOf, isRushOrder, restockCostOf, rolledNewsFor, startRolledDay, usualRestockCostOf} from "./shopEvents";
+import {deliveryCostOf, marketCostOf, restockCostOf, rolledMarketOf} from "./market";
+import {forgetRumour, rumourVerdictOf, spreadRumour} from "./rumours";
+import {customersLostToGossip, customersPerDayOf, eventOf, rolledNewsFor, startRolledDay} from "./shopEvents";
 import {earnDeedGoals, earnRentGoals, earnUpgradeGoals, saveShopGoals} from "./shopGoals";
 import {addShopRecord, FIRST_RANK, NOT_RANKED, recordTableOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
 import {forgetSavedShop, forgetShopRecords, loadShopRecords, restoreSavedShop, saveShop, saveShopRecords} from "./shopSave";
 import {playShopSound} from "./shopSounds";
+import {isInspection, planSpecialDay, specialToday, startSpecialDay} from "./specialDays";
 import {availableUpgradesOf, isItemUnlocked, shelfCapacityOf} from "./shopUpgrades";
-import {sellsGoods} from "./visitForms";
+import {wantsGoods} from "./visitForms";
 import {rollVisit} from "./visitRolling";
 import {CustomerNotes, ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/config";
 import type {DayNotes, Difficulty, Visit} from "../generated/config";
@@ -90,8 +93,13 @@ export function welcomeCustomer(world: World): void {
     const state = world.resources.get(ShopState), visit = state.customer?.visit;
     if (visit === undefined) throw new Error("There is no customer in the shop to welcome");
     state.phase = ShopPhase.Haggling;
-    state.counterGoods = sellsGoods(visit) ? visit.goods : [];
+    state.counterGoods = wantsGoods(visit) ? visit.goods : [];
     saveVisit(world, visit, AT_COUNTER);
+}
+
+function tell(state: ShopState, line: string): void {
+    state.message = line;
+    if (state.phase === ShopPhase.Morning) state.notice = line;
 }
 
 export function buyStock(world: World, item: number): void {
@@ -99,23 +107,29 @@ export function buyStock(world: World, item: number): void {
     const shopItem = config.items[item];
     if (shopItem === undefined) return;
     if (!isItemUnlocked(config, state, item)) {
-        state.message = `${shopItem.name} needs the ${shopItem.requires} upgrade.`;
+        tell(state, `${shopItem.name} needs the ${shopItem.requires} upgrade.`);
         return;
     }
-    const capacity = shelfCapacityOf(config, state), cost = restockCostOf(config, state, item), rushed = isRushOrder(config, state, item);
+    const capacity = shelfCapacityOf(config, state), cost = restockCostOf(config, state, item), delivered = state.phase !== ShopPhase.Morning;
+    if (state.customer !== undefined && isInspection(world.resources.get(ShopPeople), state.customer.visit)) {
+        tell(state, "No deliveries while the inspector looks around.");
+        return;
+    }
     if (stockOf(state, item) >= capacity) {
-        state.message = `The ${shopItem.name} shelf is full (${capacity}).`;
+        tell(state, `The ${shopItem.name} shelf is full (${capacity}).`);
         return;
     }
     if (state.gold < cost) {
-        state.message = rushed ? `Not enough gold to rush in ${shopItem.name} (${cost}g).` : `Not enough gold for ${shopItem.name} (${cost}g).`;
+        tell(state, `Not enough gold for ${shopItem.name} (${cost}g).`);
         return;
     }
     state.gold -= cost;
     state.spentToday += cost;
-    if (rushed) state.today.rushGold += cost - usualRestockCostOf(config, state, item);
+    if (delivered) state.today.deliveryGold += deliveryCostOf(config, state, item) - marketCostOf(config, state, item);
     state.stock = stockChangedBy(state.stock, [goodsCountOf(item)], ONE);
-    record(world, rushed ? `Rushed in ${shopItem.name} for ${cost}g.` : `Bought ${shopItem.name} for ${cost}g.`);
+    const line = `${delivered ? "Delivered" : "Bought"}: ${shopItem.name} for ${cost}g.`;
+    tell(state, line);
+    addToLedger(world, line);
     playShopSound(world, config.sounds.restock);
     saveShop(world);
 }
@@ -125,13 +139,13 @@ export function buyUpgrade(world: World, upgrade: number): UpgradeOutcome {
     const chosen = config.upgrades[upgrade];
     if (chosen === undefined || state.phase !== ShopPhase.DayOver || !availableUpgradesOf(config, state).includes(upgrade)) return UpgradeOutcome.Unavailable;
     if (state.gold < chosen.cost) {
-        state.upgradeNotice = `Not enough gold for ${chosen.name} (${chosen.cost}g).`;
+        state.notice = `Not enough gold for ${chosen.name} (${chosen.cost}g).`;
         return UpgradeOutcome.NotEnoughGold;
     }
     state.gold -= chosen.cost;
     state.upgrades = [...state.upgrades, chosen.name];
-    state.upgradeNotice = `Bought ${chosen.name} for ${chosen.cost}g.`;
-    addToLedger(world, state.upgradeNotice);
+    state.notice = `Bought ${chosen.name} for ${chosen.cost}g.`;
+    addToLedger(world, state.notice);
     earnUpgradeGoals(world);
     playShopSound(world, config.sounds.restock);
     saveShop(world);
@@ -178,6 +192,7 @@ export function closeDay(world: World): void {
         buyDeed(world);
         return;
     }
+    spreadRumour(config, world.resources.get(ShopPeople), state, world.resources.getOrCreate(Random));
     state.phase = ShopPhase.DayOver;
     playShopSound(world, config.sounds.dayOver);
     saveShop(world);
@@ -197,11 +212,11 @@ export function finishVisit(world: World): void {
 }
 
 function freshDayNotes(): DayNotes {
-    return {asks: NONE, stormedOut: NONE, sentAway: NONE, missed: [], rushGold: NONE, deals: NONE, bestItem: "", bestGold: NONE};
+    return {asks: NONE, stormedOut: NONE, sentAway: NONE, missed: [], deliveryGold: NONE, deals: NONE, bestItem: "", bestGold: NONE};
 }
 
 export function openNextDay(world: World): void {
-    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
+    const config = world.resources.get(ShopConfig), people = world.resources.get(ShopPeople), state = world.resources.get(ShopState), random = world.resources.getOrCreate(Random);
     if (state.phase !== ShopPhase.DayOver) return;
     state.day++;
     state.customersServed = NONE;
@@ -209,14 +224,27 @@ export function openNextDay(world: World): void {
     state.earnedToday = NONE;
     state.spentToday = NONE;
     state.rentPaid = NONE;
+    state.gossipCustomers = customersLostToGossip(config, state);
     state.today = freshDayNotes();
     state.ledger = [];
-    state.upgradeNotice = "";
-    state.newsHeard = "";
-    startRolledDay(config, state, world.resources.getOrCreate(Random));
+    state.notice = "";
+    startSpecialDay(people, state, random);
+    startRolledDay(config, people, state, random);
+    state.marketGold = rolledMarketOf(config, random);
+    state.phase = ShopPhase.Morning;
+    if (state.day < config.market.fromDay) openShop(world);
+    else saveShop(world);
+}
+
+export function openShop(world: World): void {
+    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
+    if (state.phase !== ShopPhase.Morning) return;
+    const news = specialToday(world.resources.get(ShopPeople), state)?.title ?? eventOf(config, state)?.name;
+    const lines = [news === undefined ? "" : `${news}.`, rumourVerdictOf(config, state), `Rent tonight is ${rentDueOn(difficultyOf(world), state.day)}g.`];
+    state.message = `Day ${state.day}: ${lines.filter(line => line !== "").join(" ")}`;
+    state.notice = "";
     state.phase = ShopPhase.Waiting;
-    const rent = rentDueOn(difficultyOf(world), state.day), event = eventOf(config, state);
-    state.message = event === undefined ? `Day ${state.day}: rent tonight is ${rent}g.` : `Day ${state.day}: ${event.name}. Rent tonight is ${rent}g.`;
+    forgetRumour(state);
     saveShop(world);
 }
 
@@ -242,11 +270,12 @@ export function resetShopRecords(world: World): void {
 export function startNewShop(world: World, difficulty: number): void {
     reloadShopState(world);
     beginCoachingFirstShop(world);
-    const state = world.resources.get(ShopState);
-    state.gold = difficultyAt(world.resources.get(ShopConfig), difficulty).startingGold;
+    const config = world.resources.get(ShopConfig), people = world.resources.get(ShopPeople), state = world.resources.get(ShopState), random = world.resources.getOrCreate(Random);
+    state.gold = difficultyAt(config, difficulty).startingGold;
     state.difficulty = difficulty;
-    state.regulars = freshRegularNotes(world.resources.get(ShopPeople));
-    state.tomorrow = rolledNewsFor(world.resources.get(ShopConfig), state, state.day + ONE, world.resources.getOrCreate(Random));
+    state.regulars = freshRegularNotes(people);
+    planSpecialDay(people, state, people.specials.firstDay, random);
+    state.tomorrow = rolledNewsFor(config, people, state, state.day + ONE, random);
     restoreBestDays(world);
     state.phase = ShopPhase.Waiting;
     saveShop(world);
