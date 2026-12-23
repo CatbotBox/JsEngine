@@ -23,6 +23,7 @@ type Listener = () => void;
 
 const HIDDEN_SIZE: HostedWorldViewSize = {width: 0, height: 0};
 const NO_FRAMES = 0;
+const UNENLARGED_PIXELS = 1;
 
 function listen(listeners: Set<Listener>, listener: Listener): () => void {
     const entry: Listener = () => listener();
@@ -42,7 +43,7 @@ export class HostedWorldFrames implements UiWorldViewSource {
     private readonly _resizeListeners = new Set<Listener>();
     private readonly _newFrameListeners = new Set<Listener>();
 
-    public constructor(public readonly leastCells: HostedWorldViewSize = HIDDEN_SIZE) {
+    public constructor(public readonly leastCells: HostedWorldViewSize = HIDDEN_SIZE, public readonly pixelSize: number = UNENLARGED_PIXELS) {
     }
 
     public get frame(): unknown {

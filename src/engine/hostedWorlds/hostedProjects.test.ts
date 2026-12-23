@@ -11,7 +11,7 @@ import type {ProjectHost, StartProject} from "../project/startGameTypes";
 import type {RenderPassKind} from "../rendering/renderPasses";
 import {hostedProjectWorld} from "./hostedProjectWorld";
 import {HostedProject, HostedProjects, installHostedProjects} from "./hostedProjects";
-import type {HostedProjectCode, HostedProjectTable} from "./hostedProjects";
+import type {HostedProjectCode, HostedProjectOptions, HostedProjectTable} from "./hostedProjects";
 import type {HostedWorldBackend} from "./hostedWorldRendering";
 
 const DIRECTORY = "games/book";
@@ -19,6 +19,7 @@ const FLOCK = "examples/flock";
 const TOWER = "examples/tower";
 const START_SCENE = "scenes/main.scene.json";
 const NEXT_SCENE = "scenes/next.scene.json";
+const MISSING_SCENE = "scenes/missing.scene.json";
 const START_FILE = "art/sheep.png";
 const LATER_FILE = "art/dog.png";
 const FILE_BYTES = 8;
@@ -33,6 +34,14 @@ const LISTED: readonly ProjectAssetFile[] = [
 class FlockPass extends System {
     public static readonly renderPass: RenderPassKind = "sprites";
 
+    public onUpdate(): void {
+    }
+}
+
+class PixelsPass extends FlockPass {
+}
+
+class PixelsSystem extends System {
     public onUpdate(): void {
     }
 }
@@ -60,7 +69,7 @@ let files: ParentFiles;
 let preloaded: string[];
 let loads: number;
 
-const startFlock: StartProject = (world, host) => startGame(world, {schemas: [], systems: [], startScene: START_SCENE, ...host});
+const startFlock: StartProject = (world, {backendSystems = [], ...host} = {}) => startGame(world, {...host, schemas: [], systems: backendSystems, startScene: START_SCENE});
 
 async function flockCode(): Promise<HostedProjectCode> {
     loads++;
@@ -77,12 +86,12 @@ function hostOf(settings: Partial<ProjectHost> = {}): ProjectHost {
     return {directory: DIRECTORY, files, preload, hostedProjects: TABLE, ...settings};
 }
 
-async function flockBackend(projects: HostedProjects): Promise<HostedWorldBackend> {
-    return await projects.backendsOf(FLOCK).cells!();
+async function flockBackend(projects: HostedProjects, options?: HostedProjectOptions): Promise<HostedWorldBackend> {
+    return await projects.backendsOf(FLOCK, options).cells!();
 }
 
-async function startFlockIn(child: World): Promise<void> {
-    const {start} = await flockBackend(parent.resources.get(HostedProjects));
+async function startFlockIn(child: World, options?: HostedProjectOptions): Promise<void> {
+    const {start} = await flockBackend(parent.resources.get(HostedProjects), options);
     await start!(child);
 }
 
@@ -122,6 +131,26 @@ describe("the projects a project hosts", () => {
         await game.scenes.prefetch(NEXT_SCENE);
         expect(preloaded.includes(`${FLOCK}/${NEXT_SCENE}`)).toBe(true);
         expect(parent.resources.tryGet(HostedProject)).toBeUndefined();
+    });
+
+    test("it can start with another of its scenes, and one that does not exist fails the start by name", async () => {
+        installHostedProjects(parent, [FLOCK], hostOf());
+        const child = hostedProjectWorld(parent);
+        await startFlockIn(child, {startScene: NEXT_SCENE});
+        expect(child.resources.get(HostedProject).game.startScene?.path).toBe(NEXT_SCENE);
+        const failure = await failureOf(startFlockIn(hostedProjectWorld(parent), {startScene: MISSING_SCENE}));
+        expect(failure.includes(MISSING_SCENE)).toBe(true);
+    });
+
+    test("further tables add the backends they are for, each with its own passes and systems", async () => {
+        installHostedProjects(parent, [FLOCK, TOWER], hostOf());
+        const projects = parent.resources.get(HostedProjects);
+        const pixelsTable: HostedProjectTable = {backend: "pixels", projects: {[FLOCK]: async () => ({startProject: startFlock, passes: [PixelsPass], backendSystems: [PixelsSystem], hostSchemas: []})}};
+        const backends = projects.backendsOf(FLOCK, {tables: [pixelsTable], startScene: NEXT_SCENE});
+        expect([Object.keys(backends).sort(), projects.backendsOf(TOWER, {tables: [pixelsTable]}), loads]).toEqual([["cells", "pixels"], {}, 0]);
+        const child = hostedProjectWorld(parent), {passes, start} = await backends.pixels!();
+        await start!(child);
+        expect([passes, child.tryGetSystem(PixelsSystem) !== undefined, child.resources.get(HostedProject).game.startScene?.path, loads]).toEqual([[PixelsPass], true, NEXT_SCENE, 0]);
     });
 
     test("its files are the outer project's below its folder, by their paths inside it", async () => {

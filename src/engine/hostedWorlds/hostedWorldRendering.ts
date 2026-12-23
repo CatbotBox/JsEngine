@@ -16,8 +16,18 @@ export type HostedWorldBackends = Readonly<Partial<Record<RenderBackendKind, Hos
 
 export type HostedWorldBackendInstaller = (child: World, frames: HostedWorldFrames, passes: readonly RenderPassCtor[]) => void;
 
+export type HostedWorldDrawerLoader = () => HostedWorldBackendInstaller | Promise<HostedWorldBackendInstaller>;
+
+export type HostedWorldDrawerLoaders = Readonly<Partial<Record<RenderBackendKind, HostedWorldDrawerLoader>>>;
+
 export class HostedWorldRendering extends Resource {
     public constructor(public readonly kind: RenderBackendKind, public readonly install: HostedWorldBackendInstaller) {
+        super();
+    }
+}
+
+export class HostedWorldDrawers extends Resource {
+    public constructor(public readonly parentKind: RenderBackendKind, public readonly loaders: HostedWorldDrawerLoaders) {
         super();
     }
 }

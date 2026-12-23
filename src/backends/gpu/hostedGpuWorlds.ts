@@ -25,8 +25,8 @@ function presentationInView(parentGpu: GpuDeviceResource, frames: HostedWorldFra
     };
     const presenter = new GpuCanvasPixelPresenter(surface, device, (x, y) => {
         const {width: widthPx, height: heightPx} = frames.size;
-        const frame: GpuWorldViewFrame = {bitmap: canvas.transferToImageBitmap(), widthPx, heightPx};
-        frames.receive({frame, screenUnit: {x, y}, release: () => frame.bitmap.close()});
+        const bitmap = canvas.transferToImageBitmap(), frame: GpuWorldViewFrame = {bitmap, widthPx, heightPx};
+        frames.receive({frame, screenUnit: {x, y}, release: () => bitmap.close()});
     });
     return {device, presenter};
 }

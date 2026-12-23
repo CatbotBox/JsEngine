@@ -8,8 +8,8 @@ export {HOSTED_WORLD_SYSTEMS} from "./hostedWorldSystems";
 export {HostedWorldClock, NORMAL_CLOCK_SPEED, platformOnClock} from "./hostedWorldClock";
 export {HostedWorldFrames} from "./hostedWorldFrames";
 export type {HostedWorldPicture, HostedWorldScreenUnit, HostedWorldViewSize} from "./hostedWorldFrames";
-export {HostedWorldRendering} from "./hostedWorldRendering";
-export type {HostedWorldBackend, HostedWorldBackendInstaller, HostedWorldBackendLoader, HostedWorldBackends} from "./hostedWorldRendering";
+export {HostedWorldDrawers, HostedWorldRendering} from "./hostedWorldRendering";
+export type {HostedWorldBackend, HostedWorldBackendInstaller, HostedWorldBackendLoader, HostedWorldBackends, HostedWorldDrawerLoader, HostedWorldDrawerLoaders} from "./hostedWorldRendering";
 export {HostedWorldInput} from "./hostedWorldInput";
 export type {HostedWorldInputFrame} from "./hostedWorldInput";
 export {hostedWorldViewArea} from "./hostedWorldViewArea";
@@ -19,6 +19,6 @@ export type {HostedWorldEscape, HostedWorldViewOptions, HostedWorldViewState} fr
 export {HostedWorldViewSystem} from "./hostedWorldViewSystem";
 export {HOSTED_WORLD_VIEW_SYSTEMS} from "./hostedWorldViewSystems";
 export {HostedProject, HostedProjects, installHostedProjects} from "./hostedProjects";
-export type {HostedProjectCode, HostedProjectLoader, HostedProjectTable} from "./hostedProjects";
+export type {HostedProjectCode, HostedProjectLoader, HostedProjectOptions, HostedProjectTable} from "./hostedProjects";
 export {hostedProjectWorld} from "./hostedProjectWorld";
 export type {HostedProjectWorldOptions} from "./hostedProjectWorld";
