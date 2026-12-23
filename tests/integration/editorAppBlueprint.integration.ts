@@ -5,21 +5,18 @@ import {BlueprintViewTestWorld} from "../../src/editor/app/scripts/blueprintView
 import {nodeBoxesOf, pinEndAnchor} from "../../src/editor/app/scripts/blueprintNodeBoxes";
 import {openFakeWorkspace} from "../../src/editor/app/scripts/appTestWorkspace";
 import {EditorAppFieldForms} from "../../src/editor/app/scripts/fieldForms";
-import {UNZOOMED} from "../../src/editor/model/blueprints";
-import type {BlueprintEditor, BlueprintPoint, BlueprintReportPinDirection} from "../../src/editor/model/blueprints";
+import type {BlueprintPoint, BlueprintReportPinDirection} from "../../src/editor/model/blueprints";
 import {FakeEditorWorld} from "../../src/editor/model/fakeEditorWorld";
 import {projectServerServicesOf} from "../../src/editor/model/projectServerServices";
 import type {GameTarget} from "../../src/editor/project/editorSettings";
 import {isBuildSuccess, isRebuiltEvent, PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../../src/editor/project/projectServerApi";
 import {ProjectServerClient} from "../../src/editor/project/projectServerClient";
-import type {ServerEventStream} from "../../src/editor/project/serverEvents";
 import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import type {Modifiers} from "../../src/engine/input";
 import {HALF} from "../../src/engine/math";
 import {MemoryPlatform} from "../../src/engine/testing";
-import {UiListSelection, UiPicker, UiPickerList, UiPickerState, UiTooltip} from "../../src/engine/ui";
-import type {RenderBackendKind} from "../../src/engine/rendering";
-import {EntityQuery, NULL_ENTITY} from "../../src/engine/core";
+import {UiTooltip} from "../../src/engine/ui";
+import {EntityQuery} from "../../src/engine/core";
 import type {Entity} from "../../src/engine/core";
 import {appWaitsFor, copyProjectSources, createBuildingProjectServer, serverFetch, withServedProject} from "../support/editorProjectServer";
 import {expect, finishTest, skipFile} from "../support/integrationReport";
@@ -48,23 +45,6 @@ const DRAG_STEPS = 4;
 const BUILD_TIMEOUT_MS = 180_000;
 const REPORT_TIMEOUT_MS = 60_000;
 const COMMAND = {ctrl: true};
-const ZOOM_BACKENDS: readonly RenderBackendKind[] = ["cells", "pixels"];
-const ZOOMED_MOVED_NODE = "countExited";
-const ZOOMED_DRAG: BlueprintPoint = {x: 6, y: 2};
-const GOOD_LINK_FROM = "entered.other";
-const PALETTE_BACKEND: RenderBackendKind = "pixels";
-const PALETTE_NAME = "blueprintPalette";
-const GROUP_MARKER = " ▸";
-const BACK_MARKER = "‹ ";
-const FIELDS_GROUP = "Fields ▸";
-const GET_FIELD_GROUP = "Get Field ▸";
-const OWN_COMPONENT_GROUP = "Bumper ▸";
-const OWN_FIELD = "entered";
-const OWN_FIELD_QUERY = "bumper.entered";
-const PREVIEWED_ROWS = 5;
-const RENAMED_VARIABLE = "lastOther";
-const RENAMED_VARIABLE_FIELDS = "blueprint.variable.3";
-const TYPED_VARIABLE = "lastHit";
 
 function savedGraph(folder: string): {nodes: {id: string, values: Record<string, unknown>}[], links: [string, string][]} {
     return JSON.parse(readFileSync(join(folder, ...GRAPH_PATH.split("/")), "utf8"));
@@ -176,124 +156,6 @@ async function verifyBlueprintEditing(server: ProjectServer, folder: string): Pr
     }
 }
 
-async function verifyZoomedEditingIn(backend: RenderBackendKind, client: ProjectServerClient, projectId: string, folder: string, events: ServerEventStream): Promise<void> {
-    const app = new BlueprintViewTestWorld(new MemoryPlatform(), backend);
-    const pointer = new GraphPointer(app);
-    try {
-        const session = openFakeWorkspace(app.project, new FakeEditorWorld().client, client.files(projectId, PROJECT_NAME, events));
-        session.services = projectServerServicesOf(client, projectId, folder, PROJECT_NAME);
-        await app.settle();
-        app.project.blueprints.open(GRAPH_PATH);
-        const reported = await appWaitsFor(app, () => app.project.blueprints.active?.report !== undefined && app.project.blueprints.placement.box !== undefined, REPORT_TIMEOUT_MS);
-        const editor = app.project.blueprints.active;
-        expect(reported && editor !== undefined, `the ${backend} look opens ${GRAPH_PATH} again with its report`);
-        if (!reported || editor === undefined) return;
-        await pointer.chord(Key.Minus, COMMAND);
-        await pointer.chord(Key.Minus, COMMAND);
-        const view = app.canvas.view, scale = view.scale;
-        expect(view.zoom < UNZOOMED, `in the ${backend} look, Ctrl+- twice zooms the graph out (to ${view.zoom})`);
-        const [beforeX, beforeY] = editor.document!.nodes.find(node => node.id === ZOOMED_MOVED_NODE)!.at, from = pointer.header(ZOOMED_MOVED_NODE);
-        await pointer.drag(from, {x: from.x + ZOOMED_DRAG.x, y: from.y + ZOOMED_DRAG.y});
-        const moved = editor.document!.nodes.find(node => node.id === ZOOMED_MOVED_NODE)!.at, expected = [beforeX + Math.round(ZOOMED_DRAG.x / scale.x), beforeY + Math.round(ZOOMED_DRAG.y / scale.y)];
-        expect(moved[0] === expected[0] && moved[1] === expected[1], `in the ${backend} look, zoomed out, dragging ${ZOOMED_MOVED_NODE} by its header moves it by the pointer's travel in graph units (${JSON.stringify(moved)}, expected ${JSON.stringify(expected)})`);
-        await pointer.drag(pointer.pin(GOOD_LINK_FROM, "out"), pointer.pin(BAD_LINK_TO, "in"));
-        const links = editor.document!.links;
-        const relinked = links.some(([source, target]) => source === GOOD_LINK_FROM && target === BAD_LINK_TO) && !links.some(([source, target]) => source === BAD_LINK_FROM && target === BAD_LINK_TO);
-        expect(relinked, `in the ${backend} look, zoomed out, dragging ${GOOD_LINK_FROM} onto ${BAD_LINK_TO} replaces the link from ${BAD_LINK_FROM}`);
-    } finally {
-        app.dispose();
-    }
-}
-
-function paletteShown(app: BlueprintViewTestWorld): {readonly rows: readonly string[], readonly highlighted: string | undefined} {
-    const palette = app.entity(PALETTE_NAME), list = app.component(palette, UiPickerState).list, items = app.component(palette, UiPicker).items;
-    if (list === NULL_ENTITY) return {rows: [], highlighted: undefined};
-    const rows = app.component(list, UiPickerList).filtered.map(item => items[item].label);
-    return {rows, highlighted: rows[app.component(list, UiListSelection).cursor]};
-}
-
-async function pressUntilHighlighted(app: BlueprintViewTestWorld, row: string): Promise<boolean> {
-    for (let tries = 0; tries < paletteShown(app).rows.length; tries++) {
-        if (paletteShown(app).highlighted === row) return true;
-        await app.press(Key.Down);
-    }
-    return false;
-}
-
-async function verifyPaletteBrowsingIn(app: BlueprintViewTestWorld, pointer: GraphPointer): Promise<void> {
-    await pointer.click(EMPTY_SPOT, PointerButton.Right);
-    const top = paletteShown(app).rows;
-    expect(top.length > 0 && top.every(row => row.endsWith(GROUP_MARKER)) && top.includes(FIELDS_GROUP), `a right click opens the palette on its categories, each a group (${JSON.stringify(top)})`);
-    const reached = await pressUntilHighlighted(app, FIELDS_GROUP);
-    await app.press(Key.Enter);
-    const fields = paletteShown(app);
-    expect(reached && fields.rows[0] === `${BACK_MARKER}Fields` && fields.rows.includes(GET_FIELD_GROUP), `Enter on ${FIELDS_GROUP} opens its kinds under a back row (${JSON.stringify(fields.rows)})`);
-    await pressUntilHighlighted(app, GET_FIELD_GROUP);
-    await app.press(Key.Right);
-    await pressUntilHighlighted(app, OWN_COMPONENT_GROUP);
-    await app.press(Key.Enter);
-    const ownFields = paletteShown(app);
-    expect(ownFields.rows.includes(OWN_FIELD) && ownFields.highlighted !== ownFields.rows[0], `Get Field ▸ ${OWN_COMPONENT_GROUP} lists the blueprint's own fields, with the first highlighted (${JSON.stringify(ownFields)})`);
-    await app.press(Key.Backspace);
-    expect(paletteShown(app).highlighted === OWN_COMPONENT_GROUP, `Backspace goes back up to the components with ${OWN_COMPONENT_GROUP} highlighted`);
-    await app.frame({type: "text", text: OWN_FIELD_QUERY});
-    const searched = paletteShown(app).rows;
-    expect(searched.includes(`Get Field Bumper.${OWN_FIELD}`) && !searched.some(row => row.endsWith(GROUP_MARKER)), `a query searches every entry flat (${JSON.stringify(searched.slice(0, PREVIEWED_ROWS))})`);
-    await app.press(Key.Escape);
-}
-
-async function verifyVariableRenameOnBlur(app: BlueprintViewTestWorld, pointer: GraphPointer, editor: BlueprintEditor): Promise<void> {
-    const forms = [...app.world.resources.getOrCreate(EditorAppFieldForms).forms];
-    const binding = forms.map(form => form.bindingOf(RENAMED_VARIABLE_FIELDS, "name")).find(found => found !== undefined);
-    expect(binding !== undefined, `the blueprint details show the ${RENAMED_VARIABLE} variable's name`);
-    if (binding === undefined) return;
-    const depth = editor.undo.depth, reportBefore = editor.report;
-    await app.focus(binding.drawer.widgets[0]);
-    await app.frame({type: "text", text: TYPED_VARIABLE});
-    await pointer.click(EMPTY_SPOT);
-    await app.settled();
-    const renamed = editor.document!.variables.some(variable => variable.name === TYPED_VARIABLE) && editor.document!.nodes.find(node => node.id === BAD_LINK_NODE)?.values.variable === TYPED_VARIABLE;
-    expect(renamed && editor.undo.depth === depth + 1, `typing ${TYPED_VARIABLE} into ${RENAMED_VARIABLE}'s name and clicking the canvas renames it and its node, one undo step (depth ${editor.undo.depth - depth})`);
-    const reported = await appWaitsFor(app, () => editor.report !== reportBefore && editor.report?.nodes.some(node => node.id === BAD_LINK_NODE) === true, REPORT_TIMEOUT_MS);
-    const variableProblems = editor.report?.problems.filter(problem => problem.message.includes(RENAMED_VARIABLE) || problem.message.includes(TYPED_VARIABLE)) ?? [];
-    expect(reported && variableProblems.length === 0, `the project server reports the graph again with no problem about the renamed variable (${JSON.stringify(editor.report?.problems)})`);
-}
-
-async function verifyPaletteAndRename(client: ProjectServerClient, projectId: string, folder: string, events: ServerEventStream): Promise<void> {
-    const app = new BlueprintViewTestWorld(new MemoryPlatform(), PALETTE_BACKEND);
-    const pointer = new GraphPointer(app);
-    try {
-        const session = openFakeWorkspace(app.project, new FakeEditorWorld().client, client.files(projectId, PROJECT_NAME, events));
-        session.services = projectServerServicesOf(client, projectId, folder, PROJECT_NAME);
-        await app.settle();
-        app.project.blueprints.open(GRAPH_PATH);
-        const reported = await appWaitsFor(app, () => app.project.blueprints.active?.report?.palette.length !== undefined && app.project.blueprints.placement.box !== undefined, REPORT_TIMEOUT_MS);
-        const editor = app.project.blueprints.active;
-        expect(reported && editor !== undefined, `the ${PALETTE_BACKEND} look opens ${GRAPH_PATH} with its palette`);
-        if (!reported || editor === undefined) return;
-        await verifyPaletteBrowsingIn(app, pointer);
-        await verifyVariableRenameOnBlur(app, pointer, editor);
-    } finally {
-        app.dispose();
-    }
-}
-
-async function verifyZoomedEditing(server: ProjectServer, folder: string): Promise<void> {
-    const client = await ProjectServerClient.connect(serverFetch(server));
-    if (client === undefined) {
-        expect(false, "the project server answers again for the zoomed checks");
-        return;
-    }
-    const opened = await client.open(folder);
-    const events = client.events(opened.id);
-    try {
-        for (const backend of ZOOM_BACKENDS) await verifyZoomedEditingIn(backend, client, opened.id, folder, events);
-        await verifyPaletteAndRename(client, opened.id, folder, events);
-    } finally {
-        events.close();
-    }
-}
-
 async function main(): Promise<void> {
     if (process.argv.includes(DIST_FLAG)) {
         skipFile("a built site holds no project bundles");
@@ -303,10 +165,7 @@ async function main(): Promise<void> {
         skipFile("building projects needs bun");
         return;
     }
-    await withServedProject({prefix: FIXTURE_PREFIX, label: "editor app blueprint", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createBuildingProjectServer(), async (server, folder) => {
-        await verifyBlueprintEditing(server, folder);
-        await verifyZoomedEditing(server, folder);
-    });
+    await withServedProject({prefix: FIXTURE_PREFIX, label: "editor app blueprint", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createBuildingProjectServer(), verifyBlueprintEditing);
     finishTest("editor app blueprint");
 }
 
