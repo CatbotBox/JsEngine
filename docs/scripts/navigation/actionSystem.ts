@@ -74,7 +74,7 @@ export class ReaderActionSystem extends ReaderSystem {
 
     private press(reader: Reader, action: ReaderAction): void {
         switch (action) {
-            case ReaderAction.ToggleMenu: return this.toggle(reader, "menu");
+            case ReaderAction.ToggleMenu: return reader.toggleMenu();
             case ReaderAction.OpenSearch: return this.toggle(reader, "search");
             case ReaderAction.ClosePanel: return this.toggle(reader, "none");
             case ReaderAction.SwitchTheme: return reader.switchTheme();
@@ -113,7 +113,7 @@ export class ReaderActionSystem extends ReaderSystem {
         if (is(actions.back)) return reader.back();
         if (is(actions.forward)) return reader.forward();
         if (isModified) return;
-        if (is(actions.menu)) return this.toggle(reader, "menu");
+        if (is(actions.menu)) return reader.toggleMenu();
         if (is(actions.theme)) return reader.switchTheme();
         if (is(actions.nextPage)) return reader.openNeighbour(FORWARD);
         if (is(actions.previousPage)) return reader.openNeighbour(BACK);

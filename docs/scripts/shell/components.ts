@@ -36,7 +36,9 @@ export class ReaderShell extends Component {
     public page: Entity = NULL_ENTITY;
     public backdrop: Entity = NULL_ENTITY;
     public menu: Entity = NULL_ENTITY;
+    public menuShow: Entity = NULL_ENTITY;
     public menuClose: Entity = NULL_ENTITY;
+    public menuCloseText: Entity = NULL_ENTITY;
     public menuSearch: Entity = NULL_ENTITY;
     public menuList: Entity = NULL_ENTITY;
     public menuKeys: Entity = NULL_ENTITY;

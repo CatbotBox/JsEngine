@@ -2,6 +2,7 @@ import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {LaunchParameters} from "@jsengine/engine/project";
 import type {TextColor} from "@jsengine/engine/rendering";
+import type {SideMenu} from "../shell/shellLayout";
 import {DocsColours} from "../../generated/config";
 import type {DocsPalette} from "../../generated/config";
 
@@ -13,10 +14,13 @@ export const READER_THEMES: Readonly<Record<ReaderTheme, ReaderTheme>> = {dark: 
 const THEME_PARAMETER = "theme";
 const MOTION_PARAMETER = "motion";
 const REDUCED_MOTION = "reduced";
+const MENU_PARAMETER = "menu";
+const HIDDEN_MENU: SideMenu = "hidden";
 
 export class ReaderLook extends Resource {
     public theme: ReaderTheme = READER_THEMES.dark;
     public movesLess = false;
+    public sideMenu: SideMenu = "shown";
 }
 
 export function readerLookOf(world: World): ReaderLook {
@@ -26,6 +30,7 @@ export function readerLookOf(world: World): ReaderLook {
     const launch = world.resources.tryGet(LaunchParameters);
     if (launch?.get(THEME_PARAMETER) === READER_THEMES.light) look.theme = READER_THEMES.light;
     look.movesLess = launch?.get(MOTION_PARAMETER) === REDUCED_MOTION;
+    if (launch?.get(MENU_PARAMETER) === HIDDEN_MENU) look.sideMenu = HIDDEN_MENU;
     return look;
 }
 

@@ -53,7 +53,9 @@
           "barSearch": 8,
           "menuSearch": 18,
           "searchClose": 28,
-          "menuThemeText": 39
+          "menuThemeText": 39,
+          "menuShow": 41,
+          "menuCloseText": 36
         }
       }
     },
@@ -74,6 +76,54 @@
         },
         "UiLayout": {
           "clip": true
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "menuShow",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {},
+        "UiBox": {
+          "cornerRadius": 0.8
+        },
+        "Ink": {
+          "fill": "raised",
+          "activeFill": "hovered"
+        },
+        "UiInteractable": {},
+        "UiFocusable": {},
+        "ReaderButton": {
+          "action": "ToggleMenu"
+        },
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "menuShowText",
+      "components": {
+        "Parent": {
+          "entity": 41
+        },
+        "UiText": {
+          "text": "Menu"
+        },
+        "Ink": {
+          "text": "link"
         }
       }
     },
@@ -385,7 +435,7 @@
     {
       "id": 16,
       "name": "menuClose",
-      "enabled": false,
+      "enabled": true,
       "components": {
         "Parent": {
           "entity": 14
@@ -400,7 +450,7 @@
         "UiInteractable": {},
         "UiFocusable": {},
         "ReaderButton": {
-          "action": "ClosePanel"
+          "action": "ToggleMenu"
         },
         "UiSize": {
           "heightMode": "fixed",
@@ -544,7 +594,7 @@
           "entity": 20
         },
         "UiText": {
-          "text": "/ search, T colours\nN next, P previous\nAlt+Left goes back",
+          "text": "/ search, T colours\nM hides this menu\nN next, P previous\nAlt+Left goes back",
           "wrap": "word"
         },
         "Ink": {
