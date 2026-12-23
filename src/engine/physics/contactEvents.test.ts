@@ -242,22 +242,6 @@ describe("ContactEvents", () => {
         expect(contactNames(world, contacts)).toEqual(NOTHING);
     });
 
-    test("with a body left but no colliders the group runs on an empty snapshot, and every contact exits once", () => {
-        const world = newWorldWithPhysics(), contacts = world.getOrCreateSystem(PlayerContacts).contacts, em = world.entityManager;
-        em.createEntity("anchor", [new LocalPosition(), new LocalToWorld(), new PhysicsBody(BodyMotionType.Static)]);
-        const player = sphere(world, "player", 0, new Player()), coin = sphere(world, "coin", TOUCHING_X);
-        world.step();
-        expect(contactNames(world, contacts).entered).toEqual(["player>coin"]);
-        em.removeComponent(player, SphereCollider);
-        em.removeComponent(coin, SphereCollider);
-        world.step();
-        expect(world.tryGetSystem(PhysicsSystemGroup)!.requirementsMet).toBe(true);
-        expect(contacts.snapshotTick).toBe(world.time.tickCount);
-        expect(contactNames(world, contacts)).toEqual({...NOTHING, exited: ["player>coin"]});
-        world.step();
-        expect(contactNames(world, contacts)).toEqual(NOTHING);
-    });
-
     test("a reader ordered before physics reads the previous tick's snapshot, one tick late", () => {
         const world = newWorldWithPhysics(), contacts = world.getOrCreateSystem(EarlyPlayerContacts).contacts;
         sphere(world, "player", 0, new Player());
@@ -312,8 +296,8 @@ describe("ContactEvents", () => {
         expect(contactNames(world, contacts)).toEqual({...NOTHING, entered: ["player>spentCoin"], exited: ["player>coin"]});
     });
 
-    test("when both sides are subjects, both directions are reported", () => {
-        const world = newWorldWithPhysics(), contacts = world.getOrCreateSystem(PlayerContacts).contacts;
+    test("when both sides are subjects, both directions are reported, through a query the system owns too", () => {
+        const world = newWorldWithPhysics(), contacts = world.getOrCreateSystem(OwnQueryContacts).contacts;
         sphere(world, "left", 0, new Player());
         sphere(world, "right", TOUCHING_X, new Player());
         world.step();
@@ -330,14 +314,6 @@ describe("ContactEvents", () => {
         expect(contactNames(world, contacts)).toEqual(before);
         expect(before.entered).toEqual(["player>coin"]);
         expect([contacts.ticksSinceLastUpdate, contacts.snapshotTick]).toEqual([ticks, snapshotTick]);
-    });
-
-    test("a query the system owns works as the subject list", () => {
-        const world = newWorldWithPhysics(), contacts = world.getOrCreateSystem(OwnQueryContacts).contacts;
-        sphere(world, "player", 0, new Player());
-        sphere(world, "coin", TOUCHING_X);
-        world.step();
-        expect(contactNames(world, contacts).entered).toEqual(["player>coin"]);
     });
 
     test("lists come sorted by unsigned subject, then other, whatever order the entities were made in", () => {

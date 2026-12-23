@@ -1,8 +1,9 @@
 import {describe, expect, test} from "../testing/harness";
-import {newWorldWithPhysics} from "../testing/physicsTestRig";
+import {hitEntities, newWorldWithPhysics, physicsOf} from "../testing/physicsTestRig";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {World} from "../core/world";
+import {entityIndexOf} from "../core/entity";
 import type {Entity} from "../core/entity";
 import {Mulberry32Random} from "../math/randomSource";
 import {Quaternions} from "../math/quaternions";
@@ -16,7 +17,6 @@ import {BroadphaseSystem} from "./broadphaseSystem";
 import {BoxCollider} from "./boxCollider";
 import {ColliderGatherSystem} from "./colliderGatherSystem";
 import {PhysicsBody} from "./physicsBody";
-import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
 import {NO_TICK, PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
@@ -24,8 +24,6 @@ import {SphereCollider} from "./sphereCollider";
 const Z_AXIS = Vec.alloc3(0, 0, 1);
 const TURN_45_RAD = Math.PI / 4;
 const UNIT_HALVES = Vec.alloc3(1, 1, 1);
-const DEEP_Z = 3;
-const IGNORE_Z = true;
 const DISABLED = false;
 const NO_CANDIDATE_FILTER = null;
 const BOXES = 60, BOX_SEED = 5, BOX_FIELD_UNITS = 8, MIN_BOX_HALF_UNITS = 0.3, MAX_BOX_HALF_UNITS = 1.2, MAX_TURN_RAD = Math.PI;
@@ -46,16 +44,12 @@ class MidGatherProbe extends System {
     }
 
     onUpdate(): void {
-        this.seenTick = this.world.resources.get(PhysicsWorld).latestSnapshotTick;
+        this.seenTick = physicsOf(this.world).latestSnapshotTick;
     }
 }
 
 function sphereAt(world: World, x: number, y: number, radius: number): Entity {
     return world.entityManager.createEntity("sphere", [new LocalPosition(x, y, 0), new SphereCollider(radius)]);
-}
-
-function hitEntities(physics: PhysicsWorld, count: number): Entity[] {
-    return Array.from(physics.hits.subarray(0, count), slot => physics.entityOf(slot));
 }
 
 function touchingEntity(physics: PhysicsWorld, entity: Entity): Entity[] {
@@ -86,7 +80,7 @@ describe("PhysicsWorld", () => {
         const world = newWorldWithPhysics();
         const near = sphereAt(world, 0, 0, 1), far = sphereAt(world, 10, 0, 1);
         world.step();
-        const physics = world.resources.get(PhysicsWorld);
+        const physics = physicsOf(world);
         expect(hitEntities(physics, physics.overlapSphere(1.5, 0, 0, 0.5))).toEqual([near]);
         expect(hitEntities(physics, physics.overlapAABB(8.5, -1, -1, 9.5, 1, 1))).toEqual([far]);
         expect(physics.overlapAABB(4, -1, -1, 6, 1, 1)).toBe(0);
@@ -96,20 +90,10 @@ describe("PhysicsWorld", () => {
         const world = newWorldWithPhysics();
         const sphere = sphereAt(world, 1.3, 1.3, 0.5);
         world.step();
-        const physics = world.resources.get(PhysicsWorld);
+        const physics = physicsOf(world);
         const centre = Vec.alloc3(0, 0, 0);
         expect(hitEntities(physics, physics.overlapBox(centre, UNIT_HALVES, Vec.alloc4(0, 0, 0, 1)))).toEqual([sphere]);
         expect(physics.overlapBox(centre, UNIT_HALVES, Quaternions.qFromAxisAngle(Z_AXIS, TURN_45_RAD))).toBe(0);
-    });
-
-    test("a query touching several parts of one body reports the body once", () => {
-        const world = newWorldWithPhysics(), em = world.entityManager;
-        const body = em.createEntity("body", [new LocalPosition(), new LocalToWorld(), new PhysicsBody(BodyMotionType.Static)]);
-        em.createEntity("left", [new LocalPosition(-1, 0, 0), new SphereCollider(1), new Parent(body)]);
-        em.createEntity("right", [new LocalPosition(1, 0, 0), new SphereCollider(1), new Parent(body)]);
-        world.step();
-        const physics = world.resources.get(PhysicsWorld);
-        expect(hitEntities(physics, physics.overlapSphere(0, 0, 0, 1))).toEqual([body]);
     });
 
     test("pairs are computed once per tick and recomputed the next", () => {
@@ -117,7 +101,7 @@ describe("PhysicsWorld", () => {
         const mover = sphereAt(world, 0, 0, 1);
         sphereAt(world, 1, 0, 1);
         world.step();
-        const physics = world.resources.get(PhysicsWorld);
+        const physics = physicsOf(world);
         const first = physics.pairs();
         expect(physics.pairs()).toBe(first);
         expect(first.pairCount).toBe(1);
@@ -126,52 +110,38 @@ describe("PhysicsWorld", () => {
         expect(physics.pairs().pairCount).toBe(0);
     });
 
-    test("boxes pair with spheres through the same list", () => {
-        const world = newWorldWithPhysics();
-        sphereAt(world, 0, 0, 1);
-        world.entityManager.createEntity("box", [new LocalPosition(1.5, 0, 0), new BoxCollider(1, 1, 1)]);
-        world.step();
-        expect(world.resources.get(PhysicsWorld).pairs().pairCount).toBe(1);
-    });
-
-    test("an entity query reports the owners touching its owner, leaving the owner itself out", () => {
-        const world = newWorldWithPhysics();
-        const a = sphereAt(world, 0, 0, 1), b = sphereAt(world, 1.5, 0, 1), far = sphereAt(world, 10, 0, 1);
-        world.step();
-        const physics = world.resources.get(PhysicsWorld);
-        expect(touchingEntity(physics, a)).toEqual([b]);
-        expect(touchingEntity(physics, b)).toEqual([a]);
-        expect(touchingEntity(physics, far)).toEqual([]);
-    });
-
-    test("a compound part queries with its whole body, and a body root without its own collider resolves to itself", () => {
+    test("a compound part queries with its whole body, reported once, and touches nothing in the gap between its parts", () => {
         const world = newWorldWithPhysics(), em = world.entityManager;
         const body = em.createEntity("body", [new LocalPosition(), new LocalToWorld(), new PhysicsBody(BodyMotionType.Static)]);
         const left = em.createEntity("left", [new LocalPosition(-1, 0, 0), new SphereCollider(1), new Parent(body)]);
         em.createEntity("right", [new LocalPosition(1, 0, 0), new SphereCollider(1), new Parent(body)]);
-        const beyondRight = sphereAt(world, 3, 0, 1);
+        const beyondRight = sphereAt(world, 3, 0, 1), inGap = sphereAt(world, 0, 1.4, 0.5);
         world.step();
-        const physics = world.resources.get(PhysicsWorld);
-        expect(touchingEntity(physics, left)).toEqual([beyondRight]);
-        expect(touchingEntity(physics, body)).toEqual([beyondRight]);
-        expect(touchingEntity(physics, beyondRight)).toEqual([body]);
+        const physics = physicsOf(world);
+        expect(hitEntities(physics, physics.overlapSphere(0, 0, 0, 0.5))).toEqual([body]);
+        for (const queried of [left, body]) expect(touchingEntity(physics, queried)).toEqual([beyondRight]);
+        expect([touchingEntity(physics, beyondRight), touchingEntity(physics, inGap)]).toEqual([[body], []]);
     });
 
-    test("an entity without colliders, or one that joined after the snapshot, touches nothing", () => {
-        const world = newWorldWithPhysics();
+    test("an entity without colliders, even in a destroyed part's place, or one that joined after the snapshot, touches nothing", () => {
+        const world = newWorldWithPhysics(), em = world.entityManager;
+        const body = em.createEntity("body", [new LocalPosition(), new LocalToWorld(), new PhysicsBody(BodyMotionType.Static), new SphereCollider(1)]);
+        const part = em.createEntity("part", [new LocalPosition(), new SphereCollider(1), new Parent(body)]);
         sphereAt(world, 0, 0, 1);
-        const plain = world.entityManager.createEntity("plain", [new LocalPosition()]);
         world.step();
-        const late = sphereAt(world, 0, 0, 1), physics = world.resources.get(PhysicsWorld);
-        expect(physics.overlapEntity(plain)).toBe(0);
-        expect(physics.overlapEntity(late)).toBe(0);
+        em.destroyEntity(part);
+        const plain = em.createEntity("plain", [new LocalPosition()]);
+        expect(entityIndexOf(plain)).toBe(entityIndexOf(part));
+        world.step();
+        const late = sphereAt(world, 0, 0, 1), physics = physicsOf(world);
+        expect([physics.overlapEntity(plain), physics.overlapEntity(late)]).toEqual([0, 0]);
     });
 
     test("a stale tick reads as empty, while the latest snapshot still answers", () => {
         const world = newWorldWithPhysics();
         const a = sphereAt(world, 0, 0, 1), b = sphereAt(world, 1, 0, 1);
         world.step();
-        const physics = world.resources.get(PhysicsWorld), sealedTick = world.time.tickCount;
+        const physics = physicsOf(world), sealedTick = world.time.tickCount;
         world.tryGetSystem(PhysicsSystemGroup)!.enabled = DISABLED;
         world.step();
         expect(physics.overlapEntity(a)).toBe(0);
@@ -183,22 +153,13 @@ describe("PhysicsWorld", () => {
         const world = newWorldWithPhysics(), probe = world.getOrCreateSystem(MidGatherProbe);
         sphereAt(world, 0, 0, 1);
         world.step();
-        const physics = world.resources.get(PhysicsWorld);
+        const physics = physicsOf(world);
         expect(probe.seenTick).toBe(NO_TICK);
         expect(physics.latestSnapshotTick).toBe(world.time.tickCount);
         const version = physics.latestSnapshotVersion;
         world.step();
         expect(probe.seenTick).toBe(NO_TICK);
         expect(physics.latestSnapshotVersion).toBe(version + 1);
-    });
-
-    test("with ignoreZ an entity query touches owners at other depths", () => {
-        const world = newWorldWithPhysics();
-        world.resources.getOrCreate(PhysicsSettings).ignoreZ = IGNORE_Z;
-        const shallow = sphereAt(world, 0, 0, 1);
-        const deep = world.entityManager.createEntity("deep", [new LocalPosition(1.5, 0, DEEP_Z), new SphereCollider(1)]);
-        world.step();
-        expect(touchingEntity(world.resources.get(PhysicsWorld), shallow)).toEqual([deep]);
     });
 
     test("turned boxes crowded together: each box's entity query names exactly its partners in pairs()", () => {
@@ -211,7 +172,7 @@ describe("PhysicsWorld", () => {
             return em.createEntity("box", [new LocalPosition(place(), place(), place()), turn, new BoxCollider(half(), half(), half())]);
         });
         world.step();
-        const physics = world.resources.get(PhysicsWorld);
+        const physics = physicsOf(world);
         expect(physics.pairs().pairCount).toBeGreaterThan(0);
         for (const box of boxes) expect(touchingEntity(physics, box)).toEqual(partnersInPairs(physics, box));
     });

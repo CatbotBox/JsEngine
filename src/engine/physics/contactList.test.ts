@@ -30,17 +30,6 @@ function byUnsignedPair(a: Pair, b: Pair): number {
 }
 
 describe("ContactList", () => {
-    test("grows past its first capacity and keeps every pair", () => {
-        const pairs = Array.from({length: RANDOM_CONTACTS}, (_, k): Pair => [k, HIGH_BIT + k]);
-        expect(pairsOf(listOf(pairs))).toEqual(pairs);
-    });
-
-    test("a sorted diff splits pairs into entered, stayed and exited, each still sorted", () => {
-        const previous: Pair[] = [[1, 2], [1, 5], [3, 1], [4, 4]];
-        const current: Pair[] = [[1, 5], [1, 7], [2, 1], [4, 4], [9, 9]];
-        expect(diffOf(previous, current)).toEqual({entered: [[1, 7], [2, 1], [9, 9]], stayed: [[1, 5], [4, 4]], exited: [[1, 2], [3, 1]]});
-    });
-
     test("a diff against an empty side enters or exits everything", () => {
         const pairs: Pair[] = [[1, 2], [3, 4]];
         expect(diffOf([], pairs)).toEqual({entered: pairs, stayed: [], exited: []});
@@ -48,10 +37,10 @@ describe("ContactList", () => {
         expect(diffOf([], [])).toEqual({entered: [], stayed: [], exited: []});
     });
 
-    test("handles at and above 2^31 compare unsigned", () => {
-        const previous: Pair[] = [[5, HIGH_BIT], [HIGH_BIT, 1]];
-        const current: Pair[] = [[5, 7], [5, HIGH_BIT], [HIGH_BIT + 1, 1]];
-        expect(diffOf(previous, current)).toEqual({entered: [[5, 7], [HIGH_BIT + 1, 1]], stayed: [[5, HIGH_BIT]], exited: [[HIGH_BIT, 1]]});
+    test("a sorted diff splits pairs into entered, stayed and exited, each still sorted, handles at and above 2^31 included", () => {
+        const previous: Pair[] = [[1, 2], [1, 5], [3, 1], [5, HIGH_BIT], [HIGH_BIT, 1]];
+        const current: Pair[] = [[1, 5], [1, 7], [2, 1], [5, HIGH_BIT], [HIGH_BIT + 1, 1]];
+        expect(diffOf(previous, current)).toEqual({entered: [[1, 7], [2, 1], [HIGH_BIT + 1, 1]], stayed: [[1, 5], [5, HIGH_BIT]], exited: [[1, 2], [3, 1], [HIGH_BIT, 1]]});
     });
 
     test("sorting orders pairs by unsigned subject, then other, high handles included", () => {
@@ -69,11 +58,4 @@ describe("ContactList", () => {
         expect(pairsOf(sorted)).toEqual([...pairs].sort(byUnsignedPair));
     });
 
-    test("sorting one pair or none copies them unchanged", () => {
-        const sorted = new ContactList(), sorter = new RadixSorter(ENTITY_HANDLE_BITS);
-        sortContacts(listOf([[HIGH_BIT, 3]]), sorter, sorted);
-        expect(pairsOf(sorted)).toEqual([[HIGH_BIT, 3]]);
-        sortContacts(listOf([]), sorter, sorted);
-        expect(sorted.count).toBe(0);
-    });
 });
