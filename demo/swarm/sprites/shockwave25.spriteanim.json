@@ -2,10 +2,9 @@
   "format": "jsengine-sprite-animation",
   "version": 1,
   "source": {
-    "sheet": "sprites/shockwave25.pattern.json",
-    "frameWidth": 51,
-    "frameHeight": 51,
-    "spacing": 1
+    "sheet": "sprites/shockwave25.png",
+    "frameWidth": 162,
+    "frameHeight": 162
   },
   "clips": [
     {
@@ -16,9 +15,10 @@
         2,
         3,
         4,
-        5
+        5,
+        6
       ],
-      "frameMs": 50,
+      "frameMs": 43,
       "loop": "Once"
     }
   ]

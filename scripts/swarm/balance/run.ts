@@ -35,7 +35,7 @@ async function stepUntil(world: World, done: () => boolean, what: string): Promi
 }
 
 async function startedWorld(job: RunJob): Promise<World> {
-    const world = new App({platform: new MemoryPlatform({fileSource: nodePlatform().files})}).createWorld();
+    const world = new App({platform: new MemoryPlatform({fileSource: nodePlatform().files, inflate: nodePlatform().inflate})}).createWorld();
     await startProject(world, {directory: SWARM_DIRECTORY, backendSystems: NO_BACKEND_SYSTEMS, hostSchemas: HEADLESS_HOST_SCHEMAS});
     world.resources.getOrCreate(HostCommands).player = SILENT_PLAYER;
     const state = world.resources.get(SwarmState);

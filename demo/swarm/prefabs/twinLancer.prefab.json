@@ -43,6 +43,14 @@
           "tint": "#ffffff",
           "opacity": 1
         },
+        "TurningArt": {
+          "animation": {
+            "path": "sprites/twinLancer.spriteanim.json"
+          },
+          "facing": "Ship",
+          "turnRadPerSecond": 6,
+          "debrisTint": "#40d0a0"
+        },
         "LocalToWorld": {},
         "RenderBounds": {},
         "Enemy": {

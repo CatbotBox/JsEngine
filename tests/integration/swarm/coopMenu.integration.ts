@@ -42,6 +42,7 @@ const GAMEPLAY_SCENE_FILE = "scenes/main.scene.json";
 const WAIT_MS = 20000;
 const SERVER_START_DEADLINE_MS = 60000;
 const SETTLE_FRAMES = 20;
+const PANEL_HEADINGS: readonly string[] = ["C O - O P", "COULD NOT JOIN"];
 const FIRST_ROW = 0;
 const NO_DELAY_MS = 0;
 const NONE = 0;
@@ -327,15 +328,17 @@ function portIsFree(port: number): Promise<boolean> {
 }
 
 function panelFits(client: MenuClient): boolean {
-    const rows = client.text().split(LINE_BREAK);
-    const top = rows.findIndex(row => row.includes("╔")), bottom = rows.findIndex(row => row.includes("╚"));
-    return top >= FIRST_ROW && bottom > top && bottom < SMALL_TERMINAL.rows && rows.slice(top + NEXT_ROW, bottom).every(row => row.includes("║"));
+    const rows = client.text().split(LINE_BREAK), heading = rows.findIndex(row => PANEL_HEADINGS.some(text => row.includes(text)));
+    if (heading < FIRST_ROW) return false;
+    const headingColumn = Math.max(...PANEL_HEADINGS.map(text => rows[heading].indexOf(text))), left = rows[heading].lastIndexOf("│", headingColumn);
+    const edge = rows.map(row => row[left]), top = edge.lastIndexOf("╭", heading), bottom = edge.indexOf("╰", heading);
+    return top >= FIRST_ROW && bottom > top && bottom < SMALL_TERMINAL.rows && edge.slice(top + NEXT_ROW, bottom).every(cell => cell === "│");
 }
 
 async function checkTitleAndValidation(client: MenuClient, config: SwarmConfig): Promise<void> {
-    const menuRows = client.text().split(LINE_BREAK).map(row => row.trim());
-    const coopRow = menuRows.indexOf("CO-OP");
-    expect(client.text().includes("press ENTER to start") && coopRow !== NOT_FOUND && menuRows[coopRow - NEXT_ROW] === "PLAY" && menuRows[coopRow + NEXT_ROW] === "HIGH SCORES",
+    const menuRows = client.text().split(LINE_BREAK);
+    const coopRow = menuRows.findIndex(row => row.includes("CO-OP"));
+    expect(client.text().includes("press ENTER to start") && coopRow !== NOT_FOUND && menuRows[coopRow - NEXT_ROW].includes("PLAY") && menuRows[coopRow + NEXT_ROW].includes("HIGH SCORES"),
         "with networking the 80x24 title menu lists CO-OP between PLAY and HIGH SCORES");
     const opened = await client.openMenu();
     await client.step(SETTLE_FRAMES);

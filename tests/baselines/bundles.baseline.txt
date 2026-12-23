@@ -15,14 +15,14 @@ demo/3d web pixels page: 32 modules, 32003 bytes minified
 demo/3d web pixels worker: 449 modules, 535532 bytes minified
 demo/3d web gpu page: 33 modules, 32473 bytes minified
 demo/3d web gpu worker: 515 modules, 641189 bytes minified
-demo/swarm terminal cells main: 788 modules, 918513 bytes minified
+demo/swarm terminal cells main: 823 modules, 951574 bytes minified
 demo/swarm web all bootstrap: 5 modules, 1934 bytes minified
 demo/swarm web cells page: 69 modules, 81569 bytes minified
-demo/swarm web cells worker: 782 modules, 919613 bytes minified
+demo/swarm web cells worker: 817 modules, 952656 bytes minified
 demo/swarm web pixels page: 69 modules, 75709 bytes minified
-demo/swarm web pixels worker: 814 modules, 944813 bytes minified
+demo/swarm web pixels worker: 848 modules, 978072 bytes minified
 demo/swarm web gpu page: 70 modules, 76181 bytes minified
-demo/swarm web gpu worker: 870 modules, 1039688 bytes minified
+demo/swarm web gpu worker: 899 modules, 1069143 bytes minified
 demo/widgets terminal cells main: 642 modules, 675709 bytes minified
 demo/widgets web all bootstrap: 5 modules, 1940 bytes minified
 demo/widgets web cells page: 41 modules, 48936 bytes minified
@@ -332,6 +332,7 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/shopkeeper/scripts/wrappedIndex.ts: 49,52,54,56
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts: 24
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts: 22
+  demo/swarm/backend/pixels/swarmPixelsSkySystem.ts: 22
   demo/swarm/generated/config.ts: 17,20,22,24
   demo/swarm/generated/game.ts: 17,20,22,24
   demo/swarm/generated/inputActions.ts: 17,20,22,24
@@ -356,6 +357,9 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/swarm/scripts/arena/arenaFrame.ts: 17,20,22,24
   demo/swarm/scripts/arena/arenaPulse.ts: 17,20,22,24
   demo/swarm/scripts/arena/arenaPulses.ts: 17,20,22,24
+  demo/swarm/scripts/arena/sky.ts: 17,20,22,24
+  demo/swarm/scripts/arena/skyPiece.ts: 17,20,22,24
+  demo/swarm/scripts/arena/skyPlacement.ts: 17,20,22,24
   demo/swarm/scripts/arena/starPlacement.ts: 17,20,22,24
   demo/swarm/scripts/arena/starfield.ts: 17,20,22,24
   demo/swarm/scripts/audio/audioCues.ts: 17,20,22,24
@@ -441,6 +445,12 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/swarm/scripts/input/controls/swarmControls.ts: 17,20,22,24
   demo/swarm/scripts/input/pointerVisibility.ts: 17,20,22,24
   demo/swarm/scripts/input/touchControls.ts: 17,20,22,24
+  demo/swarm/scripts/looks/moteSystem.ts: 17,20,22,24
+  demo/swarm/scripts/looks/motes.ts: 17,20,22,24
+  demo/swarm/scripts/looks/shipArtSystem.ts: 17,20,22,24
+  demo/swarm/scripts/looks/turning.ts: 17,20,22,24
+  demo/swarm/scripts/looks/turningArt.ts: 17,20,22,24
+  demo/swarm/scripts/looks/turningArtSystem.ts: 17,20,22,24
   demo/swarm/scripts/player/aimMarkerSystem.ts: 17,20,22,24
   demo/swarm/scripts/player/bulletShots.ts: 17,20,22,24
   demo/swarm/scripts/player/bulletVelocitySystem.ts: 17,20,22,24
@@ -484,23 +494,37 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/swarm/scripts/ui/coop/recentAddresses.ts: 17,20,22,24
   demo/swarm/scripts/ui/gameOver/gameOverComponents.ts: 17,20,22,24
   demo/swarm/scripts/ui/gameOver/gameOverMenu.ts: 17,20,22,24
-  demo/swarm/scripts/ui/hud/bannerLines.ts: 17,20,22,24
+  demo/swarm/scripts/ui/hud/augmentChoiceView.ts: 17,20,22,24
+  demo/swarm/scripts/ui/hud/changeWatch.ts: 17,20,22,24
+  demo/swarm/scripts/ui/hud/fillBar.ts: 17,20,22,24
+  demo/swarm/scripts/ui/hud/gameOverContent.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/hud.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/hudBanner.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/hudBossBar.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/hudComponents.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/hudGameOver.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/hudLabels.ts: 17,20,22,24
+  demo/swarm/scripts/ui/hud/hudPanelComponents.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/hudScoreTables.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/hudStatusRow.ts: 17,20,22,24
+  demo/swarm/scripts/ui/hud/hudTable.ts: 17,20,22,24
+  demo/swarm/scripts/ui/hud/hudTitle.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/hudTitleSelection.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/hudValues.ts: 17,20,22,24
+  demo/swarm/scripts/ui/hud/hudVitals.ts: 17,20,22,24
+  demo/swarm/scripts/ui/hud/iconStrips.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/networkHud.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/nextUnlock.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/statusLine.ts: 17,20,22,24
-  demo/swarm/scripts/ui/hud/textColumns.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/tips.ts: 17,20,22,24
   demo/swarm/scripts/ui/hud/unlockBanner.ts: 17,20,22,24
+  demo/swarm/scripts/ui/hud/waveBanner.ts: 17,20,22,24
+  demo/swarm/scripts/ui/look/cellRowsSystem.ts: 17,20,22,24
+  demo/swarm/scripts/ui/look/glassSystem.ts: 17,20,22,24
+  demo/swarm/scripts/ui/look/lookComponents.ts: 17,20,22,24
+  demo/swarm/scripts/ui/look/panelLayout.ts: 17,20,22,24
+  demo/swarm/scripts/ui/look/uiFitSystem.ts: 17,20,22,24
+  demo/swarm/scripts/ui/look/uiSpace.ts: 17,20,22,24
   demo/swarm/scripts/ui/menuButtons.ts: 17,20,22,24
   demo/swarm/scripts/ui/pause/pause.ts: 17,20,22,24
   demo/swarm/scripts/ui/pause/pauseComponents.ts: 17,20,22,24
@@ -528,11 +552,13 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   demo/swarm/scripts/ui/title/shipPreview.ts: 17,20,22,24
   demo/swarm/scripts/ui/title/statsPanel.ts: 17,20,22,24
   demo/swarm/scripts/ui/title/titleComponents.ts: 17,20,22,24
+  demo/swarm/scripts/ui/title/titleInfo.ts: 17,20,22,24
+  demo/swarm/scripts/ui/title/titleLayout.ts: 17,20,22,24
   demo/swarm/scripts/ui/title/titleLogo.ts: 17,20,22,24
   demo/swarm/scripts/ui/title/titleMenu.ts: 17,20,22,24
   demo/swarm/scripts/ui/title/titleMenuButtons.ts: 17,20,22,24
-  demo/swarm/scripts/ui/title/titlePanelFit.ts: 17,20,22,24
   demo/swarm/scripts/ui/title/titleSelect.ts: 17,20,22,24
+  demo/swarm/scripts/ui/title/titleSurroundings.ts: 17,20,22,24
   demo/swarm/scripts/ui/title/titleText.ts: 17,20,22,24
   demo/swarm/scripts/waves/teamScaling.ts: 17,20,22,24
   demo/swarm/scripts/waves/waveCurves.ts: 17,20,22,24
@@ -2106,14 +2132,14 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   src/engine/translation/translationSystemGroup.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/translation/turnEulerAngles.ts: 9,12,14,16
   src/engine/translation/vec3Component.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/ui/boxPaint/boxPaintColors.ts: 8,16,24,32,40-41,44,46,48,56,64-65,68,70,72
-  src/engine/ui/boxPaint/roundedRows.ts: 6,8,14,16,22,24,30,32,38,40-41,44,46,48,54,56,62,64-65,68,70,72
-  src/engine/ui/boxPaint/uiBoxPaint.ts: 41,44,46,48,65,68,70,72
-  src/engine/ui/boxPaint/uiBoxPaintDrawer.ts: 41,44,46,48,65,68,70,72
-  src/engine/ui/boxPaint/uiBoxPaintPainter.ts: 8,16,24,32,40-41,44,46,48,56,64-65,68,70,72
-  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts: 8,16,24,32,40-41,44,46,48,56,64-65,68,70,72
-  src/engine/ui/boxPaint/uiBoxPaintRows.ts: 8,16,24,32,40-41,44,46,48,56,64-65,68,70,72
-  src/engine/ui/boxPaint/uiBoxPaintSystem.ts: 41,44,46,48,65,68,70,72
+  src/engine/ui/boxPaint/boxPaintColors.ts: 8,16-17,20,22,24,32,40-41,44,46,48,56,64-65,68,70,72
+  src/engine/ui/boxPaint/roundedRows.ts: 6,8,14,16-17,20,22,24,30,32,38,40-41,44,46,48,54,56,62,64-65,68,70,72
+  src/engine/ui/boxPaint/uiBoxPaint.ts: 17,20,22,24,41,44,46,48,65,68,70,72
+  src/engine/ui/boxPaint/uiBoxPaintDrawer.ts: 17,20,22,24,41,44,46,48,65,68,70,72
+  src/engine/ui/boxPaint/uiBoxPaintPainter.ts: 8,16-17,20,22,24,32,40-41,44,46,48,56,64-65,68,70,72
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts: 8,16-17,20,22,24,32,40-41,44,46,48,56,64-65,68,70,72
+  src/engine/ui/boxPaint/uiBoxPaintRows.ts: 8,16-17,20,22,24,32,40-41,44,46,48,56,64-65,68,70,72
+  src/engine/ui/boxPaint/uiBoxPaintSystem.ts: 17,20,22,24,41,44,46,48,65,68,70,72
   src/engine/ui/checkbox/checkboxLook.ts: 22,24,30,32,46,48,62,64-65,68,70,72
   src/engine/ui/checkbox/checkboxShapes.ts: 22,24,30,32,46,48,62,64-65,68,70,72
   src/engine/ui/checkbox/uiCheckboxDrawer.ts: 22,24,30,32,46,48,62,64-65,68,70,72
@@ -2349,7 +2375,7 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   src/engine/ui/node/uiAncestorEnabledWatch.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiBox.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiContentBox.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/ui/node/uiContentClip.ts: 25,28,30,32,41,44,46,48-49,52,54,56,65,68,70,72
+  src/engine/ui/node/uiContentClip.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56,65,68,70,72
   src/engine/ui/node/uiContentDrawers.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiContentPassSystem.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/node/uiDisplaySettings.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
@@ -2368,7 +2394,7 @@ src/editor/app web gpu worker: 1337 modules, 1713831 bytes minified
   src/engine/ui/node/uiNodeComponent.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiNodeParenting.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/node/uiOffset.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/ui/node/uiPixelPaintTarget.ts: 8,16,22,24,30,32,40-41,44,46,48,56,62,64-65,68,70,72
+  src/engine/ui/node/uiPixelPaintTarget.ts: 8,16-17,20,22,24,30,32,40-41,44,46,48,56,62,64-65,68,70,72
   src/engine/ui/node/uiRect.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiRootOrder.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiRootSettings.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72

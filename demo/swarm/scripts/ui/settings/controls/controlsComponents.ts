@@ -14,6 +14,7 @@ export type SwarmControlsAction = typeof SwarmControlsAction[keyof typeof SwarmC
 export class SwarmControlsMenu extends Component {
     public static readonly category = SWARM_CATEGORY;
 
+    public panel: Entity = NULL_ENTITY;
     public rows: Entity = NULL_ENTITY;
     public notice: Entity = NULL_ENTITY;
 }
