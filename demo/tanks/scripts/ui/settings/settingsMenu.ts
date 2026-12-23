@@ -1,6 +1,8 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 
+export const SETTINGS_PREFAB_FIELD = "TanksConfig.menu.settingsPrefab";
+
 export class TanksSettingsMenuState extends Resource {
     public open = false;
 }

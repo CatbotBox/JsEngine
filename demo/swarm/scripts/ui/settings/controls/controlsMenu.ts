@@ -2,6 +2,7 @@ import {BeforeTranslationSystemGroup, NetworkRoles, NULL_ENTITY, System} from "@
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {actionStepWithoutKeyDown, Input} from "@jsengine/engine/input";
 import type {InputAction} from "@jsengine/engine/input";
+import {enabledMenuButtonOf} from "@jsengine/engine/ui/gameMenu";
 import {closeUiModal, UiFocus, UiModal, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../../generated/inputActions";
@@ -9,7 +10,7 @@ import {SwarmConfig} from "../../../../generated/config";
 import {playUiConfirmSound, playUiNavigateSound} from "../../../audio/cueSounds";
 import {AssignmentResult} from "../../../input/controls/controlChanges";
 import {assignSwarmControl, resetSwarmControls} from "../../../input/controls/swarmControls";
-import {activatedByRepeat, clickedEntity, enabledMenuActionOf, padConfirms} from "../../menuButtons";
+import {activatedByRepeat, clickedEntity} from "./controlsInput";
 import {SwarmSettingsMenuSystem} from "../settingsMenu";
 import {ControlCapture} from "./controlCapture";
 import {SwarmControlCell, SwarmControlRow, SwarmControlsAction, SwarmControlsButton, SwarmControlsMenu} from "./controlsComponents";
@@ -106,7 +107,7 @@ export class SwarmControlsMenuSystem extends System {
 
     private followMenu(): boolean {
         const input = this.world.resources.get(Input);
-        const chosen = padConfirms(input, this._actions) ? this.world.resources.getOrCreate(UiFocus).focused : clickedEntity(this.world);
+        const chosen = input.actionPressed(this._actions.menuConfirm) ? this.world.resources.getOrCreate(UiFocus).focused : clickedEntity(this.world);
         if (input.actionPressed(this._actions.menuBack) || this.actionOf(chosen) === SwarmControlsAction.Back) {
             closeUiModal(this.world, this._menuRoot, WITHOUT_CANCEL);
             this._menuRoot = NULL_ENTITY;
@@ -142,6 +143,6 @@ export class SwarmControlsMenuSystem extends System {
     }
 
     private actionOf(button: Entity): SwarmControlsAction | undefined {
-        return enabledMenuActionOf(this.world, button, SwarmControlsButton);
+        return enabledMenuButtonOf(this.world, button, SwarmControlsButton)?.action;
     }
 }

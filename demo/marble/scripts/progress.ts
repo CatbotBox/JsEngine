@@ -1,7 +1,7 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
-import {MarbleConfig, MarbleMedal, MarblePhase, MarbleRecord, MarbleSettings} from "../generated/config";
+import {MarbleConfig, MarbleMedal, MarblePhase, MarbleRecord} from "../generated/config";
 import type {MarbleMarathon, MarbleState, MedalTimes} from "../generated/config";
 import {todayTextOf} from "./calendarDate";
 import {raceGhostRunOf} from "./ghostRun";
@@ -10,8 +10,7 @@ import {keepCurrentMarathonRuns, rankedMarathonRuns} from "./marathonCourses";
 import {insertRankedRun} from "./rankedRuns";
 import type {RankedRun} from "./rankedRuns";
 import {MEDALS_BY_RANK, noProgress, noStats, PROGRESS_DOCUMENT} from "./saveDocument";
-import type {LevelRecord, MarbleProgressData, SavedSettings} from "./saveDocument";
-import {applySavedSettings} from "./savedSettings";
+import type {LevelRecord, MarbleProgressData} from "./saveDocument";
 
 const NO_MS = 0;
 const NO_GEMS = 0;
@@ -22,7 +21,6 @@ const NEXT_RANK = 1;
 export class MarbleProgress extends Resource {
     public data: MarbleProgressData = noProgress();
     public revision = 0;
-    public settingsRevision = 0;
 }
 
 function saveDataOf(world: World): SaveData {
@@ -35,15 +33,7 @@ export function marbleProgressOf(world: World): MarbleProgress {
     const progress = world.resources.insert(new MarbleProgress());
     progress.data = saveDataOf(world).load(PROGRESS_DOCUMENT);
     keepCurrentMarathonRuns(world.resources.get(MarbleConfig), progress.data);
-    applySavedSettings(world, progress.data.settings);
     return progress;
-}
-
-export function rememberSettings(world: World, settings: SavedSettings): void {
-    const progress = marbleProgressOf(world);
-    progress.data.settings = settings;
-    progress.settingsRevision++;
-    saveDataOf(world).save(PROGRESS_DOCUMENT, progress.data);
 }
 
 export function resetProgress(world: World): void {
@@ -222,9 +212,4 @@ export function recordUnfinishedAttempt(world: World, state: MarbleState): void 
     countAttempt(progress.data, state);
     progress.revision++;
     saveDataOf(world).save(PROGRESS_DOCUMENT, progress.data);
-}
-
-export function loadedSettingsOf(world: World): MarbleSettings {
-    marbleProgressOf(world);
-    return world.resources.get(MarbleSettings);
 }

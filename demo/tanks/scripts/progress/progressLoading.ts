@@ -1,13 +1,15 @@
+import {useGameSettings} from "@jsengine/engine/gameSettings";
 import type {World} from "@jsengine/engine/core";
-import {reloadDataAsset} from "@jsengine/engine/scene";
+import {reloadDataAsset, requirePrefab} from "@jsengine/engine/scene";
 import {TanksConfig, TanksRun, TanksRunOptions} from "../../generated/config";
 import {forgetTitleCursor} from "../ui/title/titleMenu";
-import {applySavedSettings} from "../ui/settings/savedSettings";
 import {noCampaignProgress} from "./campaignProgress";
 import {emptyHighScoreTables, trimHighScoreTables} from "./highScores";
 import {noLifetimeStats} from "./lifetimeStats";
 import {hasPlayedBefore, keepRunOptionsUnlocked, saveDataOf, saveRunOptions, tanksProgressOf} from "./progress";
-import {CAMPAIGN_DOCUMENT, COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, NO_SAVED_DIFFICULTY, RUN_OPTIONS_DOCUMENT, SEEN_BOT_STYLES_DOCUMENT, SETTINGS_DOCUMENT, STATS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
+import {CAMPAIGN_DOCUMENT, COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, NO_SAVED_DIFFICULTY, RUN_OPTIONS_DOCUMENT, SEEN_BOT_STYLES_DOCUMENT, STATS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
+import {TANKS_CONFIG_FILE} from "../session";
+import {SETTINGS_PREFAB_FIELD} from "../ui/settings/settingsMenu";
 import {checkUnlockConditions, olderSavesDifficultyOf} from "./unlocks";
 
 const NOT_LISTED = -1;
@@ -37,8 +39,7 @@ export function loadTanksProgress(world: World): void {
     progress.seenTips = saveData.load(TIPS_DOCUMENT).seen;
     progress.seenBotStyles = saveData.load(SEEN_BOT_STYLES_DOCUMENT);
     progress.stats = saveData.load(STATS_DOCUMENT);
-    progress.settings = saveData.load(SETTINGS_DOCUMENT);
-    applySavedSettings(world);
+    useGameSettings(world, config, requirePrefab(config.menu.settingsPrefab, SETTINGS_PREFAB_FIELD, TANKS_CONFIG_FILE));
     const options = world.resources.tryGet(TanksRunOptions);
     if (options !== undefined) applySavedRunOptions(world, config, options);
     forgetTitleCursor(world);

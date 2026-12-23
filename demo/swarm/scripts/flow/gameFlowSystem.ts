@@ -11,7 +11,7 @@ import {Enemy, EnemyShot} from "../enemies/enemyComponents";
 import {NO_RUN_OPTION_CHOICE, Ship, ShipCommand} from "../player/shipComponents";
 import {ScorePopup, SwarmEffect} from "../fx/fxComponents";
 import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
-import {runSettingsAreCustom} from "../ui/settings/savedSettings";
+import {runSettingsAreCustom} from "../ui/settings/runSettings";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../generated/config";
 import {isPlayPhase, isServerHost, presentsEffects, simulationStepMs} from "../session";
 import {playUiConfirmSound} from "../audio/cueSounds";

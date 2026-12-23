@@ -23,7 +23,6 @@ export const TanksMenuAction = {
     QuitGame: "quitGame",
     Settings: "settings",
     Setting: "setting",
-    Fullscreen: "fullscreen",
     Controls: "controls",
     CloseControls: "closeControls",
     ResetSettings: "resetSettings",

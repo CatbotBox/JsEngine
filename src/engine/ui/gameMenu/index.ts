@@ -1,4 +1,4 @@
-export {enabledMenuButtonOf, GameMenu, MENU_ACTION_NAMES, MenuAxis} from "./gameMenu";
+export {enabledMenuButtonOf, GameMenu, MENU_ACTION_NAMES, MenuAxis, MenuStep} from "./gameMenu";
 export type {ButtonMatch} from "./gameMenu";
 export {MenuButtonComponent} from "./menuButtonComponent";
 export {cueMenu, MenuCue, MenuCues} from "./menuCues";

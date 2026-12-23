@@ -26,6 +26,7 @@ import * as core from "../../engine/core";
 import {RootSystemGroup} from "../../engine/core/rootSystemGroup";
 import type {System, SystemCtor} from "../../engine/core/system";
 import * as hostedWorlds from "../../engine/hostedWorlds";
+import * as gameSettings from "../../engine/gameSettings";
 import * as hostWindow from "../../engine/hostWindow";
 import * as input from "../../engine/input";
 import * as math from "../../engine/math";
@@ -134,6 +135,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/audio/music", exports: audioMusic},
     {entryPoint: "engine/input", exports: input},
+    {entryPoint: "engine/gameSettings", exports: gameSettings},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/math", exports: math},
     {entryPoint: "engine/motion", exports: motion},
@@ -201,6 +203,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/ui/notice", exports: uiNotice},
     {entryPoint: "engine/ui/textArea", exports: uiTextArea},
     {entryPoint: "engine/input", exports: input},
+    {entryPoint: "engine/gameSettings", exports: gameSettings},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/network", exports: network},
     {entryPoint: "engine/coop", exports: coop},
@@ -346,6 +349,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtBy: [uiGameMenu.QUIT_OFFER_SCHEMA_ENTRY],
     },
     {
+        systems: gameSettings.GAME_SETTINGS_SYSTEMS,
+        broughtBy: [gameSettings.SETTING_ROW_SCHEMA_ENTRY],
+    },
+    {
         systems: uiNotice.UI_TOAST_SYSTEMS,
         broughtBy: [uiNotice.UI_TOAST_SCHEMA_ENTRY],
     },
@@ -460,7 +467,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: hostWindow.HOST_WINDOW_SYSTEMS,
-        broughtBy: [uiGameMenu.QUIT_OFFER_SCHEMA_ENTRY],
+        broughtBy: [uiGameMenu.QUIT_OFFER_SCHEMA_ENTRY, gameSettings.SETTING_ROW_SCHEMA_ENTRY],
         broughtByCode: [hostWindow.HostWindow, hostWindow.quittingOffered, hostWindow.quitWhereOffered],
     },
     {

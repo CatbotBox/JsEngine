@@ -11,7 +11,7 @@ import type {PixelPresenter} from "../../../src/backends/pixels/pixelPresenter";
 import {MarbleMedal} from "../../../demo/marble/generated/config";
 import {UNKNOWN_RUN} from "../../../demo/marble/scripts/rankedRuns";
 import {noProgress, PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
-import type {LevelRecord, SavedSettings} from "../../../demo/marble/scripts/saveDocument";
+import type {LevelRecord} from "../../../demo/marble/scripts/saveDocument";
 import {MARBLE_PROJECT, startCellsDemo, startPixelsDemo} from "../demoProjects";
 import {DESKTOP_WINDOW, reportHostWindow} from "../hostWindow";
 import {MarbleHostCommandLog} from "./hostCommandLog";
@@ -42,11 +42,10 @@ export interface SavedLevel extends LevelRecord {
 const NO_FRAME: PixelFrame | undefined = undefined;
 const NO_SCREEN_TEXT = "";
 const NO_GEMS = 0;
-const DEFAULT_SETTINGS: SavedSettings | undefined = undefined;
 
-export function progressStore(levels: readonly SavedLevel[], unlocked: readonly string[], settingsOrDefaults: SavedSettings | undefined = DEFAULT_SETTINGS): MemorySaveDataStore {
+export function progressStore(levels: readonly SavedLevel[], unlocked: readonly string[]): MemorySaveDataStore {
     const records = new Map(levels.map(level => [level.id, {bestTimeMs: level.bestTimeMs, fewestFalls: level.fewestFalls, bestMedal: level.bestMedal, mostGems: level.mostGems, topRuns: level.topRuns}]));
-    const data = {...noProgress(), records, unlocked: new Set(unlocked), settings: settingsOrDefaults};
+    const data = {...noProgress(), records, unlocked: new Set(unlocked)};
     return new MemorySaveDataStore([[PROGRESS_DOCUMENT.key, saveDocumentText(PROGRESS_DOCUMENT.version, PROGRESS_DOCUMENT.write!(data))]]);
 }
 
