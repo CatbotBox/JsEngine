@@ -28,7 +28,7 @@
       "touch": "{host} or VERSUS starts a server on port {port} for friends on your network"
     },
     "hostUnavailable": "HOST is unavailable here: {reason}",
-    "noLocalServer": "this build cannot run a server; host from the terminal game under bun, or run the tanks server",
+    "noLocalServer": "this build cannot run a server; host from the terminal game, or run the tanks server",
     "startingServer": "starting a server on port {port}...",
     "connecting": "connecting to {address}..."
   }
