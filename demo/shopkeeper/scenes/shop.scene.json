@@ -2392,7 +2392,7 @@
     },
     {
       "id": 131,
-      "name": "board",
+      "name": "board top",
       "enabled": true,
       "components": {
         "Parent": {
@@ -2402,7 +2402,7 @@
           "x": 0,
           "y": 0,
           "anchorX": 0.5,
-          "anchorY": 0.5
+          "anchorY": 0
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -2418,6 +2418,43 @@
           "mode": "never"
         },
         "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardBeam.png"
+          },
+          "cornerPx": 2
+        }
+      }
+    },
+    {
+      "id": 138,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
           "picture": {
             "path": "sprites/boardBeam.png"
           },
@@ -2629,7 +2666,7 @@
     },
     {
       "id": 132,
-      "name": "board",
+      "name": "board top",
       "enabled": true,
       "components": {
         "Parent": {
@@ -2639,7 +2676,7 @@
           "x": 0,
           "y": 0,
           "anchorX": 0.5,
-          "anchorY": 0.5
+          "anchorY": 0
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -2655,6 +2692,43 @@
           "mode": "never"
         },
         "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardSlate.png"
+          },
+          "cornerPx": 2
+        }
+      }
+    },
+    {
+      "id": 139,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
           "picture": {
             "path": "sprites/boardSlate.png"
           },
@@ -2740,7 +2814,7 @@
     },
     {
       "id": 133,
-      "name": "board",
+      "name": "board top",
       "enabled": true,
       "components": {
         "Parent": {
@@ -2748,8 +2822,80 @@
         },
         "UiOffset": {
           "x": 0,
-          "y": 0,
+          "y": -1,
           "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 140,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 1,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 141,
+      "name": "board left",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiOffset": {
+          "x": -2,
+          "y": 0,
+          "anchorX": 0,
           "anchorY": 0.5
         },
         "UiSize": {
@@ -2766,6 +2912,43 @@
           "mode": "never"
         },
         "ShopBoard": {
+          "side": "Left",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 142,
+      "name": "board right",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiOffset": {
+          "x": 2,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Right",
           "picture": {
             "path": "sprites/boardPanel.png"
           },
@@ -3112,7 +3295,7 @@
     },
     {
       "id": 134,
-      "name": "board",
+      "name": "board top",
       "enabled": true,
       "components": {
         "Parent": {
@@ -3120,8 +3303,80 @@
         },
         "UiOffset": {
           "x": 0,
-          "y": 0,
+          "y": -1,
           "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardNote.png"
+          },
+          "cornerPx": 6
+        }
+      }
+    },
+    {
+      "id": 143,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 110
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 1,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
+          "picture": {
+            "path": "sprites/boardNote.png"
+          },
+          "cornerPx": 6
+        }
+      }
+    },
+    {
+      "id": 144,
+      "name": "board left",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 110
+        },
+        "UiOffset": {
+          "x": -2,
+          "y": 0,
+          "anchorX": 0,
           "anchorY": 0.5
         },
         "UiSize": {
@@ -3138,6 +3393,43 @@
           "mode": "never"
         },
         "ShopBoard": {
+          "side": "Left",
+          "picture": {
+            "path": "sprites/boardNote.png"
+          },
+          "cornerPx": 6
+        }
+      }
+    },
+    {
+      "id": 145,
+      "name": "board right",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 110
+        },
+        "UiOffset": {
+          "x": 2,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Right",
           "picture": {
             "path": "sprites/boardNote.png"
           },
@@ -3198,7 +3490,7 @@
     },
     {
       "id": 135,
-      "name": "board",
+      "name": "board top",
       "enabled": true,
       "components": {
         "Parent": {
@@ -3206,8 +3498,80 @@
         },
         "UiOffset": {
           "x": 0,
-          "y": 0,
+          "y": -1,
           "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 146,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 107
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 1,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 147,
+      "name": "board left",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 107
+        },
+        "UiOffset": {
+          "x": -2,
+          "y": 0,
+          "anchorX": 0,
           "anchorY": 0.5
         },
         "UiSize": {
@@ -3224,6 +3588,43 @@
           "mode": "never"
         },
         "ShopBoard": {
+          "side": "Left",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 148,
+      "name": "board right",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 107
+        },
+        "UiOffset": {
+          "x": 2,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Right",
           "picture": {
             "path": "sprites/boardPanel.png"
           },
@@ -3298,7 +3699,7 @@
     },
     {
       "id": 136,
-      "name": "board",
+      "name": "board top",
       "enabled": true,
       "components": {
         "Parent": {
@@ -3306,8 +3707,80 @@
         },
         "UiOffset": {
           "x": 0,
-          "y": 0,
+          "y": -1,
           "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 149,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 137
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 1,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 150,
+      "name": "board left",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 137
+        },
+        "UiOffset": {
+          "x": -1,
+          "y": 0,
+          "anchorX": 0,
           "anchorY": 0.5
         },
         "UiSize": {
@@ -3324,6 +3797,43 @@
           "mode": "never"
         },
         "ShopBoard": {
+          "side": "Left",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 151,
+      "name": "board right",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 137
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Right",
           "picture": {
             "path": "sprites/boardPanel.png"
           },

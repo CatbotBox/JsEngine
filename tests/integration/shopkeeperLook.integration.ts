@@ -13,7 +13,7 @@ import {nodePlatform} from "../../src/hosts/terminal";
 import {pendingWorkSettled} from "../support/demoFrameHashScripts";
 import {SHOPKEEPER_PROJECT, startPixelsDemo} from "../support/demoProjects";
 import {expect, finishTest, log, recordConsole} from "../support/integrationReport";
-import {Customer, DaylightSurface, ShopBoard, ShopDaylight, ShopDoor, Shopkeeper} from "../../demo/shopkeeper/scripts/components";
+import {BoardSide, Customer, DaylightSurface, ShopBoard, ShopDaylight, ShopDoor, Shopkeeper} from "../../demo/shopkeeper/scripts/components";
 import {CustomerClip} from "../../demo/shopkeeper/scripts/look/customerClips";
 import {customersPerDayOf} from "../../demo/shopkeeper/scripts/shopEvents";
 import {ShopConfig, ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
@@ -26,7 +26,6 @@ const KEY_FRAMES = 3;
 const SETTLE_FRAMES = 20;
 const DUSK_FRAMES = 240;
 const MAX_WAIT_FRAMES = 1200;
-const BACK_INDEX = 0;
 const NO_WIDTH = 0;
 const ROUNDING_UNITS = 0.2;
 const UNITS_PER_ROW = 2;
@@ -37,6 +36,10 @@ const SHOP_BOARDS = 5;
 const NO_MODIFIERS = {ctrl: false, shift: false, alt: false, meta: false};
 
 recordConsole();
+
+function near(value: number, expected: number): boolean {
+    return Math.abs(value - expected) < ROUNDING_UNITS;
+}
 
 class LookDriver {
     public readonly faults: string[] = [];
@@ -103,14 +106,18 @@ class LookDriver {
 
     private checkBoards(): void {
         const entities = this.world.entityManager, drawn = this.world.resources.get(UiTreeIndex);
-        this._boards.stream({read: {parent: Parent, image: UiImage, rect: UiRect}}, {includeEntity: true}).consume(({entity, parent, image, rect}) => {
+        this._boards.stream({read: {board: ShopBoard, parent: Parent, image: UiImage, rect: UiRect}}, {includeEntity: true}).consume(({entity, board: {side}, parent, image: {image}, rect}) => {
             const host = entities.getComponent<UiRect>(parent.entity, UiRect), name = entities.nameOf(parent.entity) ?? "";
             if (host === undefined || host.width <= NO_WIDTH || drawn.indexOf(parent.entity) === NOT_IN_TREE) return;
             this.boardsSeen.add(name);
-            const picture = image.image, inFront = entities.getComponent<Children>(parent.entity, Children)?.indexOf(entity) !== BACK_INDEX;
-            const placed = Math.abs(rect.x - host.x) < ROUNDING_UNITS && Math.abs(rect.y - host.y) < ROUNDING_UNITS && Math.abs(rect.width - host.width) < ROUNDING_UNITS && Math.abs(rect.height - host.height) < ROUNDING_UNITS;
-            const drawnToSize = picture !== undefined && Math.abs(picture.widthUnits - host.width) < ROUNDING_UNITS && Math.abs(picture.heightUnits - host.height * UNITS_PER_ROW) < ROUNDING_UNITS * UNITS_PER_ROW;
-            if (inFront || !placed || !drawnToSize) this.faults.push(`frame ${this._frame}: ${name}`);
+            const siblings = entities.getComponent<Children>(parent.entity, Children), firstContent = siblings?.children.findIndex(child => !entities.hasComponent(child, ShopBoard)) ?? NOT_IN_TREE;
+            const inFront = firstContent !== NOT_IN_TREE && (siblings?.indexOf(entity) ?? NOT_IN_TREE) > firstContent;
+            const across = side === BoardSide.Top || side === BoardSide.Bottom;
+            const left = side === BoardSide.Right ? host.x + host.width - rect.width : host.x;
+            const top = across ? side === BoardSide.Top ? host.y : host.y + host.height - rect.height : host.y + (host.height - rect.height) / 2;
+            const spans = across ? near(rect.width, host.width) : rect.height < host.height;
+            const drawnToSize = image !== undefined && near(image.widthUnits, rect.width) && near(image.heightUnits, rect.height * UNITS_PER_ROW);
+            if (inFront || !spans || !near(rect.x, left) || !near(rect.y, top) || !drawnToSize) this.faults.push(`frame ${this._frame}: ${name} ${side}`);
         });
     }
 }

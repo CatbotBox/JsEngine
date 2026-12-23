@@ -15,14 +15,11 @@ const FRAME_BASE = flat(0x8e5c34);
 const FRAME_DARK = flat(0x5e3a24);
 const WALNUT = flat(0x2a1c17);
 const WALNUT_SHADE = flat(0x1f1411);
-const WALNUT_GRAIN = flat(0x2d1f19);
 const PAPER_FILL = flat(0xecdcb4);
 const PAPER_LIGHT = flat(0xf8ecca);
 const PAPER_DARK = flat(0xcaac74);
-const PAPER_FLECK = flat(0xe4d0a2);
 const BEAM_LIGHT = flat(0x9a683e);
 const BEAM_BASE = flat(0x6e4529);
-const BEAM_GRAIN = flat(0x643e25);
 const BEAM_DARK = flat(0x4a2c1c);
 const SLATE_BASE = flat(0x241814);
 const SLATE_DARK = flat(0x150d0b);
@@ -32,6 +29,10 @@ function ringed(layer: Layer, sizePx: number, rings: readonly (readonly [topLeft
         const lengthPx = sizePx - inset * 2, far = sizePx - 1 - inset;
         layer.rect(inset, far, lengthPx, 1, bottomRight).rect(far, inset, 1, lengthPx, bottomRight).rect(inset, inset, lengthPx, 1, topLeft).rect(inset, inset, 1, lengthPx, topLeft);
     });
+}
+
+function middle(layer: Layer, sizePx: number, edgePx: number): void {
+    layer.rect(edgePx, edgePx, sizePx - edgePx * 2, sizePx - edgePx * 2, WALNUT);
 }
 
 const BRACKET_ROWS = [
@@ -58,34 +59,32 @@ function panel(): Canvas {
     const sizePx = TILE_PX + PANEL_CORNER_PX * 2;
     return new Canvas(sizePx, sizePx).detail(layer => {
         layer.rect(0, 0, sizePx, sizePx, WALNUT);
-        layer.rect(12, 12, 9, 1, WALNUT_GRAIN).rect(23, 17, 8, 1, WALNUT_GRAIN).rect(11, 23, 6, 1, WALNUT_GRAIN).rect(20, 29, 11, 1, WALNUT_GRAIN);
         ringed(layer, sizePx, [[EDGE, EDGE], [FRAME_LIGHT, FRAME_BASE], [FRAME_BASE, FRAME_DARK], [EDGE, EDGE], [WALNUT_SHADE, WALNUT]]);
         brackets(layer, sizePx);
-    });
+    }).cut(layer => middle(layer, sizePx, PANEL_CORNER_PX));
 }
 
 function note(): Canvas {
     const sizePx = TILE_PX + NOTE_CORNER_PX * 2, far = sizePx - 1;
     return new Canvas(sizePx, sizePx).detail(layer => {
         layer.rect(0, 0, sizePx, sizePx, PAPER_FILL);
-        layer.rect(9, 11, 2, 1, PAPER_FLECK).rect(21, 15, 3, 1, PAPER_FLECK).rect(13, 23, 2, 1, PAPER_FLECK).rect(25, 26, 2, 1, PAPER_FLECK);
         ringed(layer, sizePx, [[EDGE, EDGE], [PAPER_LIGHT, PAPER_DARK]]);
         for (const x of [1, far - 1]) for (const y of [1, far - 1]) layer.put(x, y, EDGE);
         for (const x of [3, far - 4]) layer.rect(x, 2, 2, 2, flat(0xc0483c)).put(x, 2, flat(0xf08a70)).put(x + 1, 4, PAPER_DARK);
-    });
+    }).cut(layer => middle(layer, sizePx, NOTE_CORNER_PX));
 }
 
 function beam(): Canvas {
     const sizePx = TILE_PX + BEAM_CORNER_PX * 2;
     return new Canvas(sizePx, sizePx).detail(layer => {
-        layer.rect(0, 0, sizePx, sizePx, BEAM_BASE).rect(4, 6, 8, 1, BEAM_GRAIN).rect(15, 12, 9, 1, BEAM_GRAIN).rect(6, 19, 7, 1, BEAM_GRAIN);
+        layer.rect(0, 0, sizePx, sizePx, BEAM_BASE);
         layer.rect(0, 0, sizePx, 1, BEAM_LIGHT).rect(0, sizePx - 1, sizePx, 1, BEAM_DARK);
-    });
+    }).cut(layer => middle(layer, sizePx, BEAM_CORNER_PX));
 }
 
 function slate(): Canvas {
     const sizePx = TILE_PX + BEAM_CORNER_PX * 2;
-    return new Canvas(sizePx, sizePx).detail(layer => layer.rect(0, 0, sizePx, sizePx, SLATE_BASE).rect(0, 0, sizePx, 1, SLATE_DARK).rect(0, sizePx - 1, sizePx, 1, SLATE_DARK));
+    return new Canvas(sizePx, sizePx).detail(layer => layer.rect(0, 0, sizePx, sizePx, SLATE_BASE).rect(0, 0, sizePx, 1, SLATE_DARK).rect(0, sizePx - 1, sizePx, 1, SLATE_DARK)).cut(layer => middle(layer, sizePx, BEAM_CORNER_PX));
 }
 
 const LETTERS: Readonly<Record<string, readonly string[]>> = {

@@ -56,7 +56,7 @@
     },
     {
       "id": 68,
-      "name": "board",
+      "name": "board top",
       "enabled": true,
       "components": {
         "Parent": {
@@ -64,8 +64,80 @@
         },
         "UiOffset": {
           "x": 0,
-          "y": 0,
+          "y": -1,
           "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 69,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 1,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 70,
+      "name": "board left",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": -3,
+          "y": 0,
+          "anchorX": 0,
           "anchorY": 0.5
         },
         "UiSize": {
@@ -82,6 +154,43 @@
           "mode": "never"
         },
         "ShopBoard": {
+          "side": "Left",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 71,
+      "name": "board right",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": 3,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Right",
           "picture": {
             "path": "sprites/boardPanel.png"
           },
