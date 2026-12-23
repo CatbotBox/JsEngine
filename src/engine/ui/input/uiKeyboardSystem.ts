@@ -59,9 +59,14 @@ export class UiKeyboardSystem extends System {
         this._events = resources.getOrCreate(UiEvents);
         this._keyHandlers = resources.tryGet(UiKeyHandlers);
         const events = input.events;
+        const taker = this._keyHandlers?.keyboardTaker;
         let consumed = false;
         for (let i = 0; i < events.length; i++) {
             const event = events[i];
+            if (taker !== undefined) {
+                if (taker.take(event, input)) consumed = true;
+                continue;
+            }
             if (this.routeToField(event, focused)) consumed = true;
             const routedKey = event.type === "keyDown" && !isTabTraversal(event);
             if (routedKey && this.route(event, tree, focused)) consumed = true;
