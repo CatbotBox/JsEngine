@@ -4,12 +4,13 @@ import {DEFAULT_NETWORK_PLAY_SETTINGS} from "../project/editorSettings";
 import type {NetworkPlaySettings} from "../project/editorSettings";
 import {CachedNetworkPlaySettings} from "../project/networkPlaySettings";
 import type {NetworkPlaySettingsBackend, NetworkPlaySettingsStore} from "../project/networkPlaySettings";
-import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../project/projectFileSystem";
 import type {GenerateProjectReport} from "../project/projectServerApi";
 import type {EditorNoticeLevel} from "./editorSession";
 import {inputMapText, withActionRenamed, withNewAction} from "./inputMapDraft";
 import type {KeptProjectSettings} from "./keptChanges";
 import {checkNetworkPlayDraft, isNetworkPlayDraftDirty, networkPlayDraftOf, withNetworkPlayField} from "./networkPlayDraft";
+import {projectTreeOf} from "./memoryProjectTree";
+import type {MemoryProjectTree} from "./memoryProjectTree";
 import {
     DEFAULT_INPUT_MAP_PATH,
     GENERATE_UNAVAILABLE_TEXT,
@@ -39,53 +40,8 @@ class MemoryNetworkPlaySettings implements NetworkPlaySettingsBackend {
     }
 }
 
-class MemoryFiles implements ProjectFileSystem {
-    public readonly rootLabel = "game";
-    public readonly texts: Map<string, string>;
-    public readonly writes: string[] = [];
-
-    public constructor(files: Readonly<Record<string, string>>) {
-        this.texts = new Map(Object.entries(files));
-    }
-
-    public list(): Promise<readonly ProjectEntry[]> {
-        return Promise.resolve([...this.texts].map(([path, text]): ProjectEntry => ({path, kind: "file", size: text.length, mtimeMs: 0})));
-    }
-
-    public async read(path: string): Promise<Uint8Array> {
-        return new TextEncoder().encode(await this.readText(path));
-    }
-
-    public readText(path: string): Promise<string> {
-        const text = this.texts.get(path);
-        return text === undefined ? Promise.reject(new Error(`No file ${path}`)) : Promise.resolve(text);
-    }
-
-    public write(path: string, contents: Uint8Array | string): Promise<void> {
-        this.writes.push(path);
-        this.texts.set(path, typeof contents === "string" ? contents : new TextDecoder().decode(contents));
-        return Promise.resolve();
-    }
-
-    public remove(): Promise<void> {
-        return Promise.resolve();
-    }
-
-    public rename(): Promise<void> {
-        return Promise.resolve();
-    }
-
-    public makeDirectory(): Promise<void> {
-        return Promise.resolve();
-    }
-
-    public onChange(_listener: (change: ProjectFileChange) => void): () => void {
-        return () => undefined;
-    }
-}
-
 interface Harness {
-    readonly files: MemoryFiles;
+    readonly files: MemoryProjectTree;
     readonly model: ProjectSettingsModel;
     readonly reports: {level: EditorNoticeLevel, text: string}[];
     readonly events: string[];
@@ -97,7 +53,7 @@ async function opened(
     networkPlay?: NetworkPlaySettingsStore,
     keptOrNone?: KeptProjectSettings,
 ): Promise<Harness> {
-    const memory = new MemoryFiles(files);
+    const memory = projectTreeOf(files);
     const reports: {level: EditorNoticeLevel, text: string}[] = [];
     const events: string[] = [];
     const model = new ProjectSettingsModel({
@@ -143,10 +99,10 @@ describe("project settings model", () => {
         model.setManifestDraft({...loadedManifest(model).draft, name: "Renamed", keep: ["Enemy"]});
         expect(model.manifestDirty && model.savable).toBe(true);
         expect(await model.save()).toBe(true);
-        const written = files.texts.get(PROJECT_MANIFEST_FILE)!;
+        const written = files.text(PROJECT_MANIFEST_FILE)!;
         const validation = validateProjectManifest(written);
         expect(validation.ok && validation.manifest.name === "Renamed" && validation.manifest.keep?.[0] === "Enemy").toBe(true);
-        expect(files.writes).toEqual([PROJECT_MANIFEST_FILE]);
+        expect(files.log).toEqual([`write ${PROJECT_MANIFEST_FILE}`]);
         expect(events).toEqual(["manifestSaved", "generate"]);
         expect(reports).toEqual([{level: "info", text: `Saved ${PROJECT_MANIFEST_FILE}`}, ...generateReportLines(GENERATED)]);
         expect(model.dirty).toBe(false);
@@ -158,9 +114,9 @@ describe("project settings model", () => {
         model.setInputMapDraft(withNewAction(loadedInputMap(model).draft, "fire"));
         expect(model.inputMapDirty).toBe(true);
         expect(await model.save()).toBe(true);
-        expect(files.writes).toEqual([INPUT_PATH]);
+        expect(files.log).toEqual([`write ${INPUT_PATH}`]);
         expect(events).toEqual([]);
-        expect(files.texts.get(INPUT_PATH)!.includes("\"fire\"")).toBe(true);
+        expect(files.text(INPUT_PATH)!.includes("\"fire\"")).toBe(true);
         expect(model.dirty).toBe(false);
     });
 
@@ -173,7 +129,7 @@ describe("project settings model", () => {
         model.setInputMapDraft(withActionRenamed(loadedInputMap(model).draft, 0, ""));
         expect(model.savable).toBe(false);
         expect(await model.save()).toBe(false);
-        expect(files.writes).toEqual([]);
+        expect(files.log).toEqual([]);
     });
 
     test("the entry must name a module the project holds", async () => {
@@ -191,12 +147,12 @@ describe("project settings model", () => {
         expect([model.manifestCheck()?.problems.has("splash.image"), model.savable]).toEqual([true, false]);
         model.setManifestDraft({...draft, splash: {...draft.splash, mode: "custom", image: SPLASH_IMAGE, durationMs: "3000"}});
         expect(await model.save()).toBe(true);
-        const validation = validateProjectManifest(files.texts.get(PROJECT_MANIFEST_FILE)!);
+        const validation = validateProjectManifest(files.text(PROJECT_MANIFEST_FILE)!);
         expect(validation.ok && validation.manifest.splash).toEqual({image: SPLASH_IMAGE, durationMs: 3000, skippable: true});
         expect(loadedManifest(model).draft.splash).toEqual({mode: "custom", image: SPLASH_IMAGE, text: "", durationMs: "3000", skippable: true});
         model.setManifestDraft({...loadedManifest(model).draft, splash: {...loadedManifest(model).draft.splash, mode: "off"}});
         expect(await model.save()).toBe(true);
-        expect(files.texts.get(PROJECT_MANIFEST_FILE)).toBe(MANIFEST);
+        expect(files.text(PROJECT_MANIFEST_FILE)).toBe(MANIFEST);
     });
 
     test("without a project server the save says how to generate by hand, and a failed generate is an error", async () => {
@@ -212,12 +168,12 @@ describe("project settings model", () => {
 
     test("a change on disk reloads a clean document and flags a dirty one", async () => {
         const {files, model} = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST, [INPUT_PATH]: INPUT_TEXT});
-        files.texts.set(PROJECT_MANIFEST_FILE, MANIFEST.replace("\"Game\"", "\"Outside\""));
+        files.put(PROJECT_MANIFEST_FILE, MANIFEST.replace("\"Game\"", "\"Outside\""));
         await model.filesChanged([PROJECT_MANIFEST_FILE]);
         expect(loadedManifest(model).draft.name).toBe("Outside");
         expect(model.changedOnDisk.size).toBe(0);
         model.setInputMapDraft(withNewAction(loadedInputMap(model).draft));
-        files.texts.set(INPUT_PATH, inputMapText({fields: {actions: []}, actions: []}));
+        files.put(INPUT_PATH, inputMapText({fields: {actions: []}, actions: []}));
         await model.filesChanged([`./${INPUT_PATH}`]);
         expect(model.changedOnDisk.has("inputMap") && model.inputMapDirty).toBe(true);
     });
@@ -227,8 +183,8 @@ describe("project settings model", () => {
         const {files, model, events} = await opened({[PROJECT_MANIFEST_FILE]: manifest});
         expect(model.inputMap.kind).toBe("unbound");
         await model.createInputMap();
-        expect(inputMapPathOf(files.texts.get(PROJECT_MANIFEST_FILE)!)).toBe(DEFAULT_INPUT_MAP_PATH);
-        expect(files.texts.get(DEFAULT_INPUT_MAP_PATH)).toBe(inputMapText({fields: {actions: []}, actions: []}));
+        expect(inputMapPathOf(files.text(PROJECT_MANIFEST_FILE)!)).toBe(DEFAULT_INPUT_MAP_PATH);
+        expect(files.text(DEFAULT_INPUT_MAP_PATH)).toBe(inputMapText({fields: {actions: []}, actions: []}));
         expect(events).toEqual(["manifestSaved", "generate"]);
         expect(loadedInputMap(model).path).toBe(DEFAULT_INPUT_MAP_PATH);
     });
@@ -237,7 +193,7 @@ describe("project settings model", () => {
         const {files, model, events} = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST});
         expect(model.inputMap).toEqual({kind: "missing", path: INPUT_PATH});
         await model.createInputMap();
-        expect(files.writes).toEqual([INPUT_PATH]);
+        expect(files.log).toEqual([`write ${INPUT_PATH}`]);
         expect(events).toEqual([]);
         expect(loadedInputMap(model).draft.actions.length).toBe(0);
     });
@@ -283,7 +239,7 @@ describe("network play settings", () => {
         model.setNetworkDraft(networkPlayDraftOf(TWO_SLOW_CLIENTS));
         expect(model.savable).toBe(true);
         expect(await model.save()).toBe(true);
-        expect(files.writes).toEqual([]);
+        expect(files.log).toEqual([]);
         expect(model.dirty).toBe(false);
         expect(reports.at(-1)?.level).toBe("info");
         expect(await store.load()).toEqual(TWO_SLOW_CLIENTS);

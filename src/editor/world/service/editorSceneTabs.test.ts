@@ -3,11 +3,11 @@ import {NULL_ENTITY} from "../../../engine/core";
 import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
 import {UNPARENT_TARGET} from "../../../engine/ui/tree/hierarchyDrop";
-import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../../project/projectFileSystem";
 import type {EditorSession} from "../../model/editorSession";
 import {EditorWorkspace} from "../../model/editorWorkspace";
 import {memoryWorkspaceServices} from "../../model/editorWorkspaceTestHarness";
-import {parentFolderOf} from "../../model/projectFiles";
+import {projectTreeOf} from "../../model/memoryProjectTree";
+import type {MemoryProjectTree} from "../../model/memoryProjectTree";
 import {HOLDS_NO_ENTITIES} from "../../model/undoStack";
 import {ask, byName, disposeEditorWorlds, editorWorld, eventsOf} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
@@ -48,65 +48,9 @@ function manifestText(startScene: string | null): string {
     return JSON.stringify(startScene === null ? {name: PROJECT_NAME} : {name: PROJECT_NAME, startScene}, null, 2);
 }
 
-class MemoryProjectFiles implements ProjectFileSystem {
-    public readonly rootLabel = "game";
-    public readonly texts = new Map<string, string>();
-    private readonly folders = new Set<string>();
-
-    public constructor(files: Readonly<Record<string, string>>) {
-        for (const [path, text] of Object.entries(files)) this.texts.set(path, text);
-    }
-
-    public list(): Promise<readonly ProjectEntry[]> {
-        const folders = new Set(this.folders);
-        for (const path of this.texts.keys()) for (let folder = parentFolderOf(path); folder !== ""; folder = parentFolderOf(folder)) folders.add(folder);
-        return Promise.resolve([
-            ...[...folders].map((path): ProjectEntry => ({path, kind: "directory", size: 0, mtimeMs: 0})),
-            ...[...this.texts].map(([path, text]): ProjectEntry => ({path, kind: "file", size: text.length, mtimeMs: 0})),
-        ]);
-    }
-
-    public async read(path: string): Promise<Uint8Array> {
-        return new TextEncoder().encode(await this.readText(path));
-    }
-
-    public readText(path: string): Promise<string> {
-        const text = this.texts.get(path);
-        return text === undefined ? Promise.reject(new Error(`No file ${path}`)) : Promise.resolve(text);
-    }
-
-    public write(path: string, contents: Uint8Array | string): Promise<void> {
-        this.texts.set(path, typeof contents === "string" ? contents : new TextDecoder().decode(contents));
-        return Promise.resolve();
-    }
-
-    public remove(path: string): Promise<void> {
-        for (const key of [...this.texts.keys()]) if (key === path || key.startsWith(`${path}/`)) this.texts.delete(key);
-        return Promise.resolve();
-    }
-
-    public rename(from: string, to: string): Promise<void> {
-        for (const [key, text] of [...this.texts]) {
-            if (key !== from && !key.startsWith(`${from}/`)) continue;
-            this.texts.delete(key);
-            this.texts.set(to + key.slice(from.length), text);
-        }
-        return Promise.resolve();
-    }
-
-    public makeDirectory(path: string): Promise<void> {
-        this.folders.add(path);
-        return Promise.resolve();
-    }
-
-    public onChange(_listener: (change: ProjectFileChange) => void): () => void {
-        return () => undefined;
-    }
-}
-
 interface Page {
     readonly harnessed: Harnessed;
-    readonly files: MemoryProjectFiles;
+    readonly files: MemoryProjectTree;
     readonly workspace: EditorWorkspace;
 }
 
@@ -118,7 +62,7 @@ afterEach(() => {
 });
 
 function editorPage(startScene: string | null = LEVEL_PATH): Page {
-    const files = new MemoryProjectFiles({
+    const files = projectTreeOf({
         [PROJECT_MANIFEST_FILE]: manifestText(startScene),
         [LEVEL_PATH]: LEVEL_TEXT,
         [OTHER_PATH]: OTHER_TEXT,
@@ -224,7 +168,7 @@ describe("editor scene tabs against the world", () => {
 
         expect(await scenes.save()).toBe(true);
         expect(first.main?.dirty).toBe(false);
-        const saved = parseSceneDocument(page.files.texts.get(LEVEL_PATH)!);
+        const saved = parseSceneDocument(page.files.text(LEVEL_PATH)!);
         expect(saved.entities.find(record => record.name === "Door")?.components.LocalPosition.xyz).toEqual(EDITED_DOOR_XYZ);
         await syncListing(page);
         expect(scenes.dirty).toBe(false);
@@ -247,7 +191,7 @@ describe("editor scene tabs against the world", () => {
         const gun = (await listed(page, "Gun"))!.entity;
         await ask(page.harnessed, {op: "setField", entity: gun, typeName: "LocalPosition", key: "xyz", value: EDITED_GUN_XYZ});
         expect(await scenes.save()).toBe(true);
-        expect(parseSceneDocument(page.files.texts.get(PREFAB_PATH)!).entities[1].components.LocalPosition.xyz).toEqual(EDITED_GUN_XYZ);
+        expect(parseSceneDocument(page.files.text(PREFAB_PATH)!).entities[1].components.LocalPosition.xyz).toEqual(EDITED_GUN_XYZ);
 
         expect(await scenes.activate(sceneTab)).toBe(true);
         await workspace.run(async () => undefined);
@@ -328,7 +272,7 @@ describe("editor scene tabs against the world", () => {
         const scenes = page.workspace.scenes;
         await scenes.openStartScene();
         await scenes.setStartScene(OTHER_PATH);
-        expect(JSON.parse(page.files.texts.get(PROJECT_MANIFEST_FILE)!)).toEqual({name: PROJECT_NAME, startScene: OTHER_PATH});
+        expect(JSON.parse(page.files.text(PROJECT_MANIFEST_FILE)!)).toEqual({name: PROJECT_NAME, startScene: OTHER_PATH});
         expect(scenes.startScene).toBe(OTHER_PATH);
 
         await page.files.rename("scenes", "levels");
@@ -336,7 +280,7 @@ describe("editor scene tabs against the world", () => {
         expect(scenes.activeTab.main?.path).toBe("levels/level.scene.json");
         await page.workspace.run(() => Promise.resolve());
         expect(scenes.startScene).toBe("levels/other.scene.json");
-        expect(JSON.parse(page.files.texts.get(PROJECT_MANIFEST_FILE)!).startScene).toBe("levels/other.scene.json");
+        expect(JSON.parse(page.files.text(PROJECT_MANIFEST_FILE)!).startScene).toBe("levels/other.scene.json");
     });
 
     test("deleting the open scene's file leaves it open as an untitled scene with unsaved changes", async () => {

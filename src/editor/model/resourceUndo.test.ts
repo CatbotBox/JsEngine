@@ -1,9 +1,9 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import type {EditorRequest, EditorResultOf} from "../editorProtocol";
-import type {ProjectEntry} from "../project/projectFileSystem";
 import {FileContentsCommand} from "./fileUndo";
 import type {ProjectFileOperations} from "./fileUndo";
+import {projectTreeOf} from "./memoryProjectTree";
 import {DataAssetContentsCommand, ResourceFieldCommand, ResourcePresenceCommand} from "./resourceUndo";
 import {EntityRefs, HOLDS_NO_ENTITIES, IS_ENTITY, storedValuesOf, UndoStack} from "./undoStack";
 import type {EditorRequester, UndoContext} from "./undoStack";
@@ -39,45 +39,12 @@ class RecordingWorld implements EditorRequester {
     }
 }
 
-class OneFile implements ProjectFileOperations {
-    public constructor(public contents: Uint8Array) {
-    }
-
-    public async list(): Promise<readonly ProjectEntry[]> {
-        return [{path: TUNING_PATH, kind: "file", size: this.contents.length, mtimeMs: 0}];
-    }
-
-    public async read(): Promise<Uint8Array> {
-        return this.contents;
-    }
-
-    public async write(_path: string, contents: Uint8Array | string): Promise<void> {
-        this.contents = typeof contents === "string" ? new TextEncoder().encode(contents) : contents;
-    }
-
-    public remove(): Promise<void> {
-        throw new Error("not used");
-    }
-
-    public rename(): Promise<void> {
-        throw new Error("not used");
-    }
-
-    public makeDirectory(): Promise<void> {
-        throw new Error("not used");
-    }
-}
-
 function contextOf(world: RecordingWorld, files: ProjectFileOperations = NO_FILE_OPERATIONS): UndoContext {
     return {client: world, refs: new EntityRefs(), files};
 }
 
 function bytes(text: string): Uint8Array {
     return new TextEncoder().encode(text);
-}
-
-function textOf(contents: Uint8Array): string {
-    return new TextDecoder().decode(contents);
 }
 
 describe("resource undo", () => {
@@ -128,16 +95,16 @@ describe("resource undo", () => {
 
     test("a data asset edit restores the file and reloads the asset, and one gesture merges into one file change", async () => {
         const world = new RecordingWorld();
-        const files = new OneFile(bytes("three"));
+        const files = projectTreeOf({[TUNING_PATH]: "three"});
         const context = contextOf(world, files);
         const stack = new UndoStack(context);
         stack.push(new DataAssetContentsCommand(new FileContentsCommand("Edit Tuning.speed", TUNING_PATH, bytes("one"), bytes("two"))), GESTURE);
         stack.push(new DataAssetContentsCommand(new FileContentsCommand("Edit Tuning.speed", TUNING_PATH, bytes("two"), bytes("three"))), GESTURE);
         expect(stack.depth).toBe(1);
         await stack.undo();
-        expect(textOf(files.contents)).toBe("one");
+        expect(files.text(TUNING_PATH)).toBe("one");
         await stack.redo();
-        expect(textOf(files.contents)).toBe("three");
+        expect(files.text(TUNING_PATH)).toBe("three");
         expect(world.requests).toEqual([`reload ${TUNING_PATH}`, `reload ${TUNING_PATH}`]);
     });
 });
