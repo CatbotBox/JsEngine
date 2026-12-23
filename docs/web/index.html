@@ -17,21 +17,23 @@
         (() => {
             const THEME_KEY = "jsengine-docs-theme";
             const THEMES = ["dark", "light"];
-            const START_PARAMETERS = ["autostart", "channel", "theme", "motion"];
+            const MENU_KEY = "jsengine-docs-menu";
+            const HIDDEN_MENU = "hidden";
+            const START_PARAMETERS = ["autostart", "channel", "theme", "motion", "menu"];
             const PLACE_PARAMETERS = ["page", "heading"];
             const WEB_PROTOCOLS = ["http:", "https:"];
             const TITLE_END = " - JsEngine documentation";
 
-            const storedTheme = () => {
+            const stored = key => {
                 try {
-                    return localStorage.getItem(THEME_KEY);
+                    return localStorage.getItem(key);
                 } catch {
                     return null;
                 }
             };
-            const storeTheme = theme => {
+            const store = (key, value) => {
                 try {
-                    localStorage.setItem(THEME_KEY, theme);
+                    localStorage.setItem(key, value);
                 } catch {
                     return;
                 }
@@ -77,8 +79,11 @@
                         history.go(data.steps);
                         break;
                     case "theme":
-                        storeTheme(data.theme);
+                        store(THEME_KEY, data.theme);
                         showTheme(data.theme);
+                        break;
+                    case "menu":
+                        store(MENU_KEY, data.menu);
                         break;
                 }
             };
@@ -88,12 +93,14 @@
             });
 
             const start = new URLSearchParams(location.search);
-            const theme = THEMES.find(known => known === storedTheme()) ?? THEMES[0];
+            const theme = THEMES.find(known => known === stored(THEME_KEY)) ?? THEMES[0];
             start.set("autostart", "1");
             start.set("channel", name);
             start.set("theme", theme);
             if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) start.set("motion", "reduced");
             else start.delete("motion");
+            if (stored(MENU_KEY) === HIDDEN_MENU) start.set("menu", HIDDEN_MENU);
+            else start.delete("menu");
             history.replaceState(history.state, "", `${location.pathname}?${start}`);
             showTheme(theme);
         })();

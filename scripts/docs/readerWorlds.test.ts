@@ -337,7 +337,7 @@ describe("what is drawn", () => {
         expect(ringColour()).toBe(text);
         await run.pressButton(FIRST, WorldAction.Reset);
         await run.hover({x: 0, y: 0});
-        expect(ringColour()).not.toBe(text);
+        expect(ringColour()).toBe(text);
     }, RUN_TIMEOUT_MS);
 
     test("a page that rests draws no frames", async () => {

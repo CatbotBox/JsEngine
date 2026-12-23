@@ -72,6 +72,7 @@ export class LiveWorld {
     private _isAwake = false;
     private _slowness = new Slowness();
     private _problem: string | undefined;
+    private _stoppedRevision = 0;
     private _takesDirections = false;
 
     public constructor(private readonly world: World, page: PageWorld, private readonly time: FrameTime) {
@@ -160,7 +161,6 @@ export class LiveWorld {
     }
 
     public reset(): void {
-        for (const value of this._valueList) value.reset();
         this._isTouched = false;
         this._isAwake = false;
         this._heldKey = undefined;
@@ -178,6 +178,7 @@ export class LiveWorld {
     }
 
     public update({screensAway, isSeen, mayStart, movesLess}: WorldSight): void {
+        if (this._problem !== undefined && this.valueRevision !== this._stoppedRevision) this.reset();
         if (screensAway > END_SCREENS_AWAY) this.end();
         else if (this._run === undefined && this._problem === undefined && screensAway < START_SCREENS_AWAY && mayStart) this.start();
         this.runOn(isSeen, movesLess);
@@ -238,6 +239,11 @@ export class LiveWorld {
     private stopWith(problem: unknown): void {
         this.end();
         this._problem = stoppedText(problem);
+        this._stoppedRevision = this.valueRevision;
+    }
+
+    private get valueRevision(): number {
+        return this._valueList.reduce((total, {revision}) => total + revision, 0);
     }
 
     private keyOf(name: string): Key | undefined {

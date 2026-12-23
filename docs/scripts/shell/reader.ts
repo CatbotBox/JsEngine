@@ -96,6 +96,16 @@ export class Reader extends Resource {
         this.tab?.send({kind: "theme", theme: look.theme});
     }
 
+    public toggleMenu(): void {
+        if (this.shown?.layout.kind !== "wide") {
+            this.panel = this.panel === "menu" ? "none" : "menu";
+            return;
+        }
+        const look = readerLookOf(this.world);
+        look.sideMenu = look.sideMenu === "shown" ? "hidden" : "shown";
+        this.tab?.send({kind: "menu", menu: look.sideMenu});
+    }
+
     public get canQuit(): boolean {
         return this.tab === undefined;
     }

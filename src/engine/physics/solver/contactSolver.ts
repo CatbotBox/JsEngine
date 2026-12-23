@@ -70,7 +70,7 @@ export class ContactSolver {
         for (let k = 0; k < this.latePassCount; k++) if (bodies.isPassDue(this.latePasses[k])) this.collectOwnerContacts(snapshot, this.latePasses[k]);
         this.latePassCount = 0;
         this.passPosition = BEFORE_PASSES;
-        this.current.warmStartFrom(this.previous);
+        this.current.warmStartFrom(this.previous, bodies);
     }
 
     public solve(settings: PhysicsSettings, stepSeconds: number): void {

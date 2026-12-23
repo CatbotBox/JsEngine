@@ -6,7 +6,7 @@ import {provideDrawers} from "../live/drawings";
 import {liveWorldsOf} from "../live/liveWorlds";
 import {deviceGridOf} from "../look/deviceGrid";
 import {pictureFinderOf} from "../look/pictures";
-import {paletteOf} from "../look/readerLook";
+import {paletteOf, readerLookOf} from "../look/readerLook";
 import {fontWidthsOf} from "../look/textWidth";
 import {fixedSize, uiNodesOf} from "../look/uiNodes";
 import type {HistoryEntry} from "../navigation/readerHistory";
@@ -79,7 +79,8 @@ export class ReaderPageSystem extends ReaderSystem {
 
     private isUpToDate({content, palette, textMetrics, textVersion, shown}: Drawing, wanted: ReaderPage | PageFailure, size: ShellSize): boolean {
         const metrics = uiTextMetricsOf(this.world);
-        return content === wanted && palette === paletteOf(this.world) && textMetrics === metrics && textVersion === metrics.version && sameSize(shown.layout.size, size);
+        return content === wanted && palette === paletteOf(this.world) && textMetrics === metrics && textVersion === metrics.version && sameSize(shown.layout.size, size)
+            && shown.layout.sideMenu === readerLookOf(this.world).sideMenu;
     }
 
     private moveWithin(reader: Reader, drawn: Drawing, entry: HistoryEntry): void {
@@ -103,7 +104,7 @@ export class ReaderPageSystem extends ReaderSystem {
 
     private draw(parent: Entity, entry: HistoryEntry, content: ReaderPage | PageFailure, size: ShellSize): Drawing {
         const {world} = this, palette = paletteOf(world), nodes = uiNodesOf(world), {metrics} = nodes, widths = fontWidthsOf(world), textMetrics = uiTextMetricsOf(world);
-        const page = isPageFailure(content) ? undefined : content, layout = shellLayoutOf(size, metrics), {text, opening} = layout, isByTouch = layout.kind !== "wide";
+        const page = isPageFailure(content) ? undefined : content, layout = shellLayoutOf(size, metrics, readerLookOf(world).sideMenu), {text, opening} = layout, isByTouch = layout.kind !== "wide";
         const scroller = this.createScroller(parent, layout);
         const controls = nodes.name(nodes.layer(parent, "page controls", {columns: layout.page.width, rows: layout.page.height}, {x: OUT_OF_SIGHT_COLUMNS, y: 0}, [new UiLayout()]), "page controls");
         const article = nodes.name(nodes.column(scroller, layout.page.width, {paddingTop: metrics.topRows, paddingBottom: metrics.topRows + metrics.blockGapRows * END_GAPS}), "article");

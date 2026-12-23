@@ -1,6 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {LaunchParameters} from "@jsengine/engine/project";
 import type {ReaderTheme} from "../look/readerLook";
+import type {SideMenu} from "../shell/shellLayout";
 import type {ReaderPlace} from "./readerHistory";
 
 export type TabMessage =
@@ -12,7 +13,8 @@ type ReaderMessage =
     | {readonly kind: "opened", readonly index: number, readonly place: ReaderPlace, readonly title: string, readonly replaces: boolean}
     | {readonly kind: "leave", readonly url: string}
     | {readonly kind: "step", readonly steps: number}
-    | {readonly kind: "theme", readonly theme: ReaderTheme};
+    | {readonly kind: "theme", readonly theme: ReaderTheme}
+    | {readonly kind: "menu", readonly menu: SideMenu};
 
 export interface TabPort {
     postMessage(message: unknown): void;
