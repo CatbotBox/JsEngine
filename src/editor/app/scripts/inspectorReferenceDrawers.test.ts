@@ -71,7 +71,7 @@ describe("the editor app's Inspector entity, asset and animation clip pickers", 
         expect([inspector.workspace.pickingEntity, inspector.editorWorld.fieldOf(linked, LINK, "target"), inspector.workspace.undo.undoLabel]).toEqual([false, art, `Edit ${LINK}.target`]);
     });
 
-    test("the cells look's entity picker has no chevron; the window look's ends in the DOM select's chevron with room kept for it", async () => {
+    test("the cells look's entity picker has no chevron; the window look's ends in a chevron with room kept for it", async () => {
         await inspector.select(linked);
         const cellsPicker = inspector.widget(LINK, "target");
         expect([inspector.world.entityManager.hasComponent(cellsPicker, Children), inspector.component(cellsPicker, UiText).trailingColumns]).toEqual([false, NO_COLUMNS]);

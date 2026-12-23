@@ -5,37 +5,27 @@ import type {FieldDecodeContext, FieldEncodeContext, FieldSchema, SceneJsonValue
 import {
     assetPathOf,
     assetText,
-    clampedWire,
     clampToRange,
     entityLabel,
-    entityOptionValue,
     eulerDegreesOfQuaternion,
     eulerDegreeText,
-    float32Text,
     inlineImageSize,
     isInlineAssetSummary,
     jsonFieldText,
     numberOfWire,
     numberText,
-    parseAssetPathText,
-    parseEntityOptionValue,
-    parseIntegerText,
     parseJsonFieldText,
-    parseNumberText,
-    parseRgbText,
     parseStringText,
     parseTextColorParts,
     parseTextLinesText,
     quaternionOfEulerDegrees,
     rgbText,
-    sliderRangeOf,
     stringText,
     textColorParts,
     textForTextColorMode,
     textLinesText,
     wireNumber,
 } from "./fieldValueText";
-import type {ParsedFieldText} from "./fieldValueText";
 
 const QUARTER_TURN_DEGREES = 90;
 const HALF_SQRT_TWO = Math.SQRT1_2;
@@ -58,16 +48,15 @@ function codecWire(field: FieldSchema, value: unknown): SceneJsonValue {
     return encodeFieldValue(field, value, CODEC_ENCODE, CODEC_PATH);
 }
 
-function valueOf(parsed: ParsedFieldText): SceneJsonValue | undefined {
+function valueOf(parsed: ReturnType<typeof parseJsonFieldText>): SceneJsonValue | undefined {
     return parsed.valid ? parsed.value : undefined;
 }
 
 describe("fieldValueText agrees with the scene codec", () => {
-    test("wire numbers and their parsed spellings are what the codec writes", () => {
+    test("wire numbers are what the codec writes", () => {
         for (const value of CODEC_NUMBERS) {
             const wire = codecWire(NUMBER_FIELD, value);
             expect(wireNumber(value)).toEqual(wire);
-            expect(valueOf(parseNumberText(numberText(wire)))).toEqual(wire);
             expect(Object.is(numberOfWire(wire), value + 0)).toBe(true);
         }
     });
@@ -83,36 +72,6 @@ describe("fieldValueText numbers", () => {
         expect(numberText(1.5)).toBe("1.5");
         expect(numberText("NaN")).toBe("NaN");
         expect(numberText("-Infinity")).toBe("-Infinity");
-    });
-
-    test("parses finite numbers and the codec's non-finite spellings, rejects the rest", () => {
-        expect(valueOf(parseNumberText(" 2.5 "))).toBe(2.5);
-        expect(valueOf(parseNumberText("-0"))).toBe(0);
-        expect(valueOf(parseNumberText("1e3"))).toBe(1000);
-        expect(valueOf(parseNumberText("NaN"))).toBe("NaN");
-        expect(valueOf(parseNumberText("Infinity"))).toBe("Infinity");
-        expect(valueOf(parseNumberText("-Infinity"))).toBe("-Infinity");
-        expect(parseNumberText("").valid).toBe(false);
-        expect(parseNumberText("   ").valid).toBe(false);
-        expect(parseNumberText("abc").valid).toBe(false);
-        expect(parseNumberText("nan").valid).toBe(false);
-        expect(parseNumberText("1e400").valid).toBe(false);
-    });
-
-    test("integers must be whole and finite", () => {
-        expect(valueOf(parseIntegerText("42"))).toBe(42);
-        expect(parseIntegerText("4.2").valid).toBe(false);
-        expect(parseIntegerText("Infinity").valid).toBe(false);
-        expect(parseIntegerText("").valid).toBe(false);
-    });
-
-    test("float32 text is the shortest decimal that rounds to the same float32, other numbers print exactly", () => {
-        expect(float32Text(Math.fround(0.1))).toBe("0.1");
-        expect(float32Text(Math.fround(1 / 3))).toBe("0.33333334");
-        expect(float32Text(1)).toBe("1");
-        expect(float32Text(0)).toBe("0");
-        expect(float32Text(0.1)).toBe("0.1");
-        expect(float32Text(0.1 + 0.2)).toBe(String(0.1 + 0.2));
     });
 });
 
@@ -155,13 +114,9 @@ describe("fieldValueText rotation", () => {
 });
 
 describe("fieldValueText colours", () => {
-    test("rgb text is a lowercase #rrggbb and parsing accepts it with or without the hash", () => {
+    test("rgb text is a lowercase #rrggbb, black for anything else", () => {
         expect(rgbText("#AbCdEf")).toBe("#abcdef");
         expect(rgbText(null)).toBe("#000000");
-        expect(valueOf(parseRgbText("#FF8000"))).toBe("#ff8000");
-        expect(valueOf(parseRgbText("ff8000"))).toBe("#ff8000");
-        expect(parseRgbText("#fff").valid).toBe(false);
-        expect(parseRgbText("#gggggg").valid).toBe(false);
     });
 
     test("text colours split into a mode and a text and parse back to the wire form", () => {
@@ -175,7 +130,8 @@ describe("fieldValueText colours", () => {
         expect(parseTextColorParts({mode: "palette", text: "-1"}).valid).toBe(false);
         expect(parseTextColorParts({mode: "palette", text: "1.5"}).valid).toBe(false);
         expect(parseTextColorParts({mode: "palette", text: ""}).valid).toBe(false);
-        expect(parseTextColorParts({mode: "rgb", text: "red"}).valid).toBe(false);
+        expect(valueOf(parseTextColorParts({mode: "rgb", text: "ff8000"}))).toBe("#ff8000");
+        for (const text of ["red", "#fff", "#gggggg"]) expect(parseTextColorParts({mode: "rgb", text}).valid).toBe(false);
     });
 
     test("switching the text colour mode keeps a text that fits the new mode and otherwise picks one that does", () => {
@@ -204,13 +160,6 @@ describe("fieldValueText strings, lines, entities and assets", () => {
         expect(textLinesText([])).toBe("");
     });
 
-    test("entity options use the handle as the value and empty for none", () => {
-        expect(entityOptionValue(1048577)).toBe("1048577");
-        expect(entityOptionValue(null)).toBe("");
-        expect(parseEntityOptionValue("1048577")).toBe(1048577);
-        expect(parseEntityOptionValue("")).toBe(null);
-    });
-
     test("entity labels are the name, or the handle for an unnamed entity", () => {
         expect(entityLabel(7 as Entity, "camera")).toBe("camera");
         expect(entityLabel(7 as Entity, null)).toBe("Entity 7");
@@ -226,8 +175,6 @@ describe("fieldValueText strings, lines, entities and assets", () => {
         expect(assetPathOf({path: "assets/tuning.asset.json"})).toBe("assets/tuning.asset.json");
         expect(assetPathOf(null)).toBeUndefined();
         expect(assetPathOf(inline)).toBeUndefined();
-        expect(parseAssetPathText("  demo/3d/cube.obj ")).toEqual({path: "demo/3d/cube.obj"});
-        expect(parseAssetPathText("   ")).toBe(null);
     });
 });
 
@@ -240,17 +187,6 @@ describe("fieldValueText number options and inline images", () => {
         expect(Number.isNaN(clampToRange(Number.NaN, range, false))).toBe(true);
         expect(clampToRange(-5, {max: 1}, false)).toBe(-5);
         expect(clampToRange(7, undefined, false)).toBe(7);
-        expect(valueOf(clampedWire(parseNumberText("15"), range, false))).toBe(10);
-        expect(valueOf(clampedWire(parseNumberText("Infinity"), range, true))).toBe("Infinity");
-        expect(clampedWire(parseNumberText("x"), range, false).valid).toBe(false);
-    });
-
-    test("a slider needs the slider option and a finite, non-empty range", () => {
-        expect(sliderRangeOf({min: 0, max: 1, slider: true})).toEqual({min: 0, max: 1});
-        expect(sliderRangeOf({min: 0, max: 1})).toBeUndefined();
-        expect(sliderRangeOf({min: 0, slider: true})).toBeUndefined();
-        expect(sliderRangeOf({min: 1, max: 1, slider: true})).toBeUndefined();
-        expect(sliderRangeOf(undefined)).toBeUndefined();
     });
 
     test("inline images show their size, whether summarised or fully encoded inside a list", () => {

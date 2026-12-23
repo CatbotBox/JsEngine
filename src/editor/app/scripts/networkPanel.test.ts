@@ -125,7 +125,7 @@ describe("the editor app's Network panel", () => {
         expect([network.emptyText(), network.shown("networkEmpty"), network.shown("networkSessions")]).toEqual([NO_MULTIPLAYER_TEXT, true, false]);
     });
 
-    test("shows a line of stats per running session while it is shown, and the DOM's empty text once they stop", async () => {
+    test("shows a line of stats per running session while it is shown, and the empty text once they stop", async () => {
         const play = new FakePlaySessions();
         const network = await opened(play);
         expect(network.emptyText()).toBe(NO_MULTIPLAYER_TEXT);

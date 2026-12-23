@@ -17,7 +17,7 @@ const LIST_SEPARATOR = ",";
 const LIST_TEXT_SEPARATOR = ", ";
 const NOTHING_TO_SAY = "";
 
-export function sortedProjectPaths(paths: Iterable<string>, keep: (path: string) => boolean): string[] {
+function sortedProjectPaths(paths: Iterable<string>, keep: (path: string) => boolean): string[] {
     return [...paths].filter(keep).sort((a, b) => a.localeCompare(b));
 }
 

@@ -16,8 +16,7 @@ bun install
 bun run demo --project demo/3d                    # browser (default target)
 bun run demo --project demo/3d --target terminal  # real terminal
 bun run demo --project demo/3d --target window    # Electron window
-bun run editor                                    # project editor (engine-drawn)
-bun run editor:dom                                # project editor (browser DOM)
+bun run editor                                    # project editor
 bun run jsengine help                             # every command
 ```
 
@@ -26,7 +25,7 @@ engine without the editor or a project manifest).
 
 `--backend cells|pixels|gpu` picks the renderer: `cells` draws text cells, `pixels` an RGBA framebuffer, `gpu` is
 WebGPU (web and window only, opt-in for games). The default is pixels on web and window, cells in the terminal; the
-engine-drawn editor opens on gpu and falls back to pixels where WebGPU is missing or its device is lost. `gpu` matches
+editor opens on gpu and falls back to pixels where WebGPU is missing or its device is lost. `gpu` matches
 `pixels` except where it is finer on purpose: it lights per pixel where `pixels` lights per vertex (same formulas), and
 its mesh LOD picks finer levels because it renders the full framebuffer. Only `gpu` draws shadows (lights with `castsShadows`,
 on by default for directional lights); `pixels` and `cells` draw none.
@@ -49,10 +48,10 @@ writes `<project>/generated/`, which `run`, `build` and the editor start from.
 `jsengine new <dir>` makes a project in an empty folder, ready to run and edit: `--template empty` (the default) gives a
 start scene with a camera, `2d` adds a sprite and a script that moves it with the arrow keys or WASD through an input
 map, and `3d` adds a light and a cube a script spins. Each quits on Escape or Ctrl+C through `scripts/quit.ts`. The
-name defaults to the folder's name (`--name` sets it). The app editor's start screen does the same with **New Project…**.
+name defaults to the folder's name (`--name` sets it). The editor's start screen does the same with **New Project…**.
 
 To use the engine from a project outside this checkout, run `jsengine link --project <dir>`; `jsengine new` and the
-editors' project creation set this up for you.
+editor's project creation set this up for you.
 
 ```sh
 bun run jsengine new ../my-game --template 2d             # make a project

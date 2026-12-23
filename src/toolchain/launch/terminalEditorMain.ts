@@ -1,56 +1,23 @@
 import {existsSync} from "fs";
 import {join} from "path";
-import {
-    DEFAULT_SHARE_HOST,
-    distSiteResponder,
-    LaterPairingCodes,
-    SHARE_BUILDS_FLAG,
-    SHARE_HOST_FLAG,
-    SHARE_PORT_FLAG,
-    SHARE_TLS_CERT_FLAG,
-    SHARE_TLS_KEY_FLAG,
-    SharedBuilds,
-    startProjectSharing,
-} from "../../editor/desktop";
-import type {ProjectServer, ProjectSharingSettings, ShareTlsFiles, SiteResponder} from "../../editor/desktop";
+import {distSiteResponder, LaterPairingCodes, startProjectSharing} from "../../editor/desktop";
+import type {ProjectServer, ProjectSharingSettings, SiteResponder} from "../../editor/desktop";
 import {provideProjectWorldHost} from "../../editor/model/providedProjectWorldHost";
-import {CONNECT_PARAMETER, FINGERPRINT_PARAMETER, PROJECT_QUERY_PARAMETER} from "../../editor/project/projectServerApi";
+import {CONNECT_PARAMETER, FINGERPRINT_PARAMETER} from "../../editor/project/projectServerApi";
 import type {LaunchParameters} from "../../engine/project/launchParameters";
 import {launchParametersFromArguments} from "../../hosts/terminal/launchParameters";
-import {EDITOR_PAGE} from "../build/webDistFiles";
 import {TERMINAL_MAIN_FILE} from "../projectLayout";
 import {editorAppFolder} from "../projectSites";
 import {WEB_DIST} from "../repoPaths";
 import {pinnedServerTls} from "./pinnedServerTls";
 import {createTerminalProjectServer, remoteProjectWorldHost, terminalProjectWorldHost} from "./terminalEditorHost";
+import {terminalSharingOf} from "./terminalEditorSharing";
 
 const EXIT_EVENT = "exit";
 const DATA_EVENT = "data";
 const LAUNCH_FAILED_EXIT_CODE = 1;
 const HTTP_NOT_FOUND = 404;
 const START_PROMPT = "Note the pairing code, then press Enter to open the editor (its screen covers this text).";
-
-function shareTlsOf(parameters: LaunchParameters): ShareTlsFiles | undefined {
-    const certificatePath = parameters.get(SHARE_TLS_CERT_FLAG);
-    const privateKeyPath = parameters.get(SHARE_TLS_KEY_FLAG);
-    return certificatePath === undefined || privateKeyPath === undefined ? undefined : {certificatePath, privateKeyPath};
-}
-
-function sharingOf(parameters: LaunchParameters): ProjectSharingSettings | undefined {
-    const port = parameters.get(SHARE_PORT_FLAG);
-    const projectFolder = parameters.get(PROJECT_QUERY_PARAMETER);
-    if (port === undefined || projectFolder === undefined) return undefined;
-    const webEditorServed = existsSync(join(WEB_DIST, EDITOR_PAGE));
-    const tlsOrNone = shareTlsOf(parameters);
-    return {
-        host: parameters.get(SHARE_HOST_FLAG) ?? DEFAULT_SHARE_HOST,
-        port: Number(port),
-        builds: parameters.get(SHARE_BUILDS_FLAG) === undefined ? SharedBuilds.Refused : SharedBuilds.Allowed,
-        projectFolder,
-        ...(webEditorServed ? {pagePathOrNone: EDITOR_PAGE} : {}),
-        ...(tlsOrNone === undefined ? {} : {tlsOrNone}),
-    };
-}
 
 function webSiteResponder(): SiteResponder {
     if (existsSync(WEB_DIST)) return distSiteResponder(WEB_DIST);
@@ -82,7 +49,7 @@ async function shareFromTerminal(server: ProjectServer, sharing: ProjectSharingS
 async function provideLocalHost(parameters: LaunchParameters): Promise<void> {
     const server = createTerminalProjectServer();
     process.once(EXIT_EVENT, () => server.close());
-    const sharing = sharingOf(parameters);
+    const sharing = terminalSharingOf(parameters, WEB_DIST);
     if (sharing !== undefined) await shareFromTerminal(server, sharing);
     provideProjectWorldHost(terminalProjectWorldHost(server));
 }

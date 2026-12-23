@@ -112,7 +112,7 @@ import type {SceneViewPresenter} from "./editorViews";
 import {isUiViewId} from "../project/dockPanelIds";
 import type {FramedViewId, SceneViewId} from "../project/dockPanelIds";
 import {PrefabLibrary} from "./prefabEditing";
-import type {SyncedPrefabInstance} from "./prefabEditing";
+import type {UpdatedPrefabInstance} from "./prefabEditing";
 import {prefabPathsIn} from "./prefabMatching";
 import {missingPrefabIdsNotice, syncNotices} from "./prefabNotices";
 import {BlueprintDebugging} from "./blueprintDebugging";
@@ -785,7 +785,7 @@ export class EditorWorldService {
         await this.preloadDocument(document);
         await this.learnUnknownPrefabs(document);
         const scopes = request.scenes;
-        if (scopes === undefined) return this.reportSynced(request.sourcePath, this.prefabs.update(request.sourcePath, document));
+        if (scopes === undefined) return this.instancesUpdated(request.sourcePath, this.prefabs.update(request.sourcePath, document));
         this.assignMissingRecordIds();
         const sceneOf = this.membership.sceneLookup();
         const recordIdsByScene = new Map(scopes.map(scope => [scope.sceneId, scope.recordIds]));
@@ -800,10 +800,11 @@ export class EditorWorldService {
             createdInScene.push(...created);
         }
         for (const [sceneId, created] of createdByScene) this.adoptCreated(created, recordIdsByScene.get(sceneId) ?? []);
-        return this.reportSynced(request.sourcePath, synced);
+        return this.instancesUpdated(request.sourcePath, synced);
     }
 
-    private reportSynced(sourcePath: string, synced: readonly SyncedPrefabInstance[]): UpdatePrefabInstancesResult {
+    private instancesUpdated(sourcePath: string, synced: readonly UpdatedPrefabInstance[]): UpdatePrefabInstancesResult {
+        this.markScenesEdited(this.scenesOf(synced.filter(({wasOutdated}) => wasOutdated).map(({root}) => root)));
         for (const instance of synced) for (const notice of syncNotices(this.world, sourcePath, instance)) this.postEvent(notice);
         return {updated: synced.map(({root}) => root)};
     }
@@ -879,6 +880,7 @@ export class EditorWorldService {
             if (parent === null && request.scene !== undefined) for (const root of created.roots) this.membership.placeRoot(root, request.scene);
             if (request.recordIds !== undefined) this.recordIds.adopt(created.entities, request.recordIds);
             this.assignMissingRecordIds();
+            if (request.prefabSourcePath === undefined) this.prefabs.keepEarlierVersionsOf(created.entities);
             return {roots: created.roots, entities: created.entities, recordIds: this.recordIds.recordIdsOf(created.entities), report: created.report};
         }, created => created.entities);
         return instantiated;

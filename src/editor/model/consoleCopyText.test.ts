@@ -14,7 +14,7 @@ function row(text: string, count: number = SINGLE, stack?: string): ConsoleRow {
 
 describe("console copy text", () => {
     test("a row's lines are its message lines, then the stack lines it shows", () => {
-        const stackLines = [{text: "Error: boom", bundleFrame: undefined}, {text: "    at tick (scripts/game.ts:3:1)", bundleFrame: "    at tick (worker.js:1:1)"}];
+        const stackLines = [{text: "Error: boom"}, {text: "    at tick (scripts/game.ts:3:1)"}];
         expect(consoleRowLines(row("first\nsecond"), stackLines)).toEqual([
             {kind: "head", text: "first"},
             {kind: "message", text: "second"},

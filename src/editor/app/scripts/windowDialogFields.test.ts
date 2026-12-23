@@ -5,8 +5,8 @@ import {UiButton, UiRect} from "@jsengine/engine/ui";
 import type {SavePathOptions} from "../../model/editorPrompts";
 import {DialogTestWorld} from "./dialogTestWorld";
 import {editorAppLookOf} from "./editorAppLook";
-import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS} from "./editorCssColors";
-import {WINDOW_SPACING} from "./editorCssSpacing";
+import {WINDOW_COLORS as colors, WINDOW_DETAIL_COLORS} from "./windowColors";
+import {WINDOW_SPACING} from "./windowSpacing";
 import {EditorAppPreferencesSystem} from "./preferences";
 import {EditorAppSavePathPromptSystem} from "./savePathPrompt";
 
@@ -28,7 +28,7 @@ interface Placed {
     readonly bottom: number;
 }
 
-describe("dialog fields in the window look (labels above full-width controls, as the DOM's .editor-modal-field)", () => {
+describe("dialog fields in the window look (labels above full-width controls)", () => {
     let app: DialogTestWorld;
 
     function placed(entity: Entity): Placed {
@@ -45,7 +45,7 @@ describe("dialog fields in the window look (labels above full-width controls, as
 
     afterEach(() => app.dispose());
 
-    test("Save As stacks Folder and Name above controls as wide as the DOM dialog's content, the extension after the name", async () => {
+    test("Save As stacks Folder and Name above controls as wide as the dialog's content, the extension after the name", async () => {
         await openSavePath("pixels");
         const folderLabel = placed(app.named("savePathPrompt.folderLabel")), folder = placed(app.named("savePathPrompt.folder"));
         const nameLabel = placed(app.named("savePathPrompt.nameLabel")), name = placed(app.named("savePathPrompt.name")), extension = placed(app.named("savePathPrompt.extension"));
@@ -59,13 +59,13 @@ describe("dialog fields in the window look (labels above full-width controls, as
         expect([folderLabel.y >= folder.y && folderLabel.bottom <= folder.bottom, folder.x > folderLabel.x]).toEqual([true, true]);
     });
 
-    test("Preferences closes with the DOM's primary button, accent-bordered on the primary blue; the cells look keeps a plain button", async () => {
+    test("Preferences closes with a primary button, accent-bordered on the primary blue; the cells look keeps a plain button", async () => {
         app = new DialogTestWorld(new MemoryPlatform(), [EditorAppPreferencesSystem]);
         insertRenderBackendMarker(app.world, "pixels");
         app.project.ui.openDialog("preferences");
         await app.settle();
         const close = app.component(app.named("preferences.close"), UiButton);
-        expect([close.background, close.borderColor, editorAppLookOf(app.world).primaryButtonOrNone?.background]).toEqual([EDITOR_CSS_RULE_COLORS.primaryButtonBackground, css.accent, EDITOR_CSS_RULE_COLORS.primaryButtonBackground]);
+        expect([close.background, close.borderColor, editorAppLookOf(app.world).primaryButtonOrNone?.background]).toEqual([WINDOW_DETAIL_COLORS.primaryButtonBackground, colors.accent, WINDOW_DETAIL_COLORS.primaryButtonBackground]);
         app.dispose();
         app = new DialogTestWorld(new MemoryPlatform(), [EditorAppPreferencesSystem]);
         insertRenderBackendMarker(app.world, "cells");

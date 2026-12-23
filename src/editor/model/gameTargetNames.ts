@@ -1,5 +1,3 @@
-import {declaredTargets, targetSettingsOf} from "../../engine/project/projectTargets";
-import type {ProjectTargets} from "../../engine/project/projectTargets";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {GAME_TARGETS} from "../project/editorSettings";
 import type {GameTarget, SimulatedTarget} from "../project/editorSettings";
@@ -16,8 +14,6 @@ export const SIMULATED_TARGET_LABELS: Readonly<Record<SimulatedTarget, string>> 
     window: "Window",
 };
 
-export const PREFERRED_GAME_TARGET: GameTarget = {target: "web", backend: "gpu"};
-export const GPU_BACKEND: RenderBackendKind = "gpu";
 export const SINGLE_BACKEND = 1;
 
 const TARGET_LABEL_PREFIX = "Target: ";
@@ -38,12 +34,4 @@ export function gameTargetLabelText(gameTarget: GameTarget): string {
 
 export function switchedTargetSummary(gameTarget: GameTarget): string {
     return `Switched to ${gameTargetLabelText(gameTarget)}`;
-}
-
-export function projectGameTarget(targets: ProjectTargets | undefined): GameTarget {
-    const target = declaredTargets(targets)[0] ?? PREFERRED_GAME_TARGET.target;
-    const backends = backendsOf(target);
-    const configured = targetSettingsOf(targets, target).backend;
-    if (configured !== undefined && backends.includes(configured)) return {target, backend: configured};
-    return {target, backend: backends.includes(PREFERRED_GAME_TARGET.backend) ? PREFERRED_GAME_TARGET.backend : backends[0]};
 }

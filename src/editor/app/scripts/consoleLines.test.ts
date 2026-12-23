@@ -15,7 +15,7 @@ function row(id: number, text: string, stack?: string): ConsoleRow {
 }
 
 function mappedLines(stack: string): StackLine[] {
-    return stack.split("\n").map((text, index) => index === 0 ? {text, bundleFrame: undefined} : {text: MAPPED_FRAME, bundleFrame: text});
+    return stack.split("\n").map((text, index) => index === 0 ? {text} : {text: MAPPED_FRAME});
 }
 
 describe("console list lines (one list row per message line, plus stack lines while expanded)", () => {

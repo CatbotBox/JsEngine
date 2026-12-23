@@ -52,10 +52,6 @@ export function positionedSmokeStepsOf(textOrNone: string | undefined): readonly
     return textOrNone.split(SMOKE_STEP_SEPARATOR).filter(step => step.trim().length > 0).map(stepOf);
 }
 
-function clickEvents(x: number, y: number): SmokeInputEvent[] {
-    return mouseEventsOfClick(x, y, "left");
-}
-
 function typedEvents(text: string): SmokeKeyEvent[] {
     return [...text].flatMap(keyCode => [
         {type: "keyDown" as const, keyCode, modifiers: []},
@@ -66,8 +62,8 @@ function typedEvents(text: string): SmokeKeyEvent[] {
 
 export async function runPositionedSmokeSteps(steps: readonly PositionedSmokeStep[], host: PositionedSmokeHost): Promise<void> {
     for (const step of steps) {
-        if (step.kind === "click") clickEvents(step.x, step.y).forEach(event => host.sendInput(event));
-        else if (step.kind === "doubleClick") [...clickEvents(step.x, step.y), ...clickEvents(step.x, step.y)].forEach(event => host.sendInput(event));
+        if (step.kind === "click") mouseEventsOfClick(step.x, step.y).forEach(event => host.sendInput(event));
+        else if (step.kind === "doubleClick") [...mouseEventsOfClick(step.x, step.y), ...mouseEventsOfClick(step.x, step.y)].forEach(event => host.sendInput(event));
         else if (step.kind === "key") keyEventsOfChord(step.chord).forEach(event => host.sendInput(event));
         else if (step.kind === "type") typedEvents(step.text).forEach(event => host.sendInput(event));
         else if (step.kind === "wait") await host.sleep(step.ms);

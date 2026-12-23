@@ -20,7 +20,6 @@ export interface StackFrameLocation {
 
 export interface StackLine {
     readonly text: string;
-    readonly bundleFrame: string | undefined;
 }
 
 export type SourceMapLookup = (url: string) => SourceMap | undefined;
@@ -277,8 +276,8 @@ export function stackFrameUrls(stack: string): Set<string> {
 function mappedLine(line: string, lookup: SourceMapLookup): StackLine {
     const frame = parseStackFrame(line);
     const original = frame === undefined ? undefined : lookup(frame.url)?.originalPosition(frame.line, frame.column);
-    if (frame === undefined || original === undefined) return {text: line, bundleFrame: undefined};
-    return {text: `${frame.prefix}${original.source}:${original.line}:${original.column}${frame.suffix}`, bundleFrame: line};
+    if (frame === undefined || original === undefined) return {text: line};
+    return {text: `${frame.prefix}${original.source}:${original.line}:${original.column}${frame.suffix}`};
 }
 
 export function rewriteStack(stack: string, lookup: SourceMapLookup): StackLine[] {

@@ -16,7 +16,6 @@ const NO_LINES: readonly NetworkSessionLine[] = [];
 export class NetworkSessionsWatch {
     public lines: readonly NetworkSessionLine[] = NO_LINES;
     private readonly statsPoll = new IntervalPoll(NETWORK_STATS_POLL_INTERVAL_MS, () => void this.poll());
-    private readonly listeners = new Set<() => void>();
     private readonly stopFollowingState: () => void;
     private followed: EditorPlaySessions | undefined;
     private unfollow: (() => void) | undefined;
@@ -33,13 +32,6 @@ export class NetworkSessionsWatch {
         return this.sessions().length > 0;
     }
 
-    public onChange(listener: () => void): () => void {
-        this.listeners.add(listener);
-        return () => {
-            this.listeners.delete(listener);
-        };
-    }
-
     public setVisible(visible: boolean): void {
         this.visible = visible;
         this.update();
@@ -53,7 +45,6 @@ export class NetworkSessionsWatch {
         this.unfollow = undefined;
         this.followed = undefined;
         this.statsPoll.stop();
-        this.listeners.clear();
     }
 
     private sessions(): readonly EditorPlaySession[] {
@@ -75,7 +66,6 @@ export class NetworkSessionsWatch {
         if (!running) this.lines = NO_LINES;
         if (running && this.visible && !this.source.closed) this.statsPoll.start();
         else this.statsPoll.stop();
-        this.changed();
     }
 
     private async poll(): Promise<void> {
@@ -86,13 +76,8 @@ export class NetworkSessionsWatch {
             const stats = await Promise.all(sessions.map(session => session.networkStats().catch(() => null)));
             if (this.disposed || sessions !== this.sessions() || sessions.length === 0) return;
             this.lines = sessions.map((session, index) => networkSessionLine(session, stats[index]));
-            this.changed();
         } finally {
             this.pollInFlight = false;
         }
-    }
-
-    private changed(): void {
-        for (const listener of [...this.listeners]) listener();
     }
 }

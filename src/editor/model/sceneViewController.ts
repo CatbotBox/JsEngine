@@ -106,17 +106,9 @@ export class SceneViewController {
         this.camera.dispose();
     }
 
-    public forgetCamera(): void {
-        this.camera.forgetStored();
-    }
-
     public resendCamera(): void {
         this.overlayInfo.forget();
         this.camera.resend();
-    }
-
-    public deactivate(): void {
-        this.gestures.cancel();
     }
 
     public tick(elapsedSeconds: number): void {

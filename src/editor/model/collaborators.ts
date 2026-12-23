@@ -23,11 +23,7 @@ const NO_LINES: readonly CollaboratorLine[] = [];
 const SELF_SUFFIX = " (you)";
 const NO_SCENE_TEXT = "no scene open";
 const SEPARATOR = "  ";
-const KEY_SEPARATOR = ",";
 const UNKNOWN_INITIAL = "?";
-const CSS_HEX_PREFIX = "#";
-const HEX_RADIX = 16;
-const RGB_HEX_DIGITS = 6;
 
 export function collaboratorLines(collaborationOrNone: WorkspaceCollaboration | undefined): readonly CollaboratorLine[] {
     if (collaborationOrNone === undefined || collaborationOrNone.members.length === 0) return NO_LINES;
@@ -52,19 +48,7 @@ export function selectorsOfSummary(workspace: CollaboratorWorkspace, summary: Ed
     return path === null ? NO_SELECTORS : collaboration.selectorsOf(path, summary.recordId);
 }
 
-export function selectorsKey(selectors: readonly CollabMember[]): string {
-    return selectors.map(member => `${member.id}:${member.color}:${member.name}`).join(KEY_SEPARATOR);
-}
-
-export function selectedByText(selectors: readonly CollabMember[]): string {
-    return `Selected by ${selectors.map(member => member.name).join(", ")}`;
-}
-
 export function memberInitial(name: string): string {
     const first = name.trim().charAt(0).toUpperCase();
     return first.length === 0 ? UNKNOWN_INITIAL : first;
-}
-
-export function cssColorOf(rgb: CollabRgb): string {
-    return CSS_HEX_PREFIX + rgb.toString(HEX_RADIX).padStart(RGB_HEX_DIGITS, "0");
 }

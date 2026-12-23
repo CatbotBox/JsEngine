@@ -6,7 +6,6 @@ export interface CommandMenuEntry {
     readonly kind: "command";
     readonly label: string | undefined;
     readonly commandId: string;
-    readonly choiceIndex?: number;
 
     state(): CommandState;
 
@@ -34,7 +33,7 @@ export function commandEntryFor<A>(command: Command<A>, argument: A, label?: str
 }
 
 export function choiceEntries<A>(command: Command<A>, labelOf: (choice: A) => string, accepts: (choice: A) => boolean = ACCEPT_EVERY_CHOICE): CommandMenuEntry[] {
-    return command.choices().flatMap((choice, choiceIndex) => accepts(choice) ? [{...commandEntryFor(command, choice, labelOf(choice)), choiceIndex}] : []);
+    return command.choices().filter(accepts).map(choice => commandEntryFor(command, choice, labelOf(choice)));
 }
 
 export function submenuEntry(id: string, label: string, entries: readonly MenuEntry[], checked?: () => boolean): SubmenuEntry {

@@ -7,9 +7,9 @@ import type {EditorStorage} from "../../model/editorStorage";
 import {floatingDockPanels} from "../../model/floatingDockPanels";
 import {isDockPanelId} from "../../project/dockPanelIds";
 import type {DockPanelId} from "../../project/dockPanelIds";
-import {DOCK_LAYOUT_STORAGE_KEY} from "../../project/dockWindows";
 import {editorAppDockLayout} from "./appDockLayout";
 
+export const DOCK_LAYOUT_STORAGE_KEY = "jsengine.editor.dockLayout";
 export const FLOATING_PANEL_SLOTS_STORAGE_KEY = "jsengine.editor.floatingPanelSlots";
 
 type AppDockLayout = DockLayout<DockPanelId>;

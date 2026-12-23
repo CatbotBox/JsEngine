@@ -7,7 +7,7 @@ export type SystemSummaryRow =
     | {readonly kind: "text", readonly label: string, readonly text: string}
     | {readonly kind: "links", readonly label: string, readonly names: readonly string[]};
 
-export interface SystemInspectorSummary {
+interface SystemInspectorSummary {
     readonly name: string;
     readonly kindText: string;
     readonly kindLinkOrNone: string | undefined;
@@ -23,7 +23,7 @@ export interface SystemQueryChip {
     readonly access: ChipAccess;
 }
 
-export interface SystemQueryLine {
+interface SystemQueryLine {
     readonly label: SystemQueryLineLabel;
     readonly chips: readonly SystemQueryChip[];
 }

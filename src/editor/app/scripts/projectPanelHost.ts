@@ -4,7 +4,6 @@ import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppProjectItems} from "./projectComponents";
 import {EditorAppProjectPanel} from "./projectPanelResource";
 
-const REBUILDS_ON_CODE_CHANGE = true;
 const NO_ROOT_FOLDER = undefined;
 const NO_ROOT_LABEL = "";
 
@@ -34,7 +33,6 @@ export class EditorAppProjectPanelSystem extends EditorAppSystem {
             panel?.dispose();
             panel = project.projectPanel = new ProjectPanel(workspace, {
                 prompts: project.prompts,
-                rebuildsOnCodeChange: REBUILDS_ON_CODE_CHANGE,
                 openBlueprint: path => project.blueprints.open(path),
             });
             this.follow(panel, shown);

@@ -43,6 +43,17 @@ export function defaultWindowedBounds(workArea: WindowBounds): WindowBounds {
     return {x: Math.round(workArea.x + (workArea.width - width) * HALF), y: Math.round(workArea.y + (workArea.height - height) * HALF), width, height};
 }
 
+export function clampedScreenBounds(bounds: WindowBounds, area: WindowBounds): WindowBounds {
+    const width = Math.min(bounds.width, area.width);
+    const height = Math.min(bounds.height, area.height);
+    return {
+        x: Math.max(area.x, Math.min(bounds.x, area.x + area.width - width)),
+        y: Math.max(area.y, Math.min(bounds.y, area.y + area.height - height)),
+        width,
+        height,
+    };
+}
+
 function isPositiveWhole(value: unknown): value is number {
     return typeof value === "number" && Number.isInteger(value) && value > 0;
 }

@@ -52,7 +52,7 @@ function fixture(planned: boolean): Fixture {
     return state;
 }
 
-describe("edit commands shared by the DOM editor and the editor app", () => {
+describe("edit commands", () => {
     test("hooks the host lacks become planned commands that keep their shortcut and explain themselves", () => {
         const {registry, calls} = fixture(PLANNED_HOOKS);
         const frame = registry.get("edit.frameSelected")!;

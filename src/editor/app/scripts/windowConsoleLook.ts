@@ -3,20 +3,20 @@ import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
 import type {TextColor} from "@jsengine/engine/rendering";
 import type {EditorConsoleLevel} from "../../editorProtocol";
 import type {EditorAppConsoleFilterColors, EditorAppConsoleFilterLook} from "./editorAppLook";
-import {EDITOR_CSS_COLORS as css, NATIVE_DARK_INPUT_COLORS, seenThroughOpacity} from "./editorCssColors";
-import {EDITOR_CSS_OPACITY} from "./editorCssShapes";
-import {WINDOW_SPACING as spacing} from "./editorCssSpacing";
+import {WINDOW_COLORS as colors, NATIVE_DARK_INPUT_COLORS, seenThroughOpacity} from "./windowColors";
+import {WINDOW_OPACITY} from "./windowShapes";
+import {WINDOW_SPACING as spacing} from "./windowSpacing";
 
 const SHOWN_FILTER: EditorAppConsoleFilterColors = {
-    foreground: css.text,
-    background: css.panelRaised,
-    borderColor: css.border,
-    countBackground: css.background,
-    counts: {log: css.text, info: css.text, warn: css.warning, error: css.danger, debug: css.text},
+    foreground: colors.text,
+    background: colors.panelRaised,
+    borderColor: colors.border,
+    countBackground: colors.background,
+    counts: {log: colors.text, info: colors.text, warn: colors.warning, error: colors.danger, debug: colors.text},
 };
 
 function dimmed(color: TextColor): TextColor {
-    return seenThroughOpacity(color, css.panel, EDITOR_CSS_OPACITY.inactiveConsoleFilter);
+    return seenThroughOpacity(color, colors.panel, WINDOW_OPACITY.inactiveConsoleFilter);
 }
 
 function dimmedCounts(counts: Readonly<Record<EditorConsoleLevel, TextColor>>): Record<EditorConsoleLevel, TextColor> {

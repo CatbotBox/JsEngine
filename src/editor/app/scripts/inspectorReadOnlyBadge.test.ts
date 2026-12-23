@@ -28,7 +28,7 @@ describe("a read-only component's header", () => {
 
     afterEach(() => inspector.dispose());
 
-    test("the window look mutes a read-only component's name, as the DOM does; the cells look leaves it to the theme", async () => {
+    test("the window look mutes a read-only component's name; the cells look leaves it to the theme", async () => {
         const windowFoldout = await inspectedIn("pixels");
         expect(inspector.component(windowFoldout, UiFoldout).titleForeground).toBe(editorAppLookOf(inspector.world).note);
         inspector.dispose();
@@ -36,7 +36,7 @@ describe("a read-only component's header", () => {
         expect(inspector.component(cellsFoldout, UiFoldout).titleForeground).toBe(TextColor.DEFAULT);
     });
 
-    test("the window look shows read-only as a muted badge on the right with a disabled menu, as the DOM does", async () => {
+    test("the window look shows read-only as a muted badge on the right with a disabled menu", async () => {
         const foldout = await inspectedIn("pixels");
         const widget = inspector.component(foldout, UiFoldout);
         const [badge, menu] = inspector.component(widget.trailing, Children).children;

@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {defaultWindowedBounds, isFullscreenShortcut, placementOfText, placementText} from "./gameWindowPlacement";
+import {clampedScreenBounds, defaultWindowedBounds, isFullscreenShortcut, placementOfText, placementText} from "./gameWindowPlacement";
 import type {FullscreenShortcutInput, GameWindowPlacement} from "./gameWindowPlacement";
 
 const FULL_HD_WORK_AREA = {x: 0, y: 0, width: 1920, height: 1040};
@@ -25,6 +25,13 @@ describe("game window placement", () => {
         const bounds = defaultWindowedBounds(SECOND_MONITOR_WORK_AREA);
         expect(bounds.width * 9).toBe(bounds.height * 16);
         expect(bounds.x).toBeGreaterThan(SECOND_MONITOR_WORK_AREA.x);
+    });
+
+    test("clamping keeps a window inside the screen area and shrinks one larger than it", () => {
+        expect(clampedScreenBounds({x: 100, y: 100, width: 400, height: 300}, FULL_HD_WORK_AREA)).toEqual({x: 100, y: 100, width: 400, height: 300});
+        expect(clampedScreenBounds({x: -300, y: 2000, width: 400, height: 300}, FULL_HD_WORK_AREA)).toEqual({x: 0, y: 740, width: 400, height: 300});
+        expect(clampedScreenBounds({x: 1800, y: -50, width: 400, height: 300}, FULL_HD_WORK_AREA)).toEqual({x: 1520, y: 0, width: 400, height: 300});
+        expect(clampedScreenBounds({x: 50, y: 50, width: 4000, height: 3000}, SECOND_MONITOR_WORK_AREA)).toEqual({x: 1920, y: 0, width: 2560, height: 1400});
     });
 
     test("a placement round-trips through its file, and a broken or partial file is ignored", () => {

@@ -2,7 +2,6 @@ import {isEmptySearch, matchesHierarchySearch, parseHierarchySearch} from "./hie
 import {baseNameOf, PROJECT_ITEM_KIND_TITLES} from "./projectFiles";
 import type {ProjectItemKind, ProjectItemRef} from "./projectFiles";
 
-export const PROJECT_SEARCH_PLACEHOLDER = "Search files (t:image, t:scene… filter by kind)";
 
 const SPACES = /\s+/g;
 const FOLDERS_FIRST: Readonly<Record<"folder" | "file", number>> = {folder: 0, file: 1};

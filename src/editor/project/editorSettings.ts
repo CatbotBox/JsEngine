@@ -47,10 +47,6 @@ export function sameGameTarget(a: GameTarget, b: GameTarget): boolean {
     return a.target === b.target && a.backend === b.backend;
 }
 
-export function gameTargetKey(gameTarget: GameTarget): string {
-    return `${gameTarget.target}-${gameTarget.backend}`;
-}
-
 export function gameTargetText(gameTarget: GameTarget): string {
     return `${gameTarget.target} ${gameTarget.backend}`;
 }

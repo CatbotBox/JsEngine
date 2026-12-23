@@ -5,7 +5,7 @@ import type {StackMapper} from "./stackMapper";
 
 const STACK = "Error: boom\n    at tick (worker.js:1:1)";
 const OTHER_STACK = "Error: other\n    at run (worker.js:2:1)";
-const MAPPED: readonly StackLine[] = [{text: "Error: boom", bundleFrame: undefined}, {text: "    at tick (scripts/game.ts:3:1)", bundleFrame: "    at tick (worker.js:1:1)"}];
+const MAPPED: readonly StackLine[] = [{text: "Error: boom"}, {text: "    at tick (scripts/game.ts:3:1)"}];
 
 class ManualStackMapper implements StackMapper {
     public readonly requested: string[] = [];
