@@ -42,7 +42,9 @@ import type {CollabPathedOperation, CollabWorld} from "./collabOperations";
 import {CollabRecords} from "./collabRecords";
 import {CollabRequester} from "./collabRequester";
 import type {OwnOperationSink} from "./collabRequester";
+import {newWritesOf, splitByWritten, withoutFieldEditsOf} from "./collabRestoring";
 import {sceneDiffOperations} from "./collabSceneDiff";
+import type {DiffedOperation} from "./collabSceneDiff";
 import {recordKey, RESOURCES_RECORD, withoutWrittenFields, writeKey, writesOf, writtenKeysOf} from "./collabWrites";
 import type {CollabWrite} from "./collabWrites";
 import type {EditorWorkspace} from "./editorWorkspace";
@@ -143,6 +145,8 @@ export const DELETED_SINCE = "an entity it changes no longer exists";
 export const EXISTS_AGAIN = "the entities it brings back exist again";
 
 const NO_WRITES: readonly UndoWrite[] = [];
+const NO_OPERATIONS: readonly PendingOperation[] = [];
+const NOTHING_DIFFERS: readonly DiffedOperation[] = [];
 const FIRST_ID = 1;
 const NO_SEQ = 0;
 const NO_ORDER = -1;
@@ -156,6 +160,10 @@ const APPLIED_ON_ECHO = true;
 
 function editsText(count: number): string {
     return count === 1 ? "1 edit" : `${count} edits`;
+}
+
+function changedOnDiskText(path: string): string {
+    return `${path} changed on disk while you edited it alone, so your unsaved changes to it stay in this editor; saving asks whether to overwrite it`;
 }
 
 export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, UndoGuard {
@@ -176,6 +184,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     private readonly droppedBy = new Map<CollabMemberId, number>();
     private readonly writers = new Map<string, Map<string, Writer>>();
     private readonly untrackedPaths = new Set<string>();
+    private readonly restoring = new Map<string, readonly PendingOperation[]>();
     private readonly stopListening: (() => void)[];
     private readonly connection: Promise<boolean>;
     private resolveConnection: (connected: boolean) => void = () => undefined;
@@ -330,6 +339,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
             pending.inverse = NO_INVERSE;
         }
         this.untrackedPaths.delete(path);
+        this.restoring.delete(path);
         this.backlog.delete(path);
         this.lastAppliedSeqs.delete(path);
         this.ownAppliedBefore.delete(path);
@@ -408,7 +418,8 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         for (const [path, ops] of [...this.backlog]) {
             if (this.records.isLoaded(path)) {
                 this.backlog.delete(path);
-                await this.applyInOrder(ops);
+                if (this.awaiting.has(path)) await this.applyInOrder(ops);
+                else await this.takeOver(path, ops);
             } else if (this.workspace.scenes.tabs.tabHolding(path) === undefined) {
                 this.backlog.delete(path);
             }
@@ -470,7 +481,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     }
 
     private queue(path: string, op: CollabOperation, inverse: readonly CollabPathedOperation[], appliedOnEcho: boolean): PendingOperation {
-        const unsent = !this.connected || this.pending.some(pending => pending.unsent && pending.path === path);
+        const unsent = !this.connected || this.restoring.has(path) || this.pending.some(pending => pending.unsent && pending.path === path);
         const pending: PendingOperation = {opId: this.nextOpId++, path, op, appliedOnEcho, inverse, detached: false, unsent, stamped: false};
         this.pending.push(pending);
         if (!appliedOnEcho) this.noteWrites(writesOf(path, op), OWN_WRITER);
@@ -540,9 +551,10 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     }
 
     private welcomed({seq}: CollabGreeting, arrival: NetworkRoomArrival): void {
-        if (arrival === NetworkRoomArrival.ToNewRoom) this.forgetFormerRoom();
-        this.lastSeq = Math.max(this.lastSeq, seq);
         const rejoined = this.phase === Phase.Rejoining;
+        if (arrival === NetworkRoomArrival.ToNewRoom) this.forgetFormerRoom();
+        if (arrival === NetworkRoomArrival.ToNewRoom && rejoined) this.restoreOnReplay();
+        this.lastSeq = Math.max(this.lastSeq, seq);
         this.phase = Phase.Joined;
         this.rejoinDelayMs = FIRST_REJOIN_DELAY_MS;
         this.resolveConnection(true);
@@ -584,7 +596,10 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         if (!this.connected) return;
         const sharesAnew = arrival === NetworkRoomArrival.ToNewRoom && !this.workspace.readOnly;
         const held = this.heldScenes();
-        for (const pending of [...this.pending]) if (pending.unsent && (!held.has(pending.path) || (sharesAnew && !pending.appliedOnEcho))) this.forget(pending);
+        for (const pending of [...this.pending]) {
+            const sharedWithTheScene = sharesAnew && !pending.appliedOnEcho && !this.restoring.has(pending.path);
+            if (pending.unsent && (!held.has(pending.path) || sharedWithTheScene)) this.forget(pending);
+        }
         if (sharesAnew) await this.shareUntrackedEdits();
         for (const [path, version] of held) {
             if (!this.connected) return;
@@ -592,10 +607,58 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         }
     }
 
-    private async shareUntrackedEdits(): Promise<void> {
-        for (const tab of this.workspace.scenes.tabs.tabs) {
-            for (const entry of tab.scenes) if (entry.loaded && entry.dirty && entry.path !== null) this.untrackedPaths.add(entry.path);
+    private dirtyPaths(): string[] {
+        return this.workspace.scenes.tabs.tabs.flatMap(tab => tab.scenes.flatMap(entry => entry.loaded && entry.dirty && entry.path !== null ? [entry.path] : []));
+    }
+
+    private restoreOnReplay(): void {
+        for (const path of new Set([...this.dirtyPaths(), ...this.backlog.keys()])) {
+            this.untrackedPaths.delete(path);
+            const since = this.liveOwnOperations().filter(pending => pending.path === path);
+            for (const pending of since) this.forget(pending);
+            this.restoring.set(path, [...this.restoring.get(path) ?? NO_OPERATIONS, ...since]);
         }
+    }
+
+    private async takeOver(path: string, ops: readonly CollabStampedOperation[]): Promise<void> {
+        const since = this.restoring.get(path);
+        if (since === undefined) {
+            await this.applyInOrder(ops);
+            return;
+        }
+        await this.applyInOrder(ops.filter(op => op.memberId === FORMER_MEMBER));
+        await this.restore(path, since, ops.filter(op => op.memberId !== FORMER_MEMBER));
+        this.resendUnsent(path);
+    }
+
+    private async restore(path: string, since: readonly PendingOperation[], ops: readonly CollabStampedOperation[]): Promise<void> {
+        const version = this.workspace.fileVersions.of(path);
+        const onDisk = await readVersionedText(this.workspace.session.files, path).catch(() => undefined);
+        await this.records.refresh();
+        const sceneId = this.records.sceneIdOf(path);
+        this.restoring.delete(path);
+        this.pending.unshift(...since);
+        if (version === undefined || onDisk === undefined || onDisk.version !== version || sceneId === undefined) {
+            this.workspace.notice("warn", changedOnDiskText(path));
+            await this.applyInOrder(ops);
+            return;
+        }
+        const live = this.liveOwnOperations();
+        const recreated = await this.rollBack(live);
+        const current = await this.world.raw.request({op: "saveScene", scene: {id: sceneId, path}});
+        const former = sceneDiffOperations(parseSceneDocument(onDisk.text), parseSceneDocument(current.sceneText));
+        const {known, unknown} = this.workspace.readOnly ? {known: former, unknown: NOTHING_DIFFERS} : splitByWritten(path, former, writtenKeysOf(ops));
+        recreated.push(...await this.rollBack(known.map(({op, inverse}) => ({path, op, inverse: onPath(path, inverse)}))));
+        const ownKeys = writtenKeysOf(live);
+        for (const op of ops) await this.applyOne(op, op.op, ownKeys, newWritesOf(path, op.op, former));
+        await this.redo(live, recreated);
+        this.pending.unshift(...withoutFieldEditsOf(path, unknown, ownKeys).map(({op, inverse}): PendingOperation => ({
+            opId: this.nextOpId++, path, op, appliedOnEcho: APPLIED_HERE_FIRST, inverse: onPath(path, inverse), detached: false, unsent: true, stamped: false,
+        })));
+    }
+
+    private async shareUntrackedEdits(): Promise<void> {
+        for (const path of this.dirtyPaths()) if (!this.restoring.has(path)) this.untrackedPaths.add(path);
         await this.shareLoadedUntrackedEdits();
     }
 
@@ -615,7 +678,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         await this.records.refresh();
         const sceneId = this.records.sceneIdOf(path);
         if (version === undefined || onDisk === undefined || onDisk.version !== version || sceneId === undefined) {
-            this.workspace.notice("warn", `${path} changed on disk while you edited it alone, so your unsaved changes to it stay in this editor; saving asks whether to overwrite it`);
+            this.workspace.notice("warn", changedOnDiskText(path));
             return;
         }
         const current = await this.world.raw.request({op: "saveScene", scene: {id: sceneId, path}});
@@ -807,18 +870,18 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         await this.redo(live, recreated);
     }
 
-    private async applyOne(stamped: CollabStampedOperation, opOrNone: CollabOperation | undefined, ownKeys: ReadonlySet<string>): Promise<void> {
+    private async applyOne(stamped: CollabStampedOperation, opOrNone: CollabOperation | undefined, ownKeys: ReadonlySet<string>, written: readonly CollabWrite[] = writesOf(stamped.path, stamped.op)): Promise<void> {
         if (opOrNone !== undefined) {
             const outcome = await applyOperation(this.world, stamped.path, opOrNone, InverseCapture.Skipped);
             if (outcome.droppedEdits > 0) this.droppedBy.set(stamped.memberId, (this.droppedBy.get(stamped.memberId) ?? 0) + outcome.droppedEdits);
         }
         const own = this.room.isOwn(stamped.memberId);
-        const writes = writesOf(stamped.path, stamped.op).filter(write => own || !ownKeys.has(writeKey(write)));
+        const writes = written.filter(write => own || !ownKeys.has(writeKey(write)));
         this.noteWrites(writes, own ? OWN_WRITER : stamped.memberId);
         this.lastAppliedSeqs.set(stamped.path, Math.max(this.lastAppliedSeqs.get(stamped.path) ?? NO_SEQ, stamped.seq));
     }
 
-    private async rollBack(live: readonly PendingOperation[]): Promise<RecreatedRecord[]> {
+    private async rollBack(live: readonly Pick<PendingOperation, "path" | "op" | "inverse">[]): Promise<RecreatedRecord[]> {
         const recreated: RecreatedRecord[] = [];
         for (const pending of [...live].reverse()) {
             if (pending.op.kind === "instantiate") {
@@ -906,7 +969,9 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
             }
             if (op.seq > seen && !(own && op.opId < ownAppliedBefore)) fresh.push(op);
         }
-        await this.deliver(route, path, fresh);
+        if (!this.restoring.has(path)) await this.deliver(route, path, fresh);
+        else if (route === Route.World) await this.takeOver(path, fresh);
+        else if (route === Route.Backlog) this.backlogOf(path).push(...fresh);
         this.resendUnsent(path);
         this.wakeArrivals();
     }
@@ -922,13 +987,15 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     private replayStale({path, version}: CollabReplayStaleNews): void {
         if (this.awaiting.get(path)?.version !== version) return;
         this.awaiting.delete(path);
+        this.pending.unshift(...this.restoring.get(path) ?? NO_OPERATIONS);
+        this.restoring.delete(path);
         const answered = this.pending.filter(pending => pending.path === path && (pending.unsent || pending.stamped));
         const stayed = answered.filter(pending => !pending.stamped);
         for (const pending of answered) this.forget(pending);
         if (stayed.length > 0) {
             this.workspace.notice("warn", `${editsText(stayed.length)} to ${path} made while disconnected stayed in this editor: a collaborator saved ${path} meanwhile, and saving asks whether to overwrite their version`);
         }
-        this.workspace.notice("info", `${path} was saved by a collaborator while it opened here; loading their version`);
+        this.workspace.notice("info", `${path} was saved by a collaborator meanwhile`);
         void this.workspace.scenes.fileChangedOnDisk(path);
     }
 

@@ -986,6 +986,181 @@ describe("sharing over connections that fail", () => {
         expect(await namesIn(a)).toEqual(["Level", "Gate", "Torch", DEFAULT_ENTITY_NAME]);
     });
 
+    describe("an editor that returns late to a server that was started again", () => {
+        async function awayAfterSharedEdits(): Promise<{readonly server: FakeProjectServer, readonly restarted: CollabRoom, readonly a: Client, readonly b: Client, readonly returns: (client: Client) => Promise<void>}> {
+            const {server, a, b} = await twoClients();
+            await b.workspace.rename(await entityNamed(b, "Door"), "Gate");
+            await moveTo(a, "Lamp", [1, 1, 1]);
+            await a.workspace.createEmpty(null);
+            await expectConverged([a, b]);
+            const restarted = new CollabRoom();
+            for (const client of [a, b]) {
+                client.link.unreachable = true;
+                client.link.drop();
+                client.link.room = restarted;
+            }
+            expect(await waitFor(() => a.session.rejoining && b.session.rejoining)).toBe(true);
+            const returns = async (client: Client): Promise<void> => {
+                client.link.unreachable = false;
+                expect(await waitFor(() => client.session.joined, REJOIN_TIMEOUT_MS)).toBe(true);
+                await quiet([client]);
+            };
+            return {server, restarted, a, b, returns};
+        }
+
+        test("takes over what the others did since, instead of bringing its older copy of the same edits back", async () => {
+            const {a, b, returns} = await awayAfterSharedEdits();
+            await returns(a);
+            await a.workspace.rename(await entityNamed(a, "Gate"), "Portal");
+            await moveTo(a, "Lamp", [2, 2, 2]);
+            await a.workspace.destroy([await entityNamed(a, DEFAULT_ENTITY_NAME)]);
+            await returns(b);
+            await expectConverged([a, b]);
+            expect([await namesIn(b), await positionOf(b, "Lamp")]).toEqual([["Level", "Portal", "Lamp"], [2, 2, 2]]);
+        });
+
+        test("keeps and shares what it did meanwhile, on entities the others restored too, and can still undo its steps from before", async () => {
+            const {a, b, returns} = await awayAfterSharedEdits();
+            await b.workspace.rename(await entityNamed(b, DEFAULT_ENTITY_NAME), "Bush");
+            await moveTo(b, "Lamp", [3, 3, 3]);
+            await a.workspace.rename(await entityNamed(a, "Level"), "World");
+            await returns(a);
+            await returns(b);
+            await expectConverged([a, b]);
+            expect([await namesIn(a), await positionOf(a, "Lamp")]).toEqual([["World", "Gate", "Lamp", "Bush"], [3, 3, 3]]);
+            for (let step = 0; step < 3; step++) await b.workspace.undoLast();
+            await expectConverged([a, b]);
+            expect([await namesIn(a), await positionOf(a, "Lamp")]).toEqual([["World", "Door", "Lamp", DEFAULT_ENTITY_NAME], [1, 1, 1]]);
+            await a.workspace.undoLast();
+            await expectConverged([a, b]);
+            expect(await namesIn(b)).toEqual(["Level", "Door", "Lamp", DEFAULT_ENTITY_NAME]);
+        });
+
+        test("shares every edit when only someone who never saw them is there", async () => {
+            const {server, restarted, a, b, returns} = await awayAfterSharedEdits();
+            const c = await join(server, restarted, "Cleo");
+            await c.workspace.rename(await entityNamed(c, "Level"), "World");
+            await quiet([c]);
+            await returns(b);
+            await returns(a);
+            await expectConverged([a, b, c]);
+            expect([await namesIn(c), await positionOf(c, "Lamp")]).toEqual([["World", "Gate", "Lamp", DEFAULT_ENTITY_NAME], [1, 1, 1]]);
+        });
+
+        test("keeps its copy of a scene somebody saved meanwhile, says so, and loads the saved one when asked to on saving", async () => {
+            const {server, a, b, returns} = await awayAfterSharedEdits();
+            await returns(a);
+            await a.workspace.rename(await entityNamed(a, "Gate"), "Portal");
+            expect(await a.workspace.scenes.save()).toBe(true);
+            const saved = server.text(LEVEL_PATH);
+            await b.workspace.rename(await entityNamed(b, DEFAULT_ENTITY_NAME), "Bush");
+            await returns(b);
+            expect([await namesIn(b), noticed(b, "1 edit to scenes/level.scene.json made while disconnected stayed in this editor"), noticed(b, "your unsaved changes are kept")]).toEqual([["Level", "Gate", "Lamp", "Bush"], true, true]);
+            b.prompts.choiceAnswer = "reload";
+            await b.workspace.scenes.save();
+            await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+            await quiet([a, b]);
+            expect([await namesIn(a), server.text(LEVEL_PATH)]).toEqual([["Level", "Portal", "Torch", DEFAULT_ENTITY_NAME], saved]);
+            expect(await a.workspace.scenes.loadedTexts()).toEqual(await b.workspace.scenes.loadedTexts());
+        });
+
+        test("does the same for a scene in a tab it doesn't show, once it shows that tab", async () => {
+            const {a, b, returns} = await awayAfterSharedEdits();
+            await b.workspace.scenes.openScene(OTHER_PATH);
+            await returns(a);
+            await a.workspace.rename(await entityNamed(a, "Gate"), "Portal");
+            await returns(b);
+            await b.workspace.scenes.openScene(LEVEL_PATH);
+            await expectConverged([a, b]);
+            expect(await namesIn(b)).toEqual(["Level", "Portal", "Lamp", DEFAULT_ENTITY_NAME]);
+            await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+            await expectConverged([a, b]);
+            expect(await namesIn(a)).toEqual(["Level", "Portal", "Torch", DEFAULT_ENTITY_NAME]);
+        });
+
+        test("shares an edit made while it still waits for what the others did", async () => {
+            const {a, b, returns} = await awayAfterSharedEdits();
+            await returns(a);
+            await a.workspace.rename(await entityNamed(a, "Gate"), "Portal");
+            b.link.holdWhatTheRoomSends();
+            b.link.unreachable = false;
+            expect(await waitFor(() => {
+                b.link.passOneOfWhatTheRoomSent();
+                return b.session.joined;
+            }, REJOIN_TIMEOUT_MS)).toBe(true);
+            await b.workspace.rename(await entityNamed(b, DEFAULT_ENTITY_NAME), "Bush");
+            await moveTo(b, "Lamp", [5, 5, 5]);
+            b.link.releaseWhatTheRoomSent();
+            await expectConverged([a, b]);
+            expect([await namesIn(a), await positionOf(a, "Lamp")]).toEqual([["Level", "Portal", "Lamp", "Bush"], [5, 5, 5]]);
+        });
+
+        test("shares an edit that needs an entity the room doesn't know yet after that entity, although it was made first", async () => {
+            const {server, restarted, b} = await awayAfterSharedEdits();
+            const c = await join(server, restarted, "Cleo");
+            b.link.holdWhatTheRoomSends();
+            b.link.unreachable = false;
+            expect(await waitFor(() => {
+                b.link.passOneOfWhatTheRoomSent();
+                return b.session.joined;
+            }, REJOIN_TIMEOUT_MS)).toBe(true);
+            await b.workspace.reparent([await entityNamed(b, "Lamp")], {parent: await entityNamed(b, DEFAULT_ENTITY_NAME), before: null});
+            b.link.releaseWhatTheRoomSent();
+            await expectConverged([b, c]);
+            expect((await summaries(c)).find(summary => summary.name === "Lamp")?.parent).toBe(await entityNamed(c, DEFAULT_ENTITY_NAME));
+        });
+
+        test("shares what somebody who never came back did in a scene whose tab wasn't shown", async () => {
+            const {server, a, b} = await twoClients(), restarted = new CollabRoom();
+            await b.workspace.scenes.openScene(OTHER_PATH);
+            await a.workspace.rename(await entityNamed(a, "Lamp"), "Torch");
+            await quiet([a, b]);
+            a.session.detach();
+            await dropUntilReconnected(b, async () => {
+                b.link.room = restarted;
+            });
+            const c = await join(server, restarted, "Cleo");
+            await b.workspace.scenes.openScene(LEVEL_PATH);
+            await expectConverged([b, c]);
+            expect(await namesIn(c)).toEqual(["Level", "Door", "Torch"]);
+        });
+
+        test("edits made alone in a scene whose tab wasn't shown since don't replace newer ones either", async () => {
+            const server = sharedProject(), room = new CollabRoom(), restarted = new CollabRoom(), announcer = new EditorCountAnnouncer();
+            announcer.announce(SOLO);
+            const a = await join(server, room, "Ana", {presence: announcer});
+            await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+            await a.workspace.rename(await entityNamed(a, "Lamp"), "Torch");
+            await a.workspace.scenes.openScene(OTHER_PATH);
+            announcer.announce(PAIR);
+            const b = await join(server, room, "Ben");
+            expect(await waitFor(() => a.session.joined)).toBe(true);
+            for (const client of [b, a]) await dropUntilReconnected(client, async () => {
+                client.link.room = restarted;
+                if (client === b) await b.workspace.rename(await entityNamed(b, "Door"), "Portal");
+            });
+            await a.workspace.scenes.openScene(LEVEL_PATH);
+            await expectConverged([a, b]);
+            expect(await namesIn(b)).toEqual(["Level", "Portal", "Torch"]);
+        });
+
+        test("a guest shows what the editors have, without edits only an editor who never came back had", async () => {
+            const server = sharedProject(), room = new CollabRoom(), restarted = new CollabRoom();
+            const a = await join(server, room, "Ana"), guest = await join(server, room, "Gus", {role: CollabRole.Guest});
+            await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+            await a.workspace.createEmpty(null);
+            await expectConverged([a, guest]);
+            a.session.detach();
+            await dropUntilReconnected(guest, async () => {
+                guest.link.room = restarted;
+            });
+            const c = await join(server, restarted, "Cleo");
+            await c.workspace.rename(await entityNamed(c, "Lamp"), "Torch");
+            await expectConverged([c, guest]);
+            expect([await namesIn(guest), guest.session.joined]).toEqual([["Level", "Door", "Torch"], true]);
+        });
+    });
+
     test("a guest whose editor was changed to let it edit is still a guest to the room", async () => {
         const server = sharedProject(), room = new CollabRoom();
         const a = await join(server, room, "Ana"), mallory = await join(server, room, "Mallory", {grantedRole: CollabRole.Guest});
