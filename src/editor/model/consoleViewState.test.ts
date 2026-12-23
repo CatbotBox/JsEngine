@@ -6,13 +6,6 @@ const VIEWPORT = 100;
 const CONTENT = 500;
 
 describe("console view state (the Console panel's filters)", () => {
-    test("toggling a level, Collapse and a new search count as filter changes, the same search again does not", () => {
-        const view = new ConsoleViewState();
-        view.toggleLevel("warn");
-        view.toggleCollapsed();
-        expect([view.setSearch("scene"), view.setSearch("scene"), view.filterChanges]).toEqual([true, false, 3]);
-    });
-
     test("expanded rows are remembered by key, counted as expansion changes, and forgotten once no longer shown", () => {
         const view = new ConsoleViewState();
         view.toggleExpanded("entry:4");

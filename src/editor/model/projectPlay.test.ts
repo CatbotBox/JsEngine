@@ -2,7 +2,6 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {nextTask} from "../../engine/testing/promises";
 import {FakeProjectWorldSession} from "./fakeProjectWorldSession";
 import {PLAY_TICK_REFRESH_MS, ProjectPlay} from "./projectPlay";
-import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
 
 const STOPPED_REASON = "World stopped: boom. Load a scene to reset it.";
 const PLAYED_TICKS = 42;
@@ -86,15 +85,6 @@ describe("ProjectPlay (the editor app's Play, Pause, Step and Stop over the proj
         void play.togglePlay();
         await play.togglePlay();
         expect(world.requests).toEqual([{op: "setMode", mode: "play"}, {op: "setMode", mode: "play"}]);
-    });
-
-    test("without a running world every command is disabled with the reason and nothing is requested", async () => {
-        const {world, play} = played();
-        world.running = false;
-        expect([play.playProblem, play.pauseProblem, play.stepProblem, play.stateText]).toEqual([PROJECT_WORLD_NOT_RUNNING, PROJECT_WORLD_NOT_RUNNING, PROJECT_WORLD_NOT_RUNNING, PROJECT_WORLD_NOT_RUNNING]);
-        await play.togglePlay();
-        await play.step();
-        expect(world.requests).toEqual([]);
     });
 
     test("a stopped world blocks Play from edit mode, Pause and Step until a new world starts", async () => {

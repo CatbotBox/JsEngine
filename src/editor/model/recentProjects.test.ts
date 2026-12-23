@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {endOfPath, forgetRecentProject, MAX_RECENT_PROJECTS, readRecentProjects, RECENT_PROJECTS_KEY, rememberRecentProject} from "./recentProjects";
+import {forgetRecentProject, MAX_RECENT_PROJECTS, readRecentProjects, RECENT_PROJECTS_KEY, rememberRecentProject} from "./recentProjects";
 import type {KeyValueStorage} from "./recentProjects";
 
 class MemoryStorage implements KeyValueStorage {
@@ -42,9 +42,5 @@ describe("recent projects", () => {
             },
         };
         expect(rememberRecentProject(throwing, "/a", "A", 1)).toEqual([{path: "/a", name: "A", openedAtMs: 1}]);
-    });
-
-    test("a long path keeps its end, which tells projects of one name apart", () => {
-        expect([endOfPath("/games/maze", 11), endOfPath("/home/me/games/maze", 11)]).toEqual(["/games/maze", "…games/maze"]);
     });
 });

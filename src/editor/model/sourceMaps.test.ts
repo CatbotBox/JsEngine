@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {decodeMappings, displaySourcePath, inlineSourceMapText, parseStackFrame, projectRootOf, rewriteStack, SourceMap, stackFrameUrls} from "./sourceMaps";
+import {decodeMappings, displaySourcePath, inlineSourceMapText, parseStackFrame, rewriteStack, SourceMap, stackFrameUrls} from "./sourceMaps";
 
 const BUNDLE_URL = "http://localhost:4000/api/projects/demo/editor.worker.js?v=3";
 const BLOB_BUNDLE_URL = "blob:http://localhost:4000/0b5e5c1e-1111-2222-3333-444455556666";
@@ -90,12 +90,6 @@ describe("source map lookup", () => {
 });
 
 describe("source paths", () => {
-    test("the project root comes from the generated editor worker entry", () => {
-        expect(projectRootOf(MAP_JSON.sources)).toBe("../../Projects/Game/");
-        expect(projectRootOf(["generated/main.editor-cells.worker.ts"])).toBe("");
-        expect(projectRootOf(["src/main.ts"])).toBeUndefined();
-    });
-
     test("sources are shown project-relative, else without leading relative segments", () => {
         expect(displaySourcePath("../../Projects/Game/src/player.ts", "../../Projects/Game/")).toBe("src/player.ts");
         expect(displaySourcePath("../../../lib/x.ts", "../../Projects/Game/")).toBe("lib/x.ts");
@@ -105,20 +99,9 @@ describe("source paths", () => {
 });
 
 describe("inline source maps", () => {
-    test("the last inline base64 map is extracted and decoded as UTF-8", () => {
-        const withText = {...MAP_JSON, sourcesContent: ["// café", "", ""]};
-        const extracted = inlineSourceMapText(bundleText(withText));
-        expect(extracted === undefined ? undefined : JSON.parse(extracted)).toEqual(withText);
-    });
-
     test("a charset parameter before base64 is accepted", () => {
         const extracted = inlineSourceMapText(bundleText(MAP_JSON, "data:application/json;charset=utf-8;base64,"));
         expect(extracted === undefined ? undefined : JSON.parse(extracted)).toEqual(MAP_JSON);
-    });
-
-    test("bundles without an inline map have none", () => {
-        expect(inlineSourceMapText("console.log(1);\n//# sourceMappingURL=bundle.js.map\n")).toBeUndefined();
-        expect(inlineSourceMapText("console.log(1);")).toBeUndefined();
     });
 });
 

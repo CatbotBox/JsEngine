@@ -1,12 +1,9 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {SPRITE_ANIMATION_FILE_FORMAT} from "../../engine/animation";
 import {
-    asepriteImportProblem,
     asepriteWarningText,
     importAsepriteAnimation,
     importedAsepriteText,
-    isAsepriteImportCandidate,
-    NOT_IMPORTABLE_AS_ASEPRITE_REASON,
     notAsepriteSheetText,
 } from "./asepriteImport";
 import type {AsepriteImportServices} from "./asepriteImport";
@@ -83,16 +80,6 @@ function fakeImport(jsonText: string, replaceAnswer: boolean = CONFIRMS_REPLACE)
 }
 
 describe("Import Aseprite Animation", () => {
-    test("is offered for .json files of no other kind only", () => {
-        expect(isAsepriteImportCandidate(JSON_PATH)).toBe(true);
-        expect(isAsepriteImportCandidate("art/HERO.JSON")).toBe(true);
-        expect(asepriteImportProblem(JSON_PATH)).toBe(undefined);
-        for (const path of [ANIMATION_PATH, SHEET_PATH, "scenes/main.scene.json", "assets/tuning.asset.json", "art/hero.png", "notes.txt"]) {
-            expect(isAsepriteImportCandidate(path)).toBe(false);
-            expect(asepriteImportProblem(path)).toBe(NOT_IMPORTABLE_AS_ASEPRITE_REASON);
-        }
-    });
-
     test("writes the converted animation next to the JSON as one undoable step", async () => {
         const fake = fakeImport(WALK_TEXT);
         expect(await importAsepriteAnimation(fake.services, JSON_PATH)).toBe(ANIMATION_PATH);

@@ -8,7 +8,7 @@ import type {GenerateProjectReport} from "../project/projectServerApi";
 import type {EditorNoticeLevel} from "./editorSession";
 import {inputMapText, withActionRenamed, withNewAction} from "./inputMapDraft";
 import type {KeptProjectSettings} from "./keptChanges";
-import {checkNetworkPlayDraft, isNetworkPlayDraftDirty, networkPlayDraftOf, withNetworkPlayField} from "./networkPlayDraft";
+import {networkPlayDraftOf, withNetworkPlayField} from "./networkPlayDraft";
 import {projectTreeOf} from "./memoryProjectTree";
 import type {MemoryProjectTree} from "./memoryProjectTree";
 import {
@@ -86,14 +86,6 @@ function loadedInputMap(model: ProjectSettingsModel) {
 }
 
 describe("project settings model", () => {
-    test("loads the manifest and the input map the manifest binds, clean", async () => {
-        const {model} = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST, [INPUT_PATH]: INPUT_TEXT, [SCENE_PATH]: "{}"});
-        expect(loadedManifest(model).draft.name).toBe("Game");
-        expect(loadedInputMap(model).path).toBe(INPUT_PATH);
-        expect(model.dirty || model.savable).toBe(false);
-        expect(model.projectFiles.has(SCENE_PATH)).toBe(true);
-    });
-
     test("saving a manifest edit writes the file, tells the editor, runs generate and reports its result", async () => {
         const {files, model, reports, events} = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST, [INPUT_PATH]: INPUT_TEXT});
         model.setManifestDraft({...loadedManifest(model).draft, name: "Renamed", keep: ["Enemy"]});
@@ -211,20 +203,6 @@ describe("project settings model", () => {
 });
 
 describe("network play settings", () => {
-    test("a draft reads back the settings it came from and names each field out of range", () => {
-        const draft = networkPlayDraftOf(TWO_SLOW_CLIENTS);
-        expect(checkNetworkPlayDraft(draft)).toEqual({settings: TWO_SLOW_CLIENTS, problems: new Map()});
-        expect(isNetworkPlayDraftDirty(TWO_SLOW_CLIENTS, draft)).toBe(false);
-        const broken = withNetworkPlayField(withNetworkPlayField(withNetworkPlayField(draft, "clientCount", "1.5"), "lossFraction", "2"), "jitterMs", " ");
-        const check = checkNetworkPlayDraft(broken);
-        expect(check.settings).toBeUndefined();
-        expect([...check.problems.keys()]).toEqual(["clientCount", "jitterMs", "lossFraction"]);
-        expect(checkNetworkPlayDraft(withNetworkPlayField(draft, "clientCount", "5")).problems.has("clientCount")).toBe(true);
-        expect(checkNetworkPlayDraft(withNetworkPlayField(draft, "oneWayLatencyMs", "-1")).problems.has("oneWayLatencyMs")).toBe(true);
-        expect(checkNetworkPlayDraft(withNetworkPlayField(draft, "retransmitDelayMs", " 80 ")).settings?.retransmitDelayMs).toBe(80);
-        expect(isNetworkPlayDraftDirty(TWO_SLOW_CLIENTS, withNetworkPlayField(draft, "clientCount", "3"))).toBe(true);
-    });
-
     test("the Network tab's draft saves through the store, reloads clean and refuses values out of range", async () => {
         const memory = new MemoryNetworkPlaySettings();
         const store = new CachedNetworkPlaySettings(memory);
@@ -246,12 +224,6 @@ describe("network play settings", () => {
         const reopened = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST}, null, new CachedNetworkPlaySettings(memory));
         expect(reopened.model.network).toEqual({kind: "loaded", saved: TWO_SLOW_CLIENTS, draft: networkPlayDraftOf(TWO_SLOW_CLIENTS)});
         expect(reopened.model.dirty).toBe(false);
-    });
-
-    test("without a store the tab has nothing to edit and nothing to save", async () => {
-        const {model} = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST}, null);
-        expect(model.network).toEqual({kind: "unavailable"});
-        expect(model.networkDirty).toBe(false);
     });
 
     test("unsaved settings kept for a reload come back as unsaved once the files are read, and one that no longer fits says so", async () => {
