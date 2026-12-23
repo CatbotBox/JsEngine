@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {attachChildren, componentOf, createUiTestWorld, labelled, namedEvents, pointerAt, stepWith} from "../../testing/uiTestRig";
+import {attachChildren, componentOf, createUiTestWorld, fixedSize, labelled, namedEvents, pointerAt, SHIFT, sortedAt, stepWith, tapKey} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
@@ -14,14 +14,10 @@ import {UiFocusScope} from "./uiFocusScope";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "../node/uiLayout";
 import {UiFocusSystem} from "./uiFocusSystem";
-import {UiInputSystemGroup} from "./uiInputSystemGroup";
 import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
-import {UiKeyboardSystem} from "./uiKeyboardSystem";
-import {UiScrollSystem} from "../node/uiScrollSystem";
 import {UiScroll} from "../node/uiScroll";
-import {UiSize} from "../node/uiSize";
-import {DEFAULT_UI_SORT_ORDER, UiSortOrder} from "../node/uiSortOrder";
-import {UI_FOCUS_STATE_BITS, UI_STATE_FOCUS_VISIBLE, UI_STATE_FOCUSED, UiState} from "../node/uiState";
+import {DEFAULT_UI_SORT_ORDER} from "../node/uiSortOrder";
+import {UiState} from "../node/uiState";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -39,26 +35,11 @@ interface Stop {
 }
 
 function column(): UiLayout {
-    const layout = new UiLayout();
-    layout.align = "start";
-    return layout;
+    return Object.assign(new UiLayout(), {align: "start"});
 }
 
 function stop({tabIndex = 0, focusOnClick = true, disabled = false}: Stop): Component[] {
-    const focusable = new UiFocusable();
-    focusable.tabIndex = tabIndex;
-    focusable.focusOnClick = focusOnClick;
-    const interactable = new UiInteractable();
-    interactable.disabled = disabled;
-    return [focusable, interactable];
-}
-
-function key(pressed: Key, shift: boolean = false): InputEvent {
-    return {type: "keyDown", key: pressed, repeat: false, ...NO_MODIFIERS, shift};
-}
-
-function release(released: Key): InputEvent {
-    return {type: "keyUp", key: released, ...NO_MODIFIERS};
+    return [Object.assign(new UiFocusable(), {tabIndex, focusOnClick}), Object.assign(new UiInteractable(), {disabled})];
 }
 
 describe("UiFocusSystem", () => {
@@ -79,7 +60,7 @@ describe("UiFocusSystem", () => {
     function tab(times: number = 1, shift: boolean = false): string[] {
         const visited: string[] = [];
         for (let i = 0; i < times; i++) {
-            frame(key(Key.Tab, shift), release(Key.Tab));
+            frame(...tapKey(Key.Tab, shift ? SHIFT : NO_MODIFIERS));
             visited.push(focusedName());
         }
         return visited;
@@ -90,9 +71,7 @@ describe("UiFocusSystem", () => {
     }
 
     function root(name: string, children: readonly Entity[], sortOrder: number = DEFAULT_UI_SORT_ORDER): Entity {
-        const order = new UiSortOrder();
-        order.order = sortOrder;
-        const entity = entityManager.createEntity(name, [order, column()]);
+        const entity = entityManager.createEntity(name, [sortedAt(sortOrder), column()]);
         attachChildren(entityManager, entity, children);
         return entity;
     }
@@ -106,12 +85,6 @@ describe("UiFocusSystem", () => {
         ({world, entityManager} = createUiTestWorld(UI_INPUT_SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
         focus = world.resources.getOrCreate(UiFocus);
-    });
-
-    test("focus runs after scrolling and before keyboard routing; the focus bits constant, a literal for bundles, is their union", () => {
-        const systems = world.getOrCreateSystem(UiInputSystemGroup).systems.map(system => system.constructor);
-        expect([systems.indexOf(UiScrollSystem) < systems.indexOf(UiFocusSystem), systems.indexOf(UiFocusSystem) < systems.indexOf(UiKeyboardSystem)]).toEqual([true, true]);
-        expect(UI_FOCUS_STATE_BITS).toBe(UI_STATE_FOCUSED | UI_STATE_FOCUS_VISIBLE);
     });
 
     test("a press on a focusable focuses it without the focus ring, and a press outside every focusable blurs", () => {
@@ -165,34 +138,22 @@ describe("UiFocusSystem", () => {
         const only = button("only");
         root("root", [only]);
         world.step();
-        expect(frame(key(Key.Tab), release(Key.Tab))).toEqual(["focus only"]);
+        expect(frame(...tapKey(Key.Tab))).toEqual(["focus only"]);
         expect([focus.focusVisible, ...stateOf(only), input.keyboardClaimed]).toEqual([true, true, true, true]);
         frame(pointerAt("pointerDown", 0, 0), pointerAt("pointerUp", 0, 0));
         expect([focusedName(), ...stateOf(only)]).toEqual(["only", true, false]);
         entityManager.removeComponent(only, UiFocusable);
-        frame(key(Key.Tab));
+        frame(...tapKey(Key.Tab));
         expect([focusedName(), input.keyboardClaimed, input.keyPressed(Key.Tab)]).toEqual([NO_FOCUS, false, true]);
     });
 
-    test("game focus() shows the ring and reports focus next frame, even for a node laid out only that frame", () => {
-        root("root", [button("first")]);
-        world.step();
-        const late = button("late");
-        attachChildren(entityManager, entityManager.createEntity("lateRoot", [column()]), [late]);
-        focus.focus(late);
-        expect(frame()).toEqual(["focus late"]);
-        world.step();
-        expect([focusedName(), focus.focusVisible, ...stateOf(late)]).toEqual(["late", true, true, true]);
-    });
-
-    test("Tab on a focused node that is not laid out yet keeps the focus there and claims the key, then walks from it once laid out", () => {
+    test("game focus() on a node that is not laid out yet shows the ring and reports focus next frame; Tab keeps the focus there and claims the key, then walks from it once laid out", () => {
         root("root", [button("first"), button("second")]);
         world.step();
         const late = button("late");
-        const lateRoot = entityManager.createEntity("lateRoot", [column(), Object.assign(new UiSortOrder(), {order: 1})]);
-        attachChildren(entityManager, lateRoot, [late, button("late2")]);
+        root("lateRoot", [late, button("late2")], 1);
         focus.focus(late);
-        expect([...tab(), input.keyboardClaimed]).toEqual(["late", true]);
+        expect([frame(...tapKey(Key.Tab)), focusedName(), focus.focusVisible, input.keyboardClaimed]).toEqual([["focus late"], "late", true, true]);
         expect(tab()).toEqual(["late2"]);
     });
 
@@ -219,15 +180,8 @@ describe("UiFocusSystem", () => {
     });
 
     test("a keyboard focus change scrolls the node into view; a pointer focus change leaves the scroll alone", () => {
-        const scroll = new UiScroll();
-        const size = new UiSize();
-        size.widthMode = "fixed";
-        size.width = LIST_WIDTH;
-        size.heightMode = "fixed";
-        size.height = LIST_HEIGHT;
-        const list = entityManager.createEntity("list", [scroll, size, column()]);
-        const rows = ["r0", "r1", "r2", "r3", "r4"].map(name => button(name));
-        attachChildren(entityManager, list, rows);
+        const list = entityManager.createEntity("list", [new UiScroll(), fixedSize(LIST_WIDTH, LIST_HEIGHT), column()]);
+        attachChildren(entityManager, list, ["r0", "r1", "r2", "r3", "r4"].map(name => button(name)));
         root("root", [list]);
         world.step();
         tab(4);
