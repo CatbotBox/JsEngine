@@ -14,6 +14,7 @@ import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import {Key} from "../../engine/input/key";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import type {InputEvent} from "../../engine/input/inputEvent";
+import {offscreenCanvas, withOffscreenCanvasGlobal} from "./offscreenCanvasTestFixtures";
 
 export const nextTask = () => new Promise<void>(done => setTimeout(done, 0));
 
@@ -66,6 +67,10 @@ export async function openConnection(scope: FakeScope = new FakeScope(), files =
     const opening = PageConnection.open(scope, files);
     scope.send(init);
     return await opening;
+}
+
+export async function openGpuConnection(scope: FakeScope = new FakeScope(), canvas: OffscreenCanvas = offscreenCanvas(), init: InitMessage = PIXEL_INIT): Promise<PageConnection> {
+    return await withOffscreenCanvasGlobal(() => openConnection(scope, new MemoryFileSource(), {...init, canvas}));
 }
 
 export function pixelFrame(widthPx: number, heightPx: number, firstRed: number = FIRST_RED): PixelFrame {
