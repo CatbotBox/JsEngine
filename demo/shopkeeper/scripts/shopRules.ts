@@ -1,5 +1,6 @@
 import type {World} from "@jsengine/engine/core";
 import {Random} from "@jsengine/engine/math";
+import {NOT_RANKED} from "@jsengine/engine/saveData";
 import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
 import {beginCoachingFirstShop} from "./coaching";
 import {CustomerMood} from "./components";
@@ -11,7 +12,7 @@ import {deliveryCostOf, marketCostOf, restockCostOf, rolledMarketOf} from "./mar
 import {forgetRumour, rumourVerdictOf, spreadRumour} from "./rumours";
 import {customersLostToGossip, customersPerDayOf, eventOf, rolledNewsFor, startRolledDay} from "./shopEvents";
 import {earnDeedGoals, earnRentGoals, earnUpgradeGoals} from "./shopGoals";
-import {addShopRecord, FIRST_RANK, NOT_RANKED, recordTableOf} from "./shopRecords";
+import {addShopRecord, FIRST_RANK, recordTableOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
 import {forgetSavedShop, forgetShopRecords, loadShopRecords, restoreSavedShop, saveShop, saveShopRecords} from "./shopSave";
 import {playShopSound} from "./shopSounds";

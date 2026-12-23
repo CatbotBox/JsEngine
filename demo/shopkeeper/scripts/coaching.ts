@@ -1,6 +1,6 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {SaveData} from "@jsengine/engine/saveData";
+import {saveDataOf} from "@jsengine/engine/saveData";
 import {COACHING_DOCUMENT} from "./shopSave";
 import type {CoachLines} from "../generated/config";
 
@@ -31,23 +31,23 @@ export const EVERY_COACH_TIP: readonly CoachTip[] = Object.values(CoachTip);
 export class ShopCoaching extends Resource {
     public begun = false;
     public on = false;
-    public readonly seen = new Set<string>();
+    public seen = new Set<string>();
 }
 
 export function shopCoachingOf(world: World): ShopCoaching {
     const loaded = world.resources.tryGet(ShopCoaching);
     if (loaded !== undefined) return loaded;
-    const coaching = world.resources.insert(new ShopCoaching()), saved = world.resources.getOrCreate(SaveData).load(COACHING_DOCUMENT);
+    const coaching = world.resources.insert(new ShopCoaching()), saved = saveDataOf(world).load(COACHING_DOCUMENT);
     if (saved === undefined) return coaching;
     coaching.begun = true;
     coaching.on = saved.on;
-    for (const tip of saved.seen) coaching.seen.add(tip);
+    coaching.seen = saved.seen;
     return coaching;
 }
 
 function saveCoaching(world: World, coaching: ShopCoaching): void {
     coaching.begun = true;
-    world.resources.getOrCreate(SaveData).save(COACHING_DOCUMENT, {on: coaching.on, seen: [...coaching.seen]});
+    saveDataOf(world).save(COACHING_DOCUMENT, coaching);
 }
 
 export function beginCoachingFirstShop(world: World): void {

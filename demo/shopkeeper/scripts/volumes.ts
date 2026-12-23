@@ -2,7 +2,7 @@ import {AudioMixer} from "@jsengine/engine/audio";
 import type {AudioBus} from "@jsengine/engine/audio";
 import {MUSIC_BUS_NAME} from "@jsengine/engine/audio/music";
 import type {World} from "@jsengine/engine/core";
-import {SaveData} from "@jsengine/engine/saveData";
+import {saveDataOf} from "@jsengine/engine/saveData";
 import {ShopVolume} from "./components";
 import {VOLUMES_DOCUMENT} from "./shopSave";
 import {EFFECTS_BUS} from "./shopSounds";
@@ -28,7 +28,7 @@ export function volumeOf(world: World, volume: ShopVolume): number {
 }
 
 export function applySavedVolumes(world: World): void {
-    const saved = world.resources.getOrCreate(SaveData).load(VOLUMES_DOCUMENT);
+    const saved = saveDataOf(world).load(VOLUMES_DOCUMENT);
     if (saved === undefined) return;
     applyVolume(world, ShopVolume.Music, saved.musicVolume);
     applyVolume(world, ShopVolume.Sound, saved.soundVolume);
@@ -37,5 +37,5 @@ export function applySavedVolumes(world: World): void {
 export function setVolume(world: World, volume: ShopVolume, value: number): void {
     if (volumeOf(world, volume) === value) return;
     applyVolume(world, volume, value);
-    world.resources.getOrCreate(SaveData).save(VOLUMES_DOCUMENT, {musicVolume: volumeOf(world, ShopVolume.Music), soundVolume: volumeOf(world, ShopVolume.Sound)});
+    saveDataOf(world).save(VOLUMES_DOCUMENT, {musicVolume: volumeOf(world, ShopVolume.Music), soundVolume: volumeOf(world, ShopVolume.Sound)});
 }
