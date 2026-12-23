@@ -1,381 +1,266 @@
 import {describe, expect, test} from "../testing/harness";
-import {makeEntityHandle} from "../core/entity";
+import {casterIn, FixedStepMotionSystem, hitEntities, newWorldWithPhysics, newWorldWithRigidBodies, physicsOf, positionAt, rotationAt, runTicks, STEP_MS, velocityAt, velocityOf} from "../testing/physicsTestRig";
+import {Component} from "../core/component";
+import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
-import {MAT4_FLOATS} from "../math/mat4Layout";
+import {System} from "../core/system";
+import type {World} from "../core/world";
 import {Mulberry32Random} from "../math/randomSource";
 import {Vec} from "../math/types/vec";
+import {AngularVelocity} from "../motion/angularVelocity";
+import {Velocity} from "../motion/velocity";
+import {LocalPosition} from "../translation/localPosition";
+import {LocalRotation} from "../translation/localRotation";
 import {LocalToWorld} from "../translation/localToWorld";
-import {PairList} from "./bvh/pairList";
-import {CAPSULE_SHAPE_EXTENSION} from "./capsuleShapeExtension";
-import {installPartTrees, PART_TREE_MIN_PARTS} from "./ownerPartTrees";
-import {OwnerSnapshot} from "./ownerSnapshot";
+import {Parent} from "../translation/parent";
+import {AABBCollider} from "./aabbCollider";
+import {BodyMotionType} from "./bodyMotionType";
+import {BoxCollider} from "./boxCollider";
+import {CapsuleCollider} from "./capsuleCollider";
+import {CAPSULE_COLLIDER_SYSTEMS} from "./capsuleColliderSystems";
+import {ContactEvents} from "./contactEvents";
+import type {ReadonlyContactList} from "./contactList";
+import {installPartTrees, NO_PART_TREES, PART_TREE_MIN_PARTS} from "./ownerPartTrees";
+import type {OwnerPartTrees} from "./ownerPartTrees";
+import {PhysicsBody} from "./physicsBody";
 import {PhysicsSettings} from "./physicsSettings";
-import {installShapeExtension} from "./shapeExtensions";
-import {ShapeRecords} from "./shapeRecords";
-import {dropCapsuleZ, setCapsuleFromMatrix, SHAPE_CAPSULE} from "./shapes/capsule";
-import {ContactSolver} from "./solver/contactSolver";
+import {PhysicsWorld} from "./physicsWorld";
+import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
+import {SphereCollider} from "./sphereCollider";
 
-installShapeExtension(SHAPE_CAPSULE, CAPSULE_SHAPE_EXTENSION);
-
-type PartKind = "sphere" | "aabb" | "box" | "capsule";
-
-interface Part {
-    owner: Entity;
-    readonly kind: PartKind;
-    x: number;
-    y: number;
-    z: number;
-    readonly turn: readonly number[];
-    readonly halfX: number;
-    readonly halfY: number;
-    readonly halfZ: number;
-}
-
-const GENERATION = 1;
-const START = 0, UNIT_SCALE = 1;
 const KEEP_Z = false, IGNORE_Z = true;
-const NO_CANDIDATE_FILTER = null;
+const BELOW_FIRST = true, ABOVE_FIRST = false;
 const TREES_FROM_PARTS = 3;
-const KINDS: readonly PartKind[] = ["sphere", "aabb", "box", "capsule"];
-const NO_TURN: readonly number[] = [0, 0, 0, 1];
-const FIELD_SEED = 9001, FIELD_OWNERS = 70, FIELD_UNITS = 60, DEPTH_UNITS = 8, FIELD_TICKS = 25;
-const SINGLE_SHARE = 0.4, LONG_SHARE = 0.3, MAX_SHORT_PARTS = 6, MAX_LONG_PARTS = 48, LONG_REACH_UNITS = 40, SHORT_REACH_UNITS = 4;
-const MIN_HALF_UNITS = 0.3, MAX_HALF_UNITS = 1.6, TURNED_SHARE = 0.5;
-const JITTER_UNITS = 0.15, ADD_SHARE = 0.08, REMOVE_SHARE = 0.08, REPARENT_SHARE = 0.05, DESPAWN_SHARE = 0.02, SPAWN_SHARE = 0.03;
-const QUERIES_PER_TICK = 40, MAX_QUERY_HALF_UNITS = 5;
-const MIN_PAIRS = 50, MIN_QUERY_HITS = 50;
-const SPHERE_QUERY = 0, AABB_QUERY = 1, BOX_QUERY = 2, QUERY_KINDS = 3, QUERY = 0, ONE_QUERY = 1;
-const SPHERE_UNITS = 1, SPHERE_COUNT = 9, ROW_SPACING_UNITS = 3, SMALL_STEP_UNITS = 0.01, SPREAD_FACTOR = 10;
-const THRESHOLD_COUNTS: readonly number[] = [1, 3, PART_TREE_MIN_PARTS - 1, PART_TREE_MIN_PARTS, 2 * PART_TREE_MIN_PARTS];
-const SOLVER_SEED = 1717, SOLVER_TICKS = 6, FLOOR_TILES = 40, TILE_HALF_UNITS = 0.5, FLOOR_HALF_DEPTH_UNITS = 4, FLOOR_HALF_THICKNESS_UNITS = 0.5;
-const DYNAMIC_OWNERS = 14, MAX_DYNAMIC_PARTS = 14, SINK_UNITS = 0.05, MAX_SPEED_UNITS_PER_SECOND = 1, PART_SPREAD_UNITS = 2, MAX_LIFT_UNITS = 2;
-const STEP_SECONDS = 1 / 60, UNIT_MASS = 1;
-const FLOOR = makeEntityHandle(1, GENERATION);
+const SCENE_SEED = 2024, COMPOUNDS = 12, SINGLES = 120, FIELD_UNITS = 40, DEPTH_UNITS = 6, MAX_PARTS = 30, PART_REACH_UNITS = 16;
+const MIN_HALF_UNITS = 0.3, MAX_HALF_UNITS = 1.4;
+const TICKS = 12, CASTS_PER_TICK = 40, QUERIES_PER_TICK = 40, MAX_CAST_RADIUS_UNITS = 1.5, RAY_SHARE = 0.5, INFINITE_SHARE = 0.3, IGNORE_SHARE = 0.2, CAST_REACH_UNITS = 60;
+const STEP_UNITS = 0.3, SPAWN_SHARE = 0.25, DESPAWN_SHARE = 0.2, REPARENT_SHARE = 0.2, PROBE_SHARE = 0.2;
+const KINDS = 4, SPHERE_KIND = 0, AABB_KIND = 1, BOX_KIND = 2;
+const MIN_HITS = 50, MIN_CONTACTS = 20;
+const TIE_DISTANCE_UNITS = 5, TIE_RADIUS_UNITS = 1, FILLER_Y = 50;
+const ALONG_X = Vec.alloc3(1, 0, 0), ORIGIN = Vec.alloc3(0, 0, 0);
+const UP: readonly number[] = [0, 1, 0], DOWN: readonly number[] = [0, -1, 0];
+const ROW_PARTS = 9, ROW_SPACING_UNITS = 3, SPREAD_FACTOR = 10, SMALL_STEP_UNITS = 0.01, PROBE_UNITS = 0.1;
+const FLOOR_TILES = 20, TILE_HALF_UNITS = 0.5, FLOOR_HALF_DEPTH_UNITS = 6;
+const FALLING_BODIES = 6, FALLING_PARTS = 5, FALL_TICKS = 40, SPREAD_UNITS = 1.5;
 
-function ownerAt(index: number): Entity {
-    return makeEntityHandle(index, GENERATION);
+class Probe extends Component {
 }
 
-function gather(snapshot: OwnerSnapshot, parts: readonly Part[], ignoreZ: boolean): void {
-    const matrix = new Float32Array(MAT4_FLOATS);
-    snapshot.beginGather(ignoreZ);
-    for (const kind of KINDS) {
-        for (const part of parts) {
-            if (part.kind !== kind) continue;
-            const [qx, qy, qz, qw] = part.turn;
-            LocalToWorld.fromTRSAt(matrix, START, part.x, part.y, part.z, qx, qy, qz, qw, UNIT_SCALE, UNIT_SCALE, UNIT_SCALE);
-            if (kind === "sphere") snapshot.addSphere(part.owner, matrix, START, part.halfX);
-            else if (kind === "aabb") snapshot.addAabb(part.owner, matrix, START, part.halfX, part.halfY, part.halfZ);
-            else if (kind === "box") snapshot.addBox(part.owner, matrix, START, part.halfX, part.halfY, part.halfZ);
-            else {
-                const index = snapshot.addPart(part.owner);
-                setCapsuleFromMatrix(snapshot.parts, index, matrix, START, part.halfX, part.halfY);
-                if (ignoreZ) dropCapsuleZ(snapshot.parts, index);
-                snapshot.includePart(index);
-            }
-        }
+class Prober extends System {
+    public readonly contacts = new ContactEvents(this, [Probe]);
+
+    onUpdate(): void {
     }
-    snapshot.finishGather();
-    snapshot.updateBroadphase();
 }
 
-function snapshotWithTreesFrom(minParts: number): OwnerSnapshot {
-    const snapshot = new OwnerSnapshot();
-    installPartTrees(snapshot).minParts = minParts;
-    return snapshot;
+interface Scene {
+    readonly world: World;
+    readonly physics: PhysicsWorld;
+    readonly prober: Prober;
+    readonly bodies: Entity[];
+    readonly parts: Entity[];
+    readonly singles: Entity[];
+    readonly ids: Map<Entity, number>;
 }
 
-function pairsOf(snapshot: OwnerSnapshot): number[] {
-    const list = new PairList();
-    snapshot.overlappingPairsInto(list);
-    return Array.from({length: list.pairCount}, (_, k) => [list.pairA[k], list.pairB[k]]).flat();
+function treesIn(world: World, minParts: number): OwnerPartTrees {
+    const trees = installPartTrees(world.resources.getOrCreate(PhysicsWorld).latestSnapshot);
+    trees.minParts = minParts;
+    return trees;
 }
 
-function touchingOf(snapshot: OwnerSnapshot, slot: number): number[] {
-    const hits = new Int32Array(snapshot.slots.capacity), found = snapshot.ownersOverlappingOwner(slot, NO_CANDIDATE_FILTER, hits);
-    return Array.from(hits.subarray(0, found));
+function newWorld(minParts: number, ignoreZ: boolean = KEEP_Z): World {
+    const world = newWorldWithPhysics();
+    createSystems(world, CAPSULE_COLLIDER_SYSTEMS);
+    world.resources.getOrCreate(PhysicsSettings).ignoreZ = ignoreZ;
+    treesIn(world, minParts);
+    return world;
 }
 
-function queryHitsOf(snapshot: OwnerSnapshot, query: ShapeRecords): number[] {
-    const b = query.bounds, found = snapshot.ownersOverlapping(query, QUERY, b[0], b[1], b[2], b[3], b[4], b[5]);
-    return Array.from(snapshot.hits.subarray(0, found));
+function turned(random: Mulberry32Random): LocalRotation {
+    const q = [random.next() - 0.5, random.next() - 0.5, random.next() - 0.5, random.next() - 0.5], length = Math.hypot(...q);
+    return new LocalRotation(q[0] / length, q[1] / length, q[2] / length, q[3] / length);
 }
 
-function unitQuaternion(random: Mulberry32Random): number[] {
-    const q = [random.next() - 0.5, random.next() - 0.5, random.next() - 0.5, random.next() - 0.5], length = Math.hypot(q[0], q[1], q[2], q[3]);
-    return q.map(value => value / length);
+function collider(random: Mulberry32Random): Component[] {
+    const between = (min: number, max: number) => min + random.next() * (max - min), kind = Math.floor(random.next() * KINDS);
+    const hx = between(MIN_HALF_UNITS, MAX_HALF_UNITS), hy = between(MIN_HALF_UNITS, MAX_HALF_UNITS), hz = between(MIN_HALF_UNITS, MAX_HALF_UNITS);
+    if (kind === SPHERE_KIND) return [new SphereCollider(hx)];
+    if (kind === AABB_KIND) return [new AABBCollider(hx, hy, hz)];
+    if (kind === BOX_KIND) return [new BoxCollider(hx, hy, hz), turned(random)];
+    return [new CapsuleCollider(hx, hy), turned(random)];
 }
 
-class CompoundField {
-    public readonly parts: Part[] = [];
-    private readonly random: Mulberry32Random;
-    private nextOwner = 1;
+function staticBody(): Component[] {
+    return [new LocalPosition(), new LocalToWorld(), new PhysicsBody(BodyMotionType.Static)];
+}
 
-    public constructor(seed: number, owners: number) {
-        this.random = new Mulberry32Random(seed);
-        for (let k = 0; k < owners; k++) this.spawnOwner();
-    }
+function create(scene: Scene, name: string, components: Component[]): Entity {
+    const entity = scene.world.entityManager.createEntity(name, components);
+    scene.ids.set(entity, scene.ids.size);
+    return entity;
+}
 
-    public step(): void {
-        for (const part of this.parts) {
-            part.x = Math.fround(part.x + this.between(-JITTER_UNITS, JITTER_UNITS));
-            part.y = Math.fround(part.y + this.between(-JITTER_UNITS, JITTER_UNITS));
-            part.z = Math.fround(part.z + this.between(-JITTER_UNITS, JITTER_UNITS));
-        }
-        for (const owner of this.owners()) {
-            const own = this.parts.filter(part => part.owner === owner);
-            if (this.random.next() < ADD_SHARE) this.parts.push(this.partNear(owner, own[0].x, own[0].y, own[0].z, SHORT_REACH_UNITS));
-            if (own.length > 1 && this.random.next() < REMOVE_SHARE) this.parts.splice(this.parts.indexOf(own[Math.floor(this.random.next() * own.length)]), 1);
-        }
-        for (const part of this.parts) if (this.random.next() < REPARENT_SHARE) part.owner = this.anyOwner();
-        for (const owner of this.owners()) if (this.random.next() < DESPAWN_SHARE) this.removeOwner(owner);
-        if (this.random.next() < SPAWN_SHARE * FIELD_OWNERS) this.spawnOwner();
-    }
+function spawnPart(scene: Scene, random: Mulberry32Random, body: Entity, x: number, y: number, z: number): void {
+    const probe = random.next() < PROBE_SHARE ? [new Probe()] : [];
+    scene.parts.push(create(scene, "part", [new LocalPosition(x, y, z), new LocalToWorld(), ...collider(random), new Parent(body), ...probe]));
+}
 
-    public randomQuery(): ShapeRecords {
-        const query = new ShapeRecords(ONE_QUERY), kind = Math.floor(this.random.next() * QUERY_KINDS);
-        const x = this.between(0, FIELD_UNITS), y = this.between(0, FIELD_UNITS), z = this.between(0, DEPTH_UNITS);
-        const hx = this.between(MIN_HALF_UNITS, MAX_QUERY_HALF_UNITS), hy = this.between(MIN_HALF_UNITS, MAX_QUERY_HALF_UNITS), hz = this.between(MIN_HALF_UNITS, MAX_QUERY_HALF_UNITS);
-        if (kind === SPHERE_QUERY) query.setSphere(QUERY, x, y, z, hx);
-        else if (kind === AABB_QUERY) query.setAabb(QUERY, x - hx, y - hy, z - hz, x + hx, y + hy, z + hz);
-        else {
-            const [qx, qy, qz, qw] = unitQuaternion(this.random);
-            query.setRotatedBox(QUERY, Vec.alloc3(x, y, z), Vec.alloc3(hx, hy, hz), Vec.alloc4(qx, qy, qz, qw));
-        }
-        return query;
-    }
-
-    public between(min: number, max: number): number {
-        return min + this.random.next() * (max - min);
-    }
-
-    private owners(): Entity[] {
-        return [...new Set(this.parts.map(part => part.owner))];
-    }
-
-    private anyOwner(): Entity {
-        const owners = this.owners();
-        return owners[Math.floor(this.random.next() * owners.length)];
-    }
-
-    private removeOwner(owner: Entity): void {
-        for (let k = this.parts.length - 1; k >= 0; k--) if (this.parts[k].owner === owner) this.parts.splice(k, 1);
-    }
-
-    private spawnOwner(): void {
-        const owner = ownerAt(this.nextOwner++), roll = this.random.next();
-        const count = roll < SINGLE_SHARE ? 1 : roll < SINGLE_SHARE + LONG_SHARE ? 2 + Math.floor(this.random.next() * MAX_LONG_PARTS) : 2 + Math.floor(this.random.next() * MAX_SHORT_PARTS);
-        const reach = count > MAX_SHORT_PARTS ? LONG_REACH_UNITS : SHORT_REACH_UNITS;
-        const x = this.between(0, FIELD_UNITS), y = this.between(0, FIELD_UNITS), z = this.between(0, DEPTH_UNITS);
-        const dx = this.between(-1, 1), dy = this.between(-1, 1), dz = this.between(-1, 1) * DEPTH_UNITS / FIELD_UNITS;
+function buildScene(minParts: number, ignoreZ: boolean): Scene {
+    const random = new Mulberry32Random(SCENE_SEED), between = (min: number, max: number) => min + random.next() * (max - min), world = newWorld(minParts, ignoreZ);
+    const scene: Scene = {world, physics: physicsOf(world), prober: world.getOrCreateSystem(Prober), bodies: [], parts: [], singles: [], ids: new Map()};
+    const place = () => new LocalPosition(between(0, FIELD_UNITS), between(0, FIELD_UNITS), between(0, DEPTH_UNITS));
+    for (let c = 0; c < COMPOUNDS; c++) {
+        const body = create(scene, "body", [place(), new LocalToWorld(), new PhysicsBody(BodyMotionType.Static)]);
+        scene.bodies.push(body);
+        const count = 1 + Math.floor(random.next() * MAX_PARTS), dx = between(-1, 1), dy = between(-1, 1);
         for (let k = 0; k < count; k++) {
-            const t = count === 1 ? 0 : k / (count - 1);
-            this.parts.push(this.partNear(owner, x + dx * reach * t, y + dy * reach * t, z + dz * reach * t, SHORT_REACH_UNITS / 2));
+            const t = k / MAX_PARTS * PART_REACH_UNITS;
+            spawnPart(scene, random, body, dx * t + between(-1, 1), dy * t + between(-1, 1), between(-1, 1));
         }
     }
+    for (let s = 0; s < SINGLES; s++) scene.singles.push(create(scene, "single", [place(), new LocalToWorld(), ...collider(random), new Probe()]));
+    return scene;
+}
 
-    private partNear(owner: Entity, x: number, y: number, z: number, spread: number): Part {
-        const kind = KINDS[Math.floor(this.random.next() * KINDS.length)];
-        return {
-            owner, kind,
-            x: Math.fround(x + this.between(-spread, spread)), y: Math.fround(y + this.between(-spread, spread)), z: Math.fround(z + this.between(-spread, spread)),
-            turn: kind !== "aabb" && this.random.next() < TURNED_SHARE ? unitQuaternion(this.random) : NO_TURN,
-            halfX: this.between(MIN_HALF_UNITS, MAX_HALF_UNITS), halfY: this.between(MIN_HALF_UNITS, MAX_HALF_UNITS), halfZ: this.between(MIN_HALF_UNITS, MAX_HALF_UNITS),
-        };
+function stepScene(scene: Scene, random: Mulberry32Random): void {
+    const em = scene.world.entityManager, between = (min: number, max: number) => min + random.next() * (max - min);
+    for (const mover of [...scene.singles, ...scene.bodies]) {
+        const position = em.getComponent<LocalPosition>(mover, LocalPosition)!;
+        position.x += between(-STEP_UNITS, STEP_UNITS);
+        position.y += between(-STEP_UNITS, STEP_UNITS);
     }
+    for (const body of scene.bodies) {
+        if (random.next() < SPAWN_SHARE) spawnPart(scene, random, body, between(-PART_REACH_UNITS, PART_REACH_UNITS), between(-PART_REACH_UNITS, PART_REACH_UNITS), 0);
+        if (random.next() < DESPAWN_SHARE) em.destroyEntity(scene.parts.splice(Math.floor(random.next() * scene.parts.length), 1)[0]);
+        if (random.next() < REPARENT_SHARE) em.setComponent(scene.parts[Math.floor(random.next() * scene.parts.length)], new Parent(body));
+    }
+    scene.world.step();
 }
 
-function rowOfSpheres(owner: Entity, count: number, spacing: number = ROW_SPACING_UNITS, shiftX: number = 0): Part[] {
-    return Array.from({length: count}, (_, k): Part => ({owner, kind: "sphere", x: k * spacing + shiftX, y: 0, z: 0, turn: NO_TURN, halfX: SPHERE_UNITS, halfY: SPHERE_UNITS, halfZ: SPHERE_UNITS}));
-}
-
-function compareAcrossTicks(ignoreZ: boolean): void {
-    const field = new CompoundField(FIELD_SEED, FIELD_OWNERS), linear = new OwnerSnapshot(), trees = snapshotWithTreesFrom(TREES_FROM_PARTS);
-    let pairs = 0, queryHits = 0, treeOwners = 0;
-    for (let tick = 0; tick < FIELD_TICKS; tick++) {
-        field.step();
-        gather(linear, field.parts, ignoreZ);
-        gather(trees, field.parts, ignoreZ);
-        expect(linear.partTrees).toBeUndefined();
-        treeOwners += trees.partTrees!.treeOwnerCount;
-        const expectedPairs = pairsOf(linear);
-        expect(pairsOf(trees)).toEqual(expectedPairs);
-        pairs += expectedPairs.length;
-        for (let slot = 0; slot < linear.slots.slotEnd; slot++) {
-            if (!linear.slots.isLive(slot)) continue;
-            expect(touchingOf(trees, slot)).toEqual(touchingOf(linear, slot));
+function observe(scene: Scene, random: Mulberry32Random): unknown[] {
+    const between = (min: number, max: number) => min + random.next() * (max - min), physics = scene.physics, casts = casterIn(scene.world), seen: unknown[] = [];
+    const id = (entity: Entity): number => scene.ids.get(entity)!, hitIds = (count: number) => hitEntities(physics, count).map(id);
+    const contactIds = (list: ReadonlyContactList) => Array.from({length: list.count}, (_, k) => [id(list.subjectAt(k)), id(list.otherAt(k))]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const pairs = physics.pairs(), contacts = scene.prober.contacts.update();
+    seen.push(Array.from({length: pairs.pairCount}, (_, k) => [id(physics.entityOf(pairs.pairA[k])), id(physics.entityOf(pairs.pairB[k]))]));
+    seen.push(contactIds(contacts.entered), contactIds(contacts.stayed), contactIds(contacts.exited));
+    for (const part of scene.parts) seen.push(hitIds(physics.overlapEntity(part)));
+    for (let k = 0; k < QUERIES_PER_TICK; k++) {
+        const x = between(0, FIELD_UNITS), y = between(0, FIELD_UNITS), z = between(0, DEPTH_UNITS), half = between(MIN_HALF_UNITS, MAX_HALF_UNITS);
+        seen.push(hitIds(physics.overlapSphere(x, y, z, half)), hitIds(physics.overlapAABB(x, y, z, x + half, y + half, z + half)));
+        seen.push(hitIds(physics.overlapBox(Vec.alloc3(x, y, z), Vec.alloc3(half, 2 * half, half), turned(random).xyzw)));
+    }
+    for (let k = 0; k < CASTS_PER_TICK; k++) {
+        const origin = Vec.alloc3(between(-FIELD_UNITS / 2, FIELD_UNITS * 1.5), between(-FIELD_UNITS / 2, FIELD_UNITS * 1.5), between(0, DEPTH_UNITS));
+        const direction = Vec.alloc3(between(-1, 1), between(-1, 1), between(-0.2, 0.2)), radius = random.next() < RAY_SHARE ? 0 : between(0, MAX_CAST_RADIUS_UNITS);
+        const reach = random.next() < INFINITE_SHARE ? Infinity : CAST_REACH_UNITS;
+        const ignore = random.next() < IGNORE_SHARE ? scene.parts[Math.floor(random.next() * scene.parts.length)] : undefined;
+        if (casts.sphereCast(origin, radius, direction, reach, ignore)) {
+            const hit = casts.hit;
+            seen.push([id(hit.entity), hit.distanceUnits, ...Vec.toArray(hit.point), ...Vec.toArray(hit.normal)]);
         }
-        for (let q = 0; q < QUERIES_PER_TICK; q++) {
-            const query = field.randomQuery(), expectedHits = queryHitsOf(linear, query);
-            expect(queryHitsOf(trees, query)).toEqual(expectedHits);
-            queryHits += expectedHits.length;
-        }
+        const count = casts.sphereCastAll(origin, radius, direction, reach, ignore);
+        seen.push(Array.from({length: count}, (_, i) => [id(casts.entityAt(i)), casts.distanceAt(i)]));
     }
-    expect(treeOwners).toBeGreaterThan(FIELD_TICKS);
-    expect(pairs).toBeGreaterThan(MIN_PAIRS);
-    expect(queryHits).toBeGreaterThan(MIN_QUERY_HITS);
+    return seen;
 }
 
-interface Body {
-    readonly owner: Entity;
-    readonly x: number;
-    readonly y: number;
-    readonly z: number;
-    readonly vx: number;
-    readonly vy: number;
-    readonly vz: number;
+function tieNormal(minParts: number, belowFirst: boolean): number[] {
+    const world = newWorld(minParts), em = world.entityManager, casts = casterIn(world), body = em.createEntity("body", staticBody());
+    const ys = belowFirst ? [-TIE_RADIUS_UNITS, TIE_RADIUS_UNITS] : [TIE_RADIUS_UNITS, -TIE_RADIUS_UNITS];
+    for (const y of [...ys, FILLER_Y]) em.createEntity("part", [new LocalPosition(TIE_DISTANCE_UNITS, y, 0), new LocalToWorld(), new SphereCollider(TIE_RADIUS_UNITS), new Parent(body)]);
+    world.step();
+    expect(casts.raycast(ORIGIN, ALONG_X, Infinity)).toBe(true);
+    expect(casts.hit.distanceUnits).toBe(TIE_DISTANCE_UNITS);
+    return Vec.toArray(casts.hit.normal);
 }
 
-function solverScene(random: Mulberry32Random): {parts: Part[], bodies: Body[]} {
-    const between = (min: number, max: number) => min + random.next() * (max - min), parts: Part[] = [], bodies: Body[] = [];
-    for (let k = 0; k < FLOOR_TILES; k++) {
-        parts.push({owner: FLOOR, kind: "aabb", x: k * 2 * TILE_HALF_UNITS, y: -FLOOR_HALF_THICKNESS_UNITS, z: 0, turn: NO_TURN,
-            halfX: TILE_HALF_UNITS, halfY: FLOOR_HALF_THICKNESS_UNITS, halfZ: FLOOR_HALF_DEPTH_UNITS});
-    }
-    for (let b = 0; b < DYNAMIC_OWNERS; b++) {
-        const owner = ownerAt(b + 2), count = 1 + Math.floor(random.next() * MAX_DYNAMIC_PARTS);
-        const x = between(0, FLOOR_TILES * 2 * TILE_HALF_UNITS), z = between(-FLOOR_HALF_DEPTH_UNITS / 2, FLOOR_HALF_DEPTH_UNITS / 2);
-        for (let k = 0; k < count; k++) {
-            const kind = KINDS[Math.floor(random.next() * KINDS.length)], half = between(MIN_HALF_UNITS, MAX_HALF_UNITS / 2);
-            const lowestY = kind === "capsule" ? 2 * half : half;
-            parts.push({owner, kind, x: Math.fround(x + between(-PART_SPREAD_UNITS, PART_SPREAD_UNITS)), y: Math.fround(lowestY - SINK_UNITS + between(0, MAX_LIFT_UNITS)),
-                z: Math.fround(z + between(-PART_SPREAD_UNITS / 2, PART_SPREAD_UNITS / 2)),
-                turn: kind === "box" && random.next() < TURNED_SHARE ? unitQuaternion(random) : NO_TURN, halfX: half, halfY: half, halfZ: half});
-        }
-        bodies.push({owner, x, y: 1, z, vx: between(-MAX_SPEED_UNITS_PER_SECOND, MAX_SPEED_UNITS_PER_SECOND),
-            vy: -MAX_SPEED_UNITS_PER_SECOND, vz: between(-MAX_SPEED_UNITS_PER_SECOND, MAX_SPEED_UNITS_PER_SECOND)});
-    }
-    return {parts, bodies};
+function bodyWithRow(world: World, parts: number, y: number = 0): Entity[] {
+    const body = world.entityManager.createEntity("body", staticBody());
+    return Array.from({length: parts}, (_, k) => world.entityManager.createEntity("part", [new LocalPosition(k * ROW_SPACING_UNITS, y, 0), new LocalToWorld(), new SphereCollider(), new Parent(body)]));
 }
 
-function solveTick(snapshot: OwnerSnapshot, solver: ContactSolver, bodies: readonly Body[], settings: PhysicsSettings): void {
-    solver.beginTick(snapshot);
-    for (const body of bodies) {
-        const slot = snapshot.slots.slotOf(body.owner);
-        solver.bodies.setOrigin(slot, body.x, body.y, snapshot.ignoreZ ? 0 : body.z);
-        solver.bodies.setVelocity(slot, body.vx, body.vy, body.vz);
-        solver.bodies.makeDynamic(slot, 1 / UNIT_MASS);
-        solver.bodies.writeCentreAndInverseInertiaOfParts(snapshot.parts, snapshot.slots, slot, UNIT_MASS, snapshot.ignoreZ);
-    }
-    solver.findContacts();
-    solver.solve(settings, STEP_SECONDS);
-}
-
-function contactsOf(solver: ContactSolver): number[][] {
-    const contacts = solver.contacts, manifolds = contacts.manifolds;
-    return Array.from({length: contacts.count}, (_, m) => {
-        const first = manifolds.firstPoint[m], end = first + manifolds.pointCount[m], points: number[] = [];
-        for (let p = first; p < end; p++) points.push(manifolds.pointX[p], manifolds.pointY[p], manifolds.pointZ[p], manifolds.depth[p], manifolds.feature[p], contacts.normalImpulse[p]);
-        return [contacts.bodyA[m], contacts.bodyB[m], contacts.partA[m], contacts.partB[m], manifolds.normalX[m], manifolds.normalY[m], manifolds.normalZ[m], ...points];
+function fallingCompounds(minParts: number, ignoreZ: boolean): {trees: OwnerPartTrees, states: number[][]} {
+    const world = newWorldWithRigidBodies(FixedStepMotionSystem, settings => settings.ignoreZ = ignoreZ), em = world.entityManager, random = new Mulberry32Random(SCENE_SEED);
+    createSystems(world, CAPSULE_COLLIDER_SYSTEMS);
+    const trees = treesIn(world, minParts), floor = em.createEntity("floor", staticBody()), spread = () => (random.next() - 0.5) * SPREAD_UNITS;
+    for (let k = 0; k < FLOOR_TILES; k++) em.createEntity("tile", [new LocalPosition(k * 2 * TILE_HALF_UNITS, -TILE_HALF_UNITS, 0), new AABBCollider(TILE_HALF_UNITS, TILE_HALF_UNITS, FLOOR_HALF_DEPTH_UNITS), new Parent(floor)]);
+    const bodies = Array.from({length: FALLING_BODIES}, (_, b) => {
+        const body = em.createEntity("body", [new LocalPosition(b * 3 + 2, 3, 0), new LocalRotation(), new LocalToWorld(), velocityOf(1 - b, -3, 0), new AngularVelocity(), new PhysicsBody()]);
+        for (let p = 0; p < FALLING_PARTS; p++) em.createEntity("part", [new LocalPosition(spread(), spread(), spread()), ...collider(random), new Parent(body)]);
+        return body;
     });
-}
-
-function velocitiesOf(solver: ContactSolver): number[] {
-    const bodies = solver.bodies;
-    return Array.from({length: bodies.slotEnd}, (_, slot) => [bodies.velocityX[slot], bodies.velocityY[slot], bodies.velocityZ[slot],
-        bodies.angularX[slot], bodies.angularY[slot], bodies.angularZ[slot]]).flat();
-}
-
-function compareSolverAcrossTicks(ignoreZ: boolean): void {
-    const random = new Mulberry32Random(SOLVER_SEED), {parts, bodies} = solverScene(random), settings = new PhysicsSettings();
-    const linear = new OwnerSnapshot(), trees = snapshotWithTreesFrom(TREES_FROM_PARTS);
-    const linearSolver = new ContactSolver(), treeSolver = new ContactSolver();
-    let manifolds = 0, floorPartsBeyondThreshold = 0;
-    for (let tick = 0; tick < SOLVER_TICKS; tick++) {
-        for (const part of parts) if (part.owner !== FLOOR) part.y = Math.fround(part.y - SINK_UNITS);
-        gather(linear, parts, ignoreZ);
-        gather(trees, parts, ignoreZ);
-        solveTick(linear, linearSolver, bodies, settings);
-        solveTick(trees, treeSolver, bodies, settings);
-        const expected = contactsOf(linearSolver);
-        expect(contactsOf(treeSolver)).toEqual(expected);
-        expect(velocitiesOf(treeSolver)).toEqual(velocitiesOf(linearSolver));
-        manifolds += expected.length;
-        floorPartsBeyondThreshold += expected.filter(([, bodyB, , partB]) => bodyB === linear.slots.slotOf(FLOOR) && partB >= TREES_FROM_PARTS).length;
-    }
-    expect(manifolds).toBeGreaterThan(SOLVER_TICKS);
-    expect(floorPartsBeyondThreshold).toBeGreaterThan(0);
+    const states = Array.from({length: FALL_TICKS}, () => {
+        runTicks(world, 1);
+        return bodies.flatMap(body => [...positionAt(world, body), ...rotationAt(world, body), ...velocityAt(world, body)]);
+    });
+    expect(bodies.some(body => positionAt(world, body)[1] > 0)).toBe(true);
+    return {trees, states};
 }
 
 describe("OwnerPartTrees", () => {
-    test("a tree is built only for owners with at least minParts parts", () => {
-        const snapshot = snapshotWithTreesFrom(PART_TREE_MIN_PARTS);
-        const parts = THRESHOLD_COUNTS.flatMap((count, k) => rowOfSpheres(ownerAt(k + 1), count).map(part => ({...part, y: k * FIELD_UNITS})));
-        gather(snapshot, parts, KEEP_Z);
-        const trees = snapshot.partTrees!, slotOf = (k: number) => snapshot.slots.slotOf(ownerAt(k + 1));
-        expect(THRESHOLD_COUNTS.map((_, k) => trees.isTreeOwner(slotOf(k)))).toEqual(THRESHOLD_COUNTS.map(count => count >= PART_TREE_MIN_PARTS));
-        expect(trees.treeOwnerCount).toBe(THRESHOLD_COUNTS.filter(count => count >= PART_TREE_MIN_PARTS).length);
-        trees.minParts = Math.max(...THRESHOLD_COUNTS) + 1;
-        gather(snapshot, parts, KEEP_Z);
-        expect(trees.hasTrees).toBe(false);
-        expect(THRESHOLD_COUNTS.map((_, k) => trees.isTreeOwner(slotOf(k)))).toEqual(THRESHOLD_COUNTS.map(() => false));
+    for (const ignoreZ of [KEEP_Z, IGNORE_Z]) {
+        const plane = ignoreZ ? " ignoring z" : "";
+
+        test(`casts, queries, pairs and contact events match the linear path while compound parts spawn, despawn and change body${plane}`, () => {
+            const linear = buildScene(NO_PART_TREES, ignoreZ), trees = buildScene(TREES_FROM_PARTS, ignoreZ);
+            const linearRandom = new Mulberry32Random(SCENE_SEED), treeRandom = new Mulberry32Random(SCENE_SEED);
+            let hits = 0, contacts = 0;
+            for (let tick = 0; tick < TICKS; tick++) {
+                stepScene(linear, linearRandom);
+                stepScene(trees, treeRandom);
+                const expected = observe(linear, linearRandom);
+                expect(observe(trees, treeRandom)).toEqual(expected);
+                expect([linear.physics.latestSnapshot.partTrees!.hasTrees, trees.physics.latestSnapshot.partTrees!.hasTrees]).toEqual([false, true]);
+                hits += expected.filter(entry => (entry as unknown[]).length > 0).length;
+                contacts += linear.prober.contacts.stayed.count;
+            }
+            expect(hits).toBeGreaterThan(MIN_HITS);
+            expect(contacts).toBeGreaterThan(MIN_CONTACTS);
+        });
+
+        test(`compound bodies falling onto a tiled floor move bitwise as on the linear path${plane}`, () => {
+            const linear = fallingCompounds(NO_PART_TREES, ignoreZ), trees = fallingCompounds(TREES_FROM_PARTS, ignoreZ);
+            expect([linear.trees.hasTrees, trees.trees.treeOwnerCount]).toEqual([false, FALLING_BODIES + 1]);
+            expect(trees.states).toEqual(linear.states);
+        });
+    }
+
+    test("a cast that meets two parts of one body at the same distance reports the part gathered first, as the linear path does", () => {
+        for (const minParts of [NO_PART_TREES, TREES_FROM_PARTS]) expect([tieNormal(minParts, BELOW_FIRST), tieNormal(minParts, ABOVE_FIRST)]).toEqual([UP, DOWN]);
     });
 
-    test("single-part owners and small compounds build nothing", () => {
-        const snapshot = new OwnerSnapshot(), trees = installPartTrees(snapshot);
-        gather(snapshot, THRESHOLD_COUNTS.flatMap((count, k) => rowOfSpheres(ownerAt(k + 1), Math.min(count, PART_TREE_MIN_PARTS - 1)).map(part => ({...part, y: k * FIELD_UNITS}))), KEEP_Z);
-        expect(trees.hasTrees).toBe(false);
-        expect(trees.rebuilds).toBe(0);
+    test("only RIGID_BODY_SYSTEMS turn trees on, for bodies with at least PART_TREE_MIN_PARTS parts", () => {
+        const world = newWorldWithPhysics();
+        bodyWithRow(world, PART_TREE_MIN_PARTS - 1);
+        bodyWithRow(world, PART_TREE_MIN_PARTS, FIELD_UNITS);
+        world.step();
+        expect(physicsOf(world).latestSnapshot.partTrees).toBeUndefined();
+        createSystems(world, RIGID_BODY_SYSTEMS);
+        world.step();
+        expect(physicsOf(world).latestSnapshot.partTrees!.treeOwnerCount).toBe(1);
     });
 
     test("a tree refits while its owner keeps its part count and rebuilds when the count changes or the refit grows loose", () => {
-        const snapshot = snapshotWithTreesFrom(TREES_FROM_PARTS), owner = ownerAt(1), trees = snapshot.partTrees!;
-        const near = (x: number): number => {
-            const query = new ShapeRecords(ONE_QUERY);
-            query.setSphere(QUERY, x, 0, 0, SMALL_STEP_UNITS);
-            return queryHitsOf(snapshot, query).length;
+        const world = newWorld(TREES_FROM_PARTS), em = world.entityManager, trees = physicsOf(world).latestSnapshot.partTrees!, parts = bodyWithRow(world, ROW_PARTS);
+        const moveParts = (xOf: (k: number) => number) => {
+            parts.forEach((part, k) => em.getComponent<LocalPosition>(part, LocalPosition)!.x = xOf(k));
+            world.step();
+            return [physicsOf(world).overlapSphere(xOf(ROW_PARTS - 1), 0, 0, PROBE_UNITS), trees.rebuilds];
         };
-        gather(snapshot, rowOfSpheres(owner, SPHERE_COUNT), KEEP_Z);
-        expect(trees.rebuilds).toBe(1);
-        gather(snapshot, rowOfSpheres(owner, SPHERE_COUNT), KEEP_Z);
-        gather(snapshot, rowOfSpheres(owner, SPHERE_COUNT, ROW_SPACING_UNITS, SMALL_STEP_UNITS), KEEP_Z);
-        expect(trees.rebuilds).toBe(1);
-        expect(near(SMALL_STEP_UNITS + ROW_SPACING_UNITS * (SPHERE_COUNT - 1))).toBe(1);
-        gather(snapshot, rowOfSpheres(owner, SPHERE_COUNT + 1), KEEP_Z);
-        expect(trees.rebuilds).toBe(2);
-        expect(near(ROW_SPACING_UNITS * SPHERE_COUNT)).toBe(1);
-        gather(snapshot, rowOfSpheres(owner, SPHERE_COUNT + 1, ROW_SPACING_UNITS * SPREAD_FACTOR), KEEP_Z);
+        expect(moveParts(k => k * ROW_SPACING_UNITS)).toEqual([1, 1]);
+        expect(moveParts(k => k * ROW_SPACING_UNITS + SMALL_STEP_UNITS)).toEqual([1, 1]);
+        expect(moveParts(k => k * ROW_SPACING_UNITS * SPREAD_FACTOR)).toEqual([1, 2]);
+        em.destroyEntity(parts.shift()!);
+        world.step();
         expect(trees.rebuilds).toBe(3);
-        expect(near(ROW_SPACING_UNITS * SPREAD_FACTOR * SPHERE_COUNT)).toBe(1);
-        expect(near(ROW_SPACING_UNITS * SPHERE_COUNT)).toBe(0);
-        gather(snapshot, rowOfSpheres(owner, TREES_FROM_PARTS - 1), KEEP_Z);
-        expect(trees.hasTrees).toBe(false);
-        gather(snapshot, rowOfSpheres(owner, SPHERE_COUNT), KEEP_Z);
-        expect(near(ROW_SPACING_UNITS * (SPHERE_COUNT - 1))).toBe(1);
-    });
-
-    test("a slot reused by another compound with the same part count is refitted to the newcomer's parts", () => {
-        const snapshot = snapshotWithTreesFrom(TREES_FROM_PARTS), first = ownerAt(1), second = ownerAt(2), far = FIELD_UNITS * SPREAD_FACTOR;
-        gather(snapshot, rowOfSpheres(first, SPHERE_COUNT), KEEP_Z);
-        const slot = snapshot.slots.slotOf(first);
-        gather(snapshot, [], KEEP_Z);
-        gather(snapshot, rowOfSpheres(second, SPHERE_COUNT, ROW_SPACING_UNITS, far), KEEP_Z);
-        expect(snapshot.slots.slotOf(second)).toBe(slot);
-        const query = new ShapeRecords(ONE_QUERY);
-        query.setSphere(QUERY, far + ROW_SPACING_UNITS * (SPHERE_COUNT - 1), 0, 0, SMALL_STEP_UNITS);
-        expect(queryHitsOf(snapshot, query)).toEqual([slot]);
-        query.setSphere(QUERY, 0, 0, 0, SMALL_STEP_UNITS);
-        expect(queryHitsOf(snapshot, query)).toEqual([]);
-    });
-
-    test("pairs, owner overlaps and shape queries match the linear path while compounds move, grow, shrink, swap parts and despawn", () => {
-        compareAcrossTicks(KEEP_Z);
-    });
-
-    test("the same holds with ignoreZ", () => {
-        compareAcrossTicks(IGNORE_Z);
-    });
-
-    test("solver manifolds keep their order, keys, points and impulses against the linear path", () => {
-        compareSolverAcrossTicks(KEEP_Z);
-    });
-
-    test("the same holds for the solver with ignoreZ", () => {
-        compareSolverAcrossTicks(IGNORE_Z);
     });
 
     test("minParts below one is rejected at the next update", () => {
-        const snapshot = snapshotWithTreesFrom(0);
-        expect(() => gather(snapshot, rowOfSpheres(ownerAt(1), SPHERE_COUNT), KEEP_Z)).toThrow("minParts");
+        const world = newWorld(0);
+        bodyWithRow(world, ROW_PARTS);
+        expect(() => world.step()).toThrow("minParts");
     });
 });
