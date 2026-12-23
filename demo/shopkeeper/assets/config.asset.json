@@ -6,17 +6,15 @@
     "ShopItem": {
       "name": "string",
       "article": "string",
+      "plural": "string",
       "cost": "integer",
       "price": "integer",
+      "leeway": "number",
       "requires": "string?"
     },
     "FractionRange": {
       "lowest": "number",
       "highest": "number"
-    },
-    "PatienceRange": {
-      "fewest": "integer",
-      "most": "integer"
     },
     "CustomerKind": {
       "name": "string",
@@ -24,8 +22,7 @@
       "requires": "string?",
       "weight": "number",
       "limitFraction": "FractionRange",
-      "openingFraction": "FractionRange",
-      "patience": "PatienceRange",
+      "patience": "integer",
       "wants": [
         "string"
       ]
@@ -64,7 +61,6 @@
       "foreground": "textColor"
     },
     "HaggleConfig": {
-      "offerRaiseFraction": "number",
       "closeFraction": "number",
       "highestAsk": "integer",
       "askStepGold": "integer"
@@ -136,7 +132,13 @@
       "askTip": "HintText",
       "refuseTip": "HintText",
       "buyTip": "HintText",
-      "pauseTip": "HintText"
+      "pauseTip": "HintText",
+      "sellerAnswers": "HintText",
+      "orderAnswers": "HintText",
+      "collectAnswers": "HintText",
+      "adviceAnswers": "HintText",
+      "lookTip": "HintText",
+      "lookedAnswers": "HintText"
     },
     "CoachLines": {
       "offer": "HintText",
@@ -145,7 +147,16 @@
       "restock": "HintText",
       "rush": "HintText",
       "rent": "HintText",
-      "evening": "HintText"
+      "evening": "HintText",
+      "manner": "HintText",
+      "wince": "HintText",
+      "mixed": "HintText",
+      "regular": "HintText",
+      "lot": "HintText",
+      "seller": "HintText",
+      "advice": "HintText",
+      "order": "HintText",
+      "collect": "HintText"
     },
     "CoachingConfig": {
       "slideMs": "number",
@@ -240,9 +251,10 @@
       "stormedOut": "string",
       "neverAsked": "string",
       "sentAway": "string",
-      "wellRun": "string"
+      "wellRun": "string",
+      "orderDue": "string"
     },
-    "ShopGoalRule": "enum<GreatSale=greatSale|EveryoneBought=everyoneBought|RentPaid=rentPaid|DayEarnings=dayEarnings|ItemsSold=itemsSold|SoldTo=soldTo|EveryUpgrade=everyUpgrade|Deed=deed|PlainDeed=plainDeed>",
+    "ShopGoalRule": "enum<GreatSale=greatSale|EveryoneBought=everyoneBought|RentPaid=rentPaid|DayEarnings=dayEarnings|ItemsSold=itemsSold|SoldTo=soldTo|EveryUpgrade=everyUpgrade|Deed=deed|PlainDeed=plainDeed|FullTrust=fullTrust|OrderDelivered=orderDelivered>",
     "ShopGoal": {
       "id": "string",
       "name": "string",
@@ -376,51 +388,65 @@
     "items": [
       {
         "name": "Potion",
-        "article": "A",
+        "article": "a",
+        "plural": "Potions",
         "cost": 6,
         "price": 12,
+        "leeway": 1.1,
         "requires": null
       },
       {
         "name": "Bread",
-        "article": "Some",
+        "article": "some",
+        "plural": "Loaves",
         "cost": 2,
         "price": 5,
+        "leeway": 1.3,
         "requires": null
       },
       {
         "name": "Rope",
-        "article": "A",
+        "article": "a",
+        "plural": "Ropes",
         "cost": 4,
         "price": 9,
+        "leeway": 1.12,
         "requires": null
       },
       {
         "name": "Lantern",
-        "article": "A",
+        "article": "a",
+        "plural": "Lanterns",
         "cost": 10,
         "price": 22,
+        "leeway": 1.0,
         "requires": null
       },
       {
         "name": "Herbs",
-        "article": "Some",
+        "article": "some",
+        "plural": "Herb bunches",
         "cost": 4,
         "price": 12,
+        "leeway": 1.2,
         "requires": "Herb supplier"
       },
       {
         "name": "Sword",
-        "article": "A",
+        "article": "a",
+        "plural": "Swords",
         "cost": 20,
         "price": 45,
+        "leeway": 0.96,
         "requires": "Smithy contract"
       },
       {
         "name": "Spellbook",
-        "article": "A",
+        "article": "a",
+        "plural": "Spellbooks",
         "cost": 35,
         "price": 75,
+        "leeway": 0.95,
         "requires": "Arcane supplier"
       }
     ],
@@ -448,24 +474,17 @@
     },
     "customerKinds": [
       {
-        "name": "Bargain hunter",
+        "name": "Haggler",
         "look": {
           "path": "sprites/customerAmber.spriteanim.json"
         },
         "requires": null,
         "weight": 1,
         "limitFraction": {
-          "lowest": 0.8,
-          "highest": 1.05
+          "lowest": 0.86,
+          "highest": 0.98
         },
-        "openingFraction": {
-          "lowest": 0.55,
-          "highest": 0.7
-        },
-        "patience": {
-          "fewest": 1,
-          "most": 2
-        },
+        "patience": 0,
         "wants": [
           "Bread",
           "Rope",
@@ -480,17 +499,10 @@
         "requires": null,
         "weight": 1,
         "limitFraction": {
-          "lowest": 1.0,
-          "highest": 1.2
+          "lowest": 0.95,
+          "highest": 1.06
         },
-        "openingFraction": {
-          "lowest": 0.55,
-          "highest": 0.7
-        },
-        "patience": {
-          "fewest": 2,
-          "most": 3
-        },
+        "patience": 0,
         "wants": [
           "Bread",
           "Potion",
@@ -506,17 +518,10 @@
         "requires": null,
         "weight": 1,
         "limitFraction": {
-          "lowest": 1.05,
-          "highest": 1.35
+          "lowest": 1.02,
+          "highest": 1.18
         },
-        "openingFraction": {
-          "lowest": 0.55,
-          "highest": 0.7
-        },
-        "patience": {
-          "fewest": 1,
-          "most": 3
-        },
+        "patience": 0,
         "wants": [
           "Potion",
           "Lantern",
@@ -532,17 +537,10 @@
         "requires": "Shop sign",
         "weight": 0.7,
         "limitFraction": {
-          "lowest": 1.15,
-          "highest": 1.5
+          "lowest": 1.2,
+          "highest": 1.4
         },
-        "openingFraction": {
-          "lowest": 0.5,
-          "highest": 0.65
-        },
-        "patience": {
-          "fewest": 1,
-          "most": 2
-        },
+        "patience": -1,
         "wants": [
           "Sword",
           "Spellbook",
@@ -557,17 +555,10 @@
         "requires": null,
         "weight": 0.6,
         "limitFraction": {
-          "lowest": 0.8,
-          "highest": 1.05
+          "lowest": 0.74,
+          "highest": 0.9
         },
-        "openingFraction": {
-          "lowest": 0.6,
-          "highest": 0.75
-        },
-        "patience": {
-          "fewest": 3,
-          "most": 4
-        },
+        "patience": 1,
         "wants": [
           "Bread",
           "Herbs"
@@ -581,17 +572,10 @@
         "requires": null,
         "weight": 0.8,
         "limitFraction": {
-          "lowest": 1.0,
-          "highest": 1.25
+          "lowest": 0.98,
+          "highest": 1.12
         },
-        "openingFraction": {
-          "lowest": 0.55,
-          "highest": 0.7
-        },
-        "patience": {
-          "fewest": 2,
-          "most": 3
-        },
+        "patience": 0,
         "wants": [
           "Sword",
           "Rope",
@@ -807,7 +791,7 @@
     "salePopup": {
       "durationMs": 800,
       "riseUnits": 3,
-      "greatPriceFactor": 1.15,
+      "greatPriceFactor": 1.25,
       "greatDurationMs": 1400,
       "greatForeground": "#ffe27a"
     },
@@ -892,7 +876,6 @@
       }
     },
     "haggle": {
-      "offerRaiseFraction": 0.5,
       "closeFraction": 0.15,
       "highestAsk": 999,
       "askStepGold": 1
@@ -904,12 +887,12 @@
         "rent": {
           "firstDayGold": 6,
           "risePerDayGold": 2,
-          "lateFromDay": 30,
+          "lateFromDay": 36,
           "lateRisePerDayGold": 25,
           "lateWarningDays": 3
         },
-        "deedGold": 600,
-        "customersPerDay": 9
+        "deedGold": 800,
+        "customersPerDay": 7
       },
       {
         "name": "Normal",
@@ -917,25 +900,25 @@
         "rent": {
           "firstDayGold": 7,
           "risePerDayGold": 2,
-          "lateFromDay": 30,
+          "lateFromDay": 36,
           "lateRisePerDayGold": 25,
           "lateWarningDays": 3
         },
-        "deedGold": 700,
-        "customersPerDay": 9
+        "deedGold": 1200,
+        "customersPerDay": 7
       },
       {
         "name": "Hard",
         "startingGold": 30,
         "rent": {
           "firstDayGold": 12,
-          "risePerDayGold": 5,
-          "lateFromDay": 30,
+          "risePerDayGold": 7,
+          "lateFromDay": 36,
           "lateRisePerDayGold": 25,
           "lateWarningDays": 3
         },
-        "deedGold": 750,
-        "customersPerDay": 8
+        "deedGold": 1050,
+        "customersPerDay": 6
       }
     ],
     "olderSaveDifficulty": "Normal",
@@ -990,9 +973,9 @@
     },
     "hints": {
       "answers": {
-        "keys": "S sell  A ask (-/+)  R refuse",
-        "pad": "SOUTH sell  WEST ask  EAST no",
-        "touch": "Tap Sell, Ask or No"
+        "keys": "S sell, A ask, R no",
+        "pad": "SOUTH, WEST, EAST",
+        "touch": ""
       },
       "restock": {
         "keys": "Up/Down pick, B buys",
@@ -1088,6 +1071,36 @@
         "keys": "Pause the shop (Esc)",
         "pad": "Pause the shop (START)",
         "touch": "Pause the shop"
+      },
+      "sellerAnswers": {
+        "keys": "S, A, R, L look",
+        "pad": "SOUTH, WEST, EAST, LB",
+        "touch": ""
+      },
+      "orderAnswers": {
+        "keys": "S agree, A ask, R no",
+        "pad": "SOUTH, WEST, EAST",
+        "touch": ""
+      },
+      "collectAnswers": {
+        "keys": "S or R",
+        "pad": "SOUTH or EAST",
+        "touch": ""
+      },
+      "adviceAnswers": {
+        "keys": "S suggest, R no",
+        "pad": "SOUTH or EAST",
+        "touch": ""
+      },
+      "lookTip": {
+        "keys": "Look it over for cracks (L)",
+        "pad": "Look it over for cracks (LB)",
+        "touch": "Look it over for cracks"
+      },
+      "lookedAnswers": {
+        "keys": "S buy, A bid, R no",
+        "pad": "SOUTH, WEST, EAST",
+        "touch": ""
       }
     },
     "coaching": {
@@ -1105,9 +1118,9 @@
           "touch": "Set your price with - and +, then tap Ask.\nA yes earns more, but a no costs patience."
         },
         "reply": {
-          "keys": "\"Close!\": you asked a little too much.\n\"Way too steep!\": you asked far too much.",
-          "pad": "\"Close!\": you asked a little too much.\n\"Way too steep!\": you asked far too much.",
-          "touch": "\"Close!\": you asked a little too much.\n\"Way too steep!\": you asked far too much."
+          "keys": "\"Close\" or \"nearly\": you asked a bit too much.\n\"Too much\" or \"far\": you asked way too much.",
+          "pad": "\"Close\" or \"nearly\": you asked a bit too much.\n\"Too much\" or \"far\": you asked way too much.",
+          "touch": "\"Close\" or \"nearly\": you asked a bit too much.\n\"Too much\" or \"far\": you asked way too much."
         },
         "restock": {
           "keys": "No {item} on the shelf! Up/Down picks it,\nB buys 1 for {cost}g before a customer asks.",
@@ -1128,6 +1141,51 @@
           "keys": "Upgrades earn more every day. Buy some early, then save for the deed.",
           "pad": "Upgrades earn more every day. Buy some early, then save for the deed.",
           "touch": "Upgrades earn more every day. Buy some early, then save for the deed."
+        },
+        "manner": {
+          "keys": "Listen to how they ask, and watch how they\nstand. Both show what they might pay.",
+          "pad": "Listen to how they ask, and watch how they\nstand. Both show what they might pay.",
+          "touch": "Listen to how they ask, and watch how they\nstand. Both show what they might pay."
+        },
+        "wince": {
+          "keys": "They wince, but never said it's too much.\nStay with your price, or meet them halfway?",
+          "pad": "They wince, but never said it's too much.\nStay with your price, or meet them halfway?",
+          "touch": "They wince, but never said it's too much.\nStay with your price, or meet them halfway?"
+        },
+        "mixed": {
+          "keys": "Some people show two things at once. Take\ntheir words and their pose together.",
+          "pad": "Some people show two things at once. Take\ntheir words and their pose together.",
+          "touch": "Some people show two things at once. Take\ntheir words and their pose together."
+        },
+        "regular": {
+          "keys": "{name} is a regular. Fair prices win trust,\ndear ones lose it. T shows the People list.",
+          "pad": "{name} is a regular. Fair prices win trust,\ndear ones lose it. RB shows the People list.",
+          "touch": "{name} is a regular. Fair prices win trust,\ndear ones lose it. See the People tab."
+        },
+        "lot": {
+          "keys": "They want it all together, for one price.\nMissing some? Restock before you answer.",
+          "pad": "They want it all together, for one price.\nMissing some? Restock before you answer.",
+          "touch": "They want it all together, for one price.\nMissing some? Restock before you answer."
+        },
+        "seller": {
+          "keys": "They sell to you! It usually costs {usual}g.\nBid less with A. Unsure? L looks it over.",
+          "pad": "They sell to you! It usually costs {usual}g.\nBid less with WEST. Unsure? LB looks it over.",
+          "touch": "They sell to you! It usually costs {usual}g.\nBid less. Unsure? Tap Look."
+        },
+        "advice": {
+          "keys": "Which of your goods would help? Pick it with\nUp/Down, then S. A good match pays well.",
+          "pad": "Which of your goods would help? Pick it with\nthe D-PAD, then SOUTH. A good match pays well.",
+          "touch": "Which of your goods would help? Tap it, then\ntap Suggest. A good match pays well."
+        },
+        "order": {
+          "keys": "Agree, and have it all on day {day}: they pay\nwell. If it isn't ready, you pay a part back.",
+          "pad": "Agree, and have it all on day {day}: they pay\nwell. If it isn't ready, you pay a part back.",
+          "touch": "Agree, and have it all on day {day}: they pay\nwell. If it isn't ready, you pay a part back."
+        },
+        "collect": {
+          "keys": "They came for their order. Missing some? You\ncan still restock now, at a rush price.",
+          "pad": "They came for their order. Missing some? You\ncan still restock now, at a rush price.",
+          "touch": "They came for their order. Missing some? You\ncan still restock now, at a rush price."
         }
       }
     },
@@ -1140,7 +1198,8 @@
       "stormedOut": "Customers who stormed out: {count}. On the last heart, just sell.",
       "neverAsked": "You never asked for more today. Most customers can pay a bit extra.",
       "sentAway": "Buyers sent away: {count}. Even a small profit helps with the rent.",
-      "wellRun": "Well run! Every customer who came in today bought something."
+      "wellRun": "Well run! Every customer who came in today bought something.",
+      "orderDue": "Order tomorrow, {gold}g: {goods}. Ready: {ready} of {count}."
     },
     "goals": [
       {
@@ -1156,7 +1215,7 @@
       {
         "id": "greatSale",
         "name": "Great sale",
-        "description": "Sell for 15% above the list price",
+        "description": "Sell for 25% above the list price",
         "rule": "GreatSale",
         "amount": 0,
         "difficulty": null,
@@ -1166,7 +1225,7 @@
       {
         "id": "everyoneBought",
         "name": "Full house",
-        "description": "Sell to every customer in one day",
+        "description": "Deal with every customer in one day",
         "rule": "EveryoneBought",
         "amount": 0,
         "difficulty": null,
@@ -1202,6 +1261,26 @@
         "difficulty": null,
         "item": "Spellbook",
         "kind": "Noble"
+      },
+      {
+        "id": "fullTrust",
+        "name": "Trusted friend",
+        "description": "Win a regular's full trust",
+        "rule": "FullTrust",
+        "amount": 0,
+        "difficulty": null,
+        "item": null,
+        "kind": null
+      },
+      {
+        "id": "orderDelivered",
+        "name": "Kept promise",
+        "description": "Hand over an order on its day",
+        "rule": "OrderDelivered",
+        "amount": 0,
+        "difficulty": null,
+        "item": null,
+        "kind": null
       },
       {
         "id": "everyUpgrade",
@@ -1420,7 +1499,11 @@
         },
         {
           "title": "Haggling",
-          "text": "Most customers will pay more than they first offer.\nSell takes the offer. Ask names your own price, and\nthe list price is a good place to start.\n\n\"Close!\" means you asked a little too much.\n\"Way too steep!\" means you asked far too much.\nEither way they offer more, but lose a patience heart.\n\nWith no hearts left, they storm out and buy nothing."
+          "text": "Most customers will pay more than they first offer.\nSell takes the offer. Ask names your own price, and\nthe list price is a good place to start.\n\n\"Close\" or \"nearly\" means you asked a little too much.\n\"Too much\" or \"far\" means you asked way too much.\nEither way they often offer more, but it costs hearts.\n\nHow they talk and stand hints at what they can pay. An\n\"Ouch\" may be just for show: do you believe it?\nWith no hearts left, they storm out and buy nothing."
+        },
+        {
+          "title": "People",
+          "text": "Regulars come back. A fair price wins their trust, a\ndear one or a No loses it. Trusted friends come more\noften and pay more. The People tab lists them.\n\nSome visitors sell to you: bid less, and look for\ncracks. Some want advice: suggest what would help.\n\nSome order for a later day. Have it all ready then,\nor you pay a part back."
         },
         {
           "title": "Stock and evenings",
@@ -1429,11 +1512,11 @@
       ],
       "controls": {
         "title": "Controls",
-        "actions": "Sell at their offer\nSet your price\nAsk for your price\nSend them away\nPick an item\nBuy one\nPause\nUse a menu",
+        "actions": "Sell at their offer\nSet your price\nAsk for your price\nSend them away\nLook for cracks\nStock, people, ledger\nBuy an item\nPause\nUse a menu",
         "buttons": {
-          "keys": "S\n- and +, or Left and Right\nA\nR\nUp and Down\nB\nEsc\nArrows, then Enter",
-          "pad": "SOUTH\nD-PAD left and right\nWEST\nEAST\nD-PAD up and down\nNORTH\nSTART\nD-PAD, then SOUTH",
-          "touch": "Tap Sell\nTap - and +\nTap Ask\nTap No\nTap it in Stock\nTap Buy 1\nTap Pause\nTap a button"
+          "keys": "S\n- and +, or Left and Right\nA\nR\nL\nT\nUp and Down pick, B buys\nEsc\nArrows, then Enter",
+          "pad": "SOUTH\nD-PAD left and right\nWEST\nEAST\nLB\nRB\nD-PAD picks, NORTH buys\nSTART\nD-PAD, then SOUTH",
+          "touch": "Tap Sell\nTap - and +\nTap Ask\nTap No\nTap Look\nTap a tab\nTap it in Stock, then Buy 1\nTap Pause\nTap a button"
         },
         "note": {
           "keys": "The mouse can click every button too.",

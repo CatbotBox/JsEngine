@@ -1,20 +1,27 @@
-import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
+import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, Unchanged} from "@jsengine/engine/core";
 import type {Entity, System, SystemCtor, World} from "@jsengine/engine/core";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {NO_ROW_INDEX, UiBox, UiButton, UiInteractable, UiList, UiListLabels, UiListRow, UiListSelection, UiNumberField, UiSize, UiText} from "@jsengine/engine/ui";
 import type {UiListLabelProvider} from "@jsengine/engine/ui";
-import {Customer, ShopList, ShopListKind, ShopUi} from "./components";
+import {ShopHintText, ShopList, ShopListKind, ShopUi} from "./components";
+import type {ShopHintKind} from "./components";
+import {obstacleOf, openingAskOf} from "./dealRules";
 import {GoldCounter} from "./goldCounter";
-import {hagglingCustomerIn} from "./hagglingCustomer";
+import {stockOf} from "./goods";
+import {peopleNotesOf} from "./peopleNotes";
+import {pickedItemIn} from "./pickedItem";
 import {difficultyOf} from "./runOptions";
-import {customersPerDayOf, isRushOrder, NO_ITEM, restockCostOf, usualRestockCostOf} from "./shopEvents";
-import {daysText, itemName, kindName, NO_RECORD, openingAskOf, rentDueOn, stockOf} from "./shopRules";
+import {customersPerDayOf, isRushOrder, restockCostOf, usualRestockCostOf} from "./shopEvents";
+import {daysText, NO_RECORD, rentDueOn} from "./shopRules";
 import {todayNewsOf} from "./shopSummary";
 import {ShopActionSystem} from "./shopActionSystem";
 import {ShopSystem} from "./shopSystem";
-import {shelfCapacityOf, unlockedItemsOf} from "./shopUpgrades";
+import {isItemUnlocked, shelfCapacityOf, soldItemsOf} from "./shopUpgrades";
 import {setUiShown, showUiText} from "./uiWrites";
-import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
+import {canHaggle, canLook} from "./visitForms";
+import {answersFor, patienceOf, requestOf, visitNoteOf} from "./visitView";
+import {ShopConfig, ShopPeople, ShopPhase, ShopState, VisitForm} from "../generated/config";
+import type {Visit} from "../generated/config";
 
 const SHOP_UI = {shopUi: ShopUi};
 const LIST_SIZES = {read: {shopList: ShopList}, write: {list: UiList}};
@@ -23,18 +30,10 @@ const CLOSED_PHASES: readonly ShopPhase[] = [ShopPhase.DayOver, ShopPhase.Bankru
 const NO_ROWS_SELECTED: readonly number[] = [];
 const NEXT_CUSTOMER = 1;
 const NONE = 0;
-const FIRST_SELECTED = 0;
 const FULL = 1;
 const PULSE_STATES = 2;
 const NEWEST_FIRST_OFFSET = 1;
-const PATIENCE_LEFT = "♥";
-const PATIENCE_LOST = "♡";
-const LAST_TRY = 1;
 const BUY_LABEL = " Buy 1 ";
-
-function patienceHeartsOf({patience, startingPatience}: Readonly<Customer>): string {
-    return PATIENCE_LEFT.repeat(patience) + PATIENCE_LOST.repeat(Math.max(NONE, startingPatience - patience));
-}
 
 class ShopListLabels implements UiListLabelProvider {
     public constructor(private readonly _world: World) {
@@ -47,17 +46,30 @@ class ShopListLabels implements UiListLabelProvider {
 
     public rowCountOf(kind: ShopListKind): number {
         const config = this._world.resources.get(ShopConfig), state = this._world.resources.get(ShopState);
-        return kind === ShopListKind.Ledger ? state.ledger.length : unlockedItemsOf(config, state).length;
+        switch (kind) {
+            case ShopListKind.Ledger:
+                return state.ledger.length;
+            case ShopListKind.People:
+                return this.peopleNotes().length;
+            default:
+                return soldItemsOf(config, state).length;
+        }
     }
 
     public labelOf(list: Entity, index: number): string {
         const state = this._world.resources.get(ShopState);
         const kind = this._world.entityManager.getComponent<ShopList>(list, ShopList)?.kind;
         if (kind === ShopListKind.Ledger) return state.ledger[state.ledger.length - NEWEST_FIRST_OFFSET - index] ?? "";
-        const config = this._world.resources.get(ShopConfig), item = unlockedItemsOf(config, state)[index];
+        if (kind === ShopListKind.People) return this.peopleNotes()[index] ?? "";
+        const config = this._world.resources.get(ShopConfig), item = soldItemsOf(config, state)[index];
         if (item === undefined) return "";
+        if (!isItemUnlocked(config, state, item)) return `${config.items[item].name}  ${stockOf(state, item)}/${shelfCapacityOf(config, state)}  no supplier`;
         const verb = isRushOrder(config, state, item) ? "rush" : "buy";
         return `${config.items[item].name}  ${stockOf(state, item)}/${shelfCapacityOf(config, state)}  ${verb} ${restockCostOf(config, state, item)}g`;
+    }
+
+    private peopleNotes(): string[] {
+        return peopleNotesOf(this._world.resources.get(ShopConfig), this._world.resources.get(ShopPeople), this._world.resources.get(ShopState));
     }
 }
 
@@ -65,11 +77,10 @@ export class ShopViewSystem extends ShopSystem {
     private readonly _shopUi = this.createEntityQuery([ShopUi]);
     private readonly _lists = this.createEntityQuery([ShopList, UiList]);
     private readonly _rows = this.createEntityQuery([UiListRow, UiText]);
-    private readonly _customers = this.createEntityQuery([Customer]);
     private readonly _gold = new GoldCounter();
     private _labels!: ShopListLabels;
-    private _shownCustomer: Entity = NULL_ENTITY;
-    private _shownDialogue = "";
+    private _shownVisit: Visit | undefined;
+    private _haggled = false;
     private _phase: ShopPhase = ShopPhase.Title;
     private readonly _restingForegrounds = new Map<Entity, TextColor>();
     private _goldForeground: TextColor | undefined;
@@ -81,6 +92,7 @@ export class ShopViewSystem extends ShopSystem {
 
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);
+        this.requireResourceForUpdate(ShopPeople);
         this.requireResourceForUpdate(ShopState);
         this._labels = new ShopListLabels(this.world);
         this.world.resources.getOrCreate(UiListLabels).add(this._labels);
@@ -151,49 +163,53 @@ export class ShopViewSystem extends ShopSystem {
     }
 
     private showDialogue(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {
-        const haggled = state.phase === ShopPhase.Haggling ? hagglingCustomerIn(this._customers) : NULL_ENTITY;
-        const showsDialogue = haggled !== NULL_ENTITY;
-        setUiShown(this.world, shopUi.dialogue, showsDialogue);
-        const customer = this.entityManager.getComponent<Customer>(haggled, Customer);
-        if (customer === undefined) {
-            this._shownCustomer = NULL_ENTITY;
+        const visit = state.phase === ShopPhase.Haggling && !state.customerAnswered ? state.customer?.visit : undefined;
+        setUiShown(this.world, shopUi.dialogue, visit !== undefined);
+        if (visit === undefined) {
+            this._shownVisit = undefined;
             return;
         }
-        const inStock = stockOf(state, customer.item) > NONE;
-        const name = itemName(this.world, customer.item);
-        const speech = !inStock
-            ? `"No ${name}? I'd pay ${customer.offer}g."`
-            : customer.reply !== "" ? customer.reply : `"${config.items[customer.item]?.article ?? ""} ${name} for ${customer.offer}g, please."`;
-        const speaker = kindName(this.world, customer.kind);
-        const request = speaker === "" ? speech : `${speaker}: ${speech}`;
-        const lastChance = customer.reply !== "" && customer.patience === LAST_TRY;
-        const patience = lastChance ? `Last chance! ${PATIENCE_LEFT}` : `Patience ${patienceHeartsOf(customer)}`;
-        const dialogue = `${request}|${patience}|${inStock}|${customer.offer}`;
-        if (haggled === this._shownCustomer && dialogue === this._shownDialogue) return;
-        this.limitAsk(shopUi, config, customer, haggled !== this._shownCustomer);
-        this._shownCustomer = haggled;
-        this._shownDialogue = dialogue;
-        showUiText(this.world, shopUi.request, request);
-        showUiText(this.world, shopUi.patience, patience);
-        showUiText(this.world, shopUi.sellButton, `Sell ${customer.offer}g`);
-        this.setDisabled(shopUi.sellButton, !inStock);
-        this.setDisabled(shopUi.askButton, !inStock);
-        this.setDisabled(shopUi.askLessButton, !inStock);
-        this.setDisabled(shopUi.askMoreButton, !inStock);
+        const people = this.world.resources.get(ShopPeople), pickedItem = pickedItemIn(this.world, shopUi.stock), haggles = canHaggle(visit);
+        const note = visitNoteOf(config, people, state, visit, pickedItem), answers = answersFor(config, state, visit, pickedItem);
+        this.limitAsk(shopUi, config, state, visit);
+        showUiText(this.world, shopUi.request, requestOf(config, people, state, visit));
+        showUiText(this.world, shopUi.patience, patienceOf(visit));
+        setUiShown(this.world, shopUi.patience, visit.form !== VisitForm.Collect);
+        showUiText(this.world, shopUi.note, note.text);
+        this.warn(shopUi.note, UiText, note.warns);
+        showUiText(this.world, shopUi.sellButton, answers.take);
+        showUiText(this.world, shopUi.askButton, answers.ask);
+        this.showAnswersHint(shopUi.answersHint, answers.hint, note.warns);
+        setUiShown(this.world, shopUi.askStepper, haggles);
+        setUiShown(this.world, shopUi.askButton, haggles);
+        setUiShown(this.world, shopUi.lookButton, canLook(visit));
+        const canAsk = obstacleOf(config, state, visit, visit.limit) === undefined;
+        this.setDisabled(shopUi.sellButton, haggles || visit.form === VisitForm.Collect ? obstacleOf(config, state, visit, visit.offer) !== undefined : stockOf(state, pickedItem) === NONE);
+        for (const button of [shopUi.askButton, shopUi.askLessButton, shopUi.askMoreButton]) this.setDisabled(button, !canAsk);
     }
 
-    private limitAsk(shopUi: ShopUi, config: ShopConfig, customer: Customer, newCustomer: boolean): void {
-        const field = this.entityManager.getComponent<UiNumberField>(shopUi.ask, UiNumberField);
-        if (field === undefined) return;
-        field.min = customer.offer;
-        field.max = config.haggle.highestAsk;
-        if (newCustomer) field.value = openingAskOf(config, customer);
-        else if (field.value < customer.offer) field.value = customer.offer + config.haggle.askStepGold;
+    private showAnswersHint(entity: Entity, kind: ShopHintKind, crowded: boolean): void {
+        setUiShown(this.world, entity, !crowded);
+        const hint = this.entityManager.getComponent<ShopHintText>(entity, ShopHintText);
+        if (hint !== undefined && hint.hint !== kind) hint.hint = kind;
+    }
+
+    private limitAsk(shopUi: ShopUi, config: ShopConfig, state: ShopState, visit: Visit): void {
+        const field = this.entityManager.getComponent<UiNumberField>(shopUi.ask, UiNumberField), haggles = canHaggle(visit), begins = visit !== this._shownVisit || haggles !== this._haggled;
+        this._shownVisit = visit;
+        this._haggled = haggles;
+        if (field === undefined || !haggles) return;
+        const buying = visit.form === VisitForm.Seller, step = config.haggle.askStepGold;
+        const min = buying ? step : visit.offer, max = buying ? visit.offer : config.haggle.highestAsk;
+        if (field.min !== min) field.min = min;
+        if (field.max !== max) field.max = max;
+        if (begins) field.value = openingAskOf(config, state, this.world.resources.get(ShopPeople), visit);
+        else if (buying && field.value > visit.offer) field.value = Math.max(step, visit.offer - step);
+        else if (!buying && field.value < visit.offer) field.value = visit.offer + step;
     }
 
     private showStockInfo(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {
-        const row = this.entityManager.getComponent<UiListSelection>(shopUi.stock, UiListSelection)?.selected[FIRST_SELECTED] ?? NO_ITEM;
-        const item = unlockedItemsOf(config, state)[row] ?? NO_ITEM, shopItem = config.items[item];
+        const item = pickedItemIn(this.world, shopUi.stock), shopItem = config.items[item];
         const cost = restockCostOf(config, state, item), rushed = isRushOrder(config, state, item);
         showUiText(this.world, shopUi.stockInfo, shopItem === undefined
             ? `Pick an item to buy.\nShelves hold ${shelfCapacityOf(config, state)} each.`

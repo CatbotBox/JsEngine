@@ -1,9 +1,11 @@
 import type {RandomSource} from "../../../../src/engine/math";
 import type {CustomerView, ShopView, UpgradeView} from "../shopView";
-import {ACCEPT, askFor} from "./shopPolicy";
+import {VisitForm} from "../../../../demo/shopkeeper/generated/config";
+import {ACCEPT, askFor, REFUSE, suggest} from "./shopPolicy";
 import type {Answer, ShopPolicy} from "./shopPolicy";
 
 const EMPTY_SHELF = 0;
+const NO_GOLD = 0;
 const NO_UPGRADES = 0;
 const MOST_UPGRADES = 3;
 const EVENINGS_SPENT_FRACTION = 0.5;
@@ -27,11 +29,12 @@ export class NovicePolicy implements ShopPolicy {
     }
 
     public itemToRestock(view: ShopView): number | undefined {
-        return view.items().find(({stock, restockCost}) => stock === EMPTY_SHELF && view.gold - restockCost >= view.rentTonight)?.item;
+        return view.items().find(({item, stock, restockCost}) => (stock === EMPTY_SHELF || stock < Math.min(view.shelfCapacity, view.unitsDueToday(item))) && view.gold - restockCost >= view.rentTonight)?.item;
     }
 
-    public restocksForCustomer(): boolean {
-        return false;
+    public restocksForCustomer(view: ShopView, {missing}: CustomerView): boolean {
+        const rushGold = missing.reduce((gold, {item, count}) => gold + view.item(item).restockCost * count, NO_GOLD);
+        return this.haggle === NoviceHaggle.AsksOnce && missing.every(({item}) => view.isUnlocked(item)) && view.gold - rushGold >= view.rentTonight;
     }
 
     public meetCustomer(): void {
@@ -39,10 +42,18 @@ export class NovicePolicy implements ShopPolicy {
     }
 
     public answer(view: ShopView, customer: CustomerView): Answer {
-        if (this.asked || this.haggle === NoviceHaggle.TakesFirstOffer) return ACCEPT;
+        if (customer.form === VisitForm.Advice && customer.goods.length === EMPTY_SHELF) return this.adviseFrom(view);
+        if (customer.form === VisitForm.Seller) return customer.hasRoom && customer.offer <= customer.usualCostGold && view.gold - customer.offer >= view.rentTonight ? ACCEPT : REFUSE;
+        if (customer.missing.length !== EMPTY_SHELF) return REFUSE;
+        if (this.asked || this.haggle === NoviceHaggle.TakesFirstOffer || customer.form === VisitForm.Collect) return ACCEPT;
         this.asked = true;
-        const nearListPrice = view.item(customer.item).listPrice * (LOWEST_LIST_PRICE_FRACTION + LIST_PRICE_SPREAD * this.random.next());
+        const nearListPrice = customer.listGold * (LOWEST_LIST_PRICE_FRACTION + LIST_PRICE_SPREAD * this.random.next());
         return askFor(Math.max(customer.offer + ASK_STEP_GOLD, Math.round(nearListPrice)));
+    }
+
+    private adviseFrom(view: ShopView): Answer {
+        const onShelf = view.everyItem().filter(({stock}) => stock > EMPTY_SHELF);
+        return onShelf.length === EMPTY_SHELF ? REFUSE : suggest(onShelf[Math.floor(this.random.next() * onShelf.length)].item);
     }
 
     public seeSale(): void {

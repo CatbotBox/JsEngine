@@ -2,16 +2,21 @@ import {SpriteAnimator} from "@jsengine/engine/animation";
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, System, SystemCtor, World} from "@jsengine/engine/core";
 import {Input, PointerButton} from "@jsengine/engine/input";
-import {clampedNumber, closeUiModal, modalContaining, UiEvents, UiFocus, UiInteractable, UiListSelection, UiNumberField, WITHOUT_CANCEL} from "@jsengine/engine/ui";
+import {clampedNumber, closeUiModal, modalContaining, UiEvents, UiFocus, UiInteractable, UiListSelection, UiNumberField, UiTabs, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {Customer, ShopAction, ShopButton, ShopDaySummary, ShopUi, ShopUpgradeButton} from "./components";
 import {ShopCustomerSystem} from "./customerSystem";
+import {askCustomer, DealOutcome, lookAtGoods, obstacleOf, refuseCustomer, suggestItem, takeOffer} from "./dealRules";
+import {NO_ITEM} from "./goods";
 import {moveFocusAmong} from "./menuButtons";
 import {menuStepOf, NO_MENU_STEP, pressedOverPanel} from "./menuInput";
 import {quitWhereOffered} from "./quitting";
 import {shopRunRequestsOf} from "./runRequests";
-import {askCustomer, AskOutcome, buyStock, buyUpgrade, openNextDay, refuseCustomer, sellItem, startNewShop, UpgradeOutcome} from "./shopRules";
+import {pickedItemIn} from "./pickedItem";
+import {buyStock, buyUpgrade, openNextDay, startNewShop, UpgradeOutcome} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
-import {availableUpgradesOf, unlockedItemsOf} from "./shopUpgrades";
+import {wrappedIndex} from "./wrappedIndex";
+import {availableUpgradesOf, soldItemsOf} from "./shopUpgrades";
+import {awaitsAdvice} from "./visitForms";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
@@ -26,6 +31,7 @@ const LEAVES = true;
 const LOWER = -1;
 const HIGHER = 1;
 const FIRST_ITEM = 0;
+const STOCK_TAB = 0;
 const LAST_OFFSET = 1;
 const NO_GUARD = 0;
 const SUMMARY_BUTTON_COUNT = 2;
@@ -35,6 +41,10 @@ function isEnabledShopButton(world: World, entity: Entity): boolean {
     const entityManager = world.entityManager;
     if (entity === NULL_ENTITY || !entityManager.exists(entity) || !entityManager.isEnabled(entity) || !entityManager.hasComponent(entity, ShopButton)) return false;
     return entityManager.getComponent<UiInteractable>(entity, UiInteractable)?.disabled !== true;
+}
+
+function leavesAfter(outcome: DealOutcome): boolean {
+    return outcome === DealOutcome.Agreed || outcome === DealOutcome.WalkedOut;
 }
 
 export class ShopActionSystem extends ShopSystem {
@@ -83,6 +93,8 @@ export class ShopActionSystem extends ShopSystem {
         if (input.actionPressed(actions.buy)) this.press(shopUi.buyButton);
         if (input.actionPressed(actions.askLess)) this.press(shopUi.askLessButton);
         if (input.actionPressed(actions.askMore)) this.press(shopUi.askMoreButton);
+        if (input.actionPressed(actions.look)) this.press(shopUi.lookButton);
+        if (input.actionPressed(actions.nextTab)) this.showTab(shopUi, wrappedIndex(this.shownTab(shopUi) + HIGHER, this.tabCount(shopUi)));
         if (input.actionPressed(actions.previousItem)) this.pickItem(shopUi, LOWER);
         if (input.actionPressed(actions.nextItem)) this.pickItem(shopUi, HIGHER);
     }
@@ -110,13 +122,13 @@ export class ShopActionSystem extends ShopSystem {
         if (!entityManager.exists(button) || entityManager.getComponent<UiInteractable>(button, UiInteractable)?.disabled === true) return;
         switch (entityManager.getComponent<ShopButton>(button, ShopButton)?.action) {
             case ShopAction.AcceptOffer:
-                this.answerCustomer(customer => {
-                    sellItem(this.world, customer, customer.offer);
-                    return LEAVES;
-                });
+                this.answerCustomer(customer => leavesAfter(this.takeOrSuggest(customer)));
                 break;
             case ShopAction.CounterOffer:
-                this.answerCustomer(customer => askCustomer(this.world, customer, this.askedGold(customer)) !== AskOutcome.Raised);
+                this.answerCustomer(customer => leavesAfter(this.ask(customer)));
+                break;
+            case ShopAction.Look:
+                this.answerCustomer(customer => leavesAfter(lookAtGoods(this.world, customer)));
                 break;
             case ShopAction.AskLess:
                 this.stepAsk(LOWER);
@@ -164,8 +176,19 @@ export class ShopActionSystem extends ShopSystem {
         if (leaves) state.phase = ShopPhase.Leaving;
     }
 
-    private askedGold(customer: Customer): number {
-        return this.entityManager.getComponent<UiNumberField>(this.shopUi().ask, UiNumberField)?.value ?? customer.offer;
+    private takeOrSuggest(customer: Customer): DealOutcome {
+        const visit = this.world.resources.get(ShopState).customer?.visit;
+        if (visit !== undefined && awaitsAdvice(visit)) return suggestItem(this.world, customer, pickedItemIn(this.world, this.shopUi().stock));
+        return takeOffer(this.world, customer);
+    }
+
+    private ask(customer: Customer): DealOutcome {
+        const state = this.world.resources.get(ShopState), visit = state.customer?.visit;
+        const askGold = this.entityManager.getComponent<UiNumberField>(this.shopUi().ask, UiNumberField)?.value;
+        if (visit === undefined || askGold === undefined) return DealOutcome.Impossible;
+        const obstacle = obstacleOf(this.world.resources.get(ShopConfig), state, visit, askGold);
+        if (obstacle !== undefined) state.message = obstacle;
+        return askCustomer(this.world, customer, askGold);
     }
 
     private stepAsk(direction: number): void {
@@ -177,14 +200,11 @@ export class ShopActionSystem extends ShopSystem {
         if (field.value !== value) field.value = value;
     }
 
-    private unlockedItems(): number[] {
-        return unlockedItemsOf(this.world.resources.get(ShopConfig), this.world.resources.get(ShopState));
-    }
-
     private pickItem(shopUi: ShopUi, direction: number): void {
         const selection = this.entityManager.getComponent<UiListSelection>(shopUi.stock, UiListSelection);
         if (selection === undefined) return;
-        const lastRow = this.unlockedItems().length - LAST_OFFSET;
+        this.showTab(shopUi, STOCK_TAB);
+        const lastRow = soldItemsOf(this.world.resources.get(ShopConfig), this.world.resources.get(ShopState)).length - LAST_OFFSET;
         const current = selection.selected[FIRST_SELECTED];
         const row = current === undefined ? FIRST_ITEM : Math.min(lastRow, Math.max(FIRST_ITEM, current + direction));
         selection.selected = [row];
@@ -192,11 +212,22 @@ export class ShopActionSystem extends ShopSystem {
         selection.cursor = row;
     }
 
+    private shownTab(shopUi: ShopUi): number {
+        return this.entityManager.getComponent<UiTabs>(shopUi.inventory, UiTabs)?.active ?? STOCK_TAB;
+    }
+
+    private tabCount(shopUi: ShopUi): number {
+        return this.entityManager.getComponent<UiTabs>(shopUi.inventory, UiTabs)?.titles.length ?? HIGHER;
+    }
+
+    private showTab(shopUi: ShopUi, tab: number): void {
+        const tabs = this.entityManager.getComponent<UiTabs>(shopUi.inventory, UiTabs);
+        if (tabs !== undefined && tabs.active !== tab) tabs.active = tab;
+    }
+
     private buySelected(): void {
-        const selection = this.entityManager.getComponent<UiListSelection>(this.shopUi().stock, UiListSelection);
-        const row = selection?.selected[FIRST_SELECTED];
-        const item = row === undefined ? undefined : this.unlockedItems()[row];
-        if (item === undefined) {
+        const item = pickedItemIn(this.world, this.shopUi().stock);
+        if (item === NO_ITEM) {
             this.world.resources.get(ShopState).message = "Pick an item in the Stock list first.";
             return;
         }

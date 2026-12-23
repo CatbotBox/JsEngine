@@ -74,6 +74,32 @@
         "taps": false
       },
       {
+        "name": "look",
+        "keys": [
+          "L"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "LeftBumper"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "nextTab",
+        "keys": [
+          "T"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "RightBumper"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
         "name": "askLess",
         "keys": [
           "Minus",

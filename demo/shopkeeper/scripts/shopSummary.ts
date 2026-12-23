@@ -3,7 +3,9 @@ import type {InputDevice} from "@jsengine/engine/input";
 import {hintTextFor} from "./controlHints";
 import {difficultyOf} from "./runOptions";
 import {FIRST_RANK, NOT_RANKED} from "./shopRecords";
-import {eventOf, NO_ITEM} from "./shopEvents";
+import {NO_ITEM, unitsIn} from "./goods";
+import {readyUnitsOf} from "./peopleNotes";
+import {eventOf} from "./shopEvents";
 import {daysText, itemName, NO_RECORD, profitToday, rentDueOn, signedGold} from "./shopRules";
 import {availableUpgradesOf, ownedUpgradesOf} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
@@ -114,8 +116,9 @@ function percentOf(fraction: number): number {
 export function todayNewsOf(world: World): TodayNews | undefined {
     const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState), event = eventOf(config, state);
     if (event === undefined) return undefined;
-    const lines = [event.description];
+    const lines = state.shortageItem === NO_ITEM ? [event.description] : [];
     if (state.demandItem !== NO_ITEM) lines.push(`Wanted: ${itemName(world, state.demandItem)} +${percentOf(config.demandPriceFraction)}%`);
     if (state.shortageItem !== NO_ITEM) lines.push(`Restock ${itemName(world, state.shortageItem)} +${percentOf(event.shortageCostFraction)}%`);
+    for (const {dueDay, goods} of state.orders) lines.push(`Order day ${dueDay}: ${readyUnitsOf(state, goods)}/${unitsIn(goods)} ready`);
     return {title: event.name, text: lines.join(LINE_BREAK)};
 }

@@ -1,4 +1,4 @@
-import type {CustomerView, ItemView} from "../shopView";
+import type {CustomerView} from "../shopView";
 
 const NONE = 0;
 const LAST_TRY = 1;
@@ -20,12 +20,12 @@ export class SalesLog {
         if (customer.patience === LAST_TRY) this.shortTempered++;
     }
 
-    public sell(item: ItemView, priceGold: number): void {
+    public sell({listGold}: CustomerView, costGold: number, priceGold: number): void {
         this.sales++;
         this.takings += priceGold;
         this.firstOffers += this.firstOffer;
-        this.listPrices += item.listPrice;
-        this.profit += priceGold - item.restockCost;
+        this.listPrices += listGold;
+        this.profit += priceGold - costGold;
     }
 
     public payRush(extraGold: number): void {

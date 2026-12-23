@@ -1,11 +1,14 @@
 import type {World} from "../../../src/engine/core";
-import {ShopConfig, ShopState} from "../../../demo/shopkeeper/generated/config";
-import type {Upgrade} from "../../../demo/shopkeeper/generated/config";
-import type {Customer} from "../../../demo/shopkeeper/scripts/components";
+import {ShopConfig, ShopPeople, ShopState, Wince} from "../../../demo/shopkeeper/generated/config";
+import type {GoodsCount, Upgrade, VisitForm} from "../../../demo/shopkeeper/generated/config";
+import {CustomerMood} from "../../../demo/shopkeeper/scripts/components";
 import {difficultyOf} from "../../../demo/shopkeeper/scripts/runOptions";
-import {customersPerDayOf, restockCostOf, usualRestockCostOf} from "../../../demo/shopkeeper/scripts/shopEvents";
-import {rentDueOn, stockOf} from "../../../demo/shopkeeper/scripts/shopRules";
-import {availableUpgradesOf, shelfCapacityOf, unlockedItemsOf} from "../../../demo/shopkeeper/scripts/shopUpgrades";
+import {countOf, listPriceOf, missingGoodsOf, stockOf, supplierCostOf} from "../../../demo/shopkeeper/scripts/goods";
+import {sellsGoods} from "../../../demo/shopkeeper/scripts/visitForms";
+import {hasRoomFor} from "../../../demo/shopkeeper/scripts/visitRolling";
+import {customersPerDayOf, highestPriceFactorOf, restockCostOf, usualRestockCostOf} from "../../../demo/shopkeeper/scripts/shopEvents";
+import {rentDueOn} from "../../../demo/shopkeeper/scripts/shopRules";
+import {availableUpgradesOf, isItemUnlocked, shelfCapacityOf, unlockedItemsOf} from "../../../demo/shopkeeper/scripts/shopUpgrades";
 
 const NEXT_DAY = 1;
 
@@ -21,9 +24,24 @@ export interface ItemView {
 }
 
 export interface CustomerView {
-    readonly item: number;
+    readonly form: VisitForm;
+    readonly goods: readonly Readonly<GoodsCount>[];
+    readonly missing: readonly Readonly<GoodsCount>[];
+    readonly need: number;
+    readonly listGold: number;
+    readonly usualCostGold: number;
     readonly offer: number;
     readonly patience: number;
+    readonly startingPatience: number;
+    readonly kind: number;
+    readonly regular: number;
+    readonly manner: number;
+    readonly temper: number;
+    readonly words: string;
+    readonly heardClose: boolean | undefined;
+    readonly heardWince: boolean;
+    readonly looked: boolean;
+    readonly hasRoom: boolean;
 }
 
 export interface UnlockedItemView {
@@ -79,6 +97,14 @@ export class ShopView {
         return unlockedItemsOf(this.config, this.state).map(item => this.item(item));
     }
 
+    public everyItem(): ItemView[] {
+        return this.config.items.map((_, item) => this.item(item));
+    }
+
+    public isUnlocked(item: number): boolean {
+        return isItemUnlocked(this.config, this.state, item);
+    }
+
     public item(item: number): ItemView {
         const {config, state} = this;
         return {
@@ -87,8 +113,32 @@ export class ShopView {
         };
     }
 
-    public customer({item, offer, patience}: Customer): CustomerView {
-        return {item, offer, patience};
+    public customer(mood: CustomerMood = CustomerMood.None): CustomerView {
+        const {config, state} = this, visit = state.customer?.visit;
+        if (visit === undefined) throw new Error("no customer is in the shop");
+        const {form, goods, need, offer, patience, startingPatience, kind, regular, manner, temper, words, looked} = visit;
+        const heardClose = mood === CustomerMood.Close ? true : mood === CustomerMood.Steep ? false : undefined;
+        return {
+            form, goods, need, offer, patience, startingPatience, kind, regular, manner, temper, words, looked, heardClose, heardWince: visit.wince === Wince.Shown,
+            missing: sellsGoods(visit) ? missingGoodsOf(state, goods) : [], listGold: listPriceOf(config, goods), usualCostGold: supplierCostOf(config, goods), hasRoom: hasRoomFor(config, state, goods),
+        };
+    }
+
+    public suitableItem(need: number): number | undefined {
+        const {good, fair} = this.world.resources.get(ShopPeople).advice.needs[need], onShelf = this.everyItem().filter(({stock}) => stock > 0);
+        return [...good, ...fair].map(name => onShelf.find(item => item.name === name)?.item).find(item => item !== undefined);
+    }
+
+    public trustOf(regular: number): number {
+        return this.state.regulars[regular].trust;
+    }
+
+    public unitsDueToday(item: number): number {
+        return this.state.orders.filter(({dueDay}) => dueDay <= this.state.day).reduce((units, {goods}) => units + countOf(goods, item), 0);
+    }
+
+    public factorsOf(item: number): number {
+        return highestPriceFactorOf(this.config, this.state, item);
     }
 
     public offeredUpgrades(): UpgradeView[] {
