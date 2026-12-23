@@ -5,10 +5,11 @@ import {hintTextFor, lastInputDeviceOf} from "@jsengine/engine/input";
 import {Vec2} from "@jsengine/engine/math";
 import {formatHudText, showUiNode, UiOffset, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
-import {CoachTip, markCoachTipSeen, shopCoachingOf} from "./coaching";
+import {CoachTip, markCoachTipSeen, shopCoachingOf, startTipsOverOnceAllSeen} from "./coaching";
 import {ShopDaySummary, ShopUi} from "./components";
 import {ShopCustomerSystem} from "./customerSystem";
 import {eveningTipOf} from "./eveningTips";
+import {loadedSettingsOf} from "./loadedSettings";
 import {marketTipOf} from "./marketSummary";
 import {marketCostOf, restockCostOf} from "./market";
 import {listPriceOf, missingGoodsOf, NO_ITEM, supplierCostOf} from "./goods";
@@ -22,7 +23,7 @@ import {ShopSystem} from "./shopSystem";
 import {ShopTouchLayoutSystem} from "./touchLayoutSystem";
 import {slideEndOrPlace} from "./touchPlace";
 import {canHaggle, wantsGoods} from "./visitForms";
-import {ShopConfig, ShopPeople, ShopPhase, ShopStance, ShopState, VisitForm, Wince} from "../generated/config";
+import {ShopConfig, ShopPeople, ShopPhase, ShopSettings, ShopStance, ShopState, VisitForm, Wince} from "../generated/config";
 import type {Visit} from "../generated/config";
 
 const SHOP_UI = {shopUi: ShopUi};
@@ -52,6 +53,7 @@ export class ShopCoachSystem extends ShopSystem {
     private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
     private readonly _unfinished = new Set<CoachTip>();
     private _shownTip: CoachTip | undefined;
+    private _tipsWereOff = false;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [...super.updateAfter(), ShopActionSystem, ShopCustomerSystem, ShopTouchLayoutSystem];
@@ -60,16 +62,20 @@ export class ShopCoachSystem extends ShopSystem {
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);
         this.requireResourceForUpdate(ShopState);
+        this.requireResourceForUpdate(ShopSettings);
     }
 
     onUpdate(): void {
+        const {tips} = loadedSettingsOf(this.world);
+        if (tips && this._tipsWereOff) startTipsOverOnceAllSeen(this.world);
+        this._tipsWereOff = !tips;
         const state = this.world.resources.get(ShopState);
         if (state.phase === ShopPhase.Title) {
             this._unfinished.clear();
             this._shownTip = undefined;
             return;
         }
-        const shown = shopCoachingOf(this.world).on ? this.tipToShow(this.fittingTips(state)) : undefined;
+        const shown = tips ? this.tipToShow(this.fittingTips(state)) : undefined;
         const text = shown === undefined ? "" : this.textOf(shown);
         const inSummary = shown !== undefined && SUMMARY_TIPS.includes(shown.tip);
         this.showInShop(inSummary ? undefined : shown?.tip, text);

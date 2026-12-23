@@ -24,15 +24,6 @@
           "direction": "column",
           "justify": "center",
           "align": "center"
-        },
-        "ShopSettings": {
-          "title": 3,
-          "choices": 5,
-          "tips": 14,
-          "fullscreen": 15,
-          "notice": 18,
-          "confirmation": 19,
-          "hint": 4
         }
       }
     },
@@ -248,6 +239,13 @@
           "direction": "row",
           "gap": 2,
           "align": "center"
+        },
+        "SettingRow": {
+          "field": "musicVolumePercent",
+          "step": 10,
+          "min": 0,
+          "max": 100,
+          "format": "{value}%"
         }
       }
     },
@@ -301,11 +299,6 @@
           "border": "none"
         },
         "UiSlider": {
-          "value": 1,
-          "min": 0,
-          "max": 1,
-          "step": 0.1,
-          "decimals": 1,
           "fillColor": "#c8963c",
           "trackColor": "#5a4232",
           "thumbColor": "#f0c060"
@@ -314,9 +307,7 @@
           "tabIndex": -1,
           "focusOnClick": false
         },
-        "ShopVolumeSlider": {
-          "volume": "Music"
-        },
+        "SettingValue": {},
         "ShopTouchButton": {
           "paddingY": 0.5
         }
@@ -334,6 +325,13 @@
           "direction": "row",
           "gap": 2,
           "align": "center"
+        },
+        "SettingRow": {
+          "field": "soundVolumePercent",
+          "step": 10,
+          "min": 0,
+          "max": 100,
+          "format": "{value}%"
         }
       }
     },
@@ -387,11 +385,6 @@
           "border": "none"
         },
         "UiSlider": {
-          "value": 1,
-          "min": 0,
-          "max": 1,
-          "step": 0.1,
-          "decimals": 1,
           "fillColor": "#c8963c",
           "trackColor": "#5a4232",
           "thumbColor": "#f0c060"
@@ -400,9 +393,7 @@
           "tabIndex": -1,
           "focusOnClick": false
         },
-        "ShopVolumeSlider": {
-          "volume": "Sound"
-        },
+        "SettingValue": {},
         "ShopTouchButton": {
           "paddingY": 0.5
         }
@@ -433,6 +424,12 @@
         },
         "ShopTouchButton": {
           "paddingY": 0.5
+        },
+        "SettingRow": {
+          "field": "tips",
+          "kind": "Flag",
+          "onText": "Shop tips: on",
+          "offText": "Shop tips: off"
         }
       }
     },
@@ -461,6 +458,12 @@
         },
         "ShopTouchButton": {
           "paddingY": 0.5
+        },
+        "SettingRow": {
+          "field": "fullscreen",
+          "kind": "Fullscreen",
+          "onText": "Fullscreen: on",
+          "offText": "Fullscreen: off"
         }
       }
     },
@@ -532,108 +535,8 @@
           "text": "",
           "alignX": "center",
           "foreground": "#f0c060"
-        }
-      }
-    },
-    {
-      "id": 19,
-      "name": "settingsConfirmation",
-      "enabled": false,
-      "components": {
-        "Parent": {
-          "entity": 2
         },
-        "UiLayout": {
-          "direction": "column",
-          "align": "stretch",
-          "gap": 1
-        }
-      }
-    },
-    {
-      "id": 20,
-      "name": "settingsWarning",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 19
-        },
-        "UiText": {
-          "text": "This clears your best days on every\ndifficulty. It cannot be undone.\nGoals, decorations and a shop in\nprogress are kept.",
-          "foreground": {
-            "palette": 15
-          }
-        }
-      }
-    },
-    {
-      "id": 21,
-      "name": "settingsAnswers",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 19
-        },
-        "UiLayout": {
-          "direction": "column",
-          "align": "stretch"
-        }
-      }
-    },
-    {
-      "id": 22,
-      "name": "settingsKeep",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 21
-        },
-        "UiText": {
-          "text": "Keep my records",
-          "alignX": "center"
-        },
-        "UiButton": {
-          "background": "#6a4128",
-          "hoveredBackground": "#85542f",
-          "pressedBackground": "#b0702f",
-          "focusedBackground": "#9a5f26",
-          "border": "none",
-          "cornerRadius": 0.4
-        },
-        "ShopMenuButton": {
-          "action": "CancelReset"
-        },
-        "ShopTouchButton": {
-          "paddingY": 0.75
-        }
-      }
-    },
-    {
-      "id": 23,
-      "name": "settingsConfirm",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 21
-        },
-        "UiText": {
-          "text": "Clear them",
-          "alignX": "center"
-        },
-        "UiButton": {
-          "background": "#6a4128",
-          "hoveredBackground": "#85542f",
-          "pressedBackground": "#b0702f",
-          "focusedBackground": "#9a5f26",
-          "border": "none",
-          "cornerRadius": 0.4
-        },
-        "ShopMenuButton": {
-          "action": "ConfirmReset"
-        },
-        "ShopTouchButton": {
-          "paddingY": 0.75
-        }
+        "ShopSettingsNotice": {}
       }
     },
     {

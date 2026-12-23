@@ -1,19 +1,23 @@
-import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
+import {requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
-import {showUiNode, UiEvents, UiFocus, writeUiText} from "@jsengine/engine/ui";
+import {showUiNode, UiFocus, writeUiText} from "@jsengine/engine/ui";
+import {cueMenu, MenuCue} from "@jsengine/engine/ui/gameMenu";
 import {ShopDecoratePage, ShopDecorButton, ShopMenuAction} from "./components";
-import {enabledMenuActionOf} from "./menuButtons";
-import {NO_MENU_STEP} from "./menuInput";
+import {CONFIG_FILE} from "./configFile";
+import {ShopGoalsSystem} from "./goalsPage";
 import {ShopPageSystem} from "./menuPage";
-import type {PageInput} from "./menuPage";
 import {ShopPage} from "./runRequests";
 import {chosenDecorOf, stepDecor, unlockedDecorOf} from "./shopDecor";
+import {clickedComponent, sideStepsOf} from "./stepArrows";
 import {ShopConfig} from "../generated/config";
 
+const PREFAB_FIELD = "ShopConfig.decoratePrefab";
 const PANELS = {panel: ShopDecoratePage};
 const BUTTONS = {read: {button: ShopDecorButton}};
 const ONLY_OPTION = 1;
+const NEXT_OPTION = 1;
 const NONE = 0;
 
 export class ShopDecorateSystem extends ShopPageSystem {
@@ -24,45 +28,35 @@ export class ShopDecorateSystem extends ShopPageSystem {
         return ShopPage.Decorate;
     }
 
-    protected prefabField(): string {
-        return "ShopConfig.decoratePrefab";
+    protected prefab({decoratePrefab}: ShopConfig): PrefabAsset {
+        return requirePrefab(decoratePrefab, PREFAB_FIELD, CONFIG_FILE);
     }
 
-    protected prefabOrUndefined(config: ShopConfig): PrefabAsset | undefined {
-        return config.decoratePrefab;
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), ShopGoalsSystem];
     }
 
-    protected firstFocusRoot(): Entity {
-        return this.panel()?.choices ?? NULL_ENTITY;
+    protected override pageBehind(): ShopPage {
+        return ShopPage.Goals;
     }
 
-    protected override back(): void {
-        this.turnTo(ShopPage.Goals);
+    protected run(action: ShopMenuAction | undefined): void {
+        const steps = sideStepsOf(this.world, this.actions), arrow = action === undefined ? clickedComponent(this.world, ShopDecorButton) : undefined;
+        if (action === ShopMenuAction.ChangeDecor) this.change(this.rowOf(this.menu.chosen), NEXT_OPTION);
+        else if (arrow !== undefined) {
+            cueMenu(this.world, MenuCue.Confirm);
+            this.change(arrow, arrow.step);
+        } else if (steps !== NONE && this.menu.focusedAction() === ShopMenuAction.ChangeDecor) this.change(this.rowOf(this.world.resources.getOrCreate(UiFocus).focused), steps);
+        const panel = this._panels.tryGetSingleton(PANELS, INCLUDING_DISABLED)?.panel;
+        if (panel !== undefined) this.show(panel);
     }
 
-    protected run({action, rowSteps, sideSteps}: PageInput): void {
-        const panel = this.panel();
-        if (panel === undefined) return;
-        const pressed = action === ShopMenuAction.ChangeDecor ? this.pressedButton() : undefined;
-        if (pressed !== undefined) this.change(pressed, pressed.step);
-        this.moveFocus(panel.choices, rowSteps);
-        const focused = this.world.resources.getOrCreate(UiFocus).focused;
-        const row = sideSteps === NO_MENU_STEP || !this.entityManager.exists(focused) ? undefined : this.entityManager.getComponent<ShopDecorButton>(focused, ShopDecorButton);
-        if (row !== undefined) this.change(row, sideSteps);
-        this.show(panel);
+    private rowOf(entity: Entity): Readonly<ShopDecorButton> | undefined {
+        return this.entityManager.getComponent<ShopDecorButton>(entity, ShopDecorButton);
     }
 
-    private panel(): Readonly<ShopDecoratePage> | undefined {
-        return this._panels.tryGetSingleton(PANELS, INCLUDING_DISABLED)?.panel;
-    }
-
-    private pressedButton(): Readonly<ShopDecorButton> | undefined {
-        const clicked = this.world.resources.tryGet(UiEvents)?.of("click").find(({target}) => enabledMenuActionOf(this.world, target) === ShopMenuAction.ChangeDecor);
-        return this.entityManager.getComponent<ShopDecorButton>(clicked?.target ?? this.world.resources.getOrCreate(UiFocus).focused, ShopDecorButton);
-    }
-
-    private change({slot}: Readonly<ShopDecorButton>, steps: number): void {
-        const decorSlot = this.world.resources.get(ShopConfig).decorSlots[slot];
+    private change(buttonOrUndefined: Readonly<ShopDecorButton> | undefined, steps: number): void {
+        const decorSlot = buttonOrUndefined === undefined ? undefined : this.world.resources.get(ShopConfig).decorSlots[buttonOrUndefined.slot];
         if (decorSlot !== undefined) stepDecor(this.world, decorSlot, steps);
     }
 

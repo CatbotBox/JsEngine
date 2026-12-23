@@ -29,48 +29,27 @@ export type CoachTip = typeof CoachTip[keyof typeof CoachTip];
 export const EVERY_COACH_TIP: readonly CoachTip[] = Object.values(CoachTip);
 
 export class ShopCoaching extends Resource {
-    public begun = false;
-    public on = false;
     public seen = new Set<string>();
 }
 
 export function shopCoachingOf(world: World): ShopCoaching {
     const loaded = world.resources.tryGet(ShopCoaching);
     if (loaded !== undefined) return loaded;
-    const coaching = world.resources.insert(new ShopCoaching()), saved = saveDataOf(world).load(COACHING_DOCUMENT);
-    if (saved === undefined) return coaching;
-    coaching.begun = true;
-    coaching.on = saved.on;
-    coaching.seen = saved.seen;
+    const coaching = world.resources.insert(new ShopCoaching());
+    coaching.seen = saveDataOf(world).load(COACHING_DOCUMENT).seen;
     return coaching;
-}
-
-function saveCoaching(world: World, coaching: ShopCoaching): void {
-    coaching.begun = true;
-    saveDataOf(world).save(COACHING_DOCUMENT, coaching);
-}
-
-export function beginCoachingFirstShop(world: World): void {
-    const coaching = shopCoachingOf(world);
-    if (coaching.begun) return;
-    coaching.on = true;
-    saveCoaching(world, coaching);
-}
-
-function everyTipSeen(coaching: ShopCoaching): boolean {
-    return EVERY_COACH_TIP.every(tip => coaching.seen.has(tip));
 }
 
 export function markCoachTipSeen(world: World, tip: CoachTip): void {
     const coaching = shopCoachingOf(world);
     if (coaching.seen.has(tip)) return;
     coaching.seen.add(tip);
-    saveCoaching(world, coaching);
+    saveDataOf(world).save(COACHING_DOCUMENT, coaching);
 }
 
-export function toggleCoaching(world: World): void {
+export function startTipsOverOnceAllSeen(world: World): void {
     const coaching = shopCoachingOf(world);
-    coaching.on = !coaching.on;
-    if (coaching.on && everyTipSeen(coaching)) coaching.seen.clear();
-    saveCoaching(world, coaching);
+    if (!EVERY_COACH_TIP.every(tip => coaching.seen.has(tip))) return;
+    coaching.seen.clear();
+    saveDataOf(world).save(COACHING_DOCUMENT, coaching);
 }

@@ -91,12 +91,12 @@ export class ShopPauseSystem extends ShopSystem {
         const requests = shopRunRequestsOf(this.world);
         if (requests.page !== ShopPage.None) return;
         const actions = this._actions;
-        if (!this.pausable(state) || input.actionPressed(actions.pause) || input.actionPressed(actions.back)) {
+        if (!this.pausable(state) || input.actionPressed(actions.pause) || input.actionPressed(actions.menuBack)) {
             this.close();
             return;
         }
         if (this._focusPending && focusFirstMenuButton(this.world, this._menuRoot, this._buttonOrder)) this._focusPending = false;
-        const action = clickedMenuAction(this.world) ?? (input.actionPressed(actions.confirm) ? focusedMenuAction(this.world) : undefined);
+        const action = clickedMenuAction(this.world) ?? (input.actionPressed(actions.menuConfirm) ? focusedMenuAction(this.world) : undefined);
         if (action !== undefined) playShopSound(this.world, this.world.resources.get(ShopConfig).sounds.menuConfirm);
         if (action === ShopMenuAction.Resume) {
             this.close();
