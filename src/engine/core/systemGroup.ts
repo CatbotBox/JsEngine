@@ -1,6 +1,6 @@
 ﻿import {System, SystemCtor} from "./system";
 import {RunningList} from "./runningList";
-import {resolveOrder, throwIfOrderedFromOutside} from "./systemOrder";
+import {resolveOrder, StatedOrder, throwIfOrderedFromOutside} from "./systemOrder";
 import type {OrderScope} from "./systemOrder";
 
 const FIRST_INDEX = 0;
@@ -24,6 +24,10 @@ export abstract class SystemGroup extends System {
         systemOrUndefined: ctor => this.world.tryGetSystem(ctor),
         groupContainingOrNull: system => this.groupContainingOrNull(system),
     };
+
+    public statedOrder(): StatedOrder {
+        return new StatedOrder(this.orderScope);
+    }
 
     protected get runningList(): RunningList {
         return this._running;

@@ -1,4 +1,4 @@
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {GallerySystem} from "./gallerySystem";
 import {Input} from "@jsengine/engine/input";
 import {formattedNumber, hexColorText, UiColorField, UiDock, UiEvents, UiText, UiVectorField, vectorValues} from "@jsengine/engine/ui";
@@ -7,6 +7,7 @@ import {GalleryDock, GalleryInspector, GalleryInspectorField} from "./components
 import {INSPECTOR_PANEL, toggledGalleryPanel} from "./galleryDockLayout";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
+import {GalleryDockSystem} from "./galleryDock";
 
 const VALUE_SEPARATOR = ", ";
 const OPEN_VALUES = "(";
@@ -32,6 +33,10 @@ export class GalleryInspectorSystem extends GallerySystem {
     private readonly _inspectors = this.createEntityQuery([GalleryInspector]);
     private readonly _docks = this.createEntityQuery([GalleryDock, UiDock]);
     private _actions!: ProjectInputActions;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), GalleryDockSystem];
+    }
 
     protected onCreate(): void {
         this._actions = projectInputActionsOf(this.world);

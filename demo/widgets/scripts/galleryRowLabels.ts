@@ -1,8 +1,9 @@
 import {Unchanged} from "@jsengine/engine/core";
-import type {Entity, World} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor, World} from "@jsengine/engine/core";
 import {NO_ROW_INDEX, UiListLabels, UiListRow, UiText} from "@jsengine/engine/ui";
 import type {UiListLabelProvider} from "@jsengine/engine/ui";
 import {GalleryGrid, GalleryList} from "./components";
+import {GalleryConsoleSystem} from "./galleryConsole";
 import {GallerySystem} from "./gallerySystem";
 
 const ROW_NUMBER_DIGITS = 4;
@@ -41,6 +42,10 @@ export class GalleryRowLabelSystem extends GallerySystem {
     private readonly _rows = this.createEntityQuery([UiListRow, UiText]);
     private readonly _changedRows = {filterLastUpdated: 0, filterBlackList: FILLED_TEXT};
     private _labels!: GalleryRowLabels;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), GalleryConsoleSystem];
+    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._rows);

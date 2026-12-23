@@ -6,6 +6,7 @@ import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene";
 import {EXIT_SUCCESS} from "../cliArguments";
 import {REPO_ROOT} from "../repoPaths";
+import type {UnorderedSystemsReport} from "../projectData/unorderedSystemsReport";
 import {cliFailureOf, usageErrorOf} from "../testing/cliFailures";
 import {PrintedOutput} from "../testing/printedOutput";
 import {writeFileUnder} from "../testing/projectFixture";
@@ -210,5 +211,14 @@ describe("jsengine inspect", () => {
         expect(beforeTranslation?.systems?.some(system => system.name === "PanCameraSystem")).toBe(true);
         expect(shown.systems.findIndex(system => system.name === "BeforeTranslationSystemGroup"))
             .toBeLessThan(shown.systems.findIndex(system => system.name === "RenderingSystemGroup"));
+    });
+
+    test("systems --unordered plays the project, lists systems without a stated order and says what it can't see", async () => {
+        expect(await inspectCommand(["systems", "--unordered", "--project", DEMO_2D, "--no-generate", "--json"])).toBe(EXIT_SUCCESS);
+        const shown = printed.json() as UnorderedSystemsReport;
+        expect(shown.unordered).toEqual([]);
+        expect(shown.notSeenRunning.includes("PanCameraSystem")).toBe(true);
+        expect(shown.notSeenRunning.includes("LocalToWorldSystem")).toBe(false);
+        expect(shown.notChecked.some(text => text.includes("getComponent"))).toBe(true);
     });
 });

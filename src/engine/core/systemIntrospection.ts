@@ -1,10 +1,11 @@
-import {SystemGroup} from "../../engine/core";
-import type {System, World} from "../../engine/core";
-import {ComponentType} from "../../engine/core/componentType";
-import type {EntityArchetype} from "../../engine/core/entityArchetype";
-import {observeQueryStreams, queryStreamObserver} from "../../engine/core/entityQuery";
-import type {EntityQuery, QueryStreamSpec} from "../../engine/core/entityQuery";
-import type {AnyCT, CompMap, TokenOrCtor} from "../../engine/util/tokenUtils";
+import type {AnyCT, CompMap, TokenOrCtor} from "../util/tokenUtils";
+import {ComponentType} from "./componentType";
+import type {EntityArchetype} from "./entityArchetype";
+import {observeQueryStreams, queryStreamObserver} from "./entityQuery";
+import type {EntityQuery, QueryStreamSpec} from "./entityQuery";
+import type {System} from "./system";
+import {SystemGroup} from "./systemGroup";
+import type {World} from "./world";
 
 export interface StreamAccess {
     readonly read: readonly AnyCT[];
@@ -48,8 +49,14 @@ function accessKeyOf(spec: QueryStreamSpec): string {
     return idsOf(spec.read) + ROLE_SEPARATOR + idsOf(spec.write) + ROLE_SEPARATOR + idsOf(spec.optional);
 }
 
+function updatingSystemIn(group: SystemGroup | undefined): System | undefined {
+    const updating = group?.systems.find(system => system.updating);
+    return updating instanceof SystemGroup ? updatingSystemIn(updating) ?? updating : updating;
+}
+
 export class QueryAccessRecorder {
     private readonly streams = new WeakMap<EntityQuery, Map<string, StreamAccess>>();
+    private readonly runners = new WeakMap<StreamAccess, System>();
     private readonly observe = (query: EntityQuery, spec: QueryStreamSpec): void => this.record(query, spec);
 
     public constructor(private readonly world: World) {
@@ -69,7 +76,14 @@ export class QueryAccessRecorder {
         if (byKey === undefined) this.streams.set(query, byKey = new Map());
         const key = accessKeyOf(spec);
         if (byKey.has(key)) return;
-        byKey.set(key, {read: tokensOf(spec.read), write: tokensOf(spec.write), optional: tokensOf(spec.optional)});
+        const access = {read: tokensOf(spec.read), write: tokensOf(spec.write), optional: tokensOf(spec.optional)};
+        byKey.set(key, access);
+        const runner = updatingSystemIn(this.world.rootSystemGroup);
+        if (runner !== undefined) this.runners.set(access, runner);
+    }
+
+    public runnerOrUndefined(stream: StreamAccess): System | undefined {
+        return this.runners.get(stream);
     }
 
     public streamsOf(query: EntityQuery): readonly StreamAccess[] {

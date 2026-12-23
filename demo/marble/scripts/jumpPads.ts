@@ -15,6 +15,7 @@ import {spawnSparkles} from "./sparkles";
 import {startShake} from "./viewShake";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import type {JumpPads} from "../generated/config";
+import {ConveyorSystem} from "./conveyors";
 
 const NO_CONTACTS = 0;
 const NO_HEIGHT = 0;
@@ -59,6 +60,10 @@ export class JumpPadSystem extends System {
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [ConveyorSystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

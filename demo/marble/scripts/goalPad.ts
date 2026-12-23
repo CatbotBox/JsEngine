@@ -10,6 +10,7 @@ import {fullEffectsShown} from "./effectsLevel";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import type {GoalCelebration} from "../generated/config";
+import {MarbleShadowSystem} from "./marbleShadow";
 
 const CELEBRATION_OVER_MS = 0;
 const PAD_ROWS = {write: {mesh: RenderMesh}};
@@ -31,6 +32,10 @@ export class GoalPadSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [MarbleFlowSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [MarbleShadowSystem];
     }
 
     protected onCreate(): void {

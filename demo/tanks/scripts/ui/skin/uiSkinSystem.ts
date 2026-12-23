@@ -2,7 +2,7 @@ import {commandBufferOf, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@js
 import type {Component, Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup, TextColor} from "@jsengine/engine/rendering";
 import {Children, Parent} from "@jsengine/engine/translation";
-import {DEFAULT_UI_SORT_ORDER, NOT_IN_TREE, UiBox, UiButton, UiButtonTheme, UiFocus, UiImage, UiLayoutSystem, UiOffset, UiRect, UiSortOrder, UiTreeIndex} from "@jsengine/engine/ui";
+import {DEFAULT_UI_SORT_ORDER, NOT_IN_TREE, UiBox, UiButton, UiButtonSystem, UiButtonTheme, UiFocus, UiImage, UiLayoutSystem, UiOffset, UiRect, UiSortOrder, UiTreeIndex} from "@jsengine/engine/ui";
 import {PlateStyle} from "../../art/plateArt";
 import {fineArtOf} from "../../art/tanksArt";
 import {isPlateBeside, paintPlate} from "./plateParts";
@@ -32,6 +32,10 @@ export class UiSkinSystem extends System {
 
     protected override systemGroup() {
         return RenderingSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [UiButtonSystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

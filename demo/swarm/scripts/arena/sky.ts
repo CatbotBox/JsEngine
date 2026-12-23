@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
-import {InterpolatedGhost} from "@jsengine/engine/network";
+import {InterpolatedGhost, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {activeRenderBackend, RenderBounds} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition, LocalToWorld} from "@jsengine/engine/translation";
@@ -32,6 +32,10 @@ export class SkySystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [SwarmArenaSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PredictedSimulationGroup];
     }
 
     protected onCreate(): void {

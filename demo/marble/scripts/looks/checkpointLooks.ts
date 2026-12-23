@@ -1,4 +1,5 @@
 import {Unchanged} from "@jsengine/engine/core";
+import type {System, SystemCtor} from "@jsengine/engine/core";
 import {Vec} from "@jsengine/engine/math";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {CheckpointMarker} from "../components";
@@ -7,6 +8,8 @@ import {PieceLookSystem} from "./pieceLookSystem";
 import {spawnRipple} from "./ripples";
 import {richLooksShown} from "./visuals";
 import {MarbleConfig, MarbleState} from "../../generated/config";
+import {CheckpointMarkerSystem} from "../checkpointMarkers";
+import {MarbleShadowSystem} from "../marbleShadow";
 
 const CHECKPOINT_ABOVE_FLOOR_UNITS = 0.6;
 const RIPPLE_LIFT_UNITS = 0.02;
@@ -34,4 +37,12 @@ export class CheckpointLookSystem extends PieceLookSystem {
         mesh.mesh = shown;
         return undefined;
     };
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [...super.updateBefore(), MarbleShadowSystem];
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), CheckpointMarkerSystem];
+    }
 }

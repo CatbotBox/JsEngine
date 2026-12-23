@@ -60,14 +60,16 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             writes a .spriteanim.json from a sprite sheet JSON Aseprite exported (its frame tags become clips);
             <json> and --out resolve from the current folder and lie inside the project; without --out it goes
             next to the JSON as <json stem>.spriteanim.json; --force overwrites an existing file
-  inspect   schemas [Type...] | systems [--backend cells|pixels] | project [--project <dir>]
+  inspect   schemas [Type...] | systems [--backend cells|pixels] [--unordered] | project [--project <dir>]
             scene <file> [entity] | prefab <file> [entity] [--all] | asset <file> [field.path]
             [--json] [--no-generate]
             prints a project's data without changing it: schemas lists components, resources and named
             types (with Type names, their fields, kinds and defaults); systems starts the project headless and
-            prints its update order; scene and prefab print the entity tree, or one entity's fields that differ
-            from the schema defaults (--all: every field), the entity named or numbered; asset prints a data
-            asset's fields or one field path (waves.enemies.0.prefab); project summarises the manifest.
+            prints its update order, or with --unordered plays two seconds of it and prints the systems that
+            use the same component data, one of them writing it, with no stated order between them; scene and
+            prefab print the entity tree, or one entity's fields that differ from the schema defaults (--all:
+            every field), the entity named or numbered; asset prints a data asset's fields or one field path
+            (waves.enemies.0.prefab); project summarises the manifest.
             <file> resolves from the current folder, else from --project, and finds its project from there;
             --json prints one JSON document; --no-generate uses generated/ as it is
   data      set <file> <entity> <Type.key[.path]> <value> | set <file.asset.json> <field.path> <value>

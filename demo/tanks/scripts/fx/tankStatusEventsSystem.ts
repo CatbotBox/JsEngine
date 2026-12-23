@@ -10,6 +10,7 @@ import {LookSystem} from "../look/lookSystem";
 import {TankSoundPlayer} from "../audio/tankSoundPlayer";
 import {tankKindAt} from "../tankKinds";
 import {TankEventsSystem} from "./tankEventsSystem";
+import {TankJuiceSystem} from "./tankJuiceSystem";
 
 const NO_TICK = 0;
 const TANK_ROWS = {read: {tank: Tank, position: LocalPosition}, write: {look: TankLook}, optional: {owner: GhostOwner, interpolated: InterpolatedGhost}};
@@ -31,7 +32,7 @@ export class TankStatusEventsSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [TankEventsSystem];
+        return [TankEventsSystem, TankJuiceSystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

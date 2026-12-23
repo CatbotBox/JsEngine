@@ -2,9 +2,14 @@ import type {System, SystemCtor} from "../core/system";
 import {UiImage} from "../ui/node/uiImage";
 import {PresentationTweenSystem} from "./presentationTweenSystem";
 import {lerpPackedRgb} from "./tweenRgb";
+import {TweenUiImageOpacitySystem} from "./tweenUiImageOpacitySystem";
 import {TweenUiImageTint, TweenUiImageTintCurve} from "./tweenUiImageTint";
 
 export class TweenUiImageTintSystem extends PresentationTweenSystem<TweenUiImageTint, UiImage> {
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), TweenUiImageOpacitySystem];
+    }
+
     public constructor() {
         super({tweenType: TweenUiImageTint, tweenName: "TweenUiImageTint", curveType: TweenUiImageTintCurve, curveName: "TweenUiImageTintCurve"}, UiImage);
     }

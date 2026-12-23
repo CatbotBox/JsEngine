@@ -2,6 +2,7 @@ import {System, Unchanged} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, Entity, SystemCtor} from "@jsengine/engine/core";
 import {asFloat32Array, MAT4_ELEMENT} from "@jsengine/engine/math";
 import type {ReadonlyVec} from "@jsengine/engine/math";
+import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {LocalToWorld, Parent, TranslationSystemGroup} from "@jsengine/engine/translation";
@@ -16,6 +17,7 @@ import type {Point} from "./partAssembler";
 import type {Dress} from "./piece";
 import {richLooksShown} from "./visuals";
 import {MarbleConfig} from "../../generated/config";
+import {BoardMeshSystem} from "../board/boardMeshSystem";
 
 const PIECES: readonly (readonly [piece: ComponentCtor<Component>, dress: Dress])[] = [
     [Bumper, dressBumper], [Gem, dressGem], [BoostPad, dressBoostPad], [CheckpointMarker, dressMarker], [GoalPad, dressGoal],
@@ -43,7 +45,7 @@ export class PieceDressingSystem extends System {
     private readonly sized = new SizedMeshes();
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
+        return [TranslationSystemGroup, BoardMeshSystem, AfterPhysicsSystemGroup];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

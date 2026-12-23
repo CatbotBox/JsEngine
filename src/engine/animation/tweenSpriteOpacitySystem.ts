@@ -3,8 +3,13 @@ import {Sprite} from "../rendering/2d/sprite";
 import {PresentationTweenSystem} from "./presentationTweenSystem";
 import {lerpOpacity} from "./tweenOpacity";
 import {TweenSpriteOpacity, TweenSpriteOpacityCurve} from "./tweenSpriteOpacity";
+import {TweenSpriteTintSystem} from "./tweenSpriteTintSystem";
 
 export class TweenSpriteOpacitySystem extends PresentationTweenSystem<TweenSpriteOpacity, Sprite> {
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), TweenSpriteTintSystem];
+    }
+
     public constructor() {
         super({tweenType: TweenSpriteOpacity, tweenName: "TweenSpriteOpacity", curveType: TweenSpriteOpacityCurve, curveName: "TweenSpriteOpacityCurve"}, Sprite);
     }
