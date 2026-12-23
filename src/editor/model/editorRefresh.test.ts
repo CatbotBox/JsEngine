@@ -32,7 +32,7 @@ describe("EditorRefresh", () => {
         };
         const refresh = new EditorRefresh(target);
         refresh.start();
-        expect(requests).toEqual(["listEntities", "getEntity"]);
+        expect(requests).toEqual(["listEntityChanges", "getEntity"]);
         for (const close of closeConnection) close();
         await nextTask();
         refresh.refreshAll();

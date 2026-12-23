@@ -23,6 +23,10 @@ export interface SceneGroup {
 
 export const NO_WORLD_SCENES: WorldScenes = {scenes: [], activeSceneId: NO_SCENE_ID};
 
+export function sameWorldScenes(a: WorldScenes, b: WorldScenes): boolean {
+    return a.activeSceneId === b.activeSceneId && a.scenes.length === b.scenes.length && a.scenes.every((scene, index) => scene.id === b.scenes[index].id && scene.path === b.scenes[index].path);
+}
+
 const UNLOADED_SUFFIX = " (not loaded)";
 const NO_SUFFIX = "";
 const NO_ROOTS: readonly EntityTreeNode[] = [];

@@ -1486,7 +1486,9 @@ export class EditorWorkspace implements UndoContext {
     }
 
     private showListing(listing: ListEntitiesResult): void {
+        const scenesBefore = this.scenes.worldScenes;
         this.scenes.acceptListing(listing);
+        if (listing.entities === this.entities && this.scenes.worldScenes === scenesBefore) return;
         this.entities = listing.entities;
         this.summaries = new Map(listing.entities.map(summary => [summary.entity, summary]));
         this.emit("entities");

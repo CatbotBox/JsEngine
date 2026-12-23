@@ -33,7 +33,7 @@ import {
 } from "./projectFiles";
 import {manifestStartScene, manifestWithStartScene} from "./projectManifestEdits";
 import {RECENT_SCENES_STORAGE_KEY, recentScenesOf, recentScenesProjectKey, withoutRecentScene, withoutRecentScenes, withRecentScene} from "./recentScenes";
-import {NO_WORLD_SCENES} from "./sceneHierarchy";
+import {NO_WORLD_SCENES, sameWorldScenes} from "./sceneHierarchy";
 import type {WorldScenes} from "./sceneHierarchy";
 import {selectionAfterReload} from "./sceneReloadSelection";
 import {sceneContentOf} from "./sceneContent";
@@ -221,7 +221,7 @@ export class SceneDocuments {
 
     public acceptListing(result: ListEntitiesResult): void {
         const tab = this.tabs.active;
-        this.worldScenes = {scenes: result.scenes, activeSceneId: result.activeSceneId};
+        if (!sameWorldScenes(this.worldScenes, result)) this.worldScenes = {scenes: result.scenes, activeSceneId: result.activeSceneId};
         if (tab.markEdited(result.editedSceneIds, tab.history.undo.position)) this.changed();
     }
 

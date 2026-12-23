@@ -22,13 +22,19 @@ export function uniqueRecordIds(heldIds: readonly (EditorRecordId | undefined)[]
 
 export class SceneRecordIds {
     public readonly saveOptions: SceneSaveOptions = {recordIdsOf: entities => uniqueRecordIds(this.recordIdsOf(entities))};
+    private changes = 0;
     private readonly held = new Map<Entity, HeldRecordId>();
     private readonly lowestNewByScene = new Map<number, number>();
 
     public constructor(private readonly world: World, private readonly membership: SceneMembership) {
     }
 
+    public get version(): number {
+        return this.changes;
+    }
+
     public clear(): void {
+        this.changes++;
         this.held.clear();
         this.lowestNewByScene.clear();
     }
@@ -55,6 +61,7 @@ export class SceneRecordIds {
     public adopt(entities: readonly Entity[], recordIds: readonly EditorRecordId[]): void {
         if (recordIds.length !== entities.length) throw new Error(`${recordIds.length} record ids were given for ${entities.length} entities`);
         const sceneOf = this.membership.sceneLookup();
+        this.changes++;
         entities.forEach((entity, index) => {
             const recordId = recordIds[index];
             if (recordId === null) this.held.delete(entity);
