@@ -24,7 +24,7 @@ import {reactToChangedFiles} from "../../model/projectFileReactions";
 import type {WorkspaceCollaborationFactory} from "../../model/workspaceCollaboration";
 import {READ_ONLY_GUEST_REASON} from "../../model/guestAccess";
 import type {EditorEntitySummary, EditorMode, EditorOp, EditorRequest, EditorResultOf} from "../../editorProtocol";
-import {ask, byName, childrenOf, disposeEditorWorlds, editorWorld, entityNames, fieldsOf, LEVEL_PATH, OTHER_PATH, placed, savedSceneText, sleep, workspaceOver} from "./editorServiceTestHarness";
+import {ask, byName, childrenOf, disposeEditorWorlds, editorWorld, entityNames, eventsOf, fieldsOf, LEVEL_PATH, OTHER_PATH, placed, savedSceneText, sleep, workspaceOver} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
 const CRATE_PATH = "prefabs/crate.prefab.json";
@@ -688,6 +688,27 @@ describe("per-user undo, relayed gaps, rejoin, display names and solo editing", 
         await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
         await expectConverged([a, b]);
         expect(await namesIn(a)).toEqual(["World", "Gate", "Torch"]);
+    });
+
+    test("an editor whose game was started again gets everybody's unsaved edits back from the room, its own too, and loses none", async () => {
+        const {server, a, b} = await twoClients();
+        await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+        await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+        await expectConverged([a, b]);
+        const restarted: Client = {...a, harnessed: editorWorld(() => undefined, {
+            register: registry => {
+                registry.registerResourceClasses([Weather]);
+                registry.registerComponentClass(Switch);
+            },
+        })};
+        await a.workspace.startInNewWorld({...a.workspace.session, client: restarted.harnessed.client, events: eventsOf(restarted.harnessed)});
+        await expectConverged([restarted, b]);
+        expect(await namesIn(restarted)).toEqual(["Level", "Gate", "Torch"]);
+        expect(a.workspace.consoleLog.entries.filter(entry => entry.level !== "info").map(entry => entry.text)).toEqual([]);
+        await b.workspace.rename(await entityNamed(b, "Level"), "World");
+        await expectConverged([restarted, b]);
+        expect(await a.workspace.scenes.save()).toBe(true);
+        expect(["World", "Gate", "Torch"].every(name => server.text(LEVEL_PATH)?.includes(name))).toBe(true);
     });
 
     test("edits made while disconnected stay local with a notice when a collaborator saved the scene meanwhile", async () => {

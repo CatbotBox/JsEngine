@@ -92,6 +92,7 @@ function collaborationWith(members: () => readonly CollabMember[], chat: FakeCha
             get members() { return members(); },
             selfIdOrNone: SELF_ID,
             undoGuard: undefined,
+            relaying: false,
             get chat() { return chat.messages; },
             get unreadChat() { return chat.unread; },
             sendChat: text => {
