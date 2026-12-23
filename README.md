@@ -47,8 +47,9 @@ writes `<project>/generated/`, which `run`, `build` and the editor start from.
 
 `jsengine new <dir>` makes a project in an empty folder, ready to run and edit: `--template empty` (the default) gives a
 start scene with a camera, `2d` adds a sprite and a script that moves it with the arrow keys or WASD through an input
-map, and `3d` adds a light and a cube a script spins. Each quits on Escape or Ctrl+C through `scripts/quit.ts`. The
-name defaults to the folder's name (`--name` sets it). The editor's start screen does the same with **New Project…**.
+map, plus a title, pause and settings menu (`scripts/menus.ts` and three prefabs), and `3d` adds a light and a cube a
+script spins. Each quits on Ctrl+C through `scripts/quit.ts`, the ones without menus on Escape too. The name defaults to
+the folder's name (`--name` sets it). The editor's start screen does the same with **New Project…**.
 
 To use the engine from a project outside this checkout, run `jsengine link --project <dir>`; `jsengine new` and the
 editor's project creation set this up for you.
