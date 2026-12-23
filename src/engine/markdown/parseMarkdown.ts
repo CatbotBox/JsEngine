@@ -1,6 +1,6 @@
 import {HeadingIds} from "./headingIds";
 import type {MarkdownBlock, MarkdownCode, MarkdownComment, MarkdownHeading, MarkdownImage, MarkdownList, MarkdownQuote, MarkdownSpan, MarkdownTable} from "./markdownBlocks";
-import {markdownText} from "./markdownBlocks";
+import {COMMENT_END, COMMENT_START, markdownText} from "./markdownBlocks";
 import {MarkdownError} from "./markdownError";
 import {markdownSpansOf} from "./markdownSpans";
 
@@ -32,8 +32,6 @@ const OTHER_RULE = /^([-*_])(?:\s*\1){2,}\s*$/;
 const HEADING_UNDERLINE = /^(?:=+|-+)\s*$/;
 const LIST_MARKER = /^(?:-|(\d+)\.) (?=\S)/;
 const OTHER_LIST_MARKER = /^(?:[-*+]|\d+[.)])(?:\s|$)/;
-const COMMENT_START = "<!--";
-const COMMENT_END = "-->";
 const QUOTE_MARKER = /^> ?/;
 const ALERT = /^> ?\[!\w+\]/;
 const TABLE_DELIMITER_ROW = /^\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)+\|?\s*$|^\|\s*:?-+:?\s*\|\s*$/;

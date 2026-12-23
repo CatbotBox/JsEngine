@@ -109,8 +109,8 @@ describe("docs site", () => {
 
     test("every kind of block becomes its element, with markup in the text escaped", () => {
         const page = [
-            "# One", "", "**b** *i* `a<b>` [`x` *y*](https://example.com/?a=1&b=2) [s](../examples/counter/scripts/counter.ts#L3) [f](../examples)", "",
-            "- a", "- b", "  - c", "", "1. d", "", "   e", "", "| h |", "|---|", "| c |", "", "> q", "", "---", "",
+            "# One", "", "**b**<!-- hidden words --> *i* `a<b>` [`x` *y*](https://example.com/?a=1&b=2) [s](../examples/counter/scripts/counter.ts#L3) [f](../examples)", "",
+            "- a", "- b<!-- hidden words -->", "  - c", "", "1. d", "", "   e", "", "| h |", "|---|", "| c |", "", "> q", "", "---", "",
             "```ts", "const a = \"<\"; // c", "```", "", "<!-- hidden words -->",
         ].join("\n");
         builtPages({"docs/start/one.md": page}, pageHtml => {

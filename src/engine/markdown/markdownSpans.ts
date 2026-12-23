@@ -1,10 +1,11 @@
+import {COMMENT_END, COMMENT_START} from "./markdownBlocks";
 import type {MarkdownSpan, MarkdownSpanKind} from "./markdownBlocks";
 import {MarkdownError} from "./markdownError";
 
 type SpanCloser = "end" | "]" | "*" | "**";
 
 interface SpanContext {
-    readonly kind: Exclude<MarkdownSpanKind, "code">;
+    readonly kind: Exclude<MarkdownSpanKind, "code" | "comment">;
     readonly closer: SpanCloser;
     readonly insideLink: boolean;
 }
@@ -89,6 +90,7 @@ class SpanReader {
             case "*": return this.styledSpans(context);
             case "`": return [this.codeSpan(context)];
             case "[": return this.linkSpans(context);
+            case "<": return this.commentSpans();
             default: return undefined;
         }
     }
@@ -118,6 +120,14 @@ class SpanReader {
         return this.failUnclosed(start, run);
     }
 
+    private commentSpans(): readonly MarkdownSpan[] | undefined {
+        if (!this.text.startsWith(COMMENT_START, this._at)) return undefined;
+        const contentStart = this._at + COMMENT_START.length, end = this.text.indexOf(COMMENT_END, contentStart);
+        if (end < 0) this.fail(`the comment is never closed in this paragraph; end it with ${COMMENT_END}, or write \\< for the character itself`);
+        this._at = end + COMMENT_END.length;
+        return [{kind: "comment", text: this.text.slice(contentStart, end).trim()}];
+    }
+
     private linkSpans(context: SpanContext): readonly MarkdownSpan[] {
         const start = this._at;
         if (context.insideLink) this.fail("a link cannot hold another [; write \\[ for the bracket itself");
@@ -125,7 +135,7 @@ class SpanReader {
         if (this.text[this._at] === "^") this.fail("footnotes are not supported; put the note into the text");
         const spans = this.spansOf({...context, closer: "]", insideLink: true});
         const link = this.matchHere(LINK_ADDRESS);
-        if (link === undefined || spans.length === 0) return this.failAt(start, "a link is written [text](address), with an address without spaces, parentheses or a title; write \\[ for the bracket itself");
+        if (link === undefined || spans.every(span => span.kind === "comment")) return this.failAt(start, "a link is written [text](address), with an address without spaces, parentheses or a title; write \\[ for the bracket itself");
         this._at += link[0].length;
         return spans.map(span => ({...span, link: link[1]}));
     }
