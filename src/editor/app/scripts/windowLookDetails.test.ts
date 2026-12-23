@@ -10,8 +10,8 @@ import {UiCheckboxSystem} from "@jsengine/engine/ui/checkbox";
 import {UiFontTextSettings} from "@jsengine/engine/ui/font";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
-import {EDITOR_CSS_COLORS as css} from "./editorCssColors";
-import {WINDOW_SHAPES} from "./editorCssShapes";
+import {WINDOW_COLORS as colors} from "./windowColors";
+import {WINDOW_SHAPES} from "./windowShapes";
 import {EditorAppLookOnly, EditorAppLookRole} from "./lookComponents";
 import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";
 
@@ -54,7 +54,7 @@ describe("the window look's details (hairlines, corners, checkboxes, see-through
         const dropdown = world.entityManager.createEntity("select", [new UiDropdown()]);
         settled(world);
         const button = world.entityManager.getComponent<UiButton>(dropdown, UiButton)!;
-        expect([button.background, button.hoveredBackground, button.focusedBackground, button.borderColor]).toEqual([css.background, css.background, css.background, css.border]);
+        expect([button.background, button.hoveredBackground, button.focusedBackground, button.borderColor]).toEqual([colors.background, colors.background, colors.background, colors.border]);
         const cells = lookWorld("cells");
         const plain = cells.entityManager.createEntity("select", [new UiDropdown()]);
         settled(cells);
@@ -71,7 +71,7 @@ describe("the window look's details (hairlines, corners, checkboxes, see-through
         const window = settled(lookWorld("pixels"));
         expect([window.tryGetSystem(UiBoxPaintSystem) !== undefined, window.tryGetSystem(UiCheckboxSystem) !== undefined]).toEqual([true, true]);
         expect(window.resources.get(UiBoxPaintRules).rules.length).toBeGreaterThan(0);
-        expect(window.resources.get(UiFontTextSettings).defaultForeground).toBe(css.text);
+        expect(window.resources.get(UiFontTextSettings).defaultForeground).toBe(colors.text);
         const cells = settled(lookWorld("cells"));
         expect([cells.tryGetSystem(UiBoxPaintSystem), cells.resources.tryGet(UiBoxPaintRules)]).toEqual([undefined, undefined]);
     });
@@ -80,7 +80,7 @@ describe("the window look's details (hairlines, corners, checkboxes, see-through
         const resources = settled(lookWorld("pixels")).resources;
         const button = resources.get(UiButtonTheme), tabs = resources.get(UiTabsTheme);
         expect([button.border, button.cornerRadius, resources.get(UiToggleTheme).look]).toEqual(["none", WINDOW_SHAPES.buttonRadius, "checkbox"]);
-        expect([tabs.activeBackground, tabs.activeUnderlineColor, tabs.stripBorderColor]).toEqual([TextColor.DEFAULT, css.accent, css.border]);
+        expect([tabs.activeBackground, tabs.activeUnderlineColor, tabs.stripBorderColor]).toEqual([TextColor.DEFAULT, colors.accent, colors.border]);
     });
 
     test("bars get an underline, fields rounded corners and side padding, modal dialogs an outline", () => {

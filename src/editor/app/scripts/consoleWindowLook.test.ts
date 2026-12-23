@@ -9,8 +9,8 @@ import {EditorAppConsolePanel} from "./consolePanelState";
 import {ConsoleTestWorld} from "./consoleTestHarness";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppConsoleFilterLook} from "./editorAppLook";
-import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS, NATIVE_DARK_INPUT_COLORS} from "./editorCssColors";
-import {WINDOW_SPACING} from "./editorCssSpacing";
+import {WINDOW_COLORS as colors, WINDOW_DETAIL_COLORS, NATIVE_DARK_INPUT_COLORS} from "./windowColors";
+import {WINDOW_SPACING} from "./windowSpacing";
 import {EditorAppProject} from "./editorAppProject";
 
 const LOGGED_MS = 1_700_000_000_000;
@@ -50,8 +50,8 @@ describe("the editor app's Console header and rows in the window look", () => {
         const warnings = consoleWorld.entity("consoleFilterWarnings"), count = consoleWorld.entity("consoleFilterWarningsCount"), pill = consoleWorld.entity("consoleFilterWarningsPill");
         const width = consoleCountWidth(2, filters, uiTextMetricsOf(consoleWorld.world));
         expect([component(warnings, UiText).text, component(warnings, UiText).trailingColumns]).toEqual(["Warnings", filters.countGap + width]);
-        expect([component(count, UiText).text, component(count, UiText).foreground, component(count, UiSize).width]).toEqual(["2", css.warning, width]);
-        expect([component(pill, UiBox).background, component(pill, UiSize).width, component(pill, UiSize).height]).toEqual([css.background, width, WINDOW_SPACING.consoleCountHeight]);
+        expect([component(count, UiText).text, component(count, UiText).foreground, component(count, UiSize).width]).toEqual(["2", colors.warning, width]);
+        expect([component(pill, UiBox).background, component(pill, UiSize).width, component(pill, UiSize).height]).toEqual([colors.background, width, WINDOW_SPACING.consoleCountHeight]);
         expect(["consoleLevelWarnings", "consoleCollapse"].map(name => entityManager.isEnabled(consoleWorld.entity(name)))).toEqual([false, false]);
         expect([entityManager.isEnabled(warnings), entityManager.isEnabled(consoleWorld.entity("consoleCollapseButton"))]).toEqual([true, true]);
     });
@@ -93,7 +93,7 @@ describe("the editor app's Console header and rows in the window look", () => {
         expect([component(search, UiBox).background, component(search, UiTextField).placeholderColor])
             .toEqual([NATIVE_DARK_INPUT_COLORS.background, NATIVE_DARK_INPUT_COLORS.placeholder]);
         const paints = consoleWorld.world.resources.get(UiBoxPaintRules).rules.filter(rule => consoleWorld.world.entityManager.hasComponent(search, rule.type));
-        expect([paints[0].paint.hairlineColor, paints[0].paint.focusedHairlineColor]).toEqual([NATIVE_DARK_INPUT_COLORS.border, css.accent]);
+        expect([paints[0].paint.hairlineColor, paints[0].paint.focusedHairlineColor]).toEqual([NATIVE_DARK_INPUT_COLORS.border, colors.accent]);
     });
 
     test("a thin divider ends each entry, after its last line rather than between the lines of one message", async () => {
@@ -102,7 +102,7 @@ describe("the editor app's Console header and rows in the window look", () => {
         await app.settle();
         const entityManager = consoleWorld.world.entityManager, dividers = new Map<number, string>();
         new EntityQuery(consoleWorld.world, [UiListRow, UiBoxPaint]).stream({read: {row: UiListRow, paint: UiBoxPaint}}, {includeEntity: true}).forEach(({entity, row, paint}) => {
-            if (entityManager.isEnabled(entity) && row.index >= 0) dividers.set(row.index, `${paint.hairlineEdges} ${paint.hairlineColor === EDITOR_CSS_RULE_COLORS.consoleEntryBorder}`);
+            if (entityManager.isEnabled(entity) && row.index >= 0) dividers.set(row.index, `${paint.hairlineEdges} ${paint.hairlineColor === WINDOW_DETAIL_COLORS.consoleEntryBorder}`);
         });
         expect([dividers.get(0), dividers.get(1), dividers.get(2)]).toEqual([`${UI_HAIRLINE_EDGES.none} true`, `${UI_HAIRLINE_EDGES.bottom} true`, `${UI_HAIRLINE_EDGES.bottom} true`]);
     });

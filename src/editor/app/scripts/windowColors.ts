@@ -1,6 +1,6 @@
 import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT, TextColor} from "@jsengine/engine/rendering";
 
-export const EDITOR_CSS_COLORS = {
+export const WINDOW_COLORS = {
     background: TextColor.packedRgb(0x05070b),
     panel: TextColor.packedRgb(0x0c121b),
     panelRaised: TextColor.packedRgb(0x121a26),
@@ -19,7 +19,7 @@ export const EDITOR_CSS_COLORS = {
     axisZ: TextColor.packedRgb(0x4fa3f7),
 } as const;
 
-export const EDITOR_CSS_RULE_COLORS = {
+export const WINDOW_DETAIL_COLORS = {
     consoleInfoText: TextColor.packedRgb(0xb8d6ff),
     gameStatsBackground: TextColor.packedRgb(0x0a0d12),
     consoleEntryBorder: TextColor.packedRgb(0x111a26),
@@ -57,5 +57,5 @@ export function seenThroughOpacity(front: TextColor, back: TextColor, opacity: n
     return TextColor.packedRgb(CHANNEL_SHIFTS.reduce((rgb, shift) => rgb | blendedChannel(frontRgb, backRgb, shift, opacity), NO_RGB));
 }
 
-export const EDITOR_CSS_DISABLED_TEXT = seenThroughOpacity(EDITOR_CSS_COLORS.text, EDITOR_CSS_COLORS.panelRaised, DISABLED_BUTTON_OPACITY);
-export const EDITOR_CSS_DROP_PREVIEW = seenThroughOpacity(EDITOR_CSS_COLORS.accent, EDITOR_CSS_COLORS.panel, DOCK_DROP_PREVIEW_OPACITY);
+export const DISABLED_TEXT_COLOR = seenThroughOpacity(WINDOW_COLORS.text, WINDOW_COLORS.panelRaised, DISABLED_BUTTON_OPACITY);
+export const DROP_PREVIEW_COLOR = seenThroughOpacity(WINDOW_COLORS.accent, WINDOW_COLORS.panel, DOCK_DROP_PREVIEW_OPACITY);

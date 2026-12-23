@@ -1,9 +1,9 @@
 import {TextColor} from "@jsengine/engine/rendering";
 import {evenZoom, UNZOOMED} from "../../model/blueprints";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
-import {EDITOR_CSS_COLORS as css} from "./editorCssColors";
-import {EDITOR_CSS_ROW_PX} from "./editorCssFont";
-import {cssPxAcross, cssPxDown, EDITOR_CSS_UNIT_PX} from "./editorCssLengths";
+import {WINDOW_COLORS as colors} from "./windowColors";
+import {WINDOW_ROW_PX} from "./windowFont";
+import {pxAcross, pxDown, WINDOW_UNIT_PX} from "./windowLengths";
 
 const EXACT_PLACEMENT = 0;
 const TITLE_MARGIN_CHARACTERS = 3;
@@ -30,18 +30,18 @@ const DETAILS_SECTION_GAP_PX = 10;
 const ZOOM_STEPS = [0.25, 0.375, 0.5, 0.625, 0.75, 0.875, UNZOOMED, 1.25, 1.5, 1.75, 2];
 
 export const WINDOW_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
-    scale: {x: 1 / EDITOR_CSS_UNIT_PX, y: 1 / EDITOR_CSS_ROW_PX},
+    scale: {x: 1 / WINDOW_UNIT_PX, y: 1 / WINDOW_ROW_PX},
     zoom: {steps: ZOOM_STEPS, layerScale: level => level, shown: (_level, contentZoom) => evenZoom(contentZoom)},
-    measure: {graphUnitsPerCharacter: EDITOR_CSS_UNIT_PX, titleMarginCharacters: TITLE_MARGIN_CHARACTERS, pinLabelsMarginCharacters: PIN_LABELS_MARGIN_CHARACTERS},
+    measure: {graphUnitsPerCharacter: WINDOW_UNIT_PX, titleMarginCharacters: TITLE_MARGIN_CHARACTERS, pinLabelsMarginCharacters: PIN_LABELS_MARGIN_CHARACTERS},
     placementStep: EXACT_PLACEMENT,
     reach: {pin: PIN_REACH_UNITS, wire: WIRE_REACH_UNITS},
     clickSlop: CLICK_SLOP_UNITS,
-    background: css.background,
+    background: colors.background,
     gridOrNone: {minor: TextColor.packedRgb(0x0c111a), major: TextColor.packedRgb(0x151d29), stepGraphUnits: GRID_STEP_PX, stepsPerMajor: GRID_STEPS_PER_MAJOR},
-    body: css.panelRaised,
-    bodyOutlineOrNone: css.border,
-    text: css.text,
-    literal: css.muted,
+    body: colors.panelRaised,
+    bodyOutlineOrNone: colors.border,
+    text: colors.text,
+    literal: colors.muted,
     headers: {
         event: TextColor.packedRgb(0x7d2b2b),
         statement: TextColor.packedRgb(0x1f4a75),
@@ -50,8 +50,8 @@ export const WINDOW_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
     },
     headerText: BRIGHT_TEXT,
     badge: TextColor.packedRgb(0xffd58a),
-    paddingX: cssPxAcross(NODE_PADDING_PX),
-    pinGap: cssPxAcross(PIN_GAP_PX),
+    paddingX: pxAcross(NODE_PADDING_PX),
+    pinGap: pxAcross(PIN_GAP_PX),
     wires: {
         exec: BRIGHT_TEXT,
         byType: {
@@ -65,17 +65,17 @@ export const WINDOW_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
             pendingEntity: TextColor.packedRgb(0x8c96ff),
         },
         asset: TextColor.packedRgb(0xff9d4d),
-        other: css.muted,
+        other: colors.muted,
         execThickness: EXEC_WIRE_PX,
         dataThickness: DATA_WIRE_PX,
         selectedThickness: SELECTED_WIRE_PX,
     },
     selection: TextColor.packedRgb(0xffb347),
-    problem: css.danger,
+    problem: colors.danger,
     warning: TextColor.packedRgb(0xffe14d),
     outlinesOrNone: {gap: OUTLINE_GAP_UNITS, thickness: OUTLINE_PX},
     glyphsOrNone: undefined,
-    markersOrNone: {radiusX: cssPxAcross(PIN_MARKER_RADIUS_PX), radiusY: cssPxDown(PIN_MARKER_RADIUS_PX), outlinePx: MARKER_OUTLINE_PX, filledPx: PIN_MARKER_RADIUS_PX},
+    markersOrNone: {radiusX: pxAcross(PIN_MARKER_RADIUS_PX), radiusY: pxDown(PIN_MARKER_RADIUS_PX), outlinePx: MARKER_OUTLINE_PX, filledPx: PIN_MARKER_RADIUS_PX},
     debug: {
         ran: TextColor.packedRgb(0x4cc38a),
         hit: TextColor.packedRgb(0xc77dff),
@@ -84,7 +84,7 @@ export const WINDOW_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
         unlitWire: TextColor.packedRgb(0x3a4250),
         litWireExtraThickness: LIT_WIRE_EXTRA_PX,
         breakpointGlyphOrNone: undefined,
-        breakpointMarkerOrNone: {radiusX: cssPxAcross(BREAKPOINT_RADIUS_PX), radiusY: cssPxDown(BREAKPOINT_RADIUS_PX), outlinePx: MARKER_OUTLINE_PX, filledPx: BREAKPOINT_RADIUS_PX},
+        breakpointMarkerOrNone: {radiusX: pxAcross(BREAKPOINT_RADIUS_PX), radiusY: pxDown(BREAKPOINT_RADIUS_PX), outlinePx: MARKER_OUTLINE_PX, filledPx: BREAKPOINT_RADIUS_PX},
     },
-    details: {labelColumns: cssPxAcross(DETAILS_LABEL_PX), sectionGap: cssPxDown(DETAILS_SECTION_GAP_PX), buttonShape: "framed"},
+    details: {labelColumns: pxAcross(DETAILS_LABEL_PX), sectionGap: pxDown(DETAILS_SECTION_GAP_PX), buttonShape: "framed"},
 };

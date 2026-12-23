@@ -8,7 +8,7 @@ import {UI_MENU_CHECK_INDENTS, UiButton, UiDropdownTheme, UiFoldoutTheme, UiLayo
 import {UiGrid} from "@jsengine/engine/ui/grid";
 import {EditorAppConsoleRowPart} from "./components";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
-import {WINDOW_SPACING} from "./editorCssSpacing";
+import {WINDOW_SPACING} from "./windowSpacing";
 import {EditorAppLookSpacing} from "./lookComponents";
 import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";
 import {lookSpacingNamed} from "./lookSpacing";
