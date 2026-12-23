@@ -26,6 +26,10 @@ export class ConveyorLookSystem extends System {
     private readonly arrows = this.createEntityQuery([ConveyorArrow, Parent, LocalPosition, LocalScale]);
     private _travelledUnits = STILL_UNITS;
 
+    public get travelledUnits(): number {
+        return this._travelledUnits;
+    }
+
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
     }
