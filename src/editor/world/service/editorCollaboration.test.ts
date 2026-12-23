@@ -20,6 +20,10 @@ import {DEFAULT_ENTITY_NAME, EditorWorkspace} from "../../model/editorWorkspace"
 import {RecordingEditorPrompts} from "../../model/editorWorkspaceTestHarness";
 import {FAKE_PROJECT_ID, FakeProjectServer} from "../../model/fakeProjectServer";
 import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
+import {ChangeKeeping} from "../../model/changeKeeping";
+import {KeptChangeRecords} from "../../model/keptChangeRecords";
+import {SharedSaves} from "../../model/sharedSavesTestHarness";
+import type {OpenedSaves} from "../../model/sharedSavesTestHarness";
 import {reactToChangedFiles} from "../../model/projectFileReactions";
 import type {WorkspaceCollaborationFactory} from "../../model/workspaceCollaboration";
 import {READ_ONLY_GUEST_REASON} from "../../model/guestAccess";
@@ -976,3 +980,30 @@ async function waitFor(condition: () => boolean, timeoutMs: number = QUIET_TIMEO
     }
     return true;
 }
+
+describe("unsaved changes an ended editor left, brought back in a shared session", () => {
+    test("a changed scene comes back in an untitled tab of its own; the shared scene and the other editors stay as they are", async () => {
+        const server = sharedProject(), saves = new SharedSaves();
+        const keepingOf = async ({workspace}: Client, opened: OpenedSaves): Promise<ChangeKeeping> => {
+            const documents = {workspace, blueprints: undefined, dataAssets: undefined, settings: undefined};
+            return new ChangeKeeping(await KeptChangeRecords.of(opened.saveData, PROJECT_NAME), {documents: () => documents, openSettings: () => undefined});
+        };
+        const alone = await join(server, new CollabRoom(), "Ana"), aloneSaves = await saves.opened(), keeping = await keepingOf(alone, aloneSaves);
+        await alone.workspace.rename(await entityNamed(alone, "Lamp"), "Changed");
+        await quiet([alone]);
+        await alone.workspace.markEditedScenes();
+        await keeping.check();
+        await aloneSaves.saveData.flush();
+        aloneSaves.program.ended = true;
+
+        const room = new CollabRoom(), ana = await join(server, room, "Ana"), ben = await join(server, room, "Ben");
+        ana.prompts.choiceAnswer = "all";
+        await (await keepingOf(ana, await saves.opened())).bringBack();
+        await quiet([ana, ben]);
+        const {scenes} = ana.workspace, [{message}] = ana.prompts.askedChoices;
+        expect([message.includes("tabs of their own"), scenes.tabs.tabs.map(tab => tab.label), (await namesIn(ana)).includes("Changed")]).toEqual([true, ["level", "Untitled *"], true]);
+        await scenes.activate(scenes.tabs.tabs[0]);
+        expect((await namesIn(ana)).includes("Changed")).toBe(false);
+        await expectConverged([ana, ben]);
+    });
+});

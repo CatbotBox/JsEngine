@@ -6,6 +6,7 @@ import type {SchemaKeyAnswer, SchemaKeyOptions} from "./schemaKeyPrompt";
 export class RecordingEditorPrompts implements EditorPrompts {
     public readonly askedTitles: string[] = [];
     public readonly askedTexts: TextPromptOptions[] = [];
+    public readonly askedChoices: ChoiceOptions<unknown>[] = [];
     public readonly askedSchemaKeys: SchemaKeyOptions[] = [];
     public readonly schemaKeyAnswers: SchemaKeyAnswer[] = [];
     public textAnswer: string | undefined;
@@ -24,6 +25,7 @@ export class RecordingEditorPrompts implements EditorPrompts {
 
     public askForChoice<T>(options: ChoiceOptions<T>): Promise<T | undefined> {
         this.askedTitles.push(options.title);
+        this.askedChoices.push(options);
         return Promise.resolve(this.choiceAnswer as T | undefined);
     }
 

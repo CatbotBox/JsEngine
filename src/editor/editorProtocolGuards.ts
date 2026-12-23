@@ -218,6 +218,8 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
             return isAbsentOr(value.entities, isEntityList);
         case "saveScene":
             return isAbsentOr(value.scene, isSceneRef);
+        case "readScene":
+            return isSceneRef(value.scene);
         case "loadScene":
             return isString(value.sceneText) && isAbsentOr(value.path, isString) && isAbsentOr(value.additive, isBoolean);
         case "unloadScene":

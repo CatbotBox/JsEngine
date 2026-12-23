@@ -461,8 +461,20 @@ export class EditorWorkspace implements UndoContext {
         });
     }
 
-    public keepShownScene(): Promise<void> {
-        return this.stashes.flush();
+    public async keepShownScene(): Promise<void> {
+        await this.stashes.flush();
+        await this.markEditedScenes();
+        await this.readEdits().catch(error => this.reportError(error));
+    }
+
+    public async markEditedScenes(): Promise<void> {
+        await this.run(() => this.canStash() ? this.scenes.markShownEdits() : Promise.resolve());
+    }
+
+    public readEdits(): Promise<number> {
+        const reading = this.queue.then(() => this.canStash() ? this.scenes.readEdits() : NO_COST_MS);
+        this.queue = reading.then(() => undefined, () => undefined);
+        return reading;
     }
 
     public keepShownSceneSoon(): void {
@@ -1546,7 +1558,7 @@ export class EditorWorkspace implements UndoContext {
         }
     }
 
-    private changesSeen(): number {
+    public changesSeen(): number {
         return this.currentSession.client.changesRequested + this.scenes.versionsRemembered;
     }
 

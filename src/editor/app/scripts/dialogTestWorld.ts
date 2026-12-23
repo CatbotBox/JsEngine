@@ -5,6 +5,7 @@ import type {Platform} from "@jsengine/engine/platform";
 import {Parent} from "@jsengine/engine/translation";
 import {UI_BUTTON_SYSTEMS, UI_DROPDOWN_SYSTEMS, UI_INPUT_SYSTEMS, UI_MODAL_SYSTEMS, UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TOOLTIP_SYSTEMS, UiDropdown, UiModal} from "@jsengine/engine/ui";
 import {editorSessionOf} from "../../model/editorSession";
+import type {EditorSessionExtras} from "../../model/editorSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {FakeEditorWorld} from "../../model/fakeEditorWorld";
 import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
@@ -58,8 +59,8 @@ export class DialogTestWorld extends AppUiTestWorld {
         for (let step = 0; step < Math.abs(index - current); step++) await this.press(key);
     }
 
-    public async openWorkspace(files: ProjectFileSystem = NO_FILES): Promise<EditorWorkspace> {
-        this.session.editorSession = editorSessionOf({client: this.editorWorld.client, events: this.project.workspaceHost.events}, {files, project: PROJECT});
+    public async openWorkspace(files: ProjectFileSystem = NO_FILES, extras?: EditorSessionExtras): Promise<EditorWorkspace> {
+        this.session.editorSession = editorSessionOf({client: this.editorWorld.client, events: this.project.workspaceHost.events}, {files, project: PROJECT}, extras);
         this.project.session = this.session;
         this.project.worldChanged("started");
         await this.settle();

@@ -68,6 +68,11 @@ interface HeldTab {
     readonly session: EditorSession;
 }
 
+interface EditsRead {
+    readonly held: HeldTab;
+    readonly changes: number;
+}
+
 type SaveChoice = "save" | "discard";
 
 interface ConflictedSave {
@@ -84,7 +89,7 @@ const EMPTY_SCENE_TEXT = sceneDocumentText({format: SCENE_DOCUMENT_FORMAT, versi
 const RESET_UNLISTED_RESOURCES: UnlistedResources = "reset";
 const SAVE_CHOICES = [{label: "Save", value: "save" as const, primary: true}, {label: "Don't save", value: "discard" as const}];
 const SAVED = "saved";
-const NOTHING_STASHED_MS = 0;
+const NO_COST_MS = 0;
 const NOTHING_STEPPED_BACK: readonly UndoCommand[] = [];
 const UNFINISHED_EDIT_TEXT = "The edit it was applying when it stopped is lost; make it again";
 
@@ -114,6 +119,9 @@ export class SceneDocuments {
     private versionsSeen = 0;
     private unfinishedEdit = false;
     private readonly warnedVersions = new Map<string, ProjectFileVersion>();
+    private readonly edits = new WeakMap<SceneEntry, KeptSceneChanges>();
+    private readonly activeScenes = new WeakMap<EditorSceneTab, SceneEntry | undefined>();
+    private editsRead: EditsRead | undefined;
 
     public constructor(private readonly workspace: EditorWorkspace, private readonly services: EditorWorkspaceServices, startScene: string | null, createHistory: () => TabHistory) {
         this.tabs = new SceneTabs(createHistory);
@@ -159,7 +167,7 @@ export class SceneDocuments {
     }
 
     public async stashShown(): Promise<number> {
-        return this.showsWorld ? await this.stash(this.tabs.active) : NOTHING_STASHED_MS;
+        return this.showsWorld ? await this.stash(this.tabs.active) : NO_COST_MS;
     }
 
     public editUnfinished(): void {
@@ -469,18 +477,31 @@ export class SceneDocuments {
         await this.workspace.run(() => this.reloadPending(this.tabs.active));
     }
 
-    public async changesToKeep(): Promise<KeptSceneTab[]> {
-        await this.unmarkScenesBackAtSaved(this.tabs.active, this.tabs.active.loadedScenes());
-        const shown = this.tabs.active, kept: KeptSceneTab[] = [];
-        for (const tab of [...this.tabs.tabs]) {
-            if (!tab.dirty) continue;
-            if (!(await this.activate(tab))) throw new Error(`The unsaved changes in the ${tab.name} tab could not be read`);
-            const active = this.activeEntry(), scenes: KeptScene[] = [];
-            for (const entry of tab.scenes) scenes.push({path: entry.path, loaded: entry.loaded, active: entry === active, changes: entry.dirty ? await this.changesOf(tab, entry) : undefined});
-            kept.push({kind: tab.kind, shown: tab === shown, scenes});
+    public markShownEdits(): Promise<void> {
+        return this.showsWorld ? this.markEditedScenes(this.tabs.active) : Promise.resolve();
+    }
+
+    public async readEdits(): Promise<number> {
+        const held = this.held, changes = this.workspace.changesSeen();
+        if (held === undefined || !this.isInWorld(held.tab)) return NO_COST_MS;
+        const {tab} = held, upToDate = this.editsRead?.held === held && this.editsRead.changes === changes;
+        this.activeScenes.set(tab, tab === this.tabs.active ? this.activeEntry() : tab.main);
+        let tookMs = NO_COST_MS;
+        for (const entry of tab.scenes) {
+            if (entry.dirty && !(upToDate && this.edits.has(entry))) tookMs += await this.readEditsOf(entry);
         }
-        await this.activate(shown);
-        return kept;
+        this.editsRead = {held, changes};
+        return tookMs;
+    }
+
+    public changesToKeep(): KeptSceneTab[] | undefined {
+        const changed = this.tabs.tabs.filter(tab => tab.dirty);
+        if (changed.some(tab => tab.scenes.some(entry => entry.dirty && !this.edits.has(entry)))) return undefined;
+        return changed.map(tab => ({
+            kind: tab.kind,
+            shown: tab === this.tabs.active,
+            scenes: tab.scenes.map(entry => ({path: entry.path, loaded: entry.loaded, active: entry === this.activeScenes.get(tab), changes: entry.dirty ? this.edits.get(entry) : undefined})),
+        }));
     }
 
     public async restoreChanges(kept: readonly KeptSceneTab[]): Promise<KeptSceneTab[]> {
@@ -494,10 +515,13 @@ export class SceneDocuments {
         return failed;
     }
 
-    private async changesOf(tab: EditorSceneTab, entry: SceneEntry): Promise<KeptSceneChanges> {
-        const {sceneId, sceneText} = await this.sceneInWorld(tab, entry);
-        tab.bindScene(entry, sceneId);
-        return {sceneText, savedContent: entry.savedContentOrUnknown, baseVersion: entry.path === null ? undefined : this.versions().of(entry.path)};
+    private async readEditsOf(entry: SceneEntry): Promise<number> {
+        const {sceneText, mode, tookMs} = await this.workspace.request({op: "readScene", scene: sceneRefOf(entry)});
+        if (mode !== "edit") return tookMs;
+        const savedContent = entry.savedContentOrUnknown, baseVersion = entry.path === null ? undefined : this.versions().of(entry.path);
+        const known = this.edits.get(entry);
+        if (known?.sceneText !== sceneText || known.savedContent !== savedContent || known.baseVersion !== baseVersion) this.edits.set(entry, {sceneText, savedContent, baseVersion});
+        return tookMs;
     }
 
     private async restoreTab(kept: KeptSceneTab): Promise<boolean> {
@@ -747,6 +771,7 @@ export class SceneDocuments {
         await this.workspace.collaboration?.settle();
         await this.markEditedScenes(tab);
         await this.stash(tab);
+        await this.readEdits();
     }
 
     private async stash(tab: EditorSceneTab): Promise<number> {
