@@ -5,7 +5,7 @@ import type {World} from "../core/world";
 import type {ReadonlyVec3} from "../math/types/vec";
 import {MS_PER_SECOND} from "../math/units";
 import {PredictionTick} from "../network/predictionTick";
-import type {ParticleCrowd, ParticleSpot} from "./particleCrowd";
+import type {ParticleCrowd, ParticleReport, ParticleSpot} from "./particleCrowd";
 import type {ParticleEffect, ParticleLayer} from "./particleEffect";
 import {ShownEffect, WORLD_ORIGIN} from "./shownEffect";
 
@@ -81,11 +81,11 @@ export class Particles extends Resource {
         return count;
     }
 
-    public takeLanded(effect: ParticleEffect | undefined): readonly ParticleSpot[] {
+    public takeLanded(effect: ParticleEffect | undefined): readonly ParticleReport[] {
         return this._shown.flatMap(shown => shown.effect === effect ? shown.landings.splice(0) : []);
     }
 
-    public takeEnded(effect: ParticleEffect | undefined): readonly ParticleSpot[] {
+    public takeEnded(effect: ParticleEffect | undefined): readonly ParticleReport[] {
         return this._shown.flatMap(shown => shown.effect === effect ? shown.ends.splice(0) : []);
     }
 

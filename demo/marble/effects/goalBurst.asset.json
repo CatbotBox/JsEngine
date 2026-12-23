@@ -73,7 +73,8 @@
           "spinRadiansPerSecond": {
             "min": 0,
             "max": 0
-          }
+          },
+          "alongFlight": false
         },
         "scale": {
           "min": 0.24,

@@ -4,15 +4,15 @@ import {Mulberry32Random} from "../math/randomSource";
 import {Vec} from "../math/types/vec";
 import {LocalToWorld} from "../translation/localToWorld";
 import {ParticleCrowd} from "./particleCrowd";
-import type {ParticleBirth, ParticleSpot} from "./particleCrowd";
+import type {ParticleBirth, ParticleReport, ParticleSpot} from "./particleCrowd";
 import type {ParticleEffect} from "./particleEffect";
 
 export const WORLD_ORIGIN: ParticleSpot = {x: 0, y: 0, z: 0};
 
 export class ShownEffect {
     public readonly crowds: ParticleCrowd[] = [];
-    public readonly landings: ParticleSpot[] = [];
-    public readonly ends: ParticleSpot[] = [];
+    public readonly landings: ParticleReport[] = [];
+    public readonly ends: ParticleReport[] = [];
     private readonly _random;
     private _origin = WORLD_ORIGIN;
 
