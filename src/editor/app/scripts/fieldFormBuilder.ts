@@ -8,7 +8,7 @@ import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
 import {drawerFor} from "./inspectorDrawers";
 import {InspectorFieldBinding} from "./inspectorFieldBinding";
 import {editorAppLookOf} from "./editorAppLook";
-import {fieldLabelParts, fieldRowLayout, NO_FIELDS_TEXT} from "./inspectorFoldoutParts";
+import {fieldLabelParts, fieldRowLabelParts, fieldRowLayout, NO_FIELDS_TEXT} from "./inspectorFoldoutParts";
 import {workspaceInspectorServices} from "./inspectorServices";
 import type {InspectorServices} from "./inspectorServices";
 
@@ -35,7 +35,7 @@ export class FieldFormBuilder {
 
     public constructor(private readonly world: World, private readonly buffer: EntityCommandBuffer, private readonly workspace: EditorWorkspace, private readonly form: FieldForm,
                        labelColumnsOrNone?: number) {
-        this.services = workspaceInspectorServices(workspace, buffer, form.clipNamesOf(workspace), form);
+        this.services = workspaceInspectorServices(workspace, buffer, form.files.of(workspace), form);
         this.labelColumns = labelColumnsOrNone ?? editorAppLookOf(world).inspector.labelColumns;
     }
 
@@ -57,7 +57,7 @@ export class FieldFormBuilder {
     private row(parent: Entity, name: string, source: FieldRowsSource, field: EditorFieldDescription): Entity {
         const row = this.child(parent, name, [fieldRowLayout(field, editorAppLookOf(this.world))]);
         const label = source.labelOrNoneOf === undefined ? field.key : source.labelOrNoneOf(field);
-        const items = label === undefined ? [] : [this.child(row, `${name}.label`, fieldLabelParts(label, this.labelColumns))];
+        const items = label === undefined ? [] : [this.child(row, `${name}.label`, fieldRowLabelParts(field, editorAppLookOf(this.world), label, this.labelColumns))];
         this.bind(row, name, source, field, items);
         this.buffer.addComponents(row, [new Children(...items)]);
         return row;

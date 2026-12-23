@@ -27,6 +27,12 @@ export const EDITOR_CSS_RULE_COLORS = {
     runningSystemState: TextColor.packedRgb(0x6fd08c),
 } as const;
 
+export const EDITOR_CURVE_COLORS = {
+    guide: TextColor.packedRgb(0x2f3d52),
+    selectedKey: TextColor.packedRgb(0xffb347),
+    handle: TextColor.packedRgb(0xffd166),
+} as const;
+
 export const NATIVE_DARK_INPUT_COLORS = {
     background: TextColor.packedRgb(0x3b3b3b),
     border: TextColor.packedRgb(0x858585),

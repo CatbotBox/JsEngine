@@ -9,6 +9,8 @@ import {curveFileKeys} from "../model/curveEditing";
 import {CurveFileEditor} from "./curveFileEditor";
 import {createElement, replaceChildrenInPlace} from "./dom";
 import type {EditorWorkspace} from "../model/editorWorkspace";
+import {fileFactsOf, formatFileSize} from "../model/fileFacts";
+import type {FileFact} from "../model/fileFacts";
 import {MeshOrbitPreview, meshFacts, paintImage} from "./meshPreview";
 import {documentRootCount} from "../model/prefabInstancePaths";
 import {baseNameOf, PROJECT_FILE_KIND_TITLES, projectFileKind} from "../model/projectFiles";
@@ -18,24 +20,19 @@ import type {ProjectFileKind} from "../model/projectFiles";
 import {EXTERNAL_EDITOR_UNAVAILABLE_TEXT} from "../model/projectOpening";
 import {errorText} from "../../engine/debugging/errorText";
 
-type Fact = readonly [label: string, value: string];
-
 interface PreviewContent {
-    readonly facts: readonly Fact[];
+    readonly facts: readonly FileFact[];
     readonly body: readonly Node[];
     readonly clipPane?: AudioClipPane;
 }
 
 const TEXT_EXCERPT_KINDS: ReadonlySet<ProjectFileKind> = new Set(["dataAsset", "other"]);
 const BYTES_PER_KILOBYTE = 1024;
-const SIZE_UNITS: readonly string[] = ["KB", "MB", "GB"];
-const SIZE_DECIMALS = 1;
 const MAX_IMAGE_PREVIEW_BYTES = 16 * BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
 const MAX_OUTLINE_BYTES = 2 * BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
 const MAX_TEXT_EXCERPT_BYTES = 64 * BYTES_PER_KILOBYTE;
 const MAX_CURVE_FILE_BYTES = BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
 const TEXT_EXCERPT_LINES = 12;
-const UNKNOWN_MTIME_MS = 0;
 const NUL_CHARACTER = "\u0000";
 const LINE_BREAK = /\r?\n/;
 const LINE_FEED = "\n";
@@ -46,17 +43,6 @@ const OPEN_EXTERNALLY_HINT = "Double-click to open in your editor";
 const OPEN_DOCUMENT_HINT = "Double-click to open";
 const OPEN_DATA_ASSET_HINT = "Double-click to open in the Data Assets window";
 const NOT_REGISTERED_TEXT = "not registered";
-
-function formatFileSize(bytes: number): string {
-    if (bytes < BYTES_PER_KILOBYTE) return `${bytes} B`;
-    let value = bytes / BYTES_PER_KILOBYTE;
-    let unit = 0;
-    while (value >= BYTES_PER_KILOBYTE && unit < SIZE_UNITS.length - 1) {
-        value /= BYTES_PER_KILOBYTE;
-        unit++;
-    }
-    return `${value.toFixed(SIZE_DECIMALS)} ${SIZE_UNITS[unit]}`;
-}
 
 function tooLargeText(limit: number): string {
     return `Larger than ${formatFileSize(limit)}; not previewed.`;
@@ -127,9 +113,7 @@ export class ProjectFilePreview {
         }
         if (generation !== this.generation) return;
         this.clipPane = content.clipPane;
-        const facts: Fact[] = [["Kind", PROJECT_FILE_KIND_TITLES[kind]], ["Size", formatFileSize(entry.size)]];
-        if (entry.mtimeMs !== UNKNOWN_MTIME_MS) facts.push(["Modified", new Date(entry.mtimeMs).toLocaleString()]);
-        facts.push(...content.facts);
+        const facts = [...fileFactsOf(entry), ...content.facts];
         const parts: Node[] = [this.header(document, entry, kind), this.factList(document, facts), ...content.body];
         const hint = this.hintOf(kind);
         if (hint !== undefined) parts.push(createElement(document, "p", "project-preview-hint", hint));
@@ -150,7 +134,7 @@ export class ProjectFilePreview {
         return header;
     }
 
-    private factList(document: Document, facts: readonly Fact[]): HTMLElement {
+    private factList(document: Document, facts: readonly FileFact[]): HTMLElement {
         const list = createElement(document, "dl", "project-preview-facts");
         for (const [label, value] of facts) list.append(createElement(document, "dt", "", label), createElement(document, "dd", "", value));
         return list;

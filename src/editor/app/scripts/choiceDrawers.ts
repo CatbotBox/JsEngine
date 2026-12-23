@@ -1,6 +1,6 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Component, Entity} from "@jsengine/engine/core";
-import {NO_DROPDOWN_SELECTION, UiDropdown, UiDropdownState, UiText, UiToggle} from "@jsengine/engine/ui";
+import {NO_DROPDOWN_SELECTION, UiDropdown, UiDropdownState, UiState, UiText, UiToggle} from "@jsengine/engine/ui";
 import type {EditorFieldValue} from "../../editorProtocol";
 import {mixedValueOf} from "../../model/multiSelection";
 import {focusedOrPressed, NO_EDIT, plainButton, sameValueForAll, SEPARATE_STEPS, valuesEdit, widgetOf} from "./inspectorDrawer";
@@ -71,7 +71,7 @@ class EnumDrawer implements InspectorDrawer {
 
     public editing(): boolean {
         const state = widgetOf(this.context.world, this.dropdown, UiDropdownState);
-        return focusedOrPressed(this.context.world, this.widgets) || (state !== undefined && (state.opening || state.popup !== NULL_ENTITY));
+        return widgetOf(this.context.world, this.dropdown, UiState)?.pressed === true || (state !== undefined && (state.opening || state.popup !== NULL_ENTITY));
     }
 
     public edited(target: Entity, event: DrawerEvent, values: readonly EditorFieldValue[]): DrawerEdit | undefined {

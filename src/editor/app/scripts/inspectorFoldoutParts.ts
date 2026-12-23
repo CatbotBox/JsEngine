@@ -1,3 +1,4 @@
+import {EASE_CURVE_ASSET_TYPE_NAME} from "@jsengine/engine/animation";
 import type {Component, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UiInteractable, UiLayout, UiSize, UiText} from "@jsengine/engine/ui";
@@ -51,7 +52,17 @@ export function isFoldoutField(field: EditorFieldTypeDescription): boolean {
     return field.kind === "list" || field.kind === "struct";
 }
 
+function isCurveField(field: EditorFieldTypeDescription): boolean {
+    return field.kind === "asset" && field.assetType === EASE_CURVE_ASSET_TYPE_NAME;
+}
+
+export function fieldRowLabelParts(field: EditorFieldTypeDescription, look: EditorAppLook, text: string, columns: number, foreground?: TextColor): readonly Component[] {
+    const parts = fieldLabelParts(text, columns, foreground);
+    return isCurveField(field) ? [...parts, Object.assign(new UiLayout(), {paddingTop: look.fieldPaddingY})] : parts;
+}
+
 export function fieldRowLayout(field: EditorFieldTypeDescription, look: EditorAppLook): UiLayout {
+    if (isCurveField(field)) return Object.assign(rowLayout(look), {align: "start"});
     const listBeside = field.kind === "list" && look.listAddTextOrNone !== undefined;
     return isFoldoutField(field) && !listBeside ? Object.assign(new UiLayout(), {direction: "column"}) : rowLayout(look);
 }

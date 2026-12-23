@@ -224,7 +224,7 @@ export class ProjectPanelState {
         this.shownStartScene = this.workspace.scenes.startScene;
         this.listingVersionShown++;
         const inspected = this.workspace.inspectedFile;
-        if (inspected !== undefined) this.workspace.inspectFile(this.fileEntry(inspected.path));
+        if (inspected !== undefined) this.workspace.updateInspectedFile(this.fileEntry(inspected.path));
         this.emit("listing");
     }
 
