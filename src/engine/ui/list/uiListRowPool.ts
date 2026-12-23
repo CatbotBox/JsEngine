@@ -78,6 +78,7 @@ export class UiListRowPool {
     public add(row: Entity): void {
         this.slotOf.set(row, this.rows.length);
         this.rows.push(row);
+        this._placedRowHeight = NO_ROW_HEIGHT;
     }
 
     public truncate(kept: number): void {
