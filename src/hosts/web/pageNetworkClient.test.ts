@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {createSystems, NetworkRoles, World} from "../../engine/core";
-import {NetworkClient, NetworkClientState} from "../../engine/network/networkClient";
+import {NetworkClientState} from "../../engine/network/networkClient";
 import {NETWORK_SYSTEMS} from "../../engine/network/networkSystems";
 import type {NetworkClientTransport} from "../../engine/network/networkTransport";
 import {capturedConsole} from "../../engine/testing/consoleCapture";
@@ -13,10 +13,10 @@ describe("installNetworkClient (web worker)", () => {
     function installed(query: string): {readonly state: NetworkClientState, readonly urls: string[]} {
         const platform = new MemoryPlatform(), world = new World({platform}), urls: string[] = [];
         const transport: NetworkClientTransport = {connect: url => (urls.push(url), {send: () => undefined, close: () => undefined})};
-        installNetworkClient(world, {platform, query}, transport);
+        const client = installNetworkClient(world, {platform, query}, transport);
         createSystems(world, NETWORK_SYSTEMS, NetworkRoles.Client);
         world.step();
-        return {state: world.resources.get(NetworkClient).state, urls};
+        return {state: client.state, urls};
     }
 
     test("connects to the server the page's join parameter names, and to none without one", () => {

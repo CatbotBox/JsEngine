@@ -124,6 +124,7 @@ describe("installGamepadInput polling", () => {
         target.dispatch("focusin");
         expect(gamepadWindow.waiting).toBe(1);
         target.dispatch("focusout", {relatedTarget: child});
+        expect(gamepadWindow.waiting).toBe(1);
         target.dispatch("focusin", {relatedTarget: target});
         expect([poll(fakePad()), poll(fakePad()), gamepadWindow.polls, gamepadWindow.waiting]).toEqual([[padConnected(FIRST_PAD, PAD_ID)], [], 2, 1]);
         target.dispatch("focusout");
