@@ -12,6 +12,8 @@ const ENTITY_COUNT = 3;
 const SHORT_START_TIMEOUT_MS = 5;
 const LATE_START_MS = 30;
 const NO_TIME_MS = 0;
+const CHANGE_INTERVAL_MS = 1;
+const SHORT_UNCHANGED_TIMEOUT_MS = 150;
 
 function entities(...handles: number[]): Entity[] {
     return handles as unknown as Entity[];
@@ -104,6 +106,15 @@ describe("reloadIntoSession", () => {
         const error = await rejectionOf(reloadIntoSession(client, async () => next, {prepare: async () => void client.request({op: "step"}), unchangedTimeoutMs: NO_TIME_MS}));
         expect(error.message).toBe(`the scene kept changing for ${NO_TIME_MS} ms`);
         expect([next.disposed, previous.terminated]).toEqual([true, false]);
+    });
+
+    test("changes that never pause do not hold the reload past its limit", async () => {
+        const previous = new FakeProjectWorker(OLD_URL, ENTITY_COUNT), client = new EditorClient(previous);
+        const next = new FakeSession(new FakeProjectWorker(NEW_URL, ENTITY_COUNT));
+        const changing = setInterval(() => void client.request({op: "step"}), CHANGE_INTERVAL_MS);
+        const error = await rejectionOf(reloadIntoSession(client, async () => next, {prepare: async () => void client.request({op: "step"}), unchangedTimeoutMs: SHORT_UNCHANGED_TIMEOUT_MS}));
+        clearInterval(changing);
+        expect(error.message).toBe(`the scene kept changing for ${SHORT_UNCHANGED_TIMEOUT_MS} ms`);
     });
 
     test("a failed import disposes the next session and rejects, leaving the old world alone", async () => {

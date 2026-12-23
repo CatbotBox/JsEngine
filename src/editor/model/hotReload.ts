@@ -95,12 +95,12 @@ function startedWithin<Session extends ReloadableSession>(starting: Promise<Sess
     });
 }
 
-async function changesSettled(client: EditorClient): Promise<void> {
+async function changesSettled(client: EditorClient, deadline: number): Promise<void> {
     let seen: number;
     do {
         seen = client.changesRequested;
         await new Promise(resolve => setTimeout(resolve, SETTLED_CHANGES_MS));
-    } while (client.changesRequested !== seen);
+    } while (client.changesRequested !== seen && performance.now() < deadline);
 }
 
 export interface ReloadOptions {
@@ -124,7 +124,7 @@ export async function reloadIntoSession<Session extends ReloadableSession>(
             if (round === FIRST_ROUND) await prepare?.();
             if (previous.changesRequested === changes) return {session: next, remap: entityRemapOf(exported, imported), imported};
             if (performance.now() > deadline) throw new Error(`the scene kept changing for ${unchangedTimeoutMs} ms`);
-            await changesSettled(previous);
+            await changesSettled(previous, deadline);
         }
     } catch (error) {
         next.dispose();

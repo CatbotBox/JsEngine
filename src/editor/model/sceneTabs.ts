@@ -1,7 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
 import type {EditorNextRecordId, EditorRecordRef, EditorSceneRef} from "../editorProtocol";
-import type {EditorSession} from "./editorSession";
 import {isAncestorFolder, normalizeProjectPath, stemOf} from "./projectFiles";
 import type {SceneContent} from "./sceneContent";
 import type {HistoryPosition} from "./undoStack";
@@ -55,7 +54,6 @@ export class SceneTab<H> {
     public readonly scenes: SceneEntry[] = [];
     public readonly pendingReloadPaths = new Set<string>();
     public stash: TabStash | undefined;
-    public loadedInOrNone: EditorSession | undefined;
 
     public constructor(public readonly key: number, public readonly kind: SceneTabKind, public readonly history: H, public readonly originKey: number | undefined) {
     }

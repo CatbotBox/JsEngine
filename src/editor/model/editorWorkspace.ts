@@ -473,8 +473,8 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public async replaceSession(session: EditorSession, remap: EntityRemap): Promise<void> {
-        this.scenes.carriedOver(this.currentSession, session);
         await this.adoptSession(session, remap);
+        await this.scenes.bringBackShown();
     }
 
     public async startInNewWorld(session: EditorSession): Promise<void> {
@@ -489,6 +489,7 @@ export class EditorWorkspace implements UndoContext {
         this.cancelEntityPick();
         this.unsubscribeEvents();
         this.currentSession = session;
+        this.scenes.sessionAdopted(session);
         this.collaboration?.sessionReplaced();
         this.closed = false;
         this.gameCameraMissing = false;
