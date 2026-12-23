@@ -120,6 +120,10 @@ async function announceUnsaved({room}: SharedProject, {session, workspace}: Edit
     expect(await waitUntil(() => room.members.find(({id}) => id === session.selfIdOrNone)?.presence.unsavedFiles.join() === paths.join())).toBe(true);
 }
 
+function saysSavedMeanwhile({workspace}: Editor): boolean {
+    return workspace.consoleLog.entries.some(({text}) => text.includes("saved by a collaborator meanwhile"));
+}
+
 function lastMessage({prompts}: Editor): string {
     return prompts.askedChoices[prompts.askedChoices.length - 1].message;
 }
@@ -137,6 +141,21 @@ describe("renaming files in a shared session", () => {
         await settled(ana, ben);
         await ana.workspace.undoLast();
         expect([await pictureOf(ana, "Hero"), await pictureOf(ana, "Foe"), await showsPicture(ben, "Hero", SKIN), await showsPicture(gus, "Hero", SKIN), project.server.files.has(SKIN)]).toEqual([SKIN, "art/rival.png", true, true, true]);
+    });
+
+    test("undone at once, the scenes are as they were and still shared, also with somebody who joins later", async () => {
+        const project = sharedProject(), ana = await join(project, "Ana"), ben = await join(project, "Ben");
+        await settled(ana, ben);
+        await ana.panel.rename(SKIN);
+        expect(await showsPicture(ben, "Hero", NEW_SKIN)).toBe(true);
+        await ana.workspace.undoLast();
+        expect([await pictureOf(ana, "Hero"), await showsPicture(ben, "Hero", SKIN)]).toEqual([SKIN, true]);
+        await renameEntity(ben, "Rival", "Foe");
+        await settled(ana, ben);
+        const late = await join(project, "Cy");
+        await settled(late);
+        expect(await Promise.all([ana, ben, late].map(each => pictureOf(each, "Foe")))).toEqual(["art/rival.png", "art/rival.png", "art/rival.png"]);
+        expect([ana, ben, late].map(saysSavedMeanwhile)).toEqual([false, false, false]);
     });
 
     test("is refused while somebody else has unsaved edits in a scene that uses the file, naming who and where, before anything is asked; also for undo", async () => {

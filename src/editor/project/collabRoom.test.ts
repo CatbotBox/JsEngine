@@ -167,6 +167,20 @@ describe("the collaboration room", () => {
         expect(answered(ana.open(FIRST_VERSION))).toBe("replayStale");
     });
 
+    test("a file put back to an earlier version is the base again, unless unsaved edits are logged; those then reach whoever opens it", async () => {
+        const room = collabRoom(), ana = new Peer(room, "Ana"), onDisk = (version: string | null) => room.changedOnDisk([SCENE, ASSET], async () => version);
+        ana.open(FIRST_VERSION);
+        ana.open(SECOND_VERSION);
+        expect(answered(ana.open(FIRST_VERSION))).toBe("replayStale");
+        await onDisk(null);
+        expect(answered(ana.open(FIRST_VERSION))).toBe("replayStale");
+        await onDisk(FIRST_VERSION);
+        expect([answered(ana.open(FIRST_VERSION)), answered(ana.open(SECOND_VERSION))]).toEqual([[true, [], true], "replayStale"]);
+        ana.edit(1);
+        await onDisk(SECOND_VERSION);
+        expect([answered(ana.open(SECOND_VERSION)), answered(ana.open(FIRST_VERSION))]).toEqual([[false, [1], true], [true, [1], true]]);
+    });
+
     test("what a guest opens changes nothing for the editors", () => {
         const room = collabRoom();
         const gus = new Peer(room, "Gus", CollabRole.Guest), ana = new Peer(room, "Ana");
