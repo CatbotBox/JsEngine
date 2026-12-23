@@ -83,6 +83,12 @@ describe("flattenTree", () => {
         expect(rows.hiddenCount).toBe(0);
     });
 
+    test("a search keeps the ancestors of every match, and each row points at its parent's shown row", () => {
+        const sides = tree([item(1, "left", null), item(2, "a", 1), item(3, "right", null, 1), item(4, "b", 3)]);
+        const rows = flattenTree(sides, KEY_SHAPE, flattening(NOTHING_COLLAPSED, UNLIMITED_TREE_ROWS, key => key === 4));
+        expect([shownRows(rows), rows.rows.map(row => row.parentRow)]).toEqual([["0:3", "1:4"], [NO_PARENT_ROW, 0]]);
+    });
+
     test("collapsing a search result hides the matches under it and reports it collapsed, and expanding it shows them again", () => {
         const matchesLensAndLight = (key: number): boolean => key === 3 || key === 4;
         const collapsedCamera = flattenTree(roots, KEY_SHAPE, flattening(new Set([2]), UNLIMITED_TREE_ROWS, matchesLensAndLight));

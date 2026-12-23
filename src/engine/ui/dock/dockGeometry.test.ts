@@ -109,7 +109,7 @@ describe("dragging a splitter", () => {
         expect(resizedLengths([100, 200], 0, -500, [80, 50])).toEqual([80, 220]);
         expect(resizedLengths([100, 200], 0, 500, [80, 50])).toEqual([250, 50]);
         expect(resizedLengths([100, 100], 0, 10, [150, 150])).toEqual([100, 100]);
-        expect(resizedLengths([100, 100], 3, 10, [10, 10])).toEqual([100, 100]);
+        expect(resizedLengths([100, 100], 1, 10, [10, 10])).toEqual([100, 100]);
     });
 
     test("lengths become shares of their total", () => {

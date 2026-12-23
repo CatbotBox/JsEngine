@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../testing/harness";
 import {NO_ROW_INDEX} from "./uiRowIndex";
-import {typeAheadMatch} from "./uiTypeAhead";
+import {extendedPrefix, isBlankText, TYPE_AHEAD_RESET_MS, typeAheadMatch} from "./uiTypeAhead";
 
 const FRUITS = ["Apple", "avocado", "Banana", "blueberry", "Cherry"];
 const APPLE = 0;
@@ -28,5 +28,10 @@ describe("type-ahead", () => {
         expect(typeAheadMatch(FRUITS, "av", APPLE)).toBe(AVOCADO);
         expect(typeAheadMatch(FRUITS, "zz", APPLE)).toBe(NO_ROW_INDEX);
         expect(typeAheadMatch([], "a", NO_ROW_INDEX)).toBe(NO_ROW_INDEX);
+    });
+
+    test("typing extends the lower-cased prefix until the reset timeout passes, and only whitespace is blank", () => {
+        expect([extendedPrefix("b", 0, TYPE_AHEAD_RESET_MS - 1, "L"), extendedPrefix("b", 0, TYPE_AHEAD_RESET_MS, "L")]).toEqual(["bl", "l"]);
+        expect([" ", "\t", " a"].map(isBlankText)).toEqual([true, true, false]);
     });
 });

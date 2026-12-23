@@ -464,7 +464,7 @@ describe("UiMenuSystem", () => {
 
     test("a check mark, a newly disabled item and a new shortcut show while the menu stays open", () => {
         const menu = open([checkboxMenuItem("wrap", "Wrap", false), menuItem("save", "Save")]);
-        expect(drawnRow(menu, 0).map(([text]) => text)).toEqual(["Wrap"]);
+        expect(drawnRow(menu, 0)).toEqual([["Wrap", ROW_PADDING_COLUMNS + DEFAULT_MENU_CHECK_GLYPH.length + MENU_CHECK_GAP_COLUMNS]]);
         replaceItems(menu, [checkboxMenuItem("wrap", "Wrap", true), menuItem("save", "Save", {shortcut: "Ctrl+S", disabled: true, disabledReason: "Read only"})]);
         expect(drawnRow(menu, 0).map(([text]) => text)).toEqual(["Wrap", DEFAULT_MENU_CHECK_GLYPH]);
         frame(...tapKey(Key.Down), ...tapKey(Key.Down));
