@@ -41,7 +41,7 @@ const ALONG_X = Vec.alloc3(1, 0, 0), ORIGIN = Vec.alloc3(0, 0, 0);
 const UP: readonly number[] = [0, 1, 0], DOWN: readonly number[] = [0, -1, 0];
 const ROW_PARTS = 9, ROW_SPACING_UNITS = 3, SPREAD_FACTOR = 10, SMALL_STEP_UNITS = 0.01, PROBE_UNITS = 0.1;
 const FLOOR_TILES = 20, TILE_HALF_UNITS = 0.5, FLOOR_HALF_DEPTH_UNITS = 6;
-const FALLING_BODIES = 6, FALLING_PARTS = 5, FALL_TICKS = 40, SPREAD_UNITS = 1.5;
+const BALL_RADIUS_UNITS = 0.5, FALLING_BODIES = 6, FALLING_PARTS = 5, FALL_TICKS = 40, SPREAD_UNITS = 1.5;
 
 class Probe extends Component {
 }
@@ -191,6 +191,7 @@ function fallingCompounds(minParts: number, ignoreZ: boolean): {trees: OwnerPart
         for (let p = 0; p < FALLING_PARTS; p++) em.createEntity("part", [new LocalPosition(spread(), spread(), spread()), ...collider(random), new Parent(body)]);
         return body;
     });
+    bodies.push(em.createEntity("ball", [new LocalPosition(FALLING_BODIES * 3, 1, 0), new LocalRotation(), new LocalToWorld(), velocityOf(0, -3, 0), new AngularVelocity(), new PhysicsBody(), new SphereCollider(BALL_RADIUS_UNITS)]));
     const states = Array.from({length: FALL_TICKS}, () => {
         runTicks(world, 1);
         return bodies.flatMap(body => [...positionAt(world, body), ...rotationAt(world, body), ...velocityAt(world, body)]);
@@ -220,7 +221,7 @@ describe("OwnerPartTrees", () => {
             expect(contacts).toBeGreaterThan(MIN_CONTACTS);
         });
 
-        test(`compound bodies falling onto a tiled floor move bitwise as on the linear path${plane}`, () => {
+        test(`compound bodies and a ball falling onto a tiled floor move bitwise as on the linear path${plane}`, () => {
             const linear = fallingCompounds(NO_PART_TREES, ignoreZ), trees = fallingCompounds(TREES_FROM_PARTS, ignoreZ);
             expect([linear.trees.hasTrees, trees.trees.treeOwnerCount]).toEqual([false, FALLING_BODIES + 1]);
             expect(trees.states).toEqual(linear.states);

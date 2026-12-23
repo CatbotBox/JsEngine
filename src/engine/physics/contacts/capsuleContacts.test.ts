@@ -142,6 +142,19 @@ describe("capsule contacts", () => {
         expectSwapSymmetric(records);
     });
 
+    test("a capsule whose segment cuts through a box edge is pushed out across the edge, in space and in the plane", () => {
+        const sink = 0.1;
+        for (const ignoreZ of [KEEP_Z, IGNORE_Z]) {
+            const records = pair(lyingCapsule(1 - sink, -sink, 0, 1, -1, 0, 2), records => records.setAabb(OTHER, -1, -1, -1, 1, 0, 1));
+            if (ignoreZ) dropCapsuleZ(records, CAPSULE);
+            const contact = collide(records, OTHER, CAPSULE, ignoreZ)!;
+            expectClose(contact.normal, [Math.SQRT1_2, Math.SQRT1_2, 0]);
+            expect(contact.points.length).toBe(1);
+            expect(contact.points[0][3]).toBeCloseTo(RADIUS_UNITS + sink * Math.SQRT2, CLOSE_DIGITS);
+            expectSwapSymmetric(records, ignoreZ);
+        }
+    });
+
     test("capsules crossing at right angles get one point between their surfaces", () => {
         const records = pair(lyingCapsule(0, 0, 0), otherCapsule(0.2, 0.7, 0, 0, 0, 1, 2, 0.25));
         const contact = collide(records, CAPSULE, OTHER)!;

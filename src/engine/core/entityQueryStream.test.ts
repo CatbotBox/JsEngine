@@ -10,6 +10,7 @@ import {Unchanged} from "./entityQueryStream";
 import {DISABLED, Position, rowsChangedSince, Tag, Velocity} from "./coreTestFixtures";
 
 const SEVERAL_BLOCKS = 300;
+const MANY_BLOCKS = 20;
 const ADDITIONS = {structuralFilter: "additions"} as const;
 
 let world: World;
@@ -75,11 +76,13 @@ describe("EntityQueryStream change filters", () => {
         }
     });
 
-    test("only the written block wakes", () => {
-        const all = spawn(SEVERAL_BLOCKS);
-        const mark = world.changeStamps.advance();
-        positions.stream({write: {p: Position}}).forEach(({p}) => p.x < 5 ? undefined : Unchanged);
-        expect(rowsChangedSince(world, mark, [Position])).toEqual(all.slice(0, BLOCK_SIZE));
+    test("only the written block wakes, in a column of any length", () => {
+        const all = spawn(MANY_BLOCKS * BLOCK_SIZE);
+        for (const block of [0, MANY_BLOCKS - 1]) {
+            const mark = world.changeStamps.advance(), firstRow = block * BLOCK_SIZE;
+            positions.stream({write: {p: Position}}).forEach(({p}) => p.x === firstRow ? undefined : Unchanged);
+            expect(rowsChangedSince(world, mark, [Position])).toEqual(all.slice(firstRow, firstRow + BLOCK_SIZE));
+        }
     });
 
     test("a removal wakes the whole archetype, but no additions filter", () => {
