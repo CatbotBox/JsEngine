@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
+import {rejectionOf} from "../../../engine/testing/promises";
 import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
 import {EditorWorkspace} from "../../model/editorWorkspace";
 import {RecordingEditorPrompts} from "../../model/editorWorkspaceTestHarness";
@@ -99,6 +100,30 @@ async function rename(page: Page, from: string, to: string): Promise<void> {
 function labels({workspace}: Page): string[] {
     return workspace.scenes.tabs.tabs.map(tab => tab === workspace.scenes.activeTab ? `[${tab.label}]` : tab.label);
 }
+
+describe("a game that ends while its scene is read", () => {
+    async function pageEndingWhenRead(project: Project): Promise<Page> {
+        const page = await project.opened(), {client} = page.harnessed, forward = client.request.bind(client);
+        await rename(page, "Level", "Changed");
+        await page.workspace.markEditedScenes();
+        client.request = request => {
+            if (request.op === "readScene") client.close();
+            return forward(request);
+        };
+        return page;
+    }
+
+    test("nobody is told that changes cannot be kept, for the next read may work again", async () => {
+        const {keeping, workspace} = await pageEndingWhenRead(await new Project().written());
+        await keeping.check();
+        expect(workspace.consoleLog.entries.filter(entry => entry.text.includes("cannot be kept"))).toEqual([]);
+    });
+
+    test("a reload is refused, for the changes would be lost", async () => {
+        const {keeping} = await pageEndingWhenRead(await new Project().written());
+        expect((await rejectionOf(keeping.keepForReload())).message).toBe("a changed scene could not be read");
+    });
+});
 
 describe("unsaved scene changes kept for a reload of the page", () => {
     test("a changed scene is changed again once the project is reopened, saves over its file without asking and is kept no longer", async () => {
