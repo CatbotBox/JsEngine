@@ -1684,6 +1684,28 @@
       }
     },
     {
+      "id": 153,
+      "name": "sceneViewProblem",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 76
+        },
+        "UiOffset": {
+          "anchorY": 1
+        },
+        "UiText": {
+          "text": "",
+          "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppSceneProblem": {}
+      }
+    },
+    {
       "id": 138,
       "name": "blueprintPanel",
       "enabled": true,

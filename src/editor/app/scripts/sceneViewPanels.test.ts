@@ -15,7 +15,7 @@ import sceneViewPrefab from "../prefabs/sceneView.prefab.json";
 import editorScene from "../scenes/editor.scene.json";
 import {EditorAppDockSystem} from "./appDock";
 import {openFakeWorkspace} from "./appTestWorkspace";
-import {EditorAppDock, EditorAppPanel, EditorAppSceneView} from "./components";
+import {EditorAppDock, EditorAppPanel, EditorAppSceneProblem, EditorAppSceneView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSceneViewSystem} from "./sceneViewPanel";
 import {EditorAppSceneViewPanelsSystem} from "./sceneViewPanels";
@@ -46,7 +46,10 @@ class SceneViewDockWorld {
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SPLIT_SYSTEMS, ...UI_TABS_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, ...UI_DOCK_SYSTEMS, EditorAppDockSystem, EditorAppSceneViewPanelsSystem, EditorAppSceneViewSystem]);
         const registry = new ComponentSchemaRegistry();
         registerEngineComponentSchemas(registry);
-        registerSchemaEntries(registry, [{kind: "component", ctor: EditorAppSceneView, name: EditorAppSceneView.name, fields: [{key: "view", kind: "string", nullable: false}]}]);
+        registerSchemaEntries(registry, [
+            {kind: "component", ctor: EditorAppSceneView, name: EditorAppSceneView.name, fields: [{key: "view", kind: "string", nullable: false}]},
+            {kind: "component", ctor: EditorAppSceneProblem, name: EditorAppSceneProblem.name, fields: []},
+        ]);
         prefabSpawnerOf(world, registry, platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate}));
         const screenSize = entityManager.getComponent<ScreenSize>(entityManager.createEntity("camera", [new Camera()]), ScreenSize)!;
         screenSize.x = SCREEN_WIDTH;
@@ -112,8 +115,9 @@ async function docked(): Promise<SceneViewDockWorld> {
 describe("the editor app's extra Scene views", () => {
     test("a new Scene view is made from the same parts as the scene's first Scene view", () => {
         const first = editorScene.entities.find(entity => entity.name === SCENE_VIEW_NAME)!;
-        const {[PARENT_COMPONENT]: _parent, ...firstParts} = first.components as Record<string, unknown>;
-        expect(parseSceneDocument(sceneViewPrefab).entities[0].components).toEqual(firstParts);
+        const children = editorScene.entities.filter(entity => (entity.components as unknown as Partial<Record<string, {readonly entity: number}>>)[PARENT_COMPONENT]?.entity === first.id);
+        const partsOf = (entity: {readonly components: object}): Record<string, unknown> => ({...entity.components, [PARENT_COMPONENT]: undefined});
+        expect(parseSceneDocument(sceneViewPrefab).entities.map(partsOf)).toEqual([first, ...children].map(partsOf));
     });
 
     test("Window > New Scene View docks Scene (2) beside the focused Scene view with its own view, and frames open for it", async () => {
