@@ -1,11 +1,12 @@
 import {beforeEach, describe, expect, test} from "../../engine/testing/harness";
-import {World} from "../../engine/core";
+import {EntityQuery, World} from "../../engine/core";
 import {capturedConsole} from "../../engine/testing/consoleCapture";
 import {HostedWorldView} from "../../engine/hostedWorlds/hostedWorldView";
 import {HostedWorldScene} from "../../engine/testing/hostedWorldScene";
 import {FOCUS_LOST, keyDown, keyUp, pointerDown, pointerMove, pointerUp} from "../../engine/testing/inputEvents";
 import {Key} from "../../engine/input/key";
 import {PointerButton} from "../../engine/input/pointerButton";
+import {ScreenSize} from "../../engine/rendering/screenSize";
 import {TextColor} from "../../engine/rendering/textColor";
 import {createOverlay} from "../../engine/testing/worldViewScene";
 import {UiFocus} from "../../engine/ui/input/uiFocus";
@@ -45,6 +46,17 @@ describe("HostedWorldView on the cells backend", () => {
         scene.resize({width: 4, height: 2});
         await scene.frames(SETTLE_FRAMES);
         expect([childSize(), shownRow()]).toEqual([[4, 2], "chan"]);
+    });
+
+    test("a child that needs more cells than the view has is drawn at that size and shown shrunk, and the pointer still hits", async () => {
+        screen = new CellScene(40, 10, [], [...CELLS_UI_PASSES, ...CELLS_UI_WORLD_VIEW_PASSES]);
+        scene = new HostedWorldScene(screen.world, VIEW, {leastCells: {width: 48, height: 6}, backends: {cells: async () => ({passes: CELLS_UI_PASSES, start: () => scene.child.start("child")})}});
+        await scene.frames(SETTLE_FRAMES);
+        const camera = new EntityQuery(scene.child.world, [ScreenSize]).firstEntity()!, {x, y} = scene.child.world.entityManager.getComponent<ScreenSize>(camera, ScreenSize)!;
+        expect([childSize(), [x, y], shownRow()]).toEqual([[12, 3], [48, 12], "child"]);
+        scene.child.takeEvents();
+        await scene.frames(SETTLE_FRAMES, [pointerMove(3, 1)]);
+        expect(scene.child.takeEvents()).toEqual([pointerMove(12, 4)]);
     });
 
     test("a click focuses the view and reaches the child, then keys do; Escape gives the keyboard back", async () => {

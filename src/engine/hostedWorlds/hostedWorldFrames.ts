@@ -42,6 +42,9 @@ export class HostedWorldFrames implements UiWorldViewSource {
     private readonly _resizeListeners = new Set<Listener>();
     private readonly _newFrameListeners = new Set<Listener>();
 
+    public constructor(public readonly leastCells: HostedWorldViewSize = HIDDEN_SIZE) {
+    }
+
     public get frame(): unknown {
         return this._newest?.frame;
     }

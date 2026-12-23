@@ -9,6 +9,7 @@ import {UiFocusable} from "../ui/input/uiFocusable";
 import {UiInteractable} from "../ui/input/uiInteractable";
 import {UiWorldView} from "../ui/node/uiWorldView";
 import {HostedWorldFrames} from "./hostedWorldFrames";
+import type {HostedWorldViewSize} from "./hostedWorldFrames";
 import {HostedWorldRendering} from "./hostedWorldRendering";
 import type {HostedWorldBackend, HostedWorldBackends} from "./hostedWorldRendering";
 import {UNLIMITED_FRAMES} from "./hostedWorldTask";
@@ -24,6 +25,7 @@ export interface HostedWorldViewOptions {
     readonly backends: HostedWorldBackends;
     readonly mode?: RunMode;
     readonly escape?: HostedWorldEscape;
+    readonly leastCells?: HostedWorldViewSize;
 }
 
 export const ONE_CHILD_FRAME_PER_FRAME: RunMode = {kind: "synchronous", repeat: "once"};
@@ -33,7 +35,7 @@ const NO_RENDERING = "this world draws no world views: its render passes have to
 
 export class HostedWorldView extends Component {
     public readonly child: World;
-    public readonly frames = new HostedWorldFrames();
+    public readonly frames: HostedWorldFrames;
     public readonly escape: HostedWorldEscape;
     private readonly _backends: HostedWorldBackends;
     private readonly _mode: RunMode;
@@ -44,9 +46,10 @@ export class HostedWorldView extends Component {
     private _childStopped = false;
     private _resting = false;
 
-    public constructor({world, backends, mode = ONE_CHILD_FRAME_PER_FRAME, escape = "leavesView"}: HostedWorldViewOptions) {
+    public constructor({world, backends, mode = ONE_CHILD_FRAME_PER_FRAME, escape = "leavesView", leastCells}: HostedWorldViewOptions) {
         super();
         this.child = world;
+        this.frames = new HostedWorldFrames(leastCells);
         this.escape = escape;
         this._backends = backends;
         this._mode = mode;
