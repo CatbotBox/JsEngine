@@ -2,7 +2,6 @@ import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {createUiTestWorld, drawnCommandsOf, fixedWidth, focusOn, spawnRoot, stepWith, tapKey} from "../../testing/uiTestRig";
 import {createSystems} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
-import {Input} from "../../input/input";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {TextColor} from "../../rendering/textColor";
@@ -40,7 +39,6 @@ function drawnIn(world: World): string[] {
 describe("text field drawing", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
 
     function drawn(...events: readonly InputEvent[]): string[] {
         stepWith(world, events);
@@ -56,7 +54,6 @@ describe("text field drawing", () => {
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
-        input = world.resources.getOrCreate(Input);
     });
 
     test("an unfocused field draws only its text, and a focused one adds the selection under the text and the caret over it", () => {

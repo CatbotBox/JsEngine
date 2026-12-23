@@ -8,7 +8,6 @@ import {UiLayout} from "./uiLayout";
 import {UiLayoutSystem} from "./uiLayoutSystem";
 import {UiRect} from "./uiRect";
 import {UiScale} from "./uiScale";
-import {UiSortOrder} from "./uiSortOrder";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 const SCREEN_WIDTH = 40;

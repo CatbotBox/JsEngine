@@ -54,7 +54,7 @@ describe("re-parenting", () => {
     }
 
     test("children whose parent.entity is written to an entity without Children are all listed under it", () => {
-        const {world, tick, em} = hierarchyWorld();
+        const {tick, em} = hierarchyWorld();
         const old = node(em, "old", ROOT, 10), next = node(em, "next", ROOT, 100);
         const kids = [1, 2, 3].map(x => node(em, "kid" + x, old, x));
         tick();
@@ -69,7 +69,7 @@ describe("re-parenting", () => {
 
 describe("parent-side authoring", () => {
     test("an unparented entity added to Children gets Parent", () => {
-        const {world, tick, em} = hierarchyWorld();
+        const {tick, em} = hierarchyWorld();
         const parent = node(em, "parent", ROOT, 10), child = node(em, "child", ROOT, 1);
         em.addComponent(parent, new Children());
         tick();
@@ -81,7 +81,7 @@ describe("parent-side authoring", () => {
     });
 
     test("a child listed by a parent its Parent does not name is dropped from that list and keeps its Parent", () => {
-        const {world, tick, em} = hierarchyWorld();
+        const {tick, em} = hierarchyWorld();
         const owner = node(em, "owner", ROOT, 10), claimant = node(em, "claimant", ROOT, 100);
         const child = node(em, "child", owner, 1);
         em.addComponent(claimant, new Children());
@@ -96,7 +96,7 @@ describe("parent-side authoring", () => {
     });
 
     test("a child unlisted with Parent and ParentTransform removed, then listed again by hand, is adopted and follows the parent", () => {
-        const {world, tick, em} = hierarchyWorld();
+        const {tick, em} = hierarchyWorld();
         const parent = node(em, "parent", ROOT, 10), child = node(em, "child", parent, 1);
         tick();
 

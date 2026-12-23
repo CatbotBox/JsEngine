@@ -3,7 +3,6 @@ import {MemoryPlatform} from "../../testing/memoryPlatform";
 import {centreOf, clickAt, componentOf, createUiTestWorld, CTRL, CTRL_SHIFT, fixedSize, pointerAt, rectOf, SHIFT, shownListRow, stepWith, tapKey, wheelAt} from "../../testing/uiTestRig";
 import {BeforeTranslationSystemGroup, createSystems, ENTITIES_INCLUDING_DISABLED, EntityQuery, NULL_ENTITY, System, Unchanged, World} from "../../core";
 import type {Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
@@ -106,7 +105,6 @@ class RowRevealSystem extends System {
 describe("UiListSystem", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let rows: EntityQuery;
     let names: Entity;
     let changes = 0;
@@ -179,7 +177,6 @@ describe("UiListSystem", () => {
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_LIST_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
-        input = world.resources.getOrCreate(Input);
         rows = new EntityQuery(world, [UiListRow]);
         changes = 0;
         activations = [];

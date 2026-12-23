@@ -7,7 +7,6 @@ import {UI_DRAW_FILL, UI_DRAW_TEXT, UiDrawList} from "./uiDrawList";
 import {UiDrawListSystem} from "./uiDrawListSystem";
 import {UiLayout} from "./uiLayout";
 import {UiOffset} from "./uiOffset";
-import {UiScale} from "./uiScale";
 import {UiScaleSnapping} from "./uiScaleSnapping";
 import type {UiScaleRule} from "./uiScaleSnapping";
 import {UiTreeIndex} from "./uiTreeIndex";

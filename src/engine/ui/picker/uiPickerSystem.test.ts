@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {NULL_ENTITY} from "../../core";
-import type {Component, Entity, EntityManager, World} from "../../core";
+import type {Entity, EntityManager, World} from "../../core";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {Children} from "../../translation/children";

@@ -1,7 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {attachChildren, componentOf, createUiTestWorld, fixedSize, labelled, namedEvents, pointerAt, spawnRoot, stepWith, wheelAt} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
-import {Input} from "../../input/input";
 import type {InputEvent} from "../../input/inputEvent";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiInteractable} from "../input/uiInteractable";
@@ -9,7 +8,6 @@ import {UiLayout} from "./uiLayout";
 import {UiRect} from "./uiRect";
 import {UiScroll} from "./uiScroll";
 import {scrollIntoView} from "./uiScrollIntoView";
-import {UiScrollSystem} from "./uiScrollSystem";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -29,7 +27,6 @@ function scrolling(fields: Partial<UiScroll> = {}): UiScroll {
 describe("UiScrollSystem", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let list: Entity;
     let panel: Entity;
     let rows: Entity[];
@@ -64,7 +61,6 @@ describe("UiScrollSystem", () => {
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld(UI_INPUT_SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
-        input = world.resources.getOrCreate(Input);
     });
 
     test("a wheel notch down scrolls toward the end by the step, laid out the same frame, and up scrolls back", () => {

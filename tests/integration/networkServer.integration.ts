@@ -1,7 +1,6 @@
 import {spawn} from "child_process";
 import {join, resolve} from "path";
 import {App, createSystems, NetworkRoles} from "../../src/engine/core";
-import type {World} from "../../src/engine/core";
 import {NETWORK_SYSTEMS, NetworkClient, NetworkClientState, NetworkCloseReason, WebSocketClientTransport} from "../../src/engine/network";
 import {SceneLoader} from "../../src/engine/scene";
 import {connectionIdsIn} from "../../src/engine/testing/networkSessions";

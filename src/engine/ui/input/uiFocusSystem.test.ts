@@ -13,7 +13,6 @@ import {UiFocusable} from "./uiFocusable";
 import {UiFocusScope} from "./uiFocusScope";
 import {UiInteractable} from "./uiInteractable";
 import {UiLayout} from "../node/uiLayout";
-import {UiFocusSystem} from "./uiFocusSystem";
 import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiScroll} from "../node/uiScroll";
 import {DEFAULT_UI_SORT_ORDER} from "../node/uiSortOrder";

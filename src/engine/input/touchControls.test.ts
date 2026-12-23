@@ -16,7 +16,6 @@ import {readTouchControlsCommand} from "./touchControlsCommandDecoding";
 import type {TouchControlsCommand, TouchControlsLayout} from "./touchControlsCommandDecoding";
 import {SHOW_LAYOUT_FIELDS, TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES, TOUCH_CONTROLS_PAD} from "./touchControlsCommands";
 import {TOUCH_CONTROL_SYSTEMS} from "./touchControlSystems";
-import {TouchControlsSystem} from "./touchControlsSystem";
 import {TouchControlsOrientation} from "./touchControlsOrientation";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "./touchControlsPlacement";
 import {TouchControlsVisibility} from "./touchControlsVisibility";
