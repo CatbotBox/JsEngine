@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {changesAfter, componentOf, createUiTestWorld, CTRL, fixedWidth, focusOn, pointerAt, spawnRoot, tapKey, typeText} from "../../testing/uiTestRig";
+import {ALT, changesAfter, componentOf, createUiTestWorld, CTRL, fixedWidth, focusOn, pointerAt, SHIFT, spawnRoot, tapKey, typeText} from "../../testing/uiTestRig";
 import {NO_UI_STATE, UI_STATE_FOCUSED, UiState} from "../node/uiState";
 import {NULL_ENTITY} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
@@ -146,6 +146,16 @@ describe("UiVectorFieldSystem", () => {
         const changes = scrubbedLabel(position, Y_AXIS, SCRUB_STEPS);
         expect(changes).toEqual(["change position"]);
         expect([values(position), shownParts(position)[3]]).toEqual([[1, 2.3, 3], "position.y 2.30"]);
+    });
+
+    test("Shift and Alt make dragging an axis label faster and finer", () => {
+        const position = vectorField();
+        const x = centreX(axisLabel(position, Y_AXIS));
+        frame(pointerAt("pointerMove", x, ROW_Y), pointerAt("pointerDown", x, ROW_Y));
+        frame({...pointerAt("pointerMove", x + SCRUB_UNITS_PER_STEP, ROW_Y), ...SHIFT});
+        expect(values(position)[Y_AXIS]).toBe(3);
+        frame({...pointerAt("pointerMove", x + SCRUB_STEPS * SCRUB_UNITS_PER_STEP, ROW_Y), ...ALT});
+        expect(values(position)[Y_AXIS]).toBe(3.02);
     });
 
     test("an unfocused axis field still scrubs by dragging the field itself", () => {

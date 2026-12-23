@@ -49,7 +49,7 @@ export function clampedNumber(value: number, limits: Readonly<UiNumberLimits>): 
 export function steppedNumber(value: number, steps: number, limits: Readonly<UiNumberLimits>): number {
     const stepped = value + steps * limits.step;
     if (limits.exact !== true) return clampedNumber(stepped, limits);
-    const decimals = Math.min(MAX_FIXED_DECIMALS, Math.max(limits.decimals, decimalsOf(value), decimalsOf(limits.step)));
+    const decimals = Math.min(MAX_FIXED_DECIMALS, Math.max(limits.decimals, decimalsOf(value), decimalsOf(limits.step) + decimalsOf(steps)));
     return inRange(Number(stepped.toFixed(decimals)) + POSITIVE_ZERO, limits);
 }
 

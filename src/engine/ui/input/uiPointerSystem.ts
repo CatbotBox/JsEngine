@@ -1,8 +1,8 @@
 import {NULL_ENTITY, System, Unchanged} from "../../core";
 import type {Entity} from "../../core";
 import {Input} from "../../input/input";
-import {PointerKind} from "../../input/inputEvent";
-import type {InputEvent, PointerDownEvent} from "../../input/inputEvent";
+import {NO_MODIFIERS, PointerKind} from "../../input/inputEvent";
+import type {InputEvent, Modifiers, PointerDownEvent, PointerPosition} from "../../input/inputEvent";
 import {POINTER_BUTTONS, PointerButton} from "../../input/pointerButton";
 import {UiBox} from "../node/uiBox";
 import {UiEvents} from "./uiEvents";
@@ -139,6 +139,7 @@ export class UiPointerSystem extends System {
     private _dragY = 0;
     private _dragScale = DEFAULT_SCALE;
     private _dragOverStale = false;
+    private _pointerModifiers: Modifiers = NO_MODIFIERS;
 
     private _lastClickTarget: Entity = NULL_ENTITY;
     private _lastClickButton: PointerButton = PointerButton.Left;
@@ -250,18 +251,18 @@ export class UiPointerSystem extends System {
             const event = events[i];
             switch (event.type) {
                 case "pointerMove":
-                    if (!carriesPosition(events[i + 1])) this.moveTo(event.x, event.y);
+                    if (!carriesPosition(events[i + 1])) this.moveTo(event);
                     break;
                 case "pointerDown":
-                    this.moveTo(event.x, event.y);
+                    this.moveTo(event);
                     this.press(event.button, event);
                     break;
                 case "pointerUp":
-                    this.moveTo(event.x, event.y);
+                    this.moveTo(event);
                     this.release(event.button, input.releasedByFocusLoss(event));
                     break;
                 case "wheel":
-                    this.moveTo(event.x, event.y);
+                    this.moveTo(event);
                     this.wheel(event.delta);
                     break;
             }
@@ -295,7 +296,9 @@ export class UiPointerSystem extends System {
         return this._nodes.stream({optional: WATCHED_NODE_COMPONENTS}, options).hasAny();
     }
 
-    private moveTo(x: number, y: number): void {
+    private moveTo(event: Modifiers & PointerPosition): void {
+        const {x, y} = event;
+        this._pointerModifiers = event;
         if (this._pointerKnown && x === this._pointerX && y === this._pointerY) return;
         this._pointerKnown = true;
         this._pointerX = x;
@@ -389,6 +392,7 @@ export class UiPointerSystem extends System {
         if (event === undefined) return;
         event.dx = dx;
         event.dy = dy;
+        event.setModifiers(this._pointerModifiers);
     }
 
     private press(button: PointerButton, event: PointerDownEvent): void {
