@@ -2,75 +2,75 @@ recorded with bun 1.4.4
 demo/2d terminal cells main: 328 modules, 340529 bytes minified
 demo/2d web all bootstrap: 5 modules, 1925 bytes minified
 demo/2d web cells page: 42 modules, 45922 bytes minified
-demo/2d web cells worker: 326 modules, 345871 bytes minified
+demo/2d web cells worker: 326 modules, 345915 bytes minified
 demo/2d web pixels page: 42 modules, 40074 bytes minified
-demo/2d web pixels worker: 347 modules, 367100 bytes minified
+demo/2d web pixels worker: 347 modules, 367144 bytes minified
 demo/2d web gpu page: 43 modules, 40620 bytes minified
-demo/2d web gpu worker: 403 modules, 458941 bytes minified
-demo/3d terminal cells main: 439 modules, 519301 bytes minified
+demo/2d web gpu worker: 403 modules, 459757 bytes minified
+demo/3d terminal cells main: 439 modules, 519307 bytes minified
 demo/3d web all bootstrap: 5 modules, 1925 bytes minified
 demo/3d web cells page: 32 modules, 38284 bytes minified
 demo/3d web cells worker: 435 modules, 523998 bytes minified
 demo/3d web pixels page: 32 modules, 32444 bytes minified
-demo/3d web pixels worker: 453 modules, 543085 bytes minified
+demo/3d web pixels worker: 453 modules, 543091 bytes minified
 demo/3d web gpu page: 33 modules, 32990 bytes minified
-demo/3d web gpu worker: 519 modules, 646753 bytes minified
-demo/swarm terminal cells main: 827 modules, 958078 bytes minified
+demo/3d web gpu worker: 519 modules, 647577 bytes minified
+demo/swarm terminal cells main: 827 modules, 959350 bytes minified
 demo/swarm web all bootstrap: 5 modules, 1934 bytes minified
-demo/swarm web cells page: 71 modules, 83969 bytes minified
-demo/swarm web cells worker: 822 modules, 960387 bytes minified
-demo/swarm web pixels page: 71 modules, 78105 bytes minified
-demo/swarm web pixels worker: 855 modules, 990396 bytes minified
-demo/swarm web gpu page: 72 modules, 78653 bytes minified
-demo/swarm web gpu worker: 906 modules, 1079635 bytes minified
-demo/widgets terminal cells main: 646 modules, 683074 bytes minified
+demo/swarm web cells page: 71 modules, 84268 bytes minified
+demo/swarm web cells worker: 822 modules, 961658 bytes minified
+demo/swarm web pixels page: 71 modules, 78404 bytes minified
+demo/swarm web pixels worker: 855 modules, 991703 bytes minified
+demo/swarm web gpu page: 72 modules, 78952 bytes minified
+demo/swarm web gpu worker: 906 modules, 1081761 bytes minified
+demo/widgets terminal cells main: 646 modules, 684381 bytes minified
 demo/widgets web all bootstrap: 5 modules, 1940 bytes minified
 demo/widgets web cells page: 43 modules, 51302 bytes minified
-demo/widgets web cells worker: 643 modules, 687846 bytes minified
+demo/widgets web cells worker: 643 modules, 689153 bytes minified
 demo/widgets web pixels page: 43 modules, 45455 bytes minified
-demo/widgets web pixels worker: 673 modules, 714455 bytes minified
+demo/widgets web pixels worker: 673 modules, 715735 bytes minified
 demo/widgets web gpu page: 44 modules, 46006 bytes minified
-demo/widgets web gpu worker: 719 modules, 793602 bytes minified
-demo/audio terminal cells main: 306 modules, 338605 bytes minified
+demo/widgets web gpu worker: 719 modules, 795696 bytes minified
+demo/audio terminal cells main: 306 modules, 338635 bytes minified
 demo/audio web all bootstrap: 5 modules, 1934 bytes minified
 demo/audio web cells page: 43 modules, 51298 bytes minified
 demo/audio web cells worker: 303 modules, 343897 bytes minified
 demo/audio web pixels page: 43 modules, 45451 bytes minified
 demo/audio web pixels worker: 325 modules, 365419 bytes minified
 demo/audio web gpu page: 44 modules, 46000 bytes minified
-demo/audio web gpu worker: 382 modules, 457524 bytes minified
-demo/marble terminal cells main: 707 modules, 887281 bytes minified
+demo/audio web gpu worker: 382 modules, 458384 bytes minified
+demo/marble terminal cells main: 707 modules, 887975 bytes minified
 demo/marble web all bootstrap: 5 modules, 1849 bytes minified
-demo/marble web cells page: 71 modules, 83976 bytes minified
-demo/marble web cells worker: 706 modules, 893967 bytes minified
-demo/marble web pixels page: 71 modules, 78112 bytes minified
-demo/marble web pixels worker: 732 modules, 920223 bytes minified
-demo/marble web gpu page: 72 modules, 78661 bytes minified
-demo/marble web gpu worker: 792 modules, 1021301 bytes minified
-demo/shopkeeper terminal cells main: 588 modules, 643685 bytes minified
+demo/marble web cells page: 71 modules, 84275 bytes minified
+demo/marble web cells worker: 706 modules, 894661 bytes minified
+demo/marble web pixels page: 71 modules, 78411 bytes minified
+demo/marble web pixels worker: 732 modules, 920916 bytes minified
+demo/marble web gpu page: 72 modules, 78960 bytes minified
+demo/marble web gpu worker: 792 modules, 1022814 bytes minified
+demo/shopkeeper terminal cells main: 588 modules, 644991 bytes minified
 demo/shopkeeper web all bootstrap: 5 modules, 1861 bytes minified
-demo/shopkeeper web cells page: 71 modules, 83979 bytes minified
-demo/shopkeeper web cells worker: 587 modules, 650459 bytes minified
-demo/shopkeeper web pixels page: 71 modules, 78115 bytes minified
-demo/shopkeeper web pixels worker: 609 modules, 672256 bytes minified
-demo/shopkeeper web gpu page: 72 modules, 78668 bytes minified
-demo/shopkeeper web gpu worker: 661 modules, 761823 bytes minified
-demo/tanks terminal cells main: 810 modules, 1011082 bytes minified
+demo/shopkeeper web cells page: 71 modules, 84278 bytes minified
+demo/shopkeeper web cells worker: 587 modules, 651745 bytes minified
+demo/shopkeeper web pixels page: 71 modules, 78414 bytes minified
+demo/shopkeeper web pixels worker: 609 modules, 673564 bytes minified
+demo/shopkeeper web gpu page: 72 modules, 78967 bytes minified
+demo/shopkeeper web gpu worker: 661 modules, 763945 bytes minified
+demo/tanks terminal cells main: 810 modules, 1011778 bytes minified
 demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
-demo/tanks web cells page: 71 modules, 83969 bytes minified
-demo/tanks web cells worker: 805 modules, 1013366 bytes minified
-demo/tanks web pixels page: 71 modules, 78105 bytes minified
-demo/tanks web pixels worker: 840 modules, 1042704 bytes minified
-demo/tanks web gpu page: 72 modules, 78653 bytes minified
-demo/tanks web gpu worker: 896 modules, 1135831 bytes minified
-src/editor/app terminal cells main: 1450 modules, 1854266 bytes minified
+demo/tanks web cells page: 71 modules, 84268 bytes minified
+demo/tanks web cells worker: 805 modules, 1014062 bytes minified
+demo/tanks web pixels page: 71 modules, 78404 bytes minified
+demo/tanks web pixels worker: 840 modules, 1043397 bytes minified
+demo/tanks web gpu page: 72 modules, 78952 bytes minified
+demo/tanks web gpu worker: 896 modules, 1137342 bytes minified
+src/editor/app terminal cells main: 1479 modules, 1890537 bytes minified
 src/editor/app web all bootstrap: 5 modules, 1840 bytes minified
-src/editor/app web cells page: 49 modules, 56115 bytes minified
-src/editor/app web cells worker: 1449 modules, 1851021 bytes minified
-src/editor/app web pixels page: 51 modules, 50630 bytes minified
-src/editor/app web pixels worker: 1464 modules, 1866706 bytes minified
-src/editor/app web gpu page: 53 modules, 51339 bytes minified
-src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
+src/editor/app web cells page: 56 modules, 60197 bytes minified
+src/editor/app web cells worker: 1478 modules, 1887287 bytes minified
+src/editor/app web pixels page: 58 modules, 54711 bytes minified
+src/editor/app web pixels worker: 1493 modules, 1903850 bytes minified
+src/editor/app web gpu page: 60 modules, 55419 bytes minified
+src/editor/app web gpu worker: 1536 modules, 1980979 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -1140,6 +1140,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/editor/app/scripts/consoleRowFill.ts: 65,68,70,72
   src/editor/app/scripts/consoleRowLook.ts: 65,68,70,72
   src/editor/app/scripts/consoleToggleMemory.ts: 65,68,70,72
+  src/editor/app/scripts/contentsFileSection.ts: 65,68,70,72
   src/editor/app/scripts/curveDrawer.ts: 65,68,70,72
   src/editor/app/scripts/curveFileSection.ts: 65,68,70,72
   src/editor/app/scripts/curveGraphParts.ts: 65,68,70,72
@@ -1153,7 +1154,9 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/editor/app/scripts/dialogSystem.ts: 65,68,70,72
   src/editor/app/scripts/dialogTree.ts: 65,68,70,72
   src/editor/app/scripts/dockLayoutMemory.ts: 65,68,70,72
+  src/editor/app/scripts/dockPanelTitle.ts: 65,68,70,72
   src/editor/app/scripts/dockTabMenu.ts: 65,68,70,72
+  src/editor/app/scripts/documentStatus.ts: 65,68,70,72
   src/editor/app/scripts/dropdownChevrons.ts: 65,68,70,72
   src/editor/app/scripts/editorAppBlueprints.ts: 65,68,70,72
   src/editor/app/scripts/editorAppCommands.ts: 65,68,70,72
@@ -1182,6 +1185,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/editor/app/scripts/fieldFormBuilder.ts: 65,68,70,72
   src/editor/app/scripts/fieldForms.ts: 65,68,70,72
   src/editor/app/scripts/fieldSteps.ts: 65,68,70,72
+  src/editor/app/scripts/fileFactRows.ts: 65,68,70,72
   src/editor/app/scripts/fileIconPictureAlphas.ts: 65,68,70,72
   src/editor/app/scripts/fileIconPictureSizes.ts: 65,68,70,72
   src/editor/app/scripts/fileIconPictures.ts: 65,68,70,72
@@ -1196,6 +1200,11 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/editor/app/scripts/floatingPanelPlacement.ts: 65,68,70,72
   src/editor/app/scripts/floatingPanelRoots.ts: 65,68,70,72
   src/editor/app/scripts/floatingPanels.ts: 65,68,70,72
+  src/editor/app/scripts/folderBrowser.ts: 65,68,70,72
+  src/editor/app/scripts/folderBrowserComponents.ts: 65,68,70,72
+  src/editor/app/scripts/folderBrowserModal.ts: 65,68,70,72
+  src/editor/app/scripts/folderRowFill.ts: 65,68,70,72
+  src/editor/app/scripts/gameCameraNotice.ts: 65,68,70,72
   src/editor/app/scripts/gameInput.ts: 65,68,70,72
   src/editor/app/scripts/gameStatsOverlay.ts: 65,68,70,72
   src/editor/app/scripts/gameStatsPoll.ts: 65,68,70,72
@@ -1236,6 +1245,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/editor/app/scripts/inspectorOverrideMarks.ts: 65,68,70,72
   src/editor/app/scripts/inspectorPanel.ts: 65,68,70,72
   src/editor/app/scripts/inspectorPanelState.ts: 65,68,70,72
+  src/editor/app/scripts/inspectorPrefabBar.ts: 65,68,70,72
   src/editor/app/scripts/inspectorServices.ts: 65,68,70,72
   src/editor/app/scripts/inspectorStructure.ts: 65,68,70,72
   src/editor/app/scripts/inspectorSubject.ts: 65,68,70,72
@@ -1267,6 +1277,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/editor/app/scripts/paletteSystem.ts: 65,68,70,72
   src/editor/app/scripts/pickerDrawer.ts: 65,68,70,72
   src/editor/app/scripts/prefabBreadcrumb.ts: 65,68,70,72
+  src/editor/app/scripts/prefabColor.ts: 65,68,70,72
   src/editor/app/scripts/preferences.ts: 65,68,70,72
   src/editor/app/scripts/preferencesModal.ts: 65,68,70,72
   src/editor/app/scripts/projectAssetDragKind.ts: 65,68,70,72
@@ -1310,6 +1321,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/editor/app/scripts/sceneViewOverlay.ts: 65,68,70,72
   src/editor/app/scripts/sceneViewPanel.ts: 65,68,70,72
   src/editor/app/scripts/sceneViewPanels.ts: 65,68,70,72
+  src/editor/app/scripts/sceneViewProblem.ts: 65,68,70,72
   src/editor/app/scripts/sceneViews.ts: 65,68,70,72
   src/editor/app/scripts/schemaKeyPrompt.ts: 65,68,70,72
   src/editor/app/scripts/schemaKeyPromptModal.ts: 65,68,70,72
@@ -1355,8 +1367,10 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/editor/app/scripts/uiTreeBuilder.ts: 65,68,70,72
   src/editor/app/scripts/uiTrees.ts: 65,68,70,72
   src/editor/app/scripts/uiViewInput.ts: 65,68,70,72
+  src/editor/app/scripts/uiViewKeys.ts: 65,68,70,72
   src/editor/app/scripts/uiViewOverlay.ts: 65,68,70,72
   src/editor/app/scripts/uiViewPanel.ts: 65,68,70,72
+  src/editor/app/scripts/uiViewZoomBar.ts: 65,68,70,72
   src/editor/app/scripts/uiViews.ts: 65,68,70,72
   src/editor/app/scripts/vectorDrawer.ts: 65,68,70,72
   src/editor/app/scripts/vectorDrawerAxes.ts: 65,68,70,72
@@ -1450,6 +1464,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/editor/model/buildWindowModel.ts: 65,68,70,72
   src/editor/model/clipSettingsFiles.ts: 65,68,70,72
   src/editor/model/closedFoldouts.ts: 65,68,70,72
+  src/editor/model/codeOutline.ts: 65,68,70,72
   src/editor/model/collabChat.ts: 65,68,70,72
   src/editor/model/collabConnector.ts: 65,68,70,72
   src/editor/model/collabOperations.ts: 65,68,70,72
@@ -1485,6 +1500,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/editor/model/displayName.ts: 65,68,70,72
   src/editor/model/dockNodeIds.ts: 65,68,70,72
   src/editor/model/dockSlots.ts: 65,68,70,72
+  src/editor/model/documentTitle.ts: 65,68,70,72
   src/editor/model/editCommands.ts: 65,68,70,72
   src/editor/model/editorCameraMath.ts: 65,68,70,72
   src/editor/model/editorClient.ts: 65,68,70,72
@@ -1510,6 +1526,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/editor/model/fieldValueText.ts: 65,68,70,72
   src/editor/model/fileCommands.ts: 65,68,70,72
   src/editor/model/fileConflicts.ts: 65,68,70,72
+  src/editor/model/fileContents.ts: 65,68,70,72
   src/editor/model/fileFacts.ts: 65,68,70,72
   src/editor/model/fileTypeIconTexts.ts: 65,68,70,72
   src/editor/model/fileTypeIcons.ts: 65,68,70,72
@@ -1517,6 +1534,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/editor/model/fileUndo.ts: 65,68,70,72
   src/editor/model/floatingDockPanels.ts: 65,68,70,72
   src/editor/model/floatingPanelBounds.ts: 65,68,70,72
+  src/editor/model/folderPicking.ts: 65,68,70,72
   src/editor/model/gameCodeReport.ts: 65,68,70,72
   src/editor/model/gameStats.ts: 65,68,70,72
   src/editor/model/gameTargetCommand.ts: 65,68,70,72
@@ -1588,6 +1606,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/editor/model/projectServerServices.ts: 65,68,70,72
   src/editor/model/projectSettingsChoices.ts: 65,68,70,72
   src/editor/model/projectSettingsModel.ts: 65,68,70,72
+  src/editor/model/projectSettingsTabTitles.ts: 65,68,70,72
   src/editor/model/projectSettingsTexts.ts: 65,68,70,72
   src/editor/model/projectStart.ts: 65,68,70,72
   src/editor/model/projectTemplates.ts: 65,68,70,72
@@ -1685,6 +1704,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/editor/model/uiViewGeometry.ts: 65,68,70,72
   src/editor/model/uiViewNodes.ts: 65,68,70,72
   src/editor/model/uiViewPlacement.ts: 65,68,70,72
+  src/editor/model/uiViewZoom.ts: 65,68,70,72
   src/editor/model/undoCommands.ts: 65,68,70,72
   src/editor/model/undoHistoryRows.ts: 65,68,70,72
   src/editor/model/undoStack.ts: 65,68,70,72
@@ -1870,11 +1890,11 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/engine/hostCommands/hostCommandScopeNames.ts: 1,3-8,17,19-25,27-33,35-41,43-49,51-57,59-65,67-72
   src/engine/hostCommands/hostCommands.ts: 1,4,6,8,17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/hostWindow/desktopWindowRoutes.ts: 3,5,7,11,13,15,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
-  src/engine/hostWindow/hostWindow.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
-  src/engine/hostWindow/hostWindowCommandDecoding.ts: 19,21,23,43,45,47,51,53,55,59,61,63
-  src/engine/hostWindow/hostWindowCommands.ts: 17,19-24,41,43-49,51-57,59-64
-  src/engine/hostWindow/hostWindowSystem.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
-  src/engine/hostWindow/hostWindowSystems.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
+  src/engine/hostWindow/hostWindow.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/hostWindow/hostWindowCommandDecoding.ts: 19,21,23,43,45,47,51,53,55,59,61,63,67,69,71
+  src/engine/hostWindow/hostWindowCommands.ts: 17,19-24,41,43-49,51-57,59-65,67-72
+  src/engine/hostWindow/hostWindowSystem.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/hostWindow/hostWindowSystems.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/hostedWorlds/hostedWorld.ts: 65,68,70,72
   src/engine/hostedWorlds/hostedWorldSystems.ts: 65,68,70,72
   src/engine/hostedWorlds/hostedWorldTask.ts: 65,68,70,72
@@ -2216,7 +2236,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/worldSpaceRenderBounds.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/saveData/desktopSaveDataRoutes.ts: 19-24,43-48,51-56,59-64,68,70,72
+  src/engine/saveData/desktopSaveDataRoutes.ts: 19-24,43-48,51-56,59-64,67-72
   src/engine/saveData/fileSaveDataStore.ts: 17,41,49,57,65
   src/engine/saveData/memorySaveDataStore.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/saveData/saveData.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
@@ -2300,6 +2320,11 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/engine/ui/audio/uiAudioPreviewSchema.ts: 65,68,70,72
   src/engine/ui/audio/uiAudioPreviewSystem.ts: 65,68,70,72
   src/engine/ui/audio/uiAudioPreviews.ts: 65,68,70,72
+  src/engine/ui/binding/uiBindButton.ts: 65,68,70,72
+  src/engine/ui/binding/uiBindButtonState.ts: 65,68,70,72
+  src/engine/ui/binding/uiBindButtonSystem.ts: 65,68,70,72
+  src/engine/ui/binding/uiGamepadListener.ts: 65,68,70,72
+  src/engine/ui/binding/uiKeyListener.ts: 65,68,70,72
   src/engine/ui/boxPaint/boxPaintColors.ts: 8,16-17,20,22,24,32,40-41,44,46,48-49,52,54,56,64-65,68,70,72
   src/engine/ui/boxPaint/roundedRows.ts: 6,8,14,16-17,20,22,24,30,32,38,40-41,44,46,48-49,52,54,56,62,64-65,68,70,72
   src/engine/ui/boxPaint/uiBoxPaint.ts: 17,20,22,24,41,44,46,48-49,52,54,56,65,68,70,72
@@ -2727,7 +2752,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/hosts/terminalInput/win32VirtualKeys.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/web/animationFrameScheduler.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
   src/hosts/web/audioCommandValidation.ts: 19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
-  src/hosts/web/browserFullscreenSwitch.ts: 19,21,23,43,45,47,51,53,55,59,61,63
+  src/hosts/web/browserFullscreenSwitch.ts: 19,21,23,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/browserWorkers.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
   src/hosts/web/canvasContentCheck.ts: 3,5,7,11,13,15,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/canvasDisplay.ts: 3,5,7,11,13,15,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
@@ -2747,7 +2772,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/hosts/web/firstFrameSignal.ts: 3,5,7,11,13,15,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/framebufferCanvasDisplay.ts: 5,7,13,15,21,23,29,31,37,39,45,47,53,55,61,63,69,71
   src/hosts/web/framebufferFit.ts: 5,7,13,15,21,23,29,31,37,39,45,47,53,55,61,63,69,71
-  src/hosts/web/fullscreenEscapeLock.ts: 19,21,23,43,45,47,51,53,55,59,61,63
+  src/hosts/web/fullscreenEscapeLock.ts: 19,21,23,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/gamepadCommandPlayer.ts: 3,5,7,19,21,23,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/gamepadInput.ts: 3,5,7,19,21,23,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/gamepadPageFeature.ts: 3,5,7,19,21,23,43,45,47,51,53,55,59,61,63,67,69,71
@@ -2757,7 +2782,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/hosts/web/gpuUnavailableError.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
   src/hosts/web/gpuWorldDevice.ts: 8,16,24,32,40,48,56,64,72
   src/hosts/web/hostCommandRouter.ts: 3,5,7,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
-  src/hosts/web/hostWindowPage.ts: 19,21,23,43,45,47,51,53,55,59,61,63
+  src/hosts/web/hostWindowPage.ts: 19,21,23,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/indexedDbSaveDataStore.ts: 20,22,24,44,46,48,52,54,56,60,62,64,68,70,72
   src/hosts/web/pageDevicePixelRatio.ts: 68,70,72
   src/hosts/web/pageHostCommands.ts: 4,6,8,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
@@ -2783,7 +2808,7 @@ src/editor/app web gpu worker: 1507 modules, 1943832 bytes minified
   src/hosts/web/webAudioPageFeature.ts: 19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/webAudioPlayer.ts: 19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/webProjectAssets.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
-  src/hosts/web/windowPageFeature.ts: 19,21,23,43,45,47,51,53,55,59,61,63
+  src/hosts/web/windowPageFeature.ts: 19,21,23,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/workerSaveData.ts: 20,22,24,44,46,48,52,54,56,60,62,64,68,70,72
   src/hosts/web/worldPage.ts: 3,5,7,11,13,15,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/worldWorker.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
