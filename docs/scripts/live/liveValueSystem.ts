@@ -9,13 +9,20 @@ import {ReaderSystem} from "../shell/readerSystem";
 import type {LiveKey} from "./liveKey";
 import {ReaderLiveWorldSystem} from "./liveWorldSystem";
 import {liveWorldsOf} from "./liveWorlds";
+import {NumberTyping} from "./numberTyping";
 import {scrollToWorld} from "./showWorld";
 
 export class ReaderLiveValueSystem extends ReaderSystem {
     private _scrubbed: Entity = NULL_ENTITY;
+    private _typing!: NumberTyping;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [ReaderLiveWorldSystem];
+    }
+
+    protected override onCreate(): void {
+        super.onCreate();
+        this._typing = new NumberTyping(this.world);
     }
 
     onUpdate(): void {
@@ -24,6 +31,7 @@ export class ReaderLiveValueSystem extends ReaderSystem {
         const {keys, texts} = shown.built;
         if (keys.size === 0) return;
         if (!this.world.resources.getOrCreate(TouchScroll).isDragging) this.takeEvents(reader, shown);
+        this._typing.update(keys);
         for (const key of keys.values()) key.update();
         for (const text of texts) text.update();
     }

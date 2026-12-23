@@ -28,6 +28,8 @@ const BOUNCE = 4;
 const WALL = 5;
 const THROWN_BALLS = 3;
 const TICKS_TO_LAND = 90;
+const TICKS_OF_A_PAUSE = 50;
+const LEAST_MASS = 0.00001;
 const SLOW_TICK_MS = 200;
 const HALF = 0.5;
 const RUN_TIMEOUT_MS = 60_000;
@@ -61,10 +63,10 @@ function scrollOf({reading}: WorldRun): number {
 
 for (const backend of BACKENDS) {
     describe(`a value on ${backend}`, () => {
-        test("a change reaches the entities of the block and the same value in the sentence, and Reset takes it back", async () => {
+        test("a change reaches the entities of the block and the same value in the sentence, and Reset keeps it", async () => {
             const run = await openPhysics(backend);
             await run.seeWorld(FRICTION);
-            const crates = run.valuesOf(FRICTION, "PhysicsBody", "friction"), changedBodies = (): number => run.valuesOf(FRICTION, "PhysicsBody", "friction").filter((friction, index) => friction !== crates[index]).length;
+            const crates = run.valuesOf(FRICTION, "PhysicsBody", "friction"), {length} = crates, changedBodies = (): number => run.valuesOf(FRICTION, "PhysicsBody", "friction").filter((friction, index) => friction !== crates[index]).length;
             expect(run.keys("PhysicsBody.friction").map(textOf)).toEqual(["0.6", "0.6"]);
             expect(run.buttonOf(FRICTION, WorldAction.Reset)).toBe(undefined);
             const [sentence, code] = run.keys("PhysicsBody.friction");
@@ -74,12 +76,13 @@ for (const backend of BACKENDS) {
             expect(textOf(sentence)).toBe(textOf(code));
             expect(changedBodies()).toBeGreaterThan(0);
             expect(new Set(run.valuesOf(FRICTION, "PhysicsBody", "friction")).has(Number(textOf(code)))).toBe(true);
+            const changedText = textOf(code), changedCount = changedBodies(), first = run.child(FRICTION);
             await run.seeWorld(FRICTION);
             await run.pressButton(FRICTION, WorldAction.Reset);
             await run.seeWorld(FRICTION);
-            expect([textOf(sentence), textOf(code)]).toEqual(["0.6", "0.6"]);
-            expect(changedBodies()).toBe(0);
-            expect(run.buttonOf(FRICTION, WorldAction.Reset)).toBe(undefined);
+            expect(run.child(FRICTION)).not.toBe(first);
+            expect([textOf(sentence), textOf(code)]).toEqual([changedText, changedText]);
+            expect([run.valuesOf(FRICTION, "PhysicsBody", "friction").length, changedBodies()]).toEqual([length, changedCount]);
         }, RUN_TIMEOUT_MS);
 
         test("a value is typed after a click", async () => {
@@ -100,6 +103,23 @@ for (const backend of BACKENDS) {
             expect(new Set(run.valuesOf(BOUNCE, "PhysicsBody", "restitution")).has(0.25)).toBe(true);
         }, RUN_TIMEOUT_MS);
 
+        test("an emptied value shows the original number faintly and goes back to it", async () => {
+            const run = await openPhysics(backend);
+            await run.seeWorld(BOUNCE);
+            const [key] = run.keys("PhysicsBody.restitution"), before = run.valuesOf(BOUNCE, "PhysicsBody", "restitution");
+            await typeInto(run, key, "0.25");
+            await run.see(key.face);
+            run.reading.click(key.face);
+            run.reading.press(Key.A, {ctrl: true});
+            run.reading.press(Key.Backspace);
+            await run.run(TICKS_OF_A_PAUSE);
+            const field = run.reading.component(key.face, UiTextField);
+            expect([field.text, field.placeholder, textOf(key)]).toEqual(["", "0.8", "0.25"]);
+            await run.press(Key.Enter);
+            expect([field.text, textOf(key)]).toEqual(["0.8", "0.8"]);
+            expect([...run.valuesOf(BOUNCE, "PhysicsBody", "restitution")].sort()).toEqual([...before].sort());
+        }, RUN_TIMEOUT_MS);
+
         test("a named value goes to the next name", async () => {
             const run = await openPhysics(backend);
             await run.seeWorld(BODIES);
@@ -117,6 +137,65 @@ for (const backend of BACKENDS) {
 }
 
 describe("values", () => {
+    test("a small mass is typed through 0 without stopping the example, and runs as written", async () => {
+        const run = await openPhysics("pixels");
+        await run.seeWorld(BODIES);
+        const [key] = run.keys("PhysicsBody.mass"), massesOf = (): readonly unknown[] => [...new Set(run.valuesOf(BODIES, "PhysicsBody", "mass"))];
+        await run.see(key.face);
+        run.reading.click(key.face);
+        run.reading.press(Key.A, {ctrl: true});
+        for (const letter of "0.00001") {
+            expect([letter, run.world(BODIES).problem, textOf(key)]).toEqual([letter, undefined, "1"]);
+            run.reading.type(letter);
+            await run.run(TICKS_OF_A_PAUSE);
+        }
+        expect([run.world(BODIES).problem, textOf(key), massesOf().includes(LEAST_MASS)]).toEqual([undefined, "0.00001", true]);
+        await run.press(Key.Enter);
+        expect(run.reading.component(key.face, UiTextField).text).toBe("0.00001");
+    }, RUN_TIMEOUT_MS);
+
+    test("a mass of 0 or below becomes the least one", async () => {
+        const run = await openPhysics("pixels");
+        await run.seeWorld(BODIES);
+        const [key] = run.keys("PhysicsBody.mass");
+        for (const [typed, shown] of [["0", "0.00001"], ["2.5", "2.5"], ["-3", "0.00001"]]) {
+            await typeInto(run, key, typed);
+            expect([typed, textOf(key), run.reading.component(key.face, UiTextField).text, run.world(BODIES).problem]).toEqual([typed, shown, shown, undefined]);
+        }
+    }, RUN_TIMEOUT_MS);
+
+    test("a typed number counts after a pause, and Escape takes it back", async () => {
+        const run = await openPhysics("pixels");
+        await run.seeWorld(BOUNCE);
+        const [key] = run.keys("PhysicsBody.restitution");
+        await run.see(key.face);
+        run.reading.click(key.face);
+        run.reading.press(Key.A, {ctrl: true});
+        run.reading.type("0.5");
+        await run.run(1);
+        expect(textOf(key)).toBe("0.8");
+        await run.run(TICKS_OF_A_PAUSE);
+        expect(textOf(key)).toBe("0.5");
+        expect(run.reading.component(key.face, UiState).focused).toBe(true);
+        await run.press(Key.Escape);
+        expect(textOf(key)).toBe("0.8");
+    }, RUN_TIMEOUT_MS);
+
+    test("an example that has stopped starts again when a value changes", async () => {
+        const run = await openPhysics("pixels");
+        await run.seeWorld(BODIES);
+        const [key] = run.keys("PhysicsBody.mass");
+        await typeInto(run, key, "1e39");
+        await run.until("the example stops", () => run.world(BODIES).problem !== undefined);
+        await run.run(TICKS_OF_A_PAUSE);
+        expect(run.world(BODIES).problem).not.toBe(undefined);
+        await run.pressButton(BODIES, WorldAction.Reset);
+        await run.until("it stops again", () => run.world(BODIES).problem !== undefined);
+        await typeInto(run, key, "2");
+        await run.seeWorld(BODIES);
+        expect([run.world(BODIES).problem, textOf(key)]).toEqual([undefined, "2"]);
+    }, RUN_TIMEOUT_MS);
+
     test("any finite number can be typed, and a count is whole", async () => {
         const run = await openPhysics("pixels");
         await run.seeWorld(BOUNCE);
@@ -172,7 +251,7 @@ describe("values", () => {
         await run.see(run.world(FLOCK).place!.surface);
         await run.pressButton(FLOCK, WorldAction.Reset);
         await run.seeWorld(FLOCK);
-        expect([run.world(FLOCK).problem, textOf(size), run.count(FLOCK, "Wandering")]).toEqual([undefined, "40", 40]);
+        expect([run.world(FLOCK).problem, textOf(size), run.count(FLOCK, "Wandering")]).toEqual([undefined, "50", 50]);
     }, RUN_TIMEOUT_MS);
 
     test("entities that come later get the changed value too", async () => {

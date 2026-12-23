@@ -144,10 +144,7 @@ export class SceneRun {
 
     private write(values: readonly LiveValue[]): void {
         const {platform} = this.world, startedAtMs = platform.now();
-        for (const value of values) {
-            if (value.wanted === undefined) continue;
-            for (const view of this._views) view.write(value);
-        }
+        for (const value of values) for (const view of this._views) view.write(value);
         this._writingMs = platform.now() - startedAtMs;
     }
 

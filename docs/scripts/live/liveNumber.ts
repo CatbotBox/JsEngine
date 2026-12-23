@@ -22,17 +22,17 @@ const MOST_FRACTION_DIGITS = 6;
 const LEAST_WRITTEN_OUT = 1e-6;
 const LONGEST_WRITTEN_OUT = 12;
 const DIGITS_OF_LONG_NUMBER = 6;
-const MEASURE = /per(?:second|minute|hour|tick)|units?$|seconds?$|milliseconds?$|ms$|radians$|degrees$|rad$|deg$|percent$|part$|fraction$|factor$|^\d+$/i;
+const MEASURE = /per(?:second|minute|hour|tick)|units?$|seconds?$|milliseconds?$|ms$|radians$|degrees$|rad$|deg$|mass$|percent$|part$|fraction$|factor$|^\d+$/i;
 
 function roundStep(wanted: number): number {
     const power = TEN ** Math.floor(Math.log10(wanted));
     return Number((ROUND_STEPS.find(step => step * power >= wanted)! * power).toFixed(MOST_FRACTION_DIGITS));
 }
 
-export function numberStepsOf({key, isWhole: isInteger, options}: ChangeableNumber, start: number): NumberSteps {
-    const isWhole = isInteger || Number.isInteger(start) && !MEASURE.test(key);
+export function numberStepsOf({key, isWhole, options}: ChangeableNumber, start: number): NumberSteps {
+    const goesByOnes = isWhole || Number.isInteger(start) && !MEASURE.test(key);
     const reach = Math.max(LEAST_REACH, Math.abs(start) * REACH_PER_START);
-    return {isWhole, step: options?.step ?? (isWhole ? WHOLE_STEP : roundStep(reach / STEPS_IN_REACH))};
+    return {isWhole, step: options?.step ?? (goesByOnes ? WHOLE_STEP : roundStep(reach / STEPS_IN_REACH))};
 }
 
 function numberText(value: number): string {
