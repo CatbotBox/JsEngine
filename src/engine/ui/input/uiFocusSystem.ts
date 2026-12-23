@@ -67,6 +67,7 @@ export class UiFocusSystem extends System {
         const tree = resources.tryGet(UiTreeIndex);
         const input = resources.getOrCreate(Input);
         this.dropInvalidFocus(focus, tree);
+        this.placeAwaitedFocus(focus, tree);
         if (tree !== undefined) this.focusOnPointerDowns(focus, tree, resources.getOrCreate(UiPointerDowns).origins);
         const keyboardTaken = resources.tryGet(UiKeyHandlers)?.keyboardTaker !== undefined;
         if (tree !== undefined && !keyboardTaken && this.traverse(focus, tree, input)) input.claimKeyboard();
@@ -89,6 +90,13 @@ export class UiFocusSystem extends System {
         }
         const leftTree = (tree?.indexOf(focused) ?? NOT_IN_TREE) === NOT_IN_TREE && treeVersion !== this._observedTreeVersion;
         if (leftTree || !this.canHoldFocus(focused)) focus.blur();
+    }
+
+    private placeAwaitedFocus(focus: UiFocus, tree: UiTreeIndex | undefined): void {
+        const awaited = focus.awaited;
+        if (awaited === NULL_ENTITY) return;
+        if (!this.entityManager.exists(awaited)) focus.focusWhenShown(NULL_ENTITY);
+        else if (tree !== undefined && tree.indexOf(awaited) !== NOT_IN_TREE && this.canHoldFocus(awaited)) focus.focus(awaited, KEYBOARD_FOCUS);
     }
 
     private awaitsCreation(focused: Entity): boolean {

@@ -9,6 +9,7 @@ import {Key} from "../../input/key";
 import {LocalGameServer} from "../../network/localGameServer";
 import type {LocalGameServerLauncher} from "../../network/localGameServerLauncher";
 import {NetworkClient} from "../../network/networkClient";
+import {NETWORK_SYSTEMS} from "../../network/networkSystems";
 import {PrefabAsset} from "../../scene/prefabAsset";
 import {prefabSpawnerOf} from "../../scene/prefabSpawner";
 import {platformSceneAssetLoader} from "../../scene/sceneAssets";
@@ -16,7 +17,7 @@ import type {SceneEntityRecord} from "../../scene/sceneDocument";
 import {engineRegistry} from "../../testing/engineRegistry";
 import {describe, expect, test} from "../../testing/harness";
 import {padConnected, padDown, padUp} from "../../testing/inputEvents";
-import {MemoryNetwork} from "../../testing/memoryNetwork";
+import {MemoryNetwork, memoryNetworkUrl} from "../../testing/memoryNetwork";
 import {sceneOf} from "../../testing/sceneDocuments";
 import {createUiTestWorld, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
 import {UI_BUTTON_SYSTEMS} from "../../ui/controls/uiButtonSystem";
@@ -96,12 +97,12 @@ class Player {
     private readonly cues: MenuCues;
 
     public constructor(launcherOrNone?: LocalGameServerLauncher) {
-        const {world} = createUiTestWorld([...GAMEPAD_SYSTEMS, ...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...COOP_SYSTEMS, ...COOP_MENU_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT);
+        const {world} = createUiTestWorld([...GAMEPAD_SYSTEMS, ...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...NETWORK_SYSTEMS, ...COOP_SYSTEMS, ...COOP_MENU_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT);
         this.world = world;
         prefabSpawnerOf(world, engineRegistry(), platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate}));
         world.resources.insert(MENU_KEYS);
         world.resources.getOrCreate(Input).enqueue(padConnected());
-        world.resources.insert(new NetworkClient(this.network.clientTransport, this.network.now));
+        world.resources.insert(new NetworkClient({connect: (_url, handlers) => this.network.clientTransport.connect(memoryNetworkUrl(PORT), handlers)}, this.network.now));
         if (launcherOrNone !== undefined) world.resources.insert(new LocalGameServer(launcherOrNone, PORT));
         this.cues = world.resources.getOrCreate(MenuCues);
         this.place = world.entityManager.createEntity("place", [Object.assign(new CoopMenuPlace(), {prefab: menuPrefab()})]);

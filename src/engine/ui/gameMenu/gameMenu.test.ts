@@ -164,6 +164,18 @@ describe("GameMenu", () => {
         expect([world.entityManager.isEnabled(system.title.root), focus.focused, system.dialog.isOpen]).toEqual([true, settings, false]);
     });
 
+    test("the button that gets the focus back can be pressed as soon as it has it", () => {
+        const game = openTitle(), {world, system} = game, focus = world.resources.getOrCreate(UiFocus);
+        pressed(game, Key.Down);
+        const settings = focus.focused;
+        system.dialog.openOver(menuPrefab("dialog", PANEL));
+        settle(world);
+        system.dialog.close();
+        for (let frame = 0; frame < SETTLE_FRAMES && focus.focused !== settings; frame++) world.step();
+        expect(focus.focused).toBe(settings);
+        expect(pressed(game, Key.Enter)[0]).toBe(TestAction.Settings);
+    });
+
     test("a menu asks to close when the one it covers is gone", () => {
         const {world, system} = openTitle();
         system.dialog.openOver(menuPrefab("dialog", PANEL));
