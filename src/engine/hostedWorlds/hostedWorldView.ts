@@ -39,6 +39,7 @@ interface LoadedRenderer {
 export const ONE_CHILD_FRAME_PER_FRAME: RunMode = {kind: "synchronous", repeat: "once"};
 
 const FRAMES_TO_SETTLE = 3;
+const NO_TIME_MS = 0;
 const NO_RENDERING = "this world draws no world views: its render passes have to include the ones of UiWorldView";
 
 function drawerLoaderOf(parent: World, parentKind: RenderBackendKind, kind: RenderBackendKind): HostedWorldDrawerLoader {
@@ -94,6 +95,10 @@ export class HostedWorldView extends Component {
 
     public get error(): unknown {
         return this._error;
+    }
+
+    public get lastFrameMs(): number {
+        return this._task?.lastFrameMs ?? NO_TIME_MS;
     }
 
     public get resting(): boolean {
