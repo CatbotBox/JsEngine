@@ -62,7 +62,7 @@ describe("engine system lists", () => {
                 source: {entryPoint: "engine/ui", name: "UI_INPUT_SYSTEMS"},
                 broughtBy: [
                     "UiInteractable", "UiButton", "UiToggle", "UiSlider", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiNumberField", "UiVectorField", "UiColorField", "UiDropdown",
-                    "UiPopup", "UiModal", "UiTooltip", "UiHitTest", "UiList", "UiTreeView", "UiDraggable", "UiDropTarget", "UiMenu", "UiMenuBar", "UiSplit", "UiTabs", "UiDock", "UiFoldout", "UiPicker", "UiCurveGraph", "UiGrid", "UiToast", "UiTextArea", "UiBlocksGameInput",
+                    "UiPopup", "UiModal", "UiTooltip", "UiHitTest", "UiList", "UiTreeView", "UiDraggable", "UiDropTarget", "UiMenu", "UiMenuBar", "UiSplit", "UiTabs", "UiDock", "UiFoldout", "UiPicker", "UiAudioPreview", "UiCurveGraph", "UiGrid", "UiToast", "UiTextArea", "UiBlocksGameInput",
                 ],
                 broughtByCode: ["UiEvents"],
             },
@@ -77,7 +77,7 @@ describe("engine system lists", () => {
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_BUTTON_SYSTEMS"},
-                broughtBy: ["UiButton", "UiToggle", "UiSlider", "UiDropdown", "UiColorField"],
+                broughtBy: ["UiButton", "UiToggle", "UiSlider", "UiDropdown", "UiColorField", "UiAudioPreview"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_TOGGLE_SYSTEMS"},
@@ -115,6 +115,7 @@ describe("engine system lists", () => {
                 source: {entryPoint: "engine/ui", name: "UI_TOOLTIP_SYSTEMS"},
                 broughtBy: ["UiTooltip", "UiMenu", "UiMenuBar"],
             },
+            {source: {entryPoint: "engine/ui/audio", name: "UI_AUDIO_PREVIEW_SYSTEMS"}, broughtBy: ["UiAudioPreview"]},
             {source: {entryPoint: "engine/ui/curve", name: "UI_CURVE_GRAPH_SYSTEMS"}, broughtBy: ["UiCurveGraph"]},
             {source: {entryPoint: "engine/ui/grid", name: "UI_GRID_SYSTEMS"}, broughtBy: ["UiGrid"]},
             {source: {entryPoint: "engine/ui/notice", name: "UI_TOAST_SYSTEMS"}, broughtBy: ["UiToast"]},
@@ -152,7 +153,7 @@ describe("engine system lists", () => {
             {source: {entryPoint: "engine/animation", name: "SPRITE_ANIMATION_SYSTEMS"}, broughtBy: ["SpriteAnimator"]},
             {
                 source: {entryPoint: "engine/audio", name: "AUDIO_SYSTEMS"},
-                broughtBy: ["AudioSource", "AudioOneShot", "AudioListener", "AudioMixer"],
+                broughtBy: ["AudioSource", "AudioOneShot", "AudioListener", "AudioMixer", "UiAudioPreview"],
                 broughtByCode: ["MusicPlayer"],
             },
             {
