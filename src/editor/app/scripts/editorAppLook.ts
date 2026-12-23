@@ -39,6 +39,8 @@ export interface EditorAppProjectItemLook {
     readonly badgeHeight: number;
     readonly badgeCornerRadius: number;
     readonly itemCornerRadius: number;
+    readonly startSceneBorderOrNone: TextColor | undefined;
+    readonly startSceneOutlineOrNone: TextColor | undefined;
     readonly pictureOrNone: PictureBox | undefined;
 }
 
