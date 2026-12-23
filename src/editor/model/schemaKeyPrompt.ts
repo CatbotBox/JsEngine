@@ -45,7 +45,7 @@ const NO_KEY_NAME = "";
 const NO_MEMBERS = "";
 const NOT_SET = false;
 
-export function schemaKeyInitialOptionIndex(options: SchemaKeyOptions): number {
+function schemaKeyInitialOptionIndex(options: SchemaKeyOptions): number {
     const initial = options.initialChoice;
     return initial === undefined ? FIRST_OPTION_INDEX : Math.max(FIRST_OPTION_INDEX, optionIndexOf(options.typeOptions, initial.base));
 }

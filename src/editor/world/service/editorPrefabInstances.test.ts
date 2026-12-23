@@ -372,11 +372,11 @@ describe("opening a scene with instances", () => {
     test("a prefab that changes while the game runs reaches the scene's instances after Stop", async () => {
         const page = await housePage(), {harnessed, workspace} = page;
         await ask(harnessed, {op: "setMode", mode: "play"});
-        workspace.applyServiceState({mode: "play", gameplayTicks: 0});
+        workspace.applyServiceState({mode: "play"});
         await changePrefab(page, CABINET, withLoweredShelf);
         expect(await positionOf(page, "Shelf")).toEqual(SHELF_START);
         await ask(harnessed, {op: "setMode", mode: "edit"});
-        workspace.applyServiceState({mode: "edit", gameplayTicks: 0});
+        workspace.applyServiceState({mode: "edit"});
         await settled(page);
         expect([await positionOf(page, "Shelf"), await overridesOf(page)]).toEqual([SHELF_LOWERED, []]);
     });

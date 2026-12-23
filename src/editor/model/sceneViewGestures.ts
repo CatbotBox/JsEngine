@@ -71,11 +71,6 @@ export class SceneViewGestures {
         this.pickCycle = undefined;
     }
 
-    public cancel(): void {
-        this.gesture = undefined;
-        this.flyKeys.clear();
-    }
-
     public picked(hits: readonly Entity[], click: SceneClick): void {
         this.pickCycle = applyScenePick(this.workspace, hits, click, this.pickCycle, this.sources.metrics.clickSlop);
     }

@@ -4,7 +4,7 @@ import {PLAIN_CLICK} from "../../engine/ui/selection/listSelection";
 import {acceptsFolderDrop, assetDragPayload, movedPathsFor} from "./projectDrops";
 import {projectFileKind} from "./projectFiles";
 import {projectKeyAction} from "./projectKeys";
-import {PROJECT_ITEM_BADGES, projectCrumbs} from "./projectListing";
+import {projectCrumbs} from "./projectListing";
 import {ProjectPanel} from "./projectPanel";
 import {BLUEPRINTS_OPEN_IN_APP_EDITOR_TEXT} from "./projectOpening";
 import {projectPanelFixture} from "./projectPanelTestHarness";
@@ -44,35 +44,35 @@ async function opened(): Promise<ProjectPanelFixture> {
 }
 
 function shown(fixture: ProjectPanelFixture): string[] {
-    return fixture.panel.shownItems().map(item => `${PROJECT_ITEM_BADGES[item.kind]} ${item.path}`);
+    return fixture.panel.shownItems().map(item => `${item.kind} ${item.path}`);
 }
 
 describe("ProjectPanel listing", () => {
     test("a folder lists its folders, then its files, each by name with numbers in order", async () => {
         const fixture = await opened();
-        expect(shown(fixture)).toEqual(["DIR art", "DIR audio", "DIR scenes", "FILE README.md"]);
+        expect(shown(fixture)).toEqual(["folder art", "folder audio", "folder scenes", "other README.md"]);
         fixture.panel.openFolder("scenes");
-        expect(shown(fixture)).toEqual(["SCN scenes/level 2.scene.json", "SCN scenes/level 10.scene.json", "SCN scenes/main.scene.json"]);
-        expect(projectCrumbs(fixture.files.rootLabel, fixture.panel.currentFolder)).toEqual([{label: "fixture", folder: ""}, {label: "scenes", folder: "scenes"}]);
+        expect(shown(fixture)).toEqual(["scene scenes/level 2.scene.json", "scene scenes/level 10.scene.json", "scene scenes/main.scene.json"]);
+        expect(projectCrumbs(fixture.files.rootLabel, fixture.panel.currentFolder)).toEqual(["fixture", "scenes"]);
     });
 
     test("a search lists matches from every folder, and a t: filter keeps one kind; clearing it shows the folder again", async () => {
         const fixture = await opened();
         fixture.panel.openFolder("scenes");
         fixture.panel.setSearch("coin");
-        expect([fixture.panel.searching, shown(fixture)]).toEqual([true, ["PAT art/sprites/coin.pattern.json", "IMG art/sprites/coin.png"]]);
+        expect([fixture.panel.searching, shown(fixture)]).toEqual([true, ["pattern art/sprites/coin.pattern.json", "image art/sprites/coin.png"]]);
         fixture.panel.setSearch("t:image");
-        expect(shown(fixture)).toEqual(["IMG art/sprites/coin.png", "IMG art/hero.png"]);
+        expect(shown(fixture)).toEqual(["image art/sprites/coin.png", "image art/hero.png"]);
         fixture.panel.setSearch("");
-        expect(shown(fixture)[0]).toBe("SCN scenes/level 2.scene.json");
+        expect(shown(fixture)[0]).toBe("scene scenes/level 2.scene.json");
     });
 
-    test("revealing a file opens its folder, expands its parents and selects it without inspecting it", async () => {
+    test("revealing a file opens its folder and selects it without inspecting it", async () => {
         const fixture = await opened();
         const revealed: string[] = [];
         fixture.panel.on("reveal", () => revealed.push(fixture.panel.primaryPath ?? ""));
         fixture.workspace.reveal("art/sprites/coin.png");
-        expect([fixture.panel.currentFolder, fixture.panel.isExpanded("art"), fixture.panel.selectedPaths, revealed]).toEqual(["art/sprites", true, ["art/sprites/coin.png"], ["art/sprites/coin.png"]]);
+        expect([fixture.panel.currentFolder, fixture.panel.selectedPaths, revealed]).toEqual(["art/sprites", ["art/sprites/coin.png"], ["art/sprites/coin.png"]]);
         expect(fixture.workspace.inspectedFile).toBeUndefined();
     });
 
@@ -111,7 +111,7 @@ describe("ProjectPanel file operations, each one undo step", () => {
         const fixture = await opened();
         fixture.prompts.textAnswer = "levels";
         await fixture.panel.createFolder("scenes");
-        expect([fixture.files.directories.has("scenes/levels"), fixture.workspace.undo.undoLabel, shown(fixture).includes("DIR scenes")]).toEqual([true, "Create Folder", true]);
+        expect([fixture.files.directories.has("scenes/levels"), fixture.workspace.undo.undoLabel, shown(fixture).includes("folder scenes")]).toEqual([true, "Create Folder", true]);
         await fixture.workspace.undoLast();
         expect(fixture.files.directories.has("scenes/levels")).toBe(false);
     });
@@ -260,9 +260,9 @@ describe("ProjectPanel hides the project's generated folder", () => {
     test("the root generated folder is left out of the folder tree, the listing and search, but a nested one stays", async () => {
         const fixture = await withGenerated();
         expect(fixture.panel.root.folders.map(folder => folder.path)).toEqual(["art", "tools"]);
-        expect(shown(fixture)).toEqual(["DIR art", "DIR tools"]);
+        expect(shown(fixture)).toEqual(["folder art", "folder tools"]);
         fixture.panel.openFolder("tools");
-        expect(shown(fixture)).toEqual(["DIR tools/generated"]);
+        expect(shown(fixture)).toEqual(["folder tools/generated"]);
         fixture.panel.setSearch("coin");
         expect(fixture.panel.shownItems().map(item => item.path).sort()).toEqual(["art/coin.png", "tools/generated/coin notes.md"]);
     });

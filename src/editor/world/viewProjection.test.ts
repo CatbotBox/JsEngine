@@ -4,9 +4,7 @@ import {
     amountAlongScreenAxis,
     distanceToSegmentPx,
     MIN_PROJECTED_W,
-    layoutRectOf,
     overlayPointOf,
-    overlayScaleOf,
     pointerAngleRadians,
     pointOnViewPlane,
     projectedBoundsRect,
@@ -19,7 +17,7 @@ import {
     viewPlaneDelta,
     wrapAngleRadians,
 } from "../model/viewProjection";
-import type {ViewInfoGeometry} from "../model/viewProjection";
+import type {OverlayScale, ViewInfoGeometry} from "../model/viewProjection";
 
 const DIGITS = 5;
 const SCREEN_WIDTH = 80;
@@ -89,24 +87,11 @@ describe("projecting through worldToScreen", () => {
 });
 
 describe("overlay pixels and screen units", () => {
-    const scale = overlayScaleOf(ORTHOGRAPHIC, {left: 110, top: 220, width: 160, height: 160}, {left: 100, top: 200, width: 300, height: 300})!;
+    const scale: OverlayScale = {originLeftPx: 10, originTopPx: 20, pxPerUnitX: 8, pxPerUnitY: 16};
 
-    test("the canvas offset and size give the overlay's pixels per screen unit", () => {
-        expect(scale).toEqual({originLeftPx: 10, originTopPx: 20, pxPerUnitX: 8, pxPerUnitY: 16});
+    test("screen units map to overlay pixels and back", () => {
         expect(overlayPointOf(scale, {x: 2, y: 1})).toEqual({x: 26, y: 36});
         expect(screenPointOf(scale, {x: 26, y: 36})).toEqual({x: 2, y: 1});
-    });
-
-    test("a zoomed page's visual rects map back to layout pixels before the overlay scale is taken", () => {
-        const zoom = 2;
-        const zoomed = overlayScaleOf(ORTHOGRAPHIC,
-            layoutRectOf({left: 220, top: 440, width: 320, height: 320}, zoom),
-            layoutRectOf({left: 200, top: 400, width: 600, height: 600}, zoom));
-        expect(zoomed).toEqual(scale);
-    });
-
-    test("there is no scale before the world reports a screen size", () => {
-        expect(overlayScaleOf({screenWidth: 0, screenHeight: 0}, {left: 0, top: 0, width: 10, height: 10}, {left: 0, top: 0, width: 10, height: 10})).toBeUndefined();
     });
 
     test("a world axis projects to overlay pixels per world unit", () => {

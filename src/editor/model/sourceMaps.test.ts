@@ -150,12 +150,12 @@ describe("stack frames", () => {
         ].join("\r\n");
         const lines = rewriteStack(stack, url => url === BUNDLE_URL ? map : undefined);
         expect(lines).toEqual([
-            {text: "    at Player.move (src/player.ts:2:3)", bundleFrame: `    at Player.move (${BUNDLE_URL}:2:9)`},
-            {text: "    at src/engine/core/world.ts:3:2", bundleFrame: `    at ${BUNDLE_URL}:4:5`},
-            {text: `    at gone (${BUNDLE_URL}:3:1)`, bundleFrame: undefined},
-            {text: `    at page (${OTHER_URL}:2:9)`, bundleFrame: undefined},
-            {text: "    at Array.forEach (<anonymous>)", bundleFrame: undefined},
-            {text: "tick@generated/main.editor-gpu.worker.ts:1:1", bundleFrame: `tick@${BUNDLE_URL}:1:1`},
+            {text: "    at Player.move (src/player.ts:2:3)"},
+            {text: "    at src/engine/core/world.ts:3:2"},
+            {text: `    at gone (${BUNDLE_URL}:3:1)`},
+            {text: `    at page (${OTHER_URL}:2:9)`},
+            {text: "    at Array.forEach (<anonymous>)"},
+            {text: "tick@generated/main.editor-gpu.worker.ts:1:1"},
         ]);
     });
 });

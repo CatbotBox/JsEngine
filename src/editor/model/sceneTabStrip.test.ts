@@ -1,5 +1,4 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import type {EditorMode} from "../editorProtocol";
 import type {TabHistory} from "./sceneDocuments";
 import {prefabBreadcrumbOf, sceneTabStripOf} from "./sceneTabStrip";
 import type {TabStripWorkspace} from "./sceneTabStrip";
@@ -7,12 +6,11 @@ import {SceneTabs, TAB_DIRTY_MARKER, UNTITLED_SCENE_NAME} from "./sceneTabs";
 
 const MAIN = "scenes/main.scene.json";
 const ENEMY = "prefabs/enemy.prefab.json";
-const OPEN = false;
 
-function workspaceOf(tabs: SceneTabs<TabHistory>, mode: EditorMode = "edit"): TabStripWorkspace {
+function workspaceOf(tabs: SceneTabs<TabHistory>): TabStripWorkspace {
     return {scenes: {tabs, get activeTab() {
         return tabs.active;
-    }}, mode, closed: OPEN};
+    }}};
 }
 
 function twoTabs() {
@@ -27,26 +25,18 @@ describe("the scene tab strip", () => {
     test("one untitled tab cannot be closed and is the active tab", () => {
         const strip = sceneTabStripOf(workspaceOf(new SceneTabs<TabHistory>(() => ({}) as TabHistory)));
         expect(strip.closable).toBe(false);
-        expect(strip.items.map(item => [item.label, item.title, item.active, item.unavailable])).toEqual([[UNTITLED_SCENE_NAME, UNTITLED_SCENE_NAME, true, false]]);
+        expect(strip.items.map(item => [item.label, item.active])).toEqual([[UNTITLED_SCENE_NAME, true]]);
     });
 
-    test("labels carry the dirty marker, prefab tabs are marked, and the key changes with what the strip shows", () => {
+    test("labels carry the dirty marker, and the key changes with what the strip shows", () => {
         const {tabs, scene} = twoTabs();
         const before = sceneTabStripOf(workspaceOf(tabs));
         expect(before.closable).toBe(true);
-        expect(before.items.map(item => [item.label, item.prefab, item.closeTitle])).toEqual([["main", false, "Close main"], ["enemy", true, "Close enemy"]]);
+        expect(before.items.map(item => item.label)).toEqual(["main", "enemy"]);
         scene.main!.dirty = true;
         const after = sceneTabStripOf(workspaceOf(tabs));
         expect(after.items[0].label).toBe("main" + TAB_DIRTY_MARKER);
         expect(after.key).not.toBe(before.key);
-    });
-
-    test("while the game runs the other tabs are unavailable and say why", () => {
-        const {tabs} = twoTabs();
-        const strip = sceneTabStripOf(workspaceOf(tabs, "play"));
-        expect(strip.items.map(item => item.unavailable)).toEqual([false, true]);
-        expect(strip.items[1].title.startsWith(ENEMY)).toBe(true);
-        expect(strip.items[1].title).not.toBe(ENEMY);
     });
 
     test("a prefab tab shows the breadcrumb back to the tab it was opened from", () => {

@@ -44,7 +44,6 @@ import type {SelectionDetails} from "./editorRefresh";
 import type {Vector3} from "./editorCameraMath";
 import type {EditorTool} from "./editorTools";
 import {ConsoleLog, NOTICE_CONSOLE_LEVELS} from "./consoleLog";
-import type {ConsoleAppend} from "./consoleLog";
 import type {EditorPrompts} from "./editorPrompts";
 import type {EditorStorage} from "./editorStorage";
 import {ENTITY_TEMPLATE_NAMES, entityTemplateProblem, entityTemplateRequest, hasPerspectiveCamera} from "./entityTemplates";
@@ -88,15 +87,12 @@ import {ApplyPrefabCommand} from "./prefabUndo";
 import type {ReplacedInstances} from "./prefabUndo";
 import {LoadedFileVersions} from "./loadedFileVersions";
 import {DataAssetContentsCommand, ResourceFieldCommand, ResourcePresenceCommand} from "./resourceUndo";
-import {AudioClipPreview} from "./audioClipPreview";
-import type {PreviewAudioContextFactory} from "./audioClipPreview";
 import {writeClipPreload} from "./audioClipSettings";
 import {GAME_VIEW_OPTIONS_STORAGE_KEY, gameViewOptionsText, isLayoutMaximized, parseGameViewOptions, withGameViewOption} from "./gameViewOptions";
 import type {GameViewOptionChoice, GameViewOptions} from "./gameViewOptions";
 import {HANDLE_MODES_STORAGE_KEY, handleModesText, parseHandleModes} from "./handleModes";
 import type {HandleModes} from "./handleModes";
 import {SceneDocuments} from "./sceneDocuments";
-import type {StackMapper} from "./stackMapper";
 import {InspectedSubject} from "./inspectedSubject";
 import {SystemSelection} from "./systemSelection";
 import type {TabHistory} from "./sceneDocuments";
@@ -149,7 +145,7 @@ export interface ComponentValuesClipboard {
     readonly values: SceneJsonObject;
 }
 
-export interface WorkspaceStatus {
+interface WorkspaceStatus {
     readonly level: EditorNoticeLevel;
     readonly text: string;
 }
@@ -185,7 +181,7 @@ interface SceneFrameListener {
     readonly listener: (info: EditorViewInfo) => void;
 }
 
-type ServiceStateUpdate = Pick<EditorServiceState, "mode" | "gameplayTicks"> & {readonly worldStoppedError?: string | null};
+type ServiceStateUpdate = Pick<EditorServiceState, "mode"> & {readonly worldStoppedError?: string | null};
 
 export function changedPathsOfKind(paths: readonly string[], kind: ProjectFileKind): string[] {
     return [...new Set(paths.map(normalizeProjectPath))].filter(path => projectFileKind(path) === kind);
@@ -228,7 +224,6 @@ export function safeFileStem(name: string): string {
 export interface EditorWorkspaceServices {
     readonly storage: EditorStorage;
     readonly prompts: EditorPrompts;
-    readonly createPreviewAudioContext: PreviewAudioContextFactory;
     readonly consoleLog?: ConsoleLog;
 }
 
@@ -243,12 +238,10 @@ export class EditorWorkspace implements UndoContext {
     public readonly scenes: SceneDocuments;
     public readonly files: ObservedProjectFiles;
     public readonly fileVersions = new LoadedFileVersions();
-    public readonly clipPreview: AudioClipPreview;
     public readonly systems: SystemSelection;
     public readonly collaboration: WorkspaceCollaboration | undefined;
     public displayName: string | null;
     public mode: EditorMode = "edit";
-    public gameplayTicks = 0;
     public tweenPreviewing = false;
     public tool: EditorTool = "move";
     public snapSteps: SnapSteps;
@@ -276,7 +269,6 @@ export class EditorWorkspace implements UndoContext {
     private summaries = new Map<Entity, EditorEntitySummary>();
     private queue: Promise<void> = Promise.resolve();
     private readonly listeners = new Map<WorkspaceTopic, Set<() => void>>();
-    private readonly consoleListeners = new Set<(append: ConsoleAppend) => void>();
     private readonly sceneFrameListeners = new Set<SceneFrameListener>();
     private readonly uiFrameListeners = new Set<(info: EditorUiViewInfo) => void>();
     private readonly selectionSender = new LatestOnly();
@@ -308,7 +300,6 @@ export class EditorWorkspace implements UndoContext {
             written: (path, version) => this.fileVersions.remember(path, version),
             changed: () => this.emit("files"),
         });
-        this.clipPreview = new AudioClipPreview(services.createPreviewAudioContext, this.files);
         this.refresh = new EditorRefresh({
             client: () => this.client,
             selection: () => this.selection,
@@ -352,10 +343,6 @@ export class EditorWorkspace implements UndoContext {
 
     public get prompts(): EditorPrompts {
         return this.services.prompts;
-    }
-
-    public get stackMapper(): StackMapper | undefined {
-        return this.currentSession.stackMapper;
     }
 
     public get undo(): UndoStack {
@@ -414,11 +401,6 @@ export class EditorWorkspace implements UndoContext {
         return () => set!.delete(listener);
     }
 
-    public onConsole(listener: (append: ConsoleAppend) => void): () => void {
-        this.consoleListeners.add(listener);
-        return () => this.consoleListeners.delete(listener);
-    }
-
     public onSceneFrame(view: SceneViewId, listener: (info: EditorViewInfo) => void): () => void {
         const entry: SceneFrameListener = {view, listener};
         this.sceneFrameListeners.add(entry);
@@ -436,8 +418,7 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public log(level: EditorConsoleLevel, text: string, timeMs: number = Date.now(), stack?: string, blueprintOrNone?: EditorBlueprintSource): void {
-        const append = this.consoleLog.add(level, text, timeMs, stack, blueprintOrNone);
-        for (const listener of this.consoleListeners) listener(append);
+        this.consoleLog.add(level, text, timeMs, stack, blueprintOrNone);
     }
 
     public notice(level: EditorNoticeLevel, text: string, stack?: string): void {
@@ -646,7 +627,6 @@ export class EditorWorkspace implements UndoContext {
     public applyServiceState(state: ServiceStateUpdate): void {
         const modeChanged = state.mode !== this.mode;
         this.mode = state.mode;
-        this.gameplayTicks = state.gameplayTicks;
         if (state.worldStoppedError !== undefined) this.worldStoppedError = state.worldStoppedError;
         this.refresh.setMode(state.mode);
         if (modeChanged && state.mode === "edit") {
@@ -829,22 +809,6 @@ export class EditorWorkspace implements UndoContext {
         this.record(new DataAssetContentsCommand(new FileContentsCommand(`Edit ${typeName}.${key}`, path, before, after)), coalesceKey);
         const reloaded = await this.request({op: "getResource", typeName});
         return {value: reloaded.fields[key] ?? value};
-    }
-
-    public async setMode(mode: EditorMode): Promise<void> {
-        await this.run(async () => {
-            const playSessions = this.currentSession.playSessions;
-            if (mode === "edit") await playSessions?.leavingPlay();
-            this.applyServiceState(await this.request({op: "setMode", mode}));
-            await playSessions?.modeApplied(this.mode);
-        });
-    }
-
-    public async step(): Promise<void> {
-        await this.run(async () => {
-            this.applyServiceState(await this.request({op: "step"}));
-            await this.currentSession.playSessions?.stepped();
-        });
     }
 
     public async toggleTweenPreview(): Promise<void> {

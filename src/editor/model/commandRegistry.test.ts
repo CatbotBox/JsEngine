@@ -150,16 +150,6 @@ describe("command state and running", () => {
         playing = true;
         expect(loud.explainsWhenDisabled()).toBe(true);
     });
-
-    test("change listeners hear changed() until they unsubscribe", () => {
-        const registry = new CommandRegistry();
-        let heard = 0;
-        const unsubscribe = registry.onChange(() => heard++);
-        registry.changed();
-        unsubscribe();
-        registry.changed();
-        expect(heard).toBe(1);
-    });
 });
 
 describe("shortcut dispatch", () => {

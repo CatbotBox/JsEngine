@@ -34,7 +34,7 @@ export interface FileCommandHooks {
     readonly saveAs: CommandHook;
     readonly projectSettings: CommandHook;
     readonly build: CommandHook;
-    readonly closeProject: CommandHook | undefined;
+    readonly closeProject: CommandHook;
     readonly otherDocuments: OtherDocuments;
 
     buildUnavailableReason(): string | undefined;
@@ -42,7 +42,6 @@ export interface FileCommandHooks {
     closeProjectProblem?(): string | undefined;
 }
 
-export const CLOSE_PROJECT_UNAVAILABLE_REASON = "This editor page cannot return to the start screen";
 export const NO_RECENT_SCENES_REASON = "No recent scenes";
 export const NO_OTHER_DOCUMENTS: OtherDocuments = {focused: () => false, dirty: () => false, save: () => Promise.resolve()};
 
@@ -50,10 +49,7 @@ const SAVE_WHILE_PLAYING_REASON = "The scene can only be saved while editing; st
 const OPEN_RECENT_LABEL = "Open Recent";
 
 function closeProjectCommand(scope: WorkspaceCommandScope, hooks: FileCommandHooks): Command<void> {
-    const spec = {id: "file.closeProject", category: FILE_CATEGORY, label: "Close Project"};
-    const hook = hooks.closeProject;
-    if (hook === undefined) return scope.registry.add({...spec, disabledReason: () => CLOSE_PROJECT_UNAVAILABLE_REASON, run: () => undefined});
-    return hookedCommand(scope.registry, {...spec, disabledReason: () => hooks.closeProjectProblem?.()}, hook);
+    return hookedCommand(scope.registry, {id: "file.closeProject", category: FILE_CATEGORY, label: "Close Project", disabledReason: () => hooks.closeProjectProblem?.()}, hooks.closeProject);
 }
 
 export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCommandHooks): FileCommands {
@@ -72,10 +68,7 @@ export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCo
             disabledReason: () => editing(),
             run: path => void scope.workspace().scenes.openRecent(path),
         }),
-        clearRecent: scope.action("file.clearRecentScenes", FILE_CATEGORY, "Clear Recent Scenes", workspace => {
-            workspace.scenes.clearRecentScenes();
-            registry.changed();
-        }, {disabledReason: scope.whenOpen(workspace => workspace.scenes.recentScenes().length === 0 ? NO_RECENT_SCENES_REASON : undefined)}),
+        clearRecent: scope.action("file.clearRecentScenes", FILE_CATEGORY, "Clear Recent Scenes", workspace => workspace.scenes.clearRecentScenes(), {disabledReason: scope.whenOpen(workspace => workspace.scenes.recentScenes().length === 0 ? NO_RECENT_SCENES_REASON : undefined)}),
         save: scope.action("file.save", FILE_CATEGORY, "Save", workspace => void (others.focused() ? others.save() : workspace.scenes.save()), {
             shortcuts: ["Ctrl+S"],
             inTextEntry: "allowed",

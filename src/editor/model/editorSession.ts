@@ -3,10 +3,9 @@ import type {EditorEvent, EditorFrameInfo, EditorMode, EditorNetworkStats} from 
 import type {CollabRole} from "../project/collabProtocol";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import type {EditorClient} from "./editorClient";
-import type {StackMapper} from "./stackMapper";
 import type {WorkspaceCollaborationFactory} from "./workspaceCollaboration";
 
-export interface EditorProject {
+interface EditorProject {
     readonly name: string;
     readonly startScene: string | null;
 }
@@ -17,10 +16,6 @@ export interface EditorEventSource {
 
 export interface SceneFrameSource {
     onFrameInfo(listener: (info: EditorFrameInfo) => void): () => void;
-}
-
-export interface EditorSessionAudio {
-    unlock(): void;
 }
 
 export type EditorPlaySessionRole = "server" | "client";
@@ -49,9 +44,7 @@ export interface EditorSession {
     readonly events: EditorEventSource;
     readonly files: ProjectFileSystem;
     readonly project: EditorProject;
-    readonly stackMapper?: StackMapper;
     readonly sceneFrames?: SceneFrameSource;
-    readonly audio?: EditorSessionAudio;
     readonly playSessions?: EditorPlaySessions;
     readonly collaboration?: WorkspaceCollaborationFactory;
     readonly role?: CollabRole;
@@ -65,15 +58,14 @@ export interface EditorSessionWorld {
 export interface EditorSessionProject {
     readonly files: ProjectFileSystem;
     readonly project: EditorProject;
-    readonly stackMapper?: StackMapper;
 }
 
-export type EditorSessionExtras = Pick<EditorSession, "sceneFrames" | "audio" | "playSessions" | "collaboration" | "role">;
+export type EditorSessionExtras = Pick<EditorSession, "sceneFrames" | "playSessions" | "collaboration" | "role">;
 
 const NO_SESSION_EXTRAS: EditorSessionExtras = {};
 
 export function editorSessionOf(world: EditorSessionWorld, project: EditorSessionProject, extras: EditorSessionExtras = NO_SESSION_EXTRAS): EditorSession {
-    return {client: world.client, events: world.events, files: project.files, project: project.project, stackMapper: project.stackMapper, ...extras};
+    return {client: world.client, events: world.events, files: project.files, project: project.project, ...extras};
 }
 
 export type EntityRemap = ReadonlyMap<Entity, Entity>;

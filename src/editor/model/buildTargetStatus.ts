@@ -18,7 +18,7 @@ const PACKAGED_TEXT = "Packaged";
 const PACKAGE_FAILED_TEXT = "Packaging failed; see the console";
 const NOTICE_SEPARATOR = " ";
 
-export function runningBuildActionOf(model: BuildWindowModel, target: ProjectTarget): BuildAction | undefined {
+function runningBuildActionOf(model: BuildWindowModel, target: ProjectTarget): BuildAction | undefined {
     return model.running?.target === target ? model.running.action : undefined;
 }
 

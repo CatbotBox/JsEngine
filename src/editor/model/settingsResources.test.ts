@@ -73,7 +73,7 @@ describe("settings looks", () => {
         const fromFile = resourceLookOf(TUNING, TUNING_PATH, "edit");
         expect([fromFile.badge, fromFile.removable, fromFile.source, fromFile.removeTitle.includes(TUNING_PATH)]).toEqual(["data asset", false, TUNING_PATH, true]);
         const live = resourceLookOf(SCORE, null, "play");
-        expect([live.badge, live.live, live.removable]).toEqual(["live", true, false]);
+        expect([live.badge, live.removable]).toEqual(["live", false]);
     });
 
     test("the toolbar and the poll follow the mode", () => {

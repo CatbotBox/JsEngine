@@ -16,9 +16,9 @@ export const MAX_CACHED_THUMBNAILS = 256;
 export const MAX_IMAGE_THUMBNAIL_BYTES = 16 * BYTES_PER_MEGABYTE;
 export const MAX_MESH_THUMBNAIL_BYTES = 8 * BYTES_PER_MEGABYTE;
 export const MAX_MESH_THUMBNAIL_TRIANGLES = 200_000;
-export const EMPTY_MESH_REASON = "The mesh has no triangles";
+const EMPTY_MESH_REASON = "The mesh has no triangles";
 
-export interface MeshView {
+interface MeshView {
     readonly yawRadians: number;
     readonly pitchRadians: number;
 }

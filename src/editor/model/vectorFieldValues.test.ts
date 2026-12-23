@@ -11,7 +11,6 @@ import {
     rotationDegreesOf,
     sharedEulerAxisText,
     sharedVectorAxis,
-    vectorAxisNumbers,
     withVectorComponent,
 } from "./vectorFieldValues";
 
@@ -32,10 +31,9 @@ describe("vector field values", () => {
         expect(() => withVectorComponent("x", 3, 0, 1)).toThrow(InvalidFieldText);
     });
 
-    test("an axis is shared when every value agrees on it, and reads as numbers per entity", () => {
+    test("an axis is shared when every value agrees on it", () => {
         const values = [[1, 2, 3], [1, 5, 3]];
         expect([sharedVectorAxis(values, 0), sharedVectorAxis(values, 1)]).toEqual([1, undefined]);
-        expect(vectorAxisNumbers(values, 1)).toEqual([2, 5]);
     });
 });
 

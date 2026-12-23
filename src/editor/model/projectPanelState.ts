@@ -133,10 +133,6 @@ export class ProjectPanelState {
         return this.existingPaths().has(joinProjectPath(folder, name.trim())) ? `${name.trim()} already exists here` : undefined;
     }
 
-    public isExpanded(folder: string): boolean {
-        return this.expanded.has(folder);
-    }
-
     public bind(): void {
         this.unsubscribeFiles();
         this.workspace.inspectFile(undefined);
@@ -203,10 +199,6 @@ export class ProjectPanelState {
 
     public clickItem(path: string, modifiers: SelectionModifiers): void {
         this.select(clickedSelection(this.shownItems().map(item => item.path), this.selectionShown, path, modifiers));
-    }
-
-    public selectAll(): void {
-        this.select({selected: this.shownItems().map(item => item.path), anchor: this.selectionShown.anchor});
     }
 
     public followMoves(before: ListSelection<string>, renamed: ReadonlyMap<string, string>): void {

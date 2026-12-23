@@ -115,7 +115,7 @@ function fakePlayControls(scope: WorkspaceCommandScope, workspace: FakeWorkspace
     };
 }
 
-export function fakeEditor(closeProject?: () => void): FakeEditor {
+export function fakeEditor(): FakeEditor {
     const calls: string[] = [];
     const workspace: FakeWorkspace = {
         mode: "edit", tool: "move", closed: false, selection: [], entityClipboard: undefined,
@@ -222,7 +222,7 @@ export function fakeEditor(closeProject?: () => void): FakeEditor {
             saveAs: {run: () => void openWorkspace.scenes.saveAs()},
             projectSettings: {run: () => calls.push("openProjectSettings")},
             build: {run: () => calls.push("openBuildWindow")},
-            closeProject: closeProject === undefined ? undefined : {run: closeProject},
+            closeProject: {run: () => calls.push("closeProject")},
             otherDocuments: {focused: () => false, dirty: () => false, save: async () => void calls.push("saveDataAssets")},
             buildUnavailableReason: () => undefined,
         }),

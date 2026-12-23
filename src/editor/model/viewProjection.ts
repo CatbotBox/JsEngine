@@ -133,20 +133,6 @@ export function projectedBoxEdges(worldToScreen: readonly number[], min: Vector3
         .map(([a, b]) => ({from: {x: projected[a].x, y: projected[a].y}, to: {x: projected[b].x, y: projected[b].y}}));
 }
 
-export function overlayScaleOf(info: Pick<EditorViewInfo, "screenWidth" | "screenHeight">, canvas: CssRect, overlay: CssRect): OverlayScale | undefined {
-    if (!(info.screenWidth > 0) || !(info.screenHeight > 0) || !(canvas.width > 0) || !(canvas.height > 0)) return undefined;
-    return {
-        originLeftPx: canvas.left - overlay.left,
-        originTopPx: canvas.top - overlay.top,
-        pxPerUnitX: canvas.width / info.screenWidth,
-        pxPerUnitY: canvas.height / info.screenHeight,
-    };
-}
-
-export function layoutRectOf(visual: CssRect, visualScale: number): CssRect {
-    return {left: visual.left / visualScale, top: visual.top / visualScale, width: visual.width / visualScale, height: visual.height / visualScale};
-}
-
 export function overlayPointOf(scale: OverlayScale, point: ScreenPoint): ScreenPoint {
     return {x: scale.originLeftPx + point.x * scale.pxPerUnitX, y: scale.originTopPx + point.y * scale.pxPerUnitY};
 }
