@@ -1,7 +1,7 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import type {InputDevice} from "@jsengine/engine/input";
-import {formatHudLines, formatHudText, UiLayout, UiSize} from "@jsengine/engine/ui";
+import {formatHudLines, formatHudText, UiLayout, UiSize, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import type {ControlHints, SwarmConfig} from "../../../generated/config";
 import {picksOf} from "../../augments/augmentPicks";
@@ -10,7 +10,7 @@ import {SwarmUiFit} from "../look/lookComponents";
 import {arrangedLayout, Arrangement} from "../look/panelLayout";
 import {drawsInCells, uiRootOf, uiSpaceOf} from "../look/uiSpace";
 import {SwarmAugmentCard, SwarmAugmentChoice} from "./hudPanelComponents";
-import {showLabelText, showNode} from "./hudLabels";
+import {showNode} from "./hudLabels";
 import type {HudFrame} from "./hudValues";
 import {bombEarnedLines} from "./waveBanner";
 
@@ -41,7 +41,7 @@ export class AugmentChoiceView {
         if (nodes === undefined) return;
         const swarmConfig = frame.swarmConfig, state = frame.state, banner = swarmConfig.hud.augmentChoice;
         const choiceValues = {...values, skipBombs: swarmConfig.augments.skipBombs};
-        const write = (entity: Entity, lines: readonly string[]): void => showLabelText(world, entity, lines.join(LINE_SEPARATOR));
+        const write = (entity: Entity, lines: readonly string[]): void => writeUiText(world, entity, lines.join(LINE_SEPARATOR));
         const arrangement = this.arrange(world, nodes, swarmConfig);
         write(nodes.title, formatHudLines(banner.lines, choiceValues));
         write(nodes.note, [...bombEarnedLines(swarmConfig, state, values), ...formatHudLines(banner.noteLines, choiceValues)]);
@@ -50,11 +50,11 @@ export class AugmentChoiceView {
             showNode(world, entity, augment !== undefined);
             const card = world.entityManager.getComponent<SwarmAugmentCard>(entity, SwarmAugmentCard);
             if (card === undefined || index === undefined || augment === undefined) return;
-            showLabelText(world, card.key, formatHudText(banner.keyFormat, {key: augmentChoiceKeyFor(hints, device, choice)}));
-            showLabelText(world, card.name, augment.name);
-            showLabelText(world, card.owned, formatHudText(banner.ownedFormat, {owned: picksOf(frame.ownedPicks, index)}));
-            showLabelText(world, card.upside, formatHudText(banner.upsideFormat, {upside: augment.upside}));
-            showLabelText(world, card.downside, formatHudText(banner.downsideFormat, {downside: augment.downside}));
+            writeUiText(world, card.key, formatHudText(banner.keyFormat, {key: augmentChoiceKeyFor(hints, device, choice)}));
+            writeUiText(world, card.name, augment.name);
+            writeUiText(world, card.owned, formatHudText(banner.ownedFormat, {owned: picksOf(frame.ownedPicks, index)}));
+            writeUiText(world, card.upside, formatHudText(banner.upsideFormat, {upside: augment.upside}));
+            writeUiText(world, card.downside, formatHudText(banner.downsideFormat, {downside: augment.downside}));
             const columns = arrangement === Arrangement.Row ? banner.rowCardColumns : banner.stackCardColumns;
             setColumns(world, entity, columns);
             setColumns(world, card.upside, columns - CARD_FRAME_COLUMNS);

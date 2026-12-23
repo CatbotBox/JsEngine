@@ -1,4 +1,5 @@
 import type {World} from "@jsengine/engine/core";
+import {wrappedIndex} from "@jsengine/engine/math";
 import {TanksConfig, TanksRun, TanksRunOptions} from "../../../generated/config";
 import {difficultyAt} from "../../campaign";
 import {reachedStagesOn} from "../../progress/campaignProgress";
@@ -26,6 +27,6 @@ export function titleStageOf(world: World): number {
 
 export function stepTitleStage(world: World, step: number): void {
     if (!choosesTitleStage(world)) return;
-    const count = titleReachedStages(world), next = (titleStageOf(world) + step + count) % count;
+    const count = titleReachedStages(world), next = wrappedIndex(titleStageOf(world) + step, count);
     titleMenuOf(world).stage = next === count - LAST_STAGE_OFFSET ? FURTHEST_STAGE : next;
 }

@@ -6,10 +6,6 @@ import {isRowIndex} from "../list/uiRowIndex";
 import {UiTabs} from "./uiTabs";
 import {UiTabsPart} from "./uiTabsPart";
 
-export function wrappedTabIndex(index: number, step: number, count: number): number {
-    return ((index + step) % count + count) % count;
-}
-
 export function tabsHolding(world: World, entity: Entity): Entity {
     const entityManager = world.entityManager;
     if (entity === NULL_ENTITY || !entityManager.exists(entity)) return NULL_ENTITY;

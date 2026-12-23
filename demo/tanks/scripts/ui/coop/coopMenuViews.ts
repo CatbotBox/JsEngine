@@ -1,9 +1,8 @@
 import {canHostCoop, coopSettingsOf, CoopStage, shownCoopAddress} from "@jsengine/engine/coop";
 import type {CoopSession} from "@jsengine/engine/coop";
-import {commandBufferOf} from "@jsengine/engine/core";
-import type {Entity, World} from "@jsengine/engine/core";
+import type {World} from "@jsengine/engine/core";
 import {LocalGameServer} from "@jsengine/engine/network";
-import {COLUMN_METRICS, formatHudText, UiInteractable, UiText, wrapTextLines} from "@jsengine/engine/ui";
+import {COLUMN_METRICS, formatHudText, showUiNode, UiInteractable, wrapTextLines, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import type {CoopMenuConfig} from "../../../generated/config";
 import {TanksCoopAction, TanksCoopTextRole, TanksCoopView} from "./coopComponents";
@@ -24,12 +23,6 @@ export function coopViewOf(session: CoopSession): TanksCoopView {
     if (session.notice !== undefined) return TanksCoopView.Notice;
     const busy = session.stage === CoopStage.StartingServer || session.stage === CoopStage.Connecting;
     return busy && !session.leaving ? TanksCoopView.Busy : TanksCoopView.Join;
-}
-
-function setShown(world: World, entity: Entity, shown: boolean): void {
-    const entityManager = world.entityManager;
-    if (!entityManager.exists(entity) || entityManager.isEnabled(entity) === shown) return;
-    commandBufferOf(world).setEnabledState(entity, shown);
 }
 
 function hostButtonTextOf(world: World, menu: CoopMenuConfig): string {
@@ -54,7 +47,7 @@ export class CoopMenuTexts {
     }
 
     public showView(view: TanksCoopView): void {
-        for (const each of VIEWS) setShown(this.world, this.parts.panel(each), each === view);
+        for (const each of VIEWS) showUiNode(this.world, this.parts.panel(each), each === view);
     }
 
     public showHostButtons(): void {
@@ -63,9 +56,7 @@ export class CoopMenuTexts {
             const interactable = entityManager.getComponent<UiInteractable>(this.parts.button(action), UiInteractable);
             if (interactable !== undefined && interactable.disabled !== disabled) interactable.disabled = disabled;
         }
-        const label = entityManager.getComponent<UiText>(this.parts.button(TanksCoopAction.HostCoop), UiText);
-        const text = hostButtonTextOf(this.world, this.menu);
-        if (label !== undefined && label.text !== text) label.text = text;
+        writeUiText(this.world, this.parts.button(TanksCoopAction.HostCoop), hostButtonTextOf(this.world, this.menu));
     }
 
     public showJoin(join: CoopJoinTexts): void {
@@ -88,13 +79,11 @@ export class CoopMenuTexts {
     }
 
     private show(role: TanksCoopTextRole, text: string): void {
-        const label = this.world.entityManager.getComponent<UiText>(this.parts.text(role), UiText);
-        const wrapped = wrapTextLines(text, this.menu.textColumns, COLUMN_METRICS).join(LINE_SEPARATOR);
-        if (label !== undefined && label.text !== wrapped) label.text = wrapped;
+        writeUiText(this.world, this.parts.text(role), wrapTextLines(text, this.menu.textColumns, COLUMN_METRICS).join(LINE_SEPARATOR));
     }
 
     private showOptional(role: TanksCoopTextRole, text: string): void {
         this.show(role, text);
-        setShown(this.world, this.parts.text(role), text !== NO_TEXT);
+        showUiNode(this.world, this.parts.text(role), text !== NO_TEXT);
     }
 }

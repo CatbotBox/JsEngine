@@ -1,5 +1,5 @@
 import type {World} from "@jsengine/engine/core";
-import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
+import {reloadDataAsset} from "@jsengine/engine/scene";
 import {TanksConfig, TanksRun, TanksRunOptions} from "../../generated/config";
 import {forgetTitleCursor} from "../ui/title/titleMenu";
 import {applySavedSettings} from "../ui/settings/savedSettings";
@@ -47,9 +47,9 @@ export function loadTanksProgress(world: World): void {
 
 function reloadRunOptions(world: World): void {
     const options = world.resources.tryGet(TanksRunOptions);
-    const path = options === undefined ? undefined : dataAssetPathOf(options);
-    if (path !== undefined) world.resources.get(DataAssets).reload(path);
-    if (options !== undefined) keepRunOptionsUnlocked(world);
+    if (options === undefined) return;
+    reloadDataAsset(world, options);
+    keepRunOptionsUnlocked(world);
 }
 
 export function resetTanksProgress(world: World): void {

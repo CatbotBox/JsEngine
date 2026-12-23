@@ -1,12 +1,10 @@
 import {coopSettingsOf, CoopStage, shownCoopAddress} from "@jsengine/engine/coop";
 import type {CoopSession} from "@jsengine/engine/coop";
-import {commandBufferOf} from "@jsengine/engine/core";
-import type {Entity, World} from "@jsengine/engine/core";
+import type {World} from "@jsengine/engine/core";
 import {LocalGameServer} from "@jsengine/engine/network";
-import {COLUMN_METRICS, formatHudText, UiInteractable, wrapTextLines} from "@jsengine/engine/ui";
+import {COLUMN_METRICS, formatHudText, showUiNode, UiInteractable, wrapTextLines, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import type {CoopMenuConfig} from "../../../generated/config";
-import {showLabelText} from "../hud/hudLabels";
 import {SwarmCoopAction, SwarmCoopTextRole, SwarmCoopView} from "./coopComponents";
 import type {CoopMenuParts} from "./coopMenuParts";
 
@@ -23,12 +21,6 @@ export function coopViewOf(session: CoopSession): SwarmCoopView {
     if (session.notice !== undefined) return SwarmCoopView.Notice;
     const busy = session.stage === CoopStage.StartingServer || session.stage === CoopStage.Connecting;
     return busy && !session.leaving ? SwarmCoopView.Busy : SwarmCoopView.Join;
-}
-
-function setShown(world: World, entity: Entity, shown: boolean): void {
-    const entityManager = world.entityManager;
-    if (!entityManager.exists(entity) || entityManager.isEnabled(entity) === shown) return;
-    commandBufferOf(world).setEnabledState(entity, shown);
 }
 
 function hostNoteOf(world: World, menu: CoopMenuConfig, hints: HudValues): string {
@@ -49,12 +41,12 @@ export class CoopMenuTexts {
     }
 
     public showView(view: SwarmCoopView): void {
-        for (const each of VIEWS) setShown(this.world, this.parts.panel(each), each === view);
+        for (const each of VIEWS) showUiNode(this.world, this.parts.panel(each), each === view);
     }
 
     public showHostButton(): void {
         const local = this.world.resources.tryGet(LocalGameServer), button = this.parts.button(SwarmCoopAction.Host);
-        setShown(this.world, button, local !== undefined);
+        showUiNode(this.world, button, local !== undefined);
         const interactable = this.world.entityManager.getComponent<UiInteractable>(button, UiInteractable);
         const disabled = local?.unavailableReason !== undefined;
         if (interactable !== undefined && interactable.disabled !== disabled) interactable.disabled = disabled;
@@ -80,11 +72,11 @@ export class CoopMenuTexts {
     }
 
     private show(role: SwarmCoopTextRole, text: string): void {
-        showLabelText(this.world, this.parts.text(role), wrapTextLines(text, this.menu.textColumns, COLUMN_METRICS).join(LINE_SEPARATOR));
+        writeUiText(this.world, this.parts.text(role), wrapTextLines(text, this.menu.textColumns, COLUMN_METRICS).join(LINE_SEPARATOR));
     }
 
     private showOptional(role: SwarmCoopTextRole, text: string): void {
         this.show(role, text);
-        setShown(this.world, this.parts.text(role), text !== NO_TEXT);
+        showUiNode(this.world, this.parts.text(role), text !== NO_TEXT);
     }
 }

@@ -473,7 +473,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: tasks.TASK_SYSTEMS,
         broughtBy: [],
-        broughtByCode: [tasks.startTask, tasks.TaskComponent, scene.SceneLoadTask, scene.startSceneLoad, hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask],
+        broughtByCode: [tasks.startTask, tasks.TaskComponent, scene.SceneLoadTask, scene.startSceneLoad, scene.loadWorldScene, hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask],
     },
     {
         systems: hostedWorlds.HOSTED_WORLD_SYSTEMS,

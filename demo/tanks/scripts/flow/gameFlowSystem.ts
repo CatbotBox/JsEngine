@@ -2,6 +2,7 @@ import {takeCoopEnded} from "@jsengine/engine/coop";
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, NetworkServer, PredictedSimulationGroup} from "@jsengine/engine/network";
+import {loadWorldScene, reloadDataAsset, worldSceneLoading} from "@jsengine/engine/scene";
 import {ServerMode, TanksConfig, TanksMode, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../generated/config";
 import {BOT_TEAM, Crate, isAlive, NO_PLAYER, Pickup, Shell, Tank, TankRound} from "../components";
 import {TanksEffect} from "../look/lookComponents";
@@ -14,7 +15,7 @@ import {TankBotSystem} from "../bots/tankBotSystem";
 import {CrewChoices} from "../online/crewChoices";
 import {ModeChoice, TanksCrew} from "../online/onlineComponents";
 import {activeScenePathOf, canRetryStage, isPlayPhase, isRunOver, TITLE_SCENE_FILE} from "./runPhases";
-import {FIRST_STAGE, loadTanksScene, reloadTanksState, runRequestsOf, tanksSceneLoading} from "./runTransitions";
+import {FIRST_STAGE, runRequestsOf} from "./runTransitions";
 import type {TanksRunRequests} from "./runTransitions";
 import {killPointsOf, quickClearPointsOf, scaledPointsOf} from "./runScoring";
 import {HitStop} from "../fx/hitStop";
@@ -115,7 +116,7 @@ export class TanksGameFlowSystem extends System {
         const {start, retry, restartStage, returnToTitle} = requests, coopEnded = takeCoopEnded(this.world);
         requests.start = requests.retry = requests.restartStage = requests.returnToTitle = false;
         if (returnToTitle || coopEnded) this.returnToTitle(state);
-        else if (start && state.phase === TanksPhase.Title && !tanksSceneLoading(this.world)) this.startChosenRun(state, requests.startStage);
+        else if (start && state.phase === TanksPhase.Title && !worldSceneLoading(this.world)) this.startChosenRun(state, requests.startStage);
         else if (retry && canRetryStage(state)) this.startRun(state, state.difficulty, CAMPAIGN_RUN, state.stage);
         else if (retry && isRunOver(state.phase)) this.startChosenRun(state, FIRST_STAGE);
         else if (restartStage && isPlayPhase(state.phase)) this.restartStage(state);
@@ -128,7 +129,7 @@ export class TanksGameFlowSystem extends System {
 
     private startRun(state: TanksState, difficulty: number, survival: boolean, stage: number): void {
         const mode = state.mode;
-        reloadTanksState(this.world, state);
+        reloadDataAsset(this.world, state);
         state.mode = mode;
         state.difficulty = difficulty;
         state.survival = survival;
@@ -147,7 +148,7 @@ export class TanksGameFlowSystem extends System {
         this.clearField();
         state.phase = TanksPhase.Starting;
         state.paused = false;
-        loadTanksScene(this.world, runArenaOf(this.world.resources.get(TanksConfig), state).scene);
+        loadWorldScene(this.world, runArenaOf(this.world.resources.get(TanksConfig), state).scene);
     }
 
     private beginStage(state: TanksState): void {
@@ -274,8 +275,8 @@ export class TanksGameFlowSystem extends System {
 
     private returnToTitle(state: TanksState): void {
         this.clearField();
-        reloadTanksState(this.world, state);
-        loadTanksScene(this.world, TITLE_SCENE_FILE);
+        reloadDataAsset(this.world, state);
+        loadWorldScene(this.world, TITLE_SCENE_FILE);
     }
 
     private hostGame(state: TanksState): void {
@@ -300,7 +301,7 @@ export class TanksGameFlowSystem extends System {
             this._modeDecided = false;
             this._modeWaitMs = NO_TIME;
             this.clearField();
-            reloadTanksState(this.world, state);
+            reloadDataAsset(this.world, state);
             if (versus) this.beginVersus(state);
         }
         this.showScene(versus ? versusArenaOf(this.world).scene : stageArenaOf(config, FIRST_STAGE).scene);
@@ -320,7 +321,7 @@ export class TanksGameFlowSystem extends System {
             this.startRun(state, this.validDifficulty(choice.difficulty), chosen === ModeChoice.Survival, FIRST_STAGE);
         } else if (state.mode !== TanksMode.Versus) {
             this.clearField();
-            reloadTanksState(this.world, state);
+            reloadDataAsset(this.world, state);
             this.beginVersus(state);
         }
         return true;
@@ -337,11 +338,11 @@ export class TanksGameFlowSystem extends System {
     }
 
     private showScene(path: string): void {
-        if (!this.sceneReady(path) && !tanksSceneLoading(this.world)) loadTanksScene(this.world, path);
+        if (!this.sceneReady(path) && !worldSceneLoading(this.world)) loadWorldScene(this.world, path);
     }
 
     private sceneReady(path: string): boolean {
-        return !tanksSceneLoading(this.world) && activeScenePathOf(this.world) === path;
+        return !worldSceneLoading(this.world) && activeScenePathOf(this.world) === path;
     }
 
     private clearField(): void {

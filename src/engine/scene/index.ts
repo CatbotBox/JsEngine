@@ -111,7 +111,7 @@ export {
     parseDataAssetDocument,
 } from "./dataAssetDocument";
 export type {DataAssetDocument} from "./dataAssetDocument";
-export {DataAssets, dataAssetsOf, encodeDataAssetFields, serializeDataAsset} from "./dataAssets";
+export {DataAssets, dataAssetsOf, encodeDataAssetFields, reloadDataAsset, serializeDataAsset} from "./dataAssets";
 export type {DataAssetReloaded, DataAssetSchemaChanges, DataAssetsSettings} from "./dataAssets";
 export {DEFAULT_SCHEMA_CHANGE_POLICY, describeSchemaChange, SchemaChangeCollector} from "./schemaChanges";
 export {
@@ -153,7 +153,7 @@ export {
 } from "./sceneInstance";
 export {SceneManager} from "./sceneManager";
 export {SceneLoader} from "./sceneLoader";
-export {sceneLoadInProgress, SceneLoadTask, startSceneLoad} from "./sceneLoadTask";
+export {loadWorldScene, sceneLoadInProgress, SceneLoadTask, startSceneLoad, worldSceneLoading} from "./sceneLoadTask";
 export type {
     LoadedScene,
     PersistentEntityPolicy,

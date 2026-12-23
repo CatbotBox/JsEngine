@@ -1,6 +1,7 @@
-import {BeforeTranslationSystemGroup, commandBufferOf, INCLUDING_DISABLED, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
+import {showUiNode} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {TanksPhase, TanksState} from "../../../generated/config";
@@ -79,7 +80,7 @@ export class TanksTitleMenuSystem extends System {
         if (settingsOpen) return;
         const coopOpen = titleMenuOf(this.world).coopOpen, coopClosed = this._coopWasOpen && !coopOpen;
         this._coopWasOpen = coopOpen;
-        this.showPanel(!coopOpen);
+        showUiNode(this.world, this._panel, !coopOpen);
         if (coopClosed) this._menu.focus(this.world, TanksMenuAction.Coop);
         if (coopOpen) return;
         const input = this.world.resources.get(Input);
@@ -91,11 +92,6 @@ export class TanksTitleMenuSystem extends System {
         if (this.stepsRow(input, action)) playMenuSound(this.world, MenuSound.Move);
         else if (action === TanksMenuAction.Play && !titleChoiceUnlocked(this.world)) playMenuSound(this.world, MenuSound.Denied);
         else if (action !== undefined) this.choose(action);
-    }
-
-    private showPanel(shown: boolean): void {
-        const entityManager = this.world.entityManager;
-        if (entityManager.exists(this._panel) && entityManager.isEnabled(this._panel) !== shown) commandBufferOf(this.world).setEnabledState(this._panel, shown);
     }
 
     private choose(action: TanksMenuAction): void {

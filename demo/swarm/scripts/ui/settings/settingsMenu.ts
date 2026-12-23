@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {actionStepWithoutKeyDown, Input, PointerButton} from "@jsengine/engine/input";
-import {DataAssets, dataAssetPathOf, PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
+import {PrefabSpawner, reloadDataAsset, requirePrefab} from "@jsengine/engine/scene";
 import {Children} from "@jsengine/engine/translation";
 import {closeUiModal, EMITS_CANCEL, modalContaining, NOT_IN_TREE, UiEvents, UiFocus, UiFocusable, UiModal, UiText, UiTreeIndex, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
@@ -232,10 +232,7 @@ export class SwarmSettingsMenuSystem extends System {
     }
 
     private resetConfig(): void {
-        const path = dataAssetPathOf(this.world.resources.get(SwarmConfig));
-        if (path === undefined || this.world.resources.get(DataAssets).reload(path) === undefined) {
-            throw new Error(`SwarmConfig has no asset values to reset to: load it from ${SWARM_CONFIG_FILE} through "resources" in jsengine.project.json`);
-        }
+        reloadDataAsset(this.world, this.world.resources.get(SwarmConfig));
         forgetSettings(this.world);
     }
 }

@@ -4,7 +4,7 @@ import {Input} from "@jsengine/engine/input";
 import {activeRenderBackend, PresentationStats, RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {MeshRenderStats, RenderMesh} from "@jsengine/engine/rendering/3d";
 import {FrameRate, RateWindow, WindowedCount} from "@jsengine/engine/datatypes";
-import {formatCompact, formatHudLines, formatHudText, UiText} from "@jsengine/engine/ui";
+import {formatCompact, formatHudLines, formatHudText, writeUiText} from "@jsengine/engine/ui";
 import {BYTES_PER_KB, BYTES_PER_MB} from "@jsengine/engine/math";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {Demo3dHud, ModelGrid, ModelGridSlot} from "./components";
@@ -67,7 +67,7 @@ export class Demo3dHudSystem extends System {
         this.measureRates(config.hud.rateWindowMs);
         this._fps.addFrame(this.world.time.frameDeltaTimeMs, config.hud.rateWindowMs);
         const pacing = renderPacingOf(config, stateOf(this.world));
-        this.showText(hud?.fpsCounter ?? NULL_ENTITY, formatHudLines(config.hud.fpsLines, {
+        writeUiText(this.world, hud?.fpsCounter ?? NULL_ENTITY, formatHudLines(config.hud.fpsLines, {
             fps: this._fps.perSecond.toFixed(config.hud.rateDecimals),
             ticks: this._ticks.perSecond.toFixed(config.hud.rateDecimals),
             pacing: this.pacingLabel(pacing, config.hud),
@@ -94,16 +94,11 @@ export class Demo3dHudSystem extends System {
                 upload: (this._uploadedBytes.deltaPer(this._submits) / BYTES_PER_KB).toFixed(config.hud.rateDecimals),
             }));
         }
-        this.showText(hud?.entityCounter ?? NULL_ENTITY, statsLines.join(LINE_SEPARATOR));
+        writeUiText(this.world, hud?.entityCounter ?? NULL_ENTITY, statsLines.join(LINE_SEPARATOR));
     }
 
     private toggleHud(hud: Entity): void {
         if (hud !== NULL_ENTITY) commandBufferOf(this.world).setEnabledState(hud, !this.world.entityManager.isEnabled(hud));
-    }
-
-    private showText(entity: Entity, text: string): void {
-        const label = this.world.entityManager.getComponent<UiText>(entity, UiText);
-        if (label !== undefined && label.text !== text) label.text = text;
     }
 
     private pacingLabel(pacing: RenderPacingPreset | undefined, hud: Demo3dHudConfig): string {
@@ -120,7 +115,7 @@ export class Demo3dHudSystem extends System {
         lines.push(selected === undefined
             ? formatHudText(hud.noModelsFormat, {spawned})
             : formatHudText(hud.nextModelFormat, {model: selected.name, spawned}));
-        this.showText(preview, lines.join(LINE_SEPARATOR));
+        writeUiText(this.world, preview, lines.join(LINE_SEPARATOR));
     }
 
     private placedSourceTriangles(): number {

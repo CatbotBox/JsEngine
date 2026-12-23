@@ -5,6 +5,7 @@ export {UiLayout} from "./node/uiLayout";
 export {UiSize} from "./node/uiSize";
 export {UiOffset} from "./node/uiOffset";
 export {UiText} from "./node/uiText";
+export {showUiNode, writeUiText} from "./node/uiWrites";
 export {UI_IMAGE_FITS, UiImage} from "./node/uiImage";
 export type {UiImageFit} from "./node/uiImage";
 export {UiWorldView, UNSCALED_WORLD_VIEW, UNZOOMED_WORLD_VIEW, worldViewPixelScaleOf} from "./node/uiWorldView";
