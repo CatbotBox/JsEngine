@@ -128,9 +128,8 @@ export class PixelFramebuffer extends Resource {
         this._drawnTiles.mark(leftPx, topPx, rightPx, bottomPx);
     }
 
-    public markAllDrawn(): void {
-        this._drawnTiles.markAll();
-        this._nearestDrawnDepth = FRONTMOST_DEPTH;
+    public get nothingDrawn(): boolean {
+        return this._nearestDrawnDepth === BACKGROUND_DEPTH;
     }
 
     public isInFrontOfEverything(depth: number): boolean {
@@ -187,6 +186,14 @@ export class PixelFramebuffer extends Resource {
             }
             depths[target] = depth;
             pixels[target] = blended;
+        }
+    }
+
+    public repeatRow(leftPx: number, y: number, rightPx: number, bottomPx: number): void {
+        const widthPx = this._widthPx, start = y * widthPx + leftPx, end = y * widthPx + rightPx;
+        for (let row = y + 1, target = start + widthPx; row < bottomPx; row++, target += widthPx) {
+            this._pixels.copyWithin(target, start, end);
+            this._depth.copyWithin(target, start, end);
         }
     }
 

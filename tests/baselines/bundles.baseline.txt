@@ -1,76 +1,76 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 328 modules, 340529 bytes minified
+demo/2d terminal cells main: 328 modules, 340386 bytes minified
 demo/2d web all bootstrap: 5 modules, 1925 bytes minified
 demo/2d web cells page: 42 modules, 45922 bytes minified
-demo/2d web cells worker: 326 modules, 345915 bytes minified
+demo/2d web cells worker: 326 modules, 345772 bytes minified
 demo/2d web pixels page: 42 modules, 40074 bytes minified
-demo/2d web pixels worker: 347 modules, 367144 bytes minified
+demo/2d web pixels worker: 347 modules, 367106 bytes minified
 demo/2d web gpu page: 43 modules, 40620 bytes minified
-demo/2d web gpu worker: 403 modules, 459757 bytes minified
-demo/3d terminal cells main: 439 modules, 519307 bytes minified
+demo/2d web gpu worker: 403 modules, 459719 bytes minified
+demo/3d terminal cells main: 440 modules, 520334 bytes minified
 demo/3d web all bootstrap: 5 modules, 1925 bytes minified
 demo/3d web cells page: 32 modules, 38284 bytes minified
-demo/3d web cells worker: 435 modules, 523998 bytes minified
+demo/3d web cells worker: 436 modules, 525009 bytes minified
 demo/3d web pixels page: 32 modules, 32444 bytes minified
-demo/3d web pixels worker: 453 modules, 543091 bytes minified
+demo/3d web pixels worker: 454 modules, 544449 bytes minified
 demo/3d web gpu page: 33 modules, 32990 bytes minified
-demo/3d web gpu worker: 519 modules, 647577 bytes minified
-demo/swarm terminal cells main: 827 modules, 959350 bytes minified
+demo/3d web gpu worker: 519 modules, 647547 bytes minified
+demo/swarm terminal cells main: 827 modules, 959476 bytes minified
 demo/swarm web all bootstrap: 5 modules, 1934 bytes minified
 demo/swarm web cells page: 71 modules, 84268 bytes minified
-demo/swarm web cells worker: 822 modules, 961658 bytes minified
+demo/swarm web cells worker: 822 modules, 961784 bytes minified
 demo/swarm web pixels page: 71 modules, 78404 bytes minified
-demo/swarm web pixels worker: 855 modules, 991703 bytes minified
+demo/swarm web pixels worker: 855 modules, 991934 bytes minified
 demo/swarm web gpu page: 72 modules, 78952 bytes minified
-demo/swarm web gpu worker: 906 modules, 1081761 bytes minified
-demo/widgets terminal cells main: 646 modules, 684381 bytes minified
+demo/swarm web gpu worker: 906 modules, 1081992 bytes minified
+demo/widgets terminal cells main: 646 modules, 684236 bytes minified
 demo/widgets web all bootstrap: 5 modules, 1940 bytes minified
 demo/widgets web cells page: 43 modules, 51302 bytes minified
-demo/widgets web cells worker: 643 modules, 689153 bytes minified
+demo/widgets web cells worker: 643 modules, 689008 bytes minified
 demo/widgets web pixels page: 43 modules, 45455 bytes minified
-demo/widgets web pixels worker: 673 modules, 715735 bytes minified
+demo/widgets web pixels worker: 673 modules, 715695 bytes minified
 demo/widgets web gpu page: 44 modules, 46006 bytes minified
-demo/widgets web gpu worker: 719 modules, 795696 bytes minified
-demo/audio terminal cells main: 306 modules, 338635 bytes minified
+demo/widgets web gpu worker: 719 modules, 795656 bytes minified
+demo/audio terminal cells main: 306 modules, 338492 bytes minified
 demo/audio web all bootstrap: 5 modules, 1934 bytes minified
 demo/audio web cells page: 43 modules, 51298 bytes minified
-demo/audio web cells worker: 303 modules, 343897 bytes minified
+demo/audio web cells worker: 303 modules, 343754 bytes minified
 demo/audio web pixels page: 43 modules, 45451 bytes minified
-demo/audio web pixels worker: 325 modules, 365419 bytes minified
+demo/audio web pixels worker: 325 modules, 365381 bytes minified
 demo/audio web gpu page: 44 modules, 46000 bytes minified
-demo/audio web gpu worker: 382 modules, 458384 bytes minified
-demo/marble terminal cells main: 707 modules, 887975 bytes minified
+demo/audio web gpu worker: 382 modules, 458346 bytes minified
+demo/marble terminal cells main: 708 modules, 889033 bytes minified
 demo/marble web all bootstrap: 5 modules, 1849 bytes minified
 demo/marble web cells page: 71 modules, 84275 bytes minified
-demo/marble web cells worker: 706 modules, 894661 bytes minified
+demo/marble web cells worker: 707 modules, 895684 bytes minified
 demo/marble web pixels page: 71 modules, 78411 bytes minified
-demo/marble web pixels worker: 732 modules, 920916 bytes minified
+demo/marble web pixels worker: 733 modules, 922278 bytes minified
 demo/marble web gpu page: 72 modules, 78960 bytes minified
-demo/marble web gpu worker: 792 modules, 1022814 bytes minified
-demo/shopkeeper terminal cells main: 588 modules, 644991 bytes minified
+demo/marble web gpu worker: 792 modules, 1022778 bytes minified
+demo/shopkeeper terminal cells main: 588 modules, 644856 bytes minified
 demo/shopkeeper web all bootstrap: 5 modules, 1861 bytes minified
 demo/shopkeeper web cells page: 71 modules, 84278 bytes minified
-demo/shopkeeper web cells worker: 587 modules, 651745 bytes minified
+demo/shopkeeper web cells worker: 587 modules, 651604 bytes minified
 demo/shopkeeper web pixels page: 71 modules, 78414 bytes minified
-demo/shopkeeper web pixels worker: 609 modules, 673564 bytes minified
+demo/shopkeeper web pixels worker: 609 modules, 673534 bytes minified
 demo/shopkeeper web gpu page: 72 modules, 78967 bytes minified
-demo/shopkeeper web gpu worker: 661 modules, 763945 bytes minified
-demo/tanks terminal cells main: 810 modules, 1011778 bytes minified
+demo/shopkeeper web gpu worker: 661 modules, 763915 bytes minified
+demo/tanks terminal cells main: 810 modules, 1011638 bytes minified
 demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
 demo/tanks web cells page: 71 modules, 84268 bytes minified
-demo/tanks web cells worker: 805 modules, 1014062 bytes minified
+demo/tanks web cells worker: 805 modules, 1013921 bytes minified
 demo/tanks web pixels page: 71 modules, 78404 bytes minified
-demo/tanks web pixels worker: 840 modules, 1043397 bytes minified
+demo/tanks web pixels worker: 840 modules, 1043361 bytes minified
 demo/tanks web gpu page: 72 modules, 78952 bytes minified
-demo/tanks web gpu worker: 896 modules, 1137342 bytes minified
-src/editor/app terminal cells main: 1476 modules, 1885127 bytes minified
+demo/tanks web gpu worker: 896 modules, 1137304 bytes minified
+src/editor/app terminal cells main: 1477 modules, 1886402 bytes minified
 src/editor/app web all bootstrap: 5 modules, 1840 bytes minified
 src/editor/app web cells page: 56 modules, 60197 bytes minified
-src/editor/app web cells worker: 1475 modules, 1881875 bytes minified
+src/editor/app web cells worker: 1476 modules, 1883149 bytes minified
 src/editor/app web pixels page: 58 modules, 54711 bytes minified
-src/editor/app web pixels worker: 1490 modules, 1898435 bytes minified
+src/editor/app web pixels worker: 1491 modules, 1899816 bytes minified
 src/editor/app web gpu page: 60 modules, 55419 bytes minified
-src/editor/app web gpu worker: 1533 modules, 1975566 bytes minified
+src/editor/app web gpu worker: 1534 modules, 1976945 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -2187,6 +2187,7 @@ src/editor/app web gpu worker: 1533 modules, 1975566 bytes minified
   src/engine/rendering/3d/software/meshRasterizer.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/3d/software/meshSceneDrawer.ts: 9,12,14,41,44,46,65,68,70,72
   src/engine/rendering/3d/software/rasterKernel.ts: 9,12,14,41,44,46,65,68,70,72
+  src/engine/rendering/3d/software/rasterTarget.ts: 9,12,14,41,44,46,65,68,70,72
   src/engine/rendering/3d/software/rasterWorkerCount.ts: 9,12,14,41,44,46,65,68,70,72
   src/engine/rendering/3d/software/rasterWorkerPool.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/3d/software/softwareMeshPassSystem.ts: 9,12,14,41,44,46

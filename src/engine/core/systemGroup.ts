@@ -144,11 +144,6 @@ export abstract class SystemGroup extends System {
         this._running.rebuild(this._order, FIRST_INDEX, this._order.length, this.runsInWalk);
     }
 
-    public addSystem(system: SystemCtor<System>): void {
-        const systemInstance = this.world.createSystem(system);
-        this.addSystemInstance(systemInstance);
-    }
-
     public addSystemInstance(systemInstance: System): void {
         const registered = this._registered;
         registered.push(systemInstance);
@@ -171,12 +166,6 @@ export abstract class SystemGroup extends System {
         this._orderChanged = true;
     }
 
-    public removeSystem(system: SystemCtor<System>): void {
-        const instance = this.world.tryGetSystem(system)
-        if (!instance) throw new Error("Can't remove system instance because it doesnt exist in world");
-        this.removeSystemInstance(instance);
-    }
-
     public removeSystemInstance(systemInstance: System): void {
         const index = this._registered.indexOf(systemInstance);
         if (index == NOT_FOUND) throw new Error("Can't remove system instance because it does not exist in System Group");
@@ -184,7 +173,6 @@ export abstract class SystemGroup extends System {
         this.reorderSystems();
         this._orderChanged = true;
         this.leaveUpdateOrder(systemInstance);
-        systemInstance.destroy();
     }
 
     private leaveUpdateOrder(systemInstance: System): void {
