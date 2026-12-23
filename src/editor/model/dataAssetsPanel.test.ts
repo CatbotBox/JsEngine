@@ -145,6 +145,24 @@ describe("the data assets panel", () => {
         expect(prompts.askedTitles.length).toBe(3);
     });
 
+    test("unsaved fields kept for a reload come back as unsaved, and saving them asks when the file changed in between", async () => {
+        const before = await opened();
+        expect(before.panel.changesToKeep()).toEqual([]);
+        before.panel.editField(TUNING_PATH, SPEED, 5);
+        const [kept] = before.panel.changesToKeep(), after = await opened();
+        await after.panel.restoreChanges({...kept, baseVersion: after.workspace.fileVersions.of(TUNING_PATH)});
+        expect([after.panel.dirty, after.panel.openDrafts.get(TUNING_PATH)?.fields]).toEqual([true, {[SPEED]: 5}]);
+        await after.panel.save();
+        expect([JSON.parse(after.files.text(TUNING_PATH)!).fields, after.panel.dirty]).toEqual([{[SPEED]: 5}, false]);
+
+        const changed = await opened(), prompts = changed.workspace.prompts as RecordingEditorPrompts;
+        const baseVersion = changed.workspace.fileVersions.of(TUNING_PATH), theirs = dataAssetText({type: TUNING}, {[SPEED]: 9});
+        await changed.files.write(TUNING_PATH, theirs);
+        await changed.panel.restoreChanges({...kept, baseVersion});
+        await changed.panel.save();
+        expect([changed.panel.openDrafts.get(TUNING_PATH)?.fields, prompts.askedTitles, changed.files.text(TUNING_PATH)]).toEqual([{[SPEED]: 5}, [FILE_CONFLICT_TITLE], theirs]);
+    });
+
     test("opening a data asset from the workspace selects it", async () => {
         const {workspace, panel} = await opened();
         workspace.openDataAsset(STRAY_PATH);

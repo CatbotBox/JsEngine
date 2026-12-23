@@ -22,6 +22,7 @@ export interface PixelWorldDisplay extends WorldDisplaySurface {
 export interface GpuWorldDisplay extends WorldDisplaySurface {
     surfaceSize(): PixelSurfaceSize;
     transferCanvas(): OffscreenCanvas;
+    transferNewCanvas(): OffscreenCanvas;
     showScreenUnit(pixelsPerScreenUnitX: number, pixelsPerScreenUnitY: number): void;
 }
 

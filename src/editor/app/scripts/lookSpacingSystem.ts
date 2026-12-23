@@ -1,13 +1,14 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {Unchanged} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {Children} from "@jsengine/engine/translation";
 import {UiButton, UiLayout, UiList, UiListRow, UiSize, UiTreeView} from "@jsengine/engine/ui";
 import {UiGrid} from "@jsengine/engine/ui/grid";
 import {EditorAppConsoleRowPart} from "./components";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppConsoleColumns, EditorAppLook} from "./editorAppLook";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppLookSpacing} from "./lookComponents";
+import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";
 import {lookSpacingNamed, spacedLayout, spacedSize} from "./lookSpacing";
 import type {EditorAppButtonSpacing, EditorAppSpacing} from "./lookSpacing";
 
@@ -25,7 +26,7 @@ function hasSpacings(look: EditorAppLook): boolean {
     return Object.keys(look.spacings).length > 0;
 }
 
-export class EditorAppLookSpacingSystem extends System {
+export class EditorAppLookSpacingSystem extends EditorAppSystem {
     private readonly _layouts = this.createEntityQuery([EditorAppLookSpacing, UiLayout]);
     private readonly _lists = this.createEntityQuery([EditorAppLookSpacing, UiList]);
     private readonly _trees = this.createEntityQuery([EditorAppLookSpacing, UiTreeView]);
@@ -37,8 +38,8 @@ export class EditorAppLookSpacingSystem extends System {
     private readonly _consoleParts = this.createEntityQuery([EditorAppConsoleRowPart, UiSize]);
     private readonly _buttonSpacings = new Map<Entity, EditorAppButtonSpacing>();
 
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), EditorAppLookDetailsSystem];
     }
 
     onUpdate(): void {

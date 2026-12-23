@@ -8,6 +8,7 @@ import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../projec
 import type {GenerateProjectReport} from "../project/projectServerApi";
 import type {EditorNoticeLevel} from "./editorSession";
 import {inputMapText, withActionRenamed, withNewAction} from "./inputMapDraft";
+import type {KeptProjectSettings} from "./keptChanges";
 import {checkNetworkPlayDraft, isNetworkPlayDraftDirty, networkPlayDraftOf, withNetworkPlayField} from "./networkPlayDraft";
 import {
     DEFAULT_INPUT_MAP_PATH,
@@ -94,6 +95,7 @@ async function opened(
     files: Readonly<Record<string, string>>,
     generate: (() => Promise<GenerateProjectReport>) | null = () => Promise.resolve(GENERATED),
     networkPlay?: NetworkPlaySettingsStore,
+    keptOrNone?: KeptProjectSettings,
 ): Promise<Harness> {
     const memory = new MemoryFiles(files);
     const reports: {level: EditorNoticeLevel, text: string}[] = [];
@@ -110,7 +112,7 @@ async function opened(
             events.push("manifestSaved");
             return Promise.resolve();
         },
-    });
+    }, keptOrNone);
     await model.load();
     return {files: memory, model, reports, events};
 }
@@ -309,5 +311,19 @@ describe("network play settings", () => {
         const {model} = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST}, null);
         expect(model.network).toEqual({kind: "unavailable"});
         expect(model.networkDirty).toBe(false);
+    });
+
+    test("unsaved settings kept for a reload come back as unsaved once the files are read, and one that no longer fits says so", async () => {
+        const files = {[PROJECT_MANIFEST_FILE]: MANIFEST, [INPUT_PATH]: INPUT_TEXT}, {model} = await opened(files);
+        expect(model.changesToKeep()).toBe(undefined);
+        model.setManifestDraft({...loadedManifest(model).draft, name: "Renamed"});
+        const nameOnly = model.changesToKeep();
+        model.setInputMapDraft(withActionRenamed(loadedInputMap(model).draft, 0, "leap"));
+        const both = JSON.parse(JSON.stringify(model.changesToKeep())) as KeptProjectSettings;
+        const restored = await opened(files, null, undefined, both);
+        expect([loadedManifest(restored.model).draft.name, restored.model.manifestDirty, restored.model.inputMapDirty, restored.reports]).toEqual(["Renamed", true, true, []]);
+        expect(restored.model.changesToKeep()).toEqual(model.changesToKeep());
+        const {[INPUT_PATH]: _removed, ...withoutInputMap} = files, partly = await opened(withoutInputMap, null, undefined, both);
+        expect([partly.model.changesToKeep(), partly.reports.map(report => report.level)]).toEqual([nameOnly, ["warn"]]);
     });
 });

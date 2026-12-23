@@ -36,7 +36,7 @@ import {backendTypeNames} from "./reachability";
 import {otherBackendTypesEntryText, projectReachabilityOf} from "./schemas";
 
 export const MAINS_GENERATOR_NAME = "mains";
-export const MAINS_GENERATOR_VERSION = 11;
+export const MAINS_GENERATOR_VERSION = 12;
 export const MAINS_GENERATED_HEADER = generatedFileHeader(MAINS_GENERATOR_NAME, MAINS_GENERATOR_VERSION);
 
 interface EditorPresenterMain {
@@ -52,6 +52,7 @@ interface BackendMain {
     readonly presenterSetup: readonly string[];
     readonly installArguments: string;
     readonly setupImports: readonly ModuleExport[];
+    readonly pageWatch?: ModuleExport;
     readonly editorCanvasPresenter?: ModuleExport;
     readonly editorPresenter?: EditorPresenterMain;
 }
@@ -106,6 +107,7 @@ const BACKEND_MAINS: Readonly<Record<RenderBackendKind, BackendMain>> = {
             {entryPoint: "hosts/web/worker/gpu", name: "requestGpuDevice"},
             {entryPoint: "hosts/web/worker/gpu", name: "gpuCanvasPresenter"},
         ],
+        pageWatch: {entryPoint: "hosts/web/worker/gpu", name: "recoverLostGpuDevice"},
         editorCanvasPresenter: {entryPoint: "backends/gpu", name: "gpuCanvasPresenterFactory"},
         editorPresenter: {
             setup: ["const device = await requestGpuDevice(page, repeatedFrameSkipping);", "const presenter = gameViewGpuPresenter(page, device, gameView);"],
@@ -327,11 +329,12 @@ class MainsWriter {
 
     private webWorkerMain(kind: RenderBackendKind): GeneratedSource {
         const backend = BACKEND_MAINS[kind];
+        const pageWatch = backend.pageWatch;
         const workerFeature = workerFeatureFor(kind);
         return this.source(webWorkerMainFile(kind), [
             {names: ["App"], module: this.sources.entryPointModule(ENGINE_CORE_ENTRY_POINT)},
             this.exported(backend.installer),
-            ...backend.setupImports.map(module => this.exported(module)),
+            ...[...backend.setupImports, ...(pageWatch === undefined ? [] : [pageWatch])].map(module => this.exported(module)),
             {names: ["runProjectInWorker", "runWorldWorker"], module: this.sources.entryPointModule(WEB_WORKER_ENTRY_POINT)},
             ...this.hostFeatureImports(workerFeature),
             this.startProjectImport(),
@@ -343,6 +346,7 @@ class MainsWriter {
             ...backend.presenterSetup.map(line => GENERATED_INDENT + line),
             `${GENERATED_INDENT}const world = new App({platform: page.platform}).createDebugWorld();`,
             `${GENERATED_INDENT}${backend.installer.name}(world, ${backend.installArguments}, ${generatedBackendPassesExport(kind)});`,
+            ...(pageWatch === undefined ? [] : [`${GENERATED_INDENT}${pageWatch.name}(${WORLD_AND_PAGE_ARGUMENTS});`]),
             ...this.hostFeatureInstallLines(workerFeature, WORLD_AND_PAGE_ARGUMENTS),
             `${GENERATED_INDENT}await runProjectInWorker(world, page, files, {directory: ${PROJECT_DIRECTORY_CONSTANT}, ${START_PROJECT_EXPORT}, ${this.backendHostOptions(kind)}});`,
             "});",

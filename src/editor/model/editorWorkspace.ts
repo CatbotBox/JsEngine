@@ -108,15 +108,17 @@ import {
     EntityRefs,
     entityValueShapeOf,
     HOLDS_NO_ENTITIES,
-    ExistenceCommand,
     FieldsCommand,
-    recordSubtree,
     RenameCommand,
     SiblingOrderCommand,
     storedValuesOf,
     UndoStack,
 } from "./undoStack";
-import type {EditorRequester, EntityValueShape, FieldChange, RecordedSubtree, StoredValues, UndoCommand, UndoContext, UndoGuard} from "./undoStack";
+import type {EditorRequester, EntityValueShape, FieldChange, StoredValues, UndoCommand, UndoContext, UndoGuard} from "./undoStack";
+import {ExistenceCommand, recordSubtree} from "./existenceCommand";
+import type {RecordedSubtree} from "./existenceCommand";
+import {storedLinksOf} from "./subtreeLinks";
+import {sameTransform, transformOf} from "./entityTransforms";
 import {displayNameOf, storedDisplayName, storeDisplayName} from "./displayName";
 import {GUEST_EDIT_REFUSED, GUEST_JOINED_NOTICE, GuestRequester} from "./guestAccess";
 import {CollabRole} from "../project/collabProtocol";
@@ -836,6 +838,7 @@ export class EditorWorkspace implements UndoContext {
         await this.run(async () => {
             await this.stopTweenPreviewFirst();
             await this.undo.undo();
+            await this.scenes.unmarkScenesBackAtSaved();
         });
     }
 
@@ -847,6 +850,7 @@ export class EditorWorkspace implements UndoContext {
         await this.run(async () => {
             await this.stopTweenPreviewFirst();
             await this.undo.redo();
+            await this.scenes.unmarkScenesBackAtSaved();
         });
     }
 
@@ -858,7 +862,9 @@ export class EditorWorkspace implements UndoContext {
         const history = this.undo;
         await this.run(async () => {
             await this.stopTweenPreviewFirst();
-            if (this.undo === history) await history.jumpTo(depth);
+            if (this.undo !== history) return;
+            await history.jumpTo(depth);
+            await this.scenes.unmarkScenesBackAtSaved();
         });
     }
 
@@ -976,8 +982,13 @@ export class EditorWorkspace implements UndoContext {
             const order = new Map(links.map((link, index) => [link.entity, index]));
             const dragged = topmostKeys(entities, parentOf).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0));
             const plan = planMoves(siblingListsOf(links), dragged, target);
+            if (plan.moves.length === 0) return;
+            const moved = plan.moves.map(move => move.entity);
+            const before = await Promise.all(moved.map(entity => transformOf(this, entity)));
             for (const move of plan.moves) await this.request({op: "setParent", entity: move.entity, parent: move.parent, siblingIndex: move.siblingIndex});
-            if (plan.moves.length > 0) this.record(SiblingOrderCommand.record(this.refs, dragged.length === 1 ? "Reparent" : `Reparent ${dragged.length} entities`, plan));
+            const after = await Promise.all(moved.map(entity => transformOf(this, entity)));
+            const transforms = moved.map((entity, index) => ({entity, before: before[index], after: after[index]})).filter(change => !sameTransform(change.before, change.after));
+            this.record(SiblingOrderCommand.record(this.refs, dragged.length === 1 ? "Reparent" : `Reparent ${dragged.length} entities`, plan, transforms));
         });
     }
 
@@ -1253,6 +1264,7 @@ export class EditorWorkspace implements UndoContext {
         await this.run(async () => {
             const documentText = await this.currentSession.files.readText(path);
             await this.request({op: "updatePrefabInstances", sourcePath: path, documentText});
+            await this.scenes.instancesUpdated();
         });
     }
 
@@ -1358,6 +1370,7 @@ export class EditorWorkspace implements UndoContext {
             const {documentText, recordIds} = await this.request({op: "serializeEntities", entities: [root]});
             const parent = linkOf.get(root)?.parent ?? null;
             const sceneId = this.summaries.get(root)?.sceneId;
+            const entityLinks = await this.request({op: "getEntityLinks", entity: root});
             subtrees.push(recordSubtree(this.refs, {
                 root,
                 entitiesInCreationOrder: this.entitiesInDocumentOrder(recordIds, subtreeInListOrder(links, root), root),
@@ -1366,6 +1379,7 @@ export class EditorWorkspace implements UndoContext {
                 parent,
                 siblingIndex: siblingIndexIn(lists, parent, root),
                 scene: parent === null && sceneId !== undefined ? this.scenes.sceneRefFor(sceneId) : undefined,
+                links: storedLinksOf(this.refs, entityLinks, this),
             }));
         }
         return subtrees;

@@ -7,6 +7,7 @@ import type {UiClickEvent} from "@jsengine/engine/ui";
 import type {ProjectPanel} from "../../model/projectPanel";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
+import {EditorAppLookSpacingSystem} from "./lookSpacingSystem";
 import {EditorAppProjectItems} from "./projectComponents";
 import {gridIndicesOf, gridSelectionPaths} from "./projectGridSelection";
 import {EditorAppProjectKeys} from "./projectKeys";
@@ -23,7 +24,7 @@ export class EditorAppProjectGridSystem extends EditorAppSystem {
     private _keys!: EditorAppProjectKeys;
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup, EditorAppProjectPanelSystem];
+        return [TranslationSystemGroup, EditorAppLookSpacingSystem, EditorAppProjectPanelSystem];
     }
 
     protected onCreate(): void {

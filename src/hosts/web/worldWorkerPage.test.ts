@@ -28,6 +28,13 @@ describe("connectWorldWorker (the page's end)", () => {
         expect(display.screenUnits).toEqual([[8, 16]]);
     });
 
+    test("a gpu display hands the world a new canvas whenever it asks for one", () => {
+        const {display, worker} = connectedPage({}, new FakeGpuDisplay()), first = display.canvas;
+        worker.emit({type: "newGpuCanvas"});
+        expect(display.canvas === first).toBe(false);
+        expect([worker.postedOf("gpuCanvas"), worker.transfers.at(-1)]).toEqual([[{type: "gpuCanvas", canvas: display.canvas}], [display.canvas]]);
+    });
+
     test("input events of one task go out as one message when the task ends", async () => {
         const {worker, page} = connectedPage();
         page.input.enqueue(UP_PRESSED);
