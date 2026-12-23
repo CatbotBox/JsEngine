@@ -1,3 +1,4 @@
+import type {HostCommandScope} from "../../engine/hostCommands/hostCommandScope";
 import type {HostedWorker} from "../../engine/hostedWorlds/hostedWorld";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
@@ -43,6 +44,7 @@ export interface ProjectWorldHost {
     readonly fetch: HttpFetch & StreamingFetch;
     readonly spawnWorker: ProjectWorkerFactory;
     readonly createCanvas: ProjectWorldCanvasFactory;
+    readonly openHostCommandScope?: () => HostCommandScope;
     readonly stackMapper?: BundleStackMapper;
     readonly serverOrigin?: string;
     readonly authorizeUrl?: (url: string) => string;
@@ -243,7 +245,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     }
 
     private startWorldWorker(project: OpenedProjectWorld, start: WorldWorkerStart): Promise<ProjectWorldWorker> {
-        const {fetch, spawnWorker, createCanvas, launchQuery} = this.options;
+        const {fetch, spawnWorker, createCanvas, openHostCommandScope, launchQuery} = this.options;
         return ProjectWorldWorker.start({
             workerUrl: start.workerUrl,
             runMode: start.runMode,
@@ -253,6 +255,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
             frames: start.frames,
             spawnWorker,
             createCanvas,
+            openHostCommandScope,
             ...(start.network === undefined ? {} : {network: start.network}),
             onFrame: start.events.frame,
             onFailed: start.events.failed,

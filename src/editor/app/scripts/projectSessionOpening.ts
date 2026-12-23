@@ -1,4 +1,5 @@
 import type {World} from "@jsengine/engine/core";
+import {HostCommands} from "@jsengine/engine/hostCommands";
 import {optionalFeature} from "@jsengine/engine/platform";
 import {LaunchParameters} from "@jsengine/engine/project";
 import {activeRenderBackend} from "@jsengine/engine/rendering";
@@ -59,7 +60,8 @@ function launcherRelayedHostOrNone(parametersOrNone: LaunchParameterLookup | und
 
 function projectWorldHostOrNone(world: World, parametersOrNone: LaunchParameterLookup | undefined): ProjectWorldHost | undefined {
     const host = providedProjectWorldHost() ?? pageProjectWorldHostOrNone() ?? launcherRelayedHostOrNone(parametersOrNone);
-    return host === undefined ? undefined : wakingProjectWorldHost(host, () => world.wake());
+    if (host === undefined) return undefined;
+    return {...wakingProjectWorldHost(host, () => world.wake()), openHostCommandScope: () => world.resources.getOrCreate(HostCommands).openScope()};
 }
 
 export function failingProjectOpener(problem: string): ProjectOpener {
