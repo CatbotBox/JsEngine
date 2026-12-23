@@ -143,13 +143,14 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         this.blueprints.debug.session.receive(event);
     }
 
-    public worldChanged(change: ProjectWorldChange, remap: EntityRemap = NO_REMAP): void {
+    public worldChanged(change: ProjectWorldChange, remap: EntityRemap = NO_REMAP): Promise<void> {
         this.play.worldChanged(change);
         this.gameInput.worldChanged();
         this.blueprints.debug.session.worldChanged(change, remap);
         const session = this.session?.editorSessionOver(this.workspaceHost.events);
-        this.workspaceHost.sessionChanged(change, session, remap).then(() => this.sceneViews.resendCameras(), error => this.notice("error", errorText(error)));
+        const changed = this.workspaceHost.sessionChanged(change, session, remap).then(() => this.sceneViews.resendCameras(), error => this.notice("error", errorText(error)));
         this.notices.follow(this.workspace);
+        return changed;
     }
 
     public close(): void {

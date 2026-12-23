@@ -39,7 +39,7 @@ import {
 } from "./collabOperations";
 import type {CollabPathedOperation, CollabWorld} from "./collabOperations";
 import {transformOf} from "./entityTransforms";
-import {isReadOnlyOp} from "./readOnlyOps";
+import {isReadOnlyOp} from "./requestKinds";
 import {HOLDS_NO_ENTITIES, PARENT_TYPE_NAME} from "./undoStack";
 import type {EditorRequester} from "./undoStack";
 

@@ -341,6 +341,23 @@ describe("a world that starts again after the game stopped", () => {
             expect([await workspace.scenes.save(), files.text(OTHER_PATH)?.includes("Changed"), files.text(LEVEL_PATH)]).toEqual([true, true, LEVEL_TEXT]);
         });
 
+        test("the last edit is named, and an edit the game had not finished is said to be lost", async () => {
+            const editor = await openedEditor(), {workspace, first} = editor;
+            await rename(workspace, first, "Level", "Changed");
+            await workspace.keepShownScene();
+            const {world} = await startedAgain(editor);
+            expect(workspace.status).toEqual({level: "info", text: 'The game was started again with your scene as it was; the last edit was "Rename"'});
+            await workspace.keepShownScene();
+            const editing = workspace.createEmpty(null);
+            world.client.close();
+            await editing;
+            const {names} = await startedAgain(editor);
+            expect([names, workspace.status?.level, workspace.status?.text.includes("is lost; make it again")]).toEqual([["Changed", "Door"], "warn", true]);
+            await workspace.keepShownScene();
+            await startedAgain(editor);
+            expect(workspace.status?.level).toBe("info");
+        });
+
         test("an edit made after it was kept is named and is the next redo step", async () => {
             const editor = await openedEditor(), {workspace, first} = editor;
             await rename(workspace, first, "Level", "Changed");

@@ -19,6 +19,7 @@ import type {ProjectScreenUnit, ProjectWorldFrame, ProjectWorldFrames} from "./p
 import type {ProjectWorker, ProjectWorkerFactory} from "./projectWorker";
 import {ProjectWorldTextInput} from "./projectWorldTextInput";
 import type {SceneViewPort} from "./sceneViewLink";
+import {pulseIdOf, pulseMessage} from "./worldPulseMessages";
 
 export interface ProjectWorldNetworkJoin {
     readonly port: MessagePort;
@@ -35,6 +36,7 @@ export interface ProjectWorldWorkerStart {
     readonly runMode: TaskRunMode;
     readonly launchQuery?: string;
     readonly network?: ProjectWorldNetworkJoin;
+    readonly givenUp?: AbortSignal;
     readonly openHostCommandScope?: () => HostCommandScope;
     readonly onFrame: (world: ProjectWorldWorker, frame: ProjectWorldFrame) => void;
     readonly onFailed: (world: ProjectWorldWorker, text: string) => void;
@@ -51,9 +53,12 @@ const GRAPHICS_UNAVAILABLE_MESSAGE_TYPE = "gpuUnavailable";
 const GRAPHICS_LOST_MESSAGE_TYPE = "gpuDeviceLost";
 export const PIXELS_TARGET_ADVICE = "choose a Pixels target in the toolbar to run it without WebGPU";
 const WORKER_FAILED_TEXT = "the editor worker failed";
+const WORKER_ENDED_TEXT = "the game code ended its own worker";
+const START_GIVEN_UP_TEXT = "the start was given up";
 
 type WorkerMessageListener = (event: {readonly data: unknown}) => void;
 type FrameListener = () => void;
+type PulseListener = (pulse: number) => void;
 
 export class ProjectWorldWorker implements HostedWorker {
     public readonly sceneViewPort: SceneViewPort;
@@ -61,6 +66,7 @@ export class ProjectWorldWorker implements HostedWorker {
     private readonly sceneViewListeners = new Set<WorkerMessageListener>();
     private readonly frameListeners = new Set<FrameListener>();
     private readonly failureListeners = new Set<HostedWorkerFailureListener>();
+    private readonly pulseListeners = new Set<PulseListener>();
 
     private constructor(
         public readonly workerUrl: string,
@@ -127,6 +133,11 @@ export class ProjectWorldWorker implements HostedWorker {
                 const screenUnit = screenUnitMessageOf(event.data);
                 if (screenUnit !== undefined) bitmapScreenUnit = screenUnit;
                 if (textInput.receive(event.data)) return;
+                const pulse = pulseIdOf(event.data);
+                if (pulse !== undefined) {
+                    world?.pulseAnswered(pulse);
+                    return;
+                }
                 const commands = hostCommandBatchOf(event.data);
                 if (commands !== undefined) {
                     hostCommands?.play(commands);
@@ -157,6 +168,10 @@ export class ProjectWorldWorker implements HostedWorker {
                 }
             });
             worker.addEventListener("error", event => fail(event.message ?? WORKER_FAILED_TEXT));
+            worker.addEventListener("close", () => fail(WORKER_ENDED_TEXT));
+            start.givenUp?.addEventListener("abort", () => {
+                if (world === undefined) fail(START_GIVEN_UP_TEXT);
+            });
         });
     }
 
@@ -174,6 +189,14 @@ export class ProjectWorldWorker implements HostedWorker {
         return () => {
             this.failureListeners.delete(entry);
         };
+    }
+
+    public onPulseAnswered(listener: PulseListener): void {
+        this.pulseListeners.add(listener);
+    }
+
+    public askForPulse(pulse: number): void {
+        if (!this.disposed) this.worker.postMessage(pulseMessage(pulse));
     }
 
     public trigger(): void {
@@ -209,6 +232,7 @@ export class ProjectWorldWorker implements HostedWorker {
         this.sceneViewListeners.clear();
         this.frameListeners.clear();
         this.failureListeners.clear();
+        this.pulseListeners.clear();
         this.client.close();
         this.fileServing.dispose();
         this.fetchRelay.dispose();
@@ -217,6 +241,10 @@ export class ProjectWorldWorker implements HostedWorker {
 
     private frameArrived(): void {
         for (const listener of [...this.frameListeners]) listener();
+    }
+
+    private pulseAnswered(pulse: number): void {
+        for (const listener of [...this.pulseListeners]) listener(pulse);
     }
 
     private failed(text: string): void {

@@ -38,6 +38,7 @@ import {dataAssetPathProblem, dataAssetText, isCreatableDataAssetType} from "./d
 import {askForConfigAsset, createConfigAsset, manifestResourceTypes} from "./configAssetCreation";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {EditorClientClosedError} from "./editorClient";
+import {isSceneEditOp} from "./requestKinds";
 import type {EditorNoticeLevel, EditorSession, EntityRemap} from "./editorSession";
 import {EditorRefresh, EMPTY_SELECTION_DETAILS} from "./editorRefresh";
 import type {SelectionDetails} from "./editorRefresh";
@@ -147,7 +148,7 @@ export interface ComponentValuesClipboard {
     readonly values: SceneJsonObject;
 }
 
-interface WorkspaceStatus {
+export interface WorkspaceStatus {
     readonly level: EditorNoticeLevel;
     readonly text: string;
 }
@@ -433,11 +434,12 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public reportError(error: unknown): void {
-        if (this.closed) return;
         if (error instanceof EditorClientClosedError) {
+            if (isSceneEditOp(error.op)) this.scenes.editUnfinished();
             this.sessionClosed();
             return;
         }
+        if (this.closed) return;
         const text = errorText(error);
         const now = Date.now();
         if (this.lastError !== undefined && this.lastError.text === text && now - this.lastError.timeMs < ERROR_REPEAT_SUPPRESSION_MS) return;
@@ -1565,7 +1567,6 @@ export class EditorWorkspace implements UndoContext {
         this.stashes.stop();
         this.refresh.stop();
         this.systems.polling.stop();
-        this.notice("warn", "The editor session ended");
         this.emit("state");
     }
 }
