@@ -17,19 +17,23 @@
         "Sprite": {
           "image": {
             "rows": [
-              "    www ww    ",
-              "  wwwwwwwww   ",
-              " wwwwwwwwwwee ",
-              "wwwwwwwwwwfff ",
-              "wwwwwwwwwffkff",
-              "wwwwwwwwwfffff",
-              "swwwwwwwwsfff ",
-              " sswwwwwsss   ",
-              "  ssssssss    ",
+              "    ooo oo    ",
+              "  oowwwowwo   ",
+              " owwwwwwwwwee ",
+              "owwwwwwwwwfff ",
+              "owwwwwwwwffkff",
+              "owwwwwwwwfffff",
+              "oswwwwwwwsfff ",
+              " osswwwwsso   ",
+              "  oooooooo    ",
               "  ll    ll    ",
               "  ll    ll    "
             ],
             "palette": [
+              {
+                "char": "o",
+                "rgb": "#a897b8"
+              },
               {
                 "char": "w",
                 "rgb": "#faf6f0"

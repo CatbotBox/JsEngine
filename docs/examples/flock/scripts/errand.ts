@@ -6,13 +6,13 @@ import {FleeingSystem} from "./fleeing";
 import {Wandering} from "./sheep";
 import {WanderingSystem} from "./wandering";
 
-const RUNNING_UNITS_PER_SECOND = 26;
 const NEAR_UNITS = 1;
 
 export class Errand extends Component {
     public toX = 0;
     public toY = 0;
     public secondsLeft = 0;
+    public unitsPerSecond = 26;
 }
 
 export class ErrandSystem extends System {
@@ -37,8 +37,8 @@ export class ErrandSystem extends System {
             const x = errand.toX - position.x, y = errand.toY - position.y, distance = Math.hypot(x, y);
             errand.secondsLeft = distance < NEAR_UNITS ? 0 : errand.secondsLeft - seconds;
             wandering.secondsToNextTurn = 0;
-            velocity.xUnitsPerSecond = distance < NEAR_UNITS ? 0 : x / distance * RUNNING_UNITS_PER_SECOND;
-            velocity.yUnitsPerSecond = distance < NEAR_UNITS ? 0 : y / distance * RUNNING_UNITS_PER_SECOND;
+            velocity.xUnitsPerSecond = distance < NEAR_UNITS ? 0 : x / distance * errand.unitsPerSecond;
+            velocity.yUnitsPerSecond = distance < NEAR_UNITS ? 0 : y / distance * errand.unitsPerSecond;
         });
     }
 }

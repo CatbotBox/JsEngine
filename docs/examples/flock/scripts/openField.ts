@@ -8,7 +8,9 @@ import {FreeGround, FreeGroundSystem} from "./freeGround";
 import {Wandering} from "./sheep";
 
 const RANDOM_SEED = 11;
-const MOST_SECONDS_ON_THE_WAY = 4;
+const MOST_SECONDS_ON_THE_WAY = 6;
+const SLOWEST_UNITS_PER_SECOND = 14;
+const SPREAD_UNITS_PER_SECOND = 24;
 const NO_TIME_MS = 0;
 const WALKING_TOLERANCE = 0.01;
 
@@ -45,6 +47,7 @@ export class OpenFieldSystem extends System {
             errand.toX = entrance.to.x;
             errand.toY = entrance.to.y;
             errand.secondsLeft = MOST_SECONDS_ON_THE_WAY;
+            errand.unitsPerSecond = SLOWEST_UNITS_PER_SECOND + random.next() * SPREAD_UNITS_PER_SECOND;
         });
     }
 }

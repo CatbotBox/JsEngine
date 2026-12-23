@@ -3,13 +3,14 @@ import {Input} from "@jsengine/engine/input";
 import type {InputAction} from "@jsengine/engine/input";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {liveWorldsOf} from "../live/liveWorlds";
+import {numberTypedByTouch} from "../live/typingByTouch";
 import {readerLookOf} from "../look/readerLook";
 import {ReaderActionSystem} from "../navigation/actionSystem";
 import {readerOf} from "../shell/reader";
 import {ReaderSystem} from "../shell/readerSystem";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
-import {mostScroll, rectOf, scrollOf, scrollTo} from "./pagePosition";
+import {mostScroll, rectOf, rowsToType, scrollOf, scrollTo} from "./pagePosition";
 import {SmoothScroll} from "./smoothScroll";
 
 const LINE_STEP_ROWS = 2;
@@ -23,6 +24,7 @@ export class ReaderScrollSystem extends ReaderSystem {
     private _actions: ProjectInputActions | undefined;
     private _scroller: Entity | undefined;
     private _written = PAGE_START;
+    private _typed: Entity | undefined;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [ReaderActionSystem];
@@ -37,6 +39,9 @@ export class ReaderScrollSystem extends ReaderSystem {
         this._scroller = shown.scroller;
         const {deltaTimeMs} = world.time, input = world.resources.get(Input), actions = this._actions ??= projectInputActionsOf(world);
         if (panel === "none") this.takeKeys(input, actions, shown.scroller, scroll.scrollY, rectOf(world, shown.scroller)?.height ?? shown.layout.page.height);
+        const typed = numberTypedByTouch(world, shown);
+        if (typed !== undefined && typed !== this._typed) reader.wantedRows = rowsToType(world, shown.scroller, typed) ?? reader.wantedRows;
+        this._typed = typed;
         if (reader.wantedRows !== undefined) this.moveTo(shown.scroller, scroll.scrollY, reader.wantedRows);
         reader.wantedRows = undefined;
         const glide = panel === "none" && liveWorldsOf(world).withKeys === undefined ? input.actionValue(actions.glideDown) - input.actionValue(actions.glideUp) : 0;
