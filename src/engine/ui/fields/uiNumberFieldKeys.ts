@@ -7,7 +7,7 @@ import {acceptsUiInput} from "../input/uiInputTarget";
 import type {UiKeyHandler} from "../input/uiKeyHandlers";
 import {UiNumberField} from "./uiNumberField";
 import {editsUncommittedText} from "./uiNumberFieldText";
-import {formattedNumber, parsedNumber, steppedNumber} from "./uiNumberValue";
+import {numberFieldText, parsedNumber, steppedNumber} from "./uiNumberValue";
 import {UiTextField} from "../textField/uiTextField";
 import {UiTextFieldState} from "../textField/uiTextFieldState";
 
@@ -45,7 +45,7 @@ export class UiNumberFieldKeys implements UiKeyHandler {
         if (field === undefined || textField === undefined || state === undefined || isComposing(state)) return NOT_CONSUMED;
         const typed = editsUncommittedText(textField, state) ? parsedNumber(textField.text, field) : undefined;
         const value = steppedNumber(typed ?? field.value, direction * (event.shift ? NUMBER_FIELD_SHIFT_STEPS : SINGLE_STEP), field);
-        const text = formattedNumber(value, field.decimals);
+        const text = numberFieldText(value, field);
         if (textField.text !== text) textField.text = text;
         if (value !== field.value || field.mixed) {
             field.value = value;
