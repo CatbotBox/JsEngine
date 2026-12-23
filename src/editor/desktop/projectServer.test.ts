@@ -389,6 +389,19 @@ describe("project server", () => {
         expect((await request(`${id}/file/moved/c.txt`)).status).toBe(HTTP_NOT_FOUND);
     });
 
+    test("file-uses lists the data files and the lines of code that name a file, or any file in a folder; paths must be a list of texts", async () => {
+        const CUBE = "models/cube.obj", naming = JSON.stringify({path: CUBE});
+        const texts = {[CUBE]: "", "scenes/a.scene.json": naming, "scenes/b.scene.json": "{}", "scripts/a.ts": `\nload("${CUBE}");`, "dist/a.scene.json": naming, "inner/jsengine.project.json": naming, "inner/a.scene.json": naming};
+        for (const [name, text] of Object.entries(texts)) {
+            fs.mkdirSync(path.dirname(path.join(folder, name)), {recursive: true});
+            fs.writeFileSync(path.join(folder, name), text);
+        }
+        const {id} = await opened(folder);
+        const uses = {dataFiles: ["scenes/a.scene.json"], codeLines: [{path: "scripts/a.ts", line: 2}]};
+        expect(await Promise.all([[CUBE], ["models"], ["scenes"]].map(async paths => await (await post(`${id}/file-uses`, {paths})).json()))).toEqual([uses, uses, {dataFiles: [], codeLines: []}]);
+        expect((await post(`${id}/file-uses`, {paths: CUBE})).status).toBe(HTTP_BAD_REQUEST);
+    });
+
     describe("a project inside the project's folder", () => {
         const INNER_MANIFEST = `games/inner/${PROJECT_MANIFEST_FILE}`;
 
