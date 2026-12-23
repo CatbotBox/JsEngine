@@ -1,3 +1,4 @@
+import {CameraShake} from "../../../src/engine/cameraControllers/2d";
 import {commandBufferOf, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
 import {Velocity} from "../../../src/engine/motion";
@@ -191,7 +192,7 @@ function checkHiveQueen(world: DebugWorld, driver: SwarmDriver, config: SwarmCon
     expect(liveBosses(world).length === NO_BOSSES && state.kills === killsBefore + ONE_KILL_REWARD && state.score - scoreBefore >= stats.points,
         `killing the ${stats.name} scores at least ${stats.points} (${state.score - scoreBefore})`);
     expect(countOf(world, ExplosionChain) === ONE_BOSS && audio.playsOf("bossDefeated.wav").length > defeatsBefore
-        && state.shakeAmplitudeUnits >= bosses.defeat.shake.amplitudeUnits && state.hitStopRemainingMs > 0,
+        && world.resources.getOrCreate(CameraShake).amplitudeUnits >= bosses.defeat.shake.amplitudeUnits && state.hitStopRemainingMs > 0,
         "a boss goes down with an explosion chain, a big shake, hit-stop and its defeat sound");
     let mostExplosions = 0;
     const chainDone = driver.runUntil(() => countOf(world, ExplosionChain) === 0, () => driver.hold(NO_KEYS), () => {

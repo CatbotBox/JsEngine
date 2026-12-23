@@ -43,6 +43,8 @@ export type {
     WindowStateEvent,
 } from "./inputEvent"
 export {GAMEPAD_LAYOUTS_SCHEMA_ENTRY, GAMEPAD_SETTINGS_SCHEMA_ENTRY, INPUT_MAP_SCHEMA_ENTRY, TOUCH_CONTROLS_SCHEMA_ENTRY} from "./schemas"
+export {rumbleEveryPad} from "./gamepadRumble";
+export type {PadRumble} from "./gamepadRumble";
 export {ANY_PAD, Gamepads} from "./gamepads"
 export {GamepadSettings} from "./gamepadSettings"
 export {GamepadStickRepeats} from "./gamepadStickRepeats"

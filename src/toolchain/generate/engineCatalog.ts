@@ -237,6 +237,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtBy: [motion.ANGULAR_VELOCITY_SCHEMA_ENTRY],
     },
     {systems: cameraControllers2d.PAN_CAMERA_SYSTEMS, broughtBy: [cameraControllers2d.PAN_CAMERA_SCHEMA_ENTRY]},
+    {systems: cameraControllers2d.CAMERA_SHAKE_SYSTEMS, broughtBy: [], broughtByCode: [cameraControllers2d.CameraShake, cameraControllers2d.shakeCamera]},
     {systems: cameraControllers3d.FLY_CAMERA_SYSTEMS, broughtBy: [cameraControllers3d.FLY_CAMERA_SCHEMA_ENTRY]},
     {
         systems: ui.UI_INPUT_SYSTEMS,
@@ -452,7 +453,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: input.GAMEPAD_SYSTEMS,
         broughtBy: [input.GAMEPAD_SETTINGS_SCHEMA_ENTRY, input.GAMEPAD_LAYOUTS_SCHEMA_ENTRY, ui.UI_BIND_BUTTON_SCHEMA_ENTRY],
-        broughtByCode: [input.Gamepads],
+        broughtByCode: [input.Gamepads, input.rumbleEveryPad],
         broughtByData: [{typeName: input.INPUT_MAP_RESOURCE_NAME, matches: input.inputMapFieldsBindGamepad}],
     },
     {
