@@ -3,6 +3,11 @@ import {join, resolve} from "path";
 import {Key, NO_MODIFIERS} from "../../src/engine/input";
 import type {Entity} from "../../src/engine/core";
 import {errorText} from "../../src/engine/debugging/errorText";
+import {AUDIO_OPCODES, LOOPING, PLAY_FIELDS} from "../../src/engine/audio/audioCommands";
+import {HostCommands} from "../../src/engine/hostCommands";
+import {HOST_COMMAND_SCOPE_OPCODES} from "../../src/engine/hostCommands/hostCommandScopeNames";
+import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostCommandPlayer";
+import type {PlayedHostCommand} from "../../src/engine/testing/memoryHostCommandPlayer";
 import type {SceneJsonValue} from "../../src/engine/scene";
 import type {
     EditorBlueprintTraceEvent,
@@ -55,6 +60,9 @@ const VIEW_SIZES: Readonly<Record<RenderBackendKind, ViewSizes>> = {
 const EDITOR_FRAME_INTERVAL_MS = 16;
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 const READY_MESSAGE_TYPE = "ready";
+const AUDIO_PROJECT_PATH = "demo/audio";
+const BEEP_KEY = Key.Space;
+const HUM_KEY = Key.M;
 const NOT_STARTED_TEXT = "the project's world has not started";
 const TIMEOUT_MS = 20_000;
 const POLL_INTERVAL_MS = 10;
@@ -207,6 +215,8 @@ class EditorWorld {
     public gameFrames = 0;
     public sceneFrames = 0;
     public readyReports = 0;
+    private readonly sounds = new MemoryHostCommandPlayer();
+    private readonly hostCommands = new HostCommands();
     private readonly sceneViews: ProjectSceneViews;
     private readonly frameTimer: ReturnType<typeof setInterval>;
     private startedOrNone: ProjectWorldWorker | undefined;
@@ -214,6 +224,7 @@ class EditorWorld {
 
     public constructor(project: BuiltProject, name: string) {
         const backend = project.gameTarget.backend, sizes = VIEW_SIZES[backend];
+        this.hostCommands.player = this.sounds;
         this.game = new ProjectWorldFrames(backend);
         this.game.show(sizes.game.width, sizes.game.height);
         this.sceneViews = new ProjectSceneViews(backend, () => name, (level, text) => {
@@ -236,6 +247,14 @@ class EditorWorld {
 
     public press(key: Key): void {
         this.world().sendInput([{type: "keyDown", key, repeat: false, ...NO_MODIFIERS}, {type: "keyUp", key, ...NO_MODIFIERS}]);
+    }
+
+    public soundCommands(opcode: number): readonly PlayedHostCommand[] {
+        return this.sounds.played.filter(command => command.opcode === opcode);
+    }
+
+    public get soundsClosed(): boolean {
+        return this.sounds.played.at(-1)?.opcode === HOST_COMMAND_SCOPE_OPCODES.close;
     }
 
     public async framesPass(frames: number): Promise<boolean> {
@@ -286,6 +305,7 @@ class EditorWorld {
                 spawnWorker: url => this.spawn(url),
                 createCanvas: noCanvas,
                 runMode: PROJECT_WORLD_RUN_MODE,
+                openHostCommandScope: () => this.hostCommands.openScope(),
                 onFrame: (_world, frame) => this.gameFrameArrived(frame),
                 onFailed: (_world, text) => this.errors.push(text),
             });
@@ -876,6 +896,48 @@ async function verifySwarm(project: BuiltProject): Promise<void> {
     }
 }
 
+async function plays(editor: EditorWorld, key: Key): Promise<PlayedHostCommand | undefined> {
+    const before = editor.soundCommands(AUDIO_OPCODES.play).length;
+    editor.press(key);
+    await waitUntil(() => editor.soundCommands(AUDIO_OPCODES.play).length > before);
+    return editor.soundCommands(AUDIO_OPCODES.play)[before];
+}
+
+async function verifyAudio(project: BuiltProject): Promise<void> {
+    const label = "Audio editor";
+    const editor = new EditorWorld(project, "the audio editor");
+    const reloaded = new EditorWorld(project, "the audio editor (reloaded)");
+    try {
+        expect(await waitUntil(() => editor.started && reloaded.started), `${label}: the worker reports ready`);
+        editor.press(BEEP_KEY);
+        expect(await editor.framesPass(EDIT_FRAMES_AFTER_KEY) && editor.soundCommands(AUDIO_OPCODES.play).length === 0, `${label}: the beep key plays nothing in edit mode`);
+        await editor.ask({op: "setMode", mode: "play"});
+        const beep = await plays(editor, BEEP_KEY), hum = await plays(editor, HUM_KEY);
+        expect(beep !== undefined && beep.fields[PLAY_FIELDS.loop] !== LOOPING, `${label}: the beep key plays its sound once in play mode (${JSON.stringify(beep?.fields)})`);
+        expect(hum !== undefined && hum.fields[PLAY_FIELDS.loop] === LOOPING, `${label}: the hum key starts a looping sound (${JSON.stringify(hum?.fields)})`);
+
+        await reloaded.ask(importSnapshotRequest(await editor.ask({op: "exportSnapshot"})));
+        expect(await plays(reloaded, BEEP_KEY) !== undefined, `${label}: after a hot reload in play mode the reloaded game plays the beep`);
+
+        const suspends = editor.soundCommands(AUDIO_OPCODES.suspend).length;
+        await editor.ask({op: "setMode", mode: "paused"});
+        expect(await waitUntil(() => editor.soundCommands(AUDIO_OPCODES.suspend).length > suspends) && editor.soundCommands(AUDIO_OPCODES.stopAll).length === 0,
+            `${label}: Pause suspends the sounds without stopping them`);
+        await editor.ask({op: "setMode", mode: "edit"});
+        await editor.ask({op: "setMode", mode: "play"});
+        expect(await waitUntil(() => editor.soundCommands(AUDIO_OPCODES.stopAll).length === 1), `${label}: the next Play ends the sounds left from the last one`);
+        editor.expectNoErrors(label);
+        editor.dispose();
+        expect(editor.soundsClosed, `${label}: closing the world ends every sound it still plays`);
+        reloaded.expectNoErrors(`${label} (reloaded)`);
+    } catch (error) {
+        expect(false, `${label}: ${errorText(error)}`);
+    } finally {
+        reloaded.dispose();
+        editor.dispose();
+    }
+}
+
 async function verifyTerminalTargetSwitch(server: ProjectServer): Promise<void> {
     const label = "2D editor on the terminal target";
     const project = await buildProject(server, "demo/2d", label, TERMINAL);
@@ -1018,9 +1080,11 @@ async function main(): Promise<void> {
         const project2d = await buildProject(server, "demo/2d", "2D editor");
         const project3d = await buildProject(server, "demo/3d", "3D editor");
         const projectSwarm = await buildProject(server, "demo/swarm", "Swarm editor");
+        const projectAudio = await buildProject(server, AUDIO_PROJECT_PATH, "Audio editor");
         if (project2d !== undefined) await verify2d(project2d);
         if (project3d !== undefined) await verify3d(project3d);
         if (projectSwarm !== undefined) await verifySwarm(projectSwarm);
+        if (projectAudio !== undefined) await verifyAudio(projectAudio);
         await verifyTerminalTargetSwitch(server);
         await verifyCameraLessScene(server, cameraLessFolder);
     } finally {
