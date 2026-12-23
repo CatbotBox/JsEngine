@@ -8,4 +8,5 @@ export type {
     FieldDrawerEdit,
     FieldDrawerEvent,
     FieldDrawerFactory,
+    FieldStep,
 } from "../project/editorExtensions";
