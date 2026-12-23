@@ -177,6 +177,12 @@ describe("mains generator", () => {
         expectLine(lines, `    installGpuBackend(world, device, presenter, generatedGpuPasses);`);
     });
 
+    test("only the gpu game worker watches for a lost device, which it replaces while the world goes on", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Gpu Game"});
+        const watching = RENDER_BACKEND_KINDS.flatMap(kind => [webWorkerMainFile(kind), editorWorkerMainFile(kind)]).filter(file => linesOf(output, file).includes("    recoverLostGpuDevice(world, page);"));
+        expect(watching).toEqual([webWorkerMainFile("gpu")]);
+    });
+
     test("each backend gets an editor main that hands the editor the entry's startProject, its system lists with the project's own systems apart and its installer with every standard pass", () => {
         const {output} = generateFixture(MAINS_GENERATOR, {name: "Edited"});
         const cells = linesOf(output, editorWorkerMainFile("cells"));

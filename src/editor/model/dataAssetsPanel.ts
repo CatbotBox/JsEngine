@@ -5,6 +5,7 @@ import {dataAssetText, fieldsToSave, fieldsToWrite, isDraftDirty, openDataAssetD
 import type {DataAssetDraft, DataAssetListing} from "./dataAssetDrafts";
 import type {EditorWorkspace} from "./editorWorkspace";
 import {askForFileConflictChoice, conflictOf, versionToOverwrite, writeExpectingVersion} from "./fileConflicts";
+import type {KeptText} from "./keptChanges";
 import {readVersionedText} from "./loadedFileVersions";
 import {normalizeProjectPath} from "./projectFiles";
 import {authorSchemaEdit} from "./schemaAuthoring";
@@ -163,6 +164,25 @@ export class DataAssetsPanel {
     public async revert(): Promise<void> {
         const path = this.selected;
         if (path !== undefined) await this.reloadDraft(path);
+    }
+
+    public changesToKeep(): KeptText[] {
+        return [...this.drafts.values()].filter(isDraftDirty).map(draft => ({path: draft.path, text: dataAssetText(draft, draft.fields), baseVersion: this.workspace.fileVersions.of(draft.path)}));
+    }
+
+    public async restoreChanges({path, text, baseVersion}: KeptText): Promise<void> {
+        await this.loadDraft(path);
+        const draft = this.drafts.get(path), versions = this.workspace.fileVersions;
+        if (draft === undefined) throw new Error(this.problems.get(path));
+        const description = this.workspace.resourceSchemas.get(draft.type);
+        const {fields} = openDataAssetDraft(path, text, description, description === undefined ? NO_DEFAULTS : await this.defaultsOf(description.typeName));
+        this.drafts.set(path, {...draft, fields});
+        if (baseVersion !== undefined && baseVersion !== versions.of(path)) {
+            versions.remember(path, baseVersion);
+            this.changedOnDisk.add(path);
+        }
+        this.selected ??= path;
+        this.changed();
     }
 
     public refresh(): void {

@@ -220,6 +220,14 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
             case "error":
                 failToStart(message.message);
                 break;
+            case "newGpuCanvas":
+                if (isGpuDisplay(display)) {
+                    const canvas = display.transferNewCanvas();
+                    post({type: "gpuCanvas", canvas}, [canvas]);
+                } else {
+                    failOnMismatch(GPU_BACKEND);
+                }
+                break;
             case "gpuDeviceLost":
                 gpuDeviceLost(message.message);
                 break;

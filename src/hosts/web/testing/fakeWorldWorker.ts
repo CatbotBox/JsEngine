@@ -102,7 +102,7 @@ export class FakePixelDisplay extends FakeDisplay<PixelSurfaceSize, PixelFrame> 
 }
 
 export class FakeGpuDisplay extends FakeDisplay<PixelSurfaceSize, never> implements GpuWorldDisplay {
-    public readonly canvas = offscreenCanvas();
+    public canvas = offscreenCanvas();
     public readonly screenUnits: [number, number][] = [];
 
     public constructor() {
@@ -111,6 +111,10 @@ export class FakeGpuDisplay extends FakeDisplay<PixelSurfaceSize, never> impleme
 
     public transferCanvas(): OffscreenCanvas {
         return this.canvas;
+    }
+
+    public transferNewCanvas(): OffscreenCanvas {
+        return this.canvas = offscreenCanvas();
     }
 
     public showScreenUnit(pixelsPerScreenUnitX: number, pixelsPerScreenUnitY: number): void {

@@ -61,6 +61,11 @@ export interface HostReplyMessage {
     readonly reply: HostCommandReply;
 }
 
+export interface GpuCanvasMessage {
+    readonly type: "gpuCanvas";
+    readonly canvas: OffscreenCanvas;
+}
+
 export type PageToWorldMessage =
     | InitMessage
     | InputEventsMessage
@@ -68,6 +73,7 @@ export type PageToWorldMessage =
     | PresentedMessage
     | ReloadDataAssetsMessage
     | HostReplyMessage
+    | GpuCanvasMessage
     | {readonly type: "requestQuit"}
     | {readonly type: "exit"}
     | {readonly type: "trigger"};
@@ -139,12 +145,13 @@ export type WorldToPageMessage =
     | {readonly type: "ready"}
     | {readonly type: "quit"}
     | {readonly type: "error", readonly message: string}
+    | {readonly type: "newGpuCanvas"}
     | {readonly type: "gpuDeviceLost", readonly message: string}
     | {readonly type: "gpuUnavailable", readonly message: string};
 
-const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "hostReply", "requestQuit", "exit", "trigger"]);
+const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "hostReply", "gpuCanvas", "requestQuit", "exit", "trigger"]);
 const WORLD_TO_PAGE_TYPES: ReadonlySet<string> = new Set([
-    "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "textInputState", "pointerShape", "hostCommands", "quitAnswer", "leaveConfirmation", "ready", "quit", "error", "gpuDeviceLost", "gpuUnavailable",
+    "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "textInputState", "pointerShape", "hostCommands", "quitAnswer", "leaveConfirmation", "ready", "quit", "error", "newGpuCanvas", "gpuDeviceLost", "gpuUnavailable",
 ]);
 const QUIT_REQUEST_ANSWERS: ReadonlySet<unknown> = new Set<QuitRequestAnswer>(["asking", "quitting", "declined"]);
 const LEAVE_CONFIRMATIONS: ReadonlySet<unknown> = new Set<LeaveConfirmation>(["confirm", "allow"]);
@@ -216,6 +223,8 @@ export function isPageToWorldMessage(message: unknown): message is PageToWorldMe
             return Array.isArray(fields.paths) && fields.paths.every(path => typeof path === "string");
         case "hostReply":
             return isHostCommandReply(fields.reply);
+        case "gpuCanvas":
+            return isOffscreenCanvas(fields.canvas);
         default:
             return true;
     }

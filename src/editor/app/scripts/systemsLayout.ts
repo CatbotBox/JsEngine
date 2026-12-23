@@ -34,7 +34,7 @@ export function chipColor(access: ChipAccess, look: EditorAppSystemsLook, appLoo
     return access === "read" ? appLook.text : appLook.note;
 }
 
-function chipWidth(chip: SystemQueryChip, look: EditorAppSystemsLook, metrics: UiTextMetrics): number {
+export function chipWidth(chip: SystemQueryChip, look: EditorAppSystemsLook, metrics: UiTextMetrics): number {
     return lineWidthUnits(chip.typeName, metrics) + SIDES * look.chipPaddingX;
 }
 

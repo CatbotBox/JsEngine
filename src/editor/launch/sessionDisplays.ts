@@ -126,7 +126,7 @@ export class BitmapSessionDisplay extends SharedSessionDisplay<PixelSurfaceSize>
 }
 
 export type SessionGpuCanvas = Pick<GpuCanvasDisplay,
-    "surfaceSize" | "onResize" | "transferCanvas" | "showScreenUnit" | "showStatus" | "hideStatus" | "showError" | "cellArea" | "show" | "hide" | "hasFocus" | "focus" | "dispose">;
+    "surfaceSize" | "onResize" | "transferCanvas" | "transferNewCanvas" | "showScreenUnit" | "showStatus" | "hideStatus" | "showError" | "cellArea" | "show" | "hide" | "hasFocus" | "focus" | "dispose">;
 
 export interface GpuSessionHost {
     shown(canvas: SessionGpuCanvas): void;
@@ -169,6 +169,10 @@ export class GpuSessionDisplay implements GpuWorldDisplay, SessionDisplayControl
 
     public transferCanvas(): OffscreenCanvas {
         return this.canvas.transferCanvas();
+    }
+
+    public transferNewCanvas(): OffscreenCanvas {
+        return this.canvas.transferNewCanvas();
     }
 
     public showScreenUnit(pixelsPerScreenUnitX: number, pixelsPerScreenUnitY: number): void {

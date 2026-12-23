@@ -3,30 +3,32 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
-import {lineWidthUnits, treeRowAt, UiLayoutSystem, UiListLookSystem, UiListRow, UiOffset, UiSize, UiText, uiTextMetricsOf, UiTreeRowSystem} from "@jsengine/engine/ui";
+import {lineWidthUnits, treeRowAt, UiLayoutSystem, UiListLookSystem, UiListRow, UiOffset, UiSize, UiText, uiTextMetricsOf, UiTooltip, UiTreeRowSystem} from "@jsengine/engine/ui";
 import type {UiTextMetrics} from "@jsengine/engine/ui";
 import type {EditorSystemNode} from "../../editorProtocol";
-import {averageMsText, isRunningSystem, systemStateText} from "../../model/systemTree";
+import {averageMsText, isRunningSystem, systemStateText, unorderedWarningText} from "../../model/systemTree";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
-import {EditorAppSystemRowState, EditorAppSystemRowTiming, EditorAppSystemTree} from "./systemsComponents";
+import {EditorAppSystemRowState, EditorAppSystemRowTiming, EditorAppSystemRowWarning, EditorAppSystemTree} from "./systemsComponents";
 import {EditorAppSystemsPanel} from "./systemsPanel";
 import {systemsLookOf} from "./systemsLook";
 import type {EditorAppSystemsLook} from "./systemsLook";
 
-interface RowParts {
-    state?: Entity;
-    timing?: Entity;
-}
+type RowPart = "warning" | "state" | "timing";
+
+type RowParts = Partial<Record<RowPart, Entity>>;
 
 interface WrittenForeground {
     readonly base: TextColor;
     readonly written: TextColor;
 }
 
+export const UNORDERED_MARKER_TEXT = "!";
+
 const INCLUDE_DISABLED = true;
 const NO_TEXT = "";
 const NO_COLUMNS = 0;
+const AT_THE_EDGE = 0;
 const PART_COMPONENTS = {read: {parent: Parent}};
 const EVERY_PART = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 
@@ -40,6 +42,7 @@ function overrideColor(node: EditorSystemNode, look: EditorAppSystemsLook, appLo
 }
 
 export class EditorAppSystemRowFillSystem extends System {
+    private readonly _warnings = this.createEntityQuery([EditorAppSystemRowWarning, Parent, UiText]);
     private readonly _states = this.createEntityQuery([EditorAppSystemRowState, Parent, UiText]);
     private readonly _timings = this.createEntityQuery([EditorAppSystemRowTiming, Parent, UiText]);
     private readonly _rows = new Map<Entity, RowParts>();
@@ -64,20 +67,19 @@ export class EditorAppSystemRowFillSystem extends System {
     onUpdate(): void {
         const rows = this._rows;
         rows.clear();
-        this._states.stream(PART_COMPONENTS, EVERY_PART).forEach(({entity, parent}) => {
-            const parts = rows.get(parent.entity) ?? {};
-            parts.state = entity;
-            rows.set(parent.entity, parts);
-        });
-        this._timings.stream(PART_COMPONENTS, EVERY_PART).forEach(({entity, parent}) => {
-            const parts = rows.get(parent.entity) ?? {};
-            parts.timing = entity;
-            rows.set(parent.entity, parts);
-        });
+        this._warnings.stream(PART_COMPONENTS, EVERY_PART).forEach(({entity, parent}) => this.addPart(parent.entity, "warning", entity));
+        this._states.stream(PART_COMPONENTS, EVERY_PART).forEach(({entity, parent}) => this.addPart(parent.entity, "state", entity));
+        this._timings.stream(PART_COMPONENTS, EVERY_PART).forEach(({entity, parent}) => this.addPart(parent.entity, "timing", entity));
         const look = systemsLookOf(this.world), appLook = editorAppLookOf(this.world), metrics = uiTextMetricsOf(this.world);
         const source = this.world.resources.getOrCreate(EditorAppSystemsPanel).source;
         for (const [row, parts] of rows) this.fill(row, parts, this.nodeOfRow(row, source), look, appLook, metrics);
         for (const row of [...this._written.keys()]) if (!rows.has(row)) this._written.delete(row);
+    }
+
+    private addPart(row: Entity, part: RowPart, entity: Entity): void {
+        const parts = this._rows.get(row) ?? {};
+        parts[part] = entity;
+        this._rows.set(row, parts);
     }
 
     private nodeOfRow(row: Entity, source: EditorAppSystemsPanel["source"]): EditorSystemNode | undefined {
@@ -89,31 +91,35 @@ export class EditorAppSystemRowFillSystem extends System {
     }
 
     private fill(row: Entity, parts: RowParts, node: EditorSystemNode | undefined, look: EditorAppSystemsLook, appLook: EditorAppLook, metrics: UiTextMetrics): void {
-        const entityManager = this.entityManager;
+        const entityManager = this.entityManager, gap = look.rowTrailingGap;
+        const warning = node === undefined ? undefined : unorderedWarningText(node);
+        const warningText = warning === undefined ? NO_TEXT : UNORDERED_MARKER_TEXT;
         const stateText = node === undefined ? NO_TEXT : systemStateText(node);
         const timingText = node === undefined ? NO_TEXT : averageMsText(node.averageMs);
         const timingWidth = Math.max(look.timingColumnWidthOrNone ?? NO_COLUMNS, lineWidthUnits(timingText, metrics));
-        const stateWidth = lineWidthUnits(stateText, metrics);
-        const {state: stateEntity, timing: timingEntity} = parts;
-        const timing = timingEntity === undefined ? undefined : entityManager.getComponent<UiText>(timingEntity, UiText);
-        if (timingEntity !== undefined && timing !== undefined) {
-            setText(timing, timingText);
-            if (timing.foreground !== appLook.note) timing.foreground = appLook.note;
-            this.showWidth(timingEntity, timingWidth);
-        }
-        const state = stateEntity === undefined ? undefined : entityManager.getComponent<UiText>(stateEntity, UiText);
-        if (stateEntity !== undefined && state !== undefined) {
-            setText(state, stateText);
-            if (state.foreground !== appLook.note) state.foreground = appLook.note;
-            const offset = entityManager.getComponent<UiOffset>(stateEntity, UiOffset);
-            const x = -(timingWidth + look.rowTrailingGap);
-            if (offset !== undefined && offset.x !== x) offset.x = x;
-        }
+        const stateEdge = timingWidth + gap, warningEdge = stateEdge + lineWidthUnits(stateText, metrics) + gap;
+        this.showPart(parts.timing, timingText, appLook.note, AT_THE_EDGE);
+        if (parts.timing !== undefined) this.showWidth(parts.timing, timingWidth);
+        this.showPart(parts.state, stateText, appLook.note, stateEdge);
+        this.showPart(parts.warning, warningText, appLook.warning, warningEdge);
+        const tooltip = entityManager.getComponent<UiTooltip>(row, UiTooltip), tooltipText = warning ?? NO_TEXT;
+        if (tooltip !== undefined && tooltip.text !== tooltipText) tooltip.text = tooltipText;
         const label = entityManager.getComponent<UiText>(row, UiText);
         if (label === undefined) return;
-        const trailing = node === undefined ? NO_COLUMNS : stateWidth + timingWidth + look.rowTrailingGap + look.rowTrailingGap;
+        const warningWidth = warning === undefined ? NO_COLUMNS : lineWidthUnits(warningText, metrics) + gap;
+        const trailing = node === undefined ? NO_COLUMNS : warningEdge + warningWidth;
         if (label.trailingColumns !== trailing) label.trailingColumns = trailing;
         this.showForeground(row, label, node === undefined ? undefined : overrideColor(node, look, appLook));
+    }
+
+    private showPart(entityOrNone: Entity | undefined, text: string, color: TextColor, fromTheEdge: number): void {
+        if (entityOrNone === undefined) return;
+        const shown = this.entityManager.getComponent<UiText>(entityOrNone, UiText), offset = this.entityManager.getComponent<UiOffset>(entityOrNone, UiOffset);
+        if (shown !== undefined) {
+            setText(shown, text);
+            if (shown.foreground !== color) shown.foreground = color;
+        }
+        if (offset !== undefined && offset.x !== -fromTheEdge) offset.x = -fromTheEdge;
     }
 
     private showWidth(entity: Entity, width: number): void {

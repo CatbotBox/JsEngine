@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {EditorSystemNode} from "../editorProtocol";
-import {averageMsText, directChildNames, enclosingGroupNames, NO_TIMING_TEXT, rerunLabelText, rerunTitleText, systemKindText, systemStateText, systemTreeRows} from "./systemTree";
+import {averageMsText, directChildNames, enclosingGroupNames, NO_TIMING_TEXT, rerunLabelText, rerunTitleText, systemKindText, systemStateText, systemTreeRows, unorderedWarningText} from "./systemTree";
 
 const RUNNING_STATE = {enabled: true, running: true, suspendedWhileEditing: false};
 const NOTHING_COLLAPSED: ReadonlySet<string> = new Set();
@@ -112,5 +112,12 @@ describe("system kind and rerun texts", () => {
         expect(systemKindText({isGroup: false, rerunOf: "TranslationSystemGroup"})).toBe("Rerun of TranslationSystemGroup");
         expect(rerunLabelText("TranslationSystemGroup")).toBe("↻ TranslationSystemGroup");
         expect(rerunTitleText("TranslationSystemGroup")).toBe("Updates TranslationSystemGroup again (conditional)");
+    });
+
+    test("the warning names up to three systems without a stated order and counts the rest", () => {
+        expect(unorderedWarningText(node("MoveSystem", 0))).toBeUndefined();
+        expect(unorderedWarningText(node("MoveSystem", 0, {unorderedWith: ["A"]}))).toBe("No stated order with A");
+        expect(unorderedWarningText(node("MoveSystem", 0, {unorderedWith: ["A", "B", "C"]}))).toBe("No stated order with A, B, C");
+        expect(unorderedWarningText(node("MoveSystem", 0, {unorderedWith: ["A", "B", "C", "D", "E"]}))).toBe("No stated order with A, B, C and 2 more");
     });
 });

@@ -1,4 +1,4 @@
-import type {EditorSystemDetails, EditorSystemNode, EditorSystemQuery} from "../editorProtocol";
+import type {EditorSharedComponent, EditorSystemDetails, EditorSystemNode, EditorSystemQuery, EditorUnorderedSystem} from "../editorProtocol";
 import type {ChipAccess} from "./entitySystemsPanel";
 import {averageMsText, directChildNames, isRunningSystem, systemKindText, systemStateText} from "./systemTree";
 
@@ -28,11 +28,30 @@ export interface SystemQueryLine {
     readonly chips: readonly SystemQueryChip[];
 }
 
+export type SharedUseLabel = "both write" | "this one writes" | "the other writes";
+
+export interface SharedUseLine {
+    readonly label: SharedUseLabel;
+    readonly chips: readonly SystemQueryChip[];
+}
+
+export interface UnorderedSystemLines {
+    readonly name: string;
+    readonly orderText: string;
+    readonly uses: readonly SharedUseLine[];
+}
+
 export const SYSTEM_DETAILS_LOADING_TEXT = "Loading…";
 export const NO_LINKED_SYSTEMS_TEXT = "none";
 export const NO_QUERIES_TEXT = "No queries.";
 export const CHILDREN_SECTION_TITLE = "Children";
 export const QUERIES_SECTION_TITLE = "Queries";
+export const UNSTATED_ORDER_SECTION_TITLE = "Order not stated";
+export const ORDER_BLIND_SPOTS_TEXT = "Not checked: getComponent, ComponentLookup and resources.";
+export const ORDER_NOT_CHECKED_TEXT = "order known once it uses its queries";
+export const NOTHING_RECORDED_TEXT = "read/write and order known once it uses its queries";
+export const RUNS_BEFORE_TEXT = "runs before this one";
+export const RUNS_AFTER_TEXT = "runs after this one";
 
 const UPDATED_LAST_ROW: SystemSummaryRow = {kind: "text", label: "Last", text: "after all others in its group"};
 const FIRST_QUERY_NUMBER = 1;
@@ -76,4 +95,22 @@ export function systemQueryLines(query: EditorSystemQuery): SystemQueryLine[] {
         ...query.streams.map((stream): SystemQueryLine => ({label: "stream", chips: [...chipsOf(stream.write, "write"), ...chipsOf(stream.read, "read"), ...chipsOf(stream.optional, "optional")]})),
     ];
     return lines.filter(line => line.chips.length > 0);
+}
+
+function sharedUseLine(label: SharedUseLabel, access: ChipAccess, components: readonly EditorSharedComponent[]): SharedUseLine {
+    return {label, chips: chipsOf(components.map(component => component.typeName), access)};
+}
+
+export function unorderedSystemLines({name, runsFirst, shared}: EditorUnorderedSystem): UnorderedSystemLines {
+    const uses = [
+        sharedUseLine("both write", "write", shared.filter(component => component.writes && component.otherWrites)),
+        sharedUseLine("this one writes", "write", shared.filter(component => component.writes && !component.otherWrites)),
+        sharedUseLine("the other writes", "read", shared.filter(component => !component.writes)),
+    ];
+    return {name, orderText: runsFirst ? RUNS_BEFORE_TEXT : RUNS_AFTER_TEXT, uses: uses.filter(line => line.chips.length > 0)};
+}
+
+export function queriesNoteOf(details: Pick<EditorSystemDetails, "accessRecorded" | "orderChecked">): string | undefined {
+    if (!details.accessRecorded) return NOTHING_RECORDED_TEXT;
+    return details.orderChecked ? undefined : ORDER_NOT_CHECKED_TEXT;
 }

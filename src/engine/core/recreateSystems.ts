@@ -42,12 +42,16 @@ function restoreMemberOrders(world: World, orders: ReadonlyMap<GroupCtor, readon
     for (const [groupCtor, order] of orders) world.tryGetSystem(groupCtor)?.restoreOrder(order);
 }
 
-export function recreateSystems(world: World, systems: readonly SystemCtor<System>[]): void {
+function changeNothing(): void {
+}
+
+export function recreateSystems(world: World, systems: readonly SystemCtor<System>[], changeBeforeCreation: () => void = changeNothing): void {
     const reached = liveSubtreesOf(world, systems);
     const inCreationOrder = [...world.systems()].filter(system => reached.has(system));
     const orders = memberOrdersOf(groupsHolding(world, reached));
     for (const system of [...inCreationOrder].reverse()) world.removeSystem(ctorOf(system));
     try {
+        changeBeforeCreation();
         createSystems(world, inCreationOrder.map(ctorOf));
     } finally {
         restoreMemberOrders(world, orders);

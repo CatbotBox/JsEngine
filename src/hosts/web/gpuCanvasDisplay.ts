@@ -22,6 +22,11 @@ export class GpuCanvasDisplay extends FramebufferCanvasDisplay<never> implements
         return this.canvas.transferControlToOffscreen();
     }
 
+    public transferNewCanvas(): OffscreenCanvas {
+        this.shell.replaceCanvas();
+        return this.transferCanvas();
+    }
+
     public showScreenUnit(pixelsPerScreenUnitX: number, pixelsPerScreenUnitY: number): void {
         this.rememberScreenUnit(pixelsPerScreenUnitX, pixelsPerScreenUnitY);
         this.hideStatus();

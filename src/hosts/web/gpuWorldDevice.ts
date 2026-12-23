@@ -9,7 +9,7 @@ export function webGpuUnavailableMessage(reason: string): string {
     return `WebGPU is unavailable in the world worker (${reason}); open the page with ?backend=pixels`;
 }
 
-function workerGpu(): GpuEntryPoint | undefined {
+export function workerGpu(): GpuEntryPoint | undefined {
     return optionalFeature("gpu", () => (globalThis as {navigator?: {gpu?: GpuEntryPoint}}).navigator?.gpu);
 }
 
@@ -18,7 +18,7 @@ export async function requestGpuDevice(page: PageConnection, repeatedFrameSkippi
     if (gpu === undefined) throw new GpuUnavailableError(webGpuUnavailableMessage("navigator.gpu is missing"));
     const canvas = page.gpuCanvas();
     try {
-        return await GpuDeviceResource.request(canvas, gpu, message => page.reportGpuDeviceLost(message), repeatedFrameSkippingOrNone);
+        return await GpuDeviceResource.request(canvas, gpu, message => page.gpuDeviceLost(message), repeatedFrameSkippingOrNone);
     } catch (error) {
         throw new GpuUnavailableError(webGpuUnavailableMessage(errorText(error)));
     }

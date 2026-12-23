@@ -153,6 +153,7 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "getSystem":
             return isString(value.name);
         case "getEntity":
+        case "getEntityLinks":
         case "destroyEntity":
         case "getPrefabOverrides":
         case "getEntitySystems":

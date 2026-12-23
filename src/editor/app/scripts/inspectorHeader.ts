@@ -1,8 +1,9 @@
 import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, Unchanged} from "@jsengine/engine/core";
-import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
+import type {Entity, EntityCommandBuffer, System, SystemCtor} from "@jsengine/engine/core";
 import {MIXED_VALUE_TEXT, UiEvents, UiInteractable, UiText, UiTextField, UiToggle} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {entityHeaderOf, entityNameOfText, LOADING_TEXT, NO_SELECTION_TEXT} from "../../model/inspectorSelection";
+import {EditorAppLookSystem} from "./editorAppLookSystem";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
 import {inspectionOf} from "./inspection";
@@ -19,6 +20,10 @@ export class EditorAppInspectorHeaderSystem extends EditorAppSystem {
     private readonly _toggles = this.createEntityQuery([EditorAppInspectorEnabled, UiToggle]);
     private readonly _names = this.createEntityQuery([EditorAppInspectorName, UiTextField]);
     private readonly _handles = this.createEntityQuery([EditorAppInspectorHandle, UiText]);
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), EditorAppLookSystem];
+    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._lists);
