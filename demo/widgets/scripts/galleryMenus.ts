@@ -1,9 +1,11 @@
 import {Unchanged} from "@jsengine/engine/core";
+import type {System, SystemCtor} from "@jsengine/engine/core";
 import {GallerySystem} from "./gallerySystem";
 import {isDockPanelOpen, UiDock, UiEvents, UiMenuBar, UiText} from "@jsengine/engine/ui";
 import type {DockLayout} from "@jsengine/engine/ui";
 import {GalleryDock, GalleryMenus} from "./components";
 import {galleryDockLayout, toggledGalleryPanel} from "./galleryDockLayout";
+import {GalleryInspectorSystem} from "./galleryInspector";
 import {showGalleryToast} from "./galleryToasts";
 import {galleryMenuBarMenus, GalleryMenuToggles, LINE_NUMBERS_ID, PANEL_ITEM_PREFIX, PANEL_ITEMS, REDO_ID, RESET_LAYOUT_ID, UNDO_ID, WORD_WRAP_ID} from "./galleryMenuBar";
 
@@ -34,6 +36,10 @@ export class GalleryMenuSystem extends GallerySystem {
     private _lastChoice = NO_CHOICE;
     private _menusStale = true;
     private _followedLayout: DockLayout | undefined;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), GalleryInspectorSystem];
+    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._bars);

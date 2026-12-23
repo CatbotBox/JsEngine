@@ -1,9 +1,11 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
-import {Lifetime} from "@jsengine/engine/motion";
+import type {SystemCtor} from "@jsengine/engine/core";
+import {Lifetime, LifetimeSystem} from "@jsengine/engine/motion";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {effectSheetOf} from "../art/effectArt";
 import {fineArtOf} from "../art/tanksArt";
 import {TanksEffect} from "../look/lookComponents";
+import {SpawnShimmerSystem} from "./spawnShimmerSystem";
 
 const ONE_FRAME = 1;
 const WHOLE = 1;
@@ -18,6 +20,10 @@ export class EffectArtSystem extends System {
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [SpawnShimmerSystem, LifetimeSystem];
     }
 
     protected onCreate(): void {

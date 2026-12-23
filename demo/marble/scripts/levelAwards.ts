@@ -1,4 +1,5 @@
 import {System, Unchanged} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {UiImage} from "@jsengine/engine/ui";
 import {MarbleConfig, MarbleMedal, MarbleUiStyle} from "../generated/config";
@@ -6,7 +7,7 @@ import {medalPictureNameOf, medalTintOf} from "./medalPictures";
 import {LevelCell} from "./menuComponents";
 import {isLevelUnlocked, levelRecordAt, marbleProgressOf} from "./progress";
 import type {MarbleProgressData} from "./saveDocument";
-import {PictureName, UiPicture} from "./uiPictures";
+import {MarbleUiPictureSystem, PictureName, UiPicture} from "./uiPictures";
 
 const HIDDEN = 0;
 const SHOWN = 1;
@@ -26,6 +27,10 @@ export class MarbleLevelAwardSystem extends System {
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [MarbleUiPictureSystem];
     }
 
     protected onCreate(): void {

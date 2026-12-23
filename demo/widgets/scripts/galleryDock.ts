@@ -1,9 +1,10 @@
 import {NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
-import type {Entity, World} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor, World} from "@jsengine/engine/core";
 import {GallerySystem} from "./gallerySystem";
 import {EMPTY_DOCK_LAYOUT, UiDock, UiDockPanels, UiText} from "@jsengine/engine/ui";
 import type {DockLayout, DockSize, UiDockPanelSource} from "@jsengine/engine/ui";
 import {GalleryDock, GalleryPanel} from "./components";
+import {GalleryBlueprintsToggleSystem} from "./galleryBlueprints";
 import {galleryDockLayout, galleryDockStatus} from "./galleryDockLayout";
 
 const INCLUDE_DISABLED = true;
@@ -47,6 +48,10 @@ export class GalleryDockSystem extends GallerySystem {
     private readonly _everyDock = {includeEntity: true as const};
     private _source!: GalleryDockPanels;
     private _reported: DockLayout | undefined;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), GalleryBlueprintsToggleSystem];
+    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._docks);

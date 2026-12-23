@@ -1,5 +1,5 @@
 import {System} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {asFloat32Array, MAT4_ELEMENT, MS_PER_SECOND} from "@jsengine/engine/math";
 import {Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, ContactEvents} from "@jsengine/engine/physics";
@@ -8,6 +8,7 @@ import {LocalToWorld} from "@jsengine/engine/translation";
 import {Marble} from "./components";
 import {ConveyorBelt} from "./pieceComponents";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
+import {BumperSystem} from "./bumpers";
 
 const NO_PUSH = 0;
 const NO_BELTS = 0;
@@ -28,6 +29,10 @@ export class ConveyorSystem extends System {
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [BumperSystem];
     }
 
     protected onCreate(): void {
