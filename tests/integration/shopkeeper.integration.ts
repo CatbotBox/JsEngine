@@ -1,13 +1,13 @@
 import {App, EntityQuery, NULL_ENTITY} from "../../src/engine/core";
 import type {Component, DebugWorld, Entity} from "../../src/engine/core";
 import {readFileSync} from "fs";
-import {SpriteAnimator} from "../../src/engine/animation";
+import {SpriteAnimator, TweenUiOffset} from "../../src/engine/animation";
 import {AUDIO_CHANNEL_NAME, AudioMixer, readAudioCommand} from "../../src/engine/audio";
 import type {AudioClip, AudioCommand} from "../../src/engine/audio";
 import {MUSIC_BUS_NAME, MusicPlayer} from "../../src/engine/audio/music";
 import {HostCommandReader, HostCommands} from "../../src/engine/hostCommands";
 import {HOST_WINDOW_CHANNEL_NAME, readHostWindowCommand} from "../../src/engine/hostWindow";
-import {GamepadButton, Input, Key, NO_MODIFIERS, PointerButton, PointerKind} from "../../src/engine/input";
+import {GamepadButton, Input, InputDevice, Key, NO_MODIFIERS, PointerButton, PointerKind} from "../../src/engine/input";
 import type {Modifiers} from "../../src/engine/input";
 import {Random} from "../../src/engine/math";
 import {Sprite} from "../../src/engine/rendering/2d";
@@ -23,7 +23,7 @@ import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {expect, finishTest, TestEnd} from "../support/integrationReport";
-import {CoachTip, EVERY_COACH_TIP} from "../../demo/shopkeeper/scripts/coaching";
+import {CoachTip, EVERY_COACH_TIP, shopCoachingOf} from "../../demo/shopkeeper/scripts/coaching";
 import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopHintKind, ShopHintText, ShopList, ShopListKind, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopSettings, ShopTitle, ShopTouchButton, ShopTouchPlace, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
 import {chosenDecorOf} from "../../demo/shopkeeper/scripts/shopDecor";
 import {customersPerDayOf, highestPriceFactorOf, isRushOrder, NO_EVENT, NO_ITEM, restockCostOf, rollDay, usualRestockCostOf} from "../../demo/shopkeeper/scripts/shopEvents";
@@ -98,6 +98,9 @@ const LOWERED_SOUND_VOLUME = 0.9;
 const NO_CUSTOMER_X = Number.NaN;
 const EMPTY_FLOOR_X = 30;
 const EMPTY_FLOOR_Y = 10;
+const MID_SLIDE_FRAMES = 5;
+const NOT_SLID_MS = 0;
+const SMALLEST_SHOWN_UNITS = 0.001;
 const TITLE_WALL_X = 4;
 const TITLE_WALL_Y = 4;
 const LINE_BREAK = "\n";
@@ -1183,6 +1186,136 @@ async function checkCoaching(): Promise<void> {
     continued.tap(Key.Escape);
     expect(chosen === ShopMenuAction.ToggleTips && onLabel && offLabel && coachText(continued) !== undefined, "with every tip seen, turning the tips off and on again starts them over");
     continued.world.stop();
+}
+
+interface NotePlace {
+    readonly x: number;
+    readonly y: number;
+}
+
+class CoachNote {
+    private readonly _coach: Entity;
+    private readonly _keysPlace: NotePlace;
+    private readonly _touchPlace: NotePlace;
+    readonly slideFrames: number;
+    readonly wrongRows = new Set<string>();
+    readonly jumpsBack = new Set<string>();
+
+    constructor(private readonly _shop: Shop) {
+        this._coach = _shop.shopUi().coach;
+        const offset = component(_shop, this._coach, UiOffset), touch = component(_shop, this._coach, ShopTouchPlace);
+        this._keysPlace = {x: offset.x, y: offset.y};
+        this._touchPlace = {x: touch.x, y: touch.y};
+        this.slideFrames = framesFor(_shop.world.resources.get(ShopConfig).coaching.slideMs) + SETTLE_FRAMES;
+    }
+
+    get sliding(): boolean {
+        return this.slidMs !== undefined;
+    }
+
+    show(shown: boolean): void {
+        shopCoachingOf(this._shop.world).on = shown;
+    }
+
+    press(device: InputDevice): void {
+        if (device === InputDevice.Touch) this.enqueueTouch("pointerDown");
+        else pressKey(this._shop.world, Key.Down);
+    }
+
+    release(device: InputDevice): void {
+        if (device === InputDevice.Touch) this.enqueueTouch("pointerUp");
+        else releaseKey(this._shop.world, Key.Down);
+    }
+
+    use(device: InputDevice, label: string): void {
+        this.press(device);
+        this.watchFrames(KEY_FRAMES, label);
+        this.release(device);
+        this.watchFrames(KEY_FRAMES, label);
+    }
+
+    watchFrames(frames: number, label: string): void {
+        const offset = component(this._shop, this._coach, UiOffset);
+        for (let frame = 0; frame < frames; frame++) {
+            const slidMs = this.slidMs ?? NOT_SLID_MS, x = offset.x;
+            this._shop.step();
+            if (Math.abs(offset.y - this.place.y) > SMALLEST_SHOWN_UNITS) this.wrongRows.add(label);
+            if (slidMs > NOT_SLID_MS && (this.slidMs ?? slidMs) >= slidMs && offset.x < x - SMALLEST_SHOWN_UNITS) this.jumpsBack.add(label);
+        }
+    }
+
+    atRest(): boolean {
+        const offset = component(this._shop, this._coach, UiOffset), {x, y} = this.place;
+        return !this.sliding && offset.x === x && offset.y === y;
+    }
+
+    private get slidMs(): number | undefined {
+        return this._shop.world.entityManager.getComponent<TweenUiOffset>(this._coach, TweenUiOffset)?.elapsedMs;
+    }
+
+    private get place(): NotePlace {
+        return component(this._shop, this._coach, ShopTouchPlace).applied ? this._touchPlace : this._keysPlace;
+    }
+
+    private enqueueTouch(type: "pointerDown" | "pointerUp"): void {
+        this._shop.world.resources.getOrCreate(Input).enqueue({type, button: PointerButton.Left, x: TITLE_WALL_X, y: TITLE_WALL_Y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS});
+    }
+}
+
+async function checkCoachNotePlace(): Promise<void> {
+    const shop = await openShop(new MemorySaveDataStore(), ShopMenuAction.NewShop), note = new CoachNote(shop), wrongEnds: string[] = [];
+    nextCustomer(shop, POTION, TWO_TRIES);
+    const slideAgain = (from: InputDevice, label: string) => {
+        note.show(false);
+        note.use(from, label);
+        note.show(true);
+    };
+    const finishSlide = (label: string) => {
+        note.watchFrames(note.slideFrames, label);
+        if (!note.atRest()) wrongEnds.push(label);
+    };
+    for (const [from, to] of [[InputDevice.Keyboard, InputDevice.Touch], [InputDevice.Touch, InputDevice.Keyboard]] as const) {
+        for (let frame = 0; frame < note.slideFrames; frame++) {
+            const during = `${to} at frame ${frame}`, before = `${to} pressed ${frame} frames before`;
+            slideAgain(from, during);
+            note.watchFrames(frame, during);
+            note.use(to, during);
+            finishSlide(during);
+
+            slideAgain(from, before);
+            note.show(false);
+            note.press(to);
+            note.watchFrames(ONE_FRAME, before);
+            note.release(to);
+            note.watchFrames(frame, before);
+            note.show(true);
+            finishSlide(before);
+        }
+
+        const cutShort = `${to} after a slide cut short`;
+        slideAgain(from, cutShort);
+        note.watchFrames(MID_SLIDE_FRAMES, cutShort);
+        note.show(false);
+        note.use(to, cutShort);
+        const stoppedMidway = note.sliding;
+        note.show(true);
+        finishSlide(cutShort);
+
+        const paused = `${to} while paused`;
+        slideAgain(from, paused);
+        note.watchFrames(MID_SLIDE_FRAMES, paused);
+        shop.tapPad(GamepadButton.Start);
+        note.use(to, paused);
+        const heldMidway = note.sliding && shop.paused();
+        note.watchFrames(note.slideFrames, paused);
+        shop.tapPad(GamepadButton.Start);
+        finishSlide(paused);
+        expect(stoppedMidway && heldMidway && !shop.paused(), `the tip's slide is stopped midway by hiding the tip and by pausing (${from} to ${to})`);
+    }
+    const wrong = [...new Set([...note.wrongRows, ...wrongEnds])];
+    expect(wrong.length === 0, `a switch between keys and touch at any moment of the tip's slide leaves the tip at the place for that device (${wrong.join(", ")})`);
+    expect(note.jumpsBack.size === 0, `the switch never makes the tip jump back (${[...note.jumpsBack].join(", ")})`);
+    shop.world.stop();
 }
 
 async function checkCoachingOff(): Promise<void> {
@@ -2746,7 +2879,7 @@ async function checkFirstRuns(): Promise<void> {
 }
 
 const CHECKS: readonly (() => Promise<void>)[] = [
-    checkFirstRuns, checkDifficultyChoice, checkOlderSaves, checkUpgradesAndEvents, checkSaveBeforeUpgrades, checkCoaching, checkCoachingOff,
+    checkFirstRuns, checkDifficultyChoice, checkOlderSaves, checkUpgradesAndEvents, checkSaveBeforeUpgrades, checkCoaching, checkCoachNotePlace, checkCoachingOff,
     checkHowToPlay, checkSettings, checkFullscreen, checkBrowserFullscreen, checkBrowserNeverQuits, checkDesktopQuits, checkResetRecords, checkGoals, checkGoalsPage,
     checkDecorate, checkReactions, checkMoneyAndStockEffects, checkSummaries, checkRushOrders, checkRushFreeSave,
     checkSaveBeforeNotes, checkLateRent, checkTouchLayout, checkKeyReleasedAsShopOpens, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
