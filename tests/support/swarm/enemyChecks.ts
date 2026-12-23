@@ -14,8 +14,9 @@ import {SwarmArena} from "../../../demo/swarm/scripts/arena/arena";
 import {SwarmDriver} from "./driver";
 import {ENEMY_SOUND_FILES, SwarmHostCommandLog, UNMATCHED_CLIP} from "./hostCommandLog";
 import {bombAndStep, clearField, enemyMatching, enemyPrefabEndingWith, liveHitPoints, spawnAt} from "./entities";
-import {BEHAVIOUR_OFFSET_UNITS, BRUTE_PREFAB_SUFFIX, BULLET_CLEAR_FRAMES, FIRE_FRAMES, FIRST_CHOICE, HELD_INTERMISSION_MS, MIN_HIT_DAMAGE, MS_DECIMALS, NEEDLE_LINGER_FRAMES, NEEDLE_TEST_DAMAGE, NEEDLE_TEST_LOSS_PER_HIT, NO_HIT_POINTS, NO_KEYS, ONE_DAMAGE_THROUGH_ARMOUR, ONE_LIFE, SAFE_LIVES, SPAWN_AND_ACT_FRAMES, SPITTER_PREFAB_SUFFIX, SWARMER_KILL_DAMAGE, SWARMER_PREFAB_SUFFIX, TEST_LIVES} from "./testConstants";
+import {BEHAVIOUR_OFFSET_UNITS, BRUTE_PREFAB_SUFFIX, BULLET_CLEAR_FRAMES, FIRE_FRAMES, FIRST_CHOICE, FRAME_MS, HELD_INTERMISSION_MS, MIN_HIT_DAMAGE, MS_DECIMALS, NEEDLE_LINGER_FRAMES, NEEDLE_TEST_DAMAGE, NEEDLE_TEST_LOSS_PER_HIT, NO_HIT_POINTS, NO_KEYS, ONE_DAMAGE_THROUGH_ARMOUR, ONE_LIFE, SAFE_LIVES, SPAWN_AND_ACT_FRAMES, SPITTER_PREFAB_SUFFIX, SWARMER_KILL_DAMAGE, SWARMER_PREFAB_SUFFIX, TEST_LIVES} from "./testConstants";
 import {pickAugment} from "./augmentChecks";
+import {checkDasherHitTints, DASHER_PREFAB_SUFFIX} from "./dasherChecks";
 
 const ONE_ENEMY = 1;
 const ONE_ENEMY_SHOT = 1;
@@ -35,7 +36,6 @@ const EXPLOSIVE_NEIGHBOUR_OFFSET_UNITS = 2;
 const TWO_KILLS = 2;
 const SPLITTER_PREFAB_SUFFIX = "splitter.prefab.json";
 const ARMOURED_PREFAB_SUFFIX = "armoured.prefab.json";
-const DASHER_PREFAB_SUFFIX = "dasher.prefab.json";
 
 function checkSplitterAndSpitter(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, audio: SwarmHostCommandLog, sideX: number, shipY: number): void {
     const state = driver.state;
@@ -188,7 +188,7 @@ function checkDasher(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig
     clearField(driver);
 }
 
-export function checkEnemyBehaviours(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, audio: SwarmHostCommandLog): void {
+export async function checkEnemyBehaviours(world: DebugWorld, driver: SwarmDriver, config: SwarmConfig, audio: SwarmHostCommandLog): Promise<void> {
     const state = driver.state;
     state.intermissionRemainingMs = HELD_INTERMISSION_MS;
     state.lives = TEST_LIVES;
@@ -200,6 +200,7 @@ export function checkEnemyBehaviours(world: DebugWorld, driver: SwarmDriver, con
     checkSplitterAndSpitter(world, driver, config, audio, sideX, shipY);
     checkArmourAndNeedles(world, driver, config, sideX, shipY);
     checkDasher(world, driver, config, sideX, shipY);
+    await checkDasherHitTints({player: "a single player", simulated: world, shown: world, tickMs: FRAME_MS, x: sideX, y: shipY, tick: () => driver.step()});
     checkBulletAugments(world, driver, config, audio, sideX, shipY);
     expect(audio.loadedFiles().every(file => file !== UNMATCHED_CLIP) && ENEMY_SOUND_FILES.every(file => audio.loadedFiles().includes(file)),
         `the enemy shot and burst sounds load from their swarm sound files (${ENEMY_SOUND_FILES.join(", ")})`);

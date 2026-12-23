@@ -190,6 +190,7 @@ export class EntityQuery<
         const index = cached.indexOf(arch);
         if (index === -1) return;
         cached.splice(index, 1);
+        for (const columns of this._streamColumns) columns.forgetArchetypeAt(index);
         if (this._tracked) arch.removeOccupancyWatcher(this._archetypeWatcher);
     };
 
