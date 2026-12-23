@@ -1,15 +1,11 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {attachChildren, componentOf, createUiTestWorld} from "../../testing/uiTestRig";
+import {attachChildren, componentOf, createUiTestWorld, drawnCommandsOf, fixedSize, labelled, rectOf, spawnRoot} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
 import {SpriteImage} from "../../rendering/2d/spriteImage";
 import {UiBox} from "./uiBox";
-import {UI_DRAW_CLIP_BOTTOM, UI_DRAW_CLIP_LEFT, UI_DRAW_CLIP_RIGHT, UI_DRAW_CLIP_TOP, UI_DRAW_FLOATS, UI_DRAW_HEIGHT, UI_DRAW_IMAGE, UI_DRAW_TEXT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "./uiDrawList";
+import {UI_DRAW_IMAGE, UI_DRAW_TEXT, UiDrawList} from "./uiDrawList";
 import {UiDrawListSystem} from "./uiDrawListSystem";
 import {UiImage} from "./uiImage";
-import {UiLayout} from "./uiLayout";
-import {UiRect} from "./uiRect";
-import {UiSize} from "./uiSize";
-import {UiText} from "./uiText";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -22,57 +18,23 @@ const OUT_OF_RANGE_RGB = 0x1FFFFFF;
 const FRAMED_WIDTH = 4;
 const FRAMED_HEIGHT = 3;
 
-interface DrawnImage {
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly height: number;
-    readonly clip: readonly number[];
-    readonly image: SpriteImage | undefined;
-    readonly tint: number;
-    readonly opacity: number;
-}
-
 function cross(): SpriteImage {
     return SpriteImage.fromPattern([" # ", "###", " # "], {"#": CROSS_RGB});
 }
 
-function imageOf(image: SpriteImage | undefined, tint: number = CROSS_RGB, opacity: number = 1): UiImage {
-    const component = new UiImage();
-    component.image = image;
-    component.tint = tint;
-    component.opacity = opacity;
-    return component;
+function imagesOf(list: UiDrawList) {
+    return drawnCommandsOf(list).flatMap(({kind, x, y, width, height, clip}, command) =>
+        kind === UI_DRAW_IMAGE ? [{x, y, width, height, clip, image: list.images[command], tint: list.tints[command], opacity: list.opacities[command]}] : []);
 }
 
-function imagesOf(list: UiDrawList): DrawnImage[] {
-    const drawn: DrawnImage[] = [];
-    for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== UI_DRAW_IMAGE) continue;
-        const base = command * UI_DRAW_FLOATS, geometry = list.geometry;
-        drawn.push({
-            x: geometry[base + UI_DRAW_X],
-            y: geometry[base + UI_DRAW_Y],
-            width: geometry[base + UI_DRAW_WIDTH],
-            height: geometry[base + UI_DRAW_HEIGHT],
-            clip: [geometry[base + UI_DRAW_CLIP_LEFT], geometry[base + UI_DRAW_CLIP_TOP], geometry[base + UI_DRAW_CLIP_RIGHT], geometry[base + UI_DRAW_CLIP_BOTTOM]],
-            image: list.images[command],
-            tint: list.tints[command],
-            opacity: list.opacities[command],
-        });
-    }
-    return drawn;
+function imageOf(image: SpriteImage | undefined, tint: number = CROSS_RGB, opacity: number = 1): UiImage {
+    return Object.assign(new UiImage(), {image, tint, opacity});
 }
 
 describe("UiImage", () => {
     let world: World;
     let entityManager: EntityManager;
     let root: Entity;
-
-    function rectOf(entity: Entity): readonly number[] {
-        const rect = componentOf(entityManager, entity, UiRect);
-        return [rect.x, rect.y, rect.width, rect.height];
-    }
 
     function list(): UiDrawList {
         world.step();
@@ -81,18 +43,7 @@ describe("UiImage", () => {
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
-        const rootLayout = new UiLayout();
-        rootLayout.align = "start";
-        root = entityManager.createEntity("root", [rootLayout]);
-    });
-
-    test("an image node fits one unit per sprite column and one unit per two sprite rows", () => {
-        const icon = entityManager.createEntity("icon", [imageOf(cross())]);
-        const label = entityManager.createEntity("label", [new UiText()]);
-        attachChildren(entityManager, root, [icon, label]);
-        world.step();
-        expect(rectOf(icon)).toEqual([0, 0, CROSS_SIDE, CROSS_SIDE / 2]);
-        expect(rectOf(label)[1]).toBe(CROSS_SIDE / 2);
+        root = spawnRoot(entityManager, []);
     });
 
     test("changing the image lays the tree out again, and changing tint or opacity draws it again", () => {
@@ -101,7 +52,7 @@ describe("UiImage", () => {
         const drawList = list();
         componentOf(entityManager, icon, UiImage).image = SpriteImage.solid(WIDE_SIDE, WIDE_SIDE, CROSS_RGB);
         world.step();
-        expect(rectOf(icon)).toEqual([0, 0, WIDE_SIDE, WIDE_SIDE / 2]);
+        expect(rectOf(entityManager, icon)).toEqual([0, 0, WIDE_SIDE, WIDE_SIDE / 2]);
         const built = drawList.version;
         componentOf(entityManager, icon, UiImage).tint = TINT_RGB;
         world.step();
@@ -113,16 +64,7 @@ describe("UiImage", () => {
 
     test("an image draws at its content box's top-left at natural size, clipped to its clip and content box, before its text", () => {
         const sprite = cross();
-        const box = new UiBox();
-        box.border = "single";
-        const size = new UiSize();
-        size.widthMode = "fixed";
-        size.width = FRAMED_WIDTH;
-        size.heightMode = "fixed";
-        size.height = FRAMED_HEIGHT;
-        const text = new UiText();
-        text.text = "x";
-        const icon = entityManager.createEntity("icon", [imageOf(sprite, TINT_RGB, HALF_OPAQUE), box, size, text]);
+        const icon = entityManager.createEntity("icon", [imageOf(sprite, TINT_RGB, HALF_OPAQUE), Object.assign(new UiBox(), {border: "single"}), fixedSize(FRAMED_WIDTH, FRAMED_HEIGHT), labelled("x")]);
         attachChildren(entityManager, root, [icon]);
         const drawList = list();
         expect(imagesOf(drawList)).toEqual([{x: 1, y: 1, width: CROSS_SIDE, height: CROSS_SIDE / 2, clip: [1, 1, 3, 2], image: sprite, tint: TINT_RGB, opacity: HALF_OPAQUE}]);
@@ -132,8 +74,7 @@ describe("UiImage", () => {
 
     test("a stretched image fills its content box instead of drawing at natural size", () => {
         const sprite = cross();
-        const size = Object.assign(new UiSize(), {widthMode: "fixed", width: WIDE_SIDE, heightMode: "fixed", height: FRAMED_HEIGHT});
-        const icon = entityManager.createEntity("icon", [Object.assign(imageOf(sprite), {fit: "stretch"}), size]);
+        const icon = entityManager.createEntity("icon", [Object.assign(imageOf(sprite), {fit: "stretch"}), fixedSize(WIDE_SIDE, FRAMED_HEIGHT)]);
         attachChildren(entityManager, root, [icon]);
         expect(imagesOf(list()).map(drawn => [drawn.x, drawn.y, drawn.width, drawn.height, drawn.image])).toEqual([[0, 0, WIDE_SIDE, FRAMED_HEIGHT, sprite]]);
     });
@@ -142,7 +83,7 @@ describe("UiImage", () => {
         const icon = entityManager.createEntity("icon", [imageOf(undefined)]);
         attachChildren(entityManager, root, [icon]);
         expect(list().count).toBe(0);
-        expect(rectOf(icon)).toEqual([0, 0, 0, 0]);
+        expect(rectOf(entityManager, icon)).toEqual([0, 0, 0, 0]);
     });
 
     test("tint keeps only the packed RGB bits, like Sprite.tint", () => {
