@@ -60,7 +60,7 @@ export function structDrawer(context: DrawerContext, struct: StructFieldDescript
     const builtNull = allNull(values);
     const parts = builtNull ? [] : struct.fields.map(member => {
         const field = {...member, key: structMemberPath(context.field.key, member.key)};
-        const nested = spawnNestedRow(context, {under: foldout, name: `${path}.${member.key}`, label: member.key, labelColumns: look.inspector.labelColumns, field, layout: fieldRowLayout(field, look)}, structMemberValues(values, member.key), create);
+        const nested = spawnNestedRow(context, {under: foldout, name: `${path}.${member.key}`, label: member.key, labelColumns: look.inspector.labelColumns, field, layout: fieldRowLayout(context.world, field)}, structMemberValues(values, member.key), create);
         services.adopt(nested.row, nested.items);
         children.push(nested.row);
         return memberPart(nested.drawer, member.key);

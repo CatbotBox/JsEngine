@@ -38,6 +38,8 @@ export interface InspectorServices {
 
     adopt(parent: Entity, children: readonly Entity[]): void;
 
+    discard(entity: Entity): void;
+
     reportError(error: unknown): void;
 }
 
@@ -73,6 +75,7 @@ export function workspaceInspectorServices(workspace: EditorWorkspace, buffer: E
         trackFoldout: (foldout, path) => void foldouts.nestedFoldouts.set(foldout, path),
         spawnUnder: (parent, name, components) => buffer.createEntity(name, [new Parent(parent), ...components]),
         adopt: (parent, children) => buffer.addComponents(parent, [new Children(...children)]),
+        discard: entity => buffer.destroyEntity(entity),
         reportError: error => workspace.reportError(error),
     };
 }

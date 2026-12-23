@@ -5,7 +5,7 @@ import type {ProjectEntry} from "../project/projectFileSystem";
 import {IF_MATCH_HEADER, projectFileBytes, projectFileVersionOf, versionOfEntityTag} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody} from "../project/projectFileVersions";
 import {EDITOR_SETTINGS_UPDATE_METHOD, PROJECT_API_PREFIX, PROJECT_EDITOR_SETTINGS_ROUTE, PROJECT_EVENT_FILES_CHANGED} from "../project/projectServerApi";
-import type {BuildProjectResult, RebuiltEvent} from "../project/projectServerApi";
+import type {BuildProjectResult, ProjectCapabilities, RebuiltEvent} from "../project/projectServerApi";
 import type {StreamingResponse, StreamReaderLike} from "../project/serverEvents";
 import {projectWorldTarget} from "./projectWorldTargets";
 
@@ -20,7 +20,7 @@ const FILE_ROUTE_PREFIX = `${FAKE_PROJECT_ID}/file/`;
 const PATH_SEPARATOR = "/";
 const NO_MTIME_MS = 0;
 const FIRST_VERSION = 1;
-const CAPABILITIES = {build: true, pickFolder: false, browse: false, showInFolder: false};
+const CAPABILITIES: ProjectCapabilities = {build: true, pickFolder: false, browse: false, showInFolder: false};
 const VALID: ProjectManifestValidation = {ok: true, manifest: {name: FAKE_PROJECT_NAME}};
 
 interface ReadResult {
@@ -80,6 +80,7 @@ function bytesResponse(contents: Uint8Array): FakeResponse {
 
 export class FakeProjectServer {
     public reachable = true;
+    public capabilities = CAPABILITIES;
     public validation: ProjectManifestValidation = VALID;
     public buildResult: BuildProjectResult = {workerUrl: fakeWorkerUrl(FIRST_VERSION), gameTarget: FAKE_PROJECT_WORLD_TARGET, warnings: []};
     public readonly builtTargets: unknown[] = [];
@@ -96,7 +97,7 @@ export class FakeProjectServer {
         const route = url.slice(PROJECT_API_PREFIX.length);
         if (route.startsWith(FILE_ROUTE_PREFIX)) return await this.fileRoute(route.slice(FILE_ROUTE_PREFIX.length).split(PATH_SEPARATOR).map(decodeURIComponent).join(PATH_SEPARATOR), init);
         const body = typeof init?.body === "string" ? JSON.parse(init.body) as {readonly path?: string, readonly gameTarget?: unknown} : {};
-        if (route === "capabilities") return response(HTTP_OK, CAPABILITIES);
+        if (route === "capabilities") return response(HTTP_OK, this.capabilities);
         if (route === "open") return response(HTTP_OK, {id: FAKE_PROJECT_ID, path: `/repo/${body.path}`, validation: this.validation});
         if (route === `${FAKE_PROJECT_ID}/build`) {
             this.builtTargets.push(body.gameTarget);

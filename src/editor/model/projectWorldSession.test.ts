@@ -2,6 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {POLLED_ONCE} from "../../engine/tasks/runOptions";
 import type {GameTarget} from "../project/editorSettings";
 import {PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
+import type {RebuiltEvent} from "../project/projectServerApi";
 import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
 import type {EditorEvent} from "../editorProtocol";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
@@ -21,6 +22,8 @@ const PROJECT_PATH = "demo/2d";
 const PROJECT_NAME = FAKE_PROJECT_NAME;
 const FIRST_WORKER_URL = fakeWorkerUrl(1);
 const SECOND_WORKER_URL = fakeWorkerUrl(2);
+const FIRST_EXTENSIONS_URL = "/api/projects/p1/editor-extensions.js?v=1";
+const SECOND_EXTENSIONS_URL = "/api/projects/p1/editor-extensions.js?v=2";
 const ENTITY_COUNT = 4;
 const WAIT_LIMIT_MS = 2000;
 const POLL_MS = 1;
@@ -30,6 +33,7 @@ const LOADED_LINE = `info: Loaded ${PROJECT_NAME}: ${ENTITY_COUNT} entities`;
 const RELOADED_LINE = `info: Reloaded the game code (${ENTITY_COUNT} entities carried over)`;
 const AUTO_READY = true;
 const MANUAL_READY = false;
+const NO_STACK_MAPPER = undefined;
 const PROJECT_WORLD_BACKEND = "pixels";
 const PROJECT_WORLD_TARGET: GameTarget = FAKE_PROJECT_WORLD_TARGET;
 const FAKE_CANVAS = {} as OffscreenCanvas;
@@ -60,6 +64,10 @@ interface Opened {
     readonly remaps: EntityRemap[];
 }
 
+function extendedBuild(workerUrl: string, editorExtensionsUrl: string): RebuiltEvent {
+    return {...rebuiltEvent(workerUrl), editorExtensionsUrl};
+}
+
 function consoleEvent(text: string): EditorEvent {
     return {kind: "console", level: "log", text, timeMs: 1};
 }
@@ -68,7 +76,7 @@ function sendEditorEvent(worker: FakeProjectWorker, event: EditorEvent): void {
     worker.send({type: EDITOR_MESSAGE_TYPE, event});
 }
 
-function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer = new FakeProjectServer(), stackMapperOrNone?: BundleStackMapper): Opened {
+function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer = new FakeProjectServer(), stackMapperOrNone?: BundleStackMapper, loadEditorExtensions?: (bundleUrlOrNone: string | undefined) => Promise<void>): Opened {
     const lines: string[] = [];
     const spawned: FakeProjectWorker[] = [];
     const events: EditorEvent[] = [];
@@ -92,6 +100,7 @@ function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer 
             remaps.push(remap);
         },
         ...(stackMapperOrNone === undefined ? {} : {stackMapper: stackMapperOrNone}),
+        loadEditorExtensions,
     });
     return {server, session, lines, spawned, opening: session.open(), events, changes, remaps};
 }
@@ -173,6 +182,41 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         server.send(PROJECT_EVENT_REBUILT, rebuiltEvent(SECOND_WORKER_URL));
         expect(await waitUntil(() => lines.includes(RELOADED_LINE))).toBe(true);
         expect(fetched).toEqual([`${SERVER_ORIGIN}${FIRST_WORKER_URL}`, `${SERVER_ORIGIN}${SECOND_WORKER_URL}`]);
+        session.dispose();
+    });
+
+    test("a world is announced once its build's editor extensions are loaded, and a reload loads the new build's; a failed reload keeps them", async () => {
+        const server = new FakeProjectServer(), loading: string[] = [];
+        let finishLoading = (): void => undefined;
+        server.buildResult = extendedBuild(FIRST_WORKER_URL, FIRST_EXTENSIONS_URL);
+        const {opening, changes, lines, spawned, session} = openSession(AUTO_READY, server, NO_STACK_MAPPER, bundleUrlOrNone => {
+            loading.push(String(bundleUrlOrNone));
+            return new Promise(resolve => finishLoading = resolve);
+        });
+        expect(await waitUntil(() => loading.length === 1)).toBe(true);
+        expect(changes).toEqual([]);
+        finishLoading();
+        await opening;
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+        server.send(PROJECT_EVENT_REBUILT, extendedBuild(SECOND_WORKER_URL, SECOND_EXTENSIONS_URL));
+        expect(await waitUntil(() => loading.length === 2)).toBe(true);
+        expect(changes).toEqual(["started"]);
+        finishLoading();
+        expect(await waitUntil(() => lines.includes(RELOADED_LINE))).toBe(true);
+        spawned[1].failingOps.add("exportSnapshot");
+        server.send(PROJECT_EVENT_REBUILT, extendedBuild(FIRST_WORKER_URL, FIRST_EXTENSIONS_URL));
+        expect(await waitUntil(() => lines.some(line => line.startsWith("error: Hot reload failed")))).toBe(true);
+        expect([loading, changes]).toEqual([[FIRST_EXTENSIONS_URL, SECOND_EXTENSIONS_URL], ["started", "reloaded"]]);
+        session.dispose();
+    });
+
+    test("a guest, who only reads fields, gets no editor extensions", async () => {
+        const server = new FakeProjectServer(), loaded: (string | undefined)[] = [];
+        server.capabilities = {...server.capabilities, readOnlyGuest: true};
+        server.buildResult = extendedBuild(FIRST_WORKER_URL, FIRST_EXTENSIONS_URL);
+        const {opening, session} = openSession(AUTO_READY, server, NO_STACK_MAPPER, async bundleUrlOrNone => void loaded.push(bundleUrlOrNone));
+        await opening;
+        expect(loaded).toEqual([undefined]);
         session.dispose();
     });
 

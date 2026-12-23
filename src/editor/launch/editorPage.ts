@@ -36,7 +36,6 @@ import type {ServerEventStream} from "../project/serverEvents";
 import {EditorGamepads} from "./editorGamepads";
 import {editorViewportFor, sceneViewportFor} from "./editorViewport";
 import {uiViewportFor} from "./uiViewport";
-import {EditorExtensionLoader} from "./editorExtensionLoader";
 import {browseForFolder} from "./folderBrowser";
 import {addressKeepingBackendOverride, chooseGameTarget, gpuFallbackNotice, webGpuAvailability, webGpuTargetProblem} from "./gameTargets";
 import {registerGameTargetCommand} from "../model/gameTargetCommand";
@@ -98,7 +97,6 @@ interface ProjectLaunch {
     readonly buildWarnings?: readonly string[];
     readonly typeDiagnostics?: readonly string[];
     readonly events?: ServerEventStream;
-    readonly editorExtensionsUrl?: string;
     readonly launchWarnings?: readonly string[];
     readonly generate?: () => Promise<GenerateProjectReport>;
     readonly projectBuild?: ProjectBuildServices;
@@ -130,8 +128,7 @@ function unchangedUrl(url: string): string {
 }
 
 function authorizedBuild<T extends BuiltProject>(built: T, authorizeUrl: UrlAuthorization): T {
-    const extensions = built.editorExtensionsUrl === undefined ? {} : {editorExtensionsUrl: authorizeUrl(built.editorExtensionsUrl)};
-    return {...built, workerUrl: authorizeUrl(built.workerUrl), ...extensions};
+    return {...built, workerUrl: authorizeUrl(built.workerUrl)};
 }
 
 function scriptUrlOf(bytes: Uint8Array): string {
@@ -331,7 +328,7 @@ class EditorStart {
         }));
         const collaboration = collaborationOf({projectId: opened.id, fetch: this.access.fetch, serverOriginOrNone: location.origin, authorizeUrl, webSocketOrNone: globalWebSocketOrNone(), presenceOrNone: events});
         await this.launch({
-            manifest, files, workerUrl: built.workerUrl, target: launched, switching, buildWarnings: built.warnings, typeDiagnostics: built.typeDiagnostics, events, editorExtensionsUrl: built.editorExtensionsUrl, generate, projectBuild, networkPlay, authorizeUrl, collaboration,
+            manifest, files, workerUrl: built.workerUrl, target: launched, switching, buildWarnings: built.warnings, typeDiagnostics: built.typeDiagnostics, events, generate, projectBuild, networkPlay, authorizeUrl, collaboration,
             role: server.role,
         });
     }
@@ -366,9 +363,8 @@ class EditorStart {
             this.fail(`${validation.manifest.name} cannot run here`, [missing, NOT_BUNDLED]);
             return;
         }
-        const editorExtensionsUrl = code.editorExtensions === undefined ? {} : {editorExtensionsUrl: scriptUrlOf(code.editorExtensions)};
         const networkPlay = new CachedNetworkPlaySettings(storageNetworkPlaySettings(this.storage, validation.manifest.name));
-        await this.launch({manifest: validation.manifest, files, workerUrl: scriptUrlOf(code.worker), target, launchWarnings: code.warnings, networkPlay, authorizeUrl: unchangedUrl, ...editorExtensionsUrl});
+        await this.launch({manifest: validation.manifest, files, workerUrl: scriptUrlOf(code.worker), target, launchWarnings: code.warnings, networkPlay, authorizeUrl: unchangedUrl});
     }
 
     private async launch(launch: ProjectLaunch): Promise<void> {
@@ -474,17 +470,12 @@ class EditorStart {
         showBuildWarnings(launch.buildWarnings ?? []);
         shell.showTypeDiagnostics(launch.typeDiagnostics ?? NO_TYPE_DIAGNOSTICS);
         for (const warning of launch.launchWarnings ?? []) shell.notice("warn", warning);
-        const extensions = new EditorExtensionLoader({reportError: text => shell.notice("error", text)});
-        let extensionsUrl = launch.editorExtensionsUrl;
-        let sessionStarted = false;
         launch.events?.on(PROJECT_EVENT_REBUILT, data => {
             if (!isRebuiltEvent(data) || !sameGameTarget(data.gameTarget, desiredTarget)) return;
             const rebuilt = authorizedBuild(data, launch.authorizeUrl);
             showBuildWarnings(rebuilt.warnings);
             runner.reload(rebuilt);
             shell.showTypeDiagnostics(rebuilt.typeDiagnostics ?? NO_TYPE_DIAGNOSTICS);
-            extensionsUrl = rebuilt.editorExtensionsUrl;
-            if (sessionStarted) void extensions.load(extensionsUrl);
         });
         launch.events?.on(PROJECT_EVENT_BUILD_FAILED, data => {
             if (isBuildFailedEvent(data)) shell.notice("error", `The game code did not build:\n${data.errors.join("\n")}`);
@@ -496,8 +487,6 @@ class EditorStart {
             runner.showError(errorText(error));
             return;
         }
-        sessionStarted = true;
-        await extensions.load(extensionsUrl);
     }
 }
 
