@@ -2,7 +2,6 @@ import {openModal} from "./dialogs";
 import type {Modal} from "./dialogs";
 import {createButton, createElement} from "./dom";
 import {displayNameText} from "../model/displayName";
-import {errorText} from "../model/errorText";
 import {
     CLOSE_TEXT,
     DISPLAY_NAME_LABEL,
@@ -19,6 +18,7 @@ import type {SnapKind, SnapStepChoice, SnapSteps} from "../model/snapSteps";
 import {uiScaleChoices} from "../model/uiScaleChoices";
 import {MAX_DISPLAY_NAME_LENGTH} from "../project/collabProtocol";
 import type {UiScale} from "./uiScale";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface PreferencesHost {
     readonly document: Document;

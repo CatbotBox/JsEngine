@@ -3,8 +3,6 @@ import {writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {formatMs, median} from "./_harness";
 import {parseRounds, runtimeLabel, timeCalls} from "./benchRuntime";
-import {seededRandom, between} from "./physicsBroadphase/random";
-import type {Random} from "./physicsBroadphase/random";
 import {createSystems} from "../src/engine/core/createSystems";
 import type {Entity} from "../src/engine/core/entity";
 import {EntityQuery} from "../src/engine/core/entityQuery";
@@ -38,6 +36,26 @@ import {LocalPosition} from "../src/engine/translation/localPosition";
 import {LocalRotation} from "../src/engine/translation/localRotation";
 import {LocalToWorld} from "../src/engine/translation/localToWorld";
 import {Parent} from "../src/engine/translation/parent";
+
+type Random = () => number;
+
+const UINT32_RANGE = 0x100000000;
+
+function seededRandom(seed: number): Random {
+    let state = seed >>> 0;
+    return () => {
+        state ^= state << 13;
+        state >>>= 0;
+        state ^= state >>> 17;
+        state ^= state << 5;
+        state >>>= 0;
+        return state / UINT32_RANGE;
+    };
+}
+
+function between(random: Random, min: number, max: number): number {
+    return min + random() * (max - min);
+}
 
 const TICKS_PER_SECOND = 60;
 const STEP_MS = 1000 / TICKS_PER_SECOND;
@@ -201,7 +219,7 @@ class SphereField {
     private positionCount = 0;
     private ticks = 0;
 
-    public constructor(private readonly world: World, random: Random, private readonly measureEvents: boolean) {
+    public constructor(world: World, random: Random, private readonly measureEvents: boolean) {
         this.spheres = new EntityQuery(world, [SphereCollider, LocalToWorld]);
         this.velocities = new EntityQuery(world, [SphereCollider, Velocity]);
         this.physics = world.resources.getOrCreate(PhysicsWorld);

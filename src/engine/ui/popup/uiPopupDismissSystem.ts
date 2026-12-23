@@ -1,9 +1,8 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, System} from "../../core";
+import {EntityCommandBufferSystem, NULL_ENTITY} from "../../core";
 import type {Entity} from "../../core";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
-import {UiKeyHandlers} from "../input/uiKeyHandlers";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {UiPointerDowns} from "../input/uiPointerDowns";
 import {UiPopup} from "./uiPopup";
 import {closeUiPopup, EMITS_CANCEL} from "./uiPopupClose";
@@ -14,16 +13,12 @@ import {isClippedAway} from "./uiPopupPlacement";
 import {isWithinEntity} from "./uiPopupScope";
 import {UiRect} from "../node/uiRect";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
-import type {SystemCtor} from "../../core/system";
+import {UiPopupPlacementSystem} from "./uiPopupPlacementSystem";
+import type {System, SystemCtor} from "../../core/system";
 
-export class UiPopupDismissSystem extends System {
+export class UiPopupDismissSystem extends UiControlSystem {
     private readonly _popups = this.createEntityQuery([UiPopup]);
     private readonly _dismissed: Entity[] = [];
-    private _keys!: UiPopupKeys;
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiTextFieldHostSystem];
@@ -36,12 +31,7 @@ export class UiPopupDismissSystem extends System {
         resources.getOrCreate(UiEvents);
         resources.getOrCreate(UiFocus);
         resources.getOrCreate(UiPointerDowns);
-        this._keys = new UiPopupKeys(this.world);
-        resources.getOrCreate(UiKeyHandlers).addAfterTextField(this._keys);
-    }
-
-    protected override onDestroy(): void {
-        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+        this.useKeysAfterTextField(new UiPopupKeys(this.world));
     }
 
     onUpdate() {
@@ -74,3 +64,5 @@ export class UiPopupDismissSystem extends System {
         return false;
     }
 }
+
+export const UI_POPUP_SYSTEMS: readonly SystemCtor<System>[] = [UiPopupDismissSystem, UiPopupPlacementSystem];

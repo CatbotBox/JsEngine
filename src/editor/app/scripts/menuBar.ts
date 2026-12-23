@@ -1,12 +1,10 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {Unchanged} from "@jsengine/engine/core";
 import {NO_ROW_INDEX, UiEvents, UiKeyHandlers, UiMenuBar, UiMenuBarState} from "@jsengine/engine/ui";
 import {editorAppMenuBar} from "./appMenuBar";
 import {CommandUiMenuBar, sameMenuBarMenus} from "./commandMenuBar";
 import {EditorAppCommandKeys} from "./commandKeys";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppMenuBar} from "./menuComponents";
 
 export const CLOSED_MENU_REFRESH_MS = 250;
@@ -16,20 +14,12 @@ const INCLUDE_DISABLED = true;
 const BAR_COMPONENTS = {read: {state: UiMenuBarState}, write: {bar: UiMenuBar}};
 const EVERY_BAR = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 
-export class EditorAppMenuBarSystem extends System {
+export class EditorAppMenuBarSystem extends EditorAppSystem {
     private readonly _bars = this.createEntityQuery([EditorAppMenuBar, UiMenuBar, UiMenuBarState]);
     private _project!: EditorAppProject;
     private _keys!: EditorAppCommandKeys;
     private _built: CommandUiMenuBar | undefined;
     private _sinceRefreshMs = CLOSED_MENU_REFRESH_MS;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._bars);

@@ -11,6 +11,7 @@ import {PageConnection} from "../../src/hosts/web/worldWorkerPlatform";
 import type {WorldWorkerScope} from "../../src/hosts/web/worldWorkerPlatform";
 import type {CellWorldDisplay} from "../../src/hosts/web/worldDisplay";
 import type {CellSurfaceSize, PageToWorldMessage, WorldToPageMessage} from "../../src/hosts/web/worldWorkerProtocol";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const SURFACE: CellSurfaceSize = {kind: "cells", columns: 20, rows: 5};
 const GRACE_MS = 60_000;
@@ -20,19 +21,6 @@ const BEFORE_UNLOAD = "beforeunload";
 const CONFIRMED = true;
 const DECLINED = false;
 const SECOND_REQUEST = 2;
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 function nextTask(): Promise<void> {
     return new Promise(done => setTimeout(done, 0));
@@ -260,12 +248,7 @@ async function main(): Promise<void> {
     } catch (error) {
         expect(false, `window close requests: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
     }
-    if (failures > 0) {
-        console.error(`${failures} window close request failures`);
-        process.exit(1);
-    }
-    log("window close requests OK");
-    process.exit(0);
+    finishTest("window close requests");
 }
 
 void main();

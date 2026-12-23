@@ -1,9 +1,9 @@
 import {describe, expect, test} from "../../../testing/harness";
 import {MemoryPlatform} from "../../../testing/memoryPlatform";
+import {engineRegistry} from "../../../testing/engineRegistry";
 import {ComponentType, World} from "../../../core";
 import type {Component, ComponentCtor} from "../../../core";
-import {ComponentSchemaRegistry} from "../../../scene/componentSchemaRegistry";
-import {ENGINE_COMPONENT_CATEGORIES, registerEngineComponentSchemas} from "../../../scene/engineComponentSchemas";
+import {ENGINE_COMPONENT_CATEGORIES} from "../../../scene/engineComponentSchemas";
 import {serializeWorld} from "../../../scene/sceneSerialization";
 import {deserializeInto} from "../../../scene/sceneDeserialization";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../scene/sceneDocument";
@@ -60,12 +60,6 @@ const SCHEMA_CASES: readonly SchemaCase[] = [
         json: {range: 14, color: "#4fa3f7", intensity: 1.2, castsShadows: true},
     },
 ];
-
-function engineRegistry(): ComponentSchemaRegistry {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
-    return registry;
-}
 
 function newWorld(): World {
     return new World({platform: new MemoryPlatform()});

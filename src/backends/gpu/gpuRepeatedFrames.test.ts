@@ -13,6 +13,7 @@ import {bufferWriteRange, textureWriteRange} from "./gpuWriteRanges";
 import {MAX_RECORDED_WRITES} from "./gpuWriteWindow";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
 import type {FakeGpuTextureView, FakeRenderPass} from "./testing/fakeGpuDevice";
+import {nextTask} from "./testing/gpuTestWorld";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const WIDTH = 32, HEIGHT = 16;
@@ -43,8 +44,6 @@ const LOADING_FRAMES = 3;
 
 function releaseNothing(): void {
 }
-
-const nextTask = (): Promise<void> => new Promise<void>(done => setTimeout(done, 0));
 
 interface FrameRig {
     readonly device: FakeGpuDevice;

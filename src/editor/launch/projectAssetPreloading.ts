@@ -4,13 +4,10 @@ import type {PageConnection} from "../../hosts/web/worldWorkerPlatform";
 import type {ProjectFileSource} from "../project/projectFileSource";
 import type {ProjectAssetFile, ProjectAssetFiles, ProjectLoadProgress, ProjectLoadProgressListener} from "../../engine/project/assetFiles";
 import {BYTES_PER_MB} from "../../engine/math/units";
+import {errorText} from "../../engine/debugging/errorText";
 
 const MESH_EXTENSION = ".obj";
 const MB_DECIMALS = 1;
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 function progressLine(progress: ProjectLoadProgress): string {
     const loaded = (progress.loadedBytes / BYTES_PER_MB).toFixed(MB_DECIMALS);
@@ -59,7 +56,7 @@ export async function preloadProjectAssets(files: ProjectFileSource, assets: Sce
             if (path.toLowerCase().endsWith(MESH_EXTENSION)) await files.loadFetchingAsNeeded(() => MESH_ASSET_TYPE.load(path, assets));
             else await files.ensureLoaded([path]);
         } catch (error) {
-            console.warn(`Could not preload ${path}: ${describeError(error)}`);
+            console.warn(`Could not preload ${path}: ${errorText(error)}`);
         }
     }
 }

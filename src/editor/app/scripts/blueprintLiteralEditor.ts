@@ -1,8 +1,7 @@
-import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {Key} from "@jsengine/engine/input";
 import type {KeyDownEvent} from "@jsengine/engine/input";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {KEYBOARD_FOCUS, POINTER_FOCUS, UiEvents, UiFocus, UiKeyHandlers, UiScale, UiSize, UiTextField} from "@jsengine/engine/ui";
 import type {UiKeyHandler} from "@jsengine/engine/ui";
@@ -15,6 +14,7 @@ import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
 import {fillWidth} from "./dialogTree";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {fieldBox} from "./inspectorDrawer";
 import {entitiesIncludingDisabled} from "./shownEntities";
 import {destroyUiTrees} from "./uiTrees";
@@ -49,17 +49,13 @@ class BlueprintLiteralKeys implements UiKeyHandler {
     }
 }
 
-export class EditorAppBlueprintLiteralSystem extends System {
+export class EditorAppBlueprintLiteralSystem extends EditorAppSystem {
     private readonly _layers = this.createEntityQuery([EditorAppBlueprintLiterals, UiScale, UiSize]);
     private _session: LiteralSession | undefined;
     private _keys!: BlueprintLiteralKeys;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppBlueprintViewSystem, EditorAppBlueprintInputSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

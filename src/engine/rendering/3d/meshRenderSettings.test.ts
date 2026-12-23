@@ -1,20 +1,13 @@
 import {describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {engineRegistry} from "../../testing/engineRegistry";
 import {World} from "../../core";
-import {ComponentSchemaRegistry} from "../../scene/componentSchemaRegistry";
-import {registerEngineComponentSchemas} from "../../scene/engineComponentSchemas";
 import {serializeWorld} from "../../scene/sceneSerialization";
 import {deserializeInto} from "../../scene/sceneDeserialization";
 import {parseSceneDocument} from "../../scene/sceneDocument";
 import {MeshRenderSettings} from "./meshRenderSettings";
 
 const LOD_BIAS = 2;
-
-function engineRegistry(): ComponentSchemaRegistry {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
-    return registry;
-}
 
 describe("MeshRenderSettings", () => {
     test("defaults to textures and LOD on, no bias", () => {

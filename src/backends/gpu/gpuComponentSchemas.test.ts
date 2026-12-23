@@ -110,7 +110,8 @@ describe("gpu component schemas", () => {
         const document = parseSceneDocument({
             format: SCENE_DOCUMENT_FORMAT,
             version: SCENE_DOCUMENT_VERSION,
-            entities: [{id: 1, name: "settings", enabled: true, components: {GpuShadowSettings: {mapSize: SHADOW_MAP_SIZE, strength: SHADOW_STRENGTH}}}],
+            entities: [],
+            resources: {GpuShadowSettings: {mapSize: SHADOW_MAP_SIZE, strength: SHADOW_STRENGTH}},
         });
         const world = new World({platform: new MemoryPlatform()});
         deserializeInto(world, schemas, document);

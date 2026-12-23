@@ -4,14 +4,12 @@ import {App, EntityQuery} from "../../../src/engine/core";
 import type {Entity} from "../../../src/engine/core";
 import {GamepadButton, Key, NO_MODIFIERS, PointerButton} from "../../../src/engine/input";
 import {MASTER_BUS_INDEX} from "../../../src/engine/audio";
-import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../../src/engine/saveData";
+import {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import {Parent} from "../../../src/engine/translation";
 import {formatHudText, NOT_IN_TREE, UiFocus, UiRect, UiToggle, UiTreeIndex} from "../../../src/engine/ui";
 import type {HudValues} from "../../../src/engine/ui";
 import {HostCommands} from "../../../src/engine/hostCommands";
 import {HOST_WINDOW_CHANNEL_NAME, HOST_WINDOW_OPCODES} from "../../../src/engine/hostWindow";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCommandPlayer";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
@@ -20,6 +18,7 @@ import {TerminalScreen} from "../../support/terminalScreen";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData, storeOnNormalWith, TIPS_SEEN, tipsSeenStore} from "../../support/tanks/tanksSaves";
+import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {TanksConfig, TanksPhase} from "../../../demo/tanks/generated/config";
 import type {HintText, TanksControlHints} from "../../../demo/tanks/generated/config";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
@@ -83,25 +82,7 @@ interface ShippedVolumes {
 
 const SHIPPED: ShippedVolumes = JSON.parse(readFileSync(CONFIG_ASSET, "utf8")).fields;
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const warnings: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-recorder.warn = (...data: unknown[]) => warnings.push(data.map(String).join(" "));
-consoleOverride.addConsoleEventListener(recorder);
+const {errors, warnings} = recordConsole();
 
 function closeTo(value: unknown, expected: number): boolean {
     return typeof value === "number" && Math.abs(value - expected) < VALUE_TOLERANCE;
@@ -494,14 +475,7 @@ async function main(): Promise<void> {
     await checkControlsPage();
     await checkFullscreen();
     await checkBrowserFullscreen();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks settings integration failures`);
-        process.exit(1);
-    }
-    log("tanks settings integration test OK");
-    process.exit(0);
+    finishTest("tanks settings integration test");
 }
 
 void main();

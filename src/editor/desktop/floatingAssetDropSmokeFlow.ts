@@ -28,7 +28,7 @@ interface FieldDrop {
 }
 
 const INSPECTOR_DROPPABLE_SUFFIXES: readonly string[] = [
-    ".prefab.json", ".pattern.json", ".spriteanim.json", ".textanim.json", ".curve.json", ".png", ".jpg", ".jpeg", ".ppm", ".obj", ".wav", ".ogg", ".mp3",
+    ".prefab.json", ".pattern.json", ".spriteanim.json", ".curve.json", ".png", ".jpg", ".jpeg", ".ppm", ".obj", ".wav", ".ogg", ".mp3",
 ];
 const SCENE_DROPPABLE_SUFFIXES: readonly string[] = [".prefab.json", ".pattern.json", ".png", ".jpg", ".jpeg", ".ppm", ".obj"];
 const UNOFFERED_FOLDERS: readonly string[] = ["generated", "web", "icon"];

@@ -2,28 +2,26 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {finerSpriteImage} from "../../engine/testing/finerSpriteImage";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
-import type {Entity, EntityManager} from "../../engine/core";
+import type {EntityManager} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
 import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
-import {Children} from "../../engine/translation/children";
-import {Parent} from "../../engine/translation/parent";
 import {UiImage} from "../../engine/ui/node/uiImage";
 import {UiLayout} from "../../engine/ui/node/uiLayout";
 import {UiOffset} from "../../engine/ui/node/uiOffset";
 import {UiScale} from "../../engine/ui/node/uiScale";
 import {UiSize} from "../../engine/ui/node/uiSize";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
-import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {DRAWN_TILE_SIZE_PX} from "./pixelDrawnTiles";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";
+import {rgbAt, boundsOf} from "./testing/pixelFrames";
+import {attachChildren} from "../../engine/testing/uiTestRig";
 
 const SIZE = {widthPx: 240, heightPx: 160};
 const SETTLE_STEPS = 3;
-const RED_SHIFT = 16, GREEN_SHIFT = 8;
 const WHITE_RGB = 0xFFFFFF;
 const TINT_RGB = 0x00FFCC;
 const HALF_OPAQUE_TINT_RGB = 0x008066;
@@ -43,14 +41,6 @@ const CLIP_HEIGHT = 1;
 const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
 const SPRITE_PIXEL_PX = 8;
 const SPRITE_PIXEL_AREA_PX = SPRITE_PIXEL_PX * SPRITE_PIXEL_PX;
-
-interface PixelBounds {
-    readonly left: number;
-    readonly top: number;
-    readonly right: number;
-    readonly bottom: number;
-    readonly pixels: number;
-}
 
 interface ScaleCase {
     readonly scale: number;
@@ -73,26 +63,6 @@ function cross(): SpriteImage {
     return SpriteImage.fromPattern([" # ", "###", " # "], {"#": WHITE_RGB});
 }
 
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
-    const i = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
-}
-
-function boundsOf(frame: PixelFrame, rgb: number): PixelBounds {
-    let left = frame.widthPx, top = frame.heightPx, right = 0, bottom = 0, pixels = 0;
-    for (let y = 0; y < frame.heightPx; y++) {
-        for (let x = 0; x < frame.widthPx; x++) {
-            if (rgbAt(frame, x, y) !== rgb) continue;
-            left = Math.min(left, x);
-            top = Math.min(top, y);
-            right = Math.max(right, x + 1);
-            bottom = Math.max(bottom, y + 1);
-            pixels++;
-        }
-    }
-    return {left, top, right, bottom, pixels};
-}
-
 function uiImage(image: SpriteImage, tint: number = WHITE_RGB, opacity: number = 1): UiImage {
     const component = new UiImage();
     component.image = image;
@@ -107,11 +77,6 @@ function uiScale(scale: number): UiScale {
 
 function offset(x: number, y: number): UiOffset {
     return Object.assign(new UiOffset(), {x, y});
-}
-
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
 }
 
 function render(build: (entityManager: EntityManager) => void): Rendered {
@@ -176,7 +141,7 @@ describe("UiPixelPassSystem images", () => {
             size.heightMode = "fixed";
             size.height = CLIP_HEIGHT;
             const clipper = em.createEntity("clipper", [uiScale(UNSCALED), layout, size, offset(IMAGE_X, IMAGE_Y)]);
-            attach(em, clipper, [em.createEntity("cross", [uiImage(cross())])]);
+            attachChildren(em, clipper, [em.createEntity("cross", [uiImage(cross())])]);
         });
         const left = IMAGE_X * UNIT_WIDTH_PX, top = IMAGE_Y * UNIT_HEIGHT_PX;
         expect(boundsOf(frame, WHITE_RGB)).toEqual({

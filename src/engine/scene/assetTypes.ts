@@ -1,16 +1,15 @@
-import {SPRITE_IMAGE_ASSET_TYPE} from "../rendering/2d/spriteImageAssetType";
-import {MESH_ASSET_TYPE} from "../rendering/3d/meshAssetType";
-import {SHADER_ASSET_TYPE} from "../rendering/shaderAssetType";
 import type {StructFieldType} from "./fieldSchema";
 import type {FieldDecodeContext, FieldEncodeContext} from "./fieldValueCodec";
-import {PREFAB_ASSET_TYPE} from "./prefabAssetType";
 import type {FileSource} from "../platform/platform";
 import type {SceneAssetLoader} from "./sceneAssets";
 import type {SceneAssetReference} from "./sceneAssetReferences";
 import type {SceneJsonObject} from "./sceneDocument";
 
 export {MESH_ASSET_TYPE_NAME, PREFAB_ASSET_TYPE_NAME, PREFAB_FILE_SUFFIX, SHADER_ASSET_TYPE_NAME, SPRITE_IMAGE_ASSET_TYPE_NAME} from "./fieldSchema";
-export {MESH_ASSET_TYPE, PREFAB_ASSET_TYPE, SHADER_ASSET_TYPE, SPRITE_IMAGE_ASSET_TYPE};
+export {SPRITE_IMAGE_ASSET_TYPE} from "../rendering/2d/spriteImageAssetType";
+export {MESH_ASSET_TYPE} from "../rendering/3d/meshAssetType";
+export {SHADER_ASSET_TYPE} from "../rendering/shaderAssetType";
+export {PREFAB_ASSET_TYPE} from "./prefabAssetType";
 
 export interface InlineAssetCodec<A> {
     readonly expectation: string;
@@ -43,10 +42,3 @@ export interface AssetType<A = unknown> {
 
     referencedAssets?(path: string, files: FileSource): readonly SceneAssetReference[];
 }
-
-export const ENGINE_ASSET_TYPES: readonly AssetType[] = [
-    MESH_ASSET_TYPE as AssetType,
-    SPRITE_IMAGE_ASSET_TYPE as AssetType,
-    PREFAB_ASSET_TYPE as AssetType,
-    SHADER_ASSET_TYPE as AssetType,
-];

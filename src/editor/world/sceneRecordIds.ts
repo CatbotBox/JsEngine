@@ -1,8 +1,7 @@
 import type {Entity, World} from "../../engine/core";
-import {FIRST_SCENE_ENTITY_ID} from "../../engine/scene";
+import {FIRST_SCENE_ENTITY_ID, sceneEntitiesInCreationOrder} from "../../engine/scene";
 import type {SceneDocument, SceneSaveOptions} from "../../engine/scene";
 import type {EditorRecordId, EditorRecordRef} from "../editorProtocol";
-import {entitiesInCreationOrder} from "./entityInspection";
 import type {SceneMembership} from "./sceneMembership";
 
 interface HeldRecordId {
@@ -55,7 +54,7 @@ export class SceneRecordIds {
     }
 
     public assignMissing(): void {
-        const entities = entitiesInCreationOrder(this.world);
+        const entities = sceneEntitiesInCreationOrder(this.world);
         this.forgetAllBut(new Set(entities));
         const sceneOf = this.membership.sceneLookup();
         const usedByScene = new Map<number, Set<number>>();

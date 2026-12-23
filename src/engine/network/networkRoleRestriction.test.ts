@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {createSystems, NetworkRoles, System, SystemGroup} from "../core";
 import type {SystemCtor, World} from "../core";
-import {consoleErrorsDuring} from "../testing/consoleErrors";
+import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {NETWORK_SESSION_STEP_MS, NetworkSessions} from "../testing/networkSessions";
 import type {ClientSession} from "../testing/networkSessions";
 import {NetworkClientState} from "./networkClient";
@@ -225,7 +225,7 @@ describe("NetworkClientSystem role restriction", () => {
         client.connect(url);
         sessions.run(HANDSHAKE_MS);
         world.getOrCreateSystem(ServerOnlySystem);
-        const errors = consoleErrorsDuring(() => sessions.run(HANDSHAKE_MS));
+        const errors = consoleMessagesDuring("error", () => sessions.run(HANDSHAKE_MS));
         expect(world.hasSystem(ServerOnlySystem)).toBe(false);
         expect(errors.length).toBe(1);
         expect(errors[0].includes(ServerOnlySystem.name)).toBe(true);

@@ -1,13 +1,11 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {MemoryHostCommandPlayer} from "../testing/memoryHostCommandPlayer";
+import {takePlayedAudioCommands} from "../testing/playedAudioCommands";
 import {createSystems} from "../core/createSystems";
 import {World} from "../core/world";
-import {HostCommandReader} from "../hostCommands/hostCommandReader";
 import {HostCommands} from "../hostCommands/hostCommands";
 import {AudioClip} from "./audioClip";
-import {AUDIO_CHANNEL_NAME} from "./audioCommands";
-import {readAudioCommand} from "./audioCommandDecoding";
 import {NO_AUDIO_VOICE} from "./audioDefaults";
 import {AudioBus, AudioMixer} from "./audioMixer";
 import {AudioSource} from "./audioSource";
@@ -35,23 +33,9 @@ function audioWorldWithMusicBus(): AudioWorld {
     return {world, player};
 }
 
-function played(player: MemoryHostCommandPlayer): unknown[] {
-    const reader = new HostCommandReader(), commands: unknown[] = [];
-    for (const batch of player.batches) {
-        reader.reset(batch);
-        while (reader.next()) {
-            if (reader.channel !== AUDIO_CHANNEL_NAME) continue;
-            const command = readAudioCommand(reader);
-            commands.push(command.kind === "loadClip" ? {kind: command.kind, clip: command.clip, bytes: [...new Uint8Array(command.bytes)]} : command);
-        }
-    }
-    player.clear();
-    return commands;
-}
-
 function step({world, player}: AudioWorld): unknown[] {
     world.step();
-    return played(player);
+    return takePlayedAudioCommands(player);
 }
 
 function jingle(): AudioClip {

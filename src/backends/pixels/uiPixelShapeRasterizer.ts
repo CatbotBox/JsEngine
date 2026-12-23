@@ -1,19 +1,10 @@
-import {HALF} from "../../engine/math/units";
+import {roundedRowInsetPx} from "../../engine/ui/boxPaint/roundedRows";
 import {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
 import type {PixelFramebuffer} from "./pixelFramebuffer";
 import {SQUARE_CORNER_RADIUS_PX} from "./uiShapePlacement";
 import type {UiShapeSink} from "./uiShapePlacement";
 
-const NO_INSET_PX = 0;
 const ROW_HEIGHT_PX = 1;
-
-function roundedRowInsetPx(y: number, top: number, bottom: number, radiusPx: number): number {
-    const rowCentre = y + HALF;
-    const fromNearestEdge = Math.min(rowCentre - top, bottom - rowCentre);
-    if (fromNearestEdge >= radiusPx) return NO_INSET_PX;
-    const fromArcCentre = radiusPx - fromNearestEdge;
-    return Math.max(NO_INSET_PX, Math.ceil(radiusPx - Math.sqrt(radiusPx * radiusPx - fromArcCentre * fromArcCentre) - HALF));
-}
 
 export class UiPixelShapeRasterizer implements UiShapeSink {
     private readonly _area = new SnappedUiRect();

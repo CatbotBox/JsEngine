@@ -1,11 +1,10 @@
-import {Resource, System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {Resource, Unchanged} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {revealTreeNode, selectListRows, UiEvents, UiListSelection, UiText, UiTreeSources, UiTreeViewState} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {systemTreePlaceholderText} from "../../model/systemTree";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {entitiesIncludingDisabled, showIf} from "./shownEntities";
 import {shownInUi} from "./shownInUi";
 import {EditorAppSystemsPlaceholder, EditorAppSystemTree} from "./systemsComponents";
@@ -37,18 +36,10 @@ export function selectedSystemOf(state: Readonly<Pick<UiTreeViewState, "rows">>,
     return typeof key === "string" ? key : undefined;
 }
 
-export class EditorAppSystemsSystem extends System {
+export class EditorAppSystemsSystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppSystemTree, UiTreeViewState, UiListSelection]);
     private readonly _placeholders = this.createEntityQuery([EditorAppSystemsPlaceholder, UiText]);
     private _panel!: EditorAppSystemsPanel;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._views);

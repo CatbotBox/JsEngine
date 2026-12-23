@@ -1,5 +1,5 @@
 import type {Entity} from "../../engine/core";
-import type {EditorEntityDetails, EditorMode, EditorRequest, EditorResultOf, EntitySystemsResult, ListEntitiesResult, PrefabOverridesResult} from "../editorProtocol";
+import type {EditorEntityDetails, EditorMode, EntitySystemsResult, ListEntitiesResult, PrefabOverridesResult} from "../editorProtocol";
 import {EditorClientClosedError, EditorRequestError} from "./editorClient";
 import type {EditorRequester} from "./undoStack";
 
@@ -101,17 +101,6 @@ export class EditorRefresh {
 
     public selectionChanged(): void {
         this.detailsRefresh.trigger();
-    }
-
-    public async edit<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
-        this.editsStarted++;
-        this.editsInFlight++;
-        try {
-            return await this.target.client().request(request);
-        } finally {
-            this.editsInFlight--;
-            if (this.editsInFlight === 0) this.refreshAll();
-        }
     }
 
     public async editing<T>(work: () => Promise<T>): Promise<T> {

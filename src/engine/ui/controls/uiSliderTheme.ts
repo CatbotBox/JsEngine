@@ -4,7 +4,6 @@ import {TextColor} from "../../rendering/textColor";
 import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
 import type {UiLook, UiLookThemes} from "../uiLook";
 import {uiWindowColors} from "../uiWindowColors";
-import {UiThemeWatch} from "../uiThemeWatch";
 
 export const DEFAULT_SLIDER_TRACK_COLUMNS = 10;
 
@@ -31,10 +30,4 @@ export function builtInUiSliderTheme(look: UiLook = UI_LOOKS.terminal): Readonly
 
 export function sliderThemeOf(world: World): Readonly<UiSliderTheme> {
     return world.resources.tryGet(UiSliderTheme) ?? builtInUiSliderTheme(uiLookOf(world));
-}
-
-export class UiSliderThemeWatch extends UiThemeWatch<UiSliderTheme> {
-    public constructor() {
-        super(builtInUiSliderTheme());
-    }
 }

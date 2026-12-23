@@ -1,6 +1,5 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {Unchanged} from "@jsengine/engine/core";
+import type {System, SystemCtor} from "@jsengine/engine/core";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {UI_LINE_FLOATS, UI_LINE_X0, UI_LINE_X1, UI_LINE_Y0, UI_LINE_Y1, UiLines} from "@jsengine/engine/ui/lines";
 import type {ReadonlyUiLines} from "@jsengine/engine/ui/lines";
@@ -8,6 +7,7 @@ import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import type {SelectionHierarchy} from "../../model/sceneSelectionShapes";
 import {EditorAppSceneView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppSceneInputSystem} from "./sceneViewInput";
 import {EditorAppSceneViewSystem} from "./sceneViewPanel";
 import {drawSceneOverlay} from "./sceneOverlayLines";
@@ -35,16 +35,12 @@ export function copyLines(into: UiLines, from: ReadonlyUiLines): void {
     }
 }
 
-export class EditorAppSceneOverlaySystem extends System {
+export class EditorAppSceneOverlaySystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppSceneView, UiLines]);
     private readonly _drawn = new UiLines();
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppSceneViewSystem, EditorAppSceneInputSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

@@ -7,3 +7,7 @@ export const RED_SHIFT = 16;
 export const GREEN_SHIFT = 8;
 export const CHANNEL_MASK = 0xFF;
 export const CHANNEL_MAX = 255;
+
+export function clampToByte(value: number): number {
+    return value <= 0 ? 0 : value >= CHANNEL_MAX ? CHANNEL_MAX : Math.round(value);
+}

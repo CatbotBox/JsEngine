@@ -1,6 +1,5 @@
-import {cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync} from "fs";
-import {basename, join, resolve} from "path";
-import {createProjectServer} from "../../src/editor/desktop";
+import {existsSync, readFileSync} from "fs";
+import {join, resolve} from "path";
 import type {ProjectServer} from "../../src/editor/desktop";
 import {BlueprintViewTestWorld} from "../../src/editor/app/scripts/blueprintViewTestHarness";
 import {nodeBoxesOf, pinEndAnchor} from "../../src/editor/app/scripts/blueprintNodeBoxes";
@@ -11,10 +10,9 @@ import type {BlueprintEditor, BlueprintPoint, BlueprintReportPinDirection} from 
 import {FakeEditorWorld} from "../../src/editor/model/fakeEditorWorld";
 import {projectServerServicesOf} from "../../src/editor/model/projectServerServices";
 import type {GameTarget} from "../../src/editor/project/editorSettings";
-import type {HttpRequestInit, HttpResponseLike} from "../../src/editor/project/httpFetch";
 import {isBuildSuccess, isRebuiltEvent, PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../../src/editor/project/projectServerApi";
 import {ProjectServerClient} from "../../src/editor/project/projectServerClient";
-import type {ServerEventStream, StreamingResponse} from "../../src/editor/project/serverEvents";
+import type {ServerEventStream} from "../../src/editor/project/serverEvents";
 import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import type {Modifiers} from "../../src/engine/input";
 import {HALF} from "../../src/engine/math";
@@ -23,15 +21,13 @@ import {UiListSelection, UiPicker, UiPickerList, UiPickerState, UiTooltip} from 
 import type {RenderBackendKind} from "../../src/engine/rendering";
 import {EntityQuery, NULL_ENTITY} from "../../src/engine/core";
 import type {Entity} from "../../src/engine/core";
+import {appWaitsFor, copyProjectSources, createBuildingProjectServer, serverFetch, withServedProject} from "../support/editorProjectServer";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
-const SERVER_ORIGIN = "http://localhost";
 const SOURCE_PROJECT = join(ROOT, "tests", "support", "blueprintProject");
-const FIXTURE_PARENT = join(ROOT, "dist");
 const FIXTURE_PREFIX = "editorAppBlueprint-";
-const FIXTURE_REMOVAL_RETRIES = 5;
-const SKIPPED_FOLDERS: ReadonlySet<string> = new Set(["generated", ".jsengine"]);
 const WEB_PIXELS: GameTarget = {target: "web", backend: "pixels"};
 const GRAPH_PATH = "blueprints/bumper.blueprint.json";
 const GENERATED_GRAPH = "generated/blueprints/bumper.ts";
@@ -51,7 +47,6 @@ const EMPTY_SPOT: BlueprintPoint = {x: 4, y: 40};
 const DRAG_STEPS = 4;
 const BUILD_TIMEOUT_MS = 180_000;
 const REPORT_TIMEOUT_MS = 60_000;
-const POLL_INTERVAL_MS = 20;
 const COMMAND = {ctrl: true};
 const ZOOM_BACKENDS: readonly RenderBackendKind[] = ["cells", "pixels"];
 const ZOOMED_MOVED_NODE = "countExited";
@@ -70,37 +65,6 @@ const PREVIEWED_ROWS = 5;
 const RENAMED_VARIABLE = "lastOther";
 const RENAMED_VARIABLE_FIELDS = "blueprint.variable.3";
 const TYPED_VARIABLE = "lastHit";
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-function serverFetch(server: ProjectServer) {
-    return async (url: string, init?: HttpRequestInit) => await server.handle(new Request(new URL(url, SERVER_ORIGIN), init as RequestInit)) as unknown as HttpResponseLike & StreamingResponse;
-}
-
-function copyProject(folder: string): void {
-    cpSync(SOURCE_PROJECT, folder, {recursive: true, filter: source => !SKIPPED_FOLDERS.has(basename(source))});
-}
-
-async function appWaitsFor(app: BlueprintViewTestWorld, condition: () => boolean, timeoutMs: number): Promise<boolean> {
-    const deadline = performance.now() + timeoutMs;
-    while (!condition()) {
-        if (performance.now() > deadline) return false;
-        await new Promise(done => setTimeout(done, POLL_INTERVAL_MS));
-        await app.settle();
-    }
-    return true;
-}
 
 function savedGraph(folder: string): {nodes: {id: string, values: Record<string, unknown>}[], links: [string, string][]} {
     return JSON.parse(readFileSync(join(folder, ...GRAPH_PATH.split("/")), "utf8"));
@@ -339,25 +303,11 @@ async function main(): Promise<void> {
         log("editor app blueprint check: skipped, building projects needs bun");
         return;
     }
-    mkdirSync(FIXTURE_PARENT, {recursive: true});
-    const folder = mkdtempSync(join(FIXTURE_PARENT, FIXTURE_PREFIX));
-    copyProject(folder);
-    const server = createProjectServer({repoRoot: ROOT, bun: {path: process.execPath}, browse: false});
-    try {
+    await withServedProject({prefix: FIXTURE_PREFIX, label: "editor app blueprint", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createBuildingProjectServer(), async (server, folder) => {
         await verifyBlueprintEditing(server, folder);
         await verifyZoomedEditing(server, folder);
-    } catch (error) {
-        expect(false, `editor app blueprint: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
-    } finally {
-        server.close();
-        rmSync(folder, {recursive: true, force: true, maxRetries: FIXTURE_REMOVAL_RETRIES});
-    }
-    if (failures > 0) {
-        console.error(`${failures} editor app blueprint failures`);
-        process.exit(1);
-    }
-    log("editor app blueprint OK");
-    process.exit(0);
+    });
+    finishTest("editor app blueprint");
 }
 
 void main();

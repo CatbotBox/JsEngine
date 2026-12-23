@@ -15,6 +15,7 @@ import type {FramedViewId} from "../project/dockPanelIds";
 import type {SceneViewPresenter} from "../world/editorViews";
 import {isSceneViewPageMessage, SCENE_VIEW_MESSAGE_TYPE} from "./sceneViewProtocol";
 import type {SceneViewOpenMessage, SceneViewPageMessage, SceneViewWorkerMessage} from "./sceneViewProtocol";
+import {errorText} from "../../engine/debugging/errorText";
 
 export type SceneViewTransferable = ArrayBuffer | ImageBitmap;
 
@@ -37,10 +38,6 @@ const NO_FRAMES_IN_FLIGHT = 0;
 const NO_FRAMES_PRESENTED = 0;
 const MIN_CANVAS_PX = 1;
 const GPU_BACKEND: RenderBackendKind = "gpu";
-
-function errorText(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 function surfaceMismatch(surface: SurfaceSize, backend: RenderBackendKind): Error {
     return new Error(`The Scene view shows a ${surface.kind} surface, so this ${backend} world cannot draw into it`);

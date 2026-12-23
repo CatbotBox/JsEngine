@@ -1,7 +1,5 @@
-import {commandBufferOf, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {commandBufferOf} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {NOT_IN_TREE, selectListRows, UiEvents, UiList, UiListSelection, UiTreeIndex} from "@jsengine/engine/ui";
 import {DataAssetsPanel} from "../../model/dataAssetsPanel";
 import {DATA_ASSET_DIRTY_MARKER, dataAssetsToolbarOf} from "../../model/dataAssetsPanelView";
@@ -15,6 +13,7 @@ import {showDataAssetDetails} from "./dataAssetDetails";
 import {EditorAppDataAssetsAction, EditorAppDataAssetsDetails, EditorAppDataAssetsList, EditorAppDataAssetsNote} from "./dataAssetsComponents";
 import {dataAssetLinesOf, EditorAppDataAssetsPanel, NOT_SHOWN} from "./dataAssetsPanelState";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppFieldForms} from "./fieldForms";
 import {widgetOf} from "./inspectorDrawer";
 import {entitiesIncludingDisabled} from "./shownEntities";
@@ -22,7 +21,7 @@ import {destroyUiTrees} from "./uiTrees";
 
 const ASSETS_PANEL: DockPanelKind = "assets";
 
-export class EditorAppDataAssetsSystem extends System {
+export class EditorAppDataAssetsSystem extends EditorAppSystem {
     private readonly _lists = this.createEntityQuery([EditorAppDataAssetsList, UiList]);
     private readonly _details = this.createEntityQuery([EditorAppDataAssetsDetails]);
     private readonly _notes = this.createEntityQuery([EditorAppDataAssetsNote]);
@@ -32,14 +31,6 @@ export class EditorAppDataAssetsSystem extends System {
     private _boundSession: EditorSession | undefined;
     private _unsubscribes: (() => void)[] = [];
     private _visible = false;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._lists);

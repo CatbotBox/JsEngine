@@ -19,9 +19,9 @@ import {PixelCameraSizingSystem} from "./pixelCameraSizingSystem";
 import {PixelRenderSettings} from "./pixelRenderSettings";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
+import {rgbAt} from "./testing/pixelFrames";
 
 const BACKGROUND_RGB = 0x203040;
-const RED_SHIFT = 16, GREEN_SHIFT = 8;
 const DISABLED = false;
 const UNCHANGED_FRAMES = 1;
 const REDRAWN_FRAMES = 1;
@@ -61,11 +61,6 @@ function worldPresentingOn(presenter: MemoryPixelPresenter): World {
     const world = new World({platform: new MemoryPlatform()});
     world.resources.insert(new PixelPresenterResource(presenter));
     return world;
-}
-
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
-    const i = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
 }
 
 function countRgb(frame: PixelFrame, rgb: number): number {

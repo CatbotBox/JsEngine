@@ -1,21 +1,10 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {DebugWorld, World} from "../../engine/core";
-import {Vec} from "../../engine/math/types/vec";
-import {Camera} from "../../engine/rendering/camera";
-import {Mesh} from "../../engine/rendering/3d/mesh";
-import {MeshBuilder} from "../../engine/rendering/3d/meshBuilder";
-import {Material} from "../../engine/rendering/3d/material";
 import {RenderMesh} from "../../engine/rendering/3d/renderMesh";
 import {FaceCulling} from "../../engine/rendering/3d/faceCulling";
-import {FieldOfView} from "../../engine/rendering/3d/fieldOfView";
 import {LocalPosition, LocalToWorld} from "../../engine/translation";
-import {MemoryPixelPresenter} from "../pixels/memoryPixelPresenter";
-import {PixelPresenterResource} from "../pixels/pixelPresenterResource";
 import {PixelRenderSettings} from "../pixels/pixelRenderSettings";
-import {GpuDeviceResource} from "./gpuDeviceResource";
-import {clearColorOf, DEPTH_FORMAT, GpuFrame} from "./gpuFrame";
-import {GpuCanvasPixelPresenter} from "./gpuCanvasPixelPresenter";
+import {clearColorOf, DEPTH_FORMAT} from "./gpuFrame";
 import {GpuMeshPassSystem} from "./gpuMeshPassSystem";
 import {GpuMeshPassSettings, MULTISAMPLE_COUNT} from "./gpuMeshPassSettings";
 import {SHADOW_MAP_FORMAT} from "./gpuShadowPipelineCache";
@@ -52,8 +41,11 @@ import {
 } from "./shaders/postProcessShader";
 import {POST_BLOOM_BINDING, POST_PROCESS_BIND_GROUP, POST_SOURCE_BINDING} from "./shaders/postProcessLayout";
 import {OVERLAY} from "./shaders/overlayShader";
-import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
+import {FakeGpuDevice} from "./testing/fakeGpuDevice";
 import type {FakeGpuTexture, FakeGpuTextureView, FakeRenderPass} from "./testing/fakeGpuDevice";
+import {stepGpuWorld, createGpuTestWorld} from "./testing/gpuTestWorld";
+import {quad} from "./testing/gpuTestMeshes";
+import type {GpuTestWorld} from "./testing/gpuTestWorld";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SRGB_FORMAT: GPUTextureFormat = "bgra8unorm-srgb";
@@ -85,57 +77,15 @@ const TOON_SOURCE = `${SURFACE_FUNCTION_SIGNATURE} {
 const DISPLAY_LIT_LABEL = `${LIT_SURFACE_SHADER}|${FaceCulling.BackFaces}|${FORMAT}|${MULTISAMPLE_COUNT}`;
 const HDR_LIT_LABEL = `${LIT_SURFACE_SHADER}|${FaceCulling.BackFaces}|${HDR_SCENE_FORMAT}|${MULTISAMPLE_COUNT}|${HDR_SCENE_OUTPUT}`;
 
-interface PostRig {
-    readonly world: World;
-    readonly device: FakeGpuDevice;
-    readonly context: FakeCanvasContext;
-    readonly surface: MemoryPixelPresenter;
-    readonly errors: unknown[];
-}
-
-function ignore(): void {
-}
-
-function quad(): Mesh {
-    const builder = new MeshBuilder();
-    builder.vertices.push(Vec.alloc3(-1, -1, 0), Vec.alloc3(1, -1, 0), Vec.alloc3(1, 1, 0), Vec.alloc3(-1, 1, 0));
-    builder.uvs.push(Vec.alloc2(0, 0), Vec.alloc2(1, 0), Vec.alloc2(1, 1), Vec.alloc2(0, 1));
-    builder.triangles.push(Vec.alloc3(0, 2, 1), Vec.alloc3(0, 3, 2));
-    builder.materials.push(new Material("flat", 0x336699));
-    builder.vertexMaterial.push(0, 0, 0, 0);
-    builder.generateNormals();
-    return new Mesh(builder);
-}
-
-function postRig(postProcess: GpuPostProcessSettings | undefined, debug: boolean = true): PostRig {
-    const world = debug ? new DebugWorld({platform: new MemoryPlatform()}) : new World({platform: new MemoryPlatform()});
-    const errors: unknown[] = [];
-    world.onStopped.add(event => errors.push(event.error));
-    const device = new FakeGpuDevice();
-    const canvas = new FakeCanvas();
-    const context = new FakeCanvasContext(canvas, FORMAT);
-    const gpu = new GpuDeviceResource(device, new GpuFrame(device, context, canvas, FORMAT));
-    const surface = new MemoryPixelPresenter(SIZE);
-    world.resources.insert(gpu);
-    world.resources.insert(new PixelPresenterResource(new GpuCanvasPixelPresenter(surface, gpu, ignore)));
-    world.entityManager.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition(), new FieldOfView()]);
+function postRig(postProcess: GpuPostProcessSettings | undefined, debug: boolean = true): GpuTestWorld {
+    const rig = createGpuTestWorld(SIZE, debug ? DebugWorld : World), {world} = rig;
     world.resources.insert(Object.assign(new GpuMeshPassSettings(), {evictUnusedAfterFrames: EVICT_AFTER_FRAMES}));
     world.resources.insert(Object.assign(new PixelRenderSettings(), {backgroundColor: BACKGROUND}));
     if (postProcess !== undefined) world.resources.insert(postProcess);
     const mesh = quad();
     for (let i = 0; i < QUADS; i++) world.entityManager.createEntity("quad", [new RenderMesh(mesh), new LocalToWorld(), new LocalPosition(i, 0, QUAD_DISTANCE)]);
     world.getOrCreateSystem(GpuMeshPassSystem);
-    return {world, device, context, surface, errors};
-}
-
-const nextTask = () => new Promise<void>(done => setTimeout(done, 0));
-
-async function step({world, device}: PostRig, times: number = 1): Promise<void> {
-    for (let i = 0; i < times; i++) {
-        world.step();
-        device.queue.completeSubmittedWork();
-        await nextTask();
-    }
+    return rig;
 }
 
 function lastSubmission(device: FakeGpuDevice): FakeRenderPass[] {
@@ -193,7 +143,7 @@ describe("GpuPostProcessSettings absent", () => {
     test("the scene is drawn as before: display lit pipelines without constants into the canvas format, no float targets, no post passes or resources", async () => {
         const rig = postRig(undefined);
         const {device, context} = rig;
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(rig.errors).toEqual([]);
         expect(device.textures.map(texture => `${texture.descriptor.label}|${texture.descriptor.format}`).sort()).toEqual([
             `no shadow map|${SHADOW_MAP_FORMAT}`, `scene colour|${FORMAT}`, `scene depth|${DEPTH_FORMAT}`, `white|${MATERIAL_TEXTURE_FORMAT}`,
@@ -215,7 +165,7 @@ describe("GpuPostProcessSettings present", () => {
     test("the scene renders into an rgba16float target, then the bloom chain and the composite run in order, in one submission", async () => {
         const rig = postRig(new GpuPostProcessSettings());
         const {device, context} = rig;
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(rig.errors).toEqual([]);
         const passes = lastSubmission(device);
         expect(passes.map(pass => pass.descriptor.label)).toEqual([
@@ -263,7 +213,7 @@ describe("GpuPostProcessSettings present", () => {
         const {world, device} = rig;
         world.resources.getOrCreate(GpuShaderLibrary).register(TOON, TOON_SOURCE);
         world.entityManager.createEntity("toon quad", [new RenderMesh(quad()), new LocalToWorld(), new LocalPosition(0, 0, QUAD_DISTANCE), new GpuSurfaceShader(TOON)]);
-        await step(rig, SETTLE_STEPS + MORE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS + MORE_STEPS);
         expect(rig.errors).toEqual([]);
         const toon = device.asyncPipelines.filter(descriptor => descriptor.label?.startsWith(`${TOON}|`));
         expect(toon.map(descriptor => [descriptor.label, colorTargetOf(descriptor).format, descriptor.fragment!.constants])).toEqual([
@@ -275,15 +225,15 @@ describe("GpuPostProcessSettings present", () => {
     test("steady frames make no new targets, bind groups or pipelines; a resize remakes the targets; removing the settings releases them and draws with the display pipelines again", async () => {
         const rig = postRig(new GpuPostProcessSettings());
         const {world, device, surface, context} = rig;
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         const counts = () => [device.textures.length, device.bindGroups.length, device.pipelines.length, device.buffers.length];
         const settled = counts();
-        await step(rig, MORE_STEPS);
+        await stepGpuWorld(rig, MORE_STEPS);
         expect(counts()).toEqual(settled);
         expect(postTextures(device).length).toBe(1 + EXPECTED_LEVELS);
 
         surface.resize(RESIZED.widthPx, RESIZED.heightPx);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         const resizedLevels = bloomLevelCountFor(new GpuPostProcessSettings().bloomMipLevels, RESIZED.widthPx, RESIZED.heightPx);
         const live = postTextures(device).filter(texture => !texture.destroyed);
         expect(live.map(sizeOf)).toEqual([
@@ -292,7 +242,7 @@ describe("GpuPostProcessSettings present", () => {
         expect(postTextures(device).length).toBe(1 + EXPECTED_LEVELS + 1 + resizedLevels);
 
         world.resources.remove(GpuPostProcessSettings);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(rig.errors).toEqual([]);
         expect(postTextures(device).filter(texture => !texture.destroyed)).toEqual([]);
         const passes = lastSubmission(device);
@@ -305,7 +255,7 @@ describe("GpuPostProcessSettings present", () => {
     test("with bloom off or at zero intensity there are no bloom passes or levels, and the composite samples the 1x1 no-bloom texture", async () => {
         for (const settings of [Object.assign(new GpuPostProcessSettings(), {bloomEnabled: false}), Object.assign(new GpuPostProcessSettings(), {bloomIntensity: 0})]) {
             const rig = postRig(settings);
-            await step(rig, SETTLE_STEPS);
+            await stepGpuWorld(rig, SETTLE_STEPS);
             const passes = lastSubmission(rig.device);
             expect(passes.map(pass => pass.descriptor.label)).toEqual(["scene", COMPOSITE_PASS_LABEL]);
             const noBloom = boundTexture(passes[1], POST_BLOOM_BINDING);
@@ -319,14 +269,14 @@ describe("GpuPostProcessSettings present", () => {
             exposure: EXPOSURE, bloomIntensity: BLOOM_INTENSITY, bloomThreshold: BLOOM_THRESHOLD, bloomKnee: BLOOM_KNEE, toneMapping: AGX_TONE_MAPPING,
         });
         const rig = postRig(settings);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(compositeConstants(rig.device)?.[TONE_MAPPING_OVERRIDE]).toBe(AGX_TONE_MAPPING_ID);
         expect(Array.from(postUniformWrites(rig.device).at(-1)!)).toEqual([EXPOSURE, BLOOM_INTENSITY, BLOOM_THRESHOLD, BLOOM_KNEE].map(Math.fround));
         settings.toneMapping = REINHARD_TONE_MAPPING;
-        await step(rig);
+        await stepGpuWorld(rig);
         expect(compositeConstants(rig.device)?.[TONE_MAPPING_OVERRIDE]).toBe(REINHARD_TONE_MAPPING_ID);
         Object.assign(settings, {toneMapping: UNKNOWN_TONE_MAPPING, exposure: NEGATIVE, bloomThreshold: NEGATIVE, bloomKnee: NEGATIVE});
-        await step(rig);
+        await stepGpuWorld(rig);
         expect(compositeConstants(rig.device)?.[TONE_MAPPING_OVERRIDE]).toBe(ACES_TONE_MAPPING_ID);
         const uniforms = postUniformWrites(rig.device).at(-1)!;
         expect([uniforms[POST_EXPOSURE_OFFSET], uniforms[POST_BLOOM_INTENSITY_OFFSET], uniforms[POST_BLOOM_THRESHOLD_OFFSET], uniforms[POST_BLOOM_KNEE_OFFSET]])
@@ -336,7 +286,7 @@ describe("GpuPostProcessSettings present", () => {
 
     test("destroying the world destroys every texture and buffer, the post-process ones included", async () => {
         const rig = postRig(new GpuPostProcessSettings(), false);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(postTextures(rig.device).length).toBeGreaterThan(0);
         rig.world.stop();
         expect(rig.device.liveTextures().map(texture => texture.descriptor.label)).toEqual([]);

@@ -1,21 +1,10 @@
-import {System} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiEvents} from "@jsengine/engine/ui";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppSystemLink} from "./systemsComponents";
 
-export class EditorAppSystemLinkSystem extends System {
+export class EditorAppSystemLinkSystem extends EditorAppSystem {
     private readonly _links = this.createEntityQuery([EditorAppSystemLink]);
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._links);

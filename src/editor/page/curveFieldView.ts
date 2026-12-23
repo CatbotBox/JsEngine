@@ -8,10 +8,10 @@ import {curveFileKeys, inlineCurveValue, readCurveFieldValue} from "../model/cur
 import type {CurveFieldReading} from "../model/curveEditing";
 import {CurveGraph} from "./curveGraph";
 import {createButton, createElement} from "./dom";
-import {errorText} from "../model/errorText";
 import {LatestOnly} from "../model/latestOnly";
 import {mixedValueOf} from "../model/multiSelection";
 import {LINEAR_CURVE_VALUE} from "../model/tweenCurveCompanions";
+import {errorText} from "../../engine/debugging/errorText";
 
 type ShownCurve = CurveFieldReading | {readonly kind: "mixed"} | {readonly kind: "nothing"};
 

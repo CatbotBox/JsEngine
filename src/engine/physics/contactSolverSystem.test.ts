@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {FixedStepMotionSystem, positionAt, rotationAt, runTicks, STEP_MS, TICKS_PER_SECOND} from "../testing/physicsTestRig";
 import {Component} from "../core/component";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
@@ -10,7 +11,6 @@ import {Vec} from "../math/types/vec";
 import type {ReadonlyVec3} from "../math/types/vec";
 import {ANGULAR_MOTION_SYSTEMS} from "../motion/angularMotionSystem";
 import {AngularVelocity} from "../motion/angularVelocity";
-import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalRotation} from "../translation/localRotation";
@@ -34,10 +34,7 @@ import {INERTIA_STRIDE, INERTIA_XX} from "./solver/bodyInertia";
 import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
 import {VelocityIntegrationSystem} from "./velocityIntegrationSystem";
-import {MS_PER_SECOND} from "../math/units";
 
-const TICKS_PER_SECOND = 60;
-const STEP_MS = MS_PER_SECOND / TICKS_PER_SECOND;
 const SLOP_UNITS = new PhysicsSettings().contactSlopUnits;
 const GRAVITY_UNITS_PER_SECOND_SQUARED = -Vec.y(new PhysicsSettings().gravityUnitsPerSecondSquared);
 const FLOOR_TOP_Y = 0, FLOOR_HALF_UNITS = 50, FLOOR_HALF_THICKNESS_UNITS = 0.5;
@@ -125,12 +122,6 @@ const EXACT_QUARTER_TURNS: Quaternion = [0.5, -0.5, 0.5, 0.5];
 const RESTING_TURNS: readonly (readonly [string, Quaternion])[] = [["the float32-rounded quarter turn (0, 0, √½, √½)", QUARTER_TURN_ABOUT_Z],
     ["the exact quarter turns (0.5, -0.5, 0.5, 0.5)", EXACT_QUARTER_TURNS]];
 
-class FixedStepMotionSystem extends MotionSystem {
-    protected override stepMs(): number {
-        return STEP_MS;
-    }
-}
-
 class Crate extends Component {
 }
 
@@ -172,10 +163,6 @@ function newWorld(ignoreZ: boolean = KEEP_Z, sleepingEnabled: boolean = WITH_SLE
     return world;
 }
 
-function run(world: World, ticks: number): void {
-    for (let tick = 0; tick < ticks; tick++) world.step(STEP_MS);
-}
-
 function bodyOf(motionType: BodyMotionType = BodyMotionType.Dynamic): PhysicsBody {
     return new PhysicsBody(motionType);
 }
@@ -211,14 +198,6 @@ function velocityOf(world: World, entity: Entity): Velocity {
 
 function angularOf(world: World, entity: Entity): AngularVelocity {
     return world.entityManager.getComponent<AngularVelocity>(entity, AngularVelocity)!;
-}
-
-function positionAt(world: World, entity: Entity): number[] {
-    return Vec.toArray(world.entityManager.getComponent<LocalPosition>(entity, LocalPosition)!.xyz);
-}
-
-function rotationAt(world: World, entity: Entity): number[] {
-    return Vec.toArray(world.entityManager.getComponent<LocalRotation>(entity, LocalRotation)!.xyzw);
 }
 
 function velocityAt(world: World, entity: Entity): number[] {
@@ -279,7 +258,7 @@ describe("ContactSolverSystem", () => {
         const world = newWorld(KEEP_Z, WITHOUT_SLEEPING);
         spawnFloor(world);
         const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0);
-        run(world, SETTLE_TICKS);
+        runTicks(world, SETTLE_TICKS);
         expect(Math.abs(bottomOf(world, crate) - (FLOOR_TOP_Y - SLOP_UNITS))).toBeLessThan(REST_DEPTH_TOLERANCE_UNITS);
         expect(speedOf(world, crate)).toBeLessThan(REST_SPEED_UNITS_PER_SECOND);
         expect(spinOf(world, crate)).toBeLessThan(REST_SPEED_UNITS_PER_SECOND);
@@ -300,7 +279,7 @@ describe("ContactSolverSystem", () => {
         const tilt = then(turnAbout(X_AXIS, TILT_X_RADIANS), turnAbout(Z_AXIS, TILT_Z_RADIANS));
         const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0, {rotation: tilt});
         expect(mostUprightAxisDegrees(rotationAt(world, crate))).toBeGreaterThan(FLAT_TOLERANCE_DEGREES);
-        run(world, TUMBLE_SETTLE_TICKS);
+        runTicks(world, TUMBLE_SETTLE_TICKS);
         expect(mostUprightAxisDegrees(rotationAt(world, crate))).toBeLessThan(FLAT_TOLERANCE_DEGREES);
         expect([speedOf(world, crate) < REST_SPEED_UNITS_PER_SECOND, spinOf(world, crate) < REST_SPEED_UNITS_PER_SECOND]).toEqual([true, true]);
     });
@@ -311,7 +290,7 @@ describe("ContactSolverSystem", () => {
         const tilt = then(turnAbout(X_AXIS, TILT_X_RADIANS), turnAbout(Z_AXIS, TILT_Z_RADIANS));
         const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0, {rotation: tilt, spin: WITHOUT_SPIN});
         const start = rotationAt(world, crate);
-        run(world, SETTLE_TICKS);
+        runTicks(world, SETTLE_TICKS);
         expect(rotationAt(world, crate)).toEqual(start);
         expect(speedOf(world, crate)).toBeLessThan(REST_SPEED_UNITS_PER_SECOND);
         expect(positionAt(world, crate)[AXIS_Y_ROW]).toBeGreaterThan(FLOOR_TOP_Y + HALF_UNIT);
@@ -321,7 +300,7 @@ describe("ContactSolverSystem", () => {
         const world = newWorld(KEEP_Z, WITHOUT_SLEEPING);
         spawnFloor(world);
         const top = topOf(spawnStaggeredStack(world, STACK_LEVELS));
-        run(world, STACK_SETTLE_TICKS);
+        runTicks(world, STACK_SETTLE_TICKS);
         const settled = positionAt(world, top);
         let moved = 0;
         for (let tick = 0; tick < STAY_TICKS; tick++) {
@@ -405,7 +384,7 @@ describe("ContactSolverSystem restitution and friction", () => {
         const world = newWorld(KEEP_Z, WITHOUT_SLEEPING);
         spawnFloor(world);
         const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + HALF_UNIT - SLOP_UNITS, 0);
-        run(world, ONE_TICK);
+        runTicks(world, ONE_TICK);
         velocityOf(world, crate).xUnitsPerSecond = SLIDE_SPEED_UNITS_PER_SECOND;
         const friction = new PhysicsBody().friction, slowdownPerTick = friction * GRAVITY_UNITS_PER_SECOND_SQUARED / TICKS_PER_SECOND;
         let stoppedAt = -1, previous = SLIDE_SPEED_UNITS_PER_SECOND;
@@ -424,9 +403,9 @@ describe("ContactSolverSystem restitution and friction", () => {
         const world = newWorld();
         spawnFloor(world, [bodyWith(body => body.friction = FRICTIONLESS, BodyMotionType.Static)]);
         const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + HALF_UNIT - SLOP_UNITS, 0, {body: bodyWith(body => body.friction = FRICTIONLESS)});
-        run(world, ONE_TICK);
+        runTicks(world, ONE_TICK);
         velocityOf(world, crate).xUnitsPerSecond = SLIDE_SPEED_UNITS_PER_SECOND;
-        run(world, SLIDE_TICKS);
+        runTicks(world, SLIDE_TICKS);
         expect(velocityOf(world, crate).xUnitsPerSecond).toBeCloseTo(SLIDE_SPEED_UNITS_PER_SECOND, FRICTIONLESS_SPEED_DIGITS);
         expect(positionAt(world, crate)[AXIS_X_ROW]).toBeGreaterThan(SLIDE_SPEED_UNITS_PER_SECOND * (SLIDE_TICKS - 1) / TICKS_PER_SECOND - REST_DEPTH_TOLERANCE_UNITS);
     });
@@ -440,7 +419,7 @@ describe("ContactSolverSystem dynamic pairs", () => {
         });
         const left = spawnSphere(world, "left", -SPHERE_START_X, 0, elastic(), SPHERE_SPEED_UNITS_PER_SECOND);
         const right = spawnSphere(world, "right", SPHERE_START_X, 0, elastic(), -SPHERE_SPEED_UNITS_PER_SECOND);
-        run(world, COLLISION_TICKS);
+        runTicks(world, COLLISION_TICKS);
         expect(velocityAt(world, left)[AXIS_X_ROW]).toBeCloseTo(-SPHERE_SPEED_UNITS_PER_SECOND, EXCHANGE_DIGITS);
         expect(velocityAt(world, right)[AXIS_X_ROW]).toBeCloseTo(SPHERE_SPEED_UNITS_PER_SECOND, EXCHANGE_DIGITS);
     });
@@ -466,10 +445,10 @@ describe("ContactSolverSystem dynamic pairs", () => {
     test("a kinematic platform moving up lifts a resting box and keeps its own velocity", () => {
         const world = newWorld(KEEP_Z, WITHOUT_SLEEPING), platform = spawnPlatform(world);
         const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0);
-        run(world, SETTLE_TICKS);
+        runTicks(world, SETTLE_TICKS);
         const restingY = positionAt(world, crate)[AXIS_Y_ROW];
         velocityOf(world, platform).yUnitsPerSecond = PLATFORM_LIFT_UNITS_PER_SECOND;
-        run(world, LIFT_TICKS);
+        runTicks(world, LIFT_TICKS);
         expect(velocityAt(world, platform)).toEqual([0, PLATFORM_LIFT_UNITS_PER_SECOND, 0]);
         const lifted = positionAt(world, crate)[AXIS_Y_ROW] - restingY;
         expect(Math.abs(lifted - PLATFORM_LIFT_UNITS_PER_SECOND * LIFT_TICKS / TICKS_PER_SECOND)).toBeLessThan(LIFT_TOLERANCE_UNITS);
@@ -479,7 +458,7 @@ describe("ContactSolverSystem dynamic pairs", () => {
         const world = newWorld(), floor = spawnFloor(world, [new Velocity(), bodyOf(BodyMotionType.Static)]);
         const start = positionAt(world, floor);
         const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0);
-        run(world, SETTLE_TICKS);
+        runTicks(world, SETTLE_TICKS);
         expect(bottomOf(world, crate)).toBeGreaterThan(FLOOR_TOP_Y - SLOP_UNITS - REST_DEPTH_TOLERANCE_UNITS);
         expect([positionAt(world, floor), velocityAt(world, floor)]).toEqual([start, [0, 0, 0]]);
     });
@@ -513,7 +492,7 @@ describe("ContactSolverSystem triggers and compounds", () => {
         for (const side of [-1, 1]) {
             world.entityManager.createEntity(`part ${side}`, [new LocalPosition(side * PART_OFFSET_X, 0, 0), new BoxCollider(HALF_UNIT, HALF_UNIT, HALF_UNIT), new Parent(root)]);
         }
-        run(world, SETTLE_TICKS);
+        runTicks(world, SETTLE_TICKS);
         expect([speedOf(world, root) < REST_SPEED_UNITS_PER_SECOND, spinOf(world, root) < REST_SPEED_UNITS_PER_SECOND]).toEqual([true, true]);
         expect(Math.abs(bottomOf(world, root) - (FLOOR_TOP_Y - SLOP_UNITS))).toBeLessThan(REST_DEPTH_TOLERANCE_UNITS);
         const contacts = world.tryGetSystem(ContactSolverSystem)!.solver.contacts;
@@ -526,7 +505,7 @@ describe("ContactSolverSystem triggers and compounds", () => {
         spawnFloor(world);
         const root = world.entityManager.createEntity("loose", [new LocalPosition(0, HALF_UNIT, 0), new Velocity(), bodyOf()]);
         world.entityManager.createEntity("part", [new LocalPosition(), new BoxCollider(), new Parent(root)]);
-        expect(() => run(world, TWO_TICKS)).toThrow(`body "loose" (entity ${root}) has colliders but no LocalToWorld`);
+        expect(() => runTicks(world, TWO_TICKS)).toThrow(`body "loose" (entity ${root}) has colliders but no LocalToWorld`);
     });
 });
 
@@ -535,7 +514,7 @@ describe("ContactSolverSystem under ignoreZ", () => {
         const world = newWorld(IGNORE_Z, WITHOUT_SLEEPING);
         spawnFloor(world, [], 0);
         const crate = spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0, {halfZ: 0, rotation: turnAbout(Z_AXIS, PLANAR_TURN_RADIANS)});
-        run(world, TUMBLE_SETTLE_TICKS);
+        runTicks(world, TUMBLE_SETTLE_TICKS);
         const [, , qz, qw] = rotationAt(world, crate), angle = 2 * Math.atan2(qz, qw);
         const fromQuarter = Math.abs(angle - Math.round(angle / QUARTER_TURN_RADIANS) * QUARTER_TURN_RADIANS);
         expect(fromQuarter * DEGREES_PER_HALF_TURN / Math.PI).toBeLessThan(FLAT_TOLERANCE_DEGREES);
@@ -582,7 +561,7 @@ describe("ContactSolverSystem contact events and determinism", () => {
         const world = newWorld(KEEP_Z, WITHOUT_SLEEPING), events = world.getOrCreateSystem(CrateContacts);
         spawnFloor(world);
         spawnBox(world, "crate", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0, {tags: [new Crate()]});
-        run(world, SETTLE_TICKS);
+        runTicks(world, SETTLE_TICKS);
         const enteredBefore = events.entered, exitedBefore = events.exited;
         let alwaysTouching = true;
         for (let tick = 0; tick < STAY_TICKS; tick++) {
@@ -599,7 +578,7 @@ describe("ContactSolverSystem contact events and determinism", () => {
             const tilt = then(turnAbout(X_AXIS, TILT_X_RADIANS), turnAbout(Z_AXIS, TILT_Z_RADIANS));
             const crates = [spawnBox(world, "tilted", 0, FLOOR_TOP_Y + DROP_GAP_UNITS + HALF_UNIT, 0, {rotation: tilt}),
                 ...Array.from({length: STACK_LEVELS}, (_, level) => spawnBox(world, `crate ${level}`, 3, FLOOR_TOP_Y + HALF_UNIT + level * (2 * HALF_UNIT + STACK_GAP_UNITS) + STACK_GAP_UNITS, 0))];
-            run(world, DETERMINISM_TICKS);
+            runTicks(world, DETERMINISM_TICKS);
             return crates.flatMap(crate => [positionAt(world, crate), rotationAt(world, crate)]);
         };
         expect(scene()).toEqual(scene());
@@ -668,7 +647,7 @@ describe("ContactSolverSystem sleeping", () => {
             expect(ticksUntilAsleep(world, stack, STACK_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
             const asleep = motionStateOf(world, stack);
             expect(stack.flatMap(box => [...velocityAt(world, box), ...angularAt(world, box)]).every(speed => speed === 0)).toBe(true);
-            run(world, STAY_TICKS);
+            runTicks(world, STAY_TICKS);
             expect([motionStateOf(world, stack), stack.every(box => isAsleep(world, box))]).toEqual([asleep, true]);
         });
     }
@@ -697,10 +676,10 @@ describe("ContactSolverSystem sleeping", () => {
         expect(ticksUntilAsleep(world, [crate], RESTING_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
         const startX = positionAt(world, crate)[AXIS_X_ROW];
         velocityOf(world, crate).xUnitsPerSecond = SLIDE_SPEED_UNITS_PER_SECOND;
-        run(world, ONE_TICK);
+        runTicks(world, ONE_TICK);
         const movedX = positionAt(world, crate)[AXIS_X_ROW];
         expect([isAsleep(world, crate), movedX > startX]).toEqual([false, true]);
-        run(world, FALL_CHECK_TICKS);
+        runTicks(world, FALL_CHECK_TICKS);
         expect(positionAt(world, crate)[AXIS_X_ROW]).toBeGreaterThan(movedX);
     });
 
@@ -710,9 +689,9 @@ describe("ContactSolverSystem sleeping", () => {
         const crate = spawnRestingBox(world, "crate", 0);
         expect(ticksUntilAsleep(world, [crate], RESTING_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
         world.entityManager.getComponent<LocalPosition>(crate, LocalPosition)!.y += LIFT_UNITS;
-        run(world, ONE_TICK);
+        runTicks(world, ONE_TICK);
         expect(isAsleep(world, crate)).toBe(false);
-        run(world, SETTLE_TICKS);
+        runTicks(world, SETTLE_TICKS);
         expect(Math.abs(bottomOf(world, crate) - (FLOOR_TOP_Y - SLOP_UNITS))).toBeLessThan(REST_DEPTH_TOLERANCE_UNITS);
     });
 
@@ -722,7 +701,7 @@ describe("ContactSolverSystem sleeping", () => {
         expect(ticksUntilAsleep(world, crates, RESTING_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
         const restingY = positionAt(world, crates[0])[AXIS_Y_ROW];
         world.entityManager.destroyEntity(floor);
-        run(world, FALL_CHECK_TICKS);
+        runTicks(world, FALL_CHECK_TICKS);
         expect(crates.map(crate => [isAsleep(world, crate), positionAt(world, crate)[AXIS_Y_ROW] < restingY])).toEqual([[false, true], [false, true]]);
     });
 
@@ -732,9 +711,9 @@ describe("ContactSolverSystem sleeping", () => {
         expect(ticksUntilAsleep(world, crates, RESTING_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
         const restingY = positionAt(world, crates[0])[AXIS_Y_ROW];
         world.entityManager.getComponent<LocalPosition>(floor, LocalPosition)!.y -= FLOOR_DROP_UNITS;
-        run(world, ONE_TICK);
+        runTicks(world, ONE_TICK);
         expect(crates.map(crate => isAsleep(world, crate))).toEqual([false, false]);
-        run(world, SETTLE_TICKS);
+        runTicks(world, SETTLE_TICKS);
         crates.forEach(crate => expect(Math.abs(positionAt(world, crate)[AXIS_Y_ROW] - (restingY - FLOOR_DROP_UNITS))).toBeLessThan(REST_DEPTH_TOLERANCE_UNITS));
     });
 
@@ -744,9 +723,9 @@ describe("ContactSolverSystem sleeping", () => {
         expect(ticksUntilAsleep(world, [crate], RESTING_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
         const restingY = positionAt(world, crate)[AXIS_Y_ROW];
         velocityOf(world, platform).yUnitsPerSecond = PLATFORM_LIFT_UNITS_PER_SECOND;
-        run(world, ONE_TICK);
+        runTicks(world, ONE_TICK);
         expect(isAsleep(world, crate)).toBe(false);
-        run(world, LIFT_TICKS - ONE_TICK);
+        runTicks(world, LIFT_TICKS - ONE_TICK);
         const lifted = positionAt(world, crate)[AXIS_Y_ROW] - restingY;
         expect(Math.abs(lifted - PLATFORM_LIFT_UNITS_PER_SECOND * LIFT_TICKS / TICKS_PER_SECOND)).toBeLessThan(LIFT_TOLERANCE_UNITS);
     });
@@ -760,9 +739,9 @@ describe("ContactSolverSystem sleeping", () => {
         expect(ticksUntilAsleep(world, [crate], RESTING_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
         const startX = positionAt(world, crate)[AXIS_X_ROW];
         velocityOf(world, wall).xUnitsPerSecond = WALL_SPEED_UNITS_PER_SECOND;
-        run(world, WALL_APPROACH_TICKS);
+        runTicks(world, WALL_APPROACH_TICKS);
         expect([isAsleep(world, crate), positionAt(world, crate)[AXIS_X_ROW]]).toEqual([true, startX]);
-        run(world, WALL_PUSH_TICKS);
+        runTicks(world, WALL_PUSH_TICKS);
         expect([isAsleep(world, crate), positionAt(world, crate)[AXIS_X_ROW] > startX]).toEqual([false, true]);
     });
 
@@ -774,9 +753,9 @@ describe("ContactSolverSystem sleeping", () => {
         const [startX, crateY] = positionAt(world, crate);
         const blockMinX = startX + HALF_UNIT - BLOCK_OVERLAP_UNITS;
         spawnCollider(world, "block", blockMinX + BLOCK_HALF_UNITS, crateY, new AABBCollider(BLOCK_HALF_UNITS, BLOCK_HALF_UNITS, BLOCK_HALF_UNITS));
-        run(world, ONE_TICK);
+        runTicks(world, ONE_TICK);
         expect(isAsleep(world, crate)).toBe(false);
-        run(world, SETTLE_TICKS);
+        runTicks(world, SETTLE_TICKS);
         const crateMaxX = positionAt(world, crate)[AXIS_X_ROW] + HALF_UNIT;
         expect(crateMaxX - blockMinX).toBeLessThan(SLOP_UNITS + PUSH_OUT_TOLERANCE_UNITS);
     });
@@ -801,7 +780,7 @@ describe("ContactSolverSystem sleeping", () => {
         const [crateX, crateY] = positionAt(world, crate);
         world.entityManager.createEntity("kinematic", [new LocalPosition(crateX + HALF_UNIT - BLOCK_OVERLAP_UNITS + BLOCK_HALF_UNITS, crateY, 0), new LocalToWorld(),
             new BoxCollider(BLOCK_HALF_UNITS, BLOCK_HALF_UNITS, BLOCK_HALF_UNITS), new Velocity(), bodyOf(BodyMotionType.Kinematic)]);
-        run(world, ONE_TICK);
+        runTicks(world, ONE_TICK);
         expect(isAsleep(world, crate)).toBe(false);
     });
 
@@ -849,12 +828,12 @@ describe("ContactSolverSystem sleeping", () => {
             const world = newWorld();
             spawnFloor(world);
             const stack = spawnTaggedRestingStack(world);
-            run(world, ONE_TICK);
+            runTicks(world, ONE_TICK);
             const above = stack.slice(removed + 1), restingY = above.map(box => positionAt(world, box)[AXIS_Y_ROW]);
             world.entityManager.destroyEntity(stack[removed]);
-            run(world, TWO_TICKS);
+            runTicks(world, TWO_TICKS);
             expect(above.map(box => isAsleep(world, box))).toEqual(above.map(() => false));
-            run(world, FALL_CHECK_TICKS);
+            runTicks(world, FALL_CHECK_TICKS);
             expect(above.map((box, k) => positionAt(world, box)[AXIS_Y_ROW] < restingY[k])).toEqual(above.map(() => true));
         });
     }
@@ -922,7 +901,7 @@ describe("ContactSolverSystem sleeping", () => {
         expect(ticksUntilAsleep(world, [sleeper], RESTING_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
         const slot = slotOf(world, sleeper);
         world.entityManager.destroyEntity(sleeper);
-        run(world, ONE_TICK);
+        runTicks(world, ONE_TICK);
         const fresh = spawnRestingBox(world, "fresh", 0);
         const fellAsleepEarly = anyFellAsleepWithin(world, [fresh], TICKS_TO_SLEEP - TWO_TICKS);
         expect([slotOf(world, fresh), fellAsleepEarly]).toEqual([slot, false]);
@@ -936,7 +915,7 @@ describe("ContactSolverSystem sleeping", () => {
         expect(anyFellAsleepWithin(world, [resting], TICKS_TO_SLEEP - TWO_TICKS)).toBe(false);
         const slot = slotOf(world, resting);
         world.entityManager.destroyEntity(resting);
-        run(world, ONE_TICK);
+        runTicks(world, ONE_TICK);
         const fresh = spawnRestingBox(world, "fresh", 0);
         const fellAsleepEarly = anyFellAsleepWithin(world, [fresh], TICKS_TO_SLEEP - TWO_TICKS);
         expect([slotOf(world, fresh), fellAsleepEarly]).toEqual([slot, false]);
@@ -947,10 +926,10 @@ describe("ContactSolverSystem sleeping", () => {
         spawnFloor(world);
         const hanging = spawnBox(world, "hanging", 0, FALL_START_Y, 0, {tags: [new Sleeping()]});
         const start = positionAt(world, hanging);
-        run(world, RESTING_SLEEP_TICKS);
+        runTicks(world, RESTING_SLEEP_TICKS);
         expect([positionAt(world, hanging), isAsleep(world, hanging)]).toEqual([start, true]);
         spawnBox(world, "falling", 0, FALL_START_Y + 2 * HALF_UNIT + DROP_GAP_UNITS, 0);
-        run(world, SETTLE_TICKS);
+        runTicks(world, SETTLE_TICKS);
         expect(positionAt(world, hanging)[AXIS_Y_ROW]).toBeLessThan(start[AXIS_Y_ROW] - DROP_GAP_UNITS);
     });
 
@@ -974,7 +953,7 @@ describe("ContactSolverSystem sleeping", () => {
             const world = newWorld();
             spawnFloor(world);
             const stack = spawnStaggeredStack(world, STACK_LEVELS);
-            run(world, STACK_SLEEP_TICKS);
+            runTicks(world, STACK_SLEEP_TICKS);
             const slept = stack.every(box => isAsleep(world, box));
             const dropped = spawnBox(world, "dropped", 0, positionAt(world, topOf(stack))[AXIS_Y_ROW] + 2 * HALF_UNIT + DROP_GAP_UNITS, 0, {rotation: turnAbout(Z_AXIS, PLANAR_TURN_RADIANS)});
             let woke = false;
@@ -1046,7 +1025,7 @@ describe("ContactSolverSystem centre of mass", () => {
     test("a hammer whose origin is over a pedestal but whose centre of mass is past its edge tips off", () => {
         const world = newWorld(), hammer = spawnHammerOnPedestal(world, NARROW_PEDESTAL_HALF_X);
         const startY = positionAt(world, hammer)[AXIS_Y_ROW];
-        run(world, TIP_TICKS);
+        runTicks(world, TIP_TICKS);
         expect(positionAt(world, hammer)[AXIS_Y_ROW]).toBeLessThan(startY - TIPPED_DROP_UNITS);
     });
 
@@ -1060,7 +1039,7 @@ describe("ContactSolverSystem centre of mass", () => {
         const world = newWorld(), dumbbell = spawnDumbbell(world, "dumbbell", bodyOf());
         spinAboutZ(world, dumbbell);
         const [startX, , startZ] = worldCentreOf(world, dumbbell);
-        run(world, SPINNING_FALL_TICKS);
+        runTicks(world, SPINNING_FALL_TICKS);
         const [x, y, z] = velocityAt(world, dumbbell), [centreX, , centreZ] = worldCentreOf(world, dumbbell);
         expect([x, z]).toEqual([0, 0]);
         expect(y).toBeCloseTo(-GRAVITY_UNITS_PER_SECOND_SQUARED * SPINNING_FALL_TICKS / TICKS_PER_SECOND, FLOAT_DIGITS);
@@ -1069,7 +1048,7 @@ describe("ContactSolverSystem centre of mass", () => {
 
     test("an off-centre body spawned asleep turns about its centre of mass once it is woken", () => {
         const world = newWorld(), dumbbell = spawnDumbbell(world, "dumbbell", bodyWith(body => body.gravityFactor = NO_GRAVITY), [new Sleeping()]);
-        run(world, TWO_TICKS);
+        runTicks(world, TWO_TICKS);
         expect(isAsleep(world, dumbbell)).toBe(true);
         spinAboutZ(world, dumbbell);
         expect(largestCentreDrift(world, dumbbell, WOKEN_SPIN_TICKS)).toBeLessThan(CENTRE_DRIFT_TOLERANCE_UNITS);
@@ -1095,7 +1074,7 @@ describe("ContactSolverSystem float32 rotations", () => {
             const crate = spawnRestingBox(world, "crate", 0, {rotation});
             expect(ticksUntilAsleep(world, [crate], RESTING_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
             const asleep = motionStateOf(world, [crate]);
-            run(world, LONG_REST_TICKS);
+            runTicks(world, LONG_REST_TICKS);
             expect([motionStateOf(world, [crate]), isAsleep(world, crate)]).toEqual([asleep, true]);
         });
 
@@ -1103,7 +1082,7 @@ describe("ContactSolverSystem float32 rotations", () => {
             const world = newWorld(KEEP_Z, WITHOUT_SLEEPING);
             spawnFloor(world, [bodyOf(BodyMotionType.Static)]);
             const crate = spawnRestingBox(world, "crate", 0, {rotation});
-            run(world, SETTLE_TICKS);
+            runTicks(world, SETTLE_TICKS);
             expect(largestMoveOver(world, crate, LONG_REST_TICKS)).toBeLessThan(CREEP_UNITS);
         });
     }

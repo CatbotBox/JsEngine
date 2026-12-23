@@ -6,7 +6,6 @@ import type {UiLook, UiLookThemes} from "../uiLook";
 import {uiWindowColors} from "../uiWindowColors";
 import type {Rgb} from "../../scene/fieldTypeAliases";
 import type {UiBorderStyle} from "../layout/flexStyle";
-import {UiThemeWatch} from "../uiThemeWatch";
 
 export const UI_COLOR_FIELD_THEME_RESOURCE_NAME = "UiColorFieldTheme";
 export const DEFAULT_COLOR_SWATCH_COLUMNS = 2;
@@ -68,10 +67,4 @@ export function builtInUiColorFieldTheme(look: UiLook = UI_LOOKS.terminal): Read
 
 export function colorFieldThemeOf(world: World): Readonly<UiColorFieldTheme> {
     return world.resources.tryGet(UiColorFieldTheme) ?? builtInUiColorFieldTheme(uiLookOf(world));
-}
-
-export class UiColorFieldThemeWatch extends UiThemeWatch<UiColorFieldTheme> {
-    public constructor() {
-        super(builtInUiColorFieldTheme());
-    }
 }

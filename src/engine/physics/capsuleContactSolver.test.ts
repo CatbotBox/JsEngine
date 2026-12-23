@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {FixedStepMotionSystem, positionAt, rotationAt, runTicks, STEP_MS} from "../testing/physicsTestRig";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {World} from "../core/world";
@@ -7,7 +8,6 @@ import {Quaternions} from "../math/quaternions";
 import {Vec} from "../math/types/vec";
 import {ANGULAR_MOTION_SYSTEMS} from "../motion/angularMotionSystem";
 import {AngularVelocity} from "../motion/angularVelocity";
-import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalRotation} from "../translation/localRotation";
@@ -22,8 +22,6 @@ import {PhysicsSettings} from "./physicsSettings";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
 
-const TICKS_PER_SECOND = 60;
-const STEP_MS = 1000 / TICKS_PER_SECOND;
 const SLOP_UNITS = new PhysicsSettings().contactSlopUnits;
 const SETTLE_TICKS = 240, TUMBLE_SETTLE_TICKS = 600, STAY_TICKS = 300;
 const REST_SPEED_UNITS_PER_SECOND = 1e-5;
@@ -45,12 +43,6 @@ const LOCAL_Y_TO_MINUS_X: readonly number[] = [0.5, -0.5, 0.5, 0.5];
 const LOCAL_Y_TO_Z: readonly number[] = [0.5, 0.5, 0.5, 0.5];
 const X_AXIS = Vec.alloc3(1, 0, 0), Z_AXIS = Vec.alloc3(0, 0, 1);
 
-class FixedStepMotionSystem extends MotionSystem {
-    protected override stepMs(): number {
-        return STEP_MS;
-    }
-}
-
 function newWorld(ignoreZ: boolean): World {
     const world = new World({platform: new MemoryPlatform()});
     world.getOrCreateSystem(FixedStepMotionSystem);
@@ -64,10 +56,6 @@ function newWorld(ignoreZ: boolean): World {
     return world;
 }
 
-function run(world: World, ticks: number): void {
-    for (let tick = 0; tick < ticks; tick++) world.step(STEP_MS);
-}
-
 function spawnFloor(world: World): Entity {
     return world.entityManager.createEntity("floor", [new LocalPosition(0, -FLOOR_HALF_THICKNESS_UNITS, 0), new LocalToWorld(),
         new BoxCollider(FLOOR_HALF_UNITS, FLOOR_HALF_THICKNESS_UNITS, FLOOR_HALF_UNITS), new PhysicsBody(BodyMotionType.Static)]);
@@ -76,14 +64,6 @@ function spawnFloor(world: World): Entity {
 function spawnCapsule(world: World, name: string, y: number, rotation: readonly number[], radius: number = RADIUS_UNITS): Entity {
     return world.entityManager.createEntity(name, [new LocalPosition(0, y, 0), new LocalRotation(rotation[0], rotation[1], rotation[2], rotation[3]), new LocalToWorld(),
         new CapsuleCollider(radius, HALF_HEIGHT_UNITS), new Velocity(), new AngularVelocity(), new PhysicsBody()]);
-}
-
-function positionAt(world: World, entity: Entity): number[] {
-    return Vec.toArray(world.entityManager.getComponent<LocalPosition>(entity, LocalPosition)!.xyz);
-}
-
-function rotationAt(world: World, entity: Entity): number[] {
-    return Vec.toArray(world.entityManager.getComponent<LocalRotation>(entity, LocalRotation)!.xyzw);
 }
 
 function speedOf(world: World, entity: Entity): number {
@@ -127,7 +107,7 @@ describe("capsules in the contact solver", () => {
             const world = newWorld(ignoreZ);
             spawnFloor(world);
             const capsule = spawnCapsule(world, "capsule", RADIUS_UNITS + DROP_GAP_UNITS, LOCAL_Y_TO_MINUS_X);
-            run(world, SETTLE_TICKS);
+            runTicks(world, SETTLE_TICKS);
             expect(Math.abs(positionAt(world, capsule)[1] - (RADIUS_UNITS - SLOP_UNITS))).toBeLessThan(REST_DEPTH_TOLERANCE_UNITS);
             expect(contactPoints(world)).toBe(TWO_POINTS);
             expectStaysAtRest(world, capsule);
@@ -141,7 +121,7 @@ describe("capsules in the contact solver", () => {
             const capsule = spawnCapsule(world, "capsule", TUMBLE_DROP_Y, Vec.toArray(tilt));
             world.entityManager.getComponent<PhysicsBody>(capsule, PhysicsBody)!.angularDampingPerSecond = ROLL_DAMPING_PER_SECOND;
             expect(axisTiltDegrees(rotationAt(world, capsule))).toBeGreaterThan(FLAT_TOLERANCE_DEGREES);
-            run(world, TUMBLE_SETTLE_TICKS);
+            runTicks(world, TUMBLE_SETTLE_TICKS);
             expect(axisTiltDegrees(rotationAt(world, capsule))).toBeLessThan(FLAT_TOLERANCE_DEGREES);
             expect([speedOf(world, capsule) < REST_SPEED_UNITS_PER_SECOND, spinOf(world, capsule) < REST_SPEED_UNITS_PER_SECOND]).toEqual([true, true]);
             expect(positionAt(world, capsule)[1]).toBeLessThan(RADIUS_UNITS + DROP_GAP_UNITS);
@@ -153,7 +133,7 @@ describe("capsules in the contact solver", () => {
         world.entityManager.createEntity("log", [new LocalPosition(), new LocalRotation(...LOCAL_Y_TO_MINUS_X), new LocalToWorld(),
             new CapsuleCollider(RADIUS_UNITS, LOG_HALF_HEIGHT_UNITS), new PhysicsBody(BodyMotionType.Static)]);
         const across = spawnCapsule(world, "across", RADIUS_UNITS + THIN_RADIUS_UNITS + DROP_GAP_UNITS, LOCAL_Y_TO_Z, THIN_RADIUS_UNITS);
-        run(world, SETTLE_TICKS);
+        runTicks(world, SETTLE_TICKS);
         expect(Math.abs(positionAt(world, across)[1] - (RADIUS_UNITS + THIN_RADIUS_UNITS - SLOP_UNITS))).toBeLessThan(REST_DEPTH_TOLERANCE_UNITS);
         expectStaysAtRest(world, across);
     });
@@ -163,7 +143,7 @@ describe("capsules in the contact solver", () => {
         world.entityManager.createEntity("log", [new LocalPosition(), new LocalRotation(...LOCAL_Y_TO_MINUS_X), new LocalToWorld(),
             new CapsuleCollider(RADIUS_UNITS, LOG_HALF_HEIGHT_UNITS), new PhysicsBody(BodyMotionType.Static)]);
         const stacked = spawnCapsule(world, "stacked", RADIUS_UNITS + THIN_RADIUS_UNITS + DROP_GAP_UNITS, LOCAL_Y_TO_MINUS_X, THIN_RADIUS_UNITS);
-        run(world, SETTLE_TICKS);
+        runTicks(world, SETTLE_TICKS);
         expect(Math.abs(positionAt(world, stacked)[1] - (RADIUS_UNITS + THIN_RADIUS_UNITS - SLOP_UNITS))).toBeLessThan(REST_DEPTH_TOLERANCE_UNITS);
         expect(contactPoints(world)).toBe(TWO_POINTS);
         expectStaysAtRest(world, stacked);

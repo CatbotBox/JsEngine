@@ -1,5 +1,6 @@
 import {createStructValue, encodeFieldValue} from "../../engine/scene";
-import type {ComponentSchemaRegistry, FieldEncodeContext, FieldSchema, FieldType, SceneJsonObject, SceneJsonValue, StructFieldType} from "../../engine/scene";
+import type {ComponentSchemaRegistry, FieldSchema, FieldType, SceneJsonObject, SceneJsonValue, StructFieldType} from "../../engine/scene";
+import {detachedEncodeContext} from "./detachedFieldContexts";
 
 export interface FieldHolder {
     readonly name: string;
@@ -10,16 +11,9 @@ export interface FieldHolder {
 
 const UNENCODABLE_DEFAULT: SceneJsonValue = null;
 
-function ignore(): void {
-}
-
-function defaultsEncoding(registry: ComponentSchemaRegistry): FieldEncodeContext {
-    return {sceneIdOf: () => undefined, reportDanglingEntity: ignore, reportUnsavedAsset: ignore, fieldTypes: registry};
-}
-
 function encodedOrNull(registry: ComponentSchemaRegistry, type: FieldType, valueOf: () => unknown, path: string): SceneJsonValue {
     try {
-        return encodeFieldValue(type, valueOf(), defaultsEncoding(registry), path);
+        return encodeFieldValue(type, valueOf(), detachedEncodeContext(registry), path);
     } catch {
         return UNENCODABLE_DEFAULT;
     }

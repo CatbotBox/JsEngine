@@ -8,7 +8,8 @@ import {UiFoldoutArranger} from "./uiFoldoutArranger";
 import {UI_FOLDOUT_PART_ROLES, UiFoldoutPart} from "./uiFoldoutPart";
 import {foldoutHeaderComponents, foldoutPartName, foldoutTitleComponents, styleFoldoutHeader, styleFoldoutTitle} from "./uiFoldoutParts";
 import {UiFoldoutState} from "./uiFoldoutState";
-import {foldoutThemeOf, UiFoldoutThemeWatch} from "./uiFoldoutTheme";
+import {builtInUiFoldoutTheme, foldoutThemeOf} from "./uiFoldoutTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import type {UiFoldoutTheme} from "./uiFoldoutTheme";
 import {UiLayout} from "../node/uiLayout";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
@@ -25,7 +26,7 @@ export class UiFoldoutLookSystem extends System {
     private readonly _parts = this.createEntityQuery([UiFoldoutPart]);
     private readonly _changedFoldouts = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _everyFoldout = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
-    private readonly _themeWatch = new UiFoldoutThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiFoldoutTheme());
     private readonly _buffer = new EntityCommandBuffer();
     private readonly _arranged: Entity[] = [];
     private _arranger!: UiFoldoutArranger;
@@ -45,8 +46,7 @@ export class UiFoldoutLookSystem extends System {
 
     onUpdate() {
         const theme = foldoutThemeOf(this.world);
-        const themeChanged = this._themeWatch.differs(theme);
-        if (themeChanged) this._themeWatch.record(theme);
+        const themeChanged = this._themeWatch.changed(theme);
         this._changedFoldouts.filterLastUpdated = this.lastUpdateStamp;
         const arranged = this._arranged;
         arranged.length = 0;

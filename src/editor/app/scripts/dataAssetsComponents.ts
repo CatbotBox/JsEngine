@@ -1,29 +1,21 @@
-import {Component} from "@jsengine/engine/core";
+import {EditorAppComponent} from "./editorAppComponent";
 
-const EDITOR_CATEGORY = "Editor";
 const DEFAULT_ACTION = "refresh";
 const DEFAULT_PART = "name";
 
-export class EditorAppDataAssetsNote extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppDataAssetsNote extends EditorAppComponent {
 }
 
-export class EditorAppDataAssetsAction extends Component {
-    public static readonly category = EDITOR_CATEGORY;
-
+export class EditorAppDataAssetsAction extends EditorAppComponent {
     public action = DEFAULT_ACTION;
 }
 
-export class EditorAppDataAssetsList extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppDataAssetsList extends EditorAppComponent {
 }
 
-export class EditorAppDataAssetsDetails extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppDataAssetsDetails extends EditorAppComponent {
 }
 
-export class EditorAppDataAssetRowPart extends Component {
-    public static readonly category = EDITOR_CATEGORY;
-
+export class EditorAppDataAssetRowPart extends EditorAppComponent {
     public part = DEFAULT_PART;
 }

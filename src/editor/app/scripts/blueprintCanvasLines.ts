@@ -1,6 +1,5 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {Unchanged} from "@jsengine/engine/core";
+import type {System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiScale, UiSize} from "@jsengine/engine/ui";
 import {UiLines} from "@jsengine/engine/ui/lines";
@@ -11,6 +10,7 @@ import {drawGrid, drawOverlay, drawWires} from "./blueprintLineDrawing";
 import {nodeBoxesOf} from "./blueprintNodeBoxes";
 import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {copyLines, sameLines} from "./sceneViewOverlay";
 
 const CANVAS_COMPONENTS = {write: {lines: UiLines}};
@@ -29,7 +29,7 @@ function shownScale(scale: UiScale, layerScale: number): boolean {
     return true;
 }
 
-export class EditorAppBlueprintLinesSystem extends System {
+export class EditorAppBlueprintLinesSystem extends EditorAppSystem {
     private readonly _canvases = this.createEntityQuery([EditorAppBlueprintCanvas, UiLines]);
     private readonly _layers = this.createEntityQuery([EditorAppBlueprintNodes, UiLines, UiScale]);
     private readonly _overlays = this.createEntityQuery([EditorAppBlueprintOverlay, UiLines, UiSize, UiScale]);
@@ -39,10 +39,6 @@ export class EditorAppBlueprintLinesSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppBlueprintViewSystem, EditorAppBlueprintInputSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

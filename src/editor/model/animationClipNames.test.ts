@@ -1,10 +1,10 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {SPRITE_ANIMATION_FILE_FORMAT, SPRITE_ANIMATION_FILE_VERSION, TEXT_ANIMATION_FILE_FORMAT, TEXT_ANIMATION_FILE_VERSION} from "../../engine/animation";
+import {SPRITE_ANIMATION_FILE_FORMAT, SPRITE_ANIMATION_FILE_VERSION} from "../../engine/animation";
 import type {ProjectFileChange, ProjectFileSystem} from "../project/projectFileSystem";
 import {AnimationClipNames} from "./animationClipNames";
 
 const SPRITE_PATH = "sprites/coin.spriteanim.json";
-const TEXT_PATH = "text/flag.textanim.json";
+const UNREAD_PATH = "sprites/unread.spriteanim.json";
 const BROKEN_PATH = "sprites/broken.spriteanim.json";
 const MISSING_PATH = "sprites/missing.spriteanim.json";
 const OTHER_PATH = "sprites/coin.pattern.json";
@@ -15,10 +15,6 @@ function clip(name: string): object {
 
 function spriteAnimationText(names: readonly string[]): string {
     return JSON.stringify({format: SPRITE_ANIMATION_FILE_FORMAT, version: SPRITE_ANIMATION_FILE_VERSION, source: {sheet: OTHER_PATH, frameWidth: 1, frameHeight: 1}, clips: names.map(clip)});
-}
-
-function textAnimationText(names: readonly string[]): string {
-    return JSON.stringify({format: TEXT_ANIMATION_FILE_FORMAT, version: TEXT_ANIMATION_FILE_VERSION, frames: [["*"]], clips: names.map(clip)});
 }
 
 class FakeFiles {
@@ -51,13 +47,11 @@ function clipNamesOver(fake: FakeFiles): AnimationClipNames {
 }
 
 describe("animation clip names", () => {
-    test("reads the clip names of sprite and text animation files in file order", async () => {
+    test("reads the clip names of a sprite animation file in file order", async () => {
         const fake = new FakeFiles();
         fake.texts.set(SPRITE_PATH, spriteAnimationText(["run", "idle", "jump"]));
-        fake.texts.set(TEXT_PATH, textAnimationText(["wave", "rest"]));
         const names = clipNamesOver(fake);
         expect(await names.names(SPRITE_PATH)).toEqual(["run", "idle", "jump"]);
-        expect(await names.names(TEXT_PATH)).toEqual(["wave", "rest"]);
     });
 
     test("caches by normalised path, so a second query does not read the file again", async () => {
@@ -76,10 +70,10 @@ describe("animation clip names", () => {
         const changed: (readonly string[])[] = [];
         names.onChanged(paths => changed.push(paths));
         await names.names(SPRITE_PATH);
-        fake.change(TEXT_PATH);
+        fake.change(UNREAD_PATH);
         expect(changed).toEqual([]);
         fake.texts.set(SPRITE_PATH, spriteAnimationText(["idle", "run"]));
-        fake.change(SPRITE_PATH, TEXT_PATH);
+        fake.change(SPRITE_PATH, UNREAD_PATH);
         expect(changed).toEqual([[SPRITE_PATH]]);
         expect(await names.names(SPRITE_PATH)).toEqual(["idle", "run"]);
         expect(fake.reads).toEqual([SPRITE_PATH, SPRITE_PATH]);

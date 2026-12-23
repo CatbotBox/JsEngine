@@ -3,7 +3,7 @@ import {LocalPosition} from "./localPosition";
 import {LocalToWorld} from "./localToWorld";
 import {LocalRotation} from "./localRotation";
 import {LocalScale} from "./localScale";
-import {Parent, ParentTransform} from "./parent";
+import {ParentTransform} from "./parent";
 import {ParentTransformSyncSystem} from "./parentTransformSyncSystem";
 import {TranslationSystemGroup} from "./translationSystemGroup";
 import {MAT4_FLOATS_SHIFT} from "../math/mat4Layout";

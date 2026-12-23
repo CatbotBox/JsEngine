@@ -2,6 +2,7 @@ import {spawnSync} from "child_process";
 import {cpSync, existsSync, mkdirSync, mkdtempSync, rmSync} from "fs";
 import {basename, join, resolve} from "path";
 import {claimLiveWorldRecord, defaultLiveWorldStateFolder, isProcessAlive, liveWorldFiles, readLiveWorldRecord} from "../../src/toolchain/liveWorld/liveWorldState";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const CLI = join(ROOT, "src", "toolchain", "cli.ts");
@@ -34,19 +35,6 @@ interface EntityNode {
     readonly id: number;
     readonly name: string | null;
     readonly children: readonly EntityNode[];
-}
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
 }
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
@@ -178,12 +166,7 @@ async function main(): Promise<void> {
         rmSync(liveWorldFiles(project, defaultLiveWorldStateFolder()).logPath, {force: true});
         rmSync(project, {recursive: true, force: true, maxRetries: FIXTURE_REMOVAL_RETRIES});
     }
-    if (failures > 0) {
-        console.error(`${failures} live world failures`);
-        process.exit(1);
-    }
-    log("live world OK");
-    process.exit(0);
+    finishTest("live world");
 }
 
 void main();

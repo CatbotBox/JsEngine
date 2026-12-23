@@ -4,7 +4,6 @@ import {TextColor} from "../../rendering/textColor";
 import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
 import type {UiLook, UiLookThemes} from "../uiLook";
 import {uiWindowColors} from "../uiWindowColors";
-import {UiThemeWatch} from "../uiThemeWatch";
 
 export type UiListRowColorKey =
     | "rowForeground"
@@ -52,10 +51,4 @@ export function builtInUiListTheme(look: UiLook = UI_LOOKS.terminal): Readonly<U
 
 export function listThemeOf(world: World): Readonly<UiListTheme> {
     return world.resources.tryGet(UiListTheme) ?? builtInUiListTheme(uiLookOf(world));
-}
-
-export class UiListThemeWatch extends UiThemeWatch<UiListTheme> {
-    public constructor() {
-        super(builtInUiListTheme());
-    }
 }

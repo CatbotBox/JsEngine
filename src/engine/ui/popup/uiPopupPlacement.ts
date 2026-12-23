@@ -1,10 +1,12 @@
 import {UI_POPUP_PLACEMENTS} from "./uiPopup";
 import type {UiPopupPlacement} from "./uiPopup";
+import type {UiOffset} from "../node/uiOffset";
 import type {UiRect} from "../node/uiRect";
 
 const SCREEN_START = 0;
 const PREFERS_AFTER = true;
 const NO_EXTENT = 0;
+const OFFSET_ANCHOR = 0;
 
 export class UiPopupAnchorBox {
     public left = 0;
@@ -23,6 +25,22 @@ export function isClippedAway(rect: Readonly<UiRect>): boolean {
     const outsideX = rect.x + rect.width <= rect.clipLeft || rect.x >= rect.clipRight;
     const outsideY = rect.y + rect.height <= rect.clipTop || rect.y >= rect.clipBottom;
     return hasArea && (outsideX || outsideY);
+}
+
+export function boxPopupAnchor(anchor: UiPopupAnchorBox, rect: Readonly<UiRect>, toPopupUnits: number): void {
+    anchor.left = rect.x * toPopupUnits;
+    anchor.top = rect.y * toPopupUnits;
+    anchor.right = (rect.x + rect.width) * toPopupUnits;
+    anchor.bottom = (rect.y + rect.height) * toPopupUnits;
+}
+
+export function movePopupTo(offset: UiOffset, position: Readonly<UiPopupPosition>): boolean {
+    if (offset.x === position.x && offset.y === position.y && offset.anchorX === OFFSET_ANCHOR && offset.anchorY === OFFSET_ANCHOR) return false;
+    offset.x = position.x;
+    offset.y = position.y;
+    offset.anchorX = OFFSET_ANCHOR;
+    offset.anchorY = OFFSET_ANCHOR;
+    return true;
 }
 
 function clampedOnScreen(start: number, extent: number, screenExtent: number): number {

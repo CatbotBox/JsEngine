@@ -92,11 +92,6 @@ export class ThumbnailCache<T> {
         return made;
     }
 
-    public clear(): void {
-        this.thumbnails.clear();
-        this.keyOfPath.clear();
-    }
-
     private forgetPathOf(evictedKey: string): void {
         for (const [path, key] of this.keyOfPath) {
             if (key !== evictedKey) continue;

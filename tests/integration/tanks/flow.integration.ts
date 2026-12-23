@@ -3,8 +3,6 @@ import type {DebugWorld} from "../../../src/engine/core";
 import {TextColor} from "../../../src/engine/rendering";
 import {UiText} from "../../../src/engine/ui";
 import {GamepadButton, Key, NO_MODIFIERS} from "../../../src/engine/input";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import type {MemoryPlatform} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
@@ -14,6 +12,7 @@ import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import type {TankSnapshot} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
+import {expect, finishTest, recordConsole} from "../../support/integrationReport";
 import {TanksPhase} from "../../../demo/tanks/generated/config";
 import type {ArenaConfig, BotSpawnPoint, StageConfig} from "../../../demo/tanks/generated/config";
 import {Crate, Shell, TankRound} from "../../../demo/tanks/scripts/components";
@@ -56,23 +55,7 @@ const LINE_BREAK = "\n";
 const STYLE_SEPARATOR = ",";
 const CTRL = {...NO_MODIFIERS, ctrl: true};
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole();
 
 interface Game {
     readonly world: DebugWorld;
@@ -371,14 +354,7 @@ async function main(): Promise<void> {
     await checkVictory(driver);
     await checkTitleQuit(driver, platform);
     await checkCtrlCQuits();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks flow integration failures`);
-        process.exit(1);
-    }
-    log("tanks flow integration test OK");
-    process.exit(0);
+    finishTest("tanks flow integration test");
 }
 
 void main();

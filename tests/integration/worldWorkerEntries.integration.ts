@@ -13,6 +13,7 @@ import {HostCommandReader} from "../../src/engine/hostCommands";
 import type {HostCommandBatch} from "../../src/engine/hostCommands";
 import {cellFrameLines, rgbCellCount} from "../support/cellFrameText";
 import {pixelFrameShowsText, pixelRgbAt} from "../support/pixelFrameText";
+import {expect, finishTest, log} from "../support/integrationReport";
 import {nodePlatform} from "../../src/hosts/terminal";
 import {BLACK_RGB} from "../../src/engine/rendering";
 import type {RenderBackendKind} from "../../src/engine/rendering/renderBackend";
@@ -108,19 +109,6 @@ async function demo3dManifest(): Promise<ProjectAssetManifest> {
 
 function demo3dConfigModels(): readonly ConfigModelJson[] {
     return (projectFileJson(DEMO_3D_DIRECTORY, DEMO_3D_CONFIG_FILE) as Demo3dConfigJson).fields.models;
-}
-
-function log(message: string) {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string) {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
 }
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
@@ -602,13 +590,7 @@ async function main(): Promise<void> {
     await verify3d({label: "3D pixels isolated", entry: workerEntry(DEMO_3D_DIRECTORY, "pixels"), display: pixels3d, isolated: ISOLATED, resize: () => pixels3d.resize(PIXEL_RESIZED)}, manifest);
     await verify3d({label: "3D pixels not isolated", entry: workerEntry(DEMO_3D_DIRECTORY, "pixels"), display: new PixelFrameDisplay(PIXEL_START), isolated: NOT_ISOLATED}, manifest);
     await verifyGpuWithoutWebGpu("3D gpu", workerEntry(DEMO_3D_DIRECTORY, "gpu"));
-
-    if (failures > 0) {
-        console.error(`${failures} world worker failures`);
-        process.exit(1);
-    }
-    log("world worker OK");
-    process.exit(0);
+    finishTest("world worker");
 }
 
 void main();

@@ -5,8 +5,6 @@ import {NETWORK_SYSTEMS, NetworkClient, NetworkClientState, networkLinkSettingsO
 import type {SchemaEntry} from "../../../src/engine/scene";
 import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../../src/engine/saveData";
 import {formatHudText} from "../../../src/engine/ui";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryNetwork, memoryNetworkUrl} from "../../../src/engine/testing/memoryNetwork";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
@@ -17,6 +15,7 @@ import {TerminalScreen} from "../../support/terminalScreen";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData, storeOnNormalWith, TIPS_SEEN} from "../../support/tanks/tanksSaves";
+import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {ServerMode, TanksConfig, TanksPhase, TanksRunOptions} from "../../../demo/tanks/generated/config";
 import type {DifficultyConfig} from "../../../demo/tanks/generated/config";
 import {NO_PLAYER, Tank, TankRound} from "../../../demo/tanks/scripts/components";
@@ -81,25 +80,7 @@ const BOTTOM_LEFT_CORNER = "╚";
 const RESET_QUESTION = "Erase all records, unlocks and stats?";
 const RECORDS_HEADING = "R E C O R D S";
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const warnings: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-recorder.warn = (...data: unknown[]) => warnings.push(data.map(String).join(" "));
-consoleOverride.addConsoleEventListener(recorder);
+const {errors, warnings} = recordConsole();
 
 class ProgressGame {
     public readonly sounds = new TankSoundLog();
@@ -593,14 +574,7 @@ async function main(): Promise<void> {
     await checkPadOnly();
     await checkFitsSmallTerminal();
     await checkOnlineWritesNoRecords();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks progress integration failures`);
-        process.exit(1);
-    }
-    log("tanks progress integration test OK");
-    process.exit(0);
+    finishTest("tanks progress integration test");
 }
 
 void main();
