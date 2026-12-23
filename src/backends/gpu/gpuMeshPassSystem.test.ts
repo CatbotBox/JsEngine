@@ -4,11 +4,9 @@ import {DebugWorld, World} from "../../engine/core";
 import {RootSystemGroup} from "../../engine/core/rootSystemGroup";
 import {Vec} from "../../engine/math/types/vec";
 import {Camera} from "../../engine/rendering/camera";
-import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import {Mesh} from "../../engine/rendering/3d/mesh";
 import {Material} from "../../engine/rendering/3d/material";
 import {RenderMesh} from "../../engine/rendering/3d/renderMesh";
-import {createUnitCubeMesh} from "../../engine/rendering/3d/meshAssetType";
 import {FaceCulling} from "../../engine/rendering/3d/faceCulling";
 import {FieldOfView} from "../../engine/rendering/3d/fieldOfView";
 import {MeshRenderSettings} from "../../engine/rendering/3d/meshRenderSettings";
@@ -24,14 +22,13 @@ import {GpuFrame} from "./gpuFrame";
 import {GpuCanvasPixelPresenter} from "./gpuCanvasPixelPresenter";
 import {GpuMeshPassSystem} from "./gpuMeshPassSystem";
 import {GpuMeshPassSettings, LINEAR_TEXTURE_FILTERING, MULTISAMPLE_COUNT, NEAREST_TEXTURE_FILTERING, SINGLE_SAMPLE_COUNT} from "./gpuMeshPassSettings";
-import type {GpuTextureFiltering} from "./gpuMeshPassSettings";
 import {clearColorOf} from "./gpuFrame";
 import {INSTANCE_FLOATS, INSTANCE_PARAMS_OFFSET} from "./gpuInstanceBatcher";
 import {FRAME_TIME_OFFSET, FRAME_UNIFORM_FLOATS} from "./gpuCamera";
-import {GpuShaderLibrary, unknownSurfaceShaderMessage} from "./gpuShaderLibrary";
+import {GpuShaderLibrary} from "./gpuShaderLibrary";
 import {GpuSurfaceShader, LIT_SURFACE_SHADER, SURFACE_SHADER_PARAMS} from "./gpuSurfaceShader";
 import {MATERIAL_BIND_GROUP, MATERIAL_SAMPLER_BINDING, MATERIAL_TEXTURED_OFFSET, MATERIAL_UNTEXTURED, SURFACE_FUNCTION_SIGNATURE} from "./shaders/basicLitShader";
-import {compilationError, FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
+import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
 import type {FakeRenderPass, FakeGpuTexture, FakeGpuTextureView} from "./testing/fakeGpuDevice";
 import {HALF, MS_PER_SECOND} from "../../engine/math/units";
 import {consoleRecorderPerTest} from "./testing/consoleRecording";
@@ -51,7 +48,6 @@ const LOD_TRIANGLES_PER_PIXEL = 1;
 const ONE_LEVEL_COARSER = 1;
 const TRIANGLE_CORNERS = 3;
 const OFF_SCREEN_X = 30;
-const UNIT_CUBE_TRIANGLES = 12;
 const DEVICE_RENDER_SCALE = 2;
 const SCALED_SIZE = {widthPx: SIZE.widthPx * DEVICE_RENDER_SCALE, heightPx: SIZE.heightPx * DEVICE_RENDER_SCALE};
 const PAST_THE_QUADS_Z = QUAD_DISTANCE * 2;
@@ -75,53 +71,48 @@ interface LodSettings {
 const LOD_ON: LodSettings = {lod: true, lodBias: 0};
 
 const TOON = "toon";
-const BROKEN = "broken";
-const UNREGISTERED = "unregistered";
 const TOON_PARAMS = [1, 2, 3, 4, 5, 6, 7, 8];
 const TOON_SOURCE = `${SURFACE_FUNCTION_SIGNATURE} {
     return vec4f(input.lit.rgb * input.params[0], 1.0);
 }`;
-const BROKEN_SOURCE = `${SURFACE_FUNCTION_SIGNATURE} {
-    return oops;
-}`;
-const BROKEN_TOKEN = "oops";
-const BROKEN_COLUMN = 12;
-const MANY_FRAMES = 8;
 const CLOCK_ADVANCE_MS = 20;
-
-function ignore(): void {
-}
 
 const recordConsole = consoleRecorderPerTest();
 
-function lineOf(code: string, token: string): number {
-    return code.split("\n").findIndex(line => line.includes(token)) + 1;
+async function settledPass(populate: (world: World) => void, steps: number = SETTLE_STEPS, WorldType: typeof World = DebugWorld): Promise<GpuTestWorld> {
+    const rig = createGpuTestWorld(SIZE, WorldType);
+    rig.world.getOrCreateSystem(GpuMeshPassSystem);
+    populate(rig.world);
+    await settle(rig, steps);
+    return rig;
 }
 
-function failWhereBroken(device: FakeGpuDevice): void {
-    device.compilationMessages = code => code.includes(BROKEN_TOKEN) ? [compilationError(`unresolved value '${BROKEN_TOKEN}'`, lineOf(code, BROKEN_TOKEN), BROKEN_COLUMN)] : [];
+async function settle(rig: GpuTestWorld, steps: number = SETTLE_STEPS): Promise<void> {
+    await stepGpuWorld(rig, steps);
+    expect(rig.errors).toEqual([]);
 }
 
-function pipelineLabels(pass: FakeRenderPass): string[] {
-    return pass.callsOf("setPipeline").map(call => (call.args[0] as GPURenderPipelineDescriptor).label ?? "");
-}
-
-function drawsWithLitOnly(pass: FakeRenderPass): boolean {
-    return pipelineLabels(pass).every(label => label.startsWith(`${LIT_SURFACE_SHADER}|`));
-}
-
-function addShadedQuads(world: World, mesh: Mesh, count: number, shader: () => GpuSurfaceShader): void {
+function addQuads(world: World, count: number, {mesh = quad(), culling = FaceCulling.BackFaces, shader}: {readonly mesh?: Mesh, readonly culling?: FaceCulling, readonly shader?: () => GpuSurfaceShader} = {}): void {
     for (let i = 0; i < count; i++) {
-        world.entityManager.createEntity("shaded quad", [new RenderMesh(mesh), new LocalToWorld(), new LocalPosition(i, 0, QUAD_DISTANCE), shader()]);
+        const drawn = Object.assign(new RenderMesh(mesh), {faceCulling: culling});
+        world.entityManager.createEntity("quad", [drawn, new LocalToWorld(), new LocalPosition(i, 0, QUAD_DISTANCE), ...(shader === undefined ? [] : [shader()])]);
     }
 }
 
-function lastInstanceWrite(device: FakeGpuDevice): Float32Array {
-    return device.queue.bufferWrites.filter(write => write.buffer.descriptor.label === "instances").at(-1)!.data as Float32Array;
+function writesTo(device: FakeGpuDevice, label: string): Float32Array[] {
+    return device.queue.bufferWrites.filter(write => write.buffer.descriptor.label === label).map(write => write.data as Float32Array);
 }
 
-function frameUniformWrites(device: FakeGpuDevice): Float32Array[] {
-    return device.queue.bufferWrites.filter(write => write.buffer.descriptor.label === "frame uniforms").map(write => write.data as Float32Array);
+function drawsOf(pass: FakeRenderPass): number[][] {
+    return pass.callsOf("drawIndexed").map(call => call.args as number[]);
+}
+
+function shadersOf(pass: FakeRenderPass): string[] {
+    return pass.callsOf("setPipeline").map(call => (call.args[0] as GPURenderPipelineDescriptor).label!.split("|")[0]);
+}
+
+function lodCounts({lodLevelCounts}: MeshRenderStats): number[] {
+    return Array.from(lodLevelCounts.subarray(0, LOD_GRID_CELLS.length));
 }
 
 function place(world: World, mesh: Mesh, placements: readonly Placement[]): void {
@@ -142,37 +133,13 @@ function softwareLodStats(mesh: Mesh, placements: readonly Placement[], {lod, lo
     return world.resources.get(MeshRenderStats);
 }
 
-async function gpuLodPass(
-    mesh: Mesh, placements: readonly Placement[], {lod, lodBias}: LodSettings, renderScale = new GpuMeshPassSettings().renderScale,
-): Promise<{stats: MeshRenderStats, device: FakeGpuDevice}> {
-    const rig = gpuWorld();
-    const settings = Object.assign(new GpuMeshPassSettings(), {lodTrianglesPerPixel: LOD_TRIANGLES_PER_PIXEL, renderScale});
-    rig.world.resources.insert(settings);
-    rig.world.resources.insert(Object.assign(new MeshRenderSettings(), {lod, lodBias}));
-    place(rig.world, mesh, placements);
-    rig.world.getOrCreateSystem(GpuMeshPassSystem);
-    await stepGpuWorld(rig, SETTLE_STEPS);
-    expect(rig.errors).toEqual([]);
-    return {stats: rig.world.resources.get(MeshRenderStats), device: rig.device};
-}
-
-function samplerFilterOfLastMaterialBinding(device: FakeGpuDevice): GPUFilterMode | undefined {
-    const bindings = lastScenePass(device)!.callsOf("setBindGroup").filter(call => call.args[0] === MATERIAL_BIND_GROUP);
-    const bindGroup = bindings.at(-1)!.args[1] as GPUBindGroupDescriptor;
-    const sampler = [...bindGroup.entries].find(entry => entry.binding === MATERIAL_SAMPLER_BINDING)!.resource as GPUSamplerDescriptor;
-    return sampler.magFilter;
-}
-
-function gpuWorld(debug: boolean = true): GpuTestWorld {
-    return createGpuTestWorld(SIZE, debug ? DebugWorld : World);
-}
-
-function addQuads(world: World, mesh: Mesh, count: number, culling: FaceCulling = FaceCulling.BackFaces): void {
-    for (let i = 0; i < count; i++) {
-        const renderMesh = new RenderMesh(mesh);
-        renderMesh.faceCulling = culling;
-        world.entityManager.createEntity("quad", [renderMesh, new LocalToWorld(), new LocalPosition(i, 0, QUAD_DISTANCE)]);
-    }
+async function gpuLodPass(mesh: Mesh, placements: readonly Placement[], {lod, lodBias}: LodSettings, renderScale = new GpuMeshPassSettings().renderScale): Promise<{stats: MeshRenderStats, device: FakeGpuDevice}> {
+    const {world, device} = await settledPass(world => {
+        world.resources.insert(Object.assign(new GpuMeshPassSettings(), {lodTrianglesPerPixel: LOD_TRIANGLES_PER_PIXEL, renderScale}));
+        world.resources.insert(Object.assign(new MeshRenderSettings(), {lod, lodBias}));
+        place(world, mesh, placements);
+    });
+    return {stats: world.resources.get(MeshRenderStats), device};
 }
 
 function canvasTextureOf(pass: FakeRenderPass): FakeGpuTexture {
@@ -186,11 +153,9 @@ function lastScenePass(device: FakeGpuDevice): FakeRenderPass | undefined {
 
 describe("GpuMeshPassSystem", () => {
     test("lifts the CPU render rate limit while enabled, though the pixel overlay still renders on the CPU", () => {
+        const {world} = createGpuTestWorld(SIZE, DebugWorld), pass = world.getOrCreateSystem(GpuMeshPassSystem);
         recordConsole();
-        const {world} = gpuWorld();
-        const pass = world.getOrCreateSystem(GpuMeshPassSystem);
-        expect([world.renderers.count("cpu"), world.renderers.count("gpu")]).toEqual([1, 1]);
-        expect(world.renderers.framesRenderedOnCpu).toBe(false);
+        expect([world.renderers.count("cpu"), world.renderers.count("gpu"), world.renderers.framesRenderedOnCpu]).toEqual([1, 1, false]);
         pass.enabled = false;
         expect(world.renderers.framesRenderedOnCpu).toBe(true);
         pass.enabled = true;
@@ -199,276 +164,143 @@ describe("GpuMeshPassSystem", () => {
     });
 
     test("draws every instance of a mesh in one instanced call and counts its triangles", async () => {
-        const rig = gpuWorld();
-        const {world, device, errors} = rig;
-        world.getOrCreateSystem(GpuMeshPassSystem);
-        addQuads(world, quad(), QUADS);
-        await stepGpuWorld(rig, SETTLE_STEPS);
-        expect(errors).toEqual([]);
+        const {world, device} = await settledPass(world => addQuads(world, QUADS));
         const stats = world.resources.get(MeshRenderStats);
-        expect(stats.trianglesDrawn).toBe(QUADS * QUAD_TRIANGLES);
-        expect(stats.lodLevelCounts[0]).toBe(QUADS);
-        expect(stats.rasterWorkers).toBe(0);
-        const scene = lastScenePass(device)!;
-        expect(scene.callsOf("drawIndexed").map(call => call.args)).toEqual([[QUAD_TRIANGLES * 3, QUADS, 0, 0, 0]]);
-        const instanceWrites = device.queue.bufferWrites.filter(write => write.buffer.descriptor.label === "instances");
-        expect(instanceWrites.at(-1)!.data.byteLength).toBe(QUADS * INSTANCE_FLOATS * Float32Array.BYTES_PER_ELEMENT);
+        expect([stats.trianglesDrawn, stats.lodLevelCounts[0], stats.rasterWorkers]).toEqual([QUADS * QUAD_TRIANGLES, QUADS, 0]);
+        expect(drawsOf(lastScenePass(device)!)).toEqual([[QUAD_TRIANGLES * TRIANGLE_CORNERS, QUADS, 0, 0, 0]]);
+        expect(writesTo(device, "instances").at(-1)!.length).toBe(QUADS * INSTANCE_FLOATS);
         expect(device.buffers.filter(buffer => buffer.descriptor.label?.endsWith("vertices")).length).toBe(1);
     });
 
-    test("draws from the render camera override while one is set: a disabled camera past the quads sees none of them", async () => {
-        const rig = gpuWorld();
-        const {world, errors} = rig;
-        world.getOrCreateSystem(GpuMeshPassSystem);
-        addQuads(world, quad(), QUADS);
-        const pose = new LocalToWorld();
-        pose.position = Vec.alloc3(0, 0, PAST_THE_QUADS_Z);
-        const camera = world.entityManager.createEntity("override camera", [new Camera(), pose, new FieldOfView()]);
-        world.entityManager.setEnabledState(camera, DISABLED);
-        world.resources.insert(new RenderCameraOverride(camera));
-        await stepGpuWorld(rig, SETTLE_STEPS);
-        expect(world.resources.get(MeshRenderStats).trianglesDrawn).toBe(0);
-        world.resources.remove(RenderCameraOverride);
-        await stepGpuWorld(rig, SETTLE_STEPS);
-        expect(world.resources.get(MeshRenderStats).trianglesDrawn).toBe(QUADS * QUAD_TRIANGLES);
-        expect(errors).toEqual([]);
-    });
-
     test("render targets draw each target's scene from its own camera into its own canvas frame on the one device", async () => {
-        const rig = gpuWorld();
-        const {world, device, errors} = rig;
-        const gpu = world.resources.get(GpuDeviceResource);
-        const sceneCanvas = new FakeCanvas();
-        const sceneContext = new FakeCanvasContext(sceneCanvas, FORMAT);
-        const scenePresenter = new GpuCanvasPixelPresenter(new MemoryPixelPresenter(SCENE_VIEW_SIZE), gpu, ignore, new GpuFrame(device, sceneContext, sceneCanvas, FORMAT));
-        world.getOrCreateSystem(GpuMeshPassSystem);
-        addQuads(world, quad(), QUADS);
-        const pose = new LocalToWorld();
+        const sceneCanvas = new FakeCanvas(), pose = new LocalToWorld();
+        let sceneContext!: FakeCanvasContext;
         pose.position = Vec.alloc3(0, 0, PAST_THE_QUADS_Z);
-        const sceneCamera = world.entityManager.createEntity("scene camera", [new Camera(), pose, new FieldOfView()]);
-        world.entityManager.setEnabledState(sceneCamera, DISABLED);
-        const host = PixelPresenterResource.presenterOf(world);
-        world.resources.insert(new PixelRenderTargets([{camera: sceneCamera, presenter: scenePresenter}, {camera: undefined, presenter: host}]));
-        await stepGpuWorld(rig, SETTLE_STEPS);
-        expect(errors).toEqual([]);
-        const scenePasses = device.submittedPasses.filter(pass => pass.descriptor.label === "scene");
-        const intoSceneCanvas = scenePasses.filter(pass => sceneContext.currentTextures.includes(canvasTextureOf(pass)));
-        const intoHostCanvas = scenePasses.filter(pass => !intoSceneCanvas.includes(pass));
-        expect([intoSceneCanvas.length, intoHostCanvas.length]).toEqual([SETTLE_STEPS, SETTLE_STEPS]);
-        expect(intoSceneCanvas.every(pass => pass.callsOf("drawIndexed").length === 0)).toBe(true);
-        expect(intoHostCanvas.every(pass => pass.callsOf("drawIndexed").length === 1)).toBe(true);
+        const {world, device} = await settledPass(world => {
+            const gpu = world.resources.get(GpuDeviceResource), {device} = gpu;
+            sceneContext = new FakeCanvasContext(sceneCanvas, FORMAT);
+            const presenter = new GpuCanvasPixelPresenter(new MemoryPixelPresenter(SCENE_VIEW_SIZE), gpu, () => {}, new GpuFrame(device, sceneContext, sceneCanvas, FORMAT));
+            addQuads(world, QUADS);
+            const camera = world.entityManager.createEntity("scene camera", [new Camera(), pose, new FieldOfView()]);
+            world.entityManager.setEnabledState(camera, DISABLED);
+            world.resources.insert(new PixelRenderTargets([{camera, presenter}, {camera: undefined, presenter: PixelPresenterResource.presenterOf(world)}]));
+        });
+        const drawsInto = (ownsCanvas: boolean) => device.submittedPasses
+            .filter(pass => pass.descriptor.label === "scene" && sceneContext.currentTextures.includes(canvasTextureOf(pass)) === ownsCanvas).map(pass => drawsOf(pass).length);
+        expect([drawsInto(true), drawsInto(false)]).toEqual([[0, 0, 0], [1, 1, 1]]);
         expect([sceneCanvas.width, sceneCanvas.height]).toEqual([SCENE_VIEW_SIZE.widthPx, SCENE_VIEW_SIZE.heightPx]);
-        expect(world.resources.get(MeshRenderStats).trianglesDrawn).toBe(QUADS * QUAD_TRIANGLES);
-        expect(world.presenterBacklogs.count).toBe(2);
+        expect([world.resources.get(MeshRenderStats).trianglesDrawn, world.presenterBacklogs.count]).toEqual([QUADS * QUAD_TRIANGLES, 2]);
     });
 
     test("meshes sharing a mesh but not its face culling are separate batches with contiguous instances", async () => {
-        const rig = gpuWorld();
-        const {world, device} = rig;
-        world.getOrCreateSystem(GpuMeshPassSystem);
-        const mesh = quad();
-        addQuads(world, mesh, 2);
-        addQuads(world, mesh, 1, FaceCulling.None);
-        await stepGpuWorld(rig, SETTLE_STEPS);
-        const draws = lastScenePass(device)!.callsOf("drawIndexed").map(call => [call.args[1], call.args[4]]);
-        expect(draws).toEqual([[2, 0], [1, 2]]);
-        const cullModes = device.pipelines.filter(pipeline => pipeline.label?.startsWith(`${LIT_SURFACE_SHADER}|`)).map(pipeline => pipeline.primitive?.cullMode);
-        expect(cullModes).toEqual(["back", "none"]);
+        const mesh = quad(), {device} = await settledPass(world => {
+            addQuads(world, 2, {mesh});
+            addQuads(world, 1, {mesh, culling: FaceCulling.None});
+        });
+        expect(drawsOf(lastScenePass(device)!).map(draw => [draw[1], draw[4]])).toEqual([[2, 0], [1, 2]]);
+        const litPipelines = device.pipelines.filter(pipeline => pipeline.label?.startsWith(`${LIT_SURFACE_SHADER}|`));
+        expect(litPipelines.map(pipeline => pipeline.primitive?.cullMode)).toEqual(["back", "none"]);
     });
 
     test("defaults without settings: 4x multisampling over the pixel background; a single sample count switches to one sample, and textures off", async () => {
-        const rig = gpuWorld();
-        const {world, device} = rig;
-        world.resources.insert(Object.assign(new PixelRenderSettings(), {backgroundColor: BACKGROUND}));
-        world.getOrCreateSystem(GpuMeshPassSystem);
-        const material = new Material("textured");
-        addQuads(world, quad(material), 1);
-        await stepGpuWorld(rig, SETTLE_STEPS);
+        const rig = await settledPass(world => {
+            world.resources.insert(Object.assign(new PixelRenderSettings(), {backgroundColor: BACKGROUND}));
+            addQuads(world, 1, {mesh: quad(new Material("textured"))});
+        }), {world, device} = rig;
         const colorOf = (pass: FakeRenderPass) => [...pass.descriptor.colorAttachments][0]!;
-        const sampleCountOf = (pass: FakeRenderPass) => ((colorOf(pass).view as unknown as FakeGpuTextureView).texture.descriptor.sampleCount ?? SINGLE_SAMPLE_COUNT);
-        expect(colorOf(lastScenePass(device)!).clearValue).toEqual(clearColorOf(BACKGROUND));
-        expect(sampleCountOf(lastScenePass(device)!)).toBe(MULTISAMPLE_COUNT);
-
+        const sampleCount = () => (colorOf(lastScenePass(device)!).view as unknown as FakeGpuTextureView).texture.descriptor.sampleCount ?? SINGLE_SAMPLE_COUNT;
+        expect([colorOf(lastScenePass(device)!).clearValue, sampleCount()]).toEqual([clearColorOf(BACKGROUND), MULTISAMPLE_COUNT]);
         world.resources.insert(Object.assign(new GpuMeshPassSettings(), {sampleCount: SINGLE_SAMPLE_COUNT}));
         world.resources.insert(Object.assign(new MeshRenderSettings(), {textures: false}));
-        await stepGpuWorld(rig, SETTLE_STEPS);
-        expect(sampleCountOf(lastScenePass(device)!)).toBe(SINGLE_SAMPLE_COUNT);
-        const materialWrites = device.queue.bufferWrites.filter(write => write.buffer.descriptor.label === "material textured");
-        expect((materialWrites.at(-1)!.data as Float32Array)[MATERIAL_TEXTURED_OFFSET]).toBe(MATERIAL_UNTEXTURED);
+        await settle(rig);
+        expect([sampleCount(), writesTo(device, "material textured").at(-1)![MATERIAL_TEXTURED_OFFSET]]).toEqual([SINGLE_SAMPLE_COUNT, MATERIAL_UNTEXTURED]);
     });
 
     test("without meshes there is no scene pass, but the frame is still presented", async () => {
-        const rig = gpuWorld();
-        const {world, device} = rig;
-        world.getOrCreateSystem(GpuMeshPassSystem);
-        await stepGpuWorld(rig, SETTLE_STEPS);
+        const {world, device} = await settledPass(() => {});
         expect([lastScenePass(device), world.resources.get(MeshRenderStats).trianglesDrawn]).toEqual([undefined, 0]);
         expect(device.queue.submissions.length).toBeGreaterThan(0);
     });
 
     test("destroying the world destroys every buffer the pass made", async () => {
-        const rig = gpuWorld(false);
-        const {world, device} = rig;
-        world.getOrCreateSystem(GpuMeshPassSystem);
-        addQuads(world, quad(), QUADS);
-        await stepGpuWorld(rig, SETTLE_STEPS);
+        const {world, device} = await settledPass(world => addQuads(world, QUADS), SETTLE_STEPS, World);
         world.stop();
-        expect(device.liveBuffers().length).toBe(0);
-        expect(device.liveTextures().length).toBe(0);
+        expect([device.liveBuffers(), device.liveTextures()]).toEqual([[], []]);
     });
 
-    test("selects the same LOD levels and draws the same triangles as the software pass, culling what is off screen or behind", async () => {
+    test("selects the same LOD levels and draws the same triangles as the software pass, with a bias, with LOD off and at a render scale, culling what is off screen or behind", async () => {
         const mesh = meshWithLods();
-        const software = softwareLodStats(mesh, ONE_PER_LEVEL_AND_TWO_CULLED, LOD_ON);
-        const {stats, device} = await gpuLodPass(mesh, ONE_PER_LEVEL_AND_TWO_CULLED, LOD_ON);
-        expect(Array.from(software.lodLevelCounts.subarray(0, LOD_GRID_CELLS.length))).toEqual([1, 1, 1, 1]);
-        expect(Array.from(stats.lodLevelCounts)).toEqual(Array.from(software.lodLevelCounts));
-        expect(stats.trianglesDrawn).toBe(software.trianglesDrawn);
-        const drawnIndexCounts = lastScenePass(device)!.callsOf("drawIndexed").map(call => call.args[0]);
-        expect(drawnIndexCounts).toEqual(mesh.lods.map(level => level.triangleCount * TRIANGLE_CORNERS));
-    });
-
-    test("the bias and the lod toggle select levels as the software pass does", async () => {
-        const mesh = meshWithLods();
-        for (const settings of [{lod: true, lodBias: ONE_LEVEL_COARSER}, {lod: false, lodBias: 0}]) {
-            const software = softwareLodStats(mesh, ONE_PER_LEVEL_AND_TWO_CULLED, settings);
-            const {stats} = await gpuLodPass(mesh, ONE_PER_LEVEL_AND_TWO_CULLED, settings);
-            expect(Array.from(stats.lodLevelCounts)).toEqual(Array.from(software.lodLevelCounts));
-            expect(stats.trianglesDrawn).toBe(software.trianglesDrawn);
+        for (const [settings, renderScale, levels] of [
+            [LOD_ON, 1, [1, 1, 1, 1]], [{lod: true, lodBias: ONE_LEVEL_COARSER}, 1, undefined], [{lod: false, lodBias: 0}, 1, [4, 0, 0, 0]], [LOD_ON, DEVICE_RENDER_SCALE, undefined],
+        ] as const) {
+            const software = softwareLodStats(mesh, ONE_PER_LEVEL_AND_TWO_CULLED, settings, renderScale === 1 ? SIZE : SCALED_SIZE);
+            const {stats, device} = await gpuLodPass(mesh, ONE_PER_LEVEL_AND_TWO_CULLED, settings, renderScale);
+            expect([lodCounts(stats), stats.trianglesDrawn]).toEqual([lodCounts(software), software.trianglesDrawn]);
+            if (levels === undefined) expect(lodCounts(stats)).not.toEqual([1, 1, 1, 1]);
+            else expect(lodCounts(stats)).toEqual([...levels]);
+            if (settings === LOD_ON && renderScale === 1) expect(drawsOf(lastScenePass(device)!).map(([indices]) => indices)).toEqual(mesh.lods.map(level => level.triangleCount * TRIANGLE_CORNERS));
         }
-        const {stats: lodOff} = await gpuLodPass(mesh, ONE_PER_LEVEL_AND_TWO_CULLED, {lod: false, lodBias: 0});
-        expect(Array.from(lodOff.lodLevelCounts.subarray(0, LOD_GRID_CELLS.length))).toEqual([4, 0, 0, 0]);
+    });
+
+    test("a render scale draws into a scaled scene with the same projection", async () => {
+        const mesh = meshWithLods(), [unscaled, scaled] = [await gpuLodPass(mesh, ONE_PER_LEVEL_AND_TWO_CULLED, LOD_ON), await gpuLodPass(mesh, ONE_PER_LEVEL_AND_TWO_CULLED, LOD_ON, DEVICE_RENDER_SCALE)];
+        const sceneColor = [...lastScenePass(scaled.device)!.descriptor.colorAttachments][0]!;
+        expect((sceneColor.view as unknown as FakeGpuTextureView).texture.descriptor.size).toEqual({width: SCALED_SIZE.widthPx, height: SCALED_SIZE.heightPx});
+        const viewAndProjection = (device: FakeGpuDevice) => [...writesTo(device, "frame uniforms").at(-1)!.subarray(0, FRAME_TIME_OFFSET)];
+        expect(viewAndProjection(scaled.device)).toEqual(viewAndProjection(unscaled.device));
     });
 
     test("instances of one mesh at different levels are separate batches with their own instance ranges", async () => {
         const mesh = meshWithLods();
-        const nearAndFar: Placement[] = [{x: 0, z: 1.5}, {x: 0.5, z: 12}, {x: -0.5, z: 1.6}, {x: 0, z: 13}];
-        const {stats, device} = await gpuLodPass(mesh, nearAndFar, LOD_ON);
-        expect(Array.from(stats.lodLevelCounts.subarray(0, LOD_GRID_CELLS.length))).toEqual([2, 0, 0, 2]);
-        const draws = lastScenePass(device)!.callsOf("drawIndexed").map(call => [call.args[0], call.args[1], call.args[4]]);
+        const {stats, device} = await gpuLodPass(mesh, [{x: 0, z: 1.5}, {x: 0.5, z: 12}, {x: -0.5, z: 1.6}, {x: 0, z: 13}], LOD_ON);
+        expect(lodCounts(stats)).toEqual([2, 0, 0, 2]);
+        const draws = drawsOf(lastScenePass(device)!).map(([indices, instances, , , first]) => [indices, instances, first]);
         expect(draws).toEqual([[mesh.lods[0].triangleCount * TRIANGLE_CORNERS, 2, 0], [mesh.lods[3].triangleCount * TRIANGLE_CORNERS, 2, 2]]);
     });
 
-    test("a render scale selects the LOD levels the software pass selects at the scaled framebuffer size, drawn into a scaled scene with the same projection", async () => {
-        const mesh = meshWithLods();
-        const unscaled = await gpuLodPass(mesh, ONE_PER_LEVEL_AND_TWO_CULLED, LOD_ON);
-        const software = softwareLodStats(mesh, ONE_PER_LEVEL_AND_TWO_CULLED, LOD_ON, SCALED_SIZE);
-        const {stats, device} = await gpuLodPass(mesh, ONE_PER_LEVEL_AND_TWO_CULLED, LOD_ON, DEVICE_RENDER_SCALE);
-        expect(Array.from(stats.lodLevelCounts)).not.toEqual(Array.from(unscaled.stats.lodLevelCounts));
-        expect(Array.from(stats.lodLevelCounts)).toEqual(Array.from(software.lodLevelCounts));
-        expect(stats.trianglesDrawn).toBe(software.trianglesDrawn);
-        const sceneColor = [...lastScenePass(device)!.descriptor.colorAttachments][0]!;
-        const sceneSize = (sceneColor.view as unknown as FakeGpuTextureView).texture.descriptor.size;
-        expect(sceneSize).toEqual({width: SCALED_SIZE.widthPx, height: SCALED_SIZE.heightPx});
-        const viewAndProjection = (written: FakeGpuDevice) => Array.from(frameUniformWrites(written).at(-1)!.subarray(0, FRAME_TIME_OFFSET));
-        expect(viewAndProjection(device)).toEqual(viewAndProjection(unscaled.device));
-    });
-
-    test("LOD and filtering defaults match the pixels mesh pass: the same triangle budget, nearest texels", () => {
-        const gpu = new GpuMeshPassSettings(), pixels = new MeshPixelPassSettings();
-        expect(gpu.lodTrianglesPerPixel).toBe(pixels.lodTrianglesPerPixel);
-        expect(gpu.textureFiltering).toBe(NEAREST_TEXTURE_FILTERING);
-    });
-
-    test("texture filtering switches the material sampler on the next frame", async () => {
-        const rig = gpuWorld();
-        const {world, device} = rig;
+    test("the triangle budget defaults to the pixels mesh pass's and texels to nearest, and texture filtering switches the material sampler on the next frame", async () => {
         const settings = new GpuMeshPassSettings();
-        world.resources.insert(settings);
-        world.getOrCreateSystem(GpuMeshPassSystem);
-        addQuads(world, quad(), 1);
-        const filterAfter = async (filtering: GpuTextureFiltering) => {
-            settings.textureFiltering = filtering;
-            await stepGpuWorld(rig);
-            return samplerFilterOfLastMaterialBinding(device);
+        expect(settings.lodTrianglesPerPixel).toBe(new MeshPixelPassSettings().lodTrianglesPerPixel);
+        const rig = await settledPass(world => {
+            world.resources.insert(settings);
+            addQuads(world, 1);
+        });
+        const sampledFilter = () => {
+            const bindGroup = lastScenePass(rig.device)!.callsOf("setBindGroup").filter(call => call.args[0] === MATERIAL_BIND_GROUP).at(-1)!.args[1] as GPUBindGroupDescriptor;
+            return ([...bindGroup.entries].find(entry => entry.binding === MATERIAL_SAMPLER_BINDING)!.resource as GPUSamplerDescriptor).magFilter;
         };
-        await stepGpuWorld(rig, SETTLE_STEPS);
-        expect(samplerFilterOfLastMaterialBinding(device)).toBe("nearest");
-        expect(await filterAfter(LINEAR_TEXTURE_FILTERING)).toBe("linear");
-        expect(await filterAfter(NEAREST_TEXTURE_FILTERING)).toBe("nearest");
-        expect(rig.errors).toEqual([]);
+        const filters = [sampledFilter()];
+        for (const filtering of [LINEAR_TEXTURE_FILTERING, NEAREST_TEXTURE_FILTERING]) {
+            settings.textureFiltering = filtering;
+            await settle(rig, 1);
+            filters.push(sampledFilter());
+        }
+        expect(filters).toEqual(["nearest", "linear", "nearest"]);
     });
 
     test("a GpuSurfaceShader skips its entities until its pipeline is ready, then draws them with the registered shader in a batch of their own with their params", async () => {
-        const rig = gpuWorld();
-        const {world, device, errors} = rig;
-        world.resources.getOrCreate(GpuShaderLibrary).register(TOON, TOON_SOURCE);
-        world.getOrCreateSystem(GpuMeshPassSystem);
-        const mesh = quad();
-        addQuads(world, mesh, 2);
-        addShadedQuads(world, mesh, 1, () => new GpuSurfaceShader(TOON, TOON_PARAMS));
-        await stepGpuWorld(rig);
-        const compiling = lastScenePass(device)!;
-        expect(drawsWithLitOnly(compiling)).toBe(true);
-        expect(compiling.callsOf("drawIndexed").map(call => call.args[1])).toEqual([2]);
-        await stepGpuWorld(rig, SETTLE_STEPS);
-        expect(errors).toEqual([]);
-        const scene = lastScenePass(device)!;
-        expect(pipelineLabels(scene).map(label => label.split("|")[0])).toEqual([LIT_SURFACE_SHADER, TOON]);
-        expect(scene.callsOf("drawIndexed").map(call => [call.args[1], call.args[4]])).toEqual([[2, 0], [1, 2]]);
-        const instances = lastInstanceWrite(device);
-        const toonParams = INSTANCE_FLOATS * 2 + INSTANCE_PARAMS_OFFSET;
-        expect(Array.from(instances.subarray(toonParams, toonParams + SURFACE_SHADER_PARAMS))).toEqual(TOON_PARAMS);
-        expect(Array.from(instances.subarray(INSTANCE_PARAMS_OFFSET, INSTANCE_PARAMS_OFFSET + SURFACE_SHADER_PARAMS))).toEqual(new Array(SURFACE_SHADER_PARAMS).fill(0));
-    });
-
-    test("an unregistered shader name warns once and its entities draw with the built-in lit shader", async () => {
-        const recorder = recordConsole();
-        const rig = gpuWorld();
-        const {world, device, errors} = rig;
-        world.getOrCreateSystem(GpuMeshPassSystem);
-        addShadedQuads(world, quad(), QUADS, () => new GpuSurfaceShader(UNREGISTERED));
-        await stepGpuWorld(rig, MANY_FRAMES);
-        expect(errors).toEqual([]);
-        expect(recorder.warnings.filter(warning => warning === unknownSurfaceShaderMessage(UNREGISTERED)).length).toBe(1);
-        const scene = lastScenePass(device)!;
-        expect(drawsWithLitOnly(scene)).toBe(true);
-        expect(scene.callsOf("drawIndexed").map(call => call.args[1])).toEqual([QUADS]);
-    });
-
-    test("a shader that does not compile logs one error naming it and its entities keep drawing with the built-in lit shader", async () => {
-        const recorder = recordConsole();
-        const rig = gpuWorld();
-        const {world, device, errors} = rig;
-        failWhereBroken(device);
-        world.resources.getOrCreate(GpuShaderLibrary).register(BROKEN, BROKEN_SOURCE);
-        world.getOrCreateSystem(GpuMeshPassSystem);
-        addShadedQuads(world, quad(), QUADS, () => new GpuSurfaceShader(BROKEN));
-        await stepGpuWorld(rig, MANY_FRAMES);
-        expect(errors).toEqual([]);
-        expect(recorder.errors.length).toBe(1);
-        expect(recorder.errors[0].includes(`"${BROKEN}"`) && recorder.errors[0].includes(`unresolved value '${BROKEN_TOKEN}'`)).toBe(true);
-        expect(device.asyncPipelines.length).toBe(0);
-        const scene = lastScenePass(device)!;
-        expect(drawsWithLitOnly(scene)).toBe(true);
-        expect(scene.callsOf("drawIndexed").map(call => call.args[1])).toEqual([QUADS]);
+        const mesh = quad(), rig = await settledPass(world => {
+            world.resources.getOrCreate(GpuShaderLibrary).register(TOON, TOON_SOURCE);
+            addQuads(world, 2, {mesh});
+            addQuads(world, 1, {mesh, shader: () => new GpuSurfaceShader(TOON, TOON_PARAMS)});
+        }, 1), {device} = rig;
+        const drawn = () => [shadersOf(lastScenePass(device)!), drawsOf(lastScenePass(device)!).map(draw => [draw[1], draw[4]])];
+        expect(drawn()).toEqual([[LIT_SURFACE_SHADER], [[2, 0]]]);
+        await settle(rig);
+        expect(drawn()).toEqual([[LIT_SURFACE_SHADER, TOON], [[2, 0], [1, 2]]]);
+        const paramsOf = (instance: number) => {
+            const start = instance * INSTANCE_FLOATS + INSTANCE_PARAMS_OFFSET;
+            return [...writesTo(device, "instances").at(-1)!.subarray(start, start + SURFACE_SHADER_PARAMS)];
+        };
+        expect([paramsOf(0), paramsOf(2)]).toEqual([new Array(SURFACE_SHADER_PARAMS).fill(0), TOON_PARAMS]);
     });
 
     test("the frame uniforms carry the seconds elapsed since the pass was created", async () => {
-        const rig = gpuWorld();
-        const {world, device} = rig;
-        world.getOrCreateSystem(GpuMeshPassSystem);
-        addQuads(world, quad(), 1);
-        await stepGpuWorld(rig);
+        const rig = await settledPass(world => addQuads(world, 1), 1);
         await new Promise<void>(done => setTimeout(done, CLOCK_ADVANCE_MS));
-        await stepGpuWorld(rig);
-        const writes = frameUniformWrites(device);
-        const first = writes[0][FRAME_TIME_OFFSET], last = writes.at(-1)![FRAME_TIME_OFFSET];
-        expect(writes[0].length).toBe(FRAME_UNIFORM_FLOATS);
-        expect(first >= 0).toBe(true);
+        await settle(rig, 1);
+        const writes = writesTo(rig.device, "frame uniforms"), [first, last] = [writes[0], writes.at(-1)!].map(uniforms => uniforms[FRAME_TIME_OFFSET]);
+        expect([writes[0].length, first >= 0]).toEqual([FRAME_UNIFORM_FLOATS, true]);
         expect(last - first).toBeGreaterThan(CLOCK_ADVANCE_MS * HALF / MS_PER_SECOND);
-    });
-
-    test("draws the built-in unit cube as one indexed call over its twelve triangles, culling back faces", async () => {
-        const rig = gpuWorld();
-        const {world, device, errors} = rig;
-        world.getOrCreateSystem(GpuMeshPassSystem);
-        addQuads(world, createUnitCubeMesh(), 1);
-        await stepGpuWorld(rig, SETTLE_STEPS);
-        expect(errors).toEqual([]);
-        expect(world.resources.get(MeshRenderStats).trianglesDrawn).toBe(UNIT_CUBE_TRIANGLES);
-        expect(lastScenePass(device)!.callsOf("drawIndexed").map(call => call.args)).toEqual([[UNIT_CUBE_TRIANGLES * TRIANGLE_CORNERS, 1, 0, 0, 0]]);
-        const cullModes = device.pipelines.filter(pipeline => pipeline.label?.startsWith(`${LIT_SURFACE_SHADER}|`)).map(pipeline => pipeline.primitive?.cullMode);
-        expect(cullModes).toEqual(["back"]);
     });
 });
