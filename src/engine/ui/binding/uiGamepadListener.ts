@@ -7,17 +7,12 @@ import type {UiCapturedInput} from "./uiCapturedInput";
 export const BINDING_STICK_DEFLECTION = 0.5;
 export const UNKNOWN_PAD_LAYOUT = "unknownPadLayout";
 
-const BUTTONS = Object.values(GamepadButton).filter((value): value is GamepadButton => typeof value === "number");
-const AXES = Object.values(GamepadAxis).filter((value): value is GamepadAxis => typeof value === "number");
-const DIRECTIONS: readonly GamepadAxisDirection[] = [GamepadAxisDirection.Positive, GamepadAxisDirection.Negative];
-
 type HeardPadInput = UiCapturedInput | typeof UNKNOWN_PAD_LAYOUT;
 
-function pushOf(pad: number, axisSlot: number, directionSlot: number): number {
-    return (pad * AXES.length + axisSlot) * DIRECTIONS.length + directionSlot;
-}
-
 export class UiGamepadListener {
+    private readonly _buttons = Object.values(GamepadButton).filter((value): value is GamepadButton => typeof value === "number");
+    private readonly _axes = Object.values(GamepadAxis).filter((value): value is GamepadAxis => typeof value === "number");
+    private readonly _directions: readonly GamepadAxisDirection[] = [GamepadAxisDirection.Positive, GamepadAxisDirection.Negative];
     private readonly _held = new Set<number>();
 
     public begin(gamepadsOrNone: Gamepads | undefined): void {
@@ -29,7 +24,7 @@ export class UiGamepadListener {
     public heard(gamepads: Gamepads): HeardPadInput | undefined {
         for (let pad = 0; pad < GAMEPAD_SLOT_LIMIT; pad++) {
             if (!gamepads.connected(pad)) continue;
-            const button = BUTTONS.find(each => gamepads.buttonPressed(pad, each));
+            const button = this._buttons.find(each => gamepads.buttonPressed(pad, each));
             const push = this.newPush(gamepads, pad);
             if (button === undefined && push === undefined) continue;
             if (!gamepads.hasStandardMapping(pad) && !gamepads.hasLayout(pad)) return UNKNOWN_PAD_LAYOUT;
@@ -40,8 +35,8 @@ export class UiGamepadListener {
 
     private newPush(gamepads: Gamepads, pad: number): UiCapturedInput | undefined {
         let found: UiCapturedInput | undefined;
-        AXES.forEach((axis, axisSlot) => DIRECTIONS.forEach((direction, directionSlot) => {
-            const push = pushOf(pad, axisSlot, directionSlot);
+        this._axes.forEach((axis, axisSlot) => this._directions.forEach((direction, directionSlot) => {
+            const push = this.pushOf(pad, axisSlot, directionSlot);
             if (gamepads.rawAxis(pad, axis) * direction < BINDING_STICK_DEFLECTION) {
                 this._held.delete(push);
                 return;
@@ -50,5 +45,9 @@ export class UiGamepadListener {
             this._held.add(push);
         }));
         return found;
+    }
+
+    private pushOf(pad: number, axisSlot: number, directionSlot: number): number {
+        return (pad * this._axes.length + axisSlot) * this._directions.length + directionSlot;
     }
 }

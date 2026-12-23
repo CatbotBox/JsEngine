@@ -9,7 +9,10 @@ import type {UiCapturedKey} from "./uiCapturedInput";
 
 const TAKEN = true;
 const NOT_TAKEN = false;
-const MODIFIER_KEYS: ReadonlySet<Key> = new Set([Key.Ctrl, Key.Alt, Key.Shift, Key.Meta]);
+
+function isModifierKey(key: Key): boolean {
+    return key === Key.Ctrl || key === Key.Alt || key === Key.Shift || key === Key.Meta;
+}
 
 export class UiKeyListener implements UiKeyboardTaker {
     private _takesKeys = false;
@@ -60,7 +63,7 @@ export class UiKeyListener implements UiKeyboardTaker {
     private down(event: KeyDownEvent): void {
         if (this._escapeCancels && isPlainEscape(event)) this._cancelled = true;
         else if (!this._takesKeys) return;
-        else if (MODIFIER_KEYS.has(event.key)) this._heldModifier = event.key;
+        else if (isModifierKey(event.key)) this._heldModifier = event.key;
         else this._captured = {kind: "key", key: event.key, ctrl: event.ctrl, alt: event.alt, shift: event.shift, meta: event.meta};
     }
 
