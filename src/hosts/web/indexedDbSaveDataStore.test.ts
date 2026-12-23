@@ -1,6 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {consoleOverride} from "../../engine/debugging/consoleOverride";
-import {originalConsole} from "../../engine/debugging/originalConsole";
+import {capturedConsole} from "../../engine/testing/consoleCapture";
 import {SaveData} from "../../engine/saveData";
 import type {SaveDocument} from "../../engine/saveData";
 import {IndexedDbSaveDataStore, indexedDbSaveDataName} from "./indexedDbSaveDataStore";
@@ -14,24 +13,6 @@ const UNLOCKS: SaveDocument<string[]> = {
     fallback: () => [],
     read: data => Array.isArray(data) ? data.map(String) : undefined,
 };
-
-function ignore(): void {
-}
-
-async function quietly<T>(run: () => Promise<T>): Promise<{readonly value: T, readonly warnings: string[]}> {
-    const warnings: string[] = [], methods: Record<string, (...args: unknown[]) => void> = {};
-    for (const key in originalConsole) methods[key] = ignore;
-    methods.warn = (...args: unknown[]) => warnings.push(args.map(String).join(" "));
-    const recorder = methods as unknown as Console;
-    consoleOverride.removeConsoleEventListener(originalConsole);
-    consoleOverride.addConsoleEventListener(recorder);
-    try {
-        return {value: await run(), warnings};
-    } finally {
-        consoleOverride.removeConsoleEventListener(recorder);
-        consoleOverride.addConsoleEventListener(originalConsole);
-    }
-}
 
 describe("IndexedDbSaveDataStore", () => {
     test("the first read creates the database and its documents store, empty, and later calls reuse one connection", async () => {
@@ -78,11 +59,12 @@ describe("IndexedDbSaveDataStore", () => {
         for (const failure of [IndexedDbFakeFailure.Open, IndexedDbFakeFailure.Blocked]) {
             const factory = new IndexedDbFake();
             factory.failure = failure;
-            const {value, warnings} = await quietly(() => SaveData.open(new IndexedDbSaveDataStore(factory, DATABASE)));
-            expect(value.failure === undefined).toBe(false);
+            const {warnings} = await capturedConsole(async () => {
+                const saveData = await SaveData.open(new IndexedDbSaveDataStore(factory, DATABASE));
+                saveData.save(UNLOCKS, ["BULWARK"]);
+                expect([saveData.failure === undefined, saveData.load(UNLOCKS)]).toEqual([false, ["BULWARK"]]);
+            });
             expect(warnings.length).toBe(1);
-            value.save(UNLOCKS, ["BULWARK"]);
-            expect(value.load(UNLOCKS)).toEqual(["BULWARK"]);
         }
     });
 
@@ -90,7 +72,7 @@ describe("IndexedDbSaveDataStore", () => {
         const factory = new IndexedDbFake();
         const saveData = await SaveData.open(new IndexedDbSaveDataStore(factory, DATABASE));
         factory.failure = IndexedDbFakeFailure.Writes;
-        const {warnings} = await quietly(async () => {
+        const {warnings} = await capturedConsole(async () => {
             saveData.save(UNLOCKS, ["BULWARK"]);
             saveData.save(UNLOCKS, ["BULWARK", "STRIKER"]);
             await saveData.flush();

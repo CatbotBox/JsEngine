@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {failureOf} from "../../engine/testing/promises";
 import {desktopSaveDataRouteOf} from "../../engine/saveData";
 import {DesktopSaveDataStore} from "./desktopSaveDataStore";
 import type {SaveDataFetch, SaveDataRequestInit, SaveDataResponse} from "./desktopSaveDataStore";
@@ -46,11 +47,7 @@ describe("world worker save data", () => {
 
     test("without IndexedDB the store refuses, so SaveData falls back to memory", async () => {
         const store = workerSaveDataStore({location: WEB_LOCATION}, "Swarm");
-        let refusal = "";
-        await store.readAll().catch((error: Error) => {
-            refusal = error.message;
-        });
-        expect(refusal.includes("IndexedDB")).toBe(true);
+        expect((await failureOf(store.readAll())).includes("IndexedDB")).toBe(true);
     });
 
     test("the desktop store lists, writes and removes documents in the game's folder and reports the folder it read", async () => {
@@ -69,10 +66,7 @@ describe("world worker save data", () => {
     test("an error answer from the desktop app rejects with its status and text", async () => {
         const desktop = new DesktopFake();
         desktop.failing = true;
-        let refusal = "";
-        await new DesktopSaveDataStore(desktop.fetch, "Swarm").write("unlocks", "[]").catch((error: Error) => {
-            refusal = error.message;
-        });
+        const refusal = await failureOf(new DesktopSaveDataStore(desktop.fetch, "Swarm").write("unlocks", "[]"));
         expect(refusal.includes(`${HTTP_SERVER_ERROR}`) && refusal.includes("permission denied")).toBe(true);
     });
 });
