@@ -1,19 +1,25 @@
-import {streamedCollabChannel, webSocketCollabChannel, webSocketSessionUrl} from "../project/collabChannels";
-import type {CollabChannelOpener, CollabWebSocketConstructor} from "../project/collabChannels";
-import type {HttpFetch} from "../project/httpFetch";
-import type {StreamingFetch} from "../project/serverEvents";
+import {WebSocketClientTransport} from "../../engine/network/webSocketClientTransport";
+import type {NetworkClientTransport, WebSocketConstructor} from "../../engine/network";
+import {projectSessionRoute, webSocketSessionUrl} from "../project/sessionRoutes";
+import {StreamedSessionTransport} from "../project/streamedSessionTransport";
+import type {SessionFetch} from "../project/streamedSessionTransport";
 import {CollabSession} from "./collabSession";
 import type {CollabPresenceSource} from "./collabSession";
 import type {WorkspaceCollaborationFactory} from "./workspaceCollaboration";
 
 export interface CollabConnection {
     readonly projectId: string;
-    readonly fetch: HttpFetch & StreamingFetch;
+    readonly fetch: SessionFetch;
     readonly serverOriginOrNone?: string;
     readonly authorizeUrl?: (url: string) => string;
-    readonly webSocketOrNone?: CollabWebSocketConstructor;
+    readonly webSocketOrNone?: WebSocketConstructor;
     readonly nameOrNone?: string | null;
     readonly presenceOrNone?: CollabPresenceSource;
+}
+
+export interface SessionRoute {
+    readonly transport: NetworkClientTransport;
+    readonly url: string;
 }
 
 interface RuntimeEnvironment {
@@ -22,9 +28,9 @@ interface RuntimeEnvironment {
 
 const USER_NAME_VARIABLES: readonly string[] = ["JSENGINE_EDITOR_NAME", "USERNAME", "USER"];
 
-export function globalWebSocketOrNone(): CollabWebSocketConstructor | undefined {
+export function globalWebSocketOrNone(): WebSocketConstructor | undefined {
     const candidate = (globalThis as {readonly WebSocket?: unknown}).WebSocket;
-    return typeof candidate === "function" ? candidate as CollabWebSocketConstructor : undefined;
+    return typeof candidate === "function" ? candidate as WebSocketConstructor : undefined;
 }
 
 export function runtimeUserNameOrNone(): string | null {
@@ -36,17 +42,19 @@ export function runtimeUserNameOrNone(): string | null {
     return null;
 }
 
-export function collabChannelOpenerOf(connection: CollabConnection): CollabChannelOpener {
+export function sessionRouteOf(connection: CollabConnection): SessionRoute {
     const origin = connection.serverOriginOrNone;
     const url = origin === undefined ? undefined : webSocketSessionUrl(origin, connection.projectId);
     const webSocket = connection.webSocketOrNone;
-    if (url !== undefined && webSocket !== undefined) return webSocketCollabChannel(connection.authorizeUrl?.(url) ?? url, webSocket);
-    return streamedCollabChannel(connection.fetch, connection.projectId);
+    if (url !== undefined && webSocket !== undefined) {
+        return {transport: new WebSocketClientTransport(webSocket), url: connection.authorizeUrl?.(url) ?? url};
+    }
+    return {transport: new StreamedSessionTransport(connection.fetch), url: projectSessionRoute(connection.projectId)};
 }
 
 export function collaborationOf(connection: CollabConnection): WorkspaceCollaborationFactory {
-    const open = collabChannelOpenerOf(connection);
+    const {transport, url} = sessionRouteOf(connection);
     const name = connection.nameOrNone === undefined ? runtimeUserNameOrNone() : connection.nameOrNone;
     const presence = connection.presenceOrNone;
-    return {attach: workspace => new CollabSession(workspace, presence === undefined ? {open, name} : {open, name, presence})};
+    return {attach: workspace => new CollabSession(workspace, {transport, url, name, ...(presence === undefined ? {} : {presence})})};
 }

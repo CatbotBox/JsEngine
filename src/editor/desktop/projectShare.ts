@@ -10,7 +10,7 @@ import {
 } from "../project/projectServerApi";
 import type {PairResult, ProjectApiError} from "../project/projectServerApi";
 import {CollabRole} from "../project/collabProtocol";
-import type {CollabSessionJoin} from "../project/collabRoom";
+import type {NetworkTransportAcceptor} from "../../engine/network";
 import {HttpError} from "./httpError";
 import {LOOPBACK_HOSTNAMES} from "./projectServer";
 import type {ProjectAccess, ProjectServer, SharedBuilds} from "./projectServer";
@@ -157,7 +157,7 @@ export class ProjectShare {
         return await this.options.server.handle(request, access);
     }
 
-    public sessionJoin(request: Request, clientAddress: string): CollabSessionJoin | Response {
+    public sessionJoin(request: Request, clientAddress: string): NetworkTransportAcceptor | Response {
         const url = new URL(request.url);
         if (this.isLocalClient(url, clientAddress)) return this.options.server.sessionJoin(request);
         const access = this.accessOf(request, url);
