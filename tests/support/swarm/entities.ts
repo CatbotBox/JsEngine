@@ -1,5 +1,5 @@
 import {commandBufferOf, EntityQuery} from "../../../src/engine/core";
-import type {Component, ComponentCtor, DebugWorld, Entity} from "../../../src/engine/core";
+import type {Component, ComponentCtor, DebugWorld, Entity, World} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
 import {LocalPosition} from "../../../src/engine/translation";
 import {Bullet} from "../../../demo/swarm/scripts/combat/combatComponents";
@@ -116,14 +116,14 @@ export function liveBosses(world: DebugWorld): ShownBoss[] {
     return found;
 }
 
-export function countOf(world: DebugWorld, type: ComponentCtor<Component>): number {
+export function countOf(world: World, type: ComponentCtor<Component>): number {
     const query = new EntityQuery(world, [type]);
     const count = query.enabledEntityCount();
     query.dispose();
     return count;
 }
 
-export function destroyEnemies(world: DebugWorld, spareBosses: boolean): void {
+export function destroyEnemies(world: World, spareBosses: boolean): void {
     const buffer = commandBufferOf(world);
     const enemies = spareBosses ? new EntityQuery(world, [Enemy], [Boss]) : new EntityQuery(world, [Enemy]);
     enemies.stream({read: {enemy: Enemy}}, {includeEntity: true}).forEach(({entity}) => buffer.destroyEntity(entity));

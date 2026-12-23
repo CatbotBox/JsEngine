@@ -1,14 +1,12 @@
-import {App, commandBufferOf, createSystems, EntityQuery, NetworkRoles} from "../../../src/engine/core";
+import {App, commandBufferOf, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, World} from "../../../src/engine/core";
 import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
 import {
     GhostOwner,
     InterpolatedGhost,
-    NETWORK_SYSTEMS,
     NetworkClient,
     NetworkClientState,
     NetworkCloseReason,
-    networkLinkSettingsOf,
     NetworkServer,
     NetworkSettings,
     NetworkStats,
@@ -17,16 +15,14 @@ import {
     PredictedGhost,
 } from "../../../src/engine/network";
 import {PrefabSpawner, SceneLoader} from "../../../src/engine/scene";
-import type {PrefabAsset, SchemaEntry, Rgb} from "../../../src/engine/scene";
+import type {PrefabAsset, Rgb} from "../../../src/engine/scene";
 import {LocalPosition} from "../../../src/engine/translation";
-import {MemoryNetwork, memoryNetworkUrl} from "../../../src/engine/testing/memoryNetwork";
+import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import type {MemoryNetworkConditions} from "../../../src/engine/testing/memoryNetwork";
-import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
-import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
-import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
+import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
+import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
-import {seededSwarmFiles} from "../../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {BombShockwave} from "../../../demo/swarm/scripts/combat/combatComponents";
 import {Boss, BossPhase, ExplosionChain} from "../../../demo/swarm/scripts/bosses/bossComponents";
@@ -37,6 +33,7 @@ import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu} from "../../../demo/
 import {SwarmGameOverAction, SwarmGameOverButton} from "../../../demo/swarm/scripts/ui/gameOver/gameOverComponents";
 import {enabledMenuActionOf} from "../../../demo/swarm/scripts/ui/menuButtons";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/config";
+import {seededSwarmPlatform, startSwarmServerWorld} from "../../support/swarm/coopWorlds";
 import {unlockEverySwarmOption} from "../../support/swarm/progress";
 import {fullLogoRow} from "../../support/swarm/screens";
 import {expect, finishTest, log, NETWORK_WARNINGS, recordConsole} from "../../support/integrationReport";
@@ -59,11 +56,9 @@ import {Sprite} from "../../../src/engine/rendering/2d";
 import type {SpriteImage} from "../../../src/engine/rendering/2d";
 import {UiFocus, UiInteractable} from "../../../src/engine/ui";
 
-const SEED = 20261113;
 const NETWORK_SEED = 20261201;
 const TICKS_PER_SECOND = 60;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
-const ANY_FREE_PORT = 0;
 const TERMINAL_SIZE = {columns: 120, rows: 40};
 const CONDITIONS: MemoryNetworkConditions = {oneWayLatencyMs: 40, jitterMs: 8, lossFraction: 0, retransmitDelayMs: 0};
 const MAX_JOIN_TICKS = 3 * TICKS_PER_SECOND;
@@ -102,7 +97,6 @@ const HUD_STATUS_MARK = "SCORE ";
 const NO_STATUS_LINE = "";
 const GAMEPLAY_SCENE = "scenes/main.scene.json";
 const NETWORK_STATS_PREFIX = "RTT ";
-const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: backendTypeNames()}];
 const ONE_BOMB = 1;
 const ONE_WAVE = 1;
 const BOMB_TEST_OFFSET_UNITS = 8;
@@ -586,22 +580,14 @@ function checkCoopStats(client: CoopClient, wave: number): void {
         `${client.label} saves the team's run once in its own stats (${stats.runs} runs, ${stats.kills} kills, wave ${stats.bestWave}, ${stats.playTimeMs} ms)`);
 }
 
-function projectPlatform(): MemoryPlatform {
-    return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED), inflate: nodePlatform().inflate});
-}
-
 async function startServer(network: MemoryNetwork): Promise<CoopServer> {
-    const world = new App({platform: projectPlatform()}).createWorld();
-    createSystems(world, NETWORK_SYSTEMS, NetworkRoles.Server);
-    await SWARM_PROJECT.startProject(world, {directory: SWARM_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
-    const server = world.resources.getOrCreate(NetworkServer);
-    const listener = server.listen(network.serverTransport, ANY_FREE_PORT, networkLinkSettingsOf(world), network.now);
-    return new CoopServer(world, server, memoryNetworkUrl(listener.port));
+    const {world, server, url} = await startSwarmServerWorld(network);
+    return new CoopServer(world, server, url);
 }
 
 async function startClient(network: MemoryNetwork, label: string): Promise<CoopClient> {
     const terminal = new MemoryTerminal(TERMINAL_SIZE);
-    const world = new App({platform: projectPlatform()}).createDebugWorld();
+    const world = new App({platform: seededSwarmPlatform()}).createDebugWorld();
     const client = world.resources.insert(new NetworkClient(network.clientTransport, network.now));
     await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
     unlockEverySwarmOption(world);
