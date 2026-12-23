@@ -5,6 +5,7 @@ import {ACCEPT, askFor, REFUSE, suggest} from "./shopPolicy";
 import type {Answer, ShopPolicy} from "./shopPolicy";
 
 const EMPTY_SHELF = 0;
+const MORNING_UNITS = 2;
 const NO_GOLD = 0;
 const NO_UPGRADES = 0;
 const MOST_UPGRADES = 3;
@@ -29,12 +30,12 @@ export class NovicePolicy implements ShopPolicy {
     }
 
     public itemToRestock(view: ShopView): number | undefined {
-        return view.items().find(({item, stock, restockCost}) => (stock === EMPTY_SHELF || stock < Math.min(view.shelfCapacity, view.unitsDueToday(item))) && view.gold - restockCost >= view.rentTonight)?.item;
+        return !view.isMorning ? undefined : view.items().find(({stock, restockCost}) => stock < MORNING_UNITS && view.gold - restockCost >= view.rentTonight)?.item;
     }
 
     public restocksForCustomer(view: ShopView, {missing}: CustomerView): boolean {
-        const rushGold = missing.reduce((gold, {item, count}) => gold + view.item(item).restockCost * count, NO_GOLD);
-        return this.haggle === NoviceHaggle.AsksOnce && missing.every(({item}) => view.isUnlocked(item)) && view.gold - rushGold >= view.rentTonight;
+        const deliveryGold = missing.reduce((gold, {item, count}) => gold + view.item(item).restockCost * count, NO_GOLD);
+        return this.haggle === NoviceHaggle.AsksOnce && missing.every(({item}) => view.isUnlocked(item)) && view.gold - deliveryGold >= view.rentTonight;
     }
 
     public meetCustomer(): void {
@@ -44,6 +45,7 @@ export class NovicePolicy implements ShopPolicy {
     public answer(view: ShopView, customer: CustomerView): Answer {
         if (customer.form === VisitForm.Advice && customer.goods.length === EMPTY_SHELF) return this.adviseFrom(view);
         if (customer.form === VisitForm.Seller) return customer.hasRoom && customer.offer <= customer.usualCostGold && view.gold - customer.offer >= view.rentTonight ? ACCEPT : REFUSE;
+        if (customer.special !== undefined) return customer.special.canTake ? ACCEPT : REFUSE;
         if (customer.missing.length !== EMPTY_SHELF) return REFUSE;
         if (this.asked || this.haggle === NoviceHaggle.TakesFirstOffer || customer.form === VisitForm.Collect) return ACCEPT;
         this.asked = true;

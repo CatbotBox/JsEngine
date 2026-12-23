@@ -3,9 +3,9 @@
   "version": 1,
   "type": "ShopState",
   "types": {
-    "VisitForm": "enum<Single=single|Lot=lot|Seller=seller|Advice=advice|Order=order|Collect=collect>",
+    "VisitForm": "enum<Single=single|Lot=lot|Seller=seller|Advice=advice|Order=order|Collect=collect|Special=special>",
     "Wince": "enum<No=no|Coming=coming|Shown=shown>",
-    "ShopPhase": "enum<Title=title|Waiting=waiting|Arriving=arriving|Haggling=haggling|Leaving=leaving|DayOver=dayOver|Bankrupt=bankrupt|Won=won>",
+    "ShopPhase": "enum<Title=title|Morning=morning|Waiting=waiting|Arriving=arriving|Haggling=haggling|Leaving=leaving|DayOver=dayOver|Bankrupt=bankrupt|Won=won>",
     "DayNotes": {
       "asks": "integer",
       "stormedOut": "integer",
@@ -13,7 +13,7 @@
       "missed": [
         "integer"
       ],
-      "rushGold": "integer",
+      "deliveryGold": "integer",
       "bestItem": "string",
       "bestGold": "integer",
       "deals": "integer"
@@ -31,6 +31,7 @@
       "form": "VisitForm",
       "kind": "integer",
       "regular": "integer",
+      "special": "integer",
       "manner": "integer",
       "temper": "integer",
       "goods": [
@@ -55,6 +56,7 @@
     "ShopOrder": {
       "kind": "integer",
       "regular": "integer",
+      "special": "integer",
       "goods": [
         "GoodsCount"
       ],
@@ -70,8 +72,18 @@
     },
     "DayNews": {
       "event": "integer",
-      "demandItem": "integer",
-      "shortageItem": "integer"
+      "demandItem": "integer"
+    },
+    "SpecialNotes": {
+      "today": "integer",
+      "next": "integer",
+      "nextDay": "integer",
+      "seen": [
+        "integer"
+      ],
+      "rivalFraction": "number",
+      "rivalCustomers": "integer",
+      "inspectorBackDay": "integer"
     }
   },
   "schema": {
@@ -82,6 +94,9 @@
     "stock": [
       "integer"
     ],
+    "marketGold": [
+      "integer"
+    ],
     "customersServed": "integer",
     "salesToday": "integer",
     "earnedToday": "integer",
@@ -90,7 +105,7 @@
     "today": "DayNotes",
     "run": "RunTotals",
     "message": "string",
-    "upgradeNotice": "string",
+    "notice": "string",
     "ledger": [
       "string"
     ],
@@ -99,7 +114,7 @@
     ],
     "event": "integer",
     "demandItem": "integer",
-    "shortageItem": "integer",
+    "gossipCustomers": "integer",
     "counterGoods": [
       "GoodsCount"
     ],
@@ -112,7 +127,9 @@
       "ShopOrder"
     ],
     "tomorrow": "DayNews",
-    "newsHeard": "string",
+    "rumour": "DayNews",
+    "rumourRegular": "integer",
+    "special": "SpecialNotes",
     "recentWords": [
       "string"
     ],
@@ -126,14 +143,15 @@
     "day": 1,
     "gold": 0,
     "stock": [
-      2,
       3,
-      1,
+      3,
+      2,
       1,
       0,
       0,
       0
     ],
+    "marketGold": [],
     "customersServed": 0,
     "salesToday": 0,
     "earnedToday": 0,
@@ -144,7 +162,7 @@
       "stormedOut": 0,
       "sentAway": 0,
       "missed": [],
-      "rushGold": 0,
+      "deliveryGold": 0,
       "bestItem": "",
       "bestGold": 0,
       "deals": 0
@@ -155,12 +173,12 @@
       "bestGold": 0
     },
     "message": "The shop is open. Haggle well: rent is due at closing.",
-    "upgradeNotice": "",
+    "notice": "",
     "ledger": [],
     "upgrades": [],
     "event": -1,
     "demandItem": -1,
-    "shortageItem": -1,
+    "gossipCustomers": 0,
     "counterGoods": [],
     "customer": null,
     "customerAnswered": false,
@@ -168,10 +186,22 @@
     "orders": [],
     "tomorrow": {
       "event": -1,
-      "demandItem": -1,
-      "shortageItem": -1
+      "demandItem": -1
     },
-    "newsHeard": "",
+    "rumour": {
+      "event": -1,
+      "demandItem": -1
+    },
+    "rumourRegular": -1,
+    "special": {
+      "today": -1,
+      "next": -1,
+      "nextDay": 0,
+      "seen": [],
+      "rivalFraction": 0,
+      "rivalCustomers": 0,
+      "inspectorBackDay": 0
+    },
     "recentWords": [],
     "bestDays": 0,
     "recordRank": -1,

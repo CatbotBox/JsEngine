@@ -1,7 +1,8 @@
 import type {RandomSource} from "../../../../src/engine/math";
-import {VisitForm} from "../../../../demo/shopkeeper/generated/config";
+import {SpecialKind, VisitForm} from "../../../../demo/shopkeeper/generated/config";
 import type {ShopConfig, ShopPeople} from "../../../../demo/shopkeeper/generated/config";
 import type {CustomerView, ShopView} from "../shopView";
+import {bestStocked, plannedUnits} from "./stocking";
 import {ACCEPT, askFor, LOOK, REFUSE} from "./shopPolicy";
 import type {Answer} from "./shopPolicy";
 import {Investing, SkilledPolicy} from "./skilledPolicy";
@@ -14,6 +15,8 @@ const MISREAD_CHANCE = 0.125;
 const FOOLED_CHANCE = 0.35;
 const HUNCH_NOISE = 0.08;
 const HALF = 0.5;
+const PROMISED_GOLD_FRACTION = 0.8;
+const PROMISED_DAYS = 3;
 const PLAN_STEPS = 8;
 const MOST_PLANNED_TRIES = 3;
 const NO_MANNER = -1;
@@ -56,6 +59,10 @@ export class ReaderPolicy extends SkilledPolicy {
         super(Investing.BuysUpgrades);
     }
 
+    public override itemToRestock(view: ShopView): number | undefined {
+        return bestStocked(view, view.isMorning ? plannedUnits : () => view.unitsInspected);
+    }
+
     public override meetCustomer(view: ShopView, customer: CustomerView): void {
         super.meetCustomer(view, customer);
         this.lastAsk = NONE;
@@ -65,8 +72,18 @@ export class ReaderPolicy extends SkilledPolicy {
 
     public override answer(view: ShopView, customer: CustomerView): Answer {
         if (customer.form === VisitForm.Seller) return this.buy(view, customer);
-        if (customer.form === VisitForm.Order) return this.haggle(view, customer);
+        if (customer.form === VisitForm.Order) return this.canPromise(view, customer) ? this.haggle(view, customer) : REFUSE;
         return super.answer(view, customer);
+    }
+
+    protected override meetSpecial(view: ShopView, {special}: CustomerView): Answer {
+        const units = view.items().reduce((total, {stock}) => total + stock, NONE);
+        if (special?.kind === SpecialKind.Rival) return units >= view.customersLeftToday ? REFUSE : ACCEPT;
+        return special?.canTake === true ? ACCEPT : REFUSE;
+    }
+
+    private canPromise(view: ShopView, {goods, usualCostGold}: CustomerView): boolean {
+        return usualCostGold <= view.gold * PROMISED_GOLD_FRACTION && goods.every(({item, count}) => count + view.unitsDueBy(item, PROMISED_DAYS) <= view.shelfCapacity);
     }
 
     protected override haggle(view: ShopView, customer: CustomerView): Answer {
@@ -97,6 +114,8 @@ export class ReaderPolicy extends SkilledPolicy {
     private expectedRange(view: ShopView, customer: CustomerView): GoldRange {
         const worth = customer.goods.reduce((gold, {item, count}) => gold + this.config.items[item].price * this.config.items[item].leeway * view.factorsOf(item) * this.hunchFor(`item ${item}`) * count, NONE);
         if (customer.form === VisitForm.Order) return this.withOffer(customer, {lowest: customer.listGold * this.people.order.limitFraction.lowest, highest: customer.listGold * this.people.order.limitFraction.highest}, this.people.order.openingFraction);
+        const rivalGold = customer.listGold * view.rivalFraction, rival = this.people.specials.rival;
+        if (rivalGold > NONE && customer.regular === NO_REGULAR && customer.form !== VisitForm.Advice) return this.withOffer(customer, {lowest: rivalGold * rival.limitFraction.lowest, highest: rivalGold * rival.limitFraction.highest}, rival.openingFraction);
         const purse = this.config.customerKinds[customer.kind].limitFraction, manner = this.people.manners[this.readsManner], trust = customer.regular === NO_REGULAR ? ONE : this.people.trust.priceFactors[view.trustOf(customer.regular)];
         const factor = worth * trust * this.hunchFor(`kind ${customer.kind}`) * this.hunchFor(`manner ${this.readsManner}`) * (customer.form === VisitForm.Advice ? this.people.advice.goodFactor : ONE);
         return this.withOffer(customer, {lowest: factor * purse.lowest * manner.limitFraction.lowest, highest: factor * purse.highest * manner.limitFraction.highest}, manner.openingFraction);
@@ -143,8 +162,8 @@ export class ReaderPolicy extends SkilledPolicy {
     }
 
     private buy(view: ShopView, customer: CustomerView): Answer {
-        const {seller} = this.people, {offer, patience, words, looked, goods, hasRoom} = customer, [{item}] = goods;
-        const {listPrice, usualRestockCost} = view.item(item), worth = view.isUnlocked(item) ? usualRestockCost * UNLOCKED_WORTH : listPrice * LOCKED_WORTH;
+        const {seller} = this.people, {offer, patience, words, looked, goods, hasRoom, usualCostGold, listGold} = customer, [{item}] = goods;
+        const worth = view.isUnlocked(item) ? usualCostGold * UNLOCKED_WORTH : listGold * LOCKED_WORTH;
         if (!hasRoom) return REFUSE;
         if (!looked && patience > ONE && seller.shiftyOpenings.some(opening => sameOpening(opening, words))) return LOOK;
         const affordable = view.gold - view.rentTonight, bid = Math.floor(Math.min(affordable, offer * (this.lastAsk === NONE ? FIRST_BID_FRACTION : LATER_BID_FRACTION)));

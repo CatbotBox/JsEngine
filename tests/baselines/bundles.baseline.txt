@@ -47,14 +47,14 @@ demo/marble web pixels page: 71 modules, 78411 bytes minified
 demo/marble web pixels worker: 733 modules, 922278 bytes minified
 demo/marble web gpu page: 72 modules, 78960 bytes minified
 demo/marble web gpu worker: 792 modules, 1022778 bytes minified
-demo/shopkeeper terminal cells main: 599 modules, 683067 bytes minified
+demo/shopkeeper terminal cells main: 608 modules, 703555 bytes minified
 demo/shopkeeper web all bootstrap: 5 modules, 1861 bytes minified
 demo/shopkeeper web cells page: 71 modules, 84278 bytes minified
-demo/shopkeeper web cells worker: 598 modules, 689852 bytes minified
+demo/shopkeeper web cells worker: 607 modules, 710334 bytes minified
 demo/shopkeeper web pixels page: 71 modules, 78414 bytes minified
-demo/shopkeeper web pixels worker: 620 modules, 711818 bytes minified
+demo/shopkeeper web pixels worker: 629 modules, 732164 bytes minified
 demo/shopkeeper web gpu page: 72 modules, 78967 bytes minified
-demo/shopkeeper web gpu worker: 672 modules, 802139 bytes minified
+demo/shopkeeper web gpu worker: 681 modules, 822613 bytes minified
 demo/tanks terminal cells main: 810 modules, 1011638 bytes minified
 demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
 demo/tanks web cells page: 71 modules, 84268 bytes minified
@@ -336,6 +336,7 @@ src/editor/app web gpu worker: 1534 modules, 1976945 bytes minified
   demo/shopkeeper/scripts/configFile.ts: 49,52,54,56
   demo/shopkeeper/scripts/controlHints.ts: 49,52,54,56
   demo/shopkeeper/scripts/customerSystem.ts: 49,52,54,56
+  demo/shopkeeper/scripts/dealEnds.ts: 49,52,54,56
   demo/shopkeeper/scripts/dealRules.ts: 49,52,54,56
   demo/shopkeeper/scripts/decorSystem.ts: 49,52,54,56
   demo/shopkeeper/scripts/decoratePage.ts: 49,52,54,56
@@ -357,6 +358,8 @@ src/editor/app web gpu worker: 1534 modules, 1976945 bytes minified
   demo/shopkeeper/scripts/look/doorSystem.ts: 49,52,54,56
   demo/shopkeeper/scripts/look/shopkeeperLookSystem.ts: 49,52,54,56
   demo/shopkeeper/scripts/manners.ts: 49,52,54,56
+  demo/shopkeeper/scripts/market.ts: 49,52,54,56
+  demo/shopkeeper/scripts/marketSummary.ts: 49,52,54,56
   demo/shopkeeper/scripts/menuButtons.ts: 49,52,54,56
   demo/shopkeeper/scripts/menuInput.ts: 49,52,54,56
   demo/shopkeeper/scripts/menuPage.ts: 49,52,54,56
@@ -366,6 +369,7 @@ src/editor/app web gpu worker: 1534 modules, 1976945 bytes minified
   demo/shopkeeper/scripts/picking.ts: 49,52,54,56
   demo/shopkeeper/scripts/quitting.ts: 49,52,54,56
   demo/shopkeeper/scripts/regulars.ts: 49,52,54,56
+  demo/shopkeeper/scripts/rumours.ts: 49,52,54,56
   demo/shopkeeper/scripts/runOptions.ts: 49,52,54,56
   demo/shopkeeper/scripts/runRequests.ts: 49,52,54,56
   demo/shopkeeper/scripts/salePopup.ts: 49,52,54,56
@@ -387,6 +391,9 @@ src/editor/app web gpu worker: 1534 modules, 1976945 bytes minified
   demo/shopkeeper/scripts/shopUpgrades.ts: 49,52,54,56
   demo/shopkeeper/scripts/shopViewSystem.ts: 49,52,54,56
   demo/shopkeeper/scripts/simulationFreeze.ts: 49,52,54,56
+  demo/shopkeeper/scripts/specialDays.ts: 49,52,54,56
+  demo/shopkeeper/scripts/specialDeals.ts: 49,52,54,56
+  demo/shopkeeper/scripts/specialVisits.ts: 49,52,54,56
   demo/shopkeeper/scripts/stockRowLookSystem.ts: 49,52,54,56
   demo/shopkeeper/scripts/summaryView.ts: 49,52,54,56
   demo/shopkeeper/scripts/titleMenu.ts: 49,52,54,56
@@ -395,9 +402,11 @@ src/editor/app web gpu worker: 1534 modules, 1976945 bytes minified
   demo/shopkeeper/scripts/touchPlace.ts: 49,52,54,56
   demo/shopkeeper/scripts/uiWrites.ts: 49,52,54,56
   demo/shopkeeper/scripts/visitForms.ts: 49,52,54,56
+  demo/shopkeeper/scripts/visitParts.ts: 49,52,54,56
   demo/shopkeeper/scripts/visitRolling.ts: 49,52,54,56
   demo/shopkeeper/scripts/visitView.ts: 49,52,54,56
   demo/shopkeeper/scripts/visitWords.ts: 49,52,54,56
+  demo/shopkeeper/scripts/visitors.ts: 49,52,54,56
   demo/shopkeeper/scripts/volumes.ts: 49,52,54,56
   demo/shopkeeper/scripts/wrappedIndex.ts: 49,52,54,56
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts: 24

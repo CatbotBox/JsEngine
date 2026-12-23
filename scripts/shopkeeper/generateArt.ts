@@ -15,6 +15,7 @@ import {CUSTOMER_CLIPS} from "./art/people/customerClips";
 import type {PersonClip} from "./art/people/pose";
 import {REGULARS} from "./art/people/regulars";
 import {SHOPKEEPER, SHOPKEEPER_CLIPS} from "./art/people/shopkeeper";
+import {SPECIALS} from "./art/people/specials";
 import {ROOM} from "./art/room";
 import {mirrored, writePicture, writeSheet} from "./art/sheets";
 
@@ -35,7 +36,7 @@ function writeEffect({name, clips}: EffectArt): void {
     writeSheet(SPRITES_FOLDER, name, clips.map(clip => ({...clip, pictures: clip.pictures.map(picture => picture())})));
 }
 
-for (const customer of [...CUSTOMERS, ...REGULARS]) writePerson(customer, CUSTOMER_CLIPS);
+for (const customer of [...CUSTOMERS, ...REGULARS, ...SPECIALS]) writePerson(customer, CUSTOMER_CLIPS);
 writePerson(SHOPKEEPER, SHOPKEEPER_CLIPS);
 writeEffect(EMOTES);
 writeEffect(PUFFS);

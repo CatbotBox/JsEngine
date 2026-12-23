@@ -3,7 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {listThemeOf, UiLayoutSystem, UiListLookSystem, UiListRow, UiText} from "@jsengine/engine/ui";
 import {ShopList, ShopListKind} from "./components";
-import {isRushOrder} from "./shopEvents";
+import {isMissingAtCounter} from "./goods";
 import {soldItemsOf} from "./shopUpgrades";
 import {ShopConfig, ShopState} from "../generated/config";
 
@@ -40,9 +40,9 @@ export class ShopStockRowLookSystem extends System {
         this._rows.stream(ROWS).consume(({row, text}) => {
             const item = items[row.index];
             if (item === undefined || !entityManager.exists(row.list) || entityManager.getComponent<ShopList>(row.list, ShopList)?.kind !== ShopListKind.Stock) return Unchanged;
-            const warning = config.rush.foreground, rushed = isRushOrder(config, state, item);
-            if (rushed === (text.foreground === warning)) return Unchanged;
-            text.foreground = rushed ? warning : row.selected ? theme.selectedRowForeground : theme.rowForeground;
+            const warning = config.delivery.foreground, missing = isMissingAtCounter(state, item);
+            if (missing === (text.foreground === warning)) return Unchanged;
+            text.foreground = missing ? warning : row.selected ? theme.selectedRowForeground : theme.rowForeground;
             return undefined;
         });
     }

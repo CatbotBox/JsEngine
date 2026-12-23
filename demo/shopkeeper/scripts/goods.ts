@@ -54,6 +54,10 @@ export function missingGoodsOf(state: ShopState, goods: Goods): GoodsCount[] {
     return goods.filter(({item, count}) => stockOf(state, item) < count).map(({item, count}) => goodsCountOf(item, count - stockOf(state, item)));
 }
 
+export function isMissingAtCounter(state: ShopState, item: number): boolean {
+    return stockOf(state, item) < countOf(state.counterGoods, item);
+}
+
 export function hasGoods(state: ShopState, goods: Goods): boolean {
     return missingGoodsOf(state, goods).length === NONE;
 }

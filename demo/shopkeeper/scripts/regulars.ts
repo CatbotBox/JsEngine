@@ -73,6 +73,10 @@ export function lowerTrust(people: ShopPeople, state: ShopState, regular: number
     return TrustChange.Down;
 }
 
+export function raiseEveryTrust(people: ShopPeople, state: ShopState): void {
+    state.regulars = state.regulars.map(notes => !notes.met ? notes : Object.assign(new RegularNotes(), notes, {trust: Math.min(people.trust.most, notes.trust + ONE), awayUntilDay: NONE}));
+}
+
 export function takeGift(config: ShopConfig, people: ShopPeople, state: ShopState, regular: number): GoodsCount | undefined {
     const {gift, name} = people.regulars[regular];
     if (state.regulars[regular].gifted) return undefined;

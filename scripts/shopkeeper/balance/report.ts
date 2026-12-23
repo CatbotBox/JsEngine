@@ -34,21 +34,21 @@ export function runLine(run: RunResult): string {
 }
 
 export function timeAssumption(): string {
-    const {customer, ask, restock, evening, upgrade} = THINKING_SECONDS;
-    return `minutes count the walk in and out at the configured speed, ${customer} s of reading per customer, ${ask} s per ask, ${restock} s per restock, ${evening} s per evening and ${upgrade} s per upgrade`;
+    const {customer, ask, restock, evening, morning, upgrade} = THINKING_SECONDS;
+    return `minutes count the walk in and out at the configured speed, ${customer} s of reading per customer, ${ask} s per ask, ${restock} s per restock, ${evening} s per evening, ${morning} s per morning and ${upgrade} s per upgrade`;
 }
 
 export function summaryTable(groups: readonly LabelledRuns[]): string {
     const labelColumn = Math.max(...groups.map(([label]) => label.length)) + COLUMN_GAP;
     const header = "configuration".padEnd(labelColumn) + cell("runs") + cell("won%") + cell("bust%") + cell("other") + cell("deed day", WIDE_CELL) + cell("bust day", WIDE_CELL) + cell("minutes", WIDE_CELL)
-        + cell("sold%") + cell("upgr.") + cell("rush/d") + cell("rush g") + cell("1 ask%");
+        + cell("sold%") + cell("upgr.") + cell("del/d") + cell("del g") + cell("1 ask%");
     const rows = groups.map(([label, runs]) => {
         const summary = groupSummaryOf(runs);
         return label.padEnd(labelColumn) + cell(String(summary.runs)) + cell(fixed(summary.wonPercent, NO_DECIMALS)) + cell(fixed(summary.bankruptPercent, NO_DECIMALS)) + cell(String(summary.timedOut + summary.failed))
             + cell(spreadText(summary.daysToDeed), WIDE_CELL) + cell(spreadText(summary.daysToBankruptcy), WIDE_CELL) + cell(spreadText(summary.minutesToDeed), WIDE_CELL)
-            + cell(fixed(summary.salesPercent, NO_DECIMALS)) + cell(fixed(summary.upgradesBought, ONE_DECIMAL)) + cell(fixed(summary.rushesPerDay, ONE_DECIMAL)) + cell(fixed(summary.rushGoldPerDay, ONE_DECIMAL)) + cell(fixed(summary.askedOncePercent, NO_DECIMALS));
+            + cell(fixed(summary.salesPercent, NO_DECIMALS)) + cell(fixed(summary.upgradesBought, ONE_DECIMAL)) + cell(fixed(summary.deliveriesPerDay, ONE_DECIMAL)) + cell(fixed(summary.deliveryGoldPerDay, ONE_DECIMAL)) + cell(fixed(summary.askedOncePercent, NO_DECIMALS));
     });
-    return ["== summary (days and minutes: p10/median/p90; rush orders and their extra gold: a day)", header, ...rows].join(LINE_BREAK);
+    return ["== summary (days and minutes: p10/median/p90; deliveries and their extra gold: a day)", header, ...rows].join(LINE_BREAK);
 }
 
 export function goalReport(groups: readonly LabelledRuns[]): string {

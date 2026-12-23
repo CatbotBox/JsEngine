@@ -20,6 +20,10 @@ export function isWhole(value: unknown): value is number {
     return typeof value === "number" && Number.isInteger(value);
 }
 
+export function isAmount(value: unknown): value is number {
+    return typeof value === "number" && Number.isFinite(value) && value >= NOTHING;
+}
+
 export function isCount(value: unknown): value is number {
     return isWhole(value) && value >= NOTHING;
 }

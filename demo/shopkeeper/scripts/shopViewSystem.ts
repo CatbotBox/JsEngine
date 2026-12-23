@@ -7,33 +7,33 @@ import {ShopHintText, ShopList, ShopListKind, ShopUi} from "./components";
 import type {ShopHintKind} from "./components";
 import {obstacleOf, openingAskOf} from "./dealRules";
 import {GoldCounter} from "./goldCounter";
-import {stockOf} from "./goods";
+import {isMissingAtCounter, stockOf} from "./goods";
+import {restockCostOf} from "./market";
 import {peopleNotesOf} from "./peopleNotes";
 import {pickedItemIn} from "./pickedItem";
 import {difficultyOf} from "./runOptions";
-import {customersPerDayOf, isRushOrder, restockCostOf, usualRestockCostOf} from "./shopEvents";
+import {customersPerDayOf} from "./shopEvents";
 import {daysText, NO_RECORD, rentDueOn} from "./shopRules";
 import {todayNewsOf} from "./shopSummary";
 import {ShopActionSystem} from "./shopActionSystem";
 import {ShopSystem} from "./shopSystem";
 import {isItemUnlocked, shelfCapacityOf, soldItemsOf} from "./shopUpgrades";
 import {setUiShown, showUiText} from "./uiWrites";
-import {canHaggle, canLook} from "./visitForms";
-import {answersFor, patienceOf, requestOf, visitNoteOf} from "./visitView";
+import {canHaggle, canLook, showsPatience} from "./visitForms";
+import {answersFor, canRefuseVisit, canTakeOffer, patienceOf, requestOf, visitNoteOf} from "./visitView";
 import {ShopConfig, ShopPeople, ShopPhase, ShopState, VisitForm} from "../generated/config";
 import type {Visit} from "../generated/config";
 
 const SHOP_UI = {shopUi: ShopUi};
 const LIST_SIZES = {read: {shopList: ShopList}, write: {list: UiList}};
 const ROW_LABELS = {read: {row: UiListRow}, write: {text: UiText}};
-const CLOSED_PHASES: readonly ShopPhase[] = [ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
+const CLOSED_PHASES: readonly ShopPhase[] = [ShopPhase.Morning, ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
 const NO_ROWS_SELECTED: readonly number[] = [];
 const NEXT_CUSTOMER = 1;
 const NONE = 0;
 const FULL = 1;
 const PULSE_STATES = 2;
 const NEWEST_FIRST_OFFSET = 1;
-const BUY_LABEL = " Buy 1 ";
 
 class ShopListLabels implements UiListLabelProvider {
     public constructor(private readonly _world: World) {
@@ -64,8 +64,7 @@ class ShopListLabels implements UiListLabelProvider {
         const config = this._world.resources.get(ShopConfig), item = soldItemsOf(config, state)[index];
         if (item === undefined) return "";
         if (!isItemUnlocked(config, state, item)) return `${config.items[item].name}  ${stockOf(state, item)}/${shelfCapacityOf(config, state)}  no supplier`;
-        const verb = isRushOrder(config, state, item) ? "rush" : "buy";
-        return `${config.items[item].name}  ${stockOf(state, item)}/${shelfCapacityOf(config, state)}  ${verb} ${restockCostOf(config, state, item)}g`;
+        return `${config.items[item].name}  ${stockOf(state, item)}/${shelfCapacityOf(config, state)}  buy ${restockCostOf(config, state, item)}g`;
     }
 
     private peopleNotes(): string[] {
@@ -170,11 +169,11 @@ export class ShopViewSystem extends ShopSystem {
             return;
         }
         const people = this.world.resources.get(ShopPeople), pickedItem = pickedItemIn(this.world, shopUi.stock), haggles = canHaggle(visit);
-        const note = visitNoteOf(config, people, state, visit, pickedItem), answers = answersFor(config, state, visit, pickedItem);
+        const note = visitNoteOf(config, people, state, visit, pickedItem), answers = answersFor(config, people, state, visit, pickedItem);
         this.limitAsk(shopUi, config, state, visit);
         showUiText(this.world, shopUi.request, requestOf(config, people, state, visit));
         showUiText(this.world, shopUi.patience, patienceOf(visit));
-        setUiShown(this.world, shopUi.patience, visit.form !== VisitForm.Collect);
+        setUiShown(this.world, shopUi.patience, showsPatience(visit));
         showUiText(this.world, shopUi.note, note.text);
         this.warn(shopUi.note, UiText, note.warns);
         showUiText(this.world, shopUi.sellButton, answers.take);
@@ -184,7 +183,10 @@ export class ShopViewSystem extends ShopSystem {
         setUiShown(this.world, shopUi.askButton, haggles);
         setUiShown(this.world, shopUi.lookButton, canLook(visit));
         const canAsk = obstacleOf(config, state, visit, visit.limit) === undefined;
-        this.setDisabled(shopUi.sellButton, haggles || visit.form === VisitForm.Collect ? obstacleOf(config, state, visit, visit.offer) !== undefined : stockOf(state, pickedItem) === NONE);
+        this.setDisabled(shopUi.sellButton, !canTakeOffer(config, people, state, visit, pickedItem));
+        const canRefuse = canRefuseVisit(config, people, state, visit);
+        setUiShown(this.world, shopUi.refuseButton, canRefuse);
+        this.setDisabled(shopUi.refuseButton, !canRefuse);
         for (const button of [shopUi.askButton, shopUi.askLessButton, shopUi.askMoreButton]) this.setDisabled(button, !canAsk);
     }
 
@@ -210,14 +212,12 @@ export class ShopViewSystem extends ShopSystem {
 
     private showStockInfo(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {
         const item = pickedItemIn(this.world, shopUi.stock), shopItem = config.items[item];
-        const cost = restockCostOf(config, state, item), rushed = isRushOrder(config, state, item);
+        const missing = isMissingAtCounter(state, item);
         showUiText(this.world, shopUi.stockInfo, shopItem === undefined
             ? `Pick an item to buy.\nShelves hold ${shelfCapacityOf(config, state)} each.`
-            : rushed ? `Rush price ${cost}g, not ${usualRestockCostOf(config, state, item)}g\nList price ${shopItem.price}g`
-                : `${shopItem.name}: buy ${cost}g\nList price ${shopItem.price}g`);
-        this.warn(shopUi.stockInfo, UiText, rushed);
-        showUiText(this.world, shopUi.buyButton, rushed ? ` Rush 1 for ${cost}g ` : BUY_LABEL);
-        this.warn(shopUi.buyButton, UiButton, rushed);
+            : `Delivered: ${restockCostOf(config, state, item)}g each\nList price ${shopItem.price}g`);
+        this.warn(shopUi.stockInfo, UiText, missing);
+        this.warn(shopUi.buyButton, UiButton, missing);
     }
 
     private warn(entity: Entity, styled: typeof UiText | typeof UiButton, warned: boolean): void {
@@ -225,7 +225,7 @@ export class ShopViewSystem extends ShopSystem {
         if (style === undefined) return;
         const resting = this._restingForegrounds.get(entity) ?? style.foreground;
         this._restingForegrounds.set(entity, resting);
-        const foreground = warned ? this.world.resources.get(ShopConfig).rush.foreground : resting;
+        const foreground = warned ? this.world.resources.get(ShopConfig).delivery.foreground : resting;
         if (style.foreground !== foreground) style.foreground = foreground;
     }
 

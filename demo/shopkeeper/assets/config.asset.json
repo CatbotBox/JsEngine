@@ -54,9 +54,39 @@
       "kindWeights": [
         "KindWeight"
       ],
-      "shortageCostFraction": "number"
+      "deliveryCostFraction": "number"
     },
-    "RushConfig": {
+    "PriceRange": {
+      "chance": "number",
+      "lowest": "number",
+      "highest": "number"
+    },
+    "MarketConfig": {
+      "fromDay": "integer",
+      "cheap": "PriceRange",
+      "usual": "PriceRange",
+      "dear": "PriceRange",
+      "cheapForeground": "textColor",
+      "dearForeground": "textColor",
+      "title": "string",
+      "figures": "string",
+      "row": "string",
+      "cheapMark": "string",
+      "dearMark": "string",
+      "openLabel": "string"
+    },
+    "RumourConfig": {
+      "fromDay": "integer",
+      "trueChance": "number",
+      "heading": "string",
+      "nothing": "string",
+      "event": "string",
+      "wanted": "string",
+      "both": "string",
+      "cameTrue": "string",
+      "wasWrong": "string"
+    },
+    "DeliveryConfig": {
       "costFraction": "number",
       "foreground": "textColor"
     },
@@ -118,6 +148,7 @@
       "daySummary": "HintText",
       "evening": "HintText",
       "upgrades": "HintText",
+      "market": "HintText",
       "title": "HintText",
       "titleWithoutQuit": "HintText",
       "pause": "HintText",
@@ -136,6 +167,7 @@
       "sellerAnswers": "HintText",
       "orderAnswers": "HintText",
       "collectAnswers": "HintText",
+      "thankAnswers": "HintText",
       "adviceAnswers": "HintText",
       "lookTip": "HintText",
       "lookedAnswers": "HintText"
@@ -144,10 +176,11 @@
       "offer": "HintText",
       "ask": "HintText",
       "reply": "HintText",
-      "restock": "HintText",
       "rush": "HintText",
       "rent": "HintText",
       "evening": "HintText",
+      "market": "HintText",
+      "rumour": "HintText",
       "manner": "HintText",
       "wince": "HintText",
       "mixed": "HintText",
@@ -254,7 +287,7 @@
       "wellRun": "string",
       "orderDue": "string"
     },
-    "ShopGoalRule": "enum<GreatSale=greatSale|EveryoneBought=everyoneBought|RentPaid=rentPaid|DayEarnings=dayEarnings|ItemsSold=itemsSold|SoldTo=soldTo|EveryUpgrade=everyUpgrade|Deed=deed|PlainDeed=plainDeed|FullTrust=fullTrust|OrderDelivered=orderDelivered>",
+    "ShopGoalRule": "enum<GreatSale=greatSale|EveryoneBought=everyoneBought|RentPaid=rentPaid|DayEarnings=dayEarnings|ItemsSold=itemsSold|SoldTo=soldTo|EveryUpgrade=everyUpgrade|Deed=deed|PlainDeed=plainDeed|FullTrust=fullTrust|OrderDelivered=orderDelivered|InspectionPassed=inspectionPassed>",
     "ShopGoal": {
       "id": "string",
       "name": "string",
@@ -324,6 +357,10 @@
       "px": "integer",
       "color": "textColor",
       "focusedColor": "textColor"
+    },
+    "GossipConfig": {
+      "stormsPerCustomer": "integer",
+      "mostCustomers": "integer"
     }
   },
   "schema": {
@@ -349,7 +386,11 @@
     ],
     "firstEventDay": "integer",
     "demandPriceFraction": "number",
-    "rush": "RushConfig",
+    "demandWeight": "number",
+    "market": "MarketConfig",
+    "rumours": "RumourConfig",
+    "delivery": "DeliveryConfig",
+    "gossip": "GossipConfig",
     "doorXUnits": "number",
     "counterXUnits": "number",
     "walkUnitsPerSecond": "number",
@@ -450,7 +491,7 @@
         "requires": "Arcane supplier"
       }
     ],
-    "shelfCapacity": 4,
+    "shelfCapacity": 3,
     "customerPrefab": {
       "path": "prefabs/customer.prefab.json"
     },
@@ -598,7 +639,7 @@
       },
       {
         "name": "Smithy contract",
-        "cost": 110,
+        "cost": 95,
         "description": "sell Swords (buy 20g, list price 45g)",
         "requires": null,
         "effect": {
@@ -610,7 +651,7 @@
       },
       {
         "name": "Arcane supplier",
-        "cost": 180,
+        "cost": 130,
         "description": "sell Spellbooks (buy 35g, list price 75g)",
         "requires": "Shop sign",
         "effect": {
@@ -622,24 +663,24 @@
       },
       {
         "name": "Bigger shelves I",
-        "cost": 45,
-        "description": "hold 6 of each, 1 more customer a day",
+        "cost": 25,
+        "description": "hold 5 of each, sell more at once",
         "requires": null,
         "effect": {
           "shelfSpace": 2,
-          "customersPerDay": 1,
+          "customersPerDay": 0,
           "highestPriceFraction": 0,
           "patience": 0
         }
       },
       {
         "name": "Bigger shelves II",
-        "cost": 50,
-        "description": "hold 8 of each, 1 more customer a day",
+        "cost": 30,
+        "description": "hold 8 of each, sell more at once",
         "requires": "Bigger shelves I",
         "effect": {
-          "shelfSpace": 2,
-          "customersPerDay": 1,
+          "shelfSpace": 3,
+          "customersPerDay": 0,
           "highestPriceFraction": 0,
           "patience": 0
         }
@@ -702,7 +743,7 @@
         "highestPriceFraction": 0,
         "demandItem": null,
         "kindWeights": [],
-        "shortageCostFraction": 0
+        "deliveryCostFraction": 0
       },
       {
         "name": "Market day",
@@ -712,7 +753,7 @@
         "highestPriceFraction": 0,
         "demandItem": null,
         "kindWeights": [],
-        "shortageCostFraction": 0
+        "deliveryCostFraction": 0
       },
       {
         "name": "Festival",
@@ -722,7 +763,7 @@
         "highestPriceFraction": 0.2,
         "demandItem": null,
         "kindWeights": [],
-        "shortageCostFraction": 0
+        "deliveryCostFraction": 0
       },
       {
         "name": "Rainy day",
@@ -732,7 +773,7 @@
         "highestPriceFraction": 0,
         "demandItem": "Lantern",
         "kindWeights": [],
-        "shortageCostFraction": 0
+        "deliveryCostFraction": 0
       },
       {
         "name": "Adventurers in town",
@@ -747,24 +788,66 @@
             "factor": 3
           }
         ],
-        "shortageCostFraction": 0
+        "deliveryCostFraction": 0
       },
       {
-        "name": "Supply shortage",
+        "name": "Muddy roads",
         "weight": 1.5,
-        "description": "Supplies run short.",
+        "description": "Deliveries cost more.",
         "customersPerDay": 0,
         "highestPriceFraction": 0,
         "demandItem": null,
         "kindWeights": [],
-        "shortageCostFraction": 0.5
+        "deliveryCostFraction": 0.5
       }
     ],
     "firstEventDay": 2,
     "demandPriceFraction": 0.25,
-    "rush": {
+    "demandWeight": 3,
+    "market": {
+      "fromDay": 2,
+      "cheap": {
+        "chance": 0.3,
+        "lowest": 0.6,
+        "highest": 0.8
+      },
+      "usual": {
+        "chance": 0.4,
+        "lowest": 0.95,
+        "highest": 1.05
+      },
+      "dear": {
+        "chance": 0.3,
+        "lowest": 1.25,
+        "highest": 1.6
+      },
+      "cheapForeground": "#8ae070",
+      "dearForeground": "#ff8a70",
+      "title": "Day {day}: the morning market ({difficulty})",
+      "figures": "Gold: {gold}g   Rent tonight: {rent}g   Shelves hold {capacity} each",
+      "row": "{name}  {stock}/{capacity}   usually {usual}g, list price {price}g",
+      "cheapMark": "   cheap!",
+      "dearMark": "   dear",
+      "openLabel": " Open the shop "
+    },
+    "rumours": {
+      "fromDay": 3,
+      "trueChance": 0.75,
+      "heading": "Rumour",
+      "nothing": "nothing new",
+      "event": "{event}",
+      "wanted": "{item} wanted",
+      "both": "{event}, {item} wanted",
+      "cameTrue": "The rumour was true.",
+      "wasWrong": "The rumour was wrong!"
+    },
+    "delivery": {
       "costFraction": 0.5,
       "foreground": "#ff8a70"
+    },
+    "gossip": {
+      "stormsPerCustomer": 1,
+      "mostCustomers": 3
     },
     "doorXUnits": -35,
     "counterXUnits": -19,
@@ -886,7 +969,7 @@
         "startingGold": 60,
         "rent": {
           "firstDayGold": 6,
-          "risePerDayGold": 2,
+          "risePerDayGold": 1,
           "lateFromDay": 36,
           "lateRisePerDayGold": 25,
           "lateWarningDays": 3
@@ -899,8 +982,8 @@
         "startingGold": 40,
         "rent": {
           "firstDayGold": 7,
-          "risePerDayGold": 2,
-          "lateFromDay": 36,
+          "risePerDayGold": 1,
+          "lateFromDay": 28,
           "lateRisePerDayGold": 25,
           "lateWarningDays": 3
         },
@@ -911,8 +994,8 @@
         "name": "Hard",
         "startingGold": 30,
         "rent": {
-          "firstDayGold": 12,
-          "risePerDayGold": 7,
+          "firstDayGold": 14,
+          "risePerDayGold": 6,
           "lateFromDay": 36,
           "lateRisePerDayGold": 25,
           "lateWarningDays": 3
@@ -996,6 +1079,11 @@
         "keys": "Spend on upgrades, or save for the deed:",
         "pad": "Spend on upgrades, or save for the deed:",
         "touch": "Tap an upgrade to buy it, or save for the deed:"
+      },
+      "market": {
+        "keys": "Buy stock, one at a time:",
+        "pad": "Buy stock, one at a time:",
+        "touch": "Tap an item to buy one:"
       },
       "title": {
         "keys": "Up/Down: choose   Left/Right: difficulty\nEnter: select   Esc: quit",
@@ -1087,6 +1175,11 @@
         "pad": "SOUTH or EAST",
         "touch": ""
       },
+      "thankAnswers": {
+        "keys": "S",
+        "pad": "SOUTH",
+        "touch": ""
+      },
       "adviceAnswers": {
         "keys": "S suggest, R no",
         "pad": "SOUTH or EAST",
@@ -1122,15 +1215,10 @@
           "pad": "\"Close\" or \"nearly\": you asked a bit too much.\n\"Too much\" or \"far\": you asked way too much.",
           "touch": "\"Close\" or \"nearly\": you asked a bit too much.\n\"Too much\" or \"far\": you asked way too much."
         },
-        "restock": {
-          "keys": "No {item} on the shelf! Up/Down picks it,\nB buys 1 for {cost}g before a customer asks.",
-          "pad": "No {item} on the shelf! D-PAD picks it,\nNORTH buys 1 for {cost}g before anyone asks.",
-          "touch": "No {item} on the shelf! Tap it in Stock,\nthen Buy 1 for {cost}g before anyone asks."
-        },
         "rush": {
-          "keys": "No {item} left, so it costs a rush price:\n{cost}g, not {usual}g. Up/Down picks it, B buys.",
-          "pad": "No {item} left, so it costs a rush price:\n{cost}g, not {usual}g. D-PAD picks, NORTH buys.",
-          "touch": "No {item} left, so it costs a rush price:\n{cost}g, not {usual}g. Tap it in Stock to rush it."
+          "keys": "No {item} left, and deliveries are dear:\n{cost}g, not {usual}g. Up/Down picks it, B buys.",
+          "pad": "No {item} left, and deliveries are dear:\n{cost}g, not {usual}g. D-PAD picks, NORTH buys.",
+          "touch": "No {item} left, and deliveries are dear:\n{cost}g, not {usual}g. Tap it in Stock, then Buy."
         },
         "rent": {
           "keys": "Rent is due at closing: {rent}g tonight.\nIt goes up daily. If you can't pay, you lose.",
@@ -1141,6 +1229,16 @@
           "keys": "Upgrades earn more every day. Buy some early, then save for the deed.",
           "pad": "Upgrades earn more every day. Buy some early, then save for the deed.",
           "touch": "Upgrades earn more every day. Buy some early, then save for the deed."
+        },
+        "market": {
+          "keys": "Prices change every morning. During the day, all stock costs 50% more.",
+          "pad": "Prices change every morning. During the day, all stock costs 50% more.",
+          "touch": "Prices change every morning. During the day, all stock costs 50% more."
+        },
+        "rumour": {
+          "keys": "Rumours are right most of the time. Stock up on what will be wanted.",
+          "pad": "Rumours are right most of the time. Stock up on what will be wanted.",
+          "touch": "Rumours are right most of the time. Stock up on what will be wanted."
         },
         "manner": {
           "keys": "Listen to how they ask, and watch how they\nstand. Both show what they might pay.",
@@ -1183,9 +1281,9 @@
           "touch": "Agree, and have it all on day {day}: they pay\nwell. If it isn't ready, you pay a part back."
         },
         "collect": {
-          "keys": "They came for their order. Missing some? You\ncan still restock now, at a rush price.",
-          "pad": "They came for their order. Missing some? You\ncan still restock now, at a rush price.",
-          "touch": "They came for their order. Missing some? You\ncan still restock now, at a rush price."
+          "keys": "They came for their order. Missing some? You\ncan still have it delivered now.",
+          "pad": "They came for their order. Missing some? You\ncan still have it delivered now.",
+          "touch": "They came for their order. Missing some? You\ncan still have it delivered now."
         }
       }
     },
@@ -1194,12 +1292,12 @@
       "rentClimbs": "The rent now goes up {rise}g every day. Buy the deed while you can!",
       "rentAhead": "You have {gold}g and tomorrow's rent is {rent}g. Sell first, spend later.",
       "missedSales": "Sales missed to empty shelves: {count}. Keep more {item} in stock.",
-      "rushed": "Extra paid to rush in stock: {gold}g. Restock before customers ask.",
-      "stormedOut": "Customers who stormed out: {count}. On the last heart, just sell.",
+      "rushed": "Extra paid for deliveries: {gold}g. The morning market is cheaper.",
+      "stormedOut": "Stormed out: {count}. Word gets around: customers lost tomorrow: {fewer}.",
       "neverAsked": "You never asked for more today. Most customers can pay a bit extra.",
       "sentAway": "Buyers sent away: {count}. Even a small profit helps with the rent.",
       "wellRun": "Well run! Every customer who came in today bought something.",
-      "orderDue": "Order tomorrow, {gold}g: {goods}. Ready: {ready} of {count}."
+      "orderDue": "Order for day {day}, {gold}g: {goods}. Ready: {ready} of {count}."
     },
     "goals": [
       {
@@ -1277,6 +1375,16 @@
         "name": "Kept promise",
         "description": "Hand over an order on its day",
         "rule": "OrderDelivered",
+        "amount": 0,
+        "difficulty": null,
+        "item": null,
+        "kind": null
+      },
+      {
+        "id": "inspection",
+        "name": "Spotless",
+        "description": "Pass the shop inspection",
+        "rule": "InspectionPassed",
         "amount": 0,
         "difficulty": null,
         "item": null,
@@ -1499,15 +1607,15 @@
         },
         {
           "title": "Haggling",
-          "text": "Most customers will pay more than they first offer.\nSell takes the offer. Ask names your own price, and\nthe list price is a good place to start.\n\n\"Close\" or \"nearly\" means you asked a little too much.\n\"Too much\" or \"far\" means you asked way too much.\nEither way they often offer more, but it costs hearts.\n\nHow they talk and stand hints at what they can pay. An\n\"Ouch\" may be just for show: do you believe it?\nWith no hearts left, they storm out and buy nothing."
+          "text": "Most customers will pay more than they first offer.\nSell takes the offer. Ask names your own price, and\nthe list price is a good place to start.\n\n\"Close\" or \"nearly\" means you asked a little too much.\n\"Too much\" or \"far\" means you asked way too much.\nEither way they often offer more, but it costs hearts.\n\nHow they talk hints at what they can pay. An \"Ouch\"\nmay be just for show. With no hearts left they storm\nout, and fewer customers come tomorrow."
         },
         {
           "title": "People",
           "text": "Regulars come back. A fair price wins their trust, a\ndear one or a No loses it. Trusted friends come more\noften and pay more. The People tab lists them.\n\nSome visitors sell to you: bid less, and look for\ncracks. Some want advice: suggest what would help.\n\nSome order for a later day. Have it all ready then,\nor you pay a part back."
         },
         {
-          "title": "Stock and evenings",
-          "text": "An empty shelf sells nothing. Restock before customers\nask: with none left, the one at the counter waits, but\na rush order costs 50% more.\n\nIn the evening, spend gold on upgrades: new goods,\nbigger shelves and more customers pay off day by day.\n\nFrom day 2 each morning brings news, such as a market\nday or a shortage. It also names a wanted item, which\nsells for more. Have it on the shelf!"
+          "title": "Market and evenings",
+          "text": "Prices change every morning. Fill your shelves while\nthey are low: big buyers like what you have plenty of.\nOnce you open, goods are delivered while the customer\nwaits, for half as much again.\n\nIn the evening, buy upgrades and listen to the rumour\nabout tomorrow. Most are true, and what a trusted\nfriend tells you always is.\n\nEvery few days something special happens. The evening\nbefore, you hear what it is. Get ready for it!"
         }
       ],
       "controls": {

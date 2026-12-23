@@ -2,9 +2,10 @@ import type {World} from "../../../src/engine/core";
 import {Mulberry32Random} from "../../../src/engine/math";
 import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../../../demo/shopkeeper/generated/config";
 import {Customer} from "../../../demo/shopkeeper/scripts/components";
-import {askCustomer, DealOutcome, lookAtGoods, refuseCustomer, suggestItem, takeOffer} from "../../../demo/shopkeeper/scripts/dealRules";
+import {DealOutcome} from "../../../demo/shopkeeper/scripts/dealEnds";
+import {askCustomer, lookAtGoods, refuseCustomer, suggestItem, takeOffer} from "../../../demo/shopkeeper/scripts/dealRules";
 import {shopGoalsOf} from "../../../demo/shopkeeper/scripts/shopGoals";
-import {buyStock, buyUpgrade, finishVisit, openNextDay, receiveCustomer, UpgradeOutcome, welcomeCustomer} from "../../../demo/shopkeeper/scripts/shopRules";
+import {buyStock, buyUpgrade, finishVisit, openNextDay, openShop, receiveCustomer, UpgradeOutcome, welcomeCustomer} from "../../../demo/shopkeeper/scripts/shopRules";
 import {minutesPlayed} from "./playTime";
 import {NoviceHaggle, NovicePolicy} from "./policies/novicePolicy";
 import {BookPolicy} from "./policies/bookPolicy";
@@ -17,10 +18,10 @@ import type {FormCounts, RunJob, RunResult, UpgradePurchase} from "./runTypes";
 import {ShopView} from "./shopView";
 
 const POLICY_SEED_SALT = 0x5a17;
+const PLAYED_PHASES: readonly ShopPhase[] = [ShopPhase.Morning, ShopPhase.Waiting, ShopPhase.DayOver];
 const NONE = 0;
 const ASKED_ONCE = 1;
 const MOST_ANSWERS = 40;
-const NO_RUSH = 0;
 
 function policyFor(world: World, kind: PolicyKind, seed: number): ShopPolicy {
     switch (kind) {
@@ -47,7 +48,7 @@ export class RunPlayer {
     private readonly view: ShopView;
     private readonly policy: ShopPolicy;
     private readonly upgrades: UpgradePurchase[] = [];
-    private readonly counts = {customers: 0, sales: 0, asks: 0, walkOuts: 0, missed: 0, restocks: 0, rushes: 0, rushGold: 0, askedOnce: 0};
+    private readonly counts = {customers: 0, sales: 0, asks: 0, walkOuts: 0, missed: 0, restocks: 0, deliveries: 0, deliveryGold: 0, askedOnce: 0};
     private readonly forms: Record<string, FormCounts> = {};
     private evenings = 0;
 
@@ -60,9 +61,10 @@ export class RunPlayer {
 
     public play(): RunResult {
         const {state, job} = this;
-        while (state.phase === ShopPhase.Waiting || state.phase === ShopPhase.DayOver) {
+        while (PLAYED_PHASES.includes(state.phase)) {
             if (state.day > job.settings.maxDays) break;
             if (state.phase === ShopPhase.DayOver) this.spendEvening();
+            else if (state.phase === ShopPhase.Morning) this.visitMarket();
             else this.serveCustomer();
         }
         const outcome = state.phase === ShopPhase.Won ? RunOutcome.Won : state.phase === ShopPhase.Bankrupt ? RunOutcome.Bankrupt : RunOutcome.TimedOut;
@@ -70,6 +72,11 @@ export class RunPlayer {
             label: job.label, seed: job.settings.seed, outcome, days: state.day, minutes: minutesPlayed(this.config, this.counts, this.evenings, this.upgrades.length),
             upgrades: this.upgrades, counts: this.counts, forms: this.forms, goals: [...shopGoalsOf(this.world).earned], error: null,
         };
+    }
+
+    private visitMarket(): void {
+        this.restock();
+        openShop(this.world);
     }
 
     private serveCustomer(): void {
@@ -111,7 +118,7 @@ export class RunPlayer {
     private answer(customer: Customer): DealOutcome {
         const {world, state, view, counts} = this, shown = view.customer(customer.mood), answer = this.policy.answer(view, shown), goldBefore = state.gold;
         if (answer.kind === AnswerKind.Refuse) {
-            refuseCustomer(world, customer);
+            if (refuseCustomer(world, customer) === DealOutcome.Impossible) throw new Error(`the ${this.job.settings.policy} policy refused someone who stays: ${JSON.stringify(shown)}`);
             return DealOutcome.Impossible;
         }
         if (answer.kind === AnswerKind.Ask) counts.asks++;
@@ -145,19 +152,20 @@ export class RunPlayer {
     }
 
     private buy(item: number): void {
-        const {stock: stockBefore, restockCost, usualRestockCost} = this.view.item(item), rushGold = restockCost - usualRestockCost;
+        const {stock: stockBefore, restockCost, marketCost} = this.view.item(item), delivered = !this.view.isMorning;
         buyStock(this.world, item);
         if (this.view.item(item).stock === stockBefore) throw new Error(`the ${this.job.settings.policy} policy could not restock ${this.view.item(item).name}: ${this.state.message}`);
         this.counts.restocks++;
-        this.counts.rushGold += rushGold;
-        if (rushGold > NO_RUSH) this.counts.rushes++;
+        if (!delivered) return;
+        this.counts.deliveryGold += restockCost - marketCost;
+        this.counts.deliveries++;
     }
 
     private spendEvening(): void {
         this.evenings++;
         for (let upgrade = this.wantedUpgrade(); upgrade !== undefined; upgrade = this.wantedUpgrade()) {
             const {name} = this.config.upgrades[upgrade];
-            if (buyUpgrade(this.world, upgrade) !== UpgradeOutcome.Bought) throw new Error(`the ${this.job.settings.policy} policy could not buy ${name}: ${this.state.upgradeNotice}`);
+            if (buyUpgrade(this.world, upgrade) !== UpgradeOutcome.Bought) throw new Error(`the ${this.job.settings.policy} policy could not buy ${name}: ${this.state.notice}`);
             this.upgrades.push({name, day: this.state.day});
         }
         openNextDay(this.world);
