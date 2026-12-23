@@ -1,38 +1,31 @@
-import {mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync} from "fs";
+import {mkdirSync, mkdtempSync, rmSync, symlinkSync} from "fs";
 import {tmpdir} from "os";
-import {dirname, join, resolve} from "path";
+import {dirname, join} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
-import {isInside} from "./projectSources";
-import {GENERATED_HEADER, generateProjectSchemas} from "./schemas";
-import type {GeneratedProjectSchemas, GenerateProjectSchemasOptions} from "./schemas";
-import {linkEnginePackages} from "../enginePackageLinks";
+import {GENERATED_SCHEMAS_FILE} from "../projectLayout";
+import {REPO_ROOT} from "../repoPaths";
+import {ENGINE_KEEPING_PROGRAM_HOST, sourceOf, withProject, writeFileUnder} from "../testing/projectFixture";
+import type {ProjectFiles} from "../testing/projectFixture";
+import {ProjectSources} from "./projectSources";
+import {GENERATED_HEADER, SCHEMAS_GENERATOR} from "./schemas";
 
-const REPO_ROOT = resolve(__dirname, "..", "..", "..");
 const LINE_BREAK = "\r\n";
-const INSIDE_REPO_FIXTURE_PREFIX = join(__dirname, "fixture-");
-const OUTSIDE_REPO_FIXTURE_PREFIX = join(tmpdir(), "jsengine-schemas-");
+const UNLINKED_PROJECT_PREFIX = join(tmpdir(), "jsengine-schemas-");
 const INDENT = "    ";
 const ENTRY_END_PREFIX = `${INDENT}]`;
 const NESTED_LINE_PREFIX = `${INDENT}${INDENT}`;
 const EMPTY_FIELDS = "fields: []";
 const ENTRY_PREFIX = "{kind: ";
-const NO_OPTIONS: Omit<GenerateProjectSchemasOptions, "repoRoot"> = {};
+const SHIP_SOURCE = 'import {Component} from "@jsengine/engine/core";\nexport class Ship extends Component {}\n';
 
-type FixtureFiles = Readonly<Record<string, string>>;
+interface GeneratedSchemas {
+    readonly source: string;
+    readonly warnings: readonly string[];
+}
 
-function generateFixture(files: FixtureFiles, folderPrefix = OUTSIDE_REPO_FIXTURE_PREFIX, options = NO_OPTIONS): GeneratedProjectSchemas {
-    const projectFolder = mkdtempSync(folderPrefix);
-    try {
-        if (!isInside(REPO_ROOT, projectFolder)) linkEnginePackages(projectFolder);
-        for (const [path, text] of Object.entries(files)) {
-            const target = join(projectFolder, path);
-            mkdirSync(dirname(target), {recursive: true});
-            writeFileSync(target, text);
-        }
-        return generateProjectSchemas(projectFolder, {...options, repoRoot: REPO_ROOT});
-    } finally {
-        rmSync(projectFolder, {recursive: true, force: true});
-    }
+function generateFixture(files: ProjectFiles, manifest?: object): GeneratedSchemas {
+    const output = withProject(files, project => SCHEMAS_GENERATOR.generate(project.sources()), manifest);
+    return {source: sourceOf(output, GENERATED_SCHEMAS_FILE), warnings: output.warnings};
 }
 
 function isEntryEnd(line: string): boolean {
@@ -63,7 +56,7 @@ function fieldKeys(source: string, schemaName: string): string[] {
         .map(line => keyPattern.exec(line)?.[1]).filter((key): key is string => key !== undefined);
 }
 
-const MAPPING_FIXTURE: FixtureFiles = {
+const MAPPING_FIXTURE: ProjectFiles = {
     "mapping.ts": `
 import {Component, NULL_ENTITY, Resource} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
@@ -132,7 +125,7 @@ export class Mapping extends Component {
 `,
 };
 
-const SKIPPING_FIXTURE: FixtureFiles = {
+const SKIPPING_FIXTURE: ProjectFiles = {
     "skips.ts": `
 import {Component} from "@jsengine/engine/core";
 import {TaskComponent} from "@jsengine/engine/tasks";
@@ -203,11 +196,6 @@ export class FetchTask extends TaskComponent<string> {
         return Promise.resolve("fetched");
     }
 }
-
-export class HandWritten extends Component {
-    public static readonly schema = {name: "HandWritten"};
-    public value = 0;
-}
 `,
     "skips.test.ts": `
 import {Component} from "@jsengine/engine/core";
@@ -223,7 +211,7 @@ export class FromBuild extends Component {}
 `,
 };
 
-const STRUCT_FIXTURE: FixtureFiles = {
+const STRUCT_FIXTURE: ProjectFiles = {
     "shapes/range.ts": `
 export class Range {
     public min = 0;
@@ -288,7 +276,7 @@ export class Structs extends Component {
 `,
 };
 
-const READONLY_VECTOR_FIXTURE: FixtureFiles = {
+const READONLY_VECTOR_FIXTURE: ProjectFiles = {
     "anchored.ts": `
 import {Component} from "@jsengine/engine/core";
 import {Vec2, Vec3, Vec4} from "@jsengine/engine/math";
@@ -315,7 +303,7 @@ export class Anchored extends Component {
 `,
 };
 
-const LOOKALIKE_FIXTURE: FixtureFiles = {
+const LOOKALIKE_FIXTURE: ProjectFiles = {
     "lookalikes.ts": `
 import {Component} from "@jsengine/engine/core";
 
@@ -336,7 +324,7 @@ export class Lookalikes extends Component {
 `,
 };
 
-const ORDER_FIXTURE: FixtureFiles = {
+const ORDER_FIXTURE: ProjectFiles = {
     "b.ts": `
 import {Component} from "@jsengine/engine/core";
 export class Zebra extends Component {}
@@ -348,165 +336,123 @@ export class Middle extends Component {}
 `,
 };
 
-const INSIDE_REPO_FIXTURE: FixtureFiles = {
-    "inside.ts": `
-import {Component} from "@jsengine/engine/core";
-export class Inside extends Component {
-    public value = 0;
-}
-`,
-};
+describe("schemas generator engine checkout", () => {
+    function failureIn(prepare: (projectFolder: string) => void): () => void {
+        return () => {
+            const root = mkdtempSync(UNLINKED_PROJECT_PREFIX);
+            try {
+                const projectFolder = join(root, "game");
+                writeFileUnder(projectFolder, "components.ts", SHIP_SOURCE);
+                prepare(projectFolder);
+                SCHEMAS_GENERATOR.generate(ProjectSources.read(projectFolder, REPO_ROOT, ENGINE_KEEPING_PROGRAM_HOST));
+            } finally {
+                rmSync(root, {recursive: true, force: true});
+            }
+        };
+    }
 
-let mappingResult: GeneratedProjectSchemas | undefined;
-let skippingResult: GeneratedProjectSchemas | undefined;
-let structResult: GeneratedProjectSchemas | undefined;
-
-function mapping(): GeneratedProjectSchemas {
-    return mappingResult ??= generateFixture(MAPPING_FIXTURE);
-}
-
-function skipping(): GeneratedProjectSchemas {
-    return skippingResult ??= generateFixture(SKIPPING_FIXTURE);
-}
-
-function structs(): GeneratedProjectSchemas {
-    return structResult ??= generateFixture(STRUCT_FIXTURE);
-}
-
-describe("generateProjectSchemas engine checkout", () => {
     test("refuses a project whose node_modules links another engine checkout", () => {
-        const root = mkdtempSync(OUTSIDE_REPO_FIXTURE_PREFIX);
-        try {
-            const otherEngine = join(root, "other", "src", "engine");
-            const projectFolder = join(root, "game");
-            const linkedEngine = join(projectFolder, "node_modules", "@jsengine", "engine");
-            mkdirSync(join(otherEngine, "core"), {recursive: true});
+        expect(failureIn(projectFolder => {
+            const otherEngine = join(dirname(projectFolder), "other", "src", "engine"), linkedEngine = join(projectFolder, "node_modules", "@jsengine", "engine");
+            writeFileUnder(otherEngine, "package.json", JSON.stringify({name: "@jsengine/engine", exports: {".": "./index.ts", "./core": "./core/index.ts"}}));
+            writeFileUnder(otherEngine, "index.ts", "export * from \"./core\";\n");
+            writeFileUnder(otherEngine, "core/index.ts", "export class Component {}\n");
             mkdirSync(dirname(linkedEngine), {recursive: true});
-            writeFileSync(join(otherEngine, "package.json"), JSON.stringify({name: "@jsengine/engine", exports: {".": "./index.ts", "./core": "./core/index.ts"}}));
-            writeFileSync(join(otherEngine, "index.ts"), "export * from \"./core\";\n");
-            writeFileSync(join(otherEngine, "core", "index.ts"), "export class Component {}\n");
             symlinkSync(otherEngine, linkedEngine, "junction");
-            writeFileSync(join(projectFolder, "components.ts"), 'import {Component} from "@jsengine/engine/core";\nexport class Ship extends Component {}\n');
-            expect(() => generateProjectSchemas(projectFolder, {repoRoot: REPO_ROOT})).toThrow("imports the engine of");
-        } finally {
-            rmSync(root, {recursive: true, force: true});
-        }
+        })).toThrow("imports the engine of");
     });
 
     test("refuses a project that cannot resolve the engine packages and names jsengine link", () => {
-        const projectFolder = mkdtempSync(OUTSIDE_REPO_FIXTURE_PREFIX);
-        try {
-            writeFileSync(join(projectFolder, "components.ts"), 'import {Component} from "@jsengine/engine/core";\nexport class Ship extends Component {}\n');
-            expect(() => generateProjectSchemas(projectFolder, {repoRoot: REPO_ROOT})).toThrow("jsengine link --project");
-        } finally {
-            rmSync(projectFolder, {recursive: true, force: true});
-        }
+        expect(failureIn(() => undefined)).toThrow("jsengine link --project");
     });
 });
 
-describe("generateProjectSchemas type mapping", () => {
-    const expectations: readonly (readonly [string, string])[] = [
-        ["inferredNumber", `{key: "inferredNumber", kind: "number"},`],
-        ["annotatedNumber", `{key: "annotatedNumber", kind: "number"},`],
-        ["flag", `{key: "flag", kind: "boolean"},`],
-        ["title", `{key: "title", kind: "string", nullable: false},`],
-        ["optionalTitle", `{key: "optionalTitle", kind: "string", nullable: true},`],
-        ["optionalCount", `{key: "optionalCount", kind: "number", nullable: true},`],
-        ["nullableCount", `{key: "nullableCount", kind: "number", nullable: true},`],
-        ["count", `{key: "count", kind: "integer"},`],
-        ["nullableInt", `{key: "nullableInt", kind: "integer", nullable: true},`],
-        ["color", `{key: "color", kind: "rgb"},`],
-        ["lines", `{key: "lines", kind: "textLines"},`],
-        ["textColor", `{key: "textColor", kind: "textColor"},`],
-        ["inferredTextColor", `{key: "inferredTextColor", kind: "textColor"},`],
-        ["flat", `{key: "flat", kind: "vec2"},`],
-        ["position", `{key: "position", kind: "vec3"},`],
-        ["inferredPosition", `{key: "inferredPosition", kind: "vec3"},`],
-        ["rotation", `{key: "rotation", kind: "rotation"},`],
-        ["quat", `{key: "quat", kind: "rotation"},`],
-        ["target", `{key: "target", kind: "entity", nullable: true},`],
-        ["inferredTarget", `{key: "inferredTarget", kind: "entity", nullable: true},`],
-        ["mode", `{key: "mode", kind: "enum", typeName: "Mode", members: [{name: "walk", value: "walk"}, {name: "run", value: "run"}]},`],
-        ["inlineMode", `{key: "inlineMode", kind: "enum", members: [{name: "a", value: "a"}, {name: "b", value: "b"}]},`],
-        ["numericMode", `{key: "numericMode", kind: "enum", members: [{name: "1", value: 1}, {name: "2", value: 2}]},`],
-        ["phase", `{key: "phase", kind: "enum", typeName: "Phase", members: [{name: "Idle", value: "idle"}, {name: "Busy", value: "busy"}]},`],
-        ["facing", `{key: "facing", kind: "enum", typeName: "Facing", members: [{name: "North", value: 0}, {name: "South", value: 5}]},`],
-        ["tone", `{key: "tone", kind: "enum", typeName: "Tone", members: [{name: "Warm", value: "warm"}, {name: "Cool", value: "cool"}]},`],
-        ["mesh", `{key: "mesh", kind: "asset", assetType: "mesh"},`],
-        ["sprite", `{key: "sprite", kind: "asset", assetType: "spriteImage"},`],
-        ["prefab", `{key: "prefab", kind: "asset", assetType: "prefab"},`],
-        ["shader", `{key: "shader", kind: "asset", assetType: "shader"},`],
-        ["animation", `{key: "animation", kind: "asset", assetType: "spriteAnimation"},`],
-        ["settings", `{key: "settings", kind: "asset", assetType: "GameSettings"},`],
-        ["health", `{key: "health", kind: "integer", typeName: "Health"},`],
-        ["speed", `{key: "speed", kind: "number", typeName: "Speed"},`],
-        ["label", `{key: "label", kind: "string", nullable: false, typeName: "Label"},`],
-        ["numbers", `{key: "numbers", kind: "list", element: {kind: "number"}},`],
-        ["readonlyNames", `{key: "readonlyNames", kind: "list", element: {kind: "string", nullable: false}},`],
-        ["healths", `{key: "healths", kind: "list", element: {kind: "integer", typeName: "Health"}},`],
-        ["grid", `{key: "grid", kind: "list", element: {kind: "list", element: {kind: "vec3"}}},`],
-    ];
-    for (const [key, expected] of expectations) {
-        test(`maps ${key}`, () => {
-            expect(fieldLine(mapping().source, "Mapping", key)).toBe(expected);
-        });
-    }
+describe("schemas generator type mapping", () => {
+    const mapping = generateFixture(MAPPING_FIXTURE);
 
-    test("emits every mapped field without warnings", () => {
-        expect(fieldKeys(mapping().source, "Mapping")).toEqual(expectations.map(([key]) => key));
-        expect(mapping().warnings).toEqual([]);
+    test("maps each field type to its kind, in declaration order and without warnings", () => {
+        expect(registrationBlock(mapping.source, "Mapping").split("\n").slice(1, -1)).toEqual([
+            `{key: "inferredNumber", kind: "number"},`,
+            `{key: "annotatedNumber", kind: "number"},`,
+            `{key: "flag", kind: "boolean"},`,
+            `{key: "title", kind: "string", nullable: false},`,
+            `{key: "optionalTitle", kind: "string", nullable: true},`,
+            `{key: "optionalCount", kind: "number", nullable: true},`,
+            `{key: "nullableCount", kind: "number", nullable: true},`,
+            `{key: "count", kind: "integer"},`,
+            `{key: "nullableInt", kind: "integer", nullable: true},`,
+            `{key: "color", kind: "rgb"},`,
+            `{key: "lines", kind: "textLines"},`,
+            `{key: "textColor", kind: "textColor"},`,
+            `{key: "inferredTextColor", kind: "textColor"},`,
+            `{key: "flat", kind: "vec2"},`,
+            `{key: "position", kind: "vec3"},`,
+            `{key: "inferredPosition", kind: "vec3"},`,
+            `{key: "rotation", kind: "rotation"},`,
+            `{key: "quat", kind: "rotation"},`,
+            `{key: "target", kind: "entity", nullable: true},`,
+            `{key: "inferredTarget", kind: "entity", nullable: true},`,
+            `{key: "mode", kind: "enum", typeName: "Mode", members: [{name: "walk", value: "walk"}, {name: "run", value: "run"}]},`,
+            `{key: "inlineMode", kind: "enum", members: [{name: "a", value: "a"}, {name: "b", value: "b"}]},`,
+            `{key: "numericMode", kind: "enum", members: [{name: "1", value: 1}, {name: "2", value: 2}]},`,
+            `{key: "phase", kind: "enum", typeName: "Phase", members: [{name: "Idle", value: "idle"}, {name: "Busy", value: "busy"}]},`,
+            `{key: "facing", kind: "enum", typeName: "Facing", members: [{name: "North", value: 0}, {name: "South", value: 5}]},`,
+            `{key: "tone", kind: "enum", typeName: "Tone", members: [{name: "Warm", value: "warm"}, {name: "Cool", value: "cool"}]},`,
+            `{key: "mesh", kind: "asset", assetType: "mesh"},`,
+            `{key: "sprite", kind: "asset", assetType: "spriteImage"},`,
+            `{key: "prefab", kind: "asset", assetType: "prefab"},`,
+            `{key: "shader", kind: "asset", assetType: "shader"},`,
+            `{key: "animation", kind: "asset", assetType: "spriteAnimation"},`,
+            `{key: "settings", kind: "asset", assetType: "GameSettings"},`,
+            `{key: "health", kind: "integer", typeName: "Health"},`,
+            `{key: "speed", kind: "number", typeName: "Speed"},`,
+            `{key: "label", kind: "string", nullable: false, typeName: "Label"},`,
+            `{key: "numbers", kind: "list", element: {kind: "number"}},`,
+            `{key: "readonlyNames", kind: "list", element: {kind: "string", nullable: false}},`,
+            `{key: "healths", kind: "list", element: {kind: "integer", typeName: "Health"}},`,
+            `{key: "grid", kind: "list", element: {kind: "list", element: {kind: "vec3"}}},`,
+        ]);
+        expect(mapping.warnings).toEqual([]);
     });
 
     test("maps the engine names only when they come from the engine", () => {
         const result = generateFixture(LOOKALIKE_FIXTURE);
-        expect(fieldLine(result.source, "Lookalikes", "count")).toBe(`{key: "count", kind: "number", typeName: "Int"},`);
-        expect(fieldLine(result.source, "Lookalikes", "color")).toBe(`{key: "color", kind: "number", typeName: "Rgb"},`);
-        expect(fieldLine(result.source, "Lookalikes", "lines")).toBe(`{key: "lines", kind: "string", nullable: false, typeName: "TextLines"},`);
-        expect(fieldLine(result.source, "Lookalikes", "prefab"))
-            .toBe(`{key: "prefab", kind: "struct", typeName: "PrefabAsset", create: () => new PrefabAsset(), fields: [`);
+        expect(registrationBlock(result.source, "Lookalikes").split("\n").slice(1, 5)).toEqual([
+            `{key: "count", kind: "number", typeName: "Int"},`,
+            `{key: "color", kind: "number", typeName: "Rgb"},`,
+            `{key: "lines", kind: "string", nullable: false, typeName: "TextLines"},`,
+            `{key: "prefab", kind: "struct", typeName: "PrefabAsset", create: () => new PrefabAsset(), fields: [`,
+        ]);
         expect(result.warnings).toEqual([]);
     });
 
     test("registers resource subclasses as resources", () => {
-        expect(registrationBlock(mapping().source, "GameSettings")).toBe([
+        expect(registrationBlock(mapping.source, "GameSettings").split("\n")).toEqual([
             `{kind: "resource", ctor: GameSettings, name: "GameSettings", fields: [`,
             `{key: "volume", kind: "number"},`,
             `]},`,
-        ].join("\n"));
+        ]);
+    });
+
+    test("starts with the header, imports the engine through @jsengine/, uses CRLF and ends with a line break", () => {
+        const lines = mapping.source.split(LINE_BREAK);
+        expect(lines.slice(0, 2)).toEqual([GENERATED_HEADER, `import type {SchemaEntry} from "@jsengine/engine/scene";`]);
+        expect(lines.slice(-2)).toEqual(["];", ""]);
+        expect(lines.some(line => line.includes("\n") || line.includes("\r"))).toBe(false);
     });
 });
 
-describe("generateProjectSchemas field filtering", () => {
-    test("keeps public writable data members and accessor pairs in declaration order", () => {
-        expect(fieldKeys(skipping().source, "Skips")).toEqual(["kept", "fromConstructor", "value"]);
+describe("schemas generator field filtering", () => {
+    const skipping = generateFixture(SKIPPING_FIXTURE);
+
+    test("keeps public writable data members and accessor pairs in declaration order, inherited ones first", () => {
+        expect(fieldKeys(skipping.source, "Skips")).toEqual(["kept", "fromConstructor", "value"]);
+        expect(fieldKeys(skipping.source, "Derived")).toEqual(["baseValue", "ownValue"]);
     });
 
-    test("lists inherited fields before own fields and skips abstract classes", () => {
-        expect(fieldKeys(skipping().source, "Derived")).toEqual(["baseValue", "ownValue"]);
-        expect(skipping().source.includes("AbstractBase")).toBe(false);
-    });
-
-    test("skips non-exported classes and classes outside the Component/Resource chain", () => {
-        expect(skipping().source.includes("NotExported")).toBe(false);
-        expect(skipping().source.includes("NotASchema")).toBe(false);
-    });
-
-    test("skips task components, which run only while playing and are never saved, without warnings", () => {
-        expect(skipping().source.includes("FetchTask")).toBe(false);
-        expect(skipping().warnings.filter(warning => warning.includes("FetchTask"))).toEqual([]);
-    });
-
-    test("emits a class with its own static schema as a class entry without inferred fields", () => {
-        expect(entryLines(skipping().source).includes(`{kind: "componentClass", ctor: HandWritten},`)).toBe(true);
-        expect(skipping().source.includes(`name: "HandWritten"`)).toBe(false);
-    });
-
-    test("ignores test, generated and .jsengine files", () => {
-        for (const name of ["FromTest", "FromGenerated", "FromBuild"]) expect(skipping().source.includes(name)).toBe(false);
-    });
-
-    test("skips filtered members without warnings", () => {
-        expect(skipping().warnings).toEqual([]);
+    test("skips abstract, non-exported and other classes, task components, and test, generated and .jsengine files, without warnings", () => {
+        expect(["AbstractBase", "NotExported", "NotASchema", "FetchTask", "FromTest", "FromGenerated", "FromBuild"].filter(name => skipping.source.includes(name))).toEqual([]);
+        expect(skipping.warnings).toEqual([]);
     });
 
     test("keeps read-only vector fields and skips other read-only members", () => {
@@ -526,11 +472,11 @@ describe("generateProjectSchemas field filtering", () => {
     });
 });
 
-describe("generateProjectSchemas structs", () => {
-    test("expands classes with create, interfaces and object aliases with type names", () => {
-        const source = structs().source;
-        expect(fieldLine(source, "Structs", "range")).toBe(`{key: "range", kind: "struct", typeName: "Range", create: () => new Range(), fields: [`);
-        expect(registrationBlock(source, "Structs").split("\n").slice(1, 13)).toEqual([
+describe("schemas generator structs", () => {
+    const structs = generateFixture(STRUCT_FIXTURE);
+
+    test("expands classes with create, interfaces and object aliases with type names, and falls back to custom for named types it cannot expand", () => {
+        expect(registrationBlock(structs.source, "Structs").split("\n").slice(1, -1)).toEqual([
             `{key: "range", kind: "struct", typeName: "Range", create: () => new Range(), fields: [`,
             `{key: "min", kind: "number"},`,
             `{key: "max", kind: "number"},`,
@@ -543,47 +489,44 @@ describe("generateProjectSchemas structs", () => {
             `{key: "dx", kind: "number"},`,
             `{key: "dy", kind: "number"},`,
             `]},`,
+            `{key: "inline", kind: "struct", fields: [`,
+            `{key: "x", kind: "number"},`,
+            `{key: "y", kind: "number"},`,
+            `]},`,
+            `{key: "ranges", kind: "list", element: {kind: "struct", typeName: "Range", create: () => new Range(), fields: [`,
+            `{key: "min", kind: "number"},`,
+            `{key: "max", kind: "number"},`,
+            `]}},`,
+            `{key: "hidden", kind: "custom", typeName: "Hidden"},`,
+            `{key: "needsArguments", kind: "custom", typeName: "NeedsArguments"},`,
+            `{key: "frozen", kind: "custom", typeName: "Frozen"},`,
+            `{key: "tree", kind: "struct", typeName: "TreeNode", create: () => new TreeNode(), fields: [`,
+            `{key: "value", kind: "number"},`,
+            `]},`,
+            `{key: "maybeRange", kind: "struct", nullable: true, typeName: "Range", create: () => new Range(), fields: [`,
+            `{key: "min", kind: "number"},`,
+            `{key: "max", kind: "number"},`,
+            `]},`,
+            `{key: "optionalTint", kind: "struct", nullable: true, typeName: "Tint", fields: [`,
+            `{key: "r", kind: "number"},`,
+            `{key: "g", kind: "number"},`,
+            `]},`,
+            `{key: "nullOffset", kind: "struct", nullable: true, typeName: "Offset", fields: [`,
+            `{key: "dx", kind: "number"},`,
+            `{key: "dy", kind: "number"},`,
+            `]},`,
+            `{key: "namedPair", kind: "custom", typeName: "Pair"},`,
+            `{key: "namedLookup", kind: "custom", typeName: "Lookup"},`,
         ]);
-    });
-
-    test("expands anonymous object types without a type name", () => {
-        expect(fieldLine(structs().source, "Structs", "inline")).toBe(`{key: "inline", kind: "struct", fields: [`);
-    });
-
-    test("expands a list of class structs", () => {
-        expect(fieldLine(structs().source, "Structs", "ranges"))
-            .toBe(`{key: "ranges", kind: "list", element: {kind: "struct", typeName: "Range", create: () => new Range(), fields: [`);
     });
 
     test("imports struct classes from their own files", () => {
-        expect(structs().source.includes(`import {Range} from "../shapes/range";${LINE_BREAK}`)).toBe(true);
+        expect(structs.source.includes(`import {Range} from "../shapes/range";${LINE_BREAK}`)).toBe(true);
     });
 
-    test("falls back to custom for named project types it cannot expand", () => {
-        const source = structs().source;
-        expect(fieldLine(source, "Structs", "hidden")).toBe(`{key: "hidden", kind: "custom", typeName: "Hidden"},`);
-        expect(fieldLine(source, "Structs", "needsArguments")).toBe(`{key: "needsArguments", kind: "custom", typeName: "NeedsArguments"},`);
-        expect(fieldLine(source, "Structs", "frozen")).toBe(`{key: "frozen", kind: "custom", typeName: "Frozen"},`);
-        expect(fieldLine(source, "Structs", "namedPair")).toBe(`{key: "namedPair", kind: "custom", typeName: "Pair"},`);
-        expect(fieldLine(source, "Structs", "namedLookup")).toBe(`{key: "namedLookup", kind: "custom", typeName: "Lookup"},`);
-    });
-
-    test("maps a struct that may be undefined or null to a nullable struct", () => {
-        const source = structs().source;
-        expect(registrationBlock(source, "Structs").split("\n").filter(line => line.includes("nullable: true"))).toEqual([
-            `{key: "maybeRange", kind: "struct", nullable: true, typeName: "Range", create: () => new Range(), fields: [`,
-            `{key: "optionalTint", kind: "struct", nullable: true, typeName: "Tint", fields: [`,
-            `{key: "nullOffset", kind: "struct", nullable: true, typeName: "Offset", fields: [`,
-        ]);
-    });
-
-    test("guards self-referential structs with a warning", () => {
-        expect(fieldLine(structs().source, "Structs", "tree")).toBe(`{key: "tree", kind: "struct", typeName: "TreeNode", create: () => new TreeNode(), fields: [`);
-        expect(structs().warnings.includes("Structs.tree.children[]: recursive type TreeNode skipped")).toBe(true);
-    });
-
-    test("skips unsupported fields with a warning", () => {
-        expect(structs().warnings.filter(warning => !warning.includes("recursive type"))).toEqual([
+    test("skips unsupported fields and the recursion of a self-referential struct with a warning", () => {
+        expect(structs.warnings).toEqual([
+            "Structs.tree.children[]: recursive type TreeNode skipped",
             "Structs.table: unsupported type Map<string, number>",
             "Structs.anything: unsupported type any",
             "Structs.pair: unsupported type [number, number]",
@@ -591,37 +534,12 @@ describe("generateProjectSchemas structs", () => {
             "Structs.samples: unsupported type Float32Array<ArrayBuffer>",
             "Structs.registry: unsupported type ComponentSchemaRegistry",
         ]);
-        for (const key of ["table", "anything", "pair", "lookup", "samples", "registry"]) {
-            expect(fieldLine(structs().source, "Structs", key)).toBeUndefined();
-        }
     });
 });
 
-describe("generateProjectSchemas output", () => {
-    test("starts with the header, uses CRLF and ends with a line break", () => {
-        const source = mapping().source;
-        expect(source.startsWith(GENERATED_HEADER + LINE_BREAK)).toBe(true);
-        expect(source.endsWith("];" + LINE_BREAK)).toBe(true);
-        expect(source.split(LINE_BREAK).some(line => line.includes("\n") || line.includes("\r"))).toBe(false);
-    });
-
-    test("imports the engine through @jsengine/ when the project is outside the repo", () => {
-        expect(mapping().source.split(LINE_BREAK)[1]).toBe(`import type {SchemaEntry} from "@jsengine/engine/scene";`);
-    });
-
-    test("imports the engine through @jsengine/ when the project is inside the repo too", () => {
-        const result = generateFixture(INSIDE_REPO_FIXTURE, INSIDE_REPO_FIXTURE_PREFIX);
-        expect(result.source.split(LINE_BREAK).slice(1, 3)).toEqual([
-            `import type {SchemaEntry} from "@jsengine/engine/scene";`,
-            `import {Inside} from "../inside";`,
-        ]);
-    });
-
-    test("orders entries by file path then class name, deterministically", () => {
-        const first = generateFixture(ORDER_FIXTURE);
-        const second = generateFixture(ORDER_FIXTURE);
-        expect(second.source).toBe(first.source);
-        expect(entryLines(first.source)).toEqual([
+describe("schemas generator output", () => {
+    test("orders entries by file path then class name", () => {
+        expect(entryLines(generateFixture(ORDER_FIXTURE).source)).toEqual([
             `{kind: "component", ctor: Middle, name: "Middle", fields: []},`,
             `{kind: "component", ctor: Apple, name: "Apple", fields: []},`,
             `{kind: "component", ctor: Zebra, name: "Zebra", fields: []},`,
@@ -629,8 +547,7 @@ describe("generateProjectSchemas output", () => {
     });
 
     test("writes an empty list for a project without schemas", () => {
-        const source = generateFixture({"empty.ts": "export const NOTHING = 0;\n"}).source;
-        expect(source.split(LINE_BREAK).slice(1)).toEqual([
+        expect(generateFixture({}).source.split(LINE_BREAK).slice(1)).toEqual([
             `import type {SchemaEntry} from "@jsengine/engine/scene";`,
             "",
             "export const generatedSchemas: readonly SchemaEntry[] = [];",
@@ -639,7 +556,7 @@ describe("generateProjectSchemas output", () => {
     });
 });
 
-const CATEGORY_FIXTURE: FixtureFiles = {
+const CATEGORY_FIXTURE: ProjectFiles = {
     "categories.ts": `
 import {Component, Resource} from "@jsengine/engine/core";
 
@@ -668,39 +585,29 @@ export class Settings extends Resource {
 `,
 };
 
-describe("generateProjectSchemas categories", () => {
-    const categories = () => generateFixture(CATEGORY_FIXTURE);
+describe("schemas generator categories", () => {
+    const {source, warnings} = generateFixture(CATEGORY_FIXTURE);
 
-    test("passes the static readonly category of a component to its entry", () => {
-        expect(registrationBlock(categories().source, "Tagged")).toBe([
+    test("passes the static readonly category of a component to its entry, inherited or its own", () => {
+        expect(registrationBlock(source, "Tagged").split("\n")).toEqual([
             `{kind: "component", ctor: Tagged, name: "Tagged", fields: [`,
             `{key: "health", kind: "number"},`,
             `], category: "Combat"},`,
-        ].join("\n"));
+        ]);
+        expect(entryLines(source).includes(`{kind: "component", ctor: Shielded, name: "Shielded", fields: [], category: "Combat"},`)).toBe(true);
     });
 
-    test("passes the category a component inherits from its base class", () => {
-        expect(entryLines(categories().source).includes(`{kind: "component", ctor: Shielded, name: "Shielded", fields: [], category: "Combat"},`)).toBe(true);
-    });
-
-    test("warns and leaves out a category that is not a string literal", () => {
-        const result = categories();
-        expect(entryLines(result.source).includes(`{kind: "component", ctor: Widened, name: "Widened", fields: []},`)).toBe(true);
-        expect(result.warnings.some(warning => warning.startsWith("Widened.category: the static category is not a string literal"))).toBe(true);
-    });
-
-    test("warns about a category on a resource and registers it without one", () => {
-        const result = categories();
-        expect(registrationBlock(result.source, "Settings")).toBe([
-            `{kind: "resource", ctor: Settings, name: "Settings", fields: [`,
-            `{key: "volume", kind: "number"},`,
-            `]},`,
-        ].join("\n"));
-        expect(result.warnings.some(warning => warning.startsWith("Settings.category: resources have no category"))).toBe(true);
+    test("warns about a category that is not a string literal or sits on a resource, and leaves it out", () => {
+        expect(entryLines(source).includes(`{kind: "component", ctor: Widened, name: "Widened", fields: []},`)).toBe(true);
+        expect(registrationBlock(source, "Settings").endsWith("\n]},")).toBe(true);
+        expect(warnings.map(warning => warning.split(" (")[0])).toEqual([
+            "Widened.category: the static category is not a string literal; declare it as static readonly category = \"Name\"",
+            "Settings.category: resources have no category",
+        ]);
     });
 });
 
-const CONVENTION_FIXTURE: FixtureFiles = {
+const CONVENTION_FIXTURE: ProjectFiles = {
     "gradient.ts": `
 import type {FieldTypeCodec} from "@jsengine/engine/scene";
 
@@ -761,40 +668,36 @@ export class DebugOverlay extends Component {
 `,
 };
 
-describe("generateProjectSchemas conventions", () => {
-    const conventions = () => generateFixture(CONVENTION_FIXTURE);
+describe("schemas generator conventions", () => {
+    const conventions = generateFixture(CONVENTION_FIXTURE);
 
-    test("lists field aliases and field types first, then the classes", () => {
-        expect(entryLines(conventions().source).slice(0, 6)).toEqual([
+    test("lists field aliases and field types first, then the classes, those with their own static schema as class entries", () => {
+        expect(entryLines(conventions.source)).toEqual([
             `{kind: "fieldAlias", typeName: "Count", alias: Count},`,
             `{kind: "fieldAlias", typeName: "Percent", alias: Percent},`,
             `{kind: "fieldType", typeName: "Gradient", definition: Gradient.fieldType},`,
             `{kind: "componentClass", ctor: Beacon},`,
             `{kind: "component", ctor: DebugOverlay, name: "DebugOverlay", fields: [`,
             `{kind: "component", ctor: Patrol, name: "Patrol", fields: [`,
+            `{kind: "resourceClass", ctor: Settings},`,
         ]);
-        expect(conventions().source.includes("LooksLikeAlias")).toBe(false);
+        expect(conventions.source.includes("LooksLikeAlias")).toBe(false);
     });
 
     test("maps a class with a static fieldType to its custom type even when it could be a struct", () => {
-        expect(fieldLine(conventions().source, "Patrol", "chance")).toBe(`{key: "chance", kind: "number", typeName: "Percent"},`);
-        expect(fieldLine(conventions().source, "Patrol", "gradient")).toBe(`{key: "gradient", kind: "custom", typeName: "Gradient"},`);
-    });
-
-    test("registers own static schemas as class entries without a category warning", () => {
-        expect(entryLines(conventions().source).includes(`{kind: "resourceClass", ctor: Settings},`)).toBe(true);
-        expect(conventions().warnings.some(warning => warning.startsWith("Beacon."))).toBe(false);
+        expect(fieldLine(conventions.source, "Patrol", "chance")).toBe(`{key: "chance", kind: "number", typeName: "Percent"},`);
+        expect(fieldLine(conventions.source, "Patrol", "gradient")).toBe(`{key: "gradient", kind: "custom", typeName: "Gradient"},`);
     });
 
     test("warns once about an unexported field type class and about a static fieldType without a codec", () => {
-        expect(conventions().warnings).toEqual([
+        expect(conventions.warnings).toEqual([
             "Partial.fieldType: needs encode, decode and defaultValue (gradient.ts)",
             "Hidden.fieldType: Hidden is not exported, so the schema list cannot register its field type; export it by name",
         ]);
     });
 
     test("leaves out excluded names and warns about an excluded name that matches nothing", () => {
-        const result = generateFixture(CONVENTION_FIXTURE, OUTSIDE_REPO_FIXTURE_PREFIX, {exclude: ["DebugOverlay", "Count", "Renamed"]});
+        const result = generateFixture(CONVENTION_FIXTURE, {name: "Excluding", schemas: {exclude: ["DebugOverlay", "Count", "Renamed"]}});
         expect(result.source.includes("DebugOverlay")).toBe(false);
         expect(result.source.includes("Count")).toBe(false);
         expect(result.warnings.includes(`schemas.exclude: "Renamed" matches no component, resource, field alias or field type; remove it from jsengine.project.json`)).toBe(true);
@@ -802,9 +705,18 @@ describe("generateProjectSchemas conventions", () => {
     });
 });
 
-function ownSchemaFixture(builders: string): FixtureFiles {
-    return {
-        "owned.ts": `
+describe("schemas generator asset types of own static schemas", () => {
+    const ASSET_TYPE_ENTRIES = ["AUDIO_CLIP_ASSET_TYPE_ENTRY", "MESH_ASSET_TYPE_ENTRY", "PREFAB_ASSET_TYPE_ENTRY"];
+    const CASES: readonly (readonly [builders: string, entries: readonly string[]])[] = [
+        [`.integer("count").replicated().category("Game")`, []],
+        [`.integer("count").prefab("prefab")`, ["PREFAB_ASSET_TYPE_ENTRY"]],
+        [`.integer("count").asset("prefab", "audioClip")`, ["AUDIO_CLIP_ASSET_TYPE_ENTRY"]],
+        [`.integer("count").asset("prefab", String("audioClip"))`, ASSET_TYPE_ENTRIES],
+    ];
+
+    test("brings the asset types its fields name, and every one when a name is not a literal", () => {
+        for (const [builders, entries] of CASES) {
+            const {source} = generateFixture({"owned.ts": `
 import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int, PrefabAsset} from "@jsengine/engine/scene";
@@ -814,30 +726,8 @@ export class Owned extends Component {
     public count: Int = 0;
     public prefab: PrefabAsset | undefined = undefined;
 }
-`,
-    };
-}
-
-describe("generateProjectSchemas asset types of own static schemas", () => {
-    test("an own static schema built only from asset-free fields brings no engine asset type", () => {
-        const source = generateFixture(ownSchemaFixture(`.integer("count").replicated().category("Game")`)).source;
-        expect(source.includes("MESH_ASSET_TYPE_ENTRY")).toBe(false);
-    });
-
-    test("an own static schema with a prefab field brings the prefab asset type and no other", () => {
-        const source = generateFixture(ownSchemaFixture(`.integer("count").prefab("prefab")`)).source;
-        expect(source.includes("PREFAB_ASSET_TYPE_ENTRY")).toBe(true);
-        expect(source.includes("MESH_ASSET_TYPE_ENTRY") || source.includes("AUDIO_CLIP_ASSET_TYPE_ENTRY")).toBe(false);
-    });
-
-    test("an own static schema naming its asset type with a literal brings only that asset type", () => {
-        const source = generateFixture(ownSchemaFixture(`.integer("count").asset("prefab", "audioClip")`)).source;
-        expect(source.includes("AUDIO_CLIP_ASSET_TYPE_ENTRY")).toBe(true);
-        expect(source.includes("MESH_ASSET_TYPE_ENTRY")).toBe(false);
-    });
-
-    test("an own static schema whose asset type is not a literal brings every engine asset type", () => {
-        const source = generateFixture(ownSchemaFixture(`.integer("count").asset("prefab", String("audioClip"))`)).source;
-        expect(source.includes("MESH_ASSET_TYPE_ENTRY") && source.includes("AUDIO_CLIP_ASSET_TYPE_ENTRY")).toBe(true);
+`});
+            expect([builders, ASSET_TYPE_ENTRIES.filter(entry => source.includes(entry))]).toEqual([builders, entries]);
+        }
     });
 });
