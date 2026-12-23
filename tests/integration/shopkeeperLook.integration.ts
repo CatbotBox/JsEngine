@@ -1,5 +1,7 @@
 import {App, EntityQuery} from "../../src/engine/core";
 import type {DebugWorld} from "../../src/engine/core";
+import {QueryAccessRecorder} from "../../src/engine/core/systemIntrospection";
+import {unorderedSystems} from "../../src/engine/core/unorderedSystems";
 import {SpriteAnimator} from "../../src/engine/animation";
 import {Input, Key} from "../../src/engine/input";
 import {Random} from "../../src/engine/math";
@@ -26,6 +28,7 @@ const KEY_FRAMES = 3;
 const SETTLE_FRAMES = 20;
 const DUSK_FRAMES = 240;
 const MAX_WAIT_FRAMES = 1200;
+const FRAMES_BETWEEN_ORDER_CHECKS = 60;
 const NO_WIDTH = 0;
 const ROUNDING_UNITS = 0.2;
 const UNITS_PER_ROW = 2;
@@ -47,13 +50,14 @@ class LookDriver {
     public readonly doorClips = new Set<string>();
     public readonly customerClips = new Set<string>();
     public readonly shopkeeperClips = new Set<string>();
+    public readonly unorderedPairs = new Set<string>();
     private readonly _boards: EntityQuery;
     private readonly _doors: EntityQuery;
     private readonly _customers: EntityQuery;
     private readonly _shopkeepers: EntityQuery;
     private _frame = 0;
 
-    public constructor(public readonly world: DebugWorld, private readonly _presenter: MemoryPixelPresenter) {
+    public constructor(public readonly world: DebugWorld, private readonly _presenter: MemoryPixelPresenter, private readonly _recorder: QueryAccessRecorder) {
         this._boards = new EntityQuery(world, [ShopBoard, UiImage, UiRect, Parent]);
         this._doors = new EntityQuery(world, [ShopDoor, SpriteAnimator]);
         this._customers = new EntityQuery(world, [Customer, SpriteAnimator]);
@@ -74,6 +78,7 @@ class LookDriver {
             this.noteClips(this._doors, this.doorClips);
             this.noteClips(this._customers, this.customerClips);
             this.noteClips(this._shopkeepers, this.shopkeeperClips);
+            if (this._frame % FRAMES_BETWEEN_ORDER_CHECKS === 0) this.noteUnorderedPairs();
         }
     }
 
@@ -96,6 +101,10 @@ class LookDriver {
             if (daylight.surface === wanted) light = {tint: sprite.tint, opacity: sprite.opacity};
         });
         return light;
+    }
+
+    public noteUnorderedPairs(): void {
+        for (const {first, second} of unorderedSystems(this.world, this._recorder)) this.unorderedPairs.add(`${first.constructor.name} before ${second.constructor.name}`);
     }
 
     private noteClips(query: EntityQuery, clips: Set<string>): void {
@@ -123,11 +132,12 @@ class LookDriver {
 }
 
 async function startLook(): Promise<LookDriver> {
-    const host = nodePlatform(), world = new App({platform: new MemoryPlatform({fileSource: host.files, inflate: host.inflate})}).createDebugWorld(), presenter = new MemoryPixelPresenter(SIZE);
+    const host = nodePlatform(), world = new App({platform: new MemoryPlatform({fileSource: host.files, inflate: host.inflate})}).createDebugWorld(), presenter = new MemoryPixelPresenter(SIZE), recorder = new QueryAccessRecorder(world);
+    recorder.attach();
     world.resources.insert(await SaveData.open(new MemorySaveDataStore()));
     world.resources.insert(new Random(SEED));
     await startPixelsDemo(world, presenter, SHOPKEEPER_PROJECT);
-    const driver = new LookDriver(world, presenter);
+    const driver = new LookDriver(world, presenter, recorder);
     await driver.step(TITLE_FRAMES);
     return driver;
 }
@@ -167,6 +177,8 @@ async function checkDayLooks(): Promise<void> {
     expect(driver.surface(DaylightSurface.Room).tint !== morning.tint && driver.surface(DaylightSurface.Lamp).opacity > morningLamp, "by closing time the room is darker and the lamp is lit");
     expect(driver.boardsSeen.size >= SHOP_BOARDS && driver.boardsSeen.has("daySummaryDialog") && driver.boardsSeen.has("pausePanel"), `the panels have their boards (${[...driver.boardsSeen].join(", ")})`);
     expect(driver.faults.length === 0, `every board fits its panel, behind its content, on every frame${driver.faults.length === 0 ? "" : ` (${driver.faults.length} faults: ${driver.faults.slice(0, SHOWN_FAULTS).join(", ")})`}`);
+    driver.noteUnorderedPairs();
+    expect(driver.unorderedPairs.size === 0, `systems that share component data all day have a stated order${[...driver.unorderedPairs].map(pair => `\n     ${pair}`).join("")}`);
     world.stop();
 }
 
