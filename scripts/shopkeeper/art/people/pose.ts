@@ -7,19 +7,65 @@ export const Mood = {
     Impatient: "impatient",
     Sad: "sad",
     Angry: "angry",
+    Hurried: "hurried",
+    Humble: "humble",
+    Knowing: "knowing",
+    Proud: "proud",
+    GlancingBack: "glancingBack",
+    GlancingAhead: "glancingAhead",
+    Curious: "curious",
 } as const;
 
 export type Mood = typeof Mood[keyof typeof Mood];
+
+export const ArmPlace = {
+    BehindBody: "behindBody",
+    BeforeBody: "beforeBody",
+    BeforeHead: "beforeHead",
+} as const;
+
+export type ArmPlace = typeof ArmPlace[keyof typeof ArmPlace];
+
+export const Facing = {
+    Ahead: "ahead",
+    Back: "back",
+} as const;
+
+export type Facing = typeof Facing[keyof typeof Facing];
+
+export const Luggage = {
+    Held: "held",
+    SetDown: "setDown",
+} as const;
+
+export type Luggage = typeof Luggage[keyof typeof Luggage];
+
+export const Holding = {
+    Nothing: "nothing",
+    Purse: "purse",
+    Coin: "coin",
+} as const;
+
+export type Holding = typeof Holding[keyof typeof Holding];
 
 export interface Pose {
     readonly mood: Mood;
     readonly bobPx: number;
     readonly leanPx: number;
     readonly headDropPx: number;
+    readonly headShiftPx: number;
+    readonly facing: Facing;
     readonly nearFoot: Point;
     readonly farFoot: Point;
     readonly nearHand: Point;
     readonly farHand: Point;
+    readonly nearElbowOrNullForBent: Point | null;
+    readonly farElbowOrNullForBent: Point | null;
+    readonly nearArm: ArmPlace;
+    readonly farArm: ArmPlace;
+    readonly luggage: Luggage;
+    readonly holding: Holding;
+    readonly coinRisePx: number;
     readonly sway: number;
 }
 
@@ -35,14 +81,15 @@ const WALK_FRAMES = 6;
 const STRIDE_PX = 5;
 const LIFT_PX = 2.4;
 const NEAR_REST: Point = [-3, 0];
-const FAR_REST: Point = [3, 0];
+export const FAR_REST: Point = [3, 0];
 const NEAR_HAND_REST: Point = [-7, 10];
 const FAR_HAND_REST: Point = [7, 9];
 const ARM_SWING_PX = 4;
-const WALK_FRAME_MS = 95;
+export const WALK_FRAME_MS = 95;
 
 export const STANDING: Pose = {
-    mood: Mood.Calm, bobPx: 0, leanPx: 0, headDropPx: 0, nearFoot: NEAR_REST, farFoot: FAR_REST, nearHand: NEAR_HAND_REST, farHand: FAR_HAND_REST, sway: 0,
+    mood: Mood.Calm, bobPx: 0, leanPx: 0, headDropPx: 0, headShiftPx: 0, facing: Facing.Ahead, nearFoot: NEAR_REST, farFoot: FAR_REST, nearHand: NEAR_HAND_REST, farHand: FAR_HAND_REST,
+    nearElbowOrNullForBent: null, farElbowOrNullForBent: null, nearArm: ArmPlace.BeforeBody, farArm: ArmPlace.BehindBody, luggage: Luggage.Held, holding: Holding.Nothing, coinRisePx: 0, sway: 0,
 };
 
 function footAt(turn: number): Point {
@@ -60,26 +107,3 @@ export function walkPoses(changes: Partial<Pose>): readonly Pose[] {
         };
     });
 }
-
-function clip(name: string, frameMs: number, mirrored: boolean, poses: readonly Pose[]): PersonClip {
-    return {name, frameMs, mirrored, poses};
-}
-
-const FACING_COUNTER = false;
-const FACING_DOOR = true;
-const BREATH: Pose = {...STANDING, bobPx: 1};
-const CROSSED_NEAR: Point = [3, 5];
-const CROSSED_FAR: Point = [-2, 6];
-const RAISED_FIST: Point = [9, -5];
-const HIP_HAND: Point = [-4, 7];
-const FOOT_UP: Point = [4, -1.6];
-
-export const CUSTOMER_CLIPS: readonly PersonClip[] = [
-    clip("walk", WALK_FRAME_MS, FACING_COUNTER, walkPoses({})),
-    clip("idle", 420, FACING_COUNTER, [STANDING, STANDING, BREATH, BREATH, STANDING, {...STANDING, mood: Mood.Blink}]),
-    clip("impatient", 170, FACING_COUNTER, [FAR_REST, FOOT_UP].map(farFoot => ({...STANDING, mood: Mood.Impatient, nearHand: CROSSED_NEAR, farHand: CROSSED_FAR, farFoot}))),
-    clip("angry", 90, FACING_COUNTER, [0, -2].map(shake => ({...STANDING, mood: Mood.Angry, nearHand: HIP_HAND, farHand: [RAISED_FIST[0], RAISED_FIST[1] + shake], leanPx: 1}))),
-    clip("leaveHappy", WALK_FRAME_MS, FACING_DOOR, walkPoses({mood: Mood.Happy, farHand: [7, 3]}).map(pose => ({...pose, bobPx: pose.bobPx * 2}))),
-    clip("leaveSad", WALK_FRAME_MS, FACING_DOOR, walkPoses({mood: Mood.Sad, headDropPx: 2})),
-    clip("leaveAngry", WALK_FRAME_MS, FACING_DOOR, walkPoses({mood: Mood.Angry, leanPx: 2, nearHand: [-5, 8], farHand: [6, 6]})),
-];

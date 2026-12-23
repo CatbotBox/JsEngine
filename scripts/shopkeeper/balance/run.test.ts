@@ -13,7 +13,7 @@ const NO_OVERRIDES = [] as const;
 const ANY_UPGRADE = null;
 const HERB_SUPPLIER = "Herb supplier";
 const SAFE_DAYS = 4;
-const SKILLED_WON_PERCENT = 90;
+const READER_WON_PERCENT = 90;
 const FASTEST_MEDIAN_DAYS = 10;
 const SLOWEST_MEDIAN_DAYS = 16;
 const NOTHING = 0;
@@ -51,10 +51,15 @@ describe("shopkeeper balance runs", () => {
         expect(runs.every(run => run.outcome === RunOutcome.Bankrupt && run.days > SAFE_DAYS && run.counts.asks === NOTHING)).toBe(true);
     }, MANY_RUNS_TEST_TIMEOUT_MS);
 
-    test("on Normal, haggling well and investing wins, and beats only saving", async () => {
-        const skilled = await summaryOf(PolicyKind.Skilled), saver = await summaryOf(PolicyKind.Saver);
-        expect(skilled.wonPercent >= SKILLED_WON_PERCENT && skilled.wonPercent > saver.wonPercent).toBe(true);
-        expect(skilled.daysToDeed.p50 >= FASTEST_MEDIAN_DAYS && skilled.daysToDeed.p50 <= SLOWEST_MEDIAN_DAYS).toBe(true);
+    test("on Normal, reading people wins, and sooner than one good answer for each manner", async () => {
+        const reader = await summaryOf(PolicyKind.Reader), book = await summaryOf(PolicyKind.Book);
+        expect(reader.wonPercent >= READER_WON_PERCENT && reader.daysToDeed.p50 >= FASTEST_MEDIAN_DAYS && reader.daysToDeed.p50 <= SLOWEST_MEDIAN_DAYS).toBe(true);
+        expect(book.daysToDeed.p50 > reader.daysToDeed.p50).toBe(true);
+    }, MANY_RUNS_TEST_TIMEOUT_MS);
+
+    test("on Normal, saving without any upgrade never buys the deed", async () => {
+        const saver = await summaryOf(PolicyKind.Saver);
+        expect(saver.wonPercent).toBe(NOTHING);
         expect(saver.upgradesBought).toBe(NOTHING);
     }, MANY_RUNS_TEST_TIMEOUT_MS);
 });

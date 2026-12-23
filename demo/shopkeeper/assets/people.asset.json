@@ -1,0 +1,1484 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ShopPeople",
+  "types": {
+    "ShopStance": "enum<Rest=rest|Restless=restless|Humble=humble|Knowing=knowing|Proud=proud|Shifty=shifty|Browsing=browsing>",
+    "AmountRange": {
+      "lowest": "number",
+      "highest": "number"
+    },
+    "CountRange": {
+      "fewest": "integer",
+      "most": "integer"
+    },
+    "Manner": {
+      "name": "string",
+      "fromDay": "integer",
+      "weight": "number",
+      "stance": "ShopStance",
+      "limitFraction": "AmountRange",
+      "openingFraction": "AmountRange",
+      "mostOffered": "number",
+      "raiseFraction": "AmountRange",
+      "patience": "CountRange",
+      "steepHearts": "integer",
+      "coolFraction": "number",
+      "firstWords": "string",
+      "openings": [
+        "string"
+      ],
+      "disguises": [
+        "string"
+      ],
+      "closeReplies": [
+        "string"
+      ],
+      "steepReplies": [
+        "string"
+      ],
+      "winceChance": "number",
+      "winceReplies": [
+        "string"
+      ]
+    },
+    "MannerPair": {
+      "price": "string",
+      "temper": "string",
+      "openings": [
+        "string"
+      ]
+    },
+    "Leaning": {
+      "kind": "string",
+      "manner": "string",
+      "factor": "number"
+    },
+    "MannerWeight": {
+      "manner": "string",
+      "weight": "number"
+    },
+    "ShopGift": {
+      "item": "string",
+      "count": "integer"
+    },
+    "Regular": {
+      "name": "string",
+      "kind": "string",
+      "look": "asset<spriteAnimation>",
+      "fromDay": "integer",
+      "likes": [
+        "string"
+      ],
+      "manners": [
+        "MannerWeight"
+      ],
+      "fairFraction": "number",
+      "dearFraction": "number",
+      "gift": "ShopGift",
+      "giftWords": "string",
+      "newsWords": "string"
+    },
+    "TrustRules": {
+      "start": "integer",
+      "most": "integer",
+      "visitWeights": [
+        "number"
+      ],
+      "priceFactors": [
+        "number"
+      ],
+      "regularChance": "number",
+      "daysBetweenVisits": "integer",
+      "awayDays": "integer",
+      "newsFrom": "integer",
+      "doubleChance": "number",
+      "fairForeground": "textColor",
+      "dearForeground": "textColor",
+      "trustedOfferFraction": "number"
+    },
+    "VisitFormRule": {
+      "fromDay": "integer",
+      "weight": "number"
+    },
+    "VisitFormRules": {
+      "single": "VisitFormRule",
+      "lot": "VisitFormRule",
+      "seller": "VisitFormRule",
+      "advice": "VisitFormRule",
+      "order": "VisitFormRule"
+    },
+    "LotRules": {
+      "fewestUnits": "integer",
+      "secondItemChance": "number",
+      "limitFactor": "number",
+      "mostListGold": "integer",
+      "stockWeight": "number"
+    },
+    "AdviceNeed": {
+      "words": "string",
+      "good": [
+        "string"
+      ],
+      "fair": [
+        "string"
+      ]
+    },
+    "AdviceRules": {
+      "goodFactor": "number",
+      "fairFactor": "number",
+      "patience": "CountRange",
+      "openingFraction": "AmountRange",
+      "goodReplies": [
+        "string"
+      ],
+      "fairReplies": [
+        "string"
+      ],
+      "wrongReplies": [
+        "string"
+      ],
+      "needs": [
+        "AdviceNeed"
+      ]
+    },
+    "SellerRules": {
+      "askFraction": "AmountRange",
+      "lowestFraction": "AmountRange",
+      "raiseFraction": "AmountRange",
+      "patience": "CountRange",
+      "lockedChance": "number",
+      "flawChance": "number",
+      "shiftyWhenFlawed": "number",
+      "shiftyWhenSound": "number",
+      "repairFraction": "number",
+      "caughtFraction": "number",
+      "kinds": [
+        "string"
+      ],
+      "openings": [
+        "string"
+      ],
+      "shiftyOpenings": [
+        "string"
+      ],
+      "closeReplies": [
+        "string"
+      ],
+      "steepReplies": [
+        "string"
+      ],
+      "caughtReplies": [
+        "string"
+      ],
+      "soundReplies": [
+        "string"
+      ],
+      "openingBidFraction": "number"
+    },
+    "OrderRules": {
+      "days": "CountRange",
+      "units": "CountRange",
+      "limitFraction": "AmountRange",
+      "openingFraction": "AmountRange",
+      "patience": "CountRange",
+      "fineFraction": "number",
+      "secondItemChance": "number",
+      "openings": [
+        "string"
+      ],
+      "collectWords": [
+        "string"
+      ],
+      "mostListGold": "integer"
+    },
+    "SpecialKind": "enum<Inspector=inspector|Rival=rival|Feast=feast|Merchant=merchant|Temple=temple>",
+    "SpecialDay": {
+      "kind": "SpecialKind",
+      "visitor": "string",
+      "look": "asset<spriteAnimation>",
+      "comesAfter": "integer",
+      "title": "string",
+      "letter": "string",
+      "rule": "string"
+    },
+    "InspectorRules": {
+      "prizeGold": "integer",
+      "fineGold": "integer",
+      "laterFineGold": "integer",
+      "unitsAtFirst": "integer",
+      "unitsLater": "integer",
+      "backInDays": "integer",
+      "pleased": "string",
+      "missing": "string",
+      "stillMissing": "string"
+    },
+    "RivalRules": {
+      "words": "string",
+      "peaceFraction": "number",
+      "peaceCustomers": "integer",
+      "warFraction": "number",
+      "warCustomers": "integer",
+      "limitFraction": "AmountRange",
+      "openingFraction": "AmountRange",
+      "openings": [
+        "string"
+      ],
+      "peaceNews": "string",
+      "warNews": "string"
+    },
+    "FeastRules": {
+      "units": "CountRange",
+      "days": "integer",
+      "mostListGold": "integer",
+      "limitFraction": "AmountRange",
+      "openingFraction": "AmountRange",
+      "patience": "CountRange",
+      "words": "string",
+      "collectWords": "string"
+    },
+    "MerchantRules": {
+      "dearestGoods": "integer",
+      "units": "CountRange",
+      "askFraction": "AmountRange",
+      "lowestFraction": "AmountRange",
+      "patience": "CountRange",
+      "flawChance": "number",
+      "words": "string",
+      "shiftyWords": "string"
+    },
+    "TempleRules": {
+      "units": "integer",
+      "mostCostGold": "integer",
+      "words": "string",
+      "thanks": "string"
+    },
+    "SpecialRules": {
+      "firstDay": "integer",
+      "gapDays": "CountRange",
+      "days": [
+        "SpecialDay"
+      ],
+      "inspector": "InspectorRules",
+      "rival": "RivalRules",
+      "feast": "FeastRules",
+      "merchant": "MerchantRules",
+      "temple": "TempleRules"
+    }
+  },
+  "schema": {
+    "manners": [
+      "Manner"
+    ],
+    "pairs": [
+      "MannerPair"
+    ],
+    "pairsFromDay": "integer",
+    "pairChance": "number",
+    "disguisesFromDay": "integer",
+    "disguiseChance": "number",
+    "leanings": [
+      "Leaning"
+    ],
+    "regulars": [
+      "Regular"
+    ],
+    "trust": "TrustRules",
+    "forms": "VisitFormRules",
+    "lot": "LotRules",
+    "advice": "AdviceRules",
+    "seller": "SellerRules",
+    "order": "OrderRules",
+    "rememberedWords": "integer",
+    "wincesFromDay": "integer",
+    "specials": "SpecialRules"
+  },
+  "fields": {
+    "manners": [
+      {
+        "name": "plain",
+        "fromDay": 1,
+        "weight": 1.6,
+        "stance": "Rest",
+        "limitFraction": {
+          "lowest": 0.98,
+          "highest": 1.18
+        },
+        "openingFraction": {
+          "lowest": 0.64,
+          "highest": 0.88
+        },
+        "mostOffered": 1.2,
+        "raiseFraction": {
+          "lowest": 0.35,
+          "highest": 0.65
+        },
+        "patience": {
+          "fewest": 3,
+          "most": 3
+        },
+        "steepHearts": 2,
+        "coolFraction": 0,
+        "firstWords": "{Goods} for {offer}g, please.",
+        "openings": [
+          "{Goods} for {offer}g, please.",
+          "Good day! {Goods}, {offer}g?",
+          "I need {goods}. Is {offer}g all right?",
+          "Nice shop! {Goods} for {offer}g?",
+          "I'll give you {offer}g for {goods}."
+        ],
+        "disguises": [],
+        "closeReplies": [
+          "Close! I'll do {offer}g.",
+          "Nearly. {offer}g, and we shake on it."
+        ],
+        "steepReplies": [
+          "Way too steep! I'll do {offer}g.",
+          "Far too much. {offer}g, perhaps?"
+        ],
+        "winceChance": 0.6,
+        "winceReplies": [
+          "Ouch. {offer}g?",
+          "Hm, that hurts a little. {offer}g?"
+        ]
+      },
+      {
+        "name": "hurried",
+        "fromDay": 2,
+        "weight": 1,
+        "stance": "Restless",
+        "limitFraction": {
+          "lowest": 1.25,
+          "highest": 1.6
+        },
+        "openingFraction": {
+          "lowest": 0.68,
+          "highest": 0.9
+        },
+        "mostOffered": 1.2,
+        "raiseFraction": {
+          "lowest": 0.4,
+          "highest": 0.7
+        },
+        "patience": {
+          "fewest": 2,
+          "most": 2
+        },
+        "steepHearts": 2,
+        "coolFraction": 0,
+        "firstWords": "Quick, I'm late! {Goods}, {offer}g?",
+        "openings": [
+          "Quick, I'm late! {Goods}, {offer}g?",
+          "No time to chat. {Goods}, {offer}g.",
+          "My cart is leaving! {Goods} for {offer}g?",
+          "I should be gone already. {Goods}, {offer}g?"
+        ],
+        "disguises": [
+          "I must go any moment. {Goods}, {offer}g?"
+        ],
+        "closeReplies": [
+          "Nearly! {offer}g, but hurry.",
+          "Close. {offer}g, quick!"
+        ],
+        "steepReplies": [
+          "Far too much, and I'm late! {offer}g?"
+        ],
+        "winceChance": 0.15,
+        "winceReplies": [
+          "Ouch! {offer}g, and I'm gone?"
+        ]
+      },
+      {
+        "name": "short",
+        "fromDay": 3,
+        "weight": 0.9,
+        "stance": "Humble",
+        "limitFraction": {
+          "lowest": 0.72,
+          "highest": 0.92
+        },
+        "openingFraction": {
+          "lowest": 0.86,
+          "highest": 1
+        },
+        "mostOffered": 0.95,
+        "raiseFraction": {
+          "lowest": 0.5,
+          "highest": 1
+        },
+        "patience": {
+          "fewest": 2,
+          "most": 2
+        },
+        "steepHearts": 2,
+        "coolFraction": 0,
+        "firstWords": "Sorry, I only have {offer}g. For {goods}?",
+        "openings": [
+          "Sorry, I only have {offer}g. For {goods}?",
+          "It was a hard month. {Goods} for {offer}g?",
+          "I counted it twice: {offer}g for {goods}?",
+          "Would {offer}g do for {goods}, please?"
+        ],
+        "disguises": [
+          "It's all I have on me. {Goods}, {offer}g?"
+        ],
+        "closeReplies": [
+          "Nearly, but I can't. {offer}g is all there is.",
+          "Ouch. I really can't. {offer}g is my last coin."
+        ],
+        "steepReplies": [
+          "Far beyond me. {offer}g is truly all there is."
+        ],
+        "winceChance": 0,
+        "winceReplies": [
+          "Ouch. {offer}g?"
+        ]
+      },
+      {
+        "name": "knows",
+        "fromDay": 4,
+        "weight": 1,
+        "stance": "Knowing",
+        "limitFraction": {
+          "lowest": 1,
+          "highest": 1.12
+        },
+        "openingFraction": {
+          "lowest": 0.68,
+          "highest": 0.9
+        },
+        "mostOffered": 0.9,
+        "raiseFraction": {
+          "lowest": 0.6,
+          "highest": 1
+        },
+        "patience": {
+          "fewest": 3,
+          "most": 3
+        },
+        "steepHearts": 2,
+        "coolFraction": 0.03,
+        "firstWords": "Everyone asks {list}g for {goods}. {offer}g?",
+        "openings": [
+          "Everyone asks {list}g for {goods}. {offer}g?",
+          "I know what {goods} should cost. {offer}g.",
+          "I asked around first. {Goods}, {offer}g.",
+          "The mill sells {goods} for {list}g. {offer}g?"
+        ],
+        "disguises": [],
+        "closeReplies": [
+          "Nearly. {offer}g is what it's worth.",
+          "Close to fair. {offer}g."
+        ],
+        "steepReplies": [
+          "Too much, and we both know it. {offer}g.",
+          "Far off. I can count, you know. {offer}g."
+        ],
+        "winceChance": 0.7,
+        "winceReplies": [
+          "Oh, come now. {offer}g?",
+          "Ouch. We both know {offer}g would do."
+        ]
+      },
+      {
+        "name": "showing",
+        "fromDay": 6,
+        "weight": 0.8,
+        "stance": "Proud",
+        "limitFraction": {
+          "lowest": 1.5,
+          "highest": 2.1
+        },
+        "openingFraction": {
+          "lowest": 0.25,
+          "highest": 0.5
+        },
+        "mostOffered": 1.2,
+        "raiseFraction": {
+          "lowest": 0.25,
+          "highest": 0.5
+        },
+        "patience": {
+          "fewest": 3,
+          "most": 4
+        },
+        "steepHearts": 1,
+        "coolFraction": 0,
+        "firstWords": "Money is no matter! {Goods}, {offer}g?",
+        "openings": [
+          "Money is no matter! {Goods}, {offer}g?",
+          "Only the best for me. {Goods}, {offer}g?",
+          "They will all envy me. {Goods} for {offer}g!",
+          "Do I look like I count coins? {Goods}, {offer}g."
+        ],
+        "disguises": [],
+        "closeReplies": [
+          "Nearly, ha! Make it {offer}g.",
+          "Close! For me, {offer}g."
+        ],
+        "steepReplies": [
+          "Too much, even for me! {offer}g.",
+          "Far too bold! I like it. {offer}g."
+        ],
+        "winceChance": 0.35,
+        "winceReplies": [
+          "Ouch! Ha! And for {offer}g?"
+        ]
+      },
+      {
+        "name": "bluffing",
+        "fromDay": 7,
+        "weight": 1,
+        "stance": "Shifty",
+        "limitFraction": {
+          "lowest": 1.15,
+          "highest": 1.6
+        },
+        "openingFraction": {
+          "lowest": 0.3,
+          "highest": 0.5
+        },
+        "mostOffered": 1.2,
+        "raiseFraction": {
+          "lowest": 0.2,
+          "highest": 0.4
+        },
+        "patience": {
+          "fewest": 3,
+          "most": 4
+        },
+        "steepHearts": 1,
+        "coolFraction": 0,
+        "firstWords": "{offer}g for {goods}, or I walk! ...Well?",
+        "openings": [
+          "{offer}g for {goods}, or I walk! ...Well?",
+          "My last word: {offer}g for {goods}! ...Hello?",
+          "Others sell {goods} for {offer}g. Somewhere.",
+          "{offer}g for {goods}. I could leave, you know."
+        ],
+        "disguises": [
+          "It's all I have on me. {Goods}, {offer}g?",
+          "I must go any moment. {Goods}, {offer}g?"
+        ],
+        "closeReplies": [
+          "Nearly... oh, another coin! {offer}g.",
+          "Close. My other pocket has some: {offer}g."
+        ],
+        "steepReplies": [
+          "Too much! I'm leaving! ...{offer}g?",
+          "Far too much! But wait... {offer}g?"
+        ],
+        "winceChance": 0.95,
+        "winceReplies": [
+          "Ouch, my poor purse! {offer}g?",
+          "You want me to starve? {offer}g!",
+          "Oh no, no, no. {offer}g. ...Yes?"
+        ]
+      },
+      {
+        "name": "looking",
+        "fromDay": 9,
+        "weight": 0.8,
+        "stance": "Browsing",
+        "limitFraction": {
+          "lowest": 0.84,
+          "highest": 1.04
+        },
+        "openingFraction": {
+          "lowest": 0.66,
+          "highest": 0.92
+        },
+        "mostOffered": 1.2,
+        "raiseFraction": {
+          "lowest": 0.3,
+          "highest": 0.7
+        },
+        "patience": {
+          "fewest": 2,
+          "most": 2
+        },
+        "steepHearts": 2,
+        "coolFraction": 0.1,
+        "firstWords": "Just looking... {Goods}, maybe? {offer}g?",
+        "openings": [
+          "Just looking... {Goods}, maybe? {offer}g?",
+          "Hm, {goods}. Not that I need any. {offer}g?",
+          "I only came in from the wind. {Goods}, {offer}g?",
+          "How pretty. Perhaps {goods}, for {offer}g?"
+        ],
+        "disguises": [],
+        "closeReplies": [
+          "Nearly. {offer}g, or I'll browse on."
+        ],
+        "steepReplies": [
+          "Too much for a whim. {offer}g?",
+          "Far too much. I'd rather look. {offer}g?"
+        ],
+        "winceChance": 0.5,
+        "winceReplies": [
+          "Ouch. {offer}g? I can live without."
+        ]
+      }
+    ],
+    "pairs": [
+      {
+        "price": "knows",
+        "temper": "hurried",
+        "openings": [
+          "I'm late, and I know the price. {Goods}, {offer}g."
+        ]
+      },
+      {
+        "price": "showing",
+        "temper": "hurried",
+        "openings": [
+          "Quick! Whatever it costs. {Goods}, {offer}g?"
+        ]
+      },
+      {
+        "price": "short",
+        "temper": "knows",
+        "openings": [
+          "It costs {list}g, I know. I have {offer}g for {goods}."
+        ]
+      },
+      {
+        "price": "showing",
+        "temper": "looking",
+        "openings": [
+          "I own three already. {Goods} for {offer}g?"
+        ]
+      },
+      {
+        "price": "knows",
+        "temper": "bluffing",
+        "openings": [
+          "{list}g is the price! {offer}g, or I walk! ...Well?"
+        ]
+      },
+      {
+        "price": "short",
+        "temper": "hurried",
+        "openings": [
+          "Quick, please, it's for my child! {Goods}, {offer}g?"
+        ]
+      }
+    ],
+    "pairsFromDay": 11,
+    "pairChance": 0.35,
+    "disguisesFromDay": 9,
+    "disguiseChance": 0.55,
+    "leanings": [
+      {
+        "kind": "Haggler",
+        "manner": "knows",
+        "factor": 2
+      },
+      {
+        "kind": "Haggler",
+        "manner": "bluffing",
+        "factor": 2.2
+      },
+      {
+        "kind": "Haggler",
+        "manner": "showing",
+        "factor": 0
+      },
+      {
+        "kind": "Haggler",
+        "manner": "plain",
+        "factor": 0.6
+      },
+      {
+        "kind": "Villager",
+        "manner": "showing",
+        "factor": 0.3
+      },
+      {
+        "kind": "Villager",
+        "manner": "short",
+        "factor": 1.3
+      },
+      {
+        "kind": "Adventurer",
+        "manner": "hurried",
+        "factor": 1.3
+      },
+      {
+        "kind": "Adventurer",
+        "manner": "short",
+        "factor": 0.5
+      },
+      {
+        "kind": "Adventurer",
+        "manner": "showing",
+        "factor": 1.2
+      },
+      {
+        "kind": "Noble",
+        "manner": "short",
+        "factor": 0
+      },
+      {
+        "kind": "Noble",
+        "manner": "showing",
+        "factor": 3
+      },
+      {
+        "kind": "Noble",
+        "manner": "knows",
+        "factor": 0.6
+      },
+      {
+        "kind": "Noble",
+        "manner": "plain",
+        "factor": 0.5
+      },
+      {
+        "kind": "Child",
+        "manner": "showing",
+        "factor": 0.3
+      },
+      {
+        "kind": "Child",
+        "manner": "knows",
+        "factor": 0.2
+      },
+      {
+        "kind": "Child",
+        "manner": "bluffing",
+        "factor": 0.4
+      },
+      {
+        "kind": "Child",
+        "manner": "short",
+        "factor": 1.8
+      },
+      {
+        "kind": "Child",
+        "manner": "hurried",
+        "factor": 0.8
+      },
+      {
+        "kind": "Guard",
+        "manner": "hurried",
+        "factor": 2
+      },
+      {
+        "kind": "Guard",
+        "manner": "looking",
+        "factor": 0.4
+      },
+      {
+        "kind": "Guard",
+        "manner": "showing",
+        "factor": 0.4
+      }
+    ],
+    "regulars": [
+      {
+        "name": "Marta",
+        "kind": "Villager",
+        "look": {
+          "path": "sprites/regularMarta.spriteanim.json"
+        },
+        "fromDay": 3,
+        "likes": [
+          "Herbs",
+          "Bread"
+        ],
+        "manners": [
+          {
+            "manner": "short",
+            "weight": 3
+          },
+          {
+            "manner": "plain",
+            "weight": 1.5
+          }
+        ],
+        "fairFraction": 1.05,
+        "dearFraction": 1.25,
+        "gift": {
+          "item": "Bread",
+          "count": 3
+        },
+        "giftWords": "Fresh from my oven.",
+        "newsWords": "I hear things at the oven"
+      },
+      {
+        "name": "Tobias",
+        "kind": "Haggler",
+        "look": {
+          "path": "sprites/regularTobias.spriteanim.json"
+        },
+        "fromDay": 3,
+        "likes": [
+          "Rope",
+          "Lantern"
+        ],
+        "manners": [
+          {
+            "manner": "knows",
+            "weight": 4
+          },
+          {
+            "manner": "bluffing",
+            "weight": 1
+          }
+        ],
+        "fairFraction": 1.02,
+        "dearFraction": 1.15,
+        "gift": {
+          "item": "Rope",
+          "count": 3
+        },
+        "giftWords": "You never cheated me.",
+        "newsWords": "My ledger never lies"
+      },
+      {
+        "name": "Bram",
+        "kind": "Guard",
+        "look": {
+          "path": "sprites/regularBram.spriteanim.json"
+        },
+        "fromDay": 4,
+        "likes": [
+          "Sword",
+          "Rope"
+        ],
+        "manners": [
+          {
+            "manner": "hurried",
+            "weight": 3
+          },
+          {
+            "manner": "plain",
+            "weight": 1
+          }
+        ],
+        "fairFraction": 1.12,
+        "dearFraction": 1.4,
+        "gift": {
+          "item": "Lantern",
+          "count": 2
+        },
+        "giftWords": "The watch has spares.",
+        "newsWords": "The watch hears it first"
+      },
+      {
+        "name": "Pip",
+        "kind": "Child",
+        "look": {
+          "path": "sprites/regularPip.spriteanim.json"
+        },
+        "fromDay": 4,
+        "likes": [
+          "Bread",
+          "Herbs"
+        ],
+        "manners": [
+          {
+            "manner": "looking",
+            "weight": 1.5
+          },
+          {
+            "manner": "short",
+            "weight": 2
+          },
+          {
+            "manner": "plain",
+            "weight": 1
+          }
+        ],
+        "fairFraction": 1.0,
+        "dearFraction": 1.15,
+        "gift": {
+          "item": "Herbs",
+          "count": 3
+        },
+        "giftWords": "I picked them myself!",
+        "newsWords": "I heard it under the table"
+      },
+      {
+        "name": "Sable",
+        "kind": "Adventurer",
+        "look": {
+          "path": "sprites/regularSable.spriteanim.json"
+        },
+        "fromDay": 5,
+        "likes": [
+          "Lantern",
+          "Rope"
+        ],
+        "manners": [
+          {
+            "manner": "bluffing",
+            "weight": 3
+          },
+          {
+            "manner": "hurried",
+            "weight": 1.5
+          }
+        ],
+        "fairFraction": 1.1,
+        "dearFraction": 1.4,
+        "gift": {
+          "item": "Potion",
+          "count": 2
+        },
+        "giftWords": "I packed too many.",
+        "newsWords": "Word from the road"
+      },
+      {
+        "name": "Nettie",
+        "kind": "Villager",
+        "look": {
+          "path": "sprites/regularNettie.spriteanim.json"
+        },
+        "fromDay": 5,
+        "likes": [
+          "Bread",
+          "Potion"
+        ],
+        "manners": [
+          {
+            "manner": "knows",
+            "weight": 1.5
+          },
+          {
+            "manner": "plain",
+            "weight": 2
+          }
+        ],
+        "fairFraction": 1.05,
+        "dearFraction": 1.25,
+        "gift": {
+          "item": "Potion",
+          "count": 2
+        },
+        "giftWords": "The inn has plenty.",
+        "newsWords": "Guests talk at the inn"
+      },
+      {
+        "name": "Aldo",
+        "kind": "Villager",
+        "look": {
+          "path": "sprites/regularAldo.spriteanim.json"
+        },
+        "fromDay": 6,
+        "likes": [
+          "Potion",
+          "Herbs"
+        ],
+        "manners": [
+          {
+            "manner": "short",
+            "weight": 1.5
+          },
+          {
+            "manner": "plain",
+            "weight": 2
+          },
+          {
+            "manner": "looking",
+            "weight": 1
+          }
+        ],
+        "fairFraction": 1.05,
+        "dearFraction": 1.25,
+        "gift": {
+          "item": "Potion",
+          "count": 2
+        },
+        "giftWords": "Brewed with care.",
+        "newsWords": "A patient told me"
+      },
+      {
+        "name": "Odile",
+        "kind": "Noble",
+        "look": {
+          "path": "sprites/regularOdile.spriteanim.json"
+        },
+        "fromDay": 7,
+        "likes": [
+          "Potion",
+          "Sword"
+        ],
+        "manners": [
+          {
+            "manner": "showing",
+            "weight": 4
+          },
+          {
+            "manner": "looking",
+            "weight": 1
+          }
+        ],
+        "fairFraction": 1.35,
+        "dearFraction": 1.9,
+        "gift": {
+          "item": "Lantern",
+          "count": 2
+        },
+        "giftWords": "Last year's fashion.",
+        "newsWords": "Everyone at court says so"
+      }
+    ],
+    "trust": {
+      "start": 2,
+      "most": 4,
+      "visitWeights": [
+        0.3,
+        0.7,
+        1,
+        1.7,
+        2.4
+      ],
+      "priceFactors": [
+        0.92,
+        0.96,
+        1,
+        1.08,
+        1.16
+      ],
+      "regularChance": 0.4,
+      "daysBetweenVisits": 2,
+      "awayDays": 3,
+      "newsFrom": 3,
+      "doubleChance": 0.5,
+      "fairForeground": "#8ae070",
+      "dearForeground": "#ff8a70",
+      "trustedOfferFraction": 0.95
+    },
+    "forms": {
+      "single": {
+        "fromDay": 1,
+        "weight": 5
+      },
+      "lot": {
+        "fromDay": 4,
+        "weight": 2.6
+      },
+      "seller": {
+        "fromDay": 6,
+        "weight": 1.2
+      },
+      "advice": {
+        "fromDay": 7,
+        "weight": 1.5
+      },
+      "order": {
+        "fromDay": 8,
+        "weight": 1.6
+      }
+    },
+    "lot": {
+      "fewestUnits": 2,
+      "secondItemChance": 0.7,
+      "limitFactor": 0.97,
+      "mostListGold": 160,
+      "stockWeight": 2
+    },
+    "advice": {
+      "goodFactor": 1.35,
+      "fairFactor": 1,
+      "patience": {
+        "fewest": 2,
+        "most": 3
+      },
+      "openingFraction": {
+        "lowest": 0.6,
+        "highest": 0.8
+      },
+      "goodReplies": [
+        "{Goods}! Of course! {offer}g?",
+        "{Goods}, just the thing! {offer}g?"
+      ],
+      "fairReplies": [
+        "{Goods}... that might do. {offer}g?",
+        "{Goods}? Better than nothing. {offer}g?"
+      ],
+      "wrongReplies": [
+        "{Goods}? What would I do with that?",
+        "{Goods}? No, that's no help."
+      ],
+      "needs": [
+        {
+          "words": "I'll spend a night in the caves. What should I bring?",
+          "good": [
+            "Lantern"
+          ],
+          "fair": [
+            "Rope",
+            "Potion"
+          ]
+        },
+        {
+          "words": "My child has a cough. What helps?",
+          "good": [
+            "Potion",
+            "Herbs"
+          ],
+          "fair": [
+            "Bread"
+          ]
+        },
+        {
+          "words": "My bucket fell down the well. What now?",
+          "good": [
+            "Rope"
+          ],
+          "fair": [
+            "Lantern"
+          ]
+        },
+        {
+          "words": "Ten hungry cousins arrive tonight. Help!",
+          "good": [
+            "Bread"
+          ],
+          "fair": [
+            "Herbs"
+          ]
+        },
+        {
+          "words": "My soup tastes of nothing. Any idea?",
+          "good": [
+            "Herbs"
+          ],
+          "fair": [
+            "Bread"
+          ]
+        },
+        {
+          "words": "Something growls under my bed. What do you have?",
+          "good": [
+            "Sword",
+            "Lantern"
+          ],
+          "fair": [
+            "Rope"
+          ]
+        },
+        {
+          "words": "A present for a wizard, please. What would you pick?",
+          "good": [
+            "Spellbook"
+          ],
+          "fair": [
+            "Potion",
+            "Herbs"
+          ]
+        },
+        {
+          "words": "I walk over the hills tomorrow. What should I pack?",
+          "good": [
+            "Bread"
+          ],
+          "fair": [
+            "Rope",
+            "Potion"
+          ]
+        },
+        {
+          "words": "My cellar is dark and I heard a splash. Ideas?",
+          "good": [
+            "Lantern"
+          ],
+          "fair": [
+            "Rope"
+          ]
+        },
+        {
+          "words": "I fell off my horse, twice. What would you take?",
+          "good": [
+            "Potion"
+          ],
+          "fair": [
+            "Herbs"
+          ]
+        },
+        {
+          "words": "I must tie up a boat before the storm!",
+          "good": [
+            "Rope"
+          ],
+          "fair": [
+            "Lantern"
+          ]
+        },
+        {
+          "words": "There's a duel at dawn, and I'm in it. Well?",
+          "good": [
+            "Sword"
+          ],
+          "fair": [
+            "Potion"
+          ]
+        },
+        {
+          "words": "The nights are long, and I'm bored. Hm?",
+          "good": [
+            "Spellbook"
+          ],
+          "fair": [
+            "Lantern"
+          ]
+        },
+        {
+          "words": "My goat won't eat. What might it like?",
+          "good": [
+            "Herbs"
+          ],
+          "fair": [
+            "Bread"
+          ]
+        }
+      ]
+    },
+    "seller": {
+      "askFraction": {
+        "lowest": 1.0,
+        "highest": 1.6
+      },
+      "lowestFraction": {
+        "lowest": 0.45,
+        "highest": 0.75
+      },
+      "raiseFraction": {
+        "lowest": 0.3,
+        "highest": 0.7
+      },
+      "patience": {
+        "fewest": 2,
+        "most": 4
+      },
+      "lockedChance": 0.35,
+      "flawChance": 0.45,
+      "shiftyWhenFlawed": 0.75,
+      "shiftyWhenSound": 0.15,
+      "repairFraction": 0.35,
+      "caughtFraction": 0.35,
+      "kinds": [
+        "Haggler",
+        "Villager",
+        "Adventurer",
+        "Child",
+        "Guard"
+      ],
+      "openings": [
+        "Do you buy, too? {Goods} for {offer}g?",
+        "I'm moving house. {Goods} for {offer}g?",
+        "My aunt left me {goods}. {offer}g?",
+        "I have {goods} to spare. {offer}g, and it's yours."
+      ],
+      "shiftyOpenings": [
+        "{Goods}, as good as new! Nearly. {offer}g?",
+        "{Goods}, {offer}g. No questions, please.",
+        "{Goods} for {offer}g. Don't turn it over!",
+        "{offer}g for {goods}. It only fell once."
+      ],
+      "closeReplies": [
+        "Nearly. {offer}g and it's yours.",
+        "Close. Let's say {offer}g."
+      ],
+      "steepReplies": [
+        "Far too little! {offer}g.",
+        "Too little, friend. {offer}g."
+      ],
+      "caughtReplies": [
+        "Ah. You saw the crack. {offer}g, then?",
+        "Oh, that dent? It's old. {offer}g, then?"
+      ],
+      "soundReplies": [
+        "See? Nothing wrong with it. {offer}g.",
+        "Looked long enough? {offer}g."
+      ],
+      "openingBidFraction": 0.75
+    },
+    "order": {
+      "days": {
+        "fewest": 2,
+        "most": 3
+      },
+      "units": {
+        "fewest": 3,
+        "most": 5
+      },
+      "limitFraction": {
+        "lowest": 1.25,
+        "highest": 1.6
+      },
+      "openingFraction": {
+        "lowest": 0.7,
+        "highest": 0.95
+      },
+      "patience": {
+        "fewest": 2,
+        "most": 3
+      },
+      "fineFraction": 0.3,
+      "secondItemChance": 0.7,
+      "openings": [
+        "Could I have {goods} by day {day}? {offer}g.",
+        "By day {day} I need {goods}. {offer}g?",
+        "For a feast on day {day}: {goods}. {offer}g?"
+      ],
+      "collectWords": [
+        "It's day {day}! I came for {goods}.",
+        "Is my order ready? {Goods}, {offer}g."
+      ],
+      "mostListGold": 150
+    },
+    "rememberedWords": 8,
+    "wincesFromDay": 5,
+    "specials": {
+      "firstDay": 5,
+      "gapDays": {
+        "fewest": 4,
+        "most": 5
+      },
+      "days": [
+        {
+          "kind": "Inspector",
+          "visitor": "Inspector",
+          "look": {
+            "path": "sprites/specialInspector.spriteanim.json"
+          },
+          "comesAfter": 3,
+          "title": "Inspection day",
+          "letter": "the inspector comes at noon. Leave no shelf empty!",
+          "rule": "He is customer 4 today."
+        },
+        {
+          "kind": "Rival",
+          "visitor": "Rival",
+          "look": {
+            "path": "sprites/specialRival.spriteanim.json"
+          },
+          "comesAfter": 0,
+          "title": "A shop opposite",
+          "letter": "a rival opens across the street. People will compare prices.",
+          "rule": "People compare prices."
+        },
+        {
+          "kind": "Feast",
+          "visitor": "Mayor",
+          "look": {
+            "path": "sprites/specialMayor.spriteanim.json"
+          },
+          "comesAfter": 0,
+          "title": "Feast ahead",
+          "letter": "the mayor orders for a big feast. Have you room for it?",
+          "rule": "A big order comes in."
+        },
+        {
+          "kind": "Merchant",
+          "visitor": "Merchant",
+          "look": {
+            "path": "sprites/specialMerchant.spriteanim.json"
+          },
+          "comesAfter": 0,
+          "title": "Merchant in town",
+          "letter": "a merchant sells whole crates cheaply. Keep room and gold.",
+          "rule": "A whole crate, cheap."
+        },
+        {
+          "kind": "Temple",
+          "visitor": "Sister",
+          "look": {
+            "path": "sprites/specialSister.spriteanim.json"
+          },
+          "comesAfter": 1,
+          "title": "Temple day",
+          "letter": "the temple collects for the poor. Everyone hears who gave.",
+          "rule": "Gifts for the poor."
+        }
+      ],
+      "inspector": {
+        "prizeGold": 40,
+        "fineGold": 30,
+        "laterFineGold": 60,
+        "unitsAtFirst": 1,
+        "unitsLater": 2,
+        "backInDays": 2,
+        "pleased": "Every shelf in order. Here is a prize of {offer}g!",
+        "missing": "An empty shelf! Pay {offer}g now, or I come back on day {day}.",
+        "stillMissing": "I wanted two of each! That is {offer}g."
+      },
+      "rival": {
+        "words": "Two shops, one street. Shall we both keep our prices high?",
+        "peaceFraction": 1.25,
+        "peaceCustomers": -2,
+        "warFraction": 0.9,
+        "warCustomers": 2,
+        "limitFraction": {
+          "lowest": 0.97,
+          "highest": 1.06
+        },
+        "openingFraction": {
+          "lowest": 0.6,
+          "highest": 0.85
+        },
+        "openings": [
+          "Across the street they want {rival}g for {goods}. {offer}g?",
+          "{Goods}? Over there it's {rival}g. {offer}g here?",
+          "The other shop asks {rival}g for {goods}. {offer}g?"
+        ],
+        "peaceNews": "You both keep prices high. Fewer people come to buy.",
+        "warNews": "A price war! More people come, and they pay less."
+      },
+      "feast": {
+        "units": {
+          "fewest": 7,
+          "most": 10
+        },
+        "days": 2,
+        "mostListGold": 300,
+        "limitFraction": {
+          "lowest": 1.4,
+          "highest": 1.75
+        },
+        "openingFraction": {
+          "lowest": 0.7,
+          "highest": 0.9
+        },
+        "patience": {
+          "fewest": 3,
+          "most": 3
+        },
+        "words": "The feast is on day {day}! {Goods}, for {offer}g?",
+        "collectWords": "The feast begins! I need {goods}."
+      },
+      "merchant": {
+        "dearestGoods": 3,
+        "units": {
+          "fewest": 3,
+          "most": 6
+        },
+        "askFraction": {
+          "lowest": 0.65,
+          "highest": 0.9
+        },
+        "lowestFraction": {
+          "lowest": 0.45,
+          "highest": 0.6
+        },
+        "patience": {
+          "fewest": 3,
+          "most": 3
+        },
+        "flawChance": 0.3,
+        "words": "The whole crate: {goods}, only {offer}g!",
+        "shiftyWords": "{Goods}, {offer}g. The crate stays shut, friend."
+      },
+      "temple": {
+        "units": 3,
+        "mostCostGold": 12,
+        "words": "Many are hungry and cold. Could you give us {goods}?",
+        "thanks": "The whole town hears of it. Every regular trusts you more."
+      }
+    }
+  }
+}

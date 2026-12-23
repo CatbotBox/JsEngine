@@ -2,18 +2,19 @@ import {writeFileSync} from "fs";
 import {MS_PER_SECOND} from "../../src/engine/math/units";
 import {runJobs, serveJobs, WORKER_FLAG} from "../balance/workers";
 import {parseCli} from "./balance/cliOptions";
-import {goalReport, runLine, summaryTable, timeAssumption, upgradeReport} from "./balance/report";
+import {formReport, goalReport, runLine, summaryTable, timeAssumption, upgradeReport} from "./balance/report";
 import {playRun} from "./balance/run";
 import type {RunJob, RunResult} from "./balance/runTypes";
 
 const USAGE = `bun scripts/shopkeeper/balance.ts [options]
   --seeds 200 | 1-200 | 3,7    seeds to play (a single number n means 1..n), default 200
   --difficulty Normal | all    difficulty names, comma separated
-  --policy novice,skilled      accepter, novice, skilled, saver, collector or all, comma separated, default all
+  --policy novice,skilled      accepter, novice, skilled, reader, book, saver, collector or all, comma separated, default all
   --without "Tea kettle"       also play every policy without ever buying that upgrade (names, comma separated, or each)
   --only "Tea kettle"          also play every policy buying only that upgrade and the ones it requires (names or each)
   --set "difficulties.Normal.deedGold=400;upgrades.Tea kettle.cost=20"
-                               override numeric config fields for this run only (list entries by index or name)
+                               override numeric config fields for this run only (list entries by index or name);
+                               fields of assets/people.asset.json start with people.
   --max-days 60  --workers N  --runs  --json <file>
                                --runs prints one line per run`;
 const HELP_FLAG = "--help";
@@ -48,6 +49,7 @@ async function main(): Promise<void> {
     const groups = options.labels.map(label => [label, results.filter(result => result.label === label)] as const);
     for (const group of groups) console.log(upgradeReport(group) + LINE_BREAK);
     console.log(summaryTable(groups));
+    console.log(formReport(groups));
     console.log(goalReport(groups));
     console.log(timeAssumption());
     console.log(`${results.length} runs in ${((performance.now() - started) / MS_PER_SECOND).toFixed(ONE_DECIMAL)} s`);
