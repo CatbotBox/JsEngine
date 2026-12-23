@@ -1,13 +1,13 @@
 import {describe, expect, test} from "../testing/harness";
-import {MemoryPlatform} from "../testing/memoryPlatform";
-import {MemoryHostCommandPlayer} from "../testing/memoryHostCommandPlayer";
+import {MASTER_GAIN, newAudioWorld, playCommand as play, stepAudio as step} from "../testing/audioRig";
+import type {AudioWorld} from "../testing/audioRig";
 import type {Component} from "../core/component";
-import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {EntityQuery} from "../core/entityQuery";
-import {World} from "../core/world";
+import type {World} from "../core/world";
 import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {takePlayedAudioCommands} from "../testing/playedAudioCommands";
+import {settled} from "../testing/webAudioFakes";
 import {HostCommands} from "../hostCommands/hostCommands";
 import type {FileSource} from "../platform/platform";
 import {AssetFiles} from "../project/assetFiles";
@@ -16,15 +16,11 @@ import {AudioClip} from "./audioClip";
 import {AudioClipFetchTask} from "./audioClipFetchTask";
 import {AudioOneShot} from "./audioOneShot";
 import {AudioSource} from "./audioSource";
-import {AUDIO_SYSTEMS} from "./audioSystems";
 import {AudioWhenNotLoaded} from "./audioWhenNotLoaded";
 
 const HUM_PATH = "sounds/hum.wav";
 const HUM_BYTES = [7, 8, 9];
 const MISSING_PATH = "sounds/missing.wav";
-const MASTER = 0;
-const FULL = 1;
-const MASTER_GAIN = {kind: "setBusGain", bus: MASTER, gain: FULL};
 const NOT_FOUND = "HTTP 404";
 
 class LazyFiles implements FileSource {
@@ -84,30 +80,17 @@ class FakeAssetFiles implements ProjectAssetFiles {
     }
 }
 
-interface LazyAudioWorld {
-    readonly world: World;
-    readonly player: MemoryHostCommandPlayer;
+interface LazyAudioWorld extends AudioWorld {
     readonly files: LazyFiles;
     readonly assetFiles: FakeAssetFiles;
     readonly hum: AudioClip;
 }
 
 function lazyAudioWorld(): LazyAudioWorld {
-    const world = new World({platform: new MemoryPlatform()}), player = new MemoryHostCommandPlayer();
-    const files = new LazyFiles({[HUM_PATH]: HUM_BYTES}), assetFiles = new FakeAssetFiles();
-    createSystems(world, AUDIO_SYSTEMS);
-    world.resources.getOrCreate(HostCommands).player = player;
-    world.resources.insert(new AssetFiles(assetFiles));
-    return {world, player, files, assetFiles, hum: AudioClip.fromFile(HUM_PATH, files)};
-}
-
-function step({world, player}: LazyAudioWorld): unknown[] {
-    world.step();
-    return takePlayedAudioCommands(player);
-}
-
-function play(voice: number, clip: number): object {
-    return {kind: "play", voice, clip, bus: MASTER, gain: FULL, pan: 0, rate: 1, loop: false};
+    const audio = newAudioWorld(), assetFiles = new FakeAssetFiles();
+    const files = new LazyFiles({[HUM_PATH]: HUM_BYTES});
+    audio.world.resources.insert(new AssetFiles(assetFiles));
+    return {...audio, files, assetFiles, hum: AudioClip.fromFile(HUM_PATH, files)};
 }
 
 function humLoaded(clip: number): object {
@@ -124,10 +107,6 @@ function idleSource(clip: AudioClip, whenNotLoaded: AudioWhenNotLoaded): AudioSo
 
 function sourceOf(world: World, entity: Entity): AudioSource {
     return world.entityManager.getComponent<AudioSource>(entity, AudioSource)!;
-}
-
-function settled(): Promise<void> {
-    return new Promise<void>(done => setTimeout(done, 0));
 }
 
 interface ClipFetch {
@@ -172,7 +151,7 @@ describe("AudioClip from a file", () => {
 });
 
 describe("AudioSystem with clips that are not loaded yet", () => {
-    test("StartWhenReady plays at once, fetches the clip in the background and sends it at the next presentation once it arrives", async () => {
+    test("StartWhenReady plays at once, fetches the clip in a task on an entity named after it and sends it at the next presentation once it arrives", async () => {
         const audio = lazyAudioWorld();
         const entity = spawn(audio.world, "hum", idleSource(audio.hum, AudioWhenNotLoaded.StartWhenReady));
         expect(step(audio)).toEqual([MASTER_GAIN]);
@@ -180,26 +159,15 @@ describe("AudioSystem with clips that are not loaded yet", () => {
         expect(step(audio)).toEqual([play(1, 1)]);
         expect(audio.assetFiles.requested).toEqual([[HUM_PATH]]);
         expect(step(audio)).toEqual([]);
-        audio.files.arrive(HUM_PATH);
-        audio.assetFiles.resolveAll();
-        await settled();
-        expect(step(audio)).toEqual([humLoaded(1)]);
-        sourceOf(audio.world, entity).play();
-        expect(step(audio)).toEqual([{kind: "stop", voice: 1}, play(2, 1)]);
-        expect(audio.assetFiles.requested.length).toBe(1);
-    });
-
-    test("the fetch is a task on an entity named after the clip, which goes once the clip is sent", async () => {
-        const audio = lazyAudioWorld();
-        step(audio);
-        AudioOneShot.play(audio.world, audio.hum);
-        step(audio);
         expect(clipFetchesIn(audio.world).map(({name, state}) => [name, state])).toEqual([[`Audio clip ${HUM_PATH}`, "running"]]);
         audio.files.arrive(HUM_PATH);
         audio.assetFiles.resolveAll();
         await settled();
         expect(step(audio)).toEqual([humLoaded(1)]);
         expect(clipFetchesIn(audio.world)).toEqual([]);
+        sourceOf(audio.world, entity).play();
+        expect(step(audio)).toEqual([{kind: "stop", voice: 1}, play(2, 1)]);
+        expect(audio.assetFiles.requested.length).toBe(1);
     });
 
     test("deleting a fetch's entity cancels it, stops the voices waiting on it and drops its late result, and the next play fetches again", async () => {
@@ -277,8 +245,7 @@ describe("AudioSystem with clips that are not loaded yet", () => {
     });
 
     test("without AssetFiles an unreadable clip throws naming it", () => {
-        const world = new World({platform: new MemoryPlatform()});
-        createSystems(world, AUDIO_SYSTEMS);
+        const {world} = newAudioWorld();
         const clip = AudioClip.fromFile(HUM_PATH, new LazyFiles({[HUM_PATH]: HUM_BYTES}));
         expect(() => AudioOneShot.play(world, clip)).toThrow(`Audio clip "${HUM_PATH}"`);
     });

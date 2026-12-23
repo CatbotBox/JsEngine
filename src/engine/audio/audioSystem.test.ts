@@ -1,16 +1,14 @@
 import {describe, expect, test} from "../testing/harness";
+import {installAudio, MASTER_BUS, MASTER_GAIN, newAudioWorld, playCommand as play, stepAudio as step} from "../testing/audioRig";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {MemoryHostCommandPlayer} from "../testing/memoryHostCommandPlayer";
 import {takePlayedAudioCommands} from "../testing/playedAudioCommands";
 import type {Component} from "../core/component";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
-import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {PlaySessions} from "../core/playSessions";
 import {System} from "../core/system";
 import {World} from "../core/world";
 import {HostCommandPlaybackGroup} from "../hostCommands/hostCommandPlaybackGroup";
-import {HostCommands} from "../hostCommands/hostCommands";
 import {Vec3, Vec4} from "../math/types/vec";
 import {LocalToWorld} from "../translation/localToWorld";
 import {AudioClip} from "./audioClip";
@@ -19,39 +17,19 @@ import {AudioBus, AudioMixer} from "./audioMixer";
 import {AudioOneShot} from "./audioOneShot";
 import {AudioSource} from "./audioSource";
 import {AudioSystem} from "./audioSystem";
-import {AUDIO_SYSTEMS} from "./audioSystems";
 
 const DIGITS = 6;
-const MASTER = 0;
 const FULL = 1;
 const MIN_DISTANCE_UNITS = 1;
 const MAX_DISTANCE_UNITS = 11;
 const IDENTITY_ROTATION = Vec4.alloc(0, 0, 0, 1);
 const UNIT_SCALE = Vec3.alloc(1, 1, 1);
-const MASTER_GAIN = {kind: "setBusGain", bus: MASTER, gain: FULL};
-
-interface AudioWorld {
-    readonly world: World;
-    readonly player: MemoryHostCommandPlayer;
-}
 
 const GAMEPLAY_RUNS = true;
 const GAMEPLAY_GATED = false;
 
-function newAudioWorld(): AudioWorld {
-    const world = new World({platform: new MemoryPlatform()}), player = new MemoryHostCommandPlayer();
-    createSystems(world, AUDIO_SYSTEMS);
-    world.resources.getOrCreate(HostCommands).player = player;
-    return {world, player};
-}
-
 function clipOf(path: string, ...bytes: number[]): AudioClip {
     return new AudioClip(path, new Uint8Array(bytes));
-}
-
-function step({world, player}: AudioWorld): unknown[] {
-    world.step();
-    return takePlayedAudioCommands(player);
 }
 
 function source(fields: Partial<Pick<AudioSource, "clip" | "volume" | "pitch" | "loop" | "playOnEnable" | "bus" | "spatial" | "minDistanceUnits" | "maxDistanceUnits">>): AudioSource {
@@ -76,12 +54,8 @@ function sourceOf(world: World, entity: Entity): AudioSource {
     return world.entityManager.getComponent<AudioSource>(entity, AudioSource)!;
 }
 
-function play(voice: number, clip: number, overrides: object = {}): object {
-    return {kind: "play", voice, clip, bus: MASTER, gain: FULL, pan: 0, rate: 1, loop: false, ...overrides};
-}
-
 function update(voice: number, overrides: object = {}): object {
-    return {kind: "update", voice, bus: MASTER, gain: FULL, pan: 0, rate: 1, loop: false, ...overrides};
+    return {kind: "update", voice, bus: MASTER_BUS, gain: FULL, pan: 0, rate: 1, loop: false, ...overrides};
 }
 
 function setGameplayRunning(world: World, running: boolean): void {
@@ -138,12 +112,6 @@ describe("AudioSystem sources", () => {
         expect(step(audio)).toEqual([]);
     });
 
-    test("a looping source plays with loop set", () => {
-        const audio = newAudioWorld();
-        spawn(audio.world, "music", source({clip: clipOf("song.ogg", 9), loop: true}));
-        expect(step(audio)[2]).toEqual(play(1, 1, {loop: true}));
-    });
-
     test("volume, pitch and loop changes send an update", () => {
         const audio = newAudioWorld();
         const entity = spawn(audio.world, "engine", source({clip: clipOf("hum.wav", 1)}));
@@ -158,31 +126,19 @@ describe("AudioSystem sources", () => {
         expect(step(audio)).toEqual([]);
     });
 
-    test("a destroyed source stops its voice", () => {
-        const audio = newAudioWorld();
-        const entity = spawn(audio.world, "drum", source({clip: clipOf("a.wav", 1)}));
+    test("a source stops when its entity goes, is disabled or loses the component, and plays with a new voice when enabled again", () => {
+        const audio = newAudioWorld(), em = audio.world.entityManager, clip = clipOf("a.wav", 1);
+        const [destroyed, stripped, disabled] = ["destroyed", "stripped", "disabled"].map(name => spawn(audio.world, name, source({clip}), placedAt(0, 0, 0)));
         step(audio);
-        audio.world.entityManager.destroyEntity(entity);
+        em.destroyEntity(destroyed);
         expect(step(audio)).toEqual([{kind: "stop", voice: 1}]);
-    });
-
-    test("a disabled source stops, and plays again with a new voice when enabled", () => {
-        const audio = newAudioWorld(), em = audio.world.entityManager;
-        const entity = spawn(audio.world, "drum", source({clip: clipOf("a.wav", 1)}));
-        step(audio);
-        em.setEnabledState(entity, false);
-        expect(step(audio)).toEqual([{kind: "stop", voice: 1}]);
+        em.removeComponent(stripped, AudioSource);
+        expect(step(audio)).toEqual([{kind: "stop", voice: 2}]);
+        em.setEnabledState(disabled, false);
+        expect(step(audio)).toEqual([{kind: "stop", voice: 3}]);
         expect(step(audio)).toEqual([]);
-        em.setEnabledState(entity, true);
-        expect(step(audio)).toEqual([play(2, 1)]);
-    });
-
-    test("removing AudioSource stops its voice", () => {
-        const audio = newAudioWorld();
-        const entity = spawn(audio.world, "drum", source({clip: clipOf("a.wav", 1)}), placedAt(0, 0, 0));
-        step(audio);
-        audio.world.entityManager.removeComponent(entity, AudioSource);
-        expect(step(audio)).toEqual([{kind: "stop", voice: 1}]);
+        em.setEnabledState(disabled, true);
+        expect(step(audio)).toEqual([play(4, 1)]);
     });
 
     test("changing the clip of a playing source stops it", () => {
@@ -209,23 +165,20 @@ describe("AudioSystem mixer", () => {
             play(1, 1, {bus: 1}),
         ]);
         mixer.volume = 0.5;
-        expect(step(audio)).toEqual([{kind: "setBusGain", bus: MASTER, gain: 0.5}]);
+        expect(step(audio)).toEqual([{kind: "setBusGain", bus: MASTER_BUS, gain: 0.5}]);
         mixer.muted = true;
         music.muted = true;
-        expect(step(audio)).toEqual([{kind: "setBusGain", bus: MASTER, gain: 0}, {kind: "setBusGain", bus: 1, gain: 0}]);
+        expect(step(audio)).toEqual([{kind: "setBusGain", bus: MASTER_BUS, gain: 0}, {kind: "setBusGain", bus: 1, gain: 0}]);
         mixer.muted = false;
         music.muted = false;
         music.volume = 0.25;
-        expect(step(audio)).toEqual([{kind: "setBusGain", bus: MASTER, gain: 0.5}, {kind: "setBusGain", bus: 1, gain: 0.25}]);
+        expect(step(audio)).toEqual([{kind: "setBusGain", bus: MASTER_BUS, gain: 0.5}, {kind: "setBusGain", bus: 1, gain: 0.25}]);
     });
 
     test("a bus the mixer does not define throws naming the entity and the bus", () => {
         const audio = newAudioWorld();
         spawn(audio.world, "drum", source({clip: clipOf("a.wav", 1), bus: "sfx"}));
-        expect(() => audio.world.step()).toThrow(`AudioSource on "drum"`);
-        const other = newAudioWorld();
-        spawn(other.world, "drum", source({clip: clipOf("a.wav", 1), bus: "sfx"}));
-        expect(() => other.world.step()).toThrow(`"sfx"`);
+        expect(() => audio.world.step()).toThrow(/AudioSource on "drum".*"sfx"/);
     });
 });
 
@@ -324,11 +277,7 @@ describe("AudioSystem spatial voices", () => {
         const audio = newAudioWorld();
         spawn(audio.world, "left ear", new AudioListener(), placedAt(0, 0, 0));
         spawn(audio.world, "right ear", new AudioListener(), placedAt(0, 0, 0));
-        expect(() => audio.world.step()).toThrow(`"left ear"`);
-        const other = newAudioWorld();
-        spawn(other.world, "left ear", new AudioListener(), placedAt(0, 0, 0));
-        spawn(other.world, "right ear", new AudioListener(), placedAt(0, 0, 0));
-        expect(() => other.world.step()).toThrow(`"right ear"`);
+        expect(() => audio.world.step()).toThrow(/"left ear".*"right ear"/);
     });
 });
 
@@ -348,11 +297,6 @@ describe("AudioSystem lifecycle", () => {
         step(audio);
         audio.world.stop();
         expect(takePlayedAudioCommands(audio.player)).toEqual([{kind: "suspend"}, {kind: "stopAll"}]);
-    });
-
-    test("AUDIO_SYSTEMS brings the host command playback group", () => {
-        const audio = newAudioWorld();
-        expect(audio.world.tryGetSystem(HostCommandPlaybackGroup)).toBeDefined();
     });
 });
 
@@ -393,12 +337,11 @@ describe("AudioSystem play sessions", () => {
     });
 
     test("sessions that ended before AudioSystem was created do not restart it", () => {
-        const world = new World({platform: new MemoryPlatform()}), player = new MemoryHostCommandPlayer();
+        const world = new World({platform: new MemoryPlatform()});
         world.resources.getOrCreate(PlaySessions).end();
-        createSystems(world, AUDIO_SYSTEMS);
-        world.resources.getOrCreate(HostCommands).player = player;
+        const audio = installAudio(world);
         spawn(world, "music", source({clip: clipOf("song.ogg", 9), loop: true}));
-        expect(step({world, player})).toEqual([MASTER_GAIN, {kind: "loadClip", clip: 1, bytes: [9]}, play(1, 1, {loop: true})]);
+        expect(step(audio)).toEqual([MASTER_GAIN, {kind: "loadClip", clip: 1, bytes: [9]}, play(1, 1, {loop: true})]);
     });
 
     test("a step taken while paused plays back its commands when gameplay is gated again", () => {
