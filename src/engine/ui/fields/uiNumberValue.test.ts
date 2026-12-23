@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../testing/harness";
-import {clampedNumber, decimalsOf, formattedNumber, numberFieldText, parsedNumber, roundToDecimals, snappedNumber, steppedNumber} from "./uiNumberValue";
+import {clampedNumber, decimalsOf, formattedNumber, numberFieldText, parsedNumber, roundToDecimals, shortNumberText, snappedNumber, steppedNumber} from "./uiNumberValue";
 import type {UiNumberLimits} from "./uiNumberValue";
 
 const JITTER: UiNumberLimits = {min: 0, max: 1, step: 0.05, decimals: 2};
@@ -54,6 +54,21 @@ describe("number values", () => {
         expect([steppedNumber(0.25, PAGE_STEPS, EXACT), steppedNumber(99.95, SINGLE_STEP, EXACT)]).toEqual([1.25, 100]);
         expect(steppedNumber(1, SINGLE_STEP, {...EXACT, step: 0.0005})).toBe(1.0005);
         expect(Object.is(steppedNumber(0.1, -SINGLE_STEP, EXACT), 0)).toBe(true);
+    });
+
+    test("a number's short text keeps seven significant digits, the field's own decimals, and never shows a number as zero", () => {
+        const texts: readonly (readonly [number, string])[] = [
+            [0, "0.00"],
+            [1.9000000000000075, "1.90"],
+            [-0.30000000000000004, "-0.30"],
+            [12.345678901234567, "12.34568"],
+            [1716049.3672716073, "1716049.37"],
+            [0.99999999999, "1.00"],
+            [0.000123456789012, "0.0001234568"],
+            [0.00005, "5e-5"],
+            [-7.344975581458642e-8, "-7.34e-8"],
+        ];
+        expect(texts.map(([value]) => shortNumberText(value, EXACT))).toEqual(texts.map(([, text]) => text));
     });
 
     test("an exact field's text shows every decimal, at least the field's own", () => {
