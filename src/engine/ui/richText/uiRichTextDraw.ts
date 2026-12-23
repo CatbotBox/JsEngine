@@ -6,7 +6,7 @@ import {resolvedColor} from "../node/uiStyleOverrides";
 import {visibleTextUnits} from "../text/textMetrics";
 import {FLOW_WIDTH_TOLERANCE_UNITS, NO_LINK} from "./richTextFlow";
 import type {ShownRichTextFlow} from "./richTextFlow";
-import {UI_RICH_TEXT_FONTS} from "./uiRichTextSpan";
+import {richTextFaceOf, UI_RICH_TEXT_FONTS} from "./uiRichTextSpan";
 import type {UiRichTextSpan} from "./uiRichTextSpan";
 import type {UiRichTextTheme} from "./uiRichTextTheme";
 
@@ -23,7 +23,7 @@ function linkBackground(own: TextColor, theme: Readonly<UiRichTextTheme>, stateB
 
 function beginRun(list: UiDrawList, span: UiRichTextSpan, x: number, y: number, widthUnits: number, foreground: TextColor, background: TextColor): void {
     if (span.font !== UI_RICH_TEXT_FONTS.code) {
-        list.beginProseText(x, y, foreground, background);
+        list.beginProseText(x, y, foreground, background, richTextFaceOf(span));
         return;
     }
     if (!TextColor.isDefault(background)) list.fillRect(x, y, widthUnits, TEXT_HEIGHT_UNITS, background);

@@ -50,6 +50,7 @@ import * as translation from "../../engine/translation";
 import * as ui from "../../engine/ui";
 import * as uiAudio from "../../engine/ui/audio";
 import * as uiCurve from "../../engine/ui/curve";
+import * as uiFont from "../../engine/ui/font";
 import * as uiGameMenu from "../../engine/ui/gameMenu";
 import * as uiGrid from "../../engine/ui/grid";
 import * as uiLines from "../../engine/ui/lines";
@@ -151,6 +152,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/audio", exports: uiAudio},
     {entryPoint: "engine/ui/curve", exports: uiCurve},
+    {entryPoint: "engine/ui/font", exports: uiFont},
     {entryPoint: "engine/ui/gameMenu", exports: uiGameMenu},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
     {entryPoint: "engine/ui/lines", exports: uiLines},
@@ -652,6 +654,7 @@ export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_PICKER_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, uiNotice.UI_TOAST_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, uiRichText.UI_RICH_TEXT_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, uiFont.UI_FONTS_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, coop.COOP_SETTINGS_SCHEMA_ENTRY, NAMED_BY_CODE),
 ];
 

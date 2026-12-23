@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../testing/harness";
 import {Dice} from "../../testing/dice";
-import {FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
+import {FAKE_TEXT_METRICS, FAKE_TWO_FACE_METRICS, HEADING_ADVANCE, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
 import {COLUMN_METRICS} from "../text/textMetrics";
 import type {UiTextMetrics} from "../text/textMetrics";
 import {measureTextExtent} from "../text/textColumns";
@@ -27,6 +27,10 @@ function code(text: string): UiRichTextSpan {
     return {text, font: "code"};
 }
 
+function heading(text: string): UiRichTextSpan {
+    return {text, font: "heading"};
+}
+
 describe("rich text flow", () => {
     test("one prose span breaks into the lines a plain text breaks into, for any text, split and width", () => {
         const dice = new Dice(SEED);
@@ -47,6 +51,21 @@ describe("rich text flow", () => {
 
     test("code spans take whole columns and prose spans the font's advances", () => {
         expect(new RichTextFlow([prose("iW"), code("iW")], "word").extentWith(FAKE_TEXT_METRICS).widthUnits).toBe(NARROW_ADVANCE + WIDE_ADVANCE + 2);
+    });
+
+    test("heading spans take the heading face's advances and break by them, and collapse spaces like prose", () => {
+        expect(new RichTextFlow([prose("iW"), heading("iW")], "word").extentWith(FAKE_TWO_FACE_METRICS).widthUnits).toBe(NARROW_ADVANCE + WIDE_ADVANCE + 2 * HEADING_ADVANCE);
+        expect(linesOf(new RichTextFlow([heading("ab   cd")], "word"), 5 * HEADING_ADVANCE, FAKE_TWO_FACE_METRICS)).toEqual(["ab cd"]);
+        expect(linesOf(new RichTextFlow([heading("ab cd")], "word"), 4 * HEADING_ADVANCE, FAKE_TWO_FACE_METRICS)).toEqual(["ab", "cd"]);
+        expect(linesOf(new RichTextFlow([prose("ab cd")], "word"), 4 * HEADING_ADVANCE, FAKE_TWO_FACE_METRICS)).toEqual(["ab cd"]);
+    });
+
+    test("in whole columns or one face, a heading measures and breaks like prose", () => {
+        for (const metrics of [COLUMN_METRICS, FAKE_TEXT_METRICS]) {
+            const [asHeading, asProse] = [heading("WiW a  title"), prose("WiW a  title")].map(span => new RichTextFlow([span], "word"));
+            expect(linesOf(asHeading, 4, metrics)).toEqual(linesOf(asProse, 4, metrics));
+            expect(asHeading.extentWith(metrics)).toEqual(asProse.extentWith(metrics));
+        }
     });
 
     test("spaces in code spans stay, and unwrapped text keeps every space and line", () => {
