@@ -1,5 +1,6 @@
 import {Resource} from "@jsengine/engine/core";
 import type {EditorConsoleLevel, EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
+import type {ChangeKeeping} from "../../model/changeKeeping";
 import type {DataAssetsPanel} from "../../model/dataAssetsPanel";
 import type {EditorNoticeLevel, EditorPlaySessions, EntityRemap} from "../../model/editorSession";
 import type {EditorStorage} from "../../model/editorStorage";
@@ -91,6 +92,8 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public dataAssets: DataAssetsPanel | undefined = undefined;
     public projectSettings: ProjectSettingsModel | undefined = undefined;
     public keptSettings: KeptProjectSettings | undefined = undefined;
+    public changeKeeping: ChangeKeeping | undefined = undefined;
+    public sharedOriginOrNone: string | undefined = undefined;
     public stackMapper: StackMapper | undefined = undefined;
     public start: ProjectStart | undefined = undefined;
     private _sessionGameView: ProjectSessionGameView | undefined = undefined;
@@ -154,7 +157,13 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         return changed;
     }
 
+    public get keptChangesKey(): string | undefined {
+        return this.sharedOriginOrNone ?? this.session?.services?.path;
+    }
+
     public close(): void {
+        this.changeKeeping?.stop();
+        this.changeKeeping = undefined;
         this.blueprints.dispose();
         this.sceneViews.dispose();
         this.uiView.dispose();

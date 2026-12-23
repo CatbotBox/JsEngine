@@ -249,6 +249,11 @@ export interface SaveSceneRequest {
     readonly scene?: EditorSceneRef;
 }
 
+export interface ReadSceneRequest {
+    readonly op: "readScene";
+    readonly scene: EditorSceneRef;
+}
+
 export interface LoadSceneRequest {
     readonly op: "loadScene";
     readonly sceneText: string;
@@ -404,6 +409,7 @@ export type EditorRequest =
     | GetUiViewInfoRequest
     | SetSelectionRequest
     | SaveSceneRequest
+    | ReadSceneRequest
     | LoadSceneRequest
     | UnloadSceneRequest
     | SetActiveSceneRequest
@@ -876,6 +882,12 @@ export interface SaveSceneResult {
     readonly sceneId: number;
 }
 
+export interface ReadSceneResult {
+    readonly sceneText: string;
+    readonly mode: EditorMode;
+    readonly tookMs: number;
+}
+
 export interface LoadSceneResult {
     readonly entityCount: number;
     readonly report: SceneLoadReport;
@@ -985,6 +997,7 @@ export interface EditorResultByOp {
     readonly getUiViewInfo: EditorUiViewInfo;
     readonly setSelection: SetSelectionResult;
     readonly saveScene: SaveSceneResult;
+    readonly readScene: ReadSceneResult;
     readonly loadScene: LoadSceneResult;
     readonly unloadScene: UnloadSceneResult;
     readonly setActiveScene: SetActiveSceneResult;

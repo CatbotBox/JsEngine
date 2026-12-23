@@ -28,11 +28,15 @@ export function closeProjectProblemOf(project: EditorAppProject): string | undef
     return project.session === undefined ? NO_PROJECT_OPEN_REASON : undefined;
 }
 
-export function confirmLeavingEditorAppProject(project: EditorAppProject, leaving: LeavingPrompt): Promise<boolean> {
-    return confirmLeavingUnsavedDocuments(project.prompts, unsavedDocumentsOf(project), leaving).catch(error => {
+export async function confirmLeavingEditorAppProject(project: EditorAppProject, leaving: LeavingPrompt): Promise<boolean> {
+    try {
+        const confirmed = await confirmLeavingUnsavedDocuments(project.prompts, unsavedDocumentsOf(project), leaving);
+        if (confirmed) await project.changeKeeping?.discard();
+        return confirmed;
+    } catch (error) {
         project.notice("error", errorText(error));
         return STAY;
-    });
+    }
 }
 
 export async function closeEditorAppProject(project: EditorAppProject): Promise<void> {

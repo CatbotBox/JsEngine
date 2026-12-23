@@ -161,6 +161,7 @@ async function openProjectSession(project: EditorAppProject, launch: ProjectSess
         },
     });
     project.session = session;
+    project.sharedOriginOrNone = sharedOriginOrNone;
     project.stackMapper = host.stackMapper;
     const opened = await session.open().catch(error => {
         report("error", errorText(error));
