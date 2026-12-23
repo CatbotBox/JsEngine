@@ -12,7 +12,8 @@ import type {TouchControlsLayout} from "../../../src/engine/input/touchControlsC
 import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCommandPlayer";
 
 const SOUNDS_DIRECTORY = resolve(__dirname, "..", "..", "..", "demo", "marble", "sounds");
-const WAV_EXTENSION = ".wav";
+const SOUND_EXTENSIONS = [".wav", ".ogg"];
+const TAKE_NUMBER = /^bump\d(?=\.wav$)/;
 const NOTHING = 0;
 const UNKNOWN_FILE = "?";
 const NO_GAINS: readonly number[] = [];
@@ -48,7 +49,7 @@ export class MarbleHostCommandLog {
     private readonly voiceGains = new Map<number, number[]>();
     private readonly voiceRates = new Map<number, number>();
     private readonly stoppedVoices = new Set<number>();
-    private readonly soundFiles = readdirSync(SOUNDS_DIRECTORY).filter(file => file.endsWith(WAV_EXTENSION))
+    private readonly soundFiles = readdirSync(SOUNDS_DIRECTORY).filter(file => SOUND_EXTENSIONS.some(extension => file.endsWith(extension)))
         .map(file => ({file, bytes: new Uint8Array(readFileSync(join(SOUNDS_DIRECTORY, file)))}));
 
     public install(world: DebugWorld): void {
@@ -137,6 +138,6 @@ export class MarbleHostCommandLog {
     }
 
     private fileOf(bytes: Uint8Array): string {
-        return this.soundFiles.find(sound => sound.bytes.length === bytes.length && sound.bytes.every((byte, i) => byte === bytes[i]))?.file ?? UNKNOWN_FILE;
+        return this.soundFiles.find(sound => sound.bytes.length === bytes.length && sound.bytes.every((byte, i) => byte === bytes[i]))?.file.replace(TAKE_NUMBER, "bump") ?? UNKNOWN_FILE;
     }
 }

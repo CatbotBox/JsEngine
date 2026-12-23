@@ -1,0 +1,24 @@
+import type {SourceRecording} from "../audio/fetchedRecordings";
+
+export const SHOP_RECORDINGS: readonly SourceRecording[] = [
+    {file: "frame-drum/HDrumL_HitMuted_v2_rr1_Sum.wav", sha256: "fb08d2a29537fb6da0852ad8318709b8cbc312633237ca969e6e8f95ab5ca075", url: "https://raw.githubusercontent.com/sgossner/VCSL/master/Membranophones/Struck%20Membranophones/Frame%20Drum/HDrumL_HitMuted_v2_rr1_Sum.wav"},
+    {file: "frame-drum/HDrumL_HitMuted_v2_rr2_Sum.wav", sha256: "f9ed09653a870811a2f2843e0fa7fa860293a206629d47414bb7ae7039d3bcef", url: "https://raw.githubusercontent.com/sgossner/VCSL/master/Membranophones/Struck%20Membranophones/Frame%20Drum/HDrumL_HitMuted_v2_rr2_Sum.wav"},
+    {file: "frame-drum/HDrumL_Hit_v2_rr1_Sum.wav", sha256: "ebef530c488aa67df18dc2449eaa0311fa4ebec170a1182e35737fc84a70e7b6", url: "https://raw.githubusercontent.com/sgossner/VCSL/master/Membranophones/Struck%20Membranophones/Frame%20Drum/HDrumL_Hit_v2_rr1_Sum.wav"},
+    {file: "frame-drum/HDrumL_Hit_v2_rr2_Sum.wav", sha256: "24155a8b4cbfb69f6d7b1bfef9b331b09c0695a033e8e8e1b518eb18fbdead55", url: "https://raw.githubusercontent.com/sgossner/VCSL/master/Membranophones/Struck%20Membranophones/Frame%20Drum/HDrumL_Hit_v2_rr2_Sum.wav"},
+    {file: "frame-drum/HDrumS_HitMuted_v2_rr1_Sum.wav", sha256: "e13d6fb8f9bd089f134957c8532aafaa789fba8fbfe8bf829d224e0fa3c9d29e", url: "https://raw.githubusercontent.com/sgossner/VCSL/master/Membranophones/Struck%20Membranophones/Frame%20Drum/HDrumS_HitMuted_v2_rr1_Sum.wav"},
+    {file: "frame-drum/HDrumS_HitMuted_v2_rr2_Sum.wav", sha256: "5955c77d2f7124be528030a71437c352e551ba232c6ddde6e4e78ad48129198e", url: "https://raw.githubusercontent.com/sgossner/VCSL/master/Membranophones/Struck%20Membranophones/Frame%20Drum/HDrumS_HitMuted_v2_rr2_Sum.wav"},
+    {file: "noises/book-paper-pages-assorted.ogg", sha256: "7725928b65296676cff33f2d2c6f1489e810acf27c1a48a9c452263c26fd2a08", url: "https://upload.wikimedia.org/wikipedia/commons/7/79/Book_paper_pages_assorted.ogg"},
+    {file: "noises/closing-an-old-door.ogg", sha256: "340796b59606c67138e95a9457d38a84a3835c0dbeaf289f0addf0fc147cbe97", url: "https://upload.wikimedia.org/wikipedia/commons/6/62/Closing_an_old_door.ogg"},
+    {file: "noises/coins-dropped-in-wooden-moneybox.ogg", sha256: "795623148283b82cb22c0990791121b2a7ae2bf4d969e8d675e0c7fff4da5c98", url: "https://upload.wikimedia.org/wikipedia/commons/c/c1/Coins_dropped_in_wooden_moneybox.ogg"},
+    {file: "noises/door-handle-creaking.ogg", sha256: "3f60aef66fd4df65e3d8a8859285f42e8a1ddaf80a89b0e4a20964321811b153", url: "https://upload.wikimedia.org/wikipedia/commons/7/74/Door_handle_creaking.ogg"},
+    {file: "noises/hardcover-books-dropped.ogg", sha256: "15ccbc260f6d297ca7ab61c8fe9db0e5029509fdbe508487548d8905a9ba1e8f", url: "https://upload.wikimedia.org/wikipedia/commons/5/55/Hardcover_books_dropped.ogg"},
+    {file: "noises/knocking-on-wood-or-door.ogg", sha256: "f65a210f76fd6e76757ac632585b1bbf9ffeaf35b9c3aa1466eb9dd6c7ca9590", url: "https://upload.wikimedia.org/wikipedia/commons/1/1c/Knocking_on_wood_or_door.ogg"},
+    {file: "noises/shaking-coins-in-palm.ogg", sha256: "67c480fe14dd06112f3c2205eba7cc528756465f1d239f408eb61730a24f00b9", url: "https://upload.wikimedia.org/wikipedia/commons/4/46/Shaking_coins_in_palm.ogg"},
+    {file: "noises/softcover-books-dropped.ogg", sha256: "50106f2d37f9f0e28773c27e9f13ceb88df62f36aee376a96b1bee5870f6db56", url: "https://upload.wikimedia.org/wikipedia/commons/4/4b/Softcover_books_dropped.ogg"},
+    {file: "noises/soothing-jingling-little-bells-ambience.ogg", sha256: "d2767230855d292f5201ebfeb47e58e2248d5e417e8041eb262a7ac5e043f33b", url: "https://upload.wikimedia.org/wikipedia/commons/9/9a/Soothing_jingling_little_bells_ambience.ogg"},
+    {file: "noises/striking-a-bell-15cm-large.ogg", sha256: "0a6dbc25677ed02c36024945386c9006172bb870572ec54f25a3197989056163", url: "https://upload.wikimedia.org/wikipedia/commons/2/2c/Striking_a_bell_15cm_large.ogg"},
+    {file: "noises/turning-a-page.ogg", sha256: "e153d4e3ef5ce26eb0448f9333a37c8605269ed0488956a20cc66b13fc39b29f", url: "https://upload.wikimedia.org/wikipedia/commons/6/6b/Turning_a_page.ogg"},
+    {file: "noises/wooden-desk-drawer.ogg", sha256: "c17b063f53cab3e3ea5cb6a98d1a4729cba193bf431a251789e32c58e2531c1b", url: "https://upload.wikimedia.org/wikipedia/commons/6/67/Wooden_desk_drawer.ogg"},
+    {file: "tambourine/Tamb1_Shake_rr1_Mid.wav", sha256: "5876b66d1e8009b3ee884ff3bf52fbc420b44f9ddffffe830b4074d3dfc09924", url: "https://raw.githubusercontent.com/sgossner/VCSL/master/Idiophones/Struck%20Idiophones/Tambourine%201/Tamb1_Shake_rr1_Mid.wav"},
+    {file: "tambourine/Tamb1_Shake_rr2_Mid.wav", sha256: "5ab51f8cd9fba10ae7a7125b96a520c69e049687409532b745fddd5356c6d6f3", url: "https://raw.githubusercontent.com/sgossner/VCSL/master/Idiophones/Struck%20Idiophones/Tambourine%201/Tamb1_Shake_rr2_Mid.wav"},
+];

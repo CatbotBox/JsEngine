@@ -12,6 +12,7 @@ import {emptyShopRecordBook} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
 import {bestDaysIn, daysText, NO_RECORD} from "./shopRules";
 import {applySavedRunOptions, loadShopRecords, savedShopDifficulty, saveRunOptions} from "./shopSave";
+import {playShopSound} from "./shopSounds";
 import {ShopSystem} from "./shopSystem";
 import {setUiShown, showUiText} from "./uiWrites";
 import {ShopConfig, ShopRunOptions, ShopState} from "../generated/config";
@@ -73,6 +74,7 @@ export class ShopTitleSystem extends ShopSystem {
         const input = this.world.resources.get(Input), actions = this._actions;
         const action = clickedMenuAction(this.world) ?? (input.actionPressed(actions.confirm) ? focusedMenuAction(this.world) : undefined);
         if (action !== undefined) {
+            playShopSound(this.world, this.world.resources.get(ShopConfig).sounds.menuConfirm);
             this.activate(action, title);
             return;
         }

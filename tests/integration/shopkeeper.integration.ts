@@ -3158,8 +3158,8 @@ async function checkAdvice(): Promise<void> {
     shop.world.stop();
 }
 
-async function shopWithSpecial(kind: SpecialKind, prepare: (state: ShopState) => void = () => undefined): Promise<Shop> {
-    const shop = await openShop(veteranStore(), ShopMenuAction.NewShop), {days} = peopleOf(shop).specials, today = days.findIndex(day => day.kind === kind), state = shop.state();
+async function shopWithSpecial(kind: SpecialKind, prepare: (state: ShopState) => void = () => undefined, audio?: MemoryHostCommandPlayer): Promise<Shop> {
+    const shop = await openShop(veteranStore(), ShopMenuAction.NewShop, audio), {days} = peopleOf(shop).specials, today = days.findIndex(day => day.kind === kind), state = shop.state();
     shop.waitFor(ShopPhase.Haggling);
     shop.tap(Key.R);
     Object.assign(state, {gold: PLENTY_OF_GOLD, special: {...state.special, today}, customersServed: days[today].comesAfter - 1});
@@ -3263,13 +3263,91 @@ async function checkTemple(): Promise<void> {
     shop.world.stop();
 }
 
+function hears(audio: MemoryHostCommandPlayer, sound: string, act: () => void): boolean {
+    const file = `demo/shopkeeper/sounds/${sound}.wav`, before = playsOf(audio, file);
+    act();
+    return playsOf(audio, file) === before + 1;
+}
+
+async function checkDealSounds(): Promise<void> {
+    const audio = new MemoryHostCommandPlayer(), shop = await openShop(veteranStore(), ShopMenuAction.NewShop, audio), config = shop.world.resources.get(ShopConfig), people = peopleOf(shop), state = shop.state();
+    const listGold = config.items[LANTERN].price, regular = FIRST_REGULAR, {fairFraction, dearFraction, kind} = people.regulars[regular], lantern = [goodsCountOf(LANTERN)];
+    const meet = (visit: Partial<Visit>) => {
+        state.customersServed = 0;
+        shop.waitFor(ShopPhase.Haggling);
+        stockOneOfEach(shop);
+        setVisit(shop, {goods: lantern, offer: LOW_OFFER_GOLD, limit: HIGHEST_PRICE_GOLD, patience: THREE_TRIES, ...visit});
+    };
+    const meetRegularAt = (priceFraction: number) => meet({regular, kind: indexNamed(config.customerKinds, kind), offer: Math.ceil(listGold * priceFraction), limit: Math.ceil(listGold * priceFraction)});
+    const setTrust = (trust: number) => state.regulars = state.regulars.map((notes, index) => index === regular ? {...notes, trust, gifted: false} : notes);
+
+    meet({wince: Wince.Coming});
+    expect(hears(audio, "ouch", () => ask(shop, HIGHEST_PRICE_GOLD)), "a customer who winces is heard");
+    shop.tap(Key.S);
+    meetRegularAt(fairFraction);
+    expect(hears(audio, "trustGained", () => shop.tap(Key.S)), "trust gained is heard");
+    meetRegularAt(dearFraction + 1);
+    expect(hears(audio, "trustLost", () => shop.tap(Key.S)), "trust lost by a price is heard");
+    meetRegularAt(FULL_PRICE);
+    expect(hears(audio, "trustLost", () => shop.tap(Key.R)), "trust lost by a No is heard");
+    setTrust(people.trust.most - 1);
+    meetRegularAt(fairFraction);
+    expect(hears(audio, "gift", () => shop.tap(Key.S)), "a regular's gift is heard");
+
+    meet({form: VisitForm.Seller, offer: SELLER_OFFER_GOLD, limit: SELLER_LIMIT_GOLD, flawed: FLAWED});
+    expect(hears(audio, "crackFound", () => shop.tap(Key.L)), "a crack that is found is heard");
+    shop.tap(Key.R);
+    const need = people.advice.needs.findIndex(({good}) => good.includes(config.items[LANTERN].name));
+    meet({form: VisitForm.Advice, need, words: people.advice.needs[need].words, goods: []});
+    pickItem(shop, LANTERN);
+    expect(hears(audio, "goodNews", () => shop.tap(Key.S)), "good advice is heard");
+    shop.tap(Key.R);
+    meet({form: VisitForm.Order, offer: ORDER_GOLD, limit: ORDER_GOLD, dueDay: state.day + 1});
+    expect(hears(audio, "dealSealed", () => shop.tap(Key.S)), "an order agreed on is heard");
+    meet({form: VisitForm.Collect, offer: ORDER_GOLD, limit: ORDER_GOLD, dueDay: state.day});
+    expect(hears(audio, "orderHandedOver", () => shop.tap(Key.S)), "an order handed over is heard");
+    meet({form: VisitForm.Collect, offer: ORDER_GOLD, limit: ORDER_GOLD, dueDay: state.day});
+    expect(hears(audio, "badNews", () => shop.tap(Key.R)), "an order that is not ready is heard");
+    shop.world.stop();
+}
+
+async function checkSpecialDaySounds(): Promise<void> {
+    const oneOfEach = (state: ShopState) => state.stock = state.stock.map(() => 1), nothing = (state: ShopState) => state.stock = state.stock.map(() => EMPTY_SHELF), plenty = (state: ShopState) => state.stock = state.stock.map(() => PAIR * PAIR * PAIR);
+    const days = [
+        {kind: SpecialKind.Inspector, prepare: oneOfEach, sound: "dealSealed", event: "a passed inspection"},
+        {kind: SpecialKind.Inspector, prepare: nothing, sound: "fined", event: "a fine"},
+        {kind: SpecialKind.Rival, prepare: oneOfEach, sound: "dealSealed", event: "a deal with the rival"},
+        {kind: SpecialKind.Merchant, prepare: nothing, sound: "crateBought", event: "a crate from the merchant"},
+        {kind: SpecialKind.Temple, prepare: plenty, sound: "templeGift", event: "a gift to the temple"},
+    ];
+    for (const {kind, prepare, sound, event} of days) {
+        const audio = new MemoryHostCommandPlayer(), shop = await shopWithSpecial(kind, prepare, audio);
+        expect(hears(audio, sound, () => shop.tap(Key.S)), `${event} is heard`);
+        shop.world.stop();
+    }
+}
+
+async function checkMorningSounds(): Promise<void> {
+    for (const [comesTrue, sound] of [[true, "goodNews"], [false, "badNews"]] as const) {
+        const audio = new MemoryHostCommandPlayer(), shop = await openShop(veteranStore(), ShopMenuAction.NewShop, audio), config = shop.world.resources.get(ShopConfig), state = shop.state();
+        refuseUntil(shop, ShopPhase.DayOver);
+        const {event, demandItem} = state.tomorrow, otherItem = demandItem === BREAD ? LANTERN : BREAD;
+        Object.assign(state, {rumour: comesTrue ? {event, demandItem} : {event: NO_EVENT, demandItem: otherItem}, rumourRegular: FIRST_REGULAR});
+        shop.step(KEY_FRAMES);
+        expect(hears(audio, "marketOpens", () => openNextMarket(shop)), "the market that opens is heard");
+        if (comesTrue && event === NO_EVENT && demandItem === UNKNOWN_INDEX) Object.assign(state, {demandItem: BREAD, rumour: {event: NO_EVENT, demandItem: BREAD}});
+        expect(hears(audio, sound, () => shop.click(daySummaryIn(shop).button)) && state.message.includes(comesTrue ? config.rumours.cameTrue : config.rumours.wasWrong), `a rumour that ${comesTrue ? "came true" : "was wrong"} is heard as the shop opens`);
+        shop.world.stop();
+    }
+}
+
 const CHECKS: readonly (() => Promise<void>)[] = [
     checkFirstRuns, checkDifficultyChoice, checkUnreadableSaves, checkUpgradesAndEvents, checkCoaching, checkCoachNotePlace, checkCoachingOff,
     checkHowToPlay, checkSettings, checkFullscreen, checkBrowserFullscreen, checkBrowserNeverQuits, checkDesktopQuits, checkResetRecords, checkGoals, checkGoalsPage,
     checkDecorate, checkReactions, checkMoneyAndStockEffects, checkSummaries, checkMarket, checkDeliveries, checkRumours, checkGossip,
     checkLateRent, checkTouchLayout, checkKeyReleasedAsShopOpens, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
     checkCustomerAfterTitle, checkCustomerAfterReload, checkAnsweredAfterTitle, checkAnsweredAfterReload, checkMorningComesBack, checkSavedCustomerReading, checkTipsAfterContinue,
-    checkEveryLineFits, checkWince, checkTrust, checkOrders, checkSellers, checkAdvice, checkSpecialPlan, checkInspection, checkRival, checkFeastAndMerchant, checkTemple,
+    checkEveryLineFits, checkWince, checkTrust, checkOrders, checkSellers, checkAdvice, checkSpecialPlan, checkInspection, checkRival, checkFeastAndMerchant, checkTemple, checkDealSounds, checkSpecialDaySounds, checkMorningSounds,
 ];
 
 async function main(): Promise<void> {

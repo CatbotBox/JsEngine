@@ -38,7 +38,7 @@ const HALF = 0.5;
 const GAIN_TOLERANCE = 1e-9;
 const ONE_SEND = 1;
 const SOUNDS_DIRECTORY = join(__dirname, "..", "..", "..", "demo", "swarm", "sounds");
-const MUSIC_FILES = ["musicTitle.wav", "musicGameplay.wav", "musicBoss.wav"] as const;
+const MUSIC_FILES = ["musicTitle.ogg", "musicGameplay.ogg", "musicBoss.ogg"] as const;
 const UNMATCHED_CLIP = "unmatched";
 
 type MusicFile = typeof MUSIC_FILES[number];
@@ -271,7 +271,7 @@ async function checkTitleMusic(run: MusicRun): Promise<MusicPlay | undefined> {
     run.log.install(run.world);
     run.step();
     await run.settle();
-    const titles = run.log.playsOf("musicTitle.wav");
+    const titles = run.log.playsOf("musicTitle.ogg");
     const title = titles[0];
     expect(titles.length === ONE_PLAY && title.loop && title.gain === SILENT && run.log.musicPlays().length === ONE_PLAY,
         `the title plays no music until an audio host is there, then starts one looping title track from silence (${run.log.musicPlays().length} music plays)`);
@@ -287,7 +287,7 @@ async function checkGameplayMusic(run: MusicRun, title: MusicPlay): Promise<Musi
     await run.settle();
     run.runUntil(() => run.state.phase === SwarmPhase.Playing);
     await run.settle();
-    const gameplay = run.log.playsOf("musicGameplay.wav")[0];
+    const gameplay = run.log.playsOf("musicGameplay.ogg")[0];
     expect(run.state.phase === SwarmPhase.Playing && gameplay !== undefined && gameplay.loop && gameplay.bus === title.bus && !run.log.isStopped(title.voice),
         "starting a game starts the looping gameplay track on the music bus while the title track is still fading out");
     if (gameplay === undefined) return undefined;
@@ -312,21 +312,21 @@ async function checkBossMusic(run: MusicRun, gameplay: MusicPlay): Promise<void>
     run.state.wave = run.config.bosses.everyWaves;
     const arrived = run.runUntil(() => run.liveBossCount() > 0);
     await run.settle();
-    const boss = run.log.playsOf("musicBoss.wav")[0];
+    const boss = run.log.playsOf("musicBoss.ogg")[0];
     expect(arrived && boss !== undefined && boss.loop && boss.bus === gameplay.bus, "a boss arriving starts the looping boss track");
     if (boss === undefined) return;
     run.stepMs(run.config.music.crossfadeMs);
     expect(run.log.isStopped(gameplay.voice) && closeTo(run.log.gainOf(boss.voice), FULL_VOLUME), "the gameplay track crossfades into the boss track");
     run.destroyEnemies();
     run.stepMs(run.config.music.crossfadeMs);
-    const gameplays = run.log.playsOf("musicGameplay.wav");
+    const gameplays = run.log.playsOf("musicGameplay.ogg");
     const back = gameplays[gameplays.length - 1];
     expect(run.liveBossCount() === 0 && gameplays.length === TWO_PLAYS && run.log.isStopped(boss.voice) && closeTo(run.log.gainOf(back.voice), FULL_VOLUME),
         `once the boss is gone the boss track crossfades back into the gameplay track (${gameplays.length} gameplay plays)`);
 }
 
 function checkGameOverFade(run: MusicRun): void {
-    const music = run.config.music, gameplays = run.log.playsOf("musicGameplay.wav"), gameplay = gameplays[gameplays.length - 1];
+    const music = run.config.music, gameplays = run.log.playsOf("musicGameplay.ogg"), gameplay = gameplays[gameplays.length - 1];
     run.state.phase = SwarmPhase.GameOver;
     run.stepMs(music.gameOverFadeMs * HALF);
     const halfway = run.log.gainOf(gameplay.voice);

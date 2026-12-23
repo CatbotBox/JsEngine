@@ -31,6 +31,9 @@
         },
         "TanksEffect": {
           "look": "Shard"
+        },
+        "FlyingPiece": {
+          "restMs": 550
         }
       }
     }
