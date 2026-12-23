@@ -59,13 +59,13 @@ function scenePanels(): ScenePanel[] {
 }
 
 describe("the editor app dock layout", () => {
-    test("Hierarchy, Scene and Game with Blueprint behind it sit side by side over the bottom panels, with the Inspector on the right, like the DOM editor's default", () => {
+    test("Hierarchy, Scene and Game with Blueprint behind it sit side by side over the bottom panels, with the Inspector on the right", () => {
         const layout = editorAppDockLayout();
         expect(dockStacks(layout.root).map(stack => [...stack.panels])).toEqual([["hierarchy", "systems"], ["scene", "ui"], ["game", "blueprint"], [...BOTTOM_PANELS], ["inspector", "entitySystems"]]);
         expect(dockStacks(layout.root).find(stack => stack.id === "stack-7")!.active).toBe("project");
     });
 
-    test("every DOM editor panel kind is open once", () => {
+    test("every panel kind is open once", () => {
         expect([...openDockPanels(editorAppDockLayout())].sort()).toEqual([...DOCK_PANEL_KINDS].sort());
     });
 
@@ -125,7 +125,7 @@ describe("EditorAppDockSystem", () => {
         expect([entityManager.isEnabled(state.pages.get("console")!), entityManager.isEnabled(state.pages.get("project")!), looks]).toEqual([true, false, [false, true]]);
     });
 
-    test("a right click on a tab title opens the DOM editor's tab menu for that panel", () => {
+    test("a right click on a tab title opens the tab menu for that panel", () => {
         const entityManager = world.entityManager;
         createSystems(world, [...UI_POPUP_SYSTEMS, ...UI_MENU_SYSTEMS, EditorAppDockTabMenuSystem]);
         const state = entityManager.getComponent<UiDockState>(dock, UiDockState)!;

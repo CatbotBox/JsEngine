@@ -7,7 +7,7 @@ import type {GameViewOption} from "./gameViewOptions";
 import {recordOf} from "./recordOf";
 import type {WorkspaceCommandScope} from "./workspaceCommandScope";
 
-export type FocusableView = "scene" | "game";
+type FocusableView = "scene" | "game";
 
 export interface ViewCommands {
     readonly views: Readonly<Record<FocusableView, Command<void>>>;

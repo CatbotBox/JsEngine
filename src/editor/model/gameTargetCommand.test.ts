@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {GameTarget} from "../project/editorSettings";
 import type {CommandMenuEntry, MenuEntry, SubmenuEntry} from "./commandMenuEntries";
-import {filterPaletteEntries, paletteEntries} from "./commandPaletteEntries";
+import {paletteEntries} from "./commandPaletteEntries";
 import {CommandRegistry} from "./commandRegistry";
 import {registerGameTargetCommand} from "./gameTargetCommand";
 import type {GameTargetCommandOptions} from "./gameTargetCommand";
@@ -60,7 +60,7 @@ function submenu(entries: readonly MenuEntry[], label: string): SubmenuEntry {
     return found;
 }
 
-describe("game target command (shared by both editors)", () => {
+describe("game target command", () => {
     test("Terminal is one entry, Web and Window are submenus of their backends, and the current target is checked", () => {
         const {entries} = menu({current: () => WEB_GPU});
         expect(entries.map(labelOf)).toEqual(["Terminal", "Web", "Window"]);
@@ -68,11 +68,6 @@ describe("game target command (shared by both editors)", () => {
         expect(submenu(entries, "Window").entries.map(labelOf)).toEqual(["Pixels", "WebGPU"]);
         expect([submenu(entries, "Web").checked?.(), submenu(entries, "Window").checked?.(), item(entries, "Terminal").state().checked]).toEqual([true, false, false]);
         expect([item(entries, "Web", "WebGPU").state().checked, item(entries, "Web", "Pixels").state().checked]).toEqual([true, false]);
-    });
-
-    test("each entry carries the index of its target among the command's choices", () => {
-        const {entries} = menu();
-        expect([item(entries, "Terminal").choiceIndex, item(entries, "Web", "Pixels").choiceIndex, item(entries, "Window", "WebGPU").choiceIndex]).toEqual([0, 2, 5]);
     });
 
     test("choosing an entry hands its target over", () => {
@@ -102,7 +97,7 @@ describe("game target command (shared by both editors)", () => {
         expect(palette.map(entry => `${entry.category}: ${entry.label}`)).toEqual([
             "Target: Terminal", "Target: Web (Cells)", "Target: Web (Pixels)", "Target: Web (WebGPU)", "Target: Window (Pixels)", "Target: Window (WebGPU)",
         ]);
-        expect(filterPaletteEntries(palette, "webgpu").map(entry => [entry.label, entry.enabled])).toEqual([["Web (WebGPU)", false], ["Window (WebGPU)", false]]);
+        expect(palette.filter(entry => !entry.enabled).map(entry => entry.label)).toEqual(["Web (WebGPU)", "Window (WebGPU)"]);
     });
 
     test("the entries read the current target when they are shown, so a switch shows on the next open", () => {

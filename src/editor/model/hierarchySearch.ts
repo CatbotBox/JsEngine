@@ -1,4 +1,4 @@
-export interface HierarchySearch {
+interface HierarchySearch {
     readonly nameText: string;
     readonly typeNames: readonly string[];
 }

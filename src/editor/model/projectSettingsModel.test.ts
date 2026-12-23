@@ -2,8 +2,8 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
 import {DEFAULT_NETWORK_PLAY_SETTINGS} from "../project/editorSettings";
 import type {NetworkPlaySettings} from "../project/editorSettings";
-import {CachedNetworkPlaySettings, networkPlayStorageKey, storageNetworkPlaySettings} from "../project/networkPlaySettings";
-import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
+import {CachedNetworkPlaySettings} from "../project/networkPlaySettings";
+import type {NetworkPlaySettingsBackend, NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../project/projectFileSystem";
 import type {GenerateProjectReport} from "../project/projectServerApi";
 import type {EditorNoticeLevel} from "./editorSession";
@@ -24,18 +24,18 @@ const SPLASH_IMAGE = "art/logo.png";
 const MANIFEST = JSON.stringify({name: "Game", startScene: SCENE_PATH, resources: [{type: "InputMap", path: INPUT_PATH}]}, null, 2) + "\n";
 const INPUT_TEXT = inputMapText({fields: {actions: []}, actions: [{name: "jump", bindings: [{kind: "key", key: "Space"}], saved: {}}]});
 const GENERATED: GenerateProjectReport = {ok: true, written: ["generated/game.ts"], unchanged: ["generated/schemas.ts"], warnings: ["schemas.exclude names Nothing, which matches no type"]};
-const PROJECT_NAME = "Game";
 const TWO_SLOW_CLIENTS: NetworkPlaySettings = {clientCount: 2, oneWayLatencyMs: 50, jitterMs: 12.5, lossFraction: 0.05, retransmitDelayMs: 150};
 
-class MemoryStorage {
-    public readonly items = new Map<string, string>();
+class MemoryNetworkPlaySettings implements NetworkPlaySettingsBackend {
+    private saved: NetworkPlaySettings | undefined;
 
-    public getItem(key: string): string | null {
-        return this.items.get(key) ?? null;
+    public read(): Promise<NetworkPlaySettings | undefined> {
+        return Promise.resolve(this.saved);
     }
 
-    public setItem(key: string, value: string): void {
-        this.items.set(key, value);
+    public write(settings: NetworkPlaySettings): Promise<NetworkPlaySettings> {
+        this.saved = settings;
+        return Promise.resolve(settings);
     }
 }
 
@@ -269,24 +269,9 @@ describe("network play settings", () => {
         expect(isNetworkPlayDraftDirty(TWO_SLOW_CLIENTS, withNetworkPlayField(draft, "clientCount", "3"))).toBe(true);
     });
 
-    test("local storage keeps the settings per project, and a missing or broken entry reads as single-player", async () => {
-        const storage = new MemoryStorage();
-        const store = new CachedNetworkPlaySettings(storageNetworkPlaySettings(storage, PROJECT_NAME));
-        expect(await store.load()).toEqual(DEFAULT_NETWORK_PLAY_SETTINGS);
-        const saved: NetworkPlaySettings[] = [];
-        store.onSaved(settings => saved.push(settings));
-        await store.save(TWO_SLOW_CLIENTS);
-        expect(saved).toEqual([TWO_SLOW_CLIENTS]);
-        expect(await store.load()).toEqual(TWO_SLOW_CLIENTS);
-        expect(await new CachedNetworkPlaySettings(storageNetworkPlaySettings(storage, PROJECT_NAME)).load()).toEqual(TWO_SLOW_CLIENTS);
-        expect(await new CachedNetworkPlaySettings(storageNetworkPlaySettings(storage, "Other")).load()).toEqual(DEFAULT_NETWORK_PLAY_SETTINGS);
-        storage.setItem(networkPlayStorageKey(PROJECT_NAME), "{\"clientCount\": 9}");
-        expect(await new CachedNetworkPlaySettings(storageNetworkPlaySettings(storage, PROJECT_NAME)).load()).toEqual(DEFAULT_NETWORK_PLAY_SETTINGS);
-    });
-
     test("the Network tab's draft saves through the store, reloads clean and refuses values out of range", async () => {
-        const storage = new MemoryStorage();
-        const store = new CachedNetworkPlaySettings(storageNetworkPlaySettings(storage, PROJECT_NAME));
+        const memory = new MemoryNetworkPlaySettings();
+        const store = new CachedNetworkPlaySettings(memory);
         const {model, files, reports} = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST}, null, store);
         const loaded = model.network;
         if (loaded.kind !== "loaded") throw new Error("the network settings did not load");
@@ -302,7 +287,7 @@ describe("network play settings", () => {
         expect(model.dirty).toBe(false);
         expect(reports.at(-1)?.level).toBe("info");
         expect(await store.load()).toEqual(TWO_SLOW_CLIENTS);
-        const reopened = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST}, null, new CachedNetworkPlaySettings(storageNetworkPlaySettings(storage, PROJECT_NAME)));
+        const reopened = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST}, null, new CachedNetworkPlaySettings(memory));
         expect(reopened.model.network).toEqual({kind: "loaded", saved: TWO_SLOW_CLIENTS, draft: networkPlayDraftOf(TWO_SLOW_CLIENTS)});
         expect(reopened.model.dirty).toBe(false);
     });

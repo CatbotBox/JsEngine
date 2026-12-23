@@ -81,7 +81,7 @@ describe("ProjectPlay (the editor app's Play, Pause, Step and Stop over the proj
         expect(world.requests.map(request => request.op)).toEqual(["setMode", "getTickStats", "setMode"]);
     });
 
-    test("commands queue behind each other, each deciding its target from the mode when it was given, like the DOM editor", async () => {
+    test("commands queue behind each other, each deciding its target from the mode when it was given", async () => {
         const {world, play} = played();
         void play.togglePlay();
         await play.togglePlay();

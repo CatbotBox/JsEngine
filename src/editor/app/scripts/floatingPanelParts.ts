@@ -4,8 +4,8 @@ import {Children} from "@jsengine/engine/translation";
 import {modalThemeOf, tabsThemeOf, UI_BORDER_INSET_UNITS, UiBlocksGameInput, UiBox, UiInteractable, UiLayout, UiOffset, UiSize, UiSortOrder, UiText} from "@jsengine/engine/ui";
 import type {DockSize} from "@jsengine/engine/ui";
 import {editorAppLookOf} from "./editorAppLook";
-import {cssPxAcross, cssPxDown} from "./editorCssLengths";
-import {EDITOR_CSS_PX} from "./editorCssShapes";
+import {pxAcross, pxDown} from "./windowLengths";
+import {WINDOW_SHAPES_PX} from "./windowShapes";
 import {EditorAppFloatingPanel, EditorAppFloatingPanelPart, FLOATING_PANEL_PARTS} from "./floatingPanelComponents";
 import type {FloatingPanelPartKind} from "./floatingPanelComponents";
 import {UiTreeBuilder} from "./uiTreeBuilder";
@@ -42,7 +42,7 @@ function partOf(panel: string, part: FloatingPanelPartKind): EditorAppFloatingPa
 }
 
 function outlinedLayout(): UiLayout {
-    const across = cssPxAcross(EDITOR_CSS_PX.hairline), down = cssPxDown(EDITOR_CSS_PX.hairline);
+    const across = pxAcross(WINDOW_SHAPES_PX.hairline), down = pxDown(WINDOW_SHAPES_PX.hairline);
     return Object.assign(new UiLayout(), {direction: "column", paddingLeft: across, paddingRight: across, paddingTop: down, paddingBottom: down});
 }
 

@@ -12,7 +12,6 @@ export const CREATE_TEXT = "Create";
 const PRESENT_AFTER = true;
 const EXPANDED = true;
 const REBUILD_HINT = "the editor rebuilds the game code and runs jsengine generate when the project server sees the new file";
-const NO_REBUILD_HINT = "this editor has no project server, so run jsengine generate and rebuild the project to use it";
 
 export async function createProjectFile(panel: ProjectPanelState, label: string, path: string, contents: string): Promise<boolean> {
     const workspace = panel.workspace;
@@ -71,8 +70,7 @@ export async function createProjectScript(panel: ProjectPanelState, folder: stri
     const template = scriptTemplate(name);
     const path = uniqueChildPath(panel.existingPaths(), folder, template.fileStem, SCRIPT_EXTENSION);
     if (!await createProjectFile(panel, "Create Script", path, template.text)) return;
-    const hint = panel.services.rebuildsOnCodeChange ? REBUILD_HINT : NO_REBUILD_HINT;
-    panel.workspace.notice("info", `Created ${path} with ${template.componentName} and ${template.systemName}; ${hint}`);
+    panel.workspace.notice("info", `Created ${path} with ${template.componentName} and ${template.systemName}; ${REBUILD_HINT}`);
 }
 
 export async function createProjectDataAsset(panel: ProjectPanelState, folder: string, typeName: string): Promise<void> {

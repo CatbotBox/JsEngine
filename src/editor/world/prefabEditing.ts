@@ -44,6 +44,10 @@ export interface SyncedPrefabInstance extends PrefabSyncResult {
     readonly root: Entity;
 }
 
+export interface UpdatedPrefabInstance extends SyncedPrefabInstance {
+    readonly wasOutdated: boolean;
+}
+
 export interface AppliedPrefabInstance {
     readonly document: SceneDocument;
     readonly entities: readonly EditorPrefabEntity[];
@@ -54,6 +58,19 @@ export interface CheckedPrefabInstances {
     readonly withoutIds: readonly Entity[];
 }
 
+interface OwnState {
+    readonly document: SceneDocument;
+    readonly recordedOverrides: readonly string[];
+}
+
+interface UnsyncedBase {
+    readonly prefabOrNone: SceneDocument | undefined;
+    readonly ownStateOrNone?: OwnState;
+}
+
+const UNKNOWN_BASE: UnsyncedBase = {prefabOrNone: undefined};
+const NO_OVERRIDES: readonly string[] = [];
+const NO_DOCUMENTS: readonly SceneDocument[] = [];
 const DROPS_NO_ADDED_CHILDREN: PrefabSyncRequest["dropsChildrenAddedTo"] = () => false;
 
 function withoutInstanceData(document: SceneDocument): SceneDocument {
@@ -73,13 +90,18 @@ function requireSingleRoot(document: SceneDocument): void {
     if (roots !== 1) throw new Error(`A prefab document needs exactly one root entity; this one has ${roots}`);
 }
 
+function sameDocument(first: SceneDocument, second: SceneDocument): boolean {
+    return JSON.stringify(first) === JSON.stringify(second);
+}
+
 function lacksPrefabIds(instance: PrefabInstance): boolean {
     return instance.entities.length === 0;
 }
 
 export class PrefabLibrary {
     private readonly documents = new Map<string, SceneDocument>();
-    private readonly unsyncedBases = new Map<Entity, SceneDocument | undefined>();
+    private readonly earlierDocuments = new Map<string, readonly SceneDocument[]>();
+    private readonly unsyncedBases = new Map<Entity, UnsyncedBase>();
 
     public constructor(public readonly world: World, public readonly registry: ComponentSchemaRegistry, public readonly assets: SceneAssetLoader) {
     }
@@ -90,6 +112,11 @@ export class PrefabLibrary {
 
     public remember(sourcePath: string, document: SceneDocument): SceneDocument {
         const normalized = this.normalize(document);
+        const replaced = this.documents.get(sourcePath);
+        if (replaced !== undefined && !sameDocument(replaced, normalized)) {
+            const older = this.earlierDocumentsOf(sourcePath).filter(earlier => !sameDocument(earlier, replaced));
+            this.earlierDocuments.set(sourcePath, [replaced, ...older]);
+        }
         this.documents.set(sourcePath, normalized);
         return normalized;
     }
@@ -106,8 +133,24 @@ export class PrefabLibrary {
         const snapshots = this.snapshotsOf(withIds);
         const outdated = withIds.filter((_, index) => isOutdated(prefab, snapshots[index].document, this.registry));
         for (const root of withIds) this.unsyncedBases.delete(root);
-        for (const root of outdated) this.unsyncedBases.set(root, undefined);
+        for (const root of outdated) this.unsyncedBases.set(root, UNKNOWN_BASE);
         return {outdated, withoutIds};
+    }
+
+    public keepEarlierVersionsOf(restored: readonly Entity[]): void {
+        const instanceType = ComponentType.of(PrefabInstance);
+        const instances = restored.flatMap(root => {
+            const instance = untrackedComponentOf<PrefabInstance>(this.world, root, instanceType);
+            return instance === undefined || lacksPrefabIds(instance) || !this.knows(instance.sourcePath) ? [] : [{root, instance}];
+        });
+        const snapshots = this.snapshotsOf(instances.map(({root}) => root));
+        instances.forEach(({root, instance}, index) => {
+            const follows = (prefab: SceneDocument) => !isOutdated(prefab, snapshots[index].document, this.registry);
+            if (follows(this.requireDocument(instance.sourcePath))) return;
+            const prefabOrNone = this.earlierDocumentsOf(instance.sourcePath).find(follows);
+            const ownStateOrNone = prefabOrNone === undefined ? {document: this.asPrefab(root, instance).document, recordedOverrides: [...instance.overrides]} : undefined;
+            this.unsyncedBases.set(root, {prefabOrNone, ownStateOrNone});
+        });
     }
 
     public instantiate(document: SceneDocument, sourcePath: string, parent: Entity | null, siblingIndex: number | undefined): InstantiatedDocument {
@@ -165,7 +208,7 @@ export class PrefabLibrary {
     public revert(entity: Entity, pathsOrAll: readonly string[] | undefined): SyncedPrefabInstance {
         const instance = this.requireInstance(entity);
         if (pathsOrAll !== undefined) this.requirePrefabIds(entity, instance);
-        const base = this.unsyncedBases.get(entity);
+        const base = this.unsyncedBases.get(entity)?.prefabOrNone;
         const prefab = base ?? this.requireDocument(instance.sourcePath);
         const reverted = new Set(pathsOrAll ?? instance.overrides);
         const synced = this.synced({
@@ -185,6 +228,10 @@ export class PrefabLibrary {
         const instance = this.requireInstance(entity);
         this.requirePrefabIds(entity, instance);
         applyPresentationDerivations(this.world);
+        return this.asPrefab(entity, instance);
+    }
+
+    private asPrefab(entity: Entity, instance: PrefabInstance): AppliedPrefabInstance {
         const previous = this.documents.get(instance.sourcePath);
         const nextId = nextIdAfter(instance.entities.map(listed => listed.id), previous === undefined ? undefined : nextEntityIdOf(previous));
         const idByEntity = new Map(instance.entities.map(listed => [listed.entity, listed.id]));
@@ -193,7 +240,7 @@ export class PrefabLibrary {
         return {document, entities: saved.entities.map((member, index) => ({entity: member, id: document.entities[index].id}))};
     }
 
-    public update(sourcePath: string, document: SceneDocument, scopedRootsOrAll?: readonly Entity[]): SyncedPrefabInstance[] {
+    public update(sourcePath: string, document: SceneDocument, scopedRootsOrAll?: readonly Entity[]): UpdatedPrefabInstance[] {
         requireSingleRoot(document);
         const exists = (root: Entity) => this.world.entityManager.exists(root);
         for (const root of [...this.unsyncedBases.keys()]) if (!exists(root)) this.unsyncedBases.delete(root);
@@ -203,15 +250,17 @@ export class PrefabLibrary {
         const prefab = this.remember(sourcePath, document);
         if (previous !== undefined) {
             const scoped = new Set(roots);
-            for (const root of all) if (!scoped.has(root) && !this.unsyncedBases.has(root)) this.unsyncedBases.set(root, previous);
+            for (const root of all) if (!scoped.has(root) && !this.unsyncedBases.has(root)) this.unsyncedBases.set(root, {prefabOrNone: previous});
         }
         const snapshots = this.snapshotsOf(roots);
         const synced = roots.flatMap((root, index) => {
             if (!exists(root)) return [];
-            const previousPrefabOrNone = this.unsyncedBases.has(root) ? this.unsyncedBases.get(root) : previous;
+            const base = this.unsyncedBases.get(root);
+            const previousPrefabOrNone = base === undefined ? previous : base.prefabOrNone;
             this.unsyncedBases.delete(root);
             const keptOverrides = new Set(this.requireInstance(root).overrides);
-            return [this.synced({root, instance: snapshots[index], prefab, previousPrefabOrNone, keptOverrides, dropsChildrenAddedTo: DROPS_NO_ADDED_CHILDREN})];
+            const wasOutdated = isOutdated(prefab, snapshots[index].document, this.registry);
+            return [{wasOutdated, ...this.synced({root, instance: snapshots[index], prefab, previousPrefabOrNone, keptOverrides, dropsChildrenAddedTo: DROPS_NO_ADDED_CHILDREN})}];
         });
         this.refreshWithin(synced.map(({root}) => root).filter(exists));
         return synced;
@@ -234,12 +283,13 @@ export class PrefabLibrary {
     private refresh(roots: Iterable<Entity>): void {
         const compared = [...roots].flatMap(root => {
             const instance = this.requireInstance(root);
-            const prefab = this.unsyncedBases.has(root) ? this.unsyncedBases.get(root) : this.documents.get(instance.sourcePath);
-            return prefab === undefined || lacksPrefabIds(instance) ? [] : [{root, instance, prefab}];
+            const base = this.unsyncedBases.get(root);
+            const prefab = base === undefined ? this.documents.get(instance.sourcePath) : base.prefabOrNone ?? base.ownStateOrNone?.document;
+            return prefab === undefined || lacksPrefabIds(instance) ? [] : [{root, instance, prefab, recorded: base?.ownStateOrNone?.recordedOverrides ?? NO_OVERRIDES}];
         });
         const snapshots = this.snapshotsOf(compared.map(({root}) => root));
-        compared.forEach(({instance, prefab}, index) => {
-            const overrides = diffPrefabOverrides(prefab, snapshots[index].document, this.registry);
+        compared.forEach(({instance, prefab, recorded}, index) => {
+            const overrides = [...new Set([...recorded, ...diffPrefabOverrides(prefab, snapshots[index].document, this.registry)])];
             const unchanged = overrides.length === instance.overrides.length && overrides.every((path, position) => path === instance.overrides[position]);
             if (!unchanged) instance.overrides = overrides;
         });
@@ -277,6 +327,10 @@ export class PrefabLibrary {
     private requirePrefabIds(entity: Entity, instance: PrefabInstance): void {
         if (!lacksPrefabIds(instance)) return;
         throw new Error(`"${this.world.entityManager.nameOf(entity) ?? instance.sourcePath}" does not know which of its entities belong to ${instance.sourcePath}; revert it to the prefab or place it again`);
+    }
+
+    private earlierDocumentsOf(sourcePath: string): readonly SceneDocument[] {
+        return this.earlierDocuments.get(sourcePath) ?? NO_DOCUMENTS;
     }
 
     private requireDocument(sourcePath: string): SceneDocument {

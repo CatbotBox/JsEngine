@@ -251,7 +251,6 @@ export class Command<A> implements RegisteredCommand {
 export class CommandRegistry {
     private readonly commands = new Map<string, RegisteredCommand>();
     private readonly bindings = new Map<string, RegisteredCommand>();
-    private readonly listeners = new Set<() => void>();
 
     public add(spec: VoidCommandSpec): Command<void> {
         return this.register({...spec, target: NO_ARGUMENT}, undefined);
@@ -285,15 +284,6 @@ export class CommandRegistry {
         if (context.inTextEntry && policy === "allowedWithoutEdits" && context.textEdited) return PASSED;
         if (command.yieldsKey()) return PASSED;
         return {kind: "bound", command, leavesTextEntry: context.inTextEntry && policy === "allowedWithoutEdits"};
-    }
-
-    public onChange(listener: () => void): () => void {
-        this.listeners.add(listener);
-        return () => this.listeners.delete(listener);
-    }
-
-    public changed(): void {
-        for (const listener of [...this.listeners]) listener();
     }
 
     private register<A>(spec: CommandSpec<A>, plannedReason: string | undefined): Command<A> {

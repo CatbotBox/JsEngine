@@ -6,20 +6,15 @@ import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import type {PixelPresenter} from "../../backends/pixels/pixelPresenter";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {TextColor} from "../../engine/rendering/textColor";
-import type {BitmapWorldDisplay} from "../../hosts/web/bitmapCanvasDisplay";
 import type {BitmapFrame} from "../../hosts/web/bitmapFrame";
-import type {PageTransferable} from "../../hosts/web/worldWorkerPage";
-import type {CellWorldDisplay, PixelWorldDisplay} from "../../hosts/web/worldDisplay";
 import {isPageToWorldMessage, isWorldToPageMessage} from "../../hosts/web/worldWorkerProtocol";
 import type {CellSurfaceSize, PixelSurfaceSize, SurfaceSize} from "../../hosts/web/worldWorkerProtocol";
-import type {EditorFrameInfo, EditorViewInfo} from "../editorProtocol";
+import type {EditorViewInfo} from "../editorProtocol";
 import type {SceneViewPresenter} from "../world/editorViews";
 import {SceneViewChannel} from "./sceneViewChannel";
 import type {SceneViewScope, SceneViewTransferable} from "./sceneViewChannel";
-import {connectSceneView, sceneViewFailureMessage, sceneViewMismatchMessage} from "./sceneViewConnection";
-import type {SceneViewConnectionOptions} from "./sceneViewConnection";
 import type {SceneViewId} from "../project/dockPanelIds";
-import {isSceneViewPageMessage, isSceneViewWorkerMessage, SCENE_VIEW_MESSAGE_TYPE} from "./sceneViewProtocol";
+import {isSceneViewPageMessage, SCENE_VIEW_MESSAGE_TYPE, sceneViewWorkerFieldsOf} from "../model/sceneViewMessages";
 import type {SceneViewBitmapFrameMessage, SceneViewPageMessage, SceneViewWorkerMessage} from "./sceneViewProtocol";
 
 const PIXEL_SURFACE: PixelSurfaceSize = {kind: "pixels", widthPx: 4, heightPx: 2};
@@ -28,13 +23,10 @@ const CELL_SURFACE: CellSurfaceSize = {kind: "cells", columns: 3, rows: 2};
 const RGBA_BYTES_PER_PIXEL = 4;
 const SCREEN_UNIT_X = 8;
 const SCREEN_UNIT_Y = 16;
-const NAME = "the demo";
 const SPACE = 0x20;
 const VIEW: SceneViewId = "scene";
 const SECOND_VIEW: SceneViewId = "scene:2";
-const SHOWN_VIEW: SceneViewConnectionOptions = {view: VIEW, name: NAME, shown: true};
 const UNIT_SCREEN = 1;
-const DRAWN = "drawn";
 const WIDER_SCREEN = 2;
 
 function pixelFrame(widthPx: number, heightPx: number): PixelFrame {
@@ -109,10 +101,6 @@ function bitmapFrame(): BitmapFrame {
     return {bitmap: new FakeImageBitmap() as unknown as ImageBitmap, pixelsPerScreenUnitX: SCREEN_UNIT_X, pixelsPerScreenUnitY: SCREEN_UNIT_Y};
 }
 
-function closed(frame: BitmapFrame): boolean {
-    return (frame.bitmap as unknown as FakeImageBitmap).closed;
-}
-
 interface MadeCanvasPresenter {
     readonly canvas: FakeOffscreenCanvas;
     readonly surface: GpuCanvasPresenterSurface;
@@ -181,6 +169,10 @@ class RecordingHost {
     }
 }
 
+function isSceneViewWorkerMessage(value: unknown): boolean {
+    return sceneViewWorkerFieldsOf(value) !== undefined;
+}
+
 function open(surface: SurfaceSize, view: SceneViewId = VIEW): SceneViewPageMessage {
     return {type: SCENE_VIEW_MESSAGE_TYPE, view, kind: "open", surface};
 }
@@ -212,8 +204,6 @@ describe("scene view protocol", () => {
             expect(worker.some(isSceneViewPageMessage) || page.some(isSceneViewWorkerMessage)).toBe(false);
             expect(isSceneViewPageMessage({type: "resize", surface: CELL_SURFACE})).toBe(false);
             expect(isSceneViewPageMessage({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "open", surface: {kind: "pixels", widthPx: -1, heightPx: 2}})).toBe(false);
-            expect(isSceneViewWorkerMessage({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "bitmapFrame", frame: {...bitmapFrame(), pixelsPerScreenUnitX: 0}})).toBe(false);
-            expect(isSceneViewWorkerMessage({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "bitmapFrame", frame: {bitmap: {}, pixelsPerScreenUnitX: SCREEN_UNIT_X, pixelsPerScreenUnitY: SCREEN_UNIT_Y}})).toBe(false);
             expect(isSceneViewWorkerMessage({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "screenUnit", pixelsPerScreenUnitX: SCREEN_UNIT_X, pixelsPerScreenUnitY: SCREEN_UNIT_Y})).toBe(false);
         });
     });
@@ -389,228 +379,6 @@ describe("scene view channel in the worker", () => {
     });
 });
 
-class FakeWorker {
-    public readonly posted: {message: SceneViewPageMessage, transfer: PageTransferable[]}[] = [];
-    private readonly listeners: ((event: {readonly data: unknown}) => void)[] = [];
-
-    public postMessage(message: SceneViewPageMessage, transfer: PageTransferable[]): void {
-        this.posted.push({message, transfer});
-    }
-
-    public addEventListener(_type: "message", listener: (event: {readonly data: unknown}) => void): void {
-        this.listeners.push(listener);
-    }
-
-    public removeEventListener(_type: "message", listener: (event: {readonly data: unknown}) => void): void {
-        this.listeners.splice(this.listeners.indexOf(listener), 1);
-    }
-
-    public get listenerCount(): number {
-        return this.listeners.length;
-    }
-
-    public send(data: unknown): void {
-        for (const listener of [...this.listeners]) listener({data});
-    }
-}
-
-class RecordingPixelDisplay implements PixelWorldDisplay {
-    public readonly shown: string[] = [];
-    public readonly frames: PixelFrame[] = [];
-    public surface: PixelSurfaceSize = PIXEL_SURFACE;
-    private resized: (() => void) | undefined;
-
-    public surfaceSize(): PixelSurfaceSize {
-        return this.surface;
-    }
-
-    public onResize(listener: () => void): () => void {
-        this.resized = listener;
-        return () => {
-            this.resized = undefined;
-        };
-    }
-
-    public resize(surface: PixelSurfaceSize): void {
-        this.surface = surface;
-        this.resized?.();
-    }
-
-    public presentPixels(frame: PixelFrame, onPresented: () => void): void {
-        this.frames.push(frame);
-        onPresented();
-    }
-
-    public showStatus(text: string): void {
-        this.shown.push(`status: ${text}`);
-    }
-
-    public hideStatus(): void {
-        this.shown.push("hidden");
-    }
-
-    public showError(text: string): void {
-        this.shown.push(`error: ${text}`);
-    }
-}
-
-class RecordingCellDisplay implements CellWorldDisplay {
-    public readonly shown: string[] = [];
-
-    public surfaceSize(): CellSurfaceSize {
-        return CELL_SURFACE;
-    }
-
-    public onResize(): () => void {
-        return () => undefined;
-    }
-
-    public presentCells(_frame: CellFrame, onPresented: () => void): void {
-        onPresented();
-    }
-
-    public showStatus(): void {
-    }
-
-    public hideStatus(): void {
-    }
-
-    public showError(text: string): void {
-        this.shown.push(`error: ${text}`);
-    }
-}
-
-class RecordingBitmapDisplay implements BitmapWorldDisplay {
-    public readonly frames: BitmapFrame[] = [];
-
-    public surfaceSize(): PixelSurfaceSize {
-        return PIXEL_SURFACE;
-    }
-
-    public onResize(): () => void {
-        return () => undefined;
-    }
-
-    public presentBitmap(frame: BitmapFrame, onPresented: () => void): void {
-        this.frames.push(frame);
-        onPresented();
-    }
-
-    public showStatus(): void {
-    }
-
-    public hideStatus(): void {
-    }
-
-    public showError(): void {
-    }
-}
-
-describe("scene view connection on the page", () => {
-    test("opens with the display's surface, sends its resizes, draws frames and returns their buffers, and hides the status once the world is ready", () => {
-        const worker = new FakeWorker();
-        const display = new RecordingPixelDisplay();
-        const connection = connectSceneView(display, worker, SHOWN_VIEW);
-        expect(worker.posted.map(({message}) => message)).toEqual([{type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "open", surface: PIXEL_SURFACE}]);
-        display.resize(RESIZED_PIXEL_SURFACE);
-        expect(worker.posted[1].message).toEqual({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "resize", surface: RESIZED_PIXEL_SURFACE});
-
-        const frame = pixelFrame(8, 6);
-        worker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "pixelFrame", frame});
-        expect(display.frames).toEqual([frame]);
-        expect(worker.posted[2]).toEqual({message: {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "presented", returnedBuffer: frame.rgba.buffer as ArrayBuffer}, transfer: [frame.rgba.buffer as ArrayBuffer]});
-        worker.send({type: "ready"});
-        worker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "error", message: "no canvas"});
-        expect(display.shown).toEqual([`status: Starting ${NAME}...`, "hidden", `error: ${sceneViewFailureMessage(NAME, "no canvas")}`]);
-
-        connection.close();
-        connection.close();
-        display.resize(PIXEL_SURFACE);
-        worker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "pixelFrame", frame});
-        expect(worker.posted.slice(3).map(({message}) => message)).toEqual([{type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "close"}]);
-        expect([display.frames.length, worker.listenerCount]).toEqual([1, 0]);
-    });
-
-    test("a hidden scene view reports an empty surface of its kind, ignores resizes until shown, then reports its size again", () => {
-        const worker = new FakeWorker();
-        const display = new RecordingPixelDisplay();
-        const connection = connectSceneView(display, worker, SHOWN_VIEW);
-        connection.setShown(false);
-        connection.setShown(false);
-        display.resize(RESIZED_PIXEL_SURFACE);
-        connection.setShown(true);
-        expect(worker.posted.slice(1).map(({message}) => message)).toEqual([
-            {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "resize", surface: {kind: "pixels", widthPx: 0, heightPx: 0}},
-            {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "resize", surface: RESIZED_PIXEL_SURFACE},
-        ]);
-        const cells = new FakeWorker();
-        connectSceneView(new RecordingCellDisplay(), cells, SHOWN_VIEW).setShown(false);
-        expect(cells.posted[1].message).toEqual({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "resize", surface: {kind: "cells", columns: 0, rows: 0}});
-    });
-
-    test("a bitmap display opens with its surface alone, draws each bitmap frame and acknowledges it; a display that cannot draw bitmaps closes them; frames of the wrong kind are an error", () => {
-        withBrowserGlobals(() => {
-            const worker = new FakeWorker();
-            const bitmaps = new RecordingBitmapDisplay();
-            connectSceneView(bitmaps, worker, SHOWN_VIEW);
-            expect(worker.posted[0]).toEqual({message: {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "open", surface: PIXEL_SURFACE}, transfer: []});
-            const frame = bitmapFrame();
-            worker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "bitmapFrame", frame});
-            expect(bitmaps.frames).toEqual([frame]);
-            expect(worker.posted[1].message).toEqual({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "presented"});
-
-            const pixels = new RecordingPixelDisplay();
-            const pixelWorker = new FakeWorker();
-            connectSceneView(pixels, pixelWorker, SHOWN_VIEW);
-            const refused = bitmapFrame();
-            pixelWorker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "bitmapFrame", frame: refused});
-            expect([closed(refused), pixels.shown.includes(`error: ${sceneViewMismatchMessage(NAME, "bitmap")}`)]).toEqual([true, true]);
-        });
-
-        const cells = new RecordingCellDisplay();
-        const cellWorker = new FakeWorker();
-        connectSceneView(cells, cellWorker, SHOWN_VIEW);
-        cellWorker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "pixelFrame", frame: pixelFrame(1, 1)});
-        cellWorker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "frame", frame: cellFrame(3, 2)});
-        expect(cells.shown.length).toBe(1);
-        expect(cellWorker.posted.map(({message}) => message.kind)).toEqual(["open", "presented"]);
-    });
-
-    test("hands on the view info that arrives with each of its view's frames as the frame arrives", () => {
-        const received: (EditorFrameInfo | string)[] = [];
-        const worker = new FakeWorker();
-        const display = new RecordingPixelDisplay();
-        const presentPixels = display.presentPixels.bind(display);
-        display.presentPixels = (frame, onPresented) => {
-            received.push(DRAWN);
-            presentPixels(frame, onPresented);
-        };
-        connectSceneView(display, worker, {...SHOWN_VIEW, frameInfo: info => received.push(info)});
-        worker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "pixelFrame", frame: pixelFrame(4, 2), info: viewInfo(VIEW, 1)});
-        worker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "pixelFrame", frame: pixelFrame(4, 2)});
-        worker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: SECOND_VIEW, kind: "pixelFrame", frame: pixelFrame(4, 2), info: viewInfo(SECOND_VIEW, 1)});
-        expect(received).toEqual([DRAWN, viewInfo(VIEW, 1), DRAWN]);
-
-        withBrowserGlobals(() => {
-            const bitmapInfos: EditorFrameInfo[] = [];
-            const bitmapWorker = new FakeWorker();
-            connectSceneView(new RecordingBitmapDisplay(), bitmapWorker, {...SHOWN_VIEW, frameInfo: info => bitmapInfos.push(info)});
-            bitmapWorker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "bitmapFrame", frame: bitmapFrame(), info: viewInfo(VIEW, 3)});
-            bitmapWorker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: SECOND_VIEW, kind: "bitmapFrame", frame: bitmapFrame(), info: viewInfo(SECOND_VIEW, 4)});
-            bitmapWorker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "repeatedFrame", info: viewInfo(VIEW, 3, WIDER_SCREEN)});
-            bitmapWorker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: SECOND_VIEW, kind: "repeatedFrame", info: viewInfo(SECOND_VIEW, 4, WIDER_SCREEN)});
-            expect(bitmapInfos).toEqual([viewInfo(VIEW, 3), viewInfo(VIEW, 3, WIDER_SCREEN)]);
-            expect(bitmapWorker.posted.filter(({message}) => message.kind === "presented").length).toBe(1);
-        });
-
-        const cellInfos: EditorFrameInfo[] = [];
-        const cellWorker = new FakeWorker();
-        connectSceneView(new RecordingCellDisplay(), cellWorker, {...SHOWN_VIEW, frameInfo: info => cellInfos.push(info)});
-        cellWorker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "frame", frame: cellFrame(3, 2), info: viewInfo(VIEW, 5)});
-        expect(cellInfos).toEqual([viewInfo(VIEW, 5)]);
-    });
-});
-
 describe("several scene views over one channel", () => {
     test("messages without a scene view id, or with another view's kind of id, are not scene view messages", () => {
         expect(isSceneViewPageMessage({type: SCENE_VIEW_MESSAGE_TYPE, kind: "close"})).toBe(false);
@@ -662,17 +430,5 @@ describe("several scene views over one channel", () => {
         });
         scope.send({type: SCENE_VIEW_MESSAGE_TYPE, view: SECOND_VIEW, kind: "close"});
         expect([host.closed, disposed]).toEqual([[SECOND_VIEW], 1]);
-    });
-
-    test("a page connection only takes its own view's frames, and a hidden view opens with an empty surface", () => {
-        const worker = new FakeWorker();
-        const display = new RecordingPixelDisplay();
-        connectSceneView(display, worker, {view: SECOND_VIEW, name: NAME, shown: false});
-        expect(worker.posted[0].message).toEqual({type: SCENE_VIEW_MESSAGE_TYPE, view: SECOND_VIEW, kind: "open", surface: {kind: "pixels", widthPx: 0, heightPx: 0}});
-        worker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "pixelFrame", frame: pixelFrame(4, 2)});
-        expect(display.frames.length).toBe(0);
-        worker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: SECOND_VIEW, kind: "pixelFrame", frame: pixelFrame(4, 2)});
-        expect(display.frames.length).toBe(1);
-        expect(worker.posted[1].message).toEqual({type: SCENE_VIEW_MESSAGE_TYPE, view: SECOND_VIEW, kind: "presented", returnedBuffer: display.frames[0].rgba.buffer as ArrayBuffer});
     });
 });

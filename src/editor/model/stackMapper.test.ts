@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {BundleStackMapper, REMEMBERED_BUNDLE_LIMIT} from "./stackMapper";
 
-const PAGE_URL = "http://localhost:4000/editor.html?project=demo";
+const PAGE_URL = "http://localhost:4000/?project=demo";
 const FIRST_WORKER = "api/projects/demo/editor.worker.js?v=1";
 const SECOND_WORKER = "api/projects/demo/editor.worker.js?v=2";
 const FIRST_WORKER_URL = "http://localhost:4000/api/projects/demo/editor.worker.js?v=1";
@@ -38,7 +38,6 @@ describe("bundle stack mapper", () => {
         expect(bundles.fetched).toEqual([FIRST_WORKER_URL]);
         const lines = await mapper.mapStack([frame(FIRST_WORKER_URL, 2), frame(FIRST_WORKER_URL, 1)].join("\n"));
         expect(lines.map(line => line.text)).toEqual(["    at tick (src/b.ts:2:1)", "    at tick (src/a.ts:1:1)"]);
-        expect(lines.map(line => line.bundleFrame)).toEqual([frame(FIRST_WORKER_URL, 2), frame(FIRST_WORKER_URL, 1)]);
         expect(bundles.fetched).toEqual([FIRST_WORKER_URL]);
     });
 
@@ -70,7 +69,6 @@ describe("bundle stack mapper", () => {
         const stack = [frame(FIRST_WORKER_URL, 1), frame(SECOND_WORKER_URL, 1), frame("http://localhost:4000/other.js", 1)].join("\n");
         const lines = await mapper.mapStack(stack);
         expect(lines.map(line => line.text).join("\n")).toBe(stack);
-        expect(lines.every(line => line.bundleFrame === undefined)).toBe(true);
     });
 
     test("only the most recent bundles are remembered", async () => {
@@ -84,7 +82,7 @@ describe("bundle stack mapper", () => {
         const mapper = new BundleStackMapper(PAGE_URL, new FakeBundles(texts).fetchText);
         for (const worker of workers) mapper.addBundle(worker);
         const lines = await mapper.mapStack(workers.map(worker => frame(worker, 1)).join("\n"));
-        expect(lines[0].bundleFrame).toBeUndefined();
+        expect(lines[0].text).toBe(frame(workers[0], 1));
         expect(lines.slice(1).map(line => line.text)).toEqual(workers.slice(1).map((_, index) => `    at tick (src/v${index + 1}.ts:1:1)`));
     });
 });

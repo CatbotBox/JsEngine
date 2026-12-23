@@ -93,7 +93,7 @@ export function consoleRows(entries: readonly ConsoleEntry[], filter: ConsoleFil
     return collapsed ? collapseConsoleEntries(shown) : shown.map(rowOf);
 }
 
-export interface ConsoleAppend {
+interface ConsoleAppend {
     readonly added: ConsoleEntry;
     readonly dropped: readonly ConsoleEntry[];
 }

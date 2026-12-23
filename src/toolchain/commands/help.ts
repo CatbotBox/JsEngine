@@ -19,7 +19,7 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             fails when a bundle uses a feature its target lacks; the terminal is checked, not written
             web and window write the project to dist/web/<folder name>/, its page from <dir>/web/index.html
             or made from the manifest; without --project, every sample project and the landing page
-            [--prod] [--with-editor]            web only
+            [--prod]                            web only
             [--no-generate]                     web only: bundles generated/ as it is (jsengine serve regenerates it in-process first)
             [--simulate web|window|terminal] [--backend cells|pixels|gpu]
                                                 editor only: the editor worker with that target's features and backend
@@ -33,12 +33,10 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
   edit      [--project <dir>] [--target web|window|terminal] [--backend cells|pixels|gpu]
             [--no-build]                        web and window only
             [--smoke] [--screenshot <png>]      window only
-            [--flows <name,...>|none]           window --smoke only: which editor UI flows drive the page (default all)
             [--smoke-steps <steps>]             window --smoke only: then clicks, types and captures by position, e.g.
                                                 "click:60,12;wait:500;key:Escape;type:text;double:220,690;shot:<png>"
             [--device-pixel-ratio <n>]          window --smoke only: changes the device pixel ratio while running, then checks the canvas refits
-            [--app]                             opens the engine-drawn editor (src/editor/app) instead, on gpu (pixels without WebGPU); no --flows
-            [--nested-project <dir>]            --app and terminal only: the project an edited editor app opens (else its start screen)
+            [--nested-project <dir>]            the project an edited editor app (src/editor/app) opens (else its start screen)
             [--share] [--host <addr>] [--port <n>] [--share-builds]
                                                 also serves the project to editors on other machines (default ${DEFAULT_SHARE_HOST}:${DEFAULT_SHARE_PORT})
                                                 behind one-use codes it prints: a pairing code for editors and a guest code for
@@ -48,7 +46,7 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             [--connect <url>] [--code <code>]   terminal and window: edits the project another machine shares, pairing with its code
             [--fingerprint <sha256>]            --connect https:// only: trusts the sharing editor's self-signed certificate
                                                 with that fingerprint (browsers must trust the certificate themselves)
-            --target terminal opens the engine-drawn editor in this terminal (cells, under bun), its project server in-process
+            --target terminal opens the editor in this terminal (cells, under bun), its project server in-process
   new       <dir> [--name <name>] [--template empty|2d|3d]
             makes a new project in <dir>, which must be empty or not exist yet: empty is a start scene with a
             camera; 2d adds a sprite, an input map and a script that moves it with the arrow keys or WASD; 3d adds
@@ -100,7 +98,7 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
   help
 
 Defaults: --target web; --backend from the manifest's "targets", else pixels on web and window, cells on the terminal; --simulate web.
-edit opens the project's remembered target (right-click the Game tab), else WebGPU when usable; --backend overrides it.
+edit draws the editor and the game with WebGPU, or pixels without it; --backend overrides that.
 --project defaults to the current folder, which must hold jsengine.project.json; build --target web|window
 without it builds the sample projects instead.`;
 

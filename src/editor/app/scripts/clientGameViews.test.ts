@@ -12,10 +12,10 @@ import type {ProjectClientWorldLink} from "../../model/projectClientViews";
 import {ProjectWorldTextInput} from "../../model/projectWorldTextInput";
 import {GAME_VIEW_ID} from "../../project/dockPanelIds";
 import type {ClientViewId} from "../../project/dockPanelIds";
-import {DOCK_LAYOUT_STORAGE_KEY} from "../../project/dockWindows";
 import {openFakeWorkspace} from "./appTestWorkspace";
 import {ClientGameViewsTestWorld} from "./clientGameViewsTestHarness";
 import {EditorAppPanel} from "./components";
+import {DOCK_LAYOUT_STORAGE_KEY} from "./dockLayoutMemory";
 import {editorAppStorageOf} from "./editorAppStorage";
 
 const TWO_CLIENTS = 2;

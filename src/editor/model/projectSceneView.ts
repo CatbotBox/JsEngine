@@ -26,7 +26,6 @@ interface ClosableBitmap {
     close(): void;
 }
 
-const SHOWN = true;
 const KIND_OF_FRAME: Readonly<Record<SceneViewFrameKind, RenderBackendKind>> = {frame: "cells", pixelFrame: "pixels", bitmapFrame: "gpu"};
 const SENT_FRAMES: Readonly<Record<SceneViewFrameKind, string>> = {frame: "cells", pixelFrame: "pixels", bitmapFrame: "bitmap"};
 
@@ -58,7 +57,7 @@ export class ProjectSceneView implements SceneViewSink {
     public attach(portOrNone: SceneViewPort | undefined): void {
         this.link?.close();
         this.frames.clear();
-        this.link = portOrNone === undefined ? undefined : linkSceneView(this, portOrNone, {view: this.view, shown: SHOWN, frameInfo: this.frameInfo});
+        this.link = portOrNone === undefined ? undefined : linkSceneView(this, portOrNone, {view: this.view, frameInfo: this.frameInfo});
     }
 
     public dispose(): void {

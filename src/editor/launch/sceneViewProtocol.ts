@@ -1,11 +1,7 @@
-import {isCellFrame} from "../../backends/cells/cellFrame";
 import type {CellFrame} from "../../backends/cells/cellFrame";
-import {isPixelFrame} from "../../backends/pixels/pixelFrame";
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
-import {isBitmapFrame} from "../../hosts/web/bitmapFrame";
 import type {BitmapFrame} from "../../hosts/web/bitmapFrame";
 import type {EditorFrameInfo} from "../editorProtocol";
-import {sceneViewWorkerFieldsOf} from "../model/sceneViewMessages";
 import type {SCENE_VIEW_MESSAGE_TYPE} from "../model/sceneViewMessages";
 import type {FramedViewId} from "../project/dockPanelIds";
 
@@ -46,20 +42,3 @@ export interface SceneViewErrorMessage extends SceneViewMessage {
 }
 
 export type SceneViewWorkerMessage = SceneViewCellFrameMessage | SceneViewPixelFrameMessage | SceneViewBitmapFrameMessage | SceneViewRepeatedFrameMessage | SceneViewErrorMessage;
-
-export function isSceneViewWorkerMessage(value: unknown): value is SceneViewWorkerMessage {
-    const fields = sceneViewWorkerFieldsOf(value);
-    switch (fields?.kind) {
-        case "frame":
-            return isCellFrame(fields.frame);
-        case "pixelFrame":
-            return isPixelFrame(fields.frame);
-        case "bitmapFrame":
-            return isBitmapFrame(fields.frame);
-        case "repeatedFrame":
-        case "error":
-            return true;
-        default:
-            return false;
-    }
-}

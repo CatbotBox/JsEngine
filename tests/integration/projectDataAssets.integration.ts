@@ -5,7 +5,8 @@ import {DATA_ASSET_FILE_SUFFIX, DataAssets, describeSchemaChange} from "../../sr
 import {nodePlatform} from "../../src/hosts/terminal";
 import {documentPathsUnder} from "../../src/toolchain/projectDocuments";
 import type {GeneratedFilesUse} from "../../src/toolchain/projectData/generatedModules";
-import {projectSchemaRegistry} from "../../src/toolchain/projectData/projectRegistry";
+import {outdatedScenesIn} from "../../src/toolchain/projectData/outdatedScenes";
+import {editorSchemaRegistry, projectSchemaRegistry} from "../../src/toolchain/projectData/projectRegistry";
 import {checkedProjectFolders} from "../../src/toolchain/projectSites";
 import {REPO_ROOT, repoRelative} from "../../src/toolchain/repoPaths";
 import {expect, finishTest} from "../support/integrationReport";
@@ -24,7 +25,15 @@ function checkDataAssets(folder: string, use: GeneratedFilesUse): void {
     expect(changed.length === 0, `${repoRelative(folder)}: every data asset is saved with every field its type has (${paths.length} checked)${changed.join("")}`);
 }
 
+function checkPrefabInstances(folder: string): void {
+    const outdated = outdatedScenesIn(folder, editorSchemaRegistry(folder, "asTheyAre"));
+    expect(outdated.length === 0, `${repoRelative(folder)}: every scene is saved with the current version of its prefabs${outdated.map(path => `\n     ${path}`).join("")}`);
+}
+
 registerBuiltinImageDecoders();
-for (const folder of checkedProjectFolders()) checkDataAssets(folder, "asTheyAre");
+for (const folder of checkedProjectFolders()) {
+    checkDataAssets(folder, "asTheyAre");
+    checkPrefabInstances(folder);
+}
 checkDataAssets(BLUEPRINT_PROJECT, "regenerate");
 finishTest("project data assets");
