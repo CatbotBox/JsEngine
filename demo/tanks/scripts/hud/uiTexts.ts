@@ -32,9 +32,8 @@ export function styleUiBox(world: World, entity: Entity, background: TextColor, 
 export function plateUiBox(world: World, entity: Entity, style: PlateStyle, background: TextColor, border: UiBorderStyle, borderColor: TextColor): void {
     const shown = !TextColor.isDefault(background);
     if (entity === NULL_ENTITY || fineArtOf(world) === undefined) return styleUiBox(world, entity, background, border, borderColor);
-    const plate = world.resources.getOrCreate(UiPlates).ask(entity, style, TextColor.isDefault(borderColor) ? PLAIN_ACCENT_RGB : TextColor.rgbOf(borderColor), shown);
-    if (plate.ready) styleUiBox(world, entity, TextColor.DEFAULT, PLATED_BORDER, TextColor.DEFAULT);
-    else styleUiBox(world, entity, background, border, borderColor);
+    world.resources.getOrCreate(UiPlates).ask(entity, style, TextColor.isDefault(borderColor) ? PLAIN_ACCENT_RGB : TextColor.rgbOf(borderColor), shown);
+    styleUiBox(world, entity, TextColor.DEFAULT, PLATED_BORDER, TextColor.DEFAULT);
 }
 
 export function plateUiText(world: World, entity: Entity, style: PlateStyle, text: string, accentRgb: number): void {
