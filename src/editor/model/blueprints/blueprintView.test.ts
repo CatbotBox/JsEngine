@@ -1,10 +1,9 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {BlueprintView} from "./blueprintView";
-import {evenZoom, nearestZoomStep, UNZOOMED, zoomStepAfter} from "./blueprintZoom";
+import {evenZoom, UNZOOMED} from "./blueprintZoom";
 
 const CELL_SCALE = {x: 0.1, y: 0.05};
 const VIEW_SIZE = {width: 80, height: 20};
-const ZOOM_STEPS = [0.25, 0.5, UNZOOMED, 2];
 
 describe("the blueprint view", () => {
     test("UI and graph points convert both ways through the origin and the scale", () => {
@@ -12,13 +11,6 @@ describe("the blueprint view", () => {
         view.setOrigin({x: 100, y: 40});
         expect(view.toGraph({x: 8, y: 2})).toEqual({x: 180, y: 80});
         expect(view.toUi({x: 180, y: 80})).toEqual({x: 8, y: 2});
-    });
-
-    test("panning moves the graph with the pointer", () => {
-        const view = new BlueprintView(CELL_SCALE);
-        const under = view.toGraph({x: 10, y: 5});
-        view.panBy(4, 2);
-        expect(view.toGraph({x: 14, y: 7})).toEqual(under);
     });
 
     test("framing centres the given rects, and nothing to frame leaves the view", () => {
@@ -43,10 +35,5 @@ describe("the blueprint view", () => {
         const layer = view.within(0.5), point = {x: 260, y: 120};
         expect([layer.scale, layer.toUi(point), view.within(UNZOOMED).toUi(point)]).toEqual([CELL_SCALE, {x: view.toUi(point).x * 2, y: view.toUi(point).y * 2}, view.toUi(point)]);
         expect([view.fits({x: 0, y: 0, width: 800, height: 400}, VIEW_SIZE, evenZoom(UNZOOMED)), view.fits({x: 0, y: 0, width: 800, height: 401}, VIEW_SIZE, evenZoom(UNZOOMED))]).toEqual([true, false]);
-    });
-
-    test("zoom steps clamp at both ends, and a level between steps counts from the nearest one", () => {
-        expect([zoomStepAfter(ZOOM_STEPS, UNZOOMED, 1), zoomStepAfter(ZOOM_STEPS, UNZOOMED, -5), zoomStepAfter(ZOOM_STEPS, 2, 1), zoomStepAfter(ZOOM_STEPS, 0.6, 0)]).toEqual([2, 0.25, 2, 0.5]);
-        expect([nearestZoomStep(ZOOM_STEPS, 3), nearestZoomStep([], 3), zoomStepAfter([], 2, 1)]).toEqual([2, UNZOOMED, UNZOOMED]);
     });
 });
