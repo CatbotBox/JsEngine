@@ -4,8 +4,8 @@ import {tmpdir} from "os";
 import {join, resolve} from "path";
 import {mean, median} from "./_harness";
 import {detectGc, runtimeLabel} from "./benchRuntime";
-import {megacyclesOf, processorWork} from "./processorWork";
-import type {ProcessorWork} from "./processorWork";
+import {processorWork, processWork} from "./processorWork";
+import type {ProcessorWork, ProcessWork} from "./processorWork";
 import type {BenchBackend} from "./scenes/benchOutput";
 import type {BenchScene} from "./scenes/benchScene";
 import {CROWD_SCENES} from "./scenes/crowdScenes";
@@ -38,12 +38,13 @@ const CAPACITY_TRIES = 6;
 const CAPACITY_TOLERANCE = 0.05;
 const MAX_CROWD_GROWTH = 8;
 const UNKNOWN = "-";
-const NAME_COLUMN = 28, NUMBER_COLUMN = 10;
+const NAME_COLUMN = 28, NUMBER_COLUMN = 11;
 
 interface SceneResult {
     readonly name: string;
     readonly openMs: number | undefined;
     readonly meanMegacycles?: number;
+    readonly meanMegainstructions?: number;
     readonly medianMs: number;
     readonly p95Ms: number;
     readonly medianMegacycles: number;
@@ -52,6 +53,8 @@ interface SceneResult {
     readonly entities: number;
     readonly lastFrame: string;
 }
+
+type ResultNumber = Exclude<keyof SceneResult, "name" | "lastFrame">;
 
 interface SceneCase {
     readonly name: string;
@@ -129,13 +132,13 @@ function bundleOnce(checkout: string): Promise<string> {
 }
 
 async function child(checkout: string, name: string, extra: readonly string[] = [], environment: NodeJS.ProcessEnv = {}): Promise<{result: SceneResult; log: string}> {
-    const node = optionOf(NODE_FLAG), counts: number[] = [], bundle = await bundleOnce(checkout);
+    const node = optionOf(NODE_FLAG), counts: ProcessWork[] = [], bundle = await bundleOnce(checkout);
     const running = spawn(node ?? process.execPath, [...(node === undefined ? [] : NODE_ARGUMENTS), bundle, MEASURE_FLAG, name, ...extra], {cwd: checkout, env: {...process.env, ...environment}});
     let output = "", log = "";
     running.stdout.setEncoding("utf8").on("data", (text: string) => {
         output += text;
         while (counts.length < output.split(`${COUNT_MARK}\n`).length - 1) {
-            counts.push(megacyclesOf(running.pid!));
+            counts.push(processWork(running.pid!));
             running.stdin.write(COUNTED);
         }
     });
@@ -143,7 +146,8 @@ async function child(checkout: string, name: string, extra: readonly string[] = 
     await new Promise(done => running.on("close", done));
     const line = output.split("\n").find(each => each.startsWith(RESULT_MARK));
     if (line === undefined) throw new Error(`${name} gave no result in ${checkout}:\n${log}`);
-    return {result: {...JSON.parse(line.slice(RESULT_MARK.length)) as SceneResult, meanMegacycles: (counts[1] - counts[0]) / MEASURED_FRAMES}, log};
+    const perFrame = (field: keyof ProcessWork): number => (counts[1][field] - counts[0][field]) / MEASURED_FRAMES;
+    return {result: {...JSON.parse(line.slice(RESULT_MARK.length)) as SceneResult, meanMegacycles: perFrame("megacycles"), meanMegainstructions: perFrame("megainstructions")}, log};
 }
 
 async function garbageKbPerFrame(checkout: string, name: string): Promise<number> {
@@ -170,8 +174,12 @@ function spreadOf(values: readonly number[]): string {
     return `±${((Math.max(...values) - Math.min(...values)) / 2 / median([...values]) * 100).toFixed(0)}%`;
 }
 
-function middle(results: readonly SceneResult[], field: Exclude<keyof SceneResult, "name" | "lastFrame">): number {
+function middle(results: readonly SceneResult[], field: ResultNumber): number {
     return median(results.map(result => result[field] ?? Number.NaN));
+}
+
+function gainOf(before: readonly SceneResult[], now: readonly SceneResult[], field: ResultNumber): string {
+    return `${(middle(before, field) / middle(now, field)).toFixed(2)}x`;
 }
 
 async function report(): Promise<void> {
@@ -179,7 +187,7 @@ async function report(): Promise<void> {
     const cases = sceneCases().filter(each => only.test(each.name)), all: Record<string, unknown>[] = [];
     const compared = process.platform !== "darwin" ? "medianMs" : process.argv.includes(NODE_FLAG) ? "meanMegacycles" : "medianMegacycles";
     console.log(`${optionOf(NODE_FLAG) ?? runtimeLabel()}, ${rounds} rounds of ${MEASURED_FRAMES} frames, millions of cycles and thread CPU time per frame${against === undefined ? "" : `, before = ${against}`}`);
-    console.log(`${"scene".padEnd(NAME_COLUMN)}${["Mcycles", "spread", "p95", "ms", "p95 ms", "open ms", "entities", ...(against === undefined ? [] : ["before", "spread", "gain"])].map(title => column(title)).join("")}`);
+    console.log(`${"scene".padEnd(NAME_COLUMN)}${["Mcycles", "spread", "Minstr", "p95", "ms", "p95 ms", "open ms", "entities", ...(against === undefined ? [] : ["before", "spread", "gain", "instr gain"])].map(title => column(title)).join("")}`);
     for (const {name, scene} of cases) {
         const now: SceneResult[] = [], before: SceneResult[] = [];
         for (let round = 0; round < rounds; round++) {
@@ -188,10 +196,10 @@ async function report(): Promise<void> {
             for (const run of round % 2 === 0 ? runs : runs.reverse()) await run();
         }
         const last = now[0];
-        const row = [middle(now, compared), spreadOf(now.map(result => result[compared]!)), process.argv.includes(NODE_FLAG) ? UNKNOWN : middle(now, "p95Megacycles"),
+        const row = [middle(now, compared), spreadOf(now.map(result => result[compared]!)), middle(now, "meanMegainstructions"), process.argv.includes(NODE_FLAG) ? UNKNOWN : middle(now, "p95Megacycles"),
             middle(now, "medianMs"), middle(now, "p95Ms"), last.openMs === undefined ? UNKNOWN : middle(now, "openMs"), String(last.entities)];
         if (against !== undefined) {
-            row.push(middle(before, compared), spreadOf(before.map(result => result[compared]!)), `${(middle(before, compared) / middle(now, compared)).toFixed(2)}x`);
+            row.push(middle(before, compared), spreadOf(before.map(result => result[compared]!)), gainOf(before, now, compared), gainOf(before, now, "meanMegainstructions"));
             if (before[0].lastFrame !== last.lastFrame) row.push(`  other content: ${before[0].lastFrame} before, ${last.lastFrame} now`);
         }
         const garbageKb = process.argv.includes(GARBAGE_FLAG) ? await garbageKbPerFrame(REPO, name) : undefined;
