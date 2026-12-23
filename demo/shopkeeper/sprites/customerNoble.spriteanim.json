@@ -89,6 +89,80 @@
       ],
       "frameMs": 95,
       "loop": "Loop"
+    },
+    {
+      "name": "restless",
+      "frames": [
+        31,
+        32,
+        31,
+        32,
+        33,
+        33
+      ],
+      "frameMs": 150,
+      "loop": "Loop"
+    },
+    {
+      "name": "humble",
+      "frames": [
+        34,
+        34,
+        35
+      ],
+      "frameMs": 700,
+      "loop": "Loop"
+    },
+    {
+      "name": "knowing",
+      "frames": [
+        36,
+        36,
+        36,
+        36,
+        36,
+        37
+      ],
+      "frameMs": 480,
+      "loop": "Loop"
+    },
+    {
+      "name": "proud",
+      "frames": [
+        38,
+        39,
+        40,
+        41,
+        40,
+        39,
+        38,
+        38
+      ],
+      "frameMs": 130,
+      "loop": "Loop"
+    },
+    {
+      "name": "shifty",
+      "frames": [
+        42,
+        42,
+        43
+      ],
+      "frameMs": 420,
+      "loop": "Loop"
+    },
+    {
+      "name": "browsing",
+      "frames": [
+        44,
+        44,
+        45,
+        46,
+        46,
+        47
+      ],
+      "frameMs": 560,
+      "loop": "Loop"
     }
   ]
 }

@@ -11,6 +11,10 @@
       "path": "assets/config.asset.json"
     },
     {
+      "type": "ShopPeople",
+      "path": "assets/people.asset.json"
+    },
+    {
       "type": "ShopState",
       "path": "assets/state.asset.json"
     },
