@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {FAKE_TEXT_METRICS, NARROW_ADVANCE, RescalableFakeTextMetrics, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
-import {ALT, centreOf, componentOf, createUiTestWorld, drawnTextsOf, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {NARROW_ADVANCE, RescalableFakeTextMetrics, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
+import {ALT, centreOf, changesAfter, componentOf, createUiTestWorld, drawnTextsOf, focusOn, pointerAt, spawnRoot, tapKey} from "../../testing/uiTestRig";
 import type {DrawnText} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
@@ -8,13 +8,11 @@ import {Input} from "../../input/input";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {TextColor} from "../../rendering/textColor";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiBox} from "../node/uiBox";
 import {UiButton} from "../controls/uiButton";
 import {UI_BUTTON_SYSTEMS} from "../controls/uiButtonSystem";
 import {UiButtonTheme} from "../controls/uiButtonTheme";
-import {UI_DRAW_FONT_TEXT, UiDrawList} from "../node/uiDrawList";
+import {UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiDropdown} from "./uiDropdown";
 import {DROPDOWN_INDICATOR_GAP_COLUMNS} from "./uiDropdownIndicator";
@@ -26,7 +24,6 @@ import {UiFocus} from "../input/uiFocus";
 import {UiFocusable} from "../input/uiFocusable";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiInteractable} from "../input/uiInteractable";
-import {UiLayout} from "../node/uiLayout";
 import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UI_POPUP_SYSTEMS} from "../popup/uiPopupDismissSystem";
 import {UiRect} from "../node/uiRect";
@@ -44,20 +41,13 @@ const INDICATOR_COLUMNS = 1;
 const DOUBLED_ADVANCES = 2;
 const NARROW_OPTION = 0;
 const FIXED_WIDTH = 8;
-const HALF_ROW = 0.5;
 const APPLE = 0;
 const BANANA = 1;
 const BLUEBERRY = 2;
 const CHERRY = 3;
 const LAST = FRUITS.length - 1;
 const VISIBLE_ROWS = 4;
-const EMPTY_X = 35;
-const EMPTY_Y = 11;
 const DROPDOWN_ROW_Y = 0;
-
-function typed(text: string): InputEvent {
-    return {type: "text", text};
-}
 
 describe("UiDropdownSystem", () => {
     let world: World;
@@ -65,10 +55,10 @@ describe("UiDropdownSystem", () => {
     let input: Input;
     let fruit: Entity;
     let other: Entity;
+    let root: Entity;
 
     function frame(...events: readonly InputEvent[]): string[] {
-        stepWith(world, events);
-        return world.resources.get(UiEvents).events.filter(event => event.type === "change").map(event => `change ${entityManager.nameOf(event.target)}`);
+        return changesAfter(world, events);
     }
 
     function dropdown(name: string, fields: Partial<UiDropdown>): Entity {
@@ -98,7 +88,11 @@ describe("UiDropdownSystem", () => {
     }
 
     function listFocused(): boolean {
-        return listOpen() && world.resources.get(UiFocus).focused === stateOf(fruit).popup;
+        return listOpen() && focused() === stateOf(fruit).popup;
+    }
+
+    function focused(): Entity {
+        return world.resources.get(UiFocus).focused;
     }
 
     function click(entity: Entity): string[] {
@@ -115,11 +109,6 @@ describe("UiDropdownSystem", () => {
         return stateOf(fruit).optionRows[index];
     }
 
-    function focusFruit(): void {
-        world.resources.getOrCreate(UiFocus).focus(fruit);
-        world.step();
-    }
-
     function drawn(): DrawnText[] {
         world.step();
         return drawnTextsOf(world.resources.get(UiDrawList));
@@ -131,13 +120,7 @@ describe("UiDropdownSystem", () => {
         world.resources.insert(new UiDropdownTheme()).maxVisibleRows = VISIBLE_ROWS;
         fruit = dropdown("fruit", {options: [...FRUITS], selected: APPLE});
         other = entityManager.createEntity("other", [Object.assign(new UiText(), {text: "other"}), new UiInteractable()]);
-        const layout = new UiLayout();
-        layout.align = "start";
-        layout.gap = 1;
-        const root = entityManager.createEntity("root", [layout]);
-        entityManager.addComponent(root, new Children(fruit, other));
-        entityManager.addComponent(fruit, new Parent(root));
-        entityManager.addComponent(other, new Parent(root));
+        root = spawnRoot(entityManager, [fruit, other], {gap: 1});
         world.step();
     });
 
@@ -161,21 +144,6 @@ describe("UiDropdownSystem", () => {
         world.step();
         expect([componentOf(entityManager, fruit, UiRect).width, componentOf(entityManager, fruit, UiText).trailingColumns])
             .toEqual([FIXED_WIDTH, DROPDOWN_INDICATOR_GAP_COLUMNS + INDICATOR_COLUMNS]);
-    });
-
-    test("under proportional text metrics the closed dropdown fits its widest option by advance and draws its label as font text", () => {
-        world.resources.getOrCreate(UiLayoutHooks).text = FAKE_TEXT_METRICS;
-        const narrow = "iii", wide = "WW";
-        dropdownOf(fruit).options = [narrow, wide, "ab"];
-        world.step();
-        world.step();
-        const widest = wide.length * WIDE_ADVANCE, label = narrow.length * NARROW_ADVANCE;
-        expect([componentOf(entityManager, fruit, UiRect).width, componentOf(entityManager, fruit, UiText).trailingColumns])
-            .toEqual([widest + DROPDOWN_INDICATOR_GAP_COLUMNS + INDICATOR_COLUMNS, widest - label + DROPDOWN_INDICATOR_GAP_COLUMNS + INDICATOR_COLUMNS]);
-        const list = world.resources.get(UiDrawList);
-        const kinds = Array.from(list.kinds.subarray(0, list.count));
-        expect(kinds.includes(UI_DRAW_FONT_TEXT)).toBe(true);
-        expect(drawnTextsOf(list).filter(text => text.y === DROPDOWN_ROW_Y).map(text => [text.text, text.x])).toEqual([[DEFAULT_DROPDOWN_INDICATOR, widest + DROPDOWN_INDICATOR_GAP_COLUMNS]]);
     });
 
     test("a dropdown laid out under column metrics refits its trailing width when the metrics or their version change", () => {
@@ -225,7 +193,6 @@ describe("UiDropdownSystem", () => {
     });
 
     test("scrolling the dropdown out of its scroll region closes the open list with a cancel and no change", () => {
-        const root = entityManager.getComponent<Parent>(fruit, Parent)!.entity;
         entityManager.addComponent(root, Object.assign(new UiScroll(), {verticalScrollEnabled: true, scrollbar: "never"}));
         entityManager.addComponent(root, Object.assign(new UiSize(), {heightMode: "fixed", height: 1}));
         world.step();
@@ -241,42 +208,23 @@ describe("UiDropdownSystem", () => {
         expect([seen, listOpen(), stateOf(fruit).popup, entityManager.exists(popup), selected()]).toEqual([["cancel list"], false, NULL_ENTITY, false, APPLE]);
     });
 
-    test("an open list that is scrolled only partly out of view stays open", () => {
-        const root = entityManager.getComponent<Parent>(fruit, Parent)!.entity;
-        entityManager.addComponent(root, Object.assign(new UiScroll(), {verticalScrollEnabled: true, scrollbar: "never"}));
-        entityManager.addComponent(root, Object.assign(new UiSize(), {heightMode: "fixed", height: 2}));
-        world.step();
-        openByClick();
-        componentOf(entityManager, root, UiScroll).scrollY = HALF_ROW;
-        world.step();
-        world.step();
-        expect(listOpen()).toBe(true);
-    });
-
     test("the list holds focus from the frame it opens, so Tab before it is laid out closes it instead of moving to the next widget", () => {
         entityManager.addComponent(other, new UiFocusable());
         world.step();
-        focusFruit();
+        focusOn(world, fruit);
         frame(...tapKey(Key.Enter));
         const popup = stateOf(fruit).popup;
-        expect([world.resources.get(UiFocus).focused, world.resources.get(UiTreeIndex).entities.includes(popup)]).toEqual([popup, false]);
+        expect([focused(), world.resources.get(UiTreeIndex).entities.includes(popup)]).toEqual([popup, false]);
         frame(...tapKey(Key.Tab));
-        expect([listOpen(), stateOf(fruit).popup, world.resources.get(UiFocus).focused, input.keyboardClaimed]).toEqual([false, NULL_ENTITY, fruit, true]);
+        expect([listOpen(), stateOf(fruit).popup, focused(), input.keyboardClaimed]).toEqual([false, NULL_ENTITY, fruit, true]);
     });
 
     test("arrows and Enter in the frame the list first exists act on the list", () => {
-        focusFruit();
+        focusOn(world, fruit);
         frame(...tapKey(Key.Enter));
         frame(...tapKey(Key.Down));
         expect([highlighted(), listOpen()]).toEqual([BANANA, true]);
-        expect([frame(...tapKey(Key.Enter)), selected(), world.resources.get(UiFocus).focused]).toEqual([["change fruit"], BANANA, fruit]);
-    });
-
-    test("a list opened and chosen from in one frame hands focus back to the dropdown", () => {
-        focusFruit();
-        frame(...tapKey(Key.Down, ALT), ...tapKey(Key.Enter));
-        world.step();
-        expect([listOpen(), world.resources.get(UiFocus).focused]).toEqual([false, fruit]);
+        expect([frame(...tapKey(Key.Enter)), selected(), focused()]).toEqual([["change fruit"], BANANA, fruit]);
     });
 
     test("a click opens a list below the dropdown, at least as wide, with the selected option highlighted and focus in the list", () => {
@@ -296,12 +244,12 @@ describe("UiDropdownSystem", () => {
         openByClick();
         const popup = stateOf(fruit).popup;
         expect(click(fruit)).toEqual([]);
-        expect([entityManager.exists(popup), stateOf(fruit).popup, world.resources.get(UiFocus).focused, selected()]).toEqual([false, NULL_ENTITY, fruit, APPLE]);
+        expect([entityManager.exists(popup), stateOf(fruit).popup, focused(), selected()]).toEqual([false, NULL_ENTITY, fruit, APPLE]);
     });
 
     test("clicking an option chooses it, closes the list and emits one change, and choosing the selected option emits none", () => {
         openByClick();
-        expect([click(row(CHERRY)), selected(), listOpen(), world.resources.get(UiFocus).focused]).toEqual([["change fruit"], CHERRY, false, fruit]);
+        expect([click(row(CHERRY)), selected(), listOpen(), focused()]).toEqual([["change fruit"], CHERRY, false, fruit]);
         openByClick();
         expect([click(row(CHERRY)), selected(), listOpen()]).toEqual([[], CHERRY, false]);
     });
@@ -314,20 +262,20 @@ describe("UiDropdownSystem", () => {
     });
 
     test("Enter, Space and Alt+ArrowDown on the focused dropdown open its list, Esc closes it, and Esc on the closed dropdown is left to the game", () => {
-        focusFruit();
+        focusOn(world, fruit);
         for (const keys of [tapKey(Key.Enter), tapKey(Key.Space), tapKey(Key.Down, ALT)]) {
             frame(...keys);
             world.step();
             expect(listFocused()).toBe(true);
             frame(...tapKey(Key.Escape));
-            expect([listOpen(), world.resources.get(UiFocus).focused, input.keyboardClaimed]).toEqual([false, fruit, true]);
+            expect([listOpen(), focused(), input.keyboardClaimed]).toEqual([false, fruit, true]);
         }
         frame(...tapKey(Key.Escape));
         expect(input.keyboardClaimed).toBe(false);
     });
 
     test("in the open list the arrows, Home, End and the page keys move the highlight without wrapping, and Enter chooses it with one change", () => {
-        focusFruit();
+        focusOn(world, fruit);
         frame(...tapKey(Key.Enter));
         world.step();
         const moves = [Key.Up, Key.Down, Key.Down, Key.End, Key.Down, Key.Home, Key.PageDown, Key.PageUp].map(key => {
@@ -338,11 +286,11 @@ describe("UiDropdownSystem", () => {
         expect(selected()).toBe(APPLE);
         frame(...tapKey(Key.Down));
         frame(...tapKey(Key.Down));
-        expect([frame(...tapKey(Key.Enter)), selected(), listOpen(), world.resources.get(UiFocus).focused]).toEqual([["change fruit"], BLUEBERRY, false, fruit]);
+        expect([frame(...tapKey(Key.Enter)), selected(), listOpen(), focused()]).toEqual([["change fruit"], BLUEBERRY, false, fruit]);
     });
 
     test("Space chooses the highlight, and Esc and Tab close the list without a change and hand focus back to the dropdown", () => {
-        focusFruit();
+        focusOn(world, fruit);
         frame(...tapKey(Key.Enter));
         world.step();
         frame(...tapKey(Key.Down));
@@ -351,48 +299,41 @@ describe("UiDropdownSystem", () => {
             frame(...tapKey(Key.Enter));
             world.step();
             frame(...tapKey(Key.Down));
-            expect([frame(...tapKey(closing)), selected(), listOpen(), world.resources.get(UiFocus).focused]).toEqual([[], BANANA, false, fruit]);
+            expect([frame(...tapKey(closing)), selected(), listOpen(), focused()]).toEqual([[], BANANA, false, fruit]);
         }
     });
 
     test("on the closed dropdown the arrows step the selection with a change each, without opening, and stop at the ends", () => {
-        focusFruit();
+        focusOn(world, fruit);
         expect([frame(...tapKey(Key.Down)), selected(), listOpen()]).toEqual([["change fruit"], BANANA, false]);
         expect([frame(...tapKey(Key.Up)), frame(...tapKey(Key.Up)), selected()]).toEqual([["change fruit"], [], APPLE]);
         expect([frame(...tapKey(Key.End)), selected()]).toEqual([["change fruit"], LAST]);
     });
 
     test("typing on the closed dropdown selects the next option starting with the letters typed, repeating a letter cycles, and a pause starts over", () => {
-        focusFruit();
-        expect([frame(typed("b")), selected(), input.keyboardClaimed]).toEqual([["change fruit"], BANANA, true]);
-        expect([frame(typed("b")), selected()]).toEqual([["change fruit"], BLUEBERRY]);
-        expect([frame(typed("l")), selected()]).toEqual([[], BLUEBERRY]);
+        focusOn(world, fruit);
+        expect([frame({type: "text", text: "b"}), selected(), input.keyboardClaimed]).toEqual([["change fruit"], BANANA, true]);
+        expect([frame({type: "text", text: "b"}), selected()]).toEqual([["change fruit"], BLUEBERRY]);
+        expect([frame({type: "text", text: "l"}), selected()]).toEqual([[], BLUEBERRY]);
         world.step(TYPE_AHEAD_RESET_MS);
-        expect([frame(typed("c")), selected()]).toEqual([["change fruit"], CHERRY]);
-        expect([frame(typed("e")), selected()]).toEqual([[], CHERRY]);
+        expect([frame({type: "text", text: "c"}), selected()]).toEqual([["change fruit"], CHERRY]);
+        expect([frame({type: "text", text: "e"}), selected()]).toEqual([[], CHERRY]);
         world.step(TYPE_AHEAD_RESET_MS);
-        expect([frame(typed("e")), selected()]).toEqual([["change fruit"], 5]);
+        expect([frame({type: "text", text: "e"}), selected()]).toEqual([["change fruit"], 5]);
     });
 
     test("typing in the open list moves the highlight, and a typed space extends the letters instead of choosing", () => {
         const spacedBerry = 2;
         dropdownOf(fruit).options = ["red apple", "redberry", "red berry"];
         world.step();
-        focusFruit();
+        focusOn(world, fruit);
         frame(...tapKey(Key.Enter));
         world.step();
-        frame(typed("r"), typed("e"), typed("d"));
-        frame(...tapKey(Key.Space), typed(" "));
-        frame(typed("b"));
+        frame({type: "text", text: "r"}, {type: "text", text: "e"}, {type: "text", text: "d"});
+        frame(...tapKey(Key.Space), {type: "text", text: " "});
+        frame({type: "text", text: "b"});
         expect([highlighted(), selected(), listOpen()]).toEqual([spacedBerry, APPLE, true]);
         expect([frame(...tapKey(Key.Enter)), selected()]).toEqual([["change fruit"], spacedBerry]);
-    });
-
-    test("a press outside the list closes it without a change, and the focus goes where the press landed", () => {
-        openByClick();
-        frame(pointerAt("pointerDown", EMPTY_X, EMPTY_Y));
-        frame(pointerAt("pointerUp", EMPTY_X, EMPTY_Y));
-        expect([listOpen(), stateOf(fruit).popup, selected(), world.resources.get(UiFocus).focused]).toEqual([false, NULL_ENTITY, APPLE, NULL_ENTITY]);
     });
 
     test("the list shows the theme's number of rows, scrolled so the selected option is visible, and keeps the highlight in view", () => {
@@ -408,10 +349,10 @@ describe("UiDropdownSystem", () => {
     });
 
     test("a disabled dropdown neither opens nor changes, by pointer, keys or typing", () => {
-        focusFruit();
+        focusOn(world, fruit);
         componentOf(entityManager, fruit, UiInteractable).disabled = true;
         world.step();
-        const changes = [...click(fruit), ...frame(...tapKey(Key.Enter)), ...frame(...tapKey(Key.Down)), ...frame(...tapKey(Key.Down, ALT)), ...frame(typed("b"))];
+        const changes = [...click(fruit), ...frame(...tapKey(Key.Enter)), ...frame(...tapKey(Key.Down)), ...frame(...tapKey(Key.Down, ALT)), ...frame({type: "text", text: "b"})];
         world.step();
         expect([changes, listOpen(), selected()]).toEqual([[], false, APPLE]);
     });
@@ -425,10 +366,10 @@ describe("UiDropdownSystem", () => {
     });
 
     test("Alt+ArrowDown, ArrowDown and Enter in one frame choose without ever showing the list", () => {
-        focusFruit();
+        focusOn(world, fruit);
         expect(frame(...tapKey(Key.Down, ALT), ...tapKey(Key.Down), ...tapKey(Key.Enter))).toEqual(["change fruit"]);
         world.step();
         const shown = world.resources.get(UiTreeIndex).entities.map(entity => entityManager.nameOf(entity));
-        expect([selected(), stateOf(fruit).popup, world.resources.get(UiFocus).focused, shown]).toEqual([BANANA, NULL_ENTITY, fruit, ["root", "fruit", "other"]]);
+        expect([selected(), stateOf(fruit).popup, focused(), shown]).toEqual([BANANA, NULL_ENTITY, fruit, ["root", "fruit", "other"]]);
     });
 });

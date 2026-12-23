@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, drawnTextsOf, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {attachChildren, centreOf, changesAfter, componentOf, createUiTestWorld, drawnTextsOf, focusOn, labelled, pointerAt, spawnRoot, tapKey} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
@@ -10,14 +10,11 @@ import {UiButton} from "../controls/uiButton";
 import {UI_BUTTON_SYSTEMS} from "../controls/uiButtonSystem";
 import {UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
-import {UiEvents} from "../input/uiEvents";
-import {UiFocus} from "../input/uiFocus";
 import {UiFoldout} from "./uiFoldout";
 import {UiFoldoutState} from "./uiFoldoutState";
 import {UI_FOLDOUT_SYSTEMS} from "./uiFoldoutSystem";
 import {UiFoldoutTheme} from "./uiFoldoutTheme";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
-import {UiLayout} from "../node/uiLayout";
 import {UiRect} from "../node/uiRect";
 import {UiText} from "../node/uiText";
 import {UiToggle} from "../controls/uiToggle";
@@ -36,10 +33,6 @@ const TEXT_ROW = 1;
 const PADDED_SIDES = 2;
 const MUTED_TITLE = TextColor.BRIGHT_BLACK;
 
-function textsOf(list: UiDrawList): string[] {
-    return drawnTextsOf(list).map(drawn => `${drawn.x},${drawn.y} ${drawn.text}`);
-}
-
 describe("UiFoldoutSystem", () => {
     let world: World;
     let entityManager: EntityManager;
@@ -48,8 +41,7 @@ describe("UiFoldoutSystem", () => {
     let second: Entity;
 
     function frame(...events: readonly InputEvent[]): string[] {
-        stepWith(world, events);
-        return world.resources.get(UiEvents).of("change").map(event => `change ${entityManager.nameOf(event.target)}`);
+        return changesAfter(world, events);
     }
 
     function header(): Entity {
@@ -57,8 +49,7 @@ describe("UiFoldoutSystem", () => {
     }
 
     function click(entity: Entity): string[] {
-        const rect = componentOf(entityManager, entity, UiRect);
-        const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+        const [x, y] = centreOf(entityManager, entity);
         return [...frame(pointerAt("pointerDown", x, y)), ...frame(pointerAt("pointerUp", x, y))];
     }
 
@@ -68,7 +59,7 @@ describe("UiFoldoutSystem", () => {
 
     function drawn(): string[] {
         world.step();
-        return textsOf(world.resources.get(UiDrawList));
+        return drawnTextsOf(world.resources.get(UiDrawList)).map(text => `${text.x},${text.y} ${text.text}`);
     }
 
     function isOpen(): boolean {
@@ -77,12 +68,11 @@ describe("UiFoldoutSystem", () => {
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS, ...UI_FOLDOUT_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
-        const root = entityManager.createEntity("root", [new UiLayout()]);
-        foldout = entityManager.createEntity("transform", [Object.assign(new UiFoldout(), {label: LABEL}), new Parent(root)]);
-        first = entityManager.createEntity("first", [Object.assign(new UiText(), {text: "first"}), new Parent(foldout)]);
-        second = entityManager.createEntity("second", [Object.assign(new UiText(), {text: "second"}), new Parent(foldout)]);
-        entityManager.addComponent(root, new Children(foldout));
-        entityManager.addComponent(foldout, new Children(first, second));
+        first = entityManager.createEntity("first", [labelled("first")]);
+        second = entityManager.createEntity("second", [labelled("second")]);
+        foldout = entityManager.createEntity("transform", [Object.assign(new UiFoldout(), {label: LABEL})]);
+        attachChildren(entityManager, foldout, [first, second]);
+        spawnRoot(entityManager, [foldout], {align: "stretch"});
         world.step();
         world.step();
     });
@@ -99,8 +89,7 @@ describe("UiFoldoutSystem", () => {
     });
 
     test("Left closes and Right opens the focused header, Enter and Space toggle it, and a key that changes nothing is left alone", () => {
-        world.resources.getOrCreate(UiFocus).focus(header());
-        world.step();
+        focusOn(world, header());
         const seen = [frame(...tapKey(Key.Left)), frame(...tapKey(Key.Left)), frame(...tapKey(Key.Right)), frame(...tapKey(Key.Enter)), frame(...tapKey(Key.Space))];
         expect([seen, isOpen()]).toEqual([[["change transform"], [], ["change transform"], ["change transform"], ["change transform"]], true]);
     });

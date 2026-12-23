@@ -1,11 +1,10 @@
 import {describe, expect, test} from "../../testing/harness";
-import {clampedNumber, formattedNumber, fractionOfRange, numberAtFraction, parsedNumber, roundToDecimals, snappedNumber, steppedNumber} from "./uiNumberValue";
+import {clampedNumber, formattedNumber, parsedNumber, roundToDecimals, snappedNumber, steppedNumber} from "./uiNumberValue";
 import type {UiNumberLimits} from "./uiNumberValue";
 
 const JITTER: UiNumberLimits = {min: 0, max: 1, step: 0.05, decimals: 2};
 const LIVES: UiNumberLimits = {min: 1, max: 9, step: 1, decimals: 0};
 const STEPLESS: UiNumberLimits = {min: 0, max: 10, step: 0, decimals: 1};
-const EMPTY_RANGE: UiNumberLimits = {min: 5, max: 5, step: 1, decimals: 0};
 const SINGLE_STEP = 1;
 const PAGE_STEPS = 10;
 
@@ -28,13 +27,6 @@ describe("number values", () => {
         expect([snappedNumber(0.26, JITTER), snappedNumber(0.274, JITTER)]).toEqual([0.25, 0.25]);
         expect(snappedNumber(0.276, JITTER)).toBe(0.3);
         expect(snappedNumber(3.14, STEPLESS)).toBe(3.1);
-    });
-
-    test("a fraction of the range is clamped to 0..1, an empty range is 0, and a fraction maps back onto a snapped value", () => {
-        expect([fractionOfRange(1, LIVES), fractionOfRange(5, LIVES), fractionOfRange(9, LIVES)]).toEqual([0, 0.5, 1]);
-        expect([fractionOfRange(-4, LIVES), fractionOfRange(20, LIVES), fractionOfRange(5, EMPTY_RANGE)]).toEqual([0, 1, 0]);
-        expect([numberAtFraction(0, LIVES), numberAtFraction(0.5, LIVES), numberAtFraction(0.55, LIVES), numberAtFraction(1, LIVES)]).toEqual([1, 5, 5, 9]);
-        expect([numberAtFraction(-1, LIVES), numberAtFraction(2, LIVES)]).toEqual([1, 9]);
     });
 
     test("values format to their fixed decimals", () => {

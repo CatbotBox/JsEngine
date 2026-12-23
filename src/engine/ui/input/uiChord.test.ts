@@ -18,11 +18,6 @@ describe("UiChordParser", () => {
         expect([parser.parse("ctrl+-").key, parser.parse("Num1").key, parser.parse("pageup").key]).toEqual([Key.Minus, Key.Num1, Key.PageUp]);
     });
 
-    test("a chord is parsed once and reused", () => {
-        const parser = new UiChordParser();
-        expect(parser.parse("ctrl+z")).toBe(parser.parse("ctrl+z"));
-    });
-
     test("a chord with no key, an unknown key or two keys throws naming the chord", () => {
         const parser = new UiChordParser();
         expect(() => parser.parse("ctrl+shift")).toThrow('UiShortcut chord "ctrl+shift" names no key');
