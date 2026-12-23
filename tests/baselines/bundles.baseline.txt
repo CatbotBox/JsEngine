@@ -3417,7 +3417,7 @@ demo/3d web gpu worker: 508 modules, 651511 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 817 modules, 961467 bytes minified
+demo/swarm terminal cells main: 829 modules, 970336 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3594,6 +3594,7 @@ demo/swarm terminal cells main: 817 modules, 961467 bytes minified
   demo/swarm/scripts/ui/hud/unlockBanner.ts
   demo/swarm/scripts/ui/hud/waveBanner.ts
   demo/swarm/scripts/ui/look/cellRowsSystem.ts
+  demo/swarm/scripts/ui/look/glassSystem.ts
   demo/swarm/scripts/ui/look/lookComponents.ts
   demo/swarm/scripts/ui/look/panelLayout.ts
   demo/swarm/scripts/ui/look/uiFitSystem.ts
@@ -3631,6 +3632,7 @@ demo/swarm terminal cells main: 817 modules, 961467 bytes minified
   demo/swarm/scripts/ui/title/titleMenu.ts
   demo/swarm/scripts/ui/title/titleMenuButtons.ts
   demo/swarm/scripts/ui/title/titleSelect.ts
+  demo/swarm/scripts/ui/title/titleSurroundings.ts
   demo/swarm/scripts/ui/title/titleText.ts
   demo/swarm/scripts/waves/teamScaling.ts
   demo/swarm/scripts/waves/waveCurves.ts
@@ -4030,6 +4032,14 @@ demo/swarm terminal cells main: 817 modules, 961467 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/boxPaint/boxPaintColors.ts
+  src/engine/ui/boxPaint/roundedRows.ts
+  src/engine/ui/boxPaint/uiBoxPaint.ts
+  src/engine/ui/boxPaint/uiBoxPaintDrawer.ts
+  src/engine/ui/boxPaint/uiBoxPaintPainter.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
+  src/engine/ui/boxPaint/uiBoxPaintRows.ts
+  src/engine/ui/boxPaint/uiBoxPaintSystem.ts
   src/engine/ui/controls/uiButton.ts
   src/engine/ui/controls/uiButtonSystem.ts
   src/engine/ui/controls/uiButtonSystems.ts
@@ -4111,6 +4121,7 @@ demo/swarm terminal cells main: 817 modules, 961467 bytes minified
   src/engine/ui/node/uiAncestorEnabledWatch.ts
   src/engine/ui/node/uiBox.ts
   src/engine/ui/node/uiContentBox.ts
+  src/engine/ui/node/uiContentClip.ts
   src/engine/ui/node/uiContentDrawers.ts
   src/engine/ui/node/uiDisplaySettings.ts
   src/engine/ui/node/uiDrawList.ts
@@ -4127,6 +4138,7 @@ demo/swarm terminal cells main: 817 modules, 961467 bytes minified
   src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
+  src/engine/ui/node/uiPixelPaintTarget.ts
   src/engine/ui/node/uiRect.ts
   src/engine/ui/node/uiRootOrder.ts
   src/engine/ui/node/uiRootSettings.ts
@@ -4309,7 +4321,7 @@ demo/swarm web cells page: 67 modules, 82205 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 807 modules, 956340 bytes minified
+demo/swarm web cells worker: 819 modules, 965208 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4486,6 +4498,7 @@ demo/swarm web cells worker: 807 modules, 956340 bytes minified
   demo/swarm/scripts/ui/hud/unlockBanner.ts
   demo/swarm/scripts/ui/hud/waveBanner.ts
   demo/swarm/scripts/ui/look/cellRowsSystem.ts
+  demo/swarm/scripts/ui/look/glassSystem.ts
   demo/swarm/scripts/ui/look/lookComponents.ts
   demo/swarm/scripts/ui/look/panelLayout.ts
   demo/swarm/scripts/ui/look/uiFitSystem.ts
@@ -4523,6 +4536,7 @@ demo/swarm web cells worker: 807 modules, 956340 bytes minified
   demo/swarm/scripts/ui/title/titleMenu.ts
   demo/swarm/scripts/ui/title/titleMenuButtons.ts
   demo/swarm/scripts/ui/title/titleSelect.ts
+  demo/swarm/scripts/ui/title/titleSurroundings.ts
   demo/swarm/scripts/ui/title/titleText.ts
   demo/swarm/scripts/waves/teamScaling.ts
   demo/swarm/scripts/waves/waveCurves.ts
@@ -4924,6 +4938,14 @@ demo/swarm web cells worker: 807 modules, 956340 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/boxPaint/boxPaintColors.ts
+  src/engine/ui/boxPaint/roundedRows.ts
+  src/engine/ui/boxPaint/uiBoxPaint.ts
+  src/engine/ui/boxPaint/uiBoxPaintDrawer.ts
+  src/engine/ui/boxPaint/uiBoxPaintPainter.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
+  src/engine/ui/boxPaint/uiBoxPaintRows.ts
+  src/engine/ui/boxPaint/uiBoxPaintSystem.ts
   src/engine/ui/controls/uiButton.ts
   src/engine/ui/controls/uiButtonSystem.ts
   src/engine/ui/controls/uiButtonSystems.ts
@@ -5005,6 +5027,7 @@ demo/swarm web cells worker: 807 modules, 956340 bytes minified
   src/engine/ui/node/uiAncestorEnabledWatch.ts
   src/engine/ui/node/uiBox.ts
   src/engine/ui/node/uiContentBox.ts
+  src/engine/ui/node/uiContentClip.ts
   src/engine/ui/node/uiContentDrawers.ts
   src/engine/ui/node/uiDisplaySettings.ts
   src/engine/ui/node/uiDrawList.ts
@@ -5021,6 +5044,7 @@ demo/swarm web cells worker: 807 modules, 956340 bytes minified
   src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
+  src/engine/ui/node/uiPixelPaintTarget.ts
   src/engine/ui/node/uiRect.ts
   src/engine/ui/node/uiRootOrder.ts
   src/engine/ui/node/uiRootSettings.ts
@@ -5185,7 +5209,7 @@ demo/swarm web pixels page: 67 modules, 75713 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 839 modules, 982422 bytes minified
+demo/swarm web pixels worker: 850 modules, 991188 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/backend/pixels/swarmPixelsSkySystem.ts
   demo/swarm/generated/config.ts
@@ -5364,6 +5388,7 @@ demo/swarm web pixels worker: 839 modules, 982422 bytes minified
   demo/swarm/scripts/ui/hud/unlockBanner.ts
   demo/swarm/scripts/ui/hud/waveBanner.ts
   demo/swarm/scripts/ui/look/cellRowsSystem.ts
+  demo/swarm/scripts/ui/look/glassSystem.ts
   demo/swarm/scripts/ui/look/lookComponents.ts
   demo/swarm/scripts/ui/look/panelLayout.ts
   demo/swarm/scripts/ui/look/uiFitSystem.ts
@@ -5401,6 +5426,7 @@ demo/swarm web pixels worker: 839 modules, 982422 bytes minified
   demo/swarm/scripts/ui/title/titleMenu.ts
   demo/swarm/scripts/ui/title/titleMenuButtons.ts
   demo/swarm/scripts/ui/title/titleSelect.ts
+  demo/swarm/scripts/ui/title/titleSurroundings.ts
   demo/swarm/scripts/ui/title/titleText.ts
   demo/swarm/scripts/waves/teamScaling.ts
   demo/swarm/scripts/waves/waveCurves.ts
@@ -5820,6 +5846,14 @@ demo/swarm web pixels worker: 839 modules, 982422 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/boxPaint/boxPaintColors.ts
+  src/engine/ui/boxPaint/roundedRows.ts
+  src/engine/ui/boxPaint/uiBoxPaint.ts
+  src/engine/ui/boxPaint/uiBoxPaintDrawer.ts
+  src/engine/ui/boxPaint/uiBoxPaintPainter.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
+  src/engine/ui/boxPaint/uiBoxPaintRows.ts
+  src/engine/ui/boxPaint/uiBoxPaintSystem.ts
   src/engine/ui/checkbox/checkboxLook.ts
   src/engine/ui/checkbox/checkboxShapes.ts
   src/engine/ui/checkbox/uiCheckboxDrawer.ts
@@ -5912,6 +5946,7 @@ demo/swarm web pixels worker: 839 modules, 982422 bytes minified
   src/engine/ui/node/uiAncestorEnabledWatch.ts
   src/engine/ui/node/uiBox.ts
   src/engine/ui/node/uiContentBox.ts
+  src/engine/ui/node/uiContentClip.ts
   src/engine/ui/node/uiContentDrawers.ts
   src/engine/ui/node/uiDisplaySettings.ts
   src/engine/ui/node/uiDrawList.ts
@@ -6094,7 +6129,7 @@ demo/swarm web gpu page: 68 modules, 77381 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 893 modules, 1076608 bytes minified
+demo/swarm web gpu worker: 899 modules, 1081916 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -6272,6 +6307,7 @@ demo/swarm web gpu worker: 893 modules, 1076608 bytes minified
   demo/swarm/scripts/ui/hud/unlockBanner.ts
   demo/swarm/scripts/ui/hud/waveBanner.ts
   demo/swarm/scripts/ui/look/cellRowsSystem.ts
+  demo/swarm/scripts/ui/look/glassSystem.ts
   demo/swarm/scripts/ui/look/lookComponents.ts
   demo/swarm/scripts/ui/look/panelLayout.ts
   demo/swarm/scripts/ui/look/uiFitSystem.ts
@@ -6309,6 +6345,7 @@ demo/swarm web gpu worker: 893 modules, 1076608 bytes minified
   demo/swarm/scripts/ui/title/titleMenu.ts
   demo/swarm/scripts/ui/title/titleMenuButtons.ts
   demo/swarm/scripts/ui/title/titleSelect.ts
+  demo/swarm/scripts/ui/title/titleSurroundings.ts
   demo/swarm/scripts/ui/title/titleText.ts
   demo/swarm/scripts/waves/teamScaling.ts
   demo/swarm/scripts/waves/waveCurves.ts
@@ -6776,9 +6813,12 @@ demo/swarm web gpu worker: 893 modules, 1076608 bytes minified
   src/engine/translation/translationSystemGroup.ts
   src/engine/ui/boxPaint/boxPaintColors.ts
   src/engine/ui/boxPaint/roundedRows.ts
+  src/engine/ui/boxPaint/uiBoxPaint.ts
+  src/engine/ui/boxPaint/uiBoxPaintDrawer.ts
   src/engine/ui/boxPaint/uiBoxPaintPainter.ts
   src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
   src/engine/ui/boxPaint/uiBoxPaintRows.ts
+  src/engine/ui/boxPaint/uiBoxPaintSystem.ts
   src/engine/ui/checkbox/checkboxLook.ts
   src/engine/ui/checkbox/checkboxShapes.ts
   src/engine/ui/checkbox/uiCheckboxDrawer.ts
@@ -6874,6 +6914,7 @@ demo/swarm web gpu worker: 893 modules, 1076608 bytes minified
   src/engine/ui/node/uiAncestorEnabledWatch.ts
   src/engine/ui/node/uiBox.ts
   src/engine/ui/node/uiContentBox.ts
+  src/engine/ui/node/uiContentClip.ts
   src/engine/ui/node/uiContentDrawers.ts
   src/engine/ui/node/uiDisplaySettings.ts
   src/engine/ui/node/uiDrawList.ts

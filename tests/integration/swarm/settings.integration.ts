@@ -690,8 +690,8 @@ async function exercise(backend: DrivenBackend): Promise<void> {
 
     driver.click(titleButtonOf(driver.world, SwarmTitleAction.Settings));
     expect(driver.menuOpen(), `${backend.label}: clicking the title SETTINGS button opens the menu`);
-    driver.click(titleButtonOf(driver.world, SwarmTitleAction.Settings));
-    expect(driver.menuCount() === SINGLE_MENU, `${backend.label}: only one menu opens at a time`);
+    const titleIsHidden = driver.world.resources.get(UiTreeIndex).indexOf(titleButtonOf(driver.world, SwarmTitleAction.Settings)) === NOT_IN_TREE;
+    expect(driver.menuCount() === SINGLE_MENU && titleIsHidden, `${backend.label}: one menu opens and the title is hidden behind it`);
     exerciseTooltips(driver, backend, isCells);
 
     const livesSlider = driver.valueOf(LIVES_FIELD);
