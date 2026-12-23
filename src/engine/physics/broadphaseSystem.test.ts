@@ -158,14 +158,14 @@ describe("BroadphaseSystem", () => {
     });
 
     test("a despawned owner is never returned, its slot goes to the next owner, and an emptied world fills again", () => {
-        const world = newWorldWithPhysics(), em = world.entityManager, kept = sphereAt(world, 0), doomed = sphereAt(world, 1);
+        const world = newWorldWithPhysics(), em = world.entityManager, kept = sphereAt(world, 1), doomed = sphereAt(world, 0);
         world.step();
-        expect(physicsOf(world).overlapSphere(2, 0, 0, POINT)).toBe(1);
+        expect(physicsOf(world).overlapSphere(-1, 0, 0, POINT)).toBe(1);
         const doomedSlot = physicsOf(world).hits[0];
         em.destroyEntity(doomed);
         world.step();
-        expect([physicsOf(world).overlapSphere(2, 0, 0, POINT), physicsOf(world).pairs().pairCount]).toEqual([0, 0]);
-        expect(hitEntities(physicsOf(world), physicsOf(world).overlapSphere(0, 0, 0, POINT))).toEqual([kept]);
+        expect([physicsOf(world).overlapSphere(-1, 0, 0, POINT), physicsOf(world).pairs().pairCount]).toEqual([0, 0]);
+        expect(hitEntities(physicsOf(world), physicsOf(world).overlapSphere(2, 0, 0, POINT))).toEqual([kept]);
         const next = sphereAt(world, 20);
         world.step();
         expect(hitEntities(physicsOf(world), physicsOf(world).overlapSphere(20, 0, 0, POINT))).toEqual([next]);
