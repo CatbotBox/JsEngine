@@ -1,7 +1,8 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import type {Entity} from "@jsengine/engine/core";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
-import {UiButton, UiFoldout, UiText, UiTextField} from "@jsengine/engine/ui";
+import {Key} from "@jsengine/engine/input";
+import {steppedNumber, UiButton, UiFoldout, UiNumberField, UiText, UiTextField} from "@jsengine/engine/ui";
 import type {EditorFieldDescription} from "../../editorProtocol";
 import type {FieldDrawer, FieldDrawerContext, FieldDrawerFactory} from "../../project/editorExtensions";
 import {EditorAppFieldDrawers} from "./fieldDrawers";
@@ -22,6 +23,30 @@ const NIGHT_SWAPPED: SceneJsonValue = {from: "blue", to: "black"};
 const SAME_ENDS: SceneJsonValue = {from: "red", to: "red"};
 const SAME_ENDS_PROBLEM = "both ends are the same";
 const GRADIENT_STRUCT: EditorFieldDescription = {key: "gradient", kind: "struct", typeName: GRADIENT, fields: [{key: "from", kind: "string", nullable: false}, {key: "to", kind: "string", nullable: false}]};
+
+const FRACTION = "Fraction";
+const PERCENT = 100;
+const FRACTION_NUMBER: EditorFieldDescription = {key: "cover", kind: "number", typeName: FRACTION};
+
+function percentDrawer({world, spawn}: FieldDrawerContext): FieldDrawer {
+    const control = spawn("percent", [Object.assign(new UiNumberField(), {max: PERCENT})]);
+    const percent = (): UiNumberField => world.entityManager.getComponent<UiNumberField>(control, UiNumberField)!;
+    let start: readonly number[] = [];
+    return {
+        controls: [control],
+        dragIsOneUndoStep: true,
+        show: values => {
+            percent().value = Number(values[0]) * PERCENT;
+            percent().mixed = values.some(value => value !== values[0]);
+        },
+        edited: (_control, event, values) => {
+            if (event === "change") return {values: values.map(() => percent().value / PERCENT)};
+            if (typeof event === "string") return undefined;
+            if (event.begins) start = values.map(Number);
+            return {values: start.map(value => steppedNumber(value * PERCENT, event.steps, percent()) / PERCENT)};
+        },
+    };
+}
 
 function gradientDrawer({world, spawn, spawnUnder}: FieldDrawerContext): FieldDrawer {
     const box = spawn("box", []);
@@ -51,7 +76,7 @@ describe("a field whose type has a drawer from the project's editor extensions",
     afterEach(() => inspector.dispose());
 
     async function show(field: EditorFieldDescription, factory: FieldDrawerFactory, values: readonly SceneJsonValue[]): Promise<void> {
-        inspector.world.resources.getOrCreate(EditorAppFieldDrawers).factories = new Map([[GRADIENT, factory]]);
+        inspector.world.resources.getOrCreate(EditorAppFieldDrawers).factories = new Map([[GRADIENT, factory], [FRACTION, factory]]);
         inspector.editorWorld.schemas.push(schema(SKY, [field]));
         const entities = values.map((value, index) => inspector.editorWorld.addInspected(`sky${index}`, [{typeName: SKY, fields: {[field.key]: value}}]));
         sky = entities[0];
@@ -117,5 +142,16 @@ describe("a field whose type has a drawer from the project's editor extensions",
         await click("gradient");
         const prefix = `The field drawer for "${GRADIENT}" failed on ${SKY}.gradient:`;
         expect([stored("gradient"), errors()]).toEqual([DAY, [`${prefix} cannot show`, `${prefix} edited() returned 0 values for 1 selected`]]);
+    });
+
+    test("a number type's drawer is told of a typed value, and of steps while the selected values differ", async () => {
+        await show(FRACTION_NUMBER, percentDrawer, [0.25, 0.5]);
+        const covers = (): unknown[] => inspector.workspace.selection.map(entity => inspector.editorWorld.fieldOf(entity, SKY, "cover"));
+        const percent = inspector.widget(SKY, "cover");
+        await inspector.focus(percent);
+        await inspector.press(Key.Up);
+        expect(covers()).toEqual([0.26, 0.51]);
+        await inspector.typeAndSubmit(percent, "75");
+        expect(covers()).toEqual([0.75, 0.75]);
     });
 });
