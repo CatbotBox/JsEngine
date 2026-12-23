@@ -20,7 +20,7 @@ function contentBox(): UiContentBox {
 }
 
 function stateOf(text: string, caretIndex: number, anchorIndex: number, scrollUnits: number, preedit: string = "", preeditCaret: number = 0): DrawnFieldState {
-    return {caretIndex, anchorIndex, scrollUnits, syncedText: text, preedit, preeditCaret};
+    return {caretIndex, anchorIndex, scrollUnits, syncedText: text, preedit, preeditCaret, unfocusedText: ""};
 }
 
 function drawn(text: string, state: DrawnFieldState): DrawnCommand[] {
