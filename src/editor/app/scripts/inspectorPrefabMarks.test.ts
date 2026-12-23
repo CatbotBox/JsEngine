@@ -35,7 +35,7 @@ describe("the editor app's Inspector prefab override marks", () => {
         inspector = new InspectorTestWorld(new MemoryPlatform());
         inspector.editorWorld.schemas.push(...INSPECTED_SCHEMAS);
         instance = addSampleEntity(inspector.editorWorld, "instance", 1, 0.5);
-        inspector.editorWorld.prefabs.set(instance, {sourcePath: PREFAB_PATH, overrides: [`/${SPRITE}.opacity`, `/${LABEL}`]});
+        inspector.editorWorld.prefabs.set(instance, {sourcePath: PREFAB_PATH, overrides: [`/${SPRITE}.opacity`, `/${LABEL}`], entities: []});
         await inspector.open();
         await inspector.select(instance);
     });
@@ -48,7 +48,7 @@ describe("the editor app's Inspector prefab override marks", () => {
     });
 
     test("the marks follow the instance's overrides without a rebuild", async () => {
-        inspector.editorWorld.prefabs.set(instance, {sourcePath: PREFAB_PATH, overrides: [`/${SPRITE}.layer`]});
+        inspector.editorWorld.prefabs.set(instance, {sourcePath: PREFAB_PATH, overrides: [`/${SPRITE}.layer`], entities: []});
         await inspector.refreshFromWorld();
         expect([labelColorOf(SPRITE, "opacity"), labelColorOf(SPRITE, "layer"), markOf(LABEL)]).toEqual([TextColor.DEFAULT, PREFAB_OVERRIDE_COLOR, NO_MARK]);
     });

@@ -64,6 +64,7 @@ import {
 } from "./imageExtraction";
 import {
     documentRootCount,
+    PREFAB_INSTANCE_TYPE_NAME,
     prefabInstanceRootOf,
     withoutPrefabInstances,
 } from "./prefabInstancePaths";
@@ -82,7 +83,9 @@ import type {ProjectFileKind} from "./projectFiles";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {isUiViewInfo} from "./uiViewNodes";
-import {FileContentsCommand, FileExistenceCommand, newFileSnapshot, ObservedProjectFiles} from "./fileUndo";
+import {FileContentsCommand, FileExistenceCommand, newFileSnapshot, ObservedProjectFiles, writeFileForUndo} from "./fileUndo";
+import {ApplyPrefabCommand} from "./prefabUndo";
+import type {ReplacedInstances} from "./prefabUndo";
 import {LoadedFileVersions} from "./loadedFileVersions";
 import {DataAssetContentsCommand, ResourceFieldCommand, ResourcePresenceCommand} from "./resourceUndo";
 import {AudioClipPreview} from "./audioClipPreview";
@@ -167,6 +170,10 @@ const NO_VALUES: SceneJsonObject = {};
 const ENTITY_PICK_HINT = "Click an entity in the Scene view to pick it (Esc cancels)";
 const ENTITY_PICK_SCENE_VIEW_HINT = "The Scene view is hidden while the game view is maximized: stop the game and click an entity in the Scene view to pick it (Esc cancels)";
 const DATA_ASSETS_FOLDER = "assets";
+const PREFAB_ENTITIES_KEY = "entities";
+const APPLY_PREFAB_LABEL = "Apply Prefab";
+const REVERT_PREFAB_LABEL = "Revert Prefab";
+const UPDATE_PREFAB_LABEL = "Update Prefab Instances";
 const NO_FIELDS: readonly EditorFieldDescription[] = [];
 
 interface EntityPick {
@@ -180,8 +187,16 @@ interface SceneFrameListener {
 
 type ServiceStateUpdate = Pick<EditorServiceState, "mode" | "gameplayTicks"> & {readonly worldStoppedError?: string | null};
 
-function changedPathsOfKind(paths: readonly string[], kind: ProjectFileKind): string[] {
+export function changedPathsOfKind(paths: readonly string[], kind: ProjectFileKind): string[] {
     return [...new Set(paths.map(normalizeProjectPath))].filter(path => projectFileKind(path) === kind);
+}
+
+function instanceCountText(count: number): string {
+    return count === 1 ? "1 instance" : `${count} instances`;
+}
+
+function replacedInstances(label: string, before: readonly RecordedSubtree[], after: readonly RecordedSubtree[]): ReplacedInstances {
+    return {before: new ExistenceCommand(label, before, false), after: new ExistenceCommand(label, after, true)};
 }
 
 function samePosition(a: SceneJsonValue, b: Vector3): boolean {
@@ -271,6 +286,7 @@ export class EditorWorkspace implements UndoContext {
     private loadedSchemasKey: string | undefined;
     private entityPick: EntityPick | undefined;
     private guestRequester: GuestRequester | undefined;
+    private readonly prefabsChangedInPlay = new Set<string>();
 
     public constructor(private currentSession: EditorSession, private readonly services: EditorWorkspaceServices) {
         this.consoleLog = services.consoleLog ?? new ConsoleLog();
@@ -636,6 +652,8 @@ export class EditorWorkspace implements UndoContext {
         if (modeChanged && state.mode === "edit") {
             this.refresh.refreshAll();
             void this.scenes.reloadPendingFromDisk();
+            void this.updateInstancesOf([...this.prefabsChangedInPlay]);
+            this.prefabsChangedInPlay.clear();
             this.collaboration?.editingResumed();
         }
         if (state.mode === "play") this.cancelEntityPick();
@@ -1279,31 +1297,59 @@ export class EditorWorkspace implements UndoContext {
         }
         await this.run(async () => {
             const {sourcePath} = await this.request({op: "getPrefabOverrides", entity: root});
-            const {documentText} = await this.request({op: "applyPrefabInstance", entity: root});
-            await this.currentSession.files.write(sourcePath, documentText);
+            const {documentText, entities} = await this.request({op: "applyPrefabInstance", entity: root});
+            const instances = await this.topmostInstancesOf(sourcePath);
+            const before = await this.captureSubtrees(instances, this.links());
+            const beforeOrNone = await this.currentSession.files.readText(sourcePath).catch(() => undefined);
+            const file = await writeFileForUndo(this.files, APPLY_PREFAB_LABEL, sourcePath, documentText);
+            await this.request({op: "setField", entity: root, typeName: PREFAB_INSTANCE_TYPE_NAME, key: PREFAB_ENTITIES_KEY, value: entities.map(({entity, id}) => ({entity, id}))});
             const {updated} = await this.request({op: "updatePrefabInstances", sourcePath, documentText});
-            this.scenes.prefabChanged(sourcePath);
-            this.notice("info", `Applied overrides to ${sourcePath} (${updated.length === 1 ? "1 instance" : `${updated.length} instances`} updated)`);
+            const after = await this.captureSubtrees(instances, await this.freshLinks());
+            this.record(new ApplyPrefabCommand(APPLY_PREFAB_LABEL, file, {sourcePath, beforeOrNone, after: documentText}, replacedInstances(APPLY_PREFAB_LABEL, before, after)));
+            this.notice("info", `Applied overrides to ${sourcePath} (${instanceCountText(updated.length)} updated)`);
         });
     }
 
     public async revertPrefab(root: Entity): Promise<void> {
         await this.run(async () => {
-            const before = this.recording ? await this.captureSubtrees([root], await this.freshLinks()) : [];
-            await this.request({op: "revertPrefabInstance", entity: root});
-            if (before.length === 0) return;
-            const after = await this.captureSubtrees([root], await this.freshLinks());
-            this.record(new CompositeCommand("Revert Prefab", [new ExistenceCommand("Revert Prefab", before, false), new ExistenceCommand("Revert Prefab", after, true)]));
+            await this.recordingReplaced(REVERT_PREFAB_LABEL, [root], () => this.request({op: "revertPrefabInstance", entity: root}));
         });
     }
 
-    public async updateInstancesOf(path: string): Promise<void> {
-        if (this.readOnly || !this.entities.some(summary => summary.prefabSourcePath === path)) return;
-        await this.run(async () => {
-            const documentText = await this.currentSession.files.readText(path);
-            await this.request({op: "updatePrefabInstances", sourcePath: path, documentText});
-            await this.scenes.instancesUpdated();
-        });
+    public async updateInstancesOf(paths: readonly string[]): Promise<void> {
+        if (this.readOnly) return;
+        if (!this.recording) {
+            for (const path of paths) this.prefabsChangedInPlay.add(path);
+            return;
+        }
+        for (const sourcePath of paths) await this.run(() => this.updateInstances(sourcePath));
+    }
+
+    private async updateInstances(sourcePath: string): Promise<void> {
+        const instances = await this.topmostInstancesOf(sourcePath);
+        if (instances.length === 0) return;
+        const documentText = await this.currentSession.files.readText(sourcePath);
+        const changed = await this.recordingReplaced(UPDATE_PREFAB_LABEL, instances, () => this.request({op: "updatePrefabInstances", sourcePath, documentText}));
+        if (changed === 0) return;
+        await this.scenes.instancesUpdated();
+        this.notice("info", `Updated ${instanceCountText(changed)} of ${sourcePath}`);
+    }
+
+    private async topmostInstancesOf(sourcePath: string): Promise<Entity[]> {
+        const links = await this.freshLinks();
+        return topmostKeys(this.entities.filter(summary => summary.prefabSourcePath === sourcePath).map(summary => summary.entity), parentLookupOf(links));
+    }
+
+    private async recordingReplaced(label: string, roots: readonly Entity[], change: () => Promise<unknown>): Promise<number> {
+        const before = this.recording ? await this.captureSubtrees(roots, await this.freshLinks()) : [];
+        await change();
+        if (before.length === 0) return 0;
+        const after = await this.captureSubtrees(roots, await this.freshLinks());
+        const isChanged = (_: RecordedSubtree, index: number) => before[index].documentText !== after[index].documentText;
+        const replaced = replacedInstances(label, before.filter(isChanged), after.filter(isChanged));
+        const count = after.filter(isChanged).length;
+        if (count > 0) this.record(new CompositeCommand(label, [replaced.before, replaced.after]));
+        return count;
     }
 
     public entityValueShapes(typeName: string): Map<string, EntityValueShape> {
@@ -1478,6 +1524,12 @@ export class EditorWorkspace implements UndoContext {
         switch (event.kind) {
             case "console":
                 this.log(event.level, event.text, event.timeMs, event.stack, event.blueprint);
+                return;
+            case "notice":
+                this.notice(event.level, event.text);
+                return;
+            case "prefabsOutdated":
+                void this.updateInstancesOf(event.sourcePaths);
                 return;
             case "worldStopped":
                 this.worldStoppedError = event.error;

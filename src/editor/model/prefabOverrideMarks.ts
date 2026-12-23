@@ -1,7 +1,6 @@
 import type {Entity} from "../../engine/core";
 import type {SelectionDetails} from "./editorRefresh";
 import {isComponentOverridden, overriddenFieldKeys, pathWithinInstance} from "./prefabInstancePaths";
-import type {SummaryLookup} from "./prefabInstancePaths";
 
 export interface PrefabInstanceTarget {
     readonly root: Entity;
@@ -29,13 +28,13 @@ export function prefabInstanceTargetOf(selection: SelectionDetails): PrefabInsta
     return {root: overridesRoot, sourcePath: overrides.sourcePath, overrideCount: overrides.overrides.length};
 }
 
-export function prefabOverrideMarksOf(selection: SelectionDetails, summaryOf: SummaryLookup): PrefabOverrideMarks {
+export function prefabOverrideMarksOf(selection: SelectionDetails): PrefabOverrideMarks {
     const {details, overrides, overridesRoot} = selection;
     const primary = details[0];
-    if (overridesRoot === undefined || primary === undefined || details.length !== SINGLE_ENTITY) return NO_OVERRIDE_MARKS;
-    const entityPath = pathWithinInstance(primary.entity, overridesRoot, summaryOf);
+    if (overrides === undefined || overridesRoot === undefined || primary === undefined || details.length !== SINGLE_ENTITY) return NO_OVERRIDE_MARKS;
+    const entityPath = pathWithinInstance(primary.entity, overridesRoot, overrides.entities);
     if (entityPath === undefined) return NO_OVERRIDE_MARKS;
-    const paths = overrides?.overrides ?? [];
+    const paths = overrides.overrides;
     return {
         fieldKeys: typeName => overriddenFieldKeys(paths, entityPath, typeName),
         componentOverridden: typeName => isComponentOverridden(paths, entityPath, typeName),

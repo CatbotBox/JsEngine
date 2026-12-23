@@ -52,7 +52,6 @@ export function renamedUnder(path: string, from: string, to: string): string | u
 
 export class SceneTab<H> {
     public readonly scenes: SceneEntry[] = [];
-    public readonly pendingPrefabPaths = new Set<string>();
     public readonly pendingReloadPaths = new Set<string>();
     public stash: TabStash | undefined;
 
@@ -227,10 +226,5 @@ export class SceneTabs<H> {
             }
         }
         return forgotten;
-    }
-
-    public queuePrefabUpdate(path: string): void {
-        const normalized = normalizeProjectPath(path);
-        for (const tab of this.list) if (tab.key !== this.activeKey) tab.pendingPrefabPaths.add(normalized);
     }
 }

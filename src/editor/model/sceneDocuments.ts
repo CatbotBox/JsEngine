@@ -340,10 +340,6 @@ export class SceneDocuments {
         if (this.start !== null && isAncestorFolder(path, this.start)) this.workspace.notice("warn", `The start scene ${this.start} was deleted; set another start scene`);
     }
 
-    public prefabChanged(path: string): void {
-        this.tabs.queuePrefabUpdate(path);
-    }
-
     public async fileChangedOnDisk(path: string): Promise<void> {
         const normalized = normalizeProjectPath(path);
         const holding = this.tabs.tabHolding(normalized);
@@ -411,7 +407,6 @@ export class SceneDocuments {
     private async loadKept(tab: EditorSceneTab, kept: KeptSceneTab): Promise<void> {
         let active: SceneEntry | undefined;
         tab.scenes.splice(0);
-        tab.pendingPrefabPaths.clear();
         for (const scene of kept.scenes) {
             const entry = await this.loadKeptScene(tab, scene);
             if (scene.active) active = entry;
@@ -488,7 +483,6 @@ export class SceneDocuments {
     private async showOnly(tab: EditorSceneTab, entry: SceneEntry, sceneId: number): Promise<void> {
         tab.scenes.splice(0, tab.scenes.length, entry);
         tab.bindScene(entry, sceneId);
-        tab.pendingPrefabPaths.clear();
         this.worldScenes = {scenes: [sceneRefOf(entry)], activeSceneId: sceneId};
         entry.savedContentOrUnknown = await this.contentInWorld(tab, entry);
     }
@@ -601,16 +595,6 @@ export class SceneDocuments {
         tab.stash = undefined;
         await this.refreshWorldScenes();
         await this.workspace.collaboration?.documentsRestored();
-        for (const path of [...tab.pendingPrefabPaths]) {
-            tab.pendingPrefabPaths.delete(path);
-            if (this.workspace.readOnly) continue;
-            try {
-                const documentText = await this.files().readText(path);
-                await this.workspace.request({op: "updatePrefabInstances", sourcePath: path, documentText});
-            } catch (error) {
-                this.workspace.reportError(error);
-            }
-        }
         await this.rememberUneditedContents(tab);
     }
 
@@ -677,8 +661,7 @@ export class SceneDocuments {
         markUnchanged(entry);
         entry.savedContentOrUnknown = await sceneContentOf(result.sceneText);
         this.warnedVersions.delete(path);
-        if (tab.kind === "prefab") this.tabs.queuePrefabUpdate(path);
-        else this.rememberRecent(path);
+        if (tab.kind !== "prefab") this.rememberRecent(path);
         this.workspace.collaboration?.sceneSaved(path);
         this.workspace.notice("info", sceneSaveStatus(result.report, path));
         this.changed();

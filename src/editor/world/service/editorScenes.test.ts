@@ -129,7 +129,7 @@ describe("editor scenes", () => {
         expect((await componentNames(harnessed, instance)).includes("SceneInstance")).toBe(true);
 
         await ask(harnessed, {op: "setField", entity: gun, typeName: "LocalPosition", key: "xyz", value: [5, 0, 0]});
-        expect((await ask(harnessed, {op: "getPrefabOverrides", entity: instance})).overrides).toEqual(["0/LocalPosition.xyz"]);
+        expect((await ask(harnessed, {op: "getPrefabOverrides", entity: instance})).overrides).toEqual(["2/LocalPosition.xyz"]);
         const applied = await ask(harnessed, {op: "applyPrefabInstance", entity: instance});
         expect(mentionsMembership(applied.documentText)).toBe(false);
         expect((await ask(harnessed, {op: "revertPrefabInstance", entity: instance})).overrides).toEqual([]);

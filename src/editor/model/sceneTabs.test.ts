@@ -146,15 +146,6 @@ describe("scene tabs", () => {
         expect([tab.main?.path, tab.main?.dirty, tab.name]).toEqual([null, true, UNTITLED_SCENE_NAME]);
     });
 
-    test("a saved prefab queues an instance update for every tab but the active one", () => {
-        const tabs = tabsWithHistory();
-        const main = tabs.active;
-        const other = tabs.add("scene", undefined);
-        tabs.queuePrefabUpdate(`./${ENEMY}`);
-        expect([...main.pendingPrefabPaths]).toEqual([]);
-        expect([...other.pendingPrefabPaths]).toEqual([ENEMY]);
-    });
-
     test("scene names and references", () => {
         const tabs = tabsWithHistory();
         const untitled = tabs.entry(null, null);

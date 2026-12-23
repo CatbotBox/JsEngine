@@ -223,14 +223,15 @@ describe("scene edits match what the editor saves", () => {
             ],
         };
         writeFileUnder(projectFolder, PREFAB_PATH, JSON.stringify(prefab));
+        const entities = [INSTANCE_ID, INSTANCE_CHILD_ID].map(id => ({entity: id, id}));
         const scene = parseSceneDocument({
             ...prefab,
             entities: [
-                {...prefab.entities[0], components: {...prefab.entities[0].components, PrefabInstance: {sourcePath: PREFAB_PATH, overrides: []}}},
+                {...prefab.entities[0], components: {...prefab.entities[0].components, PrefabInstance: {sourcePath: PREFAB_PATH, overrides: [], entities}}},
                 prefab.entities[1],
             ],
         });
         const edited = parseSceneDocument(cliSaved(registry, scene, editor => editor.setField("lid", "LocalPosition.xyz", [0, 2, 0])));
-        expect(edited.entities[0].components.PrefabInstance).toEqual({sourcePath: PREFAB_PATH, overrides: ["0/LocalPosition.xyz"]});
+        expect(edited.entities[0].components.PrefabInstance).toEqual({sourcePath: PREFAB_PATH, overrides: [`${INSTANCE_CHILD_ID}/LocalPosition.xyz`], entities});
     });
 });
