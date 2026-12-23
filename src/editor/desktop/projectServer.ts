@@ -153,6 +153,8 @@ const SCRIPT_CONTENT_TYPE = "text/javascript; charset=utf-8";
 const BINARY_CONTENT_TYPE = "application/octet-stream";
 const NO_STORE = "no-store";
 const NO_EXTRA_HEADERS: Readonly<Record<string, string>> = {};
+const FILE_SEGMENTS = 1;
+const INNER_MANIFEST_SEGMENTS = 2;
 const RECURSIVE = {recursive: true} as const;
 const WATCH_RECURSIVE = {recursive: true} as const;
 const WATCH_FLAT = {recursive: false} as const;
@@ -239,6 +241,22 @@ function isCodeFile(path: string): boolean {
 
 function isBuildInput(path: string): boolean {
     return isCodeFile(path) || isBlueprintFile(path) || slashed(path) === PROJECT_MANIFEST_FILE;
+}
+
+function isInInnerProject(projectFolder: string, path: string): boolean {
+    const names = path.split("/");
+    const folders = names.slice(0, names.at(-1) === PROJECT_MANIFEST_FILE ? -INNER_MANIFEST_SEGMENTS : -FILE_SEGMENTS);
+    return folders.some((_name, index) => existsSync(join(projectFolder, ...folders.slice(0, index + 1), PROJECT_MANIFEST_FILE)));
+}
+
+async function projectFolderIn(folder: string): Promise<string | undefined> {
+    if (await pathExists(join(folder, PROJECT_MANIFEST_FILE))) return folder;
+    for (const child of await readdir(folder, {withFileTypes: true})) {
+        if (!child.isDirectory() || IGNORED_LISTING_DIRECTORIES.has(child.name)) continue;
+        const found = await projectFolderIn(join(folder, child.name));
+        if (found !== undefined) return found;
+    }
+    return undefined;
 }
 
 async function pathExists(path: string): Promise<boolean> {
@@ -644,7 +662,10 @@ export class ProjectServer {
     private async changeFile(absolute: string, path: string, contentsOrUndefinedToRemove: Uint8Array | undefined, expectedVersion: ProjectFileVersion | undefined): Promise<Response> {
         if (expectedVersion !== undefined) throwIfVersionDiffers(path, await currentFileVersion(absolute), expectedVersion);
         if (contentsOrUndefinedToRemove === undefined) {
-            if (!await pathExists(absolute)) throw new HttpError(HTTP_NOT_FOUND, `${path} does not exist in the project`);
+            const info = await stat(absolute).catch(() => undefined);
+            if (info === undefined) throw new HttpError(HTTP_NOT_FOUND, `${path} does not exist in the project`);
+            const innerProject = info.isDirectory() ? await projectFolderIn(absolute) : undefined;
+            if (innerProject !== undefined) throw new HttpError(HTTP_FORBIDDEN, `${path} is not deleted: ${slashed(join(path, relative(absolute, innerProject)))} is another project`);
             await rm(absolute, RECURSIVE);
             return json({});
         }
@@ -725,7 +746,7 @@ export class ProjectServer {
                     if (IGNORED_LISTING_DIRECTORIES.has(child.name)) continue;
                     const info = await stat(absolute);
                     entries.push({path, kind: "directory", size: DIRECTORY_SIZE, mtimeMs: info.mtimeMs});
-                    await walk(absolute, path);
+                    if (!await pathExists(join(absolute, PROJECT_MANIFEST_FILE))) await walk(absolute, path);
                 } else if (child.isFile()) {
                     const info = await stat(absolute);
                     entries.push({path, kind: "file", size: info.size, mtimeMs: info.mtimeMs});
@@ -1045,8 +1066,9 @@ export class ProjectServer {
         if (project.changeTimer !== undefined) clearTimeout(project.changeTimer);
         project.changeTimer = setTimeout(() => {
             project.changeTimer = undefined;
-            const paths = [...project.pendingChanges].sort();
+            const paths = [...project.pendingChanges].filter(changed => !isInInnerProject(project.folder, changed)).sort();
             project.pendingChanges.clear();
+            if (paths.length === 0) return;
             project.events.send(PROJECT_EVENT_FILES_CHANGED, {paths});
             if (project.bundlePath === undefined) return;
             const codePaths = paths.filter(isBuildInput);

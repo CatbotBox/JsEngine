@@ -389,6 +389,44 @@ describe("project server", () => {
         expect((await request(`${id}/file/moved/c.txt`)).status).toBe(HTTP_NOT_FOUND);
     });
 
+    describe("a project inside the project's folder", () => {
+        const INNER_MANIFEST = `games/inner/${PROJECT_MANIFEST_FILE}`;
+
+        beforeEach(() => {
+            fs.mkdirSync(path.join(folder, "games", "inner", "scripts"), {recursive: true});
+            fs.writeFileSync(path.join(folder, INNER_MANIFEST), "{}");
+            fs.writeFileSync(path.join(folder, "games", "inner", "scripts", "main.ts"), "");
+            fs.writeFileSync(path.join(folder, "games", "notes.txt"), "");
+        });
+
+        test("is listed as a folder without its files", async () => {
+            const {id} = await opened(folder);
+            const listing = await (await request(`${id}/files`)).json() as {path: string}[];
+            expect(listing.map(entry => entry.path)).toEqual(["games", "games/inner", "games/notes.txt"]);
+        });
+
+        test("is not deleted with a folder around it, nor by itself; what is around it is", async () => {
+            const {id} = await opened(folder);
+            for (const route of ["games", "games/inner"]) {
+                const refused = await request(`${id}/file/${route}`, {method: "DELETE"});
+                expect([refused.status, (await refused.json() as {error: string}).error]).toEqual([HTTP_FORBIDDEN, `${route} is not deleted: games/inner is another project`]);
+            }
+            expect((await request(`${id}/file/games/notes.txt`, {method: "DELETE"})).status).toBe(HTTP_OK);
+            expect([fs.existsSync(path.join(folder, "games", "notes.txt")), fs.existsSync(path.join(folder, INNER_MANIFEST))]).toEqual([false, true]);
+        });
+
+        test("tells nobody of the outer one about its changes, except that it is a project now", async () => {
+            const {id} = await opened(folder);
+            const changes = await changesOf(id);
+            fs.writeFileSync(path.join(folder, "games", "inner", "scripts", "main.ts"), "changed");
+            fs.writeFileSync(path.join(folder, INNER_MANIFEST), "{ }");
+            fs.writeFileSync(path.join(folder, "games", "notes.txt"), "changed");
+            const reported = new Set<string>();
+            while (!reported.has("games/notes.txt") || !reported.has(INNER_MANIFEST)) for (const changed of await changes.next()) reported.add(changed);
+            expect([...reported].filter(changed => changed.includes("scripts"))).toEqual([]);
+        });
+    });
+
     test("file reads carry a content version; a write or delete with a stale If-Match answers 409 with the current version", async () => {
         const {id} = await opened(folder);
         const route = `${id}/file/scenes/main.scene.json`;
