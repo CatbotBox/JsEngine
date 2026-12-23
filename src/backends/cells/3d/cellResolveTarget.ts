@@ -1,7 +1,9 @@
 import {ScreenBuffer} from "../screenBuffer";
+import {BLUE_SUM_MASK, GREEN_SUM_MASK, GREEN_SUM_SHIFT, RED_SUM_SHIFT, UNCOVERED_COUNT_SHIFT} from "../../../engine/rendering/3d/software";
 import type {RasterTarget, SubsampleLayers} from "../../../engine/rendering/3d/software";
 import {BLACK_RGB, PACKED_RGB_MASK, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK} from "../../../engine/rendering/packedRgb";
 
+const WHOLE_CELL = {first: 0, step: 1}, TOP_HALVES = {first: 0, step: 2}, BOTTOM_HALVES = {first: 1, step: 2};
 
 export interface CellResolveConfig {
     colorQuantMask: number;
@@ -37,55 +39,32 @@ export class CellResolveTarget implements RasterTarget {
                 this.resolveDepthBottom = new Float32Array(cells);
                 this.resolveColorBottom = new Int32Array(cells);
             }
-            this.resolveCells(layers, this.resolveDepth, this.resolveColor, 0);
-            this.resolveCells(layers, this.resolveDepthBottom, this.resolveColorBottom, layers.supersampleY);
+            this.resolveCells(layers, this.resolveDepth, this.resolveColor, TOP_HALVES);
+            this.resolveCells(layers, this.resolveDepthBottom, this.resolveColorBottom, BOTTOM_HALVES);
             this.screenBuffer.mergeRgbSplitLayer(this.resolveDepth, this.resolveColor, this.resolveDepthBottom, this.resolveColorBottom);
         } else {
-            this.resolveCells(layers, this.resolveDepth, this.resolveColor, 0);
+            this.resolveCells(layers, this.resolveDepth, this.resolveColor, WHOLE_CELL);
             this.screenBuffer.mergeRgbLayer(this.resolveDepth, this.resolveColor);
         }
     }
 
-    private resolveCells(layers: SubsampleLayers, outDepth: Float32Array, outColor: Int32Array, firstRow: number): void {
-        const {width, height, supersampleX: sx, supersampleY: sy, rowsPerCell, rasterWidth} = layers;
-        const ssArea = sx * sy;
-        const srcDepth = layers.depth;
-        const srcColor = layers.color;
+    private resolveCells(layers: SubsampleLayers, outDepth: Float32Array, outColor: Int32Array, sumRows: {readonly first: number; readonly step: number}): void {
+        const {width, height, sums: {nearestDepth, redAndBlue, greenAndUncovered}} = layers, sampleCount = layers.supersampleX * layers.supersampleY;
         const quantMask = this.config.colorQuantMask & PACKED_RGB_MASK;
         const background = (this.config.backgroundColor ?? BLACK_RGB) & PACKED_RGB_MASK;
         const bgR = (background >> RED_SHIFT) & CHANNEL_MASK, bgG = (background >> GREEN_SHIFT) & CHANNEL_MASK, bgB = background & CHANNEL_MASK;
 
-        for (let cy = 0; cy < height; cy++) {
-            const rowBase = (cy * rowsPerCell + firstRow) * rasterWidth;
-            const outBase = cy * width;
-            for (let cx = 0; cx < width; cx++) {
-                let minDepth = Number.POSITIVE_INFINITY;
-                let r = 0, g = 0, b = 0, covered = 0;
-                const cellBase = rowBase + cx * sx;
-                for (let row = 0; row < sy; row++) {
-                    let si = cellBase + row * rasterWidth;
-                    for (let column = 0; column < sx; column++, si++) {
-                        const d = srcDepth[si];
-                        if (d < Number.POSITIVE_INFINITY) {
-                            covered++;
-                            if (d < minDepth) minDepth = d;
-                            const c = srcColor[si];
-                            r += (c >> RED_SHIFT) & CHANNEL_MASK;
-                            g += (c >> GREEN_SHIFT) & CHANNEL_MASK;
-                            b += c & CHANNEL_MASK;
-                        }
-                    }
-                }
-                if (covered === 0) {
-                    outDepth[outBase + cx] = Number.POSITIVE_INFINITY;
-                    continue;
-                }
-                const uncovered = ssArea - covered;
-                r += bgR * uncovered;
-                g += bgG * uncovered;
-                b += bgB * uncovered;
-                outDepth[outBase + cx] = minDepth;
-                outColor[outBase + cx] = ((Math.round(r / ssArea) << RED_SHIFT) | (Math.round(g / ssArea) << GREEN_SHIFT) | Math.round(b / ssArea)) & quantMask;
+        for (let cy = 0, out = 0; cy < height; cy++) {
+            let sum = (cy * sumRows.step + sumRows.first) * width;
+            for (const rowEnd = out + width; out < rowEnd; out++, sum++) {
+                const depth = nearestDepth[sum];
+                outDepth[out] = depth;
+                if (depth === Number.POSITIVE_INFINITY) continue;
+                const uncovered = greenAndUncovered[sum] >> UNCOVERED_COUNT_SHIFT;
+                const r = (redAndBlue[sum] >> RED_SUM_SHIFT) + bgR * uncovered;
+                const g = ((greenAndUncovered[sum] >> GREEN_SUM_SHIFT) & GREEN_SUM_MASK) + bgG * uncovered;
+                const b = (redAndBlue[sum] & BLUE_SUM_MASK) + bgB * uncovered;
+                outColor[out] = ((Math.round(r / sampleCount) << RED_SHIFT) | (Math.round(g / sampleCount) << GREEN_SHIFT) | Math.round(b / sampleCount)) & quantMask;
             }
         }
     }

@@ -88,75 +88,96 @@ export function rasterizeTriangleBand(
         let rowBC = aBC * sampleX + bBC * sampleY + cBC;
         let rowCA = aCA * sampleX + bCA * sampleY + cCA;
 
-        for (let y = minY; y < maxY; y++) {
-            let eAB = rowAB, eBC = rowBC, eCA = rowCA;
-            const rowIndex = y * width;
-
-            for (let x = minX; x < maxX; x++) {
-                if (eAB <= 0 && eBC <= 0 && eCA <= 0) {
-                    const wA = eBC * invArea;
-                    const wB = eCA * invArea;
-                    const wC = eAB * invArea;
-
-                    const iz = izA * wA + izB * wB + izC * wC;
-                    const depth = 1 / iz;
-
-                    if (depth >= NEAR) {
-                        const idx = rowIndex + x;
-                        if (!(depthLayer[idx] < depth)) {
-                            let rVertex = rA + rDeltaB * wB + rDeltaC * wC;
-                            let gVertex = gA + gDeltaB * wB + gDeltaC * wC;
-                            let bVertex = bA + bDeltaB * wB + bDeltaC * wC;
-                            if (rVertex > channelMax) rVertex = channelMax;
-                            if (gVertex > channelMax) gVertex = channelMax;
-                            if (bVertex > channelMax) bVertex = channelMax;
-
-                            let visible = true;
-                            if (textured) {
-                                const u = (uzA * wA + uzB * wB + uzC * wC) * depth;
-                                const v = (vzA * wA + vzB * wB + vzC * wC) * depth;
-                                const tx = ((u - Math.floor(u)) * levelWidth) | 0;
-                                const ty = ((v - Math.floor(v)) * levelHeight) | 0;
-                                const texel = texels[levelOffset + ty * levelWidth + tx];
-                                if ((texel >>> 24) < alphaCutoff) {
-                                    visible = false;
-                                } else {
-                                    rVertex = ((texel >> 16) & 255) * rVertex / channelMax;
-                                    gVertex = ((texel >> 8) & 255) * gVertex / channelMax;
-                                    bVertex = (texel & 255) * bVertex / channelMax;
-                                }
-                            }
-
-                            if (visible) {
-                                if (specular) {
-                                    rVertex += rSpecularA + rSpecularDeltaB * wB + rSpecularDeltaC * wC;
-                                    gVertex += gSpecularA + gSpecularDeltaB * wB + gSpecularDeltaC * wC;
-                                    bVertex += bSpecularA + bSpecularDeltaB * wB + bSpecularDeltaC * wC;
-                                    if (rVertex > channelMax) rVertex = channelMax;
-                                    if (gVertex > channelMax) gVertex = channelMax;
-                                    if (bVertex > channelMax) bVertex = channelMax;
-                                }
-                                let fade = 1 - depth * invFade;
-                                if (fade < 0) fade = 0;
-                                else if (fade > 1) fade = 1;
-
-                                const r = Math.ceil(fade * rVertex);
-                                const g = Math.ceil(fade * gVertex);
-                                const b = Math.ceil(fade * bVertex);
-
-                                depthLayer[idx] = depth;
-                                colorLayer[idx] = ((r << 16) | (g << 8) | b) & quantMask;
-                            }
-                        }
-                    }
-                }
+        for (let y = minY; y < maxY; y++, rowAB += bAB, rowBC += bBC, rowCA += bCA) {
+            if ((rowAB > 0 && aAB >= 0) || (rowBC > 0 && aBC >= 0) || (rowCA > 0 && aCA >= 0)) continue;
+            let eAB = rowAB, eBC = rowBC, eCA = rowCA, x = minX;
+            while (x < maxX && (eAB > 0 || eBC > 0 || eCA > 0)) {
                 eAB += aAB;
                 eBC += aBC;
                 eCA += aCA;
+                x++;
             }
-            rowAB += bAB;
-            rowBC += bBC;
-            rowCA += bCA;
+            for (let idx = y * width + x; x < maxX && eAB <= 0 && eBC <= 0 && eCA <= 0; x++, idx++, eAB += aAB, eBC += aBC, eCA += aCA) {
+                const wA = eBC * invArea;
+                const wB = eCA * invArea;
+                const wC = eAB * invArea;
+
+                const depth = 1 / (izA * wA + izB * wB + izC * wC);
+                if (!(depth >= NEAR) || depthLayer[idx] < depth) continue;
+
+                let rVertex = rA + rDeltaB * wB + rDeltaC * wC;
+                let gVertex = gA + gDeltaB * wB + gDeltaC * wC;
+                let bVertex = bA + bDeltaB * wB + bDeltaC * wC;
+                if (rVertex > channelMax) rVertex = channelMax;
+                if (gVertex > channelMax) gVertex = channelMax;
+                if (bVertex > channelMax) bVertex = channelMax;
+
+                if (textured) {
+                    const u = (uzA * wA + uzB * wB + uzC * wC) * depth;
+                    const v = (vzA * wA + vzB * wB + vzC * wC) * depth;
+                    const tx = ((u - Math.floor(u)) * levelWidth) | 0;
+                    const ty = ((v - Math.floor(v)) * levelHeight) | 0;
+                    const texel = texels[levelOffset + ty * levelWidth + tx];
+                    if ((texel >>> 24) < alphaCutoff) continue;
+                    rVertex = ((texel >> 16) & 255) * rVertex / channelMax;
+                    gVertex = ((texel >> 8) & 255) * gVertex / channelMax;
+                    bVertex = (texel & 255) * bVertex / channelMax;
+                }
+                if (specular) {
+                    rVertex += rSpecularA + rSpecularDeltaB * wB + rSpecularDeltaC * wC;
+                    gVertex += gSpecularA + gSpecularDeltaB * wB + gSpecularDeltaC * wC;
+                    bVertex += bSpecularA + bSpecularDeltaB * wB + bSpecularDeltaC * wC;
+                    if (rVertex > channelMax) rVertex = channelMax;
+                    if (gVertex > channelMax) gVertex = channelMax;
+                    if (bVertex > channelMax) bVertex = channelMax;
+                }
+                let fade = 1 - depth * invFade;
+                if (fade < 0) fade = 0;
+                else if (fade > 1) fade = 1;
+
+                depthLayer[idx] = depth;
+                colorLayer[idx] = ((Math.ceil(fade * rVertex) << 16) | (Math.ceil(fade * gVertex) << 8) | Math.ceil(fade * bVertex)) & quantMask;
+            }
+        }
+    }
+}
+
+export function sumSamples(
+    depthLayer: Float32Array,
+    colorLayer: Int32Array,
+    nearestDepth: Float32Array,
+    redAndBlueSums: Int32Array,
+    greenAndUncoveredSums: Int32Array,
+    width: number,
+    samplesX: number,
+    samplesY: number,
+    yStart: number,
+    yEnd: number,
+): void {
+    const redAndBlueBits = 0xff00ff, greenBits = 0x00ff00, oneUncovered = 1 << 20;
+    const rowStride = width * samplesX, nextSampleRow = rowStride - samplesX;
+    let sum = (yStart / samplesY | 0) * width;
+
+    for (let y = yStart; y < yEnd; y += samplesY) {
+        const rowStart = y * rowStride, rowEnd = rowStart + rowStride;
+        for (let left = rowStart; left < rowEnd; left += samplesX, sum++) {
+            let nearest = Infinity, redAndBlue = 0, greenAndUncovered = 0, sample = left;
+            for (let row = 0; row < samplesY; row++, sample += nextSampleRow) {
+                for (let column = 0; column < samplesX; column++, sample++) {
+                    const depth = depthLayer[sample];
+                    if (depth === Infinity) {
+                        greenAndUncovered += oneUncovered;
+                        continue;
+                    }
+                    if (depth < nearest) nearest = depth;
+                    const color = colorLayer[sample];
+                    redAndBlue += color & redAndBlueBits;
+                    greenAndUncovered += color & greenBits;
+                }
+            }
+            nearestDepth[sum] = nearest;
+            redAndBlueSums[sum] = redAndBlue;
+            greenAndUncoveredSums[sum] = greenAndUncovered;
         }
     }
 }
