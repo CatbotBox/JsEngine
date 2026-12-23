@@ -10,7 +10,7 @@ import {NO_ROW_INDEX} from "../list/uiRowIndex";
 import {UiNumberField} from "./uiNumberField";
 import {UiNumberFieldKeys} from "./uiNumberFieldKeys";
 import {parsedNumber, steppedNumber} from "./uiNumberValue";
-import {draggedSteps, SCRUB_THRESHOLD_UNITS, UiStepGesture} from "./uiStepGesture";
+import {UiScrub, UiStepGesture} from "./uiStepGesture";
 import {UiTextField} from "../textField/uiTextField";
 import {UiKeyboardSystem} from "../input/uiKeyboardSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
@@ -22,8 +22,7 @@ const NO_POSITION = 0;
 export class UiNumberFieldSystem extends UiControlSystem {
     private readonly _fields = this.createEntityQuery([UiNumberField]);
     private _scrubbed: Entity = NULL_ENTITY;
-    private _scrubbing = false;
-    private _scrubStartX = 0;
+    private readonly _scrub = new UiScrub();
     private _scrubStartValue = 0;
     private _scrubsMixed = false;
     private readonly _mixedScrub = new UiStepGesture();
@@ -76,8 +75,7 @@ export class UiNumberFieldSystem extends UiControlSystem {
         const field = this.inputField(entity);
         if (field === undefined || this.focusedBeforeThisFrame(events, focus, entity)) return;
         this._scrubbed = entity;
-        this._scrubbing = false;
-        this._scrubStartX = press.x;
+        this._scrub.press(press.x);
         this._scrubStartValue = field.value;
         this._scrubsMixed = field.mixed;
         this._mixedScrub.start();
@@ -90,11 +88,9 @@ export class UiNumberFieldSystem extends UiControlSystem {
             this._scrubbed = NULL_ENTITY;
             return;
         }
-        const distance = drag.x - this._scrubStartX;
-        if (!this._scrubbing && Math.abs(distance) < SCRUB_THRESHOLD_UNITS) return;
-        if (!this._scrubbing && focus.focused === entity) focus.blur();
-        this._scrubbing = true;
-        const steps = draggedSteps(distance);
+        if (!this._scrub.passesThreshold(drag)) return;
+        if (!this._scrub.started && focus.focused === entity) focus.blur();
+        const steps = this._scrub.stepsAt(drag);
         if (this._scrubsMixed) {
             this._mixedScrub.dragTo(events, {target: entity, index: NO_ROW_INDEX}, drag, steps);
             return;

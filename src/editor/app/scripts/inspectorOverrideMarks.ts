@@ -1,18 +1,18 @@
 import type {World} from "@jsengine/engine/core";
-import {TextColor} from "@jsengine/engine/rendering";
+import type {TextColor} from "@jsengine/engine/rendering";
 import {UiText} from "@jsengine/engine/ui";
 import type {PrefabOverrideMarks} from "../../model/prefabOverrideMarks";
 import {editorAppLookOf} from "./editorAppLook";
 import {widgetOf} from "./inspectorDrawer";
 import type {EditorAppInspectorPanel} from "./inspectorPanelState";
+import {PREFAB_COLOR} from "./prefabColor";
 
-export const PREFAB_OVERRIDE_COLOR = TextColor.packedRgb(0x6CB6FF);
 export const ADDED_COMPONENT_MARK = "+";
 
 const NO_MARK = "";
 
 export function fieldLabelColor(world: World, overridden: boolean): TextColor {
-    return overridden ? PREFAB_OVERRIDE_COLOR : editorAppLookOf(world).fieldLabel;
+    return overridden ? PREFAB_COLOR : editorAppLookOf(world).fieldLabel;
 }
 
 export function componentMarkText(added: boolean): string {

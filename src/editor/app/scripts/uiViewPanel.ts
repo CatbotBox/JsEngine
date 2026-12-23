@@ -48,6 +48,7 @@ export class EditorAppUiViewSystem extends EditorAppSystem {
         const frames = session?.sceneViews.openUi(session.frames);
         const snapping = resources.getOrCreate(UiScaleSnapping);
         const gameSurface = session?.sceneViews.uiGameSurface;
+        state.zoomable = gameSurface !== undefined && gameSurface.kind !== "cells";
         this.placeStage(state, resources.tryGet(UiTreeIndex));
         const pixelScale = worldViewPixelScaleFor(this.world, session?.pixelScale);
         this._screens.stream(SCREEN_COMPONENTS).consume(({view, offset, size}) => {
@@ -64,6 +65,7 @@ export class EditorAppUiViewSystem extends EditorAppSystem {
                 size.widthMode = size.heightMode = FIXED_MODE;
                 changed = true;
             }
+            changed = storedIfChanged(view.zoom, placement.zoom, value => view.zoom = value) || changed;
             changed = storedIfChanged(offset.x, placement.left / scale, value => offset.x = value) || changed;
             changed = storedIfChanged(offset.y, placement.top / scale, value => offset.y = value) || changed;
             changed = storedIfChanged(size.width, placement.width / scale, value => size.width = value) || changed;

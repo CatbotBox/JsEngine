@@ -13,12 +13,15 @@ export interface FileSectionBuild {
     readonly readings: FileReadings;
     readonly parent: Entity;
     readonly path: string;
+    readonly sizeBytes: number;
 }
 
 export interface FileSection {
     handle(event: UiEvent): void;
 
     refresh(): void;
+
+    dispose?(): void;
 }
 
 export type FileSectionFactory = (build: FileSectionBuild) => FileSection;

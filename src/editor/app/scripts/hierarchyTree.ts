@@ -11,6 +11,7 @@ import {EMPTY_SEARCH, matchesHierarchySearch, parseHierarchySearch} from "../../
 import {sceneGroups} from "../../model/sceneHierarchy";
 import type {SceneGroup} from "../../model/sceneHierarchy";
 import {HierarchyTreeShape} from "./hierarchyTreeShape";
+import {DISABLED_PREFAB_COLOR, PREFAB_COLOR} from "./prefabColor";
 
 const NO_KEYS: readonly UiTreeKey[] = [];
 const NO_GROUPS: readonly SceneGroup[] = [];
@@ -38,6 +39,7 @@ export class EditorAppHierarchyTree implements UiTreeSource {
     private _worldScenes: unknown;
     private _sceneInputs = NO_INPUTS;
     private _startSuffix = NO_SUFFIX;
+    private _disabledColor: TextColor = TextColor.DEFAULT;
     private _searchText = "";
     private _search = EMPTY_SEARCH;
     private _members: readonly CollabMember[] = NO_MEMBERS;
@@ -86,7 +88,15 @@ export class EditorAppHierarchyTree implements UiTreeSource {
         return this._badges.get(key);
     }
 
-    public show(workspace: EditorWorkspace | undefined, startSuffix: string): void {
+    public foregroundOf(_view: Entity, key: UiTreeKey): TextColor {
+        const summary = this.summaryOf(key);
+        if (summary === undefined) return TextColor.DEFAULT;
+        if (summary.prefabSourcePath !== null) return summary.enabled ? PREFAB_COLOR : DISABLED_PREFAB_COLOR;
+        return summary.enabled ? TextColor.DEFAULT : this._disabledColor;
+    }
+
+    public show(workspace: EditorWorkspace | undefined, startSuffix: string, disabledColor: TextColor = TextColor.BRIGHT_BLACK): void {
+        this._disabledColor = disabledColor;
         if (workspace === undefined) {
             if (this._shape.roots.length > 0) this.replace(NO_GROUPS);
             this.showBadges(NO_BADGES);

@@ -36,6 +36,7 @@ export const UI_GPU_QUAD_VERTICES = 4;
 export const UI_GPU_HALF_PIXEL = HALF;
 export const UI_GPU_HALF_WORD_BITS = 16;
 export const UI_GPU_HALF_WORD_MASK = (1 << UI_GPU_HALF_WORD_BITS) - 1;
+const UI_GPU_MAX_SAMPLES_PER_AXIS = 8;
 
 export const UI_GPU_ALPHA_BLENDING: GPUBlendState = {
     color: {srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha", operation: "add"},
@@ -85,6 +86,7 @@ function uiGpuDrawWgsl(): string {
         HALF_WORD_BITS: String(UI_GPU_HALF_WORD_BITS),
         HALF_WORD_MASK: String(UI_GPU_HALF_WORD_MASK),
         CHANNEL_MAX: wgslFloat(CHANNEL_MAX),
+        MAX_SAMPLES_PER_AXIS: String(UI_GPU_MAX_SAMPLES_PER_AXIS),
     });
 }
 

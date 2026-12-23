@@ -15,6 +15,7 @@ import type {DockPanelKind} from "../../project/dockPanelIds";
 import {DOCK_PANEL_TITLES} from "../../project/dockPanelTitles";
 import {EditorAppPanel} from "./components";
 import {fillWidth, textOf} from "./dialogTree";
+import {showDockPanelTitle} from "./dockPanelTitle";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
@@ -171,11 +172,7 @@ export class EditorAppNetworkSystem extends EditorAppSystem {
     }
 
     private showTitle(unread: number): void {
-        const title = titleWithUnread(DOCK_PANEL_TITLES.network, unread);
-        for (const entity of entitiesIncludingDisabled(this._panels)) {
-            const shown = widgetOf(this.world, entity, EditorAppPanel);
-            if (shown !== undefined && shown.panel === NETWORK_PANEL && shown.title !== title) shown.title = title;
-        }
+        showDockPanelTitle(this.world, this._panels, NETWORK_PANEL, titleWithUnread(DOCK_PANEL_TITLES.network, unread));
     }
 
     private showLines(panel: EditorAppNetworkPanel, list: Entity, lines: readonly ShownNetworkLine[]): void {

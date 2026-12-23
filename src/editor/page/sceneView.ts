@@ -262,8 +262,8 @@ export class SceneView {
         context.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
         const overlay = this.controller.overlay();
         if (overlay === undefined) {
-            const problem = this.controller.problem;
-            if (this.controller.active && problem !== undefined) this.drawMessage(context, problem);
+            const problem = this.controller.shownProblem;
+            if (problem !== undefined) this.drawMessage(context, problem);
             return;
         }
         this.drawOutlines(context, overlay.info, overlay.scale);

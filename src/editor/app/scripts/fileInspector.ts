@@ -7,11 +7,13 @@ import {baseNameOf, projectFileKind} from "../../model/projectFiles";
 import type {ProjectFileKind} from "../../model/projectFiles";
 import type {ProjectEntry} from "../../project/projectFileSystem";
 import {audioFileSection} from "./audioFileSection";
+import {contentsFileSection} from "./contentsFileSection";
 import {curveFileSection} from "./curveFileSection";
-import {columnLayout, fillWidth, fixedWidth, rowLayout, showText, textOf} from "./dialogTree";
+import {columnLayout, fillWidth, showText, textOf} from "./dialogTree";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
+import {addFileFactRows} from "./fileFactRows";
 import {EditorAppFileInspector} from "./fileInspectorComponents";
 import {WorkspaceFileReadings} from "./fileReadings";
 import type {FileSection, FileSectionFactory} from "./fileSection";
@@ -22,7 +24,17 @@ import {systemsLookOf} from "./systemsLook";
 import {destroyUiTrees} from "./uiTrees";
 import {UiTreeBuilder} from "./uiTreeBuilder";
 
-const SECTIONS: Partial<Record<ProjectFileKind, FileSectionFactory>> = {audio: audioFileSection, curve: curveFileSection};
+const SECTIONS: Partial<Record<ProjectFileKind, FileSectionFactory>> = {
+    audio: audioFileSection,
+    curve: curveFileSection,
+    image: contentsFileSection,
+    pattern: contentsFileSection,
+    code: contentsFileSection,
+    scene: contentsFileSection,
+    prefab: contentsFileSection,
+    dataAsset: contentsFileSection,
+    other: contentsFileSection,
+};
 const NO_PARTS: readonly Entity[] = [];
 
 export class EditorAppFileInspectorSystem extends EditorAppSystem {
@@ -40,6 +52,7 @@ export class EditorAppFileInspectorSystem extends EditorAppSystem {
     }
 
     protected override onDestroy(): void {
+        this._section?.dispose?.();
         this._readings.dispose();
     }
 
@@ -61,6 +74,7 @@ export class EditorAppFileInspectorSystem extends EditorAppSystem {
     private rebuild(workspace: EditorWorkspace | undefined, inspector: Entity, entry: ProjectEntry | undefined): void {
         destroyUiTrees(this.world, commandBufferOf(this.world), this._parts);
         this._parts = this._factValues = NO_PARTS;
+        this._section?.dispose?.();
         this._section = undefined;
         this._shownPath = entry?.path;
         this._shownWorkspace = workspace;
@@ -70,12 +84,8 @@ export class EditorAppFileInspectorSystem extends EditorAppSystem {
         const tree = new UiTreeBuilder(world, "fileInspector");
         const page = tree.add(inspector, "page", [columnLayout(spacing.inspectorRowGap), fillWidth()]);
         tree.add(page, "name", [Object.assign(textOf(baseNameOf(entry.path), look.text), {overflow: "ellipsis"}), fillWidth()]);
-        this._factValues = fileFactsOf(entry).map(([label, value]) => {
-            const row = tree.add(page, `fact${label}`, [rowLayout(spacing.inspectorColumnGap), fillWidth()]);
-            tree.add(row, `fact${label}Label`, [textOf(label, look.note), fixedWidth(spacing.inspectorLabelWidth)]);
-            return tree.add(row, `fact${label}Value`, [Object.assign(textOf(value, look.text), {overflow: "ellipsis"}), fillWidth()]);
-        });
-        this._section = SECTIONS[projectFileKind(entry.path)]?.({world, tree, look, workspace, readings: this._readings.of(workspace), parent: page, path: entry.path});
+        this._factValues = addFileFactRows(tree, page, fileFactsOf(entry), look, spacing);
+        this._section = SECTIONS[projectFileKind(entry.path)]?.({world, tree, look, workspace, readings: this._readings.of(workspace), parent: page, path: entry.path, sizeBytes: entry.size});
         this._parts = [page];
         tree.finishReplacingChildrenOf(inspector);
     }

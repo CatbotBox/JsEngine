@@ -1,9 +1,8 @@
 import {LaunchParameters} from "@jsengine/engine/project";
-import {closeUiModal, KEYBOARD_FOCUS, UiEvents, UiFocus, UiTextField, WITHOUT_CANCEL} from "@jsengine/engine/ui";
+import {closeUiModal, KEYBOARD_FOCUS, UiEvents, UiFocus, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {ProjectStart} from "../../model/projectStart";
 import {PAIRING_CODE_PARAMETER} from "../../project/projectServerApi";
 import {editorKeyValueStorage} from "../../model/recentProjects";
-import {NO_TEXT} from "./dialogTree";
 import {EditorAppProject} from "./editorAppProject";
 import {editorAppStorageOf} from "./editorAppStorage";
 import {EditorAppSystem} from "./editorAppSystem";
@@ -12,6 +11,7 @@ import {spawnStartScreenModal} from "./startScreenModal";
 import type {StartScreenModal} from "./startScreenModal";
 import {showStartScreenState} from "./startScreenState";
 import {enteredWithKey} from "./textFieldEntry";
+import {textIn} from "./widgetValues";
 
 const NOT_SHOWN = undefined;
 
@@ -70,11 +70,12 @@ export class EditorAppStartScreenSystem extends EditorAppSystem {
             if (events.clicked(slot.forget)) start.forget(listed.path);
         }
         if (enteredWithKey(events, shown.folder) || events.clicked(shown.openFolder)) {
-            void start.open(this.entityManager.getComponent<UiTextField>(shown.folder, UiTextField)?.text ?? NO_TEXT, project.opener);
+            void start.open(textIn(this.world, shown.folder), project.opener);
         }
+        if (events.clicked(shown.browse)) void start.browse(textIn(this.world, shown.folder), project.opener);
         if (events.clicked(shown.newProject)) start.openNewProject();
         if (enteredWithKey(events, shown.pairingCode) || events.clicked(shown.pair)) {
-            void start.pair(this.entityManager.getComponent<UiTextField>(shown.pairingCode, UiTextField)?.text ?? NO_TEXT, project.opener);
+            void start.pair(textIn(this.world, shown.pairingCode), project.opener);
         }
     }
 }

@@ -1,4 +1,5 @@
 import {NO_CLIENT} from "../../model/projectGameView";
+import type {UiViewZoomAction} from "../../model/uiViewZoom";
 import {EditorAppComponent} from "./editorAppComponent";
 
 const DEFAULT_PANEL_MINIMUM_WIDTH = 10;
@@ -13,14 +14,27 @@ export class EditorAppGameView extends EditorAppComponent {
     public client = NO_CLIENT;
 }
 
+export class EditorAppGameCameraNotice extends EditorAppComponent {
+}
+
 export class EditorAppSceneView extends EditorAppComponent {
     public view = DEFAULT_SCENE_VIEW;
+}
+
+export class EditorAppSceneProblem extends EditorAppComponent {
 }
 
 export class EditorAppUiView extends EditorAppComponent {
 }
 
 export class EditorAppUiViewScreen extends EditorAppComponent {
+}
+
+export class EditorAppUiViewOverlay extends EditorAppComponent {
+}
+
+export class EditorAppUiViewZoom extends EditorAppComponent {
+    public action: UiViewZoomAction = "actual";
 }
 
 export class EditorAppPlayState extends EditorAppComponent {

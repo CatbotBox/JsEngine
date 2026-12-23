@@ -2,7 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {GREEN_SHIFT, RED_SHIFT} from "../../engine/rendering/packedRgb";
 import {TextColor} from "../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
-import {UNSCALED_WORLD_VIEW, UiWorldView} from "../../engine/ui";
+import {UNSCALED_WORLD_VIEW, UNZOOMED_WORLD_VIEW, UiWorldView} from "../../engine/ui";
 import {componentOf} from "../../engine/testing/uiTestRig";
 import {createOverlay, createWorldViewScene, RecordingWorldViewSource} from "../../engine/testing/worldViewScene";
 import type {ShownSize, WorldViewScene} from "../../engine/testing/worldViewScene";
@@ -37,11 +37,11 @@ interface Rendered {
     readonly view: WorldViewScene;
 }
 
-function render(frame: unknown, panelUnits: ShownSize = WIDE_PANEL_UNITS, pixelScale: number = UNSCALED_WORLD_VIEW): Rendered {
+function render(frame: unknown, panelUnits: ShownSize = WIDE_PANEL_UNITS, pixelScale: number = UNSCALED_WORLD_VIEW, zoom: number = UNZOOMED_WORLD_VIEW): Rendered {
     const scene = new PixelScene({passes: [...PIXELS_UI_PASSES, ...PIXELS_UI_WORLD_VIEW_PASSES]}), source = new RecordingWorldViewSource();
     source.present(frame);
     const view = createWorldViewScene(scene.entityManager, source, VIEW_UNITS, panelUnits);
-    componentOf(scene.entityManager, view.view, UiWorldView).pixelScale = pixelScale;
+    Object.assign(componentOf(scene.entityManager, view.view, UiWorldView), {pixelScale, zoom});
     scene.settle();
     return {scene, source, view};
 }
@@ -61,6 +61,15 @@ describe("UiWorldView on the pixels backend", () => {
         expect(source.shown).toEqual(halved);
         expect([[0, 0], [1, 1], [2, 1], [3, 3], [79, 63], [80, 0]].map(([x, y]) => rgbAt(frame, x, y)))
             .toEqual([positionRgb(0, 0), positionRgb(0, 0), positionRgb(1, 0), positionRgb(1, 1), positionRgb(39, 31), BLACK]);
+    });
+
+    test("a zoom enlarges the frame by any amount and averages its pixels when it makes it smaller", () => {
+        const enlarged = render(positionFrame({width: 20, height: 16}), WIDE_PANEL_UNITS, 2, 1.5), frame = enlarged.scene.frame();
+        expect(enlarged.source.shown).toEqual({width: 26, height: 21});
+        expect([[0, 0], [2, 2], [3, 0], [59, 47], [60, 0]].map(([x, y]) => rgbAt(frame, x, y)))
+            .toEqual([positionRgb(0, 0), positionRgb(0, 0), positionRgb(1, 0), positionRgb(19, 15), BLACK]);
+        const reduced = render(positionFrame({width: 40, height: 32}), WIDE_PANEL_UNITS, UNSCALED_WORLD_VIEW, 0.25).scene.frame();
+        expect([[0, 0], [1, 2], [9, 7], [10, 0]].map(([x, y]) => rgbAt(reduced, x, y))).toEqual([positionRgb(2, 2), positionRgb(6, 10), positionRgb(38, 30), BLACK]);
     });
 
     test("is clipped like other UI content and copies only what the frame covers, while reporting its whole size", () => {

@@ -54,7 +54,7 @@ export class EditorAppHierarchySystem extends EditorAppSystem {
     onUpdate(): void {
         const workspace = this._project.workspace;
         const tree = this._panel.tree, look = editorAppLookOf(this.world);
-        tree.show(workspace, look.startSceneSuffix);
+        tree.show(workspace, look.startSceneSuffix, look.note);
         const views = this._shownViews;
         views.length = 0;
         const search = this.searchText();

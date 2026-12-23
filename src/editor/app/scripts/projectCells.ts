@@ -2,8 +2,9 @@ import type {Entity, EntityManager} from "@jsengine/engine/core";
 import type {DecodedImage} from "@jsengine/engine/assets";
 import {TextColor} from "@jsengine/engine/rendering";
 import {parentEntityOf} from "@jsengine/engine/scene";
-import {NO_ROW_INDEX, UiBox, UiImage, UiListRow, UiSize, UiText} from "@jsengine/engine/ui";
-import {baseNameOf} from "../../model/projectFiles";
+import {NO_ROW_INDEX, UiBox, UiImage, UiListRow, UiSize, UiText, UiTooltip} from "@jsengine/engine/ui";
+import {boxPaintOf, UI_HAIRLINE_EDGES, UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
+import {baseNameOf, projectItemTitle} from "../../model/projectFiles";
 import type {ProjectItemRef} from "../../model/projectFiles";
 import type {FileTypeIcons} from "../../model/fileTypeIcons";
 import type {ProjectPanel} from "../../model/projectPanel";
@@ -20,7 +21,9 @@ import {EditorAppProjectPanel} from "./projectPanelResource";
 const INCLUDE_DISABLED = true;
 const NEVER_FILLED = -1;
 const NO_TEXT = "";
-const ROW_SEARCH_DEPTH = 3;
+const ROW_SEARCH_DEPTH = 4;
+const START_SCENE_BORDER = "single";
+const NO_BORDER = "none";
 const PART_COMPONENTS = {read: {part: EditorAppProjectItemPart}};
 const EVERY_PART = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 
@@ -50,12 +53,15 @@ function showPicture(image: UiImage | undefined, size: UiSize | undefined, pictu
 }
 
 interface ShownItem {
+    readonly title: string;
+    readonly startScene: boolean;
     readonly item: ProjectItemRef | undefined;
     readonly thumbnail: Thumbnail | undefined;
 }
 
 interface FilledVersions {
     readonly listing: number;
+    readonly startScene: string | null;
     readonly thumbnails: number;
     readonly parts: number;
     readonly icons: number;
@@ -63,7 +69,7 @@ interface FilledVersions {
 }
 
 function sameFilled(a: FilledVersions, b: FilledVersions): boolean {
-    return a.listing === b.listing && a.thumbnails === b.thumbnails && a.parts === b.parts && a.icons === b.icons && a.pictureOrNone === b.pictureOrNone;
+    return a.listing === b.listing && a.startScene === b.startScene && a.thumbnails === b.thumbnails && a.parts === b.parts && a.icons === b.icons && a.pictureOrNone === b.pictureOrNone;
 }
 
 interface ItemIcons {
@@ -75,7 +81,7 @@ interface ItemIcons {
 export class EditorAppProjectCellSystem extends EditorAppListRowSystem {
     private readonly _parts = this.createEntityQuery([EditorAppProjectItemPart]);
     private readonly _found: FoundPart[] = [];
-    private _filled: FilledVersions = {listing: NEVER_FILLED, thumbnails: NEVER_FILLED, parts: NEVER_FILLED, icons: NEVER_FILLED, pictureOrNone: undefined};
+    private _filled: FilledVersions = {listing: NEVER_FILLED, startScene: null, thumbnails: NEVER_FILLED, parts: NEVER_FILLED, icons: NEVER_FILLED, pictureOrNone: undefined};
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._parts);
@@ -88,7 +94,7 @@ export class EditorAppProjectCellSystem extends EditorAppListRowSystem {
         if (panel === undefined) return;
         const icons = project.fileIcons;
         const pictureOrNone = editorAppLookOf(this.world).projectItem.pictureOrNone;
-        const filled = {listing: panel.listingVersion, thumbnails: shown.thumbnailsArrived, parts: this._parts.entityCountIncludingDisabled(), icons: icons.version, pictureOrNone};
+        const filled = {listing: panel.listingVersion, startScene: panel.startScene, thumbnails: shown.thumbnailsArrived, parts: this._parts.entityCountIncludingDisabled(), icons: icons.version, pictureOrNone};
         const rowsMoved = this.rowsMoved();
         if (!rowsMoved && sameFilled(filled, this._filled)) return;
         this._filled = filled;
@@ -112,7 +118,8 @@ export class EditorAppProjectCellSystem extends EditorAppListRowSystem {
         const {icons, pictureOrNone} = itemIcons;
         const icon = item === undefined ? undefined : icons.iconOfItem(item);
         const picture = thumbnail?.kind === "image" ? thumbnail.image : undefined;
-        if (part === PROJECT_ITEM_PARTS.name) showText(entityManager.getComponent<UiText>(entity, UiText), item === undefined ? NO_TEXT : baseNameOf(item.path));
+        if (part === PROJECT_ITEM_PARTS.item) this.showTitle(entity, shown.title);
+        else if (part === PROJECT_ITEM_PARTS.name) showText(entityManager.getComponent<UiText>(entity, UiText), item === undefined ? NO_TEXT : baseNameOf(item.path));
         else if (part === PROJECT_ITEM_PARTS.badgeText) {
             showText(entityManager.getComponent<UiText>(entity, UiText), item === undefined ? NO_TEXT : icons.textOfItem(item), icon === undefined ? TextColor.DEFAULT : badgeForegroundOf(icon));
             showEnabled(entityManager, entity, pictureOrNone === undefined);
@@ -125,9 +132,28 @@ export class EditorAppProjectCellSystem extends EditorAppListRowSystem {
             const background = icon === undefined ? undefined : pictureOrNone === undefined ? badgeBackgroundOf(icon) : TextColor.DEFAULT;
             if (box !== undefined && background !== undefined && box.background !== background) box.background = background;
             this.shapeBadge(entity, box);
+            this.markStartScene(entity, box, shown.startScene);
             showEnabled(entityManager, entity, picture === undefined);
         } else if (part === PROJECT_ITEM_PARTS.thumbnail) showEnabled(entityManager, entity, picture !== undefined);
         else if (part === PROJECT_ITEM_PARTS.thumbnailImage) showPicture(entityManager.getComponent<UiImage>(entity, UiImage), entityManager.getComponent<UiSize>(entity, UiSize), picture);
+    }
+
+    private showTitle(item: Entity, title: string): void {
+        const tooltip = this.entityManager.getComponent<UiTooltip>(item, UiTooltip);
+        if (tooltip !== undefined && tooltip.text !== title) tooltip.text = title;
+    }
+
+    private markStartScene(badge: Entity, box: UiBox | undefined, startScene: boolean): void {
+        const {startSceneBorderOrNone, startSceneOutlineOrNone} = editorAppLookOf(this.world).projectItem;
+        const border = startScene && startSceneBorderOrNone !== undefined ? START_SCENE_BORDER : NO_BORDER;
+        if (box !== undefined && box.border !== border) box.border = border;
+        if (box !== undefined && startSceneBorderOrNone !== undefined && box.borderColor !== startSceneBorderOrNone) box.borderColor = startSceneBorderOrNone;
+        const paint = this.entityManager.getComponent<UiBoxPaint>(badge, UiBoxPaint);
+        const edges = startScene && startSceneOutlineOrNone !== undefined ? UI_HAIRLINE_EDGES.all : UI_HAIRLINE_EDGES.none;
+        if (paint === undefined && edges === UI_HAIRLINE_EDGES.none) return;
+        const hairlineColor = startSceneOutlineOrNone ?? TextColor.DEFAULT;
+        if (paint === undefined) this.entityManager.addComponent(badge, boxPaintOf({hairlineEdges: edges, hairlineColor}));
+        else if (paint.hairlineEdges !== edges || paint.hairlineColor !== hairlineColor) Object.assign(paint, {hairlineEdges: edges, hairlineColor});
     }
 
     private shapeBadge(badge: Entity, box: UiBox | undefined): void {
@@ -141,21 +167,24 @@ export class EditorAppProjectCellSystem extends EditorAppListRowSystem {
     }
 
     private shownItem(panel: ProjectPanel, shown: EditorAppProjectPanel, item: ProjectItemRef | undefined): ShownItem {
-        if (item === undefined || item.kind === "folder" || !hasThumbnail(item.path)) return {item, thumbnail: undefined};
+        const title = item === undefined ? NO_TEXT : projectItemTitle(item, panel.startScene), startScene = item !== undefined && item.path === panel.startScene;
+        if (item === undefined || item.kind === "folder" || !hasThumbnail(item.path)) return {item, title, startScene, thumbnail: undefined};
         const entry = panel.fileEntry(item.path);
-        if (entry === undefined) return {item, thumbnail: undefined};
+        if (entry === undefined) return {item, title, startScene, thumbnail: undefined};
         const thumbnail = panel.thumbnails.peek(entry);
         if (thumbnail === undefined) void panel.thumbnails.request(entry).then(() => shown.thumbnailsArrived++);
-        return {item, thumbnail};
+        return {item, title, startScene, thumbnail};
     }
 
     private itemIndexOf(part: Entity): number | undefined {
         const entityManager = this.entityManager;
         let node: Entity | undefined = part;
         for (let depth = 0; depth < ROW_SEARCH_DEPTH && node !== undefined; depth++) {
-            node = parentEntityOf(this.world, node);
-            const row = node === undefined ? undefined : entityManager.getComponent<UiListRow>(node, UiListRow);
-            if (row === undefined) continue;
+            const row: UiListRow | undefined = entityManager.getComponent<UiListRow>(node, UiListRow);
+            if (row === undefined) {
+                node = parentEntityOf(this.world, node);
+                continue;
+            }
             const ownsRow = entityManager.exists(row.list) && entityManager.hasComponent(row.list, EditorAppProjectItems);
             return ownsRow && row.index !== NO_ROW_INDEX ? row.index : undefined;
         }

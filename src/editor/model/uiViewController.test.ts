@@ -28,6 +28,7 @@ const HOST: Omit<UiViewHost, "panel" | "frame"> = {
     metrics: {handleReach: 4, clickSlop: 3},
     zoomAfter: (zoom, notches) => zoom * ZOOM_FACTOR ** notches,
     initialZoom: fitting => Math.min(1, fitting),
+    zoomFitting: fitting => fitting,
     nowMs: () => 0,
 };
 

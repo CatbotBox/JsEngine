@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
-import {attachChildren, componentOf, createUiTestWorld, fixedSize, labelled, pointerAt, scaled, sortedAt, stepWith, wheelAt} from "../../testing/uiTestRig";
+import {ALT, attachChildren, componentOf, createUiTestWorld, fixedSize, labelled, pointerAt, scaled, sortedAt, stepWith, wheelAt} from "../../testing/uiTestRig";
 import {EntityQuery, NULL_ENTITY} from "../../core";
 import {RootSystemGroup} from "../../core/rootSystemGroup";
 import type {Component, Entity, EntityManager, World} from "../../core";
@@ -250,6 +250,7 @@ describe("UiPointerSystem", () => {
         const drag = world.resources.get(UiEvents).of("drag")[0];
         expect([drag.dx, drag.dy, drag.x, drag.y, drag.origin]).toEqual([19, 5, 20, 5, 0]);
         expect(input.buttonHeld(PointerButton.Left)).toBe(false);
+        expect([frame({...pointerAt("pointerMove", 21, 6), ...ALT}), world.resources.get(UiEvents).of("drag").map(({alt, shift}) => [alt, shift])]).toEqual([["drag slider"], [[true, false]]]);
         expect(frame(pointerAt("pointerMove", 22, 6), pointerAt("pointerUp", 22, 6))).toEqual(["drag slider", "release slider"]);
         expect(input.buttonReleased(PointerButton.Left)).toBe(false);
         expect(frame(pointerAt("pointerDown", 22, 6))).toEqual([]);

@@ -1,7 +1,7 @@
 import {EASE_CURVE_ASSET_TYPE_NAME} from "@jsengine/engine/animation";
 import type {Component, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
-import {UiInteractable, UiLayout, UiSize, UiText} from "@jsengine/engine/ui";
+import {UiInteractable, UiLayout, UiSize, UiText, UiTooltip} from "@jsengine/engine/ui";
 import type {EditorComponentDescription, EditorFieldDescription, EditorFieldTypeDescription, EditorFieldValue} from "../../editorProtocol";
 import type {SharedComponent} from "../../model/multiSelection";
 import {toggleDrawer} from "./choiceDrawers";
@@ -9,11 +9,12 @@ import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
 import {fieldDrawerFactoryOf} from "./fieldDrawers";
 import {plainButton} from "./inspectorDrawer";
+import {PREFAB_COLOR} from "./prefabColor";
 import {noOutline} from "./windowBoxPaints";
-import {PREFAB_OVERRIDE_COLOR} from "./inspectorOverrideMarks";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
 
 export const NO_FIELDS_TEXT = "No fields";
+export const NUMBER_DRAG_HINT = "Drag the number to change it (Shift faster, Alt finer)";
 
 const ENABLED_FIELD_KEY = "enabled";
 const COMPONENT_TOGGLE_NAME = "componentEnabled";
@@ -26,6 +27,14 @@ const NO_SUFFIX = "";
 const INFERRED_SUFFIX = " (inferred)";
 const READ_ONLY_SUFFIX = " (read-only)";
 const DISABLED = true;
+const DRAGGED_KINDS: ReadonlySet<EditorFieldTypeDescription["kind"]> = new Set(["number", "integer", "vec2", "vec3", "rotation"]);
+
+export interface FieldRowLabel {
+    readonly text: string;
+    readonly columns: number;
+    readonly tooltip: string;
+    readonly foreground?: TextColor;
+}
 
 export function foldoutLabelOf(component: SharedComponent, editable: boolean, look: EditorAppLook): string {
     const readOnly = editable || look.readOnlyBadgeOrNone !== undefined ? NO_SUFFIX : READ_ONLY_SUFFIX;
@@ -42,7 +51,7 @@ export function fieldLabelParts(text: string, columns: number, foreground: TextC
 }
 
 export function overrideMarkerParts(text: string): readonly Component[] {
-    return [Object.assign(new UiText(), {text, foreground: PREFAB_OVERRIDE_COLOR})];
+    return [Object.assign(new UiText(), {text, foreground: PREFAB_COLOR})];
 }
 
 export function rowLayout(look: EditorAppLook): UiLayout {
@@ -57,8 +66,12 @@ function isCurveField(field: EditorFieldTypeDescription): boolean {
     return field.kind === "asset" && field.assetType === EASE_CURVE_ASSET_TYPE_NAME;
 }
 
-export function fieldRowLabelParts(field: EditorFieldTypeDescription, look: EditorAppLook, text: string, columns: number, foreground?: TextColor): readonly Component[] {
-    const parts = fieldLabelParts(text, columns, foreground);
+export function editableFieldTooltip(field: EditorFieldTypeDescription, name: string): string {
+    return DRAGGED_KINDS.has(field.kind) ? `${name}\n${NUMBER_DRAG_HINT}` : name;
+}
+
+export function fieldRowLabelParts(field: EditorFieldTypeDescription, look: EditorAppLook, label: FieldRowLabel): readonly Component[] {
+    const parts = [...fieldLabelParts(label.text, label.columns, label.foreground), Object.assign(new UiTooltip(), {text: label.tooltip})];
     return isCurveField(field) ? [...parts, Object.assign(new UiLayout(), {paddingTop: look.fieldPaddingY})] : parts;
 }
 

@@ -22,11 +22,11 @@ const SCREEN_HEIGHT = 60;
 const INCLUDE_DISABLED = true;
 const ALSO_DISABLED = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 
-function dialogWorld(platform: Platform, systems: readonly SystemCtor<System>[]): World {
+function dialogWorld(platform: Platform, systems: readonly SystemCtor<System>[], screenWidth: number): World {
     const world = new World({platform});
     createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_MODAL_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_DROPDOWN_SYSTEMS, ...systems]);
     const screen = world.entityManager.getComponent<ScreenSize>(world.entityManager.createEntity("camera", [new Camera()]), ScreenSize)!;
-    screen.x = SCREEN_WIDTH;
+    screen.x = screenWidth;
     screen.y = SCREEN_HEIGHT;
     return world;
 }
@@ -36,8 +36,8 @@ export class DialogTestWorld extends AppUiTestWorld {
     public readonly editorWorld = new FakeEditorWorld();
     public readonly session = new FakeProjectWorldSession(PROJECT_WORLD_BACKEND);
 
-    public constructor(platform: Platform, systems: readonly SystemCtor<System>[]) {
-        super(dialogWorld(platform, systems));
+    public constructor(platform: Platform, systems: readonly SystemCtor<System>[], screenWidth: number = SCREEN_WIDTH) {
+        super(dialogWorld(platform, systems, screenWidth));
         this.project = this.world.resources.getOrCreate(EditorAppProject);
     }
 

@@ -7,7 +7,8 @@ import type {Modifiers} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
 import {insertRenderBackendMarker, TextColor, WHITE_RGB} from "@jsengine/engine/rendering";
 import {parentEntityOf} from "@jsengine/engine/scene";
-import {UiBox, UiImage, UiList, UiListRow, UiRect, UiText, UiTextField, UiTreeViewRow, UiTreeViewState} from "@jsengine/engine/ui";
+import {UiBox, UiImage, UiList, UiListRow, UiRect, UiText, UiTextField, UiTooltip, UiTreeViewRow, UiTreeViewState} from "@jsengine/engine/ui";
+import {UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
 import type {UiMenuItem} from "@jsengine/engine/ui";
 import {FOLDER_FILE_TYPE} from "../../model/fileTypeIcons";
 import {builtInPictureSprite} from "./fileIconPictures";
@@ -32,6 +33,8 @@ const DRAG_STEPS = 4;
 const CHANGED_BADGE_HEX = "#ff0000";
 const CHANGED_BADGE_RGB = 0xff0000;
 const HERO_IMAGE = "art/hero.ppm";
+const MAIN_SCENE = "scenes/main.scene.json";
+const OTHER_SCENE = "scenes/other.scene.json";
 const ENTITY = 7;
 
 describe("the editor app's Project panel", () => {
@@ -142,6 +145,22 @@ describe("the editor app's Project panel", () => {
         expect(app.partTexts(PROJECT_ITEM_PARTS.badgeText)).toEqual(["DIR", "DIR", "MD"]);
         expect(app.component(partOf("README.md", PROJECT_ITEM_PARTS.badge), UiBox).background).toBe(TextColor.packedRgb(CHANGED_BADGE_RGB));
         expect(app.world.entityManager.isEnabled(partOf("README.md", PROJECT_ITEM_PARTS.badgeImage))).toBe(false);
+    });
+
+    test("the start scene's icon is outlined in both looks, and a cell's tooltip tells its kind, path and that it is the start scene", async () => {
+        await app.files.write(OTHER_SCENE, FILES[MAIN_SCENE]);
+        await app.panel.reload();
+        app.panel.openFolder("scenes");
+        await app.settle();
+        const tooltip = (path: string): string => app.component(app.cellOf(path), UiTooltip).text;
+        const border = (path: string): string => app.component(partOf(path, PROJECT_ITEM_PARTS.badge), UiBox).border;
+        const outline = (path: string): string | undefined => app.world.entityManager.getComponent<UiBoxPaint>(partOf(path, PROJECT_ITEM_PARTS.badge), UiBoxPaint)?.hairlineEdges;
+        expect([tooltip(MAIN_SCENE), tooltip(OTHER_SCENE)]).toEqual([`Scene: ${MAIN_SCENE} (the start scene)`, `Scene: ${OTHER_SCENE}`]);
+        expect([border(MAIN_SCENE), border(OTHER_SCENE)]).toEqual(["single", "none"]);
+        insertRenderBackendMarker(app.world, "pixels");
+        await app.settle();
+        await app.settle();
+        expect([border(MAIN_SCENE), outline(MAIN_SCENE), outline(OTHER_SCENE)]).toEqual(["none", "all", undefined]);
     });
 
     test("in the window look each cell shows its type's tinted picture, and a changed picture or a project image refills it", async () => {

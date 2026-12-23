@@ -167,6 +167,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         this.dataAssets?.dispose();
         this.dataAssets = undefined;
         this.notices.follow(NO_WORKSPACE);
+        this.notices.forgetLatest();
         this.workspaceHost.close();
         this.play.worldChanged("stopped");
         this.gameInput.worldChanged();
