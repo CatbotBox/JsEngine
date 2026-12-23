@@ -44,6 +44,7 @@ const SPHERE_SHARE = 0.4, AABB_SHARE = 0.7, TRIGGER_SHARE = 0.1, SCALED_SHARE = 
 const CASTS = 160, CAST_SEED = 99, AXIS_SHARE = 0.25, RAY_SHARE = 0.4, MAX_CAST_RADIUS_UNITS = 2.5, INFINITE_SHARE = 0.3, IGNORE_SHARE = 0.3;
 const MIN_FOUND_SHARE = 0.5;
 const MATCH_SAMPLES = 3;
+const MANY_BALLS = 300;
 const FLOOR_HALF_X = 2, FLOOR_HALF_Y = 0.1, FLOOR_HALF_Z = 2, FLOOR_STRETCH_Z = 3, FLOOR_TURN_RADIANS = Math.PI / 6;
 const FLOOR_TOP_Y = FLOOR_HALF_Y / Math.cos(FLOOR_TURN_RADIANS);
 const PROBE_GAP_UNITS = 0.02, PROBE_RADIUS_UNITS = 0.01, RAY_HEIGHT_UNITS = 5;
@@ -381,6 +382,15 @@ describe("PhysicsCasts", () => {
         world.step();
         expect(casts.raycast(ORIGIN, PLUS_X, Infinity)).toBe(false);
         expect(casts.raycastAll(ORIGIN, PLUS_X, Infinity)).toBe(0);
+    });
+
+    test("raycastAll finds every collider after the world has grown past the size of the first cast", () => {
+        const world = newWorldWithPhysics(), casts = casterIn(world), balls = [sphereAt(world, "ball", 5, 0, 0, 1)];
+        world.step();
+        expect(casts.raycastAll(ORIGIN, PLUS_X, Infinity)).toBe(1);
+        for (let i = 1; i < MANY_BALLS; i++) balls.push(sphereAt(world, "ball", 5 + i * 3, 0, 0, 1));
+        world.step();
+        expect(allHits(casts, casts.raycastAll(ORIGIN, PLUS_X, Infinity))).toEqual(balls.map((ball, i) => [ball, 4 + i * 3]));
     });
 
     test("an owner destroyed after the snapshot fails a non-empty filter, while an unfiltered caster still sees it", () => {
