@@ -47,7 +47,7 @@ export class CellRenderSystemGroup extends SystemGroup {
     private readonly _targetCameras = new RenderTargetCameras();
     private readonly _targetStates = new Map<CellRenderTarget, CellTargetState>();
     private _drawnPresenter: CellPresenter | undefined;
-    private _stopWakingOnResize: (() => void) | undefined;
+    private _stopFollowingResizes: (() => void) | undefined;
     private readonly _drawnPasses = new DrawnPasses();
     private _drawnColumns = NOTHING_DRAWN;
     private _drawnRows = NOTHING_DRAWN;
@@ -219,12 +219,18 @@ export class CellRenderSystemGroup extends SystemGroup {
         });
     }
 
+    private readonly redrawAfterResize = (): void => {
+        this._repaint = "full";
+        this.forgetDrawn();
+        this.world.wake();
+    };
+
     override onEnable(): void {
         this.world.renderers.add("cpu");
         super.onEnable();
         const presenter = CellPresenterResource.presenterOf(this.world);
         presenter.start();
-        this._stopWakingOnResize = presenter.onResize(() => this.world.wake());
+        this._stopFollowingResizes = presenter.onResize(this.redrawAfterResize);
         this._repaint = "full";
         this.forgetDrawn();
         this.update();
@@ -233,8 +239,8 @@ export class CellRenderSystemGroup extends SystemGroup {
     override onDisable(): void {
         this.leaveTargets();
         CellPresenterResource.presenterOf(this.world).stop();
-        this._stopWakingOnResize?.();
-        this._stopWakingOnResize = undefined;
+        this._stopFollowingResizes?.();
+        this._stopFollowingResizes = undefined;
         super.onDisable();
         this.world.renderers.remove("cpu");
     }
