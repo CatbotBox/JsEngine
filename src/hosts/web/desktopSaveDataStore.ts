@@ -1,5 +1,7 @@
 import {desktopSaveDataUrl, isDesktopSaveDataListing} from "../../engine/saveData";
 import type {SaveDataStore, SaveDataTexts} from "../../engine/saveData";
+import {SaveDataLocks} from "./saveDataLocks";
+import type {NamedLocks} from "./saveDataLocks";
 
 export interface SaveDataResponse {
     readonly ok: boolean;
@@ -14,7 +16,9 @@ export interface SaveDataRequestInit {
 
 export type SaveDataFetch = (url: string, init?: SaveDataRequestInit) => Promise<SaveDataResponse>;
 
+const HTTP_CONFLICT = 409;
 const PUT = "PUT";
+const POST = "POST";
 const DELETE = "DELETE";
 
 async function requireOk(response: SaveDataResponse, action: string): Promise<SaveDataResponse> {
@@ -23,9 +27,11 @@ async function requireOk(response: SaveDataResponse, action: string): Promise<Sa
 }
 
 export class DesktopSaveDataStore implements SaveDataStore {
+    private readonly _locks: SaveDataLocks;
     private _directory: string | undefined;
 
-    public constructor(private readonly _fetch: SaveDataFetch, private readonly _gameFolder: string) {
+    public constructor(private readonly _fetch: SaveDataFetch, private readonly _gameFolder: string, locksOrNone?: NamedLocks) {
+        this._locks = new SaveDataLocks(locksOrNone, `${_gameFolder}/`);
     }
 
     public get location(): string {
@@ -46,5 +52,17 @@ export class DesktopSaveDataStore implements SaveDataStore {
 
     public async remove(key: string): Promise<void> {
         await requireOk(await this._fetch(desktopSaveDataUrl(this._gameFolder, key), {method: DELETE}), `removing "${key}"`);
+        this._locks.release(key);
+    }
+
+    public async hold(key: string): Promise<boolean> {
+        if (!await this._locks.hold(key)) return false;
+        const response = await this._fetch(desktopSaveDataUrl(this._gameFolder, key), {method: POST});
+        if (response.status !== HTTP_CONFLICT) {
+            await requireOk(response, `holding "${key}"`);
+            return true;
+        }
+        this._locks.release(key);
+        return false;
     }
 }

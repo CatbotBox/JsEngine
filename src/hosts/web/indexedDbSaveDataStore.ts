@@ -1,5 +1,7 @@
 import {isSaveDataKey} from "../../engine/saveData";
 import type {SaveDataStore, SaveDataTexts} from "../../engine/saveData";
+import {SaveDataLocks} from "./saveDataLocks";
+import type {NamedLocks} from "./saveDataLocks";
 
 export type IndexedDbRequestEvent = "success" | "error" | "upgradeneeded" | "blocked";
 export type IndexedDbTransactionEvent = "complete" | "error" | "abort";
@@ -75,10 +77,12 @@ function openDatabase(factory: IndexedDbFactory, name: string): Promise<IndexedD
 
 export class IndexedDbSaveDataStore implements SaveDataStore {
     public readonly location: string;
+    private readonly _locks: SaveDataLocks;
     private _database: Promise<IndexedDbDatabase> | undefined;
 
-    public constructor(private readonly _factory: IndexedDbFactory, private readonly _name: string) {
+    public constructor(private readonly _factory: IndexedDbFactory, private readonly _name: string, locksOrNone?: NamedLocks) {
         this.location = `IndexedDB database "${_name}"`;
+        this._locks = new SaveDataLocks(locksOrNone, `${_name}/`);
     }
 
     public async readAll(): Promise<SaveDataTexts> {
@@ -96,8 +100,13 @@ export class IndexedDbSaveDataStore implements SaveDataStore {
         return this.change(store => store.put(text, key));
     }
 
-    public remove(key: string): Promise<void> {
-        return this.change(store => store.delete(key));
+    public async remove(key: string): Promise<void> {
+        await this.change(store => store.delete(key));
+        this._locks.release(key);
+    }
+
+    public hold(key: string): Promise<boolean> {
+        return this._locks.hold(key);
     }
 
     private async change(apply: (store: IndexedDbObjectStore) => unknown): Promise<void> {

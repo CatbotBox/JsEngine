@@ -5,11 +5,13 @@ import {DesktopSaveDataStore} from "./desktopSaveDataStore";
 import type {SaveDataFetch} from "./desktopSaveDataStore";
 import {IndexedDbSaveDataStore, indexedDbSaveDataName} from "./indexedDbSaveDataStore";
 import type {IndexedDbFactory} from "./indexedDbSaveDataStore";
+import type {NamedLocks} from "./saveDataLocks";
 
 export interface SaveDataGlobals {
     readonly location?: {readonly protocol: string};
     readonly indexedDB?: IndexedDbFactory;
     readonly fetch?: SaveDataFetch;
+    readonly locks?: NamedLocks;
 }
 
 const NO_STORAGE_LOCATION = "this browser's storage";
@@ -32,11 +34,15 @@ class MissingSaveDataStore implements SaveDataStore {
     public remove(): Promise<void> {
         return unavailable();
     }
+
+    public hold(): Promise<boolean> {
+        return unavailable();
+    }
 }
 
 export function workerSaveDataStore(globals: SaveDataGlobals, gameName: string): SaveDataStore {
-    if (globals.location?.protocol === DESKTOP_APP_PROTOCOL && globals.fetch !== undefined) return new DesktopSaveDataStore(globals.fetch, saveFolderNameOf(gameName));
-    if (globals.indexedDB !== undefined) return new IndexedDbSaveDataStore(globals.indexedDB, indexedDbSaveDataName(gameName));
+    if (globals.location?.protocol === DESKTOP_APP_PROTOCOL && globals.fetch !== undefined) return new DesktopSaveDataStore(globals.fetch, saveFolderNameOf(gameName), globals.locks);
+    if (globals.indexedDB !== undefined) return new IndexedDbSaveDataStore(globals.indexedDB, indexedDbSaveDataName(gameName), globals.locks);
     return new MissingSaveDataStore();
 }
 
@@ -47,6 +53,7 @@ function workerGlobals(): SaveDataGlobals {
         location: scope.location,
         indexedDB: scope.indexedDB,
         fetch: fetchFunction === undefined ? undefined : (url, init) => fetchFunction(url, init),
+        locks: scope.navigator?.locks,
     };
 }
 

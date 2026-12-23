@@ -23,6 +23,11 @@ export class ProjectWorldWorkspace {
         return this.queue;
     }
 
+    public async whenSceneKept(): Promise<void> {
+        await this.queue;
+        await this.current?.keepShownScene();
+    }
+
     public receive(event: EditorEvent): void {
         this.events.deliver(event);
     }
@@ -37,7 +42,7 @@ export class ProjectWorldWorkspace {
                 await workspace.scenes.openStartScene();
             });
         }
-        if (change !== "reloaded") return this.enqueue(() => existing.startInNewWorld(session));
+        if (change !== "reloaded") return this.enqueue(() => existing.startInNewWorld(session, change === "startedFromOlder" ? "older" : "latest"));
         existing.scenes.carriedInto(session);
         return this.enqueue(() => existing.replaceSession(session, remap));
     }
