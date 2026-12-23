@@ -461,6 +461,10 @@ export {
 } from "./picker/uiPickerTheme";
 export {UiPickerSystem, UI_PICKER_SYSTEMS} from "./picker/uiPickerSystem";
 export {UiPickerRowSystem} from "./picker/uiPickerRowSystem";
+export {DEFAULT_BIND_PROMPT, DEFAULT_UNKNOWN_PAD_PROMPT, UiBindButton} from "./binding/uiBindButton";
+export {UiBindButtonState} from "./binding/uiBindButtonState";
+export type {UiCapturedGamepadAxis, UiCapturedGamepadButton, UiCapturedInput, UiCapturedKey} from "./binding/uiCapturedInput";
+export {UI_BIND_BUTTON_SYSTEMS, UiBindButtonSystem} from "./binding/uiBindButtonSystem";
 export {
     PREFIX_SEARCH_RANK,
     rankedSearchIndices,
@@ -731,6 +735,8 @@ export {
     UI_FOLDOUT_SCHEMA_ENTRY,
     UI_FOLDOUT_STATE_SCHEMA_ENTRY,
     UI_FOLDOUT_THEME_SCHEMA_ENTRY,
+    UI_BIND_BUTTON_SCHEMA_ENTRY,
+    UI_BIND_BUTTON_STATE_SCHEMA_ENTRY,
     UI_PICKER_LIST_SCHEMA_ENTRY,
     UI_PICKER_SCHEMA_ENTRY,
     UI_PICKER_STATE_SCHEMA_ENTRY,
