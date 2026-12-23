@@ -2524,6 +2524,29 @@
       }
     },
     {
+      "id": 142,
+      "name": "inspectorPrefab",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 122
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppInspectorPrefab": {},
+        "EditorAppLookSpacing": {
+          "spacing": "entityHeader"
+        }
+      }
+    },
+    {
       "id": 39,
       "name": "inspectorEnabled",
       "enabled": true,

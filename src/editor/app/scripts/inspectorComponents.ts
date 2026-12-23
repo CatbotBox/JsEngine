@@ -9,6 +9,9 @@ export class EditorAppInspectorPlaceholder extends EditorAppComponent {
 export class EditorAppInspectorHeader extends EditorAppComponent {
 }
 
+export class EditorAppInspectorPrefab extends EditorAppComponent {
+}
+
 export class EditorAppInspectorEnabled extends EditorAppComponent {
 }
 

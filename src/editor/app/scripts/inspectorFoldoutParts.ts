@@ -9,8 +9,8 @@ import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
 import {fieldDrawerFactoryOf} from "./fieldDrawers";
 import {plainButton} from "./inspectorDrawer";
+import {PREFAB_COLOR} from "./prefabColor";
 import {noOutline} from "./windowBoxPaints";
-import {PREFAB_OVERRIDE_COLOR} from "./inspectorOverrideMarks";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
 
 export const NO_FIELDS_TEXT = "No fields";
@@ -42,7 +42,7 @@ export function fieldLabelParts(text: string, columns: number, foreground: TextC
 }
 
 export function overrideMarkerParts(text: string): readonly Component[] {
-    return [Object.assign(new UiText(), {text, foreground: PREFAB_OVERRIDE_COLOR})];
+    return [Object.assign(new UiText(), {text, foreground: PREFAB_COLOR})];
 }
 
 export function rowLayout(look: EditorAppLook): UiLayout {
