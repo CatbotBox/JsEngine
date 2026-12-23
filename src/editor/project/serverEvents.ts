@@ -21,6 +21,7 @@ export type StreamingFetch = (url: string, init: StreamingRequestInit) => Promis
 export interface ServerEventStreamOptions {
     readonly fetch: StreamingFetch;
     readonly retryDelayMs?: number;
+    readonly silenceCheckMs?: number;
 }
 
 export type ServerEventListener = (data: unknown) => void;
@@ -33,6 +34,36 @@ export type ServerConnection =
 export type ServerConnectionListener = (connection: ServerConnection) => Promise<void> | void;
 
 export const DEFAULT_SERVER_EVENT_RETRY_DELAY_MS = 1000;
+export const SILENCE_CHECK_INTERVAL_MS = 5_000;
+export const SILENT_CHECKS_BEFORE_RECONNECTING = 4;
+
+class SilenceWatch {
+    private readonly timer: ReturnType<typeof setInterval>;
+    private silentChecks = 0;
+
+    public constructor(checkMs: number, onSilence: () => void) {
+        this.timer = setInterval(() => {
+            if (++this.silentChecks === SILENT_CHECKS_BEFORE_RECONNECTING) onSilence();
+        }, checkMs);
+    }
+
+    public heard(): void {
+        this.silentChecks = 0;
+    }
+
+    public stop(): void {
+        clearInterval(this.timer);
+    }
+}
+
+function resultOrAborted<T>(signal: AbortSignal, result: Promise<T>): Promise<T | undefined> {
+    return new Promise((resolve, reject) => {
+        const aborted = (): void => resolve(undefined);
+        if (signal.aborted) aborted();
+        signal.addEventListener("abort", aborted);
+        void result.then(resolve, reject).finally(() => signal.removeEventListener("abort", aborted));
+    });
+}
 
 function parsedJsonOrUndefined(text: string): unknown {
     try {
@@ -109,7 +140,16 @@ export class ServerEventStream {
     private async readOnce(): Promise<void> {
         const abort = new AbortController();
         this.abort = abort;
-        const response = await this.options.fetch(this.url, {signal: abort.signal, cache: "no-store"}).catch(() => undefined);
+        const silence = new SilenceWatch(this.options.silenceCheckMs ?? SILENCE_CHECK_INTERVAL_MS, () => abort.abort());
+        try {
+            await this.readUntil(abort.signal, silence);
+        } finally {
+            silence.stop();
+        }
+    }
+
+    private async readUntil(signal: AbortSignal, silence: SilenceWatch): Promise<void> {
+        const response = await resultOrAborted(signal, this.options.fetch(this.url, {signal, cache: "no-store"}).catch(() => undefined));
         if (this.closed) return;
         if (response === undefined) return await this.announce({kind: "unreachable"});
         if (!response.ok || response.body === null) return await this.announce({kind: "refused", status: response.status});
@@ -119,10 +159,11 @@ export class ServerEventStream {
         const decoder = new TextDecoder();
         const parser = new ServerEventParser();
         for (;;) {
-            const {done, value} = await reader.read();
-            if (done || this.closed) return;
-            if (value === undefined || value.length === 0) continue;
-            for (const event of parser.push(decoder.decode(value, {stream: true}))) this.dispatch(event);
+            const chunk = await resultOrAborted(signal, reader.read());
+            if (chunk === undefined || chunk.done || this.closed) return;
+            silence.heard();
+            if (chunk.value === undefined || chunk.value.length === 0) continue;
+            for (const event of parser.push(decoder.decode(chunk.value, {stream: true}))) this.dispatch(event);
         }
     }
 
