@@ -7,14 +7,14 @@ import {Customer, CustomerMood, ShopEmote} from "./components";
 import {ShopCustomerSystem} from "./customerSystem";
 import {ShopActionSystem} from "./shopActionSystem";
 import {ShopSystem} from "./shopSystem";
-import {ShopConfig} from "../generated/config";
-import type {ReactionConfig} from "../generated/config";
+import {isLastChance} from "./visitView";
+import {ShopConfig, ShopState} from "../generated/config";
+import type {ReactionConfig, Visit} from "../generated/config";
 
 const EMOTES = {write: {position: LocalPosition, sprite: Sprite, animator: SpriteAnimator}};
 const CUSTOMERS = {read: {customer: Customer, position: LocalPosition}};
 const SHOWN = 1;
 const HIDDEN = 0;
-const LAST_TRY = 1;
 const FULLY_RISEN = 1;
 
 interface ShownMood {
@@ -22,9 +22,9 @@ interface ShownMood {
     readonly ageMs: number;
 }
 
-export function shownMoodOf(customer: Readonly<Customer>, showMs: number): ShownMood | undefined {
+export function shownMoodOf(customer: Readonly<Customer>, visit: Readonly<Visit> | undefined, showMs: number): ShownMood | undefined {
     if (customer.mood !== CustomerMood.None && (customer.leaving || customer.moodMs < showMs)) return {mood: customer.mood, ageMs: customer.moodMs};
-    if (customer.leaving || customer.reply === "" || customer.patience !== LAST_TRY) return undefined;
+    if (customer.leaving || visit === undefined || !isLastChance(visit)) return undefined;
     return {mood: CustomerMood.LastChance, ageMs: customer.moodMs - showMs};
 }
 
@@ -42,10 +42,10 @@ export class ShopEmoteSystem extends ShopSystem {
     }
 
     onUpdate(): void {
-        const reactions = this.world.resources.get(ShopConfig).reactions;
+        const reactions = this.world.resources.get(ShopConfig).reactions, visit = this.world.resources.get(ShopState).customer?.visit;
         let shown: ShownMood | undefined, xUnits = 0, yUnits = 0;
         this._customers.stream(CUSTOMERS, ENTITIES_INCLUDING_DISABLED).consume(({customer, position}) => {
-            shown = shownMoodOf(customer, reactions.showMs);
+            shown = shownMoodOf(customer, visit, reactions.showMs);
             if (shown === undefined) return;
             const place = customer.leaving ? reactions.above : reactions.beside;
             xUnits = position.x + place.x;

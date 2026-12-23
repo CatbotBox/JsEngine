@@ -54,20 +54,25 @@ async function checkClientSession(port: number): Promise<void> {
     world.stop();
 }
 
-async function main(): Promise<void> {
-    checkFixtureIsGenerated();
-    const child = spawn(bunExecutable(), [CLI, "run", "--target", "server", "--project", FIXTURE_PROJECT, "--port", ANY_FREE_PORT], {
+async function checkServer(runtime: string, runtimeArguments: readonly string[]): Promise<void> {
+    const child = spawn(bunExecutable(), [CLI, "run", "--target", "server", "--project", FIXTURE_PROJECT, "--port", ANY_FREE_PORT, ...runtimeArguments], {
         cwd: ROOT,
         stdio: ["ignore", "pipe", "inherit"],
         detached: HAS_PROCESS_GROUPS,
     });
     try {
         const port = await printedPort(child, LISTENING_LINE, SERVER_START_DEADLINE_MS);
-        expect(port !== undefined && port > 0, `jsengine run --target server prints the port it listens on (${port})`);
+        expect(port !== undefined && port > 0, `jsengine run --target server prints the port it listens on under ${runtime} (${port})`);
         if (port !== undefined) await checkClientSession(port);
     } finally {
         killProcessGroup(child);
     }
+}
+
+async function main(): Promise<void> {
+    checkFixtureIsGenerated();
+    await checkServer("bun", []);
+    await checkServer("node", ["--node"]);
     finishTest("network server integration test");
 }
 

@@ -10,9 +10,12 @@ import {
 } from "../project/projectServerApi";
 import type {PairResult, ProjectApiError} from "../project/projectServerApi";
 import {CollabRole} from "../project/collabProtocol";
-import type {CollabSessionJoin} from "../project/collabRoom";
+import type {NetworkTransportAcceptor} from "../../engine/network";
+import {HttpError} from "./httpError";
 import {LOOPBACK_HOSTNAMES} from "./projectServer";
 import type {ProjectAccess, ProjectServer, SharedBuilds} from "./projectServer";
+import {requestTextWithin} from "./requestBodies";
+import type {RequestBodyLimits} from "./requestBodies";
 
 export type SharedProjectServer = Pick<ProjectServer, "handle" | "sessionJoin">;
 
@@ -32,6 +35,7 @@ export interface ProjectShareOptions {
     readonly nowMs?: () => number;
     readonly randomBytes?: (count: number) => Uint8Array;
     readonly isLocalAddress?: (address: string) => boolean;
+    readonly pairingBodyTimeLimitMs?: number;
 }
 
 const MS_PER_MINUTE = 60_000;
@@ -42,6 +46,8 @@ export const PAIRING_CODE_GROUPS = 3;
 export const PAIRING_CODE_GROUP_LENGTH = 4;
 export const PAIRING_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 export const MAX_WRONG_CODES = 5;
+export const MAX_PAIRING_BODY_BYTES = 4096;
+export const PAIRING_BODY_TIME_LIMIT_MS = 10_000;
 export const PAIRING_CODE_SEPARATOR = "-";
 export const UNPAIRED_CLIENT = "pair first: this project is shared with other machines; POST /__project/pair {\"code\": \"<the owner's pairing code>\"} and send the token it returns as Authorization: Bearer <token>";
 export const WRONG_PAIRING_CODE = "that pairing code is wrong, already used or expired; ask the owner for the code jsengine edit printed last";
@@ -98,9 +104,9 @@ function bearerTokenOf(request: Request, url: URL): string | undefined {
     return url.searchParams.get(SHARE_TOKEN_QUERY_PARAMETER) ?? undefined;
 }
 
-async function typedCodeOf(request: Request): Promise<string | undefined> {
+function typedCodeOf(text: string): string | undefined {
     try {
-        const body = JSON.parse(await request.text()) as unknown;
+        const body = JSON.parse(text) as unknown;
         if (typeof body !== "object" || body === null) return undefined;
         const code = (body as {readonly [key: string]: unknown})[CODE_FIELD];
         return typeof code === "string" ? code : undefined;
@@ -115,12 +121,14 @@ export class ProjectShare {
     private readonly nowMs: () => number;
     private readonly random: (count: number) => Uint8Array;
     private readonly isLocalAddress: (address: string) => boolean;
+    private readonly pairingBodyLimits: RequestBodyLimits;
     private wrongCodes = 0;
 
     public constructor(private readonly options: ProjectShareOptions) {
         this.nowMs = options.nowMs ?? Date.now;
         this.random = options.randomBytes ?? nodeRandomBytes;
         this.isLocalAddress = options.isLocalAddress ?? isLoopbackAddress;
+        this.pairingBodyLimits = {maxBytes: MAX_PAIRING_BODY_BYTES, timeLimitMs: options.pairingBodyTimeLimitMs ?? PAIRING_BODY_TIME_LIMIT_MS};
         for (const role of PAIRING_ROLES) this.issued.set(role, this.issue());
     }
 
@@ -143,13 +151,13 @@ export class ProjectShare {
     public async handle(request: Request, clientAddress: string): Promise<Response> {
         const url = new URL(request.url);
         if (this.isLocalClient(url, clientAddress)) return await this.options.server.handle(request);
-        if (url.pathname === PROJECT_API_PREFIX + PROJECT_PAIR_ROUTE) return await this.pair(request, clientAddress);
+        if (url.pathname === PROJECT_API_PREFIX + PROJECT_PAIR_ROUTE) return await this.pairOrRefuse(request, clientAddress);
         const access = this.accessOf(request, url);
         if (access === undefined) return this.unpaired();
         return await this.options.server.handle(request, access);
     }
 
-    public sessionJoin(request: Request, clientAddress: string): CollabSessionJoin | Response {
+    public sessionJoin(request: Request, clientAddress: string): NetworkTransportAcceptor | Response {
         const url = new URL(request.url);
         if (this.isLocalClient(url, clientAddress)) return this.options.server.sessionJoin(request);
         const access = this.accessOf(request, url);
@@ -171,9 +179,18 @@ export class ProjectShare {
         return this.isLocalAddress(clientAddress) && LOOPBACK_HOSTNAMES.includes(url.hostname);
     }
 
+    private async pairOrRefuse(request: Request, clientAddress: string): Promise<Response> {
+        try {
+            return await this.pair(request, clientAddress);
+        } catch (error) {
+            if (error instanceof HttpError) return failure(error.status, error.message);
+            throw error;
+        }
+    }
+
     private async pair(request: Request, clientAddress: string): Promise<Response> {
         if (request.method !== PAIR_METHOD) return failure(HTTP_METHOD_NOT_ALLOWED, `${request.method} is not allowed here; use ${PAIR_METHOD}`);
-        const typed = await typedCodeOf(request);
+        const typed = typedCodeOf(await requestTextWithin(request, this.pairingBodyLimits));
         if (typed === undefined) return failure(HTTP_BAD_REQUEST, `send {"${CODE_FIELD}": "<pairing code>"} as JSON`);
         for (const role of PAIRING_ROLES) if (this.nowMs() >= this.pairingCodeOf(role).expiresAtMs) this.renew(role, "expired");
         const normalized = normalizedPairingCode(typed);

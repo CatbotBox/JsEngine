@@ -11,10 +11,14 @@ import {CustomerClip, isShaking} from "./look/customerClips";
 import {requireValidDifficulties} from "./runOptions";
 import {requireValidEvents} from "./shopEvents";
 import {requireValidGoals} from "./shopGoals";
-import {finishVisit, receiveCustomer, requireValidCustomerKinds, welcomeCustomer} from "./shopRules";
+import {requireValidRegulars} from "./regulars";
+import {finishVisit, receiveCustomer, welcomeCustomer} from "./shopRules";
 import {playShopSound} from "./shopSounds";
 import {requireValidUpgrades} from "./shopUpgrades";
-import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
+import {requireValidSpecialDays} from "./specialDays";
+import {visitorOf} from "./visitors";
+import {requireValidCustomerKinds, requireValidVisits} from "./visitRolling";
+import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/config";
 import type {StormOutConfig} from "../generated/config";
 
 const CUSTOMER_PREFAB_FIELD = "customerPrefab";
@@ -22,7 +26,7 @@ const DAY_SUMMARY_PREFAB_FIELD = "daySummaryPrefab";
 const NONE = 0;
 const UNCHANGED_SPEED = 1;
 const RADIANS_PER_SHAKE = 2 * Math.PI;
-const SUMMARY_PHASES: readonly ShopPhase[] = [ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
+const SUMMARY_PHASES: readonly ShopPhase[] = [ShopPhase.Morning, ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
 const WALKING_CUSTOMERS = {write: {customer: Customer, position: LocalPosition}};
 
 function shakeUnitsAt(ageMs: number, {shakeUnits, shakesPerSecond}: StormOutConfig): number {
@@ -42,22 +46,23 @@ export class ShopCustomerSystem extends ShopSystem {
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);
         this.requireResourceForUpdate(ShopState);
-        const config = this.world.resources.get(ShopConfig);
+        this.requireResourceForUpdate(ShopPeople);
+        const config = this.world.resources.get(ShopConfig), people = this.world.resources.get(ShopPeople);
         requireValidCustomerKinds(config);
+        requireValidVisits(config, people);
+        requireValidRegulars(config, people);
         requireValidUpgrades(config);
         requireValidGoals(config);
         requireValidEvents(config);
         requireValidDifficulties(config);
+        requireValidSpecialDays(people);
     }
 
     onUpdate(): void {
         const state = this.world.resources.get(ShopState);
         if (state.phase === ShopPhase.Waiting) this.spawnCustomer(state);
         this.walkCustomers();
-        for (const arrived of this._arrived) {
-            const customer = this.entityManager.getComponent<Customer>(arrived, Customer);
-            if (customer !== undefined) welcomeCustomer(this.world, customer);
-        }
+        for (const _ of this._arrived) welcomeCustomer(this.world);
         for (const customer of this._departed) {
             commandBufferOf(this.world).destroyEntity(customer);
             finishVisit(this.world);
@@ -68,8 +73,9 @@ export class ShopCustomerSystem extends ShopSystem {
     private spawnCustomer(state: ShopState): void {
         const config = this.world.resources.get(ShopConfig);
         const spawned = this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), requirePrefab(config.customerPrefab, CUSTOMER_PREFAB_FIELD, CONFIG_FILE));
-        const kind = receiveCustomer(this.world, spawned.rootComponent(Customer)), animator = spawned.rootComponent(SpriteAnimator);
-        if (kind.look !== undefined) animator.animation = kind.look;
+        const visit = receiveCustomer(this.world, spawned.rootComponent(Customer)), animator = spawned.rootComponent(SpriteAnimator);
+        const {look} = visitorOf(config, this.world.resources.get(ShopPeople), visit);
+        if (look !== undefined) animator.animation = look;
         if (state.phase === ShopPhase.Haggling) {
             spawned.rootComponent(LocalPosition).x = config.counterXUnits;
             animator.play(CustomerClip.Idle);

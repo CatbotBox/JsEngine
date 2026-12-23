@@ -1,320 +1,218 @@
+import type {NetworkLinkSettings, NetworkTransportAcceptor} from "../../engine/network";
+import {NetworkRoom, roomAcceptor} from "../../engine/network/room";
+import type {NetworkRoomApplication, NetworkRoomChatMessage, NetworkRoomJoinOptions, NetworkRoomSettings} from "../../engine/network/room";
 import {FIRST_SCENE_ENTITY_ID} from "../../engine/scene/sceneDocument";
-import {CHAT_HISTORY_LENGTH, COLLAB_MEMBER_COLORS, COLLAB_PROTOCOL_VERSION, CollabRole, isCollabClientMessage, MAX_DISPLAY_NAME_LENGTH, MAX_RECORD_ID_ALLOCATION, sendableChatText} from "./collabProtocol";
+import {
+    COLLAB_LINK_SETTINGS,
+    COLLAB_PROTOCOL_VERSION,
+    CollabRole,
+    isCollabPresence,
+    isCollabRequest,
+    MAX_CHAT_TEXT_LENGTH,
+    MAX_COLLAB_MESSAGE_BYTES,
+    MAX_DISPLAY_NAME_LENGTH,
+    MAX_RECORD_ID_ALLOCATION,
+    REPLAY_FROM_THE_START,
+} from "./collabProtocol";
 import type {
-    CollabAllocateMessage,
-    CollabChatMessage,
-    CollabClientMessage,
+    CollabAllocateRequest,
     CollabFileVersion,
+    CollabGreeting,
     CollabMember,
-    CollabMemberId,
-    CollabOpenedMessage,
-    CollabOperationMessage,
+    CollabNews,
+    CollabOpenedRequest,
+    CollabOperationRequest,
     CollabPresence,
     CollabRecordId,
-    CollabSavedMessage,
-    CollabServerMessage,
+    CollabRequest,
+    CollabSavedRequest,
     CollabStampedOperation,
 } from "./collabProtocol";
 
-export interface CollabPeer {
-    send(message: CollabServerMessage): void;
-    close(reason: string): void;
+export type CollabJoinOptions = NetworkRoomJoinOptions<CollabRole>;
+
+export interface CollabRoomOptions {
+    readonly nowMs?: () => number;
+    readonly replayPartBytes?: number;
+    readonly linkSettings?: NetworkLinkSettings;
 }
 
-export interface CollabMembership {
-    receive(message: unknown): void;
-    leave(): void;
-}
-
-export interface CollabJoinOptions {
-    readonly defaultName?: string;
-    readonly role?: CollabRole;
-}
-
-export interface CollabSessionJoin {
-    readonly room: CollabRoom;
-    readonly options: CollabJoinOptions;
-}
-
-interface RoomMember {
-    readonly id: CollabMemberId;
-    readonly peer: CollabPeer;
-    readonly defaultName: string | undefined;
-    readonly role: CollabRole;
-    joined: boolean;
-    left: boolean;
-    name: string;
-    colorIndex: number;
-    presence: CollabPresence;
+interface LoggedOperation {
+    readonly stamped: CollabStampedOperation;
+    readonly bytes: number;
 }
 
 interface SceneLog {
     base: CollabFileVersion | undefined;
     readonly earlierBases: Set<CollabFileVersion>;
-    ops: CollabStampedOperation[];
+    ops: LoggedOperation[];
+    savedThroughSeq: number;
     nextRecordId: CollabRecordId;
 }
 
-export const MALFORMED_MESSAGE = "malformed collaboration message";
-export const NOT_JOINED = "send join before anything else";
-export const UNSUPPORTED_VERSION = "this project server speaks another collaboration protocol version; update the editor";
-export const ROOM_CLOSED = "the project server closed the collaboration session";
 export const GUEST_EDITS_REFUSED = "a read-only guest follows the session but cannot edit, save or create entities";
+export const EDIT_TOO_LARGE = "an edit is too large to share";
+export const REPLAY_PART_BYTES = 4 * 1024 * 1024;
+export const LOST_MEMBERS_REJOIN_TIME_MS = 10 * 60 * 1000;
 
-const NO_PRESENCE: CollabPresence = {activeScene: null, selection: []};
-const FIRST_MEMBER_ID = 1;
-const FIRST_SEQ = 0;
-const FIRST_CHAT_ID = 1;
-const DEFAULT_NAME_PREFIXES: Readonly<Record<CollabRole, string>> = {editor: "Collaborator", guest: "Guest"};
-const GUEST_REFUSED_MESSAGES: ReadonlySet<CollabClientMessage["type"]> = new Set<CollabClientMessage["type"]>(["op", "saved", "allocate"]);
-const FIRST_DUPLICATE_SUFFIX = 2;
+const LARGEST_ENVELOPE_BYTES = 64 * 1024;
+const LARGEST_LOGGED_OPERATION_BYTES = MAX_COLLAB_MESSAGE_BYTES - LARGEST_ENVELOPE_BYTES;
+const LINK_FRAME_KIND_BYTES = 1;
+const BASE_KNOWN = true;
+const BASE_UNKNOWN = false;
+const NO_SEQ = 0;
 const SMALLEST_ALLOCATION = 1;
 
-function closeQuietly(peer: CollabPeer, reason: string): void {
-    try {
-        peer.close(reason);
-    } catch {
-        return;
-    }
+const ROOM_SETTINGS: NetworkRoomSettings<CollabPresence, CollabRole> = {
+    version: COLLAB_PROTOCOL_VERSION,
+    roles: {editor: {defaultName: "Collaborator"}, guest: {defaultName: "Guest"}},
+    noPresence: {activeScene: null, selection: []},
+    isPresence: isCollabPresence,
+    maxPayloadBytes: MAX_COLLAB_MESSAGE_BYTES - LINK_FRAME_KIND_BYTES,
+    maxPresenceBytes: 256 * 1024,
+    maxNameLength: MAX_DISPLAY_NAME_LENGTH,
+    maxChatLength: MAX_CHAT_TEXT_LENGTH,
+    rejoinTimeMs: LOST_MEMBERS_REJOIN_TIME_MS,
+};
+
+function encodedBytes(operation: CollabStampedOperation): number {
+    return new TextEncoder().encode(JSON.stringify(operation)).length;
 }
 
-function trimmedOrNone(name: string | null | undefined): string | undefined {
-    const trimmed = name?.trim() ?? "";
-    return trimmed.length === 0 ? undefined : trimmed;
-}
-
-export class CollabRoom {
-    private readonly members = new Map<CollabMemberId, RoomMember>();
+export class CollabRoom implements NetworkRoomApplication<CollabPresence, CollabRole, CollabRequest> {
+    public readonly isBody = isCollabRequest;
+    private readonly room: NetworkRoom<CollabPresence, CollabRole, CollabRequest, CollabNews>;
     private readonly scenes = new Map<string, SceneLog>();
-    private readonly chatMessages: CollabChatMessage[] = [];
-    private nextMemberId = FIRST_MEMBER_ID;
-    private nextChatId = FIRST_CHAT_ID;
-    private seq = FIRST_SEQ;
-    private closed = false;
+    private seq = NO_SEQ;
 
-    public constructor(private readonly nowMs: () => number = Date.now) {
+    public constructor(private readonly options: CollabRoomOptions = {}) {
+        this.room = new NetworkRoom(ROOM_SETTINGS, this, options.nowMs);
     }
 
-    public get chatHistory(): readonly CollabChatMessage[] {
-        return this.chatMessages;
+    public get members(): readonly CollabMember[] {
+        return this.room.members;
     }
 
     public get memberCount(): number {
-        return [...this.members.values()].filter(member => member.joined).length;
+        return this.room.memberCount;
+    }
+
+    public get chatHistory(): readonly NetworkRoomChatMessage[] {
+        return this.room.chatHistory;
     }
 
     public loggedOperationCount(path: string): number {
         return this.scenes.get(path)?.ops.length ?? 0;
     }
 
-    public join(peer: CollabPeer, options: CollabJoinOptions = {}): CollabMembership {
-        const role = options.role ?? CollabRole.Editor;
-        const member: RoomMember = {id: this.nextMemberId++, peer, defaultName: trimmedOrNone(options.defaultName), role, joined: false, left: false, name: "", colorIndex: 0, presence: NO_PRESENCE};
-        if (this.closed) {
-            this.refuse(member, ROOM_CLOSED);
-            return {receive: () => undefined, leave: () => undefined};
-        }
-        this.members.set(member.id, member);
-        return {
-            receive: message => this.receive(member, message),
-            leave: () => this.leave(member),
-        };
+    public acceptor(options: CollabJoinOptions): NetworkTransportAcceptor {
+        return roomAcceptor(this.room, options, {settings: this.options.linkSettings ?? COLLAB_LINK_SETTINGS});
     }
 
     public close(): void {
-        this.closed = true;
-        for (const member of [...this.members.values()]) this.refuse(member, ROOM_CLOSED);
+        this.room.close();
+    }
+
+    public greetingFor(): CollabGreeting {
+        return {seq: this.seq};
+    }
+
+    public emptied(): void {
         this.scenes.clear();
-        this.chatMessages.length = 0;
     }
 
-    private receive(member: RoomMember, message: unknown): void {
-        if (member.left) return;
-        if (!isCollabClientMessage(message)) {
-            this.refuse(member, MALFORMED_MESSAGE);
+    public received(member: CollabMember, request: CollabRequest): void {
+        if (member.role === CollabRole.Guest && request.type !== "opened") {
+            this.room.refuse(member.id, GUEST_EDITS_REFUSED);
             return;
         }
-        if (!member.joined && message.type !== "join") {
-            this.refuse(member, NOT_JOINED);
-            return;
-        }
-        if (member.role === CollabRole.Guest && GUEST_REFUSED_MESSAGES.has(message.type)) {
-            this.refuse(member, GUEST_EDITS_REFUSED);
-            return;
-        }
-        this.handle(member, message);
-    }
-
-    private handle(member: RoomMember, message: CollabClientMessage): void {
-        switch (message.type) {
-            case "join":
-                this.admit(member, message.version, message.name);
-                return;
-            case "presence":
-                member.presence = message.presence;
-                this.broadcastMembers();
-                return;
+        switch (request.type) {
             case "op":
-                this.stamp(member, message);
+                this.stamp(member, request);
                 return;
             case "opened":
-                this.answerOpened(member, message);
+                this.answerOpened(member, request);
                 return;
             case "saved":
-                this.rebase(member, message);
+                this.rebase(member, request);
                 return;
             case "allocate":
-                this.allocate(member, message);
-                return;
-            case "rename":
-                this.rename(member, message.name);
-                return;
-            case "chat":
-                this.chat(member, message.text);
+                this.allocate(member, request);
                 return;
         }
     }
 
-    private nameFor(member: RoomMember, requestedName: string | null): string {
-        return this.uniqueName(member, trimmedOrNone(requestedName)?.slice(0, MAX_DISPLAY_NAME_LENGTH) ?? member.defaultName ?? `${DEFAULT_NAME_PREFIXES[member.role]} ${member.id}`);
-    }
-
-    private chat(member: RoomMember, typed: string): void {
-        const text = sendableChatText(typed);
-        if (text === undefined) return;
-        const message: CollabChatMessage = {id: this.nextChatId++, memberId: member.id, name: member.name, color: COLLAB_MEMBER_COLORS[member.colorIndex], text, timeMs: this.nowMs()};
-        this.chatMessages.push(message);
-        if (this.chatMessages.length > CHAT_HISTORY_LENGTH) this.chatMessages.splice(0, this.chatMessages.length - CHAT_HISTORY_LENGTH);
-        this.broadcast({type: "chat", message});
-    }
-
-    private rename(member: RoomMember, requestedName: string | null): void {
-        const name = this.nameFor(member, requestedName);
-        if (name === member.name) return;
-        member.name = name;
-        this.broadcastMembers();
-    }
-
-    private admit(member: RoomMember, version: number, requestedName: string | null): void {
-        if (version !== COLLAB_PROTOCOL_VERSION) {
-            this.refuse(member, UNSUPPORTED_VERSION);
+    private stamp(member: CollabMember, {opId, path, op}: CollabOperationRequest): void {
+        const stamped: CollabStampedOperation = {seq: this.seq + 1, memberId: member.id, opId, path, op};
+        const bytes = encodedBytes(stamped);
+        if (bytes > LARGEST_LOGGED_OPERATION_BYTES) {
+            this.room.refuse(member.id, `${EDIT_TOO_LARGE}: it takes ${bytes} bytes, above the ${LARGEST_LOGGED_OPERATION_BYTES} an edit may take`);
             return;
         }
-        if (member.joined) return;
-        member.name = this.nameFor(member, requestedName);
-        member.colorIndex = this.freeColorIndex(member.id);
-        member.joined = true;
-        this.send(member, {type: "welcome", memberId: member.id, seq: this.seq, chat: [...this.chatMessages]});
-        this.broadcastMembers();
+        this.seq = stamped.seq;
+        this.logOf(path).ops.push({stamped, bytes});
+        this.room.broadcast({type: "op", ...stamped});
     }
 
-    private stamp(member: RoomMember, message: CollabOperationMessage): void {
-        const stamped: CollabStampedOperation = {seq: ++this.seq, memberId: member.id, opId: message.opId, path: message.path, op: message.op};
-        this.logOf(message.path).ops.push(stamped);
-        this.broadcast({type: "op", ...stamped});
-    }
-
-    private answerOpened(member: RoomMember, message: CollabOpenedMessage): void {
-        const {path, version} = message;
-        const log = this.scenes.get(path);
+    private answerOpened(member: CollabMember, request: CollabOpenedRequest): void {
+        const {path, version} = request;
+        const steers = member.role === CollabRole.Editor;
+        const log = this.scenes.get(path) ?? (steers ? this.logOf(path) : undefined);
+        if (log !== undefined && steers) log.base ??= version;
         if (log === undefined || log.base === undefined || log.base === version) {
-            const adopted = log ?? this.logOf(path);
-            adopted.base = version;
-            this.send(member, {type: "replay", path, ops: [...adopted.ops]});
+            this.replay(member, request, log, BASE_KNOWN);
             return;
         }
         if (log.earlierBases.has(version)) {
-            this.send(member, {type: "replayStale", path});
+            this.room.send(member.id, {type: "replayStale", path, version});
             return;
         }
-        if (log.ops.length === 0) {
+        if (log.ops.length > 0) {
+            this.replay(member, request, log, BASE_UNKNOWN);
+            return;
+        }
+        if (steers) {
             log.earlierBases.add(log.base);
             log.base = version;
-            this.send(member, {type: "replay", path, ops: []});
-            return;
         }
-        this.send(member, {type: "replayUnknown", path, ops: [...log.ops]});
+        this.replay(member, request, log, BASE_KNOWN);
     }
 
-    private rebase(member: RoomMember, message: CollabSavedMessage): void {
-        const {path, version, throughSeq} = message;
+    private replay(member: CollabMember, {path, version, afterSeq: askedAfterSeq}: CollabOpenedRequest, log: SceneLog | undefined, known: boolean): void {
+        const afterSeq = askedAfterSeq < (log?.savedThroughSeq ?? NO_SEQ) ? REPLAY_FROM_THE_START : askedAfterSeq;
+        const left = (log?.ops ?? []).filter(({stamped}) => stamped.seq > afterSeq);
+        const mostBytes = this.options.replayPartBytes ?? REPLAY_PART_BYTES;
+        const ops: CollabStampedOperation[] = [];
+        let partBytes = 0;
+        for (const {stamped, bytes} of left) {
+            if (ops.length > 0 && partBytes + bytes > mostBytes) break;
+            ops.push(stamped);
+            partBytes += bytes;
+        }
+        this.room.send(member.id, {type: "replay", path, version, known, afterSeq, ops, complete: ops.length === left.length});
+    }
+
+    private rebase(member: CollabMember, {path, version, throughSeq}: CollabSavedRequest): void {
         const log = this.logOf(path);
         if (log.base !== undefined && log.base !== version) log.earlierBases.add(log.base);
         log.earlierBases.delete(version);
         log.base = version;
-        log.ops = log.ops.filter(op => op.seq > throughSeq);
-        this.broadcast({type: "saved", seq: ++this.seq, memberId: member.id, path, version, throughSeq});
+        log.savedThroughSeq = Math.max(log.savedThroughSeq, Math.min(throughSeq, this.seq));
+        log.ops = log.ops.filter(({stamped}) => stamped.seq > throughSeq);
+        this.room.broadcast({type: "saved", seq: ++this.seq, memberId: member.id, path, version, throughSeq});
     }
 
-    private allocate(member: RoomMember, message: CollabAllocateMessage): void {
-        const log = this.logOf(message.path);
-        const count = Math.min(Math.max(message.count, SMALLEST_ALLOCATION), MAX_RECORD_ID_ALLOCATION);
-        const first = Math.max(log.nextRecordId, message.floor + 1, FIRST_SCENE_ENTITY_ID);
+    private allocate(member: CollabMember, {path, requestId, count: askedCount, floor}: CollabAllocateRequest): void {
+        const log = this.logOf(path);
+        const count = Math.min(Math.max(askedCount, SMALLEST_ALLOCATION), MAX_RECORD_ID_ALLOCATION);
+        const first = Math.max(log.nextRecordId, floor + 1, FIRST_SCENE_ENTITY_ID);
         log.nextRecordId = first + count;
-        this.send(member, {type: "allocated", requestId: message.requestId, first, count});
+        this.room.send(member.id, {type: "allocated", requestId, first, count});
     }
 
     private logOf(path: string): SceneLog {
         let log = this.scenes.get(path);
-        if (log === undefined) this.scenes.set(path, log = {base: undefined, earlierBases: new Set(), ops: [], nextRecordId: FIRST_SCENE_ENTITY_ID});
+        if (log === undefined) this.scenes.set(path, log = {base: undefined, earlierBases: new Set(), ops: [], savedThroughSeq: NO_SEQ, nextRecordId: FIRST_SCENE_ENTITY_ID});
         return log;
-    }
-
-    private leave(member: RoomMember): void {
-        if (member.left) return;
-        member.left = true;
-        this.members.delete(member.id);
-        if (member.joined) this.broadcastMembers();
-        if (this.memberCount > 0) return;
-        this.scenes.clear();
-        this.chatMessages.length = 0;
-    }
-
-    private refuse(member: RoomMember, reason: string): void {
-        this.send(member, {type: "refused", reason});
-        this.leave(member);
-        closeQuietly(member.peer, reason);
-    }
-
-    private uniqueName(named: RoomMember, base: string): string {
-        const taken = new Set([...this.members.values()].filter(member => member.joined && member !== named).map(member => member.name));
-        if (!taken.has(base)) return base;
-        let suffix = FIRST_DUPLICATE_SUFFIX;
-        while (taken.has(`${base} (${suffix})`)) suffix++;
-        return `${base} (${suffix})`;
-    }
-
-    private freeColorIndex(memberId: CollabMemberId): number {
-        const used = new Set([...this.members.values()].filter(member => member.joined).map(member => member.colorIndex));
-        const free = COLLAB_MEMBER_COLORS.findIndex((_, index) => !used.has(index));
-        return free >= 0 ? free : memberId % COLLAB_MEMBER_COLORS.length;
-    }
-
-    private memberViews(): CollabMember[] {
-        return [...this.members.values()].filter(member => member.joined).map(member => ({
-            id: member.id,
-            name: member.name,
-            color: COLLAB_MEMBER_COLORS[member.colorIndex],
-            role: member.role,
-            activeScene: member.presence.activeScene,
-            selection: member.presence.selection,
-        }));
-    }
-
-    private broadcastMembers(): void {
-        this.broadcast({type: "members", members: this.memberViews()});
-    }
-
-    private broadcast(message: CollabServerMessage): void {
-        for (const member of [...this.members.values()]) if (member.joined) this.send(member, message);
-    }
-
-    private send(member: RoomMember, message: CollabServerMessage): void {
-        if (member.left) return;
-        try {
-            member.peer.send(message);
-        } catch {
-            this.leave(member);
-        }
     }
 }

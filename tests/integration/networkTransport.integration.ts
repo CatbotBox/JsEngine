@@ -10,7 +10,7 @@ import {
     WebSocketClientTransport,
 } from "../../src/engine/network";
 import type {NetworkLinkSettings} from "../../src/engine/network";
-import {bunExecutable, printedPort} from "../support/childServers";
+import {bunExecutable, nodeCommandFor, printedPort} from "../support/childServers";
 import {expect, finishTest} from "../support/integrationReport";
 import {waitUntil} from "../support/waiting";
 
@@ -30,6 +30,19 @@ const ARRAY_BUFFER_BINARY_TYPE = "arraybuffer";
 const PORT_LINE = /^(\d+)\r?\n/;
 const MS_DECIMALS = 3;
 const CLIENT_LINK_SETTINGS: NetworkLinkSettings = {...DEFAULT_NETWORK_LINK_SETTINGS, pingIntervalMs: PING_INTERVAL_MS};
+
+interface EchoServer {
+    readonly label: string;
+    readonly command: readonly [string, ...string[]];
+    readonly transport: "bun" | "node";
+    readonly compresses: boolean;
+}
+
+const ECHO_SERVERS: readonly EchoServer[] = [
+    {label: "bun's transport", command: [bunExecutable(), ECHO_SERVER_SCRIPT], transport: "bun", compresses: true},
+    {label: "the node transport under bun", command: [bunExecutable(), ECHO_SERVER_SCRIPT], transport: "node", compresses: false},
+    {label: "the node transport under node", command: nodeCommandFor(ECHO_SERVER_SCRIPT), transport: "node", compresses: false},
+];
 
 function urlOf(port: number): string {
     return `ws://${LOOPBACK_HOSTNAME}:${port}`;
@@ -79,9 +92,10 @@ async function checkEchoLink(port: number): Promise<NetworkLink> {
     return link;
 }
 
-async function checkRawSocket(port: number): Promise<void> {
+async function checkRawSocket(port: number, {compresses}: EchoServer): Promise<void> {
     const socket = await rawSocketTo(port);
-    expect(socket.readyState === WebSocket.OPEN && socket.extensions.includes(PER_MESSAGE_DEFLATE_EXTENSION), `a raw WebSocket negotiates ${PER_MESSAGE_DEFLATE_EXTENSION} ("${socket.extensions}")`);
+    expect(socket.readyState === WebSocket.OPEN && socket.extensions.includes(PER_MESSAGE_DEFLATE_EXTENSION) === compresses,
+        `a raw WebSocket opens ${compresses ? "with" : "without"} ${PER_MESSAGE_DEFLATE_EXTENSION} ("${socket.extensions}")`);
     let closeCode: number | undefined;
     socket.addEventListener("close", event => closeCode = event.code);
     socket.send(new Uint8Array(DEFAULT_NETWORK_LINK_SETTINGS.maxMessageBytes + 1));
@@ -104,20 +118,25 @@ async function checkRefused(port: number): Promise<void> {
     expect(link.closeReason === NetworkCloseReason.Refused, `connecting to a port nothing listens on is refused (${link.closeReason}: ${link.closeDetail})`);
 }
 
-async function main(): Promise<void> {
-    const child = spawn(bunExecutable(), [ECHO_SERVER_SCRIPT, LOOPBACK_HOSTNAME], {stdio: ["ignore", "pipe", "inherit"]});
+async function checkEchoServer(server: EchoServer): Promise<void> {
+    const [executable, ...args] = server.command;
+    const child = spawn(executable, [...args, LOOPBACK_HOSTNAME, server.transport], {stdio: ["ignore", "pipe", "inherit"]});
     try {
         const port = await printedPort(child, PORT_LINE, SERVER_START_DEADLINE_MS);
-        expect(port !== undefined, `the bun echo server listens (port ${port})`);
+        expect(port !== undefined, `${server.label} listens (port ${port})`);
         if (port !== undefined) {
             const link = await checkEchoLink(port);
-            await checkRawSocket(port);
+            await checkRawSocket(port, server);
             await checkServerKilled(child, link);
             await checkRefused(port);
         }
     } finally {
         child.kill();
     }
+}
+
+async function main(): Promise<void> {
+    for (const server of ECHO_SERVERS) await checkEchoServer(server);
     finishTest("network transport integration test");
 }
 

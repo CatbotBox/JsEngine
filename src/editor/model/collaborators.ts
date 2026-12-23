@@ -30,8 +30,8 @@ export function collaboratorLines(collaborationOrNone: WorkspaceCollaboration | 
     const selfId = collaborationOrNone.selfIdOrNone;
     return collaborationOrNone.members.map(member => {
         const self = member.id === selfId;
-        const where = member.activeScene === null ? NO_SCENE_TEXT : stemOf(member.activeScene);
-        const selected = member.selection.length === 0 ? "" : `, ${member.selection.length} selected`;
+        const where = member.presence.activeScene === null ? NO_SCENE_TEXT : stemOf(member.presence.activeScene);
+        const selected = member.presence.selection.length === 0 ? "" : `, ${member.presence.selection.length} selected`;
         const badgeOrNone = member.role === CollabRole.Guest ? GUEST_BADGE_TEXT : undefined;
         return {memberId: member.id, text: `${member.name}${self ? SELF_SUFFIX : ""}${SEPARATOR}${where}${selected}`, color: member.color, self, badgeOrNone};
     });

@@ -3,6 +3,7 @@ import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UiEvents, UiText, UiTextField} from "@jsengine/engine/ui";
 import type {UiTextWrap} from "@jsengine/engine/ui";
+import type {NetworkRoomChatMessage} from "@jsengine/engine/network/room";
 import {CHAT_EMPTY_TEXT, CHAT_HEADING, CHAT_MAX_LENGTH, CHAT_PLACEHOLDER, chatAvailable, chatLines, chatLineText, titleWithUnread} from "../../model/collabChat";
 import {badgedCollaboratorText, COLLABORATORS_HEADING, collaboratorLines} from "../../model/collaborators";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
@@ -10,7 +11,7 @@ import {NO_MULTIPLAYER_TEXT} from "../../model/networkSessionLines";
 import type {NetworkSessionLine} from "../../model/networkSessionLines";
 import {NetworkSessionsWatch} from "../../model/networkSessionsWatch";
 import type {WorkspaceCollaboration} from "../../model/workspaceCollaboration";
-import type {CollabChatMessage, CollabMember} from "../../project/collabProtocol";
+import type {CollabMember} from "../../project/collabProtocol";
 import type {DockPanelKind} from "../../project/dockPanelIds";
 import {DOCK_PANEL_TITLES} from "../../project/dockPanelTitles";
 import {EditorAppPanel} from "./components";
@@ -37,7 +38,7 @@ export interface ShownNetworkLine {
 
 const NO_SESSION_LINES: readonly NetworkSessionLine[] = [];
 const NO_MEMBERS: readonly CollabMember[] = [];
-const NO_CHAT: readonly CollabChatMessage[] = [];
+const NO_CHAT: readonly NetworkRoomChatMessage[] = [];
 const NO_LINES: readonly ShownNetworkLine[] = [];
 const NO_ENTITIES: readonly Entity[] = [];
 const WORD_WRAP: UiTextWrap = "word";
@@ -55,7 +56,7 @@ export class EditorAppNetworkPanel extends Resource {
     public workspace: EditorWorkspace | undefined = undefined;
     public shownSessionLines: readonly NetworkSessionLine[] = NO_SESSION_LINES;
     public shownMembers: readonly CollabMember[] = NO_MEMBERS;
-    public shownChat: readonly CollabChatMessage[] = NO_CHAT;
+    public shownChat: readonly NetworkRoomChatMessage[] = NO_CHAT;
     public shownLines: readonly ShownNetworkLine[] = NO_LINES;
     public lineEntities: readonly Entity[] = NO_ENTITIES;
     public visible = false;

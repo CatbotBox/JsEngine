@@ -28,7 +28,7 @@
       "touch": "{host} starts a server on port {port} that friends on your network can join"
     },
     "hostUnavailable": "HOST is unavailable here: {reason}",
-    "noLocalServer": "this build cannot run a server; host from the terminal game under bun, or run the swarm server",
+    "noLocalServer": "this build cannot run a server; host from the terminal game, or run the swarm server",
     "startingServer": "starting a server on port {port}...",
     "connecting": "connecting to {address}..."
   }

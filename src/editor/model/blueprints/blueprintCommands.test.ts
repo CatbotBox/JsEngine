@@ -28,7 +28,6 @@ import {blueprintFixture} from "./blueprintTestHarness";
 import {BlueprintView} from "./blueprintView";
 import {evenZoom, UNZOOMED} from "./blueprintZoom";
 
-const NO_HOOK = {plannedReason: "not here"};
 const ZOOM_COMMAND_IDS = ["blueprint.zoomIn", "blueprint.zoomOut", "blueprint.resetZoom"];
 const ZOOM_STEPS = [0.5, UNZOOMED, 2];
 const VIEW_SIZE = {width: 800, height: 600};
@@ -38,7 +37,7 @@ async function commandFixture() {
     const fixture = await blueprintFixture();
     const registry = new CommandRegistry();
     registerEditCommands(new WorkspaceCommandScope(registry, () => undefined as EditorWorkspace | undefined), {
-        showHistory: NO_HOOK, frameSelection: NO_HOOK, openPreferences: NO_HOOK, beginRename: () => undefined, textSelected: () => false, entityKeysFocused: () => false,
+        showHistory: () => undefined, frameSelection: () => undefined, openPreferences: () => undefined, beginRename: () => undefined, textSelected: () => false, entityKeysFocused: () => false,
     });
     const editors = new BlueprintEditors(fixture.host);
     let canvas: BlueprintCanvasController | undefined;

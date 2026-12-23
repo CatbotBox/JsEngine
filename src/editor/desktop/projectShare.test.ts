@@ -5,13 +5,18 @@ import type * as Path from "path";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {AUTHORIZATION_HEADER, BEARER_SCHEME, HTTP_UNAUTHORIZED, SHARE_TOKEN_QUERY_PARAMETER} from "../project/projectServerApi";
 import type {OpenProjectResult, PairResult, ProjectCapabilities} from "../project/projectServerApi";
-import {COLLAB_PROTOCOL_VERSION, CollabRole} from "../project/collabProtocol";
+import {CollabRole} from "../project/collabProtocol";
 import {GUEST_EDITS_REFUSED} from "../project/collabRoom";
 import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
 import {createProjectServer, GUEST_WRITES_REFUSED, SHARED_BUILDS_REFUSED, SHARED_OWNER_ROUTE, SHARED_PROJECT_ONLY, SharedBuilds} from "./projectServer";
 import type {ProjectServer} from "./projectServer";
 import {isLoopbackAddress, MAX_WRONG_CODES, normalizedPairingCode, PAIRING_CODE_ALPHABET, PAIRING_CODE_LIFETIME_MS, ProjectShare, shownPairingCode, UNPAIRED_CLIENT, WRONG_PAIRING_CODE} from "./projectShare";
 import type {IssuedPairingCode, PairingCodeRenewal} from "./projectShare";
+import {projectSessionRoute} from "../project/sessionRoutes";
+import {StreamedSessionTransport} from "../project/streamedSessionTransport";
+import type {HttpRequestInit, HttpResponseLike} from "../project/httpFetch";
+import type {StreamingResponse} from "../project/serverEvents";
+import {SessionTestMember, waitUntil} from "./sessionTestMember";
 
 const fs = require("fs") as typeof Fs;
 const os = require("os") as typeof Os;
@@ -276,30 +281,13 @@ describe("a shared project server", () => {
         expect(capabilities).toEqual({build: false, buildUnavailableReason: GUEST_WRITES_REFUSED, pickFolder: false, browse: false, showInFolder: false, sharedProjectOnly: true, readOnlyGuest: true});
     });
 
-    test("a guest joins the room as a guest, and the room refuses an operation it posts over the streamed session", async () => {
+    test("a guest's token makes its member a guest, and its edit is refused", async () => {
         const token = await pairedToken(share.guestPairingCode.code);
-        const join = share.sessionJoin(new Request(`${SHARED_ORIGIN}/__project/${shared.id}/session`, authorized(token)), REMOTE_CLIENT);
-        expect(join instanceof Response ? join.status : join.options).toEqual({role: CollabRole.Guest});
-        const stream = await remote(`${shared.id}/session`, authorized(token));
-        const reader = stream.body!.getReader();
-        const decoder = new TextDecoder();
-        let received = "";
-        const readUntil = async (text: string): Promise<void> => {
-            while (!received.includes(text)) {
-                const {done, value} = await reader.read();
-                if (done) return;
-                received += decoder.decode(value, {stream: true});
-            }
-        };
-        await readUntil("\"key\"");
-        const key = /"key":"([0-9a-f]+)"/.exec(received)?.[1] ?? "";
-        const post = (message: object) => remote(`${shared.id}/session?member=${key}`, authorized(token, {method: "POST", body: JSON.stringify(message)}));
-        expect((await post({type: "join", version: COLLAB_PROTOCOL_VERSION, name: "Gus"})).status).toBe(HTTP_OK);
-        await readUntil("\"welcome\"");
-        expect((await post({type: "op", opId: 1, path: "scenes/main.scene.json", op: {kind: "rename", target: 1, name: "Hacked"}})).status).toBe(HTTP_OK);
-        await readUntil(GUEST_EDITS_REFUSED);
-        expect(received.includes(GUEST_EDITS_REFUSED)).toBe(true);
-        await reader.cancel();
+        const guestFetch = async (url: string, init?: HttpRequestInit) => await share.handle(new Request(new URL(url, SHARED_ORIGIN), authorized(token, init as RequestInit)), REMOTE_CLIENT) as HttpResponseLike & StreamingResponse;
+        const gus = new SessionTestMember(new StreamedSessionTransport(guestFetch), projectSessionRoute(shared.id), "Gus");
+        expect([await gus.sees("Gus"), gus.room.members[0].role]).toEqual([true, CollabRole.Guest]);
+        gus.room.send({type: "op", opId: 1, path: "scenes/main.scene.json", op: {kind: "rename", target: 1, name: "Hacked"}});
+        expect([await waitUntil(() => gus.ended), gus.refusals]).toEqual([true, [GUEST_EDITS_REFUSED]]);
     });
 
     test("the owner's server shares nothing without a share in front of it", async () => {

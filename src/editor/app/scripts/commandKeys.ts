@@ -64,6 +64,6 @@ export class EditorAppCommandKeys implements UiKeyHandler {
         const state = command.stateAlone();
         const workspace = this._workspaceOrNone();
         if (workspace === undefined || workspace.closed || state.reason === undefined) return;
-        workspace.notice(state.planned ? "info" : "warn", `${state.label}: ${state.reason}`);
+        workspace.notice("warn", `${state.label}: ${state.reason}`);
     }
 }

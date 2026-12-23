@@ -1,7 +1,10 @@
 import type {Canvas, Point} from "../canvas";
-import {flat, inShade} from "../ink";
+import {flat, inShade, shaded} from "../ink";
 import type {Ink} from "../ink";
+import {SHINE} from "../materials";
+import {ArmPlace, Facing, Holding} from "./pose";
 import type {Pose} from "./pose";
+import {GOLD} from "./wardrobe";
 
 export const FRAME_WIDTH_PX = 45;
 export const HEADROOM_PX = 5;
@@ -29,15 +32,44 @@ const HAND_ROWS = [
     "sss",
     " ss",
 ];
+const PURSE_ROWS = [
+    " p p ",
+    " ttt ",
+    "ppppp",
+    "ppppp",
+    " ppp ",
+];
+const PURSE = shaded(0xf0d8a8, 0xd0aa70, 0x94703f);
+const PURSE_LEFT_OF_HAND_PX = 1;
+const COIN_ROWS = [
+    " cc ",
+    "cwcc",
+    "cccc",
+    " cc ",
+];
+const COIN_ABOVE_HAND_PX = 6;
+const SHOULDER_OUT_PX = 5;
+const CARRIED_FROM_Y = 22;
+const HEAD_MIDDLE_PX = 6;
+const CHILD_REACH: Point = [0.8, 0.6];
+const CHILD_STRIDE: Point = [0.75, 1];
 
 export interface LegInks {
     readonly trousers: Ink;
     readonly boots: Ink;
 }
 
-export interface ArmInks {
+export interface ArmLook {
     readonly sleeve: Ink;
+    readonly farSleeve?: Ink;
     readonly hand: Ink;
+    readonly shoulderY?: number;
+}
+
+interface Arm {
+    readonly shoulder: Point;
+    readonly hand: Point;
+    readonly elbowOrNullForBent: Point | null;
 }
 
 function drawLeg(canvas: Canvas, hipX: number, hipY: number, [footX, lift]: Point, {trousers, boots}: LegInks): void {
@@ -51,23 +83,60 @@ export function drawLegs(canvas: Canvas, pose: Pose, inks: LegInks, hipY: number
     drawLeg(canvas, CENTRE_X - 2, hipY + pose.bobPx, pose.nearFoot, inks);
 }
 
-function drawArm(canvas: Canvas, shoulder: Point, [handX, handY]: Point, {sleeve, hand}: ArmInks): void {
-    const wrist: Point = [CENTRE_X + handX, shoulder[1] + handY], elbow: Point = [(shoulder[0] + wrist[0]) * HALF - ELBOW_BACK_PX * Math.sign(handX), (shoulder[1] + wrist[1]) * HALF + 1];
+function drawArm(canvas: Canvas, {shoulder, hand: [handX, handY], elbowOrNullForBent}: Arm, {sleeve, hand}: ArmLook): void {
+    const wrist: Point = [CENTRE_X + handX, shoulder[1] + handY];
+    const elbow: Point = elbowOrNullForBent === null
+        ? [(shoulder[0] + wrist[0]) * HALF - ELBOW_BACK_PX * Math.sign(handX), (shoulder[1] + wrist[1]) * HALF + 1]
+        : [CENTRE_X + elbowOrNullForBent[0], shoulder[1] + elbowOrNullForBent[1]];
     const reachX = wrist[0] - elbow[0], reachY = wrist[1] - elbow[1], reach = Math.max(1, Math.hypot(reachX, reachY));
     canvas.layer(layer => layer.limb([shoulder, elbow, wrist], 4.2, sleeve));
     canvas.layer(layer => layer.stamp(HAND_ROWS, Math.round(wrist[0] - 1.5 + reachX / reach * 2), Math.round(wrist[1] - 1.5 + reachY / reach * 2), {s: hand}));
 }
 
-export function drawFarArm(canvas: Canvas, pose: Pose, {sleeve, hand}: ArmInks, shoulderY: number = SHOULDER_Y): void {
-    drawArm(canvas, [CENTRE_X + 5 + pose.leanPx, shoulderY + pose.bobPx], pose.farHand, {sleeve: inShade(sleeve, FAR_SHADE), hand});
+function drawPurse(canvas: Canvas, [handX, handY]: Point, shoulderY: number): void {
+    canvas.layer(layer => layer.stamp(PURSE_ROWS, Math.round(CENTRE_X + handX) - PURSE_LEFT_OF_HAND_PX, Math.round(shoulderY + handY), {p: PURSE, t: GOLD}));
 }
 
-export function drawNearArm(canvas: Canvas, pose: Pose, inks: ArmInks, shoulderY: number = SHOULDER_Y): void {
-    drawArm(canvas, [CENTRE_X - 5 + pose.leanPx, shoulderY + pose.bobPx], pose.nearHand, inks);
+function drawCoin(canvas: Canvas, [handX, handY]: Point, shoulderY: number, risePx: number): void {
+    canvas.layer(layer => layer.stamp(COIN_ROWS, Math.round(CENTRE_X + handX), Math.round(shoulderY + handY) - COIN_ABOVE_HAND_PX - risePx, {c: GOLD, w: SHINE}));
+}
+
+export function drawArms(canvas: Canvas, pose: Pose, place: ArmPlace, look: ArmLook): void {
+    const shoulderY = (look.shoulderY ?? SHOULDER_Y) + pose.bobPx;
+    const farLook: ArmLook = {...look, sleeve: inShade(look.farSleeve ?? look.sleeve, FAR_SHADE)}, nearLook: ArmLook = place === ArmPlace.BehindBody ? {...look, sleeve: inShade(look.sleeve, FAR_SHADE)} : look;
+    if (pose.farArm === place) {
+        drawArm(canvas, {shoulder: [CENTRE_X + SHOULDER_OUT_PX + pose.leanPx, shoulderY], hand: pose.farHand, elbowOrNullForBent: pose.farElbowOrNullForBent}, farLook);
+        if (pose.holding === Holding.Coin) drawCoin(canvas, pose.farHand, shoulderY, pose.coinRisePx);
+    }
+    if (pose.nearArm === place) {
+        drawArm(canvas, {shoulder: [CENTRE_X - SHOULDER_OUT_PX + pose.leanPx, shoulderY], hand: pose.nearHand, elbowOrNullForBent: pose.nearElbowOrNullForBent}, nearLook);
+        if (pose.holding === Holding.Purse) drawPurse(canvas, pose.nearHand, shoulderY);
+    }
+}
+
+export function drawTorso(canvas: Canvas, pose: Pose, points: readonly Point[], ink: Ink): void {
+    canvas.layer(layer => layer.polygon(shifted(points, CENTRE_X + pose.leanPx, pose.bobPx), ink));
+}
+
+export function drawFacing(canvas: Canvas, pose: Pose, draw: () => void): void {
+    if (pose.facing === Facing.Back) canvas.turned(HEAD_LEFT + HEAD_MIDDLE_PX + pose.leanPx + pose.headShiftPx, draw);
+    else draw();
 }
 
 export function headPlace(pose: Pose, top: number = HEAD_TOP): Point {
-    return [HEAD_LEFT + pose.leanPx, top + pose.bobPx + pose.headDropPx];
+    return [HEAD_LEFT + pose.leanPx + pose.headShiftPx, top + pose.bobPx + pose.headDropPx];
+}
+
+function handSpot([handX, handY]: Point, bobPx: number, [reachX, reachY]: Point): Point {
+    return [Math.round(CENTRE_X + handX) + reachX, Math.round(CARRIED_FROM_Y + bobPx + handY) + reachY];
+}
+
+export function nearHandSpot(pose: Pose, reach: Point): Point {
+    return handSpot(pose.nearHand, pose.bobPx, reach);
+}
+
+export function farHandSpot(pose: Pose, reach: Point): Point {
+    return handSpot(pose.farHand, pose.bobPx, reach);
 }
 
 export function drawGroundShadow(canvas: Canvas, radiusX: number): void {
@@ -76,4 +145,15 @@ export function drawGroundShadow(canvas: Canvas, radiusX: number): void {
 
 export function shifted(points: readonly Point[], dx: number, dy: number): readonly Point[] {
     return points.map(([x, y]) => [x + dx, y + dy]);
+}
+
+function scaled([x, y]: Point, [shareX, shareY]: Point): Point {
+    return [x * shareX, y * shareY];
+}
+
+export function childSized(pose: Pose): Pose {
+    return {
+        ...pose, nearHand: scaled(pose.nearHand, CHILD_REACH), farHand: scaled(pose.farHand, CHILD_REACH), nearFoot: scaled(pose.nearFoot, CHILD_STRIDE), farFoot: scaled(pose.farFoot, CHILD_STRIDE),
+        nearElbowOrNullForBent: pose.nearElbowOrNullForBent && scaled(pose.nearElbowOrNullForBent, CHILD_REACH), farElbowOrNullForBent: pose.farElbowOrNullForBent && scaled(pose.farElbowOrNullForBent, CHILD_REACH),
+    };
 }

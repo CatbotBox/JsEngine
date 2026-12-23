@@ -4,6 +4,8 @@ export const PolicyKind = {
     Accepter: "accepter",
     Novice: "novice",
     Skilled: "skilled",
+    Reader: "reader",
+    Book: "book",
     Saver: "saver",
     Collector: "collector",
 } as const;
@@ -45,8 +47,14 @@ export interface VisitCounts {
     readonly walkOuts: number;
     readonly missed: number;
     readonly restocks: number;
-    readonly rushes: number;
-    readonly rushGold: number;
+    readonly deliveries: number;
+    readonly deliveryGold: number;
+    readonly askedOnce: number;
+}
+
+export interface FormCounts {
+    readonly visits: number;
+    readonly gold: number;
 }
 
 export interface RunResult {
@@ -57,6 +65,7 @@ export interface RunResult {
     readonly minutes: number;
     readonly upgrades: readonly UpgradePurchase[];
     readonly counts: VisitCounts;
+    readonly forms: Readonly<Record<string, FormCounts>>;
     readonly goals: readonly string[];
     readonly error: string | null;
 }

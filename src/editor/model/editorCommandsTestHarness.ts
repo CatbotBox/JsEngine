@@ -218,19 +218,19 @@ export function fakeEditor(): FakeEditor {
     const commands: EditorCommands = {
         registry,
         file: registerFileCommands(scope, {
-            openSceneChooser: {run: () => calls.push("openSceneChooser")},
-            saveAs: {run: () => void openWorkspace.scenes.saveAs()},
-            projectSettings: {run: () => calls.push("openProjectSettings")},
-            build: {run: () => calls.push("openBuildWindow")},
-            closeProject: {run: () => calls.push("closeProject")},
+            openSceneChooser: () => calls.push("openSceneChooser"),
+            saveAs: () => void openWorkspace.scenes.saveAs(),
+            openProjectSettings: () => calls.push("openProjectSettings"),
+            openBuildWindow: () => calls.push("openBuildWindow"),
+            closeProject: () => calls.push("closeProject"),
             otherDocuments: {focused: () => false, dirty: () => false, save: async () => void calls.push("saveDataAssets")},
             buildUnavailableReason: () => undefined,
         }),
         scene: registerSceneCommands(scope),
         edit: registerEditCommands(scope, {
-            showHistory: {run: () => calls.push("showPanel history")},
-            frameSelection: {run: () => calls.push("focusSelection")},
-            openPreferences: {run: () => calls.push("openPreferences")},
+            showHistory: () => calls.push("showPanel history"),
+            frameSelection: () => calls.push("focusSelection"),
+            openPreferences: () => calls.push("openPreferences"),
             beginRename: entity => calls.push(`beginRename ${entity}`),
             textSelected: () => false,
             entityKeysFocused: () => workspace.entityKeysFocused,
@@ -240,12 +240,11 @@ export function fakeEditor(): FakeEditor {
         play: registerPlayCommands(scope, () => playControls),
         tools: registerToolCommands(scope, {capturesKeys: () => false, selectionRotated: () => workspace.selectionRotated}),
         view: registerViewCommands(scope, {
-            focusView: {scene: {run: () => calls.push("focusView scene")}, game: {run: () => calls.push("focusView game")}},
+            focusView: view => calls.push(`focusView ${view}`),
             aspect: {gameViewAspect: () => aspect, setGameViewAspect: id => aspect = id},
-            unavailableOptions: new Map(),
         }),
         window: registerWindowCommands(registry, {
-            newSceneView: {run: () => calls.push("openSceneView")},
+            newSceneView: () => calls.push("openSceneView"),
             maximizing: {
                 panelMaximized: panel => maximized === panel,
                 toggleMaximized: panel => maximized = maximized === panel ? undefined : panel,
@@ -278,8 +277,8 @@ export function fakeEditor(): FakeEditor {
             resetLayout: () => calls.push("resetLayout"),
         }),
         help: registerHelpCommands(registry, {
-            toggleCommandPalette: {run: () => calls.push("palette")},
-            showKeyboardShortcuts: {run: () => calls.push("shortcuts")},
+            toggleCommandPalette: () => calls.push("palette"),
+            showKeyboardShortcuts: () => calls.push("shortcuts"),
         }),
         component: registerComponentCommands(scope),
         prefab: registerPrefabCommands(scope),

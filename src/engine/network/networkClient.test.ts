@@ -13,6 +13,7 @@ import {NetworkClientState} from "./networkClient";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NO_NETWORK_CONNECTION_ID} from "./networkConnection";
 import type {NetworkLink} from "./networkLink";
+import {UNEXPECTED_GAME_MESSAGE} from "./networkMessageReceiving";
 import {NETWORK_PROTOCOL_VERSION, NetworkMessageKind, NetworkRejectReason} from "./networkMessages";
 import type {NetworkMessage} from "./networkMessages";
 import {replicationLayoutOf} from "./replicationLayout";
@@ -93,6 +94,14 @@ describe("NetworkClient", () => {
                 sendMessage(link, {kind: NetworkMessageKind.InputCommands, payload: new Uint8Array(0)});
             },
             detail: "received InputCommands, which only clients send",
+        },
+        {
+            what: "a GameMessage to a client whose game takes none",
+            send: link => {
+                sendMessage(link, WELCOME);
+                sendMessage(link, {kind: NetworkMessageKind.GameMessage, payload: new Uint8Array(0)});
+            },
+            detail: UNEXPECTED_GAME_MESSAGE,
         },
         {what: "a message of an unknown kind", send: link => link.send(new Uint8Array([UNKNOWN_MESSAGE_KIND])), detail: `received a message of unknown kind ${UNKNOWN_MESSAGE_KIND}`},
     ];
