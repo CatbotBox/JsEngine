@@ -5,7 +5,7 @@ import {ChangeKeeping} from "../../model/changeKeeping";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {KeptChangeRecords} from "../../model/keptChangeRecords";
 import type {KeptProjectSettings} from "../../model/keptChanges";
-import {changedDocumentsOf} from "./changedDocuments";
+import {changedDocumentsOf, unsavedFilesOf} from "./changedDocuments";
 import {EditorAppProject} from "./editorAppProject";
 
 
@@ -14,6 +14,7 @@ export class EditorAppKeptChangesSystem extends System {
 
     onUpdate(): void {
         const project = this.world.resources.getOrCreate(EditorAppProject), workspace = project.workspace;
+        workspace?.setUnsavedFiles(unsavedFilesOf(project));
         if (workspace === this._followed) return;
         this._followed = workspace;
         if (workspace !== undefined) void this.keepChangesOf(project, workspace);

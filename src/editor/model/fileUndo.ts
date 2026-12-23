@@ -188,13 +188,13 @@ export class ObservedProjectFiles implements ProjectFileOperations {
     }
 }
 
-export interface UpdatedNames {
-    readonly files: readonly UpdatedFile[];
-    readonly problemOf: (moves: readonly FileMove[]) => Promise<string | undefined>;
+export interface MoveSteps {
+    readonly updatedOrNone?: readonly UpdatedFile[];
+    readonly problemOf?: (moves: readonly FileMove[]) => Promise<string | undefined>;
 }
 
 export class FileMoveCommand implements UndoCommand {
-    public constructor(public readonly label: string, private readonly moves: readonly FileMove[], private updatedOrNone?: UpdatedNames) {
+    public constructor(public readonly label: string, private readonly moves: readonly FileMove[], private steps: MoveSteps = {}) {
     }
 
     public undo({files}: UndoContext): Promise<void> {
@@ -206,11 +206,11 @@ export class FileMoveCommand implements UndoCommand {
     }
 
     private async move(files: ProjectFileOperations, moves: readonly FileMove[]): Promise<void> {
-        const names = this.updatedOrNone, problem = await names?.problemOf(moves);
+        const {updatedOrNone, problemOf} = this.steps, problem = await problemOf?.(moves);
         if (problem !== undefined) throw new StepNotPossibleError(problem);
         try {
-            const {updated} = await files.move(names === undefined ? {moves} : {moves, updates: {left: names.files}});
-            if (names !== undefined) this.updatedOrNone = {...names, files: updated};
+            const {updated} = await files.move(updatedOrNone === undefined ? {moves} : {moves, updates: {left: updatedOrNone}});
+            if (updatedOrNone !== undefined) this.steps = {...this.steps, updatedOrNone: updated};
         } catch (error) {
             throw new StepNotPossibleError(errorText(error));
         }

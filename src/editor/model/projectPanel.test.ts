@@ -377,7 +377,7 @@ describe("renaming and moving what other files use", () => {
             return UPDATE as never;
         };
         await panel.rename(IMAGE_PATH);
-        expect([files.files.has(IMAGE_PATH), files.text(BOTH_USER), workspace.undo.canUndo, workspace.status]).toEqual([true, USED[BOTH_USER], false, {level: "error", text: `${USER} changed in the meantime; nothing was renamed`}]);
+        expect([files.files.has(IMAGE_PATH), files.text(BOTH_USER), workspace.undo.canUndo, workspace.status]).toEqual([true, USED[BOTH_USER], false, {level: "error", text: `${USER} changed in the meantime; nothing was renamed or moved`}]);
     });
 });
 

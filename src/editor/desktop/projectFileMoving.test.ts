@@ -56,13 +56,13 @@ describe("moving files on the disk", () => {
 
     test("a file that changed since it was read stops it, and those written before get their old contents back", async () => {
         put(OTHER, "changed");
-        expect(await problemOf([moveOf("cube.obj", "box.obj")], [updateOf(SCENE), updateOf(OTHER)])).toBe(`${OTHER} changed in the meantime; nothing was renamed`);
+        expect(await problemOf([moveOf("cube.obj", "box.obj")], [updateOf(SCENE), updateOf(OTHER)])).toBe(`${OTHER} changed in the meantime; nothing was renamed or moved`);
         expect([text(SCENE), text(OTHER), text("cube.obj"), text("box.obj")]).toEqual([NAMED_BEFORE, "changed", "cube", undefined]);
     });
 
     test("a move that fails is named, and the moves and files before it are put back", async () => {
         const problem = await problemOf([moveOf("cube.obj", "box.obj"), moveOf("gone.obj", "here.obj")], [updateOf(SCENE), updateOf(OTHER)]);
-        expect(problem?.startsWith("gone.obj could not be written, so nothing was renamed: ")).toBe(true);
+        expect(problem?.startsWith("gone.obj could not be written, so nothing was renamed or moved: ")).toBe(true);
         expect([text(SCENE), text(OTHER), text("cube.obj"), text("box.obj")]).toEqual([NAMED_BEFORE, NAMED_BEFORE, "cube", undefined]);
     });
 });

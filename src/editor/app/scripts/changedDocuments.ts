@@ -9,6 +9,11 @@ export function changedDocumentsOf(project: EditorAppProject, workspace: EditorW
     return {workspace, blueprints: project.blueprints.editors(), dataAssets: project.dataAssets, settings};
 }
 
+export function unsavedFilesOf({blueprints, dataAssets, projectSettings}: EditorAppProject): string[] {
+    const {manifest, inputMap} = projectSettings?.changesToKeep() ?? {};
+    return [...blueprints.editors()?.unsavedPaths ?? [], ...dataAssets?.unsavedPaths ?? [], ...[manifest, inputMap].flatMap(file => file === undefined ? [] : [file.path])];
+}
+
 export function openDocumentsOf(project: EditorAppProject, workspace: EditorWorkspace): OpenDocuments {
     return {changed: () => changedDocumentsOf(project, workspace), saveAll: () => saveUnsavedDocuments(project)};
 }

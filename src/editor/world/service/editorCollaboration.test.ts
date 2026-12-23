@@ -144,7 +144,7 @@ async function join(server: FakeProjectServer, room: CollabRoom, name: string, o
     const prompts = new RecordingEditorPrompts();
     const storage = new MemoryEditorStorage();
     const workspace = workspaceOver(harnessed, {files, startScene: LEVEL_PATH, storage, prompts}, {collaboration, role});
-    const stopReacting = files.onChange(change => reactToChangedFiles(workspace, change.paths));
+    const stopReacting = files.onChange(change => reactToChangedFiles(workspace, change));
     cleanups.push(() => {
         stopReacting();
         events.close();

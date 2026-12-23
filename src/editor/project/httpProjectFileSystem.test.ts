@@ -171,8 +171,11 @@ describe("HttpProjectFileSystem", () => {
         const deliver = events.listeners.get("files-changed")!;
         deliver({paths: ["a.png"]});
         deliver({paths: "a.png"});
+        const moved = {paths: ["a.png", "b.png"], moves: [{from: "a.png", to: "b.png"}]};
+        deliver(moved);
+        deliver({...moved, moves: [{from: "a.png"}]});
         stop();
-        expect(changes).toEqual([{paths: ["a.png"]}]);
+        expect(changes).toEqual([{paths: ["a.png"]}, moved]);
         expect(events.listeners.has("files-changed")).toBe(false);
     });
 });

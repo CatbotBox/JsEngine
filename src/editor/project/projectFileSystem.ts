@@ -1,4 +1,4 @@
-import type {MoveFilesRequest, MoveFilesResult} from "./projectFileMoves";
+import type {FileMove, MoveFilesRequest, MoveFilesResult} from "./projectFileMoves";
 import type {ProjectFileUses} from "./projectFileUses";
 import type {ProjectFileVersion} from "./projectFileVersions";
 
@@ -14,6 +14,7 @@ export interface ProjectEntry {
 
 export interface ProjectFileChange {
     readonly paths: readonly string[];
+    readonly moves?: readonly FileMove[];
 }
 
 export interface ProjectFileSystem {

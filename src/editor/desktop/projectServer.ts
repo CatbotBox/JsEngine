@@ -53,6 +53,7 @@ import type {
     BrowseResult,
     BuildProjectResult,
     BuiltProject,
+    FilesChangedEvent,
     GenerateProjectReport,
     OpenProjectResult,
     PackageResult,
@@ -205,6 +206,7 @@ interface OpenProject {
     readonly room: CollabRoom;
     shared: boolean;
     readonly pendingChanges: Set<string>;
+    readonly pendingMoves: FileMove[];
     holdsChanges: boolean;
     readonly folderWatchers: FSWatcher[];
     readonly inputWatchers: Map<string, FSWatcher>;
@@ -704,6 +706,7 @@ export class ProjectServer {
                 await moveFiles(project.folder, moves, planned);
                 const updated = planned.map(each => each.updated), result: MoveFilesResult = {updated};
                 for (const path of [...moves.flatMap(({from, to}) => [from, to]), ...updated.map(each => each.path)]) project.pendingChanges.add(path);
+                project.pendingMoves.push(...body.moves);
                 return json(result);
             } finally {
                 project.holdsChanges = false;
@@ -727,7 +730,8 @@ export class ProjectServer {
 
     private async fileUses(project: OpenProject, paths: readonly string[]): Promise<ProjectFileUses> {
         const {files, read} = await this.readFilesNamingPaths(project);
-        return await fileUsesIn(read, filesUnder(paths, files));
+        const used = filesUnder(paths, files), found = await fileUsesIn(read, used);
+        return {...found, unsavedEdits: project.room.unsavedEditsIn(new Set([...used, ...found.dataFiles.map(({path}) => path)]))};
     }
 
     private async openExternally(project: OpenProject, path: string): Promise<void> {
@@ -847,6 +851,7 @@ export class ProjectServer {
             room: new CollabRoom(),
             shared: false,
             pendingChanges: new Set(),
+            pendingMoves: [],
             holdsChanges: false,
             folderWatchers: [],
             inputWatchers: new Map(),
@@ -1118,9 +1123,11 @@ export class ProjectServer {
             project.changeTimer = undefined;
             if (project.holdsChanges) return;
             const paths = [...project.pendingChanges].filter(changed => !isInInnerProject(project.folder, changed)).sort();
+            const moves = project.pendingMoves.splice(0);
             project.pendingChanges.clear();
             if (paths.length === 0) return;
-            project.events.send(PROJECT_EVENT_FILES_CHANGED, {paths});
+            const event: FilesChangedEvent = moves.length === 0 ? {paths} : {paths, moves};
+            project.events.send(PROJECT_EVENT_FILES_CHANGED, event);
             if (project.bundlePath === undefined) return;
             const codePaths = paths.filter(isBuildInput);
             if (codePaths.length > 0) void this.rebuildForCodeChanges(project, codePaths);

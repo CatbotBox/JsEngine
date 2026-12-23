@@ -42,9 +42,10 @@ describe("the open blueprints", () => {
         const {editors, prompts, files} = await editorsFixture();
         const graph = await editors.open(GRAPH_PATH), other = await editors.open(OTHER_PATH);
         setLiteral(graph, "add", "b", 3);
+        expect(editors.unsavedPaths).toEqual([GRAPH_PATH]);
         setLiteral(other, "add", "b", 4);
         await editors.saveAll();
-        expect([editors.anyDirty, files.text(GRAPH_PATH), files.text(OTHER_PATH)]).toEqual([false, graph.text, other.text]);
+        expect([editors.unsavedPaths.length > 0, files.text(GRAPH_PATH), files.text(OTHER_PATH)]).toEqual([false, graph.text, other.text]);
         setLiteral(graph, "add", "b", 5);
         prompts.choiceAnswer = "save";
         expect([await editors.close(GRAPH_PATH), files.text(GRAPH_PATH)?.includes("\"b\": 5")]).toEqual([true, true]);
