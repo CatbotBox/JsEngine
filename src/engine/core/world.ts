@@ -1,6 +1,7 @@
 ﻿import {EntityArchetypeMap} from "./entityArchetypeMap";
 import {System, SystemCtor} from "./system";
 import {EntityManager} from "./entityManager";
+import {freeEntityHandle} from "./ownership";
 import {Entity} from "./entity";
 import {SystemGroup} from "./systemGroup";
 import {RootSystemGroup} from "./rootSystemGroup";
@@ -44,6 +45,7 @@ export class World extends WorldSource {
     public readonly app: App | undefined;
     public readonly changeStamps: ChangeStampCounter = new ChangeStampCounter();
     public readonly onStopped: Event<WorldStoppedEvent> = new Event();
+    public keepsEntitiesWhenStopped = false;
     private _archetypes: EntityArchetypeMap = new EntityArchetypeMap(this.changeStamps);
     private _resources: ResourceManager = new ResourceManager();
     protected _systems: Map<SystemCtor<System>, System> = new Map();
@@ -166,6 +168,11 @@ export class World extends WorldSource {
         this.pause();
         this._rootSystemGroup.destroy();
         this.onStopped.invoke({error});
+        if (!this.keepsEntitiesWhenStopped) this._rootSystemGroup.afterUpdate(() => this.freeEntities());
+    }
+
+    private freeEntities(): void {
+        for (const archetype of this._archetypes.values()) archetype.entityHandles.forEach(freeEntityHandle);
     }
 
     public requestQuit(): void {

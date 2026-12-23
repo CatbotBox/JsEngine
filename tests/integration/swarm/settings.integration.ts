@@ -53,10 +53,9 @@ import {SwarmTitleAction} from "../../../demo/swarm/scripts/ui/title/titleCompon
 import {titleButtonOf} from "../../support/swarm/titleChecks";
 import {expect, expectNoErrorsLogged, finishTest, log, stopRecordingConsole, TestEnd} from "../../support/integrationReport";
 import {SwarmPauseMenu} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
-import {SwarmSetting, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../../demo/swarm/scripts/ui/settings/settingsComponents";
+import {SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu} from "../../../demo/swarm/scripts/ui/settings/settingsComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
-import {SETTINGS_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocuments";
-import type {SavedSetting} from "../../../demo/swarm/scripts/progress/saveDocuments";
+import {SettingRow, SETTINGS_DOCUMENT, SettingValue} from "../../../src/engine/gameSettings";
 import {SaveData} from "../../../src/engine/saveData";
 import {HALF, MS_PER_SECOND} from "../../../src/engine/math/units";
 import {HostCommands} from "../../../src/engine/hostCommands";
@@ -85,7 +84,7 @@ const SMOOTH_FONT_INITIAL = "s";
 const LIVES_LABEL = "start lives";
 const CUSTOM_RUN_HEADER = "CUSTOM RUN (scores not recorded)";
 const ROW_ORDER: readonly string[] = [
-    "masterVolume", "music.volume", "sounds.volume", "fullscreen", "uiScale", "glyphSource", "showFps", "pilotName",
+    "masterVolume", "music.volume", "sounds.volume", "uiScale", "glyphSource", "showFps", "pilotName",
     "randomSeed", "ship.startLives", "ship.speedUnitsPerSecond", "ship.invulnerabilityMs", "weapon.fireRateShotsPerSecond", "weapon.bulletSpeedUnitsPerSecond",
     "bomb.startBombs", "bomb.maxBombs", "bomb.radiusUnits", "waves.firstWave", "waves.intermissionMs", "waves.enemySpeedJitterFraction",
 ];
@@ -125,7 +124,7 @@ const FIELD_ON = 1;
 const FIELD_OFF = 0;
 const POINTER_INSIDE = {x: 10, y: 10};
 
-function savedSettingsOf(world: DebugWorld): ReadonlyMap<string, SavedSetting> {
+function savedSettingsOf(world: DebugWorld): ReadonlyMap<string, unknown> {
     return world.resources.getOrCreate(SaveData).load(SETTINGS_DOCUMENT);
 }
 
@@ -163,8 +162,8 @@ class SettingsDriver {
     private readonly menus: EntityQuery<[typeof SwarmSettingsMenu]>;
     private readonly pauseMenus: EntityQuery<[typeof SwarmPauseMenu]>;
     private readonly buttons: EntityQuery<[typeof SwarmSettingButton]>;
-    private readonly values: EntityQuery<[typeof SwarmSettingValue]>;
-    private readonly settings: EntityQuery<[typeof SwarmSetting]>;
+    private readonly values: EntityQuery<[typeof SettingValue]>;
+    private readonly settings: EntityQuery<[typeof SettingRow]>;
     private readonly scrolls: EntityQuery<[typeof UiScroll]>;
     private readonly huds: EntityQuery<[typeof SwarmHud]>;
     private readonly modals: EntityQuery<[typeof UiModal]>;
@@ -177,8 +176,8 @@ class SettingsDriver {
         this.menus = new EntityQuery(world, [SwarmSettingsMenu]);
         this.pauseMenus = new EntityQuery(world, [SwarmPauseMenu]);
         this.buttons = new EntityQuery(world, [SwarmSettingButton]);
-        this.values = new EntityQuery(world, [SwarmSettingValue]);
-        this.settings = new EntityQuery(world, [SwarmSetting]);
+        this.values = new EntityQuery(world, [SettingValue]);
+        this.settings = new EntityQuery(world, [SettingRow]);
         this.scrolls = new EntityQuery(world, [UiScroll]);
         this.huds = new EntityQuery(world, [SwarmHud]);
         this.modals = new EntityQuery(world, [UiModal]);
@@ -319,7 +318,7 @@ class SettingsDriver {
 
     public row(field: string): Entity {
         const found: Entity[] = [];
-        this.settings.stream({read: {setting: SwarmSetting}}, {includeEntity: true}).forEach(({entity, setting}) => {
+        this.settings.stream({read: {setting: SettingRow}}, {includeEntity: true}).forEach(({entity, setting}) => {
             if (setting.field === field) found.push(entity);
         });
         if (found.length !== 1) throw new Error(`expected one row for ${field}, found ${found.length}`);
@@ -357,7 +356,7 @@ class SettingsDriver {
 
     public valueOf(field: string): Entity {
         const found: Entity[] = [];
-        this.values.stream({read: {value: SwarmSettingValue}}, {includeEntity: true}).forEach(({entity}) => {
+        this.values.stream({read: {value: SettingValue}}, {includeEntity: true}).forEach(({entity}) => {
             if (this.settingOf(entity)?.field === field) found.push(entity);
         });
         if (found.length !== 1) throw new Error(`expected one value for ${field}, found ${found.length}`);
@@ -428,10 +427,10 @@ class SettingsDriver {
         return rect.y >= rect.clipTop && rect.y + rect.height <= rect.clipBottom && rect.height > 0;
     }
 
-    public settingOf(entity: Entity): SwarmSetting | undefined {
+    public settingOf(entity: Entity): SettingRow | undefined {
         const entityManager = this.world.entityManager;
         for (let node: Entity | undefined = entity; node !== undefined; node = entityManager.getComponent<Parent>(node, Parent)?.entity) {
-            const setting = entityManager.getComponent<SwarmSetting>(node, SwarmSetting);
+            const setting = entityManager.getComponent<SettingRow>(node, SettingRow);
             if (setting !== undefined) return setting;
         }
         return undefined;

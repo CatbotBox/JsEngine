@@ -1,8 +1,9 @@
+import {isCoopMenuOpen} from "@jsengine/engine/coop/menu";
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {Ghost, GhostOwner, PredictedSimulationGroup} from "@jsengine/engine/network";
-import {SceneLoader} from "@jsengine/engine/scene";
+import {loadWorldScene, reloadDataAsset, SceneLoader, worldSceneLoading} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 import {BombShockwave, Bullet, Spark} from "../combat/combatComponents";
@@ -10,8 +11,7 @@ import {Enemy, EnemyShot} from "../enemies/enemyComponents";
 import {NO_RUN_OPTION_CHOICE, Ship, ShipCommand} from "../player/shipComponents";
 import {ScorePopup, SwarmEffect} from "../fx/fxComponents";
 import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
-import {runSettingsAreCustom} from "../ui/settings/savedSettings";
-import {SwarmCoopMenu} from "../ui/coop/coopComponents";
+import {runSettingsAreCustom} from "../ui/settings/runSettings";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../generated/config";
 import {isPlayPhase, isServerHost, presentsEffects, simulationStepMs} from "../session";
 import {playUiConfirmSound} from "../audio/cueSounds";
@@ -20,7 +20,7 @@ import {difficultyAt, isDifficulty, shipModelAt} from "./runOptions";
 import {KillEffects} from "../fx/popups";
 import {titleChoiceUnlocked} from "../ui/title/titleMenu";
 import {SwarmControlSystem} from "./controlSystem";
-import {loadSwarmScene, reloadSwarmState, SwarmRunRequests, swarmSceneLoading, TITLE_SCENE_FILE} from "./runTransitions";
+import {showSwarmTitle, SwarmRunRequests} from "./runTransitions";
 
 const GAMEPLAY_SCENE_FILE = "scenes/main.scene.json";
 const NO_FIRE_COOLDOWN_MS = 0;
@@ -41,7 +41,6 @@ export class SwarmGameFlowSystem extends System {
     private _enemyShots = this.createEntityQuery([EnemyShot]);
     private _popups = this.createEntityQuery([ScorePopup]);
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
-    private _coopMenus = this.createEntityQuery([SwarmCoopMenu]);
     private _commands = this.createEntityQuery([Ship, ShipCommand]);
     private _ships = this.createEntityQuery([Ship]);
     private _players = this.createEntityQuery([Ship, Ghost]);
@@ -98,7 +97,7 @@ export class SwarmGameFlowSystem extends System {
         if (requests.returnToTitle) {
             requests.returnToTitle = false;
             requests.restart = false;
-            this.returnToTitle(state);
+            this.returnToTitle();
             return;
         }
         if (state.phase === SwarmPhase.Starting) {
@@ -113,10 +112,10 @@ export class SwarmGameFlowSystem extends System {
             }
         }
         const startPressed = playChosen || this.world.resources.get(Input).actionPressed(this._actions.start);
-        const menuOpen = this._settingsMenus.hasEntity() || this._coopMenus.hasEntity();
-        if (state.phase === SwarmPhase.Title && !menuOpen && !swarmSceneLoading(this.world) && startPressed && titleChoiceUnlocked(this.world)) {
+        const menuOpen = this._settingsMenus.hasEntity() || isCoopMenuOpen(this.world);
+        if (state.phase === SwarmPhase.Title && !menuOpen && !worldSceneLoading(this.world) && startPressed && titleChoiceUnlocked(this.world)) {
             this.clearField(state);
-            loadSwarmScene(this.world, GAMEPLAY_SCENE_FILE);
+            loadWorldScene(this.world, GAMEPLAY_SCENE_FILE);
             if (presentsEffects(this.world)) playUiConfirmSound(this.world);
             return;
         }
@@ -125,7 +124,7 @@ export class SwarmGameFlowSystem extends System {
 
     private hostGame(state: SwarmState): void {
         if (!this.gameplaySceneReady()) {
-            if (!swarmSceneLoading(this.world)) loadSwarmScene(this.world, GAMEPLAY_SCENE_FILE);
+            if (!worldSceneLoading(this.world)) loadWorldScene(this.world, GAMEPLAY_SCENE_FILE);
             return;
         }
         if (this._players.entityCountIncludingDisabled() === 0) {
@@ -155,7 +154,7 @@ export class SwarmGameFlowSystem extends System {
     }
 
     private startNewGame(state: SwarmState): void {
-        reloadSwarmState(this.world, state);
+        reloadDataAsset(this.world, state);
         const config = this.world.resources.get(SwarmConfig), options = this.world.resources.get(SwarmRunOptions);
         const hosting = isServerHost(this.world);
         state.difficulty = hosting ? this.firstPlayerDifficulty(config, options.difficulty) : options.difficulty;
@@ -197,13 +196,12 @@ export class SwarmGameFlowSystem extends System {
     }
 
     private gameplaySceneReady(): boolean {
-        return !swarmSceneLoading(this.world) && this.world.resources.get(SceneLoader).active()?.path === GAMEPLAY_SCENE_FILE;
+        return !worldSceneLoading(this.world) && this.world.resources.get(SceneLoader).active()?.path === GAMEPLAY_SCENE_FILE;
     }
 
-    private returnToTitle(state: SwarmState): void {
+    private returnToTitle(): void {
         this.clearEntities();
-        reloadSwarmState(this.world, state);
-        loadSwarmScene(this.world, TITLE_SCENE_FILE);
+        showSwarmTitle(this.world);
     }
 
     private clearField(state: SwarmState): void {

@@ -2,7 +2,7 @@ import type {Entity} from "../core/entity";
 import type {EntityWriteOptions} from "../core/entityWriteOptions";
 import type {World} from "../core/world";
 import {FREE_RUNNING} from "../tasks/runOptions";
-import {startTask} from "../tasks/startTask";
+import {startTask, worldTaskEntityOf} from "../tasks/startTask";
 import {TaskComponent, taskInProgress} from "../tasks/taskComponent";
 import type {TaskContext} from "../tasks/taskComponent";
 import {SceneLoader} from "./sceneLoader";
@@ -32,4 +32,12 @@ export function startSceneLoad(world: World, writer: EntityWriteOptions, entity:
 
 export function sceneLoadInProgress(world: World, entity: Entity): boolean {
     return taskInProgress(world.entityManager.getComponent<SceneLoadTask>(entity, SceneLoadTask));
+}
+
+export function loadWorldScene(world: World, path: string): SceneLoadTask {
+    return startSceneLoad(world, world.entityManager, worldTaskEntityOf(world), path);
+}
+
+export function worldSceneLoading(world: World): boolean {
+    return sceneLoadInProgress(world, worldTaskEntityOf(world));
 }

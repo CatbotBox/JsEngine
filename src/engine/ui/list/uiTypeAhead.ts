@@ -1,3 +1,4 @@
+import {wrappedIndex} from "../../math/wrappedIndex";
 import {NO_ROW_INDEX} from "./uiRowIndex";
 
 export const TYPE_AHEAD_RESET_MS = 700;
@@ -40,7 +41,7 @@ export function typeAheadMatchAmong(count: number, labelAt: RowLabelAt, prefix: 
     const startsAfterCurrent = cycles || current === NO_ROW_INDEX;
     const start = current + (startsAfterCurrent ? NEXT_ROW : SAME_ROW);
     for (let step = 0; step < count; step++) {
-        const index = ((start + step) % count + count) % count;
+        const index = wrappedIndex(start + step, count);
         if (labelAt(index).toLowerCase().startsWith(needle)) return index;
     }
     return NO_ROW_INDEX;

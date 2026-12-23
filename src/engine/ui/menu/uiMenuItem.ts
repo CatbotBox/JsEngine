@@ -1,3 +1,4 @@
+import {wrappedIndex} from "../../math/wrappedIndex";
 import {isRowIndex, NO_ROW_INDEX} from "../list/uiRowIndex";
 
 export type UiMenuItemKind = "item" | "checkbox" | "separator" | "submenu";
@@ -72,7 +73,7 @@ export function steppedMenuRow(items: readonly UiMenuItem[], from: number, step:
     const count = items.length;
     let index = isRowIndex(from, count) ? from : step > 0 ? count - 1 : 0;
     for (let tried = 0; tried < count; tried++) {
-        index = ((index + step) % count + count) % count;
+        index = wrappedIndex(index + step, count);
         if (!isMenuSeparator(items[index])) return index;
     }
     return NO_ROW_INDEX;

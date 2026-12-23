@@ -1,11 +1,11 @@
 import type {World} from "@jsengine/engine/core";
+import {reloadDataAsset} from "@jsengine/engine/scene";
 import {MarbleConfig, MarbleMarathon} from "../generated/config";
 import type {MarbleState} from "../generated/config";
 import {marathonFirstLevel, marathonLevelCount} from "./marathonCourses";
 import {recordMarathonResult} from "./progress";
-import {loadMarbleLevel, reloadStartingValues} from "./sceneFlow";
+import {loadMarbleLevel} from "./sceneFlow";
 
-const MARATHON_FILE = "assets/marathon.asset.json";
 const NO_MS = 0;
 const NO_FALLS = 0;
 
@@ -39,7 +39,7 @@ export function runningFalls(config: MarbleConfig, marathon: MarbleMarathon, sta
 
 export function startMarathon(world: World, setIndex: number): void {
     const marathon = world.resources.get(MarbleMarathon);
-    reloadStartingValues(world, marathon, MARATHON_FILE);
+    reloadDataAsset(world, marathon);
     marathon.active = true;
     marathon.setIndex = setIndex;
     loadMarbleLevel(world, marathonFirstLevel(world.resources.get(MarbleConfig), setIndex));

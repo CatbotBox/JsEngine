@@ -144,11 +144,8 @@
       "stars": "StarsText",
       "pausedNoteFormat": "string",
       "onlinePauseNote": "string",
-      "pauseHintFormat": "string",
-      "resultsHintFormat": "string",
       "retryButton": "string",
       "retryStageButton": "string",
-      "settingsHintFormat": "string",
       "gameOver": "ResultsText",
       "victory": "ResultsText",
       "title": "TitleText"
@@ -165,9 +162,7 @@
       "choose": "HintText",
       "select": "HintText",
       "back": "HintText",
-      "adjust": "HintText",
-      "anyButton": "HintText",
-      "coopOptions": "HintText"
+      "adjust": "HintText"
     },
     "LookConfig": {
       "floorRgb": "rgb",
@@ -380,14 +375,6 @@
       "minutesFormat": "string",
       "hoursFormat": "string"
     },
-    "TipsConfig": {
-      "heading": "string",
-      "headingRgb": "rgb",
-      "lines": [
-        "string"
-      ],
-      "dismissHint": "string"
-    },
     "FreeForAllHudConfig": {
       "playerName": "string",
       "botName": "string",
@@ -467,12 +454,6 @@
         "string"
       ],
       "logoRgb": "rgb",
-      "hintLines": [
-        "string"
-      ],
-      "withoutQuitHintLines": [
-        "string"
-      ],
       "recordsPlaceholder": "string",
       "difficultyFormat": "string",
       "stageFormat": "string",
@@ -510,48 +491,14 @@
       "joiningStatus": "string",
       "pauseNote": "string"
     },
-    "CoopNoticeTexts": {
-      "joinFailedHeading": "string",
-      "hostFailedHeading": "string",
-      "disconnectedHeading": "string",
-      "refused": "string",
-      "timedOut": "string",
-      "closedByHost": "string",
-      "versionMismatch": "string",
-      "failed": "string",
-      "hostEnded": "string",
-      "connectionLost": "string"
-    },
-    "CoopMenuConfig": {
-      "prefab": "asset<prefab>?",
-      "defaultPort": "integer",
-      "recentAddresses": "integer",
-      "padCharacters": "string",
-      "addressSeparator": "string",
-      "recentFormat": "string",
-      "hostNote": "string",
-      "hostUnavailableFormat": "string",
-      "noLocalServerReason": "string",
-      "startingFormat": "string",
-      "connectingFormat": "string",
-      "ownServerAddress": "string",
-      "unknownAddress": "string",
-      "noLanAddress": "string",
-      "textColumns": "integer",
-      "joinHintFormat": "string",
-      "busyHintFormat": "string",
-      "noticeHintFormat": "string",
-      "notices": "CoopNoticeTexts",
-      "hostCoopButton": "string",
-      "hostSurvivalButton": "string"
-    },
     "CoopConfig": {
       "extraBotsPerPlayer": "integer",
       "killsToWinPerExtraPlayer": "number",
       "botKillsToWinPerExtraPlayer": "number",
       "joinProtectionMs": "number",
       "hud": "CoopHudConfig",
-      "menu": "CoopMenuConfig"
+      "hostCoopButton": "string",
+      "hostSurvivalButton": "string"
     },
     "TankShapeKind": "enum<Standard=standard|Heavy=heavy>",
     "TankModel": "enum<Allrounder=allrounder|Rusher=rusher|Flanker=flanker|Sniper=sniper|Heavy=heavy>",
@@ -737,7 +684,6 @@
     "records": "RecordsConfig",
     "stats": "StatsConfig",
     "controls": "ControlsConfig",
-    "tips": "TipsConfig",
     "scoring": "ScoringConfig",
     "flow": "FlowConfig",
     "menu": "MenuConfig",
@@ -751,6 +697,7 @@
     "botTint": "rgb",
     "bot": "BotConfig",
     "masterVolume": "number",
+    "fullscreen": "boolean",
     "sounds": "TankSoundsConfig",
     "music": "TanksMusicConfig",
     "hud": "TanksHudConfig",
@@ -871,42 +818,8 @@
         "joiningStatus": "joining the game...",
         "pauseNote": "the co-op run keeps going"
       },
-      "menu": {
-        "prefab": {
-          "path": "prefabs/coopMenu.prefab.json"
-        },
-        "defaultPort": 7790,
-        "recentAddresses": 4,
-        "padCharacters": "0123456789.:abcdefghijklmnopqrstuvwxyz-",
-        "addressSeparator": ", ",
-        "recentFormat": "recent: {addresses}",
-        "hostNote": "{host} or VERSUS starts a server on port {port} for friends on your network",
-        "hostUnavailableFormat": "HOST is unavailable here: {reason}",
-        "noLocalServerReason": "this build cannot run a server; host from the terminal game under bun, or run the tanks server",
-        "startingFormat": "starting a server on port {port}...",
-        "connectingFormat": "connecting to {address}...",
-        "ownServerAddress": "your server",
-        "unknownAddress": "the server",
-        "noLanAddress": "port {port}, no network found",
-        "textColumns": 50,
-        "joinHintFormat": "{select} join, {coopOptions}, {back} back",
-        "busyHintFormat": "{back} cancel",
-        "noticeHintFormat": "{select} ok",
-        "notices": {
-          "joinFailedHeading": "COULD NOT JOIN",
-          "hostFailedHeading": "COULD NOT HOST",
-          "disconnectedHeading": "DISCONNECTED",
-          "refused": "No game server answered at {address}. Check the address, that the host is in their game and that port {port} is open on their firewall.",
-          "timedOut": "{address} did not answer in time.",
-          "closedByHost": "{address} closed the connection.",
-          "versionMismatch": "{address} runs a different version of Tanks. Every player needs the same build.",
-          "failed": "The connection to {address} failed: {detail}",
-          "hostEnded": "The host ended the game.",
-          "connectionLost": "Lost the connection to the host: {detail}"
-        },
-        "hostCoopButton": " HOST CO-OP ",
-        "hostSurvivalButton": " HOST SURVIVAL "
-      }
+      "hostCoopButton": " HOST CO-OP ",
+      "hostSurvivalButton": " HOST SURVIVAL "
     },
     "arenas": [
       {
@@ -1993,18 +1906,6 @@
         "back": "MENU BACK"
       }
     },
-    "tips": {
-      "heading": "H O W   T O   P L A Y",
-      "headingRgb": "#ffd040",
-      "lines": [
-        "{move} drive and turn   {fire} fire",
-        "shells bank off walls: shoot round cover",
-        "crates break after a few hits and may drop power-ups",
-        "heavy tanks are slow but take several hits",
-        "a blinking tank has just spawned and is immune"
-      ],
-      "dismissHint": "press {anyButton} to start"
-    },
     "scoring": {
       "pointsPerKill": 100,
       "stageClearPoints": 500,
@@ -2171,6 +2072,7 @@
       ]
     },
     "masterVolume": 1,
+    "fullscreen": false,
     "sounds": {
       "volume": 1,
       "randomSeed": 5,
@@ -2336,16 +2238,6 @@
           "keys": "Left/Right",
           "pad": "D-PAD L/R",
           "touch": "tap or drag"
-        },
-        "anyButton": {
-          "keys": "any key",
-          "pad": "any button",
-          "touch": "anywhere"
-        },
-        "coopOptions": {
-          "keys": "Tab next",
-          "pad": "NORTH host co-op, WEST host versus, D-PAD edit, LB/RB recent",
-          "touch": "tap HOST CO-OP or HOST VERSUS"
         }
       },
       "connectingStatus": "connecting...",
@@ -2387,11 +2279,8 @@
       },
       "pausedNoteFormat": "stage {stage}/{stages}: {arena}",
       "onlinePauseNote": "the online match keeps running",
-      "pauseHintFormat": "{select} select   {back} resume",
-      "resultsHintFormat": "{select} select   {back} title",
       "retryButton": "RETRY",
       "retryStageButton": "RETRY STAGE",
-      "settingsHintFormat": "{choose} choose  {adjust} adjust  {back} back",
       "gameOver": {
         "heading": "G A M E   O V E R",
         "rgb": "#ff6040",
@@ -2417,14 +2306,6 @@
           "  █    █   █  █   █  █   █  ████ "
         ],
         "logoRgb": "#40c0ff",
-        "hintLines": [
-          "{move} move   {fire} fire   {pause} pause",
-          "{choose} choose   {select} select   {back} back"
-        ],
-        "withoutQuitHintLines": [
-          "{move} move   {fire} fire   {pause} pause",
-          "{choose} choose   {select} select"
-        ],
         "recordsPlaceholder": "best run: none yet",
         "difficultyFormat": "DIFFICULTY < {difficulty} >",
         "stageFormat": "STAGE < {stage}/{stages} {arena} > {stars}",

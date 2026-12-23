@@ -17,6 +17,7 @@ const TILT_FRAMES = 30;
 const TILT_TOLERANCE_RAD = 1e-6;
 const TERMINAL_MAIN = join(__dirname, "..", "..", "..", "demo", "marble", "generated", "main.terminal.ts");
 const TOUCH_WORD = /touch/i;
+const BESIDE_BUTTONS = 1;
 
 function checkLayout(session: MarbleSession): void {
     log("--- the touch controls layout: a tilt stick, the phone's tilt, pause and restart");
@@ -52,6 +53,8 @@ async function checkTouchPlay(session: MarbleSession): Promise<void> {
     driver.tapPad(GamepadButton.Start, TOUCH_CONTROLS_PAD);
     driver.settleMenu();
     expect(driver.state.paused, "the PAUSE button pauses");
+    driver.touchAt(BESIDE_BUTTONS, BESIDE_BUTTONS);
+    expect(driver.state.paused, "a tap beside the buttons doesn't press the focused Resume");
     expect(driver.click(driver.button(MarbleMenuAction.Resume), PointerKind.Touch) && !driver.state.paused, "tapping Resume resumes");
     expect(playFirstRoll(driver) && driver.won, "the level is won");
     driver.release();

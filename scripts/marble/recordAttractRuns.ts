@@ -1,7 +1,6 @@
 import {readFileSync, writeFileSync} from "fs";
 import {MemorySaveDataStore} from "../../src/engine/saveData";
-import {savedGhostTrackOf} from "../../demo/marble/scripts/ghostTrack";
-import type {SavedGhostTrack} from "../../demo/marble/scripts/ghostTrack";
+import {GHOST_TRACK} from "../../demo/marble/scripts/ghostTrack";
 import {marbleProgressOf} from "../../demo/marble/scripts/progress";
 import type {LevelPlay} from "../../tests/support/marble/levelPlays";
 import {playFirstRoll, playFirstRollForGems} from "../../tests/support/marble/levelRoutes";
@@ -44,8 +43,8 @@ async function recordedRun(recording: AttractRecording): Promise<AttractRunJson>
     const level = driver.config.levels[FIRST_LEVEL], track = marbleProgressOf(world).data.ghosts.get(level.id);
     world.stop();
     if (track === undefined) throw new Error(`${recording.name}: the run kept no ghost track`);
-    const saved: SavedGhostTrack = savedGhostTrackOf(track);
-    return {name: recording.name, durationMs: Math.round(saved.durationMs), sampleIntervalMs: saved.sampleIntervalMs, positionStepUnits: saved.positionStepUnits, positions: saved.positions};
+    const {durationMs, sampleIntervalMs, positionStepUnits, positions} = GHOST_TRACK.write(track) as AttractRunJson;
+    return {name: recording.name, durationMs: Math.round(durationMs), sampleIntervalMs, positionStepUnits, positions};
 }
 
 async function main(): Promise<void> {

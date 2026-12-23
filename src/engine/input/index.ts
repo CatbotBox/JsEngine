@@ -6,6 +6,9 @@ export type {GamepadAxisBindingDefinition, InputActionDefinition, KeyChordDefini
 export {resolveInputAction, resolveInputActions} from "./inputActionResolution"
 export type {InputActionNames, ResolvedInputActions} from "./inputActionResolution"
 export {actionAxis} from "./actionAxis"
+export {actionSteps} from "./actionSteps"
+export {hintTextFor, hintValuesFor, ShownHintValues} from "./deviceHint"
+export type {DeviceHint, HintValues} from "./deviceHint"
 export {actionStepWithoutKeyDown} from "./actionStepWithoutKeyDown"
 export {inputMapFieldsBindGamepad} from "./inputMapFieldsBindGamepad"
 export {InputSystem} from "./inputSystem"
@@ -40,6 +43,8 @@ export type {
     WindowStateEvent,
 } from "./inputEvent"
 export {GAMEPAD_LAYOUTS_SCHEMA_ENTRY, GAMEPAD_SETTINGS_SCHEMA_ENTRY, INPUT_MAP_SCHEMA_ENTRY, TOUCH_CONTROLS_SCHEMA_ENTRY} from "./schemas"
+export {rumbleEveryPad} from "./gamepadRumble";
+export type {PadRumble} from "./gamepadRumble";
 export {ANY_PAD, Gamepads} from "./gamepads"
 export {GamepadSettings} from "./gamepadSettings"
 export {GamepadStickRepeats} from "./gamepadStickRepeats"

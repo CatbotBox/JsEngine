@@ -16,7 +16,7 @@ import {SightingLog, UNSEEN_VALUE} from "./sightingLog";
 import {tickSecondsOf} from "../session";
 import {OwnShellImpacts} from "./ownShellImpacts";
 import {ShellEventsSystem} from "./shellEventsSystem";
-import {rumbleEveryPad} from "./rumble";
+import {rumbleWhereOn} from "./rumble";
 import {effectStepMs} from "./effectClock";
 
 const CRATE_ROWS = {read: {crate: Crate, position: LocalPosition, collider: AABBCollider}, write: {look: CrateLook}};
@@ -78,7 +78,7 @@ export class CrateEventsSystem extends System {
                 this.burst(this._config.effects.crateDebris, log.xs[index], log.ys[index]);
                 this.scatterSplinters(log.xs[index], log.ys[index]);
                 this._sounds.playAt(this.world, this._config.sounds.crateBreak, log.xs[index], log.ys[index]);
-                if (impacts.takeNear(log.xs[index], log.ys[index], reach)) rumbleEveryPad(this.world, this._config.feel.crateBreakRumble);
+                if (impacts.takeNear(log.xs[index], log.ys[index], reach)) rumbleWhereOn(this.world, this._config.feel.crateBreakRumble);
             }
             log.removeAt(index);
         }

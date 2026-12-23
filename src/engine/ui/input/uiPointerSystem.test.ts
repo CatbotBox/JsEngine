@@ -1,11 +1,12 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
 import {ALT, attachChildren, componentOf, createUiTestWorld, fixedSize, labelled, pointerAt, scaled, sortedAt, stepWith, wheelAt} from "../../testing/uiTestRig";
+import {touchDown} from "../../testing/inputEvents";
 import {EntityQuery, NULL_ENTITY} from "../../core";
 import {RootSystemGroup} from "../../core/rootSystemGroup";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
-import {NO_MODIFIERS, PointerKind} from "../../input/inputEvent";
+import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {inputMapOf} from "../../input/inputMapDefinitions";
 import {UiPointerDowns} from "./uiPointerDowns";
@@ -55,10 +56,6 @@ function placed([x, y, width, height]: Placement): Component[] {
 
 function filled(): UiBox {
     return Object.assign(new UiBox(), {background: TextColor.BLUE});
-}
-
-function touchDown(x: number, y: number): InputEvent {
-    return {type: "pointerDown", button: PointerButton.Left, x, y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS};
 }
 
 describe("UiPointerSystem", () => {

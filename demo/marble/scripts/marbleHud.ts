@@ -1,12 +1,11 @@
 import {System, Unchanged} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, EntityQuery, SystemCtor} from "@jsengine/engine/core";
-import {lastInputDeviceOf} from "@jsengine/engine/input";
+import {hintTextFor, lastInputDeviceOf} from "@jsengine/engine/input";
 import type {InputDevice} from "@jsengine/engine/input";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText, UI_LOOKS, uiLookOf, UiText} from "@jsengine/engine/ui";
-import {BannerText, StatusText} from "./components";
-import {hintTextFor} from "./controlHints";
+import {BannerText, HelpText, StatusText} from "./components";
 import {FIRST_LEVEL_INDEX, LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {runningFalls, runningTotalMs} from "./marathon";
@@ -73,6 +72,7 @@ interface LabelRow {
 
 export class MarbleHudSystem extends System {
     private readonly statuses = this.createEntityQuery([StatusText, UiText]);
+    private readonly helps = this.createEntityQuery([HelpText]);
     private readonly banners = this.createEntityQuery([BannerText, UiText]);
     private readonly marathonStatuses = this.createEntityQuery([MarathonStatusText, UiText]);
     private readonly statusValues: StatusValues = {level: UNNAMED_LEVEL, time: NO_TEXT, falls: NO_COUNT};
@@ -100,6 +100,7 @@ export class MarbleHudSystem extends System {
 
     onUpdate(): void {
         const config = this.world.resources.get(MarbleConfig), state = this.world.resources.get(MarbleState);
+        this.entityManager.setEnabledStateForQuery(this.helps, state.phase === MarblePhase.Playing && !state.paused);
         if (uiLookOf(this.world) === UI_LOOKS.window) return;
         this.write(this.statuses, this.statusTextOf(state, config), TextColor.DEFAULT, this.writeText);
         const clearedLevels = marbleProgressOf(this.world).data.records.size;

@@ -1,4 +1,5 @@
 import type {Entity, World} from "@jsengine/engine/core";
+import {wrappedIndex} from "@jsengine/engine/math";
 import {NOT_IN_TREE, UiFocus, UiTreeIndex} from "@jsengine/engine/ui";
 import {playUiNavigateSound} from "../../../audio/cueSounds";
 import {SwarmControlCell, SwarmControlsButton} from "./controlsComponents";
@@ -35,16 +36,12 @@ function placeOf(grid: readonly Entity[][], entity: Entity): GridPlace | undefin
     return grid[row] === undefined ? undefined : {row, column: grid[row].indexOf(entity)};
 }
 
-function wrapped(index: number, count: number): number {
-    return (index + count) % count;
-}
-
 export function moveControlsFocus(world: World, menu: Entity, step: GridStep): void {
     const grid = gridOf(world, menu), focus = world.resources.getOrCreate(UiFocus);
     if (grid.length === 0) return;
     const from = placeOf(grid, focus.focused);
-    const row = grid[from === undefined ? FIRST_PLACE.row : wrapped(from.row + step.rows, grid.length)];
-    const column = from === undefined ? FIRST_PLACE.column : wrapped(Math.min(from.column, row.length - 1) + step.columns, row.length);
+    const row = grid[from === undefined ? FIRST_PLACE.row : wrappedIndex(from.row + step.rows, grid.length)];
+    const column = from === undefined ? FIRST_PLACE.column : wrappedIndex(Math.min(from.column, row.length - 1) + step.columns, row.length);
     focus.focus(row[column]);
     playUiNavigateSound(world);
 }

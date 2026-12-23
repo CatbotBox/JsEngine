@@ -9,6 +9,7 @@ import {LEVEL_NUMBER_OFFSET, secondsText} from "../../../demo/marble/scripts/lev
 import {levelInSetSlot, NO_LEVEL} from "../../../demo/marble/scripts/levelSets";
 import {MarbleMenuAction, MarbleMenuButton, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
+import {MARBLE_HINTS} from "../../support/marble/controlHints";
 import {fitsScreen, glassColorLimit, panelArea, panelPixelShare} from "../../support/marble/panels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, PIXEL_SCREEN, progressStore, record, startCellsMarble, startPixelsMarble} from "../../support/marble/session";
@@ -149,7 +150,7 @@ async function checkFrontPage(): Promise<void> {
     driver.step(SETTLE_FRAMES);
     const text = session.screen(), lines = text.split(LINE_BREAK);
     expect(lines.length === CELLS_SIZE.rows && text.includes(TITLE_TEXT) && text.includes(TAGLINE), "the front page shows the game name and its tagline");
-    expect(text.includes(PANEL_TOP_LEFT) && text.includes(PANEL_BOTTOM_RIGHT) && text.includes(config.hints.title.keys), "the whole front page and its hint fit in 80x24");
+    expect(text.includes(PANEL_TOP_LEFT) && text.includes(PANEL_BOTTOM_RIGHT) && text.includes(MARBLE_HINTS.title.keys), "the whole front page and its hint fit in 80x24");
     const area = panelArea(session.world, TITLE_PANEL);
     expect(fitsScreen(area, CELLS_SIZE.columns, CELLS_SIZE.rows) && area.width * area.height < CELLS_SIZE.columns * CELLS_SIZE.rows * COMPACT_SHARE, `the front panel is compact and leaves the board in view (${area.width}x${area.height})`);
     const order = frontButtonsTopDown(session);
@@ -206,7 +207,7 @@ async function checkLevelsPage(): Promise<void> {
     driver.step(SETTLE_FRAMES);
     const text = session.screen(), lines = text.split(LINE_BREAK);
     expect(lines.length === CELLS_SIZE.rows && text.includes(TITLE_TEXT) && !text.includes(config.title.continueLabel), "the Levels page keeps the game name and replaces the front page buttons");
-    expect(text.includes(PANEL_TOP_LEFT) && text.includes(PANEL_BOTTOM_RIGHT) && text.includes(config.hints.levels.keys), "the whole Levels page and its hint fit in 80x24");
+    expect(text.includes(PANEL_TOP_LEFT) && text.includes(PANEL_BOTTOM_RIGHT) && text.includes(MARBLE_HINTS.levels.keys), "the whole Levels page and its hint fit in 80x24");
     expect(fitsScreen(panelArea(session.world, TITLE_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows), "the Levels page's layout lies inside the screen");
     const firstRow = rowOf(text, config.levels[FIRST_LEVEL].name), lanesRow = rowOf(text, config.levels[LANES_LEVEL].name);
     expect(firstRow.includes(`${secondsText(FIRST_ROLL_BEST_MS)} s`) && firstRow.includes(config.medalNames.silver), `the first level's row shows its best time and medal ("${firstRow.trim()}")`);
@@ -250,7 +251,7 @@ async function checkLevelsKeys(): Promise<void> {
     expect(driver.onTitle && focusedLevel(session) !== FERRIES_LEVEL, `clicking a locked level does not start or focus it (${driver.state.phase})`);
     driver.press(Key.Escape);
     expect(driver.titlePage() === TitlePage.Front && focusedEntry(session) === MarbleMenuAction.OpenLevels && session.platform.quitCount === NO_QUITS, `Esc on the Levels page goes back to the front page with Levels focused (${focusedEntry(session)})`);
-    expect(session.screen().includes(config.hints.title.keys), "the front page hint is back");
+    expect(session.screen().includes(MARBLE_HINTS.title.keys), "the front page hint is back");
     driver.press(Key.Up);
     expect(session.screen().includes(playDetailOf(config, LANES_LEVEL)), "Continue now names the level focused last on the Levels page");
     driver.press(Key.Down);

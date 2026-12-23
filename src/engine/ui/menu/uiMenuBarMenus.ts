@@ -1,5 +1,6 @@
 import {NULL_ENTITY} from "../../core";
 import type {Entity, World} from "../../core";
+import {wrappedIndex} from "../../math/wrappedIndex";
 import {KEYBOARD_FOCUS, UiFocus} from "../input/uiFocus";
 import {canTakeUiFocus, EMITS_CANCEL, WITHOUT_CANCEL} from "../popup/uiHierarchyClose";
 import {isBelowTrap} from "../input/uiInputRoots";
@@ -19,10 +20,6 @@ import {UiTreeIndex} from "../node/uiTreeIndex";
 
 export const NEXT_MENU = 1;
 export const PREVIOUS_MENU = -1;
-
-function wrappedIndex(index: number, step: number, count: number): number {
-    return ((index + step) % count + count) % count;
-}
 
 export function forgetMenuBarMenu(state: UiMenuBarState): void {
     state.menu = NULL_ENTITY;
@@ -62,7 +59,7 @@ export function openMenuBarMenu(world: World, bar: Entity, index: number, highli
 export function switchMenuBarMenu(world: World, bar: Entity, step: number, highlightFirst: boolean): void {
     const state = world.entityManager.getComponent<UiMenuBarState>(bar, UiMenuBarState);
     if (state === undefined || state.open === NO_ROW_INDEX || state.titles.length === 0) return;
-    openMenuBarMenu(world, bar, wrappedIndex(state.open, step, state.titles.length), highlightFirst);
+    openMenuBarMenu(world, bar, wrappedIndex(state.open + step, state.titles.length), highlightFirst);
 }
 
 export function focusMenuBarTitle(world: World, bar: Entity, index: number): void {
@@ -74,7 +71,7 @@ export function focusMenuBarTitle(world: World, bar: Entity, index: number): voi
 export function focusNeighbourTitle(world: World, title: Readonly<UiMenuBarTitle>, step: number): void {
     const state = world.entityManager.getComponent<UiMenuBarState>(title.bar, UiMenuBarState);
     if (state === undefined || state.titles.length === 0) return;
-    focusMenuBarTitle(world, title.bar, wrappedIndex(title.index, step, state.titles.length));
+    focusMenuBarTitle(world, title.bar, wrappedIndex(title.index + step, state.titles.length));
 }
 
 export function leaveMenuBar(world: World, bar: Entity): void {

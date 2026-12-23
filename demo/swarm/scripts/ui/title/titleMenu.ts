@@ -32,7 +32,6 @@ export class SwarmTitleMenu extends Resource {
     public panel: TitlePanel = TitlePanel.None;
     public statsPage = FIRST_STATS_PAGE;
     public focused: SwarmTitleAction | undefined = undefined;
-    public coopRequested = false;
 }
 
 export function nextScoresPanel(panel: TitlePanel): TitlePanel {
@@ -60,13 +59,6 @@ export function titleMenuOf(world: World): SwarmTitleMenu {
         menu.difficulty = options.difficulty;
     }
     return menu;
-}
-
-export function takeTitleCoopRequest(world: World): boolean {
-    const menu = world.resources.tryGet(SwarmTitleMenu);
-    if (menu === undefined || !menu.coopRequested) return false;
-    menu.coopRequested = false;
-    return true;
 }
 
 export function forgetTitleCursor(world: World): void {

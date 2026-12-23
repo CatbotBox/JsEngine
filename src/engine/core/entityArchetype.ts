@@ -293,8 +293,9 @@ export class EntityArchetype<CT extends ComponentType<any> = ComponentType<any>>
     }
 
     setEnabledStateForAll(enabled: boolean) {
-        const stamp = this.changeStamps.current;
-        this.setEnabledCount(enabled ? this._entities.length : 0);
+        const stamp = this.changeStamps.current, count = enabled ? this._entities.length : 0;
+        if (count === this._enabledCount) return;
+        this.setEnabledCount(count);
         this._lastStructuralChangeStamp = stamp;
         if (enabled) {
             this._lastEntityAddedStamp = stamp;

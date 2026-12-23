@@ -1,18 +1,16 @@
 import {BeforeTranslationSystemGroup, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
-import {Input} from "@jsengine/engine/input";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
+import {requirePrefab} from "@jsengine/engine/scene";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
+import {GameMenu} from "@jsengine/engine/ui/gameMenu";
 import {MarbleConfig, MarbleMedal, MarbleState, TitlePanel} from "../generated/config";
 import type {StatsTexts} from "../generated/config";
-import {projectInputActionsOf} from "../generated/inputActions";
-import type {ProjectInputActions} from "../generated/inputActions";
 import {MarbleMenuAction, MarbleMenuButton, StatsLine, StatsValue} from "./menuComponents";
-import {backPressed, chosenMenuButton, MenuButtonFinder} from "./menus";
 import {clearedLevelCount, gemCountTotal, levelsWithMedal, marbleProgressOf, mostGemsTotal} from "./progress";
 import type {MarbleProgressData} from "./saveDocument";
-import {TitlePanelControl} from "./titlePanels";
-import {MarbleTitleSystem} from "./titleMenu";
+import {MARBLE_CONFIG_FILE} from "./sceneFlow";
+import {closeTitlePanel, MarbleTitleSystem} from "./titleMenu";
 
 const STATS_PREFAB_FIELD = "MarbleConfig.stats.prefab";
 const SECONDS_PER_MINUTE = 60;
@@ -52,15 +50,8 @@ export function statsValueText(config: MarbleConfig, progress: MarbleProgressDat
 }
 
 export class MarbleStatsSystem extends System {
-    private readonly _buttons = this.createEntityQuery([MarbleMenuButton]);
     private readonly _values = this.createEntityQuery([StatsValue, UiText]);
-    private readonly _control = new TitlePanelControl({
-        kind: TitlePanel.Stats,
-        openAction: MarbleMenuAction.OpenStats,
-        prefabField: STATS_PREFAB_FIELD,
-        prefabOf: config => config.stats.prefab,
-    }, new MenuButtonFinder(this._buttons));
-    private _actions!: ProjectInputActions;
+    private readonly _menu = new GameMenu(this, MarbleMenuButton);
     private _config!: MarbleConfig;
     private _progress!: MarbleProgressData;
     private _shownRevision = NOTHING_SHOWN;
@@ -76,22 +67,21 @@ export class MarbleStatsSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(MarbleConfig);
         this.requireResourceForUpdate(MarbleState);
-        this._actions = projectInputActionsOf(this.world);
     }
 
     onUpdate(): void {
-        const state = this.world.resources.get(MarbleState), input = this.world.resources.get(Input), actions = this._actions;
-        if (!this._control.isOpen) {
-            if (this._control.openWhenChosen(this.world, state, input, actions.menuConfirm)) this._shownRevision = NOTHING_SHOWN;
+        const state = this.world.resources.get(MarbleState), wanted = state.titlePanel === TitlePanel.Stats;
+        if (!this._menu.isOpen) {
+            if (wanted) this.open();
             return;
         }
-        if (!this._control.ready(this.world, state)) return;
-        if (backPressed(input, actions) || chosenMenuButton(this.world, input, actions.menuConfirm)?.action === MarbleMenuAction.ClosePanel) {
-            this._control.closeWithSound(this.world, state);
-            return;
-        }
-        this._control.navigate(this.world, input, actions);
-        this.refresh();
+        if (this._menu.run(MarbleMenuAction.ClosePanel) === MarbleMenuAction.ClosePanel || !wanted) closeTitlePanel(state, TitlePanel.Stats, this._menu);
+        else if (this._menu.isSpawned) this.refresh();
+    }
+
+    private open(): void {
+        this._menu.openOver(requirePrefab(this.world.resources.get(MarbleConfig).stats.prefab, STATS_PREFAB_FIELD, MARBLE_CONFIG_FILE));
+        this._shownRevision = NOTHING_SHOWN;
     }
 
     private refresh(): void {

@@ -1,0 +1,70 @@
+import type {World} from "../../core";
+import {hintTextFor} from "../../input/deviceHint";
+import {lastInputDeviceOf} from "../../input/lastInputDevice";
+import {LocalGameServer} from "../../network/localGameServer";
+import {formatHudText} from "../../ui/text/hudText";
+import {COLUMN_METRICS} from "../../ui/text/textMetrics";
+import {wrapTextLines} from "../../ui/text/wrapTextLines";
+import {shownCoopAddress} from "../coopNotices";
+import {coopSessionOf, CoopStage} from "../coopSession";
+import type {CoopSession} from "../coopSession";
+import {coopSettingsOf} from "../coopSettings";
+import type {CoopAddressEditor} from "./coopAddressEditor";
+import {CoopMenuTextRole, CoopMenuView} from "./coopMenuComponents";
+
+const NO_TEXT = "";
+const LINE_SEPARATOR = "\n";
+
+export function coopMenuViewOf(session: CoopSession): CoopMenuView {
+    if (session.notice !== undefined) return CoopMenuView.Notice;
+    const busy = session.stage === CoopStage.StartingServer || session.stage === CoopStage.Connecting;
+    return busy && !session.leaving ? CoopMenuView.Busy : CoopMenuView.Join;
+}
+
+function viewHolding(role: CoopMenuTextRole): CoopMenuView {
+    switch (role) {
+        case CoopMenuTextRole.Busy:
+            return CoopMenuView.Busy;
+        case CoopMenuTextRole.NoticeHeading:
+        case CoopMenuTextRole.NoticeMessage:
+            return CoopMenuView.Notice;
+        default:
+            return CoopMenuView.Join;
+    }
+}
+
+function hostNoteOf(world: World, host: string): string {
+    const settings = coopSettingsOf(world), local = world.resources.tryGet(LocalGameServer);
+    const reason = local === undefined ? settings.noLocalServer : local.unavailableReason;
+    if (reason !== undefined) return formatHudText(settings.hostUnavailable, {reason});
+    return formatHudText(hintTextFor(settings.hostNote, lastInputDeviceOf(world)), {host, port: local!.defaultPort});
+}
+
+function busyTextOf(world: World, session: CoopSession): string {
+    const settings = coopSettingsOf(world);
+    if (session.stage === CoopStage.StartingServer) return formatHudText(settings.startingServer, {port: session.port});
+    return formatHudText(settings.connecting, {address: shownCoopAddress(settings, session)});
+}
+
+function textOf(world: World, role: CoopMenuTextRole, editor: CoopAddressEditor, host: string): string {
+    const session = coopSessionOf(world), settings = coopSettingsOf(world);
+    switch (role) {
+        case CoopMenuTextRole.Recent:
+            return editor.recent.length === 0 ? NO_TEXT : formatHudText(settings.recent, {addresses: editor.recent.join(settings.addressSeparator)});
+        case CoopMenuTextRole.Problem:
+            return editor.problem;
+        case CoopMenuTextRole.HostNote:
+            return hostNoteOf(world, host);
+        case CoopMenuTextRole.Busy:
+            return busyTextOf(world, session);
+        case CoopMenuTextRole.NoticeHeading:
+            return session.notice?.heading ?? NO_TEXT;
+        case CoopMenuTextRole.NoticeMessage:
+            return session.notice?.message ?? NO_TEXT;
+    }
+}
+
+export function coopMenuTextIn(view: CoopMenuView, world: World, role: CoopMenuTextRole, editor: CoopAddressEditor, host: string): string | undefined {
+    if (viewHolding(role) !== view) return undefined;
+    return wrapTextLines(textOf(world, role, editor, host), coopSettingsOf(world).textColumns, COLUMN_METRICS).join(LINE_SEPARATOR);
+}

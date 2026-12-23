@@ -1,4 +1,5 @@
 import {Component} from "@jsengine/engine/core";
+import {MenuButtonComponent} from "@jsengine/engine/ui/gameMenu";
 import {SWARM_CATEGORY} from "../../componentConventions";
 
 export const SwarmPauseAction = {
@@ -19,7 +20,7 @@ export class SwarmPauseNote extends Component {
     public static readonly category = SWARM_CATEGORY;
 }
 
-export class SwarmPauseButton extends Component {
+export class SwarmPauseButton extends MenuButtonComponent {
     public static readonly category = SWARM_CATEGORY;
 
     public action: SwarmPauseAction = SwarmPauseAction.Resume;

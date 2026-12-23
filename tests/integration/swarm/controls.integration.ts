@@ -1,6 +1,6 @@
 import {App, EntityQuery} from "../../../src/engine/core";
 import type {Component, ComponentCtor, DebugWorld, Entity} from "../../../src/engine/core";
-import {GamepadButton, InputDevice, InputMap, Key, PointerKind, TouchControls} from "../../../src/engine/input";
+import {GamepadButton, hintValuesFor, InputDevice, InputMap, Key, PointerKind, TouchControls} from "../../../src/engine/input";
 import {HALF} from "../../../src/engine/math/units";
 import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../../src/engine/saveData";
 import type {SaveDataTexts} from "../../../src/engine/saveData";
@@ -9,7 +9,6 @@ import {NOT_IN_TREE, UiFocus, UiRect, UiText, UiTreeIndex} from "../../../src/en
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
 import {projectInputActionNames} from "../../../demo/swarm/generated/inputActions";
-import {hintValuesFor} from "../../../demo/swarm/scripts/input/controlHints";
 import {ControlDevice} from "../../../demo/swarm/scripts/input/controls/controlCodes";
 import {controlHintsOf} from "../../../demo/swarm/scripts/input/controls/reboundHints";
 import {CONTROLS_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocuments";
@@ -24,7 +23,7 @@ import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
 import {countOf} from "../../support/swarm/entities";
 import {choosePauseAction, openPauseMenu, pauseMenuOpen, settingsMenuOpen} from "../../support/swarm/pauseChecks";
 import {SwarmHostCommandLog} from "../../support/swarm/hostCommandLog";
-import {DESKTOP_WINDOW, reportHostWindow} from "../../support/swarm/hostWindow";
+import {DESKTOP_WINDOW, reportHostWindow} from "../../support/hostWindow";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {FIRE_FRAMES, NO_KEYS, SAFE_LIVES, SETTLE_FRAMES} from "../../support/swarm/testConstants";
 import {focusTitleEntry, pressPointerAt, quitToTitle, startRunFromTitle} from "../../support/swarm/titleChecks";
@@ -357,7 +356,7 @@ async function checkBadSaves(): Promise<void> {
     const fresh = await startSwarm(), shipped = allBindings(fresh);
     fresh.world.stop();
     const saved = {
-        key: {moveUp: Key.I, moveDown: "NoSuchKey", bomb: Key.Escape, noSuchAction: Key.J, start: Key.K, moveLeft: 5, moveRight: Key.S},
+        key: {moveUp: Key.I, moveDown: "NoSuchKey", bomb: Key.Escape, noSuchAction: Key.J, start: Key.K, moveRight: Key.S},
         pad: {bomb: "Start", pause: "NoSuchButton"},
     };
     const run = await startSwarm(new Map([[CONTROLS_DOCUMENT.key, saveDocumentText(FIRST_VERSION, saved)]]));

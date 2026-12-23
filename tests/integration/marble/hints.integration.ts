@@ -4,6 +4,7 @@ import type {HintText, MarbleConfig} from "../../../demo/marble/generated/config
 import {TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
 import type {MarbleDriver} from "../../support/marble/driver";
+import {MARBLE_HINTS} from "../../support/marble/controlHints";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
 import {panelArea} from "../../support/marble/panels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
@@ -42,86 +43,87 @@ function touchEmptySpot(driver: MarbleDriver): void {
 
 async function checkTitleHints(session: MarbleSession): Promise<void> {
     log("--- the title hint follows the last device");
-    const {driver} = session, hints = driver.config.hints;
-    expect(Object.values(hints).every(fitsWidth), "every hint has keys, pad and touch text on one line that fits 80 columns");
+    const {driver} = session;
+    expect([...Object.values(MARBLE_HINTS), driver.config.hints.start].every(fitsWidth), "every hint has keys, pad and touch text on one line that fits 80 columns");
     expect(await driver.titleLoaded(), "the game opens on the title");
-    expect(showsOnly(session, hints.title, "keys"), `the title starts with the key hint ("${hints.title.keys}")`);
+    expect(showsOnly(session, MARBLE_HINTS.title, "keys"), `the title starts with the key hint ("${MARBLE_HINTS.title.keys}")`);
     const keysWidth = panelArea(session.world, TITLE_PANEL).width;
     driver.connectPad();
     driver.tiltStick(GamepadAxis.LeftY, STICK_DRIFT);
     driver.tiltStick(GamepadAxis.LeftY, STICK_AT_REST);
     driver.step();
-    expect(showsOnly(session, hints.title, "keys"), "connecting a pad and a stick drift under the deadzone keep the key hint");
+    expect(showsOnly(session, MARBLE_HINTS.title, "keys"), "connecting a pad and a stick drift under the deadzone keep the key hint");
     driver.tapPad(GamepadButton.DPadDown);
-    expect(showsOnly(session, hints.title, "pad"), `a D-pad press switches the title to the pad hint ("${hints.title.pad}")`);
+    expect(showsOnly(session, MARBLE_HINTS.title, "pad"), `a D-pad press switches the title to the pad hint ("${MARBLE_HINTS.title.pad}")`);
     expect(panelArea(session.world, TITLE_PANEL).width === keysWidth, `the title panel keeps its width with the pad hint (${panelArea(session.world, TITLE_PANEL).width} vs ${keysWidth})`);
     driver.tapPad(UNUSED_PAD_BUTTON, TOUCH_CONTROLS_PAD);
-    expect(showsOnly(session, hints.title, "touch"), `a touch control press switches the title to the touch hint ("${hints.title.touch}")`);
+    expect(showsOnly(session, MARBLE_HINTS.title, "touch"), `a touch control press switches the title to the touch hint ("${MARBLE_HINTS.title.touch}")`);
     expect(panelArea(session.world, TITLE_PANEL).width === keysWidth, "the title panel keeps its width with the touch hint");
     driver.press(Key.Up);
-    expect(showsOnly(session, hints.title, "keys"), "a key press switches the title back to the key hint");
+    expect(showsOnly(session, MARBLE_HINTS.title, "keys"), "a key press switches the title back to the key hint");
 
     log("--- the Levels page has its own hint, following the last device too");
     expect(driver.openLevelsPage() && driver.openFrontPage(), "Esc leaves the Levels page with Levels focused");
     touchEmptySpot(driver);
-    expect(driver.titlePage() === TitlePage.Levels, "a tap outside the front page buttons confirms the focused Levels as Enter does");
+    expect(driver.titlePage() === TitlePage.Front && showsOnly(session, MARBLE_HINTS.title, "touch"), "a tap outside the front page buttons doesn't press the focused Levels");
+    expect(driver.openLevelsPage(), "Enter does");
     driver.press(Key.Up);
-    expect(showsOnly(session, hints.levels, "keys") && !session.screen().includes(hints.title.keys), `the Levels page swaps in its key hint ("${hints.levels.keys}")`);
+    expect(showsOnly(session, MARBLE_HINTS.levels, "keys") && !session.screen().includes(MARBLE_HINTS.title.keys), `the Levels page swaps in its key hint ("${MARBLE_HINTS.levels.keys}")`);
     const levelsWidth = panelArea(session.world, TITLE_PANEL).width;
     driver.tapPad(GamepadButton.DPadDown);
-    expect(showsOnly(session, hints.levels, "pad"), `a D-pad press switches the Levels page to the pad hint ("${hints.levels.pad}")`);
+    expect(showsOnly(session, MARBLE_HINTS.levels, "pad"), `a D-pad press switches the Levels page to the pad hint ("${MARBLE_HINTS.levels.pad}")`);
     expect(panelArea(session.world, TITLE_PANEL).width === levelsWidth, `the Levels page keeps its width with the pad hint (${panelArea(session.world, TITLE_PANEL).width} vs ${levelsWidth})`);
     touchEmptySpot(driver);
-    expect(showsOnly(session, hints.levels, "touch"), `a touch switches the Levels page to the touch hint ("${hints.levels.touch}")`);
+    expect(showsOnly(session, MARBLE_HINTS.levels, "touch"), `a touch switches the Levels page to the touch hint ("${MARBLE_HINTS.levels.touch}")`);
     expect(driver.onTitle && driver.titlePage() === TitlePage.Levels, "a tap outside the level rows starts no level");
     expect(panelArea(session.world, TITLE_PANEL).width === levelsWidth, "the Levels page keeps its width with the touch hint");
     driver.press(Key.Up);
-    expect(showsOnly(session, hints.levels, "keys"), "a key press switches the Levels page back to the key hint");
-    expect(driver.openFrontPage() && showsOnly(session, hints.title, "keys"), "back on the front page its own hint returns");
+    expect(showsOnly(session, MARBLE_HINTS.levels, "keys"), "a key press switches the Levels page back to the key hint");
+    expect(driver.openFrontPage() && showsOnly(session, MARBLE_HINTS.title, "keys"), "back on the front page its own hint returns");
 }
 
 async function checkPlayHints(session: MarbleSession): Promise<void> {
     log("--- the HUD help line and the start banner follow the last device");
-    const {driver} = session, hints = driver.config.hints;
+    const {driver} = session;
     expect(await driver.startLevelFromTitle(FIRST_LEVEL), "the first level starts");
     driver.step();
-    expect(showsOnly(session, hints.help, "keys") && showsOnly(session, hints.start, "keys"), `the level starts with key hints ("${hints.help.keys}")`);
+    expect(showsOnly(session, MARBLE_HINTS.help, "keys") && showsOnly(session, driver.config.hints.start, "keys"), `the level starts with key hints ("${MARBLE_HINTS.help.keys}")`);
     driver.tapPad(UNUSED_PAD_BUTTON);
-    expect(showsOnly(session, hints.help, "pad") && showsOnly(session, hints.start, "pad"), `a pad button switches the help line and banner to the pad ("${hints.help.pad}")`);
+    expect(showsOnly(session, MARBLE_HINTS.help, "pad") && showsOnly(session, driver.config.hints.start, "pad"), `a pad button switches the help line and banner to the pad ("${MARBLE_HINTS.help.pad}")`);
     touchEmptySpot(driver);
-    expect(showsOnly(session, hints.help, "touch") && showsOnly(session, hints.start, "touch"), `a touch switches them to touch ("${hints.help.touch}")`);
+    expect(showsOnly(session, MARBLE_HINTS.help, "touch") && showsOnly(session, driver.config.hints.start, "touch"), `a touch switches them to touch ("${MARBLE_HINTS.help.touch}")`);
     driver.press(Key.Escape);
     driver.settleMenu();
-    expect(driver.state.paused && showsOnly(session, hints.pause, "keys"), `Esc pauses and the pause footer names keys ("${hints.pause.keys}")`);
-    expect(!session.screen().includes(hints.help.keys), "the HUD help line hides while paused");
+    expect(driver.state.paused && showsOnly(session, MARBLE_HINTS.pause, "keys"), `Esc pauses and the pause footer names keys ("${MARBLE_HINTS.pause.keys}")`);
+    expect(!session.screen().includes(MARBLE_HINTS.help.keys), "the HUD help line hides while paused");
     driver.tapPad(UNUSED_PAD_BUTTON);
-    expect(showsOnly(session, hints.pause, "pad"), `a pad button switches the pause footer to the pad ("${hints.pause.pad}")`);
+    expect(showsOnly(session, MARBLE_HINTS.pause, "pad"), `a pad button switches the pause footer to the pad ("${MARBLE_HINTS.pause.pad}")`);
     driver.tapPad(GamepadButton.Start);
     expect(!driver.state.paused, "Start resumes");
     driver.connectTouchControls();
     driver.tapPad(GamepadButton.Start, TOUCH_CONTROLS_PAD);
     driver.settleMenu();
-    expect(driver.state.paused && showsOnly(session, hints.pause, "touch"), `the touch PAUSE button pauses and the footer names touch ("${hints.pause.touch}")`);
+    expect(driver.state.paused && showsOnly(session, MARBLE_HINTS.pause, "touch"), `the touch PAUSE button pauses and the footer names touch ("${MARBLE_HINTS.pause.touch}")`);
     driver.press(Key.Escape);
-    expect(!driver.state.paused && showsOnly(session, hints.help, "keys"), "Esc resumes with key hints on the HUD again");
+    expect(!driver.state.paused && showsOnly(session, MARBLE_HINTS.help, "keys"), "Esc resumes with key hints on the HUD again");
 }
 
 function checkResultsHints(session: MarbleSession): void {
     log("--- the results footer follows the last device");
-    const {driver} = session, hints = driver.config.hints;
+    const {driver} = session;
     expect(playFirstRoll(driver) && driver.won, "the first level is won with keys");
     driver.release();
     driver.awaitResults();
-    expect(showsOnly(session, hints.results, "keys"), `the results footer names keys ("${hints.results.keys}")`);
-    expect(!session.screen().includes(hints.help.keys), "the HUD help line hides on the results");
+    expect(showsOnly(session, MARBLE_HINTS.results, "keys"), `the results footer names keys ("${MARBLE_HINTS.results.keys}")`);
+    expect(!session.screen().includes(MARBLE_HINTS.help.keys), "the HUD help line hides on the results");
     driver.tapPad(UNUSED_PAD_BUTTON);
-    expect(showsOnly(session, hints.results, "pad"), `a pad button switches the results footer to the pad ("${hints.results.pad}")`);
+    expect(showsOnly(session, MARBLE_HINTS.results, "pad"), `a pad button switches the results footer to the pad ("${MARBLE_HINTS.results.pad}")`);
     driver.tapPad(UNUSED_PAD_BUTTON, TOUCH_CONTROLS_PAD);
-    expect(showsOnly(session, hints.results, "touch") && driver.won, `a touch control press switches it to touch ("${hints.results.touch}") and keeps the results open`);
+    expect(showsOnly(session, MARBLE_HINTS.results, "touch") && driver.won, `a touch control press switches it to touch ("${MARBLE_HINTS.results.touch}") and keeps the results open`);
     driver.press(Key.Down);
-    expect(showsOnly(session, hints.results, "keys"), "a key press switches the results footer back to keys");
+    expect(showsOnly(session, MARBLE_HINTS.results, "keys"), "a key press switches the results footer back to keys");
     touchEmptySpot(driver);
-    expect(!session.screen().includes(hints.results.keys) && !session.screen().includes(hints.results.touch), "a tap outside the buttons confirms the focused button as Enter does and closes the results");
+    expect(driver.won && showsOnly(session, MARBLE_HINTS.results, "touch"), "a tap outside the buttons keeps the results open");
 }
 
 async function bannerOnLevel(store: MemorySaveDataStore, levelIndex: number, introOverride?: {readonly introOrNone: string | undefined}): Promise<string> {

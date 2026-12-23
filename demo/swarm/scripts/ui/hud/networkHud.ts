@@ -1,16 +1,17 @@
+import {coopSettingsOf, hostedJoinAddressesOf} from "@jsengine/engine/coop";
 import {commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {formatNetworkStats, NetworkClient, NetworkStats} from "@jsengine/engine/network";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {Parent} from "@jsengine/engine/translation";
-import {UiText} from "@jsengine/engine/ui";
+import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {SwarmHud} from "./hudComponents";
 import {SwarmConfig} from "../../../generated/config";
 import {isConnectedClient} from "../../session";
 import {ScoreboardSystem} from "../../flow/scoreboardSystem";
 import {SwarmHudSystem} from "./hud";
-import {hostingHudTextOf} from "../coop/hostAddresses";
 
+const NO_TEXT = "";
 const NETWORK_LINE_NAME = "swarmNetwork";
 const REFRESH_NOW_MS = Number.POSITIVE_INFINITY;
 
@@ -52,8 +53,12 @@ export class NetworkStatsHudSystem extends System {
         if (this._sinceRefreshMs < this.world.resources.get(SwarmConfig).hud.statsRefreshMs) return;
         this._sinceRefreshMs = 0;
         const label = entities.getComponent<UiText>(this._line, UiText);
-        const hosting = hostingHudTextOf(this.world, this.world.resources.get(SwarmConfig).coop.menu);
-        if (label !== undefined) label.text = hosting + formatNetworkStats(this.world.resources.getOrCreate(NetworkStats));
+        if (label !== undefined) label.text = this.hostingText() + formatNetworkStats(this.world.resources.getOrCreate(NetworkStats));
+    }
+
+    private hostingText(): string {
+        const {hostHudFormat, lanAddressesShown} = this.world.resources.get(SwarmConfig).coop, {addressSeparator} = coopSettingsOf(this.world), addresses = hostedJoinAddressesOf(this.world);
+        return addresses.length === 0 ? NO_TEXT : formatHudText(hostHudFormat, {addresses: addresses.slice(0, lanAddressesShown).join(addressSeparator)});
     }
 
     private showLine(): void {

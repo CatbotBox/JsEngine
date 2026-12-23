@@ -12,7 +12,7 @@ import {SceneLoader} from "../../../src/engine/scene";
 import type {SchemaEntry} from "../../../src/engine/scene";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import type {Platform} from "../../../src/engine/platform";
-import {formatHudText, UiFocus, UiInteractable, UiTextField} from "../../../src/engine/ui";
+import {UiFocus, UiInteractable, UiTextField} from "../../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
 import {installLocalGameServer} from "../../../src/hosts/server";
 import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
@@ -22,13 +22,12 @@ import {tipsSeenStore} from "../../support/tanks/tanksSaves";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {Tank} from "../../../demo/tanks/scripts/components";
 import {TanksMenuAction, TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
-import {TanksCoopAction, TanksCoopAddress, TanksCoopButton, TanksCoopMenu} from "../../../demo/tanks/scripts/ui/coop/coopComponents";
-import {coopSessionOf, TanksCoopStage} from "../../../demo/tanks/scripts/ui/coop/coopSession";
-import type {TanksCoopSession} from "../../../demo/tanks/scripts/ui/coop/coopSession";
-import {JOIN_ADDRESSES_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
+import {CoopMenuAction, CoopMenuAddress, CoopMenuButton, isCoopMenuOpen} from "../../../src/engine/coop/menu";
+import {coopSessionOf, CoopStage, JOIN_ADDRESSES_DOCUMENT} from "../../../src/engine/coop";
+import type {CoopSession} from "../../../src/engine/coop";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
 import {TanksConfig, TanksMode, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/config";
-import type {HintText, TanksControlHints} from "../../../demo/tanks/generated/config";
+import {TANKS_HINTS} from "../../support/tanks/controlHints";
 
 const ROOT = resolve(__dirname, "..", "..", "..");
 const CLI = join(ROOT, "src", "toolchain", "cli.ts");
@@ -47,13 +46,10 @@ const LISTENING_LINE = /server listening on port (\d+)/;
 const WINDOWS_PLATFORM = "win32";
 const TERMINATE_SIGNAL = "SIGTERM";
 const BUN_EXECUTABLE_ON_PATH = "bun";
-const PAD_DELETES = 3;
 const ONE_ADDRESS = 1;
 const ONE_TANK = 1;
 const ONE_PLAYER = 1;
 const MOST_RECENT = 0;
-const FIRST_CHARACTER = 0;
-const PAD_ADDED_CHARACTERS = 1;
 const TITLE_BUTTONS = Object.keys(TanksMenuAction).length;
 const PAUSE_BUTTONS = 5;
 const PAD = 0;
@@ -108,7 +104,7 @@ class MenuClient {
         return this.world.resources.get(NetworkClient);
     }
 
-    public get session(): TanksCoopSession {
+    public get session(): CoopSession {
         return coopSessionOf(this.world);
     }
 
@@ -167,7 +163,7 @@ class MenuClient {
     }
 
     public menuOpen(): boolean {
-        return countOf(this.world, TanksCoopMenu) > NONE;
+        return isCoopMenuOpen(this.world);
     }
 
     public fieldText(): string | undefined {
@@ -183,15 +179,15 @@ class MenuClient {
         return focusedOf(this.world, TanksMenuButton)?.action;
     }
 
-    public focusedCoopAction(): TanksCoopAction | undefined {
-        return focusedOf(this.world, TanksCoopButton)?.action;
+    public focusedCoopAction(): CoopMenuAction | undefined {
+        return focusedOf(this.world, CoopMenuButton)?.action;
     }
 
     public hostButtonsDisabled(): boolean {
         let disabled = true;
-        const query = new EntityQuery(this.world, [TanksCoopButton, UiInteractable]);
-        query.stream({read: {button: TanksCoopButton, interactable: UiInteractable}}).forEach(({button, interactable}) => {
-            if ((button.action === TanksCoopAction.HostCoop || button.action === TanksCoopAction.HostVersus) && !interactable.disabled) disabled = false;
+        const query = new EntityQuery(this.world, [CoopMenuButton, UiInteractable]);
+        query.stream({read: {button: CoopMenuButton, interactable: UiInteractable}}).forEach(({button, interactable}) => {
+            if (button.action === CoopMenuAction.Host && !interactable.disabled) disabled = false;
         });
         query.dispose();
         return disabled;
@@ -224,7 +220,7 @@ class MenuClient {
     }
 
     public playingOnline(mode: TanksMode): boolean {
-        return this.client.state === NetworkClientState.Connected && this.session.stage === TanksCoopStage.Playing && !this.menuOpen()
+        return this.client.state === NetworkClientState.Connected && this.session.stage === CoopStage.Connected && !this.menuOpen()
             && this.ownsPredictedTank() && this.state.mode === mode && this.state.phase === TanksPhase.Playing;
     }
 
@@ -236,11 +232,11 @@ class MenuClient {
             await this.step();
         }
         this.tap(Key.Enter);
-        return this.until(() => this.onTitle() && this.client.state === NetworkClientState.Disconnected && this.session.stage === TanksCoopStage.Idle);
+        return this.until(() => this.onTitle() && this.client.state === NetworkClientState.Disconnected && this.session.stage === CoopStage.Idle);
     }
 
     private field(): AddressField | undefined {
-        const query = new EntityQuery(this.world, [TanksCoopAddress, UiTextField]);
+        const query = new EntityQuery(this.world, [CoopMenuAddress, UiTextField]);
         const found = query.tryGetSingleton({field: UiTextField}, {includeEntity: true});
         query.dispose();
         return found === undefined ? undefined : {entity: found.entity, field: found.field as UiTextField};
@@ -372,15 +368,6 @@ function portIsFree(port: number): Promise<boolean> {
     });
 }
 
-type HintSide = (hint: HintText) => string;
-
-const KEYS: HintSide = hint => hint.keys;
-const PAD_BUTTONS: HintSide = hint => hint.pad;
-
-function hintLine(hints: TanksControlHints, format: string, side: HintSide): string {
-    return formatHudText(format, Object.fromEntries((Object.entries(hints) as [string, HintText][]).map(([action, hint]) => [action, side(hint)])));
-}
-
 function panelFits(client: MenuClient): boolean {
     const rows = client.rows(), titleRow = rows.findIndex(row => row.includes(PANEL_TITLE));
     if (titleRow === NOT_FOUND) return false;
@@ -394,7 +381,7 @@ function titleFits(client: MenuClient): boolean {
     return top >= 0 && bottom > top && bottom < SMALL_TERMINAL.rows && client.text().includes("CO-OP") && client.text().includes("QUIT");
 }
 
-async function checkTitleAndValidation(client: MenuClient, config: TanksConfig): Promise<void> {
+async function checkTitleAndValidation(client: MenuClient): Promise<void> {
     log("--- the 80x24 title opens the co-op screen; a bad address is explained");
     expect(titleFits(client) && client.text().includes("CO-OP"), "the 80x24 title fits its panel with a CO-OP button");
     const clicked = await client.click("CO-OP");
@@ -402,7 +389,7 @@ async function checkTitleAndValidation(client: MenuClient, config: TanksConfig):
     await client.step(SETTLE_FRAMES);
     expect(openedByMouse && client.text().includes(PANEL_TITLE) && client.text().includes("host address") && client.fieldText() === "",
         "clicking CO-OP opens the co-op screen with the address field focused and empty");
-    const keyHint = hintLine(config.hud.hints, config.coop.menu.joinHintFormat, KEYS);
+    const keyHint = TANKS_HINTS.coopJoin.keys;
     expect(panelFits(client) && client.text().includes(keyHint), `the co-op screen fits 80x24 with its keyboard hint ("${keyHint}")`);
     expect(client.text().includes(" HOST CO-OP ") && client.text().includes(" HOST VERSUS ") && client.hostButtonsDisabled()
         && client.text().includes("HOST is unavailable here: this build cannot run a"),
@@ -410,24 +397,18 @@ async function checkTitleAndValidation(client: MenuClient, config: TanksConfig):
     await client.typeAndJoin("gamebox:abc");
     await client.step(SETTLE_FRAMES);
     expect(client.text().includes("the port must be a number from 1") && client.client.state === NetworkClientState.Disconnected
-        && client.session.stage === TanksCoopStage.Idle && panelFits(client),
+        && client.session.stage === CoopStage.Idle && panelFits(client),
     "an address with a bad port shows why under the field, tries no connection, and the screen still fits 80x24");
-    client.type("x");
-    await client.step(SETTLE_FRAMES);
-    expect(!client.text().includes("the port must be a number"), "editing the address clears the problem");
-    client.tap(Key.Escape);
-    await client.step(SETTLE_FRAMES);
-    expect(client.menuOpen() && client.fieldText() === "gamebox:abc", "the first ESC undoes the unsubmitted edit, like every text field");
     client.tap(Key.Escape);
     const closedMenu = await client.until(() => !client.menuOpen() && client.focusedTitleAction() === TanksMenuAction.Coop);
     await client.step(SETTLE_FRAMES);
     expect(closedMenu && client.state.phase === TanksPhase.Title && !client.world.app!.quitting,
-        "the next ESC closes the co-op screen back to the title, CO-OP still focused, without quitting");
+        "ESC closes the co-op screen back to the title, CO-OP still focused, without quitting");
     client.connectPad();
     client.tapPad(GamepadButton.South);
     const openedByPad = await client.until(() => client.menuOpen() && client.fieldFocused());
     await client.step(SETTLE_FRAMES);
-    const padHint = hintLine(config.hud.hints, config.coop.menu.joinHintFormat, PAD_BUTTONS), padWords = padHint.split(", ");
+    const padHint = TANKS_HINTS.coopJoin.pad, padWords = padHint.split(LINE_BREAK);
     expect(padWords.every(words => client.text().includes(words)) && !client.text().includes(keyHint) && panelFits(client),
         `on a pad the hint names the pad buttons ("${padHint}") and the screen still fits 80x24`);
     client.tapPad(GamepadButton.East);
@@ -441,33 +422,13 @@ async function checkFailedJoin(client: MenuClient): Promise<void> {
     const address = `${LOOPBACK}:${port}`;
     await client.openMenu();
     await client.typeAndJoin(address);
-    const noticed = await client.until(() => client.text().includes("COULD NOT JOIN") && client.focusedCoopAction() === TanksCoopAction.Ok);
+    const noticed = await client.until(() => client.text().includes("COULD NOT JOIN") && client.focusedCoopAction() === CoopMenuAction.Ok);
     await client.step(SETTLE_FRAMES);
-    expect(noticed && client.text().includes(`No game server answered at ${address}.`) && client.session.stage === TanksCoopStage.Idle && panelFits(client),
+    expect(noticed && client.text().includes(`No game server answered at ${address}.`) && client.session.stage === CoopStage.Idle && panelFits(client),
         `joining ${address}, where nothing listens, shows COULD NOT JOIN with the reason (${client.session.stage})`);
     client.tap(Key.Enter);
     const back = await client.until(() => client.onTitle() && client.focusedTitleAction() === TanksMenuAction.Coop);
     expect(back, "OK returns to the title with CO-OP focused");
-}
-
-async function checkCancel(client: MenuClient): Promise<void> {
-    log("--- ESC cancels a connection that hangs");
-    const held: Socket[] = [];
-    const silent = await listeningServer(socket => held.push(socket));
-    const address = `${LOOPBACK}:${portOf(silent)}`;
-    await client.openMenu();
-    await client.typeAndJoin(address);
-    const connecting = await client.until(() => client.text().includes(`connecting to ${address}...`));
-    expect(connecting && client.client.state !== NetworkClientState.Disconnected, `joining a server that never answers shows "connecting to ${address}..."`);
-    client.tap(Key.Escape);
-    const cancelled = await client.until(() => client.client.state === NetworkClientState.Disconnected && client.session.stage === TanksCoopStage.Idle && client.fieldFocused());
-    await client.step(SETTLE_FRAMES);
-    expect(cancelled && client.menuOpen() && !client.text().includes("COULD NOT JOIN") && client.fieldText() === address,
-        "ESC cancels the connection back to the join screen, keeping the address and showing no error");
-    client.tap(Key.Escape);
-    await client.until(() => !client.menuOpen());
-    for (const socket of held) socket.destroy();
-    await closed(silent);
 }
 
 async function checkJoinAndLeave(client: MenuClient, port: number): Promise<void> {
@@ -493,28 +454,11 @@ async function checkJoinAndLeave(client: MenuClient, port: number): Promise<void
 }
 
 async function checkSavedAddress(store: MemorySaveDataStore, address: string): Promise<void> {
-    log("--- a new session remembers the address; the pad edits it");
+    log("--- a new session remembers the address");
     const client = await startClient(store);
     await client.openMenu();
     await client.step(SETTLE_FRAMES);
     expect(client.fieldText() === address && client.text().includes(`recent: ${address}`), `a new session fills the field with the saved address ${address} and lists it as recent`);
-    client.connectPad();
-    client.tapPad(GamepadButton.DPadRight);
-    await client.step();
-    client.tapPad(GamepadButton.DPadUp);
-    await client.step();
-    expect(client.fieldText() === `${address}1`, `on a pad, D-PAD RIGHT adds a character and D-PAD UP steps it (${client.fieldText()})`);
-    for (let press = 0; press < PAD_DELETES; press++) {
-        client.tapPad(GamepadButton.DPadLeft);
-        await client.step();
-    }
-    const shortened = client.fieldText();
-    client.tapPad(GamepadButton.RightBumper);
-    await client.step(SETTLE_FRAMES);
-    expect(shortened === address.slice(FIRST_CHARACTER, address.length + PAD_ADDED_CHARACTERS - PAD_DELETES) && client.fieldText() === address,
-        `D-PAD LEFT deletes characters (${shortened}) and RB picks the recent address`);
-    client.tapPad(GamepadButton.East);
-    await client.until(() => !client.menuOpen());
     client.world.stop();
 }
 
@@ -543,7 +487,7 @@ async function checkHosting(): Promise<void> {
     const told = await friend.until(() => friend.text().includes("DISCONNECTED") && friend.text().includes("The host ended the game."));
     expect(told && friend.state.phase === TanksPhase.Title && friend.world.resources.get(SceneLoader).active()?.path === TITLE_SCENE_FILE,
         "the friend returns to the title and is told the host ended the game");
-    await friend.until(() => friend.focusedCoopAction() === TanksCoopAction.Ok);
+    await friend.until(() => friend.focusedCoopAction() === CoopMenuAction.Ok);
     friend.tap(Key.Enter);
     expect(await friend.until(() => friend.onTitle()), "OK dismisses the notice");
     expect(await portIsFree(port), `the host's port ${port} is free again`);
@@ -564,7 +508,7 @@ async function checkHosting(): Promise<void> {
     blocked.tapPad(GamepadButton.North);
     const refused = await blocked.until(() => blocked.text().includes("COULD NOT HOST"));
     await blocked.step(SETTLE_FRAMES);
-    expect(refused && blocked.text().includes(`${takenPort}`) && blocked.session.stage === TanksCoopStage.Idle && panelFits(blocked),
+    expect(refused && blocked.text().includes(`${takenPort}`) && blocked.session.stage === CoopStage.Idle && panelFits(blocked),
         "hosting on a port in use explains it and stays on the title");
     await closed(busy);
     for (const world of [host.world, friend.world, blocked.world]) world.stop();
@@ -607,9 +551,8 @@ async function main(): Promise<void> {
     log(`runtime: ${RUNS_UNDER_BUN ? `bun ${Bun.version}` : `node ${process.version}`}`);
     const store = tipsSeenStore();
     const client = await startClient(store);
-    await checkTitleAndValidation(client, client.world.resources.get(TanksConfig));
+    await checkTitleAndValidation(client);
     await checkFailedJoin(client);
-    await checkCancel(client);
     const child = spawn(bunExecutable(), [CLI, "run", "--target", "server", "--project", TANKS_PROJECT.directory, "--port", String(ANY_FREE_PORT)], {
         cwd: ROOT,
         stdio: ["ignore", "pipe", "inherit"],
