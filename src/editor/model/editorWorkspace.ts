@@ -1161,11 +1161,11 @@ export class EditorWorkspace implements UndoContext {
             const extraction = imageExtraction(entity, typeName, key, value, path, format);
             const problem = extractedImagePathProblem(path, allProjectPaths(await this.files.list()), format);
             if (problem !== undefined) throw new Error(problem);
-            await this.files.write(path, extraction.contents);
+            for (const file of extraction.files) await this.files.write(file.path, file.contents);
             try {
                 await this.applyFieldChanges([extraction.change]);
             } catch (error) {
-                await this.files.remove(path);
+                for (const file of extraction.files) await this.files.remove(file.path);
                 throw error;
             }
             this.record(imageExtractionCommand(this.refs, `Extract ${typeName}.${key}`, extraction));

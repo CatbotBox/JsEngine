@@ -3,6 +3,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {decodePng} from "../../engine/assets/image/png";
 import {inflate} from "../../engine/assets/image/inflate";
 import {parseSpritePatternFile} from "../../engine/rendering/2d/spritePatternFile";
+import {parseSpriteImageSidecar} from "../../engine/rendering/2d/spriteImageSidecar";
 import {encodeBase64} from "../../engine/scene/base64";
 import type {EditorComponentDetails, EditorRequest} from "../editorProtocol";
 import type {ProjectEntry} from "../project/projectFileSystem";
@@ -152,6 +153,22 @@ describe("inline image extraction", () => {
         await command.redo(context);
         expect(Array.from(files.files.get(PATH)!)).toEqual(Array.from(extraction.contents as Uint8Array));
         expect(requests[1]).toEqual({op: "setFields", edits: [{entity: ENTITY, typeName: "Sprite", key: "image", value: {path: PATH}}]});
+    });
+
+    test("an inline image with more pixels per unit extracts to a PNG and its sidecar, and undo removes both", async () => {
+        const inline = {...INLINE, pixelsPerUnit: 2};
+        const extraction = imageExtraction(ENTITY, "Sprite", "image", inline, PATH, PNG_IMAGE_FILE);
+        const sidecarPath = `${PATH}.sprite.json`;
+        expect(extraction.files.map(file => file.path)).toEqual([PATH, sidecarPath]);
+        expect(parseSpriteImageSidecar(extraction.files[1].contents)).toEqual({pixelsPerUnit: 2});
+        const {context, files} = recordingContext();
+        for (const file of extraction.files) await files.write(file.path, file.contents);
+        const command = imageExtractionCommand(context.refs, "Extract Sprite.image", extraction);
+        await command.undo(context);
+        expect([...files.files.keys()]).toEqual([]);
+        await command.redo(context);
+        expect([...files.files.keys()].sort()).toEqual([PATH, sidecarPath]);
+        expect(imageExtraction(ENTITY, "Sprite", "image", INLINE, PATH, PNG_IMAGE_FILE).files.map(file => file.path)).toEqual([PATH]);
     });
 
     test("extracting a value that is not an inline image fails naming the field", () => {
