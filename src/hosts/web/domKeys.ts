@@ -14,6 +14,7 @@ const BROWSER_KEYS: ReadonlySet<Key> = new Set([
     Key.F1, Key.F2, Key.F3, Key.F4, Key.F5, Key.F6, Key.F7, Key.F8, Key.F9, Key.F10, Key.F11, Key.F12,
 ]);
 const LETTER_OR_DIGIT_CODE = /^(?:Key([A-Z])|Digit([0-9]))$/;
+const LETTER_OR_DIGIT = /^[a-z0-9]$/i;
 
 const FIRST_PRINTABLE_CODE_POINT = 0x20;
 const DELETE_CODE_POINT = 0x7f;
@@ -31,8 +32,12 @@ function keyOfCode(code: string): Key | undefined {
     return keyForCharacter((match[1] ?? match[2]).toLowerCase())?.key;
 }
 
-export function keyOf(event: Pick<DomKeyboardEvent, "key" | "code">): Key | undefined {
-    return NAMED_KEYS.get(event.key) ?? keyForCharacter(event.key)?.key ?? keyOfCode(event.code);
+function keyOfAltSymbol({key, code, altKey}: Pick<DomKeyboardEvent, "key" | "code" | "altKey">): Key | undefined {
+    return altKey && !LETTER_OR_DIGIT.test(key) ? keyOfCode(code) : undefined;
+}
+
+export function keyOf(event: Pick<DomKeyboardEvent, "key" | "code" | "altKey">): Key | undefined {
+    return NAMED_KEYS.get(event.key) ?? keyOfAltSymbol(event) ?? keyForCharacter(event.key)?.key ?? keyOfCode(event.code);
 }
 
 export function typedText(event: DomKeyboardEvent): string | undefined {
