@@ -1,6 +1,5 @@
 import {Component} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
-import {SPRITE_ANIMATION_ASSET_TYPE_NAME} from "@jsengine/engine/animation";
 import type {SpriteAnimation} from "@jsengine/engine/animation";
 import {WHITE_RGB} from "@jsengine/engine/rendering";
 import {componentSchema} from "@jsengine/engine/scene";
@@ -19,7 +18,7 @@ export const ANIMATED_POSE = -1;
 
 export class TurningArt extends Component {
     public static readonly schema = componentSchema(TurningArt, "TurningArt")
-        .asset("animation", SPRITE_ANIMATION_ASSET_TYPE_NAME)
+        .asset("animation", "spriteAnimation")
         .enum("facing", Facing)
         .number("turnRadPerSecond")
         .rgb("debrisTint")

@@ -74,8 +74,8 @@ export const BACKDROPS: readonly FlatArt[] = [
     nebula("nebulaEmber", 137, [0x09070d, 0x100a12, 0x190d17, 0x22111a, 0x2c161c]),
 ];
 export const SKY_OBJECTS: readonly FlatArt[] = [
-    planet("planetViolet", 13, 3, 1, [0x0c0e20, 0x1c1f46, 0x30356a, 0x4a508c], false),
-    planet("planetTeal", 10, 9, 4.5, [0x07141c, 0x113038, 0x1f4c50, 0x38706c], true),
-    planet("planetEmber", 16, 27, 1.4, [0x120a10, 0x2c1418, 0x482420, 0x68402f], false),
+    planet("planetViolet", 13, 3, 1, [0x15172f, 0x1f224a, 0x30356a, 0x4a508c], false),
+    planet("planetTeal", 10, 9, 4.5, [0x0a1c24, 0x12323a, 0x1f4c50, 0x38706c], true),
+    planet("planetEmber", 16, 27, 1.4, [0x1c0f14, 0x2e151a, 0x482420, 0x68402f], false),
     asteroid("asteroidLarge", 9, 5), asteroid("asteroidSmall", 5, 17), STAR_SMALL, STAR_LARGE,
 ];
