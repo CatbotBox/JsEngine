@@ -10,4 +10,9 @@ export class ParticleEmitter extends Component {
     public followed = false;
     public started = false;
     public readonly dueByLayer: number[] = [];
+
+    public restart(): void {
+        this.started = false;
+        this.dueByLayer.length = 0;
+    }
 }
