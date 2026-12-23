@@ -1,6 +1,8 @@
 import type {World} from "../../engine/core";
 import type {HostedWorldFrames, HostedWorldViewSize} from "../../engine/hostedWorlds/hostedWorldFrames";
 import {HostedWorldRendering} from "../../engine/hostedWorlds/hostedWorldRendering";
+import {redrawOnResize} from "../../engine/hostedWorlds/redrawOnResize";
+import type {RenderPassCtor} from "../../engine/rendering/renderPasses";
 import type {CellFrame} from "./cellFrame";
 import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
@@ -55,6 +57,11 @@ export class HostedCellPresenter implements CellPresenter {
     }
 }
 
+function installHostedCells(child: World, frames: HostedWorldFrames, passes: readonly RenderPassCtor[]): void {
+    installCellsBackend(child, new HostedCellPresenter(frames), passes);
+    redrawOnResize(child, frames);
+}
+
 export function provideHostedCells(world: World): void {
-    world.resources.insert(new HostedWorldRendering("cells", (child, frames, passes) => installCellsBackend(child, new HostedCellPresenter(frames), passes)));
+    world.resources.insert(new HostedWorldRendering("cells", installHostedCells));
 }

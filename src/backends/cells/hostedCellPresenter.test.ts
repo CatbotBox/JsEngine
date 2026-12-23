@@ -11,6 +11,7 @@ import {TextColor} from "../../engine/rendering/textColor";
 import {createOverlay} from "../../engine/testing/worldViewScene";
 import {UiFocus} from "../../engine/ui/input/uiFocus";
 import {UiWorldView} from "../../engine/ui/node/uiWorldView";
+import type {CellFrame} from "./cellFrame";
 import {CellScene, screenArea} from "./testing/cellScene";
 import {CELLS_UI_PASSES} from "./uiCellPassSystem";
 import {CELLS_UI_WORLD_VIEW_PASSES} from "./uiWorldViewCellPassSystem";
@@ -57,6 +58,20 @@ describe("HostedWorldView on the cells backend", () => {
         scene.child.takeEvents();
         await scene.frames(SETTLE_FRAMES, [pointerMove(3, 1)]);
         expect(scene.child.takeEvents()).toEqual([pointerMove(12, 4)]);
+    });
+
+    test("a view of another size gets a picture of that size, also when its world keeps the number of its cells", async () => {
+        screen = new CellScene(40, 10, [], [...CELLS_UI_PASSES, ...CELLS_UI_WORLD_VIEW_PASSES]);
+        scene = new HostedWorldScene(screen.world, VIEW, {leastCells: {width: 48, height: 12}, backends: {cells: async () => ({passes: CELLS_UI_PASSES, start: () => scene.child.start("child")})}});
+        const shown = () => {
+            const {width, height} = scene.view.frames.frame as CellFrame, screenSize = scene.child.world.entityManager.getComponent<ScreenSize>(new EntityQuery(scene.child.world, [ScreenSize]).firstEntity()!, ScreenSize)!;
+            return {cells: [screenSize.x, screenSize.y], picture: [width, height], unit: scene.view.frames.screenUnit};
+        };
+        await scene.frames(SETTLE_FRAMES);
+        expect(shown()).toEqual({cells: [48, 12], picture: [12, 3], unit: {x: 0.25, y: 0.25}});
+        scene.resize({width: 24, height: 6});
+        await scene.frames(SETTLE_FRAMES);
+        expect([shown(), shownRow()]).toEqual([{cells: [48, 12], picture: [24, 6], unit: {x: 0.5, y: 0.5}}, "child"]);
     });
 
     test("a click focuses the view and reaches the child, then keys do; Escape gives the keyboard back", async () => {
