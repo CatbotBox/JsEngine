@@ -13,6 +13,10 @@ export class TransformInterpolationRestoreSystem extends System {
         return RenderingSystemGroup;
     }
 
+    override updateLast(): boolean {
+        return true;
+    }
+
     protected onCreate(): void {
         this.requireAnyForUpdate(this._query);
     }

@@ -87,8 +87,8 @@ export class PredictionCorrectionRestoreSystem extends System {
         return RenderingSystemGroup;
     }
 
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [WorldSpaceRenderBoundsComputeSystem];
+    override updateLast(): boolean {
+        return true;
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
