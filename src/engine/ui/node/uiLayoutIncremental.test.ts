@@ -25,7 +25,7 @@ import {UiSize} from "./uiSize";
 import {UiSortOrder} from "./uiSortOrder";
 import {UiText} from "./uiText";
 
-const SEEDS = [4, 5, 7, 11, 16, 23, 40, 81, 99, 134, 138, 163, 171, 214];
+const SEEDS = [13, 16, 58, 75, 85, 99, 138, 158, 168, 218, 221, 228, 249, 268];
 const STEPS = 60;
 const DEPTH = 3;
 const SHALLOWER_DEPTH = 2;
