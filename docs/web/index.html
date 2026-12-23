@@ -7,16 +7,17 @@
     <link rel="icon" href="favicon.ico">
     <link rel="stylesheet" href="demo.css">
     <style>
-        html, body { background: #14161a; color: #dfe3ea; }
-        [data-theme="light"], [data-theme="light"] body { background: #fbfaf7; color: #23262b; }
+        html, body { background: #241636; color: #efe8f7; }
+        [data-theme="light"], [data-theme="light"] body { background: #ffffff; color: #2b1a3f; }
+        [data-theme="light"] a { color: #4a35b8; }
         noscript { position: relative; display: block; padding: 2rem; line-height: 1.6; }
-        a { color: #8cc8ff; }
+        a { color: #b9a8ff; }
     </style>
     <script>
         (() => {
             const THEME_KEY = "jsengine-docs-theme";
             const THEMES = ["dark", "light"];
-            const START_PARAMETERS = ["autostart", "channel", "theme"];
+            const START_PARAMETERS = ["autostart", "channel", "theme", "motion"];
             const PLACE_PARAMETERS = ["page", "heading"];
             const WEB_PROTOCOLS = ["http:", "https:"];
             const TITLE_END = " - JsEngine documentation";
@@ -91,6 +92,8 @@
             start.set("autostart", "1");
             start.set("channel", name);
             start.set("theme", theme);
+            if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) start.set("motion", "reduced");
+            else start.delete("motion");
             history.replaceState(history.state, "", `${location.pathname}?${start}`);
             showTheme(theme);
         })();

@@ -1,17 +1,26 @@
 import {readFileSync} from "fs";
 import {join} from "path";
-import {describe, expect, test} from "../../src/engine/testing/harness";
+import {afterEach, describe, expect, test} from "../../src/engine/testing/harness";
 import {Key} from "../../src/engine/input";
+import {readerLookOf} from "../../docs/scripts/look/readerLook";
+import {ReaderAction, ReaderButton} from "../../docs/scripts/shell/components";
 import {tabMessageOf} from "../../docs/scripts/navigation/tabChannel";
 import {DOCS_FOLDER} from "./docsFiles";
 import {readDocsContent} from "./docsPages";
+import {stopExampleWorlds} from "./exampleRun";
 import {runReader} from "./testing/readerRun";
 import type {ReaderRun} from "./testing/readerRun";
+
+afterEach(stopExampleWorlds);
 
 const PAGE_SCRIPT = /<script>([\s\S]*?)<\/script>/;
 const SITE = "https://docs.example";
 const START = `${SITE}/play/`;
 const TICKS_TO_ANSWER = 12;
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+const MOVES_LESS = true;
+const AT_PAGE_END = 0;
+const IN_MENU = 1;
 const WIDE = {columns: 160};
 const {pages: [firstPage, secondPage]} = readDocsContent();
 
@@ -43,7 +52,7 @@ class FakeTab {
     public readonly document = {title: "", documentElement: {dataset: {} as Record<string, string>}};
     private _popped: ((event: {state: unknown}) => void) | undefined;
 
-    public constructor(href: string) {
+    public constructor(href: string, private readonly movesLess = false) {
         this.items = [{state: null, href}];
     }
 
@@ -70,6 +79,7 @@ class FakeTab {
         };
         const window = {
             addEventListener: (_: string, listener: (event: {state: unknown}) => void) => void (tab._popped = listener),
+            matchMedia: (query: string) => ({matches: query === REDUCED_MOTION && tab.movesLess}),
             open: (href: string) => {
                 tab.opened.push(href);
                 return {opener: window};
@@ -145,6 +155,29 @@ describe("the reader in a browser tab", () => {
         expect(tab.opened).toEqual(["https://bun.sh/"]);
         expect(tab.assigned).toEqual([`${SITE}/start/first-game.html`]);
         expect(run.reader.notice).toBe("");
+    });
+
+    test("the plain page opens at the heading that is being read, from the menu and from the end of the page", async () => {
+        const tab = new FakeTab(START), run = await readerIn(tab);
+        const plainPageButtons = () => run.shownWith(ReaderButton).filter(entity => run.component(entity, ReaderButton).action === ReaderAction.OpenPlainPage);
+        expect(plainPageButtons().length).toBe(2);
+        run.click(plainPageButtons()[IN_MENU]);
+        open(run, secondPage.address, "the-order-of-systems");
+        run.click(plainPageButtons()[IN_MENU]);
+        run.press(Key.End);
+        run.click(plainPageButtons()[AT_PAGE_END]);
+        expect(tab.assigned.slice(0, 2)).toEqual([`${SITE}/${firstPage.address}.html`, `${SITE}/${secondPage.address}.html#the-order-of-systems`]);
+        expect(tab.assigned[2].startsWith(`${SITE}/${secondPage.address}.html#`)).toBe(true);
+    });
+
+    test("without a browser page there is no plain page to open", async () => {
+        const run = await runReader("cells", WIDE);
+        expect(run.shownWith(ReaderButton).some(entity => run.component(entity, ReaderButton).action === ReaderAction.OpenPlainPage)).toBe(false);
+    });
+
+    test("the wish for less motion reaches the reader", async () => {
+        const still = await readerIn(new FakeTab(START, MOVES_LESS)), moving = await readerIn(new FakeTab(START));
+        expect([readerLookOf(still.world).movesLess, readerLookOf(moving.world).movesLess]).toEqual([true, false]);
     });
 
     test("the colours are remembered with the plain website's", async () => {

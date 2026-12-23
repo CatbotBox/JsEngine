@@ -15,16 +15,21 @@ export interface ShellSize {
     readonly rows: number;
 }
 
+export interface TextArea {
+    readonly left: number;
+    readonly columns: number;
+}
+
 export interface ShellLayout {
     readonly kind: ShellKind;
     readonly size: ShellSize;
     readonly bar: ShellArea | undefined;
     readonly menu: ShellArea;
     readonly page: ShellArea;
-    readonly stage: ShellArea | undefined;
     readonly search: ShellArea;
     readonly notice: ShellArea;
-    readonly text: {readonly left: number, readonly columns: number};
+    readonly text: TextArea;
+    readonly opening: TextArea;
 }
 
 const SCROLLBAR_COLUMNS = 1;
@@ -37,33 +42,29 @@ function clamped(value: number, least: number, most: number): number {
     return Math.max(least, Math.min(value, most));
 }
 
-function kindOf({columns}: ShellSize, metrics: ReaderMetrics): ShellKind {
-    const besideText = metrics.leastTextColumns + SIDES * metrics.marginColumns + metrics.leastStageColumns;
-    if (columns >= metrics.menuColumns + besideText) return "wide";
-    return columns >= besideText ? "tablet" : "phone";
+function kindOf({columns, rows}: ShellSize, metrics: ReaderMetrics): ShellKind {
+    const besideMenu = metrics.leastTextColumns + SIDES * metrics.marginColumns;
+    if (columns < besideMenu) return "phone";
+    return columns >= metrics.menuColumns + besideMenu && rows >= metrics.leastWideRows ? "wide" : "tablet";
 }
 
-export function shellLayoutOf(size: ShellSize, metrics: ReaderMetrics, hasStage: boolean): ShellLayout {
-    const kind = kindOf(size, metrics), {columns, rows} = size;
-    const barRows = kind === "wide" ? 0 : metrics.barRows;
-    const pageLeft = kind === "wide" ? metrics.menuColumns : LEFT;
-    const available = columns - pageLeft, bodyRows = Math.max(1, rows - barRows);
-    const margin = kind === "phone" ? metrics.narrowMarginColumns : metrics.marginColumns;
-    const stageColumns = hasStage && kind !== "phone"
-        ? clamped(Math.floor(available - metrics.mostTextColumns - SIDES * margin), metrics.leastStageColumns, metrics.mostStageColumns)
-        : 0;
-    const pageColumns = available - stageColumns;
-    const reserved = kind === "phone" ? SIDES * margin : SIDES * margin + SCROLLBAR_COLUMNS;
-    const textColumns = Math.floor(clamped(pageColumns - reserved, 1, metrics.mostTextColumns));
+function centred(room: number, columns: number): TextArea {
+    return {left: Math.floor((room - columns) * HALF), columns};
+}
+
+export function shellLayoutOf(size: ShellSize, metrics: ReaderMetrics): ShellLayout {
+    const kind = kindOf(size, metrics), {columns, rows} = size, isWide = kind === "wide";
+    const barRows = isWide ? 0 : metrics.barRows, pageLeft = isWide ? metrics.menuColumns : LEFT;
+    const pageColumns = columns - pageLeft, margin = kind === "phone" ? metrics.narrowMarginColumns : metrics.marginColumns;
+    const room = Math.floor(pageColumns - SIDES * margin - (kind === "phone" ? 0 : SCROLLBAR_COLUMNS));
     const searchColumns = Math.min(metrics.searchColumns, columns), isFullSearch = searchColumns === columns;
     const drawerColumns = columns < SIDES * metrics.drawerColumns ? columns : metrics.drawerColumns;
     return {
         kind,
         size,
-        bar: kind === "wide" ? undefined : {x: LEFT, y: TOP, width: columns, height: barRows},
-        menu: {x: LEFT, y: TOP, width: kind === "wide" ? metrics.menuColumns : drawerColumns, height: rows},
-        page: {x: pageLeft, y: barRows, width: pageColumns, height: bodyRows},
-        stage: stageColumns === 0 ? undefined : {x: pageLeft + pageColumns, y: barRows, width: stageColumns, height: bodyRows},
+        bar: isWide ? undefined : {x: LEFT, y: TOP, width: columns, height: barRows},
+        menu: {x: LEFT, y: TOP, width: isWide ? metrics.menuColumns : drawerColumns, height: rows},
+        page: {x: pageLeft, y: barRows, width: pageColumns, height: Math.max(1, rows - barRows)},
         search: {
             x: Math.floor((columns - searchColumns) * HALF),
             y: isFullSearch ? TOP : metrics.topRows,
@@ -71,7 +72,8 @@ export function shellLayoutOf(size: ShellSize, metrics: ReaderMetrics, hasStage:
             height: isFullSearch ? rows : Math.max(1, rows - SIDES * metrics.topRows),
         },
         notice: {x: LEFT, y: rows - NOTICE_ROWS, width: columns, height: NOTICE_ROWS},
-        text: {left: Math.max(margin, Math.floor((pageColumns - textColumns) * HALF)), columns: textColumns},
+        text: centred(pageColumns, clamped(room, 1, metrics.mostTextColumns)),
+        opening: centred(pageColumns, clamped(room, 1, metrics.mostOpeningColumns)),
     };
 }
 

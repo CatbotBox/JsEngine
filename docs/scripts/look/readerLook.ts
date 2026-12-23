@@ -11,16 +11,21 @@ export type InkName = keyof DocsPalette;
 export const READER_THEMES: Readonly<Record<ReaderTheme, ReaderTheme>> = {dark: "dark", light: "light"};
 
 const THEME_PARAMETER = "theme";
+const MOTION_PARAMETER = "motion";
+const REDUCED_MOTION = "reduced";
 
 export class ReaderLook extends Resource {
     public theme: ReaderTheme = READER_THEMES.dark;
+    public movesLess = false;
 }
 
 export function readerLookOf(world: World): ReaderLook {
     const known = world.resources.tryGet(ReaderLook);
     if (known !== undefined) return known;
     const look = world.resources.insert(new ReaderLook());
-    if (world.resources.tryGet(LaunchParameters)?.get(THEME_PARAMETER) === READER_THEMES.light) look.theme = READER_THEMES.light;
+    const launch = world.resources.tryGet(LaunchParameters);
+    if (launch?.get(THEME_PARAMETER) === READER_THEMES.light) look.theme = READER_THEMES.light;
+    look.movesLess = launch?.get(MOTION_PARAMETER) === REDUCED_MOTION;
     return look;
 }
 

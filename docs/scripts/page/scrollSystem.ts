@@ -2,10 +2,11 @@ import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import type {InputAction} from "@jsengine/engine/input";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
+import {liveWorldsOf} from "../live/liveWorlds";
+import {readerLookOf} from "../look/readerLook";
 import {ReaderActionSystem} from "../navigation/actionSystem";
 import {readerOf} from "../shell/reader";
 import {ReaderSystem} from "../shell/readerSystem";
-import {stageOf} from "../stage/stage";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 import {mostScroll, scrollOf, scrollTo} from "./pagePosition";
@@ -38,7 +39,7 @@ export class ReaderScrollSystem extends ReaderSystem {
         if (panel === "none") this.takeKeys(input, actions, shown.scroller, scroll.scrollY, shown.layout.page.height);
         if (reader.wantedRows !== undefined) this.moveTo(shown.scroller, scroll.scrollY, reader.wantedRows);
         reader.wantedRows = undefined;
-        const glide = panel === "none" && !stageOf(world).hasKeys ? input.actionValue(actions.glideDown) - input.actionValue(actions.glideUp) : 0;
+        const glide = panel === "none" && liveWorldsOf(world).withKeys === undefined ? input.actionValue(actions.glideDown) - input.actionValue(actions.glideUp) : 0;
         if (glide !== 0) {
             this._smooth.stop();
             scrollTo(world, shown.scroller, scroll.scrollY + glide * GLIDE_ROWS_PER_SECOND * deltaTimeMs / MS_PER_SECOND);
@@ -50,7 +51,7 @@ export class ReaderScrollSystem extends ReaderSystem {
 
     private takeKeys(input: Input, actions: ProjectInputActions, scroller: Entity, scrolled: number, viewRows: number): void {
         const screenRows = Math.max(1, viewRows - ROWS_KEPT_BETWEEN_SCREENS);
-        const {hasKeys} = stageOf(this.world);
+        const hasKeys = liveWorldsOf(this.world).withKeys !== undefined;
         for (const event of input.events) {
             const isKey = event.type === "keyDown" && !input.keyboardClaimed && !event.ctrl && !event.alt && !event.meta;
             if (!isKey && !(event.type === "gamepadButton" && event.pressed && !hasKeys)) continue;
@@ -67,6 +68,8 @@ export class ReaderScrollSystem extends ReaderSystem {
 
     private moveTo(scroller: Entity, from: number, rows: number): void {
         const to = Math.max(PAGE_START, Math.min(rows, mostScroll(this.world, scroller)));
-        if (to !== from) this._smooth.start(from, to);
+        if (to === from) return;
+        if (readerLookOf(this.world).movesLess) scrollTo(this.world, scroller, to);
+        else this._smooth.start(from, to);
     }
 }

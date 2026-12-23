@@ -3,15 +3,21 @@ import {join} from "path";
 import {deflateSync} from "zlib";
 import {encodePng} from "../../src/engine/assets";
 import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
-import type {PixelFrame} from "../../src/backends/pixels";
+import {SCENE_FILE_SUFFIX} from "../../src/engine/project/projectManifest";
+import type {PixelFrame, PixelPresenterSize} from "../../src/backends/pixels";
 import {DOCS_FOLDER, runExampleOnPixels} from "./exampleRun";
 import type {ExampleRun} from "./exampleRun";
 
 const PICTURES_FOLDER = "images";
 const PICTURE_SIZE = {widthPx: 1280, heightPx: 768};
+const TOWER_PICTURE_SIZE = {widthPx: 1280, heightPx: 640};
+const WIDE_PICTURE_SIZE = {widthPx: 1280, heightPx: 512};
+const PHYSICS_EXAMPLE = "physics";
 
 interface ExamplePicture {
-    readonly name: string;
+    readonly example: string;
+    readonly scene?: string;
+    readonly size: PixelPresenterSize;
     play(run: ExampleRun<PixelFrame>): void;
 }
 
@@ -31,7 +37,8 @@ function clickAt(run: ExampleRun<PixelFrame>, x: number, y: number, ticks: numbe
 
 const PICTURES: readonly ExamplePicture[] = [
     {
-        name: "first-game",
+        example: "first-game",
+        size: PICTURE_SIZE,
         play: run => {
             hold(run, Key.Right, 55);
             hold(run, Key.Down, 25);
@@ -39,28 +46,48 @@ const PICTURES: readonly ExamplePicture[] = [
         },
     },
     {
-        name: "flock",
+        example: "flock",
+        size: PICTURE_SIZE,
         play: run => {
             run.runTicks(20);
             clickAt(run, 34, 12, 50);
         },
     },
     {
-        name: "crate-tower",
+        example: PHYSICS_EXAMPLE,
+        scene: "tower",
+        size: TOWER_PICTURE_SIZE,
         play: run => {
             run.runTicks(10);
-            clickAt(run, 41, 14, 25);
-            clickAt(run, 44, 11, 32);
+            clickAt(run, 38, 16, 3);
+            clickAt(run, 43, 15, 55);
+            clickAt(run, 44, 8, 24);
         },
     },
+    {example: PHYSICS_EXAMPLE, scene: "bodies", size: WIDE_PICTURE_SIZE, play: run => run.runTicks(75)},
+    {example: PHYSICS_EXAMPLE, scene: "colliders", size: WIDE_PICTURE_SIZE, play: run => run.runTicks(120)},
+    {example: PHYSICS_EXAMPLE, scene: "friction", size: WIDE_PICTURE_SIZE, play: run => run.runTicks(30)},
+    {example: PHYSICS_EXAMPLE, scene: "bounce", size: WIDE_PICTURE_SIZE, play: run => run.runTicks(92)},
+    {
+        example: PHYSICS_EXAMPLE,
+        scene: "wall",
+        size: WIDE_PICTURE_SIZE,
+        play: run => {
+            run.runTicks(10);
+            clickAt(run, 44, 12, 27);
+            clickAt(run, 34, 10, 15);
+        },
+    },
+    {example: PHYSICS_EXAMPLE, scene: "touch", size: WIDE_PICTURE_SIZE, play: run => run.runTicks(54)},
 ];
 
 export function deflated(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
     return new Uint8Array(deflateSync(bytes));
 }
 
-async function drawPicture({name, play}: ExamplePicture): Promise<void> {
-    const run = await runExampleOnPixels(join("examples", name), PICTURE_SIZE);
+async function drawPicture({example, scene, size, play}: ExamplePicture): Promise<void> {
+    const name = scene === undefined ? example : `${example}-${scene}`;
+    const run = await runExampleOnPixels(join("examples", example), size, undefined, scene && join("scenes", scene + SCENE_FILE_SUFFIX));
     play(run);
     const frame = run.lastFrame();
     if (frame === undefined) throw new Error(`${name} drew no frame`);

@@ -3,9 +3,9 @@ import {Input, Key} from "@jsengine/engine/input";
 import {destroyWithDescendants} from "@jsengine/engine/translation";
 import {scrollIntoView, UiBox, UiEvents, UiInteractable, UiRect, UiScroll, UiText, UiTextField} from "@jsengine/engine/ui";
 import {Ink} from "../look/ink";
-import {drawsShapes, readerMetricsOf} from "../look/readerMetrics";
+import {readerMetricsOf} from "../look/readerMetrics";
 import {paletteOf} from "../look/readerLook";
-import {UiNodes} from "../look/uiNodes";
+import {uiNodesOf} from "../look/uiNodes";
 import {ReaderMenuSystem} from "../menu/menuSystem";
 import {NO_HEADING} from "../navigation/readerHistory";
 import {PageLink} from "../shell/components";
@@ -116,7 +116,7 @@ export class ReaderSearchSystem extends ReaderSystem {
     }
 
     private drawResult({entry, excerpt}: SearchResult): Entity {
-        const metrics = readerMetricsOf(this.world), palette = paletteOf(this.world), nodes = new UiNodes(this.entityManager, metrics, drawsShapes(this.world));
+        const palette = paletteOf(this.world), nodes = uiNodesOf(this.world), {metrics} = nodes;
         const columns = this._columns - SIDES * metrics.edgeColumns, inner = columns - SIDES * SIDE_COLUMNS - SCROLLBAR_COLUMNS;
         const row = nodes.column(this.shell.searchResults, columns, {
             paddingLeft: SIDE_COLUMNS, paddingRight: SIDE_COLUMNS, paddingTop: metrics.codePaddingRows, paddingBottom: metrics.codePaddingRows,

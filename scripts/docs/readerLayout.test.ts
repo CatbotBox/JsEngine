@@ -11,12 +11,20 @@ import {linkTargetOf} from "../../docs/scripts/text/linkTarget";
 import {DOCS_FOLDER} from "./docsFiles";
 import {contrast, LEAST_CONTRAST} from "./testing/contrast";
 
-const WITH_EXAMPLE = true;
-const WITHOUT_EXAMPLE = false;
 const ROWS = 40;
+const LOW_ROWS = 18;
 const REPOSITORY = "https://example.org/engine";
 const HANGING_COLUMNS = 1;
-const LIGHT_AND_DARK = /--(?:code-)?([a-z]+): light-dark\((#[0-9a-f]{6}), (#[0-9a-f]{6})\)/g;
+const TEXTS_BY_BACKGROUND: readonly (readonly [behind: string, texts: readonly string[]])[] = [
+    ["page", ["text", "strong", "quiet", "link", "accent", "marked"]],
+    ["raised", ["text", "strong", "quiet", "link", "accent", "marked", "comment", "keyword", "string", "number"]],
+    ["hovered", ["text", "strong", "quiet", "link"]],
+    ["line", ["text", "strong", "link"]],
+    ["value", ["valueText"]],
+    ["action", ["actionText"]],
+    ["link", ["page"]],
+    ["text", ["page"]],
+];
 
 function readerColours(): Record<"light" | "dark", Record<string, string>> {
     return JSON.parse(readFileSync(join(DOCS_FOLDER, "assets", "colours.asset.json"), "utf8")).fields;
@@ -30,22 +38,20 @@ describe("the reader's shell", () => {
     for (const [name, metrics] of [["cells", CELL_METRICS], ["drawn", DRAWN_METRICS]] as const) {
         test(`${name}: the parts never overlap, the text keeps its margins and its longest line`, () => {
             for (let columns = 20; columns <= 260; columns++) {
-                for (const hasStage of [WITH_EXAMPLE, WITHOUT_EXAMPLE]) {
-                    const {kind, menu, page, stage, text} = shellLayoutOf({columns, rows: ROWS}, metrics, hasStage);
-                    if (kind === "wide") expect(areBeside(menu, page)).toBe(true);
-                    if (stage !== undefined) expect(areBeside(page, stage) && stage.x + stage.width <= columns).toBe(true);
-                    expect(stage !== undefined).toBe(hasStage && kind !== "phone");
-                    expect(text.columns <= metrics.mostTextColumns && text.left + text.columns <= page.width).toBe(true);
-                    if (stage !== undefined) expect(text.columns >= metrics.leastTextColumns - HANGING_COLUMNS).toBe(true);
-                }
+                const {kind, menu, page, text, opening} = shellLayoutOf({columns, rows: ROWS}, metrics);
+                if (kind === "wide") expect(areBeside(menu, page)).toBe(true);
+                expect(text.columns <= metrics.mostTextColumns && text.left > 0 && text.left + text.columns < page.width).toBe(true);
+                expect(opening.columns >= text.columns && opening.columns <= metrics.mostOpeningColumns && opening.left > 0 && opening.left + opening.columns < page.width).toBe(true);
+                if (kind !== "phone") expect(text.columns >= metrics.leastTextColumns - HANGING_COLUMNS).toBe(true);
             }
         });
     }
 
     test("phones get a bar, wide windows get the menu", () => {
-        expect(shellLayoutOf({columns: 35, rows: ROWS}, DRAWN_METRICS, WITH_EXAMPLE).kind).toBe("phone");
-        expect(shellLayoutOf({columns: 116, rows: ROWS}, DRAWN_METRICS, WITH_EXAMPLE).kind).toBe("wide");
-        expect(shellLayoutOf({columns: 80, rows: ROWS}, CELL_METRICS, WITH_EXAMPLE).bar).toBeDefined();
+        expect(shellLayoutOf({columns: 35, rows: ROWS}, DRAWN_METRICS).kind).toBe("phone");
+        expect(shellLayoutOf({columns: 116, rows: ROWS}, DRAWN_METRICS).kind).toBe("wide");
+        expect(shellLayoutOf({columns: 116, rows: LOW_ROWS}, DRAWN_METRICS).kind).toBe("tablet");
+        expect(shellLayoutOf({columns: 60, rows: ROWS}, CELL_METRICS).bar).toBeDefined();
     });
 });
 
@@ -99,16 +105,12 @@ describe("the reader's history", () => {
 });
 
 describe("the reader's colours", () => {
-    test("they are the plain website's", () => {
-        const themes = readerColours();
-        const style = readFileSync(join(__dirname, "site", "site.css"), "utf8");
-        const colours = [...style.matchAll(LIGHT_AND_DARK)];
-        expect(colours.length).toBe(11);
-        for (const [, name, light, dark] of colours) expect({name, light: themes.light[name], dark: themes.dark[name]}).toEqual({name, light, dark});
-    });
-
-    test("the colour of the marks can be read on the page", () => {
-        const {light, dark} = readerColours();
-        for (const {marked, page} of [light, dark]) expect(contrast(marked.slice(1), page.slice(1))).toBeGreaterThan(LEAST_CONTRAST);
+    test("every text can be read on what is behind it", () => {
+        for (const [theme, colours] of Object.entries(readerColours())) {
+            for (const [behind, texts] of TEXTS_BY_BACKGROUND) {
+                const unreadable = texts.filter(text => contrast(colours[text].slice(1), colours[behind].slice(1)) < LEAST_CONTRAST);
+                expect({theme, behind, unreadable}).toEqual({theme, behind, unreadable: []});
+            }
+        }
     });
 });

@@ -2,7 +2,8 @@ import {readFileSync, writeFileSync} from "fs";
 import {join} from "path";
 import {parseMarkdown} from "../../src/engine/markdown";
 import {everyPage, readDocsContent} from "./docsPages";
-import {codeMarkerOf, markedCode, staleCodeMarkers} from "./pageMarkers";
+import {codeMarkerOf} from "../../docs/scripts/text/codeMarker";
+import {markedCode, staleCodeMarkers} from "./pageMarkers";
 
 const CHECK_FLAG = "--check";
 const MARKER_LINE = /^<!--\s*(code:.*?)\s*-->\s*$/;

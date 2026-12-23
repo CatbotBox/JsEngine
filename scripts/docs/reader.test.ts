@@ -1,25 +1,30 @@
 import {readFileSync} from "fs";
-import {describe, expect, test} from "../../src/engine/testing/harness";
+import {afterEach, describe, expect, test} from "../../src/engine/testing/harness";
 import {TextFile} from "../../src/engine/assets";
 import type {Entity} from "../../src/engine/core";
 import {Key, PointerKind} from "../../src/engine/input";
 import {markdownText} from "../../src/engine/markdown";
+import type {MarkdownBlock} from "../../src/engine/markdown";
 import type {FileSource} from "../../src/engine/platform";
 import {AssetFiles} from "../../src/engine/project";
-import {UiFocus, UiRect, UiScroll, UiText, UiTextField, UiTreeIndex} from "../../src/engine/ui";
-import {UiRichText, UiRichTextLink} from "../../src/engine/ui/richText";
+import {UiFocus, UiLayoutHooks, UiRect, UiScroll, UiText, UiTextField, UiTreeIndex, uiTextMetricsOf} from "../../src/engine/ui";
+import {UiRichText} from "../../src/engine/ui/richText";
+import {InlineText, NO_LINK} from "../../docs/scripts/flow/inlineText";
+import {WorldSurface} from "../../docs/scripts/live/components";
 import {screenRectOf} from "../../docs/scripts/look/screenRect";
 import {PageLink, ReaderAction, ReaderButton, ReaderShell} from "../../docs/scripts/shell/components";
-import {ExampleSlot} from "../../docs/scripts/stage/components";
+import {exampleMarkerOf} from "../../docs/scripts/text/exampleMarker";
 import {readTarget} from "../../docs/scripts/text/linkTarget";
 import {PageTexts, pageTextsOf} from "../../docs/scripts/text/pageTexts";
 import {DocsPage as MenuPage} from "../../docs/generated/config";
 import {readDocsContent} from "./docsPages";
 import type {DocsPage} from "./docsPages";
-import {runExampleOnPixels} from "./exampleRun";
+import {runExampleOnPixels, stopExampleWorlds} from "./exampleRun";
 import type {WorldPreparation} from "./exampleRun";
 import {ReaderRun, runReader} from "./testing/readerRun";
 import type {ReaderBackend} from "./testing/readerRun";
+
+afterEach(stopExampleWorlds);
 
 const BACKENDS: readonly ReaderBackend[] = ["cells", "pixels"];
 const WIDTHS_COLUMNS: readonly number[] = [48, 100, 160];
@@ -28,6 +33,7 @@ const WIDE = {columns: 160};
 const ROUNDING_UNITS = 0.01;
 const RUN_TIMEOUT_MS = 60000;
 const IDLE_TICKS = 30;
+const TICKS_TO_DRAW_AGAIN = 5;
 const MOST_TAB_PRESSES = 8;
 const TICKS_OF_A_SLOW_FETCH = 60;
 const KINDS_SHOWN = 8;
@@ -55,6 +61,14 @@ export class PlayerMovementSystem extends System { onUpdate(): void { this.moveE
 const {pages} = readDocsContent();
 const [firstPage, secondPage] = pages;
 
+function standsForExample(before: MarkdownBlock | undefined): boolean {
+    return before?.kind === "comment" && exampleMarkerOf(before.text) !== undefined;
+}
+
+function isCode({spans}: Readonly<UiRichText>): boolean {
+    return spans.every(({font}) => font === "code");
+}
+
 function showOnly(text: string): WorldPreparation {
     const files = {exists: () => true, readText: () => text} as unknown as FileSource;
     return world => void world.resources.insert(new PageTexts([Object.assign(new MenuPage(), {address: "kinds", title: "Kinds", text: new TextFile("kinds.md", files)})], () => undefined));
@@ -70,13 +84,17 @@ function shownHeadings(run: ReaderRun): readonly string[] {
     const tree = run.world.resources.get(UiTreeIndex);
     return blocks.map(({entity}) => {
         const node = tree.indexOf(entity);
-        const texts = tree.entities.slice(node, tree.subtreeEnd[node]).flatMap(inner => run.component(inner, UiRichText)?.spans.map(span => span.text).join("") ?? []);
-        return texts.find(text => wanted.has(text)) ?? "";
+        const text = tree.entities.slice(node, tree.subtreeEnd[node]).flatMap(inner => run.component(inner, UiRichText)?.spans.map(span => span.text).join("").trim() ?? []).join(" ");
+        return wanted.has(text) ? text : "";
     });
 }
 
-function longestLine(text: string): number {
-    return Math.max(...text.split("\n").map(line => line.trimEnd().length));
+function linksOf(run: ReaderRun): readonly Entity[] {
+    return run.shownWith(InlineText).filter(entity => run.component(entity, InlineText).link !== NO_LINK);
+}
+
+function worldsOf(page: DocsPage): number {
+    return page.blocks.filter((block, index) => block.kind === "comment" && exampleMarkerOf(block.text) !== undefined && page.blocks[index + 1]?.kind === "image").length;
 }
 
 function scrolled(run: ReaderRun): number {
@@ -86,21 +104,17 @@ function scrolled(run: ReaderRun): number {
 describe("the documentation reader", () => {
     for (const backend of BACKENDS) {
         for (const columns of WIDTHS_COLUMNS) {
-            test(`every page builds on ${backend} at ${columns} columns, with its headings in order and nothing wider than the text`, async () => {
+            test(`every page builds on ${backend} at ${columns} columns, with its headings in order and no text wider than its place`, async () => {
                 for (const page of pages) {
                     const run = await runReader(backend, {columns, query: `page=${page.address}`});
                     expect(run.address).toBe(page.address);
                     expect(shownHeadings(run)).toEqual(headingTexts(page));
-                    const {left, columns: textColumns} = run.shown.layout.text, right = run.component(run.shown.scroller, UiRect).x + left + textColumns;
-                    for (const {entity} of run.shown.built.blocks) {
-                        const rect = run.component(entity, UiRect);
-                        expect(rect.x + rect.width <= right + ROUNDING_UNITS).toBe(true);
-                    }
+                    const {text, opening} = run.shown.layout, {x: start} = run.component(run.shown.scroller, UiRect);
                     for (const entity of run.shownWith(UiRichText)) {
-                        const {spans} = run.component(entity, UiRichText);
-                        if (run.world.entityManager.nameOf(entity) === "code") expect(longestLine(spans.map(({text}) => text).join("")) <= run.component(entity, UiRect).width + ROUNDING_UNITS).toBe(true);
+                        const {x, width} = screenRectOf(run.world, entity), room = isCode(run.component(entity, UiRichText)) ? opening : text;
+                        expect(x + width <= start + room.left + room.columns + ROUNDING_UNITS).toBe(true);
                     }
-                    expect(run.shownWith(ExampleSlot).length).toBe(1);
+                    expect(run.shownWith(WorldSurface).length).toBe(worldsOf(page));
                 }
             }, RUN_TIMEOUT_MS);
         }
@@ -111,8 +125,8 @@ describe("the documentation reader", () => {
             test(`every kind of block fits on ${backend} at ${columns} columns`, async () => {
                 const run = await runReader(backend, {columns, prepare: showOnly(ALL_KINDS)});
                 expect(run.shown.built.blocks.length).toBe(KINDS_SHOWN);
-                const {article, layout: {text}} = run.shown, tree = run.world.resources.get(UiTreeIndex), node = tree.indexOf(article);
-                const right = screenRectOf(run.world, article).x + text.left + text.columns;
+                const {article, layout: {opening}} = run.shown, tree = run.world.resources.get(UiTreeIndex), node = tree.indexOf(article);
+                const right = screenRectOf(run.world, article).x + opening.left + opening.columns;
                 for (const entity of tree.entities.slice(node + 1, tree.subtreeEnd[node])) {
                     const {x, width} = screenRectOf(run.world, entity);
                     expect(x + width <= right + ROUNDING_UNITS).toBe(true);
@@ -133,8 +147,8 @@ describe("the documentation reader", () => {
     test("every link of a page leads to a shown page or to a web address", async () => {
         for (const page of pages) {
             const run = await runReader("cells", {...WIDE, query: `page=${page.address}`});
-            for (const entity of run.shownWith(UiRichTextLink)) {
-                const target = readTarget(run.component(entity, UiRichTextLink).link);
+            for (const entity of linksOf(run)) {
+                const target = readTarget(run.component(entity, InlineText).link);
                 expect(target.kind === "page" ? pageTextsOf(run.world).isKnown(target.place.address) : target.kind).toBe(target.kind === "page" ? true : "outside");
             }
         }
@@ -155,12 +169,24 @@ describe("the documentation reader", () => {
 
     test("Tab reaches the links of the text and Enter opens the focused one", async () => {
         const run = await runReader("pixels", WIDE), {world} = run;
-        const isPageLink = (entity: Entity): boolean => world.entityManager.hasComponent(entity, UiRichTextLink) && readTarget(run.component(entity, UiRichTextLink).link).kind === "page";
+        const isPageLink = (entity: Entity): boolean => linksOf(run).includes(entity) && readTarget(run.component(entity, InlineText).link).kind === "page";
         for (let presses = 0; presses < MOST_TAB_PRESSES && !(world.entityManager.exists(world.resources.get(UiFocus).focused) && isPageLink(world.resources.get(UiFocus).focused)); presses++) run.press(Key.Tab);
         const rect = screenRectOf(world, world.resources.get(UiFocus).focused), view = run.component(run.shown.scroller, UiRect);
         expect(rect.y >= view.y && rect.y + rect.height <= view.y + view.height + ROUNDING_UNITS).toBe(true);
         run.press(Key.Enter);
         expect(run.address).toBe(secondPage.address);
+    });
+
+    test("the first Tab goes to what is on the screen, not to the top of the page", async () => {
+        const run = await runReader("pixels", {...WIDE, query: "page=guides/physics"}), {world} = run;
+        run.press(Key.PageDown);
+        run.run.runTicks(IDLE_TICKS);
+        const before = scrolled(run);
+        run.press(Key.Tab);
+        run.run.runTicks(IDLE_TICKS);
+        const rect = screenRectOf(world, world.resources.get(UiFocus).focused), view = run.component(run.shown.scroller, UiRect);
+        expect(before).toBeGreaterThan(0);
+        expect([scrolled(run), rect.y >= view.y, rect.y < view.y + view.height]).toEqual([before, true, true]);
     });
 
     test("a link to a heading opens the page at the heading", async () => {
@@ -207,6 +233,14 @@ describe("the documentation reader", () => {
         expect(run.component(field, UiTextField).text).toBe("");
     });
 
+    test("text that gets another font breaks its lines again", async () => {
+        const reader = await runReader("pixels", WIDE), {shown, world} = reader, before = shown.article;
+        world.resources.getOrCreate(UiLayoutHooks).text = {...uiTextMetricsOf(world)};
+        reader.run.runTicks(TICKS_TO_DRAW_AGAIN);
+        expect(reader.shown.article).not.toBe(before);
+        expect(reader.shown.entry).toBe(shown.entry);
+    }, RUN_TIMEOUT_MS);
+
     test("an idle page draws no frames", async () => {
         const run = await runExampleOnPixels(".", {widthPx: 1280, heightPx: 720});
         run.runTicks(IDLE_TICKS);
@@ -242,7 +276,7 @@ describe("the documentation reader", () => {
 
     test("a finger scrolls the text and does not press what is under it", async () => {
         const run = await runReader("pixels", PHONE);
-        const link = run.shownWith(UiRichTextLink)[0], {x, y} = run.middleOf(link);
+        const [link] = linksOf(run), {x, y} = run.middleOf(link);
         const at = (upUnits: number) => ({x, y: y - upUnits, pointerKind: PointerKind.Touch, button: 0, ctrl: false, alt: false, shift: false, meta: false});
         run.run.input.enqueue({type: "pointerDown", ...at(0)});
         for (let step = 1; step <= 6; step++) {
@@ -260,7 +294,7 @@ describe("the documentation reader", () => {
 
     test("an outside link shows its address where no browser page answers", async () => {
         const run = await runReader("pixels", PHONE);
-        run.click(run.shownWith(UiRichTextLink)[0], PointerKind.Touch);
+        run.click(linksOf(run)[0], PointerKind.Touch);
         expect(run.reader.notice).toBe("https://bun.sh");
         const {noticeText} = run.component(run.shownWith(ReaderShell)[0], ReaderShell);
         expect(run.component(noticeText, UiText).text).toBe("https://bun.sh");
@@ -295,9 +329,9 @@ describe("the documentation reader", () => {
 });
 
 describe("the reader's data", () => {
-    test("the reader ships every picture of the shown pages and links to the repository", () => {
+    test("the reader ships the pictures that stand for themselves and links to the repository", () => {
         const {fields} = JSON.parse(readFileSync(`${__dirname}/../../docs/assets/reader.asset.json`, "utf8")) as {fields: {repositoryUrl: string, pictures: {path: string}[]}};
-        const used = pages.flatMap(page => page.blocks.flatMap(block => block.kind === "image" ? [block.path.replace(/^(?:\.\.\/)+/, "")] : []));
+        const used = pages.flatMap(page => page.blocks.flatMap((block, index) => block.kind === "image" && !standsForExample(page.blocks[index - 1]) ? [block.path.replace(/^(?:\.\.\/)+/, "")] : []));
         expect([...new Set(fields.pictures.map(picture => picture.path))].sort()).toEqual([...new Set(used)].sort());
         const {repository} = JSON.parse(readFileSync(`${__dirname}/../../package.json`, "utf8")) as {repository: string};
         expect(fields.repositoryUrl).toBe(repository);

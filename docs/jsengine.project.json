@@ -11,6 +11,10 @@
       "path": "assets/colours.asset.json"
     },
     {
+      "type": "UiFonts",
+      "path": "assets/fonts.asset.json"
+    },
+    {
       "type": "DocsReader",
       "path": "assets/reader.asset.json"
     },
@@ -25,7 +29,7 @@
       "ReaderLook",
       "PageTexts",
       "TouchScroll",
-      "Stage"
+      "LiveWorlds"
     ]
   },
   "targets": {
@@ -40,6 +44,6 @@
   "projects": [
     "examples/first-game",
     "examples/flock",
-    "examples/crate-tower"
+    "examples/physics"
   ]
 }

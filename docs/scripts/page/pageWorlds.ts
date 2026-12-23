@@ -1,0 +1,53 @@
+import type {MarkdownBlock, MarkdownImage} from "@jsengine/engine/markdown";
+import {codeMarkerOf} from "../text/codeMarker";
+import {exampleMarkerOf, liveNameText} from "../text/exampleMarker";
+import type {ExampleMarker, LiveName} from "../text/exampleMarker";
+import {ownersInCode} from "../text/liveCode";
+
+export interface PageWorld {
+    readonly marker: ExampleMarker;
+    readonly image: MarkdownImage;
+    readonly block: number;
+}
+
+const SECTION_LEVEL = 2;
+const PAGE_START = 0;
+
+function startsSection(block: MarkdownBlock): boolean {
+    return block.kind === "heading" && block.level <= SECTION_LEVEL;
+}
+
+function sectionAround(blocks: readonly MarkdownBlock[], index: number): readonly [start: number, end: number] {
+    const start = blocks.findLastIndex((block, at) => at <= index && startsSection(block));
+    const end = blocks.findIndex((block, at) => at > index && startsSection(block));
+    return [Math.max(start, PAGE_START), end < 0 ? blocks.length : end];
+}
+
+export function pageWorldsOf(blocks: readonly MarkdownBlock[]): readonly PageWorld[] {
+    return blocks.flatMap((image, block) => {
+        const before = blocks[block - 1];
+        const marker = image.kind === "image" && before?.kind === "comment" ? exampleMarkerOf(before.text) : undefined;
+        return marker === undefined ? [] : [{marker, image: image as MarkdownImage, block}];
+    });
+}
+
+export function worldNear(blocks: readonly MarkdownBlock[], worlds: readonly PageWorld[], index: number): number {
+    const [start, end] = sectionAround(blocks, index);
+    const above = worlds.findLastIndex(({block}) => block >= start && block <= index);
+    return above >= 0 ? above : worlds.findIndex(({block}) => block > index && block < end);
+}
+
+export function scopeOfCode(language: string, code: string, {owner}: LiveName): readonly string[] {
+    const owners = ownersInCode(language, code);
+    return owners.length === 0 ? [owner] : owners;
+}
+
+export function scopeNear(blocks: readonly MarkdownBlock[], index: number, name: LiveName): readonly string[] {
+    const [start, end] = sectionAround(blocks, index), wanted = liveNameText(name);
+    for (let at = start + 1; at < end; at++) {
+        const code = blocks[at], before = blocks[at - 1];
+        const marker = code.kind === "code" && before.kind === "comment" ? codeMarkerOf(before.text) : undefined;
+        if (code.kind === "code" && marker?.live.some(live => liveNameText(live) === wanted) === true) return scopeOfCode(code.language, code.text, name);
+    }
+    return [name.owner];
+}

@@ -30,6 +30,13 @@ export function scrollTo(world: World, scroller: Entity, rows: number): number {
     return clamped;
 }
 
+export function rowsToSee(world: World, scroller: Entity, rect: Readonly<UiRect>): number | undefined {
+    const view = rectOf(world, scroller), scrolled = scrollOf(world, scroller)?.scrollY;
+    if (view === undefined || scrolled === undefined) return undefined;
+    const top = rect.y - view.y + scrolled, isAbove = rect.y < view.y, fits = rect.height + HEADROOM_ROWS <= view.height;
+    return isAbove || !fits ? top - HEADROOM_ROWS : top + rect.height + HEADROOM_ROWS - view.height;
+}
+
 function blockTop(world: World, {article, built}: ShownPage, block: number): number {
     const rect = rectOf(world, built.blocks[block].entity), top = rectOf(world, article);
     return (rect?.y ?? PAGE_START) - (top?.y ?? PAGE_START);
@@ -39,11 +46,20 @@ function blockHeight(world: World, {built}: ShownPage, block: number): number {
     return rectOf(world, built.blocks[block].entity)?.height ?? PAGE_START;
 }
 
-export function lastBlockAbove(world: World, shown: ShownPage, rows: number): number {
+function lastBlockAbove(world: World, shown: ShownPage, rows: number): number {
     const {length} = shown.built.blocks;
     let last = 0;
     while (last + 1 < length && blockTop(world, shown, last + 1) <= rows + EDGE_ROWS) last++;
     return last;
+}
+
+export function headingReadIn(world: World, shown: ShownPage): string {
+    const top = scrollOf(world, shown.scroller)?.scrollY ?? PAGE_START, {blocks} = shown.built;
+    for (let block = lastBlockAbove(world, shown, top + HEADROOM_ROWS); block > 0; block--) {
+        const {headingId} = blocks[block];
+        if (headingId !== undefined) return headingId;
+    }
+    return NO_HEADING;
 }
 
 export function positionIn(world: World, shown: ShownPage): TextPosition | undefined {
@@ -57,7 +73,7 @@ function headingRows(world: World, shown: ShownPage, heading: string): number {
     return rowsOfBlock(world, shown, heading === NO_HEADING ? -1 : shown.built.blocks.findIndex(({headingId}) => headingId === heading));
 }
 
-export function rowsOfBlock(world: World, shown: ShownPage, block: number): number {
+function rowsOfBlock(world: World, shown: ShownPage, block: number): number {
     return block <= 0 ? PAGE_START : blockTop(world, shown, block) + shown.built.blocks[block].gapRows - HEADROOM_ROWS;
 }
 

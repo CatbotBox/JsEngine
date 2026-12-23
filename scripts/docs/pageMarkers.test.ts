@@ -2,12 +2,26 @@ import {readFileSync} from "fs";
 import {join} from "path";
 import {parseMarkdown} from "../../src/engine/markdown";
 import {describe, expect, test} from "../../src/engine/testing/harness";
-import {codeMarkerOf, exampleMarkerOf, markedCode, markerProblems} from "./pageMarkers";
+import {codeMarkerOf} from "../../docs/scripts/text/codeMarker";
+import {markedCode, markerProblems} from "./pageMarkers";
 import {stalePages, syncPages, withMarkedCode} from "./syncCode";
 import {COUNTER_SCRIPT, withDocs} from "./testing/docsFixture";
+import type {FixtureFiles} from "./testing/docsFixture";
 
 const SCRIPT = "examples/counter/scripts/counter.ts";
 const SCENE = "examples/counter/scenes/main.scene.json";
+const BODIES = "examples/bodies";
+const BODY_CODE = `${BODIES}/scenes/fall.scene.json#/entities/0/components`;
+const BODIES_WORLD = `<!-- example: ${BODIES}#fall -->\n![A](a.png)`;
+const BODY_COMPONENTS = {LocalPosition: {xyz: [1, 2, 3]}, PhysicsBody: {friction: 0.25, motionType: "Kinematic"}, Velocity: {}};
+const BODIES_PROJECT: FixtureFiles = {
+    [`docs/${BODIES}/jsengine.project.json`]: JSON.stringify({startScene: "scenes/fall.scene.json", resources: [{type: "InputMap", path: "assets/input.asset.json"}, {type: "PhysicsSettings", path: "assets/physics.asset.json"}]}),
+    [`docs/${BODIES}/assets/input.asset.json`]: JSON.stringify({fields: {actions: [{name: "throwBall"}]}}),
+    [`docs/${BODIES}/assets/physics.asset.json`]: JSON.stringify({fields: {gravityUnitsPerSecondSquared: [0, -9.81, 0]}}),
+    [`docs/${BODIES}/prefabs/ball.prefab.json`]: JSON.stringify({entities: [{components: {PhysicsBody: {mass: 4}}}]}),
+    [`docs/${BODIES}/scripts/thrower.ts`]: "const START_SPEED = 26;\nexport class Thrower extends Component {\n    public speed = START_SPEED;\n    public ball = undefined;\n}\n",
+    [`docs/${BODIES}/scenes/fall.scene.json`]: JSON.stringify({entities: [{components: BODY_COMPONENTS}, {components: {Thrower: {ball: {path: "prefabs/ball.prefab.json"}}}}]}),
+};
 
 function codeOf(marker: string): string {
     let code = "";
@@ -17,9 +31,9 @@ function codeOf(marker: string): string {
     return code;
 }
 
-function problemsOf(page: string): readonly string[] {
+function problemsOf(page: string, files: FixtureFiles = {}): readonly string[] {
     let problems: readonly string[] = [];
-    withDocs({}, ({docsFolder}) => {
+    withDocs(files, ({docsFolder}) => {
         problems = markerProblems(docsFolder, parseMarkdown(page));
     });
     return problems;
@@ -59,15 +73,6 @@ describe("code markers", () => {
 });
 
 describe("example markers", () => {
-    test("name a folder and the fields that can be changed", () => {
-        expect(exampleMarkerOf("example: examples/flock Flock.size Afraid.distanceUnits")).toEqual({
-            folder: "examples/flock",
-            fields: [{component: "Flock", field: "size"}, {component: "Afraid", field: "distanceUnits"}],
-        });
-        expect(exampleMarkerOf("a comment")).toBeUndefined();
-        expect(() => exampleMarkerOf("example: examples/flock size")).toThrow("is not written Component.field");
-    });
-
     test("the project, its fields and an image without a link must be there", () => {
         expect(problemsOf("<!-- example: examples/counter Counter.count -->\n![A](a.png)")).toEqual([]);
         expect(problemsOf("<!-- example: examples/counter Counter.fixed Counter._hidden Other.count -->\n![A](a.png)")).toEqual([
@@ -77,6 +82,55 @@ describe("example markers", () => {
         ]);
         expect(problemsOf("<!-- example: examples/none -->\n![A](a.png)")).toEqual(["the example examples/none has no jsengine.project.json"]);
         expect(problemsOf("<!-- example: examples/counter -->\n[![A](a.png)](b.md)")).toEqual(["the example marker of examples/counter is not directly before an image without a link"]);
+    });
+});
+
+describe("keys of a code marker", () => {
+    test("pick keys of a JSON object in their order", () => {
+        withDocs(BODIES_PROJECT, ({docsFolder}) => {
+            const shown = (marker: string) => markedCode(docsFolder, codeMarkerOf(`code: ${marker}`)!);
+            expect(shown(`${BODY_CODE} keys: Velocity LocalPosition`)).toBe("{\n  \"Velocity\": {},\n  \"LocalPosition\": {\n    \"xyz\": [1, 2, 3]\n  }\n}");
+            expect(() => shown(`${BODY_CODE} keys: Velocity Missing`)).toThrow("has no key \"Missing\"");
+            expect(() => shown(`${BODIES}/scenes/fall.scene.json#/entities keys: Velocity`)).toThrow("is not a JSON object");
+            expect(() => shown(`${BODIES}/scripts/thrower.ts keys: Velocity`)).toThrow("only .json files have them");
+        });
+    });
+});
+
+describe("live things", () => {
+    const problems = (page: string) => problemsOf(page, BODIES_PROJECT);
+
+    test("a scene, an action, a field and a value that are there are fine", () => {
+        expect(problems([
+            BODIES_WORLD,
+            `<!-- code: ${BODY_CODE} keys: PhysicsBody live: PhysicsBody.friction PhysicsBody.motionType -->\n\`\`\`json\n\`\`\``,
+            "0.25<!-- live: PhysicsBody.friction --> or **throw**<!-- press: throwBall --> at `-9.81`<!-- live: PhysicsSettings.gravityUnitsPerSecondSquared.1 --> and 26.0<!-- live: Thrower.speed -->",
+            "- 4<!-- live: PhysicsBody.mass -->, 2<!-- live: LocalPosition.xyz.1 --> and `1`<!-- live: PhysicsBody.gravityFactor -->",
+        ].join("\n\n"))).toEqual([]);
+    });
+
+    test("what is missing is named", () => {
+        expect(problems(`<!-- example: ${BODIES}#none -->\n![A](a.png)`)).toEqual(["the example examples/bodies has no scene none"]);
+        expect(problems(`${BODIES_WORLD}\n\n**throw**<!-- press: jump --> 1<!-- live: PhysicsBody.weight --> 1<!-- live: PhysicsSettings.gravityUnitsPerSecondSquared.7 -->`)).toEqual([
+            "the example examples/bodies has no action jump",
+            "the example examples/bodies has no field PhysicsBody.weight that can be changed",
+            "the example examples/bodies has no field PhysicsSettings.gravityUnitsPerSecondSquared.7 that can be changed",
+        ]);
+        expect(problems(`${BODIES_WORLD}\n\n<!-- code: ${BODY_CODE} live: PhysicsBody.mass -->\n\`\`\`json\n\`\`\``)).toEqual([`the code of ${BODIES}/scenes/fall.scene.json shows no value for PhysicsBody.mass`]);
+    });
+
+    test("a value in a sentence is the one of the example", () => {
+        expect(problems(`${BODIES_WORLD}\n\nAt 0.6<!-- live: PhysicsBody.friction -->`)).toEqual(["the page says PhysicsBody.friction is 0.6, but in the example it is 0.25"]);
+    });
+
+    test("a live thing stands after a number or bold words, in a section with an example", () => {
+        expect(problems(`${BODIES_WORLD}\n\nwords<!-- live: PhysicsBody.friction --> words<!-- press: throwBall -->`)).toEqual([
+            "nothing that can be changed or pressed stands directly before the comment \"live: PhysicsBody.friction\"",
+            "nothing that can be changed or pressed stands directly before the comment \"press: throwBall\"",
+        ]);
+        expect(problems(`${BODIES_WORLD}\n\n## Next\n\n0.25<!-- live: PhysicsBody.friction -->`)).toEqual(["\"live: PhysicsBody.friction\" has no example in its section"]);
+        expect(problems(`## Next\n\n0.25<!-- live: PhysicsBody.friction -->\n\n### Deeper\n\n${BODIES_WORLD}`)).toEqual([]);
+        expect(problems(`${BODIES_WORLD}\n\n<!-- press: throwBall -->`)).toEqual(["the comment \"press: throwBall\" stands outside a sentence"]);
     });
 });
 

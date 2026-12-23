@@ -3,17 +3,19 @@ import {join} from "path";
 import {markdownText} from "../../src/engine/markdown";
 import type {MarkdownBlock, MarkdownHeading, MarkdownImage, MarkdownSpan} from "../../src/engine/markdown";
 import {colouredCode} from "../../docs/scripts/text/codeColours";
+import {exampleMarkerOf} from "../../docs/scripts/text/exampleMarker";
+import {liveSpansOf} from "../../docs/scripts/text/liveSentence";
+import type {LiveSpan} from "../../docs/scripts/text/liveSentence";
 import {INDEX_PAGE} from "./docsPages";
 import type {DocsContent, DocsPage} from "./docsPages";
 import {DocsLinks} from "./linkCheck";
-import {exampleMarkerOf} from "./pageMarkers";
 import {pngSize} from "./pngSize";
 
 export const HTML_SUFFIX = ".html";
 export const STYLE_FILE = "site.css";
 export const SCRIPT_FILE = "site.js";
 
-const ACCENT_BLOCK_ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Cpath fill='%23ffb347' d='M.5 0h1v2h-1z'/%3E%3C/svg%3E";
+const YELLOW_BLOCK_ICON = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Cpath fill='%23ffcf3a' d='M.5 0h1v2h-1z'/%3E%3C/svg%3E";
 const SITE_NAME = "JsEngine";
 const MENU_HEADING_LEVELS: readonly number[] = [2, 3];
 const DESCRIPTION_CHARACTERS = 160;
@@ -30,9 +32,13 @@ function escaped(text: string): string {
     return text.replace(HTML_CHARACTERS, character => HTML_ENTITIES[character]);
 }
 
-function spanHtml({kind, text}: MarkdownSpan): string {
+function spanHtml({kind, text}: LiveSpan): string {
     if (kind === "comment") return "";
-    return kind === "text" ? escaped(text) : `<${TAG_BY_SPAN_KIND[kind]}>${escaped(text)}</${TAG_BY_SPAN_KIND[kind]}>`;
+    return kind === "text" || kind === "value" || kind === "press" ? escaped(text) : `<${TAG_BY_SPAN_KIND[kind]}>${escaped(text)}</${TAG_BY_SPAN_KIND[kind]}>`;
+}
+
+function linkOf(span: LiveSpan): string | undefined {
+    return "link" in span ? span.link : undefined;
 }
 
 function menuHeadings(page: DocsPage): readonly MarkdownHeading[] {
@@ -66,6 +72,7 @@ class PageHtml {
     private readonly _root: string;
     private readonly _isIndex: boolean;
     private readonly _imageFiles = new Set<string>();
+    private _headingId = "";
 
     public constructor(private readonly page: DocsPage, private readonly content: DocsContent, private readonly links: DocsLinks, private readonly options: SiteOptions) {
         this._root = "../".repeat(page.address.split("/").length - 1);
@@ -88,7 +95,7 @@ class PageHtml {
 <title>${escaped(documentTitle)}</title>
 <meta name="description" content="${escaped(descriptionOf(page))}">
 <link rel="stylesheet" href="${this._root}${STYLE_FILE}">
-<link rel="icon" href="${ACCENT_BLOCK_ICON}">
+<link rel="icon" href="${YELLOW_BLOCK_ICON}">
 <script src="${this._root}${SCRIPT_FILE}"></script>
 </head>
 <body>
@@ -144,7 +151,7 @@ ${this.headings()}
     private article(): string {
         const {blocks} = this.page;
         const titleCount = blocks[0]?.kind === "heading" ? 1 : 0;
-        const twin = `<p class="twin"><a href="${this.twinAddress()}">Read this page inside the engine</a></p>`;
+        const twin = `<p class="twin"><a href="${this.twinAddress()}">Open the interactive version</a></p>`;
         return [this.blocksHtml(blocks.slice(0, titleCount)), twin, this.blocksHtml(blocks.slice(titleCount))].filter(html => html !== "").join("\n");
     }
 
@@ -158,9 +165,10 @@ ${this.headings()}
         return links === "" ? "" : `<nav class="neighbours" aria-label="Previous and next page">\n${links}</nav>`;
     }
 
-    private twinAddress(): string {
+    private twinAddress(headingId: string = ""): string {
         const folder = `${this._root}${this.options.interactiveFolderName}/`;
-        return this._isIndex ? folder : `${folder}?page=${this.page.address}`;
+        const heading = headingId === "" ? "" : `&heading=${encodeURIComponent(headingId)}`;
+        return escaped(this._isIndex ? folder : `${folder}?page=${this.page.address}${heading}`);
     }
 
     private addressOfPage(address: string): string {
@@ -183,11 +191,12 @@ ${this.headings()}
         }
     }
 
-    private spansHtml(spans: readonly MarkdownSpan[]): string {
+    private spansHtml(markdownSpans: readonly MarkdownSpan[]): string {
+        const spans = liveSpansOf(markdownSpans);
         let html = "";
         for (let index = 0; index < spans.length;) {
-            const {link} = spans[index];
-            const end = spans.findIndex((span, at) => at > index && span.link !== link);
+            const link = linkOf(spans[index]);
+            const end = spans.findIndex((span, at) => at > index && linkOf(span) !== link);
             const together = spans.slice(index, end < 0 ? spans.length : end);
             const inner = together.map(spanHtml).join("");
             html += link === undefined ? inner : `<a href="${escaped(this.addressOfLink(link))}">${inner}</a>`;
@@ -202,7 +211,10 @@ ${this.headings()}
 
     private blockHtml(block: MarkdownBlock, previous: MarkdownBlock | undefined): string {
         switch (block.kind) {
-            case "heading": return `<h${block.level} id="${escaped(block.id)}">${this.spansHtml(block.spans)}</h${block.level}>`;
+            case "heading": {
+                this._headingId = block.level === 1 ? "" : block.id;
+                return `<h${block.level} id="${escaped(block.id)}">${this.spansHtml(block.spans)}</h${block.level}>`;
+            }
             case "paragraph": return `<p>${this.spansHtml(block.spans)}</p>`;
             case "code": return this.codeHtml(block.language, block.text);
             case "list": {
@@ -242,7 +254,7 @@ ${this.headings()}
         const size = pngSize(readFileSync(join(this.content.menu.docsFolder, file)));
         const dimensions = size === undefined ? "" : ` width="${size.widthPx}" height="${size.heightPx}"`;
         const image = `<img src="${escaped(encodeURI(this._root + file))}" alt="${escaped(alt)}"${dimensions}>`;
-        if (showsExample) return `<figure><a href="${this.twinAddress()}">${image}<span>Play with this example</span></a></figure>`;
+        if (showsExample) return `<figure><a href="${this.twinAddress(this._headingId)}">${image}<span>Play with this example</span></a></figure>`;
         return `<figure>${link === undefined ? image : `<a href="${escaped(this.addressOfLink(link))}">${image}</a>`}</figure>`;
     }
 }

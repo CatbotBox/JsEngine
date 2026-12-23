@@ -1,31 +1,61 @@
 const EXAMPLE_MARKER = /^example:\s*(\S.*)$/s;
 const MARKER_WORDS = /\s+/;
-const EXAMPLE_FIELD = /^(\w+)\.(\w+)$/;
+const LIVE_NAME = /^\w+(?:\.\w+)+$/;
+const WORLD_SHAPE = /^([1-9]\d*):([1-9]\d*)$/;
+const USUAL_SHAPE: WorldShape = {width: 5, height: 2};
+const NAME_SEPARATOR = ".";
+const SCENE_SEPARATOR = "#";
+const EXAMPLE_DRAWINGS = ["text", "pixels", "3D"] as const;
 
-export interface ExampleField {
-    readonly component: string;
-    readonly field: string;
+export interface LiveName {
+    readonly owner: string;
+    readonly path: readonly string[];
 }
+
+export interface WorldShape {
+    readonly width: number;
+    readonly height: number;
+}
+
+export type ExampleDrawing = typeof EXAMPLE_DRAWINGS[number];
 
 export interface ExampleMarker {
     readonly folder: string;
-    readonly fields: readonly ExampleField[];
+    readonly scene: string | undefined;
+    readonly shape: WorldShape;
+    readonly drawings: readonly ExampleDrawing[];
+    readonly values: readonly LiveName[];
 }
 
-export function isExampleMarker(commentText: string): boolean {
-    return EXAMPLE_MARKER.test(commentText);
+function isExampleDrawing(word: string): word is ExampleDrawing {
+    return (EXAMPLE_DRAWINGS as readonly string[]).includes(word);
+}
+
+function shapeAmong(words: readonly string[]): WorldShape {
+    const [, width, height] = words.map(word => WORLD_SHAPE.exec(word)).find(match => match !== null) ?? [];
+    return width === undefined ? USUAL_SHAPE : {width: Number(width), height: Number(height)};
+}
+
+export function liveNameOf(text: string): LiveName {
+    if (!LIVE_NAME.test(text)) throw new Error(`"${text}" is not written Component.field`);
+    const [owner, ...path] = text.split(NAME_SEPARATOR);
+    return {owner, path};
+}
+
+export function liveNameText({owner, path}: LiveName): string {
+    return [owner, ...path].join(NAME_SEPARATOR);
 }
 
 export function exampleMarkerOf(commentText: string): ExampleMarker | undefined {
     const target = EXAMPLE_MARKER.exec(commentText)?.[1].trim();
     if (target === undefined) return undefined;
-    const [folder, ...fields] = target.split(MARKER_WORDS);
+    const [place, ...words] = target.split(MARKER_WORDS);
+    const [folder, scene] = place.split(SCENE_SEPARATOR);
     return {
         folder,
-        fields: fields.map(field => {
-            const names = EXAMPLE_FIELD.exec(field);
-            if (names === null) throw new Error(`"${field}" in the example marker of ${folder} is not written Component.field`);
-            return {component: names[1], field: names[2]};
-        }),
+        scene,
+        shape: shapeAmong(words),
+        drawings: words.filter(isExampleDrawing),
+        values: words.filter(word => !isExampleDrawing(word) && !WORLD_SHAPE.test(word)).map(liveNameOf),
     };
 }

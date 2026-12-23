@@ -20,12 +20,16 @@ export interface ShownPage {
     readonly layout: ShellLayout;
     readonly scroller: Entity;
     readonly article: Entity;
+    readonly ring: Entity;
     readonly built: BuiltPage;
 }
 
 const PAGE_PARAMETER = "page";
 const HEADING_PARAMETER = "heading";
 const NO_NOTICE = "";
+const PLAIN_PAGES_FOLDER = "../";
+const PLAIN_PAGE_SUFFIX = ".html";
+const HEADING_MARK = "#";
 
 export class Reader extends Resource {
     public panel: ReaderPanel = "none";
@@ -61,6 +65,15 @@ export class Reader extends Resource {
         const target = readTarget(writtenLink);
         if (target.kind === "page") this.open(target.place);
         else if (target.kind === "outside") this.leaveTo(target.url);
+    }
+
+    public get hasPlainPages(): boolean {
+        return this.tab !== undefined;
+    }
+
+    public openPlainPage(heading: string): void {
+        const {address} = this.history.current.place;
+        this.leaveTo(PLAIN_PAGES_FOLDER + address + PLAIN_PAGE_SUFFIX + (heading === NO_HEADING ? "" : HEADING_MARK + heading));
     }
 
     public leaveTo(url: string): void {

@@ -1,21 +1,45 @@
+@font-face {
+    font-family: "Atkinson Hyperlegible Next";
+    src: url("fonts/atkinson-hyperlegible-next-regular.woff2") format("woff2");
+    font-display: swap;
+}
+@font-face {
+    font-family: "Atkinson Hyperlegible Mono";
+    src: url("fonts/atkinson-hyperlegible-mono-regular.woff2") format("woff2");
+    font-display: swap;
+}
+@font-face {
+    font-family: "Gabarito";
+    font-weight: 800;
+    src: url("fonts/gabarito-extrabold.woff2") format("woff2");
+    font-display: swap;
+}
+
 :root {
     color-scheme: light dark;
-    --page: light-dark(#fbfaf7, #14161a);
-    --raised: light-dark(#f1efe9, #1b1e24);
-    --line: light-dark(#dedad0, #2b303a);
-    --text: light-dark(#23262b, #dfe3ea);
-    --quiet: light-dark(#636a75, #98a1b0);
-    --accent: light-dark(#b35c00, #ffb347);
-    --link: light-dark(#0b5cad, #8cc8ff);
-    --code-comment: light-dark(#636a75, #98a1b0);
-    --code-keyword: light-dark(#0b5cad, #8cc8ff);
-    --code-string: light-dark(#3d6b1d, #b3d69b);
-    --code-number: light-dark(#944c00, #ffb347);
-    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
-    --reading-width: 34rem;
+    --page: light-dark(#ffffff, #241636);
+    --raised: light-dark(#f4f0f9, #2f1f45);
+    --hovered: light-dark(#e9e2f3, #3a2854);
+    --line: light-dark(#ddd3e8, #473460);
+    --text: light-dark(#2b1a3f, #efe8f7);
+    --strong: light-dark(#1a0d29, #ffffff);
+    --quiet: light-dark(#6b5b80, #b3a4c6);
+    --link: light-dark(#4a35b8, #b9a8ff);
+    --marked: light-dark(#c2185b, #ff7fb6);
+    --comment: light-dark(#6b5b80, #b3a4c6);
+    --keyword: light-dark(#4a35b8, #b9a8ff);
+    --string: light-dark(#5b3a72, #d9c2f0);
+    --number: light-dark(#7a2f5c, #f0bfd8);
+    --action: light-dark(#ffcf3a, #ffcf3a);
+    --action-edge: light-dark(#c99a10, #c99a10);
+    --action-text: light-dark(#2b1a3f, #2b1a3f);
+    --sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+    --headings: "Gabarito", var(--sans);
+    --reading-width: 30.5rem;
+    --label-size: 0.8857rem;
     --top-height: 3.25rem;
-    font-size: 106.25%;
+    font-size: 109.375%;
     scroll-padding-top: calc(var(--top-height) + 1rem);
 }
 
@@ -43,16 +67,16 @@ html { background: var(--page); -webkit-text-size-adjust: 100%; text-size-adjust
 
 a { color: var(--link); text-underline-offset: 0.15em; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 main:focus { outline: none; }
 
 button, input {
     font: inherit;
-    font-size: 0.88rem;
+    font-size: var(--label-size);
     color: var(--text);
     background: var(--raised);
     border: 1px solid var(--line);
-    border-radius: 3px;
+    border-radius: 6px;
     padding: 0.2rem 0.6rem;
 }
 button { cursor: pointer; }
@@ -76,7 +100,7 @@ button:hover { border-color: var(--quiet); }
     background: var(--page);
     border-bottom: 1px solid var(--line);
 }
-.name { margin-right: auto; color: var(--text); font-weight: 650; text-decoration: none; }
+.name { margin-right: auto; color: var(--strong); font: 800 1.2rem/1.25 var(--headings); text-decoration: none; }
 #menu-button { display: none; }
 
 #search-box { position: relative; width: min(22rem, 100%); }
@@ -89,7 +113,7 @@ button:hover { border-color: var(--quiet); }
     margin: 0;
     background: var(--raised);
     border: 1px solid var(--line);
-    font-size: 0.88rem;
+    font-size: var(--label-size);
 }
 #results { padding: 0; list-style: none; max-height: 70vh; overflow-y: auto; }
 #search-status { padding: 0.6rem 0.8rem; }
@@ -97,8 +121,8 @@ button:hover { border-color: var(--quiet); }
 #search-status.unseen { width: 1px; padding: 0; border: 0; }
 #results a { display: block; padding: 0.5rem 0.8rem; color: var(--text); text-decoration: none; line-height: 1.45; }
 #results strong { display: block; }
-#results [aria-selected="true"], #results li:hover { background: var(--line); }
-mark { background: none; color: inherit; font-weight: 650; text-decoration: underline 2px var(--accent); }
+#results [aria-selected="true"], #results li:hover { background: var(--hovered); }
+mark { background: none; color: inherit; font-weight: 700; text-decoration: underline 2px var(--marked); }
 
 #menu, .headings {
     position: sticky;
@@ -107,25 +131,18 @@ mark { background: none; color: inherit; font-weight: 650; text-decoration: unde
     max-height: calc(100vh - var(--top-height));
     overflow-y: auto;
     padding: 1.5rem;
-    font-size: 0.88rem;
+    font-size: var(--label-size);
     line-height: 1.4;
 }
 #menu { grid-area: menu; }
-#menu h2, .headings h2 { margin: 1.4rem 0 0.3rem; font-size: 0.88rem; font-weight: 650; line-height: 1.4; }
-#menu h2 { padding-left: 1.2rem; }
+#menu h2, .headings h2 { margin: 1.4rem 0 0.3rem; font-size: 1rem; line-height: 1.4; }
+#menu h2 { padding-left: 0.6rem; }
 #menu h2:first-child, .headings h2 { margin-top: 0; }
 #menu ul, .headings ul { margin: 0; padding: 0; list-style: none; }
 #menu a, .headings a { display: block; padding: 0.22rem 0; color: var(--quiet); text-decoration: none; }
-#menu a { position: relative; padding-left: 1.2rem; }
+#menu a { padding-left: 0.6rem; border-radius: 6px; }
 #menu a:hover, .headings a:hover, #menu [aria-current], .headings [aria-current] { color: var(--text); }
-#menu [aria-current]::before {
-    content: "\2588";
-    content: "\2588" / "";
-    position: absolute;
-    left: 0;
-    color: var(--accent);
-    font-family: var(--mono);
-}
+#menu [aria-current] { background: var(--raised); font-weight: 700; }
 .headings { grid-area: headings; }
 .headings .deeper { padding-left: 0.9rem; }
 
@@ -134,42 +151,53 @@ article { max-width: 50rem; }
 article > * { max-width: var(--reading-width); }
 article > .code, article > .table, article > figure { max-width: none; }
 
-h1, h2, h3, h4 { margin: 0; font-weight: 650; line-height: 1.25; text-wrap: balance; }
-h1 { font-size: 2rem; margin-bottom: 0.4rem; }
-article h2 { margin-top: 2.6rem; padding-top: 1rem; border-top: 1px solid var(--line); font-size: 1.4rem; }
-h3 { margin-top: 2rem; font-size: 1.12rem; }
+h1, h2, h3, h4 { margin: 0; color: var(--strong); font-family: var(--headings); font-weight: 800; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: 2.6286rem; line-height: 1.1; margin-bottom: 0.6rem; }
+article h2 { margin-top: 3.2rem; font-size: 1.6rem; }
+h3 { margin-top: 2rem; font-size: 1.2rem; }
 h4 { margin-top: 1.6rem; font-size: 1rem; }
 p, ul, ol, blockquote, figure, .code, .table { margin: 0.9rem 0; }
 li { margin: 0.3rem 0; }
 article ul, article ol { padding-left: 1.4rem; }
 hr { margin: 2rem 0; border: 0; border-top: 1px solid var(--line); }
 blockquote { padding-left: 1rem; border-left: 2px solid var(--line); color: var(--quiet); }
-.twin { margin: 0 0 1.6rem; font-size: 0.88rem; }
+.twin { margin: 0 0 1.6rem; font-size: var(--label-size); }
 
-code { font-family: var(--mono); font-size: 0.88em; }
-:not(pre) > code { padding: 0.1em 0.3em; background: var(--raised); border-radius: 3px; overflow-wrap: anywhere; }
-.code { position: relative; background: var(--raised); border: 1px solid var(--line); }
-.code pre { margin: 0; padding: 0.8rem 1rem; overflow-x: auto; line-height: 1.5; tab-size: 4; }
+code { font-family: var(--mono); font-size: 0.8857em; }
+:not(pre) > code { padding: 0.1em 0.3em; background: var(--raised); border-radius: 4px; overflow-wrap: anywhere; }
+.code { position: relative; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; }
+.code pre { margin: 0; padding: 0.8rem 1rem; overflow-x: auto; font: var(--label-size)/1.5484 var(--mono); tab-size: 4; }
+.code code { font-size: 1em; }
 .code button { position: absolute; top: 0.4rem; right: 0.4rem; opacity: 0; }
 .code:hover button, .code button:focus-visible { opacity: 1; }
 @media (hover: none) { .code button { opacity: 1; } }
-.comment { color: var(--code-comment); }
-.keyword { color: var(--code-keyword); }
-.string { color: var(--code-string); }
-.number { color: var(--code-number); }
+.comment { color: var(--comment); }
+.keyword { color: var(--keyword); }
+.string { color: var(--string); }
+.number { color: var(--number); }
 
 .table { overflow-x: auto; }
 table { border-collapse: collapse; }
 th, td { padding: 0.4rem 1.2rem 0.4rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
 td { min-width: 7rem; }
-th { font-weight: 650; }
+th { font-weight: 700; }
 
-figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); }
+figure img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; }
 figure a { display: inline-block; max-width: 100%; }
-figure span { display: block; padding-top: 0.4rem; font-size: 0.88rem; }
+figure span {
+    display: inline-block;
+    margin-top: 0.6rem;
+    padding: 0.2rem 0.8rem;
+    background: var(--action);
+    color: var(--action-text);
+    border-radius: 6px;
+    box-shadow: 0 3px var(--action-edge);
+    font-size: var(--label-size);
+}
+figure a:active span { transform: translateY(2px); box-shadow: 0 1px var(--action-edge); }
 
 .neighbours { display: flex; justify-content: space-between; gap: 1.5rem; max-width: var(--reading-width); margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
-.neighbours span { display: block; color: var(--quiet); font-size: 0.88rem; }
+.neighbours span { display: block; color: var(--quiet); font-size: var(--label-size); }
 .neighbours .next { margin-left: auto; text-align: right; }
 
 @media (max-width: 1199.98px) {
@@ -188,7 +216,7 @@ figure span { display: block; padding-top: 0.4rem; font-size: 0.88rem; }
     .scripted #menu-button { display: block; }
     .scripted #menu:not(.open) { display: none; }
     main { padding: 1.2rem 1rem 2.5rem; }
-    h1 { font-size: 1.7rem; }
+    h1 { font-size: 2.1rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

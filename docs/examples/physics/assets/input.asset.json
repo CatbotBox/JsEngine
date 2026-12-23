@@ -1,0 +1,50 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "InputMap",
+  "fields": {
+    "actions": [
+      {
+        "name": "quit",
+        "keys": [
+          "Escape"
+        ],
+        "chords": [
+          {
+            "key": "C",
+            "ctrl": true,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "again",
+        "keys": [
+          "Space"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "throwBall",
+        "keys": [
+          "Enter"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
+      }
+    ]
+  }
+}

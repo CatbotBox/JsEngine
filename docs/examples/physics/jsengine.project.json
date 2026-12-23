@@ -1,0 +1,19 @@
+{
+  "name": "Physics examples",
+  "startScene": "scenes/tower.scene.json",
+  "resources": [
+    {
+      "type": "InputMap",
+      "path": "assets/input.asset.json"
+    },
+    {
+      "type": "PhysicsSettings",
+      "path": "assets/physics.asset.json"
+    }
+  ],
+  "systems": {
+    "include": [
+      "MotionSystem"
+    ]
+  }
+}

@@ -1,21 +1,25 @@
 import type {Entity} from "@jsengine/engine/core";
-import {UiFocusable, UiInteractable} from "@jsengine/engine/ui";
-import {filledBox} from "../look/uiNodes";
+import {buttonColumnsOf} from "../look/textWidth";
+import type {FontWidths} from "../look/textWidth";
 import type {UiNodes} from "../look/uiNodes";
-import type {ReaderMetrics} from "../look/readerMetrics";
 import {ReaderAction, ReaderButton} from "../shell/components";
+import type {TextArea} from "../shell/shellLayout";
 import type {DocsPalette} from "../../generated/config";
 
 const TITLE = "This page could not be loaded";
-const TRY_AGAIN = " Try again ";
-const BUTTON_COLUMNS = 11;
+const TRY_AGAIN = "Try again";
+const TITLE_LEVEL_INDEX = 1;
 
-export function addPageProblem(nodes: UiNodes, metrics: ReaderMetrics, palette: Readonly<DocsPalette>, article: Entity, problem: string, columns: number): void {
-    const column = nodes.column(article, columns, {gap: metrics.blockGapRows});
-    nodes.richText(column, [{text: TITLE, foreground: palette.strong}], columns, metrics.headingScales[1]);
+export interface PageProblemPlan {
+    readonly nodes: UiNodes;
+    readonly widths: FontWidths;
+    readonly palette: Readonly<DocsPalette>;
+    readonly text: TextArea;
+}
+
+export function addPageProblem({nodes, widths, palette, text: {left, columns}}: PageProblemPlan, article: Entity, problem: string): void {
+    const {metrics} = nodes, column = nodes.column(article, left + columns, {paddingLeft: left, gap: metrics.blockGapRows});
+    nodes.richText(column, [{text: TITLE, font: "heading", foreground: palette.strong}], columns, metrics.headingScales[TITLE_LEVEL_INDEX]);
     nodes.richText(column, [{text: problem, foreground: palette.quiet}], columns);
-    nodes.plainText(column, TRY_AGAIN, BUTTON_COLUMNS, 1, [
-        Object.assign(filledBox(palette.raised, metrics.cornerRadius), {hoveredBackground: palette.hovered, pressedBackground: palette.line, focusedBackground: palette.line}),
-        new UiInteractable(), new UiFocusable(), Object.assign(new ReaderButton(), {action: ReaderAction.TryAgain}),
-    ]);
+    nodes.button(column, TRY_AGAIN, {columns: buttonColumnsOf(widths, metrics, TRY_AGAIN), rows: metrics.buttonRows}, [ReaderButton.of(ReaderAction.TryAgain)]);
 }

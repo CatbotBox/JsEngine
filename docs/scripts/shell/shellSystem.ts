@@ -1,6 +1,8 @@
 import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
-import {UiFocus, UiText} from "@jsengine/engine/ui";
-import {readerMetricsOf} from "../look/readerMetrics";
+import {HALF} from "@jsengine/engine/math";
+import {UiFocus, UiSize, UiText} from "@jsengine/engine/ui";
+import {drawsShapes, readerMetricsOf} from "../look/readerMetrics";
+import {writeInto} from "../look/writeInto";
 import {ReaderPageSystem} from "../page/pageSystem";
 import {pageTextsOf} from "../text/pageTexts";
 import {DocsReader} from "../../generated/config";
@@ -13,12 +15,13 @@ import {padNode, placeAt, setShown, shellSizeOf} from "./shellSize";
 
 const LOADING = "Loading the page";
 const MS_BEFORE_LOADING_IS_SAID = 400;
-const NO_STAGE = false;
+const TEXT_ROWS = 1;
 const FOCUS_WITHOUT_MARK = false;
 
 export class ReaderShellSystem extends ReaderSystem {
     private _panel: ReaderPanel = "none";
     private _waitedMs = 0;
+    private _placed: ShellLayout | undefined;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [ReaderPageSystem];
@@ -28,13 +31,15 @@ export class ReaderShellSystem extends ReaderSystem {
         const {world, shell} = this, reader = readerOf(world);
         const size = shellSizeOf(world, shell);
         if (size === undefined) return;
-        const layout = reader.shown?.layout ?? shellLayoutOf(size, readerMetricsOf(world), NO_STAGE);
-        this.place(layout);
+        const layout = reader.shown?.layout ?? shellLayoutOf(size, readerMetricsOf(world));
+        if (layout !== this._placed) this.place(layout);
         const isWide = layout.kind === "wide";
         if (isWide && reader.panel === "menu") reader.panel = "none";
         setShown(world, shell.menu, isWide || reader.panel === "menu");
         setShown(world, shell.search, reader.panel === "search");
         setShown(world, shell.backdrop, reader.panel !== "none");
+        setShown(world, shell.menuPlain, reader.hasPlainPages);
+        setShown(world, shell.menuKeys, !drawsShapes(world) && layout.kind !== "phone");
         const notice = reader.notice === "" && this.isLoadingLong(reader) ? LOADING : reader.notice;
         setShown(world, shell.notice, notice !== "");
         this.write(shell.noticeText, notice);
@@ -48,14 +53,13 @@ export class ReaderShellSystem extends ReaderSystem {
     }
 
     private place(layout: ShellLayout): void {
-        const {world, shell} = this, {size, bar, stage} = layout, {topRows, stageLeftColumns, edgeColumns, edgeRows} = readerMetricsOf(world);
+        this._placed = layout;
+        const {world, shell} = this, {size, bar, kind} = layout, {edgeColumns, edgeRows, buttonRows, touchButtonRows} = readerMetricsOf(world);
+        const height = kind === "wide" ? buttonRows : touchButtonRows;
+        for (const button of [shell.barMenu, shell.barSearch, shell.menuSearch, shell.menuClose, shell.menuPlain, shell.menuTheme, shell.searchClose]) writeInto(world, button, UiSize, {height});
+        padNode(world, shell.searchField, {paddingTop: (height - TEXT_ROWS) * HALF, paddingBottom: (height - TEXT_ROWS) * HALF});
         setShown(world, shell.bar, bar !== undefined);
-        setShown(world, shell.stage, stage !== undefined);
         if (bar !== undefined) placeAt(world, shell.bar, bar);
-        if (stage !== undefined) {
-            placeAt(world, shell.stage, stage);
-            padNode(world, shell.stage, {paddingTop: topRows, paddingLeft: stageLeftColumns});
-        }
         placeAt(world, shell.page, layout.page);
         placeAt(world, shell.menu, layout.menu);
         padNode(world, shell.menu, {paddingRight: edgeColumns});

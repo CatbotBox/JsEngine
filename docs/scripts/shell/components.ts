@@ -7,10 +7,15 @@ export enum ReaderAction {
     ClosePanel = "closePanel",
     SwitchTheme = "switchTheme",
     TryAgain = "tryAgain",
+    OpenPlainPage = "openPlainPage",
 }
 
 export class ReaderButton extends Component {
     public action: ReaderAction = ReaderAction.ToggleMenu;
+
+    public static of(action: ReaderAction): ReaderButton {
+        return Object.assign(new ReaderButton(), {action});
+    }
 }
 
 export class PageLink extends Component {
@@ -25,17 +30,22 @@ export class PageLink extends Component {
 export class ReaderShell extends Component {
     public screen: Entity = NULL_ENTITY;
     public bar: Entity = NULL_ENTITY;
+    public barMenu: Entity = NULL_ENTITY;
     public barTitle: Entity = NULL_ENTITY;
+    public barSearch: Entity = NULL_ENTITY;
     public page: Entity = NULL_ENTITY;
-    public stage: Entity = NULL_ENTITY;
     public backdrop: Entity = NULL_ENTITY;
     public menu: Entity = NULL_ENTITY;
     public menuClose: Entity = NULL_ENTITY;
+    public menuSearch: Entity = NULL_ENTITY;
     public menuList: Entity = NULL_ENTITY;
     public menuKeys: Entity = NULL_ENTITY;
+    public menuPlain: Entity = NULL_ENTITY;
     public menuTheme: Entity = NULL_ENTITY;
+    public menuThemeText: Entity = NULL_ENTITY;
     public search: Entity = NULL_ENTITY;
     public searchField: Entity = NULL_ENTITY;
+    public searchClose: Entity = NULL_ENTITY;
     public searchStatus: Entity = NULL_ENTITY;
     public searchResults: Entity = NULL_ENTITY;
     public notice: Entity = NULL_ENTITY;

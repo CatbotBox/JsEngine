@@ -1,0 +1,53 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "ball",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            0.6,
+            0.6
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ball.obj"
+          },
+          "color": "#ff5d9e"
+        },
+        "PhysicsBody": {
+          "mass": 4,
+          "friction": 0.6,
+          "restitution": 0.3
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Velocity": {},
+        "AngularVelocity": {},
+        "Ball": {}
+      }
+    }
+  ]
+}
