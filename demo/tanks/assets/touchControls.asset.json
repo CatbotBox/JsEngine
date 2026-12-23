@@ -7,6 +7,7 @@
     "leftStick": true,
     "rightStick": false,
     "leftStickLabel": "MOVE",
+    "rightStickLabel": "",
     "buttons": [
       {
         "button": "South",
@@ -24,6 +25,7 @@
     "gyroXDirection": "Normal",
     "gyroYDirection": "Normal",
     "placement": "Beside",
+    "reservedCssPx": 0,
     "orientation": "Landscape"
   }
 }

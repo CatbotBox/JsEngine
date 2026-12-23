@@ -115,7 +115,7 @@ async function gpuWorld() {
     world.entityManager.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition()]);
     world.step();
     const loseDevice = async (): Promise<void> => {
-        gpu.current.lose({reason: "unknown", message: DRIVER_RESET});
+        gpu.current.lose({reason: "unknown", message: `${DRIVER_RESET}.`});
         await nextTask();
     };
     const lossesTold = (): string[] => scope.posted.flatMap(message => message.type === "gpuDeviceLost" ? [message.message] : []);

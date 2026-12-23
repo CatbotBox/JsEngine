@@ -6,7 +6,7 @@ import type {PageConnection} from "./worldWorkerPlatform";
 import {errorText} from "../../engine/debugging/errorText";
 
 export function webGpuUnavailableMessage(reason: string): string {
-    return `WebGPU is unavailable in the world worker (${reason}); open the page with ?backend=pixels`;
+    return `WebGPU is unavailable here (${reason})`;
 }
 
 export function workerGpu(): GpuEntryPoint | undefined {

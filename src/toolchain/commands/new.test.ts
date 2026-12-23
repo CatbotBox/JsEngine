@@ -5,6 +5,7 @@ import {afterEach, beforeEach, describe, expect, test} from "../../engine/testin
 import {INPUT_MAP_RESOURCE_NAME} from "../../engine/input/inputMap";
 import {PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
 import {parseDataAssetDocument} from "../../engine/scene/dataAssetDocument";
+import {INPUT_MAP_ACTION_FIELD_TYPE} from "../../engine/scene/inputMapSchema";
 import {parseSceneDocument} from "../../engine/scene/sceneDocument";
 import {NEW_PROJECT_TEMPLATES, STARTER_SCENE_FILE} from "../../editor/project/newProjectTemplates";
 import {EXIT_FAILURE, EXIT_USAGE} from "../cliArguments";
@@ -62,6 +63,14 @@ describe("starter project files", () => {
         const threeD = filesOf("3d");
         expect(entityNames(threeD.get(STARTER_SCENE_FILE))).toEqual(["Camera", "Directional Light", STARTER_CUBE_NAME]);
         expect(threeD.get(SPIN_SCRIPT)?.includes("export class SpinSystem extends System {")).toBe(true);
+    });
+
+    test("a starter input map holds every field an action has, so loading it reports no changed type", () => {
+        const fieldKeys = INPUT_MAP_ACTION_FIELD_TYPE.fields.map(field => field.key).sort();
+        for (const template of NEW_PROJECT_TEMPLATES) {
+            const {actions} = parseDataAssetDocument(JSON.parse(filesOf(template).get(STARTER_INPUT_MAP_FILE) ?? "")).fields;
+            for (const action of actions as object[]) expect(Object.keys(action).sort()).toEqual(fieldKeys);
+        }
     });
 });
 

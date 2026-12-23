@@ -77,7 +77,7 @@ import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf, Project
 import type {ProjectFileConflictBody, ProjectFileVersion} from "../project/projectFileVersions";
 import {ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
 import {folderKey, isLinkedToCheckout} from "./projectLinks";
-import {isUnfinishedSave, saveFile} from "./savedFiles";
+import {isUnfinishedSave, removeAbandonedSaves, saveFile} from "./savedFiles";
 import {ToolchainServerClient} from "./toolchainServerClient";
 import {spawnToolchainServer, watchSourceTree} from "./toolchainServerProcess";
 import type {ToolchainServerStarter} from "./toolchainServerProcess";
@@ -670,9 +670,13 @@ export class ProjectServer {
             });
         }
         const contents = request.method === "PUT" ? new Uint8Array(await request.arrayBuffer()) : undefined;
-        const change = project.fileChain.then(() => this.changeFile(absolute, path, contents, expectedVersionOf(request)));
-        project.fileChain = change.catch(() => undefined);
-        return await change;
+        return await this.onFileChain(project, () => this.changeFile(absolute, path, contents, expectedVersionOf(request)));
+    }
+
+    private onFileChain<T>(project: OpenProject, work: () => Promise<T>): Promise<T> {
+        const run = project.fileChain.then(work);
+        project.fileChain = run.catch(() => undefined);
+        return run;
     }
 
     private async changeFile(absolute: string, path: string, contentsOrUndefinedToRemove: Uint8Array | undefined, expectedVersion: ProjectFileVersion | undefined): Promise<Response> {
@@ -728,11 +732,13 @@ export class ProjectServer {
         if (gameTarget !== undefined && !isGameTarget(gameTarget)) throw new HttpError(HTTP_BAD_REQUEST, gameTargetProblem(gameTarget));
         const network = body[NETWORK_SETTING];
         if (network !== undefined && !isNetworkPlaySettings(network)) throw new HttpError(HTTP_BAD_REQUEST, networkPlaySettingsProblem(network));
-        const merged = {...parsedObjectOrEmpty(await this.editorSettingsText(project)), ...body};
-        const path = await this.confinedPath(project, EDITOR_SETTINGS_FILE);
-        await mkdir(dirname(path), RECURSIVE);
-        await saveFile(path, JSON.stringify(merged, null, EDITOR_SETTINGS_INDENT) + TRAILING_LINE_BREAK);
-        return editorSettingsOf(merged);
+        return await this.onFileChain(project, async () => {
+            const merged = {...parsedObjectOrEmpty(await this.editorSettingsText(project)), ...body};
+            const path = await this.confinedPath(project, EDITOR_SETTINGS_FILE);
+            await mkdir(dirname(path), RECURSIVE);
+            await saveFile(path, JSON.stringify(merged, null, EDITOR_SETTINGS_INDENT) + TRAILING_LINE_BREAK);
+            return editorSettingsOf(merged);
+        });
     }
 
     private async confinedPath(project: OpenProject, path: string): Promise<string> {
@@ -848,6 +854,7 @@ export class ProjectServer {
     private async open(path: string): Promise<OpenProjectResult> {
         const folder = await this.folderOf(path);
         await this.linkUnlinkedProject(folder);
+        await removeAbandonedSaves(folder).catch(error => console.warn(`Could not remove the abandoned saves in ${folder}: ${errorText(error)}`));
         const project = this.projectFor(folder);
         return {id: project.id, path: project.folder, validation: await this.validate(project)};
     }

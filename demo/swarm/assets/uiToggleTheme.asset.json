@@ -5,6 +5,9 @@
   "fields": {
     "look": "switch",
     "onColor": "#40e0ff",
-    "offColor": "#2a4a72"
+    "offColor": "#2a4a72",
+    "disabledColor": {
+      "palette": 8
+    }
   }
 }

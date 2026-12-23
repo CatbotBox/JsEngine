@@ -187,7 +187,7 @@ describe("the first frame of a world page", () => {
         workers[0].emit({type: "gpuDeviceLost", message: LOST});
         page.drawFrames();
         expect([signals, workers.map(({url}) => url), displays[0].disposed]).toEqual([[], [GPU_WORKER, PIXELS_WORKER], true]);
-        expect(warnings).toEqual([`Started with ?backend=pixels because ${LOST}`]);
+        expect(warnings).toEqual([`Started with the pixels backend because ${LOST}`]);
         page.canvasPixels = [...BLACK_PIXEL, ...BLACK_PIXEL];
         showPixelFrames(workers[1], SETTLED_FRAME_COUNT);
         page.drawFrames();

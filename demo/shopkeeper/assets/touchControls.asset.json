@@ -6,7 +6,17 @@
     "visibility": "Auto",
     "leftStick": false,
     "rightStick": false,
+    "leftStickLabel": "",
+    "rightStickLabel": "",
     "buttons": [],
+    "opacity": 0.5,
+    "gyroStick": "None",
+    "gyroFullTiltDegrees": 25,
+    "gyroDeadzoneDegrees": 3,
+    "gyroXDirection": "Normal",
+    "gyroYDirection": "Normal",
+    "placement": "Overlay",
+    "reservedCssPx": 0,
     "orientation": "Landscape"
   }
 }

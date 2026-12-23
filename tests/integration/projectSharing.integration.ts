@@ -25,7 +25,7 @@ import type {Entity} from "../../src/engine/core";
 import {createTerminalProjectServer, remoteProjectServerFetch, remoteProjectWorldHost} from "../../src/toolchain/launch/terminalEditorHost";
 import {copyProjectSources, messageOf, withProjectFolder, writeProjectFiles} from "../support/editorProjectServer";
 import {waitUntil} from "../support/waiting";
-import {expect, finishTest, log} from "../support/integrationReport";
+import {expect, finishTest, skipPart} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -220,8 +220,8 @@ async function verifyTerminalConnect(folder: string): Promise<void> {
 
 async function main(): Promise<void> {
     await withProjectFolder({prefix: `${FIXTURE_PREFIX}token-`, label: "token-", fill: writeFixture}, verifyEditingThroughToken);
-    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function" || process.versions.bun === undefined) log("terminal --connect check: skipped, the terminal editor runs its project worker under bun only");
-    else if (process.argv.includes(DIST_FLAG)) log("terminal --connect check: skipped, a built site holds no project bundles");
+    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function" || process.versions.bun === undefined) skipPart("terminal --connect", "the terminal editor runs its project worker under bun only");
+    else if (process.argv.includes(DIST_FLAG)) skipPart("terminal --connect", "a built site holds no project bundles");
     else await withProjectFolder({prefix: `${FIXTURE_PREFIX}connect-`, label: "connect-", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, verifyTerminalConnect);
     finishTest("project sharing");
 }
