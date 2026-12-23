@@ -7,7 +7,7 @@ import {createSystems} from "../core/createSystems";
 import {System} from "../core/system";
 import {World} from "../core/world";
 import {HostCommandReader} from "./hostCommandReader";
-import {HOST_COMMAND_SYSTEMS, HostCommandPlaybackGroup} from "./hostCommandPlaybackGroup";
+import {HOST_COMMAND_SYSTEMS} from "./hostCommandPlaybackGroup";
 import {HostCommands} from "./hostCommands";
 
 const AUDIO = "audio";
