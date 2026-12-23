@@ -1,7 +1,9 @@
 import {INCLUDING_DISABLED, Unchanged} from "@jsengine/engine/core";
+import type {System, SystemCtor} from "@jsengine/engine/core";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {ShopDaylight} from "../components";
+import {ShopDecorSystem} from "../decorSystem";
 import {customersPerDayOf} from "../shopEvents";
 import {ShopSystem} from "../shopSystem";
 import {lightOn} from "./daylight";
@@ -15,6 +17,10 @@ const STEPS_PER_DAY = 48;
 export class ShopDaylightSystem extends ShopSystem {
     private readonly _surfaces = this.createEntityQuery([ShopDaylight, Sprite]);
     private _dayShare = 0;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), ShopDecorSystem];
+    }
 
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);

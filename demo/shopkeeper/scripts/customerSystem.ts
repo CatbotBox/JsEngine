@@ -1,6 +1,6 @@
-import {SpriteAnimator} from "@jsengine/engine/animation";
+import {SpriteAnimationSystem, SpriteAnimator} from "@jsengine/engine/animation";
 import {commandBufferOf, ENTITIES_INCLUDING_DISABLED} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
@@ -34,6 +34,10 @@ export class ShopCustomerSystem extends ShopSystem {
     private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
     private readonly _arrived: Entity[] = [];
     private readonly _departed: Entity[] = [];
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), SpriteAnimationSystem];
+    }
 
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);

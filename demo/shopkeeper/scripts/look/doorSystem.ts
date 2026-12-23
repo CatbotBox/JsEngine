@@ -5,6 +5,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {Customer, ShopDoor} from "../components";
 import {ShopCustomerSystem} from "../customerSystem";
 import {Puff, puffAt} from "../effects";
+import {ShopActionSystem} from "../shopActionSystem";
 import {ShopSystem} from "../shopSystem";
 import {ShopConfig} from "../../generated/config";
 
@@ -22,6 +23,10 @@ export class ShopDoorSystem extends ShopSystem {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [...super.updateAfter(), ShopCustomerSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [...super.updateBefore(), ShopActionSystem];
     }
 
     protected onCreate(): void {
