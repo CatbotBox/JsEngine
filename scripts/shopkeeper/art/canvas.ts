@@ -27,7 +27,7 @@ const NEIGHBOURS: readonly Point[] = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export class Layer {
     private readonly _inks: (Ink | undefined)[];
 
-    public constructor(public readonly widthPx: number, public readonly heightPx: number, private readonly _headroomPx: number = 0) {
+    public constructor(public readonly widthPx: number, public readonly heightPx: number, private readonly _headroomPx: number = 0, private readonly _mirrorAxisX: number | undefined = undefined) {
         this._inks = new Array<Ink | undefined>(widthPx * heightPx).fill(undefined);
     }
 
@@ -36,7 +36,7 @@ export class Layer {
     }
 
     public put(x: number, y: number, ink: Ink | undefined): this {
-        const column = Math.round(x), row = Math.round(y) + this._headroomPx;
+        const column = this._mirrorAxisX === undefined ? Math.round(x) : this._mirrorAxisX * 2 - Math.round(x), row = Math.round(y) + this._headroomPx;
         if (column >= 0 && row >= 0 && column < this.widthPx && row < this.heightPx) this._inks[row * this.widthPx + column] = ink;
         return this;
     }
@@ -99,26 +99,34 @@ export class Layer {
 
 export class Canvas implements Picture {
     public readonly rgba: Uint8Array;
+    private _mirrorAxisX: number | undefined;
 
     public constructor(public readonly widthPx: number, public readonly heightPx: number, private readonly _headroomPx: number = 0) {
         this.rgba = new Uint8Array(widthPx * heightPx * RGBA_BYTES);
     }
 
+    public turned(axisX: number, draw: () => void): this {
+        this._mirrorAxisX = axisX;
+        draw();
+        this._mirrorAxisX = undefined;
+        return this;
+    }
+
     public layer(draw: (layer: Layer) => void): this {
-        const layer = new Layer(this.widthPx, this.heightPx, this._headroomPx);
+        const layer = new Layer(this.widthPx, this.heightPx, this._headroomPx, this._mirrorAxisX);
         draw(layer);
         this.darkenAround(layer);
         return this.paint(layer);
     }
 
     public detail(draw: (layer: Layer) => void): this {
-        const layer = new Layer(this.widthPx, this.heightPx, this._headroomPx);
+        const layer = new Layer(this.widthPx, this.heightPx, this._headroomPx, this._mirrorAxisX);
         draw(layer);
         return this.paint(layer);
     }
 
     public cut(draw: (layer: Layer) => void): this {
-        const layer = new Layer(this.widthPx, this.heightPx, this._headroomPx);
+        const layer = new Layer(this.widthPx, this.heightPx, this._headroomPx, this._mirrorAxisX);
         draw(layer);
         this.eachPixel((x, y, index) => {
             if (layer.inkAt(x, y) !== undefined) this.set(index, 0, 0);
@@ -136,7 +144,7 @@ export class Canvas implements Picture {
     }
 
     public beneath(draw: (layer: Layer) => void): this {
-        const layer = new Layer(this.widthPx, this.heightPx, this._headroomPx);
+        const layer = new Layer(this.widthPx, this.heightPx, this._headroomPx, this._mirrorAxisX);
         draw(layer);
         this.eachPixel((x, y, index) => {
             const ink = layer.inkAt(x, y);
@@ -146,7 +154,7 @@ export class Canvas implements Picture {
     }
 
     public glow(draw: (layer: Layer) => void): this {
-        const layer = new Layer(this.widthPx, this.heightPx, this._headroomPx);
+        const layer = new Layer(this.widthPx, this.heightPx, this._headroomPx, this._mirrorAxisX);
         draw(layer);
         this.eachPixel((x, y, index) => {
             const ink = layer.inkAt(x, y);
