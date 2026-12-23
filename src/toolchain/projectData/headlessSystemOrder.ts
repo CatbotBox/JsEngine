@@ -3,6 +3,7 @@ import {installPixelsBackend} from "../../backends/pixels/pixelsBackend";
 import {MemoryPixelPresenter} from "../../backends/pixels/memoryPixelPresenter";
 import {App} from "../../engine/core";
 import type {DebugWorld, System, SystemCtor} from "../../engine/core";
+import {QueryAccessRecorder} from "../../engine/core/systemIntrospection";
 import {NO_SPLASH} from "../../engine/project/projectSplash";
 import type {StartProject} from "../../engine/project/startGameTypes";
 import type {RenderPassCtor} from "../../engine/rendering/renderPasses";
@@ -23,6 +24,8 @@ import {prepareGeneratedFiles, projectModuleExport} from "./generatedModules";
 import type {GeneratedFilesUse} from "./generatedModules";
 import {systemOrderEntries} from "./systemOrder";
 import type {SystemOrderEntry} from "./systemOrder";
+import {unorderedSystemsReport} from "./unorderedSystemsReport";
+import type {UnorderedSystemsReport} from "./unorderedSystemsReport";
 
 export type HeadlessBackend = "cells" | "pixels";
 
@@ -31,6 +34,8 @@ export const DEFAULT_HEADLESS_BACKEND: HeadlessBackend = "cells";
 
 const CELL_SIZE = {columns: 120, rows: 40};
 const PIXEL_SIZE = {widthPx: 640, heightPx: 384};
+const RECORDED_TICKS = 120;
+const TICK_MS = 1000 / 60;
 
 interface BackendModules {
     readonly systems: readonly SystemCtor<System>[];
@@ -52,18 +57,35 @@ function installHeadlessBackend(world: DebugWorld, backend: HeadlessBackend, pas
     else installPixelsBackend(world, new MemoryPixelPresenter(PIXEL_SIZE), passes);
 }
 
-export async function startedSystemOrder(folder: string, backend: HeadlessBackend, use: GeneratedFilesUse): Promise<SystemOrderEntry[]> {
+async function readFromStartedWorld<T>(folder: string, backend: HeadlessBackend, use: GeneratedFilesUse, prepare: (world: DebugWorld) => () => T): Promise<T> {
     prepareGeneratedFiles(folder, use);
     const entry = readProjectManifest(folder).entry ?? DEFAULT_ENTRY_FILE;
     const startProject = projectModuleExport(folder, entry, START_PROJECT_EXPORT) as StartProject;
     const modules = backendModules(folder, backend);
     const host = nodePlatform();
     const world = new App({platform: new MemoryPlatform({fileSource: host.files, inflate: host.inflate})}).createDebugWorld();
+    const read = prepare(world);
     try {
         installHeadlessBackend(world, backend, modules.passes);
         await startProject(world, {directory: folder, backendSystems: modules.systems, hostSchemas: modules.schemas, splash: NO_SPLASH});
-        return systemOrderEntries(world.rootSystemGroup!);
+        return read();
     } finally {
         world.stop();
     }
+}
+
+export async function startedSystemOrder(folder: string, backend: HeadlessBackend, use: GeneratedFilesUse): Promise<SystemOrderEntry[]> {
+    return readFromStartedWorld(folder, backend, use, world => () => systemOrderEntries(world.rootSystemGroup!));
+}
+
+export async function playedUnorderedSystems(folder: string, backend: HeadlessBackend, use: GeneratedFilesUse): Promise<UnorderedSystemsReport> {
+    return readFromStartedWorld(folder, backend, use, world => {
+        const recorder = new QueryAccessRecorder(world);
+        recorder.attach();
+        return () => {
+            for (let tick = 0; tick < RECORDED_TICKS; tick++) world.step(TICK_MS);
+            recorder.detach();
+            return unorderedSystemsReport(world, recorder, RECORDED_TICKS);
+        };
+    });
 }
