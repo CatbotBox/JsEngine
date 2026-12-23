@@ -26,6 +26,7 @@ export class UiVectorField extends UiNodeComponent implements UiNumberLimits {
     public max = Number.POSITIVE_INFINITY;
     public step = DEFAULT_VECTOR_STEP;
     public decimals = DEFAULT_VECTOR_DECIMALS;
+    public exact = false;
     public labels: string[] = [];
     public unit = NO_VECTOR_UNIT;
 }

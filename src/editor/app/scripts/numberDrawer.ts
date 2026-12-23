@@ -12,7 +12,7 @@ import {COALESCES, fieldBox, fillWidth, focusedOrPressed, NO_EDIT, sameValueForA
 import type {DrawerContext, DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
 import {coveringFlagOf, coveringPlaceholderOf, isUncappedNumber, numberFlagKinds, showNumberFlags, spawnNumberFlags} from "./numberFlags";
 import type {NumberFlag} from "./numberFlags";
-import {isShownRounding, numberLimitsOf} from "./numberLimits";
+import {isShownValue, numberLimitsOf} from "./numberLimits";
 import {showIf} from "./shownEntities";
 
 const NO_PLACEHOLDER_TEXT = "";
@@ -61,7 +61,7 @@ class NumberDrawer implements InspectorDrawer {
         this.coalesces = flag === undefined ? COALESCES : SEPARATE_STEPS;
         if (flag !== undefined) return event === "change" ? this.flagEdit(flag, values) : NO_EDIT;
         const widget = target === this.field && event === "change" ? widgetOf(this.context.world, this.field, UiNumberField) : undefined;
-        if (widget === undefined || (!this.shownMixed && isShownRounding(widget.value, this.shown, this.limits.decimals))) return NO_EDIT;
+        if (widget === undefined || (!this.shownMixed && isShownValue(widget.value, this.shown, this.limits))) return NO_EDIT;
         return valuesEdit(sameValueForAll(values, wireNumber(widget.value)));
     }
 

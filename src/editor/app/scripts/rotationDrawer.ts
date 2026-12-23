@@ -14,6 +14,7 @@ export const NOT_FINITE_ROTATION_REASON = "A rotation needs finite angles";
 
 const ROTATION_STEP_DEGREES = 1;
 const ROTATION_DECIMALS = 1;
+const EXACT = true;
 const AXES = [0, 1, 2];
 const UNREADABLE_DEGREES = Number.NaN;
 
@@ -26,7 +27,7 @@ class RotationDrawer implements InspectorDrawer {
     public constructor(private readonly context: DrawerContext, values: readonly EditorFieldValue[]) {
         this.shown = this.shownOf(values);
         const [x, y, z] = this.shown.values;
-        const field = Object.assign(new UiVectorField(), {axes: VEC3_AXES, x, y, z, mixedAxes: this.shown.mixedAxes, step: ROTATION_STEP_DEGREES, decimals: ROTATION_DECIMALS, unit: ROTATION_UNIT});
+        const field = Object.assign(new UiVectorField(), {axes: VEC3_AXES, x, y, z, mixedAxes: this.shown.mixedAxes, step: ROTATION_STEP_DEGREES, decimals: ROTATION_DECIMALS, exact: EXACT, unit: ROTATION_UNIT});
         this.vector = context.spawn("rotation", [field, fillWidth()]);
         this.widgets = [this.vector];
     }
