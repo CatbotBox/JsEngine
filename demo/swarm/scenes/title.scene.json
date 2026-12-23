@@ -1362,6 +1362,7 @@
     {
       "id": 82,
       "name": "coopMenuPlace",
+      "enabled": true,
       "components": {
         "CoopMenuPlace": {
           "prefab": {
