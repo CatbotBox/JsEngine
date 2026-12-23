@@ -2,7 +2,7 @@ export {joinTargetOf} from "./joinAddress";
 export type {JoinAddressCheck, JoinTarget} from "./joinAddress";
 export {JOIN_ADDRESSES_DOCUMENT, savedJoinAddresses} from "./recentJoinAddresses";
 export type {JoinAddresses} from "./recentJoinAddresses";
-export {canHostCoop, canJoinCoop, CoopRole, CoopSession, coopSessionOf, CoopStage, hostCoop, isHostingCoop, joinCoop, leaveCoop, takeCoopEnded} from "./coopSession";
+export {canHostCoop, canJoinCoop, CoopRole, CoopSession, coopSessionOf, CoopStage, endCoop, hostCoop, isHostingCoop, joinCoop, leaveCoop, takeCoopEnded} from "./coopSession";
 export type {CoopNotice} from "./coopSession";
 export {CoopSettings, coopSettingsOf} from "./coopSettings";
 export {hostedJoinAddressesOf} from "./hostedJoinAddresses";

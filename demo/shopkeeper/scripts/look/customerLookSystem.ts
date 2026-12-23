@@ -9,7 +9,9 @@ import {Puff, puffAt} from "../effects";
 import {ShopActionSystem} from "../shopActionSystem";
 import {ShopSystem} from "../shopSystem";
 import {CustomerClip, customerClipOf} from "./customerClips";
-import {ShopConfig} from "../../generated/config";
+import {stanceOf} from "../manners";
+import {isLastChance} from "../visitView";
+import {ShopConfig, ShopPeople, ShopStance, ShopState} from "../../generated/config";
 
 const CUSTOMERS = {read: {customer: Customer, position: LocalPosition}, write: {sprite: Sprite, animator: SpriteAnimator}};
 const USUAL_SPEED = 1;
@@ -29,8 +31,10 @@ export class ShopCustomerLookSystem extends ShopSystem {
 
     onUpdate(): void {
         const {counterXUnits, doorXUnits, entrance, reactions, effects} = this.world.resources.get(ShopConfig), stormOut = reactions.stormOut;
+        const visit = this.world.resources.get(ShopState).customer?.visit, lastChance = visit !== undefined && isLastChance(visit);
+        const stance = visit === undefined ? ShopStance.Rest : stanceOf(this.world.resources.get(ShopPeople), visit);
         this._customers.stream(CUSTOMERS, ENTITIES_INCLUDING_DISABLED).consume(({customer, position, sprite, animator}) => {
-            const clip = customerClipOf(customer, position.x === counterXUnits, stormOut);
+            const clip = customerClipOf(customer, {atCounter: position.x === counterXUnits, lastChance, stance}, stormOut);
             sprite.opacity = Math.min(SHOWN, Math.abs(position.x - doorXUnits) / entrance.fadeInUnits);
             if (animator.clip === clip) return;
             animator.play(clip);

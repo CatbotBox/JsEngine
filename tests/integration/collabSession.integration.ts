@@ -9,7 +9,7 @@ import type {PinnedTls} from "../../src/toolchain/launch/pinnedServerTls";
 import {pinnedWebSocket, remoteProjectServerFetch} from "../../src/toolchain/launch/terminalEditorHost";
 import {collaborationOf, globalWebSocketOrNone} from "../../src/editor/model/collabConnector";
 import {CollabSession, REJOINED_SESSION} from "../../src/editor/model/collabSession";
-import type {CollabWebSocket, CollabWebSocketConstructor} from "../../src/editor/project/collabChannels";
+import type {WebSocketConstructor, WebSocketLike} from "../../src/engine/network";
 import type {EditorSession} from "../../src/editor/model/editorSession";
 import {EditorWorkspace} from "../../src/editor/model/editorWorkspace";
 import {memoryWorkspaceServices, RecordingEditorPrompts} from "../../src/editor/model/editorWorkspaceTestHarness";
@@ -63,14 +63,14 @@ interface Client {
     readonly workspace: EditorWorkspace;
     readonly session: CollabSession;
     readonly prompts: RecordingEditorPrompts;
-    readonly sockets: CollabWebSocket[];
+    readonly sockets: WebSocketLike[];
     readonly close: () => void;
 }
 
 interface Transport {
     readonly origin: string;
     readonly fetch: HttpFetch & StreamingFetch;
-    readonly webSocket: CollabWebSocketConstructor | undefined;
+    readonly webSocket: WebSocketConstructor | undefined;
 }
 
 interface Hosted {
@@ -87,15 +87,15 @@ function writeFixture(folder: string): void {
     writeProjectFiles(folder, {[PROJECT_MANIFEST_FILE]: JSON.stringify({name: PROJECT_NAME, startScene: SCENE_PATH}), [SCENE_PATH]: SCENE_TEXT});
 }
 
-function trackedWebSocket(sockets: CollabWebSocket[], nativeOrNone: CollabWebSocketConstructor | undefined): CollabWebSocketConstructor | undefined {
+function trackedWebSocket(sockets: WebSocketLike[], nativeOrNone: WebSocketConstructor | undefined): WebSocketConstructor | undefined {
     const native = nativeOrNone;
     if (native === undefined) return undefined;
-    function opened(url: string): CollabWebSocket {
+    function opened(url: string): WebSocketLike {
         const socket = new native!(url);
         sockets.push(socket);
         return socket;
     }
-    return opened as unknown as CollabWebSocketConstructor;
+    return opened as unknown as WebSocketConstructor;
 }
 
 function plainTransport(origin: string): Transport {
@@ -116,7 +116,7 @@ async function openedClient(transport: Transport, code: string, name: string): P
     const events = server.events(project.id);
     const files = server.files(project.id, project.path, events);
     const harnessed = editorWorld();
-    const sockets: CollabWebSocket[] = [];
+    const sockets: WebSocketLike[] = [];
     const collaboration = collaborationOf({
         projectId: project.id, fetch: access.fetch, serverOriginOrNone: origin, authorizeUrl: url => access.authorizedUrl(url),
         webSocketOrNone: trackedWebSocket(sockets, transport.webSocket), nameOrNone: name, presenceOrNone: events,

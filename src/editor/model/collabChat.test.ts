@@ -1,13 +1,14 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import type {CollabChatMessage, CollabMember} from "../project/collabProtocol";
+import type {NetworkRoomChatMessage} from "../../engine/network/room";
+import type {CollabMember} from "../project/collabProtocol";
 import {chatAvailable, chatLines, chatLineText, chatTimeText} from "./collabChat";
 import type {WorkspaceCollaboration} from "./workspaceCollaboration";
 
-const ANA: CollabMember = {id: 1, name: "Ana", color: 0x0090FF, role: "editor", activeScene: null, selection: []};
+const ANA: CollabMember = {id: 1, name: "Ana", color: 0x0090FF, role: "editor", presence: {activeScene: null, selection: []}};
 const SENT_AT = new Date(2026, 11, 4, 7, 3).getTime();
-const HELLO: CollabChatMessage = {id: 4, memberId: ANA.id, name: "Ana", color: ANA.color, text: "hello", timeMs: SENT_AT};
+const HELLO: NetworkRoomChatMessage = {id: 4, memberId: ANA.id, name: "Ana", color: ANA.color, text: "hello", timeMs: SENT_AT};
 
-function collaboration(members: readonly CollabMember[], chat: readonly CollabChatMessage[]): WorkspaceCollaboration {
+function collaboration(members: readonly CollabMember[], chat: readonly NetworkRoomChatMessage[]): WorkspaceCollaboration {
     return {members, chat} as Partial<WorkspaceCollaboration> as WorkspaceCollaboration;
 }
 

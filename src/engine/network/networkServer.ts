@@ -30,6 +30,12 @@ export interface NetworkServerConnection {
     readonly inputs: ConnectionInputCommands;
 }
 
+export interface ServerGameMessageHandlers {
+    joined(connection: NetworkServerConnection): void;
+    received(connection: NetworkServerConnection, payload: Uint8Array): void;
+    left(connection: NetworkServerConnection, reason: NetworkCloseReason): void;
+}
+
 const FIRST_CONNECTION_ID = 1;
 const NO_SCENE_PATH = "";
 const UNSET_CLOCK_MS = 0;
@@ -53,6 +59,7 @@ export function replicationHashText(hash: number): string {
 }
 
 export class NetworkServer extends Resource {
+    public gameMessages: ServerGameMessageHandlers | undefined;
     private listener: NetworkListener | undefined;
     private settings: NetworkLinkSettings = DEFAULT_NETWORK_LINK_SETTINGS;
     private nowMs: () => number = unsetClock;
@@ -270,6 +277,7 @@ export class NetworkServer extends Resource {
         const connection: NetworkServerConnection = {id, link, entity, inputs: new ConnectionInputCommands()};
         this.joined.push(connection);
         this.connectionsById.set(id, connection);
+        this.gameMessages?.joined(connection);
     }
 
     private updateJoined(commands: EntityCommandBuffer, tick: number): void {
@@ -289,6 +297,7 @@ export class NetworkServer extends Resource {
             this.retiredEarlyInputCount += connection.inputs.earlyInputCount;
             this.connectionsById.delete(connection.id);
             commands.destroyEntity(connection.entity);
+            this.gameMessages?.left(connection, link.closeReason!);
         }
         joined.length = kept;
     }
@@ -296,9 +305,10 @@ export class NetworkServer extends Resource {
     private receiveFromJoined(connection: NetworkServerConnection, tick: number): void {
         const link = connection.link;
         for (let payload = link.receive(); payload !== undefined && link.state === NetworkLinkState.Open; payload = link.receive()) {
-            const message = decodedOrClosed(this.codec, link, payload);
+            const message = decodedOrClosed(this.codec, link, payload, this.gameMessages);
             if (message === undefined) return;
             if (message.kind === NetworkMessageKind.InputCommands && !this.receivedInputCommands(connection, message.payload, tick)) return;
+            if (message.kind === NetworkMessageKind.GameMessage) this.gameMessages!.received(connection, message.payload);
         }
     }
 

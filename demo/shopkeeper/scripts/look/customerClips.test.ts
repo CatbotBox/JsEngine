@@ -1,28 +1,28 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
 import {Customer, CustomerMood} from "../components";
-import {StormOutConfig} from "../../generated/config";
+import {ShopStance, StormOutConfig} from "../../generated/config";
 import {CustomerClip, customerClipOf} from "./customerClips";
+import type {WaitingLook} from "./customerClips";
 
 const STORM_OUT = Object.assign(new StormOutConfig(), {shakeMs: 300});
-const AT_COUNTER = true;
-const ON_THE_WAY = false;
-const LAST_TRY = 1;
-const TRIES = 3;
+const AT_COUNTER: WaitingLook = {atCounter: true, lastChance: false, stance: ShopStance.Humble};
+const ON_LAST_TRY: WaitingLook = {...AT_COUNTER, lastChance: true};
+const ON_THE_WAY: WaitingLook = {...AT_COUNTER, atCounter: false};
 
 function customer(fields: Partial<Customer>): Customer {
-    return Object.assign(new Customer(), {patience: TRIES}, fields);
+    return Object.assign(new Customer(), fields);
 }
 
 describe("customer clips", () => {
-    test("a customer walks in, then stands at the counter", () => {
+    test("a customer walks in, then waits in the stance of their manner", () => {
         expect(customerClipOf(customer({}), ON_THE_WAY, STORM_OUT)).toBe(CustomerClip.Walk);
-        expect(customerClipOf(customer({}), AT_COUNTER, STORM_OUT)).toBe(CustomerClip.Idle);
+        expect(customerClipOf(customer({}), AT_COUNTER, STORM_OUT)).toBe(CustomerClip.Humble);
     });
 
     test("a steep price or the last try makes them impatient", () => {
-        expect(customerClipOf(customer({reply: "Close!", mood: CustomerMood.Close}), AT_COUNTER, STORM_OUT)).toBe(CustomerClip.Idle);
-        expect(customerClipOf(customer({reply: "Too steep!", mood: CustomerMood.Steep}), AT_COUNTER, STORM_OUT)).toBe(CustomerClip.Impatient);
-        expect(customerClipOf(customer({reply: "Close!", mood: CustomerMood.Close, patience: LAST_TRY}), AT_COUNTER, STORM_OUT)).toBe(CustomerClip.Impatient);
+        expect(customerClipOf(customer({mood: CustomerMood.Close}), AT_COUNTER, STORM_OUT)).toBe(CustomerClip.Humble);
+        expect(customerClipOf(customer({mood: CustomerMood.Steep}), AT_COUNTER, STORM_OUT)).toBe(CustomerClip.Impatient);
+        expect(customerClipOf(customer({mood: CustomerMood.Close}), ON_LAST_TRY, STORM_OUT)).toBe(CustomerClip.Impatient);
     });
 
     test("they leave as they feel, and shake with anger before storming out", () => {

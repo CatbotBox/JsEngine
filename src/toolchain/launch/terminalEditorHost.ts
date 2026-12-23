@@ -4,7 +4,7 @@ import {fetchedBundleWorkers} from "../../editor/model/fetchedBundleWorkers";
 import type {ScriptWorkerSpawner} from "../../editor/model/fetchedBundleWorkers";
 import type {ProjectWorker, ProjectWorkerFactory} from "../../editor/model/projectWorker";
 import type {ProjectWorldHost} from "../../editor/model/projectWorldSession";
-import type {CollabWebSocket, CollabWebSocketConstructor} from "../../editor/project/collabChannels";
+import type {WebSocketConstructor, WebSocketLike} from "../../engine/network";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "../../editor/project/httpFetch";
 import {PROJECT_API_PREFIX} from "../../editor/project/projectServerApi";
 import type {StreamingFetch, StreamingResponse} from "../../editor/project/serverEvents";
@@ -57,12 +57,12 @@ export function remoteProjectServerFetch(serverOrigin: string, tlsOrNone?: Pinne
     };
 }
 
-export function pinnedWebSocket(tls: PinnedTls): CollabWebSocketConstructor {
-    const native = WebSocket as unknown as new (url: string, options: PinnedWebSocketOptions) => CollabWebSocket;
-    function opened(url: string): CollabWebSocket {
+export function pinnedWebSocket(tls: PinnedTls): WebSocketConstructor {
+    const native = WebSocket as unknown as new (url: string, options: PinnedWebSocketOptions) => WebSocketLike;
+    function opened(url: string): WebSocketLike {
         return new native(url, {tls});
     }
-    return opened as unknown as CollabWebSocketConstructor;
+    return opened as unknown as WebSocketConstructor;
 }
 
 export function remoteProjectWorldHost(serverOrigin: string, tlsOrNone?: PinnedTls, spawnScript: ScriptWorkerSpawner = bunModuleWorker): ProjectWorldHost {
