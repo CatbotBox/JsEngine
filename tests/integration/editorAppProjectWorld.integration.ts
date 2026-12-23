@@ -17,10 +17,10 @@ import {parseSceneDocument} from "../../src/engine/scene";
 import {ProjectPanel} from "../../src/editor/model/projectPanel";
 import type {ProjectPlay} from "../../src/editor/model/projectPlay";
 import type {ProjectWorldConsole} from "../../src/editor/model/projectWorldConsole";
-import {ProjectWorldSession} from "../../src/editor/model/projectWorldSession";
+import type {ProjectWorldSession} from "../../src/editor/model/projectWorldSession";
 import type {SceneGizmoHandle} from "../../src/editor/model/sceneGizmos";
 import {FIRST_SCENE_VIEW} from "../../src/editor/project/dockPanelIds";
-import {BundleWorkers, copyProjectSources, createBuildingProjectServer, noCanvas, serverFetch, withServedProject} from "../support/editorProjectServer";
+import {copyProjectSources, createBuildingProjectServer, ServedProjectSession, withServedProject} from "../support/editorProjectServer";
 import {sleep, waitUntil} from "../support/waiting";
 import {expect, finishTest, skippedWithoutProjectBuilds} from "../support/integrationReport";
 
@@ -374,24 +374,9 @@ async function verifyPlayStepStop(session: ProjectWorldSession, play: ProjectPla
 }
 
 async function verifyProjectWorld(server: ProjectServer, folder: string): Promise<void> {
-    const lines: string[] = [];
-    const workers = new BundleWorkers(server);
-    const report = (level: string, text: string): void => {
-        lines.push(`${level}: ${text}`);
-    };
     const inspector = new InspectorTestWorld(new MemoryPlatform());
     const project: EditorAppProject = inspector.project;
-    const session = new ProjectWorldSession({
-        projectPath: folder,
-        backend: PROJECT_WORLD_BACKEND,
-        createCanvas: noCanvas,
-        fetch: serverFetch(server),
-        spawnWorker: url => workers.spawn(url),
-        report,
-        onEvent: event => project.receive(event),
-        onWorldChanged: (change, remap) => project.worldChanged(change, remap),
-    });
-    project.session = session;
+    const served = new ServedProjectSession(server, folder, PROJECT_WORLD_BACKEND, project), {session, lines, workers} = served;
     try {
         await session.open();
         const loaded = await waitUntil(() => matchOf(lines, LOADED_LINE) !== undefined, LOAD_TIMEOUT_MS);
@@ -421,9 +406,7 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
         const reselected = summaryOf(await listedEntities(session), workspace.selection[0]);
         expect(rebound && project.workspace === workspace && reselected?.name === selected?.name, `the same workspace is rebound to the reloaded world with its selection remapped (${reselected?.name})`);
         await verifyDataAssetEditAndSave(project, folder);
-        const consoleErrors = project.console.log.entries.filter(entry => entry.level === "error").map(entry => entry.text);
-        const errorLines = lines.filter(line => line.startsWith("error: "));
-        expect(errorLines.length === 0 && consoleErrors.length === 0 && workers.errors.length === 0, `no error lines, console errors or worker errors (${JSON.stringify([...errorLines, ...consoleErrors, ...workers.errors])})`);
+        expect(served.problems().length === 0, `no error lines, console errors or worker errors (${JSON.stringify(served.problems())})`);
     } finally {
         inspector.dispose();
     }

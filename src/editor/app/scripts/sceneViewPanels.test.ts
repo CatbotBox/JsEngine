@@ -32,7 +32,7 @@ class SceneViewDockWorld {
     public readonly dock: Entity;
 
     public constructor() {
-        const world = this.world, entityManager = world.entityManager;
+        const world = this.world;
         this.dock = dockScenePanels(world, [EditorAppSceneViewPanelsSystem, EditorAppSceneViewSystem]).dock;
         const registry = new ComponentSchemaRegistry();
         registerEngineComponentSchemas(registry);

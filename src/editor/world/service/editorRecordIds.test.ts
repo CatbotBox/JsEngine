@@ -1,5 +1,4 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
-import {sceneText} from "../../../engine/testing/sceneDocuments";
 import {Component} from "../../../engine/core";
 import type {Entity} from "../../../engine/core";
 import {NULL_ENTITY} from "../../../engine/core/entity";
