@@ -2789,13 +2789,13 @@
     },
     "music": {
       "title": {
-        "path": "sounds/musicTitle.wav"
+        "path": "sounds/musicTitle.ogg"
       },
       "gameplay": {
-        "path": "sounds/musicGameplay.wav"
+        "path": "sounds/musicGameplay.ogg"
       },
       "boss": {
-        "path": "sounds/musicBoss.wav"
+        "path": "sounds/musicBoss.ogg"
       },
       "volume": 0.5,
       "crossfadeMs": 1200,

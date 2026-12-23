@@ -87,7 +87,7 @@ const BACK_BUTTON = " BACK ";
 const RESET_PROGRESS_BUTTON = " RESET PROGRESS ";
 const RECORDS_HEADING = "R E C O R D S";
 const PAUSE_HEADING = "P A U S E D";
-const BATTLE_INTENSE = "musicBattleIntense.wav";
+const BATTLE_INTENSE = "musicBattleIntense.ogg";
 
 recordConsole();
 
