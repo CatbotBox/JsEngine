@@ -27,7 +27,6 @@ interface KeptFile {
     readonly path: string;
     readonly text?: string;
     readonly baseVersion?: string;
-    readonly baseText?: string;
 }
 
 const BRING_BACK: ChoiceOption<OfferChoice> = {label: "Bring Back", value: "all"};
@@ -42,10 +41,10 @@ function filesOf({sceneTabs, blueprints, dataAssets, settings}: KeptChanges): Ke
     return [...scenes, ...blueprints, ...dataAssets, ...[settings?.manifest, settings?.inputMap].filter(file => file !== undefined)];
 }
 
-async function stateOf({path, text, baseVersion, baseText}: KeptFile, loadedTexts: ReadonlyMap<string, string>, files: ProjectFileSystem): Promise<FileState> {
+async function stateOf({path, text, baseVersion}: KeptFile, loadedTexts: ReadonlyMap<string, string>, files: ProjectFileSystem): Promise<FileState> {
     const onDisk = await readVersionedText(files, path).catch(() => undefined);
     if (text !== undefined && (onDisk?.text === text || loadedTexts.get(path) === text)) return "alreadyThere";
-    return onDisk !== undefined && (onDisk.version === baseVersion || onDisk.text === baseText) ? "asKept" : "changed";
+    return onDisk !== undefined && onDisk.version === baseVersion ? "asKept" : "changed";
 }
 
 async function fileStates(changes: KeptChanges, loadedTexts: ReadonlyMap<string, string>, files: ProjectFileSystem): Promise<FileStates> {
