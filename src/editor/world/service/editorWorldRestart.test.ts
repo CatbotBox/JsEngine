@@ -341,6 +341,17 @@ describe("a world that starts again after the game stopped", () => {
             expect([await workspace.scenes.save(), files.text(OTHER_PATH)?.includes("Changed"), files.text(LEVEL_PATH)]).toEqual([true, true, LEVEL_TEXT]);
         });
 
+        test("a second restart before the scene is kept again brings the same scene, undo and selection back", async () => {
+            const editor = await editorWithChangedSecondTab(), {workspace} = editor;
+            await workspace.keepShownScene();
+            const second = (await startedAgain(editor)).world;
+            workspace.select([byName((await ask(second, {op: "listEntities"})).entities, "Changed")!.entity]);
+            const {world, names} = await startedAgain(editor);
+            expect([names, workspace.selection]).toEqual([["Changed"], [byName((await ask(world, {op: "listEntities"})).entities, "Changed")!.entity]]);
+            await workspace.undoLast();
+            expect([await entityNames(world), labels(workspace)]).toEqual([["Other"], ["level", "[other]"]]);
+        });
+
         test("the last edit is named, and an edit the game had not finished is said to be lost", async () => {
             const editor = await openedEditor(), {workspace, first} = editor;
             await rename(workspace, first, "Level", "Changed");
