@@ -1,5 +1,6 @@
 import {Resource} from "../../core";
 import type {Entity} from "../../core";
+import type {TextColor} from "../../rendering/textColor";
 import type {UiTreeRowBadge} from "./uiTreeRowBadge";
 import type {UiTreeKey} from "./uiTreeView";
 
@@ -11,6 +12,7 @@ export interface UiTreeSource {
     labelOf(view: Entity, key: UiTreeKey): string;
     matches?(view: Entity, key: UiTreeKey, search: string): boolean;
     badgeOf?(view: Entity, key: UiTreeKey): UiTreeRowBadge | undefined;
+    foregroundOf?(view: Entity, key: UiTreeKey): TextColor;
 }
 
 export class UiTreeSources extends Resource {

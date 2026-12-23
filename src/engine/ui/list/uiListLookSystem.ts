@@ -92,7 +92,7 @@ export class UiListLookSystem extends System {
             if (!TextColor.isDefault(cursor)) return cursor;
         }
         if (row.selected) return this.color(row, row.listFocused ? "focusedSelectedRowForeground" : "selectedRowForeground");
-        return this.color(row, "rowForeground");
+        return resolvedColor(row.foreground, this.color(row, "rowForeground"));
     }
 
     private color(row: Readonly<UiListRow>, key: UiListRowColorKey): TextColor {
