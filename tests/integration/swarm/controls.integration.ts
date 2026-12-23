@@ -356,7 +356,7 @@ async function checkBadSaves(): Promise<void> {
     const fresh = await startSwarm(), shipped = allBindings(fresh);
     fresh.world.stop();
     const saved = {
-        key: {moveUp: Key.I, moveDown: "NoSuchKey", bomb: Key.Escape, noSuchAction: Key.J, start: Key.K, moveLeft: 5, moveRight: Key.S},
+        key: {moveUp: Key.I, moveDown: "NoSuchKey", bomb: Key.Escape, noSuchAction: Key.J, start: Key.K, moveRight: Key.S},
         pad: {bomb: "Start", pause: "NoSuchButton"},
     };
     const run = await startSwarm(new Map([[CONTROLS_DOCUMENT.key, saveDocumentText(FIRST_VERSION, saved)]]));

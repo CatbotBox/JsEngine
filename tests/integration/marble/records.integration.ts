@@ -1,15 +1,14 @@
 import {Key} from "../../../src/engine/input";
 import {MS_PER_SECOND} from "../../../src/engine/math";
-import {MemorySaveDataStore, saveDocumentText} from "../../../src/engine/saveData";
+import {FixedCalendarDate, MemorySaveDataStore, saveDocumentText} from "../../../src/engine/saveData";
 import {formatHudText, UiFocus} from "../../../src/engine/ui";
 import {MarbleMedal, MarbleRecord, TitlePanel} from "../../../demo/marble/generated/config";
 import type {MarbleConfig} from "../../../demo/marble/generated/config";
-import {FixedCalendarDate} from "../../../demo/marble/scripts/calendarDate";
-import {savedGhostTrackOf} from "../../../demo/marble/scripts/ghostTrack";
+import {GHOST_TRACK} from "../../../demo/marble/scripts/ghostTrack";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "../../../demo/marble/scripts/levels";
 import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {forgetSeenTips, marbleProgressOf} from "../../../demo/marble/scripts/progress";
-import {PROGRESS_DOCUMENT, WITH_GHOSTS_VERSION} from "../../../demo/marble/scripts/saveDocument";
+import {PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
 import type {LevelRecord} from "../../../demo/marble/scripts/saveDocument";
 import type {RankedRun} from "../../../demo/marble/scripts/rankedRuns";
 import type {MarbleDriver} from "../../support/marble/driver";
@@ -19,6 +18,7 @@ import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
 
+const WITH_GHOSTS_VERSION = 4;
 const FIRST_LEVEL = 0;
 const LANES_LEVEL = 1;
 const FIRST_ROLL_ID = "first-roll";
@@ -208,7 +208,7 @@ function versionFourText(): string {
     const ghost = {durationMs: OLD_GHOST_MS, sampleIntervalMs: GHOST_SAMPLE_MS, positionStepUnits: GHOST_STEP_UNITS, positionSteps: Int16Array.from(GHOST_STEPS), splits: new Map<string, number>()};
     const levels = {[LANES_ID]: {bestTimeMs: OLD_BEST_MS, fewestFalls: OLD_FALLS, bestMedal: MarbleMedal.Bronze, mostGems: OLD_GEMS}};
     const settings = {musicVolumePercent: OLD_MUSIC_PERCENT, effectsVolumePercent: FULL_PERCENT, tiltSensitivityPercent: FULL_PERCENT, invertTiltForward: false, uiSizePercent: FULL_PERCENT, fullscreen: false, showGhost: true};
-    return saveDocumentText(WITH_GHOSTS_VERSION, {levels, unlocked: [LANES_ID], settings, ghosts: {[LANES_ID]: savedGhostTrackOf(ghost)}});
+    return saveDocumentText(WITH_GHOSTS_VERSION, {levels, unlocked: [LANES_ID], settings, ghosts: {[LANES_ID]: GHOST_TRACK.write(ghost)}});
 }
 
 async function checkMigration(): Promise<void> {

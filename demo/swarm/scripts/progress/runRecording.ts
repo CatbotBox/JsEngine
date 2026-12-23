@@ -1,6 +1,7 @@
 import type {World} from "@jsengine/engine/core";
+import {saveDataOf} from "@jsengine/engine/saveData";
 import {addRun} from "./lifetimeStats";
-import {saveDataOf, swarmProgressOf} from "./progress";
+import {swarmProgressOf} from "./progress";
 import type {RunRecord} from "./runTracker";
 import {STATS_DOCUMENT} from "./saveDocuments";
 

@@ -1,11 +1,11 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {SaveData} from "@jsengine/engine/saveData";
+import {NOT_RANKED, saveDataOf} from "@jsengine/engine/saveData";
 import type {SaveDocument} from "@jsengine/engine/saveData";
 import {TanksConfig, TanksRunOptions} from "../../generated/config";
 import {addReachedStage, addStageStars, noCampaignProgress} from "./campaignProgress";
 import type {CampaignProgress} from "./campaignProgress";
-import {addHighScore, emptyHighScoreTables, NOT_RANKED} from "./highScores";
+import {addHighScore, emptyHighScoreTables} from "./highScores";
 import type {HighScoreEntry, HighScoreTables} from "./highScores";
 import {noLifetimeStats} from "./lifetimeStats";
 import type {LifetimeStats} from "./lifetimeStats";
@@ -56,10 +56,6 @@ export function hasPlayedBefore(progress: TanksProgress): boolean {
 
 export function tanksProgressOf(world: World): TanksProgress {
     return world.resources.getOrCreate(TanksProgress);
-}
-
-export function saveDataOf(world: World): SaveData {
-    return world.resources.getOrCreate(SaveData);
 }
 
 export function unlockDifficulty(world: World, name: string): boolean {
@@ -140,7 +136,7 @@ export function markTipsSeen(world: World): void {
 export function markBotStyleSeen(world: World, name: string): void {
     const seen = tanksProgressOf(world).seenBotStyles;
     seen.add(name);
-    saveDataOf(world).save(SEEN_BOT_STYLES_DOCUMENT, seen);
+    saveDataOf(world).save(SEEN_BOT_STYLES_DOCUMENT, {styles: seen});
 }
 
 export function saveLifetimeStats(world: World): void {

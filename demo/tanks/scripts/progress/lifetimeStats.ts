@@ -1,14 +1,12 @@
-export interface LifetimeStats {
-    tanksDestroyed: number;
-    tanksLost: number;
-    shotsFired: number;
-    shotsHit: number;
-    cratesBroken: number;
-    powerUpsCollected: number;
-    stagesCleared: number;
-    bestSurvivalWave: number;
-    playedMs: number;
-}
+import {SAVED_AMOUNT, SAVED_COUNT, savedRecord} from "@jsengine/engine/saveData";
+import type {SavedIn} from "@jsengine/engine/saveData";
+
+export const LIFETIME_STATS = savedRecord({
+    tanksDestroyed: SAVED_COUNT, tanksLost: SAVED_COUNT, shotsFired: SAVED_COUNT, shotsHit: SAVED_COUNT, cratesBroken: SAVED_COUNT, powerUpsCollected: SAVED_COUNT,
+    stagesCleared: SAVED_COUNT, bestSurvivalWave: SAVED_COUNT, playedMs: SAVED_AMOUNT,
+});
+
+export type LifetimeStats = SavedIn<typeof LIFETIME_STATS>;
 
 const NONE = 0;
 
@@ -18,27 +16,6 @@ export function noLifetimeStats(): LifetimeStats {
     };
 }
 
-const FIELDS = Object.keys(noLifetimeStats()) as readonly (keyof LifetimeStats)[];
-
-function isTotal(value: unknown): value is number {
-    return typeof value === "number" && Number.isSafeInteger(value) && value >= NONE;
-}
-
 export function gained(before: number, now: number): number {
     return Math.max(NONE, now - before);
-}
-
-export function lifetimeStatsData(stats: Readonly<LifetimeStats>): LifetimeStats {
-    return {...stats, playedMs: Math.round(stats.playedMs)};
-}
-
-export function lifetimeStatsOf(data: unknown): LifetimeStats | undefined {
-    if (typeof data !== "object" || data === null) return undefined;
-    const stats = noLifetimeStats();
-    for (const field of FIELDS) {
-        const value: unknown = Reflect.get(data, field);
-        if (!isTotal(value)) return undefined;
-        stats[field] = value;
-    }
-    return stats;
 }

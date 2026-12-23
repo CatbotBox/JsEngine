@@ -1,8 +1,8 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {SaveData} from "@jsengine/engine/saveData";
+import {NOT_RANKED, saveDataOf} from "@jsengine/engine/saveData";
 import {SwarmConfig, SwarmRunOptions} from "../../generated/config";
-import {addHighScore, emptyHighScoreBook, NOT_RANKED} from "./highScores";
+import {addHighScore, emptyHighScoreBook} from "./highScores";
 import type {HighScoreBook, HighScoreEntry, HighScoreMode} from "./highScores";
 import {noLifetimeStats} from "./lifetimeStats";
 import type {LifetimeStats} from "./lifetimeStats";
@@ -47,10 +47,6 @@ export class SwarmProgress extends Resource {
 
 export function swarmProgressOf(world: World): SwarmProgress {
     return world.resources.getOrCreate(SwarmProgress);
-}
-
-export function saveDataOf(world: World): SaveData {
-    return world.resources.getOrCreate(SaveData);
 }
 
 export function unlockedNames(unlocks: SwarmUnlocks, option: UnlockedOption): Set<string> {

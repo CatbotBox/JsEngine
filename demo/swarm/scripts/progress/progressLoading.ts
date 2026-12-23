@@ -1,10 +1,11 @@
 import type {World} from "@jsengine/engine/core";
 import {useGameSettings} from "@jsengine/engine/gameSettings";
+import {saveDataOf} from "@jsengine/engine/saveData";
 import {reloadDataAsset, requirePrefab} from "@jsengine/engine/scene";
 import {SwarmConfig, SwarmRunOptions} from "../../generated/config";
 import {emptyHighScoreBook} from "./highScores";
 import {noLifetimeStats} from "./lifetimeStats";
-import {keepRunOptionsUnlocked, saveDataOf, swarmProgressOf} from "./progress";
+import {keepRunOptionsUnlocked, swarmProgressOf} from "./progress";
 import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, STATS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import {SETTINGS_PREFAB_FIELD} from "../ui/settings/settingsMenu";
 import {SWARM_CONFIG_FILE} from "../session";

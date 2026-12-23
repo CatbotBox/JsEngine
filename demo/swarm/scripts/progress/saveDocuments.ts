@@ -1,108 +1,24 @@
-import type {SaveDocument} from "@jsengine/engine/saveData";
-import {emptyHighScoreBook, highScoreBookData, highScoreBookOf} from "./highScores";
-import type {HighScoreBook} from "./highScores";
-import {lifetimeStatsData, lifetimeStatsOf, noLifetimeStats} from "./lifetimeStats";
-import type {LifetimeStats} from "./lifetimeStats";
+import {SAVED_FLAG, SAVED_TEXT, savedDocument, savedMap, savedOr, savedRecord, savedSet} from "@jsengine/engine/saveData";
+import type {SavedIn} from "@jsengine/engine/saveData";
 import {ControlDevice} from "../input/controls/controlCodes";
-import {isRecord, isTextList} from "./savedValues";
+import {emptyHighScoreBook, HIGH_SCORE_BOOK} from "./highScores";
+import {LIFETIME_STATS, noLifetimeStats} from "./lifetimeStats";
 
-export interface SwarmUnlocks {
-    readonly ships: Set<string>;
-    readonly difficulties: Set<string>;
-    readonly medals: Set<string>;
-}
+const NAMES = savedSet(SAVED_TEXT);
+const CODES = savedMap(SAVED_TEXT);
+const UNLOCKS = savedRecord({ships: NAMES, difficulties: NAMES, medals: savedOr(NAMES, () => new Set())});
 
-export interface SavedRunOptions {
-    readonly ship: string;
-    readonly difficulty: string;
-}
-
-export interface SavedTips {
-    readonly seen: boolean;
-}
+export type SwarmUnlocks = Readonly<SavedIn<typeof UNLOCKS>>;
 
 export type SavedControls = Readonly<Record<ControlDevice, ReadonlyMap<string, string>>>;
-
-const FIRST_VERSION = 1;
-const NO_MEDALS: readonly string[] = [];
-const NO_RUN_OPTIONS: SavedRunOptions = {ship: "", difficulty: ""};
-const NO_TIPS_SEEN: SavedTips = {seen: false};
-
-function inFirstVersion<T>(read: (data: unknown) => T | undefined): (data: unknown, storedVersion: number) => T | undefined {
-    return (data, storedVersion) => storedVersion === FIRST_VERSION ? read(data) : undefined;
-}
 
 export function noUnlocks(): SwarmUnlocks {
     return {ships: new Set(), difficulties: new Set(), medals: new Set()};
 }
 
-function unlocksOf(data: unknown): SwarmUnlocks | undefined {
-    if (!isRecord(data)) return undefined;
-    const {ships, difficulties, medals = NO_MEDALS} = data;
-    if (!isTextList(ships) || !isTextList(difficulties) || !isTextList(medals)) return undefined;
-    return {ships: new Set(ships), difficulties: new Set(difficulties), medals: new Set(medals)};
-}
-
-function runOptionsOf(data: unknown): SavedRunOptions | undefined {
-    if (!isRecord(data) || typeof data.ship !== "string" || typeof data.difficulty !== "string") return undefined;
-    return {ship: data.ship, difficulty: data.difficulty};
-}
-
-function tipsOf(data: unknown): SavedTips | undefined {
-    if (!isRecord(data) || typeof data.seen !== "boolean") return undefined;
-    return {seen: data.seen};
-}
-
-function textEntriesOf(data: unknown): Map<string, string> {
-    return new Map(Object.entries(isRecord(data) ? data : {}).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
-}
-
-function controlsOf(data: unknown): SavedControls | undefined {
-    return isRecord(data) ? {[ControlDevice.Key]: textEntriesOf(data[ControlDevice.Key]), [ControlDevice.Pad]: textEntriesOf(data[ControlDevice.Pad])} : undefined;
-}
-
-export const UNLOCKS_DOCUMENT: SaveDocument<SwarmUnlocks> = {
-    key: "unlocks",
-    version: FIRST_VERSION,
-    fallback: noUnlocks,
-    read: inFirstVersion(unlocksOf),
-    write: unlocks => ({ships: [...unlocks.ships], difficulties: [...unlocks.difficulties], medals: [...unlocks.medals]}),
-};
-
-export const HIGH_SCORES_DOCUMENT: SaveDocument<HighScoreBook> = {
-    key: "highScores",
-    version: FIRST_VERSION,
-    fallback: emptyHighScoreBook,
-    read: inFirstVersion(highScoreBookOf),
-    write: highScoreBookData,
-};
-
-export const STATS_DOCUMENT: SaveDocument<LifetimeStats> = {
-    key: "stats",
-    version: FIRST_VERSION,
-    fallback: noLifetimeStats,
-    read: inFirstVersion(lifetimeStatsOf),
-    write: lifetimeStatsData,
-};
-
-export const RUN_OPTIONS_DOCUMENT: SaveDocument<SavedRunOptions> = {
-    key: "runOptions",
-    version: FIRST_VERSION,
-    fallback: () => NO_RUN_OPTIONS,
-    read: inFirstVersion(runOptionsOf),
-};
-
-export const TIPS_DOCUMENT: SaveDocument<SavedTips> = {
-    key: "tips",
-    version: FIRST_VERSION,
-    fallback: () => NO_TIPS_SEEN,
-    read: inFirstVersion(tipsOf),
-};
-
-export const CONTROLS_DOCUMENT: SaveDocument<SavedControls> = {
-    key: "controls",
-    version: FIRST_VERSION,
-    fallback: () => ({[ControlDevice.Key]: new Map(), [ControlDevice.Pad]: new Map()}),
-    read: inFirstVersion(controlsOf),
-    write: controls => ({[ControlDevice.Key]: Object.fromEntries(controls[ControlDevice.Key]), [ControlDevice.Pad]: Object.fromEntries(controls[ControlDevice.Pad])}),
-};
+export const UNLOCKS_DOCUMENT = savedDocument("unlocks", UNLOCKS, noUnlocks);
+export const HIGH_SCORES_DOCUMENT = savedDocument("highScores", HIGH_SCORE_BOOK, emptyHighScoreBook);
+export const STATS_DOCUMENT = savedDocument("stats", LIFETIME_STATS, noLifetimeStats);
+export const RUN_OPTIONS_DOCUMENT = savedDocument("runOptions", savedRecord({ship: SAVED_TEXT, difficulty: SAVED_TEXT}), () => ({ship: "", difficulty: ""}));
+export const TIPS_DOCUMENT = savedDocument("tips", savedRecord({seen: SAVED_FLAG}), () => ({seen: false}));
+export const CONTROLS_DOCUMENT = savedDocument<SavedControls>("controls", savedRecord({[ControlDevice.Key]: CODES, [ControlDevice.Pad]: CODES}), () => ({[ControlDevice.Key]: new Map(), [ControlDevice.Pad]: new Map()}));

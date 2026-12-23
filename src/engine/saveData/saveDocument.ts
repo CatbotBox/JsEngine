@@ -1,3 +1,5 @@
+import type {SavedShape} from "./savedShapes";
+
 export interface SaveDocument<T> {
     readonly key: string;
     readonly version: number;
@@ -17,11 +19,16 @@ export interface SavedEnvelope {
 export const SAVE_DOCUMENT_FORMAT = "jsengine-save";
 
 const FIRST_VERSION = 1;
+const DOCUMENT_PLACE = "data";
 
 interface EnvelopeJson {
     readonly format?: unknown;
     readonly version?: unknown;
     readonly data?: unknown;
+}
+
+export function savedDocument<T>(key: string, shape: SavedShape<T>, fallback: () => NoInfer<T>, version: number = FIRST_VERSION): SaveDocument<T> {
+    return {key, version, fallback, read: (data, storedVersion) => storedVersion <= version ? shape.read(data, DOCUMENT_PLACE) : undefined, write: value => shape.write(value)};
 }
 
 function isEnvelopeJson(value: unknown): value is EnvelopeJson {

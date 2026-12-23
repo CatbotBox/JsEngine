@@ -1,12 +1,13 @@
 import {useGameSettings} from "@jsengine/engine/gameSettings";
 import type {World} from "@jsengine/engine/core";
+import {saveDataOf} from "@jsengine/engine/saveData";
 import {reloadDataAsset, requirePrefab} from "@jsengine/engine/scene";
 import {TanksConfig, TanksRun, TanksRunOptions} from "../../generated/config";
 import {forgetTitleCursor} from "../ui/title/titleMenu";
 import {noCampaignProgress} from "./campaignProgress";
 import {emptyHighScoreTables, trimHighScoreTables} from "./highScores";
 import {noLifetimeStats} from "./lifetimeStats";
-import {hasPlayedBefore, keepRunOptionsUnlocked, saveDataOf, saveRunOptions, tanksProgressOf} from "./progress";
+import {hasPlayedBefore, keepRunOptionsUnlocked, saveRunOptions, tanksProgressOf} from "./progress";
 import {CAMPAIGN_DOCUMENT, COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, NO_SAVED_DIFFICULTY, RUN_OPTIONS_DOCUMENT, SEEN_BOT_STYLES_DOCUMENT, STATS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import {TANKS_CONFIG_FILE} from "../session";
 import {SETTINGS_PREFAB_FIELD} from "../ui/settings/settingsMenu";
@@ -37,7 +38,7 @@ export function loadTanksProgress(world: World): void {
     progress.survivalHighScores = trimHighScoreTables(saveData.load(SURVIVAL_HIGH_SCORES_DOCUMENT), config.records.tableSize);
     progress.coopSurvivalHighScores = trimHighScoreTables(saveData.load(COOP_SURVIVAL_HIGH_SCORES_DOCUMENT), config.records.tableSize);
     progress.seenTips = saveData.load(TIPS_DOCUMENT).seen;
-    progress.seenBotStyles = saveData.load(SEEN_BOT_STYLES_DOCUMENT);
+    progress.seenBotStyles = saveData.load(SEEN_BOT_STYLES_DOCUMENT).styles;
     progress.stats = saveData.load(STATS_DOCUMENT);
     useGameSettings(world, config, requirePrefab(config.menu.settingsPrefab, SETTINGS_PREFAB_FIELD, TANKS_CONFIG_FILE));
     const options = world.resources.tryGet(TanksRunOptions);
