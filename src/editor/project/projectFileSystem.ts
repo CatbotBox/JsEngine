@@ -7,6 +7,7 @@ export interface ProjectEntry {
     readonly kind: ProjectEntryKind;
     readonly size: number;
     readonly mtimeMs: number;
+    readonly isOtherProject?: boolean;
 }
 
 export interface ProjectFileChange {

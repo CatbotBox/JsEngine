@@ -67,9 +67,15 @@ export async function moveProjectPathsInto(panel: ProjectPanelState, paths: read
     if (movedItems.length > 0) await moveProjectFiles(panel, movedItems.length === SINGLE_ITEM ? "Move" : `Move ${movedItems.length} items`, movedItems.flat());
 }
 
+function holdsNoOtherProject(panel: ProjectPanelState, path: string): boolean {
+    const inner = panel.entries.find(entry => entry.isOtherProject === true && isAncestorFolder(path, entry.path));
+    if (inner !== undefined) panel.workspace.notice("warn", `${path} is not duplicated: ${inner.path} is another project`);
+    return inner === undefined;
+}
+
 export async function duplicateProjectPaths(panel: ProjectPanelState, paths: readonly string[]): Promise<void> {
     const workspace = panel.workspace;
-    const existing = panel.existingPaths(), items = withSettingsFiles(paths, existing);
+    const existing = panel.existingPaths(), items = withSettingsFiles(paths, existing).filter(item => holdsNoOtherProject(panel, item.path));
     if (items.length === 0) return;
     const targets = duplicatePaths(withAssetsOfSettings(existing), items.map((item): ProjectItemRef => ({path: item.path, kind: panel.kindOf(item.path)})));
     const created: FileTreeSnapshot[] = [];
