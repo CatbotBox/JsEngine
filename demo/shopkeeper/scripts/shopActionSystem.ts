@@ -1,9 +1,10 @@
 import {SpriteAnimator} from "@jsengine/engine/animation";
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY} from "@jsengine/engine/core";
-import type {Entity, World} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor, World} from "@jsengine/engine/core";
 import {Input, PointerButton} from "@jsengine/engine/input";
 import {clampedNumber, closeUiModal, modalContaining, UiEvents, UiFocus, UiInteractable, UiListSelection, UiNumberField, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {Customer, ShopAction, ShopButton, ShopDaySummary, ShopUi, ShopUpgradeButton} from "./components";
+import {ShopCustomerSystem} from "./customerSystem";
 import {moveFocusAmong} from "./menuButtons";
 import {menuStepOf, NO_MENU_STEP, pressedOverPanel} from "./menuInput";
 import {quitWhereOffered} from "./quitting";
@@ -45,6 +46,10 @@ export class ShopActionSystem extends ShopSystem {
     private _actions!: ProjectInputActions;
     private _highlightedSummaryButton: Entity = NULL_ENTITY;
     private _upgradeGuardMs = NO_GUARD;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), ShopCustomerSystem];
+    }
 
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopState);
