@@ -29,6 +29,8 @@ import {Parent} from "../translation/parent";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
 import {MESH_ASSET_TYPE_NAME} from "./fieldSchema";
 import type {FieldSchema, FieldType} from "./fieldSchema";
+import {dataAssetDocumentText, newDataAssetDocument} from "./dataAssetDocument";
+import {dataAssetsOf} from "./dataAssets";
 import {platformSceneAssetLoader} from "./sceneAssets";
 import type {SceneAssetLoader} from "./sceneAssets";
 import {sceneAssetPaths} from "./sceneAssetReferences";
@@ -44,6 +46,7 @@ const FILE_PATHS: Readonly<Record<string, string>> = {
     audioClip: "sounds/beep.wav",
     prefab: "prefabs/row.prefab.json",
     spriteAnimation: "anim/coin.spriteanim.json",
+    ParticleEffect: "effects/puff.asset.json",
 };
 const FILE_CURVE_KEYS = [{time: 0, value: 0, inTangent: 0, outTangent: 2}, {time: 1, value: 1, inTangent: 0, outTangent: 0}];
 const INLINE_CURVE_KEYS = [{time: 0, value: 0, inTangent: 0, outTangent: 1.5}, {time: 0.7, value: 1.1, inTangent: 0.25, outTangent: -0.5}];
@@ -69,6 +72,7 @@ function newPlatform(): MemoryPlatform {
         [FILE_PATHS.spriteAnimation]: JSON.stringify({
             format: "jsengine-sprite-animation", version: 1, source: {sheet: FILE_PATHS.spriteImage, frameWidth: 1, frameHeight: 1}, clips: [{name: "spin", frames: [0], frameMs: 100, loop: "Loop"}],
         }),
+        [FILE_PATHS.ParticleEffect]: dataAssetDocumentText(newDataAssetDocument("ParticleEffect", {})),
     }});
 }
 
@@ -84,7 +88,7 @@ function settle(world: World): void {
 }
 
 function load(world: World, document: SceneDocument) {
-    return deserializeInto(world, REGISTRY, document, {assets: platformSceneAssetLoader(world.platform)});
+    return deserializeInto(world, REGISTRY, document, {assets: dataAssetsOf(world, REGISTRY).assets});
 }
 
 function sampleJson(type: FieldType, variant: number): SceneJsonValue {

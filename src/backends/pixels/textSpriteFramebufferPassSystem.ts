@@ -31,7 +31,7 @@ export class TextSpriteFramebufferPassSystem extends FlatObjectPassSystem<TextSp
         this.drawObjectsIn(view);
     }
 
-    protected override drawObject(text: TextSprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
+    public override drawObject(text: TextSprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
         const unitPx = this._framebuffer.pixelsPerScreenUnitX;
         this._text.drawText(this._framebuffer, text, Math.floor(xFromViewLeft * unitPx), Math.floor(yFromViewTop * unitPx), depth);
     }
