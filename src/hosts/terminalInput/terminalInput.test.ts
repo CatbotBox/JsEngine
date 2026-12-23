@@ -228,9 +228,10 @@ describe("TerminalInput on a terminal input source", () => {
         const {terminal, input, platform} = started();
         terminal.clear();
         platform.exit();
+        expect([input.running, terminal.started]).toEqual([false, false]);
         input.stop();
         platform.exit();
-        expect([input.running, terminal.started, terminal.text()]).toEqual([false, false, `${RESTORE_KEY_REPORTING}${DISABLE_MOUSE}`]);
+        expect(terminal.text()).toBe(`${RESTORE_KEY_REPORTING}${DISABLE_MOUSE}`);
     });
 
     test("a non-interactive terminal leaves input stopped", () => {

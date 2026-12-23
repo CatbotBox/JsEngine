@@ -207,13 +207,15 @@ describe("WebAudioPlayer", () => {
             ["a loop flag", [playVoice(OTHER_VOICE, CLIP, MASTER, FULL, 0, NORMAL_RATE, HALF)]],
             ["a payload", [loadClip(OTHER_CLIP, 2)]],
         ];
-        const {context, play} = await pageWithClip();
-        play(playVoice(VOICE));
         for (const [named, records] of problems) {
-            const {warnings} = await capturedConsole(() => play(...records));
-            expect([named, warnings.length, warnings[0].includes(named)]).toEqual([named, 1, true]);
+            for (const record of records) {
+                const {context, play} = await pageWithClip();
+                play(playVoice(VOICE));
+                const {warnings} = await capturedConsole(() => play(record, record));
+                expect([record, warnings.length, warnings[0]?.includes(named)]).toEqual([record, 1, true]);
+                expect([context.sources.length, context.decodes.length, context.gains.length]).toEqual([1, 0, 2]);
+                expect([context.gains[1].gain.targets, context.sources[0].playbackRate.targets]).toEqual([[], []]);
+            }
         }
-        expect([context.sources.length, context.decodes.length, context.gains.length]).toEqual([1, 0, 2]);
-        expect([context.gains[1].gain.targets, context.sources[0].playbackRate.targets]).toEqual([[], []]);
     });
 });
