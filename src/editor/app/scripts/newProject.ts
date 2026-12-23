@@ -1,11 +1,10 @@
-import {System} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import type {System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {closeUiModal, KEYBOARD_FOCUS, UiEvents, UiFocus, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {defaultNewProjectParent} from "../../model/newProjectForm";
 import type {ProjectStart} from "../../model/projectStart";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {spawnNewProjectModal} from "./newProjectModal";
 import type {NewProjectModal} from "./newProjectModal";
 import {newProjectRequestIn, showNewProjectState} from "./newProjectState";
@@ -13,16 +12,12 @@ import {EditorAppStartScreenSystem} from "./startScreen";
 
 const NOT_SHOWN = undefined;
 
-export class EditorAppNewProjectSystem extends System {
+export class EditorAppNewProjectSystem extends EditorAppSystem {
     private _shown: NewProjectModal | undefined;
     private _spawned = false;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppStartScreenSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     onUpdate(): void {

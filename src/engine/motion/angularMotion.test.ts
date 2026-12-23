@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {angularVelocityOf, CLAMPED_STEP_MS, ClampedMotionSystem, rotationAt} from "../testing/physicsTestRig";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
@@ -21,7 +22,6 @@ import {MotionSystem} from "./motionSystem";
 import {HALF, MS_PER_SECOND} from "../math/units";
 
 const HALF_SECOND_MS = 500;
-const CLAMPED_STEP_MS = 100;
 const ONE_MS = 1;
 const ONE_RADIAN = 1;
 const ONE_RADIAN_PER_SECOND = 1;
@@ -37,12 +37,6 @@ const Y_AXIS = Vec.alloc3(0, 1, 0);
 const MOTION_CATEGORY = "Motion";
 const NEXT_INDEX = 1;
 
-class ClampedMotionSystem extends MotionSystem {
-    protected override stepMs(): number {
-        return Math.min(super.stepMs(), CLAMPED_STEP_MS);
-    }
-}
-
 function newWorld(motionOrNull: SystemCtor<System> | null = MotionSystem): World {
     const world = new World({platform: new MemoryPlatform()});
     if (motionOrNull !== null) world.getOrCreateSystem(motionOrNull);
@@ -50,20 +44,8 @@ function newWorld(motionOrNull: SystemCtor<System> | null = MotionSystem): World
     return world;
 }
 
-function angularVelocityOf(x: number, y: number, z: number): AngularVelocity {
-    const angular = new AngularVelocity();
-    angular.xRadiansPerSecond = x;
-    angular.yRadiansPerSecond = y;
-    angular.zRadiansPerSecond = z;
-    return angular;
-}
-
 function spin(world: World, name: string, rotation: LocalRotation, angular: AngularVelocity): Entity {
     return world.entityManager.createEntity(name, [rotation, angular]);
-}
-
-function rotationAt(world: World, entity: Entity): number[] {
-    return Vec.toArray(world.entityManager.getComponent<LocalRotation>(entity, LocalRotation)!.xyzw);
 }
 
 function rotationOf(quaternion: Quaternions.Quaternion): LocalRotation {

@@ -30,11 +30,6 @@ export interface DockChrome {
     readonly height: number;
 }
 
-export interface DockScreenWindow {
-    readonly id: string;
-    readonly rect: DockBounds;
-}
-
 export const SPLITTER_THICKNESS_PX = 5;
 export const ROOT_EDGE_BAND_PX = 16;
 export const MIN_FLOATING_WIDTH_PX = 240;
@@ -71,10 +66,6 @@ export function screenPointAt(client: DockPoint, origin: DockPoint, scale: numbe
 
 export function outerRectOf(metrics: DockWindowMetrics): DockBounds {
     return {x: metrics.screenX, y: metrics.screenY, width: metrics.outerWidth, height: metrics.outerHeight};
-}
-
-export function windowAtScreenPoint(point: DockPoint, windows: readonly DockScreenWindow[]): string | undefined {
-    return windows.find(window => point.x >= window.rect.x && point.x < window.rect.x + window.rect.width && point.y >= window.rect.y && point.y < window.rect.y + window.rect.height)?.id;
 }
 
 export function floatingWindowBounds(contentTopLeft: DockPoint, content: DockSize, scale: number, chrome: DockChrome): DockBounds {

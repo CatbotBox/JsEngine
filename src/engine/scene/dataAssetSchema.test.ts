@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, parseDataAssetDocument} from "./dataAssetDocument";
+import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "./dataAssetDocument";
 import {parseDataAssetDocumentWithSchema} from "./dataAssetSchemaDocument";
 import {parseDataAssetSchema} from "./dataAssetSchema";
 import type {DataAssetSchema} from "./dataAssetSchemaTypes";

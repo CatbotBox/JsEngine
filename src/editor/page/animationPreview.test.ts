@@ -21,7 +21,6 @@ const MAX_SETTLE_TURNS = 20;
 const RGBA_BYTES = 4;
 const SHEET_PATH = "art/strip.pattern.json";
 const SPRITE_ANIMATION_PATH = "anim/hero.spriteanim.json";
-const TEXT_ANIMATION_PATH = "anim/blink.textanim.json";
 const OTHER_PATH = "notes.txt";
 const RED = [255, 0, 0, 255];
 const GREEN = [0, 255, 0, 255];
@@ -29,7 +28,6 @@ const BLUE = [0, 0, 255, 255];
 const WALK_FRAME_MS = 100;
 const HIT_FIRST_FRAME_MS = 50;
 const HIT_LAST_FRAME_MS = 150;
-const BLINK_FRAME_MS = 100;
 const ONE_MS = 1;
 
 const SHEET_TEXT = JSON.stringify({
@@ -56,13 +54,6 @@ const REGIONS_ANIMATION_TEXT = JSON.stringify({
     version: 1,
     source: {sheet: SHEET_PATH, regions: [{x: 2, y: 0, width: 1, height: 1}, {x: 0, y: 0, width: 2, height: 1}]},
     clips: [{name: "pulse", frames: [0, 1], frameMs: WALK_FRAME_MS, loop: "Loop"}],
-});
-
-const TEXT_ANIMATION_TEXT = JSON.stringify({
-    format: "jsengine-text-animation",
-    version: 1,
-    frames: [["ab", "cd"], ["ef", "gh"]],
-    clips: [{name: "blink", frames: [0, 1], frameMs: BLINK_FRAME_MS, loop: "PingPong"}],
 });
 
 type Listener = () => void;
@@ -321,20 +312,6 @@ describe("animation preview", () => {
         step(frames, 0);
         step(frames, WALK_FRAME_MS);
         expect([frameIndex(element), canvas.width, canvas.height, paintedPixel(canvas)]).toEqual(["1", 2, 1, [...RED, ...GREEN]]);
-    });
-
-    test("a text animation shows its frame rows in the preview and steps through them", async () => {
-        const frames = animationFrames();
-        const {preview, element} = previewOf(new Map([[TEXT_ANIMATION_PATH, TEXT_ANIMATION_TEXT]]), frames);
-        preview.show(fileEntry(TEXT_ANIMATION_PATH));
-        await settled(element);
-        expect([facts(element).get("Kind"), facts(element).get("Frames")]).toEqual(["Text Animation", "2"]);
-        expect(clipRow(element, "blink").children.map(child => child.textContent)).toEqual(["blink", "2 frames", "200 ms", "PingPong"]);
-        const stage = hooked(element, ANIMATION_PREVIEW_HOOK);
-        expect([stage.tagName, stage.textContent]).toEqual(["pre", "ab\ncd"]);
-        step(frames, 0);
-        step(frames, BLINK_FRAME_MS);
-        expect([stage.textContent, frameIndex(element)]).toEqual(["ef\ngh", "1"]);
     });
 
     test("without requestAnimationFrame the first frame is painted and the preview stays paused", async () => {

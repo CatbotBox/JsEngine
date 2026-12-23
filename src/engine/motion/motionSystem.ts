@@ -1,24 +1,17 @@
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
-import {Unchanged} from "../core/entityQueryStream";
-import type {ColumnSpan} from "../core/entityQueryStream";
+import type {Unchanged} from "../core/entityQueryStream";
 import {System} from "../core/system";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalRotation} from "../translation/localRotation";
 import {AngularVelocity} from "./angularVelocity";
 import {ExternallyMoved, MovedOutsidePhysics} from "./externallyMoved";
+import {MOVE_STREAM, moveSpan} from "./motionSpans";
+import type {MoveSpan} from "./motionSpans";
 import {MotionStep} from "./motionStep";
 import {Velocity} from "./velocity";
 import {MS_PER_SECOND} from "../math/units";
 
 const NO_STEP_SECONDS = 0;
-const STILL_UNITS_PER_SECOND = 0;
-const POSITION_STRIDE = LocalPosition.f32Width;
-const POSITION_X = 0;
-const POSITION_Y = 1;
-const POSITION_Z = 2;
-const MOVE_STREAM = {read: {velocity: Velocity}, write: {position: LocalPosition}};
-
-type MoveSpan = ColumnSpan<"velocity" | "position">;
 
 export class MotionSystem extends System {
     private _moving = this.createEntityQuery([Velocity, LocalPosition]);
@@ -49,19 +42,5 @@ export class MotionSystem extends System {
         this._moved.stream(MOVE_STREAM).consumeSpans(this.move);
     }
 
-    private readonly move = (span: MoveSpan): typeof Unchanged | undefined => {
-        const positions = span.cols.position!, velocities = span.stores.velocity!, stepSeconds = this.stepSeconds;
-        let moved = false;
-        for (let i = span.start; i < span.end; i++) {
-            const velocity = velocities.get(i) as Velocity;
-            const x = velocity.xUnitsPerSecond, y = velocity.yUnitsPerSecond, z = velocity.zUnitsPerSecond;
-            if (x === STILL_UNITS_PER_SECOND && y === STILL_UNITS_PER_SECOND && z === STILL_UNITS_PER_SECOND) continue;
-            moved = true;
-            const p = i * POSITION_STRIDE;
-            positions[p + POSITION_X] += x * stepSeconds;
-            positions[p + POSITION_Y] += y * stepSeconds;
-            positions[p + POSITION_Z] += z * stepSeconds;
-        }
-        return moved ? undefined : Unchanged;
-    };
+    private readonly move = (span: MoveSpan): typeof Unchanged | undefined => moveSpan(span, this.stepSeconds);
 }

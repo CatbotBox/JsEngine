@@ -1,11 +1,11 @@
-import {blueprintJsonText, migrateBlueprintJson} from "../../../engine/blueprints/blueprintFile";
+import {blueprintJsonText, blueprintJsonOf} from "../../../engine/blueprints/blueprintFile";
 import type {BlueprintState} from "./blueprintGraphJson";
 
 export const USER_PATH = "blueprints/spawner.blueprint.json";
 export const SECOND_USER_PATH = "blueprints/launcher.blueprint.json";
 
 export function moverUserState(): BlueprintState {
-    return migrateBlueprintJson({
+    return blueprintJsonOf({
         format: "jsengine-blueprint",
         version: 1,
         component: {name: "Spawner", category: "Blueprints", requires: [], includeDisabled: false},

@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
-import {consoleErrorsDuring} from "../testing/consoleErrors";
+import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {ManualFrameScheduler} from "../testing/manualFrameScheduler";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {createSystems} from "../core/createSystems";
@@ -113,7 +113,7 @@ describe("a world hosted in the same worker", () => {
         platform.advance(ELAPSED_MS);
         parent.renderFrame(PARENT_FRAME_MS);
         await settled();
-        const errors = consoleErrorsDuring(() => parent.stepSimulation());
+        const errors = consoleMessagesDuring("error", () => parent.stepSimulation());
         parent.renderFrame(PARENT_FRAME_MS);
         expect([task.state, (task.error as Error).message, stops.map(stop => (stop.error as Error).message)]).toEqual(["failed", "the preview broke", ["the preview broke"]]);
         expect(errors.map(error => error.includes(`HostedWorldTask on "Preview World"`))).toEqual([true]);

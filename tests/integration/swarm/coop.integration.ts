@@ -19,8 +19,6 @@ import {
 import {PrefabSpawner, SceneLoader} from "../../../src/engine/scene";
 import type {PrefabAsset, SchemaEntry, Rgb} from "../../../src/engine/scene";
 import {LocalPosition} from "../../../src/engine/translation";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryNetwork, memoryNetworkUrl} from "../../../src/engine/testing/memoryNetwork";
 import type {MemoryNetworkConditions} from "../../../src/engine/testing/memoryNetwork";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
@@ -41,6 +39,7 @@ import {enabledMenuActionOf} from "../../../demo/swarm/scripts/ui/menuButtons";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/config";
 import {unlockEverySwarmOption} from "../../support/swarm/progress";
 import {fullLogoRow} from "../../support/swarm/screens";
+import {expect, finishTest, log, NETWORK_WARNINGS, recordConsole} from "../../support/integrationReport";
 import {SaveData} from "../../../src/engine/saveData";
 import {HIGH_SCORES_DOCUMENT, STATS_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocuments";
 import {highScoreTable, HighScoreMode} from "../../../demo/swarm/scripts/progress/highScores";
@@ -104,7 +103,6 @@ const NO_STATUS_LINE = "";
 const GAMEPLAY_SCENE = "scenes/main.scene.json";
 const NETWORK_STATS_PREFIX = "RTT ";
 const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: backendTypeNames()}];
-const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 const ONE_BOMB = 1;
 const ONE_WAVE = 1;
 const BOMB_TEST_OFFSET_UNITS = 8;
@@ -132,28 +130,7 @@ const HIDDEN_MARKER_OPACITY = 0;
 const AIM_TICKS = 4;
 const MARKER_TOLERANCE_UNITS = 0.01;
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const warnings: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-recorder.warn = (...data: unknown[]) => {
-    const text = data.map(String).join(" ");
-    if (NETWORK_WARNINGS.some(prefix => text.includes(prefix))) warnings.push(text);
-};
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole({forbiddenWarnings: NETWORK_WARNINGS});
 
 function octantOf(dx: number, dy: number): number {
     return ((Math.round(Math.atan2(dy, dx) / OCTANT_RAD) % OCTANTS) + OCTANTS) % OCTANTS;
@@ -884,16 +861,7 @@ async function main(): Promise<void> {
 
     log(`first player stats: ${formatNetworkStats(first.stats())}`);
     log(`server stats: ${formatNetworkStats(server.world.resources.getOrCreate(NetworkStats))}`);
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    expect(warnings.length === 0, `no network warnings logged${warnings.length > 0 ? ": " + warnings.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-
-    if (failures > 0) {
-        console.error(`${failures} swarm co-op integration failures`);
-        process.exit(1);
-    }
-    log("swarm co-op integration test OK");
-    process.exit(0);
+    finishTest("swarm co-op integration test");
 }
 
 void main();

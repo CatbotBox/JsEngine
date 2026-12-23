@@ -5,8 +5,8 @@ import type {GraphDebug} from "./blueprintDebugGraphs";
 import {BlueprintDebugTraces} from "./blueprintDebugTraces";
 import type {BlueprintBreakpoint, BlueprintTraceValues} from "./blueprintDebugTraces";
 import type {EditorNoticeLevel, EntityRemap} from "./editorSession";
-import {errorText} from "./errorText";
 import type {ProjectPlayWorld, ProjectWorldChange} from "./projectPlayWorld";
+import {errorText} from "../../engine/debugging/errorText";
 
 export type BlueprintDebugReport = (level: EditorNoticeLevel, text: string) => void;
 

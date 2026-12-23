@@ -17,11 +17,9 @@ import {EaseCurve} from "./easeCurve";
 import {Ease} from "./easing";
 import {TweenUiImageOpacity} from "./tweenUiImageOpacity";
 import {TWEEN_UI_IMAGE_OPACITY_SYSTEMS, TweenUiImageOpacitySystem} from "./tweenUiImageOpacitySystem";
-import {TweenUiImageTint} from "./tweenUiImageTint";
-import {TweenUiImageTintCurve} from "./tweenUiImageTintCurve";
+import {TweenUiImageTint, TweenUiImageTintCurve} from "./tweenUiImageTint";
 import {TWEEN_UI_IMAGE_TINT_SYSTEMS, TweenUiImageTintSystem} from "./tweenUiImageTintSystem";
-import {TweenUiOffset} from "./tweenUiOffset";
-import {TweenUiOffsetCurve} from "./tweenUiOffsetCurve";
+import {TweenUiOffset, TweenUiOffsetCurve} from "./tweenUiOffset";
 import {TWEEN_UI_OFFSET_SYSTEMS, TweenUiOffsetSystem} from "./tweenUiOffsetSystem";
 
 const DURATION_MS = 1000;

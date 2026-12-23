@@ -1,8 +1,7 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, System} from "../../core";
+import {EntityCommandBufferSystem, NULL_ENTITY} from "../../core";
 import type {Entity} from "../../core";
 import {Input} from "../../input/input";
 import {PointerButton} from "../../input/pointerButton";
-import {UiContentDrawers} from "../node/uiContentDrawers";
 import {UiDropdown} from "./uiDropdown";
 import {UiDropdownDrawer} from "./uiDropdownDrawer";
 import {UiDropdownKeys} from "./uiDropdownKeys";
@@ -19,17 +18,17 @@ import {dropdownOf, listOwnerOf, optionTargetOf, UiDropdownOptionTarget} from ".
 import {UiEvents} from "../input/uiEvents";
 import type {UiClickEvent} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {acceptsUiInput} from "../input/uiInputTarget";
-import {UiKeyHandlers} from "../input/uiKeyHandlers";
 import {EMITS_CANCEL, WITHOUT_CANCEL} from "../popup/uiPopupClose";
 import {isWithinEntity} from "../popup/uiPopupScope";
 import {isTabTraversal} from "../input/uiTabOrder";
 import {UiPopupDismissSystem} from "../popup/uiPopupDismissSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
-import type {SystemCtor} from "../../core/system";
+import {UiDropdownLookSystem} from "./uiDropdownLookSystem";
+import type {System, SystemCtor} from "../../core/system";
 
-export class UiDropdownSystem extends System {
+export class UiDropdownSystem extends UiControlSystem {
     private readonly _dropdowns = this.createEntityQuery([UiDropdown, UiDropdownState]);
     private readonly _drawer = new UiDropdownDrawer(this);
     private readonly _option = new UiDropdownOptionTarget();
@@ -37,10 +36,6 @@ export class UiDropdownSystem extends System {
     private readonly _closing: Entity[] = [];
     private readonly _lost: Entity[] = [];
     private _keys!: UiDropdownKeys;
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiTextFieldHostSystem, UiPopupDismissSystem];
@@ -53,15 +48,9 @@ export class UiDropdownSystem extends System {
         resources.getOrCreate(Input);
         resources.getOrCreate(UiEvents);
         resources.getOrCreate(UiFocus);
-        resources.getOrCreate(UiContentDrawers).add(this._drawer);
+        this.useDrawer(this._drawer);
         this._keys = new UiDropdownKeys(this.world);
-        resources.getOrCreate(UiKeyHandlers).add(this._keys);
-    }
-
-    protected override onDestroy(): void {
-        const resources = this.world.resources;
-        resources.tryGet(UiContentDrawers)?.remove(this._drawer);
-        resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+        this.useKeys(this._keys);
     }
 
     onUpdate() {
@@ -158,3 +147,5 @@ export class UiDropdownSystem extends System {
         return this.entityManager.getComponent<UiDropdownState>(entity, UiDropdownState)!;
     }
 }
+
+export const UI_DROPDOWN_SYSTEMS: readonly SystemCtor<System>[] = [UiDropdownSystem, UiDropdownLookSystem];

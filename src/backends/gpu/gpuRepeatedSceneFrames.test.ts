@@ -21,6 +21,7 @@ import {GpuFrame} from "./gpuFrame";
 import {MIN_RENDER_SCALE} from "./gpuMeshPassSettings";
 import {repeatedFrameSkipping} from "./gpuRepeatedFrames";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
+import {nextTask} from "./testing/gpuTestWorld";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const GAME_SIZE = {widthPx: 64, heightPx: 48};
@@ -45,8 +46,6 @@ function releaseNothing(): void {
 
 function ignore(): void {
 }
-
-const nextTask = (): Promise<void> => new Promise<void>(done => setTimeout(done, 0));
 
 class SceneSurface extends MemoryPixelPresenter {
     public repeats = 0;

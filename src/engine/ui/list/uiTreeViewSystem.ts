@@ -1,4 +1,4 @@
-import {NULL_ENTITY, System} from "../../core";
+import {NULL_ENTITY} from "../../core";
 import type {Entity} from "../../core";
 import {PointerButton} from "../../input/pointerButton";
 import {UI_DROP_ZONES} from "../tree/hierarchyDrop";
@@ -8,9 +8,8 @@ import {UiContentBox} from "../node/uiContentBox";
 import {dragSessionOf, UI_DRAG_PHASES} from "../input/uiDragDrop";
 import {UiEvents} from "../input/uiEvents";
 import type {UiEventOfType} from "../input/uiEvents";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {acceptsUiInput} from "../input/uiInputTarget";
-import {UiKeyHandlers} from "../input/uiKeyHandlers";
 import {UiList} from "./uiList";
 import {UiListLabels} from "./uiListLabels";
 import {UiListRow} from "./uiListRow";
@@ -32,7 +31,7 @@ import {UiTreeViewLabels} from "./uiTreeViewLabels";
 import {NO_DRAGGED_TREE_KEYS, NO_SEARCH_COLLAPSED_TREE_KEYS, NO_TREE_ROWS, UiTreeViewState, UNBUILT_TREE_VERSION} from "./uiTreeViewState";
 import {UiListSystem} from "./uiListSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
-import type {SystemCtor} from "../../core/system";
+import type {System, SystemCtor} from "../../core/system";
 
 const VIEW_COMPONENTS = {read: {view: UiTreeView, state: UiTreeViewState, list: UiList}};
 const VIEW_OPTIONS = {includeEntity: true as const};
@@ -86,19 +85,14 @@ function needsBuild(entity: Entity, view: Readonly<UiTreeView>, state: Readonly<
         || state.toggled !== state.builtToggled || state.searchCollapsed !== state.builtSearchCollapsed || view.startCollapsed !== state.builtStartCollapsed;
 }
 
-export class UiTreeViewSystem extends System {
+export class UiTreeViewSystem extends UiControlSystem {
     private readonly _views = this.createEntityQuery([UiTreeView, UiTreeViewState, UiList]);
     private readonly _content = new UiContentBox();
     private readonly _labels = new UiTreeViewLabels(this);
-    private _keys!: UiTreeViewKeys;
     private _dropValidator!: UiTreeDropValidator;
     private _hoverView: Entity = NULL_ENTITY;
     private _hoverKey: UiTreeKey | undefined = undefined;
     private _hoverMs = NO_HOVER_MS;
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiTextFieldHostSystem];
@@ -114,16 +108,15 @@ export class UiTreeViewSystem extends System {
         resources.getOrCreate(UiEvents);
         resources.getOrCreate(UiTreeSources);
         resources.getOrCreate(UiListLabels).add(this._labels);
-        this._keys = new UiTreeViewKeys(this.world);
-        resources.getOrCreate(UiKeyHandlers).add(this._keys);
+        this.useKeys(new UiTreeViewKeys(this.world));
         this._dropValidator = new UiTreeDropValidator(this.world);
         resources.getOrCreate(UiDropValidators).add(this._dropValidator);
     }
 
     protected override onDestroy(): void {
+        super.onDestroy();
         const resources = this.world.resources;
         resources.tryGet(UiListLabels)?.remove(this._labels);
-        resources.tryGet(UiKeyHandlers)?.remove(this._keys);
         resources.tryGet(UiDropValidators)?.remove(this._dropValidator);
     }
 

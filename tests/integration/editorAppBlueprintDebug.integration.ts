@@ -1,6 +1,4 @@
-import {cpSync, mkdirSync, mkdtempSync, rmSync} from "fs";
-import {basename, join, resolve} from "path";
-import {createProjectServer} from "../../src/editor/desktop";
+import {join, resolve} from "path";
 import type {ProjectServer} from "../../src/editor/desktop";
 import {PAUSED_AT_PREFIX, TRACING_PREFIX} from "../../src/editor/app/scripts/blueprintDebugging";
 import {nodeBoxesOf} from "../../src/editor/app/scripts/blueprintNodeBoxes";
@@ -8,28 +6,20 @@ import {BlueprintViewTestWorld} from "../../src/editor/app/scripts/blueprintView
 import type {EditorBlueprintTraceEvent} from "../../src/editor/editorProtocol";
 import type {BlueprintPoint} from "../../src/editor/model/blueprints";
 import type {EditorWorkspace} from "../../src/editor/model/editorWorkspace";
-import type {ProjectWorker} from "../../src/editor/model/projectWorker";
 import {ProjectWorldSession} from "../../src/editor/model/projectWorldSession";
-import type {HttpRequestInit, HttpResponseLike} from "../../src/editor/project/httpFetch";
-import {PROJECT_API_PREFIX} from "../../src/editor/project/projectServerApi";
-import type {StreamingResponse} from "../../src/editor/project/serverEvents";
 import {EntityQuery} from "../../src/engine/core";
 import type {Entity} from "../../src/engine/core";
 import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import {HALF} from "../../src/engine/math";
 import {MemoryPlatform} from "../../src/engine/testing";
 import {UiText} from "../../src/engine/ui";
+import {appWaitsFor, BundleWorkers, copyProjectSources, createBuildingProjectServer, noCanvas, serverFetch, withServedProject} from "../support/editorProjectServer";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
-const SERVER_ORIGIN = "http://localhost";
 const SOURCE_PROJECT = join(ROOT, "tests", "support", "blueprintProject");
-const FIXTURE_PARENT = join(ROOT, "dist");
 const FIXTURE_PREFIX = "editorAppBlueprintDebug-";
-const FIXTURE_REMOVAL_RETRIES = 5;
-const SKIPPED_FOLDERS: ReadonlySet<string> = new Set(["generated", ".jsengine"]);
-const MODULE_WORKER: WorkerOptions = {type: "module"};
-const PROJECT_ID_SEGMENT = 0;
 const PROJECT_WORLD_BACKEND = "pixels";
 const START_SCENE = "scenes/main.scene.json";
 const GRAPH_PATH = "blueprints/mover.blueprint.json";
@@ -44,56 +34,8 @@ const LOADED_LINE = /^info: Loaded (.+): (\d+) entities$/;
 const LOAD_TIMEOUT_MS = 180_000;
 const REPORT_TIMEOUT_MS = 60_000;
 const PLAY_TIMEOUT_MS = 30_000;
-const POLL_INTERVAL_MS = 20;
 const ONE_TICK = 1;
 const NO_RUNS = 0;
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-function serverFetch(server: ProjectServer) {
-    return async (url: string, init?: HttpRequestInit) => await server.handle(new Request(new URL(url, SERVER_ORIGIN), init as RequestInit)) as unknown as HttpResponseLike & StreamingResponse;
-}
-
-class BundleWorkers {
-    public readonly errors: string[] = [];
-
-    public constructor(private readonly server: ProjectServer) {
-    }
-
-    public spawn(url: string): ProjectWorker {
-        const id = decodeURIComponent(url.slice(PROJECT_API_PREFIX.length).split("/")[PROJECT_ID_SEGMENT]);
-        const bundlePath = this.server.bundlePathOf(id);
-        if (bundlePath === undefined) throw new Error(`the project server has no bundle for ${url}`);
-        const worker = new Worker(bundlePath, MODULE_WORKER);
-        worker.addEventListener("error", event => this.errors.push(event.message));
-        return worker as unknown as ProjectWorker;
-    }
-}
-
-function noCanvas(): OffscreenCanvas {
-    throw new Error(`a ${PROJECT_WORLD_BACKEND} project world needs no canvas`);
-}
-
-async function appWaitsFor(app: BlueprintViewTestWorld, condition: () => boolean, timeoutMs: number): Promise<boolean> {
-    const deadline = performance.now() + timeoutMs;
-    while (!condition()) {
-        if (performance.now() > deadline) return false;
-        await new Promise(done => setTimeout(done, POLL_INTERVAL_MS));
-        await app.settle();
-    }
-    return true;
-}
 
 function textsNamed(app: BlueprintViewTestWorld, name: string): readonly string[] {
     const texts: string[] = [];
@@ -226,24 +168,8 @@ async function main(): Promise<void> {
         log("editor app blueprint debugging check: skipped, building project workers needs bun");
         return;
     }
-    mkdirSync(FIXTURE_PARENT, {recursive: true});
-    const folder = mkdtempSync(join(FIXTURE_PARENT, FIXTURE_PREFIX));
-    cpSync(SOURCE_PROJECT, folder, {recursive: true, filter: source => !SKIPPED_FOLDERS.has(basename(source))});
-    const server = createProjectServer({repoRoot: ROOT, bun: {path: process.execPath}, browse: false});
-    try {
-        await verifyBlueprintDebugging(server, folder);
-    } catch (error) {
-        expect(false, `editor app blueprint debugging: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
-    } finally {
-        server.close();
-        rmSync(folder, {recursive: true, force: true, maxRetries: FIXTURE_REMOVAL_RETRIES});
-    }
-    if (failures > 0) {
-        console.error(`${failures} editor app blueprint debugging failures`);
-        process.exit(1);
-    }
-    log("editor app blueprint debugging OK");
-    process.exit(0);
+    await withServedProject({prefix: FIXTURE_PREFIX, label: "editor app blueprint debugging", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createBuildingProjectServer(), verifyBlueprintDebugging);
+    finishTest("editor app blueprint debugging");
 }
 
 void main();

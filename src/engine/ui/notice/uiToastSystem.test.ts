@@ -1,21 +1,19 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {createSystems, EntityQuery, World} from "../../core";
-import type {Entity} from "../../core";
+import {EntityQuery} from "../../core";
+import type {Entity, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiRect} from "../node/uiRect";
 import {UiText} from "../node/uiText";
 import {UiToast} from "./uiToast";
-import {UI_TOAST_SYSTEMS} from "./uiToastSystems";
+import {UI_TOAST_SYSTEMS} from "./uiToastSystem";
 import {builtInUiToastTheme, UiToastTheme} from "./uiToastTheme";
 import {toastLines} from "./uiToastParts";
 import {FAKE_TEXT_METRICS, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
+import {createUiTestWorld} from "../../testing/uiTestRig";
 import {borderInsetOf} from "../layout/flexStyle";
 import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {lineWidthUnits} from "../text/textColumns";
@@ -67,10 +65,7 @@ describe("UiToastSystem (transient notices stacked in the bottom-right corner)",
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_TOAST_SYSTEMS]);
-        const camera = world.entityManager.createEntity("camera", [new Camera()]);
-        Object.assign(world.entityManager.getComponent<ScreenSize>(camera, ScreenSize)!, {x: SCREEN_WIDTH, y: SCREEN_HEIGHT});
+        ({world} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_TOAST_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         toasts = new EntityQuery(world, [UiToast, UiText, UiRect]);
         world.step();
     });

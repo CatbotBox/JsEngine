@@ -1,12 +1,11 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import type {Entity} from "@jsengine/engine/core";
 import type {TextColor} from "@jsengine/engine/rendering";
-import {Children, Parent, TranslationSystemGroup} from "@jsengine/engine/translation";
+import {Children, Parent} from "@jsengine/engine/translation";
 import {dropdownThemeOf, UiDropdown, UiInteractable} from "@jsengine/engine/ui";
 import {UiLines} from "@jsengine/engine/ui/lines";
 import {chevronParts, drawChevron} from "./chevron";
 import {editorAppLookOf} from "./editorAppLook";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppDropdownChevron} from "./lookComponents";
 
 const INCLUDE_DISABLED = true;
@@ -19,19 +18,11 @@ interface ShownChevron {
     color: TextColor;
 }
 
-export class EditorAppDropdownChevronSystem extends System {
+export class EditorAppDropdownChevronSystem extends EditorAppSystem {
     private readonly _dropdowns = this.createEntityQuery([UiDropdown]);
     private readonly _shownChevrons = this.createEntityQuery([EditorAppDropdownChevron]);
     private readonly _chevrons = new Map<Entity, ShownChevron>();
     private readonly _wanted = new Map<Entity, TextColor>();
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._dropdowns);

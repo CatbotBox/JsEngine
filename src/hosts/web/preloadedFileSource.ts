@@ -1,5 +1,6 @@
 import type {FileSource, FileStat} from "../../engine/platform/platform";
 import {normalizePath} from "../../engine/platform/paths";
+import {loadFetchingAsNeeded} from "../../engine/project/loadFetchingAsNeeded";
 import {createGunzip, forEachChunk, readStream, sizeMismatch} from "./fetchedByteStreams";
 import type {FetchFile, FetchFileOptions} from "./fetchedByteStreams";
 
@@ -155,40 +156,13 @@ export class PreloadedFileSource implements FileSource {
         }
     }
 
-    public async loadFetchingAsNeeded<T>(load: () => T, onProgress?: (progress: PreloadProgress) => void): Promise<T> {
-        const fetched = new Set<string>();
-        let finishedBytes = 0;
-        for (;;) {
-            const misses: string[] = [];
-            this.missRecorder = misses;
-            let result: T | undefined;
-            let failure: unknown;
-            let failed = false;
-            try {
-                result = load();
-            } catch (error) {
-                failure = error;
-                failed = true;
-            } finally {
-                this.missRecorder = undefined;
-            }
-            const next = misses.find(path => this.isPending(path));
-            if (next === undefined) {
-                if (failed) throw failure;
-                return result as T;
-            }
-            if (fetched.has(next)) throw failed ? failure : new Error(`${next} was fetched but its loader still could not read it`);
-            fetched.add(next);
-            const before = finishedBytes;
-            const size = transferBytesOf(this.entries.get(next)!.pending!);
-            await this.ensureLoaded([next], progress => onProgress?.({
-                loadedFiles: fetched.size - 1 + progress.loadedFiles,
-                totalFiles: fetched.size,
-                loadedBytes: before + progress.loadedBytes,
-                totalBytes: before + progress.totalBytes,
-            }));
-            finishedBytes += size;
-        }
+    public loadFetchingAsNeeded<T>(load: () => T, onProgress?: (progress: PreloadProgress) => void): Promise<T> {
+        return loadFetchingAsNeeded({
+            recordMissedReads: missesOrNone => this.missRecorder = missesOrNone,
+            isMissing: path => this.isPending(path),
+            sizeOf: path => this.pendingBytesOf(path),
+            ensureLoaded: (paths, onFileProgress) => this.ensureLoaded(paths, onFileProgress),
+        }, load, onProgress);
     }
 
     public paths(): string[] {

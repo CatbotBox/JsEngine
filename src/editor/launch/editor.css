@@ -2020,8 +2020,7 @@ button.primary {
     color: #e4ffd0;
 }
 
-.file-icon.kind-spriteAnimation,
-.file-icon.kind-textAnimation {
+.file-icon.kind-spriteAnimation {
     background: #5a2d4a;
     color: #ffd6ef;
 }

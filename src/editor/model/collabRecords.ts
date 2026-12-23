@@ -123,10 +123,6 @@ export class CollabRecords {
         return this.all;
     }
 
-    public loadedPaths(): string[] {
-        return [...this.sceneIdsByPath.keys()];
-    }
-
     public afterOf(entity: Entity): CollabRecordId | null {
         const summary = this.summaries.get(entity);
         if (summary === undefined) return null;

@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../testing/harness";
+import {edgesHit, expectClose} from "../../testing/physicsShapeChecks";
 import {Mulberry32Random} from "../../math/randomSource";
 import {BOX_AXIS_0, BOX_AXIS_1, BOX_AXIS_2, BOX_CENTRE_X, BOX_HALF_0, BOX_STRIDE, writeAlignedBox, writeAxis} from "../shapes/box";
 import {boxOverlapsBox} from "../shapes/boxOverlap";
@@ -65,11 +66,6 @@ function collide(a: Float64Array, b: Float64Array, ignoreZ: boolean): Manifold |
     return manifold === NO_MANIFOLD ? undefined : read(out, manifold);
 }
 
-function expectClose(actual: number[], expected: number[]): void {
-    expect(actual.length).toBe(expected.length);
-    actual.forEach((value, k) => expect(value).toBeCloseTo(expected[k], CLOSE_DIGITS));
-}
-
 function sortedPoints(manifold: Manifold): number[][] {
     return [...manifold.points].sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);
 }
@@ -91,41 +87,6 @@ function local(boxData: Float64Array, point: number[]): number[] {
 
 function withinInflated(boxData: Float64Array, point: number[], inflation: number): boolean {
     return local(boxData, point).every((along, k) => Math.abs(along) <= boxData[BOX_HALF_0 + k] + inflation);
-}
-
-function corner(boxData: Float64Array, signs: number[]): number[] {
-    return [0, 1, 2].map(c => boxData[BOX_CENTRE_X + c] + AXES.reduce((sum, axis, k) => sum + signs[k] * boxData[BOX_HALF_0 + k] * boxData[axis + c], 0));
-}
-
-function segmentHitsBox(from: number[], to: number[], boxData: Float64Array): boolean {
-    let enter = 0, exit = 1;
-    for (let k = 0; k < AXES.length; k++) {
-        const axis = AXES[k], half = boxData[BOX_HALF_0 + k];
-        const start = [0, 1, 2].reduce((sum, c) => sum + (from[c] - boxData[BOX_CENTRE_X + c]) * boxData[axis + c], 0);
-        const delta = [0, 1, 2].reduce((sum, c) => sum + (to[c] - from[c]) * boxData[axis + c], 0);
-        if (delta === 0) {
-            if (Math.abs(start) > half) return false;
-            continue;
-        }
-        const t0 = (-half - start) / delta, t1 = (half - start) / delta;
-        enter = Math.max(enter, Math.min(t0, t1));
-        exit = Math.min(exit, Math.max(t0, t1));
-        if (enter > exit) return false;
-    }
-    return true;
-}
-
-function edgesHit(a: Float64Array, b: Float64Array): boolean {
-    for (const s0 of SIGNS) for (const s1 of SIGNS) for (const s2 of SIGNS) {
-        for (let k = 0; k < AXES.length; k++) {
-            const flipped = [s0, s1, s2];
-            if (flipped[k] > 0) continue;
-            const from = corner(a, flipped);
-            flipped[k] = -flipped[k];
-            if (segmentHitsBox(from, corner(a, flipped), b)) return true;
-        }
-    }
-    return false;
 }
 
 function shifted(boxData: Float64Array, x: number, y: number, z: number): Float64Array {

@@ -1,7 +1,7 @@
-import {errorText} from "../../model/errorText";
 import {CLOSING_PROJECT, confirmLeavingUnsavedDocuments, NO_PROJECT_OPEN_REASON} from "../../model/projectClosing";
 import type {LeavingPrompt, UnsavedDocuments} from "../../model/projectClosing";
 import type {EditorAppProject} from "./editorAppProject";
+import {errorText} from "@jsengine/engine/debugging";
 
 const STAY = false;
 

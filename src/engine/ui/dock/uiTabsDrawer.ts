@@ -16,7 +16,8 @@ import {childSpansAlong, inFlowChildrenOf} from "./uiSplitChildren";
 import {NO_UI_STATE, UI_STATE_HOVERED} from "../node/uiState";
 import {UiTabs} from "./uiTabs";
 import {UI_TABS_PART_ROLES, UiTabsPart} from "./uiTabsPart";
-import {builtInUiTabsTheme, tabsThemeOf, UiTabsThemeWatch} from "./uiTabsTheme";
+import {builtInUiTabsTheme, tabsThemeOf} from "./uiTabsTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import type {UiTabsTheme} from "./uiTabsTheme";
 import {NOT_IN_TREE} from "../node/uiTreeIndex";
 import type {UiTreeIndex} from "../node/uiTreeIndex";
@@ -49,7 +50,7 @@ export class UiTabsDrawer implements UiContentDrawer {
     private readonly _parts: EntityQuery<[typeof UiTabsPart]>;
     private readonly _tabs: EntityQuery<[typeof UiTabs]>;
     private readonly _tabsLookup: ComponentLookup<UiTabs>;
-    private readonly _themeWatch = new UiTabsThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiTabsTheme());
     private readonly _changed = {filterLastUpdated: 0, includeDisabled: INCLUDE_DISABLED};
     private readonly _titles = new Map<number, DrawnTitle>();
     private readonly _separators = new Map<number, readonly number[]>();

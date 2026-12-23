@@ -61,21 +61,8 @@ export type DeepReadonly<T> =
 
 export type CompMap = Record<string, TokenOrCtor>;
 
-export interface RWSpec<R extends CompMap = CompMap, W extends CompMap = CompMap, O extends CompMap = CompMap> {
-    read?: R;
-    write?: W;
-    optional?: O;
-}
-
 export type RWRow<R extends CompMap, W extends CompMap, O extends CompMap, IncludeEntity extends boolean> =
     { readonly [K in keyof R]: DeepReadonly<InstanceOfEntry<R[K]>> }
     & { [K in keyof W]: InstanceOfEntry<W[K]> }
     & { readonly [K in keyof O]: DeepReadonly<InstanceOfEntry<O[K]>> | undefined }
     & (IncludeEntity extends true ? { entity: Entity } : {});
-
-export type ToToken<T> =
-  T extends ComponentType<infer _C> ? T :
-    T extends ComponentCtor<infer C> ? ComponentType<C> :
-      never;
-
-export type ToTokens<L extends readonly TokenOrCtor[]> = { [K in keyof L]: ToToken<L[K]> };

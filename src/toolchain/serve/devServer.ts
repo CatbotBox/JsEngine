@@ -10,6 +10,7 @@ import {builtProjectSite} from "../projectSites";
 import {REPO_ROOT, repoRelative, webDistOf} from "../repoPaths";
 import {buildArguments, watchAndRebuild, watchedDirectories, watchedLabel} from "./devRebuild";
 import {DevSiteGenerator} from "./devSiteGenerator";
+import {errorText} from "../../engine/debugging/errorText";
 
 export const SourceChangeHandling = {
     RebuildAndReloadPages: "rebuildAndReloadPages",
@@ -67,10 +68,6 @@ function folderPageLocation(dist: string, url: URL): string | undefined {
     if (url.pathname.endsWith(PATH_SEPARATOR)) return undefined;
     const folder = url.pathname + PATH_SEPARATOR;
     return distFileFor(dist, folder) === undefined ? undefined : folder + url.search;
-}
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 export async function serveSite(options: DevServerOptions): Promise<void> {
@@ -132,7 +129,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
             });
             return true;
         } catch (error) {
-            console.warn(`could not listen on ${hostname} port ${port}: ${describeError(error)}`);
+            console.warn(`could not listen on ${hostname} port ${port}: ${errorText(error)}`);
             return false;
         }
     };
@@ -157,6 +154,6 @@ async function shareSite(share: ProjectSharingSettings, projectServer: ProjectSe
         await startProjectSharing(projectServer, share, respond, {print: line => console.log(line), laterCodes: LaterPairingCodes.Printed});
     } catch (error) {
         projectServer.close();
-        throw new CliError(`could not share on ${share.host} port ${share.port}: ${describeError(error)}; free the port or pass --port <n>`);
+        throw new CliError(`could not share on ${share.host} port ${share.port}: ${errorText(error)}; free the port or pass --port <n>`);
     }
 }

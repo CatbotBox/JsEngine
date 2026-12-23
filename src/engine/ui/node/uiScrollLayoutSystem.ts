@@ -46,3 +46,5 @@ export class UiScrollLayoutSystem extends System {
     onUpdate() {
     }
 }
+
+export const UI_SCROLL_LAYOUT_SYSTEMS: readonly SystemCtor<System>[] = [UiScrollLayoutSystem];

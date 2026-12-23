@@ -5,6 +5,7 @@ import type {GpuDevice} from "./gpuTypes";
 import type {GpuTexture, GpuTextureCache} from "./gpuTextureCache";
 import {FLOAT_BYTES} from "./gpuLightPacking";
 import {packMaterial} from "./gpuMaterialPacking";
+import {evictStale} from "./gpuStaleEntries";
 import {LINEAR_TEXTURE_FILTERING} from "./gpuMeshPassSettings";
 import type {GpuTextureFiltering} from "./gpuMeshPassSettings";
 import {
@@ -54,6 +55,10 @@ export function materialSamplerDescriptor(filtering: GpuTextureFiltering): GPUSa
 function sameValues(a: Float32Array, b: Float32Array): boolean {
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
     return true;
+}
+
+function destroy(entry: MaterialEntry): void {
+    entry.uniformBuffer.destroy();
 }
 
 export class GpuMaterialCache {
@@ -112,15 +117,11 @@ export class GpuMaterialCache {
     }
 
     public evictUnused(frame: number, maxUnusedFrames: number): void {
-        for (const [material, entry] of this.entries) {
-            if (frame - entry.lastUsedFrame <= maxUnusedFrames) continue;
-            entry.uniformBuffer.destroy();
-            this.entries.delete(material);
-        }
+        evictStale(this.entries, frame, maxUnusedFrames, destroy);
     }
 
     public dispose(): void {
-        for (const entry of this.entries.values()) entry.uniformBuffer.destroy();
+        for (const entry of this.entries.values()) destroy(entry);
         this.entries.clear();
     }
 

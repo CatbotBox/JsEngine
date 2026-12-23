@@ -7,7 +7,6 @@ export type SummaryLookup = (entity: Entity) => EditorEntitySummary | undefined;
 
 export const PREFAB_INSTANCE_TYPE_NAME = "PrefabInstance";
 export const PARENT_COMPONENT_TYPE_NAME = "Parent";
-export const ROOT_INSTANCE_PATH = "";
 
 const PATH_SEPARATOR = "/";
 const FIELD_SEPARATOR = ".";

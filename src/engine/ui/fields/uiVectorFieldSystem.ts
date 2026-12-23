@@ -14,6 +14,8 @@ import {UI_VECTOR_FIELD_PART_ROLES, UiVectorFieldPart} from "./uiVectorFieldPart
 import type {UiVectorFieldPartRole} from "./uiVectorFieldPart";
 import {UiVectorFieldState} from "./uiVectorFieldState";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
+import {UiVectorFieldOrderSystem} from "./uiVectorFieldOrderSystem";
+import {UiVectorFieldSyncSystem} from "./uiVectorFieldSyncSystem";
 import type {SystemCtor} from "../../core/system";
 
 export class UiVectorFieldSystem extends System {
@@ -121,3 +123,5 @@ export class UiVectorFieldSystem extends System {
         return this.entityManager.getComponent<UiNumberField>(value, UiNumberField);
     }
 }
+
+export const UI_VECTOR_FIELD_SYSTEMS: readonly SystemCtor<System>[] = [UiVectorFieldSyncSystem, UiVectorFieldSystem, UiVectorFieldOrderSystem];

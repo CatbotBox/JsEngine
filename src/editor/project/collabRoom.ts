@@ -103,10 +103,6 @@ export class CollabRoom {
         return [...this.members.values()].filter(member => member.joined).length;
     }
 
-    public get currentSeq(): number {
-        return this.seq;
-    }
-
     public loggedOperationCount(path: string): number {
         return this.scenes.get(path)?.ops.length ?? 0;
     }

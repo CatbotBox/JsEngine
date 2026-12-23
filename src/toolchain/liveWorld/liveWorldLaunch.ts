@@ -8,6 +8,7 @@ import type {LiveWorldConnection, LiveWorldProject} from "./liveWorldConnection"
 import {LIVE_WORLD_HOST_MAIN, liveWorldHostArguments} from "./liveWorldHostArguments";
 import {claimLiveWorldRecord, isProcessAlive, lookUpLiveWorld, PRIVATE_FILE_MODE, readLiveWorldRecord, removeLiveWorldRecord, replaceLiveWorldRecord} from "./liveWorldState";
 import type {LiveWorldBackend, LiveWorldRecord, RunningLiveWorld, StartingLiveWorld} from "./liveWorldState";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface LiveWorldStartRequest {
     readonly project: LiveWorldProject;
@@ -38,10 +39,6 @@ const UTF8 = "utf8";
 const IGNORED_INPUT = "ignore";
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
-
-function messageOf(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 export function logTail(logPath: string): string[] {
     try {
@@ -80,7 +77,7 @@ async function launchHost(request: LiveWorldStartRequest, starting: StartingLive
         child = spawnHost(request, starting.startId);
     } catch (error) {
         removeLiveWorldRecord(statePath, starting.startId);
-        throw new CliError(`could not start bun for the world of ${project.label}: ${messageOf(error)}`);
+        throw new CliError(`could not start bun for the world of ${project.label}: ${errorText(error)}`);
     }
     const host: HostProcess = {ended: false};
     child.once("exit", () => host.ended = true);

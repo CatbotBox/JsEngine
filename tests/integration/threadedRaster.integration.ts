@@ -16,6 +16,7 @@ import {browserWorkerFactory} from "../../src/hosts/web/worker";
 import {AnsiCellEncoder, nodePlatform} from "../../src/hosts/terminal";
 import type {WorkerFactory} from "../../src/engine/platform";
 import {WHITE_RGB, PACKED_RGB_MASK} from "../../src/engine/rendering/packedRgb";
+import {waitUntil} from "../support/waiting";
 
 registerBuiltinImageDecoders();
 
@@ -73,17 +74,6 @@ interface PassResult {
     readonly booted: boolean;
 }
 
-const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
-
-async function waitUntil(condition: () => boolean, timeoutMs: number): Promise<boolean> {
-    const deadline = performance.now() + timeoutMs;
-    while (!condition()) {
-        if (performance.now() > deadline) return false;
-        await sleep(POLL_INTERVAL_MS);
-    }
-    return true;
-}
-
 function renderFrame(rasterizer: MeshRasterizer, frame: number, config: PassConfig): string {
     const transform = new LocalToWorld();
     const quat = Quaternions.eulerToQuat(Vec3.alloc(frame * PITCH_RAD_PER_FRAME, frame * YAW_RAD_PER_FRAME, 0));
@@ -118,7 +108,7 @@ async function renderAll(workers: WorkerFactory, config: PassConfig): Promise<Pa
     let booted = true;
     if (config.workerCount > 0) {
         renderFrame(rasterizer, 0, config);
-        booted = await waitUntil(() => rasterizer.activeWorkerCount === config.workerCount, BOOT_TIMEOUT_MS);
+        booted = await waitUntil(() => rasterizer.activeWorkerCount === config.workerCount, BOOT_TIMEOUT_MS, {pollIntervalMs: POLL_INTERVAL_MS});
     }
     const frames: string[] = [];
     const start = performance.now();

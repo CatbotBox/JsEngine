@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {angularVelocityOf, CLAMPED_STEP_MS, ClampedMotionSystem, positionAt, rotationAt, velocityOf} from "../testing/physicsTestRig";
 import {createSystems} from "../core/createSystems";
 import type {Component} from "../core/component";
 import type {Entity} from "../core/entity";
@@ -8,7 +9,6 @@ import {World} from "../core/world";
 import {Quaternions} from "../math/quaternions";
 import {Vec} from "../math/types/vec";
 import {ANGULAR_MOTION_SYSTEMS} from "../motion/angularMotionSystem";
-import {AngularVelocity} from "../motion/angularVelocity";
 import {MotionStep} from "../motion/motionStep";
 import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
@@ -25,17 +25,10 @@ import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
 import {MS_PER_SECOND} from "../math/units";
 
 const HALF_SECOND_MS = 500, HALF_SECOND = 0.5;
-const CLAMPED_STEP_MS = 100;
 const F32_DIGITS = 6;
 const IGNORE_Z = true;
 const QUARTER_TURN_RADIANS = Math.PI / 2;
 const Z_AXIS = Vec.alloc3(0, 0, 1);
-
-class ClampedMotionSystem extends MotionSystem {
-    protected override stepMs(): number {
-        return Math.min(super.stepMs(), CLAMPED_STEP_MS);
-    }
-}
 
 function newWorld(motion: SystemCtor<System> = MotionSystem): World {
     const world = new World({platform: new MemoryPlatform()});
@@ -47,32 +40,8 @@ function newWorld(motion: SystemCtor<System> = MotionSystem): World {
     return world;
 }
 
-function velocityOf(x: number, y: number, z: number): Velocity {
-    const velocity = new Velocity();
-    velocity.xUnitsPerSecond = x;
-    velocity.yUnitsPerSecond = y;
-    velocity.zUnitsPerSecond = z;
-    return velocity;
-}
-
-function angularVelocityOf(x: number, y: number, z: number): AngularVelocity {
-    const angular = new AngularVelocity();
-    angular.xRadiansPerSecond = x;
-    angular.yRadiansPerSecond = y;
-    angular.zRadiansPerSecond = z;
-    return angular;
-}
-
 function spawn(world: World, name: string, components: Component[]): Entity {
     return world.entityManager.createEntity(name, components);
-}
-
-function positionAt(world: World, entity: Entity): number[] {
-    return Vec.toArray(world.entityManager.getComponent<LocalPosition>(entity, LocalPosition)!.xyz);
-}
-
-function rotationAt(world: World, entity: Entity): number[] {
-    return Vec.toArray(world.entityManager.getComponent<LocalRotation>(entity, LocalRotation)!.xyzw);
 }
 
 function worldPositionAt(world: World, entity: Entity): number[] {

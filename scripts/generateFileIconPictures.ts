@@ -1,5 +1,5 @@
 import {spawnSync} from "child_process";
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from "fs";
+import {mkdtempSync, rmSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
 import {join, relative} from "path";
 import {encodeBase64} from "../src/engine/scene/base64";
@@ -17,7 +17,6 @@ const LUCIDE_VIEWBOX_PX = 24;
 const SVG_PX_PER_INCH = 96;
 const SUPERSAMPLES_PER_PX = 8;
 const RECURSIVE_REMOVAL = {recursive: true, force: true};
-const NESTED_CREATION = {recursive: true};
 const UTF8 = "utf8";
 const INDENT = "    ";
 const SIZES = Object.keys(FILE_ICON_PICTURE_PX) as FileIconPictureSize[];
@@ -73,8 +72,6 @@ function moduleText(alphas: ReadonlyMap<FileIconPictureSize, ReadonlyMap<string,
 async function main(): Promise<void> {
     const work = mkdtempSync(join(tmpdir(), "file-icon-pictures-"));
     try {
-        rmSync(ASSET_DIRECTORY, RECURSIVE_REMOVAL);
-        for (const size of SIZES) mkdirSync(join(ASSET_DIRECTORY, String(FILE_ICON_PICTURE_PX[size])), NESTED_CREATION);
         writeFileSync(join(ASSET_DIRECTORY, "LICENSE"), await fetchedText(`${LUCIDE_PACKAGE_URL}/LICENSE`));
         const alphas = new Map(SIZES.map(size => [size, new Map<string, Uint8Array>()]));
         for (const name of BUILT_IN_PICTURES) {
@@ -82,11 +79,11 @@ async function main(): Promise<void> {
             writeFileSync(svgFile, whiteSvgOf(await fetchedText(`${LUCIDE_PACKAGE_URL}/icons/${name}.svg`)));
             for (const size of SIZES) {
                 const sizePx = FILE_ICON_PICTURE_PX[size];
-                alphas.get(size)!.set(name, rasterized(svgFile, join(ASSET_DIRECTORY, String(sizePx), `${name}.png`), sizePx));
+                alphas.get(size)!.set(name, rasterized(svgFile, join(work, `${name}-${sizePx}.png`), sizePx));
             }
         }
         writeFileSync(MODULE_FILE, moduleText(alphas));
-        console.log(`${BUILT_IN_PICTURES.length} Lucide ${LUCIDE_VERSION} pictures in ${relative(REPO_ROOT, ASSET_DIRECTORY)} and ${relative(REPO_ROOT, MODULE_FILE)}`);
+        console.log(`${BUILT_IN_PICTURES.length} Lucide ${LUCIDE_VERSION} pictures in ${relative(REPO_ROOT, MODULE_FILE)}`);
     } finally {
         rmSync(work, RECURSIVE_REMOVAL);
     }

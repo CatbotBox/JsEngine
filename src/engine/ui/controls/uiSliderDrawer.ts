@@ -9,7 +9,8 @@ import type {UiDrawList} from "../node/uiDrawList";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiRect} from "../node/uiRect";
 import {UiSlider} from "./uiSlider";
-import {builtInUiSliderTheme, sliderThemeOf, UiSliderThemeWatch} from "./uiSliderTheme";
+import {builtInUiSliderTheme, sliderThemeOf} from "./uiSliderTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import type {UiSliderTheme} from "./uiSliderTheme";
 import {sliderFillColor, sliderThumbColor, sliderThumbColumn, sliderTrackColor, sliderTrackColumns, UI_SLIDER_GLYPHS} from "./uiSliderTrack";
 import {disabledLookColor, drawsDisabled} from "../node/uiStyleOverrides";
@@ -46,7 +47,7 @@ export class UiSliderDrawer implements UiContentDrawer {
     private readonly _trackColors: TextColor[] = [];
     private readonly _thumbColors: TextColor[] = [];
     private readonly _disabled: boolean[] = [];
-    private readonly _themeWatch = new UiSliderThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiSliderTheme());
     private _theme: Readonly<UiSliderTheme> = builtInUiSliderTheme();
     private _trackColumns = 0;
 

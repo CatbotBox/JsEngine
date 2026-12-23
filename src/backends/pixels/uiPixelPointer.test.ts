@@ -8,8 +8,6 @@ import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
-import {Children} from "../../engine/translation/children";
-import {Parent} from "../../engine/translation/parent";
 import {UiBox} from "../../engine/ui/node/uiBox";
 import {UI_INPUT_SYSTEMS} from "../../engine/ui/input/uiInputSystems";
 import {UiLayout} from "../../engine/ui/node/uiLayout";
@@ -18,10 +16,10 @@ import {UiScale} from "../../engine/ui/node/uiScale";
 import {UiSize} from "../../engine/ui/node/uiSize";
 import {UiState} from "../../engine/ui/node/uiState";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
-import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
-import type {PixelFrame} from "./pixelFrame";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
+import {rgbAt} from "./testing/pixelFrames";
+import {attachChildren} from "../../engine/testing/uiTestRig";
 
 const SIZE = {widthPx: 240, heightPx: 160};
 const PIXELS_PER_SCREEN_UNIT_X = 8, PIXELS_PER_SCREEN_UNIT_Y = 16;
@@ -30,7 +28,6 @@ const SETTLE_STEPS = 3;
 const PROBE_STEP_PX = 0.5;
 const PROBE_FROM_PX = 8, PROBE_TO_PX = 64;
 const PROBE_ACROSS_PX = 30;
-const RED_SHIFT = 16, GREEN_SHIFT = 8;
 const RED_RGB = resolveTextColorRgb(TextColor.RED, 0);
 
 interface Placement {
@@ -50,11 +47,6 @@ interface Probe {
     readonly drawn: boolean;
 }
 
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
-    const i = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
-}
-
 function placed({x, y, width, height}: Placement): [UiOffset, UiSize] {
     const offset = new UiOffset();
     offset.x = x;
@@ -71,11 +63,6 @@ function redBox(): UiBox {
     const box = new UiBox();
     box.background = TextColor.RED;
     return box;
-}
-
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
 }
 
 function probeAgreement(build: (entityManager: EntityManager, root: Entity) => Entity): Probe[] {
@@ -119,7 +106,7 @@ describe("UI pointer hits on the pixels backend", () => {
     test("a box at fractional units is hit exactly on the pixels it fills, an exact edge belonging to the pixel after it", () => {
         const probes = probeAgreement((entityManager, root) => {
             const box = entityManager.createEntity("box", [...placed({x: 1.3, y: 0.7, width: 2.4, height: 1.6}), redBox()]);
-            attach(entityManager, root, [box]);
+            attachChildren(entityManager, root, [box]);
             return box;
         });
         expect(disagreements(probes)).toEqual([]);
@@ -133,8 +120,8 @@ describe("UI pointer hits on the pixels backend", () => {
             layout.clip = true;
             const clipper = entityManager.createEntity("clipper", [...placed({x: 1.1, y: 0.9, width: 1.7, height: 1.2}), layout]);
             const box = entityManager.createEntity("box", [...placed({x: -1, y: -1, width: 6, height: 6}), redBox()]);
-            attach(entityManager, root, [clipper]);
-            attach(entityManager, clipper, [box]);
+            attachChildren(entityManager, root, [clipper]);
+            attachChildren(entityManager, clipper, [box]);
             return box;
         });
         expect(disagreements(probes)).toEqual([]);

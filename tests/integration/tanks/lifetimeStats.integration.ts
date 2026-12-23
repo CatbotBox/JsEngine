@@ -3,8 +3,6 @@ import type {Component, ComponentCtor, DebugWorld, Entity} from "../../../src/en
 import {GamepadButton, Key} from "../../../src/engine/input";
 import type {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import {LocalPosition} from "../../../src/engine/translation";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
@@ -13,6 +11,7 @@ import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {BACK_SOUND, CONFIRM_SOUND, MenuSoundTracker} from "../../support/tanks/menuSoundTracker";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData, storeOnNormalWith, TIPS_SEEN} from "../../support/tanks/tanksSaves";
+import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {TanksPhase} from "../../../demo/tanks/generated/config";
 import {Crate, NO_PLAYER, PLAYERS_TEAM, Shell, Tank, UNPROTECTED} from "../../../demo/tanks/scripts/components";
 import {dropPickup} from "../../../demo/tanks/scripts/powerUps/pickupDrops";
@@ -46,25 +45,7 @@ const SAVED_STATS: LifetimeStats = {
     tanksDestroyed: 1234, tanksLost: 321, shotsFired: 4000, shotsHit: 1000, cratesBroken: 77, powerUpsCollected: 66, stagesCleared: 55, bestSurvivalWave: 12, playedMs: 7_500_000,
 };
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const warnings: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-recorder.warn = (...data: unknown[]) => warnings.push(data.map(String).join(" "));
-consoleOverride.addConsoleEventListener(recorder);
+const {warnings} = recordConsole();
 
 class StatsGame {
     private readonly log = new TankSoundLog();
@@ -285,14 +266,7 @@ async function main(): Promise<void> {
     await checkCounting();
     await checkSurvival();
     await checkSavedData();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks lifetime stats integration failures`);
-        process.exit(1);
-    }
-    log("tanks lifetime stats integration test OK");
-    process.exit(0);
+    finishTest("tanks lifetime stats integration test");
 }
 
 void main();

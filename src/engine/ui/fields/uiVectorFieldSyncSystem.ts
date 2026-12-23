@@ -14,7 +14,8 @@ import {UI_VECTOR_FIELD_PART_ROLES, UiVectorFieldPart} from "./uiVectorFieldPart
 import {styleVectorLabel, styleVectorUnit, styleVectorValue, vectorLabelComponents, vectorPartName, vectorUnitComponents, vectorValueComponents} from "./uiVectorFieldParts";
 import type {VectorPartLook} from "./uiVectorFieldParts";
 import {UiVectorFieldState} from "./uiVectorFieldState";
-import {UiVectorFieldThemeWatch, vectorFieldThemeOf} from "./uiVectorFieldTheme";
+import {builtInUiVectorFieldTheme, vectorFieldThemeOf} from "./uiVectorFieldTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import {UiPointerSystem} from "../input/uiPointerSystem";
 import type {SystemCtor} from "../../core/system";
 
@@ -31,7 +32,7 @@ export class UiVectorFieldSyncSystem extends System {
     private readonly _parts = this.createEntityQuery([UiVectorFieldPart]);
     private readonly _changedFields = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _everyField = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
-    private readonly _themeWatch = new UiVectorFieldThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiVectorFieldTheme());
     private readonly _buffer = new EntityCommandBuffer();
 
     override systemGroup() {
@@ -48,8 +49,7 @@ export class UiVectorFieldSyncSystem extends System {
 
     onUpdate() {
         const theme = vectorFieldThemeOf(this.world);
-        const themeChanged = this._themeWatch.differs(theme);
-        if (themeChanged) this._themeWatch.record(theme);
+        const themeChanged = this._themeWatch.changed(theme);
         this._changedFields.filterLastUpdated = this.lastUpdateStamp;
         this._fields.stream(FIELD_COMPONENTS, themeChanged ? this._everyField : this._changedFields)
             .consume(({entity, vector, interactable}) => this.syncField(entity, {vector, disabled: interactable.disabled, theme}));

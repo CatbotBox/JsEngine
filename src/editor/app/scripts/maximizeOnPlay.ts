@@ -1,28 +1,17 @@
-import {System} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {activatePanel, stackOfPanel} from "@jsengine/engine/ui";
 import type {DockLayout} from "@jsengine/engine/ui";
 import {isLayoutMaximized} from "../../model/gameViewOptions";
 import {GAME_VIEW_ID} from "../../project/dockPanelIds";
 import type {DockPanelId} from "../../project/dockPanelIds";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {NO_MAXIMIZED_STACK} from "./editorAppUi";
 
 const NOT_MAXIMIZED_BY_PLAY = false;
 
-export class EditorAppMaximizeOnPlaySystem extends System {
+export class EditorAppMaximizeOnPlaySystem extends EditorAppSystem {
     private _maximizedByPlay = NOT_MAXIMIZED_BY_PLAY;
     private _restored = NO_MAXIMIZED_STACK;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     onUpdate(): void {
         const project = this.world.resources.getOrCreate(EditorAppProject);

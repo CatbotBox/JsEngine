@@ -1,23 +1,16 @@
-import {Component} from "@jsengine/engine/core";
+import {EditorAppComponent} from "./editorAppComponent";
 
-const EDITOR_CATEGORY = "Editor";
-
-export class EditorAppSettingsNote extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppSettingsNote extends EditorAppComponent {
 }
 
-export class EditorAppSettingsAdd extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppSettingsAdd extends EditorAppComponent {
 }
 
-export class EditorAppSettingsRefresh extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppSettingsRefresh extends EditorAppComponent {
 }
 
-export class EditorAppSettingsEmpty extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppSettingsEmpty extends EditorAppComponent {
 }
 
-export class EditorAppSettingsResources extends Component {
-    public static readonly category = EDITOR_CATEGORY;
+export class EditorAppSettingsResources extends EditorAppComponent {
 }

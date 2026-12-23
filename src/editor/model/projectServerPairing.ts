@@ -1,6 +1,6 @@
 import type {ProjectServerAccess} from "../project/projectServerAccess";
 import {ProjectServerClient} from "../project/projectServerClient";
-import {errorText} from "./errorText";
+import {errorText} from "../../engine/debugging/errorText";
 
 export type PairedConnection =
     | {readonly kind: "connected"; readonly client: ProjectServerClient}

@@ -11,10 +11,6 @@ export class ConnectionGhost {
         this._baselineSnapshot = snapshot;
     }
 
-    public get componentSetVersion(): number {
-        return this._componentSetVersion;
-    }
-
     public get baselineSnapshot(): number {
         return this._baselineSnapshot;
     }

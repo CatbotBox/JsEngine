@@ -2,7 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {createSystems, NetworkRoles, World} from "../../engine/core";
 import {NetworkClient, NetworkClientState} from "../../engine/network/networkClient";
 import {NETWORK_SYSTEMS} from "../../engine/network/networkSystems";
-import {consoleErrorsDuring} from "../../engine/testing/consoleErrors";
+import {consoleMessagesDuring} from "../../engine/testing/consoleCapture";
 import {MemoryFileSource, MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {NETWORK_SESSION_STEP_MS, NetworkSessions} from "../../engine/testing/networkSessions";
 import {RoutedClientTransport} from "../../engine/testing/routedClientTransport";
@@ -66,7 +66,7 @@ describe("installNetworkClient (web worker)", () => {
             const page = new FakePage(`?join=${encodeURIComponent(url)}`);
             const world = new World({platform: page.platform});
             let client: NetworkClient | undefined;
-            const errors = consoleErrorsDuring(() => {
+            const errors = consoleMessagesDuring("error", () => {
                 client = installNetworkClient(world, page);
             });
             expect(client!.state).toBe(NetworkClientState.Disconnected);

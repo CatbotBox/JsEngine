@@ -1,10 +1,7 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {FAKE_TEXT_METRICS, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {createSystems, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
+import {createUiTestWorld} from "../../testing/uiTestRig";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
@@ -20,7 +17,7 @@ import {UiTextField} from "../textField/uiTextField";
 import type {ShownFieldState} from "../textField/uiTextFieldShown";
 import {UiTextArea} from "./uiTextArea";
 import {emitTextArea} from "./uiTextAreaDraw";
-import {UI_TEXT_AREA_SYSTEMS} from "./uiTextAreaSystems";
+import {UI_TEXT_AREA_SYSTEMS} from "./uiTextAreaSystem";
 
 const CONTENT_LEFT = 10;
 const CONTENT_TOP = 2;
@@ -109,12 +106,7 @@ describe("text areas in the draw list", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiDrawListSystem);
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_TEXT_AREA_SYSTEMS]);
-        entityManager = world.entityManager;
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        Object.assign(component(camera, ScreenSize), {x: SCREEN_WIDTH, y: SCREEN_HEIGHT});
+        ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS, ...UI_TEXT_AREA_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
     });
 
     test("a text area draws its lines in place of the single-line field run, and a text field beside it still draws as one", () => {

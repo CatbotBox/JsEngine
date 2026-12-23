@@ -2,7 +2,7 @@ import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {closeUiPicker, NO_PICKER_DETAIL, NO_PICKER_GROUP, openUiPicker, pickerItem, UiEvents, UiFocus, UiPicker, UiPickerState, UiScale, UiSize, UiText} from "@jsengine/engine/ui";
+import {closeUiPicker, NO_PICKER_DETAIL, NO_PICKER_GROUP, openUiPicker, pickerItem, UiEvents, UiPicker, UiPickerState, UiScale, UiSize, UiText} from "@jsengine/engine/ui";
 import {assetPicksOf, chooseNodeSetting, commitLiteralPick, entityPicksOf, graphPaletteOf, isEntityPinType, literalTextOf, sameFieldTarget} from "../../model/blueprints";
 import type {BlueprintCanvasController, BlueprintEditableLiteral, BlueprintLiteralPick, BlueprintLiteralTarget, BlueprintNodeFieldTarget, BlueprintPickableSetting} from "../../model/blueprints";
 import {EditorAppBlueprintInputSystem} from "./blueprintCanvasInput";
@@ -17,7 +17,7 @@ import {EditorAppProject} from "./editorAppProject";
 import {fieldButton} from "./inspectorDrawer";
 import {ASSET_SEARCH_PLACEHOLDER} from "./referenceDrawers";
 import {entitiesIncludingDisabled} from "./shownEntities";
-import {destroyUiTrees} from "./uiTrees";
+import {destroyUiTrees, returnLostFocus} from "./uiTrees";
 
 interface OfferedPick {
     readonly label: string;
@@ -149,8 +149,6 @@ export class EditorAppBlueprintLiteralPickSystem extends System {
         if (this.entityManager.exists(session.picker)) closeUiPicker(this.world, session.picker, WITHOUT_CANCEL);
         destroyUiTrees(this.world, commandBufferOf(this.world), [session.row]);
         const blueprints = this.world.resources.getOrCreate(EditorAppProject).blueprints;
-        const focus = this.world.resources.getOrCreate(UiFocus), canvas = blueprints.placement.canvas;
-        const lost = focus.focused === NULL_ENTITY || !this.entityManager.exists(focus.focused);
-        if (lost && canvas !== NULL_ENTITY && blueprints.active !== undefined) focus.focus(canvas, focus.focusVisible);
+        if (blueprints.active !== undefined) returnLostFocus(this.world, blueprints.placement.canvas);
     }
 }

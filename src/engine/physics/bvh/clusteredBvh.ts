@@ -1,4 +1,5 @@
 import {AABB_STRIDE} from "../../datatypes/aabb";
+import {grownInt32} from "../../datatypes/grownArrays";
 import {BvhNodes} from "./bvhNodes";
 import {BvhTraversal} from "./bvhTraversal";
 import {insertLeaf, removeLeaf} from "./leafEdits";
@@ -121,9 +122,7 @@ export class ClusteredBvh {
 
     private ensureItemCapacity(itemCount: number): void {
         if (itemCount <= this.leafOfItem.length) return;
-        const grown = new Int32Array(Math.max(itemCount, this.leafOfItem.length * GROWTH_FACTOR)).fill(NO_LEAF);
-        grown.set(this.leafOfItem);
-        this.leafOfItem = grown;
+        this.leafOfItem = grownInt32(this.leafOfItem, Math.max(itemCount, this.leafOfItem.length * GROWTH_FACTOR), NO_LEAF);
     }
 
     private ensureCandidateCapacity(leafCount: number): void {

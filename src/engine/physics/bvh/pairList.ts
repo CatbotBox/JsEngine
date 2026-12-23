@@ -1,3 +1,5 @@
+import {grownInt32} from "../../datatypes/grownArrays";
+
 const INITIAL_PAIR_CAPACITY = 1024;
 const GROWTH_FACTOR = 2;
 
@@ -34,10 +36,7 @@ export class PairList implements ReadonlyPairList {
 
     private grow(): void {
         const capacity = this.pairA.length * GROWTH_FACTOR;
-        const pairA = new Int32Array(capacity), pairB = new Int32Array(capacity);
-        pairA.set(this.pairA);
-        pairB.set(this.pairB);
-        this.pairA = pairA;
-        this.pairB = pairB;
+        this.pairA = grownInt32(this.pairA, capacity);
+        this.pairB = grownInt32(this.pairB, capacity);
     }
 }

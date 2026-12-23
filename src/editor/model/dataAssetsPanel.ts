@@ -4,13 +4,13 @@ import {dataAssetTypeOf, filesWithSuffixes} from "./assetChoices";
 import {dataAssetText, fieldsToSave, fieldsToWrite, isDraftDirty, openDataAssetDraft, savedDraft, withDraftField} from "./dataAssetDrafts";
 import type {DataAssetDraft, DataAssetListing} from "./dataAssetDrafts";
 import type {EditorWorkspace} from "./editorWorkspace";
-import {errorText} from "./errorText";
 import {askForFileConflictChoice, conflictOf, versionToOverwrite, writeExpectingVersion} from "./fileConflicts";
 import {readVersionedText} from "./loadedFileVersions";
 import {normalizeProjectPath} from "./projectFiles";
 import {authorSchemaEdit} from "./schemaAuthoring";
 import {draftWithSchemaEdit} from "./schemaDocuments";
 import type {SchemaEdit} from "./schemaEdits";
+import {errorText} from "../../engine/debugging/errorText";
 
 export type DataAssetsChange = "all" | "draft";
 

@@ -1,8 +1,5 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {POINTER_FOCUS, UiClipboard, UiFocus, UiHost, UiKeyHandlers, UiRect, UiTreeIndex, UiWorldView} from "@jsengine/engine/ui";
 import type {EditorMode} from "../../editorProtocol";
 import {NO_CLIENT} from "../../model/projectGameView";
@@ -13,6 +10,7 @@ import {ProjectWorldHostRelay} from "../../model/projectWorldHostRelay";
 import type {NestedTextInputFrame} from "../../model/projectWorldHostRelay";
 import {EditorAppGameView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {laidOutGameViewArea} from "./gameViewArea";
 import {EditorAppGameViewKeys} from "./gameViewKeys";
 import {ViewPointerCover} from "./viewPointerCover";
@@ -28,21 +26,13 @@ const WITH_ENTITY = {includeEntity: true as const};
 const PLAY_MODE: EditorMode = "play";
 const NOTHING_FOCUSED: NestedTextInputFrame = {focused: false, areaOrNone: undefined, textInputOrNone: undefined};
 
-export class EditorAppGameInputSystem extends System {
+export class EditorAppGameInputSystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppGameView, UiWorldView, UiRect]);
     private readonly _hostRelay = new ProjectWorldHostRelay();
     private readonly _shown = new Map<ProjectGameView, ShownGameView>();
     private _keys!: EditorAppGameViewKeys;
     private _cover!: ViewPointerCover;
     private _shownMode: EditorMode | undefined;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._views);

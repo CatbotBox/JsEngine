@@ -20,4 +20,4 @@ export {BAR_ASCENT_PER_EM, BAR_DESCENT_PER_EM, BAR_INK_WIDTH_PX, BarGlyphCanvas,
 export type {BarGlyphFill} from "./barGlyphCanvas";
 export {UiFullLayoutCheckSystem} from "./uiFullLayoutCheck";
 export {Dice} from "./dice";
-export {consoleErrorsDuring} from "./consoleErrors";
+export {consoleMessagesDuring} from "./consoleCapture";
