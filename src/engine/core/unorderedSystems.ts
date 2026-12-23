@@ -3,6 +3,8 @@ import type {EntityQuery} from "./entityQuery";
 import type {System} from "./system";
 import {SystemGroup} from "./systemGroup";
 import type {QueryAccessRecorder} from "./systemIntrospection";
+import {resolveOrder, statedEdgesOf} from "./systemOrder";
+import type {OrderScope} from "./systemOrder";
 import type {World} from "./world";
 
 export interface SharedComponent {
@@ -16,6 +18,26 @@ export interface UnorderedSystems {
     readonly first: System;
     readonly second: System;
     readonly shared: readonly SharedComponent[];
+}
+
+class StatedOrder {
+    private readonly followers = new Map<System, ReadonlySet<System>>();
+
+    public constructor(scope: OrderScope) {
+        const {successors} = statedEdgesOf(scope), members = scope.members;
+        for (const system of resolveOrder(scope).reverse()) {
+            const after = new Set<System>();
+            for (const index of successors[members.indexOf(system)]) {
+                after.add(members[index]);
+                for (const follower of this.followers.get(members[index])!) after.add(follower);
+            }
+            this.followers.set(system, after);
+        }
+    }
+
+    public puts(first: System, second: System): boolean {
+        return this.followers.get(first)?.has(second) === true;
+    }
 }
 
 interface Access {
@@ -71,7 +93,7 @@ function sharedComponents(first: readonly Access[], second: readonly Access[]): 
 }
 
 function unorderedMembersOf(group: SystemGroup, bySystem: AccessesBySystem): UnorderedSystems[] {
-    const systems = group.systems, order = group.statedOrder(), accesses = systems.map(system => accessesOf(system, bySystem)), found: UnorderedSystems[] = [];
+    const systems = group.systems, order = new StatedOrder(group.orderScope), accesses = systems.map(system => accessesOf(system, bySystem)), found: UnorderedSystems[] = [];
     systems.forEach((first, at) => {
         for (let later = at + 1; later < systems.length; later++) {
             const second = systems[later];
