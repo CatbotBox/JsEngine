@@ -1,6 +1,5 @@
 import {BeforeTranslationSystemGroup, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {Input} from "@jsengine/engine/input";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Parent} from "@jsengine/engine/translation";
 import {formatHudText, UiFocus, UiInteractable, UiText} from "@jsengine/engine/ui";
@@ -70,7 +69,6 @@ export class MarbleMarathonChoiceSystem extends System {
             return;
         }
         if (this._rowsPending && this._menu.isSpawned) this.fillTable();
-        resources.get(Input).claimTap();
         const action = this._menu.run(MarbleMenuAction.ClosePanel);
         if (!wanted || action === MarbleMenuAction.ClosePanel) closeTitlePanel(state, TitlePanel.Marathons, this._menu);
         else if (action === MarbleMenuAction.StartMarathon) this.start(state);

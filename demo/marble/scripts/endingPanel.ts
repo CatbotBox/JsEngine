@@ -1,7 +1,6 @@
 import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {AudioOneShot} from "@jsengine/engine/audio";
-import {Input} from "@jsengine/engine/input";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {UiText} from "@jsengine/engine/ui";
 import {cueMenu, GameMenu, MenuAxis, MenuCue} from "@jsengine/engine/ui/gameMenu";
@@ -76,7 +75,6 @@ export class MarbleEndingSystem extends System {
     }
 
     private runMenu(state: MarbleState): void {
-        this.world.resources.get(Input).claimTap();
         const chosen = this._menu.run(MarbleMenuAction.ClosePanel);
         if (chosen === MarbleMenuAction.StartMarathon) this.leaveForMarathon(state);
         else if (chosen === MarbleMenuAction.CloseEnding) this.leaveForTitle(state);

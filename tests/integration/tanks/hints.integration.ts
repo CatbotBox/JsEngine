@@ -1,5 +1,5 @@
 import {App} from "../../../src/engine/core";
-import {GamepadAxis, GamepadButton, Key, TouchControls} from "../../../src/engine/input";
+import {GamepadAxis, GamepadButton, Key, PointerKind, TouchControls} from "../../../src/engine/input";
 import {DEFAULT_STICK_DEADZONE_FRACTION} from "../../../src/engine/input/gamepadSettings";
 import {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {formatHudText} from "../../../src/engine/ui";
@@ -8,6 +8,8 @@ import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {TerminalScreen} from "../../support/terminalScreen";
+import {centerOf, menuButtonOf, pressPointer, releasePointer} from "../../support/tanks/menuPointer";
+import type {ScreenPoint} from "../../support/tanks/menuPointer";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {insertSaveData, tipsSeenStore} from "../../support/tanks/tanksSaves";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
@@ -36,6 +38,7 @@ const UNBOUND_PAD_BUTTON = GamepadButton.RightStick;
 const UNBOUND_TOUCH_BUTTON = GamepadButton.North;
 const PAUSE_LABEL = "PAUSE";
 const UNBOUND_KEY = Key.Z;
+const BESIDE_BUTTONS: ScreenPoint = {x: 1, y: 1};
 
 recordConsole();
 
@@ -79,6 +82,11 @@ class HintsGame {
     public async press(input: () => void): Promise<void> {
         input();
         await this.driver.step(SETTLE_FRAMES);
+    }
+
+    public async tapAt(point: ScreenPoint): Promise<void> {
+        await this.press(() => pressPointer(this.driver.world, point, PointerKind.Touch));
+        await this.press(() => releasePointer(this.driver.world, point, PointerKind.Touch));
     }
 
     public async startRunWithPad(): Promise<boolean> {
@@ -166,6 +174,11 @@ async function checkTouchPause(): Promise<void> {
     const pausedAgain = driver.state.paused && driver.focusedAction() === TanksMenuAction.Resume;
     await game.press(() => driver.tapTouchControl(GamepadButton.South));
     expect(pausedAgain && !driver.state.paused && !driver.menuShows(TanksMenuAction.Resume), "the touch FIRE button confirms the focused RESUME");
+    await game.press(() => driver.tapTouchControl(GamepadButton.Start));
+    await game.tapAt(BESIDE_BUTTONS);
+    expect(driver.state.paused && driver.focusedAction() === TanksMenuAction.Resume, "a tap beside the buttons doesn't press the focused RESUME");
+    await game.tapAt(centerOf(driver.world, menuButtonOf(driver.world, TanksMenuAction.Resume)));
+    expect(!driver.state.paused && !driver.menuShows(TanksMenuAction.Resume), "a tap on RESUME resumes");
     driver.world.stop();
 }
 
@@ -181,6 +194,8 @@ async function checkTipsFollowDevice(): Promise<void> {
     expect(shown && game.shows(keyDismiss) && game.shows(keyMove), `after Enter the tips name keys ("${keyDismiss}", "${keyMove}")`);
     await game.press(() => driver.tiltStick(GamepadAxis.LeftX, STICK_PAST_DEADZONE));
     expect(game.shows(padDismiss) && game.shows(padMove) && game.shows(TIPS_HEADING), `a stick push switches them to the pad without dismissing ("${padDismiss}", "${padMove}")`);
+    await game.tapAt(BESIDE_BUTTONS);
+    expect(!game.shows(TIPS_HEADING) && !driver.state.paused, "the tips have no button, so a tap anywhere starts the stage");
     driver.world.stop();
 }
 
