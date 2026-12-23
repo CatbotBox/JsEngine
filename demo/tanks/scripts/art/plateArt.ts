@@ -10,6 +10,7 @@ export const PlateStyle = {
     Panel: "panel",
     Bar: "bar",
     Badge: "badge",
+    Caption: "caption",
     Focus: "focus",
 } as const;
 
@@ -25,15 +26,17 @@ interface PlateLook {
     readonly bottomRgb: number;
     readonly accentShare: number;
     readonly opacity: number;
+    readonly edgeOpacity: number;
     readonly shadow: number;
     readonly rivets: boolean;
 }
 
 const PLATE_LOOKS: Readonly<Record<PlateStyle, PlateLook>> = {
-    panel: {growX: 1, growRows: 1, chamfer: 1.3, frame: 0.62, accent: 0.2, topRgb: 0x232b34, bottomRgb: 0x10151b, accentShare: 0, opacity: 1, shadow: 1, rivets: true},
-    bar: {growX: 0, growRows: 0, chamfer: 0.5, frame: 0.16, accent: 0, topRgb: 0x2a323b, bottomRgb: 0x141a20, accentShare: 0, opacity: 1, shadow: 0, rivets: false},
-    badge: {growX: 1, growRows: 0.2, chamfer: 0.6, frame: 0.12, accent: 0.14, topRgb: 0x1d242c, bottomRgb: 0x0e1217, accentShare: 0.06, opacity: 1, shadow: 0.5, rivets: false},
-    focus: {growX: 0.4, growRows: 0.12, chamfer: 0.5, frame: 0.1, accent: 0.12, topRgb: 0x2c3c4a, bottomRgb: 0x1a2732, accentShare: 0.4, opacity: 1, shadow: 0, rivets: false},
+    panel: {growX: 1, growRows: 1, chamfer: 1.3, frame: 0.62, accent: 0.2, topRgb: 0x232b34, bottomRgb: 0x10151b, accentShare: 0, opacity: 1, edgeOpacity: 1, shadow: 1, rivets: true},
+    bar: {growX: 0, growRows: 0, chamfer: 0.5, frame: 0.16, accent: 0, topRgb: 0x2a323b, bottomRgb: 0x141a20, accentShare: 0, opacity: 1, edgeOpacity: 1, shadow: 0, rivets: false},
+    badge: {growX: 1, growRows: 0.2, chamfer: 0.6, frame: 0.12, accent: 0.14, topRgb: 0x1d242c, bottomRgb: 0x0e1217, accentShare: 0.06, opacity: 1, edgeOpacity: 1, shadow: 0.5, rivets: false},
+    caption: {growX: 1, growRows: 0.1, chamfer: 0.6, frame: 0, accent: 0.13, topRgb: 0x0a0d11, bottomRgb: 0x0a0d11, accentShare: 0, opacity: 0.6, edgeOpacity: 0.7, shadow: 0, rivets: false},
+    focus: {growX: 0.4, growRows: 0.12, chamfer: 0.5, frame: 0.1, accent: 0.12, topRgb: 0x2c3c4a, bottomRgb: 0x1a2732, accentShare: 0.4, opacity: 1, edgeOpacity: 1, shadow: 0, rivets: false},
 };
 
 const UNITS_PER_ROW = 2;
@@ -55,7 +58,6 @@ const ARROWED_HALF_UNITS = 11;
 const HALF = 0.5;
 const SQRT_HALF = Math.SQRT1_2;
 const WHOLE = 1;
-
 
 function chamferedDistance(x: number, y: number, halfX: number, halfY: number, chamfer: number): number {
     const outX = Math.abs(x) - halfX, outY = Math.abs(y) - halfY;
@@ -85,11 +87,11 @@ export function drawnPlate(style: PlateStyle, widthUnits: number, rows: number, 
             const x = canvas.xUnitsAt(column), depth = -chamferedDistance(x, y, halfX, halfY, look.chamfer), coverage = Math.min(WHOLE, HALF + depth * pixelsPerUnit);
             if (column % BRUSH_PIXELS === 0) brushed = WHOLE + (noise.smooth(x * BRUSH_X, y * BRUSH_Y) - HALF) * BRUSH_LIGHT;
             if (coverage <= 0) continue;
-            if (depth < OUTLINE_UNITS) canvas.blend(column, row, OUTLINE_RGB, WHOLE, coverage);
+            if (depth < OUTLINE_UNITS) canvas.blend(column, row, OUTLINE_RGB, WHOLE, coverage * look.edgeOpacity);
             else if (depth < frameEnd) {
                 const nearX = halfX - Math.abs(x) < halfY - Math.abs(y), slope = nearX ? Math.sign(x) * LIGHT_X : Math.sign(y) * LIGHT_Y, middle = (depth - OUTLINE_UNITS) / look.frame;
                 canvas.blend(column, row, STEEL_RGB, WHOLE + FRAME_RELIEF * slope * (middle < HALF ? WHOLE : -HALF), WHOLE);
-            } else if (depth < accentEnd) canvas.blend(column, row, accentRgb, WHOLE, WHOLE);
+            } else if (depth < accentEnd) canvas.blend(column, row, accentRgb, WHOLE, look.edgeOpacity);
             else canvas.blend(column, row, fill, depth - accentEnd < INSET_UNITS ? brushed - INSET_SHADE : brushed, look.opacity);
         }
     }
