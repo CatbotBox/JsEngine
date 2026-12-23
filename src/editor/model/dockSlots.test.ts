@@ -1,15 +1,21 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {closePanel, dockLayoutOf, dockSplit, dockStack, dockWindowOfPanel, findDockStack, floatPanel, MAIN_DOCK_WINDOW, moveFloatingWindow, stackOfPanel} from "../../engine/ui/dock/dockLayout";
 import type {DockHome, DockLayout, DockNode} from "../../engine/ui/dock/dockLayout";
-import {dockedAtSlot, dockSlotOf} from "./dockSlots";
+import {dockedAtSlot, dockSlotOf, dockSlotsText, parseDockSlots} from "./dockSlots";
+import type {DockSlot} from "./dockSlots";
 
 type Panel = "hierarchy" | "systems" | "scene" | "game" | "project" | "console" | "history" | "inspector";
 
 const FLOATED = {x: 4, y: 3, width: 40, height: 12};
 const MOVED = {x: 20, y: 9, width: 30, height: 10};
+const PANELS: readonly unknown[] = ["hierarchy", "systems", "scene", "game", "project", "console", "history", "inspector"];
 const NO_HOMES: readonly DockHome<Panel>[] = [];
 const BOTTOM_HOME: readonly DockHome<Panel>[] = [{rootEdge: "bottom"}];
 const SIZE_PRECISION = 1e9;
+
+function isPanel(value: unknown): value is Panel {
+    return PANELS.includes(value);
+}
 
 function editorLayout(): DockLayout<Panel> {
     const views = dockSplit<Panel>("split-3", "row", [dockStack("stack-4", ["hierarchy", "systems"]), dockStack("stack-5", ["scene"]), dockStack("stack-6", ["game"])], [0.2, 0.4, 0.4]);
@@ -74,5 +80,14 @@ describe("dock slots (where a floated tab goes back to on Dock Tab)", () => {
         expect(dockSlotOf(floatedAndMoved(layout, "game"), "game")).toBeUndefined();
         const docked = dockedAtSlot(layout, "systems", dockSlotOf(layout, "systems"), NO_HOMES);
         expect([docked.root === layout.root, stackOfPanel(docked, "systems")?.panels, stackOfPanel(docked, "systems")?.active]).toEqual([false, ["hierarchy", "systems"], "systems"]);
+    });
+
+    test("slots of every kind read back from their text; unreadable text, unknown panels and bad slots are dropped", () => {
+        const layout = editorLayout();
+        const slots = new Map<Panel, DockSlot>([["console", dockSlotOf(layout, "console")!], ["game", dockSlotOf(layout, "game")!], ["scene", {kind: "root", stack: "stack-1"}]]);
+        expect([...parseDockSlots(dockSlotsText(slots), isPanel)]).toEqual([...slots]);
+        const damaged = JSON.stringify({console: {kind: "tab", stack: "stack-7", index: -1}, game: {...slots.get("game"), share: 1}, network: {kind: "root", stack: "stack-1"}, scene: slots.get("scene")});
+        expect([...parseDockSlots(damaged, isPanel)]).toEqual([["scene", slots.get("scene")]]);
+        expect([null, "{", "[]"].map(text => parseDockSlots(text, isPanel).size)).toEqual([0, 0, 0]);
     });
 });

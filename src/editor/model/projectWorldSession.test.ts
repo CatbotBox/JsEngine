@@ -1,14 +1,18 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {POLLED_ONCE} from "../../engine/tasks/runOptions";
 import type {GameTarget} from "../project/editorSettings";
-import {PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
+import {PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_FILES_CHANGED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
+import type {RebuiltEvent} from "../project/projectServerApi";
 import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
 import type {EditorEvent} from "../editorProtocol";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import {Key} from "../../engine/input/key";
+import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
+import type {ProjectTargets} from "../../engine/project/projectTargets";
 import {FAKE_PROJECT_NAME, FAKE_PROJECT_WORLD_TARGET, FakeProjectServer, fakeWorkerUrl, rebuiltEvent} from "./fakeProjectServer";
 import {FakeProjectWorker} from "./fakeProjectWorker";
+import {GRAPHICS_RESTART_TEXTS} from "./hotReload";
 import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
 import type {ProjectWorldChange} from "./projectPlayWorld";
 import {NO_PROJECT_SERVER} from "./projectWorldOpening";
@@ -21,6 +25,8 @@ const PROJECT_PATH = "demo/2d";
 const PROJECT_NAME = FAKE_PROJECT_NAME;
 const FIRST_WORKER_URL = fakeWorkerUrl(1);
 const SECOND_WORKER_URL = fakeWorkerUrl(2);
+const FIRST_EXTENSIONS_URL = "/api/projects/p1/editor-extensions.js?v=1";
+const SECOND_EXTENSIONS_URL = "/api/projects/p1/editor-extensions.js?v=2";
 const ENTITY_COUNT = 4;
 const WAIT_LIMIT_MS = 2000;
 const POLL_MS = 1;
@@ -30,6 +36,7 @@ const LOADED_LINE = `info: Loaded ${PROJECT_NAME}: ${ENTITY_COUNT} entities`;
 const RELOADED_LINE = `info: Reloaded the game code (${ENTITY_COUNT} entities carried over)`;
 const AUTO_READY = true;
 const MANUAL_READY = false;
+const NO_STACK_MAPPER = undefined;
 const PROJECT_WORLD_BACKEND = "pixels";
 const PROJECT_WORLD_TARGET: GameTarget = FAKE_PROJECT_WORLD_TARGET;
 const FAKE_CANVAS = {} as OffscreenCanvas;
@@ -38,6 +45,11 @@ const VIEW_HEIGHT_PX = 48;
 const PIXEL_BYTES = 4;
 const SECOND_FRAME_BYTE = 255;
 const APP_WORKER_URL = "http://localhost:4000/editor-app/main.web-pixels.worker.js";
+const DEVICE_LOST_MESSAGE = {type: "gpuDeviceLost", message: "the WebGPU device was lost (unknown): the driver was reset"};
+const NO_ADAPTER = "WebGPU is unavailable in the world worker (no WebGPU adapter is available)";
+const TYPE_ERROR = "scripts/hud.ts:2:7 Type 'string' is not assignable to type 'number'.";
+const OPENED_PIXEL_SCALE = 3;
+const EDITED_PIXEL_SCALE = 2;
 const SERVER_ORIGIN = "http://localhost:4000";
 
 async function waitUntil(condition: () => boolean): Promise<boolean> {
@@ -58,22 +70,32 @@ interface Opened {
     readonly events: EditorEvent[];
     readonly changes: ProjectWorldChange[];
     readonly remaps: EntityRemap[];
+    readonly typeErrors: (readonly string[] | undefined)[];
+}
+
+function extendedBuild(workerUrl: string, editorExtensionsUrl: string): RebuiltEvent {
+    return {...rebuiltEvent(workerUrl), editorExtensionsUrl};
 }
 
 function consoleEvent(text: string): EditorEvent {
     return {kind: "console", level: "log", text, timeMs: 1};
 }
 
+function manifestWith(targets: ProjectTargets): Uint8Array {
+    return new TextEncoder().encode(JSON.stringify({name: PROJECT_NAME, targets}));
+}
+
 function sendEditorEvent(worker: FakeProjectWorker, event: EditorEvent): void {
     worker.send({type: EDITOR_MESSAGE_TYPE, event});
 }
 
-function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer = new FakeProjectServer(), stackMapperOrNone?: BundleStackMapper): Opened {
+function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer = new FakeProjectServer(), stackMapperOrNone?: BundleStackMapper, loadEditorExtensions?: (bundleUrlOrNone: string | undefined) => Promise<void>): Opened {
     const lines: string[] = [];
     const spawned: FakeProjectWorker[] = [];
     const events: EditorEvent[] = [];
     const changes: ProjectWorldChange[] = [];
     const remaps: EntityRemap[] = [];
+    const typeErrors: (readonly string[] | undefined)[] = [];
     const session = new ProjectWorldSession({
         projectPath: PROJECT_PATH,
         backend: PROJECT_WORLD_BACKEND,
@@ -92,8 +114,10 @@ function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer 
             remaps.push(remap);
         },
         ...(stackMapperOrNone === undefined ? {} : {stackMapper: stackMapperOrNone}),
+        loadEditorExtensions,
+        onGameCodeBuilt: build => typeErrors.push(build.typeDiagnostics),
     });
-    return {server, session, lines, spawned, opening: session.open(), events, changes, remaps};
+    return {server, session, lines, spawned, opening: session.open(), events, changes, remaps, typeErrors};
 }
 
 describe("ProjectWorldSession (the editor app's run of the edited project's world)", () => {
@@ -161,6 +185,20 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         session.dispose();
     });
 
+    test("the opening build and each rebuild for the shown target tell their type errors", async () => {
+        const server = new FakeProjectServer();
+        server.buildResult = {...rebuiltEvent(FIRST_WORKER_URL), typeDiagnostics: [TYPE_ERROR]};
+        const {opening, session, typeErrors, lines} = openSession(AUTO_READY, server);
+        await opening;
+        expect(typeErrors).toEqual([[TYPE_ERROR]]);
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+        server.send(PROJECT_EVENT_REBUILT, {...rebuiltEvent(FIRST_WORKER_URL, TERMINAL_CELLS), typeDiagnostics: [TYPE_ERROR]});
+        server.send(PROJECT_EVENT_REBUILT, {...rebuiltEvent(SECOND_WORKER_URL), typeDiagnostics: []});
+        expect(await waitUntil(() => lines.includes(RELOADED_LINE))).toBe(true);
+        expect(typeErrors).toEqual([[TYPE_ERROR], []]);
+        session.dispose();
+    });
+
     test("every editor worker bundle it starts, the hot-reloaded one included, is given to the stack mapper resolved against the app's own URL", async () => {
         const fetched: string[] = [];
         const stackMapper = new BundleStackMapper(APP_WORKER_URL, url => {
@@ -176,6 +214,41 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         session.dispose();
     });
 
+    test("a world is announced once its build's editor extensions are loaded, and a reload loads the new build's; a failed reload keeps them", async () => {
+        const server = new FakeProjectServer(), loading: string[] = [];
+        let finishLoading = (): void => undefined;
+        server.buildResult = extendedBuild(FIRST_WORKER_URL, FIRST_EXTENSIONS_URL);
+        const {opening, changes, lines, spawned, session} = openSession(AUTO_READY, server, NO_STACK_MAPPER, bundleUrlOrNone => {
+            loading.push(String(bundleUrlOrNone));
+            return new Promise(resolve => finishLoading = resolve);
+        });
+        expect(await waitUntil(() => loading.length === 1)).toBe(true);
+        expect(changes).toEqual([]);
+        finishLoading();
+        await opening;
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+        server.send(PROJECT_EVENT_REBUILT, extendedBuild(SECOND_WORKER_URL, SECOND_EXTENSIONS_URL));
+        expect(await waitUntil(() => loading.length === 2)).toBe(true);
+        expect(changes).toEqual(["started"]);
+        finishLoading();
+        expect(await waitUntil(() => lines.includes(RELOADED_LINE))).toBe(true);
+        spawned[1].failingOps.add("exportSnapshot");
+        server.send(PROJECT_EVENT_REBUILT, extendedBuild(FIRST_WORKER_URL, FIRST_EXTENSIONS_URL));
+        expect(await waitUntil(() => lines.some(line => line.startsWith("error: Hot reload failed")))).toBe(true);
+        expect([loading, changes]).toEqual([[FIRST_EXTENSIONS_URL, SECOND_EXTENSIONS_URL], ["started", "reloaded"]]);
+        session.dispose();
+    });
+
+    test("a guest, who only reads fields, gets no editor extensions", async () => {
+        const server = new FakeProjectServer(), loaded: (string | undefined)[] = [];
+        server.capabilities = {...server.capabilities, readOnlyGuest: true};
+        server.buildResult = extendedBuild(FIRST_WORKER_URL, FIRST_EXTENSIONS_URL);
+        const {opening, session} = openSession(AUTO_READY, server, NO_STACK_MAPPER, async bundleUrlOrNone => void loaded.push(bundleUrlOrNone));
+        await opening;
+        expect(loaded).toEqual([undefined]);
+        session.dispose();
+    });
+
     test("a failed reload keeps the old world running and says so", async () => {
         const {server, lines, spawned, opening, session} = openSession();
         await opening;
@@ -185,6 +258,29 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         expect(await waitUntil(() => lines.some(line => line.startsWith("error: Hot reload failed, the previous game code keeps running: ")))).toBe(true);
         expect(spawned.length).toBe(1);
         expect(spawned[0].terminated).toBe(false);
+        session.dispose();
+    });
+
+    test("a world whose graphics device was lost starts again with its state; one lost again right after stays as it is and says so", async () => {
+        const {lines, spawned, opening, session, changes} = openSession();
+        await opening;
+        spawned[0].send(DEVICE_LOST_MESSAGE);
+        const restarted = `info: ${GRAPHICS_RESTART_TEXTS.done} (${ENTITY_COUNT} entities carried over)`;
+        expect(await waitUntil(() => lines.includes(restarted))).toBe(true);
+        expect(lines.slice(-3)).toEqual([`error: ${PROJECT_NAME} has no graphics: ${DEVICE_LOST_MESSAGE.message}`, `info: ${GRAPHICS_RESTART_TEXTS.starting}`, restarted]);
+        expect([spawned.map(worker => worker.url), spawned[0].terminated, spawned[1].requestedOps, changes]).toEqual([[FIRST_WORKER_URL, FIRST_WORKER_URL], true, ["importSnapshot"], ["started", "reloaded"]]);
+        spawned[1].send(DEVICE_LOST_MESSAGE);
+        expect(lines.slice(-2)).toEqual([`error: ${PROJECT_NAME} has no graphics: ${DEVICE_LOST_MESSAGE.message}`, `error: ${GRAPHICS_RESTART_TEXTS.failed}`]);
+        expect([spawned.length, spawned[1].terminated]).toEqual([2, false]);
+        session.dispose();
+    });
+
+    test("a world without a graphics device says why it did not start", async () => {
+        const {lines, spawned, opening, session} = openSession(MANUAL_READY);
+        expect(await waitUntil(() => spawned.length === 1)).toBe(true);
+        spawned[0].send({type: "gpuUnavailable", message: NO_ADAPTER});
+        await opening;
+        expect([lines.at(-1), session.running, spawned[0].terminated]).toEqual([`error: Could not start ${PROJECT_NAME}: ${NO_ADAPTER}`, false, true]);
         session.dispose();
     });
 
@@ -292,6 +388,22 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         spawned[0].fail("uncaught in a system");
         expect(session.running).toBe(false);
         expect(changes).toEqual(["started", "stopped"]);
+        session.dispose();
+    });
+
+    test("the pixel scale is the shown target's in the project's manifest, and follows a saved change of it", async () => {
+        const server = new FakeProjectServer();
+        server.validation = {ok: true, manifest: {name: PROJECT_NAME, targets: {web: {pixelScale: OPENED_PIXEL_SCALE}}}};
+        const {opening, session} = openSession(AUTO_READY, server);
+        expect(session.pixelScale).toBeUndefined();
+        await opening;
+        expect(session.pixelScale).toBe(OPENED_PIXEL_SCALE);
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+        for (const [targets, pixelScale] of [[{web: {pixelScale: EDITED_PIXEL_SCALE}}, EDITED_PIXEL_SCALE], [{window: {pixelScale: OPENED_PIXEL_SCALE}}, undefined]] as const) {
+            server.files.set(PROJECT_MANIFEST_FILE, manifestWith(targets));
+            server.send(PROJECT_EVENT_FILES_CHANGED, {paths: [PROJECT_MANIFEST_FILE]});
+            expect(await waitUntil(() => session.pixelScale === pixelScale)).toBe(true);
+        }
         session.dispose();
     });
 

@@ -1,9 +1,10 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {AUDIO_OPCODES, LOOPING, NOT_LOOPING} from "../../engine/audio/audioCommands";
+import {AUDIO_OPCODES, AUDIO_REPLY_OPCODES, LOOPING, NOT_LOOPING} from "../../engine/audio/audioCommands";
 import {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
 import {audioBatch, audioRecord, FakeAudioContext, settled, TEST_CURRENT_TIME_SECONDS} from "../../engine/testing/webAudioFakes";
 import {capturedConsole} from "../../engine/testing/consoleCapture";
 import type {FakeGainNode} from "../../engine/testing/webAudioFakes";
+import type {HostCommandAnswer} from "./hostCommandRouter";
 import {PARAM_SMOOTHING_SECONDS, WebAudioPlayer} from "./webAudioPlayer";
 import {HALF} from "../../engine/math/units";
 
@@ -27,14 +28,17 @@ interface PlayedPage {
     readonly context: FakeAudioContext;
     readonly player: WebAudioPlayer;
     readonly master: FakeGainNode;
+    readonly replies: HostCommandAnswer[];
     play(...records: (readonly number[])[]): void;
     decodeAll(): Promise<void>;
 }
 
 function newPage(): PlayedPage {
-    const context = new FakeAudioContext(), player = new WebAudioPlayer(context), reader = new HostCommandReader();
+    const context = new FakeAudioContext(), replies: HostCommandAnswer[] = [], reader = new HostCommandReader();
+    const player = new WebAudioPlayer(context, reply => replies.push(reply));
     return {
         context,
+        replies,
         player,
         master: context.gains[0],
         play(...records) {
@@ -192,6 +196,37 @@ describe("WebAudioPlayer", () => {
         });
         expect([context.sources.length, player.voiceCount]).toEqual([0, 0]);
         expect([warnings.length, warnings[0].includes(`clip ${OTHER_CLIP}`)]).toEqual([1, true]);
+    });
+
+    test("it tells the world how long a decoded clip is, why one cannot be decoded, and which voices ended without being stopped", async () => {
+        const {context, replies, play} = newPage();
+        await capturedConsole(async () => {
+            play(loadClip(), loadClip(OTHER_CLIP), playVoice(VOICE), playVoice(OTHER_VOICE, OTHER_CLIP));
+            context.decodes[1].reject(new Error("not audio"));
+            context.decodes[0].resolve(BUFFER);
+            await settled();
+        });
+        const decoded = {opcode: AUDIO_REPLY_OPCODES.clipDecoded, fields: [CLIP, BUFFER.duration]};
+        const failed = {opcode: AUDIO_REPLY_OPCODES.clipFailed, fields: [OTHER_CLIP], textOrNone: "not audio"};
+        const ended = (voice: number): HostCommandAnswer => ({opcode: AUDIO_REPLY_OPCODES.voiceEnded, fields: [voice]});
+        const byOpcode = (a: HostCommandAnswer, b: HostCommandAnswer): number => a.opcode - b.opcode;
+        expect(replies.splice(0).sort(byOpcode)).toEqual([decoded, failed, ended(OTHER_VOICE)].sort(byOpcode));
+        context.sources[0].end();
+        play(playVoice(VOICE), stopVoice(VOICE));
+        expect(replies).toEqual([ended(VOICE)]);
+    });
+
+    test("an unloaded clip ends its voices, is forgotten even while it decodes, and can be loaded again", async () => {
+        const {context, player, play, decodeAll} = newPage(), unload = audioRecord(AUDIO_OPCODES.unloadClip, CLIP);
+        play(loadClip(), playVoice(VOICE), unload, unload);
+        expect(player.voiceCount).toBe(0);
+        await decodeAll();
+        expect(context.sources.length).toBe(0);
+        play(loadClip(), playVoice(VOICE));
+        await decodeAll();
+        expect(context.sources.map(source => source.starts)).toEqual([1]);
+        play(unload);
+        expect([context.sources[0].stops, player.voiceCount]).toEqual([1, 0]);
     });
 
     test("invalid records are ignored, each kind of problem with one warning that names it", async () => {

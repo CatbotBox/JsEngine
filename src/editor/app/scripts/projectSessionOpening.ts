@@ -1,4 +1,5 @@
 import type {World} from "@jsengine/engine/core";
+import {HostCommands} from "@jsengine/engine/hostCommands";
 import {optionalFeature} from "@jsengine/engine/platform";
 import {LaunchParameters} from "@jsengine/engine/project";
 import {activeRenderBackend} from "@jsengine/engine/rendering";
@@ -6,6 +7,7 @@ import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {launchedInsideAnEditor, nestingRefusalOf, projectWorldQueryOf} from "../../model/editorNesting";
 import type {LaunchParameterLookup} from "../../model/editorNesting";
 import type {EditorNoticeLevel} from "../../model/editorSession";
+import {loadedFieldDrawers} from "../../model/fieldDrawerExtensions";
 import {NO_PROJECT_CREATION} from "../../model/newProjectForm";
 import type {NewProjectRequest} from "../../model/newProjectForm";
 import {pairedConnection} from "../../model/projectServerPairing";
@@ -21,7 +23,9 @@ import {ProjectServerAccess} from "../../project/projectServerAccess";
 import {browserFetch, ProjectServerClient} from "../../project/projectServerClient";
 import type {FetchRelayPort} from "../../project/relayedFetch";
 import type {EditorAppProject} from "./editorAppProject";
+import {EditorAppFieldDrawers} from "./fieldDrawers";
 import {NO_PROJECT_WORLD_HOST_STATUS, NO_RENDER_BACKEND_STATUS} from "./projectStatus";
+import {shareEditorModules} from "./sharedEditorModules";
 import {errorText} from "@jsengine/engine/debugging";
 
 const MODULE_WORKER: WorkerOptions = {type: "module"};
@@ -59,7 +63,8 @@ function launcherRelayedHostOrNone(parametersOrNone: LaunchParameterLookup | und
 
 function projectWorldHostOrNone(world: World, parametersOrNone: LaunchParameterLookup | undefined): ProjectWorldHost | undefined {
     const host = providedProjectWorldHost() ?? pageProjectWorldHostOrNone() ?? launcherRelayedHostOrNone(parametersOrNone);
-    return host === undefined ? undefined : wakingProjectWorldHost(host, () => world.wake());
+    if (host === undefined) return undefined;
+    return {...wakingProjectWorldHost(host, () => world.wake()), openHostCommandScope: () => world.resources.getOrCreate(HostCommands).openScope()};
 }
 
 export function failingProjectOpener(problem: string): ProjectOpener {
@@ -70,6 +75,7 @@ interface ProjectSessionLaunch {
     readonly projectPath: string;
     readonly backend: RenderBackendKind;
     readonly launchQuery: string;
+    readonly fieldDrawers: EditorAppFieldDrawers;
 }
 
 type PairingNeeded = Extract<ProjectOpening, {readonly kind: "needsPairing"}>;
@@ -121,6 +127,12 @@ async function openProjectSession(project: EditorAppProject, launch: ProjectSess
         report,
         onEvent: event => project.receive(event),
         onWorldChanged: (change, remap) => project.worldChanged(change, remap),
+        onGameCodeBuilt: build => project.gameCode.built(build),
+        loadEditorExtensions: async bundleUrlOrNone => {
+            if (bundleUrlOrNone !== undefined) shareEditorModules();
+            const factories = await loadedFieldDrawers(bundleUrlOrNone, {fetch: host.fetch, reportError: text => project.notice("error", text)});
+            if (project.session === session) launch.fieldDrawers.factories = factories;
+        },
     });
     project.session = session;
     project.stackMapper = host.stackMapper;
@@ -164,7 +176,7 @@ function startedSession(world: World, project: EditorAppProject, projectPath: st
     if (host === undefined) return failedOpening(project, NO_PROJECT_WORLD_HOST_STATUS);
     const backend = activeRenderBackend(world);
     if (backend === undefined) return failedOpening(project, NO_RENDER_BACKEND_STATUS);
-    return start({projectPath, backend, launchQuery: projectWorldQueryOf(parameters)}, host);
+    return start({projectPath, backend, launchQuery: projectWorldQueryOf(parameters), fieldDrawers: world.resources.getOrCreate(EditorAppFieldDrawers)}, host);
 }
 
 export function projectOpenerOf(world: World, project: EditorAppProject): ProjectOpener {

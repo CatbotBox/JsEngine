@@ -8,7 +8,8 @@ import {wireNumber} from "../../model/fieldValueText";
 import {mixedValueOf} from "../../model/multiSelection";
 import {boundedNumber, FALLBACK_NUMBER, sharedFiniteNumber} from "../../model/numberFieldFlags";
 import {editorAppLookOf} from "./editorAppLook";
-import {COALESCES, fieldBox, fillWidth, focusedOrPressed, NO_EDIT, sameValueForAll, SEPARATE_STEPS, valuesEdit, widgetOf} from "./inspectorDrawer";
+import {changedValuesEdit, steppedNumberValue, StepStart} from "./fieldSteps";
+import {COALESCES, fieldBox, fillWidth, focusedOrPressed, NO_EDIT, sameValueForAll, SEPARATE_STEPS, stepOf, valuesEdit, widgetOf} from "./inspectorDrawer";
 import type {DrawerContext, DrawerEdit, DrawerEvent, InspectorDrawer} from "./inspectorDrawer";
 import {coveringFlagOf, coveringPlaceholderOf, isUncappedNumber, numberFlagKinds, showNumberFlags, spawnNumberFlags} from "./numberFlags";
 import type {NumberFlag} from "./numberFlags";
@@ -24,6 +25,7 @@ class NumberDrawer implements InspectorDrawer {
     private readonly field: Entity;
     private readonly flags: readonly NumberFlag[];
     private readonly placeholder: Entity;
+    private readonly stepStart = new StepStart<EditorFieldValue>();
     private shown = Number.NaN;
     private shownMixed = false;
     private lastFinite: number | undefined = undefined;
@@ -60,6 +62,8 @@ class NumberDrawer implements InspectorDrawer {
         const flag = this.flags.find(candidate => candidate.toggle === target);
         this.coalesces = flag === undefined ? COALESCES : SEPARATE_STEPS;
         if (flag !== undefined) return event === "change" ? this.flagEdit(flag, values) : NO_EDIT;
+        const step = target === this.field ? stepOf(event) : undefined;
+        if (step !== undefined) return changedValuesEdit(values, this.stepStart.valuesAt(step, () => values).map(value => steppedNumberValue(value, step.steps, this.limits)));
         const widget = target === this.field && event === "change" ? widgetOf(this.context.world, this.field, UiNumberField) : undefined;
         if (widget === undefined || (!this.shownMixed && isShownValue(widget.value, this.shown, this.limits))) return NO_EDIT;
         return valuesEdit(sameValueForAll(values, wireNumber(widget.value)));

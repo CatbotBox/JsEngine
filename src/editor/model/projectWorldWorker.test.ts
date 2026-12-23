@@ -1,4 +1,9 @@
+import {AUDIO_CHANNEL_NAME, AUDIO_OPCODES, AUDIO_REPLY_OPCODES} from "../../engine/audio/audioCommands";
+import {HostCommands} from "../../engine/hostCommands/hostCommands";
+import type {HostCommandScope} from "../../engine/hostCommands/hostCommandScope";
+import {HOST_COMMAND_SCOPE_OPCODES, hostedChannelOf} from "../../engine/hostCommands/hostCommandScopeNames";
 import {describe, expect, test} from "../../engine/testing/harness";
+import {MemoryHostCommandPlayer} from "../../engine/testing/memoryHostCommandPlayer";
 import {POLLED_ONCE} from "../../engine/tasks/runOptions";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {FETCH_RELAY_MESSAGE_TYPE} from "../project/fetchRelayProtocol";
@@ -34,6 +39,9 @@ const CAPABILITIES_TEXT = "{\"build\":true}";
 const HTTP_OK = 200;
 const FIRST_REQUEST_ID = 1;
 const SECOND_REQUEST_ID = 2;
+const FIRST_CHANNEL = 0;
+const ONE_FIELD = 1;
+const VOICE = 7;
 
 interface CanvasRequest {
     readonly widthPx: number;
@@ -97,7 +105,7 @@ interface Started {
     readonly starting: Promise<ProjectWorldWorker>;
 }
 
-function startWorld(frames: ProjectWorldFrames = new ProjectWorldFrames("pixels"), launchQueryOrNone?: string): Started {
+function startWorld(frames: ProjectWorldFrames = new ProjectWorldFrames("pixels"), launchQueryOrNone?: string, openHostCommandScope?: () => HostCommandScope): Started {
     const spawned: FakeProjectWorker[] = [];
     const failures: string[] = [];
     const received: ProjectWorldFrame[] = [];
@@ -109,6 +117,7 @@ function startWorld(frames: ProjectWorldFrames = new ProjectWorldFrames("pixels"
         files: oneFileProject(),
         fetch: recordingFetch(fetches),
         frames,
+        openHostCommandScope,
         spawnWorker: url => {
             const worker = new FakeProjectWorker(url, ENTITY_COUNT);
             spawned.push(worker);
@@ -318,6 +327,25 @@ describe("ProjectWorldWorker (an edited project's editor worker feeding a world 
         world.dispose();
         running.worker.fail("after dispose");
         expect(running.failures.length).toBe(2);
+    });
+
+    test("a world's sounds and rumbles play through the host under a scope of its own, answers come back to it, and the scope closes with the world", async () => {
+        const player = new MemoryHostCommandPlayer(), host = new HostCommands();
+        host.player = player;
+        const {worker, starting} = startWorld(undefined, undefined, () => host.openScope());
+        worker.ready();
+        const world = await starting;
+        const sound = {type: "hostCommands", channels: [AUDIO_CHANNEL_NAME], records: Float64Array.of(FIRST_CHANNEL, AUDIO_OPCODES.stop, ONE_FIELD, VOICE), payloads: []};
+        worker.send(sound);
+        const [played] = player.played;
+        expect([hostedChannelOf(played.channel), played.opcode, played.fields]).toEqual([AUDIO_CHANNEL_NAME, AUDIO_OPCODES.stop, [VOICE]]);
+        host.receive({channel: played.channel, opcode: AUDIO_REPLY_OPCODES.voiceEnded, fields: [VOICE]});
+        const reply = {channel: AUDIO_CHANNEL_NAME, opcode: AUDIO_REPLY_OPCODES.voiceEnded, fields: [VOICE]};
+        expect(worker.posted.at(-1)).toEqual({type: "hostReply", reply});
+        world.dispose();
+        expect(player.played.at(-1)?.opcode).toBe(HOST_COMMAND_SCOPE_OPCODES.close);
+        worker.send(sound);
+        expect(player.played.length).toBe(2);
     });
 
     test("as a hosted worker it tells its listeners of each frame and of a failure before the session hears of it, and stop disposes it", async () => {

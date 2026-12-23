@@ -23,13 +23,13 @@ export interface SchemaAuthoringHost {
 
 export interface SchemaTypeForm {
     readonly option: SchemaTypeOption;
-    readonly detail: string;
+    readonly members: string;
     readonly nullable: boolean;
     readonly list: boolean;
 }
 
 const KEY_SEPARATOR = ", ";
-const NO_DETAIL = "";
+const NO_MEMBERS = "";
 
 export function resetNoticeText(keyPaths: readonly string[]): string {
     return `${keyPaths.join(KEY_SEPARATOR)}: the old value could not be converted to the new type, so it was reset to the new type's default`;
@@ -60,23 +60,19 @@ export function schemaTypeContextOf(project: DescribedProject, types: SceneJsonO
     return {types, assetTypes, engineEnumMembers: name => types[name] === undefined ? enums.get(name) : undefined};
 }
 
-export function enumNameSuggestionsOf(project: DescribedProject, types: SceneJsonObject): string[] {
+export function engineEnumNamesOf(project: DescribedProject, types: SceneJsonObject): string[] {
     return [...describedEnums(project).keys()].filter(name => types[name] === undefined).sort();
 }
 
-export function needsDetail(option: SchemaTypeOption): boolean {
-    return option.base.kind === "enum" || (option.base.kind === "named" && option.base.name === NO_DETAIL);
+export function takesMembers(option: SchemaTypeOption): boolean {
+    return option.base.kind === "enum";
 }
 
-export function detailOf(base: SchemaBase): string {
-    if (base.kind === "enum") return base.members;
-    return base.kind === "named" ? base.name : NO_DETAIL;
+export function enumMembersOf(base: SchemaBase): string {
+    return base.kind === "enum" ? base.members : NO_MEMBERS;
 }
 
 export function choiceOfForm(form: SchemaTypeForm): SchemaTypeChoice {
     const base = form.option.base;
-    const detail = form.detail.trim();
-    if (base.kind === "enum") return {base: {kind: "enum", members: detail}, nullable: form.nullable, list: form.list};
-    if (needsDetail(form.option)) return {base: {kind: "named", name: detail}, nullable: form.nullable, list: form.list};
-    return {base, nullable: form.nullable, list: form.list};
+    return {base: base.kind === "enum" ? {kind: "enum", members: form.members.trim()} : base, nullable: form.nullable, list: form.list};
 }

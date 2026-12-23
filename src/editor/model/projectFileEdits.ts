@@ -1,6 +1,7 @@
-import {captureFileTree, FileExistenceCommand, FileMoveCommand, relocatedSnapshot, restoreFileTree, topmostPaths, treeSizeBytes} from "./fileUndo";
+import {filePathsOf, movesTo, withAssetsOfSettings, withSettingsFiles} from "./assetSettingsFiles";
+import {captureFileTree, FileExistenceCommand, FileMoveCommand, relocatedSnapshot, restoreFileTree, treeSizeBytes} from "./fileUndo";
 import type {FileMove, FileTreeSnapshot} from "./fileUndo";
-import {baseNameOf, duplicatePaths, isAncestorFolder, joinProjectPath, normalizeProjectPath, parentFolderOf, renamedPath} from "./projectFiles";
+import {baseNameOf, duplicatePaths, isAncestorFolder, joinProjectPath, parentFolderOf, renamedPath} from "./projectFiles";
 import type {ProjectItemRef} from "./projectFiles";
 import type {ProjectPanelState} from "./projectPanelState";
 
@@ -22,7 +23,7 @@ function itemCountText(count: number, single: string): string {
 
 async function moveProjectFiles(panel: ProjectPanelState, label: string, moves: readonly FileMove[]): Promise<void> {
     const workspace = panel.workspace;
-    const before = panel.selection;
+    const before = panel.selection, inspected = workspace.inspectedFile;
     const done: FileMove[] = [];
     await workspace.run(async () => {
         try {
@@ -34,55 +35,57 @@ async function moveProjectFiles(panel: ProjectPanelState, label: string, moves: 
             if (done.length > 0) workspace.record(new FileMoveCommand(label, done));
         }
     });
-    panel.followMoves(before, new Map(done.map(move => [move.from, move.to])));
+    const renamed = new Map(done.map(move => [move.from, move.to]));
+    panel.followMoves(before, renamed);
     await panel.reload();
+    const inspectedNow = inspected === undefined ? undefined : renamed.get(inspected.path);
+    if (inspectedNow !== undefined && workspace.inspectedFile === undefined) workspace.inspectFile(panel.fileEntry(inspectedNow));
 }
 
 export async function renameProjectPath(panel: ProjectPanelState, path: string): Promise<void> {
     const folder = parentFolderOf(path);
     const current = baseNameOf(path);
+    const [renamed] = withSettingsFiles([path], panel.existingPaths());
+    const problem = (value: string): string | undefined => movesTo(value.trim(), renamed).map(move => panel.nameProblem(folder, move.to)).find(each => each !== undefined);
     const name = await panel.services.prompts.askForText({
         title: "Rename", label: "New name", initialValue: current, confirmText: "Rename",
-        validate: value => value.trim() === current ? undefined : panel.nameProblem(folder, value),
+        validate: value => value.trim() === current ? undefined : problem(value),
     });
     if (name === undefined || name.trim() === current) return;
-    await moveProjectFiles(panel, "Rename", [{from: normalizeProjectPath(path), to: renamedPath(path, name)}]);
+    await moveProjectFiles(panel, "Rename", movesTo(renamedPath(path, name), renamed));
 }
 
 export async function moveProjectPathsInto(panel: ProjectPanelState, paths: readonly string[], folder: string): Promise<void> {
     const existing = panel.existingPaths();
-    const moves: FileMove[] = [];
-    for (const path of topmostPaths(paths)) {
-        if (isAncestorFolder(path, folder) || parentFolderOf(path) === folder) continue;
-        const target = joinProjectPath(folder, baseNameOf(path));
-        if (existing.has(target)) {
-            panel.workspace.notice("warn", `${target} already exists`);
-            continue;
-        }
-        moves.push({from: path, to: target});
+    const movedItems: (readonly FileMove[])[] = [];
+    for (const item of withSettingsFiles(paths, existing)) {
+        if (isAncestorFolder(item.path, folder) || parentFolderOf(item.path) === folder) continue;
+        const moves = movesTo(joinProjectPath(folder, baseNameOf(item.path)), item), taken = moves.find(move => existing.has(move.to));
+        if (taken === undefined) movedItems.push(moves);
+        else panel.workspace.notice("warn", `${taken.to} already exists`);
     }
-    if (moves.length > 0) await moveProjectFiles(panel, moves.length === SINGLE_ITEM ? "Move" : `Move ${moves.length} items`, moves);
+    if (movedItems.length > 0) await moveProjectFiles(panel, movedItems.length === SINGLE_ITEM ? "Move" : `Move ${movedItems.length} items`, movedItems.flat());
 }
 
 export async function duplicateProjectPaths(panel: ProjectPanelState, paths: readonly string[]): Promise<void> {
     const workspace = panel.workspace;
-    const items = topmostPaths(paths).map((path): ProjectItemRef => ({path, kind: panel.kindOf(path)}));
+    const existing = panel.existingPaths(), items = withSettingsFiles(paths, existing);
     if (items.length === 0) return;
-    const targets = duplicatePaths(panel.existingPaths(), items);
+    const targets = duplicatePaths(withAssetsOfSettings(existing), items.map((item): ProjectItemRef => ({path: item.path, kind: panel.kindOf(item.path)})));
     const created: FileTreeSnapshot[] = [];
     await workspace.run(async () => {
         try {
-            for (const [index, item] of items.entries()) {
-                const copy = relocatedSnapshot(await captureFileTree(workspace.files, item.path), targets[index]);
+            for (const {from, to} of items.flatMap((item, index) => movesTo(targets[index], item))) {
+                const copy = relocatedSnapshot(await captureFileTree(workspace.files, from), to);
                 await restoreFileTree(workspace.files, copy);
                 created.push(copy);
             }
         } finally {
-            if (created.length > 0) workspace.record(new FileExistenceCommand(created.length === SINGLE_ITEM ? "Duplicate" : `Duplicate ${created.length} items`, created, PRESENT_AFTER));
+            if (created.length > 0) workspace.record(new FileExistenceCommand(items.length === SINGLE_ITEM ? "Duplicate" : `Duplicate ${items.length} items`, created, PRESENT_AFTER));
         }
     });
     await panel.reload();
-    const copies = created.map(tree => tree.path);
+    const createdPaths = new Set(created.map(tree => tree.path)), copies = targets.filter(target => createdPaths.has(target));
     if (copies.length > 0) panel.select({selected: copies, anchor: copies[copies.length - 1]});
 }
 
@@ -94,7 +97,7 @@ export function deleteQuestion(targets: readonly string[], undoable: boolean, re
 
 export async function removeProjectPaths(panel: ProjectPanelState, paths: readonly string[]): Promise<void> {
     const workspace = panel.workspace;
-    const targets = topmostPaths(paths);
+    const items = withSettingsFiles(paths, panel.existingPaths()), targets = items.flatMap(filePathsOf);
     if (targets.length === 0) return;
     const bytes = targets.reduce((total, path) => total + treeSizeBytes(panel.entries, path), 0);
     const undoable = workspace.recording && bytes <= MAX_UNDOABLE_DELETE_BYTES;
@@ -113,7 +116,7 @@ export async function removeProjectPaths(panel: ProjectPanelState, paths: readon
                 if (snapshot !== undefined) removed.push(snapshot);
             }
         } finally {
-            if (removed.length > 0) workspace.record(new FileExistenceCommand(`Delete ${itemCountText(removed.length, baseNameOf(removed[0].path))}`, removed, ABSENT_AFTER));
+            if (removed.length > 0) workspace.record(new FileExistenceCommand(`Delete ${itemCountText(items.length, baseNameOf(removed[0].path))}`, removed, ABSENT_AFTER));
         }
     });
     panel.leaveRemovedFolders(targets);

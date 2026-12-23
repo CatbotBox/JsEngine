@@ -3,7 +3,7 @@ import type {SceneJsonObject} from "../../engine/scene";
 import type {EditorFieldTypeDescription} from "../editorProtocol";
 import type {SchemaBase} from "./schemaTypeChoices";
 
-export type SchemaTypeGroup = "Field kinds" | "Assets" | "Types" | "Other";
+export type SchemaTypeGroup = "Field kinds" | "Assets" | "Types" | "Engine enums" | "Other";
 
 export interface SchemaTypeOption {
     readonly label: string;
@@ -16,10 +16,9 @@ export interface DescribedFields {
 }
 
 export const INLINE_ENUM_LABEL = "Enum…";
-export const ENGINE_ENUM_LABEL = "Engine enum…";
 export const STRUCT_OPTION_LABEL = "Struct…";
 
-const NO_NAME = "";
+const NO_MEMBERS = "";
 const NOT_FOUND = -1;
 
 function collectEnums(field: EditorFieldTypeDescription, found: Map<string, readonly string[]>): void {
@@ -34,13 +33,13 @@ export function namedEnumMembers(descriptions: Iterable<DescribedFields>): Reado
     return found;
 }
 
-export function schemaTypeOptions(types: SceneJsonObject, assetTypes: readonly string[]): SchemaTypeOption[] {
+export function schemaTypeOptions(types: SceneJsonObject, assetTypes: readonly string[], engineEnums: readonly string[]): SchemaTypeOption[] {
     return [
         ...SCHEMA_FIELD_KINDS.map((fieldKind): SchemaTypeOption => ({label: fieldKind, group: "Field kinds", base: {kind: "field", fieldKind}})),
         ...assetTypes.map((assetType): SchemaTypeOption => ({label: `asset<${assetType}>`, group: "Assets", base: {kind: "asset", assetType}})),
         ...Object.keys(types).map((name): SchemaTypeOption => ({label: name, group: "Types", base: {kind: "named", name}})),
-        {label: INLINE_ENUM_LABEL, group: "Other", base: {kind: "enum", members: NO_NAME}},
-        {label: ENGINE_ENUM_LABEL, group: "Other", base: {kind: "named", name: NO_NAME}},
+        ...engineEnums.map((name): SchemaTypeOption => ({label: name, group: "Engine enums", base: {kind: "named", name}})),
+        {label: INLINE_ENUM_LABEL, group: "Other", base: {kind: "enum", members: NO_MEMBERS}},
         {label: STRUCT_OPTION_LABEL, group: "Other", base: {kind: "struct"}},
     ];
 }
@@ -48,7 +47,5 @@ export function schemaTypeOptions(types: SceneJsonObject, assetTypes: readonly s
 export function optionIndexOf(options: readonly SchemaTypeOption[], base: SchemaBase): number {
     const exact = options.findIndex(option => JSON.stringify(option.base) === JSON.stringify(base));
     if (exact >= 0) return exact;
-    if (base.kind === "enum") return options.findIndex(option => option.label === INLINE_ENUM_LABEL);
-    if (base.kind === "named") return options.findIndex(option => option.label === ENGINE_ENUM_LABEL);
-    return NOT_FOUND;
+    return base.kind === "enum" ? options.findIndex(option => option.label === INLINE_ENUM_LABEL) : NOT_FOUND;
 }

@@ -1,8 +1,9 @@
-export type InspectorSubject = "entity" | "system" | "blueprint";
+export type InspectorSubject = "entity" | "system" | "blueprint" | "file";
 
 export interface InspectableSubjects {
     readonly systemSelected: boolean;
     readonly blueprintShown: boolean;
+    readonly fileInspected: boolean;
 }
 
 export class InspectedSubject {
@@ -22,6 +23,7 @@ export class InspectedSubject {
 
     public shownWith(subjects: InspectableSubjects): InspectorSubject {
         if (this.graphFollowed && subjects.blueprintShown) return "blueprint";
+        if (subjects.fileInspected) return "file";
         return subjects.systemSelected ? "system" : "entity";
     }
 }

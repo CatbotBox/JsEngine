@@ -49,7 +49,7 @@ export class EditorAppUiViewSystem extends EditorAppSystem {
         const snapping = resources.getOrCreate(UiScaleSnapping);
         const gameSurface = session?.sceneViews.uiGameSurface;
         this.placeStage(state, resources.tryGet(UiTreeIndex));
-        const pixelScale = worldViewPixelScaleFor(this.world);
+        const pixelScale = worldViewPixelScaleFor(this.world, session?.pixelScale);
         this._screens.stream(SCREEN_COMPONENTS).consume(({view, offset, size}) => {
             let changed = rescaledWorldView(view, pixelScale);
             if (view.source !== frames) {

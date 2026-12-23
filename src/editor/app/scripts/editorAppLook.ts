@@ -2,6 +2,7 @@ import type {World} from "@jsengine/engine/core";
 import {activeRenderBackend} from "@jsengine/engine/rendering";
 import type {RenderBackendKind, TextColor} from "@jsengine/engine/rendering";
 import type {UiAlign} from "@jsengine/engine/ui";
+import type {UiCurveGraph} from "@jsengine/engine/ui/curve";
 import type {UiToastLook} from "@jsengine/engine/ui/notice";
 import type {EditorConsoleLevel} from "../../editorProtocol";
 import type {EditorNoticeLevel} from "../../model/editorSession";
@@ -92,6 +93,8 @@ export interface EditorAppButtonColors {
     readonly hoveredBorderColor: TextColor;
 }
 
+export type EditorAppCurveGraphColors = Partial<Pick<UiCurveGraph, "curveColor" | "disabledColor" | "guideColor" | "keyColor" | "selectedKeyColor" | "handleColor">>;
+
 export interface EditorAppSettingsFormLook {
     readonly contentWidth: number;
     readonly labelWidth: number;
@@ -138,6 +141,7 @@ export interface EditorAppLook {
     readonly startSceneSuffix: string;
     readonly floatingPanelStep: number;
     readonly blueprint: EditorAppBlueprintLook;
+    readonly curveGraphColors: EditorAppCurveGraphColors;
     hierarchyCountText(entityCount: number): string;
 }
 

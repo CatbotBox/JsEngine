@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {createUiTestWorld, drawnCommandsOf, fixedWidth, focusOn, spawnRoot, stepWith, tapKey} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, drawnCommandsOf, fixedWidth, focusOn, spawnRoot, stepWith, tapKey} from "../../testing/uiTestRig";
 import {createSystems} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import type {InputEvent} from "../../input/inputEvent";
@@ -9,7 +9,9 @@ import {UiBox} from "../node/uiBox";
 import {UI_DRAW_CARET, UI_DRAW_FILL, UI_DRAW_TEXT, UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
+import {UiFocus} from "../input/uiFocus";
 import {UiTextField} from "./uiTextField";
+import {UiTextFieldState} from "./uiTextFieldState";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -54,6 +56,16 @@ describe("text field drawing", () => {
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
+    });
+
+    test("an unfocused field draws its unfocused text from the start, and a focused one its own text", () => {
+        const field = placed(textField("0.123456789"), NARROW_WIDTH);
+        componentOf(entityManager, field, UiTextFieldState).unfocusedText = "0.12";
+        expect(drawn()).toEqual([`text 2 "0.12" ${FOREGROUND}`]);
+        focusOn(world, field);
+        expect(drawn(...tapKey(Key.Home)).some(command => command.startsWith("text") && command.includes("0.1"))).toBe(true);
+        world.resources.get(UiFocus).blur();
+        expect(drawn()).toEqual([`text 2 "0.12" ${FOREGROUND}`]);
     });
 
     test("an unfocused field draws only its text, and a focused one adds the selection under the text and the caret over it", () => {

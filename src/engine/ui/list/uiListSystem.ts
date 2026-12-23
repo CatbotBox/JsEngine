@@ -10,6 +10,7 @@ import type {SelectionModifiers} from "../selection/listSelection";
 import {UiBox} from "../node/uiBox";
 import {UiEvents} from "../input/uiEvents";
 import type {UiEventOfType} from "../input/uiEvents";
+import {UiDraggable} from "../input/uiDraggable";
 import {UiFocus} from "../input/uiFocus";
 import {holdsFocusWithin} from "../input/uiFocusWithin";
 import {destroyUiHierarchy} from "../popup/uiHierarchyClose";
@@ -50,6 +51,8 @@ const NEVER_SWEPT = -1;
 const INCLUDE_DISABLED = true;
 const READ_ONLY = true;
 const SINGLE_ROW = 1;
+const SELECTS_ON_PRESS = false;
+const SELECTS_ON_RELEASE = true;
 
 const LIST_COMPONENTS = {
     read: {list: UiList, rect: UiRect, selection: UiListSelection, state: UiListState},
@@ -343,11 +346,12 @@ export class UiListSystem extends UiControlSystem {
     }
 
     private keepsSelectionUntilRelease(list: Entity, index: number, modifiers: SelectionModifiers): boolean {
+        if (modifiers.toggle || modifiers.extend) return SELECTS_ON_PRESS;
         const entityManager = this.entityManager;
-        const plain = !modifiers.toggle && !modifiers.extend;
+        if (entityManager.hasComponent(list, UiDraggable)) return SELECTS_ON_RELEASE;
         const selection = entityManager.getComponent<UiListSelection>(list, UiListSelection);
         const multiSelected = entityManager.getComponent<UiList>(list, UiList)?.selection === UI_LIST_SELECTION_MODES.multi && selection !== undefined && selection.selected.length > SINGLE_ROW;
-        return plain && multiSelected && selection.isSelected(index);
+        return multiSelected && selection.isSelected(index);
     }
 
     private releaseRow(event: UiEventOfType<"release">): void {

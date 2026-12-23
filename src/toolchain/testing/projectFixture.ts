@@ -32,6 +32,7 @@ function engineKeepingHost(options: ts.CompilerOptions): ts.CompilerHost {
 export const ENGINE_KEEPING_PROGRAM_HOST: ProjectProgramHost = {
     createProgram: (rootNames, options, overlay) => ts.createProgram({rootNames, options, host: overlaidCompilerHost(engineKeepingHost(options), overlay)}),
     extractFromFile: ONE_SHOT_PROGRAM_HOST.extractFromFile,
+    rereadChangedFiles: ONE_SHOT_PROGRAM_HOST.rereadChangedFiles,
 };
 
 export function programOf(files: readonly string[]): ts.Program {

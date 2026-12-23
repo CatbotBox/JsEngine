@@ -124,13 +124,13 @@ describe("ProjectPanel file operations, each one undo step", () => {
         expect(fixture.panel.nameProblem("scenes", "main.scene.json")).toBe("main.scene.json already exists here");
     });
 
-    test("Rename moves the file, the selection follows it, and undo moves it back", async () => {
+    test("Rename moves the file, the selection and the Inspector follow it, and undo moves it back", async () => {
         const fixture = await opened();
         fixture.panel.openFolder("art");
         fixture.panel.clickItem("art/hero.png", PLAIN_CLICK);
         fixture.prompts.textAnswer = "player.png";
         await fixture.panel.rename("art/hero.png");
-        expect([fixture.files.files.has("art/player.png"), fixture.panel.selectedPaths, fixture.workspace.undo.undoLabel]).toEqual([true, ["art/player.png"], "Rename"]);
+        expect([fixture.files.files.has("art/player.png"), fixture.panel.selectedPaths, fixture.workspace.inspectedFile?.path, fixture.workspace.undo.undoLabel]).toEqual([true, ["art/player.png"], "art/player.png", "Rename"]);
         await fixture.workspace.undoLast();
         expect([fixture.files.files.has("art/hero.png"), fixture.files.files.has("art/player.png")]).toEqual([true, false]);
     });
@@ -162,6 +162,64 @@ describe("ProjectPanel file operations, each one undo step", () => {
         fixture.prompts.choiceAnswer = DELETE_CONFIRMED;
         await fixture.panel.remove(["art"]);
         expect(fixture.panel.currentFolder).toBe("");
+    });
+});
+
+describe("the settings file of an image or a sound", () => {
+    const IMAGE_SETTINGS = "hero settings", SOUND_SETTINGS = "jump settings";
+    const WITH_SETTINGS = {
+        "art/hero.png": "png",
+        "art/hero.png.sprite.json": IMAGE_SETTINGS,
+        "art/jump.wav": "wav",
+        "art/jump.wav.clip.json": SOUND_SETTINGS,
+        "old/readme.md": "readme",
+    };
+    const paths = (fixture: ProjectPanelFixture): string[] => [...fixture.files.files.keys()].sort();
+
+    async function openedWith(texts: Readonly<Record<string, string>> = {}): Promise<ProjectPanelFixture> {
+        const fixture = await projectPanelFixture({...WITH_SETTINGS, ...texts});
+        fixtures.push(fixture);
+        return fixture;
+    }
+
+    test("is renamed and moved with its asset in one undo step, also when both are chosen", async () => {
+        const fixture = await openedWith(), before = paths(fixture);
+        fixture.prompts.textAnswer = "player.png";
+        await fixture.panel.rename("art/hero.png");
+        expect([fixture.files.text("art/player.png.sprite.json"), fixture.files.files.has("art/hero.png.sprite.json"), fixture.panel.nameProblem("art", "player.png")]).toEqual([IMAGE_SETTINGS, false, "player.png already exists here"]);
+        await fixture.workspace.undoLast();
+        expect(paths(fixture)).toEqual(before);
+        await fixture.panel.moveInto(["art/jump.wav", "art/jump.wav.clip.json"], "old");
+        expect([fixture.files.text("old/jump.wav"), fixture.files.text("old/jump.wav.clip.json"), fixture.workspace.undo.undoLabel]).toEqual(["wav", SOUND_SETTINGS, "Move"]);
+        await fixture.workspace.undoLast();
+        expect(paths(fixture)).toEqual(before);
+        await fixture.workspace.redoLast();
+        expect(fixture.files.text("old/jump.wav.clip.json")).toBe(SOUND_SETTINGS);
+    });
+
+    test("is copied and deleted with its asset; the copy alone is selected", async () => {
+        const fixture = await openedWith(), before = paths(fixture);
+        await fixture.panel.duplicate(["art/hero.png"]);
+        expect([fixture.files.text("art/hero 1.png.sprite.json"), fixture.panel.selectedPaths, fixture.workspace.undo.undoLabel]).toEqual([IMAGE_SETTINGS, ["art/hero 1.png"], "Duplicate"]);
+        await fixture.workspace.undoLast();
+        expect(paths(fixture)).toEqual(before);
+        fixture.prompts.choiceAnswer = DELETE_CONFIRMED;
+        await fixture.panel.remove(["art/jump.wav"]);
+        expect([paths(fixture).filter(path => path.includes("jump")), fixture.workspace.undo.undoLabel]).toEqual([[], "Delete jump.wav"]);
+        await fixture.workspace.undoLast();
+        expect(paths(fixture)).toEqual(before);
+    });
+
+    test("that is left over from another asset is never replaced or taken over", async () => {
+        const leftOver = "left over";
+        const fixture = await openedWith({"old/hero.png.sprite.json": leftOver, "art/hero 1.png.sprite.json": leftOver});
+        await fixture.panel.moveInto(["art/hero.png"], "old");
+        expect([fixture.files.files.has("old/hero.png"), fixture.files.text("old/hero.png.sprite.json"), fixture.files.text("art/hero.png.sprite.json")]).toEqual([false, leftOver, IMAGE_SETTINGS]);
+        await fixture.panel.duplicate(["art/hero.png"]);
+        expect([fixture.panel.selectedPaths, fixture.files.text("art/hero 1.png.sprite.json"), fixture.files.text("art/hero 2.png.sprite.json")]).toEqual([["art/hero 2.png"], leftOver, IMAGE_SETTINGS]);
+        await fixture.panel.rename("art/hero.png");
+        const renameProblem = fixture.prompts.askedTexts[0].validate;
+        expect(["hero 1.png", "player.png"].map(name => renameProblem?.(name))).toEqual(["hero 1.png.sprite.json already exists here", undefined]);
     });
 });
 

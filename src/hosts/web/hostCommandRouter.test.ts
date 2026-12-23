@@ -1,8 +1,8 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {AUDIO_CHANNEL_NAME, AUDIO_OPCODES} from "../../engine/audio/audioCommands";
+import {AUDIO_CHANNEL_NAME, AUDIO_OPCODES, AUDIO_REPLY_OPCODES} from "../../engine/audio/audioCommands";
 import type {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
 import {hostCommandRouterOf} from "./hostCommandRouter";
-import {audioRecord, FakeAudioContext} from "../../engine/testing/webAudioFakes";
+import {audioRecord, FakeAudioContext, settled} from "../../engine/testing/webAudioFakes";
 import {capturedConsole} from "../../engine/testing/consoleCapture";
 import {connectedPage} from "./testing/fakeWorldWorker";
 import type {FakeWorldWorker} from "./testing/fakeWorldWorker";
@@ -74,6 +74,28 @@ describe("hostCommandRouterOf", () => {
         expect(handled).toEqual([`audio:${STOP}(3)`, `gamepad:${RUMBLE}(0,100)`, `audio:${STOP_ALL}()`]);
     });
 
+    test("each scope of a channel gets a handler of its own, which closes with its scope; a channel without scopes ignores them", () => {
+        const {worker, page} = connectedPage(), router = hostCommandRouterOf(page), seenBy: string[] = [];
+        let opened = 0;
+        const stop = router.handle(AUDIO_CHANNEL_NAME, () => seenBy.push("page"), reply => {
+            const name = `scope ${++opened}`;
+            return {
+                play: reader => {
+                    seenBy.push(`${name} ${reader.field(0)}`);
+                    reply({opcode: AUDIO_REPLY_OPCODES.voiceEnded, fields: [reader.field(0)]});
+                },
+                close: () => seenBy.push(`${name} closed`),
+            };
+        });
+        router.handle(GAMEPAD, () => seenBy.push("gamepad"));
+        worker.emit(message(["audio#1", "audio#2", "gamepad#1", "scopes#1"], [record(0, STOP, 5), record(1, STOP, 6), record(0, STOP, 7), record(2, RUMBLE), record(3, 1)]));
+        stop();
+        expect(seenBy).toEqual(["scope 1 5", "scope 2 6", "scope 1 7", "scope 1 closed", "scope 2 closed"]);
+        expect(worker.posted.filter(posted => posted.type === "hostReply")).toEqual([5, 6, 7].map((voice, index) => ({
+            type: "hostReply", reply: {channel: index === 1 ? "audio#2" : "audio#1", opcode: AUDIO_REPLY_OPCODES.voiceEnded, fields: [voice]},
+        })));
+    });
+
     test("a handler that throws is reported and the remaining records still play", async () => {
         const {worker, page} = connectedPage(), played: string[] = [];
         hostCommandRouterOf(page).handle(AUDIO_CHANNEL_NAME, reader => {
@@ -105,7 +127,7 @@ describe("the Web Audio page feature", () => {
 
     function audioPage(): AudioPage {
         const contexts: FakeAudioContext[] = [], {worker, page} = connectedPage();
-        const feature = createWebAudioPageFeature(() => contexts[contexts.push(new FakeAudioContext()) - 1]);
+        const feature = createWebAudioPageFeature(() => contexts[contexts.push(new FakeAudioContext()) - 1], () => () => undefined);
         return {contexts, feature, worker, install: () => feature.install({container: {} as HTMLElement, page})};
     }
 
@@ -128,6 +150,18 @@ describe("the Web Audio page feature", () => {
         expect(contexts.map(({resumes}) => resumes)).toEqual([1]);
         uninstall();
         expect([contexts[0].closes, feature.player]).toEqual([1, undefined]);
+    });
+
+    test("every scope plays into a context of its own, so one game's pause leaves the others sounding, and closing the scope closes it", async () => {
+        const {contexts, worker, install} = audioPage(), uninstall = install();
+        worker.emit(message([AUDIO_CHANNEL_NAME, "audio#1", "audio#2"], [record(0, RESUME), record(1, RESUME), record(2, RESUME)]));
+        await settled();
+        worker.emit(message(["audio#1"], [record(0, SUSPEND)]));
+        expect(contexts.map(context => context.suspends)).toEqual([0, 1, 0]);
+        worker.emit(message(["scopes#1"], [record(0, 1)]));
+        expect(contexts.map(context => context.closes)).toEqual([0, 1, 0]);
+        uninstall();
+        expect(contexts.map(context => context.closes)).toEqual([1, 1, 1]);
     });
 
     test("a page that never gets an audio record never creates a context, also when uninstalled", () => {

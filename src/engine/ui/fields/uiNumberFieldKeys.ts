@@ -19,6 +19,7 @@ const STEP_UP = 1;
 const STEP_DOWN = -1;
 const SINGLE_STEP = 1;
 const NO_POSITION = 0;
+const BEGINS_GESTURE = true;
 
 function stepDirectionOf(key: Key): number | undefined {
     if (key === Key.Up) return STEP_UP;
@@ -44,7 +45,12 @@ export class UiNumberFieldKeys implements UiKeyHandler {
         const state = entityManager.getComponent<UiTextFieldState>(focused, UiTextFieldState);
         if (field === undefined || textField === undefined || state === undefined || isComposing(state)) return NOT_CONSUMED;
         const typed = editsUncommittedText(textField, state) ? parsedNumber(textField.text, field) : undefined;
-        const value = steppedNumber(typed ?? field.value, direction * (event.shift ? NUMBER_FIELD_SHIFT_STEPS : SINGLE_STEP), field);
+        const steps = direction * (event.shift ? NUMBER_FIELD_SHIFT_STEPS : SINGLE_STEP);
+        if (field.mixed && typed === undefined) {
+            this.stepMixed(focused, steps);
+            return CONSUMED;
+        }
+        const value = steppedNumber(typed ?? field.value, steps, field);
         const text = numberFieldText(value, field);
         if (textField.text !== text) textField.text = text;
         if (value !== field.value || field.mixed) {
@@ -53,5 +59,11 @@ export class UiNumberFieldKeys implements UiKeyHandler {
             this._world.resources.getOrCreate(UiEvents).emit("change", focused, focused, NO_POSITION, NO_POSITION);
         }
         return CONSUMED;
+    }
+
+    private stepMixed(field: Entity, steps: number): void {
+        const step = this._world.resources.getOrCreate(UiEvents).emit("step", field, field, NO_POSITION, NO_POSITION);
+        step.steps = steps;
+        step.begins = BEGINS_GESTURE;
     }
 }

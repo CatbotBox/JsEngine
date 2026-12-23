@@ -7,6 +7,7 @@ import {changedAreaFieldsOf, pixelFrameBuffers} from "../../backends/pixels/pixe
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import type {InputEventSink} from "../../engine/input";
 import type {HostCommandBatch} from "../../engine/hostCommands/hostCommandBatch";
+import type {HostCommandReplyListener} from "../../engine/hostCommands/hostCommandReply";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {UiHost} from "../../engine/ui/node/uiHost";
 import type {UiScreenRect} from "../../engine/ui/node/uiHost";
@@ -86,6 +87,7 @@ export class PageConnection {
     private readonly quitRequestCallbacks = new Set<() => void>();
     private readonly quitHolds = new QuitHolds();
     private readonly dataAssetReloadListeners = new Set<(paths: readonly string[]) => void>();
+    private readonly hostReplyListeners = new Set<HostCommandReplyListener>();
     private framesInFlight = 0;
     private readyReported = false;
     private readonly returnedPixelBuffers = new PixelFrameBufferPool(MAX_FRAMES_IN_FLIGHT);
@@ -211,6 +213,14 @@ export class PageConnection {
         };
     }
 
+    public onHostReply(listener: HostCommandReplyListener): () => void {
+        const entry: HostCommandReplyListener = reply => listener(reply);
+        this.hostReplyListeners.add(entry);
+        return () => {
+            this.hostReplyListeners.delete(entry);
+        };
+    }
+
     public postHostCommands(batch: HostCommandBatch): void {
         const records = batch.records.slice();
         const payloads = [...batch.payloads];
@@ -295,6 +305,9 @@ export class PageConnection {
                 break;
             case "reloadDataAssets":
                 for (const listener of [...this.dataAssetReloadListeners]) listener(message.paths);
+                break;
+            case "hostReply":
+                for (const listener of [...this.hostReplyListeners]) listener(message.reply);
                 break;
             case "requestQuit":
                 for (const callback of [...this.quitRequestCallbacks]) callback();
