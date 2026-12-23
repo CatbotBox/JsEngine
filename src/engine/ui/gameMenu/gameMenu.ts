@@ -135,7 +135,7 @@ export class GameMenu<Button extends MenuButtonComponent> {
         const world = this._world, covered = this._covered, returnFocus = this._returnFocus, isModal = this.isModal();
         this.leave();
         showUiNode(world, covered, SHOWN);
-        if (!isModal && canTakeUiFocus(world, returnFocus)) this.uiFocus().focus(returnFocus);
+        if (!isModal && canTakeUiFocus(world, returnFocus)) this.uiFocus().focusWhenShown(returnFocus);
     }
 
     public leave(): void {

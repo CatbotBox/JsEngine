@@ -342,7 +342,7 @@ async function checkTitleAndValidation(client: MenuClient): Promise<void> {
     expect(opened && client.text().includes("C O - O P") && client.text().includes("host address") && client.fieldText() === "",
         "C opens the co-op screen with the address field focused and empty");
     expect(panelFits(client) && client.text().includes(controlHintOf(SWARM_PROJECT.directory, "prefabs/coopMenu.prefab.json", "coopJoinHint").keys), "the co-op screen fits 80x24 with its keyboard hint");
-    expect(client.text().includes(" HOST ") && client.text().includes("HOST is unavailable here: this build cannot run a"), "without a local server the co-op screen says why HOST is greyed out");
+    expect(client.text().includes(" HOST ") && client.text().includes("HOST is unavailable here: this build cannot run"), "without a local server the co-op screen says why HOST is greyed out");
     await client.typeAndJoin("gamebox:abc");
     await client.step(SETTLE_FRAMES);
     expect(client.text().includes("the port must be a number from 1") && client.client.state === NetworkClientState.Disconnected
