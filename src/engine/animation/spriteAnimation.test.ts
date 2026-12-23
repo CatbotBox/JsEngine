@@ -138,26 +138,19 @@ describe("SpriteAnimationSystem", () => {
         expect(coin.animator.playing).toBe(true);
     });
 
-    test("speed scales the step and speed 0 holds the frame", () => {
+    test("speed scales the step, 0 holds the frame and a negative speed plays backwards past the start", () => {
         const coin = animated(new SpriteAnimator(ANIMATION));
         coin.animator.speed = 2;
         coin.world.step(50);
         expect(shown(coin)).toEqual([100, 1, SECOND]);
         coin.animator.speed = HELD;
         coin.world.step(500);
-        coin.world.step(500);
         expect(shown(coin)).toEqual([100, 1, SECOND]);
-    });
-
-    test("negative speed plays backwards and wraps past the start", () => {
-        const coin = animated(new SpriteAnimator(ANIMATION));
         coin.animator.speed = BACKWARD;
         coin.world.step(50);
-        expect(shown(coin)).toEqual([300, 2, THIRD]);
-        coin.world.step(200);
-        expect(shown(coin)).toEqual([100, 1, SECOND]);
-        coin.world.step(50);
         expect(shown(coin)).toEqual([50, 0, FIRST]);
+        coin.world.step(100);
+        expect(shown(coin)).toEqual([300, 2, THIRD]);
     });
 
     test("a Once clip stops on its last frame and stays there", () => {

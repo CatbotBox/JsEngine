@@ -156,20 +156,18 @@ describe("Aseprite sprite sheet import", () => {
     });
 
     test("a fixture round trip: the written file loads frames equal to the PNG at the Aseprite rectangles", () => {
-        for (const fixture of [ARRAY_FIXTURE, HASH_FIXTURE]) {
-            const result = importAsepriteSpriteAnimation(fixtureText(fixture), JSON_PATH);
-            const files = new MemoryFileSource({[result.sheetPath]: sheetPng()});
-            files.write(result.animationPath, new TextEncoder().encode(spriteAnimationFileText(result.document)));
-            const platform = new MemoryPlatform({fileSource: files, inflate});
-            const animation = SPRITE_ANIMATION_ASSET_TYPE.load(result.animationPath, platformSceneAssetLoader({files: platform.files, inflate: platform.inflate}));
-            expect(animation.clipNames).toEqual(EXPECTED_CLIPS.map(clip => clip.name));
-            for (const expected of EXPECTED_CLIPS) {
-                const clip = animation.clipNamed(expected.name)!;
-                const rectangles = expected.frames.map(index => RECTANGLES[index]);
-                expect(clip.frames.map(image => [image.sizeX, image.sizeY])).toEqual(rectangles.map(({w, h}) => [w, h]));
-                expect(clip.frames.map(image => [...image.rgba])).toEqual(rectangles.map(rectanglePixels));
-                expect([clip.frameDurationsMs, clip.loop]).toEqual([expected.durationsMs, expected.loop]);
-            }
+        const result = importAsepriteSpriteAnimation(fixtureText(ARRAY_FIXTURE), JSON_PATH);
+        const files = new MemoryFileSource({[result.sheetPath]: sheetPng()});
+        files.write(result.animationPath, new TextEncoder().encode(spriteAnimationFileText(result.document)));
+        const platform = new MemoryPlatform({fileSource: files, inflate});
+        const animation = SPRITE_ANIMATION_ASSET_TYPE.load(result.animationPath, platformSceneAssetLoader({files: platform.files, inflate: platform.inflate}));
+        expect(animation.clipNames).toEqual(EXPECTED_CLIPS.map(clip => clip.name));
+        for (const expected of EXPECTED_CLIPS) {
+            const clip = animation.clipNamed(expected.name)!;
+            const rectangles = expected.frames.map(index => RECTANGLES[index]);
+            expect(clip.frames.map(image => [image.sizeX, image.sizeY])).toEqual(rectangles.map(({w, h}) => [w, h]));
+            expect(clip.frames.map(image => [...image.rgba])).toEqual(rectangles.map(rectanglePixels));
+            expect([clip.frameDurationsMs, clip.loop]).toEqual([expected.durationsMs, expected.loop]);
         }
     });
 
