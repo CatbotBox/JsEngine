@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {Vec} from "../../../engine/math/types/vec";
 import {FaceCulling} from "../../../engine/rendering/3d/faceCulling";
+import type {WorkerFactory} from "../../../engine/platform";
 import type {VertexShading} from "../../../engine/rendering/3d/lighting";
 import {Material} from "../../../engine/rendering/3d/material";
 import {Mesh} from "../../../engine/rendering/3d/mesh";
@@ -33,10 +34,11 @@ interface View {
     readonly cellRatio?: number;
     readonly shading?: VertexShading;
     readonly faceCulling?: FaceCulling;
+    readonly workers?: WorkerFactory;
 }
 
-function render(mesh: Mesh, config: Partial<RenderConfig> = {}, {focal, cellRatio = 1, shading, faceCulling}: View = {}): ScreenBuffer {
-    const buffer = new ScreenBuffer(), target = new CellResolveTarget(), rasterizer = new MeshRasterizer();
+function render(mesh: Mesh, config: Partial<RenderConfig> = {}, {focal, cellRatio = 1, shading, faceCulling, workers}: View = {}): ScreenBuffer {
+    const buffer = new ScreenBuffer(), target = new CellResolveTarget(), rasterizer = new MeshRasterizer(workers);
     const frameConfig = {...PLAIN, ...config};
     buffer.beginFrame({screenSize: Object.assign(new ScreenSize(), {x: WIDTH, y: HEIGHT})}, CellRenderSettings.DEFAULT_BACKGROUND_STYLE);
     target.begin(buffer, frameConfig);
@@ -118,7 +120,7 @@ describe("MeshRasterizer edges and depth", () => {
     test("a cell partly covered blends with the background, black by default, each axis with its own subsamples", () => {
         const across = render(screenQuad(red, 4.5), {supersample: 2});
         expect([3, 4, 5].map(x => across.rgbAt(x, 1))).toEqual([0xFF0000, 0x800000, undefined]);
-        expect(render(screenQuad(red, 4.5), {supersample: 2, backgroundColor: 0x0000FF}).rgbAt(4, 1)).toBe(0x800080);
+        expect(render(screenQuad(red, 4.5), {supersample: 2, backgroundColor: 0x204060}).rgbAt(4, 1)).toBe(0x902030);
         const down = render(screenQuad(red, WIDTH, 4.5), {supersample: 1, supersampleY: 4});
         expect([3, 4, 5].map(y => down.rgbAt(1, y))).toEqual([0xFF0000, 0x800000, undefined]);
         expect(render(screenQuad(red, 4.25), {supersample: 1, supersampleX: 4}).rgbAt(4, 1)).toBe(0x400000);
@@ -128,6 +130,15 @@ describe("MeshRasterizer edges and depth", () => {
         const screen = render(screenQuad(red, WIDTH, 4.5), {halfBlock: true, backgroundColor: 0x0000FF});
         expect([3, 4, 5].map(y => [screen.rgbAt(1, y), screen.splitRgbAt(1, y)])).toEqual([[0xFF0000, undefined], [undefined, [0xFF0000, undefined]], [undefined, undefined]]);
         expect(render(screenQuad(red, WIDTH, 4.25), {supersampleY: 2, halfBlock: true}).splitRgbAt(1, 4)).toEqual([0x800000, undefined]);
+    });
+
+    test("a frame is drawn whole without waiting for workers that have not started", () => {
+        const neverStarting: WorkerFactory = {spawn: () => ({postMessage() {}, onMessage() {}, onError() {}, terminate() {}})};
+        const quad = screenQuad(red, 4.5, 4.5), alone = render(quad, {supersample: 2});
+        for (const workerCount of [1, 7]) {
+            const pooled = render(quad, {supersample: 2, workerCount, threadTriangleThreshold: 0}, {workers: neverStarting});
+            expect(cellsOf(pooled)).toEqual(cellsOf(alone));
+        }
     });
 
     test("a finite fade distance darkens linearly with depth, an infinite one not at all", () => {

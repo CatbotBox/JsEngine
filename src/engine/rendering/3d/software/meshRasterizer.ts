@@ -4,10 +4,10 @@ import {Mesh} from "../mesh";
 import {ViewSpaceMesh} from "../viewSpaceMesh";
 import type {VertexShading} from "../lighting/vertexLighting";
 import {multiplyPackedRgb} from "../material";
-import {rasterizeTriangleBand, TRI_STRIDE} from "./rasterKernel";
+import {rasterizeTriangleBand, sumSamples, TRI_STRIDE} from "./rasterKernel";
 import {RasterWorkerPool} from "./rasterWorkerPool";
 import {TextureStore} from "./textureStore";
-import {RasterTarget, SubsampleLayers} from "./rasterTarget";
+import {RasterTarget, SampleSums, SubsampleLayers} from "./rasterTarget";
 import type {WorkerFactory} from "../../../platform";
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, PACKED_RGB_MASK, RED_SHIFT, clampToByte} from "../../packedRgb";
 
@@ -34,8 +34,10 @@ const A_INSIDE = 1;
 const B_INSIDE = 2;
 const C_INSIDE = 4;
 const NO_SPECULAR = 0;
-const CONTINUE_FRAME = true;
-const END_OF_FRAME = false;
+
+function sumsFor(cells: number): SampleSums {
+    return {nearestDepth: new Float32Array(cells), redAndBlue: new Int32Array(cells), greenAndUncovered: new Int32Array(cells)};
+}
 
 export function clampSupersample(value: number): number {
     return Math.max(1, Math.min(MAX_SUPERSAMPLE, Math.floor(value) || 1));
@@ -72,12 +74,14 @@ export class MeshRasterizer {
     private localTriInts: Int32Array<ArrayBufferLike> = new Int32Array(this.localTriData.buffer);
     private localDepthLayer = new Float32Array(0);
     private localColorLayer = new Int32Array(0);
+    private localSums = sumsFor(0);
     private readonly localTextureStore = TextureStore.growable();
     private usingPool = false;
 
     private readonly layers: Writable<SubsampleLayers> = {
         depth: this.localDepthLayer,
         color: this.localColorLayer,
+        sums: this.localSums,
         width: 0,
         height: 0,
         supersampleX: 1,
@@ -106,13 +110,13 @@ export class MeshRasterizer {
     private halfWidth = 0;
     private halfHeight = 0;
     private supersampleX = 1;
+    private supersampleY = 1;
     private rowsPerCell = 1;
     private subsamplesPerCell = 1;
     private rasterWidth = 0;
     private rasterHeight = 0;
     private triCount = 0;
     private bboxAreaAccum = 0;
-    private bandCount = 1;
     private rowsPerBand = 0;
     private faceCulling = FaceCulling.BackFaces;
 
@@ -135,6 +139,7 @@ export class MeshRasterizer {
         const sy = clampSupersample(config.supersampleY ?? config.supersample);
         const halfBlock = config.halfBlock === true;
         this.supersampleX = sx;
+        this.supersampleY = sy;
         this.rowsPerCell = halfBlock ? sy * 2 : sy;
         this.subsamplesPerCell = sx * this.rowsPerCell;
         this.rasterWidth = width * sx;
@@ -152,15 +157,15 @@ export class MeshRasterizer {
             this.depthLayer = pool!.depthLayer;
             this.colorLayer = pool!.colorLayer;
             this.textureStore = pool!.textureStore;
-            this.bandCount = pool!.workerCount + 1;
-            this.rowsPerBand = this.rasterHeight > 0 ? Math.ceil(this.rasterHeight / this.bandCount) : 1;
-            pool!.bandCounts.fill(0);
+            this.layers.sums = pool!.sums;
+            this.rowsPerBand = Math.max(1, Math.ceil(height / pool!.bandCount)) * this.rowsPerCell;
         } else {
-            this.bandCount = 1;
             if (this.localDepthLayer.length < rasterCells) {
                 this.localDepthLayer = new Float32Array(rasterCells);
                 this.localColorLayer = new Int32Array(rasterCells);
+                this.localSums = sumsFor(rasterCells);
             }
+            this.layers.sums = this.localSums;
             this.triData = this.localTriData;
             this.triInts = this.localTriInts;
             this.depthLayer = this.localDepthLayer;
@@ -178,7 +183,6 @@ export class MeshRasterizer {
         layers.rasterWidth = this.rasterWidth;
         layers.rasterHeight = this.rasterHeight;
         layers.halfBlock = halfBlock;
-        this.depthLayer.fill(Number.POSITIVE_INFINITY, 0, rasterCells);
     }
 
     private usablePoolOrUndefined(workerCount: number): RasterWorkerPool | undefined {
@@ -459,7 +463,7 @@ export class MeshRasterizer {
 
         if (this.triCount * TRI_STRIDE >= this.triData.length) {
             if (this.usingPool) {
-                this.flushBatch(CONTINUE_FRAME);
+                this.flushBatch();
             } else {
                 const grown = new Float32Array(this.triData.length * 2);
                 grown.set(this.triData);
@@ -511,36 +515,39 @@ export class MeshRasterizer {
         this.triCount++;
     }
 
-    private flushBatch(prepareForMore: boolean): void {
+    private flushBatch(): void {
         if (this.triCount === 0) return;
-        const {rasterWidth, rasterHeight, config, subsamplesPerCell} = this;
+        const {config, subsamplesPerCell} = this, pool = this.usingPool ? this.pool : undefined;
         const singleSample = subsamplesPerCell === 1;
         const quantMask = singleSample ? config.colorQuantMask & PACKED_RGB_MASK : PACKED_RGB_MASK;
-
-        const pool = this.usingPool ? this.pool : undefined;
         const threaded = pool !== undefined
-            && (this.triCount >= config.threadTriangleThreshold || this.bboxAreaAccum >= config.threadAreaThreshold * this.subsamplesPerCell);
+            && (this.triCount >= config.threadTriangleThreshold || this.bboxAreaAccum >= config.threadAreaThreshold * subsamplesPerCell);
 
-        if (threaded) {
-            if (!pool!.stillUsableAfterDispatch(this.triCount, rasterWidth, rasterHeight, config.maxDepthFade, quantMask)) {
-                this.poolBroken = true;
-            }
-        } else {
-            const store = this.textureStore;
-            rasterizeTriangleBand(this.triData, this.triInts, this.triCount, null, 0, 0, this.depthLayer, this.colorLayer, store.texels, store.table, rasterWidth, 0, rasterHeight, config.maxDepthFade, quantMask);
+        if (!threaded) {
+            this.drawOnThisThread(quantMask);
+        } else if (!pool.stillUsableAfterDispatch({
+            triCount: this.triCount, width: this.width, samplesX: this.supersampleX, samplesY: this.supersampleY,
+            rasterHeight: this.rasterHeight, rowsPerBand: this.rowsPerBand, maxDepthFade: config.maxDepthFade, quantMask,
+        })) {
+            this.poolBroken = true;
         }
 
         this.target.composite(this.layers);
         this.triCount = 0;
         this.bboxAreaAccum = 0;
-        if (prepareForMore) {
-            this.depthLayer.fill(Number.POSITIVE_INFINITY, 0, rasterWidth * rasterHeight);
-            if (this.usingPool) this.pool!.bandCounts.fill(0);
-        }
+        pool?.bandCounts.fill(0);
+    }
+
+    private drawOnThisThread(quantMask: number): void {
+        const {depthLayer, colorLayer, rasterWidth, rasterHeight} = this;
+        const {texels, table} = this.textureStore, {nearestDepth, redAndBlue, greenAndUncovered} = this.layers.sums;
+        depthLayer.fill(Number.POSITIVE_INFINITY, 0, rasterWidth * rasterHeight);
+        rasterizeTriangleBand(this.triData, this.triInts, this.triCount, null, 0, 0, depthLayer, colorLayer, texels, table, rasterWidth, 0, rasterHeight, this.config.maxDepthFade, quantMask);
+        sumSamples(depthLayer, colorLayer, nearestDepth, redAndBlue, greenAndUncovered, this.width, this.supersampleX, this.supersampleY, 0, rasterHeight);
     }
 
     public endFrame(): void {
-        this.flushBatch(END_OF_FRAME);
+        this.flushBatch();
     }
 
     public dispose(): void {
