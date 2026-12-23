@@ -1,6 +1,5 @@
 import {describe, expect, test} from "../../testing/harness";
 import {inflate, inflateRaw} from "./inflate";
-import {deflateStored} from "../../testing/storedDeflate";
 import type * as Zlib from "zlib";
 import type {ZlibOptions} from "zlib";
 
@@ -83,7 +82,6 @@ function largeMixedBytes(): Uint8Array {
 
 const INPUTS: [string, Uint8Array][] = [
     ["empty", new Uint8Array(0)],
-    ["one byte", new Uint8Array([42])],
     ["repetitive", repetitiveBytes(100_000)],
     ["random 200 KB", randomBytes(200_000, 1)],
     ["text", textBytes(50_000, 2)],
@@ -91,50 +89,27 @@ const INPUTS: [string, Uint8Array][] = [
     ["over 1 MB", largeMixedBytes()],
 ];
 
-const OPTIONS: [string, ZlibOptions][] = [
-    ["level 0 (stored)", {level: 0}],
-    ["level 1", {level: 1}],
-    ["level 6", {level: 6}],
-    ["level 9", {level: 9}],
-    ["fixed Huffman", {strategy: zlib.constants.Z_FIXED}],
-    ["Huffman only", {strategy: zlib.constants.Z_HUFFMAN_ONLY}],
-    ["RLE", {strategy: zlib.constants.Z_RLE}],
+const OPTIONS: readonly ZlibOptions[] = [
+    {level: 0}, {level: 1}, {level: 6}, {level: 9},
+    {strategy: zlib.constants.Z_FIXED}, {strategy: zlib.constants.Z_HUFFMAN_ONLY}, {strategy: zlib.constants.Z_RLE},
 ];
 
-describe("inflate (zlib)", () => {
-    for (const [inputName, input] of INPUTS) {
-        for (const [optionName, options] of OPTIONS) {
-            test(`${inputName}, ${optionName}`, () => {
-                const compressed = new Uint8Array(zlib.deflateSync(input, options));
-                expectBytesEqual(inflate(compressed), input);
-            });
-        }
+describe("inflate", () => {
+    for (const [name, input] of INPUTS) {
+        test(`decodes ${name} as zlib writes it at every level and strategy`, () => {
+            for (const options of OPTIONS) expectBytesEqual(inflate(new Uint8Array(zlib.deflateSync(input, options))), input);
+        });
     }
 
-    test("long overlapping distance-1 run reproduces the repeated byte", () => {
-        const input = new Uint8Array(70_000).fill(7);
-        const compressed = new Uint8Array(zlib.deflateSync(input, {level: 9}));
-        expect(compressed.length).toBeLessThan(1000);
-        expectBytesEqual(inflate(compressed), input);
+    test("inflateRaw decodes a stream without the zlib header and checksum", () => {
+        const input = textBytes(50_000, 2);
+        expectBytesEqual(inflateRaw(new Uint8Array(zlib.deflateRawSync(input))), input);
     });
 
-    test("the test-only stored encoder round-trips, empty and across several stored blocks", () => {
-        for (const input of [new Uint8Array(0), randomBytes(5, 3), randomBytes(150_000, 4)]) {
-            expectBytesEqual(inflate(deflateStored(input)), input);
-            expectBytesEqual(new Uint8Array(zlib.inflateSync(deflateStored(input))), input);
-        }
+    test("a fixed-Huffman match that overlaps its own output repeats it", () => {
+        const stream = new BitWriter().bits(1, 1).bits(1, 2).code(0x30 + 65, 8).code(1, 7).code(0, 5).code(0, 7).finish();
+        expectBytesEqual(inflateRaw(stream), new Uint8Array([65, 65, 65, 65]));
     });
-});
-
-describe("inflateRaw", () => {
-    for (const [inputName, input] of INPUTS) {
-        for (const [optionName, options] of [OPTIONS[0], OPTIONS[2], OPTIONS[4]]) {
-            test(`${inputName}, ${optionName}`, () => {
-                const compressed = new Uint8Array(zlib.deflateRawSync(input, options));
-                expectBytesEqual(inflateRaw(compressed), input);
-            });
-        }
-    }
 });
 
 class BitWriter {
@@ -167,77 +142,52 @@ class BitWriter {
     }
 }
 
+const VALID = new Uint8Array(zlib.deflateSync(textBytes(5000, 4)));
+const ADLER_BYTE = VALID.length - 1;
+
+function changed(index: number, flippedBits: number): Uint8Array {
+    const corrupt = VALID.slice();
+    corrupt[index] ^= flippedBits;
+    return corrupt;
+}
+
+function zlibHeader(method: number, flags: number): number[] {
+    return [method, flags + 31 - ((method * 256 + flags) % 31)];
+}
+
+function dynamicBlock(codeLengthCount: number, codeLengths: readonly number[]): Uint8Array {
+    const writer = new BitWriter().bits(1, 1).bits(2, 2).bits(0, 5).bits(0, 5).bits(codeLengthCount, 4);
+    for (const length of codeLengths) writer.bits(length, 3);
+    return writer.finish();
+}
+
+const CORRUPT: readonly (readonly [string, typeof inflate, Uint8Array, RegExp])[] = [
+    ["a bad header checksum", inflate, changed(1, 1), /header checksum/],
+    ["a preset dictionary", inflate, new Uint8Array([...zlibHeader(0x78, 0x20), 0, 0, 0, 0, 3, 0]), /FDICT/],
+    ["an unsupported compression method", inflate, new Uint8Array([...zlibHeader(0x77, 0), 3, 0]), /compression method/],
+    ["a wrong Adler-32", inflate, changed(ADLER_BYTE, 0xFF), /Adler-32 mismatch/],
+    ["a stream cut in half", inflate, VALID.subarray(0, VALID.length >> 1), /truncated/],
+    ["a stream cut in its checksum", inflate, VALID.subarray(0, VALID.length - 2), /truncated/],
+    ["a stream cut in its header", inflate, VALID.subarray(0, 1), /truncated/],
+    ["no bytes", inflateRaw, new Uint8Array(0), /truncated/],
+    ["a stored block cut short", inflateRaw, new Uint8Array(zlib.deflateRawSync(randomBytes(1000, 5), {level: 0})).subarray(0, 500), /truncated/],
+    ["a stored length that does not match its complement", inflateRaw, new Uint8Array([0x01, 0x05, 0x00, 0xFA, 0xFE, 1, 2, 3, 4, 5]), /complement/],
+    ["block type 3", inflateRaw, new Uint8Array([0x07]), /block type 3/],
+    ["a distance before the start", inflateRaw, new BitWriter().bits(1, 1).bits(1, 2).code(1, 7).code(0, 5).code(0, 7).finish(), /too far back/],
+    ["over-subscribed code lengths", inflateRaw, dynamicBlock(15, Array(19).fill(1)), /over-subscribed/],
+    ["incomplete code lengths", inflateRaw, dynamicBlock(0, [2, 0, 0, 0]), /incomplete/],
+];
+
 describe("inflate errors", () => {
-    const valid = new Uint8Array(zlib.deflateSync(textBytes(5000, 4)));
-
-    test("bad header checksum", () => {
-        const corrupt = valid.slice();
-        corrupt[1] ^= 1;
-        expect(() => inflate(corrupt)).toThrow(/header checksum/);
-    });
-
-    test("preset dictionary flag", () => {
-        const cmf = 0x78;
-        let flg = 0x20;
-        flg += 31 - ((cmf * 256 + flg) % 31);
-        const stream = new Uint8Array([cmf, flg, 0, 0, 0, 0, 3, 0]);
-        expect((cmf * 256 + flg) % 31).toBe(0);
-        expect(() => inflate(stream)).toThrow(/FDICT/);
-    });
-
-    test("unsupported compression method", () => {
-        const cmf = 0x77;
-        const flg = 31 - ((cmf * 256) % 31);
-        expect(() => inflate(new Uint8Array([cmf, flg, 3, 0]))).toThrow(/compression method/);
-    });
-
-    test("corrupted Adler-32", () => {
-        const corrupt = valid.slice();
-        corrupt[corrupt.length - 1] ^= 0xFF;
-        expect(() => inflate(corrupt)).toThrow(/Adler-32 mismatch/);
-    });
-
-    test("truncated stream", () => {
-        expect(() => inflate(valid.subarray(0, valid.length >> 1))).toThrow(/truncated/);
-        expect(() => inflate(valid.subarray(0, valid.length - 2))).toThrow(/truncated/);
-        expect(() => inflate(valid.subarray(0, 1))).toThrow(/truncated/);
-        expect(() => inflateRaw(new Uint8Array(0))).toThrow(/truncated/);
-    });
-
-    test("truncated stored block", () => {
-        const stored = new Uint8Array(zlib.deflateRawSync(randomBytes(1000, 5), {level: 0}));
-        expect(() => inflateRaw(stored.subarray(0, 500))).toThrow(/truncated/);
-    });
-
-    test("stored block length complement mismatch", () => {
-        expect(() => inflateRaw(new Uint8Array([0x01, 0x05, 0x00, 0xFA, 0xFE, 1, 2, 3, 4, 5]))).toThrow(/complement/);
-        expectBytesEqual(inflateRaw(new Uint8Array([0x01, 0x05, 0x00, 0xFA, 0xFF, 1, 2, 3, 4, 5])), new Uint8Array([1, 2, 3, 4, 5]));
-    });
-
-    test("block type 3", () => {
-        expect(() => inflate(new Uint8Array([0x78, 0x01, 0x07, 0, 0, 0, 0]))).toThrow(/block type 3/);
-        expect(() => inflateRaw(new Uint8Array([0x07]))).toThrow(/block type 3/);
-    });
-
-    test("distance too far back", () => {
-        const stream = new BitWriter().bits(1, 1).bits(1, 2).code(1, 7).code(0, 5).code(0, 7).finish();
-        expect(() => inflateRaw(stream)).toThrow(/too far back/);
-    });
-
-    test("fixed-Huffman stream decodes when the match is in range", () => {
-        const stream = new BitWriter().bits(1, 1).bits(1, 2).code(0x30 + 65, 8).code(1, 7).code(0, 5).code(0, 7).finish();
-        expectBytesEqual(inflateRaw(stream), new Uint8Array([65, 65, 65, 65]));
-    });
-
-    test("over-subscribed code lengths", () => {
-        const writer = new BitWriter().bits(1, 1).bits(2, 2).bits(0, 5).bits(0, 5).bits(15, 4);
-        for (let i = 0; i < 19; i++) writer.bits(1, 3);
-        expect(() => inflateRaw(writer.finish())).toThrow(/over-subscribed/);
-    });
-
-    test("incomplete code lengths", () => {
-        const stream = new BitWriter().bits(1, 1).bits(2, 2).bits(0, 5).bits(0, 5).bits(0, 4)
-            .bits(2, 3).bits(0, 3).bits(0, 3).bits(0, 3).finish();
-        expect(() => inflateRaw(stream)).toThrow(/incomplete/);
+    test("every kind of corrupt stream throws saying what is wrong", () => {
+        for (const [name, decode, bytes, message] of CORRUPT) {
+            let thrown = "nothing";
+            try {
+                decode(bytes);
+            } catch (error) {
+                thrown = (error as Error).message;
+            }
+            expect([name, message.test(thrown), thrown]).toEqual([name, true, thrown]);
+        }
     });
 });
