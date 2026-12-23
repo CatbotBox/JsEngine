@@ -11172,7 +11172,7 @@ demo/audio web gpu worker: 371 modules, 457195 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 655 modules, 830002 bytes minified
+demo/marble terminal cells main: 706 modules, 897963 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11184,6 +11184,18 @@ demo/marble terminal cells main: 655 modules, 830002 bytes minified
   demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
   demo/marble/scripts/bestDelta.ts
+  demo/marble/scripts/board/bevelledTop.ts
+  demo/marble/scripts/board/boardMeshSystem.ts
+  demo/marble/scripts/board/boardMeshes.ts
+  demo/marble/scripts/board/boardPlan.ts
+  demo/marble/scripts/board/floorLightMap.ts
+  demo/marble/scripts/board/floorTexturing.ts
+  demo/marble/scripts/board/footprints.ts
+  demo/marble/scripts/board/mergedCells.ts
+  demo/marble/scripts/board/placedBox.ts
+  demo/marble/scripts/board/rampFaces.ts
+  demo/marble/scripts/board/sideFaces.ts
+  demo/marble/scripts/board/worldMeshBuilder.ts
   demo/marble/scripts/boardPalette.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
@@ -11201,8 +11213,6 @@ demo/marble terminal cells main: 655 modules, 830002 bytes minified
   demo/marble/scripts/endingFireworks.ts
   demo/marble/scripts/endingPanel.ts
   demo/marble/scripts/endingTexts.ts
-  demo/marble/scripts/floorTileMesh.ts
-  demo/marble/scripts/floorTiles.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -11211,15 +11221,46 @@ demo/marble terminal cells main: 655 modules, 830002 bytes minified
   demo/marble/scripts/ghostRun.ts
   demo/marble/scripts/ghostSplits.ts
   demo/marble/scripts/ghostTrack.ts
+  demo/marble/scripts/glassHud.ts
   demo/marble/scripts/glassPanel.ts
   demo/marble/scripts/goalPad.ts
   demo/marble/scripts/hudPace.ts
+  demo/marble/scripts/hudValues.ts
   demo/marble/scripts/jumpLandingMark.ts
   demo/marble/scripts/jumpPadLooks.ts
   demo/marble/scripts/jumpPads.ts
+  demo/marble/scripts/levelAwards.ts
   demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levelSets.ts
   demo/marble/scripts/levels.ts
+  demo/marble/scripts/lookParts.ts
+  demo/marble/scripts/looks/bellowsLooks.ts
+  demo/marble/scripts/looks/beltLooks.ts
+  demo/marble/scripts/looks/boostLooks.ts
+  demo/marble/scripts/looks/brightMeshes.ts
+  demo/marble/scripts/looks/bumperLooks.ts
+  demo/marble/scripts/looks/checkpointLooks.ts
+  demo/marble/scripts/looks/countdownLooks.ts
+  demo/marble/scripts/looks/dressMovers.ts
+  demo/marble/scripts/looks/dressPads.ts
+  demo/marble/scripts/looks/dressSolids.ts
+  demo/marble/scripts/looks/dressSwitches.ts
+  demo/marble/scripts/looks/flagWaves.ts
+  demo/marble/scripts/looks/followingLooks.ts
+  demo/marble/scripts/looks/gateLooks.ts
+  demo/marble/scripts/looks/gemLooks.ts
+  demo/marble/scripts/looks/goalLooks.ts
+  demo/marble/scripts/looks/levelFloor.ts
+  demo/marble/scripts/looks/lookComponents.ts
+  demo/marble/scripts/looks/partAssembler.ts
+  demo/marble/scripts/looks/partLayouts.ts
+  demo/marble/scripts/looks/piece.ts
+  demo/marble/scripts/looks/pieceDressing.ts
+  demo/marble/scripts/looks/pieceLookSystem.ts
+  demo/marble/scripts/looks/ripples.ts
+  demo/marble/scripts/looks/sweeperLooks.ts
+  demo/marble/scripts/looks/switchCapLooks.ts
+  demo/marble/scripts/looks/visuals.ts
   demo/marble/scripts/marathon.ts
   demo/marble/scripts/marathonChoice.ts
   demo/marble/scripts/marathonCourses.ts
@@ -11229,7 +11270,9 @@ demo/marble terminal cells main: 655 modules, 830002 bytes minified
   demo/marble/scripts/marbleHud.ts
   demo/marble/scripts/marbleLook.ts
   demo/marble/scripts/marbleShadow.ts
+  demo/marble/scripts/medalPictures.ts
   demo/marble/scripts/menuComponents.ts
+  demo/marble/scripts/menuSelection.ts
   demo/marble/scripts/menuSounds.ts
   demo/marble/scripts/menus.ts
   demo/marble/scripts/music.ts
@@ -11249,6 +11292,7 @@ demo/marble terminal cells main: 655 modules, 830002 bytes minified
   demo/marble/scripts/savedSettings.ts
   demo/marble/scripts/sceneFlow.ts
   demo/marble/scripts/settingFields.ts
+  demo/marble/scripts/settingMeters.ts
   demo/marble/scripts/settingsComponents.ts
   demo/marble/scripts/settingsDisplay.ts
   demo/marble/scripts/settingsInput.ts
@@ -11266,9 +11310,13 @@ demo/marble terminal cells main: 655 modules, 830002 bytes minified
   demo/marble/scripts/titleLevelSets.ts
   demo/marble/scripts/titleMenu.ts
   demo/marble/scripts/titlePanels.ts
+  demo/marble/scripts/uiPictures.ts
   demo/marble/scripts/uiSize.ts
+  demo/marble/scripts/uiTheme.ts
+  demo/marble/scripts/unlockedSets.ts
   demo/marble/scripts/viewShake.ts
   demo/marble/scripts/volumes.ts
+  demo/marble/scripts/worldTabs.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/2d/spriteUnitImages.ts
@@ -11584,6 +11632,8 @@ demo/marble terminal cells main: 655 modules, 830002 bytes minified
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
+  src/engine/rendering/shaderAssetType.ts
+  src/engine/rendering/shaderSource.ts
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/textCellRow.ts
@@ -11675,6 +11725,7 @@ demo/marble terminal cells main: 655 modules, 830002 bytes minified
   src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
   src/engine/ui/boxPaint/uiBoxPaintRows.ts
   src/engine/ui/boxPaint/uiBoxPaintSystem.ts
+  src/engine/ui/checkbox/uiCheckboxTheme.ts
   src/engine/ui/controls/uiButton.ts
   src/engine/ui/controls/uiButtonSystem.ts
   src/engine/ui/controls/uiButtonSystems.ts
@@ -11902,7 +11953,7 @@ demo/marble web cells page: 67 modules, 82212 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 649 modules, 829219 bytes minified
+demo/marble web cells worker: 700 modules, 897213 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11914,6 +11965,18 @@ demo/marble web cells worker: 649 modules, 829219 bytes minified
   demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
   demo/marble/scripts/bestDelta.ts
+  demo/marble/scripts/board/bevelledTop.ts
+  demo/marble/scripts/board/boardMeshSystem.ts
+  demo/marble/scripts/board/boardMeshes.ts
+  demo/marble/scripts/board/boardPlan.ts
+  demo/marble/scripts/board/floorLightMap.ts
+  demo/marble/scripts/board/floorTexturing.ts
+  demo/marble/scripts/board/footprints.ts
+  demo/marble/scripts/board/mergedCells.ts
+  demo/marble/scripts/board/placedBox.ts
+  demo/marble/scripts/board/rampFaces.ts
+  demo/marble/scripts/board/sideFaces.ts
+  demo/marble/scripts/board/worldMeshBuilder.ts
   demo/marble/scripts/boardPalette.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
@@ -11931,8 +11994,6 @@ demo/marble web cells worker: 649 modules, 829219 bytes minified
   demo/marble/scripts/endingFireworks.ts
   demo/marble/scripts/endingPanel.ts
   demo/marble/scripts/endingTexts.ts
-  demo/marble/scripts/floorTileMesh.ts
-  demo/marble/scripts/floorTiles.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -11941,15 +12002,46 @@ demo/marble web cells worker: 649 modules, 829219 bytes minified
   demo/marble/scripts/ghostRun.ts
   demo/marble/scripts/ghostSplits.ts
   demo/marble/scripts/ghostTrack.ts
+  demo/marble/scripts/glassHud.ts
   demo/marble/scripts/glassPanel.ts
   demo/marble/scripts/goalPad.ts
   demo/marble/scripts/hudPace.ts
+  demo/marble/scripts/hudValues.ts
   demo/marble/scripts/jumpLandingMark.ts
   demo/marble/scripts/jumpPadLooks.ts
   demo/marble/scripts/jumpPads.ts
+  demo/marble/scripts/levelAwards.ts
   demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levelSets.ts
   demo/marble/scripts/levels.ts
+  demo/marble/scripts/lookParts.ts
+  demo/marble/scripts/looks/bellowsLooks.ts
+  demo/marble/scripts/looks/beltLooks.ts
+  demo/marble/scripts/looks/boostLooks.ts
+  demo/marble/scripts/looks/brightMeshes.ts
+  demo/marble/scripts/looks/bumperLooks.ts
+  demo/marble/scripts/looks/checkpointLooks.ts
+  demo/marble/scripts/looks/countdownLooks.ts
+  demo/marble/scripts/looks/dressMovers.ts
+  demo/marble/scripts/looks/dressPads.ts
+  demo/marble/scripts/looks/dressSolids.ts
+  demo/marble/scripts/looks/dressSwitches.ts
+  demo/marble/scripts/looks/flagWaves.ts
+  demo/marble/scripts/looks/followingLooks.ts
+  demo/marble/scripts/looks/gateLooks.ts
+  demo/marble/scripts/looks/gemLooks.ts
+  demo/marble/scripts/looks/goalLooks.ts
+  demo/marble/scripts/looks/levelFloor.ts
+  demo/marble/scripts/looks/lookComponents.ts
+  demo/marble/scripts/looks/partAssembler.ts
+  demo/marble/scripts/looks/partLayouts.ts
+  demo/marble/scripts/looks/piece.ts
+  demo/marble/scripts/looks/pieceDressing.ts
+  demo/marble/scripts/looks/pieceLookSystem.ts
+  demo/marble/scripts/looks/ripples.ts
+  demo/marble/scripts/looks/sweeperLooks.ts
+  demo/marble/scripts/looks/switchCapLooks.ts
+  demo/marble/scripts/looks/visuals.ts
   demo/marble/scripts/marathon.ts
   demo/marble/scripts/marathonChoice.ts
   demo/marble/scripts/marathonCourses.ts
@@ -11959,7 +12051,9 @@ demo/marble web cells worker: 649 modules, 829219 bytes minified
   demo/marble/scripts/marbleHud.ts
   demo/marble/scripts/marbleLook.ts
   demo/marble/scripts/marbleShadow.ts
+  demo/marble/scripts/medalPictures.ts
   demo/marble/scripts/menuComponents.ts
+  demo/marble/scripts/menuSelection.ts
   demo/marble/scripts/menuSounds.ts
   demo/marble/scripts/menus.ts
   demo/marble/scripts/music.ts
@@ -11979,6 +12073,7 @@ demo/marble web cells worker: 649 modules, 829219 bytes minified
   demo/marble/scripts/savedSettings.ts
   demo/marble/scripts/sceneFlow.ts
   demo/marble/scripts/settingFields.ts
+  demo/marble/scripts/settingMeters.ts
   demo/marble/scripts/settingsComponents.ts
   demo/marble/scripts/settingsDisplay.ts
   demo/marble/scripts/settingsInput.ts
@@ -11996,9 +12091,13 @@ demo/marble web cells worker: 649 modules, 829219 bytes minified
   demo/marble/scripts/titleLevelSets.ts
   demo/marble/scripts/titleMenu.ts
   demo/marble/scripts/titlePanels.ts
+  demo/marble/scripts/uiPictures.ts
   demo/marble/scripts/uiSize.ts
+  demo/marble/scripts/uiTheme.ts
+  demo/marble/scripts/unlockedSets.ts
   demo/marble/scripts/viewShake.ts
   demo/marble/scripts/volumes.ts
+  demo/marble/scripts/worldTabs.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/2d/spriteUnitImages.ts
@@ -12314,6 +12413,8 @@ demo/marble web cells worker: 649 modules, 829219 bytes minified
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
+  src/engine/rendering/shaderAssetType.ts
+  src/engine/rendering/shaderSource.ts
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
@@ -12407,6 +12508,7 @@ demo/marble web cells worker: 649 modules, 829219 bytes minified
   src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
   src/engine/ui/boxPaint/uiBoxPaintRows.ts
   src/engine/ui/boxPaint/uiBoxPaintSystem.ts
+  src/engine/ui/checkbox/uiCheckboxTheme.ts
   src/engine/ui/controls/uiButton.ts
   src/engine/ui/controls/uiButtonSystem.ts
   src/engine/ui/controls/uiButtonSystems.ts
@@ -12620,7 +12722,8 @@ demo/marble web pixels page: 67 modules, 75720 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 673 modules, 850762 bytes minified
+demo/marble web pixels worker: 724 modules, 919125 bytes minified
+  demo/marble/backend/pixels/worldBackground.ts
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12632,6 +12735,18 @@ demo/marble web pixels worker: 673 modules, 850762 bytes minified
   demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
   demo/marble/scripts/bestDelta.ts
+  demo/marble/scripts/board/bevelledTop.ts
+  demo/marble/scripts/board/boardMeshSystem.ts
+  demo/marble/scripts/board/boardMeshes.ts
+  demo/marble/scripts/board/boardPlan.ts
+  demo/marble/scripts/board/floorLightMap.ts
+  demo/marble/scripts/board/floorTexturing.ts
+  demo/marble/scripts/board/footprints.ts
+  demo/marble/scripts/board/mergedCells.ts
+  demo/marble/scripts/board/placedBox.ts
+  demo/marble/scripts/board/rampFaces.ts
+  demo/marble/scripts/board/sideFaces.ts
+  demo/marble/scripts/board/worldMeshBuilder.ts
   demo/marble/scripts/boardPalette.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
@@ -12649,8 +12764,6 @@ demo/marble web pixels worker: 673 modules, 850762 bytes minified
   demo/marble/scripts/endingFireworks.ts
   demo/marble/scripts/endingPanel.ts
   demo/marble/scripts/endingTexts.ts
-  demo/marble/scripts/floorTileMesh.ts
-  demo/marble/scripts/floorTiles.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -12659,15 +12772,46 @@ demo/marble web pixels worker: 673 modules, 850762 bytes minified
   demo/marble/scripts/ghostRun.ts
   demo/marble/scripts/ghostSplits.ts
   demo/marble/scripts/ghostTrack.ts
+  demo/marble/scripts/glassHud.ts
   demo/marble/scripts/glassPanel.ts
   demo/marble/scripts/goalPad.ts
   demo/marble/scripts/hudPace.ts
+  demo/marble/scripts/hudValues.ts
   demo/marble/scripts/jumpLandingMark.ts
   demo/marble/scripts/jumpPadLooks.ts
   demo/marble/scripts/jumpPads.ts
+  demo/marble/scripts/levelAwards.ts
   demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levelSets.ts
   demo/marble/scripts/levels.ts
+  demo/marble/scripts/lookParts.ts
+  demo/marble/scripts/looks/bellowsLooks.ts
+  demo/marble/scripts/looks/beltLooks.ts
+  demo/marble/scripts/looks/boostLooks.ts
+  demo/marble/scripts/looks/brightMeshes.ts
+  demo/marble/scripts/looks/bumperLooks.ts
+  demo/marble/scripts/looks/checkpointLooks.ts
+  demo/marble/scripts/looks/countdownLooks.ts
+  demo/marble/scripts/looks/dressMovers.ts
+  demo/marble/scripts/looks/dressPads.ts
+  demo/marble/scripts/looks/dressSolids.ts
+  demo/marble/scripts/looks/dressSwitches.ts
+  demo/marble/scripts/looks/flagWaves.ts
+  demo/marble/scripts/looks/followingLooks.ts
+  demo/marble/scripts/looks/gateLooks.ts
+  demo/marble/scripts/looks/gemLooks.ts
+  demo/marble/scripts/looks/goalLooks.ts
+  demo/marble/scripts/looks/levelFloor.ts
+  demo/marble/scripts/looks/lookComponents.ts
+  demo/marble/scripts/looks/partAssembler.ts
+  demo/marble/scripts/looks/partLayouts.ts
+  demo/marble/scripts/looks/piece.ts
+  demo/marble/scripts/looks/pieceDressing.ts
+  demo/marble/scripts/looks/pieceLookSystem.ts
+  demo/marble/scripts/looks/ripples.ts
+  demo/marble/scripts/looks/sweeperLooks.ts
+  demo/marble/scripts/looks/switchCapLooks.ts
+  demo/marble/scripts/looks/visuals.ts
   demo/marble/scripts/marathon.ts
   demo/marble/scripts/marathonChoice.ts
   demo/marble/scripts/marathonCourses.ts
@@ -12677,7 +12821,9 @@ demo/marble web pixels worker: 673 modules, 850762 bytes minified
   demo/marble/scripts/marbleHud.ts
   demo/marble/scripts/marbleLook.ts
   demo/marble/scripts/marbleShadow.ts
+  demo/marble/scripts/medalPictures.ts
   demo/marble/scripts/menuComponents.ts
+  demo/marble/scripts/menuSelection.ts
   demo/marble/scripts/menuSounds.ts
   demo/marble/scripts/menus.ts
   demo/marble/scripts/music.ts
@@ -12697,6 +12843,7 @@ demo/marble web pixels worker: 673 modules, 850762 bytes minified
   demo/marble/scripts/savedSettings.ts
   demo/marble/scripts/sceneFlow.ts
   demo/marble/scripts/settingFields.ts
+  demo/marble/scripts/settingMeters.ts
   demo/marble/scripts/settingsComponents.ts
   demo/marble/scripts/settingsDisplay.ts
   demo/marble/scripts/settingsInput.ts
@@ -12714,9 +12861,13 @@ demo/marble web pixels worker: 673 modules, 850762 bytes minified
   demo/marble/scripts/titleLevelSets.ts
   demo/marble/scripts/titleMenu.ts
   demo/marble/scripts/titlePanels.ts
+  demo/marble/scripts/uiPictures.ts
   demo/marble/scripts/uiSize.ts
+  demo/marble/scripts/uiTheme.ts
+  demo/marble/scripts/unlockedSets.ts
   demo/marble/scripts/viewShake.ts
   demo/marble/scripts/volumes.ts
+  demo/marble/scripts/worldTabs.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -13042,6 +13193,8 @@ demo/marble web pixels worker: 673 modules, 850762 bytes minified
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
+  src/engine/rendering/shaderAssetType.ts
+  src/engine/rendering/shaderSource.ts
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/canvasFontFace.ts
   src/engine/rendering/text/fontFaceGlyphs.ts
@@ -13363,7 +13516,8 @@ demo/marble web gpu page: 68 modules, 77389 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 731 modules, 952376 bytes minified
+demo/marble web gpu worker: 782 modules, 1024080 bytes minified
+  demo/marble/backend/gpu/marbleSurfaces.ts
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -13375,6 +13529,18 @@ demo/marble web gpu worker: 731 modules, 952376 bytes minified
   demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
   demo/marble/scripts/bestDelta.ts
+  demo/marble/scripts/board/bevelledTop.ts
+  demo/marble/scripts/board/boardMeshSystem.ts
+  demo/marble/scripts/board/boardMeshes.ts
+  demo/marble/scripts/board/boardPlan.ts
+  demo/marble/scripts/board/floorLightMap.ts
+  demo/marble/scripts/board/floorTexturing.ts
+  demo/marble/scripts/board/footprints.ts
+  demo/marble/scripts/board/mergedCells.ts
+  demo/marble/scripts/board/placedBox.ts
+  demo/marble/scripts/board/rampFaces.ts
+  demo/marble/scripts/board/sideFaces.ts
+  demo/marble/scripts/board/worldMeshBuilder.ts
   demo/marble/scripts/boardPalette.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
@@ -13392,8 +13558,6 @@ demo/marble web gpu worker: 731 modules, 952376 bytes minified
   demo/marble/scripts/endingFireworks.ts
   demo/marble/scripts/endingPanel.ts
   demo/marble/scripts/endingTexts.ts
-  demo/marble/scripts/floorTileMesh.ts
-  demo/marble/scripts/floorTiles.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -13402,15 +13566,46 @@ demo/marble web gpu worker: 731 modules, 952376 bytes minified
   demo/marble/scripts/ghostRun.ts
   demo/marble/scripts/ghostSplits.ts
   demo/marble/scripts/ghostTrack.ts
+  demo/marble/scripts/glassHud.ts
   demo/marble/scripts/glassPanel.ts
   demo/marble/scripts/goalPad.ts
   demo/marble/scripts/hudPace.ts
+  demo/marble/scripts/hudValues.ts
   demo/marble/scripts/jumpLandingMark.ts
   demo/marble/scripts/jumpPadLooks.ts
   demo/marble/scripts/jumpPads.ts
+  demo/marble/scripts/levelAwards.ts
   demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levelSets.ts
   demo/marble/scripts/levels.ts
+  demo/marble/scripts/lookParts.ts
+  demo/marble/scripts/looks/bellowsLooks.ts
+  demo/marble/scripts/looks/beltLooks.ts
+  demo/marble/scripts/looks/boostLooks.ts
+  demo/marble/scripts/looks/brightMeshes.ts
+  demo/marble/scripts/looks/bumperLooks.ts
+  demo/marble/scripts/looks/checkpointLooks.ts
+  demo/marble/scripts/looks/countdownLooks.ts
+  demo/marble/scripts/looks/dressMovers.ts
+  demo/marble/scripts/looks/dressPads.ts
+  demo/marble/scripts/looks/dressSolids.ts
+  demo/marble/scripts/looks/dressSwitches.ts
+  demo/marble/scripts/looks/flagWaves.ts
+  demo/marble/scripts/looks/followingLooks.ts
+  demo/marble/scripts/looks/gateLooks.ts
+  demo/marble/scripts/looks/gemLooks.ts
+  demo/marble/scripts/looks/goalLooks.ts
+  demo/marble/scripts/looks/levelFloor.ts
+  demo/marble/scripts/looks/lookComponents.ts
+  demo/marble/scripts/looks/partAssembler.ts
+  demo/marble/scripts/looks/partLayouts.ts
+  demo/marble/scripts/looks/piece.ts
+  demo/marble/scripts/looks/pieceDressing.ts
+  demo/marble/scripts/looks/pieceLookSystem.ts
+  demo/marble/scripts/looks/ripples.ts
+  demo/marble/scripts/looks/sweeperLooks.ts
+  demo/marble/scripts/looks/switchCapLooks.ts
+  demo/marble/scripts/looks/visuals.ts
   demo/marble/scripts/marathon.ts
   demo/marble/scripts/marathonChoice.ts
   demo/marble/scripts/marathonCourses.ts
@@ -13420,7 +13615,9 @@ demo/marble web gpu worker: 731 modules, 952376 bytes minified
   demo/marble/scripts/marbleHud.ts
   demo/marble/scripts/marbleLook.ts
   demo/marble/scripts/marbleShadow.ts
+  demo/marble/scripts/medalPictures.ts
   demo/marble/scripts/menuComponents.ts
+  demo/marble/scripts/menuSelection.ts
   demo/marble/scripts/menuSounds.ts
   demo/marble/scripts/menus.ts
   demo/marble/scripts/music.ts
@@ -13440,6 +13637,7 @@ demo/marble web gpu worker: 731 modules, 952376 bytes minified
   demo/marble/scripts/savedSettings.ts
   demo/marble/scripts/sceneFlow.ts
   demo/marble/scripts/settingFields.ts
+  demo/marble/scripts/settingMeters.ts
   demo/marble/scripts/settingsComponents.ts
   demo/marble/scripts/settingsDisplay.ts
   demo/marble/scripts/settingsInput.ts
@@ -13457,9 +13655,13 @@ demo/marble web gpu worker: 731 modules, 952376 bytes minified
   demo/marble/scripts/titleLevelSets.ts
   demo/marble/scripts/titleMenu.ts
   demo/marble/scripts/titlePanels.ts
+  demo/marble/scripts/uiPictures.ts
   demo/marble/scripts/uiSize.ts
+  demo/marble/scripts/uiTheme.ts
+  demo/marble/scripts/unlockedSets.ts
   demo/marble/scripts/viewShake.ts
   demo/marble/scripts/volumes.ts
+  demo/marble/scripts/worldTabs.ts
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -13839,6 +14041,8 @@ demo/marble web gpu worker: 731 modules, 952376 bytes minified
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
+  src/engine/rendering/shaderAssetType.ts
+  src/engine/rendering/shaderSource.ts
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/canvasFontFace.ts
   src/engine/rendering/text/fontFaceGlyphs.ts
