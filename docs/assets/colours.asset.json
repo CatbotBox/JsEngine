@@ -1,0 +1,58 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "DocsColours",
+  "types": {
+    "DocsPalette": {
+      "page": "textColor",
+      "raised": "textColor",
+      "hovered": "textColor",
+      "line": "textColor",
+      "text": "textColor",
+      "strong": "textColor",
+      "quiet": "textColor",
+      "accent": "textColor",
+      "link": "textColor",
+      "comment": "textColor",
+      "keyword": "textColor",
+      "string": "textColor",
+      "number": "textColor"
+    }
+  },
+  "schema": {
+    "dark": "DocsPalette",
+    "light": "DocsPalette"
+  },
+  "fields": {
+    "dark": {
+      "page": "#14161a",
+      "raised": "#1b1e24",
+      "hovered": "#23272f",
+      "line": "#2b303a",
+      "text": "#dfe3ea",
+      "strong": "#ffffff",
+      "quiet": "#98a1b0",
+      "accent": "#ffb347",
+      "link": "#8cc8ff",
+      "comment": "#98a1b0",
+      "keyword": "#8cc8ff",
+      "string": "#b3d69b",
+      "number": "#ffb347"
+    },
+    "light": {
+      "page": "#fbfaf7",
+      "raised": "#f1efe9",
+      "hovered": "#e8e5dd",
+      "line": "#dedad0",
+      "text": "#23262b",
+      "strong": "#000000",
+      "quiet": "#636a75",
+      "accent": "#b35c00",
+      "link": "#0b5cad",
+      "comment": "#636a75",
+      "keyword": "#0b5cad",
+      "string": "#3d6b1d",
+      "number": "#944c00"
+    }
+  }
+}

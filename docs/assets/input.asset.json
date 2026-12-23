@@ -1,0 +1,434 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "InputMap",
+  "fields": {
+    "actions": [
+      {
+        "name": "search",
+        "keys": [],
+        "chords": [
+          {
+            "key": "Slash",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          },
+          {
+            "key": "K",
+            "ctrl": true,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          },
+          {
+            "key": "K",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": true
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [
+          "North"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "menu",
+        "keys": [],
+        "chords": [
+          {
+            "key": "M",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [
+          "Start"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "theme",
+        "keys": [],
+        "chords": [
+          {
+            "key": "T",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [
+          "Select"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "nextPage",
+        "keys": [],
+        "chords": [
+          {
+            "key": "N",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [
+          "RightBumper"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "previousPage",
+        "keys": [],
+        "chords": [
+          {
+            "key": "P",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [
+          "LeftBumper"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "back",
+        "keys": [],
+        "chords": [
+          {
+            "key": "Left",
+            "ctrl": false,
+            "alt": true,
+            "shift": false,
+            "meta": false
+          },
+          {
+            "key": "Backspace",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [
+          "East"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "forward",
+        "keys": [],
+        "chords": [
+          {
+            "key": "Right",
+            "ctrl": false,
+            "alt": true,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [
+          "West"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "close",
+        "keys": [
+          "Escape"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "East"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "lineUp",
+        "keys": [],
+        "chords": [
+          {
+            "key": "Up",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "lineDown",
+        "keys": [],
+        "chords": [
+          {
+            "key": "Down",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "screenUp",
+        "keys": [
+          "PageUp"
+        ],
+        "chords": [
+          {
+            "key": "Space",
+            "ctrl": false,
+            "alt": false,
+            "shift": true,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [
+          "LeftTrigger"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "screenDown",
+        "keys": [
+          "PageDown"
+        ],
+        "chords": [
+          {
+            "key": "Space",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [
+          "RightTrigger"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "pageStart",
+        "keys": [],
+        "chords": [
+          {
+            "key": "Home",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "pageEnd",
+        "keys": [],
+        "chords": [
+          {
+            "key": "End",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "glideUp",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [
+          {
+            "axis": "LeftY",
+            "direction": "Negative",
+            "threshold": 0.25
+          }
+        ],
+        "taps": false
+      },
+      {
+        "name": "glideDown",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [
+          {
+            "axis": "LeftY",
+            "direction": "Positive",
+            "threshold": 0.25
+          }
+        ],
+        "taps": false
+      },
+      {
+        "name": "focusPrevious",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadUp"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "focusNext",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadDown"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "openFocused",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "South"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "pauseExample",
+        "keys": [],
+        "chords": [
+          {
+            "key": "K",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "stepExample",
+        "keys": [],
+        "chords": [
+          {
+            "key": "Period",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "slowExample",
+        "keys": [],
+        "chords": [
+          {
+            "key": "L",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "restartExample",
+        "keys": [],
+        "chords": [
+          {
+            "key": "R",
+            "ctrl": false,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "quit",
+        "keys": [],
+        "chords": [
+          {
+            "key": "C",
+            "ctrl": true,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
+      }
+    ]
+  }
+}
