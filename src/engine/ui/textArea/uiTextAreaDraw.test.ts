@@ -1,17 +1,13 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {FAKE_TEXT_METRICS, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
-import {createUiTestWorld} from "../../testing/uiTestRig";
-import type {Component, Entity, EntityManager, World} from "../../core";
+import {createUiTestWorld, drawnCommandsOf, fixedSize, focusOn, spawnRoot} from "../../testing/uiTestRig";
+import type {DrawnCommand} from "../../testing/uiTestRig";
+import type {EntityManager, World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
-import {UiFocus} from "../input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiContentBox} from "../node/uiContentBox";
-import {UI_DRAW_CARET, UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_FONT_TEXT, UI_DRAW_TEXT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_CARET, UI_DRAW_FILL, UI_DRAW_FONT_TEXT, UI_DRAW_TEXT, UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
-import {UiLayout} from "../node/uiLayout";
-import {UiSize} from "../node/uiSize";
 import {NO_UI_STATE, UI_STATE_FOCUSED} from "../node/uiState";
 import {UiTextField} from "../textField/uiTextField";
 import type {ShownFieldState} from "../textField/uiTextFieldShown";
@@ -29,14 +25,6 @@ const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
 const AREA_WIDTH = 10;
 
-interface DrawnCommand {
-    readonly kind: number;
-    readonly x: number;
-    readonly y: number;
-    readonly width: number;
-    readonly glyphs: string;
-}
-
 function contentBox(): UiContentBox {
     return Object.assign(new UiContentBox(), {left: CONTENT_LEFT, top: CONTENT_TOP, width: CONTENT_WIDTH, height: CONTENT_ROWS});
 }
@@ -45,26 +33,16 @@ function stateOf(text: string, anchorIndex: number, caretIndex: number): ShownFi
     return {caretIndex, anchorIndex, scrollUnits: 0, syncedText: text, preedit: "", preeditCaret: 0};
 }
 
-function commandsOf(list: UiDrawList): DrawnCommand[] {
-    const commands: DrawnCommand[] = [];
-    for (let command = 0; command < list.count; command++) {
-        const base = command * UI_DRAW_FLOATS, start = list.glyphStarts[command];
-        const glyphs = String.fromCodePoint(...list.glyphs.subarray(start, start + list.glyphCounts[command]));
-        commands.push({kind: list.kinds[command], x: list.geometry[base + UI_DRAW_X], y: list.geometry[base + UI_DRAW_Y], width: list.geometry[base + UI_DRAW_WIDTH], glyphs});
-    }
-    return commands;
-}
-
 function drawn(text: string, state: ShownFieldState, scrollRows: number = 0, scrollUnits: number = 0, stateBits: number = UI_STATE_FOCUSED, placeholder: string = ""): DrawnCommand[] {
     const list = new UiDrawList();
     list.textMetrics = FAKE_TEXT_METRICS;
     const field = Object.assign(new UiTextField(), {text, placeholder, selectionBackground: SELECTION, placeholderColor: PLACEHOLDER});
     emitTextArea(list, field, state, {scrollRows, scrollUnits}, stateBits, contentBox());
-    return commandsOf(list);
+    return drawnCommandsOf(list);
 }
 
 function runs(commands: readonly DrawnCommand[]): [number, number, string][] {
-    return commands.filter(command => command.kind === UI_DRAW_FONT_TEXT).map(command => [command.x, command.y, command.glyphs]);
+    return commands.filter(command => command.kind === UI_DRAW_FONT_TEXT).map(command => [command.x, command.y, command.text]);
 }
 
 describe("text area drawing", () => {
@@ -101,26 +79,17 @@ describe("text areas in the draw list", () => {
     let world: World;
     let entityManager: EntityManager;
 
-    function component<T extends Component>(entity: Entity, ctor: new () => T): T {
-        return entityManager.getComponent<T>(entity, ctor)!;
-    }
-
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS, ...UI_TEXT_AREA_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
     });
 
     test("a text area draws its lines in place of the single-line field run, and a text field beside it still draws as one", () => {
-        const size = (rows: number) => Object.assign(new UiSize(), {widthMode: "fixed", width: AREA_WIDTH, heightMode: "fixed", height: rows});
-        const notes = entityManager.createEntity("notes", [new UiTextArea(), Object.assign(new UiTextField(), {text: "ab\ncd"}), size(CONTENT_ROWS)]);
-        const name = entityManager.createEntity("name", [Object.assign(new UiTextField(), {text: "xy"}), size(1)]);
-        const root = entityManager.createEntity("root", [Object.assign(new UiLayout(), {align: "start"})]);
-        entityManager.addComponent(root, new Children(notes, name));
-        entityManager.addComponent(notes, new Parent(root));
-        entityManager.addComponent(name, new Parent(root));
-        world.resources.getOrCreate(UiFocus).focus(notes);
+        const notes = entityManager.createEntity("notes", [new UiTextArea(), Object.assign(new UiTextField(), {text: "ab\ncd"}), fixedSize(AREA_WIDTH, CONTENT_ROWS)]);
+        const name = entityManager.createEntity("name", [Object.assign(new UiTextField(), {text: "xy"}), fixedSize(AREA_WIDTH, 1)]);
+        spawnRoot(entityManager, [notes, name]);
+        focusOn(world, notes);
         world.step();
-        world.step();
-        const texts = commandsOf(world.resources.get(UiDrawList)).filter(command => command.kind === UI_DRAW_TEXT && command.glyphs.length > 0);
-        expect(texts.map(command => [command.y, command.glyphs])).toEqual([[0, "ab"], [1, "cd"], [CONTENT_ROWS, "xy"]]);
+        const texts = drawnCommandsOf(world.resources.get(UiDrawList)).filter(command => command.kind === UI_DRAW_TEXT && command.text.length > 0);
+        expect(texts.map(command => [command.y, command.text])).toEqual([[0, "ab"], [1, "cd"], [CONTENT_ROWS, "xy"]]);
     });
 });

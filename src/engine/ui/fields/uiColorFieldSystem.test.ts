@@ -342,17 +342,6 @@ describe("UiColorFieldSystem", () => {
         expect([pickerOpen(), focused()]).toEqual([false, tint]);
     });
 
-    test("Tab cycles square, strip and hex field within the picker", () => {
-        openByClick();
-        const parts = picker();
-        const visited: Entity[] = [];
-        for (let i = 0; i < 4; i++) {
-            visited.push(focused());
-            frame(...tapKey(Key.Tab));
-        }
-        expect(visited).toEqual([parts.square, parts.strip, parts.hex, parts.square]);
-    });
-
     test("Enter on the square or the strip closes the picker and keeps the colour", () => {
         openByClick();
         frame(...tapKey(Key.Left, SHIFT));

@@ -25,8 +25,6 @@ import {UiSortOrder} from "../ui/node/uiSortOrder";
 import {UiText} from "../ui/node/uiText";
 import {MemoryPlatform} from "./memoryPlatform";
 
-const LIST_SETTLE_STEPS = 3;
-
 export const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 export const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 export const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
@@ -67,10 +65,6 @@ export function stepWith(world: World, events: readonly InputEvent[], stepMs?: n
     const input = world.resources.getOrCreate(Input);
     for (const event of events) input.enqueue(event);
     world.step(stepMs);
-}
-
-export function settleList(world: World): void {
-    for (let step = 0; step < LIST_SETTLE_STEPS; step++) world.step();
 }
 
 export function focusOn(world: World, entity: Entity): void {

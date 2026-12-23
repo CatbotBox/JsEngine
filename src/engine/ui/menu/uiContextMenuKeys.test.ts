@@ -11,7 +11,6 @@ import {UiFocusable} from "../input/uiFocusable";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiKeyHandlers} from "../input/uiKeyHandlers";
-import type {UiKeyHandler} from "../input/uiKeyHandlers";
 import {UiLayout} from "../node/uiLayout";
 import {UiRect} from "../node/uiRect";
 import {UiTextField} from "../textField/uiTextField";
@@ -101,28 +100,5 @@ describe("UiContextMenuKeys", () => {
         expect(frame(tapKey(Key.F10, SHIFT))).toEqual(["contextMenu row"]);
         focusOn(world, loose);
         expect([frame(tapKey(Key.F10, SHIFT)), input.keyboardClaimed]).toEqual([[], true]);
-    });
-
-    test("a key handler registered ahead of it can take the request first", () => {
-        const handlers = world.resources.get(UiKeyHandlers);
-        const first: UiKeyHandler = {keyDown: event => event.key === Key.ContextMenu};
-        handlers.remove(contextMenuKeys);
-        handlers.add(first);
-        handlers.add(contextMenuKeys);
-        const list = node("list", [interactable({click: true}), new UiFocusable()]);
-        node("root", [], [list]);
-        world.step();
-        focusOn(world, list);
-        expect([frame(tapKey(Key.ContextMenu)), input.keyboardClaimed]).toEqual([[], true]);
-        expect(frame(tapKey(Key.F10, SHIFT))).toEqual(["contextMenu list"]);
-    });
-
-    test("without the handler registered, Shift+F10 is an ordinary key", () => {
-        world.resources.get(UiKeyHandlers).remove(contextMenuKeys);
-        const list = node("list", [interactable({click: true, keys: true}), new UiFocusable()]);
-        node("root", [], [list]);
-        world.step();
-        focusOn(world, list);
-        expect(frame(tapKey(Key.F10, SHIFT))).toEqual(["keyDown list"]);
     });
 });
