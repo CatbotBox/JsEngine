@@ -34,6 +34,7 @@ export function showNewProjectState(world: World, shown: NewProjectModal, start:
     const problem = start.newProjectProblem ?? NO_TEXT;
     showText(world, shown.problem, problem);
     showEnabled(world, shown.problem, problem.length > 0);
+    showDisabled(world, shown.browse, opening);
     showDisabled(world, shown.create, opening);
     showDisabled(world, shown.cancel, opening);
 }
