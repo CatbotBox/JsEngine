@@ -1,31 +1,28 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {componentOf, createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
-import {createSystems, EntityQuery, World} from "../../core";
+import {ALT, clickAt, componentOf, createUiTestWorld, fixedSize, focusOn, SHIFT, stepWith, tapKey} from "../../testing/uiTestRig";
+import {MapTreeSource, PLANET_ROOTS, PLANETS, shownTreeRow} from "./treeTestRig";
+import {createSystems, World} from "../../core";
 import type {Entity, EntityManager} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
 import {UiEvents} from "../input/uiEvents";
-import {UiFocus} from "../input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiList} from "./uiList";
-import {UiListRow} from "./uiListRow";
 import {selectListRows} from "./uiListSelecting";
 import {UiListSelection} from "./uiListSelection";
 import {UI_LIST_SYSTEMS} from "./uiListLookSystem";
 import {UiRect} from "../node/uiRect";
 import {NO_ROW_INDEX} from "./uiRowIndex";
 import {UiScroll} from "../node/uiScroll";
-import {UiSize} from "../node/uiSize";
 import {UiText} from "../node/uiText";
 import type {UiDropZone} from "../tree/hierarchyDrop";
 import {movedTreeKeys} from "./uiTreeDrop";
 import {revealTreeNode, setTreeNodeExpanded, treeRowAt, treeRowIndexOf} from "./uiTreeNodes";
 import {UiTreeSources} from "./uiTreeSources";
 import {UiTreeTheme} from "./uiTreeTheme";
-import type {UiTreeSource} from "./uiTreeSources";
 import {DEFAULT_TREE_INDENT_COLUMNS, TREE_DISCLOSURE_COLUMNS, UiTreeView} from "./uiTreeView";
 import type {UiTreeKey} from "./uiTreeView";
 import {UiTreeViewRow} from "./uiTreeViewRow";
@@ -45,12 +42,8 @@ const ROW_PADDING_X = 1;
 const DEEP_CHAIN_LENGTH = 30;
 const FRACTIONAL_INDENT_COLUMNS = 1.5;
 const NARROW_DISCLOSURE_COLUMNS = 1.25;
-const NO_KEYS: readonly UiTreeKey[] = [];
 const COLLAPSED = false;
 const EXPANDED = true;
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
-const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
-const ENABLED_ONLY = {includeEntity: true as const};
 
 interface MoveRecord {
     readonly index: number;
@@ -58,12 +51,6 @@ interface MoveRecord {
     readonly keys: readonly UiTreeKey[];
 }
 
-const PLANETS: ReadonlyMap<UiTreeKey, readonly UiTreeKey[]> = new Map<UiTreeKey, readonly UiTreeKey[]>([
-    ["sun", ["mercury", "earth", "mars"]],
-    ["earth", ["moon"]],
-    ["mars", ["phobos", "deimos"]],
-]);
-const PLANET_ROOTS: readonly UiTreeKey[] = ["sun", "comet"];
 const MIXED_ROOTS: readonly UiTreeKey[] = ["sun", 1, "comet"];
 const MIXED_CHILDREN: ReadonlyMap<UiTreeKey, readonly UiTreeKey[]> = new Map<UiTreeKey, readonly UiTreeKey[]>([
     ["sun", ["earth", 2]],
@@ -71,31 +58,8 @@ const MIXED_CHILDREN: ReadonlyMap<UiTreeKey, readonly UiTreeKey[]> = new Map<UiT
     ["comet", [7]],
 ]);
 
-class MapTreeSource implements UiTreeSource {
-    public version = 0;
-
-    public constructor(private readonly _view: () => Entity, public roots: readonly UiTreeKey[], public children: ReadonlyMap<UiTreeKey, readonly UiTreeKey[]>) {
-    }
-
-    public sourcesTreeOf(view: Entity): boolean {
-        return view === this._view();
-    }
-
-    public versionOf(): number {
-        return this.version;
-    }
-
-    public rootsOf(): readonly UiTreeKey[] {
-        return this.roots;
-    }
-
-    public childrenOf(_view: Entity, key: UiTreeKey): readonly UiTreeKey[] {
-        return this.children.get(key) ?? NO_KEYS;
-    }
-
-    public labelOf(_view: Entity, key: UiTreeKey): string {
-        return String(key);
-    }
+function shownKeysOf(world: World, view: Entity): string[] {
+    return Array.from({length: componentOf(world.entityManager, view, UiList).rowCount}, (_, index) => treeRowAt(world, view, index)!).map(row => `${row.depth}:${row.key}`);
 }
 
 describe("UiTreeViewSystem", () => {
@@ -136,12 +100,7 @@ describe("UiTreeViewSystem", () => {
     }
 
     function shownKeys(): string[] {
-        const rows: string[] = [];
-        for (let index = 0; treeRowAt(world, view, index) !== undefined; index++) {
-            const row = treeRowAt(world, view, index)!;
-            rows.push(`${row.depth}:${row.key}`);
-        }
-        return rows;
+        return shownKeysOf(world, view);
     }
 
     function selection(): UiListSelection {
@@ -156,32 +115,22 @@ describe("UiTreeViewSystem", () => {
         return treeRowAt(world, view, selection().cursor)?.key;
     }
 
-    function rowShowing(key: UiTreeKey): Entity {
-        const index = treeRowIndexOf(world, view, key);
-        let found: Entity | undefined;
-        new EntityQuery(world, [UiListRow]).stream({read: {row: UiListRow}}, ENABLED_ONLY).forEach(({entity, row}) => {
-            if (row.list === view && row.index === index) found = entity;
-        });
-        if (found === undefined) throw new Error(`no shown row holds ${key}`);
-        return found;
-    }
-
     function pressColumn(key: UiTreeKey, column: number, modifiers: Modifiers = NO_MODIFIERS): void {
-        const rect = componentOf(entityManager, rowShowing(key), UiRect);
+        const rect = componentOf(entityManager, shownTreeRow(world, view, key), UiRect);
         const x = rect.x + ROW_PADDING_X + column + 0.5, y = rect.y + rect.height / 2;
-        frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...modifiers});
-        frame({type: "pointerUp", button: PointerButton.Left, x, y, ...modifiers});
+        frame(...clickAt(x, y, PointerButton.Left, modifiers));
+        frame();
     }
 
     function createView(fields: Partial<UiTreeView> = {}): void {
-        const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: VIEW_WIDTH, height: VIEW_ROWS});
+        const size = fixedSize(VIEW_WIDTH, VIEW_ROWS);
         view = entityManager.createEntity("planets", [Object.assign(new UiTreeView(), fields), Object.assign(new UiList(), {selection: "multi"}), size]);
         settle();
     }
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
-        source = new MapTreeSource(() => view, PLANET_ROOTS, PLANETS);
+        source = new MapTreeSource(() => view);
         world.resources.getOrCreate(UiTreeSources).add(source);
         changes = 0;
         moves = [];
@@ -203,14 +152,6 @@ describe("UiTreeViewSystem", () => {
         expect(shownKeys()).toEqual(["0:sun", "1:mercury", "1:earth", "2:moon", "1:mars", "0:comet"]);
     });
 
-    test("a view that starts collapsed shows only its roots until a node is expanded", () => {
-        createView({startCollapsed: true});
-        expect(shownKeys()).toEqual(["0:sun", "0:comet"]);
-        setTreeNodeExpanded(world, view, "sun", EXPANDED);
-        settle();
-        expect(shownKeys()).toEqual(["0:sun", "1:mercury", "1:earth", "1:mars", "0:comet"]);
-    });
-
     test("the selection, anchor and cursor keep their nodes across a rebuild, and a hidden cursor moves to its nearest shown ancestor", () => {
         createView();
         selectListRows(world, view, [treeRowIndexOf(world, view, "phobos"), treeRowIndexOf(world, view, "comet"), treeRowIndexOf(world, view, "earth")]);
@@ -227,7 +168,7 @@ describe("UiTreeViewSystem", () => {
 
     test("Right expands a collapsed node, then moves to its first child; Left collapses an expanded node, then moves to its parent", () => {
         createView({startCollapsed: true});
-        world.resources.getOrCreate(UiFocus).focus(view);
+        focusOn(world, view);
         keys(Key.Down);
         expect(cursorKey()).toBe("sun");
         keys(Key.Right);
@@ -248,7 +189,7 @@ describe("UiTreeViewSystem", () => {
 
     test("Alt+Up and Alt+Down ask the app to move the cursor's node past one shown sibling, at a drop position, and leave the cursor in place", () => {
         createView();
-        world.resources.getOrCreate(UiFocus).focus(view);
+        focusOn(world, view);
         expect(movesAfter(["earth"], "earth", Key.Up)).toEqual([{index: rowOf("mercury"), zone: "before", keys: ["earth"]}]);
         expect([cursorKey(), selectedKeys(), shownKeys()[2]]).toEqual(["earth", ["earth"], "1:earth"]);
         expect(movesAfter(["mercury"], "mercury", Key.Down)).toEqual([{index: rowOf("mars"), zone: "before", keys: ["mercury"]}]);
@@ -261,7 +202,7 @@ describe("UiTreeViewSystem", () => {
 
     test("a cursor on a selected node moves the selection in row order past the siblings that are not moving; off the selection only the cursor's node moves; a move into a moving node is not asked for", () => {
         createView();
-        world.resources.getOrCreate(UiFocus).focus(view);
+        focusOn(world, view);
         expect(movesAfter(["earth", "mercury"], "earth", Key.Down)).toEqual([{index: rowOf("sun"), zone: "onto", keys: ["mercury", "earth"]}]);
         expect(movesAfter(["earth", "mercury"], "earth", Key.Up)).toEqual([]);
         expect(movesAfter(["comet"], "mercury", Key.Down)).toEqual([{index: rowOf("mars"), zone: "before", keys: ["mercury"]}]);
@@ -298,32 +239,32 @@ describe("UiTreeViewSystem", () => {
         source.version++;
         settle();
         expect(shownKeys().slice(-2)).toEqual(["0:comet", "1:tail"]);
-        expect(componentOf(entityManager, rowShowing("tail"), UiText).text).toBe("tail");
+        expect(componentOf(entityManager, shownTreeRow(world, view, "tail"), UiText).text).toBe("tail");
         source.roots = [...PLANET_ROOTS].reverse();
         source.version++;
         settle();
         expect(shownKeys().slice(0, 3)).toEqual(["0:comet", "1:tail", "0:sun"]);
-        expect([0, 1, 2].map(index => componentOf(entityManager, rowShowing(treeRowAt(world, view, index)!.key), UiText).text)).toEqual(["comet", "tail", "sun"]);
+        expect([0, 1, 2].map(index => componentOf(entityManager, shownTreeRow(world, view, treeRowAt(world, view, index)!.key), UiText).text)).toEqual(["comet", "tail", "sun"]);
     });
 
     test("each row shows its node's label after its indent and disclosure, and carries the node it shows", () => {
         createView({indentColumns: 3});
-        const moon = rowShowing("moon");
+        const moon = shownTreeRow(world, view, "moon");
         const text = componentOf(entityManager, moon, UiText);
         expect([text.text, text.leadingColumns]).toEqual(["moon", 2 * 3 + TREE_DISCLOSURE_COLUMNS]);
         const treeRow = componentOf(entityManager, moon, UiTreeViewRow);
         expect([treeRow.view, treeRow.key, treeRow.depth, treeRow.hasChildren, treeRow.expanded]).toEqual([view, "moon", 2, false, false]);
-        const mars = componentOf(entityManager, rowShowing("mars"), UiTreeViewRow);
+        const mars = componentOf(entityManager, shownTreeRow(world, view, "mars"), UiTreeViewRow);
         expect([mars.depth, mars.hasChildren, mars.expanded]).toEqual([1, true, true]);
         setTreeNodeExpanded(world, view, "earth", COLLAPSED);
         settle();
-        const recycled = componentOf(entityManager, rowShowing("mars"), UiText);
+        const recycled = componentOf(entityManager, shownTreeRow(world, view, "mars"), UiText);
         expect([recycled.text, recycled.leadingColumns]).toEqual(["mars", 3 + TREE_DISCLOSURE_COLUMNS]);
     });
 
     test("typing jumps to a node by its label with no label provider of the app's own", () => {
         createView();
-        world.resources.getOrCreate(UiFocus).focus(view);
+        focusOn(world, view);
         settle();
         frame({type: "text", text: "p"});
         frame();
@@ -387,7 +328,7 @@ describe("UiTreeViewSystem", () => {
         createView();
         componentOf(entityManager, view, UiTreeView).search = "moon";
         settle();
-        world.resources.getOrCreate(UiFocus).focus(view);
+        focusOn(world, view);
         selection().cursor = rowOf("earth");
         settle();
         keys(Key.Left);
@@ -426,12 +367,7 @@ describe("UiTreeViewSystem", () => {
         const reloadedView = deserializeInto(reloaded, registry, saved.document).entities[saved.entities.indexOf(view)];
         reloaded.resources.getOrCreate(UiTreeSources).add(new MapTreeSource(() => reloadedView, MIXED_ROOTS, MIXED_CHILDREN));
         for (let step = 0; step < SETTLE_STEPS; step++) reloaded.step();
-        const reloadedRows: string[] = [];
-        for (let index = 0; treeRowAt(reloaded, reloadedView, index) !== undefined; index++) {
-            const row = treeRowAt(reloaded, reloadedView, index)!;
-            reloadedRows.push(`${row.depth}:${row.key}`);
-        }
         const toggled = componentOf(reloaded.entityManager, reloadedView, UiTreeViewState).toggled;
-        expect([reloadedRows, toggled.has("sun"), toggled.has(1), toggled.size]).toEqual([collapsed, true, true, 2]);
+        expect([shownKeysOf(reloaded, reloadedView), toggled.has("sun"), toggled.has(1), toggled.size]).toEqual([collapsed, true, true, 2]);
     });
 });

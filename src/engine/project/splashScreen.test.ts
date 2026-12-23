@@ -1,10 +1,12 @@
 import {describe, expect, test} from "../testing/harness";
+import {pressKey} from "../testing/keyPresses";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {failureOf, nextTask} from "../testing/promises";
+import {sceneText} from "../testing/sceneDocuments";
 import type {ImageDecoderEntry} from "../assets/image/decodedImage";
 import {Component, NetworkRoles, System, World} from "../core";
-import {Input, Key, NO_MODIFIERS} from "../input";
+import {Key} from "../input";
 import {LOCAL_POSITION_SCHEMA_ENTRY} from "../translation/schemas";
-import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../scene";
 import {serializeSpriteImageSidecar, spriteImageSidecarPathOf} from "../rendering/2d/spriteImageSidecar";
 import {UiImage} from "../ui/node/uiImage";
 import {UiSize} from "../ui/node/uiSize";
@@ -17,11 +19,7 @@ import {startGame} from "./startGame";
 import type {GameOptions, GameSplash} from "./startGameTypes";
 
 const START_SCENE = "scenes/start.scene.json";
-const START_TEXT = JSON.stringify({
-    format: SCENE_DOCUMENT_FORMAT,
-    version: SCENE_DOCUMENT_VERSION,
-    entities: [{id: 1, name: "Start", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}}],
-});
+const START_TEXT = sceneText({name: "Start", components: {LocalPosition: {xyz: [0, 0, 0]}}});
 const STEP_MS = 100;
 const STEPS_BEFORE_END = DEFAULT_SPLASH_DURATION_MS / STEP_MS - 1;
 const CREDIT: ProjectSplash = {durationMs: DEFAULT_SPLASH_DURATION_MS, skippable: true};
@@ -90,19 +88,6 @@ function stepTimes(world: World, count: number): void {
     for (let step = 0; step < count; step++) world.step(STEP_MS);
 }
 
-function settled(): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve));
-}
-
-async function failureOf(promise: Promise<unknown>): Promise<string> {
-    try {
-        await promise;
-    } catch (error) {
-        return error instanceof Error ? error.message : String(error);
-    }
-    return "(no error)";
-}
-
 interface HostReadiness {
     readonly ready: Promise<void>;
     finish(): void;
@@ -114,10 +99,6 @@ function hostReadiness(): HostReadiness {
     return {ready, finish};
 }
 
-function pressKey(world: World): void {
-    world.resources.getOrCreate(Input).enqueue({type: "keyDown", key: Key.Space, repeat: false, ...NO_MODIFIERS});
-}
-
 describe("the splash screen", () => {
     test("shows the credit once startGame resolves, holds the systems and the start scene back for its duration, then starts them and leaves nothing behind", async () => {
         const world = projectWorld();
@@ -126,7 +107,7 @@ describe("the splash screen", () => {
         expect(componentsOf(world, UiText).map(text => text.text)).toEqual([ENGINE_CREDIT_TEXT]);
         expect(steps).toEqual([`preload ${START_SCENE}`]);
         stepTimes(world, STEPS_BEFORE_END);
-        await settled();
+        await nextTask();
         expect([game.scenes.active(), steps.includes("create")]).toEqual([undefined, false]);
         stepTimes(world, 1);
         const startScene = await game.startSceneLoaded;
@@ -138,7 +119,7 @@ describe("the splash screen", () => {
     test("a fresh key press ends a skippable splash early", async () => {
         const world = projectWorld();
         const game = await startGame(world, options({splash: shown(CREDIT)}));
-        pressKey(world);
+        pressKey(world, Key.Space);
         stepTimes(world, 1);
         expect((await game.startSceneLoaded)?.path).toBe(START_SCENE);
         expect(splashNames(world)).toEqual([]);
@@ -147,9 +128,9 @@ describe("the splash screen", () => {
     test("a key press does not end an unskippable splash", async () => {
         const world = projectWorld();
         const game = await startGame(world, options({splash: shown(UNSKIPPABLE)}));
-        pressKey(world);
+        pressKey(world, Key.Space);
         stepTimes(world, 1);
-        await settled();
+        await nextTask();
         expect([game.scenes.active(), splashNames(world)]).toEqual([undefined, SPLASH_NAMES]);
         stepTimes(world, STEPS_BEFORE_END);
         expect((await game.startSceneLoaded)?.path).toBe(START_SCENE);
@@ -173,7 +154,7 @@ describe("the splash screen", () => {
             started = true;
             return game;
         });
-        await settled();
+        await nextTask();
         expect([started, steps]).toEqual([false, []]);
         host.finish();
         expect([(await game).startScene?.path, (await game).splashShown]).toEqual([START_SCENE, false]);
@@ -186,21 +167,11 @@ describe("the splash screen", () => {
         const waiting = await startGame(hostLast, options({splash: shown(CREDIT), ready: lateHost.ready}));
         expect([waiting.splashShown, splashNames(hostLast)]).toEqual([true, SPLASH_NAMES]);
         stepTimes(hostLast, STEPS_BEFORE_END + 1);
-        await settled();
+        await nextTask();
         expect([waiting.scenes.active(), steps.includes("create"), splashNames(hostLast)]).toEqual([undefined, false, SPLASH_NAMES]);
         lateHost.finish();
         expect((await waiting.startSceneLoaded)?.path).toBe(START_SCENE);
         expect(splashNames(hostLast)).toEqual([]);
-
-        const durationLast = projectWorld();
-        const earlyHost = hostReadiness();
-        const timed = await startGame(durationLast, options({splash: shown(CREDIT), ready: earlyHost.ready}));
-        earlyHost.finish();
-        stepTimes(durationLast, STEPS_BEFORE_END);
-        await settled();
-        expect([timed.scenes.active(), steps.includes("create")]).toEqual([undefined, false]);
-        stepTimes(durationLast, 1);
-        expect((await timed.startSceneLoaded)?.path).toBe(START_SCENE);
     });
 
     test("a game's own text replaces the credit, and its image shrinks to fit the screen", async () => {

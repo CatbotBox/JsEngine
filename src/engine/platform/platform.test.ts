@@ -1,11 +1,10 @@
 import {describe, expect, test} from "../testing/harness";
 import {registerBuiltinImageDecoders} from "../assets/image/builtinDecoders";
 import {dirname, isAbsolutePath, joinPath, normalizePath} from "./paths";
-import {MemoryFileSource, MemoryPlatform, MemoryTerminal} from "../testing/memoryPlatform";
+import {MemoryFileSource, MemoryPlatform} from "../testing/memoryPlatform";
 import {deflateStored} from "../testing/storedDeflate";
 import type {FileSource} from "./platform";
 import {Mesh} from "../rendering/3d/mesh";
-import {decodeImageFile} from "../assets/image/decodedImage";
 import {inflate} from "../assets/image/inflate";
 import {encodePng} from "../assets/image/png";
 import {encodePpm} from "../assets/image/ppm";
@@ -48,107 +47,6 @@ describe("path helpers", () => {
         expect(isAbsolutePath("C:\\textures\\a.png")).toBe(true);
         expect(isAbsolutePath("textures/a.png")).toBe(false);
         expect(isAbsolutePath("./a.png")).toBe(false);
-    });
-});
-
-describe("MemoryTerminal", () => {
-    test("writes collect every chunk in order", () => {
-        const terminal = new MemoryTerminal();
-        terminal.write("ab");
-        terminal.write("c");
-        expect(terminal.chunks).toEqual(["ab", "c"]);
-        expect(terminal.text()).toBe("abc");
-        expect(terminal.length).toBe(3);
-        terminal.clear();
-        expect(terminal.text()).toBe("");
-        expect(terminal.length).toBe(0);
-    });
-
-    test("scripted input waits for a reader, later input goes straight to it", () => {
-        const terminal = new MemoryTerminal({input: ["a", "b"]});
-        terminal.feed("c");
-        const received: string[] = [];
-        terminal.start(data => received.push(data));
-        expect(received).toEqual(["a", "b", "c"]);
-        terminal.feed("d");
-        expect(received).toEqual(["a", "b", "c", "d"]);
-        terminal.stop();
-        terminal.feed("e");
-        expect(received).toEqual(["a", "b", "c", "d"]);
-        expect(terminal.started).toBe(false);
-    });
-
-    test("input availability follows the interactive option", () => {
-        expect(new MemoryTerminal().available()).toBe(true);
-        expect(new MemoryTerminal({interactive: false}).available()).toBe(false);
-    });
-
-    test("resize changes the size and notifies subscribers until they unsubscribe", () => {
-        const terminal = new MemoryTerminal({columns: 100, rows: 30});
-        expect(terminal.size()).toEqual({columns: 100, rows: 30});
-        let notified = 0;
-        const unsubscribe = terminal.onResize(() => notified++);
-        terminal.resize(120, 40);
-        expect(terminal.size()).toEqual({columns: 120, rows: 40});
-        expect(notified).toBe(1);
-        unsubscribe();
-        terminal.resize(80, 24);
-        expect(notified).toBe(1);
-        expect(terminal.resizeListenerCount).toBe(0);
-    });
-});
-
-describe("MemoryPlatform", () => {
-    test("files are keyed by normalized path and writes move the modification time forward", () => {
-        const files = new MemoryFileSource({"./models\\a.txt": "hello"});
-        expect(files.exists("models/a.txt")).toBe(true);
-        expect(files.readText("models//./a.txt")).toBe("hello");
-        expect(Array.from(files.readBytes("models/a.txt"))).toEqual([104, 101, 108, 108, 111]);
-        const before = files.stat("models/a.txt");
-        expect(before.size).toBe(5);
-        files.write("models/a.txt", new Uint8Array([1, 2]));
-        expect(files.stat("models/a.txt").size).toBe(2);
-        expect(files.stat("models/a.txt").mtimeMs).toBeGreaterThan(before.mtimeMs);
-        expect(files.exists("models/b.txt")).toBe(false);
-        expect(() => files.readBytes("models/b.txt")).toThrow("ENOENT");
-        expect(files.delete("./models/a.txt")).toBe(true);
-        expect(files.paths()).toEqual([]);
-    });
-
-    test("exit runs each exit callback once; a cancelled one never runs", () => {
-        const platform = new MemoryPlatform();
-        let kept = 0, cancelled = 0;
-        platform.onExit(() => kept++);
-        const cancel = platform.onExit(() => cancelled++);
-        cancel();
-        platform.exit();
-        platform.exit();
-        expect(kept).toBe(1);
-        expect(cancelled).toBe(0);
-    });
-
-    test("quit counts each call and runs the exit callbacks the way exit does", () => {
-        const platform = new MemoryPlatform();
-        const {quit} = platform;
-        let exits = 0;
-        platform.onExit(() => exits++);
-        expect(platform.quitCount).toBe(0);
-        quit();
-        quit();
-        expect(platform.quitCount).toBe(2);
-        expect(exits).toBe(1);
-    });
-
-    test("now, inflate and hardwareConcurrency work detached from the platform", () => {
-        const platform = new MemoryPlatform({now: 5, hardwareConcurrency: 4, inflate: bytes => bytes.slice().reverse()});
-        const {now, inflate, hardwareConcurrency} = platform;
-        platform.advance(10);
-        expect(now()).toBe(15);
-        platform.setNow(2);
-        expect(now()).toBe(2);
-        expect(hardwareConcurrency()).toBe(4);
-        expect(Array.from(inflate(new Uint8Array([1, 2, 3])))).toEqual([3, 2, 1]);
-        expect(() => new MemoryPlatform().inflate(new Uint8Array(1))).toThrow("no inflate");
     });
 });
 
@@ -217,20 +115,6 @@ describe("loaders on a memory file source", () => {
         const mesh = Mesh.fromFile("models/tri.obj", platform);
         expect(inflated).toBe(1);
         expect(mesh.materials[0].diffuseTexture!.height).toBe(2);
-    });
-
-    test("decodeImageFile reads through the given files and inflate", () => {
-        const files = new MemoryFileSource({"sprite.png": encodePng(2, 2, checkerRgba(), deflateStored)});
-        let inflated = 0;
-        const image = decodeImageFile("sprite.png", {
-            files,
-            inflate: bytes => {
-                inflated++;
-                return inflate(bytes);
-            },
-        });
-        expect(inflated).toBe(1);
-        expect(Array.from(image.rgba)).toEqual(Array.from(checkerRgba()));
     });
 
     test("SpriteImage.fromFile caches per file source", () => {

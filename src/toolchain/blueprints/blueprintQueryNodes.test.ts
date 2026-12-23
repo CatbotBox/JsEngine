@@ -1,10 +1,9 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {BLUEPRINT_FILE_FORMAT, BLUEPRINT_FILE_VERSION, parseBlueprintFile} from "../../engine/blueprints/blueprintFile";
-import type {BlueprintDocument} from "../../engine/blueprints/blueprintDocument";
+import {expectProblems, graphDocument, occurrences} from "../testing/blueprintGraphs";
+import type {GraphLink, GraphNode} from "../testing/blueprintGraphs";
 import {compileBlueprintFixture} from "./blueprintFixtures";
 import {blueprintNodeTitle} from "./blueprintNodeLabels";
 import {blueprintPaletteOf} from "./blueprintPalette";
-import {describeBlueprintProblem} from "./blueprintProblems";
 import {BlueprintScope} from "./blueprintScope";
 import {settingKindsOf} from "./blueprintSettingKinds";
 import {compileBlueprint} from "./compileBlueprint";
@@ -12,46 +11,13 @@ import type {CompiledBlueprint} from "./compileBlueprint";
 import {engineBlueprintCatalog} from "./engineBlueprintCatalog";
 import {COUNT_NODE, FIRST_NODE, FOR_EACH_NODE} from "./nodes/queries";
 
-type GraphNode = readonly [id: string, type: string, values?: Readonly<Record<string, unknown>>];
-type GraphLink = readonly [from: string, to: string];
-
-interface ExpectedProblem {
-    readonly nodeId: string;
-    readonly subject: string;
-    readonly message: RegExp;
-}
-
 const PATH = "blueprints/seeker.blueprint.json";
-const NODE_SPACING = 240;
-const NO_SOURCE = "";
 const ONE_OCCURRENCE = 1;
-const PIECES_AROUND_NO_MATCH = 1;
 
-function documentOf(nodes: readonly GraphNode[], links: readonly GraphLink[]): BlueprintDocument {
-    return parseBlueprintFile({
-        format: BLUEPRINT_FILE_FORMAT,
-        version: BLUEPRINT_FILE_VERSION,
-        component: {name: "Seeker", category: "Seekers", requires: [], includeDisabled: false},
-        variables: [{name: "seen", type: "integer", default: 0}],
-        settings: {after: [], before: [], roles: "ClientAndServer", predicted: false},
-        nodes: nodes.map(([id, type, values = {}], index) => ({id, type, at: [index * NODE_SPACING, 0], values})),
-        links,
-        functions: [],
-    }, PATH);
-}
+const SEEN = [{name: "seen", type: "integer", default: 0}];
 
 function graph(nodes: readonly GraphNode[], links: readonly GraphLink[]): CompiledBlueprint {
-    return compileBlueprint(documentOf(nodes, links), engineBlueprintCatalog([]), PATH);
-}
-
-function expectProblems(compiled: CompiledBlueprint, expected: readonly ExpectedProblem[]): void {
-    expect(compiled.problems.map(({nodeId, subject}) => ({nodeId, subject}))).toEqual(expected.map(({nodeId, subject}) => ({nodeId, subject})));
-    expect(compiled.problems.filter((problem, index) => !expected[index].message.test(problem.message)).map(describeBlueprintProblem)).toEqual([]);
-    expect(compiled.source).toBe(NO_SOURCE);
-}
-
-function occurrences(text: string, part: string): number {
-    return text.split(part).length - PIECES_AROUND_NO_MATCH;
+    return compileBlueprint(graphDocument({name: "Seeker", variables: SEEN, nodes, links}, PATH), engineBlueprintCatalog([]), PATH);
 }
 
 describe("query node problems", () => {
@@ -97,7 +63,7 @@ describe("query node problems", () => {
 
 describe("query nodes", () => {
     test("the palette offers each node per component under Queries, made with that one component, with its pins", () => {
-        const palette = blueprintPaletteOf(new BlueprintScope(documentOf([], []), engineBlueprintCatalog([]), PATH));
+        const palette = blueprintPaletteOf(new BlueprintScope(graphDocument({name: "Seeker"}, PATH), engineBlueprintCatalog([]), PATH));
         const entryOf = (type: string) => palette.find(entry => entry.type === type && JSON.stringify(entry.values) === JSON.stringify({with: ["Velocity"]}));
         const shown = [FOR_EACH_NODE, COUNT_NODE, FIRST_NODE].map(definition => entryOf(definition.type)).map(entry => ({
             title: entry?.title, category: entry?.category, path: entry?.path, pins: entry?.pins.map(pin => `${pin.direction} ${pin.name}: ${pin.type}`),

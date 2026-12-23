@@ -5,6 +5,7 @@ import {World} from "../../engine/core";
 import type {Entity} from "../../engine/core";
 import {Vec3} from "../../engine/math";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
+import {traceBlueprintsInEachTest} from "../testing/blueprintGraphs";
 import {blueprintFixtureCatalog, blueprintFixtureText} from "./blueprintFixtures";
 import {compileBlueprint} from "./compileBlueprint";
 import {Alarm, AlarmSystem} from "./fixtures/generated/customEvents";
@@ -31,16 +32,6 @@ function emptyWorld(): World {
 
 function ringsOf(world: World, entity: Entity): number | undefined {
     return world.entityManager.getComponent<Alarm>(entity, Alarm)?.rings;
-}
-
-function withTracing(action: () => void): void {
-    const tracedBefore = globalThis.JSENGINE_BLUEPRINT_TRACE;
-    globalThis.JSENGINE_BLUEPRINT_TRACE = true;
-    try {
-        action();
-    } finally {
-        globalThis.JSENGINE_BLUEPRINT_TRACE = tracedBefore;
-    }
 }
 
 describe("custom event queues at runtime", () => {
@@ -90,23 +81,23 @@ describe("custom event queues at runtime", () => {
 });
 
 describe("graph functions called from hand-written code while tracing", () => {
-    test("before the graph's system has ever updated the call runs and records nothing, and later calls outside its rows record nothing either", () => {
-        withTracing(() => {
-            const world = emptyWorld();
-            const traces = world.resources.insert(new BlueprintTrace());
-            traces.watch(SCORER_GRAPH, null, NO_BREAKPOINTS);
-            traces.beginTick(FIRST_TICK, "armed");
-            const system = world.getOrCreateSystem(ScorerSystem);
-            const scorer = world.entityManager.createEntity("scorer", [new Scorer()]);
-            const graph = traces.graphNamed(SCORER_GRAPH);
-            expect(addPoints(world, scorer, POINTS)).toBe(POINTS);
-            expect([graph.snapshot().nodes, graph.current, graph.hitBreakpoint]).toEqual([[], undefined, undefined]);
+    traceBlueprintsInEachTest();
 
-            system.update();
-            expect(graph.snapshot().nodes.length > 0).toBe(true);
-            traces.beginTick(SECOND_TICK, "armed");
-            addPoints(world, scorer, POINTS);
-            expect(graph.snapshot().nodes).toEqual([]);
-        });
+    test("before the graph's system has ever updated the call runs and records nothing, and later calls outside its rows record nothing either", () => {
+        const world = emptyWorld();
+        const traces = world.resources.insert(new BlueprintTrace());
+        traces.watch(SCORER_GRAPH, null, NO_BREAKPOINTS);
+        traces.beginTick(FIRST_TICK, "armed");
+        const system = world.getOrCreateSystem(ScorerSystem);
+        const scorer = world.entityManager.createEntity("scorer", [new Scorer()]);
+        const graph = traces.graphNamed(SCORER_GRAPH);
+        expect(addPoints(world, scorer, POINTS)).toBe(POINTS);
+        expect([graph.snapshot().nodes, graph.current, graph.hitBreakpoint]).toEqual([[], undefined, undefined]);
+
+        system.update();
+        expect(graph.snapshot().nodes.length > 0).toBe(true);
+        traces.beginTick(SECOND_TICK, "armed");
+        addPoints(world, scorer, POINTS);
+        expect(graph.snapshot().nodes).toEqual([]);
     });
 });

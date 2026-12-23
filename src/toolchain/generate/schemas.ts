@@ -124,16 +124,6 @@ export interface ProjectSchemaAnalysis {
     readonly summary: ProjectSchemaSummary;
 }
 
-export interface GenerateProjectSchemasOptions {
-    readonly repoRoot: string;
-    readonly exclude?: readonly string[];
-}
-
-export interface GeneratedProjectSchemas {
-    readonly source: string;
-    readonly warnings: readonly string[];
-}
-
 const ENGINE_ASSET_VALUE_TYPES: readonly (readonly [string, GeneratedType])[] = ENGINE_SCHEMAS.flatMap((entry): (readonly [string, GeneratedType])[] =>
     entry.kind === "assetType" ? [[entry.type.valueName, {kind: "asset", assetType: entry.type.name}]] : []);
 
@@ -887,13 +877,6 @@ export function projectSchemaAnalysis(sources: ProjectSources): ProjectSchemaAna
 
 export function projectReachabilityOf(sources: ProjectSources): ProjectReachability {
     return projectReachability(sources, projectSchemaAnalysis(sources).summary);
-}
-
-export function generateProjectSchemas(projectFolder: string, options: GenerateProjectSchemasOptions): GeneratedProjectSchemas {
-    const sources = ProjectSources.read(projectFolder, options.repoRoot);
-    const analysis = new SchemaGenerator(sources).analyze(sources.files, options.exclude ?? NO_EXCLUDED_NAMES);
-    const reachability = projectReachability(sources, analysis.summary);
-    return {source: renderProjectSchemas(sources, analysis, reachability.engineSchemas), warnings: [...analysis.warnings, ...reachability.warnings]};
 }
 
 export const SCHEMAS_GENERATOR: ProjectGenerator = {

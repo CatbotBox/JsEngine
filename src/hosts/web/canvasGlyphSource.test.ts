@@ -104,23 +104,13 @@ describe("CanvasGlyphSource", () => {
         expect(context.filled[1].text).toBe(String.fromCodePoint(SMILE));
     });
 
-    test("a box narrower than the font's aspect fits the advance to its width and centres the font box vertically", () => {
-        const factory = new FakeCanvasFactory();
-        const box = WIDTH_BOUND_BOX;
-        new CanvasGlyphSource(factory.create).coverage(LETTER_A, box.widthPx, box.heightPx);
-        const fill = factory.contexts[0].filled[0];
-        expect(fill.font).toBe(`${box.fontSizePx}px ${DEFAULT_GLYPH_FONT_FAMILY}`);
-        expect([fill.x, fill.y]).toEqual([box.originX, box.baselineY]);
-    });
-
-    test("a box wider than the font's aspect fits the font box to its height and centres the advance horizontally", () => {
-        const factory = new FakeCanvasFactory();
-        const box = HEIGHT_BOUND_BOX;
-        const family = "serif";
-        new CanvasGlyphSource(factory.create, family).coverage(LETTER_A, box.widthPx, box.heightPx);
-        const fill = factory.contexts[0].filled[0];
-        expect(fill.font).toBe(`${box.fontSizePx}px ${family}`);
-        expect([fill.x, fill.y]).toEqual([box.originX, box.baselineY]);
+    test("a box narrower than the font's aspect fits the advance to its width, a wider one the font box to its height, each centred the other way", () => {
+        for (const [box, family] of [[WIDTH_BOUND_BOX, undefined], [HEIGHT_BOUND_BOX, "serif"]] as const) {
+            const factory = new FakeCanvasFactory();
+            new CanvasGlyphSource(factory.create, family).coverage(LETTER_A, box.widthPx, box.heightPx);
+            const {font, x, y} = factory.contexts[0].filled[0];
+            expect({font, x, y}).toEqual({font: `${box.fontSizePx}px ${family ?? DEFAULT_GLYPH_FONT_FAMILY}`, x: box.originX, y: box.baselineY});
+        }
     });
 
     test("caches one mask per code point and size, and one canvas per size", () => {

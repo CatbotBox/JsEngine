@@ -15,6 +15,7 @@ import {TerminalInput} from "../../src/hosts/terminalInput";
 import type {NewProjectTemplate} from "../../src/editor/project/newProjectTemplates";
 import {linkEnginePackages} from "../../src/toolchain/enginePackageLinks";
 import {writeGeneratedFiles} from "../../src/toolchain/generate/generatedFiles";
+import {ENGINE_KEEPING_PROGRAM_HOST} from "../../src/toolchain/testing/projectFixture";
 import {writeNewProject} from "../../src/toolchain/newProject/newProjectFolder";
 
 const TERMINAL_SIZE = {columns: 80, rows: 24};
@@ -41,7 +42,7 @@ export function createProjectOutsideTheRepo(template: NewProjectTemplate, name: 
     const folder = mkdtempSync(join(tmpdir(), `jsengine-new-${template}-`));
     writeNewProject({folder, name, template});
     linkEnginePackages(folder);
-    return {folder, generateWarnings: writeGeneratedFiles(folder).warnings};
+    return {folder, generateWarnings: writeGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST).warnings};
 }
 
 export async function startProjectHeadless(folder: string): Promise<RunningProject> {

@@ -5,9 +5,9 @@ import {join} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {SharedBuilds} from "../../editor/desktop";
 import {DEFAULT_SHARE_PORT} from "../../editor/project/projectServerApi";
-import {CliError, EXIT_USAGE} from "../cliArguments";
 import {TERMINAL_EDITOR_MAIN, TERMINAL_EDITOR_NEEDS_BUN, terminalConnectionArguments, terminalEditorCommand, terminalSharingArguments} from "../launch/terminalEditorLaunch";
 import {REPO_ROOT} from "../repoPaths";
+import {usageErrorOf} from "../testing/cliFailures";
 import {connectedOriginOf, editCommand, FINGERPRINT_NEEDS_HTTPS, pinnedFingerprintOf, SHARE_NEEDS_PROJECT, shareTlsFilesOf, sharePortOf, TLS_NEEDS_BOTH} from "./edit";
 
 const EDITED_PROJECT = "demo/2d";
@@ -18,26 +18,16 @@ const TLS_FIXTURES = join(REPO_ROOT, "tests", "support", "tls");
 const TLS_FILES = {certificatePath: join(TLS_FIXTURES, "shareTest.cert.pem"), privateKeyPath: join(TLS_FIXTURES, "shareTest.key.pem")};
 const FINGERPRINT = "EE:61:B5:B5:C4:15:1A:C6:74:7E:48:64:82:85:85:6B:A0:89:DB:98:A1:1C:12:C2:3C:7C:11:A6:C0:44:A5:70";
 
-async function usageErrorOf(args: readonly string[]): Promise<string> {
-    try {
-        await editCommand(args);
-    } catch (error) {
-        if (error instanceof CliError && error.exitCode === EXIT_USAGE) return error.message;
-        throw error;
-    }
-    throw new Error(`jsengine edit ${args.join(" ")} did not fail`);
-}
-
 describe("jsengine edit --target terminal", () => {
     test("refuses the options of the page editors and every backend but cells", async () => {
-        expect(await usageErrorOf(["--target", "terminal", "--no-build"])).toBe("--no-build applies to --target web or window only; drop it");
-        expect(await usageErrorOf(["--target", "terminal", "--smoke"])).toBe("--smoke applies to --target window only; drop it");
-        expect(await usageErrorOf(["--target", "terminal", "--backend", "pixels"])).toBe("the terminal renders cells only; drop --backend pixels or use --backend cells");
+        expect(await usageErrorOf(editCommand(["--target", "terminal", "--no-build"]))).toBe("--no-build applies to --target web or window only; drop it");
+        expect(await usageErrorOf(editCommand(["--target", "terminal", "--smoke"]))).toBe("--smoke applies to --target window only; drop it");
+        expect(await usageErrorOf(editCommand(["--target", "terminal", "--backend", "pixels"]))).toBe("the terminal renders cells only; drop --backend pixels or use --backend cells");
     });
 
     test("--node belongs to the terminal and says why the terminal editor needs bun", async () => {
-        expect(await usageErrorOf(["--target", "web", "--node"])).toBe("--node applies to --target terminal only; drop it");
-        expect(await usageErrorOf(["--target", "terminal", "--node"])).toBe(TERMINAL_EDITOR_NEEDS_BUN);
+        expect(await usageErrorOf(editCommand(["--target", "web", "--node"]))).toBe("--node applies to --target terminal only; drop it");
+        expect(await usageErrorOf(editCommand(["--target", "terminal", "--node"]))).toBe(TERMINAL_EDITOR_NEEDS_BUN);
     });
 
     test("runs the terminal editor main under this bun, naming the edited project when there is one", () => {
@@ -46,28 +36,28 @@ describe("jsengine edit --target terminal", () => {
     });
 
     test("--nested-project belongs to the engine-drawn editor and reaches the terminal editor's command line", async () => {
-        expect(await usageErrorOf(["--target", "web", "--nested-project", EDITED_PROJECT])).toBe("--nested-project applies to the engine-drawn editor (--app or --target terminal) only; drop it");
+        expect(await usageErrorOf(editCommand(["--target", "web", "--nested-project", EDITED_PROJECT]))).toBe("--nested-project applies to the engine-drawn editor (--app or --target terminal) only; drop it");
         expect(terminalEditorCommand(EDITOR_APP_PROJECT, EDITED_PROJECT)).toEqual([process.execPath, TERMINAL_EDITOR_MAIN, "--project", EDITOR_APP_PROJECT, "--nested-project", EDITED_PROJECT]);
     });
 });
 
 describe("jsengine edit --share and --connect", () => {
     test("the share options need --share, and --code needs --connect", async () => {
-        expect(await usageErrorOf(["--host", "0.0.0.0"])).toBe("--host applies to --share only; drop it");
-        expect(await usageErrorOf(["--port", "8091"])).toBe("--port applies to --share only; drop it");
-        expect(await usageErrorOf(["--share-builds"])).toBe("--share-builds applies to --share only; drop it");
-        expect(await usageErrorOf(["--target", "terminal", "--code", "ABCD"])).toBe("--code applies to --connect only; drop it");
+        expect(await usageErrorOf(editCommand(["--host", "0.0.0.0"]))).toBe("--host applies to --share only; drop it");
+        expect(await usageErrorOf(editCommand(["--port", "8091"]))).toBe("--port applies to --share only; drop it");
+        expect(await usageErrorOf(editCommand(["--share-builds"]))).toBe("--share-builds applies to --share only; drop it");
+        expect(await usageErrorOf(editCommand(["--target", "terminal", "--code", "ABCD"]))).toBe("--code applies to --connect only; drop it");
     });
 
     test("--connect runs a terminal or window editor and takes no project of this machine", async () => {
-        expect(await usageErrorOf(["--connect", REMOTE_URL])).toBe("--connect applies to --target terminal or window (a browser opens the shared URL itself) only; drop it");
-        expect(await usageErrorOf(["--target", "terminal", "--connect", REMOTE_URL, "--project", EDITED_PROJECT])).toBe("--project applies to editing a project on this machine (not --connect) only; drop it");
-        expect(await usageErrorOf(["--target", "terminal", "--connect", REMOTE_URL, "--share"])).toBe("--share applies to editing a project on this machine (not --connect) only; drop it");
-        expect(await usageErrorOf(["--target", "terminal", "--connect", "ftp://host"])).toBe(`--connect takes the URL the sharing editor printed, e.g. http://192.168.1.20:${DEFAULT_SHARE_PORT}; got "ftp://host"`);
+        expect(await usageErrorOf(editCommand(["--connect", REMOTE_URL]))).toBe("--connect applies to --target terminal or window (a browser opens the shared URL itself) only; drop it");
+        expect(await usageErrorOf(editCommand(["--target", "terminal", "--connect", REMOTE_URL, "--project", EDITED_PROJECT]))).toBe("--project applies to editing a project on this machine (not --connect) only; drop it");
+        expect(await usageErrorOf(editCommand(["--target", "terminal", "--connect", REMOTE_URL, "--share"]))).toBe("--share applies to editing a project on this machine (not --connect) only; drop it");
+        expect(await usageErrorOf(editCommand(["--target", "terminal", "--connect", "ftp://host"]))).toBe(`--connect takes the URL the sharing editor printed, e.g. http://192.168.1.20:${DEFAULT_SHARE_PORT}; got "ftp://host"`);
     });
 
     test("--share needs a project", async () => {
-        expect(await usageErrorOf(["--share"])).toBe(SHARE_NEEDS_PROJECT);
+        expect(await usageErrorOf(editCommand(["--share"]))).toBe(SHARE_NEEDS_PROJECT);
     });
 
     test("the share port is a whole number up to 65535, 8090 when not given; --connect keeps only the URL's origin", () => {
@@ -89,8 +79,8 @@ describe("jsengine edit --share and --connect", () => {
 
 describe("jsengine edit TLS and certificate pinning", () => {
     test("--tls-cert and --tls-key belong to --share and come together; --fingerprint belongs to --connect", async () => {
-        expect(await usageErrorOf(["--tls-cert", TLS_FILES.certificatePath])).toBe("--tls-cert applies to --share only; drop it");
-        expect(await usageErrorOf(["--target", "terminal", "--fingerprint", FINGERPRINT])).toBe("--fingerprint applies to --connect only; drop it");
+        expect(await usageErrorOf(editCommand(["--tls-cert", TLS_FILES.certificatePath]))).toBe("--tls-cert applies to --share only; drop it");
+        expect(await usageErrorOf(editCommand(["--target", "terminal", "--fingerprint", FINGERPRINT]))).toBe("--fingerprint applies to --connect only; drop it");
         expect(() => shareTlsFilesOf(TLS_FILES.certificatePath, undefined)).toThrow(TLS_NEEDS_BOTH);
         expect(() => shareTlsFilesOf(undefined, TLS_FILES.privateKeyPath)).toThrow(TLS_NEEDS_BOTH);
         expect(shareTlsFilesOf(undefined, undefined)).toBeUndefined();

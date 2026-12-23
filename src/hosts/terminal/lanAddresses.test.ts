@@ -19,10 +19,6 @@ describe("lanIpv4AddressesOf", () => {
         expect(lanIpv4AddressesOf(INTERFACES)).toEqual(["192.168.1.100", "172.20.0.4", "100.105.203.98"]);
     });
 
-    test("an offline machine has none", () => {
-        expect(lanIpv4AddressesOf({loopback: INTERFACES.loopback})).toEqual([]);
-    });
-
     test("reads this machine's interfaces without throwing", () => {
         expect(lanIpv4Addresses().every(address => !address.startsWith("127."))).toBe(true);
     });

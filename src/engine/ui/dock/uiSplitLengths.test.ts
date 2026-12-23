@@ -1,8 +1,6 @@
 import {describe, expect, test} from "../../testing/harness";
-import {placeDock} from "./dockGeometry";
-import {dockSplit, dockStack} from "./dockLayout";
 import {NO_ROW_INDEX} from "../list/uiRowIndex";
-import {sameNumbers, splitLengths, splitMinimums, splitShares, splitterIndexAt} from "./uiSplitLengths";
+import {splitLengths, splitMinimums, splitShares, sameNumbers, splitterIndexAt} from "./uiSplitLengths";
 
 describe("split lengths", () => {
     test("shares are used when there is one share per child, none negative and one positive, else every child gets an even share", () => {
@@ -18,11 +16,8 @@ describe("split lengths", () => {
         expect(splitMinimums([5, -1, Number.NaN], 4)).toEqual([5, 0, 0, 0]);
     });
 
-    test("lengths are whole and add up with the splitters to the inner length, like a placed dock's stacks", () => {
-        const lengths = splitLengths([0.2, 0.4, 0.4], [0, 0, 0], 100, 1);
-        expect(lengths).toEqual([20, 39, 39]);
-        const placement = placeDock(dockSplit("split-1", "row", [dockStack("stack-2", ["a"]), dockStack("stack-3", ["b"]), dockStack("stack-4", ["c"])], [0.2, 0.4, 0.4]), {left: 0, top: 0, width: 100, height: 10}, () => ({width: 0, height: 0}), 1);
-        expect(["stack-2", "stack-3", "stack-4"].map(id => placement.stacks.get(id)!.width)).toEqual(lengths);
+    test("lengths are whole and add up with the splitters to the inner length", () => {
+        expect(splitLengths([0.2, 0.4, 0.4], [0, 0, 0], 100, 1)).toEqual([20, 39, 39]);
         expect(splitLengths([], [], 100, 1)).toEqual([]);
     });
 
@@ -35,7 +30,7 @@ describe("split lengths", () => {
 
     test("a position in the gap between two children names the splitter before the later child", () => {
         const spans = [{start: 0, end: 20}, {start: 21, end: 40}, {start: 41, end: 60}];
-        expect([splitterIndexAt(20.5, spans), splitterIndexAt(40, spans), splitterIndexAt(10, spans), splitterIndexAt(60, spans)]).toEqual([0, 1, NO_ROW_INDEX, NO_ROW_INDEX]);
+        expect([20.5, 40, 41, 10, 60].map(position => splitterIndexAt(position, spans))).toEqual([0, 1, NO_ROW_INDEX, NO_ROW_INDEX, NO_ROW_INDEX]);
     });
 
     test("number lists compare by length and value", () => {

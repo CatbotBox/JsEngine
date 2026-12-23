@@ -10,11 +10,12 @@ import {
     WebSocketClientTransport,
 } from "../../src/engine/network";
 import type {NetworkLinkSettings} from "../../src/engine/network";
-import {expect, finishTest, log} from "../support/integrationReport";
+import {bunExecutable, printedPort} from "../support/childServers";
+import {expect, finishTest} from "../support/integrationReport";
+import {waitUntil} from "../support/waiting";
 
 const ECHO_SERVER_SCRIPT = join(__dirname, "..", "support", "networkEchoServer.ts");
 const LOOPBACK_HOSTNAME = "127.0.0.1";
-const BUN_EXECUTABLE_ON_PATH = "bun";
 const PING_INTERVAL_MS = 50;
 const POLL_INTERVAL_MS = 5;
 const SERVER_START_DEADLINE_MS = 15000;
@@ -26,21 +27,9 @@ const PATTERN_MULTIPLIER = 31;
 const BYTE_MASK = 0xFF;
 const PER_MESSAGE_DEFLATE_EXTENSION = "permessage-deflate";
 const ARRAY_BUFFER_BINARY_TYPE = "arraybuffer";
-const LINE_BREAK = "\n";
+const PORT_LINE = /^(\d+)\r?\n/;
 const MS_DECIMALS = 3;
 const CLIENT_LINK_SETTINGS: NetworkLinkSettings = {...DEFAULT_NETWORK_LINK_SETTINGS, pingIntervalMs: PING_INTERVAL_MS};
-
-function runtimeName(): string {
-    return typeof Bun !== "undefined" ? `bun ${Bun.version}` : `node ${process.version}`;
-}
-
-function bunExecutable(): string {
-    return typeof Bun !== "undefined" ? process.execPath : BUN_EXECUTABLE_ON_PATH;
-}
-
-function delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
-}
 
 function urlOf(port: number): string {
     return `ws://${LOOPBACK_HOSTNAME}:${port}`;
@@ -56,54 +45,19 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
     return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
-function startEchoServer(child: ChildProcess): Promise<number | undefined> {
-    return new Promise(resolve => {
-        let output = "";
-        const deadline = setTimeout(() => resolve(undefined), SERVER_START_DEADLINE_MS);
-        child.stdout!.on("data", (chunk: Buffer) => {
-            output += chunk.toString();
-            const lineEnd = output.indexOf(LINE_BREAK);
-            if (lineEnd < 0) return;
-            clearTimeout(deadline);
-            resolve(Number(output.slice(0, lineEnd).trim()));
-        });
-        child.on("exit", () => resolve(undefined));
-    });
-}
-
-async function pollLink(link: NetworkLink, received: Uint8Array[], done: () => boolean): Promise<boolean> {
-    const deadlineMs = performance.now() + STEP_DEADLINE_MS;
-    for (;;) {
+function pollLink(link: NetworkLink, received: Uint8Array[], done: () => boolean): Promise<boolean> {
+    const step = () => {
         link.update();
         for (let payload = link.receive(); payload !== undefined; payload = link.receive()) received.push(payload);
-        if (done()) return true;
-        if (performance.now() > deadlineMs) return false;
-        await delay(POLL_INTERVAL_MS);
-    }
+    };
+    return waitUntil(done, STEP_DEADLINE_MS, {step, pollIntervalMs: POLL_INTERVAL_MS});
 }
 
-function socketOpened(socket: WebSocket): Promise<boolean> {
-    return new Promise(resolve => {
-        const deadline = setTimeout(() => resolve(false), STEP_DEADLINE_MS);
-        socket.addEventListener("open", () => {
-            clearTimeout(deadline);
-            resolve(true);
-        });
-        socket.addEventListener("close", () => {
-            clearTimeout(deadline);
-            resolve(false);
-        });
-    });
-}
-
-function socketCloseCode(socket: WebSocket): Promise<number | undefined> {
-    return new Promise(resolve => {
-        const deadline = setTimeout(() => resolve(undefined), STEP_DEADLINE_MS);
-        socket.addEventListener("close", event => {
-            clearTimeout(deadline);
-            resolve(event.code);
-        });
-    });
+async function rawSocketTo(port: number): Promise<WebSocket> {
+    const socket = new WebSocket(urlOf(port));
+    socket.binaryType = ARRAY_BUFFER_BINARY_TYPE;
+    await waitUntil(() => socket.readyState !== WebSocket.CONNECTING, STEP_DEADLINE_MS, {pollIntervalMs: POLL_INTERVAL_MS});
+    return socket;
 }
 
 async function checkEchoLink(port: number): Promise<NetworkLink> {
@@ -125,21 +79,14 @@ async function checkEchoLink(port: number): Promise<NetworkLink> {
     return link;
 }
 
-async function checkPerMessageDeflate(port: number): Promise<void> {
-    const socket = new WebSocket(urlOf(port));
-    const opened = await socketOpened(socket);
-    expect(opened && socket.extensions.includes(PER_MESSAGE_DEFLATE_EXTENSION), `a raw WebSocket negotiates ${PER_MESSAGE_DEFLATE_EXTENSION} ("${socket.extensions}")`);
-    socket.close();
-}
-
-async function checkOversizedMessage(port: number): Promise<void> {
-    const socket = new WebSocket(urlOf(port));
-    socket.binaryType = ARRAY_BUFFER_BINARY_TYPE;
-    const closeCode = socketCloseCode(socket);
-    const opened = await socketOpened(socket);
-    if (opened) socket.send(new Uint8Array(DEFAULT_NETWORK_LINK_SETTINGS.maxMessageBytes + 1));
-    const code = await closeCode;
-    expect(code === WEBSOCKET_MESSAGE_TOO_BIG_CODE, `a raw WebSocket sending more than ${DEFAULT_NETWORK_LINK_SETTINGS.maxMessageBytes} bytes is closed with ${WEBSOCKET_MESSAGE_TOO_BIG_CODE} (got ${code})`);
+async function checkRawSocket(port: number): Promise<void> {
+    const socket = await rawSocketTo(port);
+    expect(socket.readyState === WebSocket.OPEN && socket.extensions.includes(PER_MESSAGE_DEFLATE_EXTENSION), `a raw WebSocket negotiates ${PER_MESSAGE_DEFLATE_EXTENSION} ("${socket.extensions}")`);
+    let closeCode: number | undefined;
+    socket.addEventListener("close", event => closeCode = event.code);
+    socket.send(new Uint8Array(DEFAULT_NETWORK_LINK_SETTINGS.maxMessageBytes + 1));
+    await waitUntil(() => closeCode !== undefined, STEP_DEADLINE_MS, {pollIntervalMs: POLL_INTERVAL_MS});
+    expect(closeCode === WEBSOCKET_MESSAGE_TOO_BIG_CODE, `a raw WebSocket sending more than ${DEFAULT_NETWORK_LINK_SETTINGS.maxMessageBytes} bytes is closed with ${WEBSOCKET_MESSAGE_TOO_BIG_CODE} (got ${closeCode})`);
 }
 
 async function checkServerKilled(child: ChildProcess, link: NetworkLink): Promise<void> {
@@ -158,15 +105,13 @@ async function checkRefused(port: number): Promise<void> {
 }
 
 async function main(): Promise<void> {
-    log(`runtime: ${runtimeName()}`);
     const child = spawn(bunExecutable(), [ECHO_SERVER_SCRIPT, LOOPBACK_HOSTNAME], {stdio: ["ignore", "pipe", "inherit"]});
     try {
-        const port = await startEchoServer(child);
+        const port = await printedPort(child, PORT_LINE, SERVER_START_DEADLINE_MS);
         expect(port !== undefined, `the bun echo server listens (port ${port})`);
         if (port !== undefined) {
             const link = await checkEchoLink(port);
-            await checkPerMessageDeflate(port);
-            await checkOversizedMessage(port);
+            await checkRawSocket(port);
             await checkServerKilled(child, link);
             await checkRefused(port);
         }

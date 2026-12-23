@@ -50,12 +50,6 @@ const BACKEND_KIND_SEGMENT = 1;
 const FIRST_FILE_IN_KIND_FOLDER_SEGMENTS = 3;
 const SINGLE_COMPONENT = 1;
 
-export interface GenerateProjectSystemsOptions {
-    readonly repoRoot: string;
-    readonly include?: readonly string[];
-    readonly exclude?: readonly string[];
-}
-
 interface DiscoveredSystem {
     readonly exported: ExportedClass;
     readonly backend: RenderBackendKind | undefined;
@@ -260,10 +254,6 @@ function listDeclaration(declaration: string, entries: readonly string[]): strin
 
 function systemsOf(sources: ProjectSources, settings: SystemListSettings): GeneratorOutput {
     return new SystemsGenerator(sources).generate(settings);
-}
-
-export function generateProjectSystems(projectFolder: string, options: GenerateProjectSystemsOptions): GeneratorOutput {
-    return systemsOf(ProjectSources.read(projectFolder, options.repoRoot), {include: options.include ?? NO_LISTED_NAMES, exclude: options.exclude ?? NO_LISTED_NAMES});
 }
 
 export const SYSTEMS_GENERATOR: ProjectGenerator = {

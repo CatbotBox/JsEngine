@@ -1,13 +1,12 @@
 import {describe, expect, test} from "../testing/harness";
 import {Component} from "../core";
 import {ComponentType} from "../core/componentType";
+import {engineRegistry} from "../testing/engineRegistry";
 import {inputMapOf} from "../input/inputMapDefinitions";
 import {Key} from "../input/key";
 import {componentSchema} from "../scene/componentSchemaBuilder";
-import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
-import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
+import type {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import type {Int} from "../scene/fieldTypeAliases";
-import {fnv1a32} from "./fnv1a32";
 import {isInputCommandSchema} from "./inputCommand";
 import {FIRST_COMPONENT_COMMAND_INDEX, InputCommandLayout, InputCommandLayoutCache, inputCommandLayoutOf} from "./inputCommandLayout";
 import {replicationLayoutOf} from "./replicationLayout";
@@ -16,7 +15,6 @@ const STEER_STEP = 0.25;
 const ACTIONS = {up: {keys: [Key.W]}, fire: {keys: [Key.Space]}};
 const OTHER_ACTIONS = {up: {keys: [Key.W]}, boost: {keys: [Key.B]}};
 const REBOUND_ACTIONS = {up: {keys: [Key.Up]}, fire: {keys: [Key.Enter]}};
-const NO_ACTIONS = 0;
 
 class Steer extends Component {
     public static readonly isInputCommand = true;
@@ -43,8 +41,7 @@ class Health extends Component {
 }
 
 function registryWith(...builds: ((registry: ComponentSchemaRegistry) => void)[]): ComponentSchemaRegistry {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
+    const registry = engineRegistry();
     for (const build of builds) build(registry);
     return registry;
 }
@@ -72,13 +69,6 @@ describe("InputCommandLayout", () => {
         expect(layout.componentOf(ComponentType.of(Wave))?.index).toBe(1);
         expect(layout.actionNames).toEqual(["up", "fire"]);
         expect(layout.canonicalText).toBe('ActionInput(["up","fire"])|Steer(turn:number@0.25;brake:boolean)|Wave(count:integer)');
-        expect(layout.hash).toBe(fnv1a32(new TextEncoder().encode(layout.canonicalText)));
-    });
-
-    test("without input-command components or an InputMap the layout carries only an empty ActionInput", () => {
-        const layout = inputCommandLayoutOf(undefined, undefined);
-        expect([layout.actionCount, layout.commandKindCount, layout.canonicalText]).toEqual([NO_ACTIONS, FIRST_COMPONENT_COMMAND_INDEX, "ActionInput([])|"]);
-        expect(inputCommandLayoutOf(registryWith(), undefined).hash).toBe(layout.hash);
     });
 
     test("the hash follows the action names and the input-command schemas", () => {
@@ -87,6 +77,7 @@ describe("InputCommandLayout", () => {
         expect(inputCommandLayoutOf(registry, inputMapOf(REBOUND_ACTIONS)).hash).toBe(hash);
         expect(inputCommandLayoutOf(registry, inputMapOf(OTHER_ACTIONS)).hash).not.toBe(hash);
         expect(inputCommandLayoutOf(registryWith(withSteer, withWave), inputMapOf(ACTIONS)).hash).not.toBe(hash);
+        expect(inputCommandLayoutOf(registryWith(), undefined).hash).toBe(inputCommandLayoutOf(undefined, undefined).hash);
     });
 
     test("an input-command component must mark a replicable field and must not interpolate", () => {

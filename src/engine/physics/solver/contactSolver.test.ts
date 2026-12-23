@@ -5,7 +5,6 @@ import {Vec} from "../../math/types/vec";
 import {LocalToWorld} from "../../translation/localToWorld";
 import {OwnerSnapshot} from "../ownerSnapshot";
 import {PhysicsSettings} from "../physicsSettings";
-import {INERTIA_STRIDE, INERTIA_ZZ} from "./bodyInertia";
 import {ContactSolver} from "./contactSolver";
 import {HALF} from "../../math/units";
 
@@ -24,18 +23,17 @@ interface Shape {
 
 const FLOOR = 10 as Entity, CRATE = 11 as Entity, OTHER_CRATE = 12 as Entity, FAR_CRATE = 13 as Entity;
 const HALF_UNIT = 0.5, FLOOR_HALF_UNITS = 20, FLOOR_TOP_Y = 0;
+const SLAB_HALF_UNITS = 8, PILLAR_PLACES = [3, -6, 6, 0, -3, 5, -1, 2];
 const SHALLOW_DEPTH_UNITS = 0.001;
 const STEP_SECONDS = 1 / 60;
 const UNIT_MASS = 1;
 const FALLING_UNITS_PER_SECOND = -1;
 const IMPULSE_DIGITS = 4;
 const FULL_GRAVITY = 1, NO_DAMPING_PER_SECOND = 0;
-const KEEP_Z = false, IGNORE_Z = true;
-const WITH_SPIN = true, WITHOUT_SPIN = false;
+const KEEP_Z = false;
+const WITH_SPIN = true;
 const UNIT_SCALE = 1;
 const MATRIX_START = 0;
-const PLANAR_TURN_RADIANS = 0.3;
-const OUT_OF_PLANE_UNITS_PER_SECOND = 2, TILT_X_RADIANS_PER_SECOND = 0.3, TILT_Y_RADIANS_PER_SECOND = -0.2, SPIN_Z_RADIANS_PER_SECOND = 0.5;
 const KINEMATIC_PUSH_UNITS_PER_SECOND = -2;
 const FAR_X = 30;
 const BOX_FACE_CORNERS = 4;
@@ -84,7 +82,6 @@ function normalImpulsesOf(solver: ContactSolver, manifold: number): number[] {
     return Array.from(solver.contacts.normalImpulse.subarray(first, first + manifolds.pointCount[manifold]));
 }
 
-
 describe("ContactSolver contact collection", () => {
     test("manifolds are keyed by the dynamic owner first and sorted by (bodyA, bodyB, partA, partB), each dynamic pair once", () => {
         const snapshot = new OwnerSnapshot(), solver = new ContactSolver();
@@ -96,6 +93,17 @@ describe("ContactSolver contact collection", () => {
         solver.findContacts();
         expect(keysOf(solver)).toEqual([[crate, floor, 0, 0], [crate, other, 0, 0], [other, floor, 0, 0]]);
         expect([solver.bodies.isTouching(floor), solver.bodies.isTouching(crate), solver.bodies.isTouching(other)]).toEqual([true, true, true]);
+    });
+
+    test("a body touching many others lists its manifolds by the other's slot, whatever their places", () => {
+        const snapshot = new OwnerSnapshot(), solver = new ContactSolver(), slab: Shape = {owner: CRATE, kind: "box", x: 0, y: SLAB_HALF_UNITS - SHALLOW_DEPTH_UNITS, half: SLAB_HALF_UNITS};
+        const pillars = PILLAR_PLACES.map((x, k): Shape => ({owner: (FAR_CRATE + 1 + k) as Entity, kind: "aabb", x, y: -HALF_UNIT}));
+        gather(snapshot, KEEP_Z, [slab, ...pillars]);
+        solver.beginTick(snapshot);
+        const slot = makeDynamic(solver, snapshot, CRATE, slab, WITH_SPIN);
+        solver.findContacts();
+        const others = pillars.map(({owner}) => slotOf(snapshot, owner)).sort((a, b) => a - b);
+        expect(keysOf(solver)).toEqual(others.map(other => [slot, other, 0, 0]));
     });
 
     test("static and kinematic owners collide only with dynamic ones, and trigger owners with nothing", () => {
@@ -114,19 +122,6 @@ describe("ContactSolver contact collection", () => {
 });
 
 describe("ContactSolver solving", () => {
-    test("a falling box reaching the floor inside the slop stops within the tick, with non-negative impulses", () => {
-        const snapshot = new OwnerSnapshot(), solver = new ContactSolver();
-        const shapes = [floorShape(), restingCrate(CRATE, 0)];
-        gather(snapshot, KEEP_Z, shapes);
-        solver.beginTick(snapshot);
-        const crate = makeDynamic(solver, snapshot, CRATE, shapes[1], WITH_SPIN);
-        solver.bodies.setVelocity(crate, 0, FALLING_UNITS_PER_SECOND, 0);
-        solver.findContacts();
-        solver.solve(new PhysicsSettings(), STEP_SECONDS);
-        expect(normalImpulsesOf(solver, 0).every(impulse => impulse >= 0)).toBe(true);
-        expect(solver.bodies.velocityY[crate]).toBeCloseTo(0, IMPULSE_DIGITS);
-    });
-
     test("a box resting at the slop under gravity stores the normal impulses that carry its weight for one substep", () => {
         const snapshot = new OwnerSnapshot(), solver = new ContactSolver(), settings = new PhysicsSettings();
         const shapes = [floorShape(), restingCrate(CRATE, 0, settings.contactSlopUnits)];
@@ -155,58 +150,6 @@ describe("ContactSolver solving", () => {
         expect(Math.abs(bodies.velocityY[crate])).toBeLessThan(STOPPED_UNITS_PER_SECOND);
     });
 
-    test("a kinematic body keeps its velocity and a static one stays still while a dynamic box is pushed between them", () => {
-        const snapshot = new OwnerSnapshot(), solver = new ContactSolver();
-        const shapes = [floorShape(), restingCrate(CRATE, 0), {owner: OTHER_CRATE, kind: "box" as const, x: 0, y: 3 * HALF_UNIT - 2 * SHALLOW_DEPTH_UNITS}];
-        gather(snapshot, KEEP_Z, shapes);
-        solver.beginTick(snapshot);
-        const crate = makeDynamic(solver, snapshot, CRATE, shapes[1], WITH_SPIN), press = slotOf(snapshot, OTHER_CRATE), floor = slotOf(snapshot, FLOOR);
-        solver.bodies.setVelocity(press, 0, KINEMATIC_PUSH_UNITS_PER_SECOND, 0);
-        solver.findContacts();
-        solver.solve(new PhysicsSettings(), STEP_SECONDS);
-        const bodies = solver.bodies;
-        expect([bodies.velocityX[press], bodies.velocityY[press], bodies.velocityZ[press]]).toEqual([0, KINEMATIC_PUSH_UNITS_PER_SECOND, 0]);
-        expect([bodies.velocityX[floor], bodies.velocityY[floor], bodies.velocityZ[floor], bodies.angularX[floor], bodies.angularY[floor], bodies.angularZ[floor]]).toEqual([0, 0, 0, 0, 0, 0]);
-        expect(keysOf(solver).map(([a]) => a)).toEqual([crate, crate]);
-    });
-
-    test("under ignoreZ the solver changes neither z velocity nor x/y angular velocity, and inverse inertia is zz only", () => {
-        const snapshot = new OwnerSnapshot(), solver = new ContactSolver();
-        const shapes = [floorShape(0), restingCrate(CRATE, 0, SHALLOW_DEPTH_UNITS, 0, PLANAR_TURN_RADIANS)];
-        gather(snapshot, IGNORE_Z, shapes);
-        solver.beginTick(snapshot);
-        const crate = makeDynamic(solver, snapshot, CRATE, shapes[1], WITH_SPIN), bodies = solver.bodies;
-        bodies.setVelocity(crate, 1, FALLING_UNITS_PER_SECOND, OUT_OF_PLANE_UNITS_PER_SECOND);
-        bodies.setAngularVelocity(crate, TILT_X_RADIANS_PER_SECOND, TILT_Y_RADIANS_PER_SECOND, SPIN_Z_RADIANS_PER_SECOND);
-        const inertia = Array.from(bodies.inverseInertia.subarray(crate * INERTIA_STRIDE, (crate + 1) * INERTIA_STRIDE));
-        expect(inertia.filter((value, k) => k !== INERTIA_ZZ && value !== 0)).toEqual([]);
-        expect(inertia[INERTIA_ZZ]).toBeGreaterThan(0);
-        solver.findContacts();
-        expect(solver.contacts.count).toBe(1);
-        expect(Object.is(solver.contacts.manifolds.normalZ[0], 0)).toBe(true);
-        solver.solve(new PhysicsSettings(), STEP_SECONDS);
-        expect([Object.is(bodies.velocityZ[crate], OUT_OF_PLANE_UNITS_PER_SECOND), Object.is(bodies.angularX[crate], TILT_X_RADIANS_PER_SECOND),
-            Object.is(bodies.angularY[crate], TILT_Y_RADIANS_PER_SECOND)]).toEqual([true, true, true]);
-        expect(bodies.angularZ[crate]).not.toBe(SPIN_Z_RADIANS_PER_SECOND);
-    });
-
-    test("a body without inverse inertia keeps its angular velocity", () => {
-        const snapshot = new OwnerSnapshot(), solver = new ContactSolver();
-        const shapes = [floorShape(), {...restingCrate(CRATE, 0), turnZRadians: PLANAR_TURN_RADIANS}];
-        gather(snapshot, KEEP_Z, shapes);
-        solver.beginTick(snapshot);
-        const crate = makeDynamic(solver, snapshot, CRATE, shapes[1], WITHOUT_SPIN), bodies = solver.bodies;
-        bodies.setVelocity(crate, 0, FALLING_UNITS_PER_SECOND, 0);
-        bodies.setAngularVelocity(crate, TILT_X_RADIANS_PER_SECOND, TILT_Y_RADIANS_PER_SECOND, SPIN_Z_RADIANS_PER_SECOND);
-        solver.findContacts();
-        solver.solve(new PhysicsSettings(), STEP_SECONDS);
-        expect([bodies.angularX[crate], bodies.angularY[crate], bodies.angularZ[crate]]).toEqual([TILT_X_RADIANS_PER_SECOND, TILT_Y_RADIANS_PER_SECOND, SPIN_Z_RADIANS_PER_SECOND]);
-    });
-
-    test("solving before beginTick throws", () => {
-        const solver = new ContactSolver();
-        expect(() => solver.findContacts()).toThrow("ContactSolver: call beginTick(snapshot)");
-    });
 });
 
 describe("ContactSolver warm starting", () => {

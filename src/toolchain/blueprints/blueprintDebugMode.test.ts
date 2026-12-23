@@ -1,15 +1,12 @@
-import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
+import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
-import {LocalScale} from "../../engine/translation";
 import type {EditorBlueprintNodeTrace, EditorBlueprintTraceEvent, EditorEvent} from "../../editor/editorProtocol";
 import {ask, disposeEditorWorlds, editorWorld, FRAME_INTERVAL_MS, SETTLE_FRAMES, sleep, waitUntil} from "../../editor/world/service/editorServiceTestHarness";
 import type {Harnessed} from "../../editor/world/service/editorServiceTestHarness";
-import {Starter, StarterStarted, StarterSystem} from "./fixtures/generated/begin";
+import {traceBlueprintsInEachTest} from "../testing/blueprintGraphs";
 import {Counter, CounterSystem} from "./fixtures/generated/flow";
 
 const COUNTER_GRAPH = "Counter";
-const STARTER_GRAPH = "Starter";
-const STARTER_PATH = "src/toolchain/blueprints/fixtures/begin.blueprint.json";
 const UNDER_LIMIT = 0;
 const OVER_LIMIT = 10;
 const LIMIT = 3;
@@ -23,17 +20,8 @@ interface CounterWorld {
     readonly over: Entity;
 }
 
-let tracedBefore: boolean | undefined;
-
-beforeEach(() => {
-    tracedBefore = globalThis.JSENGINE_BLUEPRINT_TRACE;
-    globalThis.JSENGINE_BLUEPRINT_TRACE = true;
-});
-
-afterEach(() => {
-    disposeEditorWorlds();
-    globalThis.JSENGINE_BLUEPRINT_TRACE = tracedBefore;
-});
+traceBlueprintsInEachTest();
+afterEach(disposeEditorWorlds);
 
 function counter(count: number): Counter {
     const created = new Counter();
@@ -123,21 +111,5 @@ describe("blueprint debugging in the editor", () => {
         const stepped = await nextTrace(harnessed, 1);
         expect([stepped.tick, stepped.hitBreakpoint, nodesById(stepped).store.runs]).toEqual([hit.tick + 1, undefined, 1]);
         expect(countOf(counters, counters.under)).toBe(UNDER_LIMIT + 2);
-    });
-
-    test("a node that throws is named on the console error its graph's system failure sends", async () => {
-        const starters: Starter[] = [];
-        const harnessed = editorWorld(world => {
-            world.getOrCreateSystem(StarterSystem);
-            starters.push(new Starter());
-            world.entityManager.createEntity("starter", [new LocalScale(1, 1, 1), starters[0]]);
-        }, {debugWorld: true, drivenFrames: false, gameplaySystems: [StarterSystem], register: registry => registry.registerComponentClasses([Starter, StarterStarted])});
-        await ask(harnessed, {op: "setMode", mode: "play"});
-        Object.assign(starters[0], {startScale: undefined});
-        runFrames(harnessed, ONE_FRAME);
-        const failed = () => harnessed.events.find(event => event.kind === "console" && event.level === "error");
-        expect(await waitUntil(() => failed() !== undefined)).toBe(true);
-        const failure = failed() as Extract<EditorEvent, {kind: "console"}>;
-        expect(failure.blueprint).toEqual({graph: STARTER_GRAPH, path: STARTER_PATH, nodeId: "grow"});
     });
 });

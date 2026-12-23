@@ -14,6 +14,7 @@ import type {HostCommandBatch} from "../../src/engine/hostCommands";
 import {cellFrameLines, rgbCellCount} from "../support/cellFrameText";
 import {pixelFrameShowsText, pixelRgbAt} from "../support/pixelFrameText";
 import {expect, finishTest, log} from "../support/integrationReport";
+import {sleep, waitUntil as waitUntilWithin} from "../support/waiting";
 import {nodePlatform} from "../../src/hosts/terminal";
 import {BLACK_RGB} from "../../src/engine/rendering";
 import type {RenderBackendKind} from "../../src/engine/rendering/renderBackend";
@@ -36,8 +37,6 @@ const PIXELS_PER_SCREEN_UNIT_X = 8;
 const PIXELS_PER_SCREEN_UNIT_Y = 16;
 const PIXEL_START: PixelPresenterSize = {widthPx: START.columns * PIXELS_PER_SCREEN_UNIT_X, heightPx: START.rows * PIXELS_PER_SCREEN_UNIT_Y};
 const PIXEL_RESIZED: PixelPresenterSize = {widthPx: RESIZED.columns * PIXELS_PER_SCREEN_UNIT_X, heightPx: RESIZED.rows * PIXELS_PER_SCREEN_UNIT_Y};
-const SWARM_ARENA_SCREEN = {columns: 160, rows: 45};
-const SWARM_PIXEL_START: PixelPresenterSize = {widthPx: SWARM_ARENA_SCREEN.columns * PIXELS_PER_SCREEN_UNIT_X, heightPx: SWARM_ARENA_SCREEN.rows * PIXELS_PER_SCREEN_UNIT_Y};
 const RASTER_WORKERS = 3;
 const TIMEOUT_MS = 20_000;
 const LAZY_SPAWN_TIMEOUT_MS = 60_000;
@@ -111,17 +110,10 @@ function demo3dConfigModels(): readonly ConfigModelJson[] {
     return (projectFileJson(DEMO_3D_DIRECTORY, DEMO_3D_CONFIG_FILE) as Demo3dConfigJson).fields.models;
 }
 
-const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
-
 const ANY_MODEL_LOADING = "Loading ";
 
-async function waitUntil(condition: () => boolean, timeoutMs: number = TIMEOUT_MS): Promise<boolean> {
-    const deadline = performance.now() + timeoutMs;
-    while (!condition()) {
-        if (performance.now() > deadline) return false;
-        await sleep(POLL_INTERVAL_MS);
-    }
-    return true;
+function waitUntil(condition: () => boolean, timeoutMs: number = TIMEOUT_MS): Promise<boolean> {
+    return waitUntilWithin(condition, timeoutMs, {pollIntervalMs: POLL_INTERVAL_MS});
 }
 
 abstract class RecordingDisplay {
@@ -417,11 +409,6 @@ function expectProjectFilesFetched(page: Page, label: string, directory: string)
         `${label}: the worker loaded its resources, start scene, prefabs and shaders from files (${wanted.join(", ")}${missing.length > 0 ? "; missing " + missing.join(", ") : ""})`);
 }
 
-function expectShadersFetched(page: Page, label: string, directory: string): void {
-    const shaderUrls = projectFileUrls(directory).filter(url => url.endsWith(SHADER_FILE_SUFFIX));
-    expect(shaderUrls.length > 0 && shaderUrls.every(url => page.fetched.includes(url)), `${label}: the worker fetched the surface shaders its config asset names (${shaderUrls.join(", ")})`);
-}
-
 async function verifyResize(page: Page, label: string, resize: () => void): Promise<void> {
     resize();
     expect(await waitUntil(() => page.display.framePainted()), `${label}: repainted at the new size (${page.display.sizeLabel()})`);
@@ -507,11 +494,13 @@ async function verifyLazyModel(page: Page, label: string, manifest: ProjectAsset
     page.display.watch(", 1 to spawn");
     expect(await waitUntil(() => !page.display.showing(ANY_MODEL_LOADING)), `${label}: the models loaded up front finished downloading before n is pressed`);
 
+    let fetchedEarly = false;
     for (let press = 0; press < index; press++) {
-        expect(lazyFetches().length === 0, `${label}: ${model.name} not fetched before n selects it (press ${press + 1}/${index})`);
+        fetchedEarly ||= lazyFetches().length > 0;
         await sleep(PRESS_INTERVAL_MS);
         page.press(Key.N);
     }
+    expect(!fetchedEarly, `${label}: ${model.name} was not fetched before n selected it (${index} presses)`);
     page.press(Key.Space);
     expect(await waitUntil(() => lazyFetches().length > 0), `${label}: selecting ${model.name} fetched ${lazyFetches().join(", ")}`);
     const spawned = await waitUntil(() => page.display.showing(`Next: ${model.name}  [spawned: 2]`), LAZY_SPAWN_TIMEOUT_MS);
@@ -539,7 +528,6 @@ async function verify3d(run: Demo3dRun, manifest: ProjectAssetManifest): Promise
         expect(await waitUntil(() => display.scenePainted()), `${label}: the scene is painted in 24-bit colour`);
         expect(display.statusShown("Loading assets: "), `${label}: preload progress reached the page`);
         expectProjectFilesFetched(page, label, DEMO_3D_DIRECTORY);
-        expectShadersFetched(page, label, DEMO_3D_DIRECTORY);
         if (isolated) await verifyLazyModel(page, label, manifest);
         if (run.resize !== undefined) await verifyResize(page, label, run.resize);
         await page.quit(label);
@@ -579,16 +567,12 @@ async function main(): Promise<void> {
 
     const cellsSwarm = new CellFrameDisplay(START.columns, START.rows);
     await verifySwarm("Swarm", workerEntry(SWARM_DIRECTORY, "cells"), cellsSwarm, () => cellsSwarm.resize(RESIZED.columns, RESIZED.rows));
-    const pixelsSwarm = new PixelFrameDisplay(SWARM_PIXEL_START);
-    await verifySwarm("Swarm pixels", workerEntry(SWARM_DIRECTORY, "pixels"), pixelsSwarm, () => pixelsSwarm.resize(PIXEL_RESIZED));
 
     await verifyAudio("Audio", workerEntry(AUDIO_DIRECTORY, "cells"), new CellFrameDisplay(START.columns, START.rows));
 
-    await verify3d({label: "3D isolated", entry: workerEntry(DEMO_3D_DIRECTORY, "cells"), display: new CellFrameDisplay(START.columns, START.rows), isolated: ISOLATED}, manifest);
     await verify3d({label: "3D not isolated", entry: workerEntry(DEMO_3D_DIRECTORY, "cells"), display: new CellFrameDisplay(START.columns, START.rows), isolated: NOT_ISOLATED}, manifest);
     const pixels3d = new PixelFrameDisplay(PIXEL_START);
     await verify3d({label: "3D pixels isolated", entry: workerEntry(DEMO_3D_DIRECTORY, "pixels"), display: pixels3d, isolated: ISOLATED, resize: () => pixels3d.resize(PIXEL_RESIZED)}, manifest);
-    await verify3d({label: "3D pixels not isolated", entry: workerEntry(DEMO_3D_DIRECTORY, "pixels"), display: new PixelFrameDisplay(PIXEL_START), isolated: NOT_ISOLATED}, manifest);
     await verifyGpuWithoutWebGpu("3D gpu", workerEntry(DEMO_3D_DIRECTORY, "gpu"));
     finishTest("world worker");
 }

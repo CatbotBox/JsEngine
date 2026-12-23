@@ -136,15 +136,14 @@ function expectWellFormed(level: Mesh, source: Mesh): void {
 }
 
 describe("mesh detail levels", () => {
-    test("a mesh below the triangle threshold gets no coarser levels", () => {
+    test("a mesh below the triangle threshold, or too small to reduce, gets no coarser levels", () => {
         const plane = tessellatedPlane(4);
-        expect(buildLodParts(plane).length).toBe(0);
-        expect(Mesh.buildLods(plane).length).toBe(0);
-        expect(plane.lods.length).toBe(1);
-        expect(plane.lods[0]).toBe(plane);
+        expect([buildLodParts(plane).length, Mesh.buildLods(plane).length]).toEqual([0, 0]);
+        expect([plane.lods.length, plane.lods[0] === plane]).toEqual([1, true]);
+        expect(buildLodParts(tessellatedPlane(1), {minTriangles: 0, maxLevels: 3}).length).toBe(0);
     });
 
-    test("each level lands near a quarter of the previous one, stays well formed and inside the source bounds", () => {
+    test("each level lands near a quarter of the previous one, stays well formed and inside the source bounds, and keeps uvs that follow its positions", () => {
         const plane = tessellatedPlane(64);
         const levels = Mesh.buildLods(plane, {minTriangles: 0, maxLevels: 3, minLevelTriangles: 0});
         expect(levels.length).toBe(3);
@@ -153,6 +152,7 @@ describe("mesh detail levels", () => {
         for (const level of levels) {
             expect(level.vertCount).toBeLessThan(previous.vertCount);
             expectWellFormed(level, plane);
+            for (let v = 0; v < level.vertCount; v++) expect(uvSideOf(level, v)).toBe(uvMatchesPosition);
             previous = level;
         }
         plane.attachLods(levels);
@@ -181,21 +181,6 @@ describe("mesh detail levels", () => {
                 expect(uvSideOf(level, corners[k + 2])).toBe(side);
             }
         }
-    });
-
-    test("a seamless mesh reduces to about a quarter per level and keeps uvs that follow its positions", () => {
-        const plane = tessellatedPlane(64);
-        const levels = Mesh.buildLods(plane, {minTriangles: 0, maxLevels: 3, minLevelTriangles: 0});
-        expect(levels.length).toBe(3);
-        expectReductionNearAQuarter(levels, plane);
-        for (const level of levels) {
-            for (let v = 0; v < level.vertCount; v++) expect(uvSideOf(level, v)).toBe(uvMatchesPosition);
-        }
-    });
-
-    test("a mesh too small to reduce ends with no levels", () => {
-        const plane = tessellatedPlane(1);
-        expect(buildLodParts(plane, {minTriangles: 0, maxLevels: 3}).length).toBe(0);
     });
 
     test("the chain stops at the minimum level size", () => {

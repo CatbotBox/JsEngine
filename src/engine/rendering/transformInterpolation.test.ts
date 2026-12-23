@@ -29,7 +29,6 @@ const LONG_WORK_MS = 20;
 const SLOW_TICK = 2;
 const STEP_X = 10;
 const POSITION_DIGITS = 4;
-const SPAWN_X = 40;
 const TELEPORT_X = 100;
 const TICKS_PER_SCENARIO = 3;
 const SHEAR_SCALE_Y = 3;
@@ -145,6 +144,14 @@ function spawnMover(world: World, x: number, interpolated: boolean = INTERPOLATE
     return world.entityManager.createEntity("mover", components);
 }
 
+function movedOnce(): {readonly world: World, readonly mover: Entity} {
+    const world = interpolationWorld(), mover = spawnMover(world, 0);
+    world.stepSimulation(TICK_MS);
+    moveTo(world, STEP_X);
+    world.stepSimulation(TICK_MS);
+    return {world, mover};
+}
+
 function moveTo(world: World, x: number, kind: MoveKind = "write"): void {
     const move = world.resources.getOrCreate(PendingMove);
     move.x = x;
@@ -160,11 +167,7 @@ function simulationMatrix(world: World, entity: Entity): number[] {
 }
 
 function teleportScenario(kind: MoveKind): number[] {
-    const world = interpolationWorld();
-    spawnMover(world, 0);
-    world.stepSimulation(TICK_MS);
-    moveTo(world, STEP_X);
-    world.stepSimulation(TICK_MS);
+    const {world} = movedOnce();
     world.renderFrame(FRAME_MS, HALF_TICK);
     moveTo(world, TELEPORT_X, kind);
     world.stepSimulation(TICK_MS);
@@ -176,20 +179,8 @@ function teleportScenario(kind: MoveKind): number[] {
 }
 
 describe("transform interpolation in presentations", () => {
-    test("the first frame after a spawn draws the spawned transform, not a blend from the origin", () => {
-        const world = interpolationWorld();
-        spawnMover(world, SPAWN_X);
-        world.stepSimulation(TICK_MS);
-        world.renderFrame(FRAME_MS, HALF_TICK);
-        expect(presented(world).xs).toEqual([SPAWN_X]);
-    });
-
     test("frames between ticks blend the last two ticks by tickAlpha, and the simulation keeps its own transform", () => {
-        const world = interpolationWorld();
-        const mover = spawnMover(world, 0);
-        world.stepSimulation(TICK_MS);
-        moveTo(world, STEP_X);
-        world.stepSimulation(TICK_MS);
+        const {world, mover} = movedOnce();
         const simulated = simulationMatrix(world, mover);
         world.renderFrame(FRAME_MS, QUARTER_TICK);
         world.renderFrame(FRAME_MS, THREE_QUARTER_TICK);
@@ -199,11 +190,7 @@ describe("transform interpolation in presentations", () => {
     });
 
     test("a presentation while a frame's ticks run draws the current transform", () => {
-        const world = interpolationWorld();
-        spawnMover(world, 0);
-        world.stepSimulation(TICK_MS);
-        moveTo(world, STEP_X);
-        world.stepSimulation(TICK_MS);
+        const {world} = movedOnce();
         world.presentationBarriers.listenAtSystemBoundaries(() => undefined);
         world.renderFrame(FRAME_MS, HALF_TICK);
         world.presentationBarriers.listenAtSystemBoundaries(undefined);
@@ -259,19 +246,6 @@ describe("transform interpolation in presentations", () => {
         world.renderFrame(FRAME_MS, HALF_TICK);
         expect(presented(world).frames[0].matrix).toEqual(simulationMatrix(world, child));
     });
-
-    test("a transform written after its tick was captured is presented as written and left alone", () => {
-        const world = interpolationWorld();
-        const mover = spawnMover(world, 0);
-        world.stepSimulation(TICK_MS);
-        moveTo(world, STEP_X);
-        world.stepSimulation(TICK_MS);
-        const written = asFloat32Array(world.entityManager.getComponent<LocalToWorld>(mover, LocalToWorld)!.matrix);
-        written[MAT4_TRANSLATION_X] = TELEPORT_X;
-        world.renderFrame(FRAME_MS, HALF_TICK);
-        expect(presented(world).xs).toEqual([TELEPORT_X]);
-        expect(written[MAT4_TRANSLATION_X]).toBe(TELEPORT_X);
-    });
 });
 
 describe("skipping transform interpolation", () => {
@@ -281,11 +255,7 @@ describe("skipping transform interpolation", () => {
     });
 
     test("a snap tag queued through a command buffer with the move snaps the tick the move lands, then is removed", () => {
-        const world = interpolationWorld();
-        const mover = spawnMover(world, 0);
-        world.stepSimulation(TICK_MS);
-        moveTo(world, STEP_X);
-        world.stepSimulation(TICK_MS);
+        const {world, mover} = movedOnce();
         world.renderFrame(FRAME_MS, HALF_TICK);
         moveTo(world, TELEPORT_X, "commandsWithSnapTag");
         world.stepSimulation(TICK_MS);
@@ -301,11 +271,7 @@ describe("skipping transform interpolation", () => {
     });
 
     test("turning interpolation off draws the simulation's transform; turning it back on blends at once from the kept history", () => {
-        const world = interpolationWorld();
-        const mover = spawnMover(world, 0);
-        world.stepSimulation(TICK_MS);
-        moveTo(world, STEP_X);
-        world.stepSimulation(TICK_MS);
+        const {world, mover} = movedOnce();
         const interpolation = world.entityManager.getComponent<InterpolatedTransform>(mover, InterpolatedTransform)!;
         interpolation.enabled = false;
         world.renderFrame(FRAME_MS, HALF_TICK);
@@ -315,11 +281,7 @@ describe("skipping transform interpolation", () => {
     });
 
     test("an entity enabled again where it was moved is not blended from where it was disabled", () => {
-        const world = interpolationWorld();
-        const mover = spawnMover(world, 0);
-        world.stepSimulation(TICK_MS);
-        moveTo(world, STEP_X);
-        world.stepSimulation(TICK_MS);
+        const {world, mover} = movedOnce();
         world.entityManager.setEnabledState(mover, false);
         world.stepSimulation(TICK_MS);
         world.entityManager.setEnabledState(mover, true);

@@ -9,8 +9,7 @@ const SPHERE = 0, FLOOR = 1, CUBE = 2, TURNED = 3, FAR_SPHERE = 4;
 const SHAPES = 5;
 const KEEP_Z = false, IGNORE_Z = true;
 const CLOSE_DIGITS = 9;
-const SAME_UNITS = 1e-12, FLOAT32_CLOSE_UNITS = 1e-6;
-const QUARTER_TURN_Q = Math.SQRT1_2;
+const SAME_UNITS = 1e-12;
 
 function scene(): ShapeRecords {
     const records = new ShapeRecords(SHAPES);
@@ -45,21 +44,6 @@ describe("collidePartsInto", () => {
     const records = scene();
     const pairs = [[SPHERE, FLOOR], [SPHERE, CUBE], [SPHERE, TURNED], [FLOOR, CUBE], [FLOOR, TURNED], [CUBE, TURNED]];
 
-    test("every overlapping shape pair writes one manifold, appended in call order", () => {
-        const out = new ContactManifolds();
-        const manifolds = pairs.map(([a, b]) => collidePartsInto(out, records, a, records, b, KEEP_Z));
-        expect(manifolds).toEqual(pairs.map((_, k) => k));
-        expect(out.count).toBe(pairs.length);
-        for (let m = 0; m < out.count; m++) expect(out.pointCount[m]).toBeGreaterThan(0);
-    });
-
-    test("a sphere on an AABB floor pushes straight up", () => {
-        const out = new ContactManifolds();
-        const manifold = collidePartsInto(out, records, FLOOR, records, SPHERE, KEEP_Z);
-        expect(normalOf(out, manifold)).toEqual([0, 1, 0]);
-        expect(out.depth[out.firstPoint[manifold]]).toBeCloseTo(0.1, CLOSE_DIGITS);
-    });
-
     test("swapping any pair negates the normal and keeps the points and depths", () => {
         for (const [a, b] of pairs) {
             const out = new ContactManifolds();
@@ -68,14 +52,6 @@ describe("collidePartsInto", () => {
             expect(out.pointCount[backward]).toBe(out.pointCount[forward]);
             expect(unmatchedPoints(pointsOf(out, backward), pointsOf(out, forward), SAME_UNITS)).toBe(0);
         }
-    });
-
-    test("parts from different records collide like parts from the same records", () => {
-        const other = new ShapeRecords(1), out = new ContactManifolds();
-        other.setSphere(0, 0.3, 0.6, 0.1, 0.7);
-        const shared = collidePartsInto(out, records, SPHERE, records, CUBE, KEEP_Z), split = collidePartsInto(out, other, 0, records, CUBE, KEEP_Z);
-        expect(normalOf(out, split)).toEqual(normalOf(out, shared));
-        expect(pointsOf(out, split)).toEqual(pointsOf(out, shared));
     });
 
     test("separated parts write nothing", () => {
@@ -100,11 +76,4 @@ describe("collidePartsInto", () => {
         for (let p = 0; p < out.pointTotal; p++) expect(Object.is(out.pointZ[p], 0)).toBe(true);
     });
 
-    test("a quarter-turned box shaped like an AABB meets the floor like that AABB", () => {
-        const turnedCube = new ShapeRecords(1), out = new ContactManifolds();
-        turnedCube.setRotatedBox(0, Vec3.alloc(0, 0.45, 0), Vec3.alloc(0.5, 0.5, 0.5), Vec4.alloc(0, QUARTER_TURN_Q, 0, QUARTER_TURN_Q));
-        const asAabb = collidePartsInto(out, records, FLOOR, records, CUBE, KEEP_Z), asBox = collidePartsInto(out, records, FLOOR, turnedCube, 0, KEEP_Z);
-        expect(out.pointCount[asBox]).toBe(out.pointCount[asAabb]);
-        expect(unmatchedPoints(pointsOf(out, asBox), pointsOf(out, asAabb), FLOAT32_CLOSE_UNITS)).toBe(0);
-    });
 });

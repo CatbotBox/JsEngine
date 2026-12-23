@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {positionAt, TICKS_PER_SECOND, velocityOf} from "../testing/physicsTestRig";
+import {expectClose} from "../testing/physicsShapeChecks";
+import {newWorldWithRigidBodies, positionAt, TICKS_PER_SECOND, velocityOf, worldPositionAt} from "../testing/physicsTestRig";
 import {Component, ComponentType} from "../core/component";
 import {createSystems} from "../core/createSystems";
 import type {AverageStat} from "../datatypes";
@@ -32,7 +33,6 @@ import {NO_SLOT} from "./ownerSlots";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
-import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
 import {Sleeping} from "./sleeping";
 import {SphereCollider} from "./sphereCollider";
@@ -112,24 +112,8 @@ class PresentedProbe extends System {
     }
 }
 
-function newWorld(world: World = new World({platform: new MemoryPlatform()})): World {
-    world.getOrCreateSystem(MotionSystem);
-    createSystems(world, PHYSICS_SYSTEMS);
-    createSystems(world, RIGID_BODY_SYSTEMS);
-    return world;
-}
-
 function spawnFloor(world: World): Entity {
     return world.entityManager.createEntity("floor", [new LocalPosition(0, -FLOOR_HALF_THICKNESS_UNITS, 0), new AABBCollider(FLOOR_HALF_UNITS, FLOOR_HALF_THICKNESS_UNITS, FLOOR_HALF_UNITS)]);
-}
-
-function worldPositionAt(world: World, entity: Entity): number[] {
-    return Vec.toArray(world.entityManager.getComponent<LocalToWorld>(entity, LocalToWorld)!.position);
-}
-
-function expectCloseTo(actual: readonly number[], expected: readonly number[]): void {
-    expect(actual.length).toBe(expected.length);
-    actual.forEach((value, index) => expect(value).toBeCloseTo(expected[index], F32_DIGITS));
 }
 
 function passesInOneTick(world: World): number {
@@ -155,7 +139,7 @@ function timingSamplesOf(debugWorld: DebugWorld, system: System): number {
 
 describe("TranslationAfterPhysicsSystem", () => {
     test("it sits in the after-physics group, which the root runs right after the physics group and before interpolation capture", () => {
-        const world = newWorld();
+        const world = newWorldWithRigidBodies();
         world.getOrCreateSystem(RenderingSystemGroup);
         const order = world.rootSystemGroup!.systems.map(system => system.constructor);
         const physicsAt = order.indexOf(PhysicsSystemGroup);
@@ -167,7 +151,7 @@ describe("TranslationAfterPhysicsSystem", () => {
     });
 
     test("rendering sees a body's LocalToWorld moved by this tick's solve", () => {
-        const world = newWorld();
+        const world = newWorldWithRigidBodies();
         const probe = presentedProbe(world);
         spawnFloor(world);
         const startY = HALF_UNIT - SINK_UNITS;
@@ -177,12 +161,12 @@ describe("TranslationAfterPhysicsSystem", () => {
         expect(slot).not.toBe(NO_SLOT);
         const solvedY = solver.deltas.positionY[slot];
         expect(solvedY).not.toBe(NOT_MOVED_UNITS);
-        expectCloseTo(positionAt(world, ball), [0, startY + solvedY, 0]);
+        expectClose(positionAt(world, ball), [0, startY + solvedY, 0], F32_DIGITS);
         expect(probe.presentedPositions).toEqual([positionAt(world, ball)]);
     });
 
     test("it reruns translation on a tick where a body moved, and not on one where every body is still or asleep", () => {
-        const world = newWorld();
+        const world = newWorldWithRigidBodies();
         spawnFloor(world);
         const lift = world.entityManager.createEntity("lift", [new LocalPosition(5, 0, 0), new LocalToWorld(), new Velocity(), new PhysicsBody(BodyMotionType.Kinematic)]);
         const crate = world.entityManager.createEntity("crate", [new LocalPosition(0, HALF_UNIT - SLOP_UNITS, 0), new LocalToWorld(), new BoxCollider(HALF_UNIT, HALF_UNIT, HALF_UNIT), new Velocity(), new PhysicsBody()]);
@@ -195,7 +179,7 @@ describe("TranslationAfterPhysicsSystem", () => {
     });
 
     test("the rerun visits only the LocalToWorld blocks whose positions physics wrote", () => {
-        const world = newWorld();
+        const world = newWorldWithRigidBodies();
         const stampProbe = world.getOrCreateSystem(StampBeforeRerun);
         const bodies: Entity[] = [], still: Entity[] = [];
         for (let row = 0; row < BODY_ROWS; row++) {
@@ -213,29 +197,31 @@ describe("TranslationAfterPhysicsSystem", () => {
     });
 
     test("a compound part under a moved body gets its LocalToWorld in the same tick", () => {
-        const world = newWorld();
+        const world = newWorldWithRigidBodies();
         const body = world.entityManager.createEntity("body", [new LocalPosition(0, 5, 0), new LocalToWorld(), new Velocity(), new PhysicsBody()]);
         const part = world.entityManager.createEntity("part", [new LocalPosition(1, 0, 0), new LocalToWorld(), new SphereCollider(HALF_UNIT), new Parent(body)]);
         world.step(TICK_MS);
         const [x, y, z] = positionAt(world, body);
         expect(y).toBeLessThan(5);
-        expectCloseTo(worldPositionAt(world, part), [x + 1, y, z]);
+        expectClose(worldPositionAt(world, part), [x + 1, y, z], F32_DIGITS);
     });
 
     test("interpolated bodies capture the matrix physics moved them to", () => {
-        const world = newWorld();
+        const world = newWorldWithRigidBodies();
         const probe = presentedProbe(world);
         world.entityManager.createEntity("lift", [new LocalPosition(), new LocalToWorld(), velocityOf(TICKS_PER_SECOND, 0, 0), new PhysicsBody(BodyMotionType.Kinematic), new InterpolatedTransform(), new Probed()]);
         world.stepSimulation(TICK_MS);
         world.stepSimulation(TICK_MS);
         world.renderFrame(FRAME_MS, HALF_TICK);
-        expectCloseTo(probe.presentedPositions[0], [1 + HALF_TICK, 0, 0]);
+        expectClose(probe.presentedPositions[0], [1 + HALF_TICK, 0, 0], F32_DIGITS);
     });
 });
 
 describe("TranslationAfterPhysicsSystem in a DebugWorld", () => {
     test("the update order labels it ↻ TranslationSystemGroup, and translation's own entries time only their first passes", () => {
-        const debugWorld = newWorld(new DebugWorld({platform: new MemoryPlatform()})) as DebugWorld;
+        const debugWorld = new DebugWorld({platform: new MemoryPlatform()});
+        debugWorld.getOrCreateSystem(MotionSystem);
+        createSystems(debugWorld, RIGID_BODY_SYSTEMS);
         debugWorld.entityManager.createEntity("lift", [new LocalPosition(), new LocalToWorld(), velocityOf(1, 0, 0), new PhysicsBody(BodyMotionType.Kinematic)]);
         for (let tick = 0; tick < TICKS; tick++) debugWorld.step(TICK_MS);
         expect(timingSamplesOf(debugWorld, debugWorld.tryGetSystem(TranslationAfterPhysicsSystem)!)).toBe(TICKS);

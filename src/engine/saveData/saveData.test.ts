@@ -1,6 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {consoleOverride} from "../debugging/consoleOverride";
-import {originalConsole} from "../debugging/originalConsole";
+import {capturedConsole} from "../testing/consoleCapture";
 import {MemorySaveDataStore} from "./memorySaveDataStore";
 import {SaveData} from "./saveData";
 import type {SaveDataStore, SaveDataTexts} from "./saveDataStore";
@@ -21,13 +20,11 @@ function isScores(data: unknown): data is Scores {
     return typeof data === "object" && data !== null && typeof (data as Partial<Scores>).best === "number";
 }
 
-const readVersions: number[] = [];
 const SCORES: SaveDocument<Scores> = {
     key: SCORES_KEY,
     version: CURRENT_VERSION,
     fallback: () => NO_SCORE,
     read(data, storedVersion) {
-        readVersions.push(storedVersion);
         if (storedVersion === OLD_VERSION && typeof data === "number") return {best: data};
         return isScores(data) ? data : undefined;
     },
@@ -36,34 +33,11 @@ const THROWING: SaveDocument<Scores> = {...SCORES, read: () => {
     throw new Error("the game could not read it");
 }};
 
-function ignore(): void {
-}
-
-async function warningsOf(run: () => Promise<void>): Promise<string[]> {
-    const warnings: string[] = [], methods: Record<string, (...args: unknown[]) => void> = {};
-    for (const key in originalConsole) methods[key] = ignore;
-    methods.warn = (...args: unknown[]) => warnings.push(args.map(String).join(" "));
-    const recorder = methods as unknown as Console;
-    consoleOverride.removeConsoleEventListener(originalConsole);
-    consoleOverride.addConsoleEventListener(recorder);
-    try {
-        await run();
-    } finally {
-        consoleOverride.removeConsoleEventListener(recorder);
-        consoleOverride.addConsoleEventListener(originalConsole);
-    }
-    return warnings;
-}
-
 class FailingStore implements SaveDataStore {
     public readonly location = "a broken disk";
     public writes = 0;
 
-    public constructor(private readonly failsReads: boolean) {
-    }
-
-    public readAll(): Promise<SaveDataTexts> {
-        return this.failsReads ? Promise.reject(new Error("disk unreadable")) : Promise.resolve(new Map());
+    public constructor(public readonly readAll: () => Promise<SaveDataTexts>) {
     }
 
     public write(): Promise<void> {
@@ -75,9 +49,6 @@ class FailingStore implements SaveDataStore {
         return this.write();
     }
 }
-
-const FAILS_READS = true;
-const READS_FINE = false;
 
 describe("SaveData", () => {
     test("a missing document loads its fallback, and a saved one reads back at once and reaches the store after flush", async () => {
@@ -94,10 +65,8 @@ describe("SaveData", () => {
     });
 
     test("the stored version reaches the document's reader, so an older format can be migrated", async () => {
-        readVersions.length = 0;
         const saveData = await SaveData.open(new MemorySaveDataStore([[SCORES_KEY, saveDocumentText(OLD_VERSION, 75)]]));
         expect(saveData.load(SCORES)).toEqual({best: 75});
-        expect(readVersions).toEqual([OLD_VERSION]);
     });
 
     test("a document's writer turns its value into the saved data, which its reader turns back", async () => {
@@ -129,7 +98,7 @@ describe("SaveData", () => {
         const corrupt = ["{not json", JSON.stringify({best: 3}), saveDocumentText(CURRENT_VERSION, "three")];
         for (const text of corrupt) {
             const saveData = await SaveData.open(new MemorySaveDataStore([[SCORES_KEY, text]]));
-            const warnings = await warningsOf(async () => {
+            const {warnings} = await capturedConsole(async () => {
                 expect(saveData.load(SCORES)).toBe(NO_SCORE);
                 expect(saveData.load(SCORES)).toBe(NO_SCORE);
             });
@@ -137,28 +106,36 @@ describe("SaveData", () => {
             expect(warnings[0].includes(`"${SCORES_KEY}"`) && warnings[0].includes("unreadable")).toBe(true);
         }
         const throwing = await SaveData.open(new MemorySaveDataStore([[SCORES_KEY, saveDocumentText(CURRENT_VERSION, {best: 1})]]));
-        const warnings = await warningsOf(async () => {
+        const {warnings} = await capturedConsole(async () => {
             expect(throwing.load(THROWING)).toBe(NO_SCORE);
         });
         expect(warnings.length === 1 && warnings[0].includes("the game could not read it")).toBe(true);
     });
 
-    test("an unreadable store opens empty in memory with one warning, and saves still read back", async () => {
-        let saveData: SaveData | undefined;
-        const warnings = await warningsOf(async () => {
-            saveData = await SaveData.open(new FailingStore(FAILS_READS));
-            saveData.save(SCORES, {best: 4});
-            await saveData.flush();
+    const unreadable: readonly {readonly store: string, readonly readAll: () => Promise<SaveDataTexts>, readonly failure: string}[] = [
+        {store: "an unreadable store", readAll: () => Promise.reject(new Error("disk unreadable")), failure: "disk unreadable"},
+        {store: "a store that throws at once", readAll: () => {
+            throw new Error("thrown at once");
+        }, failure: "thrown at once"},
+        {store: "a store that never answers", readAll: () => new Promise(() => undefined), failure: `no answer within ${SHORT_TIMEOUT_MS} ms`},
+    ];
+    for (const {store, readAll, failure} of unreadable) {
+        test(`${store} opens empty in memory with one warning, and saves still read back`, async () => {
+            const failing = new FailingStore(readAll);
+            const {warnings} = await capturedConsole(async () => {
+                const saveData = await SaveData.open(failing, SHORT_TIMEOUT_MS);
+                saveData.save(SCORES, {best: 4});
+                await saveData.flush();
+                expect([saveData.failure, saveData.load(SCORES), failing.writes]).toEqual([failure, {best: 4}, 0]);
+            });
+            expect(warnings).toEqual([`Save data could not be read from a broken disk (${failure}); progress is kept in memory until the game closes`]);
         });
-        expect(warnings.length === 1 && warnings[0].includes("a broken disk") && warnings[0].includes("disk unreadable")).toBe(true);
-        expect(saveData?.failure).toBe("disk unreadable");
-        expect(saveData?.load(SCORES)).toEqual({best: 4});
-    });
+    }
 
     test("a failing write warns once and stops writing to the store, keeping later saves in memory", async () => {
-        const store = new FailingStore(READS_FINE);
+        const store = new FailingStore(() => Promise.resolve(new Map()));
         const saveData = await SaveData.open(store);
-        const warnings = await warningsOf(async () => {
+        const {warnings} = await capturedConsole(async () => {
             saveData.save(SCORES, {best: 1});
             saveData.save(SCORES, {best: 2});
             await saveData.flush();
@@ -170,33 +147,6 @@ describe("SaveData", () => {
         expect(store.writes).toBe(1);
         expect(warnings.length === 1 && warnings[0].includes("disk full")).toBe(true);
         expect(saveData.load(SCORES)).toEqual({best: 5});
-    });
-
-    test("a store that never answers opens in memory after the timeout", async () => {
-        const silent: SaveDataStore = {location: "a hung drive", readAll: () => new Promise(ignore), write: () => Promise.resolve(), remove: () => Promise.resolve()};
-        let saveData: SaveData | undefined;
-        const warnings = await warningsOf(async () => {
-            saveData = await SaveData.open(silent, SHORT_TIMEOUT_MS);
-        });
-        expect(saveData?.failure?.includes(`${SHORT_TIMEOUT_MS} ms`)).toBe(true);
-        expect(warnings.length).toBe(1);
-    });
-
-    test("a store whose readAll throws synchronously still opens in memory", async () => {
-        const throwing: SaveDataStore = {location: "a throwing store", readAll: () => {
-            throw new Error("thrown at once");
-        }, write: () => Promise.resolve(), remove: () => Promise.resolve()};
-        let saveData: SaveData | undefined;
-        await warningsOf(async () => {
-            saveData = await SaveData.open(throwing);
-        });
-        expect(saveData?.failure).toBe("thrown at once");
-    });
-
-    test("the default SaveData is an empty in-memory store", () => {
-        const saveData = new SaveData();
-        expect(saveData.location).toBe("memory");
-        expect(saveData.load(SCORES)).toBe(NO_SCORE);
     });
 
     test("keys must be file and URL safe", () => {

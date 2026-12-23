@@ -7,12 +7,13 @@ import {PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/proje
 import {parseDataAssetDocument} from "../../engine/scene/dataAssetDocument";
 import {parseSceneDocument} from "../../engine/scene/sceneDocument";
 import {NEW_PROJECT_TEMPLATES, STARTER_SCENE_FILE} from "../../editor/project/newProjectTemplates";
-import {CliError, EXIT_FAILURE, EXIT_USAGE} from "../cliArguments";
+import {EXIT_FAILURE, EXIT_USAGE} from "../cliArguments";
 import {writeNewProject} from "../newProject/newProjectFolder";
 import {STARTER_INPUT_MAP_FILE} from "../newProject/starterInputMaps";
 import {GIT_IGNORE_FILE, starterProjectFiles} from "../newProject/starterProjectFiles";
 import {STARTER_CUBE_NAME, STARTER_PLAYER_NAME} from "../newProject/starterScenes";
 import {QUIT_SCRIPT_FILE} from "../newProject/starterQuitScript";
+import {cliFailureOf} from "../testing/cliFailures";
 import {newCommand} from "./new";
 
 const FIXTURE_PREFIX = join(tmpdir(), "jsengine-new-");
@@ -37,23 +38,14 @@ function entityNames(sceneText: string | undefined): (string | null)[] {
     return parseSceneDocument(JSON.parse(sceneText ?? "")).entities.map(entity => entity.name);
 }
 
-async function cliErrorOf(args: readonly string[]): Promise<CliError> {
-    try {
-        await newCommand(args);
-    } catch (error) {
-        if (error instanceof CliError) return error;
-        throw error;
-    }
-    throw new Error(`jsengine new ${args.join(" ")} did not fail`);
-}
-
 describe("starter project files", () => {
-    test("every template's manifest is valid, names the project and starts the starter scene, which exists", () => {
+    test("every template's manifest is valid, names the project and starts the starter scene, whose entities have a position and a world transform as the editor gives them", () => {
         for (const template of NEW_PROJECT_TEMPLATES) {
             const files = filesOf(template);
             const validation = validateProjectManifest(files.get(PROJECT_MANIFEST_FILE), path => files.has(path));
             expect(validation.ok && validation.manifest.name === "Game" && validation.manifest.startScene === STARTER_SCENE_FILE).toBe(true);
-            expect(files.has(STARTER_SCENE_FILE) && files.has(GIT_IGNORE_FILE)).toBe(true);
+            const {entities} = parseSceneDocument(JSON.parse(files.get(STARTER_SCENE_FILE) ?? ""));
+            expect(entities.every(entity => "LocalPosition" in entity.components && "LocalToWorld" in entity.components)).toBe(true);
         }
     });
 
@@ -71,13 +63,6 @@ describe("starter project files", () => {
         expect(entityNames(threeD.get(STARTER_SCENE_FILE))).toEqual(["Camera", "Directional Light", STARTER_CUBE_NAME]);
         expect(threeD.get(SPIN_SCRIPT)?.includes("export class SpinSystem extends System {")).toBe(true);
     });
-
-    test("every entity has a position and a world transform, as the editor gives the entities it creates", () => {
-        for (const template of NEW_PROJECT_TEMPLATES) {
-            const entities = parseSceneDocument(JSON.parse(filesOf(template).get(STARTER_SCENE_FILE) ?? "")).entities;
-            expect(entities.every(entity => "LocalPosition" in entity.components && "LocalToWorld" in entity.components)).toBe(true);
-        }
-    });
 });
 
 describe("jsengine new", () => {
@@ -89,33 +74,25 @@ describe("jsengine new", () => {
         rmSync(root, {recursive: true, force: true});
     });
 
-    test("refuses a folder that is not empty, says what it holds, and writes nothing", async () => {
+    test("refuses a folder that is not empty, a project or a file, saying what it holds, and writes nothing", async () => {
         writeFileSync(join(root, "notes.txt"), "keep");
-        const error = await cliErrorOf([root, "--template", "2d"]);
-        expect(error.exitCode).toBe(EXIT_FAILURE);
-        expect(error.message.includes("is not empty (it holds notes.txt); a new project needs an empty folder: pick an empty folder or a new folder name")).toBe(true);
+        const {exitCode, message} = await cliFailureOf(newCommand([root, "--template", "2d"]));
+        expect(exitCode).toBe(EXIT_FAILURE);
+        expect(message.includes("is not empty (it holds notes.txt); a new project needs an empty folder: pick an empty folder or a new folder name")).toBe(true);
         expect(readdirSync(root)).toEqual(["notes.txt"]);
-    });
-
-    test("points at Open for a folder that is already a project", async () => {
         writeFileSync(join(root, PROJECT_MANIFEST_FILE), "{}");
-        expect((await cliErrorOf([root])).message.includes("it is already a project, so open it instead")).toBe(true);
+        expect((await cliFailureOf(newCommand([root]))).message.includes("it is already a project, so open it instead")).toBe(true);
+        expect(() => writeNewProject({folder: join(root, "notes.txt"), name: "Game", template: "empty"})).toThrow("is a file, not a folder");
     });
 
     test("needs one folder, a known template and a non-empty name", async () => {
-        expect((await cliErrorOf([])).message).toBe("jsengine new needs the new project's folder, e.g. jsengine new my-game");
-        expect((await cliErrorOf([join(root, "a"), join(root, "b")])).exitCode).toBe(EXIT_USAGE);
-        expect((await cliErrorOf([join(root, "game"), "--template", "4d"])).message).toBe(`--template must be one of empty, 2d, 3d; got "4d"`);
-        const blank = await cliErrorOf([join(root, "game"), "--name", "  "]);
+        expect((await cliFailureOf(newCommand([]))).message).toBe("jsengine new needs the new project's folder, e.g. jsengine new my-game");
+        expect((await cliFailureOf(newCommand([join(root, "a"), join(root, "b")]))).exitCode).toBe(EXIT_USAGE);
+        expect((await cliFailureOf(newCommand([join(root, "game"), "--template", "4d"]))).message).toBe(`--template must be one of empty, 2d, 3d; got "4d"`);
+        const blank = await cliFailureOf(newCommand([join(root, "game"), "--name", "  "]));
         expect(blank.exitCode).toBe(EXIT_USAGE);
         expect(blank.message.includes(`${PROJECT_MANIFEST_FILE} must have a non-empty "name"`)).toBe(true);
         expect(existsSync(join(root, "game"))).toBe(false);
-    });
-
-    test("refuses a path that is a file", () => {
-        const file = join(root, "taken");
-        writeFileSync(file, "");
-        expect(() => writeNewProject({folder: file, name: "Game", template: "empty"})).toThrow("is a file, not a folder");
     });
 
     test("writes the starter files into a folder it makes, the name trimmed", () => {

@@ -1,12 +1,13 @@
 import {describe, expect, test} from "../testing/harness";
+import {ScriptedBacklog} from "../testing/scriptedBacklog";
 import {FakeFrameTimers} from "./frameTimerTestFixtures";
 import {timerFrameScheduler} from "./timerFrameScheduler";
 import {ASSUMED_DISPLAY_INTERVAL_MS, displayPacing, intervalPacing, UNCAPPED_PACING} from "./framePacing";
 import type {FramePacing, PresentationBacklog} from "./platform";
 
+const BACKLOGGED = true;
 const INTERVAL_MS = 10;
 const RUN_MS = 120;
-const MIN_INTERVAL_FRAMES = 5;
 const MIN_UNCAPPED_FRAMES = 50;
 const CAP_INTERVAL_MS = 25;
 const SETTLE_MS = 30;
@@ -16,33 +17,9 @@ const FRAMES_BEFORE_THE_FIRST_WAIT = 1;
 const SPARE_WAIT_FRAMES = 3;
 const FIRST_FRAME_ONLY = 1;
 
-class ScriptedBacklog implements PresentationBacklog {
-    public isBacklogged = true;
-    private readonly listeners = new Set<() => void>();
-
-    public get listenerCount(): number {
-        return this.listeners.size;
-    }
-
-    public backlogged(): boolean {
-        return this.isBacklogged;
-    }
-
-    public onPresented(listener: () => void): () => void {
-        this.listeners.add(listener);
-        return () => {
-            this.listeners.delete(listener);
-        };
-    }
-
-    public present(): void {
-        for (const listener of [...this.listeners]) listener();
-    }
-}
-
-function framesDuring(pacing: FramePacing, runMs: number, timers: FakeFrameTimers = new FakeFrameTimers()): number[] {
+function framesDuring(pacing: FramePacing, runMs: number, timers: FakeFrameTimers = new FakeFrameTimers(), backlog?: PresentationBacklog): number[] {
     const frameTimes: number[] = [];
-    const stop = timerFrameScheduler(timers.now, timers).start(pacing, frameTimeMs => frameTimes.push(frameTimeMs));
+    const stop = timerFrameScheduler(timers.now, timers).start(pacing, frameTimeMs => frameTimes.push(frameTimeMs), backlog);
     timers.runFor(runMs);
     stop();
     const stoppedAt = frameTimes.length;
@@ -57,10 +34,14 @@ function gapsOf(frameTimes: readonly number[]): number[] {
 }
 
 describe("timerFrameScheduler", () => {
-    test("interval pacing reports scheduled frame times at least one interval apart, and stops when asked", () => {
-        const frameTimes = framesDuring(intervalPacing(INTERVAL_MS), RUN_MS);
-        expect(frameTimes.length).toBeGreaterThan(MIN_INTERVAL_FRAMES);
-        expect(gapsOf(frameTimes).every(gapMs => gapMs >= INTERVAL_MS - FLOAT_TOLERANCE_MS)).toBe(true);
+    test("interval pacing, and display pacing at its cap, report frame times at least one interval apart whatever the presentation backlog", () => {
+        for (const [pacing, intervalMs] of [[intervalPacing(INTERVAL_MS), INTERVAL_MS], [displayPacing(CAP_INTERVAL_MS), CAP_INTERVAL_MS]] as const) {
+            const backlog = new ScriptedBacklog(BACKLOGGED);
+            const frameTimes = framesDuring(pacing, RUN_MS, new FakeFrameTimers(), backlog);
+            expect(frameTimes.length).toBeGreaterThan(Math.floor(RUN_MS / intervalMs / 2));
+            expect(gapsOf(frameTimes).every(gapMs => gapMs >= intervalMs - FLOAT_TOLERANCE_MS)).toBe(true);
+            expect(backlog.listenerCount).toBe(0);
+        }
     });
 
     test("uncapped pacing runs frames back to back, yielding between them", () => {
@@ -72,15 +53,9 @@ describe("timerFrameScheduler", () => {
         expect(timerFired).toBe(true);
     });
 
-    test("display pacing without a display paces at its cap", () => {
-        const frameTimes = framesDuring(displayPacing(CAP_INTERVAL_MS), RUN_MS);
-        expect(frameTimes.length).toBeGreaterThan(1);
-        expect(gapsOf(frameTimes).every(gapMs => gapMs >= CAP_INTERVAL_MS - FLOAT_TOLERANCE_MS)).toBe(true);
-    });
-
     test("uncapped pacing waits instead of spinning while the presentation is backlogged, and a presented frame wakes it at once", () => {
         const timers = new FakeFrameTimers();
-        const backlog = new ScriptedBacklog();
+        const backlog = new ScriptedBacklog(BACKLOGGED);
         let frames = 0;
         const stop = timerFrameScheduler(timers.now, timers).start(UNCAPPED_PACING, () => frames++, backlog);
         try {
@@ -98,46 +73,28 @@ describe("timerFrameScheduler", () => {
 
     test("uncapped pacing runs back to back again once the presentation catches up", () => {
         const timers = new FakeFrameTimers();
-        const backlog = new ScriptedBacklog();
+        const backlog = new ScriptedBacklog(BACKLOGGED);
         let frames = 0;
         const stop = timerFrameScheduler(timers.now, timers).start(UNCAPPED_PACING, () => frames++, backlog);
-        try {
-            timers.runNextTask();
-            expect(frames).toBe(FRAMES_BEFORE_THE_FIRST_WAIT);
-            backlog.isBacklogged = false;
-            backlog.present();
-            timers.runFor(RUN_MS);
-        } finally {
-            stop();
-        }
+        timers.runNextTask();
+        expect([frames, backlog.listenerCount]).toEqual([FRAMES_BEFORE_THE_FIRST_WAIT, 1]);
+        backlog.isBacklogged = false;
+        backlog.present();
+        timers.runFor(RUN_MS);
+        stop();
         expect(frames).toBeGreaterThan(MIN_UNCAPPED_FRAMES);
     });
 
     test("stopping a waiting loop stops listening and ignores later presented frames", () => {
         const timers = new FakeFrameTimers();
-        const backlog = new ScriptedBacklog();
+        const backlog = new ScriptedBacklog(BACKLOGGED);
         let frames = 0;
         const stop = timerFrameScheduler(timers.now, timers).start(UNCAPPED_PACING, () => frames++, backlog);
         timers.runNextTask();
-        expect(backlog.listenerCount).toBe(1);
         stop();
-        expect(backlog.listenerCount).toBe(0);
         backlog.present();
         timers.runFor(SETTLE_MS);
-        expect(frames).toBe(FRAMES_BEFORE_THE_FIRST_WAIT);
-        expect(timers.pendingTaskCount).toBe(0);
-    });
-
-    test("interval pacing keeps its interval whatever the presentation backlog", () => {
-        const timers = new FakeFrameTimers();
-        const backlog = new ScriptedBacklog();
-        const frameTimes: number[] = [];
-        const stop = timerFrameScheduler(timers.now, timers).start(intervalPacing(INTERVAL_MS), frameTimeMs => frameTimes.push(frameTimeMs), backlog);
-        timers.runFor(RUN_MS);
-        stop();
-        expect(frameTimes.length).toBeGreaterThan(MIN_INTERVAL_FRAMES);
-        expect(gapsOf(frameTimes).every(gapMs => gapMs >= INTERVAL_MS - FLOAT_TOLERANCE_MS)).toBe(true);
-        expect(backlog.listenerCount).toBe(0);
+        expect([frames, backlog.listenerCount, timers.pendingTaskCount]).toEqual([FRAMES_BEFORE_THE_FIRST_WAIT, 0, 0]);
     });
 
     test("a frame callback can stop its own loop", () => {

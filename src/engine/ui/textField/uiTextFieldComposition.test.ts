@@ -1,29 +1,24 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
 import {FAKE_CARET_UNITS, FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
-import {attachChildren, componentOf, createUiTestWorld, fixedWidth, focusOn, namedEvents, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, CTRL, focusOn, namedEvents, scaled, spawnRoot, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
-import {NO_MODIFIERS} from "../../input/inputEvent";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiHost} from "../node/uiHost";
 import type {UiTextInputState} from "../node/uiHost";
-import {UiLayout} from "../node/uiLayout";
 import {UiLayoutHooks} from "../node/uiLayoutHooks";
-import {UiScale} from "../node/uiScale";
 import {fieldEditing} from "./uiTextFieldEditing";
 import {UiTextFieldState} from "./uiTextFieldState";
 import {blurField, createField, textOf} from "./textFieldTestRig";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
-const FIELD_WIDTH = 10;
 const NARROW_WIDTH = 4;
 const DOUBLE_SCALE = 2;
-const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const FIELD_EVENT_TYPES: ReadonlySet<string> = new Set(["change", "submit", "cancel"]);
 
 function composing(text: string, caret: number = [...text].length): InputEvent {
@@ -48,14 +43,8 @@ describe("text field composition", () => {
     }
 
     function rootWith(children: readonly Entity[], scale: number = 1): Entity {
-        const rootScale = new UiScale();
-        rootScale.scale = scale;
-        const layout = new UiLayout();
-        layout.align = "start";
-        layout.paddingLeft = 1;
-        layout.paddingTop = 2;
-        const entity = entityManager.createEntity("root", [rootScale, layout]);
-        attachChildren(entityManager, entity, children);
+        const entity = spawnRoot(entityManager, children, {paddingLeft: 1, paddingTop: 2});
+        entityManager.addComponent(entity, scaled(scale));
         world.step();
         return entity;
     }
@@ -76,24 +65,17 @@ describe("text field composition", () => {
         world.resources.insert(new UiHost(host));
     });
 
-    test("a composition is a preedit beside the model: no change event, no undo step, and the committed text arrives as text", () => {
+    test("a composition is a preedit beside the model, its caret clamped to its end: no change event, no undo step, and the committed text arrives as text", () => {
         const name = createField(world, "name", {text: "ab", selectOnFocus: false});
         rootWith([name]);
         focusOn(world, name);
-        expect(frame(composing("か"), composing("かな", 1))).toEqual([]);
+        expect([frame(composing("か", 7)), preeditOf(name)]).toEqual([[], ["か", 1]]);
+        expect(frame(composing("かな", 1))).toEqual([]);
         expect([textOf(world, name), preeditOf(name), fieldEditing(stateOf(name)).undoSteps, input.keyboardClaimed]).toEqual(["ab", ["かな", 1], 0, true]);
         expect(frame(COMPOSITION_END, {type: "text", text: "仮名"})).toEqual(["change name"]);
         expect([textOf(world, name), preeditOf(name)]).toEqual(["ab仮名", ["", 0]]);
         frame(...tapKey(Key.Z, CTRL));
         expect(textOf(world, name)).toBe("ab");
-    });
-
-    test("a composition caret past the preedit is clamped to its end", () => {
-        const name = createField(world, "name");
-        rootWith([name]);
-        focusOn(world, name);
-        frame(composing("ab", 7));
-        expect(preeditOf(name)).toEqual(["ab", 2]);
     });
 
     test("Escape ends the composition alone and is claimed, so an edit is only cancelled by the next Escape", () => {
@@ -149,16 +131,5 @@ describe("text field composition", () => {
         expect(host.textInputStates.at(-1)).toEqual(caretRect(fieldLeft + NARROW_ADVANCE + WIDE_ADVANCE));
         frame(composing("Wi", 1));
         expect(host.textInputStates.at(-1)).toEqual(caretRect(fieldLeft + NARROW_ADVANCE + WIDE_ADVANCE + WIDE_ADVANCE));
-    });
-
-    test("focus on a field that is not editable leaves the IME inactive", () => {
-        const name = createField(world, "name");
-        const other = entityManager.createEntity("label", [fixedWidth(FIELD_WIDTH)]);
-        rootWith([name, other]);
-        focusOn(world, other);
-        expect(host.textInputStates).toEqual([]);
-        focusOn(world, name);
-        focusOn(world, other);
-        expect(host.textInputStates).toEqual([caretAt(1, 2), null]);
     });
 });
