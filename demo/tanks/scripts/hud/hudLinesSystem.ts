@@ -7,6 +7,7 @@ import {formatHudText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {TanksConfig} from "../../generated/config";
 import type {TanksHudConfig} from "../../generated/config";
+import {PlateStyle} from "../art/plateArt";
 import {ALIVE, isAlive, NO_PLAYER, NO_POWER_UP, POWER_UP_OVER, Tank} from "../components";
 import {powerUpKindAt} from "../powerUps/powerUps";
 import {playerTintOf} from "../look/playerTints";
@@ -17,7 +18,7 @@ import {VersusStanding} from "../versus/versusComponents";
 import {ControlHintValues} from "./controlHints";
 import {TanksHud} from "./hudComponents";
 import {HudSystem} from "./hudSystem";
-import {showUiText, styleUiBox, TextMemo} from "./uiTexts";
+import {showUiText, plateUiBox, TextMemo} from "./uiTexts";
 
 const NO_TEXT = "";
 const NO_BORDER = "none";
@@ -95,7 +96,7 @@ export class HudLinesSystem extends System {
         showUiText(this.world, hud.status, this.statusText(look), this._knownPlayer === NO_PLAYER ? look.dimTextRgb : playerTintOf(config, this._knownPlayer));
         const respawn = this.respawnText(look);
         showUiText(this.world, hud.respawn, respawn, ownTint);
-        styleUiBox(this.world, hud.respawn, respawn === NO_TEXT ? TextColor.DEFAULT : TextColor.packedRgb(look.panelRgb), NO_BORDER, TextColor.DEFAULT);
+        plateUiBox(this.world, hud.respawn, PlateStyle.Badge, respawn === NO_TEXT ? TextColor.DEFAULT : TextColor.packedRgb(look.panelRgb), NO_BORDER, TextColor.DEFAULT);
     }
 
     private knowVersusSlotOf(localOwner: number): void {

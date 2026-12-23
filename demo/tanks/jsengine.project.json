@@ -42,6 +42,7 @@
   "schemas": {
     "exclude": [
       "ArenaBlocks",
+      "ArtScale",
       "BotPaths",
       "CameraShake",
       "OwnShellImpacts",
@@ -49,6 +50,8 @@
       "ShellContacts",
       "TankImages",
       "TankSoundPlayer",
+      "TanksArt",
+      "UiPlates",
       "TanksEffects",
       "TanksProgress",
       "TanksRunRequests",

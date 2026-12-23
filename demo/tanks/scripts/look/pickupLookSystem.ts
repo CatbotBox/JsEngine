@@ -3,6 +3,9 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {ClientGhosts, GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER, PredictedSimulationGroup, PredictionTick} from "@jsengine/engine/network";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {TanksConfig} from "../../generated/config";
+import {PICKUP_FRAMES} from "../art/propArt";
+import {fineArtOf} from "../art/tanksArt";
+import {powerUpKindAt} from "../powerUps/powerUps";
 import {NO_PICKUP, NO_PLAYER, Pickup, Tank} from "../components";
 
 const SHOWN = 1;
@@ -10,6 +13,7 @@ const HIDDEN = 0;
 const NO_TIME = 0;
 const BLINK_PHASES = 2;
 const DIM_PHASE = 0;
+const PULSE_FRAME_MS = 110;
 const PICKUP_ROWS = {read: {pickup: Pickup}, write: {sprite: Sprite}};
 const OWN_ROWS = {read: {tank: Tank, owner: GhostOwner}};
 
@@ -47,9 +51,11 @@ export class PickupLookSystem extends System {
             if (owner.connectionId === this._localOwner && tank.playerNumber !== NO_PLAYER) this._ownLastPickupSerial = tank.lastPickupSerial;
         });
         this._shownTick = resources.tryGet(ClientGhosts)?.clockTick ?? resources.getOrCreate(PredictionTick).tick;
+        const art = fineArtOf(this.world), frame = Math.floor(this._shownTick * this.world.loopTiming.tickDeltaMs / PULSE_FRAME_MS) % PICKUP_FRAMES;
         this._pickups.stream(PICKUP_ROWS).consume(({pickup, sprite}) => {
-            const opacity = this.opacityOf(pickup);
-            if (sprite.opacity === opacity) return Unchanged;
+            const opacity = this.opacityOf(pickup), image = art === undefined ? sprite.image : art.pickup(pickup.kind, powerUpKindAt(this._config, pickup.kind).tint, frame);
+            if (sprite.opacity === opacity && sprite.image === image) return Unchanged;
+            sprite.image = image;
             sprite.opacity = opacity;
             return undefined;
         });

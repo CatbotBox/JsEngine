@@ -38,7 +38,7 @@ function unitHash(x: number, y: number, seed: number): number {
     return ((hash ^ (hash >>> HASH_SHIFT)) >>> AS_UNSIGNED) / UNIT_HASH_RANGE;
 }
 
-function layoutSeedOf(blocks: ArenaBlocks): number {
+export function layoutSeedOf(blocks: ArenaBlocks): number {
     let seed = LAYOUT_SEED_START;
     for (let block = 0; block < blocks.count; block++) {
         const corners = [blocks.minXAt(block), blocks.minYAt(block), blocks.maxXAt(block), blocks.maxYAt(block)];
