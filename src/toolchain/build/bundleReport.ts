@@ -12,6 +12,7 @@ import type {BundleRecord} from "./bundleBaseline";
 import {bundleInputsOf, requireMetafile} from "./bundleMetafile";
 import type {MetafileBuildConfig, MetafileBuildOutput} from "./bundleMetafile";
 import type {FeatureCheckBundle} from "./featureDetection";
+import {TERMINAL_BUNDLE_BANNER, TERMINAL_BUNDLE_DEFINES} from "./terminalBundleFolder";
 
 type BundleTarget = Extract<RunTarget, "terminal" | "web">;
 type BundleBackend = RenderBackendKind | typeof ANY_BACKEND;
@@ -34,6 +35,7 @@ export interface BuiltBundle {
 
 const ANY_BACKEND = "all";
 const TERMINAL_BACKEND: RenderBackendKind = "cells";
+const NO_BANNER = "";
 const MINIFIED_DEV_RELOAD = JSON.stringify(false);
 
 function compareText(a: string, b: string): number {
@@ -63,13 +65,15 @@ function checkedProjectBundles(): BundleSpec[] {
 }
 
 async function buildBundle(spec: BundleSpec): Promise<BuiltBundle> {
+    const runsInTerminal = spec.target === "terminal";
     const config: MetafileBuildConfig = {
         entrypoints: [spec.entry],
         target: spec.buildTarget,
         minify: true,
         metafile: true,
         throw: false,
-        define: {[DEV_RELOAD_DEFINE]: MINIFIED_DEV_RELOAD, ...featureDefines(spec.target)},
+        define: {[DEV_RELOAD_DEFINE]: MINIFIED_DEV_RELOAD, ...(runsInTerminal ? TERMINAL_BUNDLE_DEFINES : {}), ...featureDefines(spec.target)},
+        banner: runsInTerminal ? TERMINAL_BUNDLE_BANNER : NO_BANNER,
     };
     const result: MetafileBuildOutput = await Bun.build(config);
     const key = bundleKey(spec);

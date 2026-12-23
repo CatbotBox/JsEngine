@@ -12,6 +12,7 @@ import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
 import {checkBundleFeatures} from "./featureDetection";
 import {targetFeatureReport} from "./featureReport";
 import type {TargetFeatureReport} from "./featureReport";
+import {TERMINAL_BUNDLE_BANNER, TERMINAL_BUNDLE_DEFINES} from "./terminalBundleFolder";
 
 const TERMINAL_TARGET: RunTarget = "terminal";
 
@@ -26,7 +27,8 @@ export async function checkTerminalBuild(projectFolder: string): Promise<TargetF
         minify: true,
         metafile: true,
         throw: false,
-        define: featureDefines(TERMINAL_TARGET),
+        banner: TERMINAL_BUNDLE_BANNER,
+        define: {...TERMINAL_BUNDLE_DEFINES, ...featureDefines(TERMINAL_TARGET)},
         plugins: [ENGINE_IMPORT_CHECK],
     };
     const result: MetafileBuildOutput = await Bun.build(config);
