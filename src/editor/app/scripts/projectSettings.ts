@@ -10,7 +10,7 @@ import {EditorAppDialogSystem} from "./dialogSystem";
 import type {EditorAppDialogKind} from "./editorAppDialogs";
 import {EditorAppProject} from "./editorAppProject";
 import {PROJECT_SETTINGS_PAGES, projectSettingsServicesOf} from "./projectSettingsPages";
-import {showProjectSettingsFooter, spawnProjectSettingsModal} from "./projectSettingsModal";
+import {asksToSave, showProjectSettingsFooter, showProjectSettingsTabTitles, spawnProjectSettingsModal} from "./projectSettingsModal";
 import type {ProjectSettingsModal} from "./projectSettingsModal";
 import {SettingsFocusKeeper} from "./settingsFocus";
 import type {SettingsPage} from "./settingsPage";
@@ -60,12 +60,13 @@ export class EditorAppProjectSettingsSystem extends EditorAppDialogSystem<Projec
         if (model === undefined) return;
         this._focusKeeper.restoreSelection(this.world);
         if (events.clicked(shown.close)) void this.closeAsked(project, model);
-        if (events.clicked(shown.save)) void model.save();
+        if (model.savable && asksToSave(shown, events)) void model.save();
         if (events.clicked(shown.revert)) void model.load();
         this._page?.follow(events);
         const active = this.entityManager.getComponent<UiTabs>(shown.tabs, UiTabs)?.active ?? NOT_SHOWN;
         if (active !== this._shownTab || model.revision !== this._shownRevision || this._rebuildRequested) this.rebuild(shown, model, active);
         this._page?.showState();
+        showProjectSettingsTabTitles(this.world, shown, model);
         showProjectSettingsFooter(this.world, shown, model);
     }
 
