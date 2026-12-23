@@ -5,6 +5,7 @@ import {openUiPicker, UiEvents, UiPicker, UiPickerState} from "@jsengine/engine/
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {componentStep, pendingComponentOf, requiredStep, SEARCH_COMPONENTS_PLACEHOLDER, withRequiredValue} from "./addComponentSteps";
 import type {AddComponentStep, PendingComponent} from "./addComponentSteps";
+import {showDisabled} from "./dialogTree";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
 import {inspectionOf} from "./inspection";
@@ -36,7 +37,10 @@ export class EditorAppInspectorAddComponentSystem extends EditorAppSystem {
         const inspection = inspectionOf(workspace);
         const buttons: Entity[] = [];
         this._buttons.stream({}, ENTITIES_INCLUDING_DISABLED).consume(({entity}) => void buttons.push(entity));
-        for (const button of buttons) showIf(this.world, button, inspection.kind === "shown");
+        for (const button of buttons) {
+            showIf(this.world, button, inspection.kind === "shown");
+            showDisabled(this.world, button, workspace?.readOnly === true);
+        }
         const events = resources.tryGet(UiEvents);
         if (workspace === undefined || inspection.kind !== "shown") return;
         for (const submit of events?.of("submit") ?? []) {
