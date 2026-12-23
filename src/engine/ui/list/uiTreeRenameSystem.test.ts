@@ -1,12 +1,12 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
+import {clickAt, componentOf, createUiTestWorld, fixedSize, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {MapTreeSource, shownTreeRow} from "./treeTestRig";
 import {EntityQuery, NULL_ENTITY} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import type {System, SystemCtor} from "../../core/system";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {PointerButton} from "../../input/pointerButton";
 import {Parent} from "../../translation/parent";
 import {UI_DRAG_PHASES, UiDragDrop} from "../input/uiDragDrop";
 import {UI_DRAG_DROP_SYSTEMS} from "../input/uiDragDropSystem";
@@ -25,13 +25,11 @@ import {UiOffset} from "../node/uiOffset";
 import {UiRect} from "../node/uiRect";
 import {NO_ROW_INDEX} from "./uiRowIndex";
 import {UiScroll} from "../node/uiScroll";
-import {UiSize} from "../node/uiSize";
 import {UiTextField} from "../textField/uiTextField";
 import {UiTextFieldState} from "../textField/uiTextFieldState";
 import {setTreeNodeExpanded, treeRowAt, treeRowIndexOf} from "./uiTreeNodes";
 import {beginTreeRename, treeRenameFieldOf} from "./uiTreeRenaming";
 import {UiTreeSources} from "./uiTreeSources";
-import type {UiTreeSource} from "./uiTreeSources";
 import {DEFAULT_TREE_INDENT_COLUMNS, TREE_DISCLOSURE_COLUMNS, UiTreeView} from "./uiTreeView";
 import type {UiTreeKey} from "./uiTreeView";
 import {UiTreeViewState} from "./uiTreeViewState";
@@ -50,19 +48,11 @@ const DRAG_DISTANCE = 3;
 const SCROLLED_ROWS = 2;
 const COLLAPSED = false;
 const EXPANDED = true;
-const NO_KEYS: readonly UiTreeKey[] = [];
 const ENABLED_ONLY = {includeEntity: true as const};
 const RENAME_OUTCOMES: readonly UiEventType[] = ["submit", "cancel", "activate"];
 const TREE_SYSTEMS: readonly SystemCtor<System>[] = [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS];
 const MODAL_KEYS_FIRST: readonly SystemCtor<System>[] = [...UI_INPUT_SYSTEMS, ...UI_MODAL_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS];
 const RENAME_KEYS_FIRST: readonly SystemCtor<System>[] = [...TREE_SYSTEMS, ...UI_MODAL_SYSTEMS];
-
-const PLANETS: ReadonlyMap<UiTreeKey, readonly UiTreeKey[]> = new Map<UiTreeKey, readonly UiTreeKey[]>([
-    ["sun", ["mercury", "earth", "mars"]],
-    ["earth", ["moon"]],
-    ["mars", ["phobos", "deimos"]],
-]);
-const PLANET_ROOTS: readonly UiTreeKey[] = ["sun", "comet"];
 
 interface Outcome {
     readonly type: UiEventType;
@@ -71,31 +61,6 @@ interface Outcome {
 
 function depthLeadingColumns(depth: number): number {
     return depth * DEFAULT_TREE_INDENT_COLUMNS + TREE_DISCLOSURE_COLUMNS;
-}
-
-class MapTreeSource implements UiTreeSource {
-    public constructor(private readonly _view: () => Entity) {
-    }
-
-    public sourcesTreeOf(view: Entity): boolean {
-        return view === this._view();
-    }
-
-    public versionOf(): number {
-        return 0;
-    }
-
-    public rootsOf(): readonly UiTreeKey[] {
-        return PLANET_ROOTS;
-    }
-
-    public childrenOf(_view: Entity, key: UiTreeKey): readonly UiTreeKey[] {
-        return PLANETS.get(key) ?? NO_KEYS;
-    }
-
-    public labelOf(_view: Entity, key: UiTreeKey): string {
-        return String(key);
-    }
 }
 
 describe("UiTreeRenameSystem", () => {
@@ -133,22 +98,16 @@ describe("UiTreeRenameSystem", () => {
         return treeRenameFieldOf(world, view);
     }
 
-    function rowShowing(key: UiTreeKey): Entity {
-        const index = treeRowIndexOf(world, view, key);
-        let found: Entity | undefined;
-        new EntityQuery(world, [UiListRow]).stream({read: {row: UiListRow}}, ENABLED_ONLY).forEach(({entity, row}) => {
-            if (row.list === view && row.index === index) found = entity;
-        });
-        if (found === undefined) throw new Error(`no shown row holds ${key}`);
-        return found;
-    }
-
     function rowFocusFlags(): boolean[] {
         const flags: boolean[] = [];
         new EntityQuery(world, [UiListRow]).stream({read: {row: UiListRow}}, ENABLED_ONLY).forEach(({row}) => {
             if (row.list === view) flags.push(row.listFocused);
         });
         return flags;
+    }
+
+    function topOf(entity: Entity): number {
+        return componentOf(entityManager, entity, UiRect).y;
     }
 
     function pointAt(entity: Entity, column: number): {x: number, y: number} {
@@ -158,13 +117,14 @@ describe("UiTreeRenameSystem", () => {
 
     function click(entity: Entity, column: number): void {
         const {x, y} = pointAt(entity, column);
-        frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
-        frame({type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+        const [move, down, up] = clickAt(x, y);
+        frame(move, down);
+        frame(up);
     }
 
     function doubleClick(key: UiTreeKey): void {
-        click(rowShowing(key), ROW_PADDING_X + LABEL_COLUMN);
-        click(rowShowing(key), ROW_PADDING_X + LABEL_COLUMN);
+        click(shownTreeRow(world, view, key), ROW_PADDING_X + LABEL_COLUMN);
+        click(shownTreeRow(world, view, key), ROW_PADDING_X + LABEL_COLUMN);
         settle();
     }
 
@@ -174,7 +134,7 @@ describe("UiTreeRenameSystem", () => {
     }
 
     function createView(fields: Partial<UiTreeView> = {renamable: true}, extra: readonly Component[] = []): void {
-        const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: VIEW_WIDTH, height: VIEW_ROWS});
+        const size = fixedSize(VIEW_WIDTH, VIEW_ROWS);
         view = entityManager.createEntity("planets", [Object.assign(new UiTreeView(), fields), new UiList(), size, Object.assign(new UiDraggable(), {kind: "planet"}), ...extra]);
         settle();
     }
@@ -187,7 +147,7 @@ describe("UiTreeRenameSystem", () => {
     }
 
     function otherField(): Entity {
-        const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: OTHER_FIELD_WIDTH, height: 1});
+        const size = fixedSize(OTHER_FIELD_WIDTH, 1);
         return entityManager.createEntity("other", [new UiTextField(), size, Object.assign(new UiOffset(), {x: OTHER_FIELD_X})]);
     }
 
@@ -206,32 +166,28 @@ describe("UiTreeRenameSystem", () => {
         expect([field !== NULL_ENTITY, focused() === field]).toEqual([true, true]);
         const fieldState = componentOf(entityManager, field, UiTextFieldState);
         expect([componentOf(entityManager, field, UiTextField).text, fieldState.anchorIndex, fieldState.caretIndex]).toEqual(["moon", 0, 4]);
-        const fieldRect = componentOf(entityManager, field, UiRect), rowRect = componentOf(entityManager, rowShowing("moon"), UiRect);
+        const fieldRect = componentOf(entityManager, field, UiRect), rowRect = componentOf(entityManager, shownTreeRow(world, view, "moon"), UiRect);
         expect([fieldRect.x, fieldRect.y, fieldRect.height, fieldRect.x + fieldRect.width]).toEqual([rowRect.x + ROW_PADDING_X + depthLeadingColumns(2), rowRect.y, rowRect.height, rowRect.x + rowRect.width]);
         expect(rowFocusFlags().every(flag => flag)).toBe(true);
     });
 
-    test("F2 on a tree that is not renamable leaves the rows alone", () => {
-        createView({});
-        renameWithF2("moon");
-        expect(overlay()).toBe(NULL_ENTITY);
-    });
-
-    test("a double-click on a renamable tree's row renames it without activating; on any other tree it activates", () => {
+    test("a double-click on a renamable tree's row renames it without activating; on any other tree it activates and F2 does nothing", () => {
         createView();
         doubleClick("earth");
         expect([componentOf(entityManager, overlay(), UiTextField).text, focused() === overlay(), outcomes]).toEqual(["earth", true, []]);
         entityManager.destroyEntity(view);
         settle();
         createView({});
+        renameWithF2("moon");
+        expect(overlay()).toBe(NULL_ENTITY);
         doubleClick("earth");
         expect([overlay(), outcomes]).toEqual([NULL_ENTITY, [{type: "activate", index: treeRowIndexOf(world, view, "earth")}]]);
     });
 
     test("a double-click on a node's disclosure toggles it twice without renaming", () => {
         createView();
-        click(rowShowing("earth"), ROW_PADDING_X + DEFAULT_TREE_INDENT_COLUMNS);
-        click(rowShowing("earth"), ROW_PADDING_X + DEFAULT_TREE_INDENT_COLUMNS);
+        click(shownTreeRow(world, view, "earth"), ROW_PADDING_X + DEFAULT_TREE_INDENT_COLUMNS);
+        click(shownTreeRow(world, view, "earth"), ROW_PADDING_X + DEFAULT_TREE_INDENT_COLUMNS);
         settle();
         expect([overlay(), treeRowAt(world, view, treeRowIndexOf(world, view, "earth"))?.expanded]).toEqual([NULL_ENTITY, EXPANDED]);
     });
@@ -292,13 +248,13 @@ describe("UiTreeRenameSystem", () => {
         settle();
         renameWithF2("phobos");
         const field = overlay();
-        expect(componentOf(entityManager, field, UiRect).y).toBe(componentOf(entityManager, rowShowing("phobos"), UiRect).y);
+        expect(topOf(field)).toBe(topOf(shownTreeRow(world, view, "phobos")));
         setTreeNodeExpanded(world, view, "earth", EXPANDED);
         settle();
-        expect([treeRowIndexOf(world, view, "phobos"), componentOf(entityManager, field, UiRect).y]).toEqual([5, componentOf(entityManager, rowShowing("phobos"), UiRect).y]);
+        expect([treeRowIndexOf(world, view, "phobos"), topOf(field)]).toEqual([5, topOf(shownTreeRow(world, view, "phobos"))]);
         componentOf(entityManager, view, UiScroll).scrollY = SCROLLED_ROWS;
         settle();
-        expect(componentOf(entityManager, field, UiRect).y).toBe(componentOf(entityManager, rowShowing("phobos"), UiRect).y);
+        expect(topOf(field)).toBe(topOf(shownTreeRow(world, view, "phobos")));
         expect(outcomes).toEqual([]);
     });
 
@@ -316,10 +272,10 @@ describe("UiTreeRenameSystem", () => {
         renameWithF2("moon");
         const field = overlay();
         const {x, y} = pointAt(field, 1);
-        frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
-        frame({type: "pointerMove", x, y: y + DRAG_DISTANCE, ...NO_MODIFIERS});
+        frame(pointerAt("pointerMove", x, y), pointerAt("pointerDown", x, y));
+        frame(pointerAt("pointerMove", x, y + DRAG_DISTANCE));
         expect([world.resources.get(UiDragDrop).phase, overlay()]).toEqual([UI_DRAG_PHASES.idle, field]);
-        frame({type: "pointerUp", button: PointerButton.Left, x, y: y + DRAG_DISTANCE, ...NO_MODIFIERS});
+        frame(pointerAt("pointerUp", x, y + DRAG_DISTANCE));
         keys(Key.Escape);
         world.resources.get(UiDragDrop).phase = UI_DRAG_PHASES.dragging;
         expect(beginTreeRename(world, view, "mars")).toBe(false);
