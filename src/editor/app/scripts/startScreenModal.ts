@@ -41,16 +41,16 @@ export const PAIRING_CODE_PLACEHOLDER = "Pairing code";
 
 const DIALOG_NAME = "startScreen";
 const NAME_WIDTH = 24;
-const PATH_WIDTH = 44;
 const FIELD_WIDTH = 50;
 const PAIRING_CODE_WIDTH = 24;
+export const RECENT_PATH_WIDTH = 44;
 export const START_SCREEN_TEXT_WIDTH = 72;
 const STAYS_OPEN_ON_ESCAPE = false;
 
 function recentSlot(tree: DialogTree, index: number): RecentProjectSlot {
     const row = tree.add(tree.dialog, `recent${index}`, [rowLayout(DIALOG_ROW_GAP)]);
     const open = tree.add(row, `recent${index}Open`, [new UiButton(), textOf(NO_TEXT), fixedWidth(NAME_WIDTH)]);
-    const path = tree.add(row, `recent${index}Path`, [textOf(NO_TEXT, tree.look.note), fixedWidth(PATH_WIDTH)]);
+    const path = tree.add(row, `recent${index}Path`, [textOf(NO_TEXT, tree.look.note), fixedWidth(RECENT_PATH_WIDTH)]);
     const forget = tree.add(row, `recent${index}Forget`, [...buttonParts(FORGET_TEXT), Object.assign(new UiTooltip(), {text: FORGET_TOOLTIP})]);
     return {row, open, path, forget};
 }
