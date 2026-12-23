@@ -34,7 +34,7 @@ export class EditorAppProjectWorldSystem extends EditorAppSystem {
     }
 
     onUpdate(): void {
-        const project = this._project, pixelScale = worldViewPixelScaleFor(this.world);
+        const project = this._project, pixelScale = worldViewPixelScaleFor(this.world, project.session?.pixelScale);
         this._gameViews.stream(GAME_VIEW_COMPONENTS, EVERY_GAME_VIEW).consume(({marker, view}) => {
             const frames = project.gameViewOf(marker.client)?.frames;
             const scaled = rescaledWorldView(view, pixelScale);

@@ -9,6 +9,7 @@ import {spawnNewProjectModal} from "./newProjectModal";
 import type {NewProjectModal} from "./newProjectModal";
 import {newProjectRequestIn, showNewProjectState} from "./newProjectState";
 import {EditorAppStartScreenSystem} from "./startScreen";
+import {enteredWithKey} from "./textFieldEntry";
 
 const NOT_SHOWN = undefined;
 
@@ -61,7 +62,7 @@ export class EditorAppNewProjectSystem extends EditorAppSystem {
             this.dismiss(start);
             return;
         }
-        const submitted = events.submitted(shown.name) || events.submitted(shown.parentFolder) || events.clicked(shown.create);
+        const submitted = enteredWithKey(events, shown.name) || enteredWithKey(events, shown.parentFolder) || events.clicked(shown.create);
         if (submitted) void start.create(newProjectRequestIn(this.world, shown), project.opener);
     }
 }

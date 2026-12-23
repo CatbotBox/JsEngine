@@ -6,17 +6,16 @@ import type {UiDragEvent, UiPressEvent} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
 import {UiControlSystem} from "../input/uiControlSystem";
 import {acceptsUiInput} from "../input/uiInputTarget";
+import {NO_ROW_INDEX} from "../list/uiRowIndex";
 import {UiNumberField} from "./uiNumberField";
 import {UiNumberFieldKeys} from "./uiNumberFieldKeys";
 import {parsedNumber, steppedNumber} from "./uiNumberValue";
+import {draggedSteps, SCRUB_THRESHOLD_UNITS, UiStepGesture} from "./uiStepGesture";
 import {UiTextField} from "../textField/uiTextField";
 import {UiKeyboardSystem} from "../input/uiKeyboardSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
 import {UiNumberFieldTextSystem} from "./uiNumberFieldTextSystem";
 import type {System, SystemCtor} from "../../core/system";
-
-export const SCRUB_THRESHOLD_UNITS = 1;
-export const SCRUB_UNITS_PER_STEP = 1;
 
 const NO_POSITION = 0;
 
@@ -26,6 +25,8 @@ export class UiNumberFieldSystem extends UiControlSystem {
     private _scrubbing = false;
     private _scrubStartX = 0;
     private _scrubStartValue = 0;
+    private _scrubsMixed = false;
+    private readonly _mixedScrub = new UiStepGesture();
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiKeyboardSystem];
@@ -78,6 +79,8 @@ export class UiNumberFieldSystem extends UiControlSystem {
         this._scrubbing = false;
         this._scrubStartX = press.x;
         this._scrubStartValue = field.value;
+        this._scrubsMixed = field.mixed;
+        this._mixedScrub.start();
     }
 
     private scrub(events: UiEvents, focus: UiFocus, drag: UiDragEvent): void {
@@ -91,10 +94,14 @@ export class UiNumberFieldSystem extends UiControlSystem {
         if (!this._scrubbing && Math.abs(distance) < SCRUB_THRESHOLD_UNITS) return;
         if (!this._scrubbing && focus.focused === entity) focus.blur();
         this._scrubbing = true;
-        const value = steppedNumber(this._scrubStartValue, Math.trunc(distance / SCRUB_UNITS_PER_STEP), field);
-        if (value === field.value && !field.mixed) return;
+        const steps = draggedSteps(distance);
+        if (this._scrubsMixed) {
+            this._mixedScrub.dragTo(events, {target: entity, index: NO_ROW_INDEX}, drag, steps);
+            return;
+        }
+        const value = steppedNumber(this._scrubStartValue, steps, field);
+        if (value === field.value) return;
         field.value = value;
-        field.mixed = false;
         events.emit("change", entity, drag.origin, drag.x, drag.y);
     }
 

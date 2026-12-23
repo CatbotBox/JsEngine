@@ -4,6 +4,7 @@ import type {UiEvents} from "@jsengine/engine/ui";
 import {showText} from "./dialogTree";
 import type {EditorAppPrompts, PendingTextPrompt} from "./editorAppPrompts";
 import {EditorAppPromptSystem} from "./promptSystem";
+import {enteredWithKey} from "./textFieldEntry";
 import {spawnTextPromptModal} from "./textPromptModal";
 import type {TextPromptModal} from "./textPromptModal";
 
@@ -23,7 +24,7 @@ export class EditorAppTextPromptSystem extends EditorAppPromptSystem<string, Pen
     }
 
     protected follow(prompt: PendingTextPrompt, modal: TextPromptModal, events: UiEvents): void {
-        if (events.submitted(modal.field) || events.clicked(modal.confirm)) this.accept(prompt, modal);
+        if (enteredWithKey(events, modal.field) || events.clicked(modal.confirm)) this.accept(prompt, modal);
         else if (events.clicked(modal.cancel)) this.close(NO_ANSWER);
     }
 

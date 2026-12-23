@@ -8,7 +8,7 @@ import {EditorAppProject} from "./editorAppProject";
 import {editorAppStorageOf} from "./editorAppStorage";
 import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppInspector} from "./inspectorComponents";
-import {widgetOf} from "./inspectorDrawer";
+import {drawerEventOf, widgetOf} from "./inspectorDrawer";
 import {FieldBindingDrops} from "./inspectorDrops";
 import {draggedPayloadOf} from "./projectDragPayload";
 import {EditorAppInspectorPanel} from "./inspectorPanelState";
@@ -40,9 +40,10 @@ export class EditorAppInspectorEditSystem extends EditorAppSystem {
         const workspace = resources.getOrCreate(EditorAppProject).workspace;
         for (const event of events.events) {
             if (event.type === "drop") this.dropped(panel, workspace, event);
-            if (event.type !== "change" && event.type !== "submit" && event.type !== "click") continue;
+            const edit = drawerEventOf(event);
+            if (edit === undefined) continue;
             const binding = panel.bindingsByWidget.get(event.target);
-            if (binding !== undefined) binding.edited(event.target, event.type).catch(error => this.report(workspace, error));
+            if (binding !== undefined) binding.edited(event.target, edit).catch(error => this.report(workspace, error));
             else if (event.type === "change") this.foldoutToggled(panel, event.target);
         }
     }

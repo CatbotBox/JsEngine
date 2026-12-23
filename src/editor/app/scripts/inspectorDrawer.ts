@@ -1,16 +1,18 @@
 import type {Component, ComponentCtor, Entity, World} from "@jsengine/engine/core";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
 import {UiBox, UiButton, UiFocus, UiState} from "@jsengine/engine/ui";
+import type {UiEvent} from "@jsengine/engine/ui";
 import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtocol";
 import type {DragPayload} from "../../model/editorWorkspace";
 import type {RotationEulerCache} from "../../model/rotationEulerCache";
 import type {InspectedField} from "../../model/vectorFieldValues";
+import type {FieldDrawerEvent, FieldStep} from "../../project/editorExtensions";
 import {editorAppLookOf} from "./editorAppLook";
 import type {InspectorServices} from "./inspectorServices";
 
 export {fillWidth} from "./dialogTree";
 
-export type DrawerEvent = "change" | "submit" | "click";
+export type DrawerEvent = FieldDrawerEvent;
 
 export type DrawerEdit =
     | {readonly kind: "values", readonly after: readonly SceneJsonValue[], readonly stored?: (values: readonly EditorFieldValue[]) => void}
@@ -55,6 +57,15 @@ export const COALESCES = true;
 export const SEPARATE_STEPS = false;
 
 const NO_PADDING = 0;
+
+export function drawerEventOf(event: UiEvent): DrawerEvent | undefined {
+    if (event.type === "step") return event;
+    return event.type === "change" || event.type === "submit" || event.type === "click" ? event.type : undefined;
+}
+
+export function stepOf(event: DrawerEvent): FieldStep | undefined {
+    return typeof event === "string" ? undefined : event;
+}
 
 export function valuesEdit(after: readonly SceneJsonValue[], stored?: (values: readonly EditorFieldValue[]) => void): DrawerEdit {
     return stored === undefined ? {kind: "values", after} : {kind: "values", after, stored};

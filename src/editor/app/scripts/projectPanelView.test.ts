@@ -32,6 +32,7 @@ const DRAG_STEPS = 4;
 const CHANGED_BADGE_HEX = "#ff0000";
 const CHANGED_BADGE_RGB = 0xff0000;
 const HERO_IMAGE = "art/hero.ppm";
+const ENTITY = 7;
 
 describe("the editor app's Project panel", () => {
     let app: ProjectTestWorld;
@@ -247,13 +248,24 @@ describe("the editor app's Project panel", () => {
         expect(menuLabels().slice(0, 3)).toEqual(["Open", "Open Scene Additive", "Set as Start Scene"]);
     });
 
-    test("a file dragged from the grid onto a folder in the tree moves there in one undo step", async () => {
+    test("a file dragged from the grid onto a folder in the tree moves there in one undo step, without taking the Inspector from the selected entity", async () => {
+        app.workspace.select([ENTITY]);
         const start = app.component(app.cellOf("README.md"), UiRect), end = folderRect("art");
         const x = start.x + 1, y = start.y + 1, endX = end.x + 1, endY = end.y + end.height * HALF;
         await app.frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
         for (let step = 1; step <= DRAG_STEPS; step++) await app.frame({type: "pointerMove", x: x + (endX - x) * step / DRAG_STEPS, y: y + (endY - y) * step / DRAG_STEPS, ...NO_MODIFIERS});
+        expect([app.workspace.selection, app.workspace.inspectedFile, app.workspace.drag?.kind]).toEqual([[ENTITY], undefined, "asset"]);
         await app.frame({type: "pointerUp", button: PointerButton.Left, x: endX, y: endY, ...NO_MODIFIERS});
         await app.settle();
         expect([app.files.files.has("art/README.md"), app.workspace.undo.undoLabel, app.workspace.drag]).toEqual([true, "Move", undefined]);
+    });
+
+    test("clicking the file that is still selected inspects it again after an entity was selected", async () => {
+        await app.click(app.cellOf("README.md"));
+        app.workspace.select([ENTITY]);
+        await app.settle();
+        expect(app.workspace.inspectedFile).toBeUndefined();
+        await app.click(app.cellOf("README.md"));
+        expect([app.workspace.inspectedFile?.path, app.workspace.selection]).toEqual(["README.md", []]);
     });
 });

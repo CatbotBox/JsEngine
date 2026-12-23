@@ -1,5 +1,6 @@
 import type {Entity, EntityManager} from "@jsengine/engine/core";
-import {isVectorAxisMixed, UiColorField, UiDropdown, UiNumberField, UiToggle, UiVectorField} from "@jsengine/engine/ui";
+import {isVectorAxisMixed, steppedNumber, UiColorField, UiDropdown, UiNumberField, UiToggle, UiVectorField} from "@jsengine/engine/ui";
+import type {UiStepEvent} from "@jsengine/engine/ui";
 import type {GallerySample} from "./galleryFieldsComponents";
 import {mixedPositionAxes, POSITION_KEYS, samplesDiffer} from "./gallerySamples";
 import type {GalleryShownSamples} from "./gallerySamples";
@@ -92,4 +93,16 @@ export function pushSampleField(entityManager: EntityManager, field: Entity, key
 export function pullSampleField(entityManager: EntityManager, field: Entity, key: string, shown: Readonly<GalleryShownSamples>, samples: readonly GallerySample[]): void {
     const binding = SAMPLE_FIELD_BINDINGS[key];
     if (binding !== undefined) for (const sample of samples) binding.pull(entityManager, field, shown, sample);
+}
+
+function steppedSampleKey(key: string, axis: number): "speed" | typeof POSITION_KEYS[number] | undefined {
+    if (key === "speed") return key;
+    return key === "position" ? POSITION_KEYS[axis] : undefined;
+}
+
+export function stepSampleField(entityManager: EntityManager, key: string, step: UiStepEvent, start: readonly Readonly<GallerySample>[], samples: readonly GallerySample[]): void {
+    const limits = entityManager.getComponent<UiNumberField>(step.target, UiNumberField) ?? entityManager.getComponent<UiVectorField>(step.target, UiVectorField);
+    const sampleKey = steppedSampleKey(key, step.index);
+    if (limits === undefined || sampleKey === undefined) return;
+    samples.forEach((sample, index) => sample[sampleKey] = steppedNumber(start[index][sampleKey], step.steps, limits));
 }

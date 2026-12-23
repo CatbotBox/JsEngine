@@ -1,4 +1,5 @@
 import type {HostedWorker, HostedWorkerFailureListener} from "../../engine/hostedWorlds/hostedWorld";
+import type {HostCommandScope} from "../../engine/hostCommands/hostCommandScope";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {NetworkConditions} from "../../engine/network/networkConditions";
 import type {TaskRunMode} from "../../engine/tasks/runOptions";
@@ -12,7 +13,7 @@ import {EditorClient, PROJECT_WORKER_REQUEST_TIMEOUT_MS} from "./editorClient";
 import {acceptNetworkPortMessage, joinNetworkSessionMessage, networkConditionsMessage} from "./networkSessionProtocol";
 import {WorkerEditorEvents} from "./workerEditorEvents";
 import {inputEventsMessage, screenUnitMessageOf} from "./projectWorldInputMessages";
-import {initCellsOrPixelsWorld, initGpuWorld, projectWorldFrameOf, TRIGGER_MESSAGE, worldMessageFieldsOf} from "./projectWorldMessages";
+import {hostCommandBatchOf, hostReplyMessage, initCellsOrPixelsWorld, initGpuWorld, projectWorldFrameOf, TRIGGER_MESSAGE, worldMessageFieldsOf} from "./projectWorldMessages";
 import type {ProjectWorldCanvasFactory} from "./projectWorldMessages";
 import type {ProjectScreenUnit, ProjectWorldFrame, ProjectWorldFrames} from "./projectWorldFrames";
 import type {ProjectWorker, ProjectWorkerFactory} from "./projectWorker";
@@ -34,8 +35,10 @@ export interface ProjectWorldWorkerStart {
     readonly runMode: TaskRunMode;
     readonly launchQuery?: string;
     readonly network?: ProjectWorldNetworkJoin;
+    readonly openHostCommandScope?: () => HostCommandScope;
     readonly onFrame: (world: ProjectWorldWorker, frame: ProjectWorldFrame) => void;
     readonly onFailed: (world: ProjectWorldWorker, text: string) => void;
+    readonly onGraphicsLost?: (world: ProjectWorldWorker, text: string) => void;
 }
 
 export const PROJECT_WORLD_QUIT_TEXT = "the game quit";
@@ -44,6 +47,8 @@ const RESIZE_MESSAGE_TYPE = "resize";
 const READY_MESSAGE_TYPE = "ready";
 const ERROR_MESSAGE_TYPE = "error";
 const QUIT_MESSAGE_TYPE = "quit";
+const GRAPHICS_UNAVAILABLE_MESSAGE_TYPE = "gpuUnavailable";
+const GRAPHICS_LOST_MESSAGE_TYPE = "gpuDeviceLost";
 const WORKER_FAILED_TEXT = "the editor worker failed";
 
 type WorkerMessageListener = (event: {readonly data: unknown}) => void;
@@ -62,6 +67,7 @@ export class ProjectWorldWorker implements HostedWorker {
         private readonly fileServing: ProjectFileServing,
         private readonly fetchRelay: FetchRelayServing,
         private readonly stopResizing: () => void,
+        private readonly hostCommandsOrNone: HostCommandScope | undefined,
         public readonly client: EditorClient,
         public readonly events: WorkerEditorEvents,
         public readonly textInput: ProjectWorldTextInput,
@@ -83,6 +89,7 @@ export class ProjectWorldWorker implements HostedWorker {
         const fileServing = serveProjectFiles(worker, start.files);
         const fetchRelay = serveFetchRelay(worker, start.fetch);
         const textInput = new ProjectWorldTextInput();
+        const hostCommands = start.openHostCommandScope?.();
         let world: ProjectWorldWorker | undefined, bitmapScreenUnit: ProjectScreenUnit | undefined;
         let stopped = false;
         const post = (message: unknown, transfer: Transferable[] = []): void => {
@@ -90,6 +97,7 @@ export class ProjectWorldWorker implements HostedWorker {
         };
         if (start.frames.backend === "gpu") initGpuWorld(worker, start.frames.surface, start.createCanvas, start.runMode, start.launchQuery);
         else initCellsOrPixelsWorld(worker, start.frames.surface, start.runMode, start.launchQuery);
+        hostCommands?.onReply(reply => post(hostReplyMessage(reply)));
         const stopResizing = start.frames.onResize(surface => post({type: RESIZE_MESSAGE_TYPE, surface}));
         return new Promise<ProjectWorldWorker>((resolve, reject) => {
             const fail = (text: string): void => {
@@ -103,16 +111,26 @@ export class ProjectWorldWorker implements HostedWorker {
                 if (stopped) return;
                 stopped = true;
                 stopResizing();
+                hostCommands?.close();
                 fileServing.dispose();
                 fetchRelay.dispose();
                 worker.terminate();
                 reject(new Error(text));
+            };
+            const graphicsLost = (text: string): void => {
+                if (world === undefined || start.onGraphicsLost === undefined) fail(text);
+                else if (!world.disposed) start.onGraphicsLost(world, text);
             };
             worker.addEventListener("message", event => {
                 if (world !== undefined && !world.disposed) for (const listener of [...world.sceneViewListeners]) listener(event);
                 const screenUnit = screenUnitMessageOf(event.data);
                 if (screenUnit !== undefined) bitmapScreenUnit = screenUnit;
                 if (textInput.receive(event.data)) return;
+                const commands = hostCommandBatchOf(event.data);
+                if (commands !== undefined) {
+                    hostCommands?.play(commands);
+                    return;
+                }
                 const frame = projectWorldFrameOf(event.data, post, bitmapScreenUnit);
                 if (frame !== undefined) {
                     if (world === undefined || world.disposed) {
@@ -125,10 +143,14 @@ export class ProjectWorldWorker implements HostedWorker {
                 }
                 const fields = worldMessageFieldsOf(event.data);
                 if (fields.type === READY_MESSAGE_TYPE && world === undefined && !stopped) {
-                    world = new ProjectWorldWorker(start.workerUrl, worker, fileServing, fetchRelay, stopResizing, new EditorClient(worker, {timeoutMs: PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events, textInput);
+                    world = new ProjectWorldWorker(start.workerUrl, worker, fileServing, fetchRelay, stopResizing, hostCommands, new EditorClient(worker, {timeoutMs: PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events, textInput);
                     resolve(world);
-                } else if (fields.type === ERROR_MESSAGE_TYPE || fields.type === QUIT_MESSAGE_TYPE) {
-                    fail(fields.type === QUIT_MESSAGE_TYPE ? PROJECT_WORLD_QUIT_TEXT : String(fields.message));
+                } else if (fields.type === GRAPHICS_LOST_MESSAGE_TYPE) {
+                    graphicsLost(String(fields.message));
+                } else if (fields.type === QUIT_MESSAGE_TYPE) {
+                    fail(PROJECT_WORLD_QUIT_TEXT);
+                } else if (fields.type === ERROR_MESSAGE_TYPE || fields.type === GRAPHICS_UNAVAILABLE_MESSAGE_TYPE) {
+                    fail(String(fields.message));
                 }
             });
             worker.addEventListener("error", event => fail(event.message ?? WORKER_FAILED_TEXT));
@@ -180,6 +202,7 @@ export class ProjectWorldWorker implements HostedWorker {
         if (this.disposed) return;
         this.disposed = true;
         this.stopResizing();
+        this.hostCommandsOrNone?.close();
         this.sceneViewListeners.clear();
         this.frameListeners.clear();
         this.failureListeners.clear();

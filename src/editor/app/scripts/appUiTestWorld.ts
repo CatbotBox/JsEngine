@@ -1,13 +1,24 @@
+import {EntityQuery} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, Entity, World} from "@jsengine/engine/core";
 import {Input, Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
 import type {InputEvent} from "@jsengine/engine/input";
-import {KEYBOARD_FOCUS, UiFocus, UiRect} from "@jsengine/engine/ui";
+import {Parent} from "@jsengine/engine/translation";
+import {KEYBOARD_FOCUS, UiFocus, UiRect, UiText} from "@jsengine/engine/ui";
+import {projectFileVersionOf} from "../../project/projectFileVersions";
 
 const SETTLE_STEPS = 4;
+const NO_BYTES = new Uint8Array(0);
+const ENABLED_ENTITIES = {includeEntity: true as const};
+const EVERY_ENTITY = {includeEntity: true as const, includeDisabled: true as boolean};
 
-function settled(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
+async function startedFileDigestsDone(): Promise<void> {
+    await projectFileVersionOf(NO_BYTES);
+}
+
+async function settled(): Promise<void> {
+    await startedFileDigestsDone();
+    await new Promise(done => setTimeout(done, 0));
 }
 
 export class AppUiTestWorld {
@@ -18,6 +29,31 @@ export class AppUiTestWorld {
         const found = this.world.entityManager.getComponent<T>(entity, ctor);
         if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
         return found;
+    }
+
+    public entityNamed(name: string): Entity {
+        let found: Entity | undefined;
+        new EntityQuery(this.world, [UiRect]).stream({}, EVERY_ENTITY).forEach(({entity}) => {
+            if (this.world.entityManager.nameOf(entity) === name) found = entity;
+        });
+        if (found === undefined) throw new Error(`no UI entity is named ${name}`);
+        return found;
+    }
+
+    public shownTexts(): string[] {
+        const texts: string[] = [];
+        new EntityQuery(this.world, [UiText]).stream({read: {text: UiText}}, ENABLED_ENTITIES).forEach(({entity, text}) => {
+            if (this.insideEnabledParents(entity)) texts.push(text.text);
+        });
+        return texts;
+    }
+
+    private insideEnabledParents(entity: Entity): boolean {
+        const entityManager = this.world.entityManager;
+        for (let above = entityManager.getComponent<Parent>(entity, Parent); above !== undefined; above = entityManager.getComponent<Parent>(above.entity, Parent)) {
+            if (!entityManager.isEnabled(above.entity)) return false;
+        }
+        return true;
     }
 
     public async settle(): Promise<void> {
@@ -39,11 +75,11 @@ export class AppUiTestWorld {
         await this.frame();
     }
 
-    public async click(entity: Entity): Promise<void> {
+    public async click(entity: Entity, button: PointerButton = PointerButton.Left): Promise<void> {
         const rect = this.component(entity, UiRect);
         const x = rect.x + rect.width * HALF, y = rect.y + rect.height * HALF;
-        await this.frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
-        await this.frame({type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+        await this.frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button, x, y, ...NO_MODIFIERS});
+        await this.frame({type: "pointerUp", button, x, y, ...NO_MODIFIERS});
     }
 
     public async doubleClick(entity: Entity): Promise<void> {

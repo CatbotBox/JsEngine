@@ -158,6 +158,18 @@ describe("UiDragDropSystem", () => {
         expect([records, session().phase, componentOf(entityManager, names, UiListSelection).selected]).toEqual([[], UI_DRAG_PHASES.idle, [2]]);
     });
 
+    test("a press on an unselected row selects it on release, and not at all when a drag starts from it", () => {
+        const selected = () => componentOf(entityManager, names, UiListSelection).selected;
+        down(onRow(1));
+        expect(selected()).toEqual([]);
+        up(onRow(1));
+        expect(selected()).toEqual([1]);
+        down(onRow(2));
+        move(onRow(3));
+        up(onRow(3));
+        expect(selected()).toEqual([1]);
+    });
+
     test("a drag past the start distance keeps a multi-selection and reports the row and zone under the pointer on pooled rows after scrolling, once per change", () => {
         componentOf(entityManager, names, UiScroll).scrollY = SCROLLED_ROWS;
         settle();

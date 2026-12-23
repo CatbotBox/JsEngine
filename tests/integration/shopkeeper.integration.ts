@@ -1,4 +1,4 @@
-import {App, EntityQuery} from "../../src/engine/core";
+import {App, EntityQuery, NULL_ENTITY} from "../../src/engine/core";
 import type {Component, DebugWorld, Entity} from "../../src/engine/core";
 import {readFileSync} from "fs";
 import {SpriteAnimator} from "../../src/engine/animation";
@@ -24,7 +24,7 @@ import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {expect, finishTest, TestEnd} from "../support/integrationReport";
 import {CoachTip, EVERY_COACH_TIP} from "../../demo/shopkeeper/scripts/coaching";
-import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopHintKind, ShopHintText, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopSettings, ShopTitle, ShopTouchButton, ShopTouchPlace, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
+import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopHintKind, ShopHintText, ShopList, ShopListKind, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopSettings, ShopTitle, ShopTouchButton, ShopTouchPlace, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
 import {chosenDecorOf} from "../../demo/shopkeeper/scripts/shopDecor";
 import {customersPerDayOf, highestPriceFactorOf, isRushOrder, NO_EVENT, NO_ITEM, restockCostOf, rollDay, usualRestockCostOf} from "../../demo/shopkeeper/scripts/shopEvents";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
@@ -235,7 +235,7 @@ interface Shop {
 }
 
 async function openGame(store: MemorySaveDataStore, audio?: MemoryHostCommandPlayer): Promise<Shop> {
-    const platform = new MemoryPlatform({fileSource: nodePlatform().files});
+    const platform = new MemoryPlatform({fileSource: nodePlatform().files, inflate: nodePlatform().inflate});
     const terminal = new MemoryTerminal(SIZE);
     const screen = new TerminalScreen(SIZE.columns, SIZE.rows);
     const world = new App({platform}).createDebugWorld();
@@ -1591,10 +1591,10 @@ function decorOf(shop: Shop, slot: string): string {
     return chosenDecorOf(shop.world, shop.world.resources.get(ShopConfig).decorSlots.find(({name}) => name === slot)!).name;
 }
 
-function decorSprite(shop: Shop, slot: string): {readonly opacity: number; readonly colors: string} {
-    let found: {readonly opacity: number; readonly colors: string} | undefined;
+function decorSprite(shop: Shop, slot: string): {readonly opacity: number; readonly picture: string | undefined} {
+    let found: {readonly opacity: number; readonly picture: string | undefined} | undefined;
     new EntityQuery(shop.world, [ShopDecorPiece, Sprite]).stream({read: {piece: ShopDecorPiece, sprite: Sprite}}).forEach(({piece, sprite}) => {
-        if (piece.slot === slot) found = {opacity: sprite.opacity, colors: JSON.stringify(sprite.image?.pattern?.palette)};
+        if (piece.slot === slot) found = {opacity: sprite.opacity, picture: sprite.image?.sourcePath};
     });
     if (found === undefined) throw new Error(`no ${slot} decor in the scene`);
     return found;
@@ -1742,17 +1742,17 @@ async function checkDecorate(): Promise<void> {
     const store = goalsStore(["greatSale", "everyoneBought", "rentPaid"], {Walls: "Blue walls", Cat: "a cat from later"}), shop = await openGame(store);
     shop.step(SETTLE_FRAMES);
     expect(decorOf(shop, "Walls") === "Brown walls" && decorOf(shop, "Cat") === "No cat" && decorSprite(shop, "Cat").opacity !== SHOWN, "a saved choice that is locked or unknown falls back to the plain one");
-    const brown = decorSprite(shop, "Walls").colors;
+    const brown = decorSprite(shop, "Walls").picture;
     moveTo(shop, ShopMenuAction.Goals);
     shop.tap(Key.Enter);
     shop.tap(Key.Enter);
     const names = (...lines: string[]) => lines.every(line => shop.screen.text().includes(line));
     expect(names("Decorate the shop", "Brown walls", "Oak floor", "No plant", "No cat") && names("extras unlocked."), "Decorate opens from the Goals page with a row for each choice");
     shop.tap(Key.Right);
-    const green = decorSprite(shop, "Walls").colors;
+    const green = decorSprite(shop, "Walls").picture;
     expect(names("Green walls") && green !== brown, "Right changes the walls and the shop behind shows it at once");
     shop.tap(Key.Right);
-    expect(names("Brown walls") && decorSprite(shop, "Walls").colors === brown, "the walls still locked are skipped, and the choice wraps to the plain ones");
+    expect(names("Brown walls") && decorSprite(shop, "Walls").picture === brown, "the walls still locked are skipped, and the choice wraps to the plain ones");
     shop.tapPad(GamepadButton.DPadLeft);
     shop.tap(Key.Down);
     shop.tap(Key.Enter);
@@ -1767,7 +1767,7 @@ async function checkDecorate(): Promise<void> {
     expect(backOnGoals && shop.focusedMenuAction() === ShopMenuAction.Goals && names("New shop"), "Esc goes back to the goals and then to the title");
     shop.click(shop.menuButton(ShopMenuAction.NewShop));
     await shop.enterScene(SHOP_SCENE_FILE);
-    expect(decorSprite(shop, "Walls").colors === green && decorSprite(shop, "Plant").opacity === SHOWN && decorSprite(shop, "Cat").opacity === SHOWN, "the shop opens decorated");
+    expect(decorSprite(shop, "Walls").picture === green && decorSprite(shop, "Plant").opacity === SHOWN && decorSprite(shop, "Cat").opacity === SHOWN, "the shop opens decorated");
     await shop.world.resources.get(SaveData).flush();
     shop.world.stop();
     const reopened = await openGame(store);
@@ -1860,7 +1860,7 @@ function shownDecor(shop: Shop, upgrade: string): {readonly opacity: number; rea
 }
 
 function effectCount(shop: Shop): number {
-    return new EntityQuery(shop.world, [ShopEffect]).entityCountIncludingDisabled();
+    return new EntityQuery(shop.world, [ShopEffect], [SpriteAnimator]).entityCountIncludingDisabled();
 }
 
 async function checkMoneyAndStockEffects(): Promise<void> {
@@ -2174,6 +2174,36 @@ async function checkTouchLayout(): Promise<void> {
     expectTouchable(shop, "the fullest evening");
     expect(shop.screen.text().includes(config.hints.upgrades.touch) && !shop.world.entityManager.isEnabled(ui.statusBar), "by touch the evening says to tap an upgrade and covers the HUD");
     shop.world.stop();
+}
+
+function stockRows(shop: Shop): {readonly rowHeight: number; readonly drawnHeights: readonly number[]} {
+    let stock: Entity = NULL_ENTITY, rowHeight = 0;
+    new EntityQuery(shop.world, [ShopList, UiList]).stream({read: {shopList: ShopList, list: UiList}}, {includeEntity: true}).forEach(({entity, shopList, list}) => {
+        if (shopList.kind === ShopListKind.Stock) [stock, rowHeight] = [entity, list.rowHeight];
+    });
+    const drawnHeights: number[] = [];
+    new EntityQuery(shop.world, [UiListRow, UiRect]).stream({read: {row: UiListRow, rect: UiRect}}).forEach(({row, rect}) => {
+        if (row.list === stock) drawnHeights.push(rect.height);
+    });
+    return {rowHeight, drawnHeights};
+}
+
+async function checkKeyReleasedAsShopOpens(): Promise<void> {
+    const shop = await openGame(veteranStore()), {world} = shop, scenes = world.resources.get(SceneLoader);
+    shop.step(SETTLE_FRAMES);
+    shop.touchAt(TITLE_WALL_X, TITLE_WALL_Y);
+    pressKey(world, Key.Down);
+    shop.step();
+    scenes.loadPrepared(await scenes.prepare(SHOP_SCENE_FILE));
+    world.renderFrame(FRAME_MS);
+    shop.step();
+    const tallRow = stockRows(shop).rowHeight;
+    releaseKey(world, Key.Down);
+    shop.step(SETTLE_FRAMES);
+    const {rowHeight, drawnHeights} = stockRows(shop);
+    expect(tallRow > rowHeight && drawnHeights.length > 0 && drawnHeights.every(height => height === rowHeight),
+        `a key let go as the shop opens after a touch gives every Stock row its usual height back (tall ${tallRow}, usual ${rowHeight}, drawn ${drawnHeights.join(", ")})`);
+    world.stop();
 }
 
 async function checkEveningStrip(): Promise<void> {
@@ -2719,7 +2749,7 @@ const CHECKS: readonly (() => Promise<void>)[] = [
     checkFirstRuns, checkDifficultyChoice, checkOlderSaves, checkUpgradesAndEvents, checkSaveBeforeUpgrades, checkCoaching, checkCoachingOff,
     checkHowToPlay, checkSettings, checkFullscreen, checkBrowserFullscreen, checkBrowserNeverQuits, checkDesktopQuits, checkResetRecords, checkGoals, checkGoalsPage,
     checkDecorate, checkReactions, checkMoneyAndStockEffects, checkSummaries, checkRushOrders, checkRushFreeSave,
-    checkSaveBeforeNotes, checkLateRent, checkTouchLayout, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
+    checkSaveBeforeNotes, checkLateRent, checkTouchLayout, checkKeyReleasedAsShopOpens, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
     checkCustomerAfterTitle, checkCustomerAfterReload, checkAnsweredAfterTitle, checkAnsweredAfterReload, checkRushPriceComesBack, checkSavedCustomerReading, checkTipsAfterContinue,
 ];
 

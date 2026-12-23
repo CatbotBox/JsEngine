@@ -5,7 +5,7 @@ import {systemInspectorKey, systemInspectorSummary, systemQueryLines, systemQuer
 const RUNNING_STATE = {enabled: true, running: true, suspendedWhileEditing: false};
 const NO_NAMES: readonly string[] = [];
 const MOVE: EditorSystemDetails = {
-    name: "MoveSystem", isGroup: false, ...RUNNING_STATE, groupPath: ["TranslationSystemGroup"], updateAfter: ["InputSystem"], updateBefore: NO_NAMES,
+    name: "MoveSystem", isGroup: false, ...RUNNING_STATE, groupPath: ["TranslationSystemGroup"], updateAfter: ["InputSystem"], updateBefore: NO_NAMES, updateLast: false,
     averageMs: 0.125, accessRecorded: true,
     queries: [{required: ["Velocity"], excluded: ["Frozen"], streams: [{write: ["LocalPosition"], read: ["Velocity"], optional: ["Drag"]}]}],
 };
@@ -25,7 +25,7 @@ describe("system inspector summary", () => {
             kindLinkOrNone: undefined,
             rows: [
                 {kind: "state", label: "State", text: "running", running: true},
-                {kind: "timing", label: "Average", text: "0.13 ms"},
+                {kind: "text", label: "Average", text: "0.13 ms"},
                 {kind: "links", label: "Group", names: ["TranslationSystemGroup"]},
                 {kind: "links", label: "After", names: ["InputSystem"]},
                 {kind: "links", label: "Before", names: []},
@@ -41,6 +41,13 @@ describe("system inspector summary", () => {
         const rerun = systemInspectorSummary({...group, name: "TranslationAgain", rerunOf: "TranslationSystemGroup"}, TREE);
         expect([rerun.kindText, rerun.kindLinkOrNone]).toEqual(["Rerun of TranslationSystemGroup", "TranslationSystemGroup"]);
         expect(systemInspectorSummary({...MOVE, enabled: false}, TREE).rows[0]).toEqual({kind: "state", label: "State", text: "disabled", running: false});
+    });
+
+    test("a system that updates last says so after its order links", () => {
+        expect(systemInspectorSummary({...MOVE, updateLast: true}, TREE).rows.slice(-2)).toEqual([
+            {kind: "links", label: "Before", names: []},
+            {kind: "text", label: "Last", text: "after all others in its group"},
+        ]);
     });
 
     test("query lines list required, excluded and per-stream chips and leave out empty lines", () => {

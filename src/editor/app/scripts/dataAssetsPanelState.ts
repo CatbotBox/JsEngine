@@ -4,11 +4,17 @@ import type {EditorResourceDescription} from "../../editorProtocol";
 import type {DataAssetsPanel} from "../../model/dataAssetsPanel";
 import {dataAssetGroupsOf, dataAssetsEmptyText} from "../../model/dataAssetsPanelView";
 import type {DataAssetItemView} from "../../model/dataAssetsPanelView";
+import type {SchemaAction, SchemaLine, SchemaSections} from "../../model/schemaSections";
 import {FieldForm} from "./fieldForm";
 
 export type DataAssetLine =
     | {readonly kind: "heading", readonly text: string, readonly unregistered: boolean}
     | {readonly kind: "item", readonly item: DataAssetItemView};
+
+export interface SchemaButton {
+    readonly action: SchemaAction;
+    readonly foldoutPath?: string;
+}
 
 export const NOTHING_SHOWN = "";
 export const NOT_SHOWN = -1;
@@ -33,10 +39,17 @@ export class EditorAppDataAssetsPanel extends Resource {
     public detailsKey = NOTHING_SHOWN;
     public detailsDescription: EditorResourceDescription | undefined = undefined;
     public details: Entity[] = [];
+    public schemaSectionsOrNone: SchemaSections | undefined = undefined;
+    public readonly schemaButtons = new Map<Entity, SchemaButton>();
+    public readonly schemaMenuButtons = new Map<Entity, SchemaLine>();
+    public readonly schemaRows = new Map<Entity, SchemaLine>();
 
     public forgetDetails(): void {
         this.form.clear();
         this.details = [];
+        this.schemaButtons.clear();
+        this.schemaMenuButtons.clear();
+        this.schemaRows.clear();
         this.detailsKey = NOTHING_SHOWN;
         this.detailsDescription = undefined;
     }

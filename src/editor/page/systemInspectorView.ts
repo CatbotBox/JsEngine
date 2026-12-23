@@ -52,7 +52,7 @@ export class SystemInspectorView {
         switch (row.kind) {
             case "state":
                 return createElement(this.document, "span", row.running ? "system-inspector-state running" : "system-inspector-state", row.text);
-            case "timing":
+            case "text":
                 return createElement(this.document, "span", "system-inspector-timing", row.text);
             case "links":
                 return this.links(row.names);

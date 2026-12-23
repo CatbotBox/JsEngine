@@ -1,8 +1,7 @@
 import type {Entity} from "@jsengine/engine/core";
 import type {EditorFieldValue} from "../../editorProtocol";
-import {AnimationClipNames} from "../../model/animationClipNames";
-import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {RotationEulerCache} from "../../model/rotationEulerCache";
+import {WorkspaceFileReadings} from "./fileReadings";
 import type {InspectorFieldBinding} from "./inspectorFieldBinding";
 import type {FoldoutStates} from "./inspectorServices";
 
@@ -17,9 +16,8 @@ export class FieldForm implements FoldoutStates {
     public readonly nestedFoldouts = new Map<Entity, string>();
     public readonly bindingsByWidget = new Map<Entity, InspectorFieldBinding>();
     public readonly rotations = new RotationEulerCache();
+    public readonly files = new WorkspaceFileReadings();
     private bindings: FormBinding[] = [];
-    private clipNames: AnimationClipNames | undefined;
-    private clipNamesWorkspace: EditorWorkspace | undefined;
 
     public get editing(): boolean {
         return this.bindings.some(({binding}) => binding.drawer.editing() || binding.gestureOpen);
@@ -46,15 +44,6 @@ export class FieldForm implements FoldoutStates {
         for (const {binding} of this.bindings) binding.refresh();
     }
 
-    public clipNamesOf(workspace: EditorWorkspace): AnimationClipNames {
-        if (this.clipNames === undefined || this.clipNamesWorkspace !== workspace) {
-            this.clipNames?.dispose();
-            this.clipNames = new AnimationClipNames(() => workspace.session.files);
-            this.clipNamesWorkspace = workspace;
-        }
-        return this.clipNames;
-    }
-
     public clear(): void {
         for (const {binding} of this.bindings) binding.dispose();
         this.bindings = [];
@@ -64,8 +53,6 @@ export class FieldForm implements FoldoutStates {
 
     public dispose(): void {
         this.clear();
-        this.clipNames?.dispose();
-        this.clipNames = undefined;
-        this.clipNamesWorkspace = undefined;
+        this.files.dispose();
     }
 }

@@ -257,13 +257,34 @@ const STOP_MS = 0;
 const STRONG = 0.8;
 const WEAK = 0.3;
 
-interface FeaturePage {
+interface GamepadSender {
+    rumble(pad: number, durationMs: number): void;
+    setPollInterval(ms: number): void;
+}
+
+interface FeaturePage extends GamepadSender {
     readonly container: FakeDomTarget;
     readonly gamepadWindow: FakeWindow;
     readonly worker: FakeWorldWorker;
+    readonly hostedGame: GamepadSender;
     install(): () => void;
-    rumble(pad: number, durationMs: number): void;
-    setPollInterval(ms: number): void;
+}
+
+function gamepadSender(commands: HostCommands, gamepads: readonly (FakePad | null)[], sent: () => void): GamepadSender {
+    const pads = new Gamepads();
+    pads.useHostCommands(commands);
+    pads.beginFrame(gamepads.flatMap((pad, slot) => pad?.connected ? [padConnected(slot, pad.id)] : []), new GamepadSettings(), undefined);
+    return {
+        rumble: (pad, durationMs) => {
+            pads.rumble(pad, durationMs, STRONG, WEAK);
+            sent();
+        },
+        setPollInterval: ms => {
+            commands.beginRecord(commands.channel(GAMEPAD_CHANNEL_NAME), GAMEPAD_OPCODES.setPollInterval);
+            commands.pushField(ms);
+            sent();
+        },
+    };
 }
 
 function featurePage(gamepads: readonly (FakePad | null)[] = [], focused = FOCUSED): FeaturePage {
@@ -271,24 +292,19 @@ function featurePage(gamepads: readonly (FakePad | null)[] = [], focused = FOCUS
     gamepadWindow.gamepads = gamepads;
     const container = Object.assign(new FakeDomTarget(), {ownerDocument: {defaultView: gamepadWindow, activeElement} satisfies GamepadPageDocument});
     if (focused) container.descendants.add(activeElement);
-    const commands = new HostCommands(), pads = new Gamepads();
+    const commands = new HostCommands(), hosted = new HostCommands();
     commands.player = {play: ({channels, records, payloads}) => worker.emit({type: "hostCommands", channels: [...channels], records: records.slice(), payloads: [...payloads]})};
-    pads.useHostCommands(commands);
-    pads.beginFrame(gamepads.flatMap((pad, slot) => pad?.connected ? [padConnected(slot, pad.id)] : []), new GamepadSettings(), undefined);
+    hosted.player = commands.openScope();
     return {
+        ...gamepadSender(commands, gamepads, () => commands.playBack()),
+        hostedGame: gamepadSender(hosted, gamepads, () => {
+            hosted.playBack();
+            commands.playBack();
+        }),
         container,
         gamepadWindow,
         worker,
         install: () => GAMEPAD_PAGE_FEATURE.install({container: container as unknown as HTMLElement, page}),
-        rumble: (pad, durationMs) => {
-            pads.rumble(pad, durationMs, STRONG, WEAK);
-            commands.playBack();
-        },
-        setPollInterval: ms => {
-            commands.beginRecord(commands.channel(GAMEPAD_CHANNEL_NAME), GAMEPAD_OPCODES.setPollInterval);
-            commands.pushField(ms);
-            commands.playBack();
-        },
     };
 }
 
@@ -347,6 +363,16 @@ describe("GAMEPAD_PAGE_FEATURE", () => {
         setPollInterval(DEFAULT_GAMEPAD_POLL_INTERVAL_MS - 1);
         gamepadWindow.runTimers();
         expect(gamepadWindow.delaysMs).toEqual([DEFAULT_GAMEPAD_POLL_INTERVAL_MS, CUSTOM_POLL_INTERVAL_MS, DEFAULT_GAMEPAD_POLL_INTERVAL_MS]);
+    });
+
+    test("a hosted game's rumble reaches the pad, and its poll interval leaves the page's own alone", () => {
+        const actuator = new FakeActuator(), {gamepadWindow, install, hostedGame} = featurePage([rumblingPad(actuator)]);
+        install();
+        hostedGame.rumble(FIRST_PAD, RUMBLE_MS);
+        hostedGame.setPollInterval(CUSTOM_POLL_INTERVAL_MS);
+        gamepadWindow.runTimers();
+        expect(actuator.effects.length).toBe(1);
+        expect(new Set(gamepadWindow.delaysMs)).toEqual(new Set([DEFAULT_GAMEPAD_POLL_INTERVAL_MS]));
     });
 
     test("uninstall stops handling the gamepad channel, so the feature installs on the same page again", () => {

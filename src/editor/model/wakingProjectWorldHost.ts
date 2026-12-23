@@ -1,6 +1,6 @@
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "../project/httpFetch";
 import type {StreamingFetch, StreamingRequestInit, StreamingResponse, StreamReaderLike} from "../project/serverEvents";
-import {carriesProjectWorldFrame} from "./projectWorldMessages";
+import {carriesProjectWorldFrame, hostCommandBatchOf} from "./projectWorldMessages";
 import type {ProjectWorker} from "./projectWorker";
 import type {ProjectWorldHost} from "./projectWorldSession";
 import {RepeatedEditorAnswers} from "./repeatedEditorAnswers";
@@ -75,7 +75,7 @@ class WakingProjectWorker implements ProjectWorker {
     }
 
     private wakesFor(data: unknown): boolean {
-        if (carriesProjectWorldFrame(data) || this._editorAnswers.repeatsLastAnswer(data)) return false;
+        if (carriesProjectWorldFrame(data) || hostCommandBatchOf(data) !== undefined || this._editorAnswers.repeatsLastAnswer(data)) return false;
         const sceneView = sceneViewWorkerFieldsOf(data);
         if (sceneView === undefined || sceneView.kind === "error") return true;
         const key = frameInfoKeyOf(sceneView.info);

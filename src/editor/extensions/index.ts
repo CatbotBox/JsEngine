@@ -5,6 +5,8 @@ export type {
     ExtensionFieldDescription,
     FieldDrawer,
     FieldDrawerContext,
+    FieldDrawerEdit,
+    FieldDrawerEvent,
     FieldDrawerFactory,
-    FieldDrawerServices,
+    FieldStep,
 } from "../project/editorExtensions";

@@ -2,7 +2,7 @@ import {System, Unchanged} from "../../core";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
 import {UiNumberField} from "./uiNumberField";
 import {editsUncommittedText} from "./uiNumberFieldText";
-import {numberFieldText} from "./uiNumberValue";
+import {numberFieldText, shortNumberText} from "./uiNumberValue";
 import {MIXED_VALUE_TEXT} from "../node/uiState";
 import {UiTextField} from "../textField/uiTextField";
 import {UiTextFieldState} from "../textField/uiTextFieldState";
@@ -10,6 +10,7 @@ import {UiLayoutSystem} from "../node/uiLayoutSystem";
 import type {SystemCtor} from "../../core/system";
 
 const INCLUDE_DISABLED = true;
+const SAME_AS_TEXT = "";
 
 export class UiNumberFieldTextSystem extends System {
     private readonly _fields = this.createEntityQuery([UiNumberField, UiTextField, UiTextFieldState]);
@@ -32,12 +33,14 @@ export class UiNumberFieldTextSystem extends System {
 
     onUpdate() {
         const filter = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: this.lastUpdateStamp, structuralFilter: "additions" as const};
-        this._fields.stream({read: {field: UiNumberField, state: UiTextFieldState}, write: {textField: UiTextField}}, filter)
+        this._fields.stream({read: {field: UiNumberField}, write: {textField: UiTextField, state: UiTextFieldState}}, filter)
             .consume(({field, state, textField}) => {
                 if (editsUncommittedText(textField, state)) return Unchanged;
                 const text = field.mixed ? MIXED_VALUE_TEXT : numberFieldText(field.value, field);
-                if (textField.text === text) return Unchanged;
+                const unfocusedText = field.exact && !field.mixed ? shortNumberText(field.value, field) : SAME_AS_TEXT;
+                if (textField.text === text && state.unfocusedText === unfocusedText) return Unchanged;
                 textField.text = text;
+                state.unfocusedText = unfocusedText;
                 return undefined;
             });
     }

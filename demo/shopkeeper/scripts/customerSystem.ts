@@ -1,12 +1,13 @@
-import {SpriteAnimator} from "@jsengine/engine/animation";
+import {SpriteAnimationSystem, SpriteAnimator} from "@jsengine/engine/animation";
 import {commandBufferOf, ENTITIES_INCLUDING_DISABLED} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Customer, CustomerMood, ShopDaySummary} from "./components";
 import {ShopSystem} from "./shopSystem";
 import {CONFIG_FILE} from "./configFile";
+import {CustomerClip, isShaking} from "./look/customerClips";
 import {requireValidDifficulties} from "./runOptions";
 import {requireValidEvents} from "./shopEvents";
 import {requireValidGoals} from "./shopGoals";
@@ -18,23 +19,25 @@ import type {StormOutConfig} from "../generated/config";
 
 const CUSTOMER_PREFAB_FIELD = "customerPrefab";
 const DAY_SUMMARY_PREFAB_FIELD = "daySummaryPrefab";
-const WALK_CLIP = "walk";
-const IDLE_CLIP = "idle";
 const NONE = 0;
 const UNCHANGED_SPEED = 1;
 const RADIANS_PER_SHAKE = 2 * Math.PI;
 const SUMMARY_PHASES: readonly ShopPhase[] = [ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
-const WALKING_CUSTOMERS = {write: {customer: Customer, position: LocalPosition, animator: SpriteAnimator}};
+const WALKING_CUSTOMERS = {write: {customer: Customer, position: LocalPosition}};
 
 function shakeUnitsAt(ageMs: number, {shakeUnits, shakesPerSecond}: StormOutConfig): number {
     return shakeUnits * Math.sin(RADIANS_PER_SHAKE * shakesPerSecond * ageMs / MS_PER_SECOND);
 }
 
 export class ShopCustomerSystem extends ShopSystem {
-    private readonly _customers = this.createEntityQuery([Customer, LocalPosition, SpriteAnimator]);
+    private readonly _customers = this.createEntityQuery([Customer, LocalPosition]);
     private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
     private readonly _arrived: Entity[] = [];
     private readonly _departed: Entity[] = [];
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), SpriteAnimationSystem];
+    }
 
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);
@@ -69,7 +72,7 @@ export class ShopCustomerSystem extends ShopSystem {
         if (kind.look !== undefined) animator.animation = kind.look;
         if (state.phase === ShopPhase.Haggling) {
             spawned.rootComponent(LocalPosition).x = config.counterXUnits;
-            animator.play(IDLE_CLIP);
+            animator.play(CustomerClip.Idle);
             return;
         }
         spawned.rootComponent(LocalPosition).x = config.doorXUnits;
@@ -81,27 +84,23 @@ export class ShopCustomerSystem extends ShopSystem {
         const deltaMs = this.world.time.deltaTimeMs, stormOut = config.reactions.stormOut;
         this._arrived.length = 0;
         this._departed.length = 0;
-        this._customers.stream(WALKING_CUSTOMERS, ENTITIES_INCLUDING_DISABLED).consume(({entity, customer, position, animator}) => {
+        this._customers.stream(WALKING_CUSTOMERS, ENTITIES_INCLUDING_DISABLED).consume(({entity, customer, position}) => {
             customer.moodMs += deltaMs;
             const storms = customer.leaving && customer.mood === CustomerMood.Stormed;
-            if (storms && customer.moodMs < stormOut.shakeMs) {
+            if (isShaking(customer, stormOut)) {
                 position.x = config.counterXUnits + shakeUnitsAt(customer.moodMs, stormOut);
-                if (animator.clip !== IDLE_CLIP) animator.play(IDLE_CLIP);
                 return;
             }
             const speedFactor = storms ? stormOut.speedFactor : UNCHANGED_SPEED;
             const stepUnits = config.walkUnitsPerSecond * speedFactor * deltaMs / MS_PER_SECOND;
-            animator.speed = speedFactor;
             const targetUnits = customer.leaving ? config.doorXUnits : config.counterXUnits;
             const remainingUnits = targetUnits - position.x;
             if (remainingUnits === NONE) return;
             if (Math.abs(remainingUnits) > stepUnits) {
                 position.x += Math.sign(remainingUnits) * stepUnits;
-                if (animator.clip !== WALK_CLIP) animator.play(WALK_CLIP);
                 return;
             }
             position.x = targetUnits;
-            animator.play(IDLE_CLIP);
             (customer.leaving ? this._departed : this._arrived).push(entity);
         });
     }

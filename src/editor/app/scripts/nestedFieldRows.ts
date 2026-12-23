@@ -2,9 +2,10 @@ import type {Component, Entity} from "@jsengine/engine/core";
 import {UiInteractable, UiText} from "@jsengine/engine/ui";
 import type {UiLayout} from "@jsengine/engine/ui";
 import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtocol";
+import {editorAppLookOf} from "./editorAppLook";
 import {plainButton} from "./inspectorDrawer";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
-import {fieldLabelParts} from "./inspectorFoldoutParts";
+import {fieldRowLabelParts} from "./inspectorFoldoutParts";
 
 export type DrawerFactory = (context: DrawerContext, values: readonly EditorFieldValue[]) => InspectorDrawer;
 
@@ -57,7 +58,7 @@ export function nestedContext(parent: DrawerContext, field: EditorFieldDescripti
 export function spawnNestedRow(parent: DrawerContext, spec: NestedRowSpec, values: readonly EditorFieldValue[], create: DrawerFactory): NestedRow {
     const services = parent.services;
     const row = services.spawnUnder(spec.under, spec.name, [spec.layout]);
-    const items = [services.spawnUnder(row, partName(spec.name, LABEL_PART), fieldLabelParts(spec.label, spec.labelColumns))];
+    const items = [services.spawnUnder(row, partName(spec.name, LABEL_PART), fieldRowLabelParts(spec.field, editorAppLookOf(parent.world), spec.label, spec.labelColumns))];
     const drawer = create(nestedContext(parent, spec.field, row, spec.name, items), values);
     return {row, drawer, items};
 }

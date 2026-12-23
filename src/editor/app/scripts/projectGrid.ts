@@ -1,7 +1,9 @@
 import {Unchanged} from "@jsengine/engine/core";
 import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {scrollToListRow, selectListRows, UiEvents, UiKeyHandlers, UiList, UiListSelection} from "@jsengine/engine/ui";
+import {PointerButton} from "@jsengine/engine/input";
+import {listRowUnder, scrollToListRow, selectListRows, UiEvents, UiKeyHandlers, UiList, UiListRow, UiListSelection} from "@jsengine/engine/ui";
+import type {UiClickEvent} from "@jsengine/engine/ui";
 import type {ProjectPanel} from "../../model/projectPanel";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
@@ -14,6 +16,7 @@ import {EditorAppProjectPanel} from "./projectPanelResource";
 const GRID_COMPONENTS = {read: {selection: UiListSelection}, write: {list: UiList}};
 const WITH_ENTITY = {includeEntity: true as const};
 const NO_ROWS = 0;
+const SINGLE_ROW = 1;
 
 export class EditorAppProjectGridSystem extends EditorAppSystem {
     private readonly _grids = this.createEntityQuery([EditorAppProjectItems, UiList, UiListSelection]);
@@ -69,7 +72,8 @@ export class EditorAppProjectGridSystem extends EditorAppSystem {
 
     private applyEvents(events: UiEvents, grid: Entity, panel: ProjectPanel, selection: Readonly<UiListSelection>): void {
         const items = panel.shownItems();
-        if (events.of("change").some(change => change.target === grid)) {
+        const changed = events.of("change").some(change => change.target === grid);
+        if (changed || events.of("click").some(click => this.repeatsSelection(click, grid, selection))) {
             panel.select(gridSelectionPaths(items, selection));
             this.world.resources.getOrCreate(EditorAppProjectPanel).shownSelection = panel.selectionVersion;
         }
@@ -77,6 +81,12 @@ export class EditorAppProjectGridSystem extends EditorAppSystem {
             const item = activate.target === grid ? items[activate.index] : undefined;
             if (item !== undefined) panel.activate(item.path, item.kind);
         }
+    }
+
+    private repeatsSelection(click: Readonly<UiClickEvent>, grid: Entity, selection: Readonly<UiListSelection>): boolean {
+        if (click.target !== grid || click.button !== PointerButton.Left) return false;
+        const row = this.entityManager.getComponent<UiListRow>(listRowUnder(this.world, grid, click.origin), UiListRow);
+        return row !== undefined && selection.selected.length === SINGLE_ROW && selection.isSelected(row.index);
     }
 
     private reveal(grid: Entity, panel: ProjectPanel): void {

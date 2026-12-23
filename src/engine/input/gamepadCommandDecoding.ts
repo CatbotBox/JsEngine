@@ -1,4 +1,5 @@
 import type {HostCommandReader} from "../hostCommands/hostCommandReader";
+import {hostedChannelOf} from "../hostCommands/hostCommandScopeNames";
 import {GAMEPAD_CHANNEL_NAME, GAMEPAD_OPCODES, RUMBLE_FIELDS, SET_POLL_INTERVAL_FIELDS} from "./gamepadCommands";
 
 export type GamepadCommand =
@@ -6,7 +7,7 @@ export type GamepadCommand =
     | {readonly kind: "setPollInterval"; readonly ms: number};
 
 export function readGamepadCommand(reader: HostCommandReader): GamepadCommand {
-    if (reader.channel !== GAMEPAD_CHANNEL_NAME) throw new Error(`readGamepadCommand: the record is on the "${reader.channel}" channel, not "${GAMEPAD_CHANNEL_NAME}"`);
+    if (hostedChannelOf(reader.channel) !== GAMEPAD_CHANNEL_NAME) throw new Error(`readGamepadCommand: the record is on the "${reader.channel}" channel, not "${GAMEPAD_CHANNEL_NAME}"`);
     switch (reader.opcode) {
         case GAMEPAD_OPCODES.rumble:
             return {

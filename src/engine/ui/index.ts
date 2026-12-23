@@ -67,7 +67,8 @@ export {UiSliderSystem, UI_SLIDER_SYSTEMS} from "./controls/uiSliderSystem";
 export {UiSliderLookSystem} from "./controls/uiSliderLookSystem";
 export {UiNumberField} from "./fields/uiNumberField";
 export {NUMBER_FIELD_SHIFT_STEPS} from "./fields/uiNumberFieldKeys";
-export {UiNumberFieldSystem, SCRUB_THRESHOLD_UNITS, SCRUB_UNITS_PER_STEP, UI_NUMBER_FIELD_SYSTEMS} from "./fields/uiNumberFieldSystem";
+export {UiNumberFieldSystem, UI_NUMBER_FIELD_SYSTEMS} from "./fields/uiNumberFieldSystem";
+export {SCRUB_THRESHOLD_UNITS, SCRUB_UNITS_PER_STEP} from "./fields/uiStepGesture";
 export {UiNumberFieldTextSystem} from "./fields/uiNumberFieldTextSystem";
 export {
     DEFAULT_VECTOR_AXES,
@@ -176,6 +177,7 @@ export type {ListSelection, SelectableRows, SelectionModifiers} from "./selectio
 export {UiList, DEFAULT_LIST_OVERSCAN_ROWS, DEFAULT_LIST_ROW_HEIGHT_UNITS, UI_LIST_SELECTION_MODES} from "./list/uiList";
 export type {UiListSelectionMode} from "./list/uiList";
 export {UiListRow} from "./list/uiListRow";
+export {listRowUnder} from "./list/uiListRowUnder";
 export {UiListSpacer} from "./list/uiListSpacer";
 export {UiListSelection, includesRow, NO_LIST_ROWS} from "./list/uiListSelection";
 export {UiListState} from "./list/uiListState";
@@ -547,6 +549,7 @@ export type {
     UiPressEvent,
     UiReleaseEvent,
     UiShortcutEvent,
+    UiStepEvent,
     UiSubmitEvent,
     UiWheelEvent,
 } from "./input/uiEvents";

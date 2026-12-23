@@ -7,6 +7,7 @@ const MAX_PAN = 1;
 const MIN_GAIN = 0;
 const MIN_RATE_EXCLUSIVE = 0;
 const LOAD_CLIP_FIELD_COUNT = 2;
+const UNLOAD_CLIP_FIELD_COUNT = 1;
 const PLAY_FIELD_COUNT = 7;
 const UPDATE_FIELD_COUNT = 6;
 const STOP_FIELD_COUNT = 1;
@@ -44,6 +45,8 @@ export function fieldCountOf(opcode: number): number {
     switch (opcode) {
         case AUDIO_OPCODES.loadClip:
             return LOAD_CLIP_FIELD_COUNT;
+        case AUDIO_OPCODES.unloadClip:
+            return UNLOAD_CLIP_FIELD_COUNT;
         case AUDIO_OPCODES.play:
             return PLAY_FIELD_COUNT;
         case AUDIO_OPCODES.update:

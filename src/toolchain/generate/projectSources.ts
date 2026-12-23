@@ -46,11 +46,13 @@ export type CacheableFileExtraction<T> = (sources: ProjectSources, file: string)
 export interface ProjectProgramHost {
     createProgram(rootNames: readonly string[], options: ts.CompilerOptions, overlay: ProgramOverlay): ts.Program;
     extractFromFile<T>(sources: ProjectSources, file: string, extraction: CacheableFileExtraction<T>): T;
+    rereadChangedFiles(): void;
 }
 
 export const ONE_SHOT_PROGRAM_HOST: ProjectProgramHost = {
     createProgram: (rootNames, options, overlay) => ts.createProgram({rootNames, options, host: overlaidCompilerHost(ts.createCompilerHost(options), overlay)}),
     extractFromFile: (sources, file, extraction) => extraction(sources, file),
+    rereadChangedFiles: () => undefined,
 };
 
 export function toPosix(path: string): string {
