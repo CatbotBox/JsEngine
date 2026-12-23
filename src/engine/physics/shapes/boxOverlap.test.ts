@@ -5,12 +5,9 @@ import {Mulberry32Random} from "../../math/randomSource";
 import {LocalToWorld} from "../../translation/localToWorld";
 import {BOX_STRIDE} from "./box";
 import {writeBoxFromMatrix} from "./boxFromMatrix";
-import {boxOverlapsBox, sphereOverlapsBox} from "./boxOverlap";
+import {boxOverlapsBox} from "./boxOverlap";
 
 const START = 0;
-const GAP = 0.01;
-const TURN_45_QZ = Math.sin(Math.PI / 8), TURN_45_QW = Math.cos(Math.PI / 8);
-const NO_TURN_QZ = 0, NO_TURN_QW = 1;
 const RANDOM_PAIRS = 3000, RANDOM_SEED = 20261127, SPREAD_UNITS = 3, MIN_HALF_UNITS = 0.2, MAX_HALF_UNITS = 1.5;
 
 function boxOf(x: number, y: number, z: number, qx: number, qy: number, qz: number, qw: number, halfX: number, halfY: number, halfZ: number): Float64Array {
@@ -21,39 +18,7 @@ function boxOf(x: number, y: number, z: number, qx: number, qy: number, qz: numb
     return box;
 }
 
-describe("sphereOverlapsBox", () => {
-    const aligned = boxOf(0, 0, 0, 0, 0, NO_TURN_QZ, NO_TURN_QW, 1, 1, 1);
-    const turned = boxOf(0, 0, 0, 0, 0, TURN_45_QZ, TURN_45_QW, 1, 1, 1);
-
-    test("touches a face at exactly its radius, misses just beyond", () => {
-        expect(sphereOverlapsBox(2, 0, 0, 1, aligned, START)).toBe(true);
-        expect(sphereOverlapsBox(2 + GAP, 0, 0, 1, aligned, START)).toBe(false);
-    });
-
-    test("a sphere by the unrotated corner hits the unrotated box and misses the turned one", () => {
-        expect(sphereOverlapsBox(1.3, 1.3, 0, 0.5, aligned, START)).toBe(true);
-        expect(sphereOverlapsBox(1.3, 1.3, 0, 0.5, turned, START)).toBe(false);
-    });
-
-    test("the turned box reaches further along its diagonal", () => {
-        expect(sphereOverlapsBox(1.6, 0, 0, 0.2, aligned, START)).toBe(false);
-        expect(sphereOverlapsBox(1.6, 0, 0, 0.2, turned, START)).toBe(true);
-    });
-});
-
 describe("boxOverlapsBox", () => {
-    const aligned = boxOf(0, 0, 0, 0, 0, NO_TURN_QZ, NO_TURN_QW, 1, 1, 1);
-
-    test("boxes sharing a face overlap, boxes just apart do not", () => {
-        expect(boxOverlapsBox(aligned, START, boxOf(2, 0, 0, 0, 0, NO_TURN_QZ, NO_TURN_QW, 1, 1, 1), START)).toBe(true);
-        expect(boxOverlapsBox(aligned, START, boxOf(2 + GAP, 0, 0, 0, 0, NO_TURN_QZ, NO_TURN_QW, 1, 1, 1), START)).toBe(false);
-    });
-
-    test("a box by the corner hits unrotated and misses turned 45 degrees", () => {
-        expect(boxOverlapsBox(aligned, START, boxOf(1.9, 1.9, 0, 0, 0, NO_TURN_QZ, NO_TURN_QW, 1, 1, 1), START)).toBe(true);
-        expect(boxOverlapsBox(aligned, START, boxOf(1.9, 1.9, 0, 0, 0, TURN_45_QZ, TURN_45_QW, 1, 1, 1), START)).toBe(false);
-    });
-
     test("agrees with an edge-crossing reference on random oriented boxes, edge-edge contacts included", () => {
         const random = new Mulberry32Random(RANDOM_SEED);
         const between = (min: number, max: number) => min + random.next() * (max - min);

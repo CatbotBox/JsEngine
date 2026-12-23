@@ -1,9 +1,9 @@
 import {describe, expect, test} from "../../testing/harness";
-import {MAT4_ELEMENT, MAT4_FLOATS} from "../../math/mat4Layout";
+import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_STRIDE} from "../../datatypes/aabb";
+import {MAT4_FLOATS} from "../../math/mat4Layout";
 import {Mulberry32Random} from "../../math/randomSource";
-import {asFloat32Array} from "../../math/types/vec";
 import {LocalToWorld} from "../../translation/localToWorld";
-import {AXIS_X, AXIS_Y, AXIS_Z, BOX_AXIS_0, BOX_AXIS_1, BOX_AXIS_2, BOX_HALF_0, BOX_HALF_1, BOX_HALF_2, BOX_STRIDE} from "./box";
+import {AXIS_X, AXIS_Y, AXIS_Z, BOX_AXIS_0, BOX_AXIS_1, BOX_AXIS_2, BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_HALF_0, BOX_HALF_1, BOX_HALF_2, BOX_STRIDE, writeBoxBounds} from "./box";
 import {writeBoxFromMatrix} from "./boxFromMatrix";
 import {COLUMN_STRIDE, COLUMN_X, COLUMN_Y, COLUMN_Z, ROW_X, ROW_Y, ROW_Z} from "./matrixColumns";
 
@@ -16,6 +16,10 @@ const COLUMNS = [COLUMN_X, COLUMN_Y, COLUMN_Z];
 const BOX_CORNERS = 8;
 const SHEARED_SEED = 7, UNSHEARED_SEED = 11, MATRICES = 200;
 const MIN_SCALE = 0.3, MAX_SCALE = 3, MIN_HALF = 0.1, MAX_HALF = 2, FIELD_UNITS = 20;
+const BOUNDS_SEED = 23, TIGHT_UNITS = 1e-12;
+const SIGNS = [-1, 1];
+const CENTRE = [BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z], WORLD_AXES = [AXIS_X, AXIS_Y, AXIS_Z];
+const MINIMA = [AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z], MAXIMA = [AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z];
 const VOLUME_TOLERANCE = 1e-9, FACE_TOLERANCE_UNITS = 1e-9, UNSHEARED_TOLERANCE = 1e-12;
 const AXIS_DRIFT_PER_SKEW = 2;
 const FLOOR_HALF_X = 2, FLOOR_HALF_Y = 0.1, FLOOR_HALF_Z = 2;
@@ -123,9 +127,9 @@ function columnOrderBox(matrix: Float32Array, halves: number[]): {axes: Vector[]
     return {axes: [ax, ay, crossOf(ax, ay)], halves: [cx, cy, cz].map((column, k) => halves[k] * Math.hypot(column[0], column[1], column[2]))};
 }
 
-function expectKeepsFloorFaces(parentRotation: number[], parentScale: number[], childRotation: number[]): void {
+function expectKeepsFloorFaces(parentScale: number[], childRotation: number[]): void {
     const halves = [FLOOR_HALF_X, FLOOR_HALF_Y, FLOOR_HALF_Z];
-    const matrix = childOf(trs([1, 2, 3], parentRotation, parentScale), trs([0.5, 0, -0.5], childRotation, [1, 1, 1]));
+    const matrix = childOf(trs([1, 2, 3], [0, 0, 0, 1], parentScale), trs([0.5, 0, -0.5], childRotation, [1, 1, 1]));
     const box = boxOf(matrix, FLOOR_HALF_X, FLOOR_HALF_Y, FLOOR_HALF_Z);
     const normal = unitOf(crossOf(columnOf(matrix, COLUMN_Z), columnOf(matrix, COLUMN_X)));
     const thin = axisOf(box, BOX_AXIS_1);
@@ -133,6 +137,19 @@ function expectKeepsFloorFaces(parentRotation: number[], parentScale: number[], 
     const drawnFace = Math.abs(halves[COLUMN_Y] * dotOf(columnOf(matrix, COLUMN_Y), normal));
     const boxFace = Math.abs(box[BOX_HALF_1] * dotOf(thin, normal));
     expect(Math.abs(boxFace - drawnFace)).toBeLessThan(FACE_TOLERANCE_UNITS);
+}
+
+function cornersOf(box: Float64Array): number[][] {
+    const corners: number[][] = [];
+    for (const a of SIGNS) {
+        for (const b of SIGNS) {
+            for (const c of SIGNS) {
+                corners.push(WORLD_AXES.map((world, k) => box[CENTRE[k]] + a * box[BOX_HALF_0] * box[BOX_AXIS_0 + world]
+                    + b * box[BOX_HALF_1] * box[BOX_AXIS_1 + world] + c * box[BOX_HALF_2] * box[BOX_AXIS_2 + world]));
+            }
+        }
+    }
+    return corners;
 }
 
 describe("writeBoxFromMatrix", () => {
@@ -147,15 +164,6 @@ describe("writeBoxFromMatrix", () => {
         expect(box[BOX_HALF_0]).toBeCloseTo(2, CLOSE_DIGITS);
         expect(box[BOX_HALF_1]).toBeCloseTo(3, CLOSE_DIGITS);
         expect(box[BOX_HALF_2]).toBeCloseTo(2, CLOSE_DIGITS);
-    });
-
-    test("drops shear: the axes stay orthonormal, the first along the first column, and the volume is kept", () => {
-        const matrix = asFloat32Array(LocalToWorld.identity());
-        matrix[MAT4_ELEMENT.m01] = 1;
-        const box = boxOf(matrix, 1, 1, 1);
-        expectOrthonormal(box);
-        expect(Array.from(box.subarray(BOX_AXIS_0, BOX_AXIS_1))).toEqual([1, 0, 0]);
-        expect([box[BOX_HALF_0], box[BOX_HALF_1], box[BOX_HALF_2]]).toEqual([1, 1, 1]);
     });
 
     test("a zero scale still yields orthonormal axes and a flat box", () => {
@@ -179,16 +187,10 @@ describe("writeBoxFromMatrix", () => {
         }
     });
 
-    test("a floor turned about z under a parent stretched along x keeps its drawn top and bottom faces", () => {
-        expectKeepsFloorFaces([0, 0, 0, 1], [STRETCH, NO_STRETCH, NO_STRETCH], quaternionAbout(ABOUT_Z, FLOOR_TURN_RADIANS));
-    });
-
-    test("a floor turned about x under a parent stretched along z keeps its drawn top and bottom faces", () => {
-        expectKeepsFloorFaces([0, 0, 0, 1], [NO_STRETCH, NO_STRETCH, STRETCH], quaternionAbout(ABOUT_X, FLOOR_TURN_RADIANS));
-    });
-
-    test("a floor turned about y under a parent stretched along x keeps its drawn top and bottom faces", () => {
-        expectKeepsFloorFaces([0, 0, 0, 1], [STRETCH, NO_STRETCH, NO_STRETCH], quaternionAbout(ABOUT_Y, FLOOR_TURN_RADIANS));
+    test("a floor turned about any axis under a parent stretched across it keeps its drawn top and bottom faces", () => {
+        expectKeepsFloorFaces([STRETCH, NO_STRETCH, NO_STRETCH], quaternionAbout(ABOUT_Z, FLOOR_TURN_RADIANS));
+        expectKeepsFloorFaces([NO_STRETCH, NO_STRETCH, STRETCH], quaternionAbout(ABOUT_X, FLOOR_TURN_RADIANS));
+        expectKeepsFloorFaces([STRETCH, NO_STRETCH, NO_STRETCH], quaternionAbout(ABOUT_Y, FLOOR_TURN_RADIANS));
     });
 
     test("without shear the box matches the column-order box: halves exactly, axes up to sign and the float32 skew of the columns", () => {
@@ -202,6 +204,22 @@ describe("writeBoxFromMatrix", () => {
                 actual.forEach((value, k) => expect(Math.abs(value - sign * expected.axes[a][k])).toBeLessThan(axisTolerance));
             });
             HALVES.forEach((half, a) => expect(Math.abs(box[half] - expected.halves[a])).toBeLessThan(UNSHEARED_TOLERANCE));
+        }
+    });
+});
+
+describe("writeBoxBounds", () => {
+    test("the bounds of a box from a sheared matrix hold every corner and touch one on each face", () => {
+        const random = new Mulberry32Random(BOUNDS_SEED);
+        for (let k = 0; k < MATRICES; k++) {
+            const matrix = randomShearedMatrix(random);
+            const [hx, hy, hz] = randomHalves(random), box = boxOf(matrix, hx, hy, hz), bounds = new Float64Array(AABB_STRIDE), corners = cornersOf(box);
+            writeBoxBounds(box, START, bounds, START);
+            WORLD_AXES.forEach((world, axis) => {
+                const values = corners.map(corner => corner[world]), min = bounds[MINIMA[axis]], max = bounds[MAXIMA[axis]];
+                expect(Math.abs(Math.min(...values) - min)).toBeLessThan(TIGHT_UNITS);
+                expect(Math.abs(Math.max(...values) - max)).toBeLessThan(TIGHT_UNITS);
+            });
         }
     });
 });

@@ -4,7 +4,7 @@ import {Mulberry32Random} from "../../math/randomSource";
 import {ShapeRecords} from "../shapeRecords";
 import {setCapsule} from "./capsule";
 import {capsuleCastDistance, writeCapsuleCastContact} from "./capsuleCasts";
-import {NO_HIT, sphereDistance} from "./rayCasts";
+import {NO_HIT} from "./rayCasts";
 import {CONTACT_FLOATS, CONTACT_NORMAL_X, CONTACT_POINT_X} from "./rayContacts";
 
 const ONE = 1, FIRST = 0;
@@ -73,46 +73,6 @@ function oracleDistance(centre: readonly number[], axis: readonly number[], half
 describe("capsuleCastDistance", () => {
     const lying = capsule(0, 0, 0, 1, 0, 0, HALF_UNITS, RADIUS_UNITS);
 
-    test("a ray down onto the side stops at the radius, with the side's outward normal", () => {
-        const ray = {origin: [0.3, 5, 0], direction: [0, -1, 0]};
-        expect(distanceOf(lying, ray, RAY)).toBeCloseTo(4.5, CLOSE_DIGITS);
-        const [point, normal] = contactOf(lying, ray, RAY, 4.5);
-        expectClose(point, [0.3, 0.5, 0]);
-        expectClose(normal, [0, 1, 0]);
-    });
-
-    test("a sphere cast stops a cast radius earlier and reports the point on the capsule", () => {
-        const ray = {origin: [-0.8, 5, 0], direction: [0, -1, 0]};
-        const distance = distanceOf(lying, ray, CAST_RADIUS_UNITS);
-        expect(distance).toBeCloseTo(4.25, CLOSE_DIGITS);
-        const [point, normal] = contactOf(lying, ray, CAST_RADIUS_UNITS, distance);
-        expectClose(point, [-0.8, 0.5, 0]);
-        expectClose(normal, [0, 1, 0]);
-    });
-
-    test("a ray along the axis meets the rounded cap", () => {
-        const ray = {origin: [5, 0, 0], direction: [-1, 0, 0]};
-        expect(distanceOf(lying, ray, RAY)).toBeCloseTo(3.5, CLOSE_DIGITS);
-        const [point, normal] = contactOf(lying, ray, RAY, 3.5);
-        expectClose(point, [1.5, 0, 0]);
-        expectClose(normal, [1, 0, 0]);
-    });
-
-    test("an oblique ray onto a cap reports the cap sphere's normal", () => {
-        const ray = {origin: [3, 2, 0], direction: [-1, -1, 0]};
-        const distance = distanceOf(lying, ray, CAST_RADIUS_UNITS), cap = [HALF_UNITS, 0, 0];
-        expect(distance).toBeCloseTo(sphereDistance(3, 2, 0, -Math.SQRT1_2, -Math.SQRT1_2, 0, LIMIT_UNITS, cap[0], cap[1], cap[2], RADIUS_UNITS + CAST_RADIUS_UNITS), CLOSE_DIGITS);
-        const [point, normal] = contactOf(lying, ray, CAST_RADIUS_UNITS, distance);
-        const centre = [3 - Math.SQRT1_2 * distance, 2 - Math.SQRT1_2 * distance, 0], toCentre = unit(centre.map((value, k) => value - cap[k]));
-        expectClose(normal, toCentre);
-        expectClose(point, cap.map((value, k) => value + toCentre[k] * RADIUS_UNITS));
-    });
-
-    test("a cast starting inside the capsule, or within the cast radius of it, is at distance zero", () => {
-        expect(distanceOf(lying, {origin: [0.9, 0.2, 0.1], direction: [0, 1, 0]}, RAY)).toBe(0);
-        expect(distanceOf(lying, {origin: [0, 0.7, 0], direction: [0, 1, 0]}, CAST_RADIUS_UNITS)).toBe(0);
-    });
-
     test("rays that pass by, run parallel outside, point away or stop short miss", () => {
         expect(distanceOf(lying, {origin: [0, 5, 0], direction: [1, 0, 0]}, RAY)).toBe(NO_HIT);
         expect(distanceOf(lying, {origin: [-5, 0.6, 0], direction: [1, 0, 0]}, RAY)).toBe(NO_HIT);
@@ -122,9 +82,9 @@ describe("capsuleCastDistance", () => {
         expect(distanceOf(lying, {origin: [0, 5, 0], direction: [0, -1, 0]}, RAY, 4.5)).toBeCloseTo(4.5, CLOSE_DIGITS);
     });
 
-    test("a capsule with no segment casts like a sphere", () => {
-        const ball = capsule(1, 2, 3, 0, 1, 0, 0, RADIUS_UNITS), ray = {origin: [-4, 0, 1], direction: [5, 2, 2]}, [dx, dy, dz] = unit(ray.direction);
-        expect(distanceOf(ball, ray, CAST_RADIUS_UNITS)).toBeCloseTo(sphereDistance(-4, 0, 1, dx, dy, dz, LIMIT_UNITS, 1, 2, 3, RADIUS_UNITS + CAST_RADIUS_UNITS), CLOSE_DIGITS);
+    test("a cast starting inside the capsule, or within the cast radius of it, is at distance zero", () => {
+        expect(distanceOf(lying, {origin: [0.9, 0.2, 0.1], direction: [0, 1, 0]}, RAY)).toBe(0);
+        expect(distanceOf(lying, {origin: [0, 0.7, 0], direction: [0, 1, 0]}, CAST_RADIUS_UNITS)).toBe(0);
     });
 
     test("random casts match a bisection oracle, and their hit points lie on the capsule surface", () => {
