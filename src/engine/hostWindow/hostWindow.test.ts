@@ -64,6 +64,7 @@ describe("HostWindow", () => {
             world.step();
             hostWindow.requestFullscreen(FULLSCREEN);
             hostWindow.hidePointer(true);
+            hostWindow.showTitle("Unseen");
             world.resources.get(HostCommands).playBack();
         });
         expect([hostWindow.reported, hostWindow.pointerHidden, warnings]).toEqual([false, false, []]);
@@ -122,6 +123,20 @@ describe("HostWindow", () => {
             {kind: "setFullscreen", fullscreen: true},
             {kind: "setPointerHidden", hidden: false},
         ]);
+    });
+
+    test("a title set before the host reports waits for the report, and each new title is sent once", () => {
+        const {world, player, hostWindow} = windowWorld();
+        hostWindow.showTitle("Loading");
+        hostWindow.showTitle("Höhle – Level 2");
+        world.step();
+        report(world, WINDOWED, FIXED);
+        world.step();
+        hostWindow.showTitle("Höhle – Level 2");
+        hostWindow.showTitle("Höhle – Level 3");
+        world.step();
+        expect(hostWindow.title).toBe("Höhle – Level 3");
+        expect(playedCommands(player!)).toEqual([{kind: "reportState"}, {kind: "setTitle", title: "Höhle – Level 2"}, {kind: "setTitle", title: "Höhle – Level 3"}]);
     });
 
     test("a report that does not follow the latest request counts as a refusal, for one frame", () => {

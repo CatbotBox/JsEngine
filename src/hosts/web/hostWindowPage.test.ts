@@ -3,13 +3,14 @@ import {DESKTOP_FULLSCREEN_PATH, desktopFullscreenStateText} from "../../engine/
 import type {InputEvent} from "../../engine/input/inputEvent";
 import {HostWindowPage} from "./hostWindowPage";
 import type {FullscreenSwitch} from "./hostWindowPage";
-import {desktopFullscreenSwitch} from "./windowPageFeature";
+import {desktopFullscreenSwitch, pageTitle} from "./windowPageFeature";
 import type {ResizeEvents, WindowStateResponse} from "./windowPageFeature";
 import {nextTask} from "./worldWorkerTestFixtures";
 
 const HTTP_OK = 200;
 const HTTP_NOT_FOUND = 404;
 const SWITCHABLE = true;
+const PAGE_TITLE = "Marble";
 
 class FakeWindowHost implements ResizeEvents {
     public fullscreen = false;
@@ -46,13 +47,14 @@ interface PageUnderTest {
     readonly page: HostWindowPage;
     readonly events: InputEvent[];
     readonly hidden: boolean[];
+    readonly document: {title: string};
 }
 
 function pageUnderTest(fullscreenOrUndefined?: FullscreenSwitch): PageUnderTest {
-    const host = new FakeWindowHost(), events: InputEvent[] = [], hidden: boolean[] = [];
+    const host = new FakeWindowHost(), events: InputEvent[] = [], hidden: boolean[] = [], document = {title: PAGE_TITLE};
     const fullscreen = fullscreenOrUndefined ?? desktopFullscreenSwitch(host.fetch, host);
-    const page = new HostWindowPage({enqueue: event => events.push(event)}, fullscreen, {setHidden: value => hidden.push(value)});
-    return {host, page, events, hidden};
+    const page = new HostWindowPage({enqueue: event => events.push(event)}, fullscreen, {setHidden: value => hidden.push(value)}, pageTitle(document));
+    return {host, page, events, hidden, document};
 }
 
 async function settled(): Promise<void> {
@@ -115,5 +117,13 @@ describe("HostWindowPage", () => {
         expect(hidden).toEqual([true, false]);
         expect(host.listenerCount).toBe(0);
         expect(events).toEqual([]);
+    });
+
+    test("a title command changes the page's title, and uninstalling brings the first one back", () => {
+        const {page, document} = pageUnderTest();
+        page.play({kind: "setTitle", title: "Marble - Level 3"});
+        expect(document.title).toBe("Marble - Level 3");
+        page.uninstall();
+        expect(document.title).toBe(PAGE_TITLE);
     });
 });
