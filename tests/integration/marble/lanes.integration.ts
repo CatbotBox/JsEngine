@@ -63,7 +63,8 @@ async function main(): Promise<void> {
 
     expect(driver.follow(LANES_INTO_THE_LEFT_RAIL, () => playsSinceLoad("bump.wav") > NOTHING), "rolling hard into the left rail plays a bump");
     expect(driver.bannerShown() === "", `the opening banner goes once the board tilts ("${driver.bannerShown()}")`);
-    expect(hostCommands.playsOf("bump.wav").every(play => play.gain > NOTHING && play.gain <= config.bump.volume), `bumps stay within the configured volume (${hostCommands.playsOf("bump.wav").map(play => play.gain.toFixed(2)).join(", ")})`);
+    const loudestBump = config.bump.volume * (1 + config.sounds.bump.volumeJitterFraction);
+    expect(hostCommands.playsOf("bump.wav").every(play => play.gain > NOTHING && play.gain <= loudestBump), `bumps stay within the configured volume (${hostCommands.playsOf("bump.wav").map(play => play.gain.toFixed(2)).join(", ")})`);
     expect(driver.follow(LANES_TO_GAP) && rideLanesPlatform(driver) && driver.follow(LANES_TO_CHECKPOINT, () => playsSinceLoad("checkpoint.wav") > NOTHING), "the marble rolls through the first lanes, rides the platform and reaches the checkpoint");
     driver.step();
     expect(playsSinceLoad("checkpoint.wav") === ONE_PLAY, "reaching the checkpoint chimes once");

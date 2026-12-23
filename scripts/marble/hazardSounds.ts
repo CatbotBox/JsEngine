@@ -13,8 +13,13 @@ export function switchOn(): SoundCanvas {
         .room(SMALL_AIR, 0.25);
 }
 
-export function switchTick(): SoundCanvas {
-    return new SoundCanvas(0.12, 1332).play(WOOD_BAR, "B6", {gain: 0.8, hold: 0.01, velocity: 0.8});
+export interface TickTake {
+    readonly seed: number;
+    readonly velocity: number;
+}
+
+export function switchTick({seed, velocity}: TickTake): SoundCanvas {
+    return new SoundCanvas(0.12, seed).play(WOOD_BAR, "B6", {gain: 0.8, hold: 0.01, velocity});
 }
 
 export function gateClose(): SoundCanvas {

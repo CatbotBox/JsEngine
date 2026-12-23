@@ -5,9 +5,17 @@ import {SMALL_AIR} from "./openAir";
 
 const RUBBER = {bend: 0.055, attack: 0.004, growlHz: 13, growlDepth: 0.11};
 
-export function gem(): SoundCanvas {
-    const canvas = new SoundCanvas(1.5, 1302);
-    [{name: "B6", start: 0, gain: 0.7}, {name: "F#7", start: 0.085, gain: 0.75}, {name: "D#8", start: 0.17, gain: 0.35}].forEach(({name, start, gain}, index) => canvas.play(GLASS_BAR, name, {gain, start, hold: 0.1, pan: 0.4 * (index - 1)}));
+const GEM_TOUCHES = [{start: 0, gain: 0.7}, {start: 0.085, gain: 0.75}, {start: 0.17, gain: 0.35}];
+
+export interface GemTake {
+    readonly seconds: number;
+    readonly seed: number;
+    readonly notes: readonly string[];
+}
+
+export function gem({seconds, seed, notes}: GemTake): SoundCanvas {
+    const canvas = new SoundCanvas(seconds, seed);
+    GEM_TOUCHES.forEach(({start, gain}, index) => canvas.play(GLASS_BAR, notes[index], {gain, start, hold: 0.1, pan: 0.4 * (index - 1)}));
     return canvas.room(SMALL_AIR, 0.35);
 }
 
