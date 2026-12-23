@@ -20,11 +20,15 @@ export class ImportTable {
     public add(reference: ExportReference): void {
         const key = referenceKey(reference);
         if (this.localNames.has(key)) return;
-        let localName = reference.exportName;
-        for (let suffix = FIRST_DUPLICATE_SUFFIX; this.usedLocalNames.has(localName); suffix++) localName = `${reference.exportName}${LOCAL_NAME_SEPARATOR}${suffix}`;
-        this.usedLocalNames.add(localName);
-        this.localNames.set(key, localName);
+        this.localNames.set(key, this.claimLocalName(reference.exportName));
         this.references.push(reference);
+    }
+
+    public claimLocalName(wantedName: string): string {
+        let localName = wantedName;
+        for (let suffix = FIRST_DUPLICATE_SUFFIX; this.usedLocalNames.has(localName); suffix++) localName = `${wantedName}${LOCAL_NAME_SEPARATOR}${suffix}`;
+        this.usedLocalNames.add(localName);
+        return localName;
     }
 
     public localName(reference: ExportReference): string {
