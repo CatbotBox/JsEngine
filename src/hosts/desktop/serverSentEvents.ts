@@ -1,4 +1,5 @@
 export const SERVER_SENT_EVENT_HEARTBEAT_MS = 5000;
+export const MAX_UNREAD_EVENT_BYTES = 16 * 1024 * 1024;
 
 const EVENT_STREAM_HEADERS: Readonly<Record<string, string>> = {
     "Content-Type": "text/event-stream; charset=utf-8",
@@ -16,6 +17,7 @@ export interface ServerSentEventChannelOptions {
     readonly onFirstSubscriber?: () => void;
     readonly onLastUnsubscribed?: () => void;
     readonly onSubscriberCountChanged?: (count: number) => void;
+    readonly maxUnreadBytes?: number;
 }
 
 export function serverSentEventText(event: string, data: unknown): string {
@@ -35,16 +37,20 @@ export class ServerSentEventChannel {
 
     public respond(request: Request, headers: Readonly<Record<string, string>>): Response {
         const encoder = new TextEncoder();
+        const maxUnreadBytes = this.options.maxUnreadBytes ?? MAX_UNREAD_EVENT_BYTES;
         let subscriber: Subscriber | undefined;
         const stream = new ReadableStream<Uint8Array>({
             start: controller => {
                 const own: Subscriber = {
                     write: text => {
                         try {
-                            controller.enqueue(encoder.encode(text));
+                            const bytes = encoder.encode(text);
+                            if (bytes.length > (controller.desiredSize ?? 0)) throw new Error(`more than ${maxUnreadBytes} bytes of events wait to be read`);
+                            controller.enqueue(bytes);
                             return true;
-                        } catch {
+                        } catch (error) {
                             this.remove(own);
+                            controller.error(error);
                             return false;
                         }
                     },
@@ -62,7 +68,7 @@ export class ServerSentEventChannel {
             cancel: () => {
                 if (subscriber !== undefined) this.remove(subscriber);
             },
-        });
+        }, {highWaterMark: maxUnreadBytes, size: chunk => chunk!.length});
         request.signal?.addEventListener("abort", () => {
             if (subscriber !== undefined) this.remove(subscriber);
         });
