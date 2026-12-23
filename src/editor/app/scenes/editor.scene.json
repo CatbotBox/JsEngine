@@ -44,7 +44,10 @@
           "entity": 2
         },
         "UiLayout": {
-          "direction": "row"
+          "direction": "row",
+          "gap": 2,
+          "align": "center",
+          "paddingRight": 1
         },
         "UiSize": {
           "widthMode": "fill",
@@ -74,6 +77,55 @@
         "EditorAppMenuBar": {},
         "EditorAppLookSpacing": {
           "spacing": "menuTitles"
+        }
+      }
+    },
+    {
+      "id": 146,
+      "name": "statusMessage",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 56
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis",
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "UiInteractable": {
+          "click": false
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppStatusMessage": {}
+      }
+    },
+    {
+      "id": 147,
+      "name": "documentTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 56
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiInteractable": {
+          "click": false
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppDocumentTitle": {},
+        "EditorAppLookRole": {
+          "role": "note"
         }
       }
     },
