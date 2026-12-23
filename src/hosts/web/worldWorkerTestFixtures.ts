@@ -4,6 +4,7 @@ import type {BrowserWorkerHost} from "./browserWorkers";
 import type {MaybeAnimationFrameHost} from "./animationFrameScheduler";
 import type {CellSurfaceSize, InitMessage, PageToWorldMessage, PixelSurfaceSize, WorldToPageMessage} from "./worldWorkerProtocol";
 import {MemoryFileSource} from "../../engine/testing/memoryPlatform";
+import type {FileSource} from "../../engine/platform/platform";
 import type {CellFrame} from "../../backends/cells/cellFrame";
 import {ScreenBuffer} from "../../backends/cells/screenBuffer";
 import {CellRenderSettings} from "../../backends/cells/cellRenderSettings";
@@ -63,7 +64,7 @@ export const FIRST_RED = 7;
 export const JOIN_QUERY = "?join=ws://localhost:7777";
 export const NO_QUERY = "";
 
-export async function openConnection(scope: FakeScope = new FakeScope(), files = new MemoryFileSource(), init: PageToWorldMessage = INIT): Promise<PageConnection> {
+export async function openConnection(scope: FakeScope = new FakeScope(), files: FileSource = new MemoryFileSource(), init: PageToWorldMessage = INIT): Promise<PageConnection> {
     const opening = PageConnection.open(scope, files);
     scope.send(init);
     return await opening;
