@@ -1,12 +1,11 @@
 import {System} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {AudioOneShot} from "@jsengine/engine/audio";
 import {asFloat32Array, MAT4_ELEMENT, MS_PER_SECOND} from "@jsengine/engine/math";
 import {Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, ContactEvents} from "@jsengine/engine/physics";
 import type {ReadonlyContactList} from "@jsengine/engine/physics";
 import {LocalToWorld} from "@jsengine/engine/translation";
-import {EFFECTS_BUS} from "./audioBuses";
+import {playEffect} from "./effectSounds";
 import {BoostPad, Marble} from "./components";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 
@@ -37,7 +36,7 @@ export class BoostPadSystem extends System {
         const touches = this.touches.update(), state = this.world.resources.get(MarbleState);
         if (state.phase !== MarblePhase.Playing || state.paused) return;
         const config = this.world.resources.get(MarbleConfig), tuning = config.boostPads;
-        if (touches.entered.count > NO_PADS && config.sounds.boost !== undefined) AudioOneShot.play(this.world, config.sounds.boost, {volume: tuning.volume, bus: EFFECTS_BUS});
+        if (touches.entered.count > NO_PADS) playEffect(this.world, config.sounds.boost);
         this._pushSeconds = tuning.accelerationUnitsPerSecondSquared * this.world.time.deltaTimeMs / MS_PER_SECOND;
         this._maxSpeed = tuning.maxSpeedUnitsPerSecond;
         this.pushAlong(touches.entered);

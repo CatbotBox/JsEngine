@@ -29,7 +29,7 @@ const ENDING_PANEL = "endingPanel";
 const TITLE_PANEL = "titlePanel";
 const RESULTS_PANEL = "resultsPanel";
 const JINGLE_FILE = "newBest.wav";
-const TITLE_MUSIC_FILE = "musicTitle.wav";
+const TITLE_MUSIC_FILE = "musicTitle.ogg";
 const LEVEL_IDS: readonly string[] = configAsset.fields.levels.map(level => level.id);
 const LAST_LEVEL = LEVEL_IDS.length - 1;
 const EARLIER_LEVEL = LAST_LEVEL - 1;

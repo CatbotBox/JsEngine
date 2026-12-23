@@ -4,9 +4,11 @@ import {particlesOf} from "@jsengine/engine/particles";
 import {ExplosionChain} from "./bossComponents";
 import {SwarmConfig} from "../../generated/config";
 import {BossLookSystem} from "./bossLookSystem";
+import {playBurstSound} from "../audio/sounds";
 
 const GOLDEN_ANGLE_RAD = Math.PI * (3 - Math.sqrt(5));
 const FIRST_EXPLOSION = 1;
+const EXPLOSIONS_PER_BURST_SOUND = 3;
 const CHAIN_ROWS = {write: {chain: ExplosionChain}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 
@@ -48,6 +50,7 @@ export class ExplosionChainSystem extends System {
         const x = chain.xUnits + Math.cos(angle) * distance, y = chain.yUnits + Math.sin(angle) * distance;
         particlesOf(this.world).burst(this.world.resources.get(SwarmConfig).effects.bossExplosion, x, y);
         chain.fired++;
+        if (chain.fired % EXPLOSIONS_PER_BURST_SOUND === 0) playBurstSound(this.world);
         chain.remaining--;
     }
 }

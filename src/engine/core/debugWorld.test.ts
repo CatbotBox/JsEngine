@@ -5,7 +5,7 @@ import {ManualFrameScheduler} from "../testing/manualFrameScheduler";
 import {App} from "./app";
 import {System} from "./system";
 import type {SystemCtor} from "./system";
-import type {SystemErrorHandler} from "./debugWorld";
+import type {DebugWorld, SystemErrorHandler} from "./debugWorld";
 import type {World} from "./world";
 import {MS_PER_SECOND} from "../math/units";
 
@@ -120,5 +120,15 @@ describe("DebugWorld system timing", () => {
 
         world.removeSystem(LaterSystem);
         expect(world.systemAverageMs(later)).toBeUndefined();
+    });
+
+    test("it tells its watcher which system updates, the one around it again once an inner one is done, and none in the end", () => {
+        const {world, scheduler} = loopingWorld(DEBUG_WORLD);
+        const updating: (string | undefined)[] = [];
+        world.getOrCreateSystem(ThrowingSystem).failure = undefined;
+        (world as DebugWorld).updatingSystemWatcher = system => updating.push(system?.constructor.name);
+        scheduler.frame(ONE_TICK_MS);
+        const throwing = updating.indexOf(ThrowingSystem.name), later = updating.indexOf(LaterSystem.name);
+        expect([throwing >= 0, updating[throwing + 1] === updating[throwing - 1], later > throwing, updating.at(-1)]).toEqual([true, true, true, undefined]);
     });
 });

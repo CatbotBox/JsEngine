@@ -6,7 +6,6 @@ import type {
     CreateEntityRequest,
     DestroyEntityRequest,
     EditorEntityDetails,
-    EditorOp,
     EditorRequest,
     EditorResourceDetails,
     EditorResult,
@@ -40,6 +39,7 @@ import {
 } from "./collabOperations";
 import type {CollabPathedOperation, CollabWorld} from "./collabOperations";
 import {transformOf} from "./entityTransforms";
+import {isReadOnlyOp} from "./requestKinds";
 import {HOLDS_NO_ENTITIES, PARENT_TYPE_NAME} from "./undoStack";
 import type {EditorRequester} from "./undoStack";
 
@@ -59,11 +59,6 @@ interface SubtreeBeforeMove {
     readonly placement: CollabReparent;
 }
 
-const READ_ONLY_OPS: ReadonlySet<EditorOp> = new Set<EditorOp>([
-    "describeSchemas", "listEntities", "getEntity", "getField", "serializeEntities", "captureEntities", "getPrefabOverrides", "getEntitySystems", "listSystems", "getSystem",
-    "pickEntities", "setEditorCamera", "getViewInfo", "pickUiNodes", "getUiViewInfo", "setSelection", "exportSnapshot", "describeAssetTypes", "getTickStats", "getResource", "listSettings",
-    "defaultResourceFields", "getNetworkStats", "setBlueprintDebug", "clearBlueprintDebug",
-]);
 const FIRST = 0;
 const ONE_ROOT = 1;
 const NONE_CREATED = 0;
@@ -83,7 +78,7 @@ export class CollabRequester implements EditorRequester {
     }
 
     public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
-        if (READ_ONLY_OPS.has(request.op)) return this.world.raw.request(request);
+        if (isReadOnlyOp(request.op)) return this.world.raw.request(request);
         if (!this.sink.relaying) return this.forwardedStructural(request);
         return this.relayed(request) as Promise<EditorResultOf<R>>;
     }

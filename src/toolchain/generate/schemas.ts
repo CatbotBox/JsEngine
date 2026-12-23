@@ -22,7 +22,7 @@ import {projectReachability} from "./reachability";
 import type {ProjectReachability, ProjectSchemaSummary} from "./reachability";
 
 export const SCHEMAS_GENERATOR_NAME = "schemas";
-export const SCHEMAS_GENERATOR_VERSION = 5;
+export const SCHEMAS_GENERATOR_VERSION = 6;
 export const GENERATED_HEADER = generatedFileHeader(SCHEMAS_GENERATOR_NAME, SCHEMAS_GENERATOR_VERSION);
 export const UNSUPPORTED_TYPE_WARNING = "unsupported type";
 export const RECURSIVE_TYPE_WARNING = "recursive type";
@@ -36,10 +36,13 @@ export const UNMATCHED_EXCLUDE_WARNING = "matches no component, resource, field 
 
 const LINE_BREAK = "\r\n";
 const INDENT = "    ";
+const NO_INDENT = "";
 const ENGINE_SCENE_ENTRY_POINT = "engine/scene";
 const PRIVATE_NAME_PREFIX = "_";
 const ARRAY_ELEMENT_SUFFIX = "[]";
 const SCHEMA_ENTRY_TYPE = "SchemaEntry";
+const FIELD_SCHEMA_TYPE = "FieldSchema";
+const FIELD_LIST_SUFFIX = "Fields";
 const OTHER_BACKEND_TYPES_KIND = "otherBackendTypes";
 const ENGINE_COMPONENT_CLASS = "Component";
 const ENGINE_RESOURCE_CLASS = "Resource";
@@ -91,6 +94,8 @@ type GeneratedType =
     | {readonly kind: "custom"; readonly typeName: string};
 
 type GeneratedField = GeneratedType & {readonly key: string};
+
+type GeneratedStruct = Extract<GeneratedType, {readonly kind: "struct"}>;
 
 type Mapped = GeneratedType | Unmapped;
 
@@ -747,18 +752,19 @@ function sourceReference(sources: ProjectSources, source: SourceExport): ExportR
 }
 
 function importTableFor(sources: ProjectSources, file: string, exportName: string): ImportTable {
-    return new ImportTable(reference => sources.importSpecifier(file, reference.fileName.replace(SOURCE_EXTENSION_PATTERN, "")), [SCHEMA_ENTRY_TYPE, exportName]);
+    return new ImportTable(reference => sources.importSpecifier(file, reference.fileName.replace(SOURCE_EXTENSION_PATTERN, "")), [SCHEMA_ENTRY_TYPE, FIELD_SCHEMA_TYPE, exportName]);
 }
 
-function schemaListText(sources: ProjectSources, file: string, exportName: string, imports: ImportTable, entries: readonly string[]): string {
+function schemaListText(sources: ProjectSources, file: string, exportName: string, imports: ImportTable, entries: readonly string[], fieldLists: readonly string[] = []): string {
     const engineScene = sources.importSpecifier(file, sources.entryPointModule(ENGINE_SCENE_ENTRY_POINT));
     const declaration = `export const ${exportName}: readonly ${SCHEMA_ENTRY_TYPE}[] = [`;
     const list = entries.length === 0 ? [`${declaration}];`] : [declaration, ...entries, "];"];
     const lines = [
         GENERATED_HEADER,
-        `import type {${SCHEMA_ENTRY_TYPE}} from ${JSON.stringify(engineScene)};`,
+        `import type {${fieldLists.length === 0 ? "" : `${FIELD_SCHEMA_TYPE}, `}${SCHEMA_ENTRY_TYPE}} from ${JSON.stringify(engineScene)};`,
         ...imports.importLines(),
         "",
+        ...fieldLists.flatMap(fieldList => [fieldList, ""]),
         ...list,
     ];
     return lines.join(LINE_BREAK) + LINE_BREAK;
@@ -776,12 +782,13 @@ function renderProjectSchemas(sources: ProjectSources, analysis: ProjectSchemaAn
     for (const typing of analysis.typings) imports.add(typing.reference);
     for (const schema of analysis.schemas) imports.add(schema.schemaClass.reference);
     for (const schema of analysis.schemas) for (const field of schema.fields) collectClassReferences(field, imports);
+    const names = new RenderedNames(imports, analysis.schemas);
     const entries = [
         ...engineEntries,
         ...analysis.typings.map(typing => renderFieldTyping(typing, imports)),
-        ...analysis.schemas.map(schema => renderEntry(schema, imports)),
+        ...analysis.schemas.map(schema => renderEntry(schema, names)),
     ];
-    return schemaListText(sources, GENERATED_SCHEMAS_FILE, GENERATED_SCHEMAS_EXPORT, imports, entries);
+    return schemaListText(sources, GENERATED_SCHEMAS_FILE, GENERATED_SCHEMAS_EXPORT, imports, entries, names.fieldLists());
 }
 
 export function otherBackendTypesEntryText(names: readonly string[]): string {
@@ -809,14 +816,60 @@ function collectClassReferences(type: GeneratedType, imports: ImportTable): void
     for (const field of type.fields) collectClassReferences(field, imports);
 }
 
+class RenderedNames {
+    private readonly structs = new Map<string, GeneratedStruct>();
+    private readonly repeated = new Set<string>();
+    private readonly fieldListNames = new Map<string, string>();
+
+    public constructor(private readonly imports: ImportTable, schemas: readonly GeneratedSchema[]) {
+        for (const schema of schemas) for (const field of schema.fields) this.visit(field);
+        for (const [key, {typeName}] of this.structs) {
+            if (this.repeated.has(key) && typeName !== undefined) this.fieldListNames.set(key, imports.claimLocalName(fieldListNameOf(typeName)));
+        }
+    }
+
+    public classNameOf(reference: ExportReference): string {
+        return this.imports.localName(reference);
+    }
+
+    public fieldListNameOrUndefined(struct: GeneratedStruct): string | undefined {
+        return this.fieldListNames.get(structKey(struct));
+    }
+
+    public fieldLists(): string[] {
+        return [...this.fieldListNames].map(([key, name]) =>
+            `const ${name}: readonly ${FIELD_SCHEMA_TYPE}[] = ${renderFieldList(this.structs.get(key)!.fields, NO_INDENT, this)};`);
+    }
+
+    private visit(type: GeneratedType): void {
+        if (type.kind === "list") this.visit(type.element);
+        if (type.kind !== "struct") return;
+        const key = structKey(type);
+        if (this.structs.has(key)) {
+            this.repeated.add(key);
+            return;
+        }
+        for (const field of type.fields) this.visit(field);
+        this.structs.set(key, type);
+    }
+}
+
+function structKey({typeName, fields}: GeneratedStruct): string {
+    return JSON.stringify([typeName, fields]);
+}
+
+function fieldListNameOf(typeName: string): string {
+    return typeName.charAt(0).toLowerCase() + typeName.slice(1) + FIELD_LIST_SUFFIX;
+}
+
 function renderEnumValue(value: EnumValue): string {
     return typeof value === "string" ? JSON.stringify(value) : String(value);
 }
 
-function renderFieldList(fields: readonly GeneratedField[], indent: string, imports: ImportTable): string {
+function renderFieldList(fields: readonly GeneratedField[], indent: string, names: RenderedNames): string {
     if (fields.length === 0) return "[]";
     const inner = indent + INDENT;
-    const lines = fields.map(field => `${inner}${renderObject([["key", JSON.stringify(field.key)], ...typeEntries(field, inner, imports)])},`);
+    const lines = fields.map(field => `${inner}${renderObject([["key", JSON.stringify(field.key)], ...typeEntries(field, inner, names)])},`);
     return ["[", ...lines, `${indent}]`].join(LINE_BREAK);
 }
 
@@ -824,7 +877,7 @@ function renderObject(entries: readonly (readonly [string, string])[]): string {
     return `{${entries.map(([name, value]) => `${name}: ${value}`).join(", ")}}`;
 }
 
-function typeEntries(type: GeneratedType, indent: string, imports: ImportTable): [string, string][] {
+function typeEntries(type: GeneratedType, indent: string, names: RenderedNames): [string, string][] {
     const entries: [string, string][] = [["kind", JSON.stringify(type.kind)]];
     if ("nullable" in type && type.nullable !== undefined) entries.push(["nullable", String(type.nullable)]);
     if ("typeName" in type && type.typeName !== undefined) entries.push(["typeName", JSON.stringify(type.typeName)]);
@@ -833,10 +886,10 @@ function typeEntries(type: GeneratedType, indent: string, imports: ImportTable):
         const members = type.members.map(member => renderObject([["name", JSON.stringify(member.name)], ["value", renderEnumValue(member.value)]]));
         entries.push(["members", `[${members.join(", ")}]`]);
     }
-    if (type.kind === "list") entries.push(["element", renderObject(typeEntries(type.element, indent, imports))]);
+    if (type.kind === "list") entries.push(["element", renderObject(typeEntries(type.element, indent, names))]);
     if (type.kind === "struct") {
-        if (type.create !== undefined) entries.push(["create", `() => new ${imports.localName(type.create)}()`]);
-        entries.push(["fields", renderFieldList(type.fields, indent, imports)]);
+        if (type.create !== undefined) entries.push(["create", `() => new ${names.classNameOf(type.create)}()`]);
+        entries.push(["fields", names.fieldListNameOrUndefined(type) ?? renderFieldList(type.fields, indent, names)]);
     }
     return entries;
 }
@@ -851,15 +904,15 @@ function classEntryKind(role: SchemaRole): string {
     return role === "component" ? "componentClass" : "resourceClass";
 }
 
-function renderEntry(schema: GeneratedSchema, imports: ImportTable): string {
+function renderEntry(schema: GeneratedSchema, names: RenderedNames): string {
     const {role, reference, className, category, hasOwnSchema} = schema.schemaClass;
-    const ctor = imports.localName(reference);
+    const ctor = names.classNameOf(reference);
     if (hasOwnSchema) return `${INDENT}${renderObject([["kind", JSON.stringify(classEntryKind(role))], ["ctor", ctor]])},`;
     const entries: [string, string][] = [
         ["kind", JSON.stringify(role)],
         ["ctor", ctor],
         ["name", JSON.stringify(className)],
-        ["fields", renderFieldList(schema.fields, INDENT, imports)],
+        ["fields", renderFieldList(schema.fields, INDENT, names)],
     ];
     if (category !== undefined) entries.push([STATIC_CATEGORY_KEY, JSON.stringify(category)]);
     return `${INDENT}${renderObject(entries)},`;

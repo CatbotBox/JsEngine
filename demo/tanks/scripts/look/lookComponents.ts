@@ -60,6 +60,16 @@ export class TanksEffect extends Component {
     public variant = 0;
 }
 
+export class FlyingPiece extends Component {
+    public static readonly schema = componentSchema(FlyingPiece, "FlyingPiece")
+        .number("restMs")
+        .category(TANKS_CATEGORY)
+        .build();
+
+    public restMs = 0;
+    public landed = false;
+}
+
 export class CrateLook extends Component {
     public static readonly category = TANKS_CATEGORY;
 

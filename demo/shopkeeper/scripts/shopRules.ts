@@ -232,18 +232,23 @@ export function openNextDay(world: World): void {
     startRolledDay(config, people, state, random);
     state.marketGold = rolledMarketOf(config, random);
     state.phase = ShopPhase.Morning;
-    if (state.day < config.market.fromDay) openShop(world);
-    else saveShop(world);
+    if (state.day < config.market.fromDay) {
+        openShop(world);
+        return;
+    }
+    playShopSound(world, config.sounds.marketOpens);
+    saveShop(world);
 }
 
 export function openShop(world: World): void {
     const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
     if (state.phase !== ShopPhase.Morning) return;
-    const news = specialToday(world.resources.get(ShopPeople), state)?.title ?? eventOf(config, state)?.name;
-    const lines = [news === undefined ? "" : `${news}.`, rumourVerdictOf(config, state), `Rent tonight is ${rentDueOn(difficultyOf(world), state.day)}g.`];
+    const news = specialToday(world.resources.get(ShopPeople), state)?.title ?? eventOf(config, state)?.name, verdict = rumourVerdictOf(config, state);
+    const lines = [news === undefined ? "" : `${news}.`, verdict, `Rent tonight is ${rentDueOn(difficultyOf(world), state.day)}g.`];
     state.message = `Day ${state.day}: ${lines.filter(line => line !== "").join(" ")}`;
     state.notice = "";
     state.phase = ShopPhase.Waiting;
+    if (verdict !== "") playShopSound(world, verdict === config.rumours.cameTrue ? config.sounds.rumourTrue : config.sounds.rumourWrong);
     forgetRumour(state);
     saveShop(world);
 }

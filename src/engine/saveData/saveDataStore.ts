@@ -8,4 +8,6 @@ export interface SaveDataStore {
     write(key: string, text: string): Promise<void>;
 
     remove(key: string): Promise<void>;
+
+    hold(key: string): Promise<boolean>;
 }

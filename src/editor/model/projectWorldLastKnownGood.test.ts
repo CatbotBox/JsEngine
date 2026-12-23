@@ -30,7 +30,7 @@ function openedSession() {
             return worker;
         },
         report: (level, text) => lines.push(`${level}: ${text}`),
-        onWorldChanged: change => changes.push(change),
+        onWorldChanged: change => void changes.push(change),
     });
     return {server, lines, spawned, changes, session, opening: session.open()};
 }
@@ -59,20 +59,19 @@ describe("last-known-good project world (a rebuild that fails never replaces the
         session.dispose();
     });
 
-    test("once the world has stopped, a failed build starts nothing and the next good build starts a fresh world", async () => {
+    test("once the world could not start, a failed build starts nothing and the next good build starts a fresh world", async () => {
         const {server, lines, spawned, changes, session} = openedSession();
         expect(await waitUntil(() => spawned.length === 1)).toBe(true);
-        spawned[0].ready();
-        expect(await waitUntil(() => lines.includes(LOADED_LINE) && server.openStreams > 0)).toBe(true);
         spawned[0].fail("uncaught at module level");
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
         server.send(PROJECT_EVENT_BUILD_FAILED, {errors: [BUILD_ERROR]});
         expect(await waitUntil(() => lines.includes(DID_NOT_BUILD_LINE))).toBe(true);
-        expect([session.running, spawned.length, changes]).toEqual([false, 1, ["started", "stopped"]]);
+        expect([session.running, spawned.length, changes]).toEqual([false, 1, []]);
         server.send(PROJECT_EVENT_REBUILT, rebuiltEvent(fakeWorkerUrl(2)));
         expect(await waitUntil(() => spawned.length === 2)).toBe(true);
         spawned[1].ready();
-        expect(await waitUntil(() => session.running && changes.length === 3)).toBe(true);
-        expect([spawned[1].requestedOps, changes]).toEqual([["listEntities"], ["started", "stopped", "started"]]);
+        expect(await waitUntil(() => lines.includes(LOADED_LINE))).toBe(true);
+        expect([spawned[1].requestedOps, changes]).toEqual([["listEntities"], ["started"]]);
         session.dispose();
     });
 });

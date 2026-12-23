@@ -72,6 +72,7 @@ import type {
     ReloadDataAssetResult,
     ReloadPrefabResult,
     RenumberSubtreeResult,
+    ReadSceneResult,
     SaveSceneResult,
     SetActiveSceneResult,
     SetFieldResult,
@@ -580,6 +581,8 @@ export class EditorWorldService {
                 return {entities: this.views.setSelection(request.entities)};
             case "saveScene":
                 return this.saveScene(request.scene);
+            case "readScene":
+                return this.readScene(request.scene);
             case "loadScene":
                 return await this.loadScene(request);
             case "unloadScene":
@@ -916,6 +919,15 @@ export class EditorWorldService {
         const sceneId = this.savedSceneId(scene);
         this.editedScenes.delete(scene.id);
         this.editedScenes.delete(sceneId);
+        return this.serializedScene(sceneId);
+    }
+
+    private readScene(scene: EditorSceneRef): ReadSceneResult {
+        const startedMs = performance.now(), {sceneText} = this.serializedScene(this.membership.loadedScene(scene.id)?.id ?? scene.id);
+        return {sceneText, mode: this._mode, tookMs: performance.now() - startedMs};
+    }
+
+    private serializedScene(sceneId: number): SaveSceneResult {
         const roots = this.membership.memberRoots(sceneId);
         if (roots.length === sceneRoots(this.world).length) return this.saveWorld(sceneId);
         this.assignMissingRecordIds();
@@ -954,9 +966,11 @@ export class EditorWorldService {
     }
 
     private exportSnapshot(): ExportSnapshotResult {
+        const startedMs = performance.now();
         this.assignMissingRecordIds();
         applyPresentationDerivations(this.world);
-        return exportWorldSnapshot(this.world, this.registry, this.recordIds, {mode: this._mode, gameplayTicks: this.gameplayTicks, editSnapshot: this.snapshot});
+        const snapshot = exportWorldSnapshot(this.world, this.registry, this.recordIds, {mode: this._mode, gameplayTicks: this.gameplayTicks, editSnapshot: this.snapshot});
+        return {...snapshot, tookMs: performance.now() - startedMs};
     }
 
     private abandonPlay(): void {

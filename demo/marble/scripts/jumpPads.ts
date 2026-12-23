@@ -1,13 +1,11 @@
 import {System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {AudioOneShot} from "@jsengine/engine/audio";
-import type {AudioClip} from "@jsengine/engine/audio";
 import {Vec} from "@jsengine/engine/math";
 import {Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, ContactEvents, PhysicsSettings, Trigger} from "@jsengine/engine/physics";
 import type {ReadonlyContactList} from "@jsengine/engine/physics";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {EFFECTS_BUS} from "./audioBuses";
+import {playEffect} from "./effectSounds";
 import {Marble} from "./components";
 import {MarbleAudioSystem} from "./marbleAudio";
 import {JumpPad} from "./pieceComponents";
@@ -110,7 +108,7 @@ export class JumpPadSystem extends System {
         const landing = this._tuning.landing;
         burstSparkles(this.world, landing.burst, this.landing);
         startShake(this.world, landing.shake);
-        this.play(config.sounds.jumpLanding, landing.volume);
+        playEffect(this.world, config.sounds.jumpLanding);
     }
 
     private launchFrom(touching: ReadonlyContactList, config: MarbleConfig): void {
@@ -133,7 +131,7 @@ export class JumpPadSystem extends System {
         this.landing.yUnits = this._padY;
         this.landing.zUnits = this._padZ;
         burstSparkles(this.world, this._tuning.burst, this.landing);
-        this.play(config.sounds.jump, this._tuning.volume);
+        playEffect(this.world, config.sounds.jump);
     }
 
     private readonly throwUp = ({position, velocity}: MarbleRow): void => {
@@ -143,8 +141,4 @@ export class JumpPadSystem extends System {
         velocity.yUnitsPerSecond = Math.sqrt(TWICE * this._gravity * Math.max(NO_HEIGHT, tuning.apexUnits - aboveUnits));
         this._launched = true;
     };
-
-    private play(clip: AudioClip | undefined, volume: number): void {
-        if (clip !== undefined) AudioOneShot.play(this.world, clip, {volume, bus: EFFECTS_BUS});
-    }
 }

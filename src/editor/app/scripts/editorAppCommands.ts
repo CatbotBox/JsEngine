@@ -33,6 +33,8 @@ import {registerViewCommands} from "../../model/viewCommands";
 import type {GameViewAspectHost, ViewCommands} from "../../model/viewCommands";
 import {registerWindowCommands} from "../../model/windowCommands";
 import type {WindowCommands} from "../../model/windowCommands";
+import {registerWorldTroubleCommands} from "../../model/worldTrouble";
+import type {WorldTroubleCommands, WorldTroubleControls} from "../../model/worldTrouble";
 import {WorkspaceCommandScope} from "../../model/workspaceCommandScope";
 import type {DockPanelKind} from "../../project/dockPanelIds";
 import {appOtherDocuments} from "./appOtherDocuments";
@@ -55,6 +57,8 @@ export interface EditorAppCommandSources {
 
     play(): PlayControls;
 
+    worldTroubleOrNone(): WorldTroubleControls | undefined;
+
     buildUnavailableReason(): string | undefined;
 
     closeProject(): void;
@@ -75,6 +79,7 @@ export class EditorAppCommands implements EditorCommands {
     public readonly assets: AssetCommands;
     public readonly entity: EntityCommands;
     public readonly play: PlayCommands;
+    public readonly worldTrouble: WorldTroubleCommands;
     public readonly tools: ToolCommands;
     public readonly view: ViewCommands;
     public readonly window: WindowCommands;
@@ -112,6 +117,7 @@ export class EditorAppCommands implements EditorCommands {
         this.assets = registerAssetCommands(scope, () => sources.projectOrNone());
         this.entity = registerEntityCommands(scope);
         this.play = registerPlayCommands(scope, () => sources.play());
+        this.worldTrouble = registerWorldTroubleCommands(this.registry, () => sources.worldTroubleOrNone());
         this.tools = registerToolCommands(scope, {capturesKeys: () => sources.sceneViews.capturesKeys, selectionRotated: () => sources.sceneViews.selectionRotated});
         this.view = registerViewCommands(scope, {
             focusView: view => view === "scene" ? ui.focusSceneView() : ui.focusGameView(),

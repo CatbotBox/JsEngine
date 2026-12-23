@@ -18,6 +18,8 @@ export {AudioSource} from "./audioSource";
 export type {AudioClipPlayOptions} from "./audioSource";
 export {AudioOneShot} from "./audioOneShot";
 export type {AudioOneShotOptions} from "./audioOneShot";
+export {playVariedSound} from "./variedSound";
+export type {VariedSound} from "./variedSound";
 export {AudioListener} from "./audioListener";
 export {AudioBus, AudioMixer} from "./audioMixer";
 export {AudioSystem} from "./audioSystem";

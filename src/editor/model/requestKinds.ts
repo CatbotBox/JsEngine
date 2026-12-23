@@ -1,0 +1,26 @@
+import type {EditorOp} from "../editorProtocol";
+
+const READ_ONLY_OPS: ReadonlySet<EditorOp> = new Set<EditorOp>([
+    "describeSchemas", "listEntities", "getEntity", "getField", "serializeEntities", "captureEntities", "getPrefabOverrides", "getEntitySystems", "listSystems", "getSystem",
+    "pickEntities", "setEditorCamera", "getViewInfo", "pickUiNodes", "getUiViewInfo", "setSelection", "exportSnapshot", "readScene", "describeAssetTypes", "getTickStats", "getResource", "listSettings",
+    "defaultResourceFields", "getNetworkStats", "setBlueprintDebug", "clearBlueprintDebug",
+]);
+
+const SCENE_EDIT_OPS: ReadonlySet<EditorOp> = new Set<EditorOp>([
+    "setField", "setFields", "addComponent", "removeComponent", "createEntity", "destroyEntity", "setEnabled", "renameEntity", "setParent", "instantiateEntities",
+    "revertPrefabInstance", "applyPrefabInstance", "setResourceField", "addResource", "removeResource",
+]);
+
+const LONG_OPS: ReadonlySet<EditorOp> = new Set<EditorOp>(["loadScene", "importSnapshot", "setMode", "updatePrefabInstances", "instantiateEntities", "reloadDataAsset", "reloadPrefab"]);
+
+export function isReadOnlyOp(op: EditorOp): boolean {
+    return READ_ONLY_OPS.has(op);
+}
+
+export function isSceneEditOp(op: EditorOp): boolean {
+    return SCENE_EDIT_OPS.has(op);
+}
+
+export function isLongOp(op: EditorOp): boolean {
+    return LONG_OPS.has(op);
+}

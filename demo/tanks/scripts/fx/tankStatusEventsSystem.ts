@@ -3,7 +3,6 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {ClientGhosts, GhostOwner, InterpolatedGhost, localGhostOwnerOf, NO_GHOST_OWNER, PredictionTick} from "@jsengine/engine/network";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {TanksConfig} from "../../generated/config";
-import type {TankSound} from "../../generated/config";
 import {hasPowerUpAt, isAlive, NO_PLAYER, POWER_UP_OVER, Tank} from "../components";
 import {TankLook, UNSEEN_STATUS} from "../look/lookComponents";
 import {LookSystem} from "../look/lookSystem";
@@ -69,20 +68,16 @@ export class TankStatusEventsSystem extends System {
         const config = this._config, powerUps = config.powerUps;
         if (tank.hitPoints < look.shownHitPoints) {
             look.flashRemainingMs = config.feel.hitFlashMs;
-            this.playAt(tankKindAt(config, tank.kind).hitSound, x, y);
+            this._sounds.playAt(this.world, tankKindAt(config, tank.kind).hitSound, x, y);
         }
         const untilTickChanged = tank.powerUpUntilTick !== look.shownPowerUpUntilTick;
         if (poweredUp && untilTickChanged) {
-            this.playAt(powerUps.pickupSound, x, y);
+            this._sounds.playAt(this.world, powerUps.pickupSound, x, y);
             return;
         }
         if (!look.showedPowerUp || poweredUp) return;
         const shieldBroke = untilTickChanged && tank.powerUpUntilTick === POWER_UP_OVER;
         if (shieldBroke) look.flashRemainingMs = config.feel.hitFlashMs;
-        if (shieldBroke || own) this.playAt(powerUps.expireSound, x, y);
-    }
-
-    private playAt(sound: TankSound, x: number, y: number): void {
-        if (sound.clip !== undefined) this._sounds.playAt(this.world, sound, x, y);
+        if (shieldBroke || own) this._sounds.playAt(this.world, powerUps.expireSound, x, y);
     }
 }
