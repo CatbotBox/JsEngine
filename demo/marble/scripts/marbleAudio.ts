@@ -9,12 +9,13 @@ import {fractionBetween} from "./fractions";
 import {rumbleOnBump} from "./rumble";
 import {shakeOnBump} from "./viewShake";
 import {MarbleConfig, MarbleState} from "../generated/config";
-import type {BumpSound, RollSound} from "../generated/config";
+import type {BumpSound, MarbleSounds, RollSound} from "../generated/config";
 
 const SILENT = 0;
 const FULL = 1;
 const NO_SESSIONS_ENDED = 0;
 const AUDIBLE_CHANGE = 0.02;
+const FIRST_TAKE = 0;
 const LOOPING = {volume: SILENT, loop: true, bus: EFFECTS_BUS};
 const MARBLE_ROWS = {read: {velocity: Velocity}, write: {marble: Marble}};
 
@@ -26,6 +27,7 @@ export class MarbleAudioSystem extends System {
     private rollVolume = SILENT;
     private rollPitch = FULL;
     private sessionsEnded = NO_SESSIONS_ENDED;
+    private bumpTake = FIRST_TAKE;
     private _speed = SILENT;
     private _impact = SILENT;
 
@@ -47,7 +49,7 @@ export class MarbleAudioSystem extends System {
         this._impact = SILENT;
         this.marbles.stream(MARBLE_ROWS).consume(this.measure);
         if (bumped) {
-            this.bump(config.bump, this._impact, config.sounds.bump);
+            this.bump(config.bump, this._impact, config.sounds);
             rumbleOnBump(this.world, this._impact);
             shakeOnBump(this.world, this._impact);
         }
@@ -61,9 +63,12 @@ export class MarbleAudioSystem extends System {
         marble.previousSpeedUnitsPerSecond = now;
     };
 
-    private bump(bump: BumpSound, impact: number, clip: AudioClip | undefined): void {
+    private bump(bump: BumpSound, impact: number, sounds: MarbleSounds): void {
         const loudness = fractionBetween(impact, bump.minImpactUnitsPerSecond, bump.fullVolumeImpactUnitsPerSecond);
-        if (clip !== undefined && loudness > SILENT) AudioOneShot.play(this.world, clip, {volume: bump.volume * loudness, bus: EFFECTS_BUS});
+        if (loudness === SILENT) return;
+        const clip = this.bumpTake === FIRST_TAKE ? sounds.bump : sounds.bumpVariations[this.bumpTake - 1];
+        this.bumpTake = (this.bumpTake + 1) % (sounds.bumpVariations.length + 1);
+        if (clip !== undefined) AudioOneShot.play(this.world, clip, {volume: bump.volume * loudness, bus: EFFECTS_BUS});
     }
 
     private roll(roll: RollSound, speed: number, clip: AudioClip | undefined): void {

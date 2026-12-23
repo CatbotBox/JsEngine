@@ -16,6 +16,9 @@
       "goal": "asset<audioClip>",
       "fall": "asset<audioClip>",
       "bump": "asset<audioClip>",
+      "bumpVariations": [
+        "asset<audioClip>"
+      ],
       "roll": "asset<audioClip>",
       "menuMove": "asset<audioClip>",
       "menuConfirm": "asset<audioClip>",
@@ -990,7 +993,7 @@
           "ambientIntensity": 0.4
         },
         "music": {
-          "path": "sounds/musicWorld2.wav"
+          "path": "sounds/musicWorld2.ogg"
         }
       },
       {
@@ -1020,7 +1023,7 @@
           "ambientIntensity": 0.46
         },
         "music": {
-          "path": "sounds/musicWorld3.wav"
+          "path": "sounds/musicWorld3.ogg"
         }
       },
       {
@@ -1050,7 +1053,7 @@
           "ambientIntensity": 0.38
         },
         "music": {
-          "path": "sounds/musicWorld4.wav"
+          "path": "sounds/musicWorld4.ogg"
         }
       }
     ],
@@ -1102,6 +1105,14 @@
       "bump": {
         "path": "sounds/bump.wav"
       },
+      "bumpVariations": [
+        {
+          "path": "sounds/bump2.wav"
+        },
+        {
+          "path": "sounds/bump3.wav"
+        }
+      ],
       "roll": {
         "path": "sounds/roll.wav"
       },
@@ -1251,10 +1262,10 @@
     },
     "music": {
       "title": {
-        "path": "sounds/musicTitle.wav"
+        "path": "sounds/musicTitle.ogg"
       },
       "play": {
-        "path": "sounds/musicPlay.wav"
+        "path": "sounds/musicPlay.ogg"
       },
       "crossfadeMs": 1500,
       "duckMs": 300,
