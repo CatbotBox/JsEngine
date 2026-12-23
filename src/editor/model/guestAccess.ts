@@ -8,7 +8,7 @@ export const GUEST_JOINED_NOTICE = "You joined as a read-only guest: you see eve
 
 const GUEST_WRITING_OPS: ReadonlySet<EditorOp> = new Set<EditorOp>([
     "setField", "setFields", "addComponent", "removeComponent", "createEntity", "destroyEntity", "setEnabled", "renameEntity", "setParent", "renumberSubtree",
-    "duplicateEntities", "instantiateEntities", "revertPrefabInstance", "applyPrefabInstance", "updatePrefabInstances", "setResourceField", "addResource", "removeResource",
+    "instantiateEntities", "revertPrefabInstance", "applyPrefabInstance", "updatePrefabInstances", "setResourceField", "addResource", "removeResource",
 ]);
 
 export function isGuestWritingOp(op: EditorOp): boolean {

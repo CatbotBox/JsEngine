@@ -83,9 +83,10 @@ describe("entity references nested in lists and structs", () => {
         expect(await patrolOf(harnessed, instance)).toEqual({stops: [first, second], link: {to: second, weight: 1}});
     });
 
-    test("duplicating a subtree points the copy's nested references at the copied entities", async () => {
+    test("copying a subtree points the copy's nested references at the copied entities", async () => {
         const {harnessed, root} = patrolWorld();
-        const copy = (await ask(harnessed, {op: "duplicateEntities", entities: [root]})).roots[0];
+        const {documentText} = await ask(harnessed, {op: "serializeEntities", entities: [root]});
+        const copy = (await ask(harnessed, {op: "instantiateEntities", documentText})).roots[0];
         const [first, second] = childrenOf(harnessed.world, copy);
         expect(await patrolOf(harnessed, copy)).toEqual({stops: [first, second], link: {to: second, weight: 1}});
     });
