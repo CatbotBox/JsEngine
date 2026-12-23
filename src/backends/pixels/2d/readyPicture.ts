@@ -28,7 +28,7 @@ function kindOf(pixel: number): number {
 }
 
 export class ReadyPicture {
-    public readonly pixels: Uint32Array;
+    public readonly pixels: Int32Array;
     public readonly runs: Uint16Array;
     public readonly firstRunOfRow: Int32Array;
     public readonly rows: number;
@@ -37,7 +37,7 @@ export class ReadyPicture {
     public constructor(image: SpritePixelSource, public readonly widthPx: number, tint: number) {
         const {sizeX, sizeY} = image, sourceRow = new SpriteSourceRow(), runs: number[] = [];
         this.rows = sizeY;
-        this.pixels = new Uint32Array(widthPx * sizeY);
+        this.pixels = new Int32Array(widthPx * sizeY);
         this.firstRunOfRow = new Int32Array(sizeY + 1);
         sourceRow.begin(sizeX, tint, FULL_OPACITY, NO_DEPTH, Number.POSITIVE_INFINITY);
         for (let row = 0; row < sizeY; row++) {
