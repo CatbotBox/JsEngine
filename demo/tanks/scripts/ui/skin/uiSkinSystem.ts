@@ -2,8 +2,8 @@ import {commandBufferOf, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@js
 import type {Component, Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup, SCREEN_UNIT_HEIGHT_PER_WIDTH, TextColor} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
-import {Parent} from "@jsengine/engine/translation";
-import {DEFAULT_UI_SORT_ORDER, NOT_IN_TREE, UiBox, UiButton, UiButtonTheme, UiFocus, UiImage, UiLayoutSystem, UiOffset, UiRect, UiScale, UiSortOrder, UiText, UiTreeIndex} from "@jsengine/engine/ui";
+import {Children, Parent} from "@jsengine/engine/translation";
+import {DEFAULT_UI_SORT_ORDER, NOT_IN_TREE, UiBox, UiButton, UiButtonTheme, UiFocus, UiImage, UiLayout, UiLayoutSystem, UiOffset, UiRect, UiScale, UiSortOrder, UiText, UiTreeIndex} from "@jsengine/engine/ui";
 import {PlateStyle} from "../../art/plateArt";
 import {fineArtOf} from "../../art/tanksArt";
 import type {TanksArt} from "../../art/tanksArt";
@@ -20,6 +20,7 @@ const BEHIND = 0.5;
 const PLATE_INDEX = 0;
 const FOCUS_INDEX = 1;
 const NO_WIDTH = 0;
+const NO_PADDING = 0;
 const UNSCALED = 1;
 const PANEL_ROWS = {write: {box: UiBox}, read: {rect: UiRect}};
 
@@ -84,6 +85,7 @@ export class UiSkinSystem extends System {
         const scale = entities.getComponent<UiScale>(plate.host, UiScale)?.scale ?? UNSCALED;
         const image = art.plate(plate.style, rect.width * scale, rect.height * scale, plate.accentRgb);
         if (this.isOutside(plate.host)) this.place(plate, rect, scale, image);
+        else this.keepAtBack(plate);
         this.paint(plate.entity, image);
         plate.ready = true;
     }
@@ -93,12 +95,18 @@ export class UiSkinSystem extends System {
         return entities.hasComponent(host, UiText) || !entities.hasComponent(host, Parent);
     }
 
+    private keepAtBack(plate: UiPlate): void {
+        const siblings = this.world.entityManager.getComponent<Children>(plate.host, Children);
+        if (siblings !== undefined && siblings.children[PLATE_INDEX] !== plate.entity) siblings.moveChild(plate.entity, PLATE_INDEX);
+    }
+
     private place(plate: UiPlate, rect: Readonly<UiRect>, scale: number, image: SpriteImage): void {
         const entities = this.world.entityManager, offset = entities.getComponent<UiOffset>(plate.entity, UiOffset);
         const parent = entities.getComponent<Parent>(plate.entity, Parent)?.entity, around = parent === undefined ? undefined : entities.getComponent<UiRect>(parent, UiRect);
+        const inside = parent === undefined ? undefined : entities.getComponent<UiLayout>(parent, UiLayout);
         if (offset === undefined) return;
-        const x = (rect.x + rect.width * HALF) * scale - image.widthUnits * HALF - (around?.x ?? 0);
-        const y = (rect.y + rect.height * HALF) * scale - image.heightUnits / SCREEN_UNIT_HEIGHT_PER_WIDTH * HALF - (around?.y ?? 0);
+        const x = (rect.x + rect.width * HALF) * scale - image.widthUnits * HALF - (around?.x ?? 0) - (inside?.paddingLeft ?? NO_PADDING);
+        const y = (rect.y + rect.height * HALF) * scale - image.heightUnits / SCREEN_UNIT_HEIGHT_PER_WIDTH * HALF - (around?.y ?? 0) - (inside?.paddingTop ?? NO_PADDING);
         if (offset.x !== x) offset.x = x;
         if (offset.y !== y) offset.y = y;
     }

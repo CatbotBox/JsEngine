@@ -2,10 +2,12 @@ import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, System} 
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {PredictionTick} from "@jsengine/engine/network";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
-import {TextColor} from "@jsengine/engine/rendering";
+import {TextColor, WHITE_RGB} from "@jsengine/engine/rendering";
 import {formatHudLines, UiScale} from "@jsengine/engine/ui";
 import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
 import {PlateStyle} from "../art/plateArt";
+import {fineArtOf} from "../art/tanksArt";
+import {mixedRgb} from "../look/pixelCanvas";
 import {playerTintOf} from "../look/playerTints";
 import {arenaAt, currentArenaOf, currentStageOf, playerKillsToWinOf, versusArenaIndexAt} from "../campaign";
 import {campaignPhaseOf, soloPhaseOf} from "../flow/runPhases";
@@ -32,6 +34,7 @@ const NO_TIME = -1;
 const NO_GAINED_LIVES = 0;
 const UNTINTED_RGB = 0;
 const LINE_SEPARATOR = "\n";
+const CALLOUT_WHITE_SHARE = 0.6;
 
 const BannerKind = {
     None: 0,
@@ -128,8 +131,8 @@ export class BannerSystem extends System {
     }
 
     private showCalloutText(callout: Entity, text: string, rgb: number): void {
-        showUiText(this.world, callout, text, rgb);
-        plateUiText(this.world, callout, PlateStyle.Badge, text, rgb);
+        showUiText(this.world, callout, text, fineArtOf(this.world) === undefined ? rgb : mixedRgb(rgb, WHITE_RGB, CALLOUT_WHITE_SHARE));
+        plateUiText(this.world, callout, PlateStyle.Caption, text, rgb);
     }
 
     private noteLastLife(playing: boolean, phaseTimeMs: number, introMs: number): void {
