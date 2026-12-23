@@ -6,7 +6,7 @@ import {browserFullscreenSwitch} from "./browserFullscreenSwitch";
 import {keyboardLockOf, lockEscapeInFullscreen} from "./fullscreenEscapeLock";
 import {hostCommandRouterOf} from "./hostCommandRouter";
 import {HostWindowPage} from "./hostWindowPage";
-import type {FullscreenSwitch, PointerVisibility} from "./hostWindowPage";
+import type {FullscreenSwitch, PointerVisibility, WindowTitle} from "./hostWindowPage";
 import type {PageHostContext, PageHostFeature} from "./pageHostFeature";
 
 export interface WindowStateResponse {
@@ -57,6 +57,18 @@ function domPointerVisibility(container: HTMLElement): PointerVisibility {
     return {setHidden: hidden => container.classList.toggle(POINTER_HIDDEN_CLASS, hidden)};
 }
 
+export function pageTitle(page: Pick<Document, "title">): WindowTitle {
+    const original = page.title;
+    return {
+        show: title => {
+            page.title = title;
+        },
+        restore: () => {
+            page.title = original;
+        },
+    };
+}
+
 function installWindowPageFeature(context: PageHostContext): () => void {
     const page = context.container.ownerDocument;
     const view = page.defaultView ?? window;
@@ -64,7 +76,7 @@ function installWindowPageFeature(context: PageHostContext): () => void {
         ? desktopFullscreenSwitch((url, init) => view.fetch(url, init), view)
         : browserFullscreenSwitch(page, view);
     const releaseEscape = lockEscapeInFullscreen(fullscreen, fullscreen.needsPlayerAction ? keyboardLockOf(view.navigator) : undefined);
-    const hostWindow = new HostWindowPage(context.page.input, fullscreen, domPointerVisibility(context.container));
+    const hostWindow = new HostWindowPage(context.page.input, fullscreen, domPointerVisibility(context.container), pageTitle(page));
     const unhandle = hostCommandRouterOf(context.page).handle(HOST_WINDOW_CHANNEL_NAME, reader => hostWindow.play(readHostWindowCommand(reader)));
     return () => {
         unhandle();

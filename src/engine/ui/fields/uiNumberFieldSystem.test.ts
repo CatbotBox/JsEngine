@@ -1,9 +1,9 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {changesAfter, componentOf, createUiTestWorld, CTRL, fixedWidth, focusOn, pointerAt, SHIFT, spawnRoot, tapKey, typeText} from "../../testing/uiTestRig";
+import {ALT, changesAfter, componentOf, createUiTestWorld, CTRL, fixedWidth, focusOn, pointerAt, SHIFT, spawnRoot, tapKey, typeText} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
-import type {InputEvent} from "../../input/inputEvent";
+import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {UiFocus} from "../input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
@@ -11,7 +11,7 @@ import {UiInteractable} from "../input/uiInteractable";
 import {UiNumberField} from "./uiNumberField";
 import {NUMBER_FIELD_SHIFT_STEPS} from "./uiNumberFieldKeys";
 import {UI_NUMBER_FIELD_SYSTEMS} from "./uiNumberFieldSystem";
-import {SCRUB_THRESHOLD_UNITS, SCRUB_UNITS_PER_STEP} from "./uiStepGesture";
+import {FASTER_SCRUB, SCRUB_THRESHOLD_UNITS, SCRUB_UNITS_PER_STEP} from "./uiStepGesture";
 import {UiTextField} from "../textField/uiTextField";
 import {fieldEditing} from "../textField/uiTextFieldEditing";
 import {UiTextFieldState} from "../textField/uiTextFieldState";
@@ -137,6 +137,25 @@ describe("UiNumberFieldSystem", () => {
         expect([frame(pointerAt("pointerMove", PRESS_X - SCRUB_UNITS_PER_STEP, ROW_Y)), shown(jitter)]).toEqual([["change jitter"], [1 - STEP, "0.75"]]);
         frame(pointerAt("pointerUp", PRESS_X - SCRUB_UNITS_PER_STEP, ROW_Y));
         expect([world.resources.get(UiFocus).focused, frame(pointerAt("pointerMove", PRESS_X, ROW_Y)), shown(jitter)]).toEqual([NULL_ENTITY, [], [1 - STEP, "0.75"]]);
+    });
+
+    test("a drag goes ten steps per unit with Shift and a tenth of a step with Alt, from where the value was when the key changed", () => {
+        const exact = numberField({...QUARTERS, max: 100, step: 0.1, exact: true});
+        const movedTo = (units: number, modifiers?: Modifiers): number => {
+            frame({...pointerAt("pointerMove", PRESS_X + units * SCRUB_UNITS_PER_STEP, ROW_Y), ...modifiers});
+            return shown(exact)[0];
+        };
+        frame(pointerAt("pointerDown", PRESS_X, ROW_Y));
+        expect([movedTo(1), movedTo(3, SHIFT), movedTo(4)]).toEqual([1.1, 1.1 + 2 * FASTER_SCRUB * 0.1, 3.2]);
+        expect([movedTo(5, ALT), movedTo(7, ALT), movedTo(8)]).toEqual([3.21, 3.23, 3.33]);
+        expect(movedTo(9, {...SHIFT, alt: true})).toBe(3.43);
+    });
+
+    test("Alt moves a whole number by one step per ten units", () => {
+        const lives = numberField({value: 3, min: 0, max: 9, step: 1, decimals: 0});
+        frame(pointerAt("pointerDown", PRESS_X, ROW_Y));
+        frame({...pointerAt("pointerMove", PRESS_X + 10 * SCRUB_UNITS_PER_STEP, ROW_Y), ...ALT});
+        expect(shown(lives)).toEqual([4, "4"]);
     });
 
     test("a press and release that stays inside the threshold focuses the field for editing and changes nothing", () => {

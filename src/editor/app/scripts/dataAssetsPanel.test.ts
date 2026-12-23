@@ -74,6 +74,14 @@ describe("the editor app's Data Assets panel", () => {
         expect([rectOf(list), rectOf(details)].map(({x, y, width}) => ({x, y, width}))).toEqual(wide);
     });
 
+    test("closing the project empties the panel", async () => {
+        const app = await selectedTuning();
+        app.project.close();
+        await app.settle();
+        expect([app.rowNames(), app.component(app.entity("assetsNote"), UiText).text, app.state.details]).toEqual([[], "", []]);
+        expect(app.component(app.entity("assetsSave"), UiInteractable).disabled).toBe(true);
+    });
+
     test("Revert drops the edits and loads the file again", async () => {
         const app = await selectedTuning();
         await app.typeAndSubmit(app.widgetOf(app.state.form.bindingOf(TUNING, SPEED)), "8");

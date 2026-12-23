@@ -1,3 +1,5 @@
+import {FolderPicking} from "./folderPicking";
+import type {FolderSource} from "./folderPicking";
 import {newProjectFolderPath, newProjectRequestProblem, NO_PROJECT_CREATION} from "./newProjectForm";
 import type {NewProjectRequest} from "./newProjectForm";
 import {forgetRecentProject, readRecentProjects, rememberRecentProject} from "./recentProjects";
@@ -17,6 +19,7 @@ export interface ProjectOpener {
     open(projectPath: string, pairingCodeOrNone?: string): Promise<ProjectOpening>;
     probe?(): Promise<ProjectServerProbe>;
     create?(projectFolder: string, request: NewProjectRequest): Promise<ProjectOpening>;
+    folders?(): Promise<FolderSource | undefined>;
 }
 
 export type ProjectStartPhase = "choosing" | "opening" | "opened";
@@ -29,6 +32,7 @@ export const PAIRING_CODE_NEEDED = "Type the pairing code the sharing editor pri
 const LOCAL_SERVER: ProjectServerProbe = {kind: "local"};
 
 export class ProjectStart {
+    public readonly folders = new FolderPicking();
     private _phase: ProjectStartPhase = "choosing";
     private _openedFrom: ProjectOpenedFrom = "startScreen";
     private _problem: string | undefined;
@@ -79,6 +83,7 @@ export class ProjectStart {
     public closeNewProject(): void {
         this._newProjectShown = false;
         this._newProjectProblem = undefined;
+        this.folders.cancel();
     }
 
     public get recent(): readonly RecentProject[] {
@@ -134,6 +139,18 @@ export class ProjectStart {
         if (opening.kind !== "opened") this._problem = opening.problem;
     }
 
+    public async browse(typedPath: string, opener: ProjectOpener): Promise<void> {
+        this._problem = undefined;
+        const problem = await this.picked(typedPath, opener, path => void this.open(path, opener));
+        if (problem !== undefined) this._problem = problem;
+    }
+
+    public async browseNewProjectParent(typedPath: string, opener: ProjectOpener, chosen: (path: string) => void): Promise<void> {
+        this._newProjectProblem = undefined;
+        const problem = await this.picked(typedPath, opener, chosen);
+        if (problem !== undefined) this._newProjectProblem = problem;
+    }
+
     public async create(request: NewProjectRequest, opener: ProjectOpener): Promise<void> {
         if (this._phase !== "choosing") return;
         const create = opener.create;
@@ -145,6 +162,15 @@ export class ProjectStart {
         const opening = await this.attempt(folder, () => create.call(opener, folder, request));
         this._creating = false;
         if (opening.kind !== "opened") this._newProjectProblem = opening.problem;
+    }
+
+    private async picked(typedPath: string, opener: ProjectOpener, chosen: (path: string) => void): Promise<string | undefined> {
+        if (this._phase !== "choosing") return undefined;
+        try {
+            return await this.folders.begin(await opener.folders?.(), typedPath, chosen);
+        } catch (error) {
+            return errorText(error);
+        }
     }
 
     private async attempt(folder: string, opening: () => Promise<ProjectOpening>): Promise<ProjectOpening> {

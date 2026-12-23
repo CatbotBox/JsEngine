@@ -50,6 +50,8 @@ import {UiModal} from "./popup/uiModal";
 import {UI_MODAL_THEME_RESOURCE_NAME, UiModalTheme} from "./popup/uiModalTheme";
 import {UiNumberField} from "./fields/uiNumberField";
 import {UiOffset} from "./node/uiOffset";
+import {UiBindButton} from "./binding/uiBindButton";
+import {UiBindButtonState} from "./binding/uiBindButtonState";
 import {UI_PICKER_ITEM_LISTINGS, UiPicker, UiPickerItem} from "./picker/uiPicker";
 import {UiPickerList} from "./picker/uiPickerList";
 import {UiPickerState} from "./picker/uiPickerState";
@@ -153,7 +155,7 @@ export const UI_IMAGE_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_WORLD_VIEW_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiWorldView, "UiWorldView").number("pixelScale").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+    build: () => componentSchema(UiWorldView, "UiWorldView").number("pixelScale").number("zoom").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_SCROLL_SCHEMA_ENTRY: SchemaEntry = {
@@ -583,6 +585,17 @@ export const UI_PICKER_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_PICKER_STATE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(UiPickerState, "UiPickerState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_BIND_BUTTON_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiBindButton, "UiBindButton").string("prompt").string("unknownPadPrompt").boolean("takesKeys").boolean("takesGamepad").boolean("escapeCancels")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_BIND_BUTTON_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiBindButtonState, "UiBindButtonState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_PICKER_LIST_SCHEMA_ENTRY: SchemaEntry = {

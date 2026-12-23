@@ -26,6 +26,7 @@ import type {Harnessed} from "./editorServiceTestHarness";
 
 const PRESENTER_WIDTH_PX = 640;
 const PRESENTER_HEIGHT_PX = 384;
+const HIDDEN_PX = 0;
 const PIXELS_PER_UNIT_X = 8;
 const PIXELS_PER_UNIT_Y = 16;
 const RGBA_BYTES = 4;
@@ -154,6 +155,20 @@ describe("the UI view", () => {
         expect([second.parent, panel.parent, panel.offset]).toEqual([scene.panel, null, {x: PANEL_X, y: PANEL_Y, anchorX: 0, anchorY: 0}]);
         expect(second.size).toEqual({widthMode: "fixed", width: CHILD_WIDTH, heightMode: "fixed", height: CHILD_HEIGHT});
         expect([info.screenWidth, info.screenHeight]).toEqual([PRESENTER_WIDTH_PX / PIXELS_PER_UNIT_X, PRESENTER_HEIGHT_PX / PIXELS_PER_UNIT_Y]);
+    });
+
+    test("lays the UI out at the UI view's own size while the Game view has never been shown", async () => {
+        const scene = {} as UiScene;
+        const harnessed = editorWorld(world => {
+            uiScene(world, scene);
+            pixelBackend(new MemoryPixelPresenter({widthPx: HIDDEN_PX, heightPx: HIDDEN_PX}))(world);
+        });
+        openedUiView(harnessed);
+        await ask(harnessed, {op: "setSelection", entities: [scene.panel]});
+        expect(await framesPass(harnessed)).toBe(true);
+        const info = harnessed.service.uiFrameInfo()!;
+        expect([info.screenWidth, info.screenHeight]).toEqual([PRESENTER_WIDTH_PX / PIXELS_PER_UNIT_X, PRESENTER_HEIGHT_PX / PIXELS_PER_UNIT_Y]);
+        expect(info.nodes.find(node => node.entity === scene.panel)?.rect).toEqual({x: PANEL_X, y: PANEL_Y, width: PANEL_WIDTH, height: PANEL_HEIGHT});
     });
 
     test("lays out UI edits while editing and playing, and its frames carry the selection as drawn", async () => {

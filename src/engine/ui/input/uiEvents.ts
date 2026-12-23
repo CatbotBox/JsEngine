@@ -65,7 +65,7 @@ export interface UiContextMenuEvent extends UiEventFields {
     readonly type: "contextMenu";
 }
 
-export interface UiDragEvent extends UiButtonEvent<"drag"> {
+export interface UiDragEvent extends UiButtonEvent<"drag">, Modifiers {
     readonly dx: number;
     readonly dy: number;
 }

@@ -7,6 +7,7 @@ import type {EditorWorkspace} from "../../model/editorWorkspace";
 import type {SceneEntry} from "../../model/sceneTabs";
 import {EditorAppHierarchyTree, isEntityKey} from "./hierarchyTree";
 import {START_SCENE_SUFFIX} from "./hierarchyTreeShape";
+import {DISABLED_PREFAB_COLOR, PREFAB_COLOR} from "./prefabColor";
 
 const VIEW = 99 as Entity;
 const MAIN_ID = 1;
@@ -22,6 +23,8 @@ const FIRST_SIBLING = 0;
 const NO_START_SUFFIX = "";
 const HAT_RECORD = 2;
 const BEN_COLOR = 0xF76B15;
+const DOOR_PREFAB_PATH = "prefabs/door.prefab.json";
+const DIMMED = TextColor.packedRgb(0x8a94a3);
 
 interface FakeScenes {
     entities: readonly EditorEntitySummary[];
@@ -125,5 +128,18 @@ describe("EditorAppHierarchyTree (the Hierarchy panel's tree over the workspace)
         members = [{id: 2, name: "ben", color: BEN_COLOR, role: "editor", activeScene: MAIN_PATH, selection: [{path: MAIN_PATH, recordId: HAT_RECORD}]}];
         tree.show(workspace, START_SCENE_SUFFIX);
         expect([tree.versionOf(), tree.badgeOf(VIEW, HAT)?.text, tree.badgeOf(VIEW, HAT)?.background, tree.badgeOf(VIEW, HERO)]).toEqual([shown + 1, "B", TextColor.packedRgb(BEN_COLOR), undefined]);
+    });
+
+    test("a disabled entity's row is dimmed, a prefab instance's row takes the prefab colour, and both change with the entity", () => {
+        const scenes = fixture(), workspace = workspaceOf(scenes), tree = new EditorAppHierarchyTree();
+        const [hero, hat, door] = scenes.entities;
+        const colors = (): TextColor[] => [HERO, HAT, DOOR].map(entity => tree.foregroundOf(VIEW, entity));
+        scenes.entities = [hero, {...hat, enabled: false}, {...door, prefabSourcePath: DOOR_PREFAB_PATH}];
+        tree.show(workspace, START_SCENE_SUFFIX, DIMMED);
+        const version = tree.versionOf();
+        expect([...colors(), tree.foregroundOf(VIEW, tree.rootsOf()[0])]).toEqual([TextColor.DEFAULT, DIMMED, PREFAB_COLOR, TextColor.DEFAULT]);
+        scenes.entities = [hero, hat, {...door, prefabSourcePath: DOOR_PREFAB_PATH, enabled: false}];
+        tree.show(workspace, START_SCENE_SUFFIX, DIMMED);
+        expect([...colors(), tree.versionOf() > version]).toEqual([TextColor.DEFAULT, TextColor.DEFAULT, DISABLED_PREFAB_COLOR, true]);
     });
 });

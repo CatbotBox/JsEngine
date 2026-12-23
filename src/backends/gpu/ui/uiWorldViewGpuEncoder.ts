@@ -13,7 +13,7 @@ export class UiWorldViewGpuEncoder implements UiGpuPainterEncoder {
         const placement = painter.placedView(area, clip);
         if (placement === undefined) return true;
         const frame = placement.frame, bitmap = frame.bitmap, leftPx = placement.leftPx, topPx = placement.topPx;
-        const extent = this._extent.set(leftPx, topPx, leftPx + frame.widthPx * placement.pixelScale, topPx + frame.heightPx * placement.pixelScale);
+        const extent = this._extent.set(leftPx, topPx, leftPx + placement.widthPx, topPx + placement.heightPx);
         const visible = this._visible.set(placement.visibleLeftPx, placement.visibleTopPx, placement.visibleRightPx, placement.visibleBottomPx);
         sink.placeViewTexture(new UiGpuWorldViewTexture(placement.view, frame), bitmap.width, bitmap.height, extent, visible);
         return true;

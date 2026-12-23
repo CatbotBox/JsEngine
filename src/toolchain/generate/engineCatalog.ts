@@ -257,6 +257,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_DOCK_SCHEMA_ENTRY,
             ui.UI_FOLDOUT_SCHEMA_ENTRY,
             ui.UI_PICKER_SCHEMA_ENTRY,
+            ui.UI_BIND_BUTTON_SCHEMA_ENTRY,
             uiAudio.UI_AUDIO_PREVIEW_SCHEMA_ENTRY,
             uiCurve.UI_CURVE_GRAPH_SCHEMA_ENTRY,
             uiGrid.UI_GRID_SCHEMA_ENTRY,
@@ -277,7 +278,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: ui.UI_BUTTON_SYSTEMS,
-        broughtBy: [ui.UI_BUTTON_SCHEMA_ENTRY, ui.UI_TOGGLE_SCHEMA_ENTRY, ui.UI_SLIDER_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_COLOR_FIELD_SCHEMA_ENTRY, uiAudio.UI_AUDIO_PREVIEW_SCHEMA_ENTRY],
+        broughtBy: [ui.UI_BUTTON_SCHEMA_ENTRY, ui.UI_TOGGLE_SCHEMA_ENTRY, ui.UI_SLIDER_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_COLOR_FIELD_SCHEMA_ENTRY, ui.UI_BIND_BUTTON_SCHEMA_ENTRY, uiAudio.UI_AUDIO_PREVIEW_SCHEMA_ENTRY],
     },
     {
         systems: ui.UI_TOGGLE_SYSTEMS,
@@ -371,6 +372,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         systems: ui.UI_PICKER_SYSTEMS,
         broughtBy: [ui.UI_PICKER_SCHEMA_ENTRY],
     },
+    {
+        systems: ui.UI_BIND_BUTTON_SYSTEMS,
+        broughtBy: [ui.UI_BIND_BUTTON_SCHEMA_ENTRY],
+    },
     {systems: animation.SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.SPRITE_ANIMATOR_SCHEMA_ENTRY]},
     {
         systems: audio.AUDIO_SYSTEMS,
@@ -422,7 +427,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: input.GAMEPAD_SYSTEMS,
-        broughtBy: [input.GAMEPAD_SETTINGS_SCHEMA_ENTRY, input.GAMEPAD_LAYOUTS_SCHEMA_ENTRY],
+        broughtBy: [input.GAMEPAD_SETTINGS_SCHEMA_ENTRY, input.GAMEPAD_LAYOUTS_SCHEMA_ENTRY, ui.UI_BIND_BUTTON_SCHEMA_ENTRY],
         broughtByCode: [input.Gamepads],
         broughtByData: [{typeName: input.INPUT_MAP_RESOURCE_NAME, matches: input.inputMapFieldsBindGamepad}],
     },

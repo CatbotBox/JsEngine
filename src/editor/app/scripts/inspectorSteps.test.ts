@@ -69,6 +69,13 @@ describe("stepping and dragging a field of several selected entities", () => {
         expect([valuesOf(SPRITE, "opacity"), inspector.workspace.undo.canUndo]).toEqual([[0.5, 0.2], false]);
     });
 
+    test("Alt moves every number by a tenth of its step", async () => {
+        const opacity = inspector.widget(SPRITE, "opacity"), y = inspector.component(opacity, UiRect).y, x = await pressAt(opacity);
+        await inspector.frame({type: "pointerMove", x: x + THREE_STEPS, y, ...NO_MODIFIERS, alt: true});
+        expect(valuesOf(SPRITE, "opacity")).toEqual([0.53, 0.23]);
+        await inspector.frame({type: "pointerUp", button: PointerButton.Left, x: x + THREE_STEPS, y, ...NO_MODIFIERS});
+    });
+
     test("a typed number still goes to every entity", async () => {
         await inspector.typeAndSubmit(inspector.widget(SPRITE, "opacity"), "0.75");
         expect(valuesOf(SPRITE, "opacity")).toEqual([0.75, 0.75]);
