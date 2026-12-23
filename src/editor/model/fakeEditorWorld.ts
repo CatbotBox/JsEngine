@@ -1,4 +1,5 @@
 import type {Entity} from "../../engine/core";
+import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, sceneDocumentText} from "../../engine/scene/sceneDocument";
 import type {EditorEntityDetails, EditorEntitySummary, EditorRequest, EditorResult, EditorResultOf} from "../editorProtocol";
 import type {EditorClient} from "./editorClient";
 
@@ -13,6 +14,7 @@ export const FAKE_SCENE_ID = 1;
 const FIRST_FAKE_ENTITY = 1;
 const NO_PARENT = null;
 const NO_TYPE_NAMES: readonly string[] = [];
+const EMPTY_SCENE_TEXT = sceneDocumentText({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: []});
 
 export class FakeEditorWorld {
     public readonly requests: EditorRequest[] = [];
@@ -57,6 +59,8 @@ export class FakeEditorWorld {
                 return {entities: request.entities};
             case "setActiveScene":
                 return {sceneId: FAKE_SCENE_ID};
+            case "saveScene":
+                return {sceneText: EMPTY_SCENE_TEXT, sceneId: FAKE_SCENE_ID, report: {skippedComponentTypes: [], danglingEntityRefs: [], unsavedAssets: []}};
             case "getEntity":
                 return this.detailsOf(request.entity);
             case "renameEntity":

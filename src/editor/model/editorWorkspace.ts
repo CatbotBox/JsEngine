@@ -838,6 +838,7 @@ export class EditorWorkspace implements UndoContext {
         await this.run(async () => {
             await this.stopTweenPreviewFirst();
             await this.undo.undo();
+            await this.scenes.unmarkScenesBackAtSaved();
         });
     }
 
@@ -849,6 +850,7 @@ export class EditorWorkspace implements UndoContext {
         await this.run(async () => {
             await this.stopTweenPreviewFirst();
             await this.undo.redo();
+            await this.scenes.unmarkScenesBackAtSaved();
         });
     }
 
@@ -860,7 +862,9 @@ export class EditorWorkspace implements UndoContext {
         const history = this.undo;
         await this.run(async () => {
             await this.stopTweenPreviewFirst();
-            if (this.undo === history) await history.jumpTo(depth);
+            if (this.undo !== history) return;
+            await history.jumpTo(depth);
+            await this.scenes.unmarkScenesBackAtSaved();
         });
     }
 
@@ -1260,6 +1264,7 @@ export class EditorWorkspace implements UndoContext {
         await this.run(async () => {
             const documentText = await this.currentSession.files.readText(path);
             await this.request({op: "updatePrefabInstances", sourcePath: path, documentText});
+            await this.scenes.instancesUpdated();
         });
     }
 
