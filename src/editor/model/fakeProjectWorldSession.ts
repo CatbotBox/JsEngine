@@ -10,6 +10,7 @@ import {ProjectClientViews} from "./projectClientViews";
 import {projectWorldTarget} from "./projectWorldTargets";
 import {ProjectWorldFrames} from "./projectWorldFrames";
 import {ProjectSceneViews} from "./projectSceneViews";
+import type {ServerTrouble} from "./projectServerReturn";
 import type {ProjectServerServices} from "./projectServerServices";
 import type {ProjectWorldSession} from "./projectWorldSession";
 import {ProjectWorldTextInput} from "./projectWorldTextInput";
@@ -19,7 +20,7 @@ const NO_TICK_TIMES = {ticks: 0, tickMsTotal: 0, timeMs: 0, entityCount: 0};
 
 const FAKE_PROJECT_NAME = "Fake project";
 
-type FakedSessionMembers = "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "pixelScale" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker" | "trouble" | "restart" | "keepWaiting";
+type FakedSessionMembers = "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "pixelScale" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker" | "trouble" | "restart" | "keepWaiting" | "serverTrouble" | "pairAgain";
 
 export class FakeProjectWorldSession implements Pick<ProjectWorldSession, FakedSessionMembers> {
     public running = true;
@@ -39,6 +40,9 @@ export class FakeProjectWorldSession implements Pick<ProjectWorldSession, FakedS
     public trouble: WorldTrouble | undefined = undefined;
     public restarts = 0;
     public waits = 0;
+    public serverTrouble: ServerTrouble | undefined = undefined;
+    public pairingProblem: string | undefined = undefined;
+    public readonly typedCodes: string[] = [];
     public services: ProjectServerServices | undefined = undefined;
     public gameTarget: GameTarget;
     public pixelScale: number | undefined = undefined;
@@ -52,6 +56,11 @@ export class FakeProjectWorldSession implements Pick<ProjectWorldSession, FakedS
 
     public restart(): void {
         this.restarts++;
+    }
+
+    public pairAgain(code: string): Promise<string | undefined> {
+        this.typedCodes.push(code);
+        return Promise.resolve(this.pairingProblem);
     }
 
     public keepWaiting(): void {

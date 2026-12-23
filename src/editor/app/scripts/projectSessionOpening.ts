@@ -11,7 +11,7 @@ import {loadedFieldDrawers} from "../../model/fieldDrawerExtensions";
 import {NO_PROJECT_CREATION} from "../../model/newProjectForm";
 import type {NewProjectRequest} from "../../model/newProjectForm";
 import type {FolderSource} from "../../model/folderPicking";
-import {pairedConnection} from "../../model/projectServerPairing";
+import {pairAgainOrProblem, pairedConnection} from "../../model/projectServerPairing";
 import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../model/projectStart";
 import {providedProjectWorldHost} from "../../model/providedProjectWorldHost";
 import {editorKeyValueStorage} from "../../model/recentProjects";
@@ -20,6 +20,7 @@ import {wakingProjectWorldHost} from "../../model/wakingProjectWorldHost";
 import {ProjectWorldSession} from "../../model/projectWorldSession";
 import type {ProjectWorldHost} from "../../model/projectWorldSession";
 import {BundleStackMapper} from "../../model/stackMapper";
+import type {CollabRole} from "../../project/collabProtocol";
 import {ProjectServerAccess} from "../../project/projectServerAccess";
 import {browserFetch, ProjectServerClient} from "../../project/projectServerClient";
 import type {FetchRelayPort} from "../../project/relayedFetch";
@@ -108,7 +109,8 @@ async function authorizedHost(project: EditorAppProject, host: ProjectWorldHost,
     const shared = connection.kind === "connected" && connection.client.sharedProjectOnly;
     const spawnWorker = (url: string) => host.spawnWorker(access.authorizedUrl(url));
     const authorizeUrl = (url: string) => access.authorizedUrl(url);
-    return {host: {...host, fetch: access.fetch, spawnWorker, authorizeUrl}, sharedOriginOrNone: shared ? access.origin : undefined};
+    const pairAgain = (code: string, role: CollabRole) => pairAgainOrProblem(access, code, role);
+    return {host: {...host, fetch: access.fetch, spawnWorker, authorizeUrl, pairAgain}, sharedOriginOrNone: shared ? access.origin : undefined};
 }
 
 async function probedServer(project: EditorAppProject, host: ProjectWorldHost): Promise<ProjectServerProbe> {

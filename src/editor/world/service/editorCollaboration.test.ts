@@ -13,7 +13,7 @@ import {CollabTestLink, TEST_SESSION_URL} from "../../project/collabTestLink";
 import {HttpProjectFileSystem} from "../../project/httpProjectFileSystem";
 import {projectApiUrl} from "../../project/projectServerApi";
 import {ServerEventStream} from "../../project/serverEvents";
-import {CollabSession, REJOINED_SESSION} from "../../model/collabSession";
+import {CollabSession, FIRST_REJOIN_DELAY_MS, REJOINED_SESSION} from "../../model/collabSession";
 import type {CollabPresenceSource} from "../../model/collabSession";
 import {DISPLAY_NAME_STORAGE_KEY} from "../../model/displayName";
 import {DEFAULT_ENTITY_NAME, EditorWorkspace} from "../../model/editorWorkspace";
@@ -42,6 +42,7 @@ const SWITCH = "Switch";
 const SOLO = 1;
 const PAIR = 2;
 const REJOIN_TIMEOUT_MS = 10_000;
+const SEVERAL_REJOIN_ATTEMPTS_MS = 800;
 const ROOT_LABEL = "game";
 const EVENT_RETRY_DELAY_MS = 5;
 const QUIET_TIMEOUT_MS = 5_000;
@@ -139,7 +140,7 @@ async function join(server: FakeProjectServer, room: CollabRoom, name: string, o
     harnessed.client.request = counted;
     let attached: CollabSession | undefined;
     const presence = options.presence;
-    const collaboration: WorkspaceCollaborationFactory = {attach: workspace => attached = new CollabSession(workspace, {transport: link, url: TEST_SESSION_URL, linkSettings: options.linkSettings, name, ...(presence === undefined ? {} : {presence})})};
+    const collaboration: WorkspaceCollaborationFactory = {attach: workspace => attached = new CollabSession(workspace, {transport: link, url: () => TEST_SESSION_URL, linkSettings: options.linkSettings, name, ...(presence === undefined ? {} : {presence})})};
     const prompts = new RecordingEditorPrompts();
     const storage = new MemoryEditorStorage();
     const workspace = workspaceOver(harnessed, {files, startScene: LEVEL_PATH, storage, prompts}, {collaboration, role});
@@ -704,6 +705,35 @@ describe("per-user undo, relayed gaps, rejoin, display names and solo editing", 
         await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
         await expectConverged([a, b]);
         expect(await namesIn(a)).toEqual(["World", "Gate", "Torch"]);
+    });
+
+    test("editors whose server was started again meet in its new room at once when it tells who is there, and nothing unsaved is lost or doubled", async () => {
+        const server = sharedProject(), formerRoom = new CollabRoom(), presence = new EditorCountAnnouncer();
+        presence.announce(PAIR);
+        const a = await join(server, formerRoom, "Ana", {presence}), b = await join(server, formerRoom, "Ben", {presence});
+        await a.workspace.createEmpty(null);
+        await expectConverged([a, b]);
+        for (const client of [a, b]) {
+            client.link.unreachable = true;
+            client.link.drop();
+        }
+        expect(await waitFor(() => a.session.rejoining && b.session.rejoining)).toBe(true);
+        await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+        await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+        await sleep(SEVERAL_REJOIN_ATTEMPTS_MS);
+        const room = new CollabRoom();
+        for (const client of [a, b]) {
+            client.link.room = room;
+            client.link.unreachable = false;
+        }
+        const announcedAt = performance.now();
+        presence.announce(PAIR);
+        expect(await waitFor(() => a.session.joined && b.session.joined)).toBe(true);
+        expect(performance.now() - announcedAt < FIRST_REJOIN_DELAY_MS).toBe(true);
+        await expectConverged([a, b]);
+        expect((await namesIn(b)).sort()).toEqual(["Entity", "Gate", "Level", "Torch"]);
+        expect(await a.workspace.scenes.save()).toBe(true);
+        expect(["Gate", "Torch", "Entity"].every(name => server.text(LEVEL_PATH)?.includes(name))).toBe(true);
     });
 
     test("an editor whose game was started again gets everybody's unsaved edits back from the room, its own too, and loses none", async () => {

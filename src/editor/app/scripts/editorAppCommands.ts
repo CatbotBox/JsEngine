@@ -33,6 +33,8 @@ import {registerViewCommands} from "../../model/viewCommands";
 import type {GameViewAspectHost, ViewCommands} from "../../model/viewCommands";
 import {registerWindowCommands} from "../../model/windowCommands";
 import type {WindowCommands} from "../../model/windowCommands";
+import {registerPairAgainCommand} from "../../model/serverTrouble";
+import type {ServerTroubleCommandHost} from "../../model/serverTrouble";
 import {registerWorldTroubleCommands} from "../../model/worldTrouble";
 import type {WorldTroubleCommands, WorldTroubleControls} from "../../model/worldTrouble";
 import {WorkspaceCommandScope} from "../../model/workspaceCommandScope";
@@ -65,6 +67,7 @@ export interface EditorAppCommandSources {
 
     closeProjectProblem(): string | undefined;
 
+    readonly serverTrouble: ServerTroubleCommandHost;
     readonly gameViewAspect: GameViewAspectHost;
     readonly gameTarget: GameTargetCommandOptions;
     readonly sceneViews: EditorAppSceneViews;
@@ -80,6 +83,7 @@ export class EditorAppCommands implements EditorCommands {
     public readonly entity: EntityCommands;
     public readonly play: PlayCommands;
     public readonly worldTrouble: WorldTroubleCommands;
+    public readonly pairAgain: Command<void>;
     public readonly tools: ToolCommands;
     public readonly view: ViewCommands;
     public readonly window: WindowCommands;
@@ -118,6 +122,7 @@ export class EditorAppCommands implements EditorCommands {
         this.entity = registerEntityCommands(scope);
         this.play = registerPlayCommands(scope, () => sources.play());
         this.worldTrouble = registerWorldTroubleCommands(this.registry, () => sources.worldTroubleOrNone());
+        this.pairAgain = registerPairAgainCommand(this.registry, sources.serverTrouble);
         this.tools = registerToolCommands(scope, {capturesKeys: () => sources.sceneViews.capturesKeys, selectionRotated: () => sources.sceneViews.selectionRotated});
         this.view = registerViewCommands(scope, {
             focusView: view => view === "scene" ? ui.focusSceneView() : ui.focusGameView(),

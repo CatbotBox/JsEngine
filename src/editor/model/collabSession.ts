@@ -57,7 +57,7 @@ export interface CollabPresenceSource {
 
 export interface CollabSessionOptions {
     readonly transport: NetworkClientTransport;
-    readonly url: string;
+    readonly url: () => string;
     readonly linkSettings?: NetworkLinkSettings;
     readonly name: string | null;
     readonly presence?: CollabPresenceSource;
@@ -488,7 +488,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         this.rejoinTimer = undefined;
         if (this.phase === Phase.Waiting) this.phase = Phase.Joining;
         this.resolveEditorsCounted();
-        this.link = connectToRoom(this.room, this.options.transport, this.options.url, (reason, detail) => this.disconnected(reason, detail), {settings: this.options.linkSettings ?? COLLAB_LINK_SETTINGS});
+        this.link = connectToRoom(this.room, this.options.transport, this.options.url(), (reason, detail) => this.disconnected(reason, detail), {settings: this.options.linkSettings ?? COLLAB_LINK_SETTINGS});
     }
 
     private awaitReplay(path: string, version: ProjectFileVersion): void {
@@ -501,9 +501,16 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     }
 
     private editorsChanged(data: unknown): void {
+        if (this.phase === Phase.Rejoining) this.rejoinNow();
         if (this.phase !== Phase.Waiting || !isCollabEditorsEvent(data)) return;
         if (data.shared || data.count >= EDITORS_TO_COLLABORATE) this.connect();
         this.resolveEditorsCounted();
+    }
+
+    private rejoinNow(): void {
+        if (this.rejoinTimer === undefined) return;
+        clearTimeout(this.rejoinTimer);
+        this.connect();
     }
 
     private requestAllocation(path: string, count: number, floor: number): Promise<CollabAllocatedNews | undefined> {
