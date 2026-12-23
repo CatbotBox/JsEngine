@@ -13,7 +13,7 @@ import {curveFileTextWithKeys, inlineCurveValue} from "../../model/curveEditing"
 import {EditorWorkspace} from "../../model/editorWorkspace";
 import {projectTreeOf} from "../../model/memoryProjectTree";
 import type {MemoryProjectTree} from "../../model/memoryProjectTree";
-import {LINEAR_CURVE_VALUE} from "../../model/tweenCurveCompanions";
+import {LINEAR_CURVE_COMPANION_VALUES, LINEAR_CURVE_VALUE} from "../../model/tweenCurveCompanions";
 import {HOLDS_NO_ENTITIES} from "../../model/undoStack";
 import type {FieldChange} from "../../model/undoStack";
 import {ask, disposeEditorWorlds, editorWorld, fieldsOf, workspaceOver} from "./editorServiceTestHarness";
@@ -35,6 +35,7 @@ const MISSING_PATH = "curves/missing.curve.json";
 const CLOSE_DIGITS = 6;
 const UNCHANGED_TEXT = (text: string): string => text;
 
+const HOP_CURVE_VALUES = {curve: {keys: [{time: 0, value: 0, inTangent: 0, outTangent: 2}, {time: 1, value: 0, inTangent: -2, outTangent: 0}]}};
 const LINEAR = presetKeys("Linear");
 const EASE_IN = presetKeys("Ease In");
 const HOP_FILE_TEXT = JSON.stringify({format: EASE_CURVE_FILE_FORMAT, version: EASE_CURVE_FILE_VERSION, keys: LINEAR}, null, "\t") + "\n";
@@ -72,6 +73,11 @@ async function curveOf(page: CurvePage): Promise<unknown> {
     return fieldsOf(await ask(page.harnessed, {op: "getEntity", entity: page.entity}), COMPANION)?.[CURVE_KEY];
 }
 
+async function easeAndCurveOf(page: CurvePage): Promise<[unknown, unknown]> {
+    const details = await ask(page.harnessed, {op: "getEntity", entity: page.entity});
+    return [fieldsOf(details, TWEEN)?.[EASE_KEY], fieldsOf(details, COMPANION)];
+}
+
 function worldCurveAt(page: CurvePage, time: number): number | undefined {
     return page.harnessed.world.entityManager.getComponent<TweenPositionCurve>(page.entity, TweenPositionCurve)?.curve?.evaluate(time);
 }
@@ -80,7 +86,83 @@ function movedLast(keys: readonly EaseCurveKey[], value: number): SceneJsonValue
     return inlineCurveValue(withKeyMoved(keys, keys.length - 1, 1, value));
 }
 
-describe("curve editing in the editor", () => {
+describe("tween eases and curves edited in the editor", () => {
+    test("picking the Curve ease adds a linear curve companion and any other ease removes it, each one undo step", async () => {
+        const page = await curvePage();
+        const {workspace, entity} = page;
+        expect(await easeAndCurveOf(page)).toEqual(["Linear", undefined]);
+
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Linear", "Curve")], EDIT_EASE_LABEL);
+        expect(await easeAndCurveOf(page)).toEqual(["Curve", LINEAR_CURVE_COMPANION_VALUES]);
+        expect([workspace.undo.depth, workspace.undo.undoLabel]).toEqual([1, EDIT_EASE_LABEL]);
+
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Curve", "SineIn")], EDIT_EASE_LABEL);
+        expect(await easeAndCurveOf(page)).toEqual(["SineIn", undefined]);
+        expect(workspace.undo.depth).toBe(2);
+
+        await workspace.undoLast();
+        expect(await easeAndCurveOf(page)).toEqual(["Curve", LINEAR_CURVE_COMPANION_VALUES]);
+        await workspace.undoLast();
+        expect(await easeAndCurveOf(page)).toEqual(["Linear", undefined]);
+        await workspace.redoLast();
+        expect(await easeAndCurveOf(page)).toEqual(["Curve", LINEAR_CURVE_COMPANION_VALUES]);
+    });
+
+    test("leaving the Curve ease and undoing it brings back the curve the companion held", async () => {
+        const page = await curvePage();
+        const {workspace, entity} = page;
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Linear", "Curve")], EDIT_EASE_LABEL);
+        await ask(page.harnessed, {op: "setField", entity, typeName: COMPANION, key: "curve", value: HOP_CURVE_VALUES.curve});
+
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Curve", "Linear")], EDIT_EASE_LABEL);
+        expect(await easeAndCurveOf(page)).toEqual(["Linear", undefined]);
+        await workspace.undoLast();
+        expect(await easeAndCurveOf(page)).toEqual(["Curve", HOP_CURVE_VALUES]);
+    });
+
+    test("an ease edit that keeps Curve leaves the existing companion alone", async () => {
+        const page = await curvePage();
+        const {workspace, entity} = page;
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Linear", "Curve")], EDIT_EASE_LABEL);
+        await ask(page.harnessed, {op: "setField", entity, typeName: COMPANION, key: "curve", value: HOP_CURVE_VALUES.curve});
+
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Curve", "Curve")], EDIT_EASE_LABEL);
+        expect(await easeAndCurveOf(page)).toEqual(["Curve", HOP_CURVE_VALUES]);
+    });
+
+    test("removing a tween removes its curve companion in the same undo step, and undo brings both back", async () => {
+        const page = await curvePage();
+        const {workspace, entity} = page;
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Linear", "Curve")], EDIT_EASE_LABEL);
+        const depth = workspace.undo.depth;
+
+        await workspace.removeComponent([entity], TWEEN);
+        expect(await easeAndCurveOf(page)).toEqual([undefined, undefined]);
+        expect(workspace.undo.depth).toBe(depth + 1);
+
+        await workspace.undoLast();
+        expect(await easeAndCurveOf(page)).toEqual(["Curve", LINEAR_CURVE_COMPANION_VALUES]);
+    });
+
+    test("resetting a tween to its default ease drops its curve companion with it", async () => {
+        const page = await curvePage();
+        const {workspace, entity} = page;
+        await workspace.setFields([change(entity, TWEEN, EASE_KEY, "Linear", "Curve")], EDIT_EASE_LABEL);
+
+        await workspace.resetComponent([entity], TWEEN);
+        expect(await easeAndCurveOf(page)).toEqual(["Linear", undefined]);
+        await workspace.undoLast();
+        expect(await easeAndCurveOf(page)).toEqual(["Curve", LINEAR_CURVE_COMPANION_VALUES]);
+    });
+
+    test("loading unchanged schemas again does not announce them", async () => {
+        const page = await curvePage();
+        let announced = 0;
+        page.workspace.on("schemas", () => announced++);
+        await page.workspace.loadSchemas();
+        expect(announced).toBe(0);
+    });
+
     test("a companion's curve is an easeCurve asset field with editable inline keys", async () => {
         const page = await curvePage();
         const curve = page.workspace.schemas.get(COMPANION)?.fields.find(field => field.key === CURVE_KEY);
