@@ -6,6 +6,10 @@ import {ask, childrenOf, fieldsOf} from "./editorServiceTestHarness";
 import {componentOf, disposePages, entityNamed, openedPage, OTHER_PATH, savedText} from "./linkedSceneTestHarness";
 import type {Page} from "./linkedSceneTestHarness";
 
+const PREFABS = "prefabs";
+const DOOR_PREFAB = "prefabs/Door.prefab.json";
+const GUARD_PREFAB = "prefabs/Guard.prefab.json";
+
 afterEach(disposePages);
 
 function named(page: Page, ...names: readonly string[]): Promise<Entity[]> {
@@ -145,5 +149,53 @@ describe("copying and pasting entities", () => {
         await workspace.paste();
         expect([await sceneOf(workspace.selection[0]), await fieldsIn(page, workspace.selection[0], "Lever")]).toEqual([await sceneOf(elsewhere), {opens: null, force: 5}]);
         expect(warningsOf(page)).toEqual(["Pasted without 1 link to an entity that is not in this scene: Lever.opens"]);
+    });
+});
+
+describe("links around prefab instances", () => {
+    test("creating a prefab keeps the links to and from the entity and its children, and undo and redo keep them", async () => {
+        const page = await openedPage(), {workspace} = page;
+        const before = await savedContent(page);
+        await workspace.createPrefab(await entityNamed(page, "Door"), PREFABS);
+        const linked = async () => {
+            const [level, door, hinge, lever, guard] = await named(page, "Level", "Door", "Hinge", "Lever", "Guard");
+            expect(await fieldsIn(page, door, "Lever")).toEqual({opens: guard, force: 2});
+            expect(await fieldsIn(page, lever, "Lever")).toEqual({opens: hinge, force: 5});
+            expect(await fieldsIn(page, guard, "Guard")).toEqual({watches: lever, posts: [door, level, null, hinge], sight: 9});
+            expect((await ask(page.harnessed, {op: "getResource", typeName: "Goal"})).fields).toEqual({target: door});
+        };
+        await linked();
+        expect(await componentOf(page, "Door", "PrefabInstance")).toEqual({sourcePath: DOOR_PREFAB, overrides: []});
+        const created = await savedContent(page);
+        await workspace.undoLast();
+        await linked();
+        expect([await savedContent(page), workspace.scenes.dirty]).toEqual([before, false]);
+        await workspace.redoLast();
+        await linked();
+        expect(await savedContent(page)).toBe(created);
+    });
+
+    test("a component that needs a link out of the prefab stays on the instance through apply and update", async () => {
+        const page = await openedPage(), {workspace} = page;
+        const [door, level, hinge, lever] = await named(page, "Door", "Level", "Hinge", "Lever");
+        await workspace.createPrefab(await entityNamed(page, "Guard"), PREFABS);
+        const guards = {watches: lever, posts: [door, level, null, hinge], sight: 9};
+        const guard = await entityNamed(page, "Guard");
+        expect([await fieldsIn(page, guard, "Guard"), await componentOf(page, "Door", "Lever")]).toEqual([guards, {opens: guard, force: 2}]);
+        await workspace.applyPrefab(guard);
+        expect(await fieldsIn(page, guard, "Guard")).toEqual(guards);
+        await workspace.updateInstancesOf(GUARD_PREFAB);
+        expect([await fieldsIn(page, guard, "Guard"), await componentOf(page, "Door", "Lever")]).toEqual([guards, {opens: guard, force: 2}]);
+    });
+
+    test("reverting an instance keeps the links to it, and undoing the revert brings its own back", async () => {
+        const page = await openedPage(), {workspace} = page;
+        await workspace.createPrefab(await entityNamed(page, "Guard"), PREFABS);
+        const before = await savedContent(page);
+        await workspace.revertPrefab(await entityNamed(page, "Guard"));
+        const [guard, door] = await named(page, "Guard", "Door");
+        expect([await fieldsIn(page, guard, "Guard"), await fieldsIn(page, door, "Lever")]).toEqual([undefined, {opens: guard, force: 2}]);
+        await workspace.undoLast();
+        expect(await savedContent(page)).toBe(before);
     });
 });

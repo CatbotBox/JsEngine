@@ -1179,6 +1179,9 @@ export class EditorWorkspace implements UndoContext {
             const created = await this.request(previous.scene === undefined
                 ? {op: "instantiateEntities", documentText, parent, siblingIndex: previous.siblingIndex, prefabSourcePath: path, recordIds}
                 : {op: "instantiateEntities", documentText, parent, siblingIndex: previous.siblingIndex, prefabSourcePath: path, scene: previous.scene, recordIds});
+            const replaced = new CreatedHandles();
+            replaced.add(previous.entities, created);
+            await restoreLinks(this, previous.links, replaced.handleOr());
             const root = created.roots[0];
             const [instance] = await this.captureSubtrees([root], await this.freshLinks());
             this.record(new CompositeCommand("Create Prefab", [new ExistenceCommand("Create Prefab", [previous], false), new ExistenceCommand("Create Prefab", [instance], true)]));
