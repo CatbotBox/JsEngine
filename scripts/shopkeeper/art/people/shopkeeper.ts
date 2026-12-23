@@ -1,0 +1,67 @@
+import type {Point} from "../canvas";
+import {flat, shaded} from "../ink";
+import {CENTRE_X, drawFarArm, drawNearArm, headPlace} from "./body";
+import type {PersonArt} from "./customers";
+import {drawHead} from "./face";
+import {Mood, STANDING} from "./pose";
+import type {PersonClip, Pose} from "./pose";
+
+const SKIN = shaded(0xfcdcb8, 0xf0c09a, 0xc88c6c);
+const SHIRT = shaded(0xfcf6e6, 0xe8dcc4, 0xb8a48c);
+const APRON = shaded(0x5ca468, 0x3f7a4a, 0x285434);
+const BEARD = shaded(0xffffff, 0xdcdce0, 0xa4a4b0);
+const BOW_TIE = flat(0xb03c2e);
+const GLASSES = flat(0xc8963c);
+const SMALL_MOUTH = ["mmm"];
+const GAPING_MOUTH = ["mmm", "mmm", " m "];
+const HEAD_TOP = 5;
+const SHOULDERS_Y = 20;
+
+export const SHOPKEEPER: PersonArt = {
+    name: "shopkeeper",
+    draw(canvas, pose) {
+        const [left, top] = headPlace(pose, HEAD_TOP), lean = CENTRE_X + pose.leanPx, bob = pose.bobPx;
+        canvas.layer(layer => layer.polygon([[lean - 8, 18 + bob], [lean + 8, 18 + bob], [lean + 9, 34], [lean - 9, 34]], SHIRT));
+        canvas.layer(layer => layer.polygon([[lean - 5, 20 + bob], [lean + 5, 20 + bob], [lean + 7, 34], [lean - 7, 34]], APRON));
+        drawFarArm(canvas, pose, {sleeve: SHIRT, hand: SKIN}, SHOULDERS_Y);
+        drawNearArm(canvas, pose, {sleeve: SHIRT, hand: SKIN}, SHOULDERS_Y);
+        drawHead(canvas, left, top, pose.mood, {skin: SKIN, brow: BEARD, cheek: flat(0xec9c84)});
+        canvas.detail(layer => layer.stamp(["  g  gggg  g", "ggg  g g   g", "  g  g g  g ", "   gg   gg  "], left + 2, top + 4, {g: GLASSES}));
+        canvas.layer(layer => layer.stamp(["bbb", "bbbb", "bbbb", "bbb", "bbb"], left - 1, top + 3, {b: BEARD}));
+        canvas.layer(layer => layer.stamp([
+            "bb          b",
+            "bbb bbbbbbb b",
+            "bbbbbb   bbbb",
+            "bbbbbbbbbbbbb",
+            " bbbbbbbbbbb ",
+            "  bbbbbbbbb  ",
+            "    bbbbb    ",
+        ], left, top + 8, {b: BEARD}));
+        const mouth = pose.mood === Mood.Sad ? GAPING_MOUTH : SMALL_MOUTH;
+        canvas.detail(layer => layer.stamp(mouth, left + 6, top + 10, {m: flat(0x7a2c30)}).put(left + 3, top + 1, flat(0xfff0d8)).put(left + 4, top + 1, flat(0xfff0d8)));
+        canvas.detail(layer => layer.stamp(["r  r", "rrrr", "r  r"], left + 5, top + 15, {r: BOW_TIE}));
+    },
+};
+
+const COUNTER_NEAR: Point = [-8, 7];
+const COUNTER_FAR: Point = [8, 7];
+const RESTING: Pose = {...STANDING, nearHand: COUNTER_NEAR, farHand: COUNTER_FAR};
+const THUMB_UP: Point = [11, -2];
+const RAISED_NEAR: Point = [-11, -8];
+const RAISED_FAR: Point = [11, -8];
+const NEAR_CHEEK: Point = [-8, -5];
+const FAR_CHEEK: Point = [8, -5];
+const CHIN: Point = [4, 0];
+const NOT_MIRRORED = false;
+
+function clip(name: string, frameMs: number, poses: readonly Pose[]): PersonClip {
+    return {name, frameMs, mirrored: NOT_MIRRORED, poses};
+}
+
+export const SHOPKEEPER_CLIPS: readonly PersonClip[] = [
+    clip("idle", 520, [RESTING, RESTING, {...RESTING, bobPx: 1}, {...RESTING, bobPx: 1}, RESTING, {...RESTING, mood: Mood.Blink}]),
+    clip("think", 480, [{...RESTING, farHand: CHIN, mood: Mood.Impatient}, {...RESTING, farHand: CHIN, mood: Mood.Impatient, bobPx: 1}]),
+    clip("sale", 200, [{...RESTING, mood: Mood.Happy, farHand: THUMB_UP}, {...RESTING, mood: Mood.Happy, farHand: THUMB_UP, bobPx: -1}]),
+    clip("greatSale", 160, [{...RESTING, mood: Mood.Happy, nearHand: RAISED_NEAR, farHand: RAISED_FAR, bobPx: -2}, {...RESTING, mood: Mood.Happy, nearHand: RAISED_NEAR, farHand: RAISED_FAR, bobPx: 0}]),
+    clip("shocked", 260, [{...RESTING, mood: Mood.Sad, nearHand: NEAR_CHEEK, farHand: FAR_CHEEK, bobPx: 1}, {...RESTING, mood: Mood.Sad, nearHand: NEAR_CHEEK, farHand: FAR_CHEEK, bobPx: 1, headDropPx: 1}]),
+];

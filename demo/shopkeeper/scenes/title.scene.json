@@ -53,52 +53,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
-              "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
-              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
-              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
-              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
-              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
-              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
-            ],
-            "palette": [
-              {
-                "char": "m",
-                "rgb": "#2a1e18"
-              },
-              {
-                "char": "w",
-                "rgb": "#3a2c24"
-              },
-              {
-                "char": "t",
-                "rgb": "#6a4c34"
-              },
-              {
-                "char": "p",
-                "rgb": "#4a3626"
-              }
-            ]
+            "path": "sprites/wallBrown.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -106,6 +61,9 @@
         "ShopDecorPiece": {
           "slot": "Walls",
           "shownOption": ""
+        },
+        "ShopDaylight": {
+          "surface": "Room"
         }
       }
     },
@@ -125,48 +83,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
-              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
-              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa"
-            ],
-            "palette": [
-              {
-                "char": "a",
-                "rgb": "#6b4a30"
-              },
-              {
-                "char": "b",
-                "rgb": "#5e412a"
-              }
-            ]
+            "path": "sprites/floorOak.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -174,6 +91,219 @@
         "ShopDecorPiece": {
           "slot": "Floor",
           "shownOption": ""
+        },
+        "ShopDaylight": {
+          "surface": "Room"
+        }
+      }
+    },
+    {
+      "id": 58,
+      "name": "street view",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -35,
+            -6,
+            8.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/streetView.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShopDaylight": {
+          "surface": "Sky"
+        }
+      }
+    },
+    {
+      "id": 59,
+      "name": "window view",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            24,
+            -13,
+            8.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/windowView.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShopDaylight": {
+          "surface": "Sky"
+        }
+      }
+    },
+    {
+      "id": 60,
+      "name": "window",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            24,
+            -13,
+            8.7
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/window.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 61,
+      "name": "door light",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -25,
+            6,
+            8.3
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/doorLight.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShopDaylight": {
+          "surface": "Light"
+        }
+      }
+    },
+    {
+      "id": 62,
+      "name": "wall lamp glow",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            16,
+            -11,
+            8.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/lampGlow.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShopDaylight": {
+          "surface": "Lamp"
+        }
+      }
+    },
+    {
+      "id": 63,
+      "name": "wall lamp",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            16,
+            -11,
+            8.7
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/wallLamp.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 64,
+      "name": "waiting villager",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -23.5,
+            -1.5,
+            2.0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/customerTeal.spriteanim.json"
+          },
+          "clip": "idle",
+          "speed": 1,
+          "playing": true,
+          "timeMs": 0
+        }
+      }
+    },
+    {
+      "id": 65,
+      "name": "waiting child",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -29,
+            -1.5,
+            1.9
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/customerChild.spriteanim.json"
+          },
+          "clip": "idle",
+          "speed": 1,
+          "playing": true,
+          "timeMs": 0
         }
       }
     },
@@ -192,43 +322,20 @@
         "LocalToWorld": {},
         "RenderBounds": {},
         "Sprite": {
-          "image": {
-            "rows": [
-              "ffffffffff",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fdddddddyf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf",
-              "fddddddddf"
-            ],
-            "palette": [
-              {
-                "char": "f",
-                "rgb": "#2a1a10"
-              },
-              {
-                "char": "d",
-                "rgb": "#8a5a30"
-              },
-              {
-                "char": "y",
-                "rgb": "#e0c040"
-              }
-            ]
-          },
+          "image": null,
           "tint": "#ffffff",
           "opacity": 1
-        }
+        },
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/door.spriteanim.json"
+          },
+          "clip": "shut",
+          "speed": 1,
+          "playing": true,
+          "timeMs": 0
+        },
+        "ShopDoor": {}
       }
     },
     {
@@ -239,7 +346,7 @@
         "LocalPosition": {
           "xyz": [
             -17,
-            -13,
+            -11,
             7
           ]
         },
@@ -247,26 +354,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "p               p",
-              "p               p",
-              "p               p",
-              "sssssssssssssssss",
-              "p               p",
-              "p               p",
-              "p               p",
-              "sssssssssssssssss"
-            ],
-            "palette": [
-              {
-                "char": "s",
-                "rgb": "#a07040"
-              },
-              {
-                "char": "p",
-                "rgb": "#704828"
-              }
-            ]
+            "path": "sprites/titleShelf.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -281,7 +369,7 @@
         "LocalPosition": {
           "xyz": [
             -23,
-            -15,
+            -13,
             6
           ]
         },
@@ -289,21 +377,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "rrr",
-              "rrr"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#c0a080"
-              },
-              {
-                "char": "r",
-                "rgb": "#d04070"
-              }
-            ]
+            "path": "sprites/potion.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -318,7 +392,7 @@
         "LocalPosition": {
           "xyz": [
             -19,
-            -15,
+            -13,
             6
           ]
         },
@@ -326,21 +400,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "rrr",
-              "rrr"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#c0a080"
-              },
-              {
-                "char": "r",
-                "rgb": "#d04070"
-              }
-            ]
+            "path": "sprites/potion.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -355,7 +415,7 @@
         "LocalPosition": {
           "xyz": [
             -15,
-            -15,
+            -13,
             6
           ]
         },
@@ -363,21 +423,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "rrr",
-              "rrr"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#c0a080"
-              },
-              {
-                "char": "r",
-                "rgb": "#d04070"
-              }
-            ]
+            "path": "sprites/potion.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -392,7 +438,7 @@
         "LocalPosition": {
           "xyz": [
             -11,
-            -15,
+            -13,
             6
           ]
         },
@@ -400,21 +446,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "rrr",
-              "rrr"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#c0a080"
-              },
-              {
-                "char": "r",
-                "rgb": "#d04070"
-              }
-            ]
+            "path": "sprites/potion.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -429,7 +461,7 @@
         "LocalPosition": {
           "xyz": [
             -23,
-            -11,
+            -9,
             6
           ]
         },
@@ -437,21 +469,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "   ",
-              "bbb",
-              "BBB"
-            ],
-            "palette": [
-              {
-                "char": "b",
-                "rgb": "#e0b060"
-              },
-              {
-                "char": "B",
-                "rgb": "#b07830"
-              }
-            ]
+            "path": "sprites/bread.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -466,7 +484,7 @@
         "LocalPosition": {
           "xyz": [
             -19,
-            -11,
+            -9,
             6
           ]
         },
@@ -474,21 +492,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "   ",
-              "bbb",
-              "BBB"
-            ],
-            "palette": [
-              {
-                "char": "b",
-                "rgb": "#e0b060"
-              },
-              {
-                "char": "B",
-                "rgb": "#b07830"
-              }
-            ]
+            "path": "sprites/bread.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -503,7 +507,7 @@
         "LocalPosition": {
           "xyz": [
             -15,
-            -11,
+            -9,
             6
           ]
         },
@@ -511,21 +515,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "   ",
-              "bbb",
-              "BBB"
-            ],
-            "palette": [
-              {
-                "char": "b",
-                "rgb": "#e0b060"
-              },
-              {
-                "char": "B",
-                "rgb": "#b07830"
-              }
-            ]
+            "path": "sprites/bread.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -540,7 +530,7 @@
         "LocalPosition": {
           "xyz": [
             -11,
-            -11,
+            -9,
             6
           ]
         },
@@ -548,21 +538,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "   ",
-              "bbb",
-              "BBB"
-            ],
-            "palette": [
-              {
-                "char": "b",
-                "rgb": "#e0b060"
-              },
-              {
-                "char": "B",
-                "rgb": "#b07830"
-              }
-            ]
+            "path": "sprites/bread.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -577,7 +553,7 @@
         "LocalPosition": {
           "xyz": [
             2,
-            -13,
+            -11,
             7
           ]
         },
@@ -585,26 +561,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "p               p",
-              "p               p",
-              "p               p",
-              "sssssssssssssssss",
-              "p               p",
-              "p               p",
-              "p               p",
-              "sssssssssssssssss"
-            ],
-            "palette": [
-              {
-                "char": "s",
-                "rgb": "#a07040"
-              },
-              {
-                "char": "p",
-                "rgb": "#704828"
-              }
-            ]
+            "path": "sprites/titleShelf.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -619,7 +576,7 @@
         "LocalPosition": {
           "xyz": [
             -4,
-            -15,
+            -13,
             6
           ]
         },
@@ -627,17 +584,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ooo",
-              "o o",
-              "ooo"
-            ],
-            "palette": [
-              {
-                "char": "o",
-                "rgb": "#c8a878"
-              }
-            ]
+            "path": "sprites/rope.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -652,7 +599,7 @@
         "LocalPosition": {
           "xyz": [
             0,
-            -15,
+            -13,
             6
           ]
         },
@@ -660,17 +607,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ooo",
-              "o o",
-              "ooo"
-            ],
-            "palette": [
-              {
-                "char": "o",
-                "rgb": "#c8a878"
-              }
-            ]
+            "path": "sprites/rope.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -685,7 +622,7 @@
         "LocalPosition": {
           "xyz": [
             4,
-            -15,
+            -13,
             6
           ]
         },
@@ -693,17 +630,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ooo",
-              "o o",
-              "ooo"
-            ],
-            "palette": [
-              {
-                "char": "o",
-                "rgb": "#c8a878"
-              }
-            ]
+            "path": "sprites/rope.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -718,7 +645,7 @@
         "LocalPosition": {
           "xyz": [
             8,
-            -15,
+            -13,
             6
           ]
         },
@@ -726,17 +653,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "ooo",
-              "o o",
-              "ooo"
-            ],
-            "palette": [
-              {
-                "char": "o",
-                "rgb": "#c8a878"
-              }
-            ]
+            "path": "sprites/rope.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -751,7 +668,7 @@
         "LocalPosition": {
           "xyz": [
             -4,
-            -11,
+            -9,
             6
           ]
         },
@@ -759,21 +676,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "kyk",
-              "kyk"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#404040"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0d040"
-              }
-            ]
+            "path": "sprites/lantern.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -788,7 +691,7 @@
         "LocalPosition": {
           "xyz": [
             0,
-            -11,
+            -9,
             6
           ]
         },
@@ -796,21 +699,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "kyk",
-              "kyk"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#404040"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0d040"
-              }
-            ]
+            "path": "sprites/lantern.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -825,7 +714,7 @@
         "LocalPosition": {
           "xyz": [
             4,
-            -11,
+            -9,
             6
           ]
         },
@@ -833,21 +722,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "kyk",
-              "kyk"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#404040"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0d040"
-              }
-            ]
+            "path": "sprites/lantern.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -862,7 +737,7 @@
         "LocalPosition": {
           "xyz": [
             8,
-            -11,
+            -9,
             6
           ]
         },
@@ -870,21 +745,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " k ",
-              "kyk",
-              "kyk"
-            ],
-            "palette": [
-              {
-                "char": "k",
-                "rgb": "#404040"
-              },
-              {
-                "char": "y",
-                "rgb": "#f0d040"
-              }
-            ]
+            "path": "sprites/lantern.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -898,7 +759,7 @@
       "components": {
         "LocalPosition": {
           "xyz": [
-            -5,
+            32,
             -3.5,
             4
           ]
@@ -906,12 +767,20 @@
         "LocalToWorld": {},
         "RenderBounds": {},
         "Sprite": {
-          "image": {
-            "path": "sprites/shopkeeper.pattern.json"
-          },
+          "image": null,
           "tint": "#ffffff",
           "opacity": 1
-        }
+        },
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/shopkeeper.spriteanim.json"
+          },
+          "clip": "idle",
+          "speed": 1,
+          "playing": true,
+          "timeMs": 0
+        },
+        "Shopkeeper": {}
       }
     },
     {
@@ -921,7 +790,7 @@
       "components": {
         "LocalPosition": {
           "xyz": [
-            -5,
+            32,
             0,
             1
           ]
@@ -930,30 +799,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "cccccccccccccc",
-              "kkkkkkkkkkkkkk",
-              "kkkkkkkkkkkkkk",
-              "kkkkkkkkkkkkkk",
-              "KKKKKKKKKKKKKK",
-              "kkkkkkkkkkkkkk",
-              "kkkkkkkkkkkkkk",
-              "kkkkkkkkkkkkkk"
-            ],
-            "palette": [
-              {
-                "char": "c",
-                "rgb": "#c08850"
-              },
-              {
-                "char": "k",
-                "rgb": "#8a5a34"
-              },
-              {
-                "char": "K",
-                "rgb": "#7a4e2c"
-              }
-            ]
+            "path": "sprites/counter.png"
           },
           "tint": "#ffffff",
           "opacity": 1
@@ -967,7 +813,7 @@
       "components": {
         "LocalPosition": {
           "xyz": [
-            -0.5,
+            43,
             1,
             0.6
           ]
@@ -976,38 +822,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              " f g f ",
-              "g GgG g",
-              " gGfGg ",
-              "f gGg f",
-              "  gGg  ",
-              " ooooo ",
-              "  OOO  ",
-              "  OOO  "
-            ],
-            "palette": [
-              {
-                "char": "f",
-                "rgb": "#6ab04c"
-              },
-              {
-                "char": "g",
-                "rgb": "#58a044"
-              },
-              {
-                "char": "G",
-                "rgb": "#357034"
-              },
-              {
-                "char": "o",
-                "rgb": "#c0704a"
-              },
-              {
-                "char": "O",
-                "rgb": "#a05a38"
-              }
-            ]
+            "path": "sprites/fern.png"
           },
           "tint": "#ffffff",
           "opacity": 0
@@ -1034,36 +849,7 @@
         "RenderBounds": {},
         "Sprite": {
           "image": {
-            "rows": [
-              "c  c   s",
-              "cccc   c",
-              "ecce  cc",
-              "cnccccc ",
-              " wccsccc",
-              " wc  cwc"
-            ],
-            "palette": [
-              {
-                "char": "c",
-                "rgb": "#d08a40"
-              },
-              {
-                "char": "s",
-                "rgb": "#a0622a"
-              },
-              {
-                "char": "w",
-                "rgb": "#f0e0c8"
-              },
-              {
-                "char": "e",
-                "rgb": "#3a5a2a"
-              },
-              {
-                "char": "n",
-                "rgb": "#c06070"
-              }
-            ]
+            "path": "sprites/gingerCat.png"
           },
           "tint": "#ffffff",
           "opacity": 0
@@ -1087,7 +873,8 @@
         },
         "UiLayout": {
           "direction": "column",
-          "align": "center"
+          "align": "center",
+          "gap": 1
         },
         "ShopTitle": {
           "menu": 42,
@@ -1113,6 +900,41 @@
           "foreground": "#f0c060"
         },
         "ShopBehindPage": {}
+      }
+    },
+    {
+      "id": 66,
+      "name": "logo",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "picture": {
+            "path": "sprites/logo.png"
+          },
+          "cornerPx": 0
+        },
+        "UiSortOrder": {
+          "order": 1
+        }
       }
     },
     {
@@ -1146,7 +968,7 @@
         "UiBox": {
           "border": "double",
           "borderColor": "#c8963c",
-          "background": "#1e1612"
+          "background": "#2a1c17"
         },
         "UiLayout": {
           "direction": "column",
@@ -1159,6 +981,41 @@
         "ShopBehindPage": {},
         "ShopTouchGap": {
           "gap": 0.5
+        }
+      }
+    },
+    {
+      "id": 67,
+      "name": "board",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
         }
       }
     },
@@ -1203,11 +1060,12 @@
           "text": " < "
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
           "border": "none",
-          "paddingY": 0
+          "paddingY": 0,
+          "cornerRadius": 0.4
         },
         "UiFocusable": {
           "tabIndex": -1,
@@ -1253,11 +1111,12 @@
           "text": " > "
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
           "border": "none",
-          "paddingY": 0
+          "paddingY": 0,
+          "cornerRadius": 0.4
         },
         "UiFocusable": {
           "tabIndex": -1,
@@ -1331,11 +1190,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "ShopMenuButton": {
           "action": "Continue"
@@ -1358,11 +1218,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "ShopMenuButton": {
           "action": "NewShop"
@@ -1385,11 +1246,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "ShopMenuButton": {
           "action": "HowToPlay"
@@ -1412,11 +1274,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "ShopMenuButton": {
           "action": "Goals"
@@ -1439,11 +1302,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "ShopMenuButton": {
           "action": "Settings"
@@ -1466,11 +1330,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "ShopMenuButton": {
           "action": "Quit"

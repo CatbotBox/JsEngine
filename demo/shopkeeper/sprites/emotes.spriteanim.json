@@ -2,10 +2,9 @@
   "format": "jsengine-sprite-animation",
   "version": 1,
   "source": {
-    "sheet": "sprites/emotes.pattern.json",
-    "frameWidth": 9,
-    "frameHeight": 8,
-    "spacing": 1
+    "sheet": "sprites/emotes.png",
+    "frameWidth": 28,
+    "frameHeight": 26
   },
   "clips": [
     {

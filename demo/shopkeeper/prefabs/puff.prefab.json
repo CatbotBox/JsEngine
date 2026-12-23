@@ -1,0 +1,37 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "puff",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -40,
+            0.35
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShopEffect": {},
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/puffs.spriteanim.json"
+          },
+          "clip": "dust",
+          "speed": 1,
+          "playing": true,
+          "timeMs": 0
+        }
+      }
+    }
+  ]
+}

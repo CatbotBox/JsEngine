@@ -50,12 +50,47 @@
         "UiBox": {
           "border": "double",
           "borderColor": "#c8963c",
-          "background": "#1e1612"
+          "background": "#2a1c17"
         },
         "UiFocusScope": {},
         "UiSize": {
           "widthMode": "fixed",
           "width": 37
+        }
+      }
+    },
+    {
+      "id": 36,
+      "name": "board",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
         }
       }
     },
@@ -116,11 +151,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -156,11 +192,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -192,11 +229,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -247,11 +285,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -287,11 +326,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -323,11 +363,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -378,11 +419,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -418,11 +460,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -454,11 +497,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -509,11 +553,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -549,11 +594,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -585,11 +631,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -625,11 +672,12 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": "#3a2c24",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#a06a30",
-          "focusedBackground": "#8a5a2a",
-          "border": "none"
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
         },
         "ShopMenuButton": {
           "action": "ClosePage"
