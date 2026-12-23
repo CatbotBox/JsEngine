@@ -1,0 +1,174 @@
+import {App, EntityQuery} from "../../src/engine/core";
+import type {DebugWorld} from "../../src/engine/core";
+import {SpriteAnimator} from "../../src/engine/animation";
+import {Input, Key} from "../../src/engine/input";
+import {Random} from "../../src/engine/math";
+import {Sprite} from "../../src/engine/rendering/2d";
+import {MemorySaveDataStore, SaveData} from "../../src/engine/saveData";
+import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
+import {Children, Parent} from "../../src/engine/translation";
+import {NOT_IN_TREE, UiImage, UiRect, UiTreeIndex} from "../../src/engine/ui";
+import {MemoryPixelPresenter} from "../../src/backends/pixels";
+import {nodePlatform} from "../../src/hosts/terminal";
+import {pendingWorkSettled} from "../support/demoFrameHashScripts";
+import {SHOPKEEPER_PROJECT, startPixelsDemo} from "../support/demoProjects";
+import {expect, finishTest, log, recordConsole} from "../support/integrationReport";
+import {Customer, DaylightSurface, ShopBoard, ShopDaylight, ShopDoor, Shopkeeper} from "../../demo/shopkeeper/scripts/components";
+import {CustomerClip} from "../../demo/shopkeeper/scripts/look/customerClips";
+import {customersPerDayOf} from "../../demo/shopkeeper/scripts/shopEvents";
+import {ShopConfig, ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
+
+const SIZE = {widthPx: 640, heightPx: 360};
+const SEED = 7;
+const FRAME_MS = 1000 / 60;
+const TITLE_FRAMES = 60;
+const KEY_FRAMES = 3;
+const SETTLE_FRAMES = 20;
+const DUSK_FRAMES = 240;
+const MAX_WAIT_FRAMES = 1200;
+const BACK_INDEX = 0;
+const NO_WIDTH = 0;
+const ROUNDING_UNITS = 0.2;
+const UNITS_PER_ROW = 2;
+const SHOWN_FAULTS = 5;
+const FAR_TOO_MUCH_GOLD = 500;
+const LAST_CUSTOMER = 1;
+const SHOP_BOARDS = 5;
+const NO_MODIFIERS = {ctrl: false, shift: false, alt: false, meta: false};
+
+recordConsole();
+
+class LookDriver {
+    public readonly faults: string[] = [];
+    public readonly boardsSeen = new Set<string>();
+    public readonly doorClips = new Set<string>();
+    public readonly customerClips = new Set<string>();
+    public readonly shopkeeperClips = new Set<string>();
+    private readonly _boards: EntityQuery;
+    private readonly _doors: EntityQuery;
+    private readonly _customers: EntityQuery;
+    private readonly _shopkeepers: EntityQuery;
+    private _frame = 0;
+
+    public constructor(public readonly world: DebugWorld, private readonly _presenter: MemoryPixelPresenter) {
+        this._boards = new EntityQuery(world, [ShopBoard, UiImage, UiRect, Parent]);
+        this._doors = new EntityQuery(world, [ShopDoor, SpriteAnimator]);
+        this._customers = new EntityQuery(world, [Customer, SpriteAnimator]);
+        this._shopkeepers = new EntityQuery(world, [Shopkeeper, SpriteAnimator]);
+    }
+
+    public get state(): ShopState {
+        return this.world.resources.get(ShopState);
+    }
+
+    public async step(frames: number): Promise<void> {
+        for (let i = 0; i < frames; i++) {
+            await pendingWorkSettled();
+            this.world.step(FRAME_MS);
+            this._presenter.frames.length = 0;
+            this._frame++;
+            this.checkBoards();
+            this.noteClips(this._doors, this.doorClips);
+            this.noteClips(this._customers, this.customerClips);
+            this.noteClips(this._shopkeepers, this.shopkeeperClips);
+        }
+    }
+
+    public async tap(key: Key): Promise<void> {
+        const input = this.world.resources.getOrCreate(Input);
+        input.enqueue({type: "keyDown", key, repeat: false, ...NO_MODIFIERS});
+        await this.step(KEY_FRAMES);
+        input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
+        await this.step(KEY_FRAMES);
+    }
+
+    public async runUntil(phase: ShopPhase): Promise<boolean> {
+        for (let i = 0; i < MAX_WAIT_FRAMES && this.state.phase !== phase; i++) await this.step(1);
+        return this.state.phase === phase;
+    }
+
+    public surface(wanted: DaylightSurface): {readonly tint: number; readonly opacity: number} {
+        let light = {tint: 0, opacity: 0};
+        new EntityQuery(this.world, [ShopDaylight, Sprite]).stream({read: {daylight: ShopDaylight, sprite: Sprite}}).consume(({daylight, sprite}) => {
+            if (daylight.surface === wanted) light = {tint: sprite.tint, opacity: sprite.opacity};
+        });
+        return light;
+    }
+
+    private noteClips(query: EntityQuery, clips: Set<string>): void {
+        query.stream({read: {animator: SpriteAnimator}}).consume(({animator}) => {
+            clips.add(animator.clip);
+        });
+    }
+
+    private checkBoards(): void {
+        const entities = this.world.entityManager, drawn = this.world.resources.get(UiTreeIndex);
+        this._boards.stream({read: {parent: Parent, image: UiImage, rect: UiRect}}, {includeEntity: true}).consume(({entity, parent, image, rect}) => {
+            const host = entities.getComponent<UiRect>(parent.entity, UiRect), name = entities.nameOf(parent.entity) ?? "";
+            if (host === undefined || host.width <= NO_WIDTH || drawn.indexOf(parent.entity) === NOT_IN_TREE) return;
+            this.boardsSeen.add(name);
+            const picture = image.image, inFront = entities.getComponent<Children>(parent.entity, Children)?.indexOf(entity) !== BACK_INDEX;
+            const placed = Math.abs(rect.x - host.x) < ROUNDING_UNITS && Math.abs(rect.y - host.y) < ROUNDING_UNITS && Math.abs(rect.width - host.width) < ROUNDING_UNITS && Math.abs(rect.height - host.height) < ROUNDING_UNITS;
+            const drawnToSize = picture !== undefined && Math.abs(picture.widthUnits - host.width) < ROUNDING_UNITS && Math.abs(picture.heightUnits - host.height * UNITS_PER_ROW) < ROUNDING_UNITS * UNITS_PER_ROW;
+            if (inFront || !placed || !drawnToSize) this.faults.push(`frame ${this._frame}: ${name}`);
+        });
+    }
+}
+
+async function startLook(): Promise<LookDriver> {
+    const host = nodePlatform(), world = new App({platform: new MemoryPlatform({fileSource: host.files, inflate: host.inflate})}).createDebugWorld(), presenter = new MemoryPixelPresenter(SIZE);
+    world.resources.insert(await SaveData.open(new MemorySaveDataStore()));
+    world.resources.insert(new Random(SEED));
+    await startPixelsDemo(world, presenter, SHOPKEEPER_PROJECT);
+    const driver = new LookDriver(world, presenter);
+    await driver.step(TITLE_FRAMES);
+    return driver;
+}
+
+function currentCustomer(world: DebugWorld): Customer {
+    return new EntityQuery(world, [Customer]).getSingleton({customer: Customer}).customer as Customer;
+}
+
+async function checkDayLooks(): Promise<void> {
+    log("--- a day in the shop: door, people, light and panels");
+    const driver = await startLook(), {world, state} = driver, config = world.resources.get(ShopConfig);
+    await driver.tap(Key.Enter);
+    expect(await driver.runUntil(ShopPhase.Haggling), "the first customer reaches the counter");
+    expect(driver.doorClips.has("open") && driver.customerClips.has(CustomerClip.Walk) && driver.customerClips.has(CustomerClip.Idle), "the door opens for a customer, who walks in and waits");
+    const morning = driver.surface(DaylightSurface.Room), morningLamp = driver.surface(DaylightSurface.Lamp).opacity;
+    await driver.tap(Key.Escape);
+    await driver.step(SETTLE_FRAMES);
+    await driver.tap(Key.Escape);
+    await driver.tap(Key.S);
+    await driver.step(SETTLE_FRAMES);
+    expect(driver.customerClips.has(CustomerClip.LeaveHappy) && driver.shopkeeperClips.has("sale"), "after a sale the customer leaves happy and the shopkeeper is pleased");
+
+    expect(await driver.runUntil(ShopPhase.Haggling), "the next customer reaches the counter");
+    currentCustomer(world).patience = LAST_CUSTOMER;
+    state.customersServed = customersPerDayOf(config, state) - LAST_CUSTOMER;
+    for (let price = 0; price < FAR_TOO_MUCH_GOLD && driver.state.phase === ShopPhase.Haggling; price++) {
+        await driver.tap(Key.Equal);
+        currentCustomer(world).highestPrice = 1;
+        currentCustomer(world).offer = 1;
+        await driver.tap(Key.A);
+    }
+    await driver.step(SETTLE_FRAMES);
+    expect(driver.customerClips.has(CustomerClip.Angry) && driver.shopkeeperClips.has("shocked"), "asking too much on the last try makes the customer shake with anger and shocks the shopkeeper");
+    expect(await driver.runUntil(ShopPhase.DayOver), "the day ends after its last customer");
+    expect(driver.customerClips.has(CustomerClip.LeaveAngry), "the angry customer storms out");
+    await driver.step(DUSK_FRAMES);
+    expect(driver.surface(DaylightSurface.Room).tint !== morning.tint && driver.surface(DaylightSurface.Lamp).opacity > morningLamp, "by closing time the room is darker and the lamp is lit");
+    expect(driver.boardsSeen.size >= SHOP_BOARDS && driver.boardsSeen.has("daySummaryDialog") && driver.boardsSeen.has("pausePanel"), `the panels have their boards (${[...driver.boardsSeen].join(", ")})`);
+    expect(driver.faults.length === 0, `every board fits its panel, behind its content, on every frame${driver.faults.length === 0 ? "" : ` (${driver.faults.length} faults: ${driver.faults.slice(0, SHOWN_FAULTS).join(", ")})`}`);
+    world.stop();
+}
+
+async function main(): Promise<void> {
+    await checkDayLooks();
+    finishTest("shopkeeper look");
+}
+
+main().catch(error => {
+    process.stderr.write(`${error instanceof Error ? error.stack : String(error)}\n`);
+    process.exit(1);
+});
