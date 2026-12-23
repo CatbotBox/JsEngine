@@ -13,6 +13,9 @@ export class EditorAppGameView extends EditorAppComponent {
     public client = NO_CLIENT;
 }
 
+export class EditorAppGameCameraNotice extends EditorAppComponent {
+}
+
 export class EditorAppSceneView extends EditorAppComponent {
     public view = DEFAULT_SCENE_VIEW;
 }
