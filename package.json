@@ -30,6 +30,8 @@
     "test:integration:node": "node -r ts-node/register/transpile-only scripts/runIntegrationTests.ts",
     "test:frame-hashes": "bun scripts/checkFrameHashes.ts",
     "test:demo-frame-hashes": "bun scripts/checkDemoFrameHashes.ts",
+    "test:frame-hashes:node": "node -r ts-node/register/transpile-only scripts/checkFrameHashes.ts",
+    "test:demo-frame-hashes:node": "node -r ts-node/register/transpile-only scripts/checkDemoFrameHashes.ts",
     "dump:system-order": "bun scripts/dumpSystemOrder.ts",
     "test:bundles": "bun src/toolchain/cli.ts build --report bundles",
     "test:ui-backends": "bun scripts/compareUiBackends.ts",
