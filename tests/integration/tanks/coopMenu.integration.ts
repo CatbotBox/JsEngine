@@ -603,17 +603,6 @@ async function checkWithoutNetworking(): Promise<void> {
     client.world.stop();
 }
 
-async function checkHostingUnavailable(): Promise<void> {
-    log("--- under node HOST is disabled with the reason");
-    const client = await startClient(tipsSeenStore(), inProcessHosting(ANY_FREE_PORT));
-    await client.openMenu();
-    await client.step(SETTLE_FRAMES);
-    const text = client.text();
-    expect(client.hostButtonsDisabled() && text.includes("HOST is unavailable here: hosting a game needs") && text.includes("runs under node") && panelFits(client),
-        "under node both HOST buttons are disabled with the reason, still fitting 80x24");
-    client.world.stop();
-}
-
 async function main(): Promise<void> {
     log(`runtime: ${RUNS_UNDER_BUN ? `bun ${Bun.version}` : `node ${process.version}`}`);
     const store = tipsSeenStore();
@@ -638,10 +627,8 @@ async function main(): Promise<void> {
     }
     client.world.stop();
     await checkWithoutNetworking();
-    if (RUNS_UNDER_BUN) {
-        await checkHosting();
-        await checkSurvivalHostNote();
-    } else await checkHostingUnavailable();
+    await checkHosting();
+    await checkSurvivalHostNote();
     expect(quitRequests === NONE, `no step asked the game to quit (${quitRequests})`);
     finishTest("tanks co-op menu integration test");
 }

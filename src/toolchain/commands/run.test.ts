@@ -3,6 +3,8 @@ import {tmpdir} from "os";
 import {join} from "path";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
+import {GameRuntime} from "../launch/runtimeCommands";
+import {serverCommandFor} from "../launch/serverLaunch";
 import {terminalCommandFor} from "../launch/terminalLaunch";
 import {usageErrorOf} from "../testing/cliFailures";
 import {runCommand} from "./run";
@@ -10,6 +12,7 @@ import {runCommand} from "./run";
 const FIXTURE_PREFIX = join(tmpdir(), "jsengine-run-");
 const JOIN_URL = "ws://localhost:7777";
 const TERMINAL_ENTRY = "generated/main.terminal.ts";
+const SERVER_ENTRY = "main.server.ts";
 
 let folder = "";
 
@@ -30,7 +33,8 @@ describe("jsengine run --target server", () => {
         writeManifest({name: "Online", targets: {terminal: {}, server: {}}});
         expect(await usageErrorOf(runCommand(["--target", "terminal", "--project", folder, "--port", "0"]))).toBe("--port applies to --target server only; drop it");
         expect(await usageErrorOf(runCommand(["--target", "server", "--project", folder, "--backend", "cells"]))).toBe("--backend applies to --target web, window or terminal only; drop it");
-        expect(await usageErrorOf(runCommand(["--target", "server", "--project", folder, "--node"]))).toBe("--node applies to --target terminal only; drop it");
+        expect(await usageErrorOf(runCommand(["--target", "server", "--project", folder, "--watch"]))).toBe("--watch applies to --target terminal only; drop it");
+        expect(await usageErrorOf(runCommand(["--target", "web", "--project", folder, "--node"]))).toBe("--node applies to --target terminal or server only; drop it");
         expect(await usageErrorOf(runCommand(["--target", "server", "--project", folder, "--no-build"]))).toBe("--no-build applies to --target web or window only; drop it");
         expect(await usageErrorOf(runCommand(["--target", "server", "--project", folder, "--smoke"]))).toBe("--smoke applies to --target window only; drop it");
     });
@@ -40,6 +44,11 @@ describe("jsengine run --target server", () => {
         for (const port of ["-1", "65536", "80.5", "http"]) {
             expect(await usageErrorOf(runCommand(["--target", "server", "--project", folder, "--port", port]))).toBe(`--port must be a whole number from 0 (any free port) to 65535; got "${port}"`);
         }
+    });
+
+    test("the server main gets --port after its entry, under bun and node", () => {
+        expect(serverCommandFor(SERVER_ENTRY, {runtime: GameRuntime.Bun, port: 0})).toEqual([process.execPath, SERVER_ENTRY, "--port", "0"]);
+        expect(serverCommandFor(SERVER_ENTRY, {runtime: GameRuntime.Node})).toEqual(["node", "-r", "ts-node/register/transpile-only", SERVER_ENTRY]);
     });
 
     test("a project whose manifest does not declare the server target is refused with the fix", async () => {
@@ -68,9 +77,9 @@ describe("jsengine run --join", () => {
 
     test("the terminal main gets --join after its entry, under bun, bun --watch and node", () => {
         const runtime = process.execPath;
-        expect(terminalCommandFor(TERMINAL_ENTRY, {node: false, watch: false, joinUrl: JOIN_URL})).toEqual([runtime, TERMINAL_ENTRY, "--join", JOIN_URL]);
-        expect(terminalCommandFor(TERMINAL_ENTRY, {node: false, watch: true, joinUrl: JOIN_URL})).toEqual([runtime, "--watch", TERMINAL_ENTRY, "--join", JOIN_URL]);
-        expect(terminalCommandFor(TERMINAL_ENTRY, {node: true, watch: false, joinUrl: JOIN_URL}).slice(-3)).toEqual([TERMINAL_ENTRY, "--join", JOIN_URL]);
-        expect(terminalCommandFor(TERMINAL_ENTRY, {node: false, watch: false})).toEqual([runtime, TERMINAL_ENTRY]);
+        expect(terminalCommandFor(TERMINAL_ENTRY, {runtime: GameRuntime.Bun, watch: false, joinUrl: JOIN_URL})).toEqual([runtime, TERMINAL_ENTRY, "--join", JOIN_URL]);
+        expect(terminalCommandFor(TERMINAL_ENTRY, {runtime: GameRuntime.Bun, watch: true, joinUrl: JOIN_URL})).toEqual([runtime, "--watch", TERMINAL_ENTRY, "--join", JOIN_URL]);
+        expect(terminalCommandFor(TERMINAL_ENTRY, {runtime: GameRuntime.Node, watch: false, joinUrl: JOIN_URL}).slice(-3)).toEqual([TERMINAL_ENTRY, "--join", JOIN_URL]);
+        expect(terminalCommandFor(TERMINAL_ENTRY, {runtime: GameRuntime.Bun, watch: false})).toEqual([runtime, TERMINAL_ENTRY]);
     });
 });

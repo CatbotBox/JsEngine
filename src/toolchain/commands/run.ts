@@ -4,6 +4,7 @@ import {isPort, MAX_PORT, SERVER_TARGET} from "../../engine/project/projectTarge
 import {parseOptions, usageError} from "../cliArguments";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
+import {GameRuntime} from "../launch/runtimeCommands";
 import {launchServer} from "../launch/serverLaunch";
 import {launchTerminal} from "../launch/terminalLaunch";
 import {DEVICE_PIXEL_RATIO_OPTION, devicePixelRatioOf, launchWindow} from "../launch/windowLaunch";
@@ -50,11 +51,13 @@ export async function runCommand(args: readonly string[]): Promise<CommandResult
     const target = targetOf(options.value("target"), RUN_TARGETS);
     requireScope(options, ["backend"], target !== SERVER_TARGET, "--target web, window or terminal");
     requireScope(options, ["port"], target === SERVER_TARGET, `--target ${SERVER_TARGET}`);
-    requireScope(options, ["node", "watch", "join"], target === "terminal", "--target terminal");
+    requireScope(options, ["node"], target === "terminal" || target === SERVER_TARGET, `--target terminal or ${SERVER_TARGET}`);
+    requireScope(options, ["watch", "join"], target === "terminal", "--target terminal");
     requireScope(options, ["no-build"], target === "web" || target === "window", "--target web or window");
     requireScope(options, ["smoke", "screenshot", "smoke-steps"], target === "window", "--target window");
     requireScope(options, ["smoke-steps", "device-pixel-ratio"], options.flag("smoke"), "--smoke");
     if (options.flag("node") && options.flag("watch")) throw usageError("--watch runs under bun only; drop --node or --watch");
+    const runtime = options.flag("node") ? GameRuntime.Node : GameRuntime.Bun;
     const port = portOf(options.value("port"));
     const joinUrl = joinUrlOf(options.value("join"));
     if (target !== SERVER_TARGET) backendFor(target, options.value("backend"));
@@ -62,12 +65,12 @@ export async function runCommand(args: readonly string[]): Promise<CommandResult
     if (target === SERVER_TARGET) {
         declaredServerTarget(folder);
         reportGeneratedFiles(writeGeneratedFiles(folder), "regenerate");
-        return await launchServer(join(folder, SERVER_MAIN_FILE), port);
+        return await launchServer(join(folder, SERVER_MAIN_FILE), {runtime, port});
     }
     const defaults = declaredTargetDefaults(folder, target);
     if (target === "terminal") {
         reportGeneratedFiles(writeGeneratedFiles(folder), "regenerate");
-        return await launchTerminal(join(folder, TERMINAL_MAIN_FILE), {node: options.flag("node"), watch: options.flag("watch"), joinUrl});
+        return await launchTerminal(join(folder, TERMINAL_MAIN_FILE), {runtime, watch: options.flag("watch"), joinUrl});
     }
     const page = projectPagePath(folder, backendFor(target, options.value("backend"), defaults.backend), defaults.pixelScale);
     const build = !options.flag("no-build");
