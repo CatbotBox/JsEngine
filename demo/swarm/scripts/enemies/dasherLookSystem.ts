@@ -1,16 +1,20 @@
 import {BeforeTranslationSystemGroup, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Sprite} from "@jsengine/engine/rendering/2d";
+import type {Rgb} from "@jsengine/engine/scene";
+import {Enemy} from "./enemyComponents";
 import {Dasher, DasherPhase} from "./enemyKindComponents";
 import {SwarmConfig} from "../../generated/config";
+import {HitFlashes} from "../fx/hitFlashes";
 import {presentsEffects, simulationStepMs} from "../session";
 import {DasherSystem} from "./dasherSystem";
 
 const BLINK_PHASES = 2;
-const DASHER_LOOK_ROWS = {write: {dasher: Dasher, sprite: Sprite}};
+const DASHER_LOOK_ROWS = {read: {enemy: Enemy}, write: {dasher: Dasher, sprite: Sprite}};
 
 export class DasherLookSystem extends System {
-    private _dashers = this.createEntityQuery([Dasher, Sprite]);
+    private _dashers = this.createEntityQuery([Dasher, Enemy, Sprite]);
+    private _flashes: HitFlashes | undefined;
     private _stepMs = 0;
 
     protected override systemGroup() {
@@ -28,15 +32,14 @@ export class DasherLookSystem extends System {
 
     onUpdate(): void {
         if (!presentsEffects(this.world)) return;
+        this._flashes = this.world.resources.tryGet(HitFlashes);
         this._stepMs = simulationStepMs(this.world);
-        this._dashers.stream(DASHER_LOOK_ROWS).consume(({dasher, sprite}) => {
+        this._dashers.stream(DASHER_LOOK_ROWS).consume(({dasher, enemy, sprite}) => {
             const windingUp = dasher.phase === DasherPhase.WindingUp;
             const leftWindUp = !windingUp && dasher.shownPhase === DasherPhase.WindingUp;
+            if (windingUp || leftWindUp) dasher.restTint = this.restTintOf(dasher, sprite, enemy.woundedTint);
             if (dasher.phase !== dasher.shownPhase) {
-                if (windingUp) {
-                    dasher.restTint = sprite.tint;
-                    dasher.windUpElapsedMs = 0;
-                }
+                if (windingUp) dasher.windUpElapsedMs = 0;
                 if (leftWindUp) sprite.tint = dasher.restTint;
                 dasher.shownPhase = dasher.phase;
             }
@@ -47,5 +50,11 @@ export class DasherLookSystem extends System {
             if (sprite.tint !== tint) sprite.tint = tint;
             return undefined;
         });
+    }
+
+    private restTintOf(dasher: Dasher, sprite: Sprite, woundedTint: Rgb): Rgb {
+        if (this._flashes?.isFlashImage(sprite.image) === true) return woundedTint;
+        const blinking = dasher.shownPhase === DasherPhase.WindingUp && sprite.tint === dasher.windUpTint;
+        return blinking ? dasher.restTint : sprite.tint;
     }
 }
