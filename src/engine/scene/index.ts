@@ -142,7 +142,7 @@ export {
 } from "./inputMapSchema";
 export {inferComponentSchema} from "./inferredSchema";
 export {EditorOnly} from "./editorOnly";
-export {PrefabInstance} from "./prefabInstance";
+export {PrefabInstance, PrefabInstanceEntity} from "./prefabInstance";
 export {
     ACTIVE_SCENE_RESOURCE_NAME,
     ActiveScene,
