@@ -63,7 +63,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#9a9c92"
         }
       }
     },
@@ -91,7 +91,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#9a9c92"
         }
       }
     },
@@ -119,7 +119,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#9a9c92"
         }
       }
     },
@@ -147,7 +147,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#9a9c92"
         }
       }
     },
@@ -175,7 +175,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#9a9c92"
         }
       }
     },
@@ -203,7 +203,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#9a9c92"
         }
       }
     },
@@ -231,7 +231,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#9a9c92"
         }
       }
     },
@@ -259,7 +259,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#9a9c92"
         }
       }
     },
@@ -287,7 +287,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#9a9c92"
         }
       }
     },
@@ -315,7 +315,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#9a9c92"
         }
       }
     },
@@ -343,7 +343,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#9a9c92"
         }
       }
     },
@@ -367,7 +367,8 @@
         },
         "ArenaFloor": {
           "widthUnits": 78,
-          "heightUnits": 40
+          "heightUnits": 40,
+          "theme": "Bunkers"
         }
       }
     },

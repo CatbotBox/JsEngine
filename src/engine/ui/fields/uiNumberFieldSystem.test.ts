@@ -70,6 +70,19 @@ describe("UiNumberFieldSystem", () => {
         expect([retyped("99"), shown(jitter)]).toEqual([["change jitter"], [10, "10.00"]]);
     });
 
+    test("an exact field stores and shows what is typed, and arrows and drags keep those decimals", () => {
+        const jitter = numberField({...QUARTERS, exact: true});
+        focusOn(world, jitter);
+        expect([retyped("0.125"), shown(jitter)]).toEqual([["change jitter"], [0.125, "0.125"]]);
+        expect([frame(...tapKey(Key.Up)), shown(jitter)]).toEqual([["change jitter"], [0.375, "0.375"]]);
+        expect([retyped("0.001"), shown(jitter)]).toEqual([["change jitter"], [0.001, "0.001"]]);
+        world.resources.get(UiFocus).blur();
+        frame();
+        frame(pointerAt("pointerDown", PRESS_X, ROW_Y));
+        frame(pointerAt("pointerMove", PRESS_X + SCRUB_STEPS * SCRUB_UNITS_PER_STEP, ROW_Y));
+        expect(shown(jitter)).toEqual([0.501, "0.501"]);
+    });
+
     test("losing focus with typed text commits it like Enter, and Esc drops the typed text", () => {
         const jitter = numberField();
         focusOn(world, jitter);

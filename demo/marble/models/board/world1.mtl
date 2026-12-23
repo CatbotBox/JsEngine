@@ -1,0 +1,31 @@
+newmtl Floor
+Kd 1 1 1
+Ks 0.12 0.12 0.12
+Ns 24
+map_Kd world1Floor.png
+newmtl WallTop
+Kd 1 1 1
+Ks 0.16 0.16 0.16
+Ns 28
+map_Kd world1WallTop.jpg
+newmtl WallSide
+Kd 1 1 1
+Ks 0.16 0.16 0.16
+Ns 28
+map_Kd world1WallSide.jpg
+newmtl Rim
+Kd 1 1 1
+Ks 0.4 0.4 0.4
+Ns 40
+Ke 0.16 0.16 0.16
+newmtl FloorSide
+Kd 0.5 0.42 0.36
+map_Kd slabEdge.jpg
+newmtl Ice
+Kd 1 1 1
+Ks 0.7 0.7 0.7
+Ns 80
+map_Kd ice.png
+newmtl Sand
+Kd 1 1 1
+map_Kd sand.png

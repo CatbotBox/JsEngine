@@ -4,25 +4,13 @@
   "type": "UiDropdownTheme",
   "fields": {
     "indicator": "▾",
-    "indicatorColor": {
-      "palette": 11
-    },
-    "popupBackground": {
-      "palette": 0
-    },
+    "indicatorColor": "#40e0ff",
+    "popupBackground": "#0b1020",
     "popupBorder": "single",
-    "popupBorderColor": {
-      "palette": 14
-    },
-    "optionForeground": {
-      "palette": 15
-    },
-    "highlightBackground": {
-      "palette": 5
-    },
-    "highlightForeground": {
-      "palette": 15
-    },
+    "popupBorderColor": "#2a4a72",
+    "optionForeground": "#d8e8ff",
+    "highlightBackground": "#146a8c",
+    "highlightForeground": "#d8e8ff",
     "optionPaddingX": 1,
     "maxVisibleRows": 6
   }

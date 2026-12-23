@@ -18,17 +18,31 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 14
-          },
-          "background": {
-            "palette": 0
-          },
+          "foreground": "#ffe3a3",
+          "background": "default",
           "wrap": "none",
           "overflow": "clip",
           "alignX": "center"
         },
-        "TipBanner": {}
+        "TipBanner": {},
+        "UiBox": {
+          "background": {
+            "palette": 0
+          },
+          "borderColor": "#5a6aa0"
+        },
+        "UiLayout": {
+          "direction": "row"
+        },
+        "GlassPanel": {
+          "fillOpacity": 0.9,
+          "outlinePx": 1,
+          "cornerRadius": 1.5
+        },
+        "WindowLayout": {
+          "paddingX": 1,
+          "paddingY": 0.5
+        }
       }
     }
   ]

@@ -17,7 +17,6 @@ import {PixelPresenterResource, PixelRenderTargets} from "./pixelPresenterResour
 import type {PixelRenderTarget} from "./pixelPresenterResource";
 import {backgroundColorOf, PixelRenderSettings, pixelsPerScreenUnitXOf} from "./pixelRenderSettings";
 import {PixelTextRasterizer} from "./pixelTextRasterizer";
-import {TransformInterpolationRestoreSystem} from "../../engine/rendering/transformInterpolationRestoreSystem";
 import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
 import {WorldSpaceRenderBoundsComputeSystem} from "../../engine/rendering/worldSpaceRenderBoundsComputeSystem";
 import type {System, SystemCtor} from "../../engine/core/system";
@@ -67,10 +66,6 @@ export class PixelRenderSystemGroup extends SystemGroup {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [PixelCameraSizingSystem, WorldSpaceRenderBoundsComputeSystem, UiDrawListSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [TransformInterpolationRestoreSystem];
     }
 
     protected onCreate() {

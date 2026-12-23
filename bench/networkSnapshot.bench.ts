@@ -87,7 +87,7 @@ function hold(input: Input, keys: readonly Key[]): void {
 }
 
 function projectPlatform(): MemoryPlatform {
-    return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)});
+    return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED), inflate: nodePlatform().inflate});
 }
 
 async function startServer(network: MemoryNetwork): Promise<{world: World, url: string}> {

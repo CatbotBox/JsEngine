@@ -11,6 +11,7 @@ import {killPointsOf} from "../flow/runScoring";
 import {playsCampaign, isSolo} from "../session";
 import {TankLook, TankSighting} from "../look/lookComponents";
 import {tankTintOf} from "../look/playerTints";
+import {fineArtOf} from "../art/tanksArt";
 import {DecalKind, Decals} from "./decals";
 import type {DecalPool} from "./decals";
 import {spawnShimmer} from "./spawnShimmer";
@@ -105,7 +106,7 @@ export class TankEventsSystem extends System {
         look.flashRemainingMs = feel.hitFlashMs + this._elapsedMs;
         const effects = this._config.effects;
         this._effects.spawnBursts(this.world, this._buffer, effects.randomSeed, effects.tankExplosion, x, y);
-        this._scorches.place(this.world, this._buffer, effects.scorch, x, y);
+        this._scorches.place(this.world, this._buffer, effects.scorch, x, y, fineArtOf(this.world)?.scorch(tank.kills + Math.round(x)));
         this._sounds.playAt(this.world, this._config.sounds.tankExplosion, x, y);
         if (tank.playerNumber === NO_PLAYER) this._popups.recordVictim(x, y);
         if (ownerId !== this._localOwner || tank.playerNumber === NO_PLAYER) {

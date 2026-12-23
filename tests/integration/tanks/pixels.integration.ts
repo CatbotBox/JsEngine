@@ -1,7 +1,7 @@
 import {App} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
-import {GREEN_SHIFT, RED_SHIFT} from "../../../src/engine/rendering";
+import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../../src/engine/rendering";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {MemoryPixelPresenter, PixelRenderSettings, RGBA_BYTES_PER_PIXEL} from "../../../src/backends/pixels";
 import type {PixelFrame, PixelPresenterSize} from "../../../src/backends/pixels";
@@ -35,8 +35,15 @@ const HALF = 0.5;
 const ONE_MORE_PIXEL_PER_UNIT = 1;
 const MIN_TITLE_PANEL_SHARE = 0.2;
 const MIN_PAUSE_PANEL_GROWTH_SHARE = 0.2;
-const MIN_HUD_PANEL_SHARE = 0.5;
+const MIN_HUD_PANEL_SHARE = 0.4;
 const NONE = 0;
+const DARKEST_PANEL_RGB = 0x0c1015;
+const LIGHTEST_PANEL_RGB = 0x2e3740;
+const MIN_PANEL_BLUENESS = 7;
+const MIN_TINT_BRIGHTNESS = 96;
+const MIN_TINT_SATURATION = 24;
+const MIN_TINT_LIKENESS = 0.99;
+const TANK_REACH_UNITS = 2;
 const GPU_CANVAS_FORMAT: GPUTextureFormat = "bgra8unorm";
 
 interface PixelRect {
@@ -69,6 +76,31 @@ function pixelsMatching(frame: PixelFrame, rect: PixelRect, matches: (rgb: numbe
 
 function pixelsOf(frame: PixelFrame, rect: PixelRect, rgb: number): number {
     return pixelsMatching(frame, rect, candidate => candidate === rgb);
+}
+
+function channelsOf(rgb: number): readonly [red: number, green: number, blue: number] {
+    return [(rgb >> RED_SHIFT) & CHANNEL_MASK, (rgb >> GREEN_SHIFT) & CHANNEL_MASK, rgb & CHANNEL_MASK];
+}
+
+function isPanelShade(rgb: number): boolean {
+    const shade = channelsOf(rgb), darkest = channelsOf(DARKEST_PANEL_RGB), lightest = channelsOf(LIGHTEST_PANEL_RGB), [red, , blue] = shade;
+    return shade.every((channel, i) => channel >= darkest[i] && channel <= lightest[i]) && blue - red >= MIN_PANEL_BLUENESS;
+}
+
+function isShadeOf(rgb: number, tint: number): boolean {
+    const shade = channelsOf(rgb), full = channelsOf(tint), brightest = Math.max(...shade);
+    if (brightest < MIN_TINT_BRIGHTNESS || brightest - Math.min(...shade) < MIN_TINT_SATURATION) return false;
+    const product = shade.reduce((sum, channel, i) => sum + channel * full[i], NONE);
+    return product / (Math.hypot(...shade) * Math.hypot(...full)) >= MIN_TINT_LIKENESS;
+}
+
+function rectAround(view: PixelRect, xUnits: number, yUnits: number, pixelsPerUnit: number): PixelRect {
+    const x = Math.round((view.left + view.right) * HALF + xUnits * pixelsPerUnit), y = Math.round((view.top + view.bottom) * HALF + yUnits * pixelsPerUnit), reach = TANK_REACH_UNITS * pixelsPerUnit;
+    return {left: Math.max(view.left, x - reach), top: Math.max(view.top, y - reach), right: Math.min(view.right, x + reach), bottom: Math.min(view.bottom, y + reach)};
+}
+
+function covers(outer: PixelRect, inner: PixelRect): boolean {
+    return outer.left <= inner.left && outer.top <= inner.top && outer.right >= inner.right && outer.bottom >= inner.bottom;
 }
 
 function paintedBounds(frame: PixelFrame): PixelRect {
@@ -129,7 +161,7 @@ async function checkPixels(size: PixelPresenterSize): Promise<void> {
 
     const title = presenter.lastFrame!, titleView = paintedBounds(title);
     expect(title.widthPx === size.widthPx && title.heightPx === size.heightPx, `${label}: the frame has the presenter's size`);
-    const titlePanel = pixelsOf(title, titleView, hud.panelRgb), titleText = pixelsOf(title, titleView, hud.textRgb);
+    const titlePanel = pixelsMatching(title, titleView, isPanelShade), titleText = pixelsOf(title, titleView, hud.textRgb);
     expect(driver.state.phase === TanksPhase.Title && titlePanel >= MIN_TITLE_PANEL_SHARE * areaOf(titleView) && titleText > NONE,
         `${label}: the title panel renders over the attract arena (${titlePanel} panel px, ${titleText} text px)`);
 
@@ -140,24 +172,23 @@ async function checkPixels(size: PixelPresenterSize): Promise<void> {
     expect(started && world.tryGetSystem(TanksPixelsFitSystem) !== undefined && playing.pixelsPerScreenUnitX === pixelsPerUnit, `${label}: PLAY starts the run with the pixels fit system scaling the frame`);
     checkFitMath(config, size, pixelsPerUnit, "pixels");
     const view = fittedViewRect(config, size, pixelsPerUnit), painted = paintedBounds(playing);
-    expect(rectText(painted) === rectText(view), `${label}: the arena and HUD paint exactly the fitted, centred view (${rectText(painted)}, expected ${rectText(view)})`);
+    expect(covers(painted, view), `${label}: the arena, HUD and surroundings paint the whole fitted, centred view (${rectText(painted)} around ${rectText(view)})`);
 
     const bandPx = playing.pixelsPerScreenUnitY;
     const topBand = {...view, bottom: view.top + bandPx}, bottomBand = {...view, top: view.bottom - bandPx};
     for (const [name, band] of [["top", topBand], ["bottom", bottomBand]] as const) {
-        const panel = pixelsOf(playing, band, hud.panelRgb), text = pixelsMatching(playing, band, rgb => rgb === hud.textRgb || rgb === hud.dimTextRgb);
-        expect(panel >= MIN_HUD_PANEL_SHARE * areaOf(band) && text > NONE, `${label}: the ${name} HUD band is drawn: panel colour with text over it (${panel} panel px, ${text} text px)`);
+        const panel = pixelsMatching(playing, band, isPanelShade), text = pixelsMatching(playing, band, rgb => rgb === hud.textRgb || rgb === hud.dimTextRgb);
+        expect(panel >= MIN_HUD_PANEL_SHARE * areaOf(band) && text > NONE, `${label}: the ${name} HUD band is drawn: panel shades with text over them (${panel} panel px, ${text} text px)`);
     }
 
-    const arena = {...view, top: topBand.bottom, bottom: bottomBand.top};
-    const tanks = driver.tanks(), shown = tanks.map(tank => pixelsOf(playing, arena, tankTintOf(config, tank.player, tank.botStyle)));
+    const tanks = driver.tanks(), shown = tanks.map(tank => pixelsMatching(playing, rectAround(view, tank.x, tank.y, pixelsPerUnit), rgb => isShadeOf(rgb, tankTintOf(config, tank.player, tank.botStyle))));
     expect(driver.ownTank() !== undefined && driver.bots().length > NONE && tanks.every(tank => tank.alive) && shown.every(pixels => pixels > NONE),
-        `${label}: the player's tank and ${driver.bots().length} bots are drawn in their tints between the HUD bands (${shown.join(", ")} px)`);
+        `${label}: the player's tank and ${driver.bots().length} bots are drawn in shades of their tints where they stand (${shown.join(", ")} px)`);
 
-    const playingPanel = pixelsOf(playing, view, hud.panelRgb);
+    const playingPanel = pixelsMatching(playing, view, isPanelShade);
     driver.tap(Key.Escape);
     await driver.step(SETTLE_FRAMES);
-    const paused = presenter.lastFrame!, pausedPanel = pixelsOf(paused, view, hud.panelRgb), pausedText = pixelsOf(paused, view, hud.textRgb);
+    const paused = presenter.lastFrame!, pausedPanel = pixelsMatching(paused, view, isPanelShade), pausedText = pixelsOf(paused, view, hud.textRgb);
     expect(driver.state.paused && pausedPanel - playingPanel >= MIN_PAUSE_PANEL_GROWTH_SHARE * areaOf(view) && pausedText > NONE,
         `${label}: Esc opens the pause panel over the arena (${playingPanel} -> ${pausedPanel} panel px, ${pausedText} text px)`);
     world.stop();

@@ -35,6 +35,14 @@
           "tint": "#ffffff",
           "opacity": 1
         },
+        "TurningArt": {
+          "animation": {
+            "path": "sprites/spitter.spriteanim.json"
+          },
+          "facing": "Ship",
+          "turnRadPerSecond": 5,
+          "debrisTint": "#4a7cff"
+        },
         "LocalToWorld": {},
         "RenderBounds": {},
         "Enemy": {

@@ -41,6 +41,24 @@ class RunsBeforeFirstSystem extends OrderedSystem {
     }
 }
 
+class LastSystem extends OrderedSystem {
+    public override updateLast(): boolean {
+        return true;
+    }
+}
+
+class LastBeforeLastSystem extends LastSystem {
+    public override updateBefore(): readonly SystemCtor<System>[] {
+        return [LastSystem];
+    }
+}
+
+class RunsAfterLastSystem extends OrderedSystem {
+    public override updateAfter(): readonly SystemCtor<System>[] {
+        return [LastSystem];
+    }
+}
+
 class CycleASystem extends OrderedSystem {
     public override updateAfter(): readonly SystemCtor<System>[] {
         return [CycleCSystem];
@@ -105,6 +123,23 @@ describe("system order edges", () => {
         expect(orderedNames(world)).toEqual(["RunsAfterSecondSystem", "FirstSystem"]);
         world.createSystem(SecondSystem);
         expect(orderedNames(world)).toEqual(["FirstSystem", "SecondSystem", "RunsAfterSecondSystem"]);
+    });
+
+    test("a system that updates last stays behind every member, also behind the ones created later or held back by an edge", () => {
+        const world = worldWith([LastSystem, FirstSystem, RunsAfterSecondSystem]);
+        expect(orderedNames(world)).toEqual(["FirstSystem", "RunsAfterSecondSystem", "LastSystem"]);
+        world.createSystem(SecondSystem);
+        expect(orderedNames(world)).toEqual(["FirstSystem", "SecondSystem", "RunsAfterSecondSystem", "LastSystem"]);
+    });
+
+    test("systems that update last follow their own edges, then registration order", () => {
+        const world = worldWith([LastSystem, LastBeforeLastSystem, FirstSystem]);
+        expect(orderedNames(world)).toEqual(["FirstSystem", "LastBeforeLastSystem", "LastSystem"]);
+    });
+
+    test("a system ordered after one that updates last throws", () => {
+        const world = worldWith([LastSystem]);
+        expect(() => world.createSystem(RunsAfterLastSystem)).toThrow("System order cycle in OrderedGroup: LastSystem -> RunsAfterLastSystem -> LastSystem");
     });
 
     test("a cycle throws naming the systems on it and leaves the group unchanged", () => {

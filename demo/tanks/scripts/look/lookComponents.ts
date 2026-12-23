@@ -1,8 +1,12 @@
 import {Component} from "@jsengine/engine/core";
+import {componentSchema} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
+import {ArenaTheme} from "../art/arenaThemes";
+import {EffectLook} from "../art/effectArt";
 import {TANKS_CATEGORY} from "../components";
 
 export const UNSEEN_STATUS = -1;
+export const UNSEEN_VARIANT = -1;
 
 export const TankSighting = {
     Unseen: 0,
@@ -29,17 +33,31 @@ export class TankLook extends Component {
     public treadTravelUnits = 0;
     public recoilRemainingMs = 0;
     public smokeRemainingMs = 0;
+    public dustUnits = 0;
 }
 
 export class ArenaFloor extends Component {
-    public static readonly category = TANKS_CATEGORY;
+    public static readonly schema = componentSchema(ArenaFloor, "ArenaFloor")
+        .number("widthUnits")
+        .number("heightUnits")
+        .enum("theme", ArenaTheme)
+        .category(TANKS_CATEGORY)
+        .build();
 
     public widthUnits = 0;
     public heightUnits = 0;
+    public theme: ArenaTheme = ArenaTheme.Town;
 }
 
 export class TanksEffect extends Component {
-    public static readonly category = TANKS_CATEGORY;
+    public static readonly schema = componentSchema(TanksEffect, "TanksEffect")
+        .enum("look", EffectLook)
+        .category(TANKS_CATEGORY)
+        .build();
+
+    public look: EffectLook = EffectLook.None;
+    public direction = 0;
+    public variant = 0;
 }
 
 export class CrateLook extends Component {
@@ -47,4 +65,5 @@ export class CrateLook extends Component {
 
     public flashRemainingMs = 0;
     public wobbleRemainingMs = 0;
+    public variant: Int = UNSEEN_VARIANT;
 }

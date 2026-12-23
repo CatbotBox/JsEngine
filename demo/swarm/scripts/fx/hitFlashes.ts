@@ -56,7 +56,7 @@ export class HitFlashes extends Resource {
             rgba[i + GREEN_OFFSET] = FULL_CHANNEL;
             rgba[i + BLUE_OFFSET] = FULL_CHANNEL;
         }
-        const silhouette = SpriteImage.fromPixels(image.sizeX, image.sizeY, rgba);
+        const silhouette = SpriteImage.fromPixels(image.sizeX, image.sizeY, rgba, image.pixelsPerUnit);
         this._silhouettes.set(image, silhouette);
         this._restImages.set(silhouette, image);
         return silhouette;

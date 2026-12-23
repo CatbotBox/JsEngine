@@ -5,6 +5,7 @@ import {GREEN_SHIFT, RED_SHIFT} from "../../../src/engine/rendering";
 import {MemoryPixelPresenter, RGBA_BYTES_PER_PIXEL} from "../../../src/backends/pixels";
 import type {PixelFrame, PixelPresenterSize} from "../../../src/backends/pixels";
 import {startPixelsDemo, SWARM_PROJECT} from "../../support/demoProjects";
+import {SwarmConfig} from "../../../demo/swarm/generated/config";
 import {SwarmPauseAction} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
@@ -15,7 +16,6 @@ import {swarmerColorOf} from "../../support/swarm/entities";
 import {choosePauseAction, openPauseMenu, pauseMenuOpen} from "../../support/swarm/pauseChecks";
 
 const PIXEL_SIZE: PixelPresenterSize = {widthPx: 640, heightPx: 384};
-const BACKGROUND_RGB = 0x000000;
 const HUD_BAND_PX = 16;
 
 function rgbAt(frame: PixelFrame, index: number): number {
@@ -42,7 +42,8 @@ async function runOnPixels(): Promise<void> {
         presenter.frames.splice(0, presenter.frames.length - KEEP_LAST_FRAME);
         audio.drain();
     });
-    const isPainted = (rgb: number) => rgb !== BACKGROUND_RGB;
+    const skyRgb = world.resources.get(SwarmConfig).backdrop.sky.sectors[0].pixelsColor;
+    const isPainted = (rgb: number) => rgb !== skyRgb;
     const swarmerRgb = swarmerColorOf(world);
     const isSwarmer = (rgb: number) => rgb === swarmerRgb;
 

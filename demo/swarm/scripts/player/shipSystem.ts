@@ -3,6 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {ActionInput, actionInputAxis, InterpolatedGhost, PredictedMotionSystem, PredictedSimulationGroup} from "@jsengine/engine/network";
 import type {ReadonlyActionInput} from "@jsengine/engine/network";
 import {Sprite} from "@jsengine/engine/rendering/2d";
+import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {HALF, MS_PER_SECOND} from "@jsengine/engine/math";
 import {projectInputActionsOf} from "../../generated/inputActions";
@@ -15,7 +16,7 @@ import {shipLoadoutOf} from "../augments/shipLoadouts";
 
 const FULL_DEFLECTION = 1;
 const NO_EXTENT = 0;
-const SHIP_ROWS = {read: {input: ActionInput, sprite: Sprite}, write: {ship: Ship, position: LocalPosition}};
+const SHIP_ROWS = {read: {input: ActionInput}, write: {ship: Ship, position: LocalPosition}};
 
 export class ShipSystem extends System {
     private _ships = this.createEntityQuery([Ship, ActionInput, LocalPosition, Sprite], [InterpolatedGhost]);
@@ -47,23 +48,24 @@ export class ShipSystem extends System {
         this._stepMs = simulationStepMs(this.world);
         this._snapsToNetworkSteps = isNetworked(this.world);
         this._arena = resources.get(SwarmArena);
-        this._ships.stream(SHIP_ROWS).consume(({input, sprite, ship, position}) => {
-            if (this._playing) this.move(input, sprite.image?.sizeX ?? NO_EXTENT, sprite.image?.sizeY ?? NO_EXTENT, ship);
+        const models = resources.get(SwarmConfig).shipModels;
+        this._ships.stream(SHIP_ROWS).consume(({input, ship, position}) => {
+            if (this._playing) this.move(input, models[ship.model]?.sprite, ship);
             position.x = ship.xUnits;
             position.y = ship.yUnits;
         });
     }
 
-    private move(input: ReadonlyActionInput, widthUnits: number, heightUnits: number, ship: Ship): void {
+    private move(input: ReadonlyActionInput, outline: SpriteImage | undefined, ship: Ship): void {
         ship.invulnerableRemainingMs = Math.max(0, ship.invulnerableRemainingMs - this._stepMs);
-        this.steer(input, widthUnits, heightUnits, ship, shipLoadoutOf(this.world, ship.model).moveSpeedUnitsPerSecond);
+        this.steer(input, outline, ship, shipLoadoutOf(this.world, ship.model).moveSpeedUnitsPerSecond);
         if (!this._snapsToNetworkSteps) return;
         ship.xUnits = snappedTo(ship.xUnits, NETWORK_POSITION_STEP_UNITS);
         ship.yUnits = snappedTo(ship.yUnits, NETWORK_POSITION_STEP_UNITS);
         ship.invulnerableRemainingMs = snappedTo(ship.invulnerableRemainingMs, NETWORK_TIMER_STEP_MS);
     }
 
-    private steer(input: ReadonlyActionInput, widthUnits: number, heightUnits: number, ship: Ship, speedUnitsPerSecond: number): void {
+    private steer(input: ReadonlyActionInput, outline: SpriteImage | undefined, ship: Ship, speedUnitsPerSecond: number): void {
         const actions = this._actions;
         const right = actionInputAxis(input, actions.moveRight, actions.moveLeft);
         const down = actionInputAxis(input, actions.moveDown, actions.moveUp);
@@ -74,8 +76,8 @@ export class ShipSystem extends System {
             ship.yUnits += down * distance;
         }
         const arena = this._arena;
-        const limitX = Math.max(0, arena.halfWidthUnits - widthUnits * HALF);
-        const limitY = Math.max(0, arena.halfHeightUnits - heightUnits * HALF);
+        const limitX = Math.max(0, arena.halfWidthUnits - (outline?.widthUnits ?? NO_EXTENT) * HALF);
+        const limitY = Math.max(0, arena.halfHeightUnits - (outline?.heightUnits ?? NO_EXTENT) * HALF);
         ship.xUnits = Math.min(limitX, Math.max(-limitX, ship.xUnits));
         ship.yUnits = Math.min(limitY, Math.max(-limitY, ship.yUnits));
     }

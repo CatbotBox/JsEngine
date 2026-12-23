@@ -64,6 +64,7 @@ export function styleVectorValue(look: VectorPartLook, axis: number, number: UiN
     number.max = vector.max;
     number.step = vector.step;
     number.decimals = vector.decimals;
+    number.exact = vector.exact;
     textField.foreground = valueColor(look);
     box.background = look.theme.fieldBackground;
     box.focusedBackground = look.theme.focusedFieldBackground;

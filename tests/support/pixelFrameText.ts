@@ -1,12 +1,12 @@
-import {ASCII_PIXEL_FONT, BLACK_RGB, GREEN_SHIFT, isGlyphColumnLit, RED_SHIFT} from "../../src/engine/rendering";
-import type {PixelFont} from "../../src/engine/rendering";
+import {BLACK_RGB, GREEN_SHIFT, RED_SHIFT} from "../../src/engine/rendering";
+import {FULL_COVERAGE} from "../../src/engine/rendering/text/glyphSource";
+import {PixelFontGlyphSource} from "../../src/engine/rendering/text/pixelFontGlyphSource";
 import {RGBA_BYTES_PER_PIXEL} from "../../src/backends/pixels";
 import type {PixelFrame} from "../../src/backends/pixels";
 
 const GREEN_OFFSET = 1;
 const BLUE_OFFSET = 2;
-const NOT_FOUND = -1;
-const GRID_PHASE_FRACTIONS = [0, 0.5];
+const LARGEST_TEXT_SCALE = 2;
 
 export function pixelRgbAt(frame: PixelFrame, x: number, y: number): number {
     const index = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
@@ -22,53 +22,53 @@ export function pixelsDifferingFrom(frame: PixelFrame, backgroundRgb: number = B
     return count;
 }
 
-function glyphLitAt(frame: PixelFrame, font: PixelFont, codePoint: number, offsetX: number, offsetY: number): boolean {
-    const rowBits = font.glyphRowBits(codePoint, Math.floor(offsetY * font.glyphHeightPx / frame.pixelsPerScreenUnitY));
-    return isGlyphColumnLit(rowBits, Math.floor(offsetX * font.glyphWidthPx / frame.pixelsPerScreenUnitX));
+interface TextMask {
+    readonly widthPx: number;
+    readonly heightPx: number;
+    readonly solid: readonly number[];
+    readonly partial: readonly number[];
 }
 
-function litRgbOf(frame: PixelFrame, font: PixelFont, codePoints: readonly number[], left: number, top: number): number {
-    const unitX = frame.pixelsPerScreenUnitX, unitY = frame.pixelsPerScreenUnitY;
-    for (let glyph = 0; glyph < codePoints.length; glyph++) {
-        for (let offsetY = 0; offsetY < unitY; offsetY++) {
-            for (let offsetX = 0; offsetX < unitX; offsetX++) {
-                if (glyphLitAt(frame, font, codePoints[glyph], offsetX, offsetY)) return pixelRgbAt(frame, left + glyph * unitX + offsetX, top + offsetY);
-            }
+function textMaskOf(glyphs: PixelFontGlyphSource, codePoints: readonly number[], glyphWidthPx: number, glyphHeightPx: number, frameWidthPx: number): TextMask {
+    const solid: number[] = [], partial: number[] = [];
+    codePoints.forEach((codePoint, glyph) => {
+        const coverage = glyphs.coverage(codePoint, glyphWidthPx, glyphHeightPx);
+        for (let y = 0; y < glyphHeightPx; y++) for (let x = 0; x < glyphWidthPx; x++) {
+            (coverage[y * glyphWidthPx + x] === FULL_COVERAGE ? solid : partial).push(y * frameWidthPx + glyph * glyphWidthPx + x);
         }
-    }
-    return NOT_FOUND;
+    });
+    return {widthPx: codePoints.length * glyphWidthPx, heightPx: glyphHeightPx, solid, partial};
 }
 
-function textMatchesAt(frame: PixelFrame, font: PixelFont, codePoints: readonly number[], left: number, top: number): boolean {
-    const litRgb = litRgbOf(frame, font, codePoints, left, top);
-    if (litRgb === NOT_FOUND) return false;
-    const unitX = frame.pixelsPerScreenUnitX, unitY = frame.pixelsPerScreenUnitY;
-    for (let glyph = 0; glyph < codePoints.length; glyph++) {
-        const boxLeft = left + glyph * unitX;
-        for (let offsetY = 0; offsetY < unitY; offsetY++) {
-            for (let offsetX = 0; offsetX < unitX; offsetX++) {
-                const lit = glyphLitAt(frame, font, codePoints[glyph], offsetX, offsetY);
-                if (lit !== (pixelRgbAt(frame, boxLeft + offsetX, top + offsetY) === litRgb)) return false;
-            }
-        }
-    }
+function packedPixelsOf(frame: PixelFrame): Int32Array {
+    const pixels = new Int32Array(frame.widthPx * frame.heightPx);
+    for (let index = 0; index < pixels.length; index++) pixels[index] = pixelRgbAt(frame, index, 0);
+    return pixels;
+}
+
+function matchesAt(pixels: Int32Array, {solid, partial}: TextMask, topLeft: number): boolean {
+    const textRgb = pixels[topLeft + solid[0]];
+    for (let i = 0; i < partial.length; i++) if (pixels[topLeft + partial[i]] === textRgb) return false;
+    for (let i = 0; i < solid.length; i++) if (pixels[topLeft + solid[i]] !== textRgb) return false;
     return true;
 }
 
-function gridStarts(extentPx: number, unitPx: number, spanPx: number): number[] {
-    const starts = new Set<number>();
-    for (const phaseFraction of GRID_PHASE_FRACTIONS) {
-        for (let start = Math.floor(unitPx * phaseFraction); start + spanPx <= extentPx; start += unitPx) starts.add(start);
+function showsMask(frame: PixelFrame, pixels: Int32Array, mask: TextMask): boolean {
+    if (mask.solid.length === 0) return false;
+    for (let top = 0; top + mask.heightPx <= frame.heightPx; top++) {
+        for (let left = 0; left + mask.widthPx <= frame.widthPx; left++) if (matchesAt(pixels, mask, top * frame.widthPx + left)) return true;
     }
-    for (let end = extentPx; end - spanPx >= 0; end -= unitPx) starts.add(end - spanPx);
-    return [...starts];
+    return false;
 }
 
-export function pixelFrameShowsText(frame: PixelFrame, text: string, font: PixelFont = ASCII_PIXEL_FONT): boolean {
-    const codePoints = Array.from(text, character => character.codePointAt(0)!);
+export function pixelFrameShowsText(frame: PixelFrame, text: string): boolean {
+    const codePoints = Array.from(text, character => character.codePointAt(0)!), glyphs = new PixelFontGlyphSource();
     const unitX = frame.pixelsPerScreenUnitX, unitY = frame.pixelsPerScreenUnitY;
-    if (codePoints.length === 0 || !Number.isInteger(unitX) || !Number.isInteger(unitY)) return false;
-    const lefts = gridStarts(frame.widthPx, unitX, codePoints.length * unitX);
-    const tops = gridStarts(frame.heightPx, unitY, unitY);
-    return tops.some(top => lefts.some(left => textMatchesAt(frame, font, codePoints, left, top)));
+    if (!Number.isInteger(unitX) || !Number.isInteger(unitY)) return false;
+    const pixels = packedPixelsOf(frame);
+    for (let glyphWidthPx = unitX; glyphWidthPx <= unitX * LARGEST_TEXT_SCALE; glyphWidthPx++) {
+        const glyphHeightPx = Math.round(glyphWidthPx * unitY / unitX);
+        if (showsMask(frame, pixels, textMaskOf(glyphs, codePoints, glyphWidthPx, glyphHeightPx, frame.widthPx))) return true;
+    }
+    return false;
 }

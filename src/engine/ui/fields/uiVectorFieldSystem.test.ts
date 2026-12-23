@@ -131,6 +131,14 @@ describe("UiVectorFieldSystem", () => {
         expect([frame(...tapKey(Key.Down)), values(position)]).toEqual([["change position.z", "change position"], [1, 2, 4.5]]);
     });
 
+    test("an exact vector stores and shows the decimals typed into an axis", () => {
+        const position = vectorField({...POSITION, exact: true});
+        focusOn(world, axisField(position, Y_AXIS));
+        expect([retyped("0.0625"), values(position), shownParts(position)[3]]).toEqual([["change position.y", "change position"], [1, 0.0625, 3], "position.y 0.0625"]);
+        frame(...tapKey(Key.Up));
+        expect(values(position)).toEqual([1, 0.1625, 3]);
+    });
+
     test("dragging an axis label scrubs that axis by one step per unit, even while that axis's field is focused", () => {
         const position = vectorField();
         focusOn(world, axisField(position, Y_AXIS));

@@ -44,15 +44,22 @@
             "palette": 0
           },
           "border": "double",
-          "borderColor": {
-            "palette": 10
-          }
+          "borderColor": "#5a6aa0"
         },
         "UiFocusScope": {},
         "GlassPanel": {
-          "fillOpacity": 0.9,
-          "outlinePx": 2,
-          "cornerRadius": 1
+          "fillOpacity": 0.88,
+          "outlinePx": 1,
+          "cornerRadius": 1.5
+        },
+        "UiScale": {
+          "scale": 1.125
+        },
+        "WindowLayout": {
+          "width": 46,
+          "gap": 0.75,
+          "paddingX": 3,
+          "paddingY": 1
         }
       }
     },
@@ -66,14 +73,61 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 14
-          },
+          "foreground": "#ffcf6b",
           "alignX": "center"
         },
         "MarathonText": {
           "line": "Finished"
+        },
+        "UiScale": {
+          "scale": 1.25
         }
+      }
+    },
+    {
+      "id": 15,
+      "name": "marathonMedalHolder",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 0,
+          "justify": "center",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "marathonMedalPicture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 15
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12.3,
+          "heightMode": "fixed",
+          "height": 6.15
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "Medal",
+          "columns": 12.3
+        },
+        "MedalPicture": {}
       }
     },
     {
@@ -101,13 +155,14 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "center"
         },
         "MarathonText": {
           "line": "Total"
+        },
+        "UiScale": {
+          "scale": 1.375
         }
       }
     },
@@ -121,9 +176,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 13
-          },
+          "foreground": "#ff86e2",
           "alignX": "center"
         },
         "MarathonText": {
@@ -156,9 +209,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "center"
         },
         "MarathonText": {
@@ -176,9 +227,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "alignX": "center"
         },
         "MarathonText": {
@@ -196,9 +245,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 11
-          },
+          "foreground": "#ffcf6b",
           "alignX": "center"
         },
         "MarathonText": {
@@ -218,6 +265,9 @@
           "direction": "column",
           "gap": 0,
           "align": "stretch"
+        },
+        "WindowLayout": {
+          "gap": 0.3
         }
       }
     },
@@ -273,9 +323,7 @@
         },
         "UiText": {
           "text": "Enter: select   R: retry",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "center"
         },
         "ControlHint": {

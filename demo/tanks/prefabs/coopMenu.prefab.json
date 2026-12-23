@@ -60,6 +60,9 @@
           "text": "C O - O P",
           "foreground": "#40c0ff",
           "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 1.5
         }
       }
     },

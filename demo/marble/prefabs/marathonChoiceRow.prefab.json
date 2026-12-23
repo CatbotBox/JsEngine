@@ -11,7 +11,8 @@
           "direction": "row",
           "gap": 2,
           "align": "center"
-        }
+        },
+        "MenuRow": {}
       }
     },
     {
@@ -53,9 +54,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "alignX": "end"
         },
         "UiSize": {
@@ -78,9 +77,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -103,9 +100,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "start"
         },
         "UiSize": {
@@ -128,9 +123,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "start"
         },
         "UiSize": {

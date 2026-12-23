@@ -28,6 +28,11 @@ export class SwarmArena extends Resource {
     public patternScale = FULL_ARENA_SCALE;
     public patternTimeScale = FULL_ARENA_SCALE;
     public uiScaleMultiplier = FULL_ARENA_SCALE;
+    public swayXUnits = 0;
+    public swayYUnits = 0;
+    public shownSector = 0;
+    public incomingSector = 0;
+    public incomingSectorOpacity = 0;
 }
 
 export function fullExtentOf(halfExtent: number): number {

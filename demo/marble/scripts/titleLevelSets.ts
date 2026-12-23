@@ -9,12 +9,10 @@ import type {ProjectInputActions} from "../generated/inputActions";
 import {firstLevelOfSet, levelInSetSlot, NO_LEVEL} from "./levelSets";
 import {LevelCell, LevelSetHeading, LevelSlot, MarbleMenuButton} from "./menuComponents";
 import {actionSteps} from "./menus";
-import {isLevelUnlocked} from "./progress";
-import type {MarbleProgressData} from "./saveDocument";
+import {WorldTab} from "./worldTabs";
 
 const NO_TEXT = "";
 const ONE_STEP = 1;
-const FIRST_SLOT = 0;
 const PREVIOUS_LEVEL = 1;
 const WITH_DISABLED_ENTITIES = {includeDisabled: true, includeEntity: true} as const;
 const NO_CLICKS: readonly UiClickEvent[] = [];
@@ -25,16 +23,6 @@ const HEADING_ROWS = {write: {label: UiText}};
 type SlotButtons = EntityQuery<[typeof LevelSlot, typeof MarbleMenuButton]>;
 type SlotCells = EntityQuery<[typeof LevelSlot, typeof LevelCell]>;
 type Headings = EntityQuery<[typeof LevelSetHeading, typeof UiText]>;
-
-export function setHasUnlockedLevel(config: MarbleConfig, progress: MarbleProgressData, setIndex: number): boolean {
-    const set = config.levelSets[setIndex];
-    if (set === undefined) return false;
-    for (let slot = FIRST_SLOT; slot < set.levelCount; slot++) {
-        const levelIndex = levelInSetSlot(config, setIndex, slot);
-        if (levelIndex !== NO_LEVEL && isLevelUnlocked(config, progress, levelIndex)) return true;
-    }
-    return false;
-}
 
 export function setLockedTextOf(config: MarbleConfig, setIndex: number): string {
     const set = config.levelSets[setIndex], level = config.levels[firstLevelOfSet(config, setIndex) - PREVIOUS_LEVEL];
@@ -68,7 +56,10 @@ export class TitleLevelSets {
         let steps = actionSteps(world, input, actions.navigateRight) - actionSteps(world, input, actions.navigateLeft);
         const clicks = world.resources.tryGet(UiEvents)?.of("click") ?? NO_CLICKS, entities = world.entityManager;
         for (let i = 0; i < clicks.length; i++) {
-            if (clicks[i].button === PointerButton.Left && entities.exists(clicks[i].target) && entities.hasComponent(clicks[i].target, LevelSetHeading)) steps += ONE_STEP;
+            if (clicks[i].button !== PointerButton.Left || !entities.exists(clicks[i].target)) continue;
+            if (entities.hasComponent(clicks[i].target, LevelSetHeading)) steps += ONE_STEP;
+            const tab = entities.getComponent<WorldTab>(clicks[i].target, WorldTab);
+            if (tab !== undefined) steps += tab.setIndex - this._setIndex;
         }
         return steps;
     }

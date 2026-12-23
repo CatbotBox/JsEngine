@@ -17,6 +17,7 @@ const POSITION_STRIDE = LocalPosition.f32Width;
 const POSITION_X = 0;
 const POSITION_Y = 1;
 const NO_EXTENT = 0;
+const MIN_EXTENT_UNITS = 1;
 const WITH_ENTITIES = {includeEntity: true} as const;
 const ANCHOR_ROWS = {read: {starfield: SwarmStarfield}};
 const STAR_ROWS = {read: {star: SwarmStar}, write: {position: LocalPosition}};
@@ -26,6 +27,7 @@ export class StarfieldSystem extends System {
     private _stars = this.createEntityQuery([SwarmStar, LocalPosition]);
     private _anchor: Entity = NULL_ENTITY;
     private _spawnQueued = false;
+    private _arena!: SwarmArena;
     private _elapsedSeconds = 0;
     private _layers: readonly StarLayer[] = [];
     private _widthUnits = NO_EXTENT;
@@ -47,7 +49,8 @@ export class StarfieldSystem extends System {
 
     onUpdate(): void {
         if (activeRenderBackend(this.world) === undefined) return;
-        const view = this.world.resources.get(SwarmArena).view;
+        this._arena = this.world.resources.get(SwarmArena);
+        const view = this._arena.view;
         this._layers = this.world.resources.get(SwarmConfig).backdrop.stars;
         this._widthUnits = view.widthUnits;
         this._heightUnits = view.heightUnits;
@@ -71,11 +74,11 @@ export class StarfieldSystem extends System {
     }
 
     private xOf(star: SwarmStar, layer: StarLayer): number {
-        return driftedOffset(star.across, layer.driftXUnitsPerSecond, this._elapsedSeconds, this._widthUnits);
+        return driftedOffset(star.across - this._arena.swayXUnits * layer.parallax / Math.max(MIN_EXTENT_UNITS, this._widthUnits), layer.driftXUnitsPerSecond, this._elapsedSeconds, this._widthUnits);
     }
 
     private yOf(star: SwarmStar, layer: StarLayer): number {
-        return driftedOffset(star.down, layer.driftYUnitsPerSecond, this._elapsedSeconds, this._heightUnits);
+        return driftedOffset(star.down - this._arena.swayYUnits * layer.parallax / Math.max(MIN_EXTENT_UNITS, this._heightUnits), layer.driftYUnitsPerSecond, this._elapsedSeconds, this._heightUnits);
     }
 
     private spawnStars(): void {
@@ -95,7 +98,7 @@ export class StarfieldSystem extends System {
                 star.down = hashedFraction(index, DOWN_SALT);
                 const tint = layer.tints.length > 0 ? layer.tints[i % layer.tints.length] : WHITE_RGB;
                 const position = new LocalPosition(this.xOf(star, layer), this.yOf(star, layer), layer.depthUnits);
-                buffer.createEntity(STAR_ENTITY_NAME, [new Parent(this._anchor), position, new Sprite(layer.image, tint), new LocalToWorld(), star]);
+                buffer.createEntity(STAR_ENTITY_NAME, [new Parent(this._anchor), position, new Sprite(onCells ? layer.cellsImage : layer.image, tint), new LocalToWorld(), star]);
             }
         }
     }

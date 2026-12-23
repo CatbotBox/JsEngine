@@ -41,15 +41,22 @@
           "width": 38
         },
         "UiBox": {
-          "background": {
-            "palette": 0
-          },
-          "border": "double",
-          "borderColor": {
-            "palette": 14
-          }
+          "background": "#0b1020",
+          "border": "single",
+          "borderColor": "#2a4a72",
+          "cornerRadius": 1
         },
-        "UiFocusScope": {}
+        "UiFocusScope": {},
+        "SwarmUiFit": {
+          "columns": 38,
+          "rows": 20,
+          "minScale": 0.75,
+          "maxScale": 1.5,
+          "fixedColumns": 38
+        },
+        "UiScale": {
+          "scale": 1
+        }
       }
     },
     {
@@ -62,10 +69,11 @@
         },
         "UiText": {
           "text": "P A U S E D",
-          "foreground": {
-            "palette": 14
-          },
+          "foreground": "#40e0ff",
           "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 1.5
         }
       }
     },
@@ -79,9 +87,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#7f95b8",
           "alignX": "center"
         },
         "SwarmPauseNote": {}
@@ -97,7 +103,7 @@
         },
         "UiLayout": {
           "direction": "column",
-          "gap": 1,
+          "gap": 0.6,
           "align": "stretch"
         }
       }
@@ -115,9 +121,7 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingY": 0.2
         },
         "SwarmPauseButton": {
           "action": "Resume"
@@ -137,9 +141,7 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingY": 0.2
         },
         "SwarmPauseButton": {
           "action": "Settings"
@@ -159,9 +161,7 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingY": 0.2
         },
         "SwarmPauseButton": {
           "action": "Restart"
@@ -181,9 +181,7 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingY": 0.2
         },
         "SwarmPauseButton": {
           "action": "QuitToTitle"
@@ -203,9 +201,7 @@
           "alignX": "center"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingY": 0.2
         },
         "SwarmPauseButton": {
           "action": "QuitGame"
