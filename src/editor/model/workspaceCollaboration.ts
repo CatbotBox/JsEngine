@@ -9,6 +9,7 @@ export interface WorkspaceCollaboration {
     readonly members: readonly CollabMember[];
     readonly selfIdOrNone: CollabMemberId | undefined;
     readonly undoGuard: UndoGuard | undefined;
+    readonly relaying: boolean;
     readonly chat: readonly NetworkRoomChatMessage[];
     readonly unreadChat: number;
 

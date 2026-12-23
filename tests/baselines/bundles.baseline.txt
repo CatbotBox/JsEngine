@@ -63,14 +63,14 @@ demo/tanks web pixels page: 71 modules, 78024 bytes minified
 demo/tanks web pixels worker: 859 modules, 1038581 bytes minified
 demo/tanks web gpu page: 72 modules, 78515 bytes minified
 demo/tanks web gpu worker: 915 modules, 1132543 bytes minified
-src/editor/app terminal cells main: 1496 modules, 1898715 bytes minified
+src/editor/app terminal cells main: 1497 modules, 1901465 bytes minified
 src/editor/app web all bootstrap: 5 modules, 1840 bytes minified
 src/editor/app web cells page: 56 modules, 59817 bytes minified
-src/editor/app web cells worker: 1495 modules, 1895467 bytes minified
+src/editor/app web cells worker: 1496 modules, 1898216 bytes minified
 src/editor/app web pixels page: 58 modules, 54338 bytes minified
-src/editor/app web pixels worker: 1510 modules, 1912241 bytes minified
+src/editor/app web pixels worker: 1511 modules, 1914991 bytes minified
 src/editor/app web gpu page: 60 modules, 54989 bytes minified
-src/editor/app web gpu worker: 1553 modules, 1989365 bytes minified
+src/editor/app web gpu worker: 1554 modules, 1992115 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -1577,6 +1577,7 @@ src/editor/app web gpu worker: 1553 modules, 1989365 bytes minified
   src/editor/model/projectWorldWorker.ts: 65,68,70,72
   src/editor/model/projectWorldWorkspace.ts: 65,68,70,72
   src/editor/model/providedProjectWorldHost.ts: 65,68,70,72
+  src/editor/model/readOnlyOps.ts: 65,68,70,72
   src/editor/model/recentProjects.ts: 65,68,70,72
   src/editor/model/recentScenes.ts: 65,68,70,72
   src/editor/model/recordOf.ts: 65,68,70,72
