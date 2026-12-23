@@ -47,6 +47,9 @@ const STONE_RGB = 0x7d756d;
 const VARIANT_SEED = 7919;
 const WHOLE = 1;
 const PUFF_SHADES = 3;
+const SHARD_VARIANTS = 3;
+const SMALLEST_SHARD_HALF_UNITS = 0.35;
+const LARGEST_SHARD_HALF_UNITS = 0.6;
 
 interface Puff {
     readonly x: number;
@@ -66,6 +69,10 @@ function shadedPuffs(puffs: readonly Puff[], shades: readonly number[]): readonl
         const lift = radius * step / PUFF_SHADES;
         return disc(x - lift * 0.45, y - lift * 0.65, radius - lift, {rgb});
     }));
+}
+
+function variantRandom(variant: number): Random {
+    return new Random((variant + WHOLE) * VARIANT_SEED);
 }
 
 function drawFlash(progress: number, random: Random): readonly ArtPart[] {
@@ -97,8 +104,16 @@ function drawSplinter(progress: number, random: Random): readonly ArtPart[] {
     return [line([-x, -y + PIXEL_UNITS], [x, y + PIXEL_UNITS], 0, {rgb: WOOD_RGB, tone: 0.5}), line([-x, -y], [x, y], 0, {rgb: WOOD_RGB, tone: random.between(0.85, 1.2)})];
 }
 
+function shardOf(random: Random): {readonly turn: number; readonly halfUnits: number} {
+    return {turn: random.next(), halfUnits: random.between(SMALLEST_SHARD_HALF_UNITS, LARGEST_SHARD_HALF_UNITS)};
+}
+
+export function shardSizeFraction(variant: number): number {
+    return 2 * shardOf(variantRandom(variant % SHARD_VARIANTS)).halfUnits / (SMALLEST_SHARD_HALF_UNITS + LARGEST_SHARD_HALF_UNITS);
+}
+
 function drawShard(progress: number, random: Random): readonly ArtPart[] {
-    const angle = (random.next() + progress) * FULL_TURN_RAD, half = random.between(0.35, 0.6), x = Math.cos(angle) * half, y = Math.sin(angle) * half;
+    const {turn, halfUnits: half} = shardOf(random), angle = (turn + progress) * FULL_TURN_RAD, x = Math.cos(angle) * half, y = Math.sin(angle) * half;
     return [polygon([[x, y], [-y * 0.8, x * 0.8], [-x, -y], [y * 0.6, -x * 0.6]], 0, {rgb: STONE_RGB, relief: 0.35})];
 }
 
@@ -112,7 +127,7 @@ const DRAWINGS: Readonly<Record<EffectLook, EffectDrawing | undefined>> = {
     ember: {frames: 1, variants: 2, turns: false, ownColours: false, fades: true, sizeUnits: 2, draw: (_, random) => [disc(0, 0, random.between(0.2, 0.32), {rgb: WHITE})]},
     spark: {frames: 1, variants: 1, turns: true, ownColours: false, fades: true, sizeUnits: 2.4, draw: () => [line([-0.5, 0], [0.5, 0], 0, {rgb: WHITE})]},
     splinter: {frames: 8, variants: 3, turns: false, ownColours: true, fades: true, sizeUnits: 2.8, draw: drawSplinter},
-    shard: {frames: 8, variants: 3, turns: false, ownColours: true, fades: true, sizeUnits: 2.8, draw: drawShard},
+    shard: {frames: 8, variants: SHARD_VARIANTS, turns: false, ownColours: true, fades: true, sizeUnits: 2.8, draw: drawShard},
 };
 
 export function effectSheetOf(look: EffectLook): EffectSheet | undefined {
@@ -123,7 +138,7 @@ export function drawnEffect(look: EffectLook, variant: number, frame: number, di
     const drawing = DRAWINGS[look];
     if (drawing === undefined) return undefined;
     const canvas = new ArtCanvas(drawing.sizeUnits, drawing.sizeUnits, pixelsPerUnit), progress = drawing.frames === WHOLE ? 0 : frame / (drawing.frames - WHOLE);
-    paintParts(canvas, drawing.draw(progress, new Random((variant + WHOLE) * VARIANT_SEED)), {...drawing.smooth === true ? SMOOTH_FRAME : PLAIN_FRAME, turnRad: direction * FULL_TURN_RAD / DIRECTIONS});
+    paintParts(canvas, drawing.draw(progress, variantRandom(variant)), {...drawing.smooth === true ? SMOOTH_FRAME : PLAIN_FRAME, turnRad: direction * FULL_TURN_RAD / DIRECTIONS});
     return canvas.toTrimmedImage();
 }
 

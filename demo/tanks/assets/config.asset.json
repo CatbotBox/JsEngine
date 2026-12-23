@@ -75,16 +75,25 @@
       "volume": "number",
       "pitchJitterFraction": "number"
     },
+    "VariedTankSound": {
+      "clip": "asset<audioClip>?",
+      "variations": [
+        "asset<audioClip>"
+      ],
+      "volume": "number",
+      "pitchJitterFraction": "number"
+    },
     "TankSoundsConfig": {
       "volume": "number",
       "randomSeed": "integer",
       "minDistanceUnits": "number",
       "maxDistanceUnits": "number",
-      "fire": "TankSound",
-      "shellBounce": "TankSound",
-      "crateHit": "TankSound",
+      "fire": "VariedTankSound",
+      "shellBounce": "VariedTankSound",
+      "crateHit": "VariedTankSound",
       "crateBreak": "TankSound",
       "tankExplosion": "TankSound",
+      "pieceLanding": "VariedTankSound",
       "respawn": "TankSound",
       "roundWon": "TankSound",
       "roundLost": "TankSound",
@@ -215,6 +224,7 @@
       "crateBreakCreditMs": "number",
       "recoil": "RecoilConfig",
       "hitStopFrames": "integer",
+      "pieceLandingGapMs": "number",
       "shakeScale": "number",
       "nearbyExplosionShake": "ShakeConfig",
       "nearbyExplosionRangeUnits": "number",
@@ -245,6 +255,9 @@
         "BurstConfig"
       ],
       "tankExplosion": [
+        "BurstConfig"
+      ],
+      "pieceLanding": [
         "BurstConfig"
       ],
       "crateHit": [
@@ -2082,6 +2095,14 @@
         "clip": {
           "path": "sounds/fire.wav"
         },
+        "variations": [
+          {
+            "path": "sounds/fire2.wav"
+          },
+          {
+            "path": "sounds/fire3.wav"
+          }
+        ],
         "volume": 0.7,
         "pitchJitterFraction": 0.06
       },
@@ -2089,6 +2110,14 @@
         "clip": {
           "path": "sounds/shellBounce.wav"
         },
+        "variations": [
+          {
+            "path": "sounds/shellBounce2.wav"
+          },
+          {
+            "path": "sounds/shellBounce3.wav"
+          }
+        ],
         "volume": 0.35,
         "pitchJitterFraction": 0.1
       },
@@ -2096,6 +2125,14 @@
         "clip": {
           "path": "sounds/crateHit.wav"
         },
+        "variations": [
+          {
+            "path": "sounds/crateHit2.wav"
+          },
+          {
+            "path": "sounds/crateHit3.wav"
+          }
+        ],
         "volume": 0.5,
         "pitchJitterFraction": 0.08
       },
@@ -2112,6 +2149,24 @@
         },
         "volume": 0.9,
         "pitchJitterFraction": 0.05
+      },
+      "pieceLanding": {
+        "clip": {
+          "path": "sounds/pieceLanding.wav"
+        },
+        "variations": [
+          {
+            "path": "sounds/pieceLanding2.wav"
+          },
+          {
+            "path": "sounds/pieceLanding3.wav"
+          },
+          {
+            "path": "sounds/pieceLanding4.wav"
+          }
+        ],
+        "volume": 0.5,
+        "pitchJitterFraction": 0.08
       },
       "respawn": {
         "clip": {
@@ -2172,19 +2227,19 @@
     },
     "music": {
       "title": {
-        "path": "sounds/musicTitle.wav"
+        "path": "sounds/musicTitle.ogg"
       },
       "battle": {
-        "path": "sounds/musicBattle.wav"
+        "path": "sounds/musicBattle.ogg"
       },
       "battleIntense": {
-        "path": "sounds/musicBattleIntense.wav"
+        "path": "sounds/musicBattleIntense.ogg"
       },
       "stageClearSting": {
-        "path": "sounds/musicStageClear.wav"
+        "path": "sounds/musicStageClear.ogg"
       },
       "gameOverSting": {
-        "path": "sounds/musicGameOver.wav"
+        "path": "sounds/musicGameOver.ogg"
       },
       "volume": 0.5,
       "crossfadeMs": 1200,
@@ -2376,6 +2431,7 @@
         "shotMatchUnits": 3
       },
       "hitStopFrames": 2,
+      "pieceLandingGapMs": 120,
       "shakeScale": 1,
       "nearbyExplosionShake": {
         "amplitudeUnits": 0.75,
@@ -2614,6 +2670,22 @@
             "#5c564f"
           ],
           "endRgb": "#24211e"
+        }
+      ],
+      "pieceLanding": [
+        {
+          "prefab": {
+            "path": "prefabs/fx/smoke.prefab.json"
+          },
+          "count": 1,
+          "minSpeedUnitsPerSecond": 0.3,
+          "maxSpeedUnitsPerSecond": 1.2,
+          "minLifetimeMs": 240,
+          "maxLifetimeMs": 380,
+          "tints": [
+            "#8c8274"
+          ],
+          "endRgb": "#6a6258"
         }
       ],
       "crateHit": [
