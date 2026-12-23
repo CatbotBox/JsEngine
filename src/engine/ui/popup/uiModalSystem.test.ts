@@ -350,28 +350,17 @@ describe("UiModalSystem", () => {
         return Array.from({length: SETTLING_FRAMES}, () => ["save", 0, true, true]);
     }
 
-    test("a modal spawned through a command buffer and closed in that frame never shows or takes focus, and it and everything below it are destroyed", () => {
+    test("a modal spawned through a command buffer and closed in that frame never shows or takes focus, cancels at once if asked to, and it and everything below it are destroyed", () => {
         focus(save, true);
-        const spawned = spawnModalThroughBuffer("buffered");
-        closeUiModal(world, spawned[0], WITHOUT_CANCEL);
-        expect(cancelled()).toEqual([]);
-        expect(framesAfterClosing(spawned[0])).toEqual(settledFrames());
-        expect(spawned.filter(entity => entityManager.exists(entity))).toEqual([]);
+        for (const [cancel, cancels] of [[WITHOUT_CANCEL, []], [EMITS_CANCEL, ["buffered"]]] as const) {
+            const spawned = spawnModalThroughBuffer("buffered");
+            closeUiModal(world, spawned[0], cancel);
+            closeUiModal(world, spawned[0], cancel);
+            expect(cancelled()).toEqual([...cancels]);
+            expect(framesAfterClosing(spawned[0])).toEqual(settledFrames());
+            expect(spawned.filter(entity => entityManager.exists(entity))).toEqual([]);
+        }
         expect(frame(...tapKey(Key.S, CTRL))).toEqual(["shortcut page"]);
-    });
-
-    test("closing a modal spawned through a command buffer with cancel emits cancel at once, as closing an open modal does", () => {
-        focus(save, true);
-        const opened = openModal();
-        closeUiModal(world, opened.modal, EMITS_CANCEL);
-        const openCancels = cancelled();
-        world.step();
-        const spawned = spawnModalThroughBuffer("modal");
-        closeUiModal(world, spawned[0], EMITS_CANCEL);
-        closeUiModal(world, spawned[0], EMITS_CANCEL);
-        expect([openCancels, cancelled()]).toEqual([["modal"], ["modal"]]);
-        expect(framesAfterClosing(spawned[0])).toEqual(settledFrames());
-        expect(spawned.filter(entity => entityManager.exists(entity))).toEqual([]);
     });
 
     test("a modal closed before a gameplay buffer spawns it between the input group and rendering is never laid out or drawn", () => {

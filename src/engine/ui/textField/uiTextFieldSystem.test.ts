@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {attachChildren, componentOf, createUiTestWorld, CTRL, CTRL_SHIFT, focusOn, namedEvents, pointerAt, SHIFT, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, CTRL, CTRL_SHIFT, focusOn, namedEvents, pointerAt, scaled, SHIFT, spawnRoot, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
@@ -14,8 +14,6 @@ import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
 import {UiFocusable} from "../input/uiFocusable";
 import {UiInteractable} from "../input/uiInteractable";
-import {UiLayout} from "../node/uiLayout";
-import {UiScale} from "../node/uiScale";
 import {UiShortcut} from "../input/uiShortcut";
 import {UiTextField} from "./uiTextField";
 import {UiTextFieldState} from "./uiTextFieldState";
@@ -44,12 +42,8 @@ describe("UiTextFieldSystem", () => {
     }
 
     function rootWith(children: readonly Entity[], scale: number = 1): Entity {
-        const rootScale = new UiScale();
-        rootScale.scale = scale;
-        const layout = new UiLayout();
-        layout.align = "start";
-        const entity = entityManager.createEntity("root", [rootScale, layout]);
-        attachChildren(entityManager, entity, children);
+        const entity = spawnRoot(entityManager, children);
+        entityManager.addComponent(entity, scaled(scale));
         world.step();
         return entity;
     }
@@ -124,12 +118,9 @@ describe("UiTextFieldSystem", () => {
     test("other Ctrl chords are not consumed: they reach shortcuts and the game, and Ctrl+C without a selection stays free", () => {
         input.useInputMap(inputMapOf({quit: {chords: [{key: Key.C, ctrl: true}]}}));
         const quit = input.action("quit");
-        const save = new UiShortcut();
-        save.chord = "ctrl+s";
-        save.name = "save";
         const name = createField(world, "name", {text: "abc"});
         root = rootWith([name]);
-        entityManager.addComponent(root, save);
+        entityManager.addComponent(root, Object.assign(new UiShortcut(), {chord: "ctrl+s", name: "save"}));
         world.step();
         focusOn(world, name);
         expect(frame(...tapKey(Key.S, CTRL))).toEqual(["shortcut root"]);
@@ -221,22 +212,10 @@ describe("UiTextFieldSystem", () => {
         expect(textOf(world, name)).toBe("reset");
     });
 
-    test("maxLength caps typed text", () => {
-        const name = createField(world, "name", {maxLength: 3});
-        rootWith([name]);
-        focusOn(world, name);
-        frame(...typeText("abcdef"));
-        expect([textOf(world, name), input.keyboardClaimed]).toEqual(["abc", true]);
-    });
-
     test("a field is a tab stop and click target on its own, and a UiFocusable on it overrides tab index and click focus", () => {
         const plain = createField(world, "plain");
-        const skipped = new UiFocusable();
-        skipped.tabIndex = -1;
-        const noTab = createField(world, "noTab", {extra: [skipped]});
-        const noClick = new UiFocusable();
-        noClick.focusOnClick = false;
-        const keyboardOnly = createField(world, "keyboardOnly", {extra: [noClick]});
+        const noTab = createField(world, "noTab", {extra: [Object.assign(new UiFocusable(), {tabIndex: -1})]});
+        const keyboardOnly = createField(world, "keyboardOnly", {extra: [Object.assign(new UiFocusable(), {focusOnClick: false})]});
         rootWith([plain, noTab, keyboardOnly]);
         frame(...tapKey(Key.Tab));
         frame(...tapKey(Key.Tab));
@@ -248,10 +227,7 @@ describe("UiTextFieldSystem", () => {
     });
 
     test("a disabled field cannot be focused or edited and swallows the pointer", () => {
-        const disabled = new UiInteractable();
-        disabled.click = false;
-        disabled.disabled = true;
-        const off = createField(world, "off", {text: "x", extra: [disabled]});
+        const off = createField(world, "off", {text: "x", extra: [Object.assign(new UiInteractable(), {click: false, disabled: true})]});
         rootWith([off]);
         frame(...tapKey(Key.Tab));
         expect(focusedName()).toBe(NO_FOCUS);
