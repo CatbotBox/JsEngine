@@ -255,6 +255,18 @@ describe("UiListSystem", () => {
             expect(poolSize()).toBe(shownRows().length);
         });
 
+        test("a row height that changes for one frame while rows spawn leaves every row at the height set last", () => {
+            entityManager.destroyEntity(names);
+            names = list({rowCount: 1});
+            settle();
+            listOf().rowCount = VIEWPORT_ROWS;
+            listOf().rowHeight = 2;
+            frame();
+            listOf().rowHeight = 1;
+            settle();
+            expect(shownRows().map(rowRect)).toEqual([0, 1, 2, 3, 4].map(index => [0, index, LIST_WIDTH, 1]));
+        });
+
         test("destroying the list destroys its rows and its spacer", () => {
             entityManager.destroyEntity(names);
             settle();

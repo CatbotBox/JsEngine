@@ -2,29 +2,92 @@
   "format": "jsengine-sprite-animation",
   "version": 1,
   "source": {
-    "sheet": "sprites/customerAmber.pattern.json",
-    "frameWidth": 7,
-    "frameHeight": 11,
-    "spacing": 1
+    "sheet": "sprites/customerAmber.png",
+    "frameWidth": 45,
+    "frameHeight": 61
   },
   "clips": [
     {
       "name": "walk",
       "frames": [
-        1,
         0,
+        1,
         2,
-        0
+        3,
+        4,
+        5
       ],
-      "frameMs": 140,
+      "frameMs": 95,
       "loop": "Loop"
     },
     {
       "name": "idle",
       "frames": [
-        0
+        6,
+        6,
+        7,
+        7,
+        6,
+        8
       ],
-      "frameMs": 140,
+      "frameMs": 420,
+      "loop": "Loop"
+    },
+    {
+      "name": "impatient",
+      "frames": [
+        9,
+        10
+      ],
+      "frameMs": 170,
+      "loop": "Loop"
+    },
+    {
+      "name": "angry",
+      "frames": [
+        11,
+        12
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "leaveHappy",
+      "frames": [
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      "frameMs": 95,
+      "loop": "Loop"
+    },
+    {
+      "name": "leaveSad",
+      "frames": [
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "frameMs": 95,
+      "loop": "Loop"
+    },
+    {
+      "name": "leaveAngry",
+      "frames": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30
+      ],
+      "frameMs": 95,
       "loop": "Loop"
     }
   ]

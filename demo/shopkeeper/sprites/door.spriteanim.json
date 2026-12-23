@@ -1,0 +1,29 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/door.png",
+    "frameWidth": 30,
+    "frameHeight": 48
+  },
+  "clips": [
+    {
+      "name": "shut",
+      "frames": [
+        0,
+        1
+      ],
+      "frameMs": 70,
+      "loop": "Once"
+    },
+    {
+      "name": "open",
+      "frames": [
+        0,
+        2
+      ],
+      "frameMs": 70,
+      "loop": "Once"
+    }
+  ]
+}

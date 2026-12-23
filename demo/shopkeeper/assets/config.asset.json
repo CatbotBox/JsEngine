@@ -228,7 +228,8 @@
       "decorDropUnits": "number",
       "decorDropMs": "number",
       "coins": "CoinsConfig",
-      "confetti": "ConfettiConfig"
+      "confetti": "ConfettiConfig",
+      "puffs": "PuffsConfig"
     },
     "EveningTips": {
       "rentWillClimb": "string",
@@ -252,17 +253,11 @@
       "item": "string?",
       "kind": "string?"
     },
-    "DecorColor": {
-      "char": "string",
-      "rgb": "rgb"
-    },
     "DecorOption": {
       "name": "string",
       "goal": "string?",
       "shown": "boolean",
-      "palette": [
-        "DecorColor"
-      ]
+      "image": "asset<spriteImage>?"
     },
     "DecorSlot": {
       "name": "string",
@@ -283,6 +278,40 @@
       "tallestStockRow": "number",
       "shortestStockRow": "number",
       "tabPaddingY": "number"
+    },
+    "PuffsConfig": {
+      "prefab": "asset<prefab>?",
+      "dustMs": "number",
+      "sparkleMs": "number",
+      "riseUnits": "number",
+      "feetUnits": "number",
+      "sparkles": [
+        "UnitsOffset"
+      ]
+    },
+    "DaylightHour": {
+      "dayShare": "number",
+      "roomTint": "rgb",
+      "skyTint": "rgb",
+      "lightTint": "rgb",
+      "lightOpacity": "number",
+      "lampOpacity": "number"
+    },
+    "DaylightConfig": {
+      "hours": [
+        "DaylightHour"
+      ],
+      "titleShare": "number",
+      "followSharePerSecond": "number"
+    },
+    "EntranceConfig": {
+      "openUnits": "number",
+      "fadeInUnits": "number"
+    },
+    "ButtonOutline": {
+      "px": "integer",
+      "color": "textColor",
+      "focusedColor": "textColor"
     }
   },
   "schema": {
@@ -338,7 +367,10 @@
     "goalToast": "GoalToastConfig",
     "touchLayout": "TouchLayoutConfig",
     "repeatGuardMs": "number",
-    "howToPlay": "HowToPlayConfig"
+    "howToPlay": "HowToPlayConfig",
+    "daylight": "DaylightConfig",
+    "entrance": "EntranceConfig",
+    "buttonOutline": "ButtonOutline"
   },
   "fields": {
     "items": [
@@ -759,11 +791,11 @@
       "popUnits": 3,
       "beside": {
         "x": -8.5,
-        "y": -4
+        "y": -6.5
       },
       "above": {
         "x": -3,
-        "y": -9.5
+        "y": -12.5
       },
       "stormOut": {
         "shakeMs": 400,
@@ -803,7 +835,7 @@
       "decorDropMs": 700,
       "coins": {
         "image": {
-          "path": "sprites/coin.pattern.json"
+          "path": "sprites/coin.png"
         },
         "count": 6,
         "flyMs": 520,
@@ -819,7 +851,7 @@
       },
       "confetti": {
         "image": {
-          "path": "sprites/confetti.pattern.json"
+          "path": "sprites/confetti.png"
         },
         "count": 90,
         "fallMs": 2600,
@@ -833,6 +865,29 @@
           "#5ab0a0",
           "#7a8ae0",
           "#f4ead8"
+        ]
+      },
+      "puffs": {
+        "prefab": {
+          "path": "prefabs/puff.prefab.json"
+        },
+        "dustMs": 300,
+        "sparkleMs": 270,
+        "riseUnits": 0.7,
+        "feetUnits": 4.5,
+        "sparkles": [
+          {
+            "x": -15,
+            "y": -10
+          },
+          {
+            "x": -2,
+            "y": -12
+          },
+          {
+            "x": 0,
+            "y": -7
+          }
         ]
       }
     },
@@ -1217,93 +1272,33 @@
             "name": "Brown walls",
             "goal": null,
             "shown": true,
-            "palette": [
-              {
-                "char": "m",
-                "rgb": "#2a1e18"
-              },
-              {
-                "char": "w",
-                "rgb": "#3a2c24"
-              },
-              {
-                "char": "t",
-                "rgb": "#6a4c34"
-              },
-              {
-                "char": "p",
-                "rgb": "#4a3626"
-              }
-            ]
+            "image": {
+              "path": "sprites/wallBrown.png"
+            }
           },
           {
             "name": "Green walls",
             "goal": "greatSale",
             "shown": true,
-            "palette": [
-              {
-                "char": "m",
-                "rgb": "#1e2a22"
-              },
-              {
-                "char": "w",
-                "rgb": "#2f4536"
-              },
-              {
-                "char": "t",
-                "rgb": "#6a4c34"
-              },
-              {
-                "char": "p",
-                "rgb": "#4a3626"
-              }
-            ]
+            "image": {
+              "path": "sprites/wallGreen.png"
+            }
           },
           {
             "name": "Blue walls",
             "goal": "nobleSpellbook",
             "shown": true,
-            "palette": [
-              {
-                "char": "m",
-                "rgb": "#1b2436"
-              },
-              {
-                "char": "w",
-                "rgb": "#2b3b58"
-              },
-              {
-                "char": "t",
-                "rgb": "#6a4c34"
-              },
-              {
-                "char": "p",
-                "rgb": "#4a3626"
-              }
-            ]
+            "image": {
+              "path": "sprites/wallBlue.png"
+            }
           },
           {
             "name": "Red walls",
             "goal": "deedHard",
             "shown": true,
-            "palette": [
-              {
-                "char": "m",
-                "rgb": "#30161a"
-              },
-              {
-                "char": "w",
-                "rgb": "#5a262c"
-              },
-              {
-                "char": "t",
-                "rgb": "#c8963c"
-              },
-              {
-                "char": "p",
-                "rgb": "#4a3626"
-              }
-            ]
+            "image": {
+              "path": "sprites/wallRed.png"
+            }
           }
         ]
       },
@@ -1314,46 +1309,25 @@
             "name": "Oak floor",
             "goal": null,
             "shown": true,
-            "palette": [
-              {
-                "char": "a",
-                "rgb": "#6b4a30"
-              },
-              {
-                "char": "b",
-                "rgb": "#5e412a"
-              }
-            ]
+            "image": {
+              "path": "sprites/floorOak.png"
+            }
           },
           {
             "name": "Slate floor",
             "goal": "dayEarnings",
             "shown": true,
-            "palette": [
-              {
-                "char": "a",
-                "rgb": "#525a66"
-              },
-              {
-                "char": "b",
-                "rgb": "#454c57"
-              }
-            ]
+            "image": {
+              "path": "sprites/floorSlate.png"
+            }
           },
           {
             "name": "Marble floor",
             "goal": "deedNormal",
             "shown": true,
-            "palette": [
-              {
-                "char": "a",
-                "rgb": "#8f877b"
-              },
-              {
-                "char": "b",
-                "rgb": "#7a736a"
-              }
-            ]
+            "image": {
+              "path": "sprites/floorMarble.png"
+            }
           }
         ]
       },
@@ -1364,29 +1338,23 @@
             "name": "No plant",
             "goal": null,
             "shown": false,
-            "palette": []
+            "image": null
           },
           {
             "name": "Fern",
             "goal": "rentPaid",
             "shown": true,
-            "palette": [
-              {
-                "char": "f",
-                "rgb": "#6ab04c"
-              }
-            ]
+            "image": {
+              "path": "sprites/fern.png"
+            }
           },
           {
             "name": "Flowers",
             "goal": "itemsSold",
             "shown": true,
-            "palette": [
-              {
-                "char": "f",
-                "rgb": "#f08ab0"
-              }
-            ]
+            "image": {
+              "path": "sprites/flowers.png"
+            }
           }
         ]
       },
@@ -1397,40 +1365,23 @@
             "name": "No cat",
             "goal": null,
             "shown": false,
-            "palette": []
+            "image": null
           },
           {
             "name": "Ginger cat",
             "goal": "everyoneBought",
             "shown": true,
-            "palette": []
+            "image": {
+              "path": "sprites/gingerCat.png"
+            }
           },
           {
             "name": "Black cat",
             "goal": "everyUpgrade",
             "shown": true,
-            "palette": [
-              {
-                "char": "c",
-                "rgb": "#2c2a34"
-              },
-              {
-                "char": "s",
-                "rgb": "#1e1c24"
-              },
-              {
-                "char": "w",
-                "rgb": "#e8e0d0"
-              },
-              {
-                "char": "e",
-                "rgb": "#e8d040"
-              },
-              {
-                "char": "n",
-                "rgb": "#8a5a60"
-              }
-            ]
+            "image": {
+              "path": "sprites/blackCat.png"
+            }
           }
         ]
       }
@@ -1490,6 +1441,53 @@
           "touch": "Tap the price itself to type one in."
         }
       }
+    },
+    "daylight": {
+      "hours": [
+        {
+          "dayShare": 0,
+          "roomTint": "#f4f0f4",
+          "skyTint": "#ffe8d8",
+          "lightTint": "#fff0d0",
+          "lightOpacity": 0.75,
+          "lampOpacity": 0
+        },
+        {
+          "dayShare": 0.35,
+          "roomTint": "#ffffff",
+          "skyTint": "#ffffff",
+          "lightTint": "#ffffff",
+          "lightOpacity": 1,
+          "lampOpacity": 0
+        },
+        {
+          "dayShare": 0.7,
+          "roomTint": "#fff0dc",
+          "skyTint": "#ffdca8",
+          "lightTint": "#ffd890",
+          "lightOpacity": 1,
+          "lampOpacity": 0.4
+        },
+        {
+          "dayShare": 1,
+          "roomTint": "#dcc4b8",
+          "skyTint": "#c8809a",
+          "lightTint": "#ff9c60",
+          "lightOpacity": 0.7,
+          "lampOpacity": 1
+        }
+      ],
+      "titleShare": 0.7,
+      "followSharePerSecond": 0.12
+    },
+    "entrance": {
+      "openUnits": 4.5,
+      "fadeInUnits": 1.2
+    },
+    "buttonOutline": {
+      "px": 2,
+      "color": "#2a1712",
+      "focusedColor": "#ffd670"
     }
   }
 }
