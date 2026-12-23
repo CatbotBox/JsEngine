@@ -28,7 +28,7 @@ const ANSWER_TIMEOUT_MS = 10_000;
 const STASHED_MS = STASH_AFTER_QUIET_MS + 500;
 const THROWN_LATER = "thrown later by crashSwitch";
 const THROWN_IN_SYSTEM = "thrown in onUpdate";
-const HANG_TEXT = "the game code did not answer for";
+const HANG_TEXT = "did not answer for 10 s; CrashSwitchSystem was running";
 const WORKER_ENDED_TEXT = "the game code ended its own worker";
 
 enum CrashMode {

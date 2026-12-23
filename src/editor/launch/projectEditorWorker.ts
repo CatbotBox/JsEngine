@@ -26,6 +26,7 @@ import {NO_SPLASH} from "../../engine/project/projectSplash";
 import type {StartProject} from "../../engine/project/startGameTypes";
 import type {ProjectFilesChannel} from "../project/projectFileSource";
 import {preloadProjectAssets, SetupStatusAssetFiles} from "./projectAssetPreloading";
+import {markRunningSystem} from "./runningSystemMark";
 import {reportUncaughtErrors} from "./uncaughtErrors";
 import type {UncaughtErrorScope} from "./uncaughtErrors";
 
@@ -63,6 +64,7 @@ async function startProjectWorld(
     let editorService: EditorWorldService | undefined;
     const app = new App({platform: page.platform, handleRequestedQuit: () => editorService?.handleRequestedQuit() ?? QUIT_WITHOUT_EDITOR});
     const world = app.createDebugWorld();
+    markRunningSystem(world, scope);
     const installed = await installBackend(world, page, gameView);
     const joining = network.client;
     const networkClient = joining === undefined ? undefined : world.resources.insert(new NetworkClient(joining, () => world.platform.now()));
