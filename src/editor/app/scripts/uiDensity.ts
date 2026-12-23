@@ -18,8 +18,8 @@ export function appliedUiDensityOf(world: World): number {
     return world.resources.tryGet(EditorAppUiDensity)?.applied ?? ONE_DEVICE_PIXEL_PER_CSS_PIXEL;
 }
 
-export function worldViewPixelScaleFor(world: World): number {
-    return Math.max(UNSCALED_WORLD_VIEW, Math.round(appliedUiDensityOf(world)));
+export function worldViewPixelScaleFor(world: World, projectPixelScaleOrNone: number | undefined): number {
+    return projectPixelScaleOrNone ?? Math.max(UNSCALED_WORLD_VIEW, Math.round(appliedUiDensityOf(world)));
 }
 
 export function rescaledWorldView(view: UiWorldView, pixelScale: number): boolean {

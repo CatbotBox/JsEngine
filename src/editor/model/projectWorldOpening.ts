@@ -1,3 +1,4 @@
+import type {ProjectTargets} from "../../engine/project/projectTargets";
 import type {CollabRole} from "../project/collabProtocol";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
 import type {HttpFetch} from "../project/httpFetch";
@@ -20,6 +21,7 @@ export interface OpenedProjectWorld extends GameCodeBuild {
     readonly id: string;
     readonly name: string;
     readonly startScene: string | null;
+    readonly targets?: ProjectTargets;
     readonly gameTarget: GameTarget;
     readonly workerUrl: string;
     readonly editorExtensionsUrl?: string;
@@ -74,7 +76,7 @@ export async function openProjectWorld(fetch: HttpFetch & StreamingFetch, projec
     const events = server.events(opened.id);
     const services = projectServerServicesOf(server, opened.id, opened.path, name);
     return {
-        id: opened.id, name, startScene: validation.manifest.startScene ?? null, gameTarget: built.gameTarget, workerUrl: built.workerUrl, events, files: server.files(opened.id, name, events), services,
+        id: opened.id, name, startScene: validation.manifest.startScene ?? null, targets: validation.manifest.targets, gameTarget: built.gameTarget, workerUrl: built.workerUrl, events, files: server.files(opened.id, name, events), services,
         role: server.role, warnings: built.warnings, typeDiagnostics: built.typeDiagnostics,
         ...(built.editorExtensionsUrl === undefined ? {} : {editorExtensionsUrl: built.editorExtensionsUrl}),
         build: target => server.build(opened.id, target),

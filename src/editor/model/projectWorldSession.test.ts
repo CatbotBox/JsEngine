@@ -1,13 +1,15 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {POLLED_ONCE} from "../../engine/tasks/runOptions";
 import type {GameTarget} from "../project/editorSettings";
-import {PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
+import {PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_FILES_CHANGED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
 import type {RebuiltEvent} from "../project/projectServerApi";
 import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
 import type {EditorEvent} from "../editorProtocol";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import {Key} from "../../engine/input/key";
+import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
+import type {ProjectTargets} from "../../engine/project/projectTargets";
 import {FAKE_PROJECT_NAME, FAKE_PROJECT_WORLD_TARGET, FakeProjectServer, fakeWorkerUrl, rebuiltEvent} from "./fakeProjectServer";
 import {FakeProjectWorker} from "./fakeProjectWorker";
 import {GRAPHICS_RESTART_TEXTS} from "./hotReload";
@@ -46,6 +48,8 @@ const APP_WORKER_URL = "http://localhost:4000/editor-app/main.web-pixels.worker.
 const DEVICE_LOST_MESSAGE = {type: "gpuDeviceLost", message: "the WebGPU device was lost (unknown): the driver was reset"};
 const NO_ADAPTER = "WebGPU is unavailable in the world worker (no WebGPU adapter is available)";
 const TYPE_ERROR = "scripts/hud.ts:2:7 Type 'string' is not assignable to type 'number'.";
+const OPENED_PIXEL_SCALE = 3;
+const EDITED_PIXEL_SCALE = 2;
 const SERVER_ORIGIN = "http://localhost:4000";
 
 async function waitUntil(condition: () => boolean): Promise<boolean> {
@@ -75,6 +79,10 @@ function extendedBuild(workerUrl: string, editorExtensionsUrl: string): RebuiltE
 
 function consoleEvent(text: string): EditorEvent {
     return {kind: "console", level: "log", text, timeMs: 1};
+}
+
+function manifestWith(targets: ProjectTargets): Uint8Array {
+    return new TextEncoder().encode(JSON.stringify({name: PROJECT_NAME, targets}));
 }
 
 function sendEditorEvent(worker: FakeProjectWorker, event: EditorEvent): void {
@@ -380,6 +388,22 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         spawned[0].fail("uncaught in a system");
         expect(session.running).toBe(false);
         expect(changes).toEqual(["started", "stopped"]);
+        session.dispose();
+    });
+
+    test("the pixel scale is the shown target's in the project's manifest, and follows a saved change of it", async () => {
+        const server = new FakeProjectServer();
+        server.validation = {ok: true, manifest: {name: PROJECT_NAME, targets: {web: {pixelScale: OPENED_PIXEL_SCALE}}}};
+        const {opening, session} = openSession(AUTO_READY, server);
+        expect(session.pixelScale).toBeUndefined();
+        await opening;
+        expect(session.pixelScale).toBe(OPENED_PIXEL_SCALE);
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+        for (const [targets, pixelScale] of [[{web: {pixelScale: EDITED_PIXEL_SCALE}}, EDITED_PIXEL_SCALE], [{window: {pixelScale: OPENED_PIXEL_SCALE}}, undefined]] as const) {
+            server.files.set(PROJECT_MANIFEST_FILE, manifestWith(targets));
+            server.send(PROJECT_EVENT_FILES_CHANGED, {paths: [PROJECT_MANIFEST_FILE]});
+            expect(await waitUntil(() => session.pixelScale === pixelScale)).toBe(true);
+        }
         session.dispose();
     });
 
