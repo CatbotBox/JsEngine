@@ -6,9 +6,11 @@ import {SwarmConfig} from "../../generated/config";
 import {spawnEffectAt} from "../fx/effects";
 import {scatterDebris} from "../looks/motes";
 import {BossLookSystem} from "./bossLookSystem";
+import {playBurstSound} from "../audio/sounds";
 
 const GOLDEN_ANGLE_RAD = Math.PI * (3 - Math.sqrt(5));
 const FIRST_EXPLOSION = 1;
+const EXPLOSIONS_PER_BURST_SOUND = 3;
 const BOSS_EXPLOSION_FIELD = "SwarmConfig.explosion.bossPrefab";
 const CHAIN_ROWS = {write: {chain: ExplosionChain}};
 const WITH_ENTITIES = {includeEntity: true} as const;
@@ -52,6 +54,7 @@ export class ExplosionChainSystem extends System {
         spawnEffectAt(this._buffer, this.world, config.explosion.bossPrefab, BOSS_EXPLOSION_FIELD, x, y);
         scatterDebris(this.world, x, y, config.motes.shardsPerBossExplosion, WHITE_RGB);
         chain.fired++;
+        if (chain.fired % EXPLOSIONS_PER_BURST_SOUND === 0) playBurstSound(this.world);
         chain.remaining--;
     }
 }

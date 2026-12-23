@@ -70,29 +70,36 @@
         "BotStyle"
       ]
     },
-    "TankSound": {
-      "clip": "asset<audioClip>?",
+    "VariedSound": {
+      "clips": [
+        "asset<audioClip>"
+      ],
       "volume": "number",
-      "pitchJitterFraction": "number"
+      "pitchJitterFraction": "number",
+      "volumeJitterFraction": "number"
+    },
+    "EngineSound": {
+      "clip": "asset<audioClip>?",
+      "volume": "number"
     },
     "TankSoundsConfig": {
       "volume": "number",
-      "randomSeed": "integer",
       "minDistanceUnits": "number",
       "maxDistanceUnits": "number",
-      "fire": "TankSound",
-      "shellBounce": "TankSound",
-      "crateHit": "TankSound",
-      "crateBreak": "TankSound",
-      "tankExplosion": "TankSound",
-      "respawn": "TankSound",
-      "roundWon": "TankSound",
-      "roundLost": "TankSound",
-      "engine": "TankSound",
-      "menuMove": "TankSound",
-      "menuConfirm": "TankSound",
-      "menuBack": "TankSound",
-      "menuDenied": "TankSound"
+      "fire": "VariedSound",
+      "shellBounce": "VariedSound",
+      "crateHit": "VariedSound",
+      "crateBreak": "VariedSound",
+      "tankExplosion": "VariedSound",
+      "pieceLanding": "VariedSound",
+      "respawn": "VariedSound",
+      "roundWon": "VariedSound",
+      "roundLost": "VariedSound",
+      "engine": "EngineSound",
+      "menuMove": "VariedSound",
+      "menuConfirm": "VariedSound",
+      "menuBack": "VariedSound",
+      "menuDenied": "VariedSound"
     },
     "TanksMusicConfig": {
       "title": "asset<audioClip>?",
@@ -215,6 +222,7 @@
       "crateBreakCreditMs": "number",
       "recoil": "RecoilConfig",
       "hitStopFrames": "integer",
+      "pieceLandingGapMs": "number",
       "shakeScale": "number",
       "nearbyExplosionShake": "ShakeConfig",
       "nearbyExplosionRangeUnits": "number",
@@ -245,6 +253,9 @@
         "BurstConfig"
       ],
       "tankExplosion": [
+        "BurstConfig"
+      ],
+      "pieceLanding": [
         "BurstConfig"
       ],
       "crateHit": [
@@ -331,7 +342,7 @@
       "newRecordFormat": "string",
       "unlockedFormat": "string",
       "highlightRgb": "rgb",
-      "newRecordSound": "TankSound",
+      "newRecordSound": "VariedSound",
       "newRecordSoundDelayMs": "number",
       "coopDifficultyFormat": "string",
       "soloTableButton": "string",
@@ -515,8 +526,8 @@
       "shellSpeedMultiplier": "number",
       "shellRadiusMultiplier": "number",
       "extraWallBounces": "integer",
-      "fireSound": "TankSound",
-      "hitSound": "TankSound"
+      "fireSound": "VariedSound",
+      "hitSound": "VariedSound"
     },
     "PowerUpKind": {
       "name": "string",
@@ -543,8 +554,8 @@
       "hudBarCells": "integer",
       "hudBarFull": "string",
       "hudBarEmpty": "string",
-      "pickupSound": "TankSound",
-      "expireSound": "TankSound",
+      "pickupSound": "VariedSound",
+      "expireSound": "VariedSound",
       "kinds": [
         "PowerUpKind"
       ]
@@ -1859,11 +1870,14 @@
       "unlockedFormat": "{difficulty} UNLOCKED",
       "highlightRgb": "#ffd040",
       "newRecordSound": {
-        "clip": {
-          "path": "sounds/newRecord.wav"
-        },
+        "clips": [
+          {
+            "path": "sounds/newRecord.wav"
+          }
+        ],
         "volume": 0.6,
-        "pitchJitterFraction": 0
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "newRecordSoundDelayMs": 1200,
       "coopDifficultyFormat": "CO-OP  < {difficulty} >",
@@ -2075,116 +2089,187 @@
     "fullscreen": false,
     "sounds": {
       "volume": 1,
-      "randomSeed": 5,
       "minDistanceUnits": 70,
       "maxDistanceUnits": 140,
       "fire": {
-        "clip": {
-          "path": "sounds/fire.wav"
-        },
+        "clips": [
+          {
+            "path": "sounds/fire.wav"
+          },
+          {
+            "path": "sounds/fire2.wav"
+          },
+          {
+            "path": "sounds/fire3.wav"
+          }
+        ],
         "volume": 0.7,
-        "pitchJitterFraction": 0.06
+        "pitchJitterFraction": 0.06,
+        "volumeJitterFraction": 0.1
       },
       "shellBounce": {
-        "clip": {
-          "path": "sounds/shellBounce.wav"
-        },
+        "clips": [
+          {
+            "path": "sounds/shellBounce.wav"
+          },
+          {
+            "path": "sounds/shellBounce2.wav"
+          },
+          {
+            "path": "sounds/shellBounce3.wav"
+          }
+        ],
         "volume": 0.35,
-        "pitchJitterFraction": 0.1
+        "pitchJitterFraction": 0.1,
+        "volumeJitterFraction": 0.1
       },
       "crateHit": {
-        "clip": {
-          "path": "sounds/crateHit.wav"
-        },
+        "clips": [
+          {
+            "path": "sounds/crateHit.wav"
+          },
+          {
+            "path": "sounds/crateHit2.wav"
+          },
+          {
+            "path": "sounds/crateHit3.wav"
+          }
+        ],
         "volume": 0.5,
-        "pitchJitterFraction": 0.08
+        "pitchJitterFraction": 0.08,
+        "volumeJitterFraction": 0.1
       },
       "crateBreak": {
-        "clip": {
-          "path": "sounds/crateBreak.wav"
-        },
+        "clips": [
+          {
+            "path": "sounds/crateBreak.wav"
+          }
+        ],
         "volume": 0.6,
-        "pitchJitterFraction": 0.05
+        "pitchJitterFraction": 0.05,
+        "volumeJitterFraction": 0.1
       },
       "tankExplosion": {
-        "clip": {
-          "path": "sounds/tankExplosion.wav"
-        },
+        "clips": [
+          {
+            "path": "sounds/tankExplosion.wav"
+          }
+        ],
         "volume": 0.9,
-        "pitchJitterFraction": 0.05
+        "pitchJitterFraction": 0.05,
+        "volumeJitterFraction": 0.1
+      },
+      "pieceLanding": {
+        "clips": [
+          {
+            "path": "sounds/pieceLanding.wav"
+          },
+          {
+            "path": "sounds/pieceLanding2.wav"
+          },
+          {
+            "path": "sounds/pieceLanding3.wav"
+          },
+          {
+            "path": "sounds/pieceLanding4.wav"
+          }
+        ],
+        "volume": 0.5,
+        "pitchJitterFraction": 0.08,
+        "volumeJitterFraction": 0.1
       },
       "respawn": {
-        "clip": {
-          "path": "sounds/respawn.wav"
-        },
+        "clips": [
+          {
+            "path": "sounds/respawn.wav"
+          }
+        ],
         "volume": 0.35,
-        "pitchJitterFraction": 0
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "roundWon": {
-        "clip": {
-          "path": "sounds/roundWon.wav"
-        },
+        "clips": [
+          {
+            "path": "sounds/roundWon.wav"
+          }
+        ],
         "volume": 0.6,
-        "pitchJitterFraction": 0
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "roundLost": {
-        "clip": {
-          "path": "sounds/roundLost.wav"
-        },
+        "clips": [
+          {
+            "path": "sounds/roundLost.wav"
+          }
+        ],
         "volume": 0.6,
-        "pitchJitterFraction": 0
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "engine": {
         "clip": {
           "path": "sounds/engine.wav"
         },
-        "volume": 0.18,
-        "pitchJitterFraction": 0
+        "volume": 0.18
       },
       "menuMove": {
-        "clip": {
-          "path": "sounds/menuMove.wav"
-        },
+        "clips": [
+          {
+            "path": "sounds/menuMove.wav"
+          }
+        ],
         "volume": 0.25,
-        "pitchJitterFraction": 0
+        "pitchJitterFraction": 0.02,
+        "volumeJitterFraction": 0.05
       },
       "menuConfirm": {
-        "clip": {
-          "path": "sounds/menuConfirm.wav"
-        },
+        "clips": [
+          {
+            "path": "sounds/menuConfirm.wav"
+          }
+        ],
         "volume": 0.3,
-        "pitchJitterFraction": 0
+        "pitchJitterFraction": 0.015,
+        "volumeJitterFraction": 0.05
       },
       "menuBack": {
-        "clip": {
-          "path": "sounds/menuBack.wav"
-        },
+        "clips": [
+          {
+            "path": "sounds/menuBack.wav"
+          }
+        ],
         "volume": 0.3,
-        "pitchJitterFraction": 0
+        "pitchJitterFraction": 0.015,
+        "volumeJitterFraction": 0.05
       },
       "menuDenied": {
-        "clip": {
-          "path": "sounds/menuDenied.wav"
-        },
+        "clips": [
+          {
+            "path": "sounds/menuDenied.wav"
+          }
+        ],
         "volume": 0.3,
-        "pitchJitterFraction": 0
+        "pitchJitterFraction": 0.015,
+        "volumeJitterFraction": 0.05
       }
     },
     "music": {
       "title": {
-        "path": "sounds/musicTitle.wav"
+        "path": "sounds/musicTitle.ogg"
       },
       "battle": {
-        "path": "sounds/musicBattle.wav"
+        "path": "sounds/musicBattle.ogg"
       },
       "battleIntense": {
-        "path": "sounds/musicBattleIntense.wav"
+        "path": "sounds/musicBattleIntense.ogg"
       },
       "stageClearSting": {
-        "path": "sounds/musicStageClear.wav"
+        "path": "sounds/musicStageClear.ogg"
       },
       "gameOverSting": {
-        "path": "sounds/musicGameOver.wav"
+        "path": "sounds/musicGameOver.ogg"
       },
       "volume": 0.5,
       "crossfadeMs": 1200,
@@ -2376,6 +2461,7 @@
         "shotMatchUnits": 3
       },
       "hitStopFrames": 2,
+      "pieceLandingGapMs": 120,
       "shakeScale": 1,
       "nearbyExplosionShake": {
         "amplitudeUnits": 0.75,
@@ -2616,6 +2702,22 @@
           "endRgb": "#24211e"
         }
       ],
+      "pieceLanding": [
+        {
+          "prefab": {
+            "path": "prefabs/fx/smoke.prefab.json"
+          },
+          "count": 1,
+          "minSpeedUnitsPerSecond": 0.3,
+          "maxSpeedUnitsPerSecond": 1.2,
+          "minLifetimeMs": 240,
+          "maxLifetimeMs": 380,
+          "tints": [
+            "#8c8274"
+          ],
+          "endRgb": "#6a6258"
+        }
+      ],
       "crateHit": [
         {
           "prefab": {
@@ -2843,14 +2945,16 @@
         "shellRadiusMultiplier": 1,
         "extraWallBounces": 0,
         "fireSound": {
-          "clip": null,
+          "clips": [],
           "volume": 0,
-          "pitchJitterFraction": 0
+          "pitchJitterFraction": 0,
+          "volumeJitterFraction": 0
         },
         "hitSound": {
-          "clip": null,
+          "clips": [],
           "volume": 0,
-          "pitchJitterFraction": 0
+          "pitchJitterFraction": 0,
+          "volumeJitterFraction": 0
         }
       },
       {
@@ -2871,18 +2975,24 @@
         "shellRadiusMultiplier": 1.6,
         "extraWallBounces": 2,
         "fireSound": {
-          "clip": {
-            "path": "sounds/heavyFire.wav"
-          },
+          "clips": [
+            {
+              "path": "sounds/heavyFire.wav"
+            }
+          ],
           "volume": 0.85,
-          "pitchJitterFraction": 0.04
+          "pitchJitterFraction": 0.04,
+          "volumeJitterFraction": 0.1
         },
         "hitSound": {
-          "clip": {
-            "path": "sounds/armorHit.wav"
-          },
+          "clips": [
+            {
+              "path": "sounds/armorHit.wav"
+            }
+          ],
           "volume": 0.7,
-          "pitchJitterFraction": 0.08
+          "pitchJitterFraction": 0.08,
+          "volumeJitterFraction": 0.1
         }
       }
     ],
@@ -2899,18 +3009,24 @@
       "hudBarFull": "█",
       "hudBarEmpty": "░",
       "pickupSound": {
-        "clip": {
-          "path": "sounds/powerUpPickup.wav"
-        },
+        "clips": [
+          {
+            "path": "sounds/powerUpPickup.wav"
+          }
+        ],
         "volume": 0.6,
-        "pitchJitterFraction": 0
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "expireSound": {
-        "clip": {
-          "path": "sounds/powerUpExpire.wav"
-        },
+        "clips": [
+          {
+            "path": "sounds/powerUpExpire.wav"
+          }
+        ],
         "volume": 0.5,
-        "pitchJitterFraction": 0
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "kinds": [
         {

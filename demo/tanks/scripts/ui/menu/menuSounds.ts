@@ -1,11 +1,12 @@
+import type {VariedSound} from "@jsengine/engine/audio";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {NetworkRoles, System} from "@jsengine/engine/core";
 import {MenuCue, MenuCues} from "@jsengine/engine/ui/gameMenu";
 import {TanksConfig} from "../../../generated/config";
-import type {TankSound, TankSoundsConfig} from "../../../generated/config";
+import type {TankSoundsConfig} from "../../../generated/config";
 import {TankSoundPlayer} from "../../audio/tankSoundPlayer";
 
-function tankSoundOf(sounds: TankSoundsConfig, cue: MenuCue): TankSound | undefined {
+function tankSoundOf(sounds: TankSoundsConfig, cue: MenuCue): VariedSound | undefined {
     switch (cue) {
         case MenuCue.Move:
             return sounds.menuMove;

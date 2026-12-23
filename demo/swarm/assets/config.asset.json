@@ -674,6 +674,7 @@
       "clips": [
         "asset<audioClip>"
       ],
+      "volume": "number",
       "pitchJitterFraction": "number",
       "volumeJitterFraction": "number"
     },
@@ -681,23 +682,23 @@
       "volume": "number",
       "shoot": "VariedSound",
       "hit": "VariedSound",
-      "bomb": "asset<audioClip>?",
-      "waveStart": "asset<audioClip>?",
-      "gameOver": "asset<audioClip>?",
+      "bomb": "VariedSound",
+      "waveStart": "VariedSound",
+      "gameOver": "VariedSound",
       "enemyShot": "VariedSound",
       "burst": "VariedSound",
-      "bossWarning": "asset<audioClip>?",
-      "bossDefeated": "asset<audioClip>?",
-      "uiNavigate": "asset<audioClip>?",
-      "uiConfirm": "asset<audioClip>?",
-      "augmentOffered": "asset<audioClip>?",
-      "augmentPicked": "asset<audioClip>?",
-      "reroll": "asset<audioClip>?",
-      "skip": "asset<audioClip>?",
-      "unlock": "asset<audioClip>?",
-      "bossIntro": "asset<audioClip>?",
+      "bossWarning": "VariedSound",
+      "bossDefeated": "VariedSound",
+      "uiNavigate": "VariedSound",
+      "uiConfirm": "VariedSound",
+      "augmentOffered": "VariedSound",
+      "augmentPicked": "VariedSound",
+      "reroll": "VariedSound",
+      "skip": "VariedSound",
+      "unlock": "VariedSound",
+      "bossIntro": "VariedSound",
       "heartbeat": "asset<audioClip>?",
-      "newHighScore": "asset<audioClip>?"
+      "newHighScore": "VariedSound"
     },
     "RumbleConfig": {
       "durationMs": "number",
@@ -2689,6 +2690,7 @@
             "path": "sounds/shoot3.wav"
           }
         ],
+        "volume": 1,
         "pitchJitterFraction": 0.05,
         "volumeJitterFraction": 0.1
       },
@@ -2704,17 +2706,39 @@
             "path": "sounds/hit3.wav"
           }
         ],
+        "volume": 1,
         "pitchJitterFraction": 0.08,
         "volumeJitterFraction": 0.1
       },
       "bomb": {
-        "path": "sounds/bomb.wav"
+        "clips": [
+          {
+            "path": "sounds/bomb.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.04,
+        "volumeJitterFraction": 0.1
       },
       "waveStart": {
-        "path": "sounds/waveStart.wav"
+        "clips": [
+          {
+            "path": "sounds/waveStart.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "gameOver": {
-        "path": "sounds/gameOver.wav"
+        "clips": [
+          {
+            "path": "sounds/gameOver.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "enemyShot": {
         "clips": [
@@ -2728,6 +2752,7 @@
             "path": "sounds/enemyShot3.wav"
           }
         ],
+        "volume": 1,
         "pitchJitterFraction": 0.06,
         "volumeJitterFraction": 0.1
       },
@@ -2743,44 +2768,122 @@
             "path": "sounds/burst3.wav"
           }
         ],
+        "volume": 1,
         "pitchJitterFraction": 0.08,
         "volumeJitterFraction": 0.12
       },
       "bossWarning": {
-        "path": "sounds/bossWarning.wav"
+        "clips": [
+          {
+            "path": "sounds/bossWarning.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "bossDefeated": {
-        "path": "sounds/bossDefeated.wav"
+        "clips": [
+          {
+            "path": "sounds/bossDefeated.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "uiNavigate": {
-        "path": "sounds/uiNavigate.wav"
+        "clips": [
+          {
+            "path": "sounds/uiNavigate.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.02,
+        "volumeJitterFraction": 0.05
       },
       "uiConfirm": {
-        "path": "sounds/uiConfirm.wav"
+        "clips": [
+          {
+            "path": "sounds/uiConfirm.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.015,
+        "volumeJitterFraction": 0.05
       },
       "augmentOffered": {
-        "path": "sounds/augmentOffered.wav"
+        "clips": [
+          {
+            "path": "sounds/augmentOffered.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "augmentPicked": {
-        "path": "sounds/augmentPicked.wav"
+        "clips": [
+          {
+            "path": "sounds/augmentPicked.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "reroll": {
-        "path": "sounds/reroll.wav"
+        "clips": [
+          {
+            "path": "sounds/reroll.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.03,
+        "volumeJitterFraction": 0.1
       },
       "skip": {
-        "path": "sounds/skip.wav"
+        "clips": [
+          {
+            "path": "sounds/skip.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.03,
+        "volumeJitterFraction": 0.1
       },
       "unlock": {
-        "path": "sounds/unlock.wav"
+        "clips": [
+          {
+            "path": "sounds/unlock.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "bossIntro": {
-        "path": "sounds/bossIntro.wav"
+        "clips": [
+          {
+            "path": "sounds/bossIntro.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       },
       "heartbeat": {
         "path": "sounds/heartbeat.wav"
       },
       "newHighScore": {
-        "path": "sounds/newHighScore.wav"
+        "clips": [
+          {
+            "path": "sounds/newHighScore.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
       }
     },
     "audioCues": {
@@ -2789,13 +2892,13 @@
     },
     "music": {
       "title": {
-        "path": "sounds/musicTitle.wav"
+        "path": "sounds/musicTitle.ogg"
       },
       "gameplay": {
-        "path": "sounds/musicGameplay.wav"
+        "path": "sounds/musicGameplay.ogg"
       },
       "boss": {
-        "path": "sounds/musicBoss.wav"
+        "path": "sounds/musicBoss.ogg"
       },
       "volume": 0.5,
       "crossfadeMs": 1200,

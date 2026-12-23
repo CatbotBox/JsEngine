@@ -10,6 +10,7 @@ import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition, LocalRotation} from "@jsengine/engine/translation";
 import {Marble, MarbleGhost} from "./components";
 import {fractionBetween} from "./fractions";
+import {playEffect} from "./effectSounds";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
 import {spawnSparkles} from "./sparkles";
@@ -99,6 +100,7 @@ export class MarbleLookSystem extends System {
         this.landing.zUnits = Vec.z(checkpoint);
         spawnSparkles(this.world, drop.landingBurst, this.landing);
         startShake(this.world, drop.landingShake);
+        playEffect(this.world, config.sounds.bump);
     }
 
     private lookAtMarbles(config: MarbleConfig, dropOffsetUnits: number): void {
