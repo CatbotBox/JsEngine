@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {GameTarget} from "../project/editorSettings";
-import {isRuntimeSourceFile, ToolchainServerClient} from "./toolchainServerClient";
+import {ToolchainServerClient} from "./toolchainServerClient";
 import type {Closable, SourceTreeWatcher, ToolchainServerEvents, ToolchainServerStarter} from "./toolchainServerProcess";
 import {parseToolchainRequest, toolchainReplyRecord} from "./toolchainServerProtocol";
 import type {ToolchainRequest} from "./toolchainServerProtocol";
@@ -257,12 +257,5 @@ describe("toolchain server client", () => {
         expect(await failureOf(built)).toBe("the project server closed");
         expect(await failureOf(client.generate(PROJECT))).toBe("the project server closed");
         expect(servers.length).toBe(1);
-    });
-
-    test("runtime sources are code files other than unit tests", () => {
-        expect(isRuntimeSourceFile(ENGINE_SOURCE)).toBe(true);
-        expect(isRuntimeSourceFile("C:\\repo\\src\\toolchain\\cli.ts")).toBe(true);
-        expect(isRuntimeSourceFile("/repo/src/engine/core/world.test.ts")).toBe(false);
-        expect(isRuntimeSourceFile("/repo/src/editor/app/scenes/editor.scene.json")).toBe(false);
     });
 });

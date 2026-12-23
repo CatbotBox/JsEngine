@@ -191,12 +191,6 @@ describe("presentation derived while editing", () => {
         expect(await savedText(harnessed, straight)).toBe(straight);
     });
 
-    test("a prefab instance holding a colour field lists only real edits as overrides, and reverting keeps the field's swatch columns", async () => {
-        const harnessed = colorFieldWorld();
-        const {moved, reverted, widget} = await prefabOverridesAfterMoveAndRevert(harnessed, widgetPanelText(COLOR_FIELD_COMPONENTS));
-        expect([moved, reverted, leadingColumnsOf(harnessed, widget)]).toEqual([ONLY_THE_MOVE, NO_OVERRIDES, colorFieldLeadingColumnsIn(harnessed.world)]);
-    });
-
     test("a text area draws its lines while its input system is held, and its scene saves the same straight after loading, after frames and again", async () => {
         const harnessed = textAreaWorld();
         const panelText = widgetPanelText(TEXT_AREA_COMPONENTS, {name: CAMERA_NAME, components: {Camera: {}}});

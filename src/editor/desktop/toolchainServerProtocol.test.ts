@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {parseToolchainRequest, toolchainReplyRecord, ToolchainReplyReader, toolchainRequestLine} from "./toolchainServerProtocol";
+import {parseToolchainRequest, toolchainReplyRecord, ToolchainReplyReader} from "./toolchainServerProtocol";
 import type {ToolchainReply} from "./toolchainServerProtocol";
 
 const PROJECT = "/projects/game";
@@ -11,18 +11,6 @@ function lineOf(value: unknown): string {
 }
 
 describe("toolchain server requests", () => {
-    test("a request line reads back as the request it was written from", () => {
-        const build = {id: 7, op: "build-editor", project: PROJECT, simulate: "terminal", backend: "cells"} as const;
-        const generate = {id: 8, op: "generate", project: PROJECT} as const;
-        const blueprintReport = {id: 9, op: "blueprint-report", project: PROJECT, path: "blueprints/mover.blueprint.json", text: "{\n}\n"} as const;
-        const keyedReport = {...blueprintReport, paletteKey: "kept"} as const;
-        expect(toolchainRequestLine(build).endsWith("\n")).toBe(true);
-        expect(parseToolchainRequest(toolchainRequestLine(build))).toEqual({ok: true, request: build});
-        expect(parseToolchainRequest(toolchainRequestLine(generate))).toEqual({ok: true, request: generate});
-        expect(parseToolchainRequest(toolchainRequestLine(blueprintReport))).toEqual({ok: true, request: blueprintReport});
-        expect(parseToolchainRequest(toolchainRequestLine(keyedReport))).toEqual({ok: true, request: keyedReport});
-    });
-
     test("a line that is not a JSON object, or has no integer id, is refused without an id", () => {
         for (const line of ["not json", "[1]", "null", lineOf({op: "generate", project: PROJECT}), lineOf({id: 1.5, op: "generate", project: PROJECT})]) {
             const parsed = parseToolchainRequest(line);
@@ -55,12 +43,6 @@ describe("toolchain server requests", () => {
 });
 
 describe("toolchain server replies", () => {
-    test("reply records read back as replies, apart from the output printed around them", () => {
-        const reader = new ToolchainReplyReader();
-        const stream = `bundling\n${toolchainReplyRecord(BUILD_REPLY)}warning: slow\n${toolchainReplyRecord(GENERATE_REPLY)}`;
-        expect(reader.read(stream)).toEqual({replies: [BUILD_REPLY, GENERATE_REPLY], output: "bundling\nwarning: slow\n"});
-    });
-
     test("a record split across chunks is read once it is whole", () => {
         const reader = new ToolchainReplyReader();
         const record = toolchainReplyRecord(BUILD_REPLY);

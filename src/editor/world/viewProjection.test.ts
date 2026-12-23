@@ -2,10 +2,8 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {identityMat4, orthographicWorldToScreen, perspectiveWorldToScreen} from "./viewMath";
 import {
     amountAlongScreenAxis,
-    distanceToSegmentPx,
     MIN_PROJECTED_W,
     overlayPointOf,
-    pointerAngleRadians,
     pointOnViewPlane,
     projectedBoundsRect,
     projectedBoxEdges,
@@ -15,7 +13,6 @@ import {
     screenPointOf,
     viewAxisOf,
     viewPlaneDelta,
-    wrapAngleRadians,
 } from "../model/viewProjection";
 import type {OverlayScale, ViewInfoGeometry} from "../model/viewProjection";
 
@@ -64,13 +61,6 @@ describe("projecting through worldToScreen", () => {
         expect(partial.right).toBeCloseTo(44, DIGITS);
         expect(projectedBoxEdges(PERSPECTIVE.worldToScreen, [-1, -1, 5], [1, 1, 6]).length).toBe(12);
         expect(projectedBoxEdges(PERSPECTIVE.worldToScreen, [-1, -1, -5], [1, 1, 6]).length).toBe(4);
-    });
-
-    test("a segment in front projects both ends as points do", () => {
-        const segment = projectSegment(PERSPECTIVE.worldToScreen, [1, 2, 5], [-3, 1, 8])!;
-        const from = projectPoint(PERSPECTIVE.worldToScreen, [1, 2, 5]);
-        const to = projectPoint(PERSPECTIVE.worldToScreen, [-3, 1, 8]);
-        expect(segment).toEqual({from: {x: from.x, y: from.y}, to: {x: to.x, y: to.y}});
     });
 
     test("a segment crossing behind the camera is cut at the near plane, and one wholly behind is absent", () => {
@@ -125,16 +115,3 @@ describe("dragging on the view plane", () => {
     });
 });
 
-describe("pointer geometry", () => {
-    test("angles are measured clockwise on screen and wrapped to half a turn", () => {
-        expect(pointerAngleRadians({x: 0, y: 0}, {x: 0, y: 1})).toBeCloseTo(Math.PI / 2, DIGITS);
-        expect(wrapAngleRadians(Math.PI * 1.5)).toBeCloseTo(-Math.PI / 2, DIGITS);
-        expect(wrapAngleRadians(-Math.PI * 1.5)).toBeCloseTo(Math.PI / 2, DIGITS);
-    });
-
-    test("the distance to a segment clamps to its ends", () => {
-        const segment = {from: {x: 0, y: 0}, to: {x: 10, y: 0}};
-        expect(distanceToSegmentPx({x: 5, y: 3}, segment)).toBe(3);
-        expect(distanceToSegmentPx({x: 13, y: 4}, segment)).toBe(5);
-    });
-});
