@@ -12,10 +12,11 @@ import type {CellSurfaceSize, PixelSurfaceSize, SurfaceSize} from "../../hosts/w
 import type {EditorViewInfo} from "../editorProtocol";
 import type {SceneViewPresenter} from "../world/editorViews";
 import {SceneViewChannel} from "./sceneViewChannel";
-import type {SceneViewScope, SceneViewTransferable} from "./sceneViewChannel";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {isSceneViewPageMessage, SCENE_VIEW_MESSAGE_TYPE, sceneViewWorkerFieldsOf} from "../model/sceneViewMessages";
 import type {SceneViewBitmapFrameMessage, SceneViewPageMessage, SceneViewWorkerMessage} from "./sceneViewProtocol";
+import {FakeImageBitmap, FakeWorkerScope, withOffscreenCanvas} from "./sceneViewTestHarness";
+import type {FakeOffscreenCanvas} from "./sceneViewTestHarness";
 
 const PIXEL_SURFACE: PixelSurfaceSize = {kind: "pixels", widthPx: 4, heightPx: 2};
 const RESIZED_PIXEL_SURFACE: PixelSurfaceSize = {kind: "pixels", widthPx: 8, heightPx: 6};
@@ -59,46 +60,8 @@ function cellFrame(width: number, height: number): CellFrame {
     };
 }
 
-class FakeImageBitmap {
-    public closed = false;
-
-    public close(): void {
-        this.closed = true;
-    }
-}
-
-class FakeOffscreenCanvas {
-    public readonly bitmaps: FakeImageBitmap[] = [];
-
-    public constructor(public readonly width: number, public readonly height: number) {
-    }
-
-    public transferToImageBitmap(): FakeImageBitmap {
-        const bitmap = new FakeImageBitmap();
-        this.bitmaps.push(bitmap);
-        return bitmap;
-    }
-}
-
-type BrowserGlobals = {OffscreenCanvas?: unknown, ImageBitmap?: unknown};
-
-function withBrowserGlobals(body: () => void): void {
-    const scope = globalThis as BrowserGlobals;
-    const previous: BrowserGlobals = {OffscreenCanvas: scope.OffscreenCanvas, ImageBitmap: scope.ImageBitmap};
-    scope.OffscreenCanvas = FakeOffscreenCanvas;
-    scope.ImageBitmap = FakeImageBitmap;
-    try {
-        body();
-    } finally {
-        for (const name of ["OffscreenCanvas", "ImageBitmap"] as const) {
-            if (previous[name] === undefined) delete scope[name];
-            else scope[name] = previous[name];
-        }
-    }
-}
-
 function bitmapFrame(): BitmapFrame {
-    return {bitmap: new FakeImageBitmap() as unknown as ImageBitmap, pixelsPerScreenUnitX: SCREEN_UNIT_X, pixelsPerScreenUnitY: SCREEN_UNIT_Y};
+    return {bitmap: new FakeImageBitmap(1, 1) as unknown as ImageBitmap, pixelsPerScreenUnitX: SCREEN_UNIT_X, pixelsPerScreenUnitY: SCREEN_UNIT_Y};
 }
 
 interface MadeCanvasPresenter {
@@ -121,27 +84,6 @@ function canvasPresenterFactory(made: MadeCanvasPresenter[]): GpuCanvasPresenter
         made.push({canvas: canvas as unknown as FakeOffscreenCanvas, surface, presenter});
         return presenter;
     };
-}
-
-class FakeWorkerScope implements SceneViewScope {
-    public readonly posted: {message: SceneViewWorkerMessage, transfer: SceneViewTransferable[] | undefined}[] = [];
-    private readonly listeners: ((event: {readonly data: unknown}) => void)[] = [];
-
-    public postMessage(message: SceneViewWorkerMessage, transfer?: SceneViewTransferable[]): void {
-        this.posted.push({message, transfer});
-    }
-
-    public addEventListener(_type: "message", listener: (event: {readonly data: unknown}) => void): void {
-        this.listeners.push(listener);
-    }
-
-    public send(data: unknown): void {
-        for (const listener of this.listeners) listener({data});
-    }
-
-    public kinds(): string[] {
-        return this.posted.map(({message}) => message.kind);
-    }
 }
 
 class RecordingHost {
@@ -190,9 +132,9 @@ function cellPresenterOf(host: RecordingHost): CellPresenter {
 }
 
 describe("scene view protocol", () => {
-    test("page and worker messages are recognised by their type and kind, and the world protocol ignores them", () => {
+    test("page and worker messages are recognised by their type and kind, and the world protocol ignores them", async () => {
         const page: SceneViewPageMessage[] = [open(PIXEL_SURFACE), {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "resize", surface: CELL_SURFACE}, {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "presented"}];
-        withBrowserGlobals(() => {
+        await withOffscreenCanvas(() => {
             const worker: SceneViewWorkerMessage[] = [
                 {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "pixelFrame", frame: pixelFrame(1, 1)},
                 {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "bitmapFrame", frame: bitmapFrame()},
@@ -208,8 +150,8 @@ describe("scene view protocol", () => {
         });
     });
 
-    test("frame messages may carry their own view's info", () => {
-        withBrowserGlobals(() => {
+    test("frame messages may carry their own view's info", async () => {
+        await withOffscreenCanvas(() => {
             const info = viewInfo(VIEW, 1);
             expect([
                 {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "pixelFrame", frame: pixelFrame(1, 1), info},
@@ -278,8 +220,8 @@ describe("scene view channel in the worker", () => {
         expect(mismatched.kinds()).toEqual(["error"]);
     });
 
-    test("a gpu world draws into a canvas of its own, sized by the page's surface, and posts each frame as a transferred bitmap, one at a time", () => {
-        withBrowserGlobals(() => {
+    test("a gpu world draws into a canvas of its own, sized by the page's surface, and posts each frame as a transferred bitmap, one at a time", async () => {
+        await withOffscreenCanvas(() => {
             const scope = new FakeWorkerScope();
             const made: MadeCanvasPresenter[] = [];
             const host = new RecordingHost("gpu", canvasPresenterFactory(made));
@@ -313,7 +255,7 @@ describe("scene view channel in the worker", () => {
         });
     });
 
-    test("each presented frame message carries the world's view info for that frame, whatever the backend", () => {
+    test("each presented frame message carries the world's view info for that frame, whatever the backend", async () => {
         const pixels = new FakeWorkerScope();
         const pixelHost = new RecordingHost("pixels");
         pixelHost.reportsFrameInfo = true;
@@ -331,7 +273,7 @@ describe("scene view channel in the worker", () => {
         cellPresenterOf(cellHost).present(cellFrame(3, 2), "full");
         expect(cells.posted.map(({message}) => message.kind === "frame" ? message.info : undefined)).toEqual([viewInfo(VIEW, 1)]);
 
-        withBrowserGlobals(() => {
+        await withOffscreenCanvas(() => {
             const gpu = new FakeWorkerScope();
             const gpuHost = new RecordingHost("gpu", canvasPresenterFactory([]));
             gpuHost.reportsFrameInfo = true;
@@ -352,8 +294,8 @@ describe("scene view channel in the worker", () => {
         expect("info" in silent.posted[0].message).toBe(false);
     });
 
-    test("a gpu world's repeated frame posts no bitmap and holds no frame in flight, counts as presented and sends the view info each time", () => {
-        withBrowserGlobals(() => {
+    test("a gpu world's repeated frame posts no bitmap and holds no frame in flight, counts as presented and sends the view info each time", async () => {
+        await withOffscreenCanvas(() => {
             const gpu = new FakeWorkerScope();
             const made: MadeCanvasPresenter[] = [];
             const gpuHost = new RecordingHost("gpu", canvasPresenterFactory(made));
@@ -420,11 +362,11 @@ describe("several scene views over one channel", () => {
         expect(host.shown[2]).not.toBe(secondView);
     });
 
-    test("closing a view disposes the presenter the channel made for it", () => {
+    test("closing a view disposes the presenter the channel made for it", async () => {
         const scope = new FakeWorkerScope();
         let disposed = 0;
         const host = new RecordingHost("gpu", (_canvas, surface) => ({size: surface.size, onResize: surface.onResize, start: () => {}, stop: () => {}, present: () => {}, dispose: () => disposed++}));
-        withBrowserGlobals(() => {
+        await withOffscreenCanvas(() => {
             new SceneViewChannel(scope).attach(host);
             scope.send(open(PIXEL_SURFACE, SECOND_VIEW));
         });
