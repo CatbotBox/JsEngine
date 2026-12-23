@@ -55,11 +55,8 @@ describe("minimum sizes", () => {
 });
 
 describe("distributing lengths", () => {
-    test("lengths follow the shares when every child fits", () => {
+    test("lengths follow the shares, and a child below its minimum is held at it while the others share what is left", () => {
         expect(distributedLengths([0.25, 0.75], [10, 10], 400)).toEqual([100, 300]);
-    });
-
-    test("a child below its minimum is held at it and the others share what is left by their shares", () => {
         expect(distributedLengths([0.1, 0.45, 0.45], [100, 10, 10], 500)).toEqual([100, 200, 200]);
     });
 
