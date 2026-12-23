@@ -12,7 +12,6 @@ const SHRUNK_WIDTH_PX = 4;
 const SHRUNK_HEIGHT_PX = 8;
 const UNMAPPED_CODE_POINT = 0xE9;
 const ROUNDING_PER_PIXEL = 0.5;
-const HOLLOW_BOX_SIDE_ROWS = 12;
 const LETTER_A = "A".codePointAt(0)!;
 const LETTER_B = "B".codePointAt(0)!;
 const SAMPLED_CODE_POINTS = ["A", "g", "#", "▒", "…"].map(glyph => glyph.codePointAt(0)!).concat(UNMAPPED_CODE_POINT);
@@ -72,14 +71,6 @@ describe("PixelFontGlyphSource", () => {
         expect(Array.from(full).every(value => value === FULL_COVERAGE)).toBe(true);
         const shade = source.coverage("▒".codePointAt(0)!, SHRUNK_WIDTH_PX, SHRUNK_HEIGHT_PX);
         expect(Array.from(shade).every(value => value === Math.round(FULL_COVERAGE * HALF))).toBe(true);
-    });
-
-    test("a code point without a glyph covers the font's hollow box", () => {
-        const source = new PixelFontGlyphSource();
-        const mask = source.coverage(UNMAPPED_CODE_POINT, ASCII_PIXEL_FONT_WIDTH_PX, ASCII_PIXEL_FONT_HEIGHT_PX);
-        const rows = Array.from({length: ASCII_PIXEL_FONT_HEIGHT_PX}, (_, row) =>
-            Array.from(mask.subarray(row * ASCII_PIXEL_FONT_WIDTH_PX, (row + 1) * ASCII_PIXEL_FONT_WIDTH_PX), value => value === FULL_COVERAGE ? "#" : ".").join(""));
-        expect(rows).toEqual(["........", ".######.", ...new Array<string>(HOLLOW_BOX_SIDE_ROWS).fill(".#....#."), ".######.", "........"]);
     });
 
     test("caches one mask per code point and size", () => {

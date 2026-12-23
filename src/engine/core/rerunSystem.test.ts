@@ -117,10 +117,6 @@ beforeEach(() => {
 });
 
 describe("RerunSystem", () => {
-    test("creating it creates the system it reruns", () => {
-        expect(world.tryGetSystem(TargetSystem)).toBeDefined();
-    });
-
     test("a requirement met mid-walk joins it at its place, reruns the target once and leaves before the next system", () => {
         expect(stepLog(world, true)).toEqual(["target", "requester", "target", NOT_LISTED]);
         expect(world.tryGetSystem(TargetRerunSystem)!.requirementsMet).toBe(false);

@@ -1,51 +1,26 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {TextColor} from "../../../engine/rendering/textColor";
-import {DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb} from "../../../engine/rendering/textColorPalette";
-import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
+import {resolveTextColorRgb} from "../../../engine/rendering/textColorPalette";
 import {ClippedLine} from "../../../engine/ui/lines/uiLineClip";
 import {UiLines} from "../../../engine/ui/lines/uiLines";
 import {UiLinesPainter} from "../../../engine/ui/lines/uiLinesPainter";
-import {UiDrawList} from "../../../engine/ui/node/uiDrawList";
+import type {UiDrawList} from "../../../engine/ui/node/uiDrawList";
 import {SnappedUiRect} from "../../../engine/ui/node/uiSnapping";
 import {uiLineBrushBox, uiLineBrushPx} from "../../pixels/uiLineBrush";
-import {UiLinesPixelPainter} from "../../pixels/uiLinesPixelPainter";
-import {decodedRgbOf, decodeUiGpuInstance} from "../testing/uiGpuReferenceRaster";
+import {builtInstances, drawListOf, edges} from "../testing/uiGpuBuilding";
+import {decodedRgbOf} from "../testing/uiGpuReferenceRaster";
 import type {DecodedUiGpuInstance} from "../testing/uiGpuReferenceRaster";
-import {UiGpuInstanceBuilder} from "./uiGpuInstanceBuilder";
 import {UI_GPU_FILL, UI_GPU_LINE, UI_GPU_NO_EDGES, UiGpuInstances} from "./uiGpuInstances";
 import {uiLineBrushCentrePx, uiLineCapsuleWidthPx, UiLinesGpuEncoder} from "./uiLinesGpuEncoder";
 
-const WIDTH_PX = 320, HEIGHT_PX = 160;
-const PIXELS_PER_SCREEN_UNIT_X = 8;
-const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
-const UNSCALED = 1;
-const ZOOMED = 2;
-const LINES_UNITS = {width: 20, height: 8};
-const LINES_AT = {x: 2, y: 1};
-const FAR_AWAY_UNITS = 10000;
-const THICK = 3;
-const ZOOMED_THICK_BRUSH_PX = 6;
-const NOTHING = 0;
-const BRUSHES_PX = [1, 2, 3, 6];
-const DIAGONAL_PX = 5;
-const STEEP_SPAN_X_PX = 1, STEEP_SPAN_Y_PX = 3;
-const STRAIGHT_SPAN_PX = 7;
-const OPAQUE = 1;
-const EDGE_TEST_VISIBLE = {left: 10, top: 10, right: 30, bottom: 30};
-const EDGE_TEST_THICKNESSES = [1, 2, 3, 4, 5, 6];
+const LINES_AREA = edges(16, 16, 176, 144);
+const UNSCALED = 1, DOUBLED = 2;
 const EDGE_TEST_LINES: readonly (readonly [number, number, number, number])[] = [
     [30, 12, 30, 20], [12, 30, 20, 30], [10, 12, 10, 20], [12, 10, 20, 10], [29.6, 12, 29.6, 20], [12, 29.99, 20, 29.99],
     [25, 25, 30, 30], [30, 30, 30, 30], [10, 10, 10, 10], [20.5, 20.5, 26.2, 13.7],
 ];
-const NO_DIRECTION = {x: 0, y: 0};
-const RED_RGB = resolveTextColorRgb(TextColor.RED, DEFAULT_TEXT_FOREGROUND_RGB);
-const CELL_GLYPHS = new PixelFontGlyphSource();
-const LINES_AREA = {
-    left: LINES_AT.x * UNIT_WIDTH_PX, top: LINES_AT.y * UNIT_HEIGHT_PX,
-    right: (LINES_AT.x + LINES_UNITS.width) * UNIT_WIDTH_PX, bottom: (LINES_AT.y + LINES_UNITS.height) * UNIT_HEIGHT_PX,
-};
 
-class OtherBackendLinesPainter extends UiLinesPainter<undefined> {
+class AnyBackendLinesPainter extends UiLinesPainter<undefined> {
     public constructor(lines: UiLines) {
         super(lines);
     }
@@ -54,129 +29,79 @@ class OtherBackendLinesPainter extends UiLinesPainter<undefined> {
     }
 }
 
-function placedLines<Painter extends UiLinesPainter<unknown>>(draw: (lines: UiLines) => void, painterOf: (lines: UiLines) => Painter): Painter {
-    const lines = new UiLines();
+function paintLines(list: UiDrawList, draw: (lines: UiLines) => void): void {
+    const lines = new UiLines(), painter = new AnyBackendLinesPainter(lines);
     draw(lines);
-    const painter = painterOf(lines);
-    painter.placeContent(LINES_UNITS.width, LINES_UNITS.height);
-    return painter;
+    painter.placeContent(20, 8);
+    list.paint(2, 1, 20, 8, painter);
 }
 
-function linesPainter(draw: (lines: UiLines) => void): UiLinesPixelPainter {
-    return placedLines(draw, lines => new UiLinesPixelPainter(lines));
-}
-
-function listOf(draw: (list: UiDrawList) => void, scale: number = UNSCALED): UiDrawList {
-    const list = new UiDrawList();
-    list.clear();
-    list.beginRoot(scale);
-    list.clipTo(0, 0, FAR_AWAY_UNITS, FAR_AWAY_UNITS);
-    draw(list);
-    list.finish();
-    return list;
-}
-
-function paintedLines(draw: (lines: UiLines) => void, scale: number = UNSCALED, clipUnitsOrNone?: readonly [number, number, number, number]): DecodedUiGpuInstance[] {
-    return built(listOf(list => {
+function lineInstances(draw: (lines: UiLines) => void, scale: number = UNSCALED, clipUnitsOrNone?: readonly [number, number, number, number]): DecodedUiGpuInstance[] {
+    return builtInstances(drawListOf(list => {
         if (clipUnitsOrNone !== undefined) list.clipTo(...clipUnitsOrNone);
-        list.paint(LINES_AT.x, LINES_AT.y, LINES_UNITS.width, LINES_UNITS.height, linesPainter(draw));
+        paintLines(list, draw);
     }, scale));
 }
 
-function built(list: UiDrawList): DecodedUiGpuInstance[] {
-    const instances = new UiGpuInstanceBuilder().build(list, WIDTH_PX, HEIGHT_PX, PIXELS_PER_SCREEN_UNIT_X, CELL_GLYPHS);
-    return Array.from({length: instances.count}, (_, index) => decodeUiGpuInstance(instances.words, index));
-}
-
-function areaPx(xUnits: number, yUnits: number): {readonly x: number, readonly y: number} {
-    return {x: LINES_AREA.left + xUnits * UNIT_WIDTH_PX, y: LINES_AREA.top + yUnits * UNIT_HEIGHT_PX};
-}
-
 describe("UiGpuInstanceBuilder with lines", () => {
-    test("a one-pixel line is one opaque line instance from the centre of its first walked pixel to its last's, boxed by its capsule and a pixel more and clipped to its area", () => {
-        const [line] = paintedLines(lines => lines.line(1, 1, 8, 1, TextColor.RED));
-        const from = areaPx(1, 1), to = areaPx(8, 1);
-        expect([line.kind, line.edges, line.thicknessPx, line.lineWidthPx]).toEqual([UI_GPU_LINE, UI_GPU_NO_EDGES, 1, 1]);
-        expect(line.lineEnds).toEqual({startX: from.x + 0.5, startY: from.y + 0.5, endX: to.x + 0.5, endY: to.y + 0.5});
-        expect(line.rect).toEqual({left: from.x - 1, top: from.y - 1, right: to.x + 2, bottom: to.y + 2});
-        expect(line.clip).toEqual(LINES_AREA);
-        expect([decodedRgbOf(line.color), line.color.a]).toEqual([RED_RGB, OPAQUE]);
+    test("a one-pixel line of any backend's painter is one opaque line instance from the centre of its first walked pixel to its last's, boxed by its capsule and a pixel more and clipped to its area", () => {
+        const [line] = lineInstances(lines => lines.line(1, 1, 8, 1, TextColor.RED));
+        expect([line.kind, line.edges, line.thicknessPx, line.lineWidthPx, decodedRgbOf(line.color), line.color.a]).toEqual([UI_GPU_LINE, UI_GPU_NO_EDGES, 1, 1, resolveTextColorRgb(TextColor.RED, 0), 1]);
+        expect([line.lineEnds, line.rect, line.clip]).toEqual([{startX: 24.5, startY: 32.5, endX: 80.5, endY: 32.5}, edges(23, 31, 82, 34), LINES_AREA]);
     });
 
-    test("the brush is the thickness times the zoomed unit's line pixels, centred where the pixels brush is: a pixel edge for even brushes", () => {
-        const [line] = paintedLines(lines => lines.line(0.3, 0.6, 5.9, 2.2, TextColor.RED, THICK), ZOOMED);
-        const unitWidthPx = ZOOMED * UNIT_WIDTH_PX, unitHeightPx = ZOOMED * UNIT_HEIGHT_PX, centrePx = uiLineBrushCentrePx(ZOOMED_THICK_BRUSH_PX);
-        const left = LINES_AT.x * unitWidthPx, top = LINES_AT.y * unitHeightPx;
-        const fromX = Math.floor(left + 0.3 * unitWidthPx), fromY = Math.floor(top + 0.6 * unitHeightPx);
-        const toX = Math.floor(left + 5.9 * unitWidthPx), toY = Math.floor(top + 2.2 * unitHeightPx);
-        const widthPx = uiLineCapsuleWidthPx(ZOOMED_THICK_BRUSH_PX, toX - fromX, toY - fromY), reachPx = widthPx / 2 + 0.5;
-        expect([line.thicknessPx, centrePx]).toEqual([ZOOMED_THICK_BRUSH_PX, 1]);
-        expect(line.lineEnds).toEqual({startX: fromX + centrePx, startY: fromY + centrePx, endX: toX + centrePx, endY: toY + centrePx});
-        expect(line.lineWidthPx).toBe(Math.fround(widthPx));
-        expect(line.rect).toEqual({
-            left: Math.floor(fromX + centrePx - reachPx), top: Math.floor(fromY + centrePx - reachPx), right: Math.ceil(toX + centrePx + reachPx), bottom: Math.ceil(toY + centrePx + reachPx),
-        });
+    test("the brush is the thickness times the zoomed unit's line pixels, centred on a pixel edge when it is even", () => {
+        const [line] = lineInstances(lines => lines.line(0.3, 0.6, 5.9, 2.2, TextColor.RED, 3), DOUBLED);
+        const from = {x: 36, y: 51}, to = {x: 126, y: 102}, brushPx = 6, centrePx = uiLineBrushCentrePx(brushPx);
+        const widthPx = uiLineCapsuleWidthPx(brushPx, to.x - from.x, to.y - from.y), reachPx = widthPx / 2 + 0.5;
+        expect([line.thicknessPx, centrePx, line.lineWidthPx]).toEqual([brushPx, 1, Math.fround(widthPx)]);
+        expect(line.lineEnds).toEqual({startX: from.x + centrePx, startY: from.y + centrePx, endX: to.x + centrePx, endY: to.y + centrePx});
+        expect(line.rect).toEqual(edges(Math.floor(from.x + centrePx - reachPx), Math.floor(from.y + centrePx - reachPx), Math.ceil(to.x + centrePx + reachPx), Math.ceil(to.y + centrePx + reachPx)));
     });
 
     test("the capsule is as wide across the line as the pixels brush sweeps: its brush when straight or still, up to the brush and the rest of its pixels on a diagonal", () => {
-        expect(BRUSHES_PX.map(brushPx => uiLineCapsuleWidthPx(brushPx, STRAIGHT_SPAN_PX, 0))).toEqual(BRUSHES_PX);
-        expect(BRUSHES_PX.map(brushPx => uiLineCapsuleWidthPx(brushPx, 0, -STRAIGHT_SPAN_PX))).toEqual(BRUSHES_PX);
-        expect(BRUSHES_PX.map(brushPx => uiLineCapsuleWidthPx(brushPx, 0, 0))).toEqual(BRUSHES_PX);
-        BRUSHES_PX.forEach(brushPx => expect(uiLineCapsuleWidthPx(brushPx, DIAGONAL_PX, -DIAGONAL_PX)).toBeCloseTo((2 * brushPx - 1) * Math.SQRT1_2, 10));
-        expect(uiLineCapsuleWidthPx(1, STEEP_SPAN_X_PX, STEEP_SPAN_Y_PX)).toBeCloseTo(STEEP_SPAN_Y_PX / Math.hypot(STEEP_SPAN_X_PX, STEEP_SPAN_Y_PX), 10);
+        for (const brushPx of [1, 2, 3, 6]) {
+            expect([[7, 0], [0, -7], [0, 0]].map(([spanX, spanY]) => uiLineCapsuleWidthPx(brushPx, spanX, spanY))).toEqual([brushPx, brushPx, brushPx]);
+            expect(uiLineCapsuleWidthPx(brushPx, 5, -5)).toBeCloseTo((2 * brushPx - 1) * Math.SQRT1_2, 10);
+        }
+        expect(uiLineCapsuleWidthPx(1, 1, 3)).toBeCloseTo(3 / Math.hypot(1, 3), 10);
     });
 
     test("a clipped line makes an instance exactly when the pixels brush's box reaches into what it may write, as the pixels painter tests it", () => {
-        const visible = new SnappedUiRect().set(EDGE_TEST_VISIBLE.left, EDGE_TEST_VISIBLE.top, EDGE_TEST_VISIBLE.right, EDGE_TEST_VISIBLE.bottom);
-        const clipped = new ClippedLine(), box = new SnappedUiRect(), encoder = new UiLinesGpuEncoder(), made: boolean[] = [], reached: boolean[] = [];
-        for (const thickness of EDGE_TEST_THICKNESSES) {
+        const visible = new SnappedUiRect().set(10, 10, 30, 30), clipped = new ClippedLine(), encoder = new UiLinesGpuEncoder(), made: boolean[] = [], reached: boolean[] = [];
+        for (const thickness of [1, 2, 3, 4, 5, 6]) {
             for (const [x0, y0, x1, y1] of EDGE_TEST_LINES) {
-                const instances = new UiGpuInstances(), style = {color: TextColor.RED, thickness, deviceUnitsPerUiUnitX: UNIT_WIDTH_PX};
+                const instances = new UiGpuInstances(), style = {color: TextColor.RED, thickness, deviceUnitsPerUiUnitX: 8};
                 expect(clipped.clip(x0, y0, x1, y1, visible.left, visible.top, visible.right, visible.bottom)).toBe(true);
-                encoder.drawLine(instances, clipped, NO_DIRECTION, style, visible);
-                made.push(instances.count > NOTHING);
-                reached.push(!uiLineBrushBox(clipped, uiLineBrushPx(style), box).intersect(visible).isEmpty);
+                encoder.drawLine(instances, clipped, {x: 0, y: 0}, style, visible);
+                made.push(instances.count > 0);
+                reached.push(!uiLineBrushBox(clipped, uiLineBrushPx(style), new SnappedUiRect()).intersect(visible).isEmpty);
             }
         }
         expect(made).toEqual(reached);
         expect([made.includes(true), made.includes(false)]).toEqual([true, true]);
     });
 
-    test("a polyline is one instance per segment in order, each starting where the last ended", () => {
-        const segments = paintedLines(lines => lines.polyline([1, 5, 9, 12], [1, 6, 2, 7], TextColor.RED, THICK));
-        expect(segments.length).toBe(3);
-        expect(segments.slice(1).every((segment, index) => segment.lineEnds.startX === segments[index].lineEnds.endX && segment.lineEnds.startY === segments[index].lineEnds.endY)).toBe(true);
-    });
-
     test("lines go through the shared clipping: one crossing the area's edge stops at it, one outside the area or its clip adds nothing, and a clip narrows the instance clip", () => {
-        const [crossing] = paintedLines(lines => {
+        const [crossing, ...outside] = lineInstances(lines => {
             lines.line(10, 2, 40, 2, TextColor.RED);
             lines.line(-5, -5, -1, -1, TextColor.RED);
+            lines.line(20, 0, 20, 8, TextColor.RED);
         });
-        expect(crossing.lineEnds.endX).toBe(LINES_AREA.right + 0.5);
-        expect(crossing.rect.right).toBeGreaterThan(crossing.clip.right);
-        expect(paintedLines(lines => lines.line(LINES_UNITS.width, 0, LINES_UNITS.width, LINES_UNITS.height, TextColor.RED)).length).toBe(NOTHING);
-        const [narrowed] = paintedLines(lines => lines.line(1, 1, 8, 1, TextColor.RED), UNSCALED, [0, 0, 6, 4]);
-        expect(narrowed.clip).toEqual({left: LINES_AREA.left, top: LINES_AREA.top, right: 6 * UNIT_WIDTH_PX, bottom: 4 * UNIT_HEIGHT_PX});
-        expect(paintedLines(lines => lines.line(1, 1, 8, 1, TextColor.RED), UNSCALED, [30, 0, 40, 4]).length).toBe(NOTHING);
+        expect([crossing.lineEnds.endX, crossing.rect.right > crossing.clip.right, outside]).toEqual([LINES_AREA.right + 0.5, true, []]);
+        const clippedTo = (...clip: readonly [number, number, number, number]) => lineInstances(lines => lines.line(1, 1, 8, 1, TextColor.RED), UNSCALED, clip).map(line => line.clip);
+        expect([clippedTo(0, 0, 6, 4), clippedTo(30, 0, 40, 4)]).toEqual([[edges(16, 16, 48, 64)], []]);
     });
 
-    test("lines keep their place in the draw list between the commands around them, and a lines painter with no lines adds nothing", () => {
-        const kinds = built(listOf(list => {
+    test("a polyline is one instance per segment in order, each starting where the last ended, at its place in the draw list between the commands around it", () => {
+        const instances = builtInstances(drawListOf(list => {
             list.fillRect(0, 0, 4, 1, TextColor.BLUE);
-            list.paint(LINES_AT.x, LINES_AT.y, LINES_UNITS.width, LINES_UNITS.height, linesPainter(lines => {
-                lines.line(1, 1, 8, 1, TextColor.RED);
-                lines.line(1, 2, 8, 3, TextColor.GREEN);
-            }));
-            list.paint(LINES_AT.x, LINES_AT.y, LINES_UNITS.width, LINES_UNITS.height, linesPainter(() => undefined));
+            paintLines(list, lines => lines.polyline([1, 5, 9, 12], [1, 6, 2, 7], TextColor.RED, 3));
+            paintLines(list, () => undefined);
             list.fillRect(0, 0, 4, 1, TextColor.RED);
-        })).map(instance => instance.kind);
-        expect(kinds).toEqual([UI_GPU_FILL, UI_GPU_LINE, UI_GPU_LINE, UI_GPU_FILL]);
-    });
-
-    test("a lines painter of any backend is drawn as line instances", () => {
-        const other = placedLines(lines => lines.line(1, 1, 8, 1, TextColor.RED), lines => new OtherBackendLinesPainter(lines));
-        const kinds = built(listOf(list => list.paint(LINES_AT.x, LINES_AT.y, LINES_UNITS.width, LINES_UNITS.height, other))).map(instance => instance.kind);
-        expect(kinds).toEqual([UI_GPU_LINE]);
+        }));
+        expect(instances.map(({kind}) => kind)).toEqual([UI_GPU_FILL, UI_GPU_LINE, UI_GPU_LINE, UI_GPU_LINE, UI_GPU_FILL]);
+        const [first, second, third] = instances.slice(1).map(({lineEnds}) => lineEnds);
+        expect([[second.startX, second.startY], [third.startX, third.startY]]).toEqual([[first.endX, first.endY], [second.endX, second.endY]]);
     });
 });

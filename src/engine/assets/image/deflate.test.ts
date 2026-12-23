@@ -56,10 +56,11 @@ const SAMPLES: ReadonlyArray<readonly [string, Uint8Array]> = [
 
 describe("deflate", () => {
     for (const [name, input] of SAMPLES) {
-        test(`round-trips ${name} through the engine inflate and zlib`, () => {
-            const compressed = deflate(input);
-            expect(Array.from(inflate(compressed))).toEqual(Array.from(input));
-            expect(Array.from(new Uint8Array(zlib.inflateSync(compressed)))).toEqual(Array.from(input));
+        test(`round-trips ${name}, compressed and stored, through the engine inflate and zlib`, () => {
+            for (const compressed of [deflate(input), deflateStored(input)]) {
+                expect(Array.from(inflate(compressed))).toEqual(Array.from(input));
+                expect(Array.from(new Uint8Array(zlib.inflateSync(compressed)))).toEqual(Array.from(input));
+            }
         });
     }
 

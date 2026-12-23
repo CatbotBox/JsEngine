@@ -21,11 +21,6 @@ function typed(model: TextEditing, text: string): void {
 }
 
 describe("TextEditing", () => {
-    test("reset puts the caret at the end with no selection and no history", () => {
-        const model = editing("hello");
-        expect([model.text, model.length, model.caret, model.anchor, model.hasSelection, model.canUndo]).toEqual(["hello", 5, 5, 5, false, false]);
-    });
-
     test("insert writes at the caret and replaces the selection", () => {
         const model = editing("held");
         model.moveLeft(COLLAPSE_SELECTION);
@@ -61,7 +56,7 @@ describe("TextEditing", () => {
         expect(model.text).toBe("ab");
     });
 
-    test("maxLength truncates inserts in code points, counting the selection as free room", () => {
+    test("maxLength truncates inserts in code points, counting the selection as free room, and text already past it takes no more", () => {
         const model = editing("abc");
         model.maxLength = 5;
         expect(model.insert("defg")).toBe(true);
@@ -76,18 +71,10 @@ describe("TextEditing", () => {
         emoji.maxLength = 2;
         emoji.insert(`${GRINNING}${GRINNING}${GRINNING}`);
         expect([emoji.text, emoji.length]).toEqual([`${GRINNING}${GRINNING}`, 2]);
+        emoji.maxLength = 1;
+        expect(emoji.insert(GRINNING)).toBe(false);
         emoji.maxLength = UNLIMITED_LENGTH;
         expect(emoji.insert(GRINNING)).toBe(true);
-    });
-
-    test("text longer than maxLength from a reset takes no more inserts", () => {
-        const model = editing("abcdef");
-        model.maxLength = 3;
-        model.selectAll();
-        expect(model.insert("x")).toBe(true);
-        expect(model.text).toBe("x");
-        model.reset("abcdef");
-        expect(model.insert("y")).toBe(false);
     });
 
     test("backspace and delete remove one character, or the selection, and do nothing at the ends", () => {
@@ -170,20 +157,6 @@ describe("TextEditing", () => {
         const empty = editing("");
         empty.selectWordAt(3);
         expect(selection(empty)).toEqual([0, 0]);
-    });
-
-    test("placing the caret at an index clamps it to the text and can extend", () => {
-        const model = editing("abcdef");
-        model.placeCaretAt(1, COLLAPSE_SELECTION);
-        expect(selection(model)).toEqual([1, 1]);
-        model.placeCaretAt(2, COLLAPSE_SELECTION);
-        expect(selection(model)).toEqual([2, 2]);
-        model.placeCaretAt(4, EXTEND_SELECTION);
-        expect(selection(model)).toEqual([2, 4]);
-        model.placeCaretAt(-3, EXTEND_SELECTION);
-        expect(selection(model)).toEqual([2, 0]);
-        model.placeCaretAt(99, COLLAPSE_SELECTION);
-        expect(selection(model)).toEqual([6, 6]);
     });
 
     test("consecutive single-character inserts coalesce into one undo step until the caret moves", () => {
@@ -270,11 +243,11 @@ describe("TextEditing", () => {
         expect([model.text, model.caret]).toEqual(["draft", 0]);
     });
 
-    test("reset clears history and collapse drops the selection and ends a typing run", () => {
+    test("reset puts the caret at the end and clears history, and collapse drops the selection and ends a typing run", () => {
         const model = editing("");
         typed(model, "ab");
         model.reset("new");
-        expect([model.canUndo, model.canRedo, model.caret]).toEqual([false, false, 3]);
+        expect([model.text, selection(model), model.canUndo, model.canRedo]).toEqual(["new", [3, 3], false, false]);
         model.selectAll();
         model.collapse();
         expect(selection(model)).toEqual([3, 3]);

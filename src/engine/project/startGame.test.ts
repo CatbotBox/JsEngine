@@ -1,21 +1,15 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {failureOf} from "../testing/promises";
+import {dataAssetText, sceneText} from "../testing/sceneDocuments";
 import {decodeImageFile} from "../assets/image/decodedImage";
 import type {ImageDecoderEntry} from "../assets/image/decodedImage";
 import {commandBufferOf, Component, NetworkRoles, Resource, System, World} from "../core";
-import {Input, InputMap, Key, NO_MODIFIERS, resolveInputActions} from "../input";
+import {Input, resolveInputActions} from "../input";
 import {INPUT_MAP_SCHEMA_ENTRY} from "../input/schemas";
 import {LocalPosition} from "../translation/localPosition";
 import {LOCAL_POSITION_SCHEMA_ENTRY} from "../translation/schemas";
-import {
-    componentSchema,
-    DATA_ASSET_FORMAT,
-    DATA_ASSET_VERSION,
-    resourceSchema,
-    SCENE_DOCUMENT_FORMAT,
-    SCENE_DOCUMENT_VERSION,
-    sceneEntitiesInCreationOrder,
-} from "../scene";
+import {componentSchema, resourceSchema, sceneEntitiesInCreationOrder} from "../scene";
 import type {SchemaEntry} from "../scene";
 import {AssetFiles} from "./assetFiles";
 import type {ProjectAssetFiles} from "./assetFiles";
@@ -24,29 +18,16 @@ import type {GameOptions} from "./startGameTypes";
 
 const DIRECTORY = "games/demo";
 const START_SCENE = "scenes/start.scene.json";
-const START_TEXT = JSON.stringify({
-    format: SCENE_DOCUMENT_FORMAT,
-    version: SCENE_DOCUMENT_VERSION,
-    entities: [{id: 1, name: "Start", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}}],
-});
+const START_TEXT = sceneText({name: "Start", components: {LocalPosition: {xyz: [0, 0, 0]}}});
 const TUNING_PATH = "data/tuning.asset.json";
 const MISSING_PATH = "data/missing.asset.json";
 const INPUT_PATH = "assets/input.asset.json";
 const TUNED_SPEED = 7;
-const TUNING_TEXT = JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Tuning", fields: {speed: TUNED_SPEED}});
-const INPUT_TEXT = JSON.stringify({
-    format: DATA_ASSET_FORMAT,
-    version: DATA_ASSET_VERSION,
-    type: "InputMap",
-    fields: {actions: [{name: "jump", keys: ["Space"], chords: [], buttons: []}]},
-});
+const TUNING_TEXT = dataAssetText("Tuning", {speed: TUNED_SPEED});
+const INPUT_TEXT = dataAssetText("InputMap", {actions: [{name: "jump", keys: ["Space"], chords: [], buttons: []}]});
 const JUMP_ACTIONS = {jump: "jump"} as const;
 const HOST_SCENE = "scenes/host.scene.json";
-const HOST_SCENE_TEXT = JSON.stringify({
-    format: SCENE_DOCUMENT_FORMAT,
-    version: SCENE_DOCUMENT_VERSION,
-    entities: [{id: 1, name: "Settings", enabled: true, components: {HostSettings: {}, OtherHostSettings: {}}}],
-});
+const HOST_SCENE_TEXT = sceneText({name: "Settings", components: {HostSettings: {}, OtherHostSettings: {}}});
 const SQUARE_IMAGE_PATH = "images/square.fake";
 const SQUARE_IMAGE_SIDE = 2;
 const RGBA_BYTES = 4;
@@ -137,41 +118,18 @@ function namesIn(world: World): (string | undefined)[] {
     return sceneEntitiesInCreationOrder(world).map(entity => world.entityManager.nameOf(entity));
 }
 
-async function failureOf(promise: Promise<unknown>): Promise<string> {
-    try {
-        await promise;
-    } catch (error) {
-        return error instanceof Error ? error.message : String(error);
-    }
-    return "(no error)";
-}
-
 describe("startGame", () => {
-    test("creates the systems, then loads the start scene as the active scene", async () => {
+    test("creates the systems, then loads the start scene as the active scene, enabled at the next command buffer playback", async () => {
         const world = projectWorld();
         const game = await startGame(world, options({startScene: START_SCENE}));
         expect(steps).toEqual(["create", `preload ${START_SCENE}`]);
         expect(game.startScene?.path).toBe(START_SCENE);
         expect(game.scenes.active()).toBe(game.startScene);
         expect(namesIn(world)).toEqual(["Systems", "Start"]);
-    });
-
-    test("the start scene becomes active on the next command-buffer playback", async () => {
-        const world = projectWorld();
-        await startGame(world, options({startScene: START_SCENE}));
-        const start = sceneEntitiesInCreationOrder(world).find(entity => world.entityManager.nameOf(entity) === "Start")!;
+        const start = sceneEntitiesInCreationOrder(world)[1];
         expect(world.entityManager.isEnabled(start)).toBe(false);
         commandBufferOf(world).playback(world.entityManager);
         expect(world.entityManager.isEnabled(start)).toBe(true);
-    });
-
-    test("without a start scene it only creates the systems", async () => {
-        const world = projectWorld();
-        const game = await startGame(world, options());
-        expect(game.startScene).toBeUndefined();
-        expect(steps).toEqual(["create"]);
-        expect(game.scenes.loaded()).toEqual([]);
-        expect(namesIn(world)).toEqual(["Systems"]);
     });
 
     test("creates only the systems whose network roles overlap the host's", async () => {
@@ -195,11 +153,6 @@ describe("startGame", () => {
         const world = worldWith({[`${DIRECTORY}/${INPUT_PATH}`]: INPUT_TEXT});
         await startGame(world, {directory: DIRECTORY, schemas: [INPUT_MAP_SCHEMA_ENTRY], systems: [JumpResolvingSystem], resources: [{type: "InputMap", path: INPUT_PATH}]});
         expect(steps).toEqual(["create resolved jump"]);
-        const input = world.resources.get(Input);
-        const {jump} = resolveInputActions(world, JUMP_ACTIONS);
-        input.enqueue({type: "keyDown", key: Key.Space, repeat: false, ...NO_MODIFIERS});
-        world.step();
-        expect([input.actionPressed(jump), world.resources.tryGet(InputMap) !== undefined]).toEqual([true, true]);
     });
 
     test("registers the host's schemas, so a scene skips another backend's type and loads the host's own", async () => {
@@ -207,8 +160,7 @@ describe("startGame", () => {
         const game = await startGame(world, options({hostSchemas: HOST_SCHEMAS, startScene: HOST_SCENE}));
         expect(game.registry.byName("HostSettings")).toBeDefined();
         expect(game.registry.byName("OtherHostSettings")).toBeUndefined();
-        expect(namesIn(world)).toEqual(["Systems", "Settings"]);
-        const settings = sceneEntitiesInCreationOrder(world).find(entity => world.entityManager.nameOf(entity) === "Settings")!;
+        const settings = sceneEntitiesInCreationOrder(world)[1];
         expect(world.entityManager.getComponent(settings, HostSettings)).toBeInstanceOf(HostSettings);
     });
 

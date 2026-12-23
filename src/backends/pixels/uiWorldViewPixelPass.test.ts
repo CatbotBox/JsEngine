@@ -1,170 +1,94 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
-import {createOverlay, createWorldViewScene, RecordingWorldViewSource} from "../../engine/testing/worldViewScene";
-import type {ShownSize, WorldViewScene} from "../../engine/testing/worldViewScene";
-import {World} from "../../engine/core/world";
-import {Camera} from "../../engine/rendering/camera";
+import {GREEN_SHIFT, RED_SHIFT} from "../../engine/rendering/packedRgb";
 import {TextColor} from "../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
-import {MemoryPixelPresenter} from "./memoryPixelPresenter";
-import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
+import {UNSCALED_WORLD_VIEW, UiWorldView} from "../../engine/ui";
+import {componentOf} from "../../engine/testing/uiTestRig";
+import {createOverlay, createWorldViewScene, RecordingWorldViewSource} from "../../engine/testing/worldViewScene";
+import type {ShownSize, WorldViewScene} from "../../engine/testing/worldViewScene";
 import type {PixelFrame} from "./pixelFrame";
-import {PixelFramebuffer} from "./pixelFramebuffer";
-import {installPixelsBackend} from "./pixelsBackend";
-import {UNSCALED_WORLD_VIEW, UiWorldView} from "../../engine/ui/node/uiWorldView";
+import {FRONTMOST_DEPTH} from "./pixelFramebuffer";
+import {rgbAt} from "./testing/pixelFrames";
+import {PixelScene} from "./testing/pixelScene";
 import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 import {PIXELS_UI_WORLD_VIEW_PASSES} from "./uiWorldViewPixelPassSystem";
-import {rgbAt} from "./testing/pixelFrames";
 
-const SIZE = {widthPx: 240, heightPx: 160};
-const SETTLE_STEPS = 3;
 const VIEW_UNITS: ShownSize = {width: 10, height: 4};
-const VIEW_WIDTH_PX = 80, VIEW_HEIGHT_PX = 64;
+const VIEW_PX: ShownSize = {width: 80, height: 64};
 const WIDE_PANEL_UNITS: ShownSize = {width: 20, height: 6};
-const NARROW_PANEL_UNITS: ShownSize = {width: 6, height: 6};
-const NARROW_PANEL_WIDTH_PX = 48;
-const SMALL_FRAME_WIDTH_PX = 40, SMALL_FRAME_HEIGHT_PX = 32;
-const OVERLAY_UNITS: ShownSize = {width: 2, height: 1};
-const OVERLAY_SIZE_PX = 16;
-const INSIDE_PX = 30;
-const BACKGROUND_RGB = 0x000000;
-const RED_RGB = resolveTextColorRgb(TextColor.RED, BACKGROUND_RGB);
-const FRAME_BLUE = 0x7F;
-const RED_SHIFT = 16, GREEN_SHIFT = 8;
-const GREEN_BYTE = 1, BLUE_BYTE = 2, ALPHA_BYTE = 3;
+const BLACK = 0x000000;
 const OPAQUE = 0xFF;
-const PIXELS_PER_SCREEN_UNIT = 8;
-const WITH_OVERLAY = true;
-const WITHOUT_OVERLAY = false;
+const FRAME_BLUE = 0x7F;
 const ENABLED = true;
 const DISABLED = false;
-const DOUBLED = 2;
-const ONE_WATCHER = 1;
-const NO_WATCHERS = 0;
-const ONE_WAKE = 1;
+
+function positionRgb(x: number, y: number): number {
+    return x << RED_SHIFT | y << GREEN_SHIFT | FRAME_BLUE;
+}
+
+function positionFrame({width, height}: ShownSize): PixelFrame {
+    const pixels = Array.from({length: width * height}, (_, pixel) => [pixel % width, Math.floor(pixel / width), FRAME_BLUE, OPAQUE]);
+    return {widthPx: width, heightPx: height, rgba: Uint8ClampedArray.from(pixels.flat()), pixelsPerScreenUnitX: 8, pixelsPerScreenUnitY: 16};
+}
 
 interface Rendered {
-    readonly world: World;
-    readonly presenter: MemoryPixelPresenter;
-    readonly scene: WorldViewScene;
+    readonly scene: PixelScene;
+    readonly source: RecordingWorldViewSource;
+    readonly view: WorldViewScene;
 }
 
-function frameRgb(x: number, y: number): number {
-    return (x << RED_SHIFT) | (y << GREEN_SHIFT) | FRAME_BLUE;
-}
-
-function pixelFrame(widthPx: number, heightPx: number): PixelFrame {
-    const rgba = new Uint8ClampedArray(widthPx * heightPx * RGBA_BYTES_PER_PIXEL);
-    for (let y = 0; y < heightPx; y++) {
-        for (let x = 0; x < widthPx; x++) {
-            const at = (y * widthPx + x) * RGBA_BYTES_PER_PIXEL;
-            rgba[at] = x;
-            rgba[at + GREEN_BYTE] = y;
-            rgba[at + BLUE_BYTE] = FRAME_BLUE;
-            rgba[at + ALPHA_BYTE] = OPAQUE;
-        }
-    }
-    return {widthPx, heightPx, rgba, pixelsPerScreenUnitX: PIXELS_PER_SCREEN_UNIT, pixelsPerScreenUnitY: PIXELS_PER_SCREEN_UNIT};
-}
-
-function settle(world: World): void {
-    for (let step = 0; step < SETTLE_STEPS; step++) world.step();
-}
-
-function render(source: RecordingWorldViewSource, panelUnits: ShownSize, withOverlay: boolean = WITHOUT_OVERLAY, pixelScale: number = UNSCALED_WORLD_VIEW): Rendered {
-    const presenter = new MemoryPixelPresenter(SIZE);
-    const world = new World({platform: new MemoryPlatform()});
-    installPixelsBackend(world, presenter, [...PIXELS_UI_PASSES, ...PIXELS_UI_WORLD_VIEW_PASSES]);
-    world.entityManager.createEntity("camera", [new Camera()]);
-    const scene = createWorldViewScene(world.entityManager, source, VIEW_UNITS, panelUnits);
-    if (withOverlay) createOverlay(world.entityManager, OVERLAY_UNITS, TextColor.RED);
-    world.entityManager.getComponent<UiWorldView>(scene.view, UiWorldView)!.pixelScale = pixelScale;
-    settle(world);
-    return {world, presenter, scene};
+function render(frame: unknown, panelUnits: ShownSize = WIDE_PANEL_UNITS, pixelScale: number = UNSCALED_WORLD_VIEW): Rendered {
+    const scene = new PixelScene({passes: [...PIXELS_UI_PASSES, ...PIXELS_UI_WORLD_VIEW_PASSES]}), source = new RecordingWorldViewSource();
+    source.present(frame);
+    const view = createWorldViewScene(scene.entityManager, source, VIEW_UNITS, panelUnits);
+    componentOf(scene.entityManager, view.view, UiWorldView).pixelScale = pixelScale;
+    scene.settle();
+    return {scene, source, view};
 }
 
 describe("UiWorldView on the pixels backend", () => {
-    test("reports its laid-out size in framebuffer pixels and copies the newest frame into its rect at UI depth", () => {
-        const source = new RecordingWorldViewSource();
-        source.present(pixelFrame(VIEW_WIDTH_PX, VIEW_HEIGHT_PX));
-        const {world, presenter} = render(source, WIDE_PANEL_UNITS);
-        expect(source.shown).toEqual({width: VIEW_WIDTH_PX, height: VIEW_HEIGHT_PX});
-        const frame = presenter.lastFrame!;
-        expect(rgbAt(frame, 0, 0)).toBe(frameRgb(0, 0));
-        expect(rgbAt(frame, VIEW_WIDTH_PX - 1, VIEW_HEIGHT_PX - 1)).toBe(frameRgb(VIEW_WIDTH_PX - 1, VIEW_HEIGHT_PX - 1));
-        expect(rgbAt(frame, VIEW_WIDTH_PX, 0)).toBe(BACKGROUND_RGB);
-        expect(world.resources.get(PixelFramebuffer).depthAt(INSIDE_PX, INSIDE_PX)).toBe(-Infinity);
-        expect(source.framesShown).toBeGreaterThan(0);
+    test("reports its laid-out size in framebuffer pixels and copies the newest frame into its rect at UI depth, under UI drawn after it", () => {
+        const {scene, source} = render(positionFrame(VIEW_PX));
+        expect([source.shown, source.framesShown > 0, scene.framebuffer.depthAt(30, 30)]).toEqual([VIEW_PX, true, FRONTMOST_DEPTH]);
+        expect([[0, 0], [79, 63], [80, 0]].map(([x, y]) => rgbAt(scene.frame(), x, y))).toEqual([positionRgb(0, 0), positionRgb(79, 63), BLACK]);
+        createOverlay(scene.entityManager, {width: 2, height: 1}, TextColor.RED);
+        const covered = scene.settle();
+        expect([rgbAt(covered, 0, 0), rgbAt(covered, 16, 16)]).toEqual([resolveTextColorRgb(TextColor.RED, BLACK), positionRgb(16, 16)]);
     });
 
     test("a pixel scale shows its source the view's size over the scale and draws each frame pixel as a scale by scale block", () => {
-        const source = new RecordingWorldViewSource();
-        source.present(pixelFrame(VIEW_WIDTH_PX / DOUBLED, VIEW_HEIGHT_PX / DOUBLED));
-        const frame = render(source, WIDE_PANEL_UNITS, WITHOUT_OVERLAY, DOUBLED).presenter.lastFrame!;
-        expect(source.shown).toEqual({width: VIEW_WIDTH_PX / DOUBLED, height: VIEW_HEIGHT_PX / DOUBLED});
-        expect([rgbAt(frame, 0, 0), rgbAt(frame, 1, 1), rgbAt(frame, DOUBLED, 1), rgbAt(frame, DOUBLED + 1, DOUBLED + 1)])
-            .toEqual([frameRgb(0, 0), frameRgb(0, 0), frameRgb(1, 0), frameRgb(1, 1)]);
-        expect(rgbAt(frame, VIEW_WIDTH_PX - 1, VIEW_HEIGHT_PX - 1)).toBe(frameRgb(VIEW_WIDTH_PX / DOUBLED - 1, VIEW_HEIGHT_PX / DOUBLED - 1));
-        expect(rgbAt(frame, VIEW_WIDTH_PX, 0)).toBe(BACKGROUND_RGB);
+        const halved = {width: 40, height: 32}, {scene, source} = render(positionFrame(halved), WIDE_PANEL_UNITS, 2), frame = scene.frame();
+        expect(source.shown).toEqual(halved);
+        expect([[0, 0], [1, 1], [2, 1], [3, 3], [79, 63], [80, 0]].map(([x, y]) => rgbAt(frame, x, y)))
+            .toEqual([positionRgb(0, 0), positionRgb(0, 0), positionRgb(1, 0), positionRgb(1, 1), positionRgb(39, 31), BLACK]);
     });
 
     test("is clipped like other UI content and copies only what the frame covers, while reporting its whole size", () => {
-        const clipped = new RecordingWorldViewSource();
-        clipped.present(pixelFrame(VIEW_WIDTH_PX, VIEW_HEIGHT_PX));
-        const narrow = render(clipped, NARROW_PANEL_UNITS).presenter.lastFrame!;
-        expect(clipped.shown).toEqual({width: VIEW_WIDTH_PX, height: VIEW_HEIGHT_PX});
-        expect(rgbAt(narrow, NARROW_PANEL_WIDTH_PX - 1, 0)).toBe(frameRgb(NARROW_PANEL_WIDTH_PX - 1, 0));
-        expect(rgbAt(narrow, NARROW_PANEL_WIDTH_PX, 0)).toBe(BACKGROUND_RGB);
-        const small = new RecordingWorldViewSource();
-        small.present(pixelFrame(SMALL_FRAME_WIDTH_PX, SMALL_FRAME_HEIGHT_PX));
-        const partial = render(small, WIDE_PANEL_UNITS).presenter.lastFrame!;
-        expect(rgbAt(partial, SMALL_FRAME_WIDTH_PX - 1, SMALL_FRAME_HEIGHT_PX - 1)).toBe(frameRgb(SMALL_FRAME_WIDTH_PX - 1, SMALL_FRAME_HEIGHT_PX - 1));
-        expect(rgbAt(partial, SMALL_FRAME_WIDTH_PX, 0)).toBe(BACKGROUND_RGB);
-        expect(rgbAt(partial, 0, SMALL_FRAME_HEIGHT_PX)).toBe(BACKGROUND_RGB);
+        const clipped = render(positionFrame(VIEW_PX), {width: 6, height: 6});
+        expect(clipped.source.shown).toEqual(VIEW_PX);
+        expect([[47, 0], [48, 0]].map(([x, y]) => rgbAt(clipped.scene.frame(), x, y))).toEqual([positionRgb(47, 0), BLACK]);
+        const partial = render(positionFrame({width: 40, height: 32})).scene.frame();
+        expect([[39, 31], [40, 0], [0, 32]].map(([x, y]) => rgbAt(partial, x, y))).toEqual([positionRgb(39, 31), BLACK, BLACK]);
     });
 
-    test("UI drawn after the view, like a popup root, draws over the frame", () => {
-        const source = new RecordingWorldViewSource();
-        source.present(pixelFrame(VIEW_WIDTH_PX, VIEW_HEIGHT_PX));
-        const frame = render(source, WIDE_PANEL_UNITS, WITH_OVERLAY).presenter.lastFrame!;
-        expect(rgbAt(frame, 0, 0)).toBe(RED_RGB);
-        expect(rgbAt(frame, OVERLAY_SIZE_PX, OVERLAY_SIZE_PX)).toBe(frameRgb(OVERLAY_SIZE_PX, OVERLAY_SIZE_PX));
-    });
-
-    test("hides its source while it is not drawn and shows it again once it is", () => {
-        const source = new RecordingWorldViewSource();
-        source.present(pixelFrame(VIEW_WIDTH_PX, VIEW_HEIGHT_PX));
-        const {world, scene} = render(source, WIDE_PANEL_UNITS);
-        world.entityManager.setEnabledState(scene.panel, DISABLED);
-        settle(world);
-        expect(source.shown).toBeUndefined();
-        expect(source.hides).toBeGreaterThan(0);
-        world.entityManager.setEnabledState(scene.panel, ENABLED);
-        settle(world);
-        expect(source.shown).toEqual({width: VIEW_WIDTH_PX, height: VIEW_HEIGHT_PX});
-    });
-
-    test("a drawn view wakes its world when its source has a new frame, and stops watching the source once it is not drawn", () => {
-        const source = new RecordingWorldViewSource();
-        source.present(pixelFrame(VIEW_WIDTH_PX, VIEW_HEIGHT_PX));
-        const {world, scene} = render(source, WIDE_PANEL_UNITS);
+    test("a drawn view wakes its world when its source has a new frame; one no longer drawn hides its source and stops watching it, and shows it again once it is drawn", () => {
+        const {scene, source, view: {panel}} = render(positionFrame(VIEW_PX));
         let wakes = 0;
-        world.wake = () => wakes++;
-        source.present(pixelFrame(VIEW_WIDTH_PX, VIEW_HEIGHT_PX));
-        expect([source.newFrameWatchers, wakes]).toEqual([ONE_WATCHER, ONE_WAKE]);
-        world.entityManager.setEnabledState(scene.panel, DISABLED);
-        settle(world);
+        scene.world.wake = () => wakes++;
+        source.present(positionFrame(VIEW_PX));
+        expect([source.newFrameWatchers, wakes]).toEqual([1, 1]);
+        scene.entityManager.setEnabledState(panel, DISABLED);
+        scene.settle();
         const wakesWhileHidden = wakes;
-        source.present(pixelFrame(VIEW_WIDTH_PX, VIEW_HEIGHT_PX));
-        expect([source.newFrameWatchers, wakes]).toEqual([NO_WATCHERS, wakesWhileHidden]);
+        source.present(positionFrame(VIEW_PX));
+        expect([source.shown, source.hides > 0, source.newFrameWatchers, wakes]).toEqual([undefined, true, 0, wakesWhileHidden]);
+        scene.entityManager.setEnabledState(panel, ENABLED);
+        scene.settle();
+        expect(source.shown).toEqual(VIEW_PX);
     });
 
     test("a frame that is not a pixel frame draws nothing but the view still reports its size", () => {
-        const source = new RecordingWorldViewSource();
-        source.present({widthPx: VIEW_WIDTH_PX});
-        const frame = render(source, WIDE_PANEL_UNITS).presenter.lastFrame!;
-        expect(rgbAt(frame, 0, 0)).toBe(BACKGROUND_RGB);
-        expect(source.shown).toEqual({width: VIEW_WIDTH_PX, height: VIEW_HEIGHT_PX});
-        expect(source.framesShown).toBe(0);
+        const {scene, source} = render({widthPx: VIEW_PX.width});
+        expect([rgbAt(scene.frame(), 0, 0), source.shown, source.framesShown]).toEqual([BLACK, VIEW_PX, 0]);
     });
 });

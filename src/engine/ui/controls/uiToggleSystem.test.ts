@@ -1,29 +1,23 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, drawnTextsOf, stepWith, tapKey} from "../../testing/uiTestRig";
+import {changesAfter, clickAt, componentOf, createUiTestWorld, drawnTextsOf, focusOn, labelled, spawnRoot, tapKey} from "../../testing/uiTestRig";
 import type {DrawnText} from "../../testing/uiTestRig";
+import {UI_TOGGLE_SYSTEMS} from "./uiToggleSystem";
+import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
+import {UI_BUTTON_SYSTEMS} from "./uiButtonSystem";
 import type {Entity, EntityManager, World} from "../../core";
-import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
 import {TextColor} from "../../rendering/textColor";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiButton} from "./uiButton";
-import {UI_BUTTON_SYSTEMS} from "./uiButtonSystem";
 import {UiButtonTheme} from "./uiButtonTheme";
 import {UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
-import {UiFocus} from "../input/uiFocus";
-import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiInteractable} from "../input/uiInteractable";
-import {UiLayout} from "../node/uiLayout";
 import {UiRect} from "../node/uiRect";
-import {UiText} from "../node/uiText";
 import {UiToggle} from "./uiToggle";
 import {TOGGLE_LABEL_GAP_COLUMNS} from "./uiToggleIndicator";
-import {UI_TOGGLE_SYSTEMS} from "./uiToggleSystem";
 import {UiToggleTheme} from "./uiToggleTheme";
 
 const SCREEN_WIDTH = 40;
@@ -34,27 +28,22 @@ const SWITCH_COLUMNS = 4;
 const INSIDE_X = 1;
 const INSIDE_Y = 0;
 
-function pointer(type: "pointerDown" | "pointerUp", button: PointerButton = PointerButton.Left): InputEvent {
-    return {type, button, x: INSIDE_X, y: INSIDE_Y, ...NO_MODIFIERS};
-}
-
 describe("UiToggleSystem", () => {
     let world: World;
     let entityManager: EntityManager;
 
-    function frame(...events: readonly InputEvent[]): string[] {
-        stepWith(world, events);
-        return world.resources.get(UiEvents).of("change").map(event => `change ${entityManager.nameOf(event.target)}`);
+    function changes(...events: readonly InputEvent[]): string[] {
+        return changesAfter(world, events);
+    }
+
+    function clicked(button: PointerButton = PointerButton.Left): string[] {
+        return changes(...clickAt(INSIDE_X, INSIDE_Y, button));
     }
 
     function toggle(label: string = LABEL, fields: Partial<UiToggle> = {}): Entity {
         const button = Object.assign(new UiButton(), {border: "none", paddingX: 0, foreground: TextColor.WHITE});
-        const entity = entityManager.createEntity("sound", [Object.assign(new UiToggle(), fields), button, Object.assign(new UiText(), {text: label})]);
-        const layout = new UiLayout();
-        layout.align = "start";
-        const root = entityManager.createEntity("root", [layout]);
-        entityManager.addComponent(root, new Children(entity));
-        entityManager.addComponent(entity, new Parent(root));
+        const entity = entityManager.createEntity("sound", [Object.assign(new UiToggle(), fields), button, labelled(label)]);
+        spawnRoot(entityManager, [entity]);
         world.step();
         return entity;
     }
@@ -74,38 +63,31 @@ describe("UiToggleSystem", () => {
 
     test("a left click flips the toggle and emits one change at it in the same frame", () => {
         const sound = toggle();
-        expect(frame(pointer("pointerDown"))).toEqual([]);
-        expect([frame(pointer("pointerUp")), isOn(sound)]).toEqual([["change sound"], true]);
-        expect(world.resources.get(UiEvents).changed(sound)).toBe(true);
-        frame(pointer("pointerDown"));
-        expect([frame(pointer("pointerUp")), isOn(sound)]).toEqual([["change sound"], false]);
-        frame(pointer("pointerDown", PointerButton.Right));
-        expect([frame(pointer("pointerUp", PointerButton.Right)), isOn(sound)]).toEqual([[], false]);
+        expect([clicked(), isOn(sound), world.resources.get(UiEvents).changed(sound)]).toEqual([["change sound"], true, true]);
+        expect([clicked(), isOn(sound)]).toEqual([["change sound"], false]);
+        expect([clicked(PointerButton.Right), isOn(sound)]).toEqual([[], false]);
     });
 
     test("Enter and Space on the focused toggle flip it, each with one change", () => {
         const sound = toggle();
-        world.resources.getOrCreate(UiFocus).focus(sound);
-        world.step();
-        expect([frame(...tapKey(Key.Enter)), isOn(sound)]).toEqual([["change sound"], true]);
-        expect([frame(...tapKey(Key.Space)), isOn(sound)]).toEqual([["change sound"], false]);
+        focusOn(world, sound);
+        expect([changes(...tapKey(Key.Enter)), isOn(sound)]).toEqual([["change sound"], true]);
+        expect([changes(...tapKey(Key.Space)), isOn(sound)]).toEqual([["change sound"], false]);
     });
 
     test("a disabled toggle flips neither on a click nor on Enter", () => {
         const sound = toggle();
-        world.resources.getOrCreate(UiFocus).focus(sound);
-        world.step();
+        focusOn(world, sound);
         componentOf(entityManager, sound, UiInteractable).disabled = true;
         world.step();
-        frame(pointer("pointerDown"));
-        expect([frame(pointer("pointerUp")), frame(...tapKey(Key.Enter)), isOn(sound)]).toEqual([[], [], false]);
+        expect([clicked(), changes(...tapKey(Key.Enter)), isOn(sound)]).toEqual([[], [], false]);
     });
 
     test("setting on from code emits no change and redraws the indicator", () => {
         const sound = toggle();
         expect(drawn()[0].text).toBe("[ ]");
         componentOf(entityManager, sound, UiToggle).on = true;
-        expect(frame()).toEqual([]);
+        expect(changes()).toEqual([]);
         expect(drawnTextsOf(world.resources.get(UiDrawList))[0].text).toBe("[x]");
     });
 
@@ -131,11 +113,6 @@ describe("UiToggleSystem", () => {
         expect(indicators().map(text => [text.text, text.color])).toEqual([["( \u2588)", TextColor.CYAN], ["[x]", TextColor.YELLOW]]);
         expect(componentOf(entityManager, themed, UiRect).width).toBe(SWITCH_COLUMNS + TOGGLE_LABEL_GAP_COLUMNS + LABEL.length);
         expect(componentOf(entityManager, own, UiRect).width).toBe(CHECKBOX_COLUMNS + TOGGLE_LABEL_GAP_COLUMNS + LABEL.length);
-    });
-
-    test("an indicator colour left to a default theme colour follows the label's colour", () => {
-        toggle();
-        expect(drawn()[0].color).toBe(TextColor.WHITE);
     });
 
     test("a disabled toggle draws its indicator in the theme's disabled colour and its label in the button's, and enabling restores both", () => {

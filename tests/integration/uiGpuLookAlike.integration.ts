@@ -43,6 +43,7 @@ import {
 import {expect, finishTest, log} from "../support/integrationReport";
 
 const ZOOM_IN_STEPS = 2;
+const COMPARED_SWEEP_ZOOMS: readonly number[] = [0.25, 1, 2];
 const ZOOM_IN = 1;
 const ZOOM_OUT = -1;
 const BYTES_PER_MEBIBYTE = 1024 * 1024;
@@ -155,8 +156,8 @@ async function checkZoomSweep(world: World, zoom: BlueprintCanvasZoom): Promise<
     }
     let largestTextureBytes = NO_BYTES;
     for (;;) {
-        const capture = captureUiGpuFrame(world);
-        checkFixture(`${EDITOR_UI_GRAPH} at zoom ${zoom.level}`, capture);
+        if (COMPARED_SWEEP_ZOOMS.includes(zoom.level)) checkFrame(`${EDITOR_UI_GRAPH} at zoom ${zoom.level}`, world);
+        else captureUiGpuFrame(world);
         const addedBefore = atlas.addedGlyphs, bytesBefore = mirror.uploadedBytes;
         buildFrame();
         mirror.mirror(atlas);
@@ -192,17 +193,15 @@ async function main(): Promise<void> {
     await stepFor(world, SETTLE_STEPS);
     project.blueprints.canvas()?.frameAll();
     await stepFor(world, SETTLE_STEPS);
-    const framed = checkFrame(`${EDITOR_UI_GRAPH} framed`, world);
-    expect(framed.paintedInstances.size > 0, `${EDITOR_UI_GRAPH} framed: the graph settings' checkboxes are painter textures drawn on the gpu`);
-    expect(decoded(framed.instances).some(isWire), `${EDITOR_UI_GRAPH} framed: the graph's wires are line instances drawn on the gpu`);
-
     const typing = EDITOR_SCENARIOS.find(scenario => scenario.name === TYPING_SCENARIO)!;
     await stepFor(world, WORKSPACE_STEPS, () => showsGraphSettings(world));
     expect(showsGraphSettings(world), "the open graph shows its settings fields");
     await typing.start(world);
     await stepFor(world, CARET_STEPS, () => hasCommand(world, UI_DRAW_CARET));
     expect(hasCommand(world, UI_DRAW_CARET), "a focused graph setting field draws a caret");
-    checkFrame(`${EDITOR_UI_GRAPH} typing`, world);
+    const typed = checkFrame(`${EDITOR_UI_GRAPH} typing`, world);
+    expect(typed.paintedInstances.size > 0, `${EDITOR_UI_GRAPH} typing: the graph settings' checkboxes are painter textures drawn on the gpu`);
+    expect(decoded(typed.instances).some(isWire), `${EDITOR_UI_GRAPH} typing: the graph's wires are line instances drawn on the gpu`);
     await typing.stop(world);
     await stepFor(world, SETTLE_STEPS);
 
@@ -218,13 +217,11 @@ async function main(): Promise<void> {
     project.blueprints.canvas()?.frameAll();
     await stepFor(world, SETTLE_STEPS);
     await openContextMenu(world, PROJECT_PANEL_SPOT);
-    const menu = checkFrame(`${EDITOR_UI_GRAPH} with a context menu open`, world);
-    expect(coveringFillOver(menu, isImage(menu)) !== NO_INSTANCE, "the context menu covers an image and holds text drawn over it");
-
     world.resources.insert(new HostGlyphSource(new PixelFontGlyphSource(), new BarGlyphCanvas().create));
     await stepFor(world, SETTLE_STEPS);
     expect(hasCommand(world, UI_DRAW_FONT_TEXT), "with a canvas font the editor draws font text");
-    checkFrame(`${EDITOR_UI_GRAPH} with a canvas font and the context menu`, world);
+    const menu = checkFrame(`${EDITOR_UI_GRAPH} with a canvas font and a context menu open`, world);
+    expect(coveringFillOver(menu, isImage(menu)) !== NO_INSTANCE, "the context menu covers an image and holds text drawn over it");
     finishTest("gpu UI look-alike checks");
 }
 

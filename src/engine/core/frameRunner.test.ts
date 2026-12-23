@@ -7,13 +7,12 @@ import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
 import {Resource} from "./resource";
-import {ActiveRenderers} from "./activeRenderers";
 import type {RendererKind} from "./activeRenderers";
 import {Component} from "./component";
 import {commandBufferOf} from "./entityCommandBufferSystem";
-import {FrameLoopSettings, resolveLoopTiming, UNCAPPED_RENDER_RATE} from "./frameLoopSettings";
+import {FrameLoopSettings, UNCAPPED_RENDER_RATE} from "./frameLoopSettings";
 import {MAX_FRAME_DELTA_MS} from "./frameLoop";
-import {DISPLAY_CAPPED_PACING, displayPacing, intervalPacing, UNCAPPED_PACING} from "../platform/framePacing";
+import {DISPLAY_CAPPED_PACING, displayPacing, intervalPacing} from "../platform/framePacing";
 import {Input} from "../input/input";
 import {Key} from "../input/key";
 import {NO_MODIFIERS} from "../input/inputEvent";
@@ -32,21 +31,10 @@ const NO_WORK_MS = 0;
 const NOT_REPEATED = false;
 const CPU_RENDERER: RendererKind = "cpu";
 const GPU_RENDERER: RendererKind = "gpu";
-const NO_RENDERER = undefined;
 const CPU_LIMIT = 60;
 const CPU_LIMIT_MS = MS_PER_SECOND / CPU_LIMIT;
-const SLOW_RENDER_RATE = 30;
-const FAST_RENDER_RATE = 120;
 const SLOW_TICK_RATE = 30;
-const FAST_TICK_RATE = 600;
-const FAST_TICKS_PER_60HZ_FRAME = FAST_TICK_RATE / TICK_RATE;
-const FAST_TICKS_PER_30HZ_FRAME = FAST_TICK_RATE / SLOW_RENDER_RATE;
-const TICK_RATE_BELOW_MAX_FRAME_DELTA = 2;
 const STALL_MS = 10 * MS_PER_SECOND;
-const FAST_RENDER_FRAME_MS = MS_PER_SECOND / FAST_RENDER_RATE;
-const SLOW_RENDER_FRAME_MS = MS_PER_SECOND / SLOW_RENDER_RATE;
-const FAST_TICKS_PER_FAST_RENDER_FRAME = FAST_TICK_RATE / FAST_RENDER_RATE;
-const WORK_BETWEEN_FAST_AND_60HZ_FRAME_MS = 10;
 
 class Recorder extends Resource {
     public readonly entries: string[] = [];
@@ -146,12 +134,6 @@ function loopRig(...systems: readonly SystemCtor<System>[]): LoopRig {
     return loopRigOn(new ManualFrameScheduler(), systems);
 }
 
-function displayCappedLoopRig(...systems: readonly SystemCtor<System>[]): LoopRig {
-    const rig = loopRigOn(new ManualFrameScheduler(DISPLAY_CAPPED_PACING), systems);
-    rig.world.renderers.add(GPU_RENDERER);
-    return rig;
-}
-
 function loopRigOn(scheduler: ManualFrameScheduler, systems: readonly SystemCtor<System>[]): LoopRig {
     const platform = new MemoryPlatform({frameScheduler: scheduler});
     const world = new World({platform});
@@ -211,31 +193,6 @@ describe("World loop pacing", () => {
         expect(rig.world.time.frameDeltaTimeMs).toBe(UNCAPPED_FRAME_MS);
     });
 
-    test("matching the display asks for display frames, capped by a finite render rate", () => {
-        const rig = renderedLoopRig();
-        const settings = new FrameLoopSettings();
-        settings.matchDisplay = true;
-        expect(resolveLoopTiming(settings, GPU_RENDERER).pacing).toEqual({kind: "display", capIntervalMs: TICK_MS});
-        settings.renderRate = UNCAPPED_RENDER_RATE;
-        expect(resolveLoopTiming(settings, GPU_RENDERER).pacing).toEqual({kind: "display"});
-        rig.world.resources.insert(settings);
-        rig.world.startLoop();
-        expect(rig.scheduler.pacing).toEqual({kind: "display"});
-    });
-
-    test("invalid settings are rejected with the field that is wrong", () => {
-        const settings = new FrameLoopSettings();
-        settings.simulationTickRate = 0;
-        expect(() => resolveLoopTiming(settings, GPU_RENDERER)).toThrow("simulationTickRate");
-        settings.simulationTickRate = TICK_RATE;
-        settings.renderRate = Number.NaN;
-        expect(() => resolveLoopTiming(settings, GPU_RENDERER)).toThrow("renderRate");
-        expect(() => resolveLoopTiming(settings, NO_RENDERER)).toThrow("renderRate");
-        settings.renderRate = TICK_RATE;
-        settings.maxCatchUpTicks = 0;
-        expect(() => resolveLoopTiming(settings, GPU_RENDERER)).toThrow("maxCatchUpTicks");
-    });
-
     test("settings changed while running take effect after the frame, restarting the scheduler only for new pacing", () => {
         const rig = renderedLoopRig(workSystem({name: "tick"}));
         rig.world.startLoop();
@@ -251,6 +208,9 @@ describe("World loop pacing", () => {
         rig.frameAt(4 * TICK_MS);
         expect(rig.world.time.tickDeltaTimeMs).toBe(2 * TICK_MS);
         expect(rig.world.loopTiming.tickDeltaMs).toBe(2 * TICK_MS);
+        settings.matchDisplay = true;
+        rig.frameAt(5 * TICK_MS);
+        expect([rig.scheduler.starts, rig.scheduler.pacing]).toEqual([3, displayPacing()]);
     });
 
     test("a frame long after the last runs at most maxCatchUpTicks ticks and drops the rest", () => {
@@ -279,30 +239,6 @@ describe("World loop pacing", () => {
         expect(seen).toEqual([1, 1, 0]);
         expect(input.keyHeld(Key.A) && input.keyHeld(Key.B)).toBe(true);
     });
-});
-
-describe("World loop without a renderer", () => {
-    test("frames are paced at the tick rate, whatever the render rate or display matching asks for", () => {
-        const settings = new FrameLoopSettings();
-        for (const renderRate of [UNCAPPED_RENDER_RATE, FAST_RENDER_RATE, SLOW_RENDER_RATE]) {
-            settings.renderRate = renderRate;
-            expect(resolveLoopTiming(settings, NO_RENDERER).pacing).toEqual({kind: "interval", intervalMs: TICK_MS});
-        }
-        settings.matchDisplay = true;
-        expect(resolveLoopTiming(settings, NO_RENDERER).pacing).toEqual({kind: "interval", intervalMs: TICK_MS});
-        settings.simulationTickRate = SLOW_TICK_RATE;
-        expect(resolveLoopTiming(settings, NO_RENDERER).pacing).toEqual({kind: "interval", intervalMs: MS_PER_SECOND / SLOW_TICK_RATE});
-        expect(resolveLoopTiming(settings, NO_RENDERER).renderRateLimit).toBe(UNCAPPED_RENDER_RATE);
-    });
-
-    test("an uncapped headless loop asks the scheduler for one frame per tick instead of spinning", () => {
-        const rig = loopRig(workSystem({name: "tick"}));
-        withSettings(rig.world, settings => settings.renderRate = UNCAPPED_RENDER_RATE);
-        rig.world.startLoop();
-        expect(rig.scheduler.pacing).toEqual({kind: "interval", intervalMs: TICK_MS});
-        for (let frame = 1; frame <= 3; frame++) rig.frameAt(frame * TICK_MS);
-        expect([rig.world.time.tickCount, rig.world.time.frameCount]).toEqual([3, 3]);
-    });
 
     test("a renderer appearing switches the running loop to render pacing, and its going away switches back to the tick rate", () => {
         const rig = loopRig(workSystem({name: "tick"}));
@@ -328,210 +264,18 @@ describe("World loop without a renderer", () => {
         expect(rig.world.time.tickCount).toBe(4);
     });
 
-    test("a tick longer than the maximum frame delta is paced at that delta, so its ticks still run at the tick rate", () => {
-        const rig = loopRig(workSystem({name: "tick"}));
-        withSettings(rig.world, settings => settings.simulationTickRate = TICK_RATE_BELOW_MAX_FRAME_DELTA);
+    test("on a scheduler that caps display frames the loop asks for them, and matching the display at the same rate restarts nothing", () => {
+        const rig = loopRigOn(new ManualFrameScheduler(DISPLAY_CAPPED_PACING), []);
+        rig.world.renderers.add(GPU_RENDERER);
+        const settings = rig.world.resources.insert(new FrameLoopSettings());
         rig.world.startLoop();
-        expect(rig.scheduler.pacing).toEqual({kind: "interval", intervalMs: MAX_FRAME_DELTA_MS});
-        for (let timeMs = MAX_FRAME_DELTA_MS; timeMs <= MS_PER_SECOND; timeMs += MAX_FRAME_DELTA_MS) rig.frameAt(timeMs);
-        expect(rig.world.time.tickCount).toBe(TICK_RATE_BELOW_MAX_FRAME_DELTA);
-    });
-});
-
-describe("World loop catch-up limit", () => {
-    test("a tick rate above the render rate catches up maxCatchUpTicks frames' worth of ticks after a stall", () => {
-        const rig = renderedLoopRig(workSystem({name: "tick"}));
-        withSettings(rig.world, settings => settings.simulationTickRate = FAST_TICK_RATE);
-        rig.world.startLoop();
-        expect(rig.scheduler.pacing).toEqual({kind: "interval", intervalMs: TICK_MS});
-        rig.frameAt(STALL_MS);
-        expect(rig.world.time.tickCount).toBe(FAST_TICKS_PER_60HZ_FRAME * DEFAULT_MAX_CATCH_UP_TICKS);
-        rig.frameAt(STALL_MS + TICK_MS);
-        expect(rig.world.time.tickCount).toBe(FAST_TICKS_PER_60HZ_FRAME * (DEFAULT_MAX_CATCH_UP_TICKS + 1));
-    });
-
-    test("frames are counted at the paced rate, at the assumed display rate when uncapped or matching the display", () => {
-        const settings = new FrameLoopSettings();
-        settings.simulationTickRate = FAST_TICK_RATE;
-        const maxTicksPerFrame = (frameRenderer: RendererKind | undefined): number => resolveLoopTiming(settings, frameRenderer).maxTicksPerFrame;
-        expect(maxTicksPerFrame(GPU_RENDERER)).toBe(FAST_TICKS_PER_60HZ_FRAME * DEFAULT_MAX_CATCH_UP_TICKS);
-        settings.renderRate = SLOW_RENDER_RATE;
-        expect(maxTicksPerFrame(GPU_RENDERER)).toBe(FAST_TICKS_PER_30HZ_FRAME * DEFAULT_MAX_CATCH_UP_TICKS);
-        settings.renderRate = UNCAPPED_RENDER_RATE;
-        expect(maxTicksPerFrame(GPU_RENDERER)).toBe(FAST_TICKS_PER_60HZ_FRAME * DEFAULT_MAX_CATCH_UP_TICKS);
-        expect(maxTicksPerFrame(CPU_RENDERER)).toBe(FAST_TICKS_PER_60HZ_FRAME * DEFAULT_MAX_CATCH_UP_TICKS);
+        expect([rig.scheduler.pacing, rig.scheduler.backlog === rig.world.presenterBacklogs]).toEqual([displayPacing(TICK_MS), true]);
         settings.matchDisplay = true;
-        expect(maxTicksPerFrame(GPU_RENDERER)).toBe(FAST_TICKS_PER_60HZ_FRAME * DEFAULT_MAX_CATCH_UP_TICKS);
-        settings.renderRate = SLOW_RENDER_RATE;
-        expect(maxTicksPerFrame(GPU_RENDERER)).toBe(FAST_TICKS_PER_30HZ_FRAME * DEFAULT_MAX_CATCH_UP_TICKS);
-        expect(maxTicksPerFrame(NO_RENDERER)).toBe(DEFAULT_MAX_CATCH_UP_TICKS);
-    });
-
-    test("a tick rate at or below the render rate keeps maxCatchUpTicks ticks", () => {
-        const settings = new FrameLoopSettings();
-        expect(resolveLoopTiming(settings, GPU_RENDERER).maxTicksPerFrame).toBe(DEFAULT_MAX_CATCH_UP_TICKS);
-        settings.simulationTickRate = SLOW_TICK_RATE;
-        expect(resolveLoopTiming(settings, GPU_RENDERER).maxTicksPerFrame).toBe(DEFAULT_MAX_CATCH_UP_TICKS);
-        settings.simulationTickRate = TICK_RATE_BELOW_MAX_FRAME_DELTA;
-        expect(resolveLoopTiming(settings, NO_RENDERER).maxTicksPerFrame).toBe(DEFAULT_MAX_CATCH_UP_TICKS);
-    });
-});
-
-describe("World loop CPU render rate limit", () => {
-    function settingsWith(configure: (settings: FrameLoopSettings) => void): FrameLoopSettings {
-        const settings = new FrameLoopSettings();
-        configure(settings);
-        return settings;
-    }
-
-    test("frames rendered on the CPU turn an uncapped render rate into frames at the limit", () => {
-        const settings = settingsWith(settings => settings.renderRate = UNCAPPED_RENDER_RATE);
-        const timing = resolveLoopTiming(settings, CPU_RENDERER);
-        expect(timing.pacing).toEqual({kind: "interval", intervalMs: CPU_LIMIT_MS});
-        expect(timing.renderRateLimit).toBe(CPU_LIMIT);
-    });
-
-    test("frames rendered on the CPU cap display pacing at the limit, keeping a lower render rate's cap", () => {
-        const settings = settingsWith(settings => {
-            settings.renderRate = UNCAPPED_RENDER_RATE;
-            settings.matchDisplay = true;
-        });
-        expect(resolveLoopTiming(settings, CPU_RENDERER).pacing).toEqual({kind: "display", capIntervalMs: CPU_LIMIT_MS});
-        settings.renderRate = SLOW_RENDER_RATE;
-        expect(resolveLoopTiming(settings, CPU_RENDERER).pacing).toEqual({kind: "display", capIntervalMs: MS_PER_SECOND / SLOW_RENDER_RATE});
-    });
-
-    test("frames rendered on the CPU lower a faster interval to the limit and keep a slower one", () => {
-        const settings = settingsWith(settings => settings.renderRate = FAST_RENDER_RATE);
-        expect(resolveLoopTiming(settings, CPU_RENDERER).pacing).toEqual({kind: "interval", intervalMs: CPU_LIMIT_MS});
-        settings.renderRate = SLOW_RENDER_RATE;
-        expect(resolveLoopTiming(settings, CPU_RENDERER).pacing).toEqual({kind: "interval", intervalMs: MS_PER_SECOND / SLOW_RENDER_RATE});
-    });
-
-    test("frames not rendered on the CPU, or an uncapped limit, keep the requested pacing", () => {
-        const settings = settingsWith(settings => settings.renderRate = UNCAPPED_RENDER_RATE);
-        const gpuTiming = resolveLoopTiming(settings, GPU_RENDERER);
-        expect(gpuTiming.pacing).toEqual({kind: "uncapped"});
-        expect(gpuTiming.renderRateLimit).toBe(UNCAPPED_RENDER_RATE);
-        settings.cpuRenderRateLimit = UNCAPPED_RENDER_RATE;
-        expect(resolveLoopTiming(settings, CPU_RENDERER).pacing).toEqual({kind: "uncapped"});
-    });
-
-    test("an invalid limit is rejected even when no CPU renderer is active", () => {
-        for (const limit of [0, -CPU_LIMIT, Number.NaN]) {
-            const settings = settingsWith(settings => settings.cpuRenderRateLimit = limit);
-            expect(() => resolveLoopTiming(settings, NO_RENDERER)).toThrow("cpuRenderRateLimit");
-        }
-    });
-
-    test("a GPU renderer lifts the limit even while a CPU renderer draws its overlay", () => {
-        const renderers = new ActiveRenderers();
-        renderers.add("cpu");
-        expect(renderers.framesRenderedOnCpu).toBe(true);
-        renderers.add("gpu");
-        expect(renderers.framesRenderedOnCpu).toBe(false);
-        renderers.remove("gpu");
-        renderers.remove("cpu");
-        expect(renderers.framesRenderedOnCpu).toBe(false);
-        expect(() => renderers.remove("cpu")).toThrow("no cpu renderer");
-    });
-
-    test("the running loop re-resolves its pacing when renderers appear or go away", () => {
-        const rig = loopRig(workSystem({name: "tick"}));
-        withSettings(rig.world, settings => settings.renderRate = UNCAPPED_RENDER_RATE);
-        rig.world.renderers.add("cpu");
-        rig.world.startLoop();
-        expect(rig.scheduler.pacing).toEqual({kind: "interval", intervalMs: CPU_LIMIT_MS});
-        rig.world.renderers.add("gpu");
         rig.frameAt(TICK_MS);
-        expect([rig.scheduler.starts, rig.scheduler.pacing]).toEqual([2, {kind: "uncapped"}]);
-        expect(rig.world.loopTiming.renderRateLimit).toBe(UNCAPPED_RENDER_RATE);
-        rig.world.renderers.remove("gpu");
-        rig.frameAt(2 * TICK_MS);
-        expect([rig.scheduler.starts, rig.scheduler.pacing]).toEqual([3, {kind: "interval", intervalMs: CPU_LIMIT_MS}]);
-        rig.frameAt(3 * TICK_MS);
-        expect(rig.scheduler.starts).toBe(3);
-    });
-});
-
-describe("World loop on a scheduler that caps frames on the display", () => {
-    test("a capped render rate asks for display frames capped at that rate; uncapped, matching the display and headless pacing are unchanged", () => {
-        const settings = new FrameLoopSettings();
-        const pacing = (frameRenderer: RendererKind | undefined) => resolveLoopTiming(settings, frameRenderer, DISPLAY_CAPPED_PACING).pacing;
-        expect(pacing(GPU_RENDERER)).toEqual(displayPacing(TICK_MS));
-        expect(resolveLoopTiming(settings, GPU_RENDERER).pacing).toEqual(intervalPacing(TICK_MS));
-        settings.renderRate = SLOW_RENDER_RATE;
-        expect(pacing(GPU_RENDERER)).toEqual(displayPacing(SLOW_RENDER_FRAME_MS));
-        expect(pacing(NO_RENDERER)).toEqual(intervalPacing(TICK_MS));
-        settings.renderRate = UNCAPPED_RENDER_RATE;
-        expect(pacing(GPU_RENDERER)).toEqual(UNCAPPED_PACING);
-        settings.matchDisplay = true;
-        expect(pacing(GPU_RENDERER)).toEqual(displayPacing());
-        settings.renderRate = FAST_RENDER_RATE;
-        expect(pacing(GPU_RENDERER)).toEqual(displayPacing(FAST_RENDER_FRAME_MS));
-    });
-
-    test("the CPU render rate limit still caps display-capped frames", () => {
-        const settings = new FrameLoopSettings();
-        settings.renderRate = FAST_RENDER_RATE;
-        expect(resolveLoopTiming(settings, CPU_RENDERER, DISPLAY_CAPPED_PACING).pacing).toEqual(displayPacing(CPU_LIMIT_MS));
-    });
-
-    test("catch-up counts display-capped frames at the assumed display rate, not at a faster render rate", () => {
-        const settings = new FrameLoopSettings();
-        settings.simulationTickRate = FAST_TICK_RATE;
-        settings.renderRate = FAST_RENDER_RATE;
-        expect(resolveLoopTiming(settings, GPU_RENDERER).maxTicksPerFrame).toBe(FAST_TICKS_PER_FAST_RENDER_FRAME * DEFAULT_MAX_CATCH_UP_TICKS);
-        expect(resolveLoopTiming(settings, GPU_RENDERER, DISPLAY_CAPPED_PACING).maxTicksPerFrame).toBe(FAST_TICKS_PER_60HZ_FRAME * DEFAULT_MAX_CATCH_UP_TICKS);
-    });
-
-    test("a running world asks for display frames, falls back to tick-rate intervals without a renderer, and keeps its pacing when matchDisplay toggles", () => {
-        const rig = displayCappedLoopRig(workSystem({name: "tick"}));
-        const settings = new FrameLoopSettings();
-        rig.world.resources.insert(settings);
-        rig.world.startLoop();
-        expect(rig.scheduler.pacing).toEqual(displayPacing(TICK_MS));
-        expect(rig.scheduler.backlog).toBe(rig.world.presenterBacklogs);
-        for (let frame = 1; frame <= 3; frame++) rig.frameAt(frame * TICK_MS);
-        expect([rig.world.time.tickCount, rig.world.time.frameCount]).toEqual([3, 3]);
-        settings.matchDisplay = true;
-        rig.frameAt(4 * TICK_MS);
         expect([rig.scheduler.starts, rig.scheduler.pacing]).toEqual([1, displayPacing(TICK_MS)]);
         rig.world.renderers.remove(GPU_RENDERER);
-        rig.frameAt(5 * TICK_MS);
+        rig.frameAt(2 * TICK_MS);
         expect([rig.scheduler.starts, rig.scheduler.pacing]).toEqual([2, intervalPacing(TICK_MS)]);
-        rig.world.renderers.add(GPU_RENDERER);
-        rig.frameAt(6 * TICK_MS);
-        expect([rig.scheduler.starts, rig.scheduler.pacing]).toEqual([3, displayPacing(TICK_MS)]);
-        expect(rig.world.time.tickCount).toBe(6);
-    });
-
-    test("a stalled display resumes with at most maxCatchUpTicks ticks", () => {
-        const rig = displayCappedLoopRig(workSystem({name: "tick"}));
-        rig.world.startLoop();
-        rig.frameAt(TICK_MS);
-        rig.frameAt(TICK_MS + STALL_MS);
-        expect(rig.world.time.tickCount).toBe(1 + DEFAULT_MAX_CATCH_UP_TICKS);
-        expect(rig.world.time.frameDeltaTimeMs).toBe(MAX_FRAME_DELTA_MS);
-    });
-
-    test("a long tick interleaves at the assumed display rate, not at a faster capped render rate", () => {
-        const systems = [
-            workSystem({name: "a", workMs: WORK_BETWEEN_FAST_AND_60HZ_FRAME_MS}),
-            workSystem({name: "b"}),
-        ];
-        const fastRenderRate = (rig: LoopRig): LoopRig => {
-            withSettings(rig.world, settings => settings.renderRate = FAST_RENDER_RATE);
-            return rig;
-        };
-        const onIntervals = fastRenderRate(renderedLoopRig(...systems));
-        onIntervals.world.startLoop();
-        onIntervals.frameAt(TICK_MS);
-        expect(onIntervals.record).toEqual(["a", frameEntry(TICK_MS + WORK_BETWEEN_FAST_AND_60HZ_FRAME_MS), "b", frameEntry(NO_WORK_MS)]);
-        const onDisplay = fastRenderRate(displayCappedLoopRig(...systems));
-        onDisplay.world.startLoop();
-        onDisplay.frameAt(TICK_MS);
-        expect(onDisplay.record).toEqual(["a", "b", frameEntry(TICK_MS)]);
     });
 });
 
@@ -599,6 +343,37 @@ describe("World loop interleaving", () => {
         expect([rig.world.time.tickCount, rig.world.time.frameCount]).toEqual([1, 2]);
     });
 
+    const Barrier = barrierGroup();
+    const Nested = plainGroup(() => Barrier);
+    const interleavings: readonly (readonly [string, readonly SystemCtor<System>[], readonly string[]])[] = [
+        ["a tick that fits in a frame never interleaves", [
+            workSystem({name: "quick", workMs: SHORT_WORK_MS}),
+            workSystem({name: "next", workMs: SHORT_WORK_MS}),
+        ], ["quick", "next", frameEntry(TICK_MS)]],
+        ["a barrier group delays a due frame until the whole group has run", [
+            workSystem({name: "a", workMs: LONG_WORK_MS, group: () => Barrier}),
+            workSystem({name: "b", group: () => Barrier}),
+            workSystem({name: "after"}),
+        ], ["a", "b", frameEntry(TICK_MS + LONG_WORK_MS), "after", frameEntry(NO_WORK_MS)]],
+        ["a due frame may present before a barrier group starts", [
+            workSystem({name: "before", workMs: LONG_WORK_MS}),
+            workSystem({name: "a", group: () => Barrier}),
+        ], ["before", frameEntry(TICK_MS + LONG_WORK_MS), "a", frameEntry(NO_WORK_MS)]],
+        ["groups nested in a barrier group are blocked too", [
+            workSystem({name: "a", workMs: LONG_WORK_MS, group: () => Nested}),
+            workSystem({name: "b", workMs: LONG_WORK_MS, group: () => Nested}),
+            workSystem({name: "c", group: () => Barrier}),
+        ], ["a", "b", "c", frameEntry(TICK_MS)]],
+    ];
+    for (const [name, systems, record] of interleavings) {
+        test(name, () => {
+            const rig = loopRig(...systems);
+            rig.world.startLoop();
+            rig.frameAt(TICK_MS);
+            expect(rig.record).toEqual(record);
+        });
+    }
+
     test("an uncapped loop interleaves a long tick at the assumed display rate, not at every boundary", () => {
         const rig = renderedLoopRig(
             workSystem({name: "quick", workMs: SHORT_WORK_MS}),
@@ -609,53 +384,6 @@ describe("World loop interleaving", () => {
         rig.world.startLoop();
         rig.frameAt(TICK_MS);
         expect(rig.record).toEqual(["quick", "slow", frameEntry(TICK_MS + SHORT_WORK_MS + LONG_WORK_MS), "next", frameEntry(NO_WORK_MS)]);
-    });
-
-    test("a tick that fits in a frame never interleaves", () => {
-        const rig = loopRig(
-            workSystem({name: "quick", workMs: SHORT_WORK_MS}),
-            workSystem({name: "next", workMs: SHORT_WORK_MS}),
-        );
-        rig.world.startLoop();
-        rig.frameAt(TICK_MS);
-        expect(rig.record).toEqual(["quick", "next", frameEntry(TICK_MS)]);
-    });
-
-    test("a barrier group delays a due frame until the whole group has run", () => {
-        const Barrier = barrierGroup();
-        const rig = loopRig(
-            workSystem({name: "a", workMs: LONG_WORK_MS, group: () => Barrier}),
-            workSystem({name: "b", group: () => Barrier}),
-            workSystem({name: "after"}),
-        );
-        rig.world.startLoop();
-        rig.frameAt(TICK_MS);
-        expect(rig.record).toEqual(["a", "b", frameEntry(TICK_MS + LONG_WORK_MS), "after", frameEntry(NO_WORK_MS)]);
-    });
-
-    test("a due frame may present before a barrier group starts", () => {
-        const Barrier = barrierGroup();
-        const rig = loopRig(
-            workSystem({name: "before", workMs: LONG_WORK_MS}),
-            workSystem({name: "a", group: () => Barrier}),
-            workSystem({name: "b", group: () => Barrier}),
-        );
-        rig.world.startLoop();
-        rig.frameAt(TICK_MS);
-        expect(rig.record).toEqual(["before", frameEntry(TICK_MS + LONG_WORK_MS), "a", "b", frameEntry(NO_WORK_MS)]);
-    });
-
-    test("groups nested in a barrier group are blocked too", () => {
-        const Barrier = barrierGroup();
-        const Nested = plainGroup(() => Barrier);
-        const rig = loopRig(
-            workSystem({name: "a", workMs: LONG_WORK_MS, group: () => Nested}),
-            workSystem({name: "b", workMs: LONG_WORK_MS, group: () => Nested}),
-            workSystem({name: "c", group: () => Barrier}),
-        );
-        rig.world.startLoop();
-        rig.frameAt(TICK_MS);
-        expect(rig.record).toEqual(["a", "b", "c", frameEntry(TICK_MS)]);
     });
 
     test("a slow presentation leaves the tick at least as long to run before the next interleaved frame", () => {

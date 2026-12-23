@@ -1,201 +1,71 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
-import {ScreenBuffer} from "../screenBuffer";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
+import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import {CellRenderSettings} from "../cellRenderSettings";
-import {BlittableSpriteImage, SpriteCellRasterizer, SpriteCellRasterizerConfig} from "./spriteCellRasterizer";
+import {ScreenBuffer} from "../screenBuffer";
+import {SpriteCellRasterizer} from "./spriteCellRasterizer";
+import type {SpriteCellRasterizerConfig} from "./spriteCellRasterizer";
 
 const WIDTH = 4, HEIGHT = 2;
+const RED = 0xFF0000, GREEN = 0x00FF00, BLUE = 0x0000FF, WHITE = 0xFFFFFF;
+const NEAR = 5, FAR = 10;
+const OPAQUE = 255;
+const PLAIN: SpriteCellRasterizerConfig = {maxDepthFade: Number.POSITIVE_INFINITY, colorQuantMask: WHITE, backgroundColor: 0x000000, halfBlock: true};
+const AVERAGED = {halfBlock: false};
 
-function makeBuffer(width = WIDTH, height = HEIGHT): ScreenBuffer {
-    const screenSize = new ScreenSize();
-    screenSize.x = width;
-    screenSize.y = height;
+function solid(width: number, height: number, rgb: number, alpha: number = OPAQUE): SpriteImage {
+    const pixel = [(rgb >> 16) & OPAQUE, (rgb >> 8) & OPAQUE, rgb & OPAQUE, alpha];
+    return SpriteImage.fromPixels(width, height, Uint8Array.from(Array.from({length: width * height}, () => pixel).flat()), 1);
+}
+
+type Blit = readonly [image: SpriteImage, x: number, halfRow: number, depth: number, tint?: number];
+
+function drawn(blits: readonly Blit[], config: Partial<SpriteCellRasterizerConfig> = {}, prepare: (buffer: ScreenBuffer) => void = () => undefined): ScreenBuffer {
     const buffer = new ScreenBuffer();
-    buffer.beginFrame({screenSize}, CellRenderSettings.DEFAULT_BACKGROUND_STYLE);
+    buffer.beginFrame({screenSize: Object.assign(new ScreenSize(), {x: WIDTH, y: HEIGHT})}, CellRenderSettings.DEFAULT_BACKGROUND_STYLE);
+    prepare(buffer);
+    const rasterizer = new SpriteCellRasterizer();
+    rasterizer.beginFrame(buffer, WIDTH, HEIGHT, {...PLAIN, ...config});
+    for (const [image, x, halfRow, depth, tint] of blits) rasterizer.blitSprite(image, x, halfRow, depth, tint);
+    rasterizer.endFrame();
     return buffer;
 }
 
-function config(overrides: Partial<SpriteCellRasterizerConfig> = {}): SpriteCellRasterizerConfig {
-    return {
-        maxDepthFade: Number.POSITIVE_INFINITY,
-        colorQuantMask: 0xFFFFFF,
-        backgroundColor: 0x000000,
-        halfBlock: true,
-        ...overrides,
-    };
-}
-
-function solidSprite(width: number, height: number, color: number, alpha = 255): BlittableSpriteImage {
-    const rgba = new Uint8Array(width * height * 4);
-    for (let i = 0; i < rgba.length; i += 4) {
-        rgba[i] = (color >> 16) & 255;
-        rgba[i + 1] = (color >> 8) & 255;
-        rgba[i + 2] = color & 255;
-        rgba[i + 3] = alpha;
-    }
-    return {sizeX: width, sizeY: height, rgba};
-}
-
 describe("SpriteCellRasterizer", () => {
-    test("a one-pixel sprite at an even half-row covers only the cell's top half", () => {
-        const buffer = makeBuffer();
-        const raster = new SpriteCellRasterizer();
-        raster.beginFrame(buffer, WIDTH, HEIGHT, config());
-        raster.blitSprite(solidSprite(1, 1, 0xFF0000), 1, 0, 5);
-        raster.endFrame();
-
-        expect(buffer.splitRgbAt(1, 0)).toEqual([0xFF0000, undefined]);
-        expect(buffer.rgbAt(0, 0)).toBeUndefined();
+    test("an even half-row is a cell's top half, an odd one its bottom half, and two rows fill a cell", () => {
+        const buffer = drawn([[solid(1, 1, RED), 1, 0, NEAR], [solid(1, 1, GREEN), 0, 3, NEAR], [solid(1, 2, BLUE), 2, 0, NEAR]]);
+        expect([buffer.splitRgbAt(1, 0), buffer.splitRgbAt(0, 1), buffer.rgbAt(2, 0), buffer.rgbAt(0, 0)]).toEqual([[RED, undefined], [undefined, GREEN], BLUE, undefined]);
     });
 
-    test("an odd half-row lands in the bottom half", () => {
-        const buffer = makeBuffer();
-        const raster = new SpriteCellRasterizer();
-        raster.beginFrame(buffer, WIDTH, HEIGHT, config());
-        raster.blitSprite(solidSprite(1, 1, 0x00FF00), 0, 3, 5);
-        raster.endFrame();
-
-        expect(buffer.splitRgbAt(0, 1)).toEqual([undefined, 0x00FF00]);
+    test("nearer depth wins per half, whichever is drawn first", () => {
+        const [far, near, below]: readonly Blit[] = [[solid(1, 1, BLUE), 0, 0, FAR], [solid(1, 1, RED), 0, 0, NEAR], [solid(1, 1, GREEN), 0, 1, FAR]];
+        for (const blits of [[far, near, below], [near, far, below]]) expect(drawn(blits).splitRgbAt(0, 0)).toEqual([RED, GREEN]);
     });
 
-    test("a two-row sprite fills both halves of one cell row", () => {
-        const buffer = makeBuffer();
-        const raster = new SpriteCellRasterizer();
-        raster.beginFrame(buffer, WIDTH, HEIGHT, config());
-        raster.blitSprite(solidSprite(1, 2, 0x123456), 2, 0, 5);
-        raster.endFrame();
-
-        expect(buffer.rgbAt(2, 0)).toBe(0x123456);
-    });
-
-    test("nearer depth wins per half, across separate blits", () => {
-        const buffer = makeBuffer();
-        const raster = new SpriteCellRasterizer();
-        raster.beginFrame(buffer, WIDTH, HEIGHT, config());
-        raster.blitSprite(solidSprite(1, 1, 0x0000FF), 0, 0, 10);
-        raster.blitSprite(solidSprite(1, 1, 0xFF0000), 0, 0, 5);
-        raster.blitSprite(solidSprite(1, 1, 0x00FF00), 0, 1, 20);
-        raster.endFrame();
-
-        expect(buffer.splitRgbAt(0, 0)).toEqual([0xFF0000, 0x00FF00]);
-    });
-
-    test("farther blit does not overwrite", () => {
-        const buffer = makeBuffer();
-        const raster = new SpriteCellRasterizer();
-        raster.beginFrame(buffer, WIDTH, HEIGHT, config());
-        raster.blitSprite(solidSprite(1, 1, 0xFF0000), 0, 0, 5);
-        raster.blitSprite(solidSprite(1, 1, 0x0000FF), 0, 0, 10);
-        raster.endFrame();
-
-        expect(buffer.splitRgbAt(0, 0)).toEqual([0xFF0000, undefined]);
-    });
-
-    test("zero-alpha pixels are transparent", () => {
-        const buffer = makeBuffer();
-        const raster = new SpriteCellRasterizer();
-        raster.beginFrame(buffer, WIDTH, HEIGHT, config());
-        raster.blitSprite(solidSprite(1, 1, 0xFF0000, 0), 0, 0, 5);
-        raster.endFrame();
-
-        expect(buffer.splitRgbAt(0, 0)).toBeUndefined();
-        expect(buffer.rgbAt(0, 0)).toBeUndefined();
-    });
-
-    test("translucent pixels blend toward the background color", () => {
-        const buffer = makeBuffer();
-        const raster = new SpriteCellRasterizer();
-        raster.beginFrame(buffer, WIDTH, HEIGHT, config({backgroundColor: 0x000000}));
-        raster.blitSprite(solidSprite(1, 1, 0xFF0000, 127.5), 0, 0, 5);
-        raster.endFrame();
-
-        const [top] = buffer.splitRgbAt(0, 0)!;
-        expect((top! >> 16) & 255).toBeCloseTo(127, -1);
-        expect(top! & 0xFFFF).toBe(0);
-    });
-
-    test("tint multiplies pixel colors", () => {
-        const buffer = makeBuffer();
-        const raster = new SpriteCellRasterizer();
-        raster.beginFrame(buffer, WIDTH, HEIGHT, config());
-        raster.blitSprite(solidSprite(1, 1, 0xFFFFFF), 0, 0, 5, 0x336699);
-        raster.endFrame();
-
-        expect(buffer.splitRgbAt(0, 0)).toEqual([0x336699, undefined]);
-    });
-
-    test("depth fade multiplies toward black like the 3D kernel", () => {
-        const buffer = makeBuffer();
-        const raster = new SpriteCellRasterizer();
-        raster.beginFrame(buffer, WIDTH, HEIGHT, config({maxDepthFade: 10}));
-        raster.blitSprite(solidSprite(1, 1, 0xFF0000), 0, 0, 5);
-        raster.endFrame();
-
-        const [top] = buffer.splitRgbAt(0, 0)!;
-        expect((top! >> 16) & 255).toBeCloseTo(128, -1);
-    });
-
-    test("colorQuantMask is applied to the written color", () => {
-        const buffer = makeBuffer();
-        const raster = new SpriteCellRasterizer();
-        raster.beginFrame(buffer, WIDTH, HEIGHT, config({colorQuantMask: 0xFCFCFC}));
-        raster.blitSprite(solidSprite(1, 1, 0xFFFFFF), 0, 0, 5);
-        raster.endFrame();
-
-        expect(buffer.splitRgbAt(0, 0)).toEqual([0xFCFCFC, undefined]);
+    test("tint, alpha over the background, depth fade and the quantisation mask set a pixel's colour, and a clear pixel draws nothing", () => {
+        const topOf = (blit: Blit, config?: Partial<SpriteCellRasterizerConfig>) => drawn([blit], config).splitRgbAt(0, 0)?.[0];
+        expect(topOf([solid(1, 1, WHITE), 0, 0, NEAR, 0x336699])).toBe(0x336699);
+        expect(topOf([solid(1, 1, RED, 127), 0, 0, NEAR], {backgroundColor: BLUE})).toBe(0x7F0080);
+        expect(topOf([solid(1, 1, RED), 0, 0, NEAR], {maxDepthFade: FAR})).toBe(0x800000);
+        expect(topOf([solid(1, 1, WHITE), 0, 0, NEAR], {colorQuantMask: 0xFCFCFC})).toBe(0xFCFCFC);
+        expect(topOf([solid(1, 1, RED, 0), 0, 0, NEAR])).toBeUndefined();
     });
 
     test("blits clip against all four frame edges", () => {
-        const buffer = makeBuffer();
-        const raster = new SpriteCellRasterizer();
-        raster.beginFrame(buffer, WIDTH, HEIGHT, config());
-        raster.blitSprite(solidSprite(3, 4, 0xAABBCC), -1, -2, 5);
-        raster.blitSprite(solidSprite(2, 2, 0x112233), WIDTH - 1, HEIGHT * 2 - 1, 5);
-        raster.endFrame();
-
-        expect(buffer.rgbAt(0, 0)).toBe(0xAABBCC);
-        expect(buffer.rgbAt(1, 0)).toBe(0xAABBCC);
-        expect(buffer.rgbAt(2, 0)).toBeUndefined();
-        expect(buffer.splitRgbAt(3, 1)).toEqual([undefined, 0x112233]);
+        const buffer = drawn([[solid(3, 4, RED), -1, -2, NEAR], [solid(2, 2, BLUE), WIDTH - 1, HEIGHT * 2 - 1, NEAR]]);
+        expect([buffer.rgbAt(0, 0), buffer.rgbAt(1, 0), buffer.rgbAt(2, 0), buffer.splitRgbAt(3, 1)]).toEqual([RED, RED, undefined, [undefined, BLUE]]);
     });
 
-    test("halfBlock off: both halves covered average into one solid cell", () => {
-        const buffer = makeBuffer();
-        const raster = new SpriteCellRasterizer();
-        raster.beginFrame(buffer, WIDTH, HEIGHT, config({halfBlock: false}));
-        raster.blitSprite(solidSprite(1, 1, 0xFF0000), 0, 0, 5);
-        raster.blitSprite(solidSprite(1, 1, 0x0000FF), 0, 1, 7);
-        raster.endFrame();
-
-        expect(buffer.rgbAt(0, 0)).toBe(0x7F007F);
-        expect(buffer.splitRgbAt(0, 0)).toBeUndefined();
-    });
-
-    test("halfBlock off: an uncovered half averages toward the background color", () => {
-        const buffer = makeBuffer();
-        const raster = new SpriteCellRasterizer();
-        raster.beginFrame(buffer, WIDTH, HEIGHT, config({halfBlock: false, backgroundColor: 0x000000}));
-        raster.blitSprite(solidSprite(1, 1, 0xFF0000), 0, 0, 5);
-        raster.endFrame();
-
-        expect(buffer.rgbAt(0, 0)).toBe(0x7F0000);
+    test("without half blocks a cell is the average of its halves, an uncovered one counting as the background", () => {
+        expect(drawn([[solid(1, 1, RED), 0, 0, NEAR], [solid(1, 1, BLUE), 0, 1, FAR]], AVERAGED).rgbAt(0, 0)).toBe(0x7F007F);
+        expect(drawn([[solid(1, 1, RED), 0, 0, NEAR]], {...AVERAGED, backgroundColor: GREEN}).rgbAt(0, 0)).toBe(0x7F7F00);
     });
 
     test("sprites depth-composite against an RGB layer already in the buffer", () => {
-        const buffer = makeBuffer();
-        const cellCount = WIDTH * HEIGHT;
-        const depth = new Float32Array(cellCount).fill(Number.POSITIVE_INFINITY);
-        const color = new Int32Array(cellCount);
+        const depth = new Float32Array(WIDTH * HEIGHT).fill(Number.POSITIVE_INFINITY), color = new Int32Array(WIDTH * HEIGHT);
         depth[0] = 3;
-        color[0] = 0x00FF00;
-        buffer.mergeRgbLayer(depth, color);
-
-        const raster = new SpriteCellRasterizer();
-        raster.beginFrame(buffer, WIDTH, HEIGHT, config());
-        raster.blitSprite(solidSprite(2, 2, 0xFF0000), 0, 0, 5);
-        raster.endFrame();
-
-        expect(buffer.rgbAt(0, 0)).toBe(0x00FF00);
-        expect(buffer.rgbAt(1, 0)).toBe(0xFF0000);
+        color[0] = GREEN;
+        const buffer = drawn([[solid(2, 2, RED), 0, 0, NEAR]], {}, target => target.mergeRgbLayer(depth, color));
+        expect([buffer.rgbAt(0, 0), buffer.rgbAt(1, 0)]).toEqual([GREEN, RED]);
     });
 });

@@ -11,26 +11,13 @@ function glyphs(row: TextCellRow): string {
     return Array.from({length: row.width}, (_, x) => row.glyphs[x] === TRANSPARENT_GLYPH ? "." : String.fromCodePoint(row.glyphs[x])).join("");
 }
 
-function foregrounds(row: TextCellRow): TextColor[] {
-    return Array.from({length: row.width}, (_, x) => row.foregrounds[x]);
-}
-
-function backgrounds(row: TextCellRow): TextColor[] {
-    return Array.from({length: row.width}, (_, x) => row.backgrounds[x]);
-}
-
 describe("ansiTextRows", () => {
-    test("SGR colours stick to every following glyph of the line and never become glyphs", () => {
-        const [row] = ansiTextRows([Ansi.colors.fg.red + "ab" + Ansi.colors.bg.blue + "c"], OPAQUE);
+    test("SGR colours stick to the glyphs after them until the line ends, and never become glyphs", () => {
+        const [row, next] = ansiTextRows([Ansi.colors.fg.red + "ab" + Ansi.colors.bg.blue + "c", "d"], OPAQUE);
         expect(glyphs(row)).toBe("abc");
-        expect(foregrounds(row)).toEqual([TextColor.RED, TextColor.RED, TextColor.RED]);
-        expect(backgrounds(row)).toEqual([TextColor.DEFAULT, TextColor.DEFAULT, TextColor.BLUE]);
-    });
-
-    test("each line starts from the default colours", () => {
-        const rows = ansiTextRows([Ansi.colors.fg.green + "a", "b"], OPAQUE);
-        expect(foregrounds(rows[0])).toEqual([TextColor.GREEN]);
-        expect(foregrounds(rows[1])).toEqual([TextColor.DEFAULT]);
+        expect(row.foregrounds).toEqual([TextColor.RED, TextColor.RED, TextColor.RED]);
+        expect(row.backgrounds).toEqual([TextColor.DEFAULT, TextColor.DEFAULT, TextColor.BLUE]);
+        expect([next.foregrounds, next.backgrounds]).toEqual([[TextColor.DEFAULT], [TextColor.DEFAULT]]);
     });
 
     test("every supported code maps to its colour", () => {

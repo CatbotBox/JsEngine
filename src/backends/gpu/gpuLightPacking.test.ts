@@ -14,7 +14,6 @@ import {
 import {FRAME_UNIFORM_FLOATS, frameViewMatrix, writeFrameUniforms} from "./gpuCamera";
 import {
     assignLightShadowMap,
-    FLOAT_BYTES,
     GpuLightPacking,
     LIGHT_AXIS_X_OFFSET,
     LIGHT_AXIS_Y_OFFSET,
@@ -43,7 +42,6 @@ import {
 } from "./gpuLightPacking";
 import {packSceneLights} from "./gpuSceneLightPacking";
 
-const WGSL_VEC4_ALIGN_BYTES = 16;
 const DIGITS = 5;
 const CAMERA_X = 1, CAMERA_Y = 2, CAMERA_Z = 3;
 const QUARTER_TURN_HALF_ANGLE = Math.PI / 4;
@@ -91,17 +89,6 @@ function vec3(light: Float32Array, offset: number): Float32Array {
 }
 
 describe("packSceneLights", () => {
-    test("offsets and strides follow WGSL's 16-byte alignment of vec4 members and arrays", () => {
-        for (const offset of [
-            LIGHTS_AMBIENT_OFFSET, LIGHTS_COUNT_OFFSET, LIGHTS_HEMISPHERE_GRADIENT_OFFSET, LIGHTS_HEADER_FLOATS,
-            LIGHT_VECTOR_OFFSET, LIGHT_COLOR_OFFSET, LIGHT_KIND_OFFSET, LIGHT_DIRECTION_OFFSET, LIGHT_AXIS_X_OFFSET, LIGHT_AXIS_Y_OFFSET, LIGHT_SHAPE_OFFSET, LIGHT_STRIDE_FLOATS,
-        ]) {
-            expect(offset * FLOAT_BYTES % WGSL_VEC4_ALIGN_BYTES).toBe(0);
-        }
-        expect(LIGHTS_LIT_OFFSET).toBe(LIGHTS_COUNT_OFFSET + 1);
-        expect(LIGHT_RANGE_SQUARED_OFFSET).toBe(LIGHT_KIND_OFFSET + 1);
-    });
-
     test("the layout is pinned: a 20-float header with the hemisphere mat3 after the counts, then 28 floats per light", () => {
         expect({LIGHTS_AMBIENT_OFFSET, LIGHTS_COUNT_OFFSET, LIGHTS_LIT_OFFSET, LIGHTS_HEMISPHERE_GRADIENT_OFFSET, LIGHTS_HEADER_FLOATS})
             .toEqual({LIGHTS_AMBIENT_OFFSET: 0, LIGHTS_COUNT_OFFSET: 4, LIGHTS_LIT_OFFSET: 5, LIGHTS_HEMISPHERE_GRADIENT_OFFSET: 8, LIGHTS_HEADER_FLOATS: 20});

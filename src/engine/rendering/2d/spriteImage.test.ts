@@ -1,25 +1,20 @@
 import {describe, expect, test} from "../../testing/harness";
 import {SpriteImage} from "./spriteImage";
+import {registerBuiltinImageDecoders} from "../../assets/image/builtinDecoders";
 import {inflate} from "../../assets/image/inflate";
 import {fsFileSource} from "../../testing/fsFileSource";
 import type {SyncFileSystem} from "../../testing/fsFileSource";
 
 const disk = {files: fsFileSource(require("fs") as SyncFileSystem), inflate};
 
-describe("SpriteImage", () => {
-    test("instances are frozen", () => {
-        const image = SpriteImage.solid(1, 1, 0xFF0000);
-        expect(Object.isFrozen(image)).toBe(true);
-    });
+registerBuiltinImageDecoders();
 
-    test("fromPixels copies the caller's buffer", () => {
+describe("SpriteImage", () => {
+    test("fromPixels keeps a frozen copy of the caller's buffer and validates its byte count", () => {
         const rgba = new Uint8Array([1, 2, 3, 255]);
         const image = SpriteImage.fromPixels(1, 1, rgba);
         rgba[0] = 99;
-        expect(image.rgba[0]).toBe(1);
-    });
-
-    test("fromPixels validates the byte count", () => {
+        expect([image.rgba[0], Object.isFrozen(image)]).toEqual([1, true]);
         expect(() => SpriteImage.fromPixels(2, 2, new Uint8Array(4))).toThrow();
     });
 

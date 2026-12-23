@@ -2,6 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {showsMoreThanOneColor} from "./canvasContentCheck";
 import {FIRST_FRAME_EVENT, FIRST_FRAME_SHOWN, FirstFrameSignal, FRAME_CHECK_INTERVAL_MS} from "./firstFrameSignal";
 import type {FirstFrameWindow} from "./firstFrameSignal";
+import {FakeAnimationFrames} from "./testing/fakeAnimationFrames";
 
 const FRAME_MS = 16;
 const BLANK = false;
@@ -11,36 +12,17 @@ const NEARLY_BLACK = [3, 3, 3, 255];
 const BLUE = [0, 0, 90, 255];
 const NOT_DRAWN = [0, 0, 0, 0];
 
-class SignalledWindow implements FirstFrameWindow {
+class SignalledWindow extends FakeAnimationFrames implements FirstFrameWindow {
     public readonly document = {documentElement: {dataset: {} as {firstFrame?: string}}};
     public readonly signals: string[] = [];
-    private readonly callbacks = new Map<number, (timestampMs: number) => void>();
-    private lastHandle = 0;
     private timestampMs = 0;
 
     public dispatchEvent(event: Event): void {
         this.signals.push(`${event.type}:${this.document.documentElement.dataset.firstFrame}`);
     }
 
-    public requestAnimationFrame(callback: (timestampMs: number) => void): number {
-        this.callbacks.set(++this.lastHandle, callback);
-        return this.lastHandle;
-    }
-
-    public cancelAnimationFrame(handle: number): void {
-        this.callbacks.delete(handle);
-    }
-
     public runFor(ms: number): void {
-        for (const end = this.timestampMs + ms; this.timestampMs < end; this.timestampMs += FRAME_MS) {
-            const due = [...this.callbacks.values()];
-            this.callbacks.clear();
-            for (const callback of due) callback(this.timestampMs);
-        }
-    }
-
-    public get waiting(): number {
-        return this.callbacks.size;
+        for (const end = this.timestampMs + ms; this.timestampMs < end; this.timestampMs += FRAME_MS) this.refresh(this.timestampMs);
     }
 }
 

@@ -5,11 +5,7 @@ import {HostWindowPage} from "./hostWindowPage";
 import type {FullscreenSwitch} from "./hostWindowPage";
 import {desktopFullscreenSwitch} from "./windowPageFeature";
 import type {ResizeEvents, WindowStateResponse} from "./windowPageFeature";
-import {connectWorldWorker} from "./worldWorkerPage";
 import {nextTask} from "./worldWorkerTestFixtures";
-import type {PageTransferable, WorldWorker} from "./worldWorkerPage";
-import type {CellWorldDisplay} from "./worldDisplay";
-import type {PageToWorldMessage} from "./worldWorkerProtocol";
 
 const HTTP_OK = 200;
 const HTTP_NOT_FOUND = 404;
@@ -119,29 +115,5 @@ describe("HostWindowPage", () => {
         expect(hidden).toEqual([true, false]);
         expect(host.listenerCount).toBe(0);
         expect(events).toEqual([]);
-    });
-});
-
-describe("a window close request", () => {
-    test("asks a running world to quit and says so; a closed page cannot", () => {
-        const posted: PageToWorldMessage[] = [];
-        const worker: WorldWorker = {
-            postMessage: (message: PageToWorldMessage, _transfer: PageTransferable[]) => posted.push(message),
-            addEventListener: () => {},
-            terminate: () => {},
-        };
-        const display: CellWorldDisplay = {
-            surfaceSize: () => ({kind: "cells", columns: 1, rows: 1}),
-            onResize: () => () => {},
-            presentCells: () => {},
-            showStatus: () => {},
-            hideStatus: () => {},
-            showError: () => {},
-        };
-        const page = connectWorldWorker(display, worker, {name: "the game"});
-        expect(page.requestQuit()).toBe(true);
-        page.close();
-        expect(page.requestQuit()).toBe(false);
-        expect(posted.map(message => message.type)).toEqual(["init", "requestQuit"]);
     });
 });

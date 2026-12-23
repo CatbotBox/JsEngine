@@ -1,20 +1,14 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
-import {MemoryPlatform} from "../testing/memoryPlatform";
-import {World} from "./world";
-import type {EntityManager} from "./entityManager";
+import type {World} from "./world";
 import {EntityCommandBufferSystem} from "./entityCommandBufferSystem";
-import {System} from "./system";
-import type {SystemCtor} from "./system";
 import {SystemGroup} from "./systemGroup";
-import {Position, STEP_MS} from "./coreTestFixtures";
-
+import {FRAME_MS, loggedWorld, Position, probe} from "./runningListTestFixtures";
 
 let world: World;
-let em: EntityManager;
+let log: string[];
 
 beforeEach(() => {
-    world = new World({platform: new MemoryPlatform()});
-    em = world.entityManager;
+    ({world, log} = loggedWorld());
 });
 
 describe("World", () => {
@@ -22,94 +16,31 @@ describe("World", () => {
         const commandBufferSystem = world.getOrCreateSystem(EntityCommandBufferSystem);
         const systems = [...world.systems()];
         expect(systems.length).toBe(world.systemCount);
-        expect(systems.length).toBeGreaterThan(1);
-        expect(systems.includes(commandBufferSystem)).toBe(true);
-        expect(systems.includes(world.rootSystemGroup!)).toBe(true);
-    });
-});
-
-describe("World.stop during an update", () => {
-    test("a root-group system that stops the world lets world.step finish without running later systems", () => {
-        let laterUpdates = 0;
-        const stopperCtor = class extends System {
-            onUpdate() {
-                this.world.stop();
-            }
-        };
-        const laterCtor = class extends System {
-            private readonly positions = this.createEntityQuery([Position]);
-
-            override updateAfter(): readonly SystemCtor<System>[] {
-                return [stopperCtor];
-            }
-
-            protected override onCreate(): void {
-                this.requireAnyForUpdate(this.positions);
-            }
-
-            onUpdate() {
-                laterUpdates++;
-                this.positions.hasEntity();
-            }
-        };
-        world.createSystem(stopperCtor);
-        world.createSystem(laterCtor);
-        em.createEntity("p", [new Position()]);
-
-        world.step(STEP_MS);
-
-        expect(laterUpdates).toBe(0);
-        expect(world.systemCount).toBe(0);
+        expect([systems.includes(commandBufferSystem), systems.includes(world.rootSystemGroup!)]).toEqual([true, true]);
     });
 
-    test("a group reading its own query after a child stopped the world finishes the step, then disposes the query", () => {
+    test("a system that stops the world lets the step finish without running later systems; its group may still read its own query, which is then disposed", () => {
         const createListenersAtStart = world.archetypes.onCreateArchetype.listenerCount;
-        let positionsAfterChildren: number | undefined;
-        let siblingUpdates = 0;
         const groupCtor = class extends SystemGroup {
             public readonly positions = this.createEntityQuery([Position]);
 
             override onUpdate(): void {
                 super.onUpdate();
-                positionsAfterChildren = this.positions.enabledEntityCount();
+                log.push(`${this.positions.enabledEntityCount()} positions`);
             }
         };
-        const stopperCtor = class extends System {
-            override systemGroup() {
-                return groupCtor;
-            }
-
-            onUpdate() {
-                this.world.stop();
-            }
-        };
-        const siblingCtor = class extends System {
-            override systemGroup() {
-                return groupCtor;
-            }
-
-            override updateAfter(): readonly SystemCtor<System>[] {
-                return [stopperCtor];
-            }
-
-            protected override onCreate(): void {
-                this.requireAllForUpdate([Position]);
-            }
-
-            onUpdate() {
-                siblingUpdates++;
-            }
-        };
-        world.createSystem(stopperCtor);
-        world.createSystem(siblingCtor);
+        const stopper = probe(log, "stopper", {group: () => groupCtor, run: current => current.stop()});
+        world.createSystem(stopper);
+        world.createSystem(probe(log, "sibling", {group: () => groupCtor, after: () => [stopper], all: [[Position]]}));
+        world.createSystem(probe(log, "later", {after: () => [groupCtor], any: [[Position]]}));
         const group = world.tryGetSystem(groupCtor)!;
-        em.createEntity("p", [new Position()]);
+        world.entityManager.createEntity("p", [new Position()]);
 
-        world.step(STEP_MS);
+        world.step(FRAME_MS);
 
-        expect(positionsAfterChildren).toBe(1);
-        expect(siblingUpdates).toBe(0);
-        expect(() => group.positions.hasEntity()).toThrow(/Position/);
+        expect(log).toEqual(["stopper", "1 positions"]);
+        expect(world.systemCount).toBe(0);
+        expect(() => group.positions.hasEntity()).toThrow("Position");
         expect(world.archetypes.onCreateArchetype.listenerCount).toBe(createListenersAtStart);
     });
 });

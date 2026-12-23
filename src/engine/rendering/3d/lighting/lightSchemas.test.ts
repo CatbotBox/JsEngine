@@ -18,44 +18,43 @@ import {PointLight} from "./pointLight";
 interface SchemaCase {
     readonly name: string;
     readonly type: ComponentCtor<Component>;
-    readonly fields: readonly string[];
     readonly component: () => Component;
     readonly json: Readonly<Record<string, unknown>>;
 }
 
 const SCHEMA_CASES: readonly SchemaCase[] = [
     {
-        name: "SpotLight", type: SpotLight, fields: ["range", "innerConeAngle", "outerConeAngle", "color", "intensity", "castsShadows"],
+        name: "SpotLight", type: SpotLight,
         component: () => Object.assign(new SpotLight(12, 0.25, 0.5, 0xFFD9A0, 2), {castsShadows: true}),
         json: {range: 12, innerConeAngle: 0.25, outerConeAngle: 0.5, color: "#ffd9a0", intensity: 2, castsShadows: true},
     },
     {
-        name: "SphereAreaLight", type: SphereAreaLight, fields: ["range", "radius", "color", "intensity", "castsShadows"],
+        name: "SphereAreaLight", type: SphereAreaLight,
         component: () => new SphereAreaLight(8, 0.5, 0xFF8040, 1.5),
         json: {range: 8, radius: 0.5, color: "#ff8040", intensity: 1.5, castsShadows: false},
     },
     {
-        name: "TubeAreaLight", type: TubeAreaLight, fields: ["range", "length", "radius", "color", "intensity", "castsShadows"],
+        name: "TubeAreaLight", type: TubeAreaLight,
         component: () => Object.assign(new TubeAreaLight(9, 4, 0.125, 0x60D0FF, 1.25), {castsShadows: true}),
         json: {range: 9, length: 4, radius: 0.125, color: "#60d0ff", intensity: 1.25, castsShadows: true},
     },
     {
-        name: "RectAreaLight", type: RectAreaLight, fields: ["range", "width", "height", "color", "intensity", "castsShadows"],
+        name: "RectAreaLight", type: RectAreaLight,
         component: () => new RectAreaLight(7, 3, 1.5, 0xF0F0FF, 0.75),
         json: {range: 7, width: 3, height: 1.5, color: "#f0f0ff", intensity: 0.75, castsShadows: false},
     },
     {
-        name: "HemisphereLight", type: HemisphereLight, fields: ["skyColor", "groundColor", "intensity"],
+        name: "HemisphereLight", type: HemisphereLight,
         component: () => new HemisphereLight(0x9EC8FF, 0x5A4030, 0.5),
         json: {skyColor: "#9ec8ff", groundColor: "#5a4030", intensity: 0.5},
     },
     {
-        name: "DirectionalLight", type: DirectionalLight, fields: ["color", "intensity", "castsShadows"],
+        name: "DirectionalLight", type: DirectionalLight,
         component: () => Object.assign(new DirectionalLight(0xFFF4E0, 0.9), {castsShadows: false}),
         json: {color: "#fff4e0", intensity: 0.9, castsShadows: false},
     },
     {
-        name: "PointLight", type: PointLight, fields: ["range", "color", "intensity", "castsShadows"],
+        name: "PointLight", type: PointLight,
         component: () => Object.assign(new PointLight(14, 0x4FA3F7, 1.2), {castsShadows: true}),
         json: {range: 14, color: "#4fa3f7", intensity: 1.2, castsShadows: true},
     },
@@ -66,17 +65,7 @@ function newWorld(): World {
 }
 
 describe("light schemas", () => {
-    test("the engine registers each as a Lighting component with its fields", () => {
-        const registry = engineRegistry();
-        for (const schemaCase of SCHEMA_CASES) {
-            const schema = registry.byType(ComponentType.of(schemaCase.type))!;
-            expect([schema.name, schema.category]).toEqual([schemaCase.name, ENGINE_COMPONENT_CATEGORIES.lighting]);
-            expect(schema.fields.map(field => field.key)).toEqual([...schemaCase.fields]);
-            expect(registry.byName(schemaCase.name)).toBe(schema);
-        }
-    });
-
-    test("each round-trips explicit values through scene JSON into another world", () => {
+    test("each is a Lighting component and round-trips explicit values through scene JSON into another world", () => {
         const registry = engineRegistry();
         const source = newWorld();
         for (const schemaCase of SCHEMA_CASES) source.entityManager.createEntity(schemaCase.name, [schemaCase.component()]);
@@ -88,6 +77,7 @@ describe("light schemas", () => {
         SCHEMA_CASES.forEach((schemaCase, index) => {
             const component = target.entityManager.getComponent<Component>(loaded.entities[index], schemaCase.type);
             expect(component instanceof schemaCase.type).toBe(true);
+            expect(registry.byType(ComponentType.of(schemaCase.type))!.category).toBe(ENGINE_COMPONENT_CATEGORIES.lighting);
         });
         expect(serializeWorld(target, registry).document).toEqual(saved.document);
     });

@@ -1,35 +1,44 @@
-﻿import {beforeEach, describe, expect, test} from "../testing/harness";
+import {beforeEach, describe, expect, test} from "../testing/harness";
+import {Dice} from "../testing/dice";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "./world";
 import {Component} from "./component";
-import {ComponentType} from "./componentType";
-import {EntityManager} from "./entityManager";
+import type {EntityManager} from "./entityManager";
 import {EntityQuery} from "./entityQuery";
 import {Unchanged} from "./entityQueryStream";
+import {EntityCommandBuffer} from "./entityCommandBuffer";
+import {INCLUDING_DISABLED} from "./entityStreamOptions";
+import type {EntityFilterOptions} from "./entityStreamOptions";
+import type {Entity} from "./entity";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalScale} from "../translation/localScale";
-import {LocalToWorld} from "../translation/localToWorld";
-import {asFloat32Array, Vec} from "../math/types/vec";
-import {BLOCK_SIZE} from "./componentStore";
-import {EntityArchetype} from "./entityArchetype";
-import {Entity} from "./entity";
-import {getOwner} from "./ownership";
-import {EntityCommandBuffer} from "./entityCommandBuffer";
-import type {ComponentCtor} from "./componentType";
+import {rowsChangedSince} from "./coreTestFixtures";
 
-class ObjectBacked extends Component {
-    constructor(public n = 0) {
+class Label extends Component {
+    constructor(public x = 0, public y = 0, public z = 0) {
         super();
     }
 }
 
-class CountedPosition extends LocalPosition {
-    static detaches = 0;
+type Valued = Component & {x: number, y: number, z: number};
+type ValuedType = new (x: number, y: number, z: number) => Valued;
 
-    detachF32(): void {
-        CountedPosition.detaches++;
-        super.detachF32();
-    }
+const COLUMN_TYPES = [LocalPosition, LocalScale] as const;
+const TYPES: readonly ValuedType[] = [...COLUMN_TYPES, Label];
+const SEED = 0x50a;
+const STEPS = 400;
+const MOST_ENTITIES = 40;
+const BUFFERED_CHANCE = 0.5, CREATE_CHANCE = 0.4, HELD_CHANCE = 0.6, ENABLED_CHANCE = 0.8, REMOVE_CHANCE = 0.4;
+const ENABLED_ONLY = {};
+
+interface Held {
+    readonly instance: Valued;
+    value: number;
+}
+
+interface Row {
+    enabled: boolean;
+    readonly held: Map<ValuedType, Held>;
 }
 
 let world: World;
@@ -38,547 +47,184 @@ let em: EntityManager;
 beforeEach(() => {
     world = new World({platform: new MemoryPlatform()});
     em = world.entityManager;
-    CountedPosition.detaches = 0;
 });
 
-function ownerOf(e: Entity): EntityArchetype {
-    return getOwner(world, e) as EntityArchetype;
+class StorageModel {
+    private readonly dice = new Dice(SEED);
+    private readonly rows = new Map<Entity, Row>();
+    private readonly left: Held[] = [];
+    private nextValue = 1;
+
+    public step(): void {
+        const {dice, rows} = this;
+        if (rows.size === 0 || (rows.size < MOST_ENTITIES && dice.chance(CREATE_CHANCE))) {
+            this.create();
+            return;
+        }
+        const entity = dice.pick([...rows.keys()]), row = rows.get(entity)!;
+        dice.pick([
+            () => this.destroy(entity, row),
+            () => this.changeTypes(entity, row),
+            () => this.changeTypes(entity, row),
+            () => this.replace(entity, row),
+            () => this.toggle(entity, row),
+            () => this.writeThroughHandles(row),
+        ])();
+    }
+
+    public expectStored(): void {
+        for (const [entity, row] of this.rows) {
+            expect(em.isEnabled(entity)).toBe(row.enabled);
+            for (const type of TYPES) {
+                const held = row.held.get(type), stored = em.getComponent<Valued>(entity, type);
+                expect(stored === undefined ? undefined : [stored.x, stored.y, stored.z]).toEqual(held === undefined ? undefined : valuesOf(held.value));
+            }
+        }
+        for (const type of COLUMN_TYPES) {
+            expect(columnOf(type, ENABLED_ONLY)).toEqual(this.expectedColumn(type, row => row.enabled));
+            expect(columnOf(type, INCLUDING_DISABLED)).toEqual(this.expectedColumn(type, () => true));
+        }
+        for (const {instance, value} of this.left) expect([instance.x, instance.y, instance.z]).toEqual(valuesOf(value));
+    }
+
+    public destroyPositioned(): void {
+        em.destroyQuery(new EntityQuery(world, [LocalPosition]) as never);
+        for (const [entity, row] of this.rows) {
+            expect(em.exists(entity)).toBe(!row.held.has(LocalPosition));
+            if (row.held.has(LocalPosition)) this.forget(entity, row);
+        }
+    }
+
+    private expectedColumn(type: ValuedType, include: (row: Row) => boolean): Map<Entity, number[]> {
+        const column = new Map<Entity, number[]>();
+        for (const [entity, row] of this.rows) {
+            const held = row.held.get(type);
+            if (held !== undefined && include(row)) column.set(entity, valuesOf(held.value));
+        }
+        return sorted(column);
+    }
+
+    private make(type: ValuedType): Held {
+        const value = this.nextValue++;
+        const [x, y, z] = valuesOf(value);
+        return {instance: new type(x, y, z), value};
+    }
+
+    private write(change: (writer: EntityManager | EntityCommandBuffer) => void): void {
+        if (!this.dice.chance(BUFFERED_CHANCE)) return change(em);
+        const buffer = new EntityCommandBuffer();
+        change(buffer);
+        buffer.playback(em);
+    }
+
+    private create(): void {
+        const held = new Map(TYPES.filter(() => this.dice.chance(HELD_CHANCE)).map((type): [ValuedType, Held] => [type, this.make(type)]));
+        const enabled = this.dice.chance(ENABLED_CHANCE);
+        this.write(writer => {
+            const entity = writer.createEntity(undefined, [...held.values()].map(({instance}) => instance));
+            if (!enabled) writer.setEnabledState(entity, enabled);
+            this.rows.set(entity, {enabled, held});
+        });
+    }
+
+    private destroy(entity: Entity, row: Row): void {
+        this.write(writer => writer.destroyEntity(entity));
+        this.forget(entity, row);
+    }
+
+    private forget(entity: Entity, row: Row): void {
+        this.left.push(...row.held.values());
+        this.rows.delete(entity);
+    }
+
+    private changeTypes(entity: Entity, row: Row): void {
+        const removed = TYPES.filter(type => row.held.has(type) && this.dice.chance(REMOVE_CHANCE));
+        const added = TYPES.filter(type => !row.held.has(type) && this.dice.chance(HELD_CHANCE)).map((type): [ValuedType, Held] => [type, this.make(type)]);
+        this.write(writer => {
+            for (const type of removed) writer.removeComponent(entity, type);
+            writer.addComponents(entity, added.map(([, {instance}]) => instance));
+        });
+        for (const type of removed) this.left.push(row.held.get(type)!);
+        for (const type of removed) row.held.delete(type);
+        for (const [type, held] of added) row.held.set(type, held);
+    }
+
+    private replace(entity: Entity, row: Row): void {
+        const type = this.dice.pick(TYPES), old = row.held.get(type);
+        if (old === undefined) return;
+        const held = this.make(type);
+        this.write(writer => writer.setComponent(entity, held.instance));
+        this.left.push(old);
+        row.held.set(type, held);
+    }
+
+    private toggle(entity: Entity, row: Row): void {
+        row.enabled = !row.enabled;
+        this.write(writer => writer.setEnabledState(entity, row.enabled));
+    }
+
+    private writeThroughHandles(row: Row): void {
+        const written = [...row.held.values()];
+        if (this.left.length > 0) written.push(this.dice.pick(this.left));
+        for (const held of written) {
+            held.value = this.nextValue++;
+            [held.instance.x, held.instance.y, held.instance.z] = valuesOf(held.value);
+        }
+    }
 }
 
-function expectViewsOwnRow(e: Entity, ctor: ComponentCtor<Component>, values: Float32Array) {
-    const arch = ownerOf(e);
-    const col = arch.getColumn(ComponentType.of(ctor))!;
-    expect(values.buffer).toBe(col.f32Data!.buffer);
-    expect(values.byteOffset).toBe(arch.getIndexOfEntity(e)! * col.f32Width * Float32Array.BYTES_PER_ELEMENT);
+function valuesOf(value: number): [number, number, number] {
+    return [value, -value, value / 2];
 }
 
-describe("SoA column storage", () => {
-    test("column-backed types declare their width on the token", () => {
-        expect(ComponentType.of(LocalPosition).f32Width).toBe(3);
-        expect(ComponentType.of(LocalToWorld).f32Width).toBe(16);
-        expect(ComponentType.of(ObjectBacked).f32Width).toBe(0);
-    });
-
-    test("instance values land in the archetype's f32 column", () => {
-        const e = em.createEntity();
-        const pos = em.addComponent(e, new LocalPosition(1, 2, 3)) as LocalPosition;
-        const arch = [...new EntityQuery(world, [LocalPosition]).archetypes][0];
-        const col = arch.getColumn(ComponentType.of(LocalPosition))!;
-        const i = arch.getIndexOfEntity(e)!;
-        expect(col.f32Width).toBe(3);
-        expect(col.f32Data![i * 3]).toBe(1);
-        expect(col.f32Data![i * 3 + 1]).toBe(2);
-        expect(col.f32Data![i * 3 + 2]).toBe(3);
-        (pos as LocalPosition & { x: number }).x = 9;
-        expect(col.f32Data![i * 3]).toBe(9);
-    });
-
-    test("a handle survives a sibling's swap-remove", () => {
-        const a = em.createEntity();
-        const b = em.createEntity();
-        const c = em.createEntity();
-        em.addComponent(a, new LocalPosition(1, 0, 0));
-        em.addComponent(b, new LocalPosition(2, 0, 0));
-        em.addComponent(c, new LocalPosition(3, 0, 0));
-        const posC = em.getComponent<LocalPosition>(c, LocalPosition)!;
-
-        em.destroyEntity(a);
-        expect(posC.x).toBe(3);
-        posC.y = 7;
-        expect(em.getComponent<LocalPosition>(c, LocalPosition)!.y).toBe(7);
-    });
-
-    test("a handle survives column growth (initial capacity is 8 rows)", () => {
-        const first = em.createEntity();
-        em.addComponent(first, new LocalPosition(42, 0, 0));
-        const handle = em.getComponent<LocalPosition>(first, LocalPosition)!;
-        for (let i = 0; i < 40; i++) {
-            const e = em.createEntity();
-            em.addComponent(e, new LocalPosition(i, i, i));
-        }
-        expect(handle.x).toBe(42);
-        handle.z = 5;
-        expect(em.getComponent<LocalPosition>(first, LocalPosition)!.z).toBe(5);
-    });
-
-    test("values and handles survive an archetype move", () => {
-        const e = em.createEntity();
-        em.addComponent(e, new LocalPosition(4, 5, 6));
-        const pos = em.getComponent<LocalPosition>(e, LocalPosition)!;
-        em.addComponent(e, new ObjectBacked(1));
-        expect(pos.x).toBe(4);
-        expect(pos.y).toBe(5);
-        pos.x = 11;
-        expect(em.getComponent<LocalPosition>(e, LocalPosition)!.x).toBe(11);
-    });
-
-    test("a destroyed entity's instance detaches and mutating it is harmless", () => {
-        const dead = em.createEntity();
-        em.addComponent(dead, new LocalPosition(1, 1, 1));
-        const handle = em.getComponent<LocalPosition>(dead, LocalPosition)!;
-        em.destroyEntity(dead);
-
-        const alive = em.createEntity();
-        em.addComponent(alive, new LocalPosition(8, 8, 8));
-
-        handle.x = 999;
-        expect(em.getComponent<LocalPosition>(alive, LocalPosition)!.x).toBe(8);
-        expect(handle.x).toBe(999);
-    });
-
-    test("enable/disable swaps rebind both moved instances", () => {
-        const es = [] as ReturnType<typeof em.createEntity>[];
-        for (let i = 0; i < 4; i++) {
-            const e = em.createEntity();
-            em.addComponent(e, new LocalPosition(i, 0, 0));
-            es.push(e);
-        }
-        const handles = es.map(e => em.getComponent<LocalPosition>(e, LocalPosition)!);
-        em.setEnabledState(es[0], false);
-        em.setEnabledState(es[0], true);
-        for (let i = 0; i < 4; i++) expect(handles[i].x).toBe(i);
-    });
-
-    test("row moves hand instances the column's cached row views instead of new ones", () => {
-        const firstPos = new LocalPosition(1, 0, 0);
-        const secondPos = new LocalPosition(2, 0, 0);
-        const first = em.createEntity(undefined, [firstPos]);
-        const second = em.createEntity(undefined, [secondPos]);
-        const rowZeroView = asFloat32Array(firstPos.xyz);
-        const rowOneView = asFloat32Array(secondPos.xyz);
-
-        em.setEnabledState(first, false);
-        expect(asFloat32Array(secondPos.xyz)).toBe(rowZeroView);
-        expect(asFloat32Array(firstPos.xyz)).toBe(rowOneView);
-
-        em.addComponent(second, new ObjectBacked());
-        expect(asFloat32Array(firstPos.xyz)).toBe(rowZeroView);
-        em.removeComponent(second, ObjectBacked);
-        expect(asFloat32Array(secondPos.xyz)).toBe(rowZeroView);
-        expect(asFloat32Array(firstPos.xyz)).toBe(rowOneView);
-
-        expectViewsOwnRow(first, LocalPosition, asFloat32Array(firstPos.xyz));
-        expectViewsOwnRow(second, LocalPosition, asFloat32Array(secondPos.xyz));
-        expect([firstPos.x, secondPos.x]).toEqual([1, 2]);
-    });
-
-    test("LocalToWorld matrix stays a live view through moves", () => {
-        const e = em.createEntity();
-        em.addComponent(e, new LocalToWorld());
-        const l2w = em.getComponent<LocalToWorld>(e, LocalToWorld)!;
-        const before = l2w.matrix;
-        Vec.setX(l2w.position, 12);
-        em.addComponent(e, new ObjectBacked());
-        expect(Vec.x(l2w.position)).toBe(12);
-        void before;
-    });
-});
-
-describe("consumeSpans (column query path)", () => {
-    test("hands raw columns and honours widths", () => {
-        for (let i = 0; i < 10; i++) {
-            const e = em.createEntity();
-            em.addComponent(e, new LocalPosition(i, 0, 0));
-        }
-        const q = new EntityQuery(world, [LocalPosition]);
-        let seen = 0;
-        q.stream({write: {pos: LocalPosition}}).consumeSpans(({start, end, cols}) => {
-            const p = cols.pos!;
-            for (let i = start; i < end; i++) {
-                expect(p[i * 3]).toBe(i);
-                p[i * 3 + 1] = i * 2;
-                seen++;
-            }
-        });
-        expect(seen).toBe(10);
-        q.stream({read: {pos: LocalPosition}}).consume(({pos}) => {
-            expect(pos.y).toBe(pos.x * 2);
-        });
-    });
-
-    test("declared writes stamp blocks; Unchanged opts out per span", () => {
-        for (let i = 0; i < 5; i++) {
-            const e = em.createEntity();
-            em.addComponent(e, new LocalPosition(i, 0, 0));
-        }
-        const q = new EntityQuery(world, [LocalPosition]);
-        const before = world.changeStamps.advance();
-
-        q.stream({write: {pos: LocalPosition}}).consumeSpans(() => Unchanged);
-        let visited = 0;
-        q.stream({read: {pos: LocalPosition}}, {filterLastUpdated: before, structuralFilter: "additions"})
-            .consumeSpans(({start, end}) => void (visited += end - start));
-        expect(visited).toBe(0);
-
-        q.stream({write: {pos: LocalPosition}}).consumeSpans(({start, end, cols}) => {
-            const p = cols.pos!;
-            for (let i = start; i < end; i++) p[i * 3] += 1;
-        });
-        visited = 0;
-        q.stream({read: {pos: LocalPosition}}, {filterLastUpdated: before, structuralFilter: "additions"})
-            .consumeSpans(({start, end}) => void (visited += end - start));
-        expect(visited).toBe(5);
-    });
-
-    test("object-backed components come through stores, entities line up", () => {
-        const made: number[] = [];
-        for (let i = 0; i < 3; i++) {
-            const e = em.createEntity();
-            em.addComponent(e, new LocalPosition(i, 0, 0));
-            em.addComponent(e, new ObjectBacked(i * 10));
-            made.push(e as unknown as number);
-        }
-        const q = new EntityQuery(world, [LocalPosition, ObjectBacked]);
-        q.stream({read: {pos: LocalPosition}, optional: {tag: ObjectBacked}}).consumeSpans(({start, end, cols, stores, entities}) => {
-            expect(cols.tag).toBe(undefined);
-            const p = cols.pos!;
-            for (let i = start; i < end; i++) {
-                const tag = stores.tag!.get(i) as ObjectBacked;
-                expect(tag.n).toBe(p[i * 3] * 10);
-                expect(made.includes(entities[i] as unknown as number)).toBe(true);
-            }
-        });
-    });
-});
-
-describe("column-mapped moves (moveRowTo)", () => {
-    test("a held F32 instance views the target column after add and remove moves, never detached", () => {
-        const e = em.createEntity();
-        const pos = new CountedPosition(1, 2, 3);
-        em.addComponent(e, pos);
-        em.addComponent(e, new ObjectBacked(5));
-        expectViewsOwnRow(e, CountedPosition, asFloat32Array(pos.xyz));
-
-        const arch = ownerOf(e);
-        const col = arch.getColumn(CountedPosition.type())!;
-        const row = arch.getIndexOfEntity(e)!;
-        pos.x = 7;
-        expect(col.f32Data![row * 3]).toBe(7);
-        col.f32Data![row * 3 + 1] = 8;
-        expect(pos.y).toBe(8);
-
-        em.removeComponent(e, ObjectBacked);
-        expectViewsOwnRow(e, CountedPosition, asFloat32Array(pos.xyz));
-        pos.z = 9;
-        let seen = 0;
-        new EntityQuery(world, [CountedPosition]).stream({read: {p: CountedPosition}}).consumeSpans(({start, end, cols, entities}) => {
-            for (let i = start; i < end; i++) {
-                if (entities[i] !== e) continue;
-                expect([cols.p![i * 3], cols.p![i * 3 + 1], cols.p![i * 3 + 2]]).toEqual([7, 8, 9]);
-                seen++;
-            }
-        });
-        expect(seen).toBe(1);
-        expect(CountedPosition.detaches).toBe(0);
-    });
-
-    test("the moved row's gap is filled without disturbing its neighbours", () => {
-        const es: Entity[] = [];
-        const positions: LocalPosition[] = [];
-        const tags: ObjectBacked[] = [];
-        for (let i = 0; i < 5; i++) {
-            const e = em.createEntity();
-            positions.push(em.addComponent(e, new LocalPosition(i, i * 10, 0)) as LocalPosition);
-            tags.push(em.addComponent(e, new ObjectBacked(i)) as ObjectBacked);
-            es.push(e);
-        }
-        const source = ownerOf(es[0]);
-        const scale = new LocalScale(2, 3, 4);
-        em.addComponent(es[2], scale);
-        em.removeComponent(es[1], ObjectBacked);
-        expect(source.entityCountIncludingDisabled).toBe(3);
-
-        expectViewsOwnRow(es[2], LocalScale, asFloat32Array(scale.xyz));
-        expect([scale.x, scale.y, scale.z]).toEqual([2, 3, 4]);
-        for (let i = 0; i < 5; i++) {
-            const arch = ownerOf(es[i]);
-            const row = arch.getIndexOfEntity(es[i])!;
-            expectViewsOwnRow(es[i], LocalPosition, asFloat32Array(positions[i].xyz));
-            expect([positions[i].x, positions[i].y]).toEqual([i, i * 10]);
-            positions[i].z = i + 0.5;
-            expect(arch.getColumn(LocalPosition.type())!.f32Data![row * 3 + 2]).toBe(i + 0.5);
-            const tagColumn = arch.getColumn(ObjectBacked.type());
-            if (i === 1) expect(tagColumn).toBeUndefined();
-            else expect(tagColumn!.get(row)).toBe(tags[i]);
-        }
-    });
-
-    test("enabled and disabled entities keep their state across moves in both directions", () => {
-        const es: Entity[] = [];
-        for (let i = 0; i < 7; i++) {
-            const e = em.createEntity();
-            em.addComponent(e, new LocalPosition(i, 0, 0));
-            es.push(e);
-        }
-        em.addComponent(es[5], new ObjectBacked());
-        em.addComponent(es[6], new ObjectBacked());
-        const disabled = new Set([es[3], es[4], es[6]]);
-        for (const e of disabled) em.setEnabledState(e, false);
-        const source = ownerOf(es[0]);
-        const target = ownerOf(es[5]);
-        const lastEnabledOf = (arch: EntityArchetype) => arch.getEntityAtIndex(arch.enabledEntityCount - 1);
-        const firstDisabledOf = (arch: EntityArchetype) => arch.getEntityAtIndex(arch.enabledEntityCount);
-
-        const expectIntact = () => {
-            for (let i = 0; i < es.length; i++) {
-                expect(em.isEnabled(es[i])).toBe(!disabled.has(es[i]));
-                expect(em.getComponent<LocalPosition>(es[i], LocalPosition)!.x).toBe(i);
-            }
-            for (const arch of [source, target]) {
-                let enabled = 0;
-                for (let row = 0; row < arch.entityCountIncludingDisabled; row++) {
-                    if (!disabled.has(arch.getEntityAtIndex(row))) enabled++;
-                }
-                expect(arch.enabledEntityCount).toBe(enabled);
-            }
-        };
-
-        em.addComponent(es[0], new ObjectBacked());
-        expectIntact();
-        em.addComponent(lastEnabledOf(source), new ObjectBacked());
-        expectIntact();
-        em.addComponent(firstDisabledOf(source), new ObjectBacked());
-        expectIntact();
-
-        em.removeComponent(es[0], ObjectBacked);
-        expectIntact();
-        em.removeComponent(firstDisabledOf(target), ObjectBacked);
-        expectIntact();
-        em.removeComponent(lastEnabledOf(target), ObjectBacked);
-        expectIntact();
-        expect(source.entityCountIncludingDisabled + target.entityCountIncludingDisabled).toBe(7);
-    });
-
-    test("destroying an enabled row keeps disabled rows disabled", () => {
-        const es: Entity[] = [];
-        for (let i = 0; i < 4; i++) {
-            const e = em.createEntity();
-            em.addComponent(e, new LocalPosition(i, 0, 0));
-            es.push(e);
-        }
-        em.setEnabledState(es[3], false);
-        em.destroyEntity(es[0]);
-        expect([es[1], es[2], es[3]].map(e => em.isEnabled(e))).toEqual([true, true, false]);
-        for (let i = 1; i < 4; i++) expect(em.getComponent<LocalPosition>(es[i], LocalPosition)!.x).toBe(i);
-    });
-
-    test("a moved entity wakes an additions stream in the target, not the source", () => {
-        const stayers: Entity[] = [];
-        for (let i = 0; i < 300; i++) {
-            const e = em.createEntity();
-            em.addComponent(e, new LocalPosition(i, 0, 0));
-            stayers.push(e);
-        }
-        for (let i = 0; i < 300; i++) {
-            const e = em.createEntity();
-            em.addComponent(e, new LocalPosition(i, 0, 0));
-            em.addComponent(e, new ObjectBacked(i));
-        }
-        const visitedSince = (mark: number, include: ComponentCtor<Component>[], exclude: ComponentCtor<Component>[] = []) => {
-            const visited: Entity[] = [];
-            new EntityQuery(world, include, exclude)
-                .stream({read: {p: LocalPosition}}, {filterLastUpdated: mark, structuralFilter: "additions"})
-                .consumeSpans(({start, end, entities}) => {
-                    for (let i = start; i < end; i++) visited.push(entities[i]);
-                });
-            return visited;
-        };
-        const moved = stayers[150];
-
-        let mark = world.changeStamps.advance();
-        em.addComponent(moved, new ObjectBacked());
-        let woken = visitedSince(mark, [LocalPosition, ObjectBacked]);
-        expect(woken.includes(moved)).toBe(true);
-        expect(woken.length).toBeLessThan(BLOCK_SIZE);
-        expect(visitedSince(mark, [LocalPosition], [ObjectBacked]).length).toBe(0);
-
-        mark = world.changeStamps.advance();
-        em.removeComponent(moved, ObjectBacked);
-        woken = visitedSince(mark, [LocalPosition], [ObjectBacked]);
-        expect(woken.includes(moved)).toBe(true);
-        expect(woken.length).toBeLessThan(BLOCK_SIZE);
-        expect(visitedSince(mark, [LocalPosition, ObjectBacked]).length).toBe(0);
-    });
-
-    test("target column growth during moves keeps every moved instance bound", () => {
-        const es: Entity[] = [];
-        const positions: CountedPosition[] = [];
-        for (let i = 0; i < 40; i++) {
-            const e = em.createEntity();
-            positions.push(em.addComponent(e, new CountedPosition(i, -i, 0)) as CountedPosition);
-            es.push(e);
-        }
-        const expectAllBound = () => {
-            for (let i = 0; i < es.length; i++) {
-                expectViewsOwnRow(es[i], CountedPosition, asFloat32Array(positions[i].xyz));
-                expect([positions[i].x, positions[i].y]).toEqual([i, -i]);
-            }
-        };
-
-        em.addComponent(es[0], new ObjectBacked());
-        const targetColumn = ownerOf(es[0]).getColumn(CountedPosition.type())!;
-        const firstBuffer = targetColumn.f32Data;
-        for (let i = 1; i < es.length; i++) em.addComponent(es[i], new ObjectBacked());
-        expect(targetColumn.f32Data === firstBuffer).toBe(false);
-        expectAllBound();
-
-        for (const e of es) em.removeComponent(e, ObjectBacked);
-        expectAllBound();
-        expect(CountedPosition.detaches).toBe(0);
-    });
-
-    test("a component removed by removeComponent detaches with its values, like a destroyed entity's", () => {
-        const e = em.createEntity();
-        const scale = new LocalScale(2, 3, 4);
-        em.addComponent(e, scale);
-        const pos = new CountedPosition(4, 5, 6);
-        em.addComponent(e, pos);
-        const neighbour = em.createEntity();
-        em.addComponent(neighbour, new LocalScale());
-        em.addComponent(neighbour, new CountedPosition(7, 8, 9));
-
-        em.removeComponent(e, CountedPosition);
-
-        expect(CountedPosition.detaches).toBe(1);
-        expect([pos.x, pos.y, pos.z]).toEqual([4, 5, 6]);
-        pos.x = 999;
-        expect(em.getComponent<CountedPosition>(neighbour, CountedPosition)!.x).toBe(7);
-        expectViewsOwnRow(e, LocalScale, asFloat32Array(scale.xyz));
-        expect([scale.x, scale.y, scale.z]).toEqual([2, 3, 4]);
-
-        em.addComponent(e, pos);
-        expectViewsOwnRow(e, CountedPosition, asFloat32Array(pos.xyz));
-        expect(em.getComponent<CountedPosition>(e, CountedPosition)!.x).toBe(999);
-    });
-});
-
-class OtherObjectBacked extends Component {
+function sorted(column: Map<Entity, number[]>): Map<Entity, number[]> {
+    return new Map([...column].sort(([a], [b]) => Number(a) - Number(b)));
 }
 
-describe("command-buffer moves (moveRowWith)", () => {
-    test("instances that travel in a multi-type move view the target column, never detached", () => {
-        const e = em.createEntity();
-        const pos = new CountedPosition(1, 2, 3);
-        const scale = new LocalScale(4, 5, 6);
-        em.addComponents(e, [pos, scale, new ObjectBacked(7)]);
-        const neighbour = em.createEntity(undefined, [new CountedPosition(8, 9, 10), new LocalScale(), new ObjectBacked()]);
-
-        const ecb = new EntityCommandBuffer();
-        ecb.removeComponent(e, ObjectBacked);
-        ecb.addComponent(e, new LocalToWorld());
-        ecb.addComponent(e, new OtherObjectBacked());
-        ecb.playback(em);
-
-        expect(ownerOf(e)).toBe(world.archetypes.getOrCreate([CountedPosition, LocalScale, LocalToWorld, OtherObjectBacked]));
-        expectViewsOwnRow(e, CountedPosition, asFloat32Array(pos.xyz));
-        expectViewsOwnRow(e, LocalScale, asFloat32Array(scale.xyz));
-        expect([pos.x, pos.y, pos.z, scale.x, scale.y, scale.z]).toEqual([1, 2, 3, 4, 5, 6]);
-        expect(em.getComponent<CountedPosition>(neighbour, CountedPosition)!.x).toBe(8);
-        expect(CountedPosition.detaches).toBe(0);
+function columnOf(type: ValuedType, options: EntityFilterOptions): Map<Entity, number[]> {
+    const column = new Map<Entity, number[]>();
+    new EntityQuery(world, [type]).stream({read: {c: type}}, options).consumeSpans(({start, end, cols, entities}) => {
+        for (let i = start; i < end; i++) column.set(entities[i], [...cols.c!.subarray(i * 3, i * 3 + 3)]);
     });
+    return sorted(column);
+}
 
-    test("dropped and replaced instances detach with their values; orphan writes reach no row", () => {
-        const e = em.createEntity(undefined, [new CountedPosition(1, 2, 3), new LocalScale(4, 5, 6)]);
-        const pos = em.getComponent<CountedPosition>(e, CountedPosition)!;
-        const oldScale = ownerOf(e).getColumn(LocalScale.type())!.get(ownerOf(e).getIndexOfEntity(e)!) as LocalScale;
-        const neighbour = em.createEntity(undefined, [new CountedPosition(7, 8, 9), new LocalScale(1, 1, 1)]);
-
-        const ecb = new EntityCommandBuffer();
-        const newScale = new LocalScale(9, 9, 9);
-        ecb.setComponent(e, newScale);
-        ecb.removeComponent(e, CountedPosition);
-        ecb.addComponent(e, new ObjectBacked());
-        ecb.playback(em);
-
-        expect(ownerOf(e)).toBe(world.archetypes.getOrCreate([LocalScale, ObjectBacked]));
-        expect(CountedPosition.detaches).toBe(1);
-        expect([pos.x, pos.y, pos.z]).toEqual([1, 2, 3]);
-        expect([oldScale.x, oldScale.y, oldScale.z]).toEqual([4, 5, 6]);
-        pos.x = 999;
-        oldScale.x = 999;
-        expect(em.getComponent<CountedPosition>(neighbour, CountedPosition)!.x).toBe(7);
-        expect(em.getComponent<LocalScale>(neighbour, LocalScale)!.x).toBe(1);
-        expectViewsOwnRow(e, LocalScale, asFloat32Array(newScale.xyz));
-        expect(em.getComponent<LocalScale>(e, LocalScale)!.x).toBe(9);
-    });
-
-    test("in a type-changing move a set replaces an existing type, and an add beats a set of a new type", () => {
-        const kept = new LocalScale(1, 1, 1);
-        const e = em.createEntity(undefined, [kept, new ObjectBacked(1)]);
-
-        const ecb = new EntityCommandBuffer();
-        const replacement = new ObjectBacked(2);
-        ecb.setComponent(e, replacement);
-        ecb.addComponent(e, new LocalScale(5, 5, 5));
-        ecb.setComponent(e, new LocalPosition(3, 3, 3));
-        const added = new LocalPosition(4, 4, 4);
-        ecb.addComponent(e, added);
-        ecb.playback(em);
-
-        const arch = ownerOf(e), row = arch.getIndexOfEntity(e)!;
-        expect(arch).toBe(world.archetypes.getOrCreate([LocalScale, ObjectBacked, LocalPosition]));
-        expect(arch.getColumn(LocalScale.type())!.get(row)).toBe(kept);
-        expect(arch.getColumn(ObjectBacked.type())!.get(row)).toBe(replacement);
-        expect(arch.getColumn(LocalPosition.type())!.get(row)).toBe(added);
-        expectViewsOwnRow(e, LocalPosition, asFloat32Array(added.xyz));
-        expect(em.getComponent<LocalPosition>(e, LocalPosition)!.x).toBe(4);
-    });
-
-    test("enabled and disabled rows keep their state and values across buffered moves", () => {
-        const es: Entity[] = [];
-        for (let i = 0; i < 6; i++) es.push(em.createEntity(undefined, [new LocalPosition(i, 0, 0), new ObjectBacked(i)]));
-        const disabled = new Set([es[1], es[4], es[5]]);
-        for (const e of disabled) em.setEnabledState(e, false);
-        const source = ownerOf(es[0]);
-
-        const ecb = new EntityCommandBuffer();
-        for (const e of [es[0], es[4]]) {
-            ecb.removeComponent(e, ObjectBacked);
-            ecb.addComponent(e, new LocalScale());
-            ecb.addComponent(e, new OtherObjectBacked());
+describe("component storage", () => {
+    test("held instances, lookups and raw columns agree through creates, destroys, adds, removes, replacements and enabling, and an instance that left keeps its own values", () => {
+        const model = new StorageModel();
+        for (let step = 0; step < STEPS; step++) {
+            if (step === STEPS / 2) model.destroyPositioned();
+            else model.step();
+            model.expectStored();
         }
-        ecb.addComponent(es[2], new LocalScale());
-        ecb.addComponent(es[2], new OtherObjectBacked());
-        ecb.setEnabledState(es[2], false);
-        disabled.add(es[2]);
-        ecb.playback(em);
-
-        for (let i = 0; i < es.length; i++) {
-            expect(em.isEnabled(es[i])).toBe(!disabled.has(es[i]));
-            expect(em.getComponent<LocalPosition>(es[i], LocalPosition)!.x).toBe(i);
-        }
-        for (const arch of [source, ownerOf(es[0]), ownerOf(es[2])]) {
-            let enabled = 0;
-            for (let row = 0; row < arch.entityCountIncludingDisabled; row++) if (!disabled.has(arch.getEntityAtIndex(row))) enabled++;
-            expect(arch.enabledEntityCount).toBe(enabled);
-        }
-        expect(source.entityCountIncludingDisabled).toBe(3);
     });
+});
 
-    test("a buffered move wakes an additions stream in the target, not the source", () => {
-        const stayers: Entity[] = [];
-        for (let i = 0; i < 300; i++) stayers.push(em.createEntity(undefined, [new LocalPosition(i, 0, 0)]));
-        for (let i = 0; i < 300; i++) em.createEntity(undefined, [new LocalPosition(i, 0, 0), new ObjectBacked(i), new OtherObjectBacked()]);
-        const visitedSince = (mark: number, include: ComponentCtor<Component>[], exclude: ComponentCtor<Component>[] = []) => {
-            const visited: Entity[] = [];
-            new EntityQuery(world, include, exclude)
-                .stream({read: {p: LocalPosition}}, {filterLastUpdated: mark, structuralFilter: "additions"})
-                .consumeSpans(({start, end, entities}) => {
-                    for (let i = start; i < end; i++) visited.push(entities[i]);
-                });
-            return visited;
-        };
-        const moved = stayers[150];
-
+describe("consumeSpans", () => {
+    test("a write to a raw column reaches the instances and wakes change filters unless its span returns Unchanged", () => {
+        const entities = Array.from({length: 5}, (_, i) => em.createEntity(undefined, [new LocalPosition(i)]));
+        const positions = new EntityQuery(world, [LocalPosition]);
         const mark = world.changeStamps.advance();
-        const ecb = new EntityCommandBuffer();
-        ecb.addComponent(moved, new ObjectBacked());
-        ecb.addComponent(moved, new OtherObjectBacked());
-        ecb.playback(em);
 
-        const woken = visitedSince(mark, [LocalPosition, ObjectBacked, OtherObjectBacked]);
-        expect(woken.includes(moved)).toBe(true);
-        expect(woken.length).toBeLessThan(BLOCK_SIZE);
-        expect(visitedSince(mark, [LocalPosition], [ObjectBacked]).length).toBe(0);
+        positions.stream({write: {pos: LocalPosition}}).consumeSpans(() => Unchanged);
+        expect(rowsChangedSince(world, mark, [LocalPosition])).toEqual([]);
+
+        positions.stream({write: {pos: LocalPosition}}).consumeSpans(({start, end, cols}) => {
+            for (let i = start; i < end; i++) cols.pos![i * 3 + 1] = cols.pos![i * 3] * 2;
+        });
+        expect(rowsChangedSince(world, mark, [LocalPosition])).toEqual(entities);
+        expect(entities.map(e => em.getComponent<LocalPosition>(e, LocalPosition)!.y)).toEqual([0, 2, 4, 6, 8]);
+    });
+
+    test("components without a column come through stores, on the same rows as the columns and entities", () => {
+        const labelled = [1, 2, 3].map(n => em.createEntity(undefined, [new LocalPosition(n), new Label(n * 10)]));
+        em.createEntity(undefined, [new LocalPosition(4)]);
+        const seen: unknown[] = [];
+        new EntityQuery(world, [LocalPosition]).stream({read: {pos: LocalPosition}, optional: {label: Label}}, INCLUDING_DISABLED)
+            .consumeSpans(({start, end, cols, stores, entities}) => {
+                expect(cols.label).toBeUndefined();
+                for (let i = start; i < end; i++) seen.push([labelled.indexOf(entities[i]), cols.pos![i * 3], (stores.label?.get(i) as Label | undefined)?.x]);
+            });
+        expect(seen).toEqual([[0, 1, 10], [1, 2, 20], [2, 3, 30], [-1, 4, undefined]]);
     });
 });

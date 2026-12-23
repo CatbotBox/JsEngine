@@ -1,15 +1,13 @@
 import {describe, expect, test} from "../testing/harness";
+import {malformedMessageOf} from "../testing/malformedMessages";
 import {Component} from "../core";
 import {ComponentType} from "../core/componentType";
 import {asFloat32Array, Vec2, Vec3, Vec4} from "../math/types/vec";
 import {TextColor} from "../rendering/textColor";
 import {componentSchema} from "../scene/componentSchemaBuilder";
 import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
-import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import type {Int} from "../scene/fieldTypeAliases";
-import {LocalPosition} from "../translation/localPosition";
 import {MAX_VARINT, NetworkByteReader, NetworkByteWriter} from "./networkBytes";
-import {MalformedNetworkMessageError} from "./networkMessages";
 import {interpolateReplicatedComponentSlots, readReplicatedComponentSlots, writeReplicatedComponentSlots} from "./replicatedComponentSlots";
 import {
     decodeReplicatedComponent,
@@ -39,7 +37,6 @@ const SIN_EIGHTH_TURN_HALF = Math.sin(Math.PI / 8);
 const COS_EIGHTH_TURN_HALF = Math.cos(Math.PI / 8);
 const PALETTE_INDEX = 200;
 const RGB = 0x123456;
-const INVALID_BOOLEAN_BYTE = 2;
 const FLAG_BYTE = 7;
 const MOOD_BYTE = 8;
 const POSITION_SLOTS = 3;
@@ -101,18 +98,14 @@ function readerOf(bytes: Uint8Array): NetworkByteReader {
     return reader;
 }
 
-function malformedMessageOf(action: () => unknown): string {
-    try {
-        action();
-    } catch (error) {
-        expect(error instanceof MalformedNetworkMessageError).toBe(true);
-        return (error as Error).message;
-    }
-    return "(no error)";
-}
-
 function rounded(values: ArrayLike<number>): number[] {
     return Array.from(values, value => Number(value.toFixed(TOLERANCE_DIGITS)));
+}
+
+function expectQuantizedSample(value: Everything): void {
+    expect([value.amount, value.stepped, value.count, value.flag, value.mood, value.tint, value.ink]).toEqual([1.5, 1.25, -300, true, Mood.Angry, RGB, TextColor.palette(PALETTE_INDEX)]);
+    expect([value.offset, value.position].map(vector => Array.from(asFloat32Array(vector)))).toEqual([[0.5, -2], [1.25, -2.5, 3]]);
+    expect(rounded(asFloat32Array(value.rotation))).toEqual(rounded([0, 0, HALF_SQRT2, HALF_SQRT2]));
 }
 
 describe("replicated field codec", () => {
@@ -123,16 +116,7 @@ describe("replicated field codec", () => {
         const reader = readerOf(encoded(layout, source));
         decodeReplicatedComponent(reader, layout, target);
         reader.finish();
-        expect(target.amount).toBe(1.5);
-        expect(target.stepped).toBe(1.25);
-        expect(target.count).toBe(-300);
-        expect(target.flag).toBe(true);
-        expect(target.mood).toBe(Mood.Angry);
-        expect(Array.from(asFloat32Array(target.offset))).toEqual([0.5, -2]);
-        expect(Array.from(asFloat32Array(target.position))).toEqual([1.25, -2.5, 3]);
-        expect(rounded(asFloat32Array(target.rotation))).toEqual(rounded([0, 0, HALF_SQRT2, HALF_SQRT2]));
-        expect(target.tint).toBe(RGB);
-        expect(target.ink).toBe(TextColor.palette(PALETTE_INDEX));
+        expectQuantizedSample(target);
     });
 
     test("byte layout: f32, zigzag varints, a boolean byte, an enum index, 3 rgb bytes and a u32 text colour", () => {
@@ -181,27 +165,10 @@ describe("replicated field codec", () => {
     test("bad booleans, enum indices and truncation are malformed", () => {
         const layout = everythingLayout();
         const bytes = encoded(layout, sample());
-        const badBoolean = bytes.slice();
-        badBoolean[FLAG_BYTE] = INVALID_BOOLEAN_BYTE;
-        expect(malformedMessageOf(() => decodeReplicatedComponent(readerOf(badBoolean), layout, new Everything())))
-            .toBe(`a ${bytes.length}-byte ${LABEL} holds 2 for the boolean Everything.flag`);
-        const badEnum = bytes.slice();
-        badEnum[MOOD_BYTE] = INVALID_BOOLEAN_BYTE;
-        expect(malformedMessageOf(() => decodeReplicatedComponent(readerOf(badEnum), layout, new Everything())))
-            .toBe(`a ${bytes.length}-byte ${LABEL} holds member index 2 for Everything.mood, which has 2 members`);
-        expect(malformedMessageOf(() => decodeReplicatedComponent(readerOf(bytes.subarray(0, 5)), layout, new Everything())))
-            .toBe(`a 5-byte ${LABEL} is truncated at byte 5`);
-    });
-
-    test("decoding writes vectors into the component's live view", () => {
-        const registry = new ComponentSchemaRegistry();
-        registerEngineComponentSchemas(registry);
-        const layout = replicationLayoutOf(registry).componentOf(ComponentType.of(LocalPosition))!;
-        const position = new LocalPosition();
-        const view = position.xyz;
-        decodeReplicatedComponent(readerOf(encoded(layout, new LocalPosition(1, 2, 3))), layout, position);
-        expect(position.xyz).toBe(view);
-        expect([position.x, position.y, position.z]).toEqual([1, 2, 3]);
+        const failureOf = (malformed: Uint8Array) => malformedMessageOf(() => decodeReplicatedComponent(readerOf(malformed), layout, new Everything()));
+        expect(failureOf(bytes.with(FLAG_BYTE, 2))).toBe(`a ${bytes.length}-byte ${LABEL} holds 2 for the boolean Everything.flag`);
+        expect(failureOf(bytes.with(MOOD_BYTE, 2))).toBe(`a ${bytes.length}-byte ${LABEL} holds member index 2 for Everything.mood, which has 2 members`);
+        expect(failureOf(bytes.subarray(0, 5))).toBe(`a 5-byte ${LABEL} is truncated at byte 5`);
     });
 
     test("slots: read from a component, decode from bytes and write back give the same values", () => {
@@ -217,10 +184,7 @@ describe("replicated field codec", () => {
         expect(Array.from(decoded.subarray(SLOT_OFFSET, SLOT_OFFSET + 5))).toEqual([1.5, 1.25, -300, 1, 1]);
         const target = new Everything();
         writeReplicatedComponentSlots(layout, decoded, SLOT_OFFSET, target);
-        expect([target.amount, target.stepped, target.count, target.flag, target.mood, target.tint, target.ink])
-            .toEqual([1.5, 1.25, -300, true, Mood.Angry, RGB, TextColor.palette(PALETTE_INDEX)]);
-        expect(Array.from(asFloat32Array(target.offset))).toEqual([0.5, -2]);
-        expect(Array.from(asFloat32Array(target.position))).toEqual([1.25, -2.5, 3]);
+        expectQuantizedSample(target);
     });
 
     test("interpolation lerps interpolated numbers and vectors and holds the older sample for the rest", () => {

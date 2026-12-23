@@ -25,8 +25,8 @@ describe("Mulberry32Random", () => {
 });
 
 describe("randomSourceFor", () => {
-    test("a seed gives a reproducible sequence", () => {
-        expect(draw(randomSourceFor(DEMO_SEED), DRAWS)).toEqual(draw(randomSourceFor(DEMO_SEED), DRAWS));
+    test("a seed gives its mulberry32 sequence", () => {
+        expect(draw(randomSourceFor(DEMO_SEED), MULBERRY32_DEMO_SEED_START.length)).toEqual(MULBERRY32_DEMO_SEED_START);
     });
 
     test("no seed reads Math.random at each draw, so a replaced Math.random is used", () => {

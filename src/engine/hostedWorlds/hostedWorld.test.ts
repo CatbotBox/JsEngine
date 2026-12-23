@@ -9,7 +9,8 @@ import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import type {SystemGroup} from "../core/systemGroup";
 import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
-import {FREE_RUNNING, POLLED_ONCE, POLLED_UNTIL_REMOVED, RunOptions} from "../tasks/runOptions";
+import {FREE_RUNNING, POLLED_ONCE, POLLED_UNTIL_REMOVED} from "../tasks/runOptions";
+import {TaskLimits} from "../tasks/taskLimits";
 import {settled, withTaskSystems} from "../tasks/taskTestFixtures";
 import type {RunMode} from "../tasks/runOptions";
 import {HostedWorld} from "./hostedWorld";
@@ -25,6 +26,7 @@ function workerOf(child: HostedChild): HostedWorker | undefined {
 
 const SYNCHRONOUS_ONCE: RunMode = {kind: "synchronous", repeat: "once"};
 const FRAME_MS = 16;
+const ONE_AT_ONCE = 1;
 
 let platform: MemoryPlatform;
 let world: World;
@@ -43,23 +45,6 @@ function hosted(worker: FakeHostedWorker, mode: RunMode = FREE_RUNNING): HostedW
 }
 
 describe("a world hosted in its own worker", () => {
-    test("its entity holds the child, the run mode and a task that runs at once when free running", () => {
-        const worker = new FakeHostedWorker();
-        const task = hosted(worker);
-        expect(workerOf(em.getComponent<HostedWorld>(host, HostedWorld)!.child)).toBe(worker);
-        expect(em.getComponent<HostedWorld>(host, HostedWorld)!.placement).toBe("ownWorker");
-        expect(em.getComponent<RunOptions>(host, RunOptions)!.mode).toEqual(FREE_RUNNING);
-        expect(workerOf(em.getComponent<HostedWorldTask>(host, HostedWorldTask)!.child)).toBe(worker);
-        expect(task.state).toBe("running");
-    });
-
-    test("a polled child starts hosting at the next parent update", () => {
-        const task = hosted(new FakeHostedWorker(), POLLED_ONCE);
-        expect(task.state).toBe("queued");
-        world.stepSimulation();
-        expect(task.state).toBe("running");
-    });
-
     test("each frame the worker shows is published with its number and arrival time, applied at the next tick", async () => {
         const worker = new FakeHostedWorker();
         const task = hosted(worker);
@@ -77,18 +62,11 @@ describe("a world hosted in its own worker", () => {
         expect(task.state).toBe("running");
     });
 
-    test("deleting the entity stops the worker and stops listening to it", () => {
-        const worker = new FakeHostedWorker();
-        hosted(worker);
-        em.destroyEntity(host);
-        expect([worker.stops, worker.listenerCount]).toEqual([1, 0]);
-    });
-
-    test("hosting another child on the same entity stops the first one", () => {
+    test("hosting another child on the same entity stops the first one and stops listening to it", () => {
         const first = new FakeHostedWorker(), second = new FakeHostedWorker();
         hosted(first);
         const task = hosted(second);
-        expect([first.stops, second.stops]).toEqual([1, 0]);
+        expect([first.stops, first.listenerCount, second.stops]).toEqual([1, 0, 0]);
         expect(workerOf(em.getComponent<HostedWorld>(host, HostedWorld)!.child)).toBe(second);
         expect(task.state).toBe("running");
     });
@@ -119,18 +97,21 @@ describe("the hosted world trigger system", () => {
         createSystems(world, HOSTED_WORLD_SYSTEMS);
     });
 
-    test("triggers a running polled child once per parent frame, from the frame after its task starts", () => {
-        const worker = new FakeHostedWorker();
-        hosted(worker, POLLED_ONCE);
-        world.renderFrame(FRAME_MS);
-        expect(worker.triggers).toBe(0);
+    test("a polled child over its TaskLimits stays queued and untriggered until a running one is deleted", () => {
+        world.resources.getOrCreate(TaskLimits).limit(HostedWorldTask, ONE_AT_ONCE);
+        const firstWorker = new FakeHostedWorker(), secondWorker = new FakeHostedWorker();
+        hosted(firstWorker, POLLED_ONCE);
+        const second = startHostedWorld(world, em, em.createEntity("Second World"), {placement: "ownWorker", worker: secondWorker}, POLLED_ONCE);
         world.stepSimulation();
         world.renderFrame(FRAME_MS);
+        expect([second.state, firstWorker.triggers, secondWorker.triggers]).toEqual(["queued", 1, 0]);
+        em.destroyEntity(host);
+        world.stepSimulation();
         world.renderFrame(FRAME_MS);
-        expect(worker.triggers).toBe(2);
+        expect([second.state, firstWorker.stops, firstWorker.triggers, secondWorker.triggers]).toEqual(["running", 1, 1, 1]);
     });
 
-    test("triggers after the parent has drawn its frame, so the child hears first of the frames the parent let go", () => {
+    test("triggers a running polled child after the parent has drawn its frame, so the child hears first of the frames the parent let go", () => {
         const worker = new FakeHostedWorker();
         const triggersWhileDrawing: number[] = [];
         class DrawingProbe extends System {
@@ -144,10 +125,11 @@ describe("the hosted world trigger system", () => {
         }
         createSystems(world, [RenderingSystemGroup, DrawingProbe]);
         hosted(worker, POLLED_ONCE);
+        world.renderFrame(FRAME_MS);
         world.stepSimulation();
         world.renderFrame(FRAME_MS);
         world.renderFrame(FRAME_MS);
-        expect([triggersWhileDrawing, worker.triggers]).toEqual([[0, 1], 2]);
+        expect([triggersWhileDrawing, worker.triggers]).toEqual([[0, 0, 1], 2]);
     });
 
     test("never triggers a free running child, nor a polled one whose worker failed", async () => {

@@ -23,20 +23,11 @@ describe("EaseCurve", () => {
         expect([-1, 0, QUARTER, HALF, 1, 2].map(t => curve.evaluate(t))).toEqual([CONSTANT_VALUE, CONSTANT_VALUE, CONSTANT_VALUE, CONSTANT_VALUE, CONSTANT_VALUE, CONSTANT_VALUE]);
     });
 
-    test("two keys with unit tangents are linear", () => {
-        const curve = new EaseCurve([key(0, 0, 0, 1), key(1, 1, 1, 0)]);
-        for (const t of [QUARTER, HALF, THREE_QUARTERS]) expect(curve.evaluate(t)).toBeCloseTo(t, DIGITS);
-    });
-
-    test("two keys with zero tangents are smoothstep", () => {
-        const curve = new EaseCurve([key(0, 0), key(1, 1)]);
-        expect(curve.evaluate(HALF)).toBeCloseTo(HALF, DIGITS);
-        expect(curve.evaluate(QUARTER)).toBeCloseTo(SMOOTHSTEP_AT_QUARTER, DIGITS);
-    });
-
-    test("a key's time gives exactly its value, also an interior key", () => {
-        const curve = new EaseCurve([key(0, 0, 0, 2), key(HALF, 1, 0.3, -0.7), key(1, 0, -2, 0)]);
-        expect([curve.evaluate(0), curve.evaluate(HALF), curve.evaluate(1)]).toEqual([0, 1, 0]);
+    test("two keys with unit tangents are linear, with zero tangents smoothstep", () => {
+        const linear = new EaseCurve([key(0, 0, 0, 1), key(1, 1, 1, 0)]), smoothstep = new EaseCurve([key(0, 0), key(1, 1)]);
+        for (const t of [QUARTER, HALF, THREE_QUARTERS]) expect(linear.evaluate(t)).toBeCloseTo(t, DIGITS);
+        expect(smoothstep.evaluate(HALF)).toBeCloseTo(HALF, DIGITS);
+        expect(smoothstep.evaluate(QUARTER)).toBeCloseTo(SMOOTHSTEP_AT_QUARTER, DIGITS);
     });
 
     test("before the first key and after the last the curve holds their values", () => {
@@ -44,11 +35,18 @@ describe("EaseCurve", () => {
         expect([curve.evaluate(0), curve.evaluate(-1), curve.evaluate(1), curve.evaluate(2)]).toEqual([0.1, 0.1, 0.9, 0.9]);
     });
 
-    test("an overshooting middle key takes the curve above 1", () => {
+    test("a key's time gives exactly its value, and an overshooting middle key takes the curve above 1", () => {
         const curve = new EaseCurve([key(0, 0, 0, 2), key(OVERSHOOT_TIME, OVERSHOOT_VALUE), key(1, 1)]);
-        expect(curve.evaluate(OVERSHOOT_TIME)).toBe(OVERSHOOT_VALUE);
+        expect([curve.evaluate(0), curve.evaluate(OVERSHOOT_TIME), curve.evaluate(1)]).toEqual([0, OVERSHOOT_VALUE, 1]);
         expect(curve.evaluate(0.7)).toBeGreaterThan(1);
-        expect(curve.evaluate(1)).toBe(1);
+    });
+
+    test("between any two of many keys the curve follows those two", () => {
+        const values = [0, 3, -1, 2, 2, 5], slopeAfter = (i: number) => (values[i + 1] - values[i]) * (values.length - 1);
+        const curve = new EaseCurve(values.map((value, i) => key(i / (values.length - 1), value, i > 0 ? slopeAfter(i - 1) : 0, i < values.length - 1 ? slopeAfter(i) : 0)));
+        for (let i = 0; i < values.length - 1; i++) {
+            for (const part of [QUARTER, THREE_QUARTERS]) expect(curve.evaluate((i + part) / (values.length - 1))).toBeCloseTo(values[i] + (values[i + 1] - values[i]) * part, DIGITS);
+        }
     });
 
     test("the keys are a frozen copy", () => {

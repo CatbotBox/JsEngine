@@ -2,6 +2,7 @@ import {afterEach, describe, expect, test} from "../src/engine/testing/harness";
 import {RENDER_BACKEND_KINDS} from "../src/engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../src/engine/rendering/renderBackend";
 import {ConsoleRecorder} from "../src/backends/gpu/testing/consoleRecorder";
+import {nextTask} from "../src/engine/testing/promises";
 import {gpuFallbackWarning, loadRenderBackendScript, WEBGPU_UNUSABLE_REASON} from "../src/hosts/web/renderBackendBootstrap";
 import type {RenderBackendScripts} from "../src/hosts/web/renderBackendBootstrap";
 import type {ProjectTarget} from "../src/engine/project/projectTargets";
@@ -74,10 +75,6 @@ function webGpuWith(adapter: unknown): WebGpuOrNone {
 function editorAppScripts(): RenderBackendScripts {
     const slug = projectSlug(editorAppFolder());
     return Object.fromEntries(RENDER_BACKEND_KINDS.map(kind => [kind, webBundleFile(webPageBundle(slug, kind))])) as unknown as RenderBackendScripts;
-}
-
-function nextTask(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
 }
 
 let page: FakeAppEditorPage | undefined;

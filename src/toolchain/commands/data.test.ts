@@ -1,18 +1,21 @@
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
+import {mkdtempSync, readFileSync, rmSync} from "fs";
 import {tmpdir} from "os";
-import {dirname, join} from "path";
+import {join} from "path";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import {createProjectSchemaRegistry} from "../../engine/project/projectSchemas";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {DATA_ASSET_FILE_SUFFIX, DATA_ASSET_FORMAT, DATA_ASSET_VERSION, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene";
 import {EDITOR_SCHEMAS} from "../../editor/world/editorSchemas";
-import {CliError, EXIT_SUCCESS, EXIT_USAGE} from "../cliArguments";
+import {EXIT_SUCCESS, EXIT_USAGE} from "../cliArguments";
 import {dataAssetFileText, sceneFileText} from "../projectData/documentTexts";
 import {parsedDataAssetDocument, parsedSceneDocument} from "../projectData/projectFiles";
 import {SceneDocumentEditor} from "../projectData/sceneEdits";
 import {documentPathsUnder} from "../projectDocuments";
 import {GENERATED_SCHEMAS_FILE} from "../projectLayout";
 import {REPO_ROOT, slashed} from "../repoPaths";
+import {cliFailureOf} from "../testing/cliFailures";
+import {PrintedOutput} from "../testing/printedOutput";
+import {writeFileUnder} from "../testing/projectFixture";
 import {dataCommand} from "./data";
 
 const SCENE_PATH = "scenes/main.scene.json";
@@ -32,13 +35,10 @@ const JSON_INDENT = 2;
 const NO_NEXT_ID = 4;
 
 let root = "";
-let written: string[] = [];
-const originalWrite = process.stdout.write;
+let printed: PrintedOutput;
 
 function writeProjectText(path: string, text: string): void {
-    const target = join(root, path);
-    mkdirSync(dirname(target), {recursive: true});
-    writeFileSync(target, text);
+    writeFileUnder(root, path, text);
 }
 
 function crlfText(value: object): string {
@@ -92,20 +92,6 @@ function projectText(path: string): string {
     return readFileSync(join(root, path), "utf8");
 }
 
-function printedLines(): string[] {
-    return written.join("").split(LF).filter(line => line.length > 0);
-}
-
-async function failureOf(args: readonly string[]): Promise<CliError> {
-    try {
-        await dataCommand(args);
-    } catch (error) {
-        if (error instanceof CliError) return error;
-        throw error;
-    }
-    throw new Error("expected jsengine data to fail");
-}
-
 function data(op: string, path: string, ...rest: readonly string[]): string[] {
     return [op, join(root, path), ...rest, "--no-generate"];
 }
@@ -118,21 +104,17 @@ describe("jsengine data", () => {
         writeProjectText(SCENE_PATH, crlfText(sceneJson()));
         writeProjectText(PREFAB_PATH, JSON.stringify(sceneJson(), null, JSON_INDENT) + LF);
         writeProjectText(ASSET_PATH, JSON.stringify(assetJson(), null, JSON_INDENT) + LF);
-        written = [];
-        process.stdout.write = ((chunk: string | Uint8Array) => {
-            written.push(String(chunk));
-            return true;
-        }) as typeof process.stdout.write;
+        printed = new PrintedOutput();
     });
 
     afterEach(() => {
-        process.stdout.write = originalWrite;
+        printed.restore();
         rmSync(root, {recursive: true, force: true});
     });
 
     test("set writes the field, keeps the file's line breaks and prints one line", async () => {
         expect(await dataCommand(data("set", SCENE_PATH, "player", "LocalPosition.xyz", "[4,5,6]"))).toBe(EXIT_SUCCESS);
-        expect(printedLines()).toEqual([`${SCENE_PATH}: set 2 player LocalPosition.xyz = [4,5,6] (was [1,2,0])`]);
+        expect(printed.lines()).toEqual([`${SCENE_PATH}: set 2 player LocalPosition.xyz = [4,5,6] (was [1,2,0])`]);
         const text = projectText(SCENE_PATH);
         expect(text.includes(CRLF)).toBe(true);
         expect(text.endsWith("}")).toBe(true);
@@ -142,14 +124,14 @@ describe("jsengine data", () => {
     test("setting a field to the value it holds changes no byte", async () => {
         const before = projectText(PREFAB_PATH);
         expect(await dataCommand(data("set", PREFAB_PATH, "camera", "Camera.farPlaneDistance", "100"))).toBe(EXIT_SUCCESS);
-        expect(printedLines()[0].endsWith("(no change)")).toBe(true);
+        expect(printed.lines()[0].endsWith("(no change)")).toBe(true);
         expect(projectText(PREFAB_PATH)).toBe(before);
     });
 
     test("--dry-run prints the change and writes nothing; --json prints the result", async () => {
         const before = projectText(SCENE_PATH);
         expect(await dataCommand(data("create-entity", SCENE_PATH, "spawn", "--parent", "world", "--index", "0", "--dry-run", "--json"))).toBe(EXIT_SUCCESS);
-        expect(JSON.parse(written.join(""))).toEqual({
+        expect(printed.json()).toEqual({
             path: SCENE_PATH,
             op: "create-entity",
             entity: {id: NO_NEXT_ID, name: "spawn"},
@@ -164,7 +146,7 @@ describe("jsengine data", () => {
     test("a data asset field is set through its schema, nested paths included", async () => {
         expect(await dataCommand(data("set", ASSET_PATH, "waves.enemies.1.count", "4"))).toBe(EXIT_SUCCESS);
         expect(await dataCommand(data("set", ASSET_PATH, "speed", "2"))).toBe(EXIT_SUCCESS);
-        expect(printedLines()).toEqual([`${ASSET_PATH}: set waves.enemies.1.count = 4 (was 1)`, `${ASSET_PATH}: set speed = 2 (was ${SPEED})`]);
+        expect(printed.lines()).toEqual([`${ASSET_PATH}: set waves.enemies.1.count = 4 (was 1)`, `${ASSET_PATH}: set speed = 2 (was ${SPEED})`]);
         const saved = JSON.parse(projectText(ASSET_PATH)) as {schema: unknown, fields: {speed: number, waves: {enemies: {count: number}[]}}};
         expect(saved.fields.waves.enemies[1].count).toBe(4);
         expect(saved.schema).toEqual((assetJson() as {schema: unknown}).schema);
@@ -173,16 +155,16 @@ describe("jsengine data", () => {
 
     test("a wrong kind, an unknown field or a missing item is refused and nothing is written", async () => {
         const before = projectText(ASSET_PATH);
-        expect((await failureOf(data("set", ASSET_PATH, "waves.firstWave", "1.5"))).message.includes("expected a whole number, got 1.5")).toBe(true);
-        expect((await failureOf(data("set", ASSET_PATH, "wavs", "1"))).message).toBe(`Tuning has no field "wavs"; did you mean waves?`);
-        expect((await failureOf(data("set", ASSET_PATH, "waves.enemies.5.count", "1"))).message).toBe(`${ASSET_PATH} waves.enemies has 2 item(s); 5 is past the end`);
-        expect((await failureOf(data("set", ASSET_PATH, "waves.enemies.0.cont", "1"))).message).toBe(`waves.enemies.0 has no field "cont"; did you mean count?`);
+        expect((await cliFailureOf(dataCommand(data("set", ASSET_PATH, "waves.firstWave", "1.5")))).message.includes("expected a whole number, got 1.5")).toBe(true);
+        expect((await cliFailureOf(dataCommand(data("set", ASSET_PATH, "wavs", "1")))).message).toBe(`Tuning has no field "wavs"; did you mean waves?`);
+        expect((await cliFailureOf(dataCommand(data("set", ASSET_PATH, "waves.enemies.5.count", "1")))).message).toBe(`${ASSET_PATH} waves.enemies has 2 item(s); 5 is past the end`);
+        expect((await cliFailureOf(dataCommand(data("set", ASSET_PATH, "waves.enemies.0.cont", "1")))).message).toBe(`waves.enemies.0 has no field "cont"; did you mean count?`);
         expect(projectText(ASSET_PATH)).toBe(before);
     });
 
     test("a value that is not JSON is taken as a string", async () => {
         expect(await dataCommand(data("set", ASSET_PATH, "waves.enemies.0.name", "runner"))).toBe(EXIT_SUCCESS);
-        expect(printedLines()).toEqual([`${ASSET_PATH}: set waves.enemies.0.name = "runner" (was "grunt")`]);
+        expect(printed.lines()).toEqual([`${ASSET_PATH}: set waves.enemies.0.name = "runner" (was "grunt")`]);
     });
 
     test("structural operations run on prefabs too", async () => {
@@ -191,7 +173,7 @@ describe("jsengine data", () => {
         expect(await dataCommand(data("add-component", PREFAB_PATH, "hero", "LocalScale", "{\"xyz\": [2, 2, 2]}"))).toBe(EXIT_SUCCESS);
         expect(await dataCommand(data("remove-component", PREFAB_PATH, "camera", "Camera"))).toBe(EXIT_SUCCESS);
         expect(await dataCommand(data("destroy-entity", PREFAB_PATH, "world"))).toBe(EXIT_SUCCESS);
-        expect(printedLines()).toEqual([
+        expect(printed.lines()).toEqual([
             `${PREFAB_PATH}: moved 2 player to the root at sibling index 0`,
             `${PREFAB_PATH}: renamed 2 player to 2 hero`,
             `${PREFAB_PATH}: added LocalScale to 2 hero`,
@@ -204,15 +186,15 @@ describe("jsengine data", () => {
     });
 
     test("operations and their arguments are checked", async () => {
-        expect((await failureOf([])).message.includes("needs an operation first")).toBe(true);
-        expect((await failureOf(["move"])).message.includes(`unknown data operation "move"`)).toBe(true);
-        expect((await failureOf(data("rename", ASSET_PATH, "a", "b"))).message).toBe("jsengine data rename edits scenes and prefabs; data assets take set only");
-        expect((await failureOf(data("reparent", SCENE_PATH, "player", "camera", "--root"))).message.includes("not both")).toBe(true);
-        expect((await failureOf(data("reparent", SCENE_PATH, "player"))).message.includes("needs a new parent, or --root")).toBe(true);
-        expect((await failureOf(data("rename", SCENE_PATH, "player", "hero", "--index", "1"))).message).toBe("--index applies to data create-entity and reparent only; drop it");
-        expect((await failureOf(data("create-entity", SCENE_PATH, "x", "--index", "-1"))).exitCode).toBe(EXIT_USAGE);
-        expect((await failureOf(data("set", SCENE_PATH, "player", "LocalPosition.xyz"))).message.includes("missing 1 argument(s)")).toBe(true);
-        expect((await failureOf(["set", join(root, PROJECT_MANIFEST_FILE)])).message.includes("is none of them")).toBe(true);
+        expect((await cliFailureOf(dataCommand([]))).message.includes("needs an operation first")).toBe(true);
+        expect((await cliFailureOf(dataCommand(["move"]))).message.includes(`unknown data operation "move"`)).toBe(true);
+        expect((await cliFailureOf(dataCommand(data("rename", ASSET_PATH, "a", "b")))).message).toBe("jsengine data rename edits scenes and prefabs; data assets take set only");
+        expect((await cliFailureOf(dataCommand(data("reparent", SCENE_PATH, "player", "camera", "--root")))).message.includes("not both")).toBe(true);
+        expect((await cliFailureOf(dataCommand(data("reparent", SCENE_PATH, "player")))).message.includes("needs a new parent, or --root")).toBe(true);
+        expect((await cliFailureOf(dataCommand(data("rename", SCENE_PATH, "player", "hero", "--index", "1")))).message).toBe("--index applies to data create-entity and reparent only; drop it");
+        expect((await cliFailureOf(dataCommand(data("create-entity", SCENE_PATH, "x", "--index", "-1")))).exitCode).toBe(EXIT_USAGE);
+        expect((await cliFailureOf(dataCommand(data("set", SCENE_PATH, "player", "LocalPosition.xyz")))).message.includes("missing 1 argument(s)")).toBe(true);
+        expect((await cliFailureOf(dataCommand(["set", join(root, PROJECT_MANIFEST_FILE)]))).message.includes("is none of them")).toBe(true);
     });
 });
 

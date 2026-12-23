@@ -1,11 +1,10 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
-import {attachChildren, createUiTestWorld, focusOn, namedEvents, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import {createUiTestWorld, CTRL, CTRL_SHIFT, focusOn, namedEvents, SHIFT, spawnRoot, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
-import {NO_MODIFIERS} from "../../input/inputEvent";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import type {InputEvent} from "../../input/inputEvent";
 import {inputMapOf} from "../../input/inputMapDefinitions";
 import {Key} from "../../input/key";
 import {UiClipboard} from "../input/uiClipboard";
@@ -14,14 +13,10 @@ import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiFocus} from "../input/uiFocus";
 import {UiHost} from "../node/uiHost";
 import {UiInteractable} from "../input/uiInteractable";
-import {UiLayout} from "../node/uiLayout";
 import {blurField, createField, selectionOf, textOf} from "./textFieldTestRig";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
-const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
-const CTRL_SHIFT: Modifiers = {...NO_MODIFIERS, ctrl: true, shift: true};
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const NATIVE_CLIPBOARD_EVENTS = true;
 const FIELD_EVENT_TYPES: ReadonlySet<string> = new Set(["change", "submit", "cancel"]);
 
@@ -42,10 +37,7 @@ describe("text field clipboard", () => {
     }
 
     function rootWith(children: readonly Entity[]): Entity {
-        const layout = new UiLayout();
-        layout.align = "start";
-        const entity = entityManager.createEntity("root", [layout]);
-        attachChildren(entityManager, entity, children);
+        const entity = spawnRoot(entityManager, children);
         world.step();
         return entity;
     }
@@ -170,8 +162,7 @@ describe("text field clipboard", () => {
     });
 
     test("a disabled field takes no paste and leaves Ctrl+V unclaimed", () => {
-        const disabled = new UiInteractable();
-        disabled.disabled = true;
+        const disabled = Object.assign(new UiInteractable(), {disabled: true});
         const off = createField(world, "off", {text: "zz", extra: [disabled]});
         rootWith([off]);
         focusOn(world, off);

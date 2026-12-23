@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {MAX_VARINT, MIN_VARINT, NetworkByteReader, NetworkByteWriter, unzigzagOf, zigzagOf} from "./networkBytes";
+import {MAX_VARINT, MIN_VARINT, NetworkByteReader, NetworkByteWriter} from "./networkBytes";
 import {MalformedNetworkMessageError} from "./networkMessages";
 
 const LABEL = "test bytes";
@@ -16,15 +16,11 @@ function readerOf(bytes: Uint8Array | readonly number[]): NetworkByteReader {
 }
 
 describe("network bytes", () => {
-    test("zigzag maps small magnitudes of either sign to small numbers", () => {
-        expect([0, -1, 1, -2, 2].map(zigzagOf)).toEqual([0, 1, 2, 3, 4]);
-        for (const value of VARINTS) expect(unzigzagOf(zigzagOf(value))).toBe(value);
-    });
-
-    test("varuints are little-endian base-128 and survive a round trip up to the largest safe integer", () => {
+    test("varuints are little-endian base-128, varints zigzag varuints, and both survive a round trip up to the largest safe integer", () => {
         const writer = new NetworkByteWriter();
         writer.varuint(300);
-        expect(Array.from(writer.bytes())).toEqual([0xac, 0x02]);
+        writer.varint(-2);
+        expect(Array.from(writer.bytes())).toEqual([0xac, 0x02, 3]);
         writer.reset();
         for (const value of VARUINTS) writer.varuint(value);
         for (const value of VARINTS) writer.varint(value);
@@ -53,7 +49,6 @@ describe("network bytes", () => {
         expect(() => writer.varuint(-1)).toThrow("a varuint must be a non-negative safe integer, got -1");
         expect(() => writer.varint(0.5)).toThrow(`a varint must be an integer from ${MIN_VARINT} to ${MAX_VARINT}, got 0.5`);
         expect(() => writer.varint(MAX_VARINT + 1)).toThrow(`got ${MAX_VARINT + 1}`);
-        expect(zigzagOf(MIN_VARINT)).toBe(Number.MAX_SAFE_INTEGER);
     });
 
     test("truncation, overlong varuints and trailing bytes are malformed", () => {

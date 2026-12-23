@@ -3,8 +3,8 @@ import type {Entity} from "../../engine/core";
 import {createProjectSchemaRegistry} from "../../engine/project/projectSchemas";
 import type {EditorEntityDetails, EditorEntitySummary, ListEntitiesResult} from "../../editor/editorProtocol";
 import {EDITOR_SCHEMAS} from "../../editor/world/editorSchemas";
-import {CliError} from "../cliArguments";
 import {textTreeLines} from "../projectData/textTree";
+import {cliErrorOf} from "../testing/cliFailures";
 import {liveEntityForest, liveEntityInspection, liveEntityNamed, liveEntityTree, modeText} from "./liveWorldInspection";
 import type {LiveEntityNode} from "./liveWorldInspection";
 
@@ -35,16 +35,6 @@ const ENTITIES: readonly EditorEntitySummary[] = [
 
 function listed(scenes: ListEntitiesResult["scenes"]): ListEntitiesResult {
     return {entities: ENTITIES, scenes, activeSceneId: MAIN_SCENE, editedSceneIds: []};
-}
-
-function failureOf(action: () => unknown): string {
-    try {
-        action();
-    } catch (error) {
-        if (error instanceof CliError) return error.message;
-        throw error;
-    }
-    throw new Error("expected a CliError");
 }
 
 describe("live world entity tree", () => {
@@ -85,8 +75,8 @@ describe("live world entity addressing", () => {
     });
 
     test("a shared name asks for an id, and an unknown one suggests close names", () => {
-        expect(failureOf(() => liveEntityNamed(ENTITIES, "twin"))).toBe(`the world has 2 entities named "twin" (ids ${RIGHT}, ${LEFT}); give an id instead`);
-        expect(failureOf(() => liveEntityNamed(ENTITIES, "playr"))).toBe(`the world has no entity named or numbered "playr"; did you mean player?`);
+        expect(cliErrorOf(() => liveEntityNamed(ENTITIES, "twin")).message).toBe(`the world has 2 entities named "twin" (ids ${RIGHT}, ${LEFT}); give an id instead`);
+        expect(cliErrorOf(() => liveEntityNamed(ENTITIES, "playr")).message).toBe(`the world has no entity named or numbered "playr"; did you mean player?`);
     });
 });
 
@@ -116,7 +106,7 @@ describe("live world entity fields", () => {
     });
 
     test("a component the entity lacks is refused with close matches", () => {
-        expect(failureOf(() => liveEntityInspection(registry, details, "changedFields", "Sprit"))).toBe(`${PLAYER} player has no Sprit; did you mean Sprite?`);
+        expect(cliErrorOf(() => liveEntityInspection(registry, details, "changedFields", "Sprit")).message).toBe(`${PLAYER} player has no Sprit; did you mean Sprite?`);
     });
 
     test("modes read as editing, playing or paused with the gameplay tick", () => {

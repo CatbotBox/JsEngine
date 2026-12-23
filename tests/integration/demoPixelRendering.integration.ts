@@ -7,19 +7,18 @@ import {
     activeRenderBackend,
     ASCII_PIXEL_FONT,
     Camera,
-    GREEN_SHIFT,
     isGlyphColumnLit,
-    RED_SHIFT,
     resolveTextColorRgb,
     ScreenSize,
     TextColor,
 } from "../../src/engine/rendering";
 import {MeshRenderStats} from "../../src/engine/rendering/3d";
-import {isPixelFrame, MemoryPixelPresenter, RGBA_BYTES_PER_PIXEL} from "../../src/backends/pixels";
+import {isPixelFrame, MemoryPixelPresenter} from "../../src/backends/pixels";
 import type {PixelFrame, PixelPresenterSize} from "../../src/backends/pixels";
 import {nodePlatform} from "../../src/hosts/terminal";
 import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, startPixelsDemo} from "../support/demoProjects";
 import {expect, expectNoErrorsLogged, finishTest, log, recordConsole, stopRecordingConsole, TestEnd} from "../support/integrationReport";
+import {pixelRgbAt, pixelsDifferingFrom} from "../support/pixelFrameText";
 import {Demo2dCellsControlsSystem} from "../../demo/2d/backend/cells/demo2dCellsControlsSystem";
 import {Demo2dHud} from "../../demo/2d/scripts/components";
 import {UiText} from "../../src/engine/ui";
@@ -51,29 +50,16 @@ const SCENE_FPS_TEXT = "FPS: 0";
 
 const {errors} = recordConsole();
 
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
-    const i = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
-}
-
 function glyphMatches(frame: PixelFrame, character: string, left: number, top: number, litRgb: number, unlitRgb: number | undefined): boolean {
     const codePoint = character.codePointAt(0)!;
     for (let row = 0; row < PIXELS_PER_SCREEN_UNIT_Y; row++) {
         const bits = ASCII_PIXEL_FONT.glyphRowBits(codePoint, row);
         for (let column = 0; column < PIXELS_PER_SCREEN_UNIT_X; column++) {
-            const rgb = rgbAt(frame, left + column, top + row);
+            const rgb = pixelRgbAt(frame, left + column, top + row);
             if (isGlyphColumnLit(bits, column) ? rgb !== litRgb : unlitRgb !== undefined && rgb !== unlitRgb) return false;
         }
     }
     return true;
-}
-
-function nonBackgroundPixels(frame: PixelFrame): number {
-    let count = 0;
-    for (let y = 0; y < frame.heightPx; y++) {
-        for (let x = 0; x < frame.widthPx; x++) if (rgbAt(frame, x, y) !== BACKGROUND_RGB) count++;
-    }
-    return count;
 }
 
 function fpsCounterText(world: DebugWorld): string {
@@ -124,13 +110,13 @@ async function runDemo2d(): Promise<void> {
     const started = expectFrameShape(presenter, world, START, "on start");
     const centerX = START.widthPx * HALF, centerY = START.heightPx * HALF;
     const crossLeft = centerX - CROSS_SIDE_PX * HALF, crossTop = centerY - CROSS_SIDE_PX * HALF;
-    const playerRgb = rgbAt(started, centerX, centerY);
+    const playerRgb = pixelRgbAt(started, centerX, centerY);
     expect(playerRgb !== BACKGROUND_RGB, `the player cross's centre is painted at the screen centre (#${playerRgb.toString(16)})`);
-    expect(rgbAt(started, crossLeft, crossTop) === BACKGROUND_RGB, "the player cross's transparent corner shows the background");
+    expect(pixelRgbAt(started, crossLeft, crossTop) === BACKGROUND_RGB, "the player cross's transparent corner shows the background");
     const counterTop = START.heightPx - PIXELS_PER_SCREEN_UNIT_Y;
     const hudCrossX = START.widthPx - CROSS_SIDE_PX * HALF, hudCrossY = START.heightPx - CROSS_SIDE_PX * HALF;
     expect(glyphMatches(started, "F", 0, counterTop, HUD_GREEN_RGB, BACKGROUND_RGB), "the fading-pixel counter's F is drawn in the 8x16 font, bottom-left, in green");
-    const hudCrossCenter = rgbAt(started, hudCrossX, hudCrossY);
+    const hudCrossCenter = pixelRgbAt(started, hudCrossX, hudCrossY);
     expect(hudCrossCenter === HUD_CROSS_RGB, `the HUD cross is anchored bottom-right (#${hudCrossCenter.toString(16)})`);
     const fpsText = fpsCounterText(world);
     expect(fpsText !== SCENE_FPS_TEXT, `the FPS counter's UiText shows a measured rate (${fpsText})`);
@@ -140,18 +126,18 @@ async function runDemo2d(): Promise<void> {
     tapKey(input, Key.Tab);
     for (let frame = 0; frame < HUD_TOGGLE_FRAMES; frame++) tick();
     const hidden = presenter.lastFrame!;
-    expect(!glyphMatches(hidden, "F", 0, counterTop, HUD_GREEN_RGB, BACKGROUND_RGB) && rgbAt(hidden, hudCrossX, hudCrossY) === BACKGROUND_RGB,
+    expect(!glyphMatches(hidden, "F", 0, counterTop, HUD_GREEN_RGB, BACKGROUND_RGB) && pixelRgbAt(hidden, hudCrossX, hudCrossY) === BACKGROUND_RGB,
         "Tab disables the hud entity and its UI labels and cross disappear");
     tapKey(input, Key.Tab);
     for (let frame = 0; frame < HUD_TOGGLE_FRAMES; frame++) tick();
     const shown = presenter.lastFrame!;
-    expect(glyphMatches(shown, "F", 0, counterTop, HUD_GREEN_RGB, BACKGROUND_RGB) && rgbAt(shown, hudCrossX, hudCrossY) === HUD_CROSS_RGB,
+    expect(glyphMatches(shown, "F", 0, counterTop, HUD_GREEN_RGB, BACKGROUND_RGB) && pixelRgbAt(shown, hudCrossX, hudCrossY) === HUD_CROSS_RGB,
         "Tab again enables the hud entity and the HUD is drawn again");
 
     keyDown(input, Key.Up);
     tick();
     const moved = presenter.lastFrame!;
-    expect(rgbAt(moved, centerX, centerY - PLAYER_STEP_PX) === playerRgb && rgbAt(moved, centerX, centerY + PLAYER_STEP_PX - 1) !== playerRgb,
+    expect(pixelRgbAt(moved, centerX, centerY - PLAYER_STEP_PX) === playerRgb && pixelRgbAt(moved, centerX, centerY + PLAYER_STEP_PX - 1) !== playerRgb,
         "half a screen unit up moves the player cross 8 px");
 
     const entitiesBeforeSpace = world.enabledEntityCount;
@@ -166,7 +152,7 @@ async function runDemo2d(): Promise<void> {
     presenter.resize(RESIZED.widthPx, RESIZED.heightPx);
     for (let frame = 0; frame < RESIZE_SETTLE_FRAMES; frame++) tick();
     const resized = expectFrameShape(presenter, world, RESIZED, "after a resize");
-    const resizedHudCross = rgbAt(resized, RESIZED.widthPx - CROSS_SIDE_PX * HALF, RESIZED.heightPx - CROSS_SIDE_PX * HALF);
+    const resizedHudCross = pixelRgbAt(resized, RESIZED.widthPx - CROSS_SIDE_PX * HALF, RESIZED.heightPx - CROSS_SIDE_PX * HALF);
     expect(resizedHudCross === HUD_CROSS_RGB, "the HUD cross follows the resize to the new bottom-right");
     expectNoErrorsLogged();
 
@@ -199,7 +185,7 @@ async function runDemo3d(): Promise<void> {
     for (let frame = 0; frame < SPAWN_SETTLE_FRAMES; frame++) tick();
 
     const frame = expectFrameShape(presenter, world, START, "in 3D");
-    const scenePixels = nonBackgroundPixels(frame);
+    const scenePixels = pixelsDifferingFrom(frame, BACKGROUND_RGB);
     const framePixels = START.widthPx * START.heightPx;
     expect(maxTriangles > 0, `the mesh pass drew triangles (up to ${maxTriangles} in one frame)`);
     expect(scenePixels > framePixels / MIN_SCENE_PIXEL_DIVISOR, `the scene painted pixels (${scenePixels}/${framePixels})`);

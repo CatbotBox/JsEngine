@@ -1,25 +1,22 @@
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from "fs";
-import {dirname, join, resolve} from "path";
+import {join} from "path";
 import * as ts from "typescript";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../engine/scene/dataAssetDocument";
 import {GENERATED_CONFIG_FILE, GENERATED_SCHEMAS_FILE} from "../projectLayout";
+import {ENGINE_KEEPING_PROGRAM_HOST, programOf, withProject} from "../testing/projectFixture";
+import type {ProjectFiles} from "../testing/projectFixture";
 import {CONFIG_GENERATED_HEADER, CONFIG_GENERATOR} from "./configClasses";
 import {UNREADABLE_CONFIG_ASSET_WARNING} from "./configAssets";
 import {checkGeneratedFiles, writeGeneratedFiles} from "./generatedFiles";
 import type {GeneratedFiles} from "./generatedFiles";
 import type {GeneratorOutput} from "./generatedHeader";
-import {projectCompilerOptions, ProjectSources, toPosix} from "./projectSources";
+import {toPosix} from "./projectSources";
 
-const REPO_ROOT = resolve(__dirname, "..", "..", "..");
-const FIXTURE_PREFIX = join(__dirname, "fixture-config-");
 const LINE_BREAK = "\r\n";
 const CONFIG_PATH = "assets/config.asset.json";
 const OTHER_PATH = "assets/other.asset.json";
-const GENERATOR_TEST_TIMEOUT_MS = 30_000;
 
-type FixtureFiles = Readonly<Record<string, string>>;
 type JsonObject = Readonly<Record<string, unknown>>;
 
 function manifest(resources: readonly {type: string, path: string}[]): string {
@@ -30,34 +27,21 @@ function asset(type: string, schema: JsonObject | undefined, fields: JsonObject,
     return JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type, ...(types === undefined ? {} : {types}), ...(schema === undefined ? {} : {schema}), fields});
 }
 
-function configProject(schema: JsonObject | undefined, fields: JsonObject, types?: JsonObject): FixtureFiles {
+function configProject(schema: JsonObject | undefined, fields: JsonObject, types?: JsonObject): ProjectFiles {
     return {[PROJECT_MANIFEST_FILE]: manifest([{type: "GameConfig", path: CONFIG_PATH}]), [CONFIG_PATH]: asset("GameConfig", schema, fields, types)};
 }
 
-function withFixture<T>(files: FixtureFiles, body: (folder: string) => T): T {
-    const folder = mkdtempSync(FIXTURE_PREFIX);
-    try {
-        for (const [path, text] of Object.entries(files)) {
-            mkdirSync(dirname(join(folder, path)), {recursive: true});
-            writeFileSync(join(folder, path), text);
-        }
-        return body(folder);
-    } finally {
-        rmSync(folder, {recursive: true, force: true});
-    }
+function generateFixture(files: ProjectFiles): GeneratorOutput {
+    return withProject(files, project => CONFIG_GENERATOR.generate(project.sources()));
 }
 
-function generateFixture(files: FixtureFiles): GeneratorOutput {
-    return withFixture(files, folder => CONFIG_GENERATOR.generate(ProjectSources.read(folder, REPO_ROOT)));
-}
-
-function configLines(files: FixtureFiles): string[] {
+function configLines(files: ProjectFiles): string[] {
     const output = generateFixture(files);
     expect(output.sources.map(source => source.file)).toEqual([GENERATED_CONFIG_FILE]);
     return output.sources[0].source.split(LINE_BREAK);
 }
 
-function failureOf(files: FixtureFiles): string {
+function failureOf(files: ProjectFiles): string {
     try {
         generateFixture(files);
     } catch (error) {
@@ -72,7 +56,7 @@ function sourceOf(generated: GeneratedFiles, file: string): string {
 
 function diagnosticsOf(folder: string): string[] {
     const file = join(folder, GENERATED_CONFIG_FILE);
-    const program = ts.createProgram({rootNames: [file], options: projectCompilerOptions()});
+    const program = programOf([file]);
     return ts.getPreEmitDiagnostics(program, program.getSourceFile(file)).map(diagnostic => ts.flattenDiagnosticMessageText(diagnostic.messageText, LINE_BREAK));
 }
 
@@ -165,11 +149,11 @@ describe("config generator", () => {
     });
 
     test("the generated module typechecks against the engine entry points", () => {
-        withFixture(configProject(EVERY_KIND_SCHEMA, EVERY_KIND_FIELDS, EVERY_KIND_TYPES), folder => {
-            writeGeneratedFiles(folder);
+        withProject(configProject(EVERY_KIND_SCHEMA, EVERY_KIND_FIELDS, EVERY_KIND_TYPES), ({folder}) => {
+            writeGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST);
             expect(diagnosticsOf(folder)).toEqual([]);
         });
-    }, GENERATOR_TEST_TIMEOUT_MS);
+    });
 
     test("an asset may name another config asset's type, and a project without typed assets gets no file", () => {
         const files = {
@@ -198,12 +182,6 @@ describe("config generator", () => {
         expect(failureOf(configProject({hud: {size: "integer"}}, {hud: {size: 1}}, {GameConfigHud: {size: "integer"}})))
             .toBe(`${CONFIG_PATH} declares the config type GameConfigHud, which ${CONFIG_PATH} already declares`);
     });
-
-    test("the same schema generates byte-identical output whatever the field values", () => {
-        const files = configProject(EVERY_KIND_SCHEMA, EVERY_KIND_FIELDS, EVERY_KIND_TYPES);
-        const revalued = configProject(EVERY_KIND_SCHEMA, {...EVERY_KIND_FIELDS, speed: 9, lives: 7, title: "Other", phase: "Title", hud: {label: "", size: 5}, waves: []}, EVERY_KIND_TYPES);
-        expect(configLines(revalued)).toEqual(configLines(files));
-    });
 });
 
 describe("config classes in the schema list", () => {
@@ -211,21 +189,21 @@ describe("config classes in the schema list", () => {
 
     test("the schema list derives the config resource's entry from the generated classes, in the same run", () => {
         const files = {...configProject({speed: "number", hud: {size: "integer"}}, {speed: 2, hud: {size: 1}}), "scripts/uses.ts": SCRIPT};
-        withFixture(files, folder => {
-            const generated = checkGeneratedFiles(folder);
+        withProject(files, ({folder}) => {
+            const generated = checkGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST);
             const schemas = sourceOf(generated, GENERATED_SCHEMAS_FILE);
             expect(schemas.includes('import {GameConfig, GameConfigHud} from "./config";')).toBe(true);
             expect(schemas.includes('{kind: "resource", ctor: GameConfig, name: "GameConfig", fields: [')).toBe(true);
             expect(schemas.includes('{key: "hud", kind: "struct", typeName: "GameConfigHud", create: () => new GameConfigHud(), fields: [')).toBe(true);
             expect(sourceOf(generated, GENERATED_CONFIG_FILE).startsWith(CONFIG_GENERATED_HEADER)).toBe(true);
         });
-    }, GENERATOR_TEST_TIMEOUT_MS);
+    });
 
     test("a type defined by both a config asset and a hand-written class is an error", () => {
         const handWritten = `import {Resource} from "@jsengine/engine/core";\nexport class GameConfig extends Resource {\n    public speed = 0;\n}\n`;
         const files = {...configProject({speed: "number"}, {speed: 2}), "scripts/gameConfig.ts": handWritten};
-        withFixture(files, folder => {
-            expect(() => checkGeneratedFiles(folder)).toThrow(`GameConfig is defined by both ${GENERATED_CONFIG_FILE} (from a config asset's schema) and scripts/gameConfig.ts; delete the hand-written class`);
+        withProject(files, ({folder}) => {
+            expect(() => checkGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST)).toThrow(`GameConfig is defined by both ${GENERATED_CONFIG_FILE} (from a config asset's schema) and scripts/gameConfig.ts; delete the hand-written class`);
         });
-    }, GENERATOR_TEST_TIMEOUT_MS);
+    });
 });

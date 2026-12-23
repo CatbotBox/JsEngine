@@ -5,10 +5,13 @@ import {FIRST_FRAME_EVENT} from "./firstFrameSignal";
 import {GPU_DEVICE_LOST_NOTICE_KEY} from "./gpuDeviceLostReload";
 import {offscreenCanvas} from "./offscreenCanvasTestFixtures";
 import type {PageHostFeature} from "./pageHostFeature";
+import {FakeAnimationFrames} from "./testing/fakeAnimationFrames";
+import {FakeDomTarget} from "./testing/fakeDomTarget";
+import {FakeWorldWorker} from "./testing/fakeWorldWorker";
+import {memoryStorage} from "./testing/memoryStorage";
 import {startWorldPage} from "./worldPage";
 import type {PageDisplay} from "./worldPage";
 import {NO_NEW_FRAME_WAIT_MS, SETTLED_FRAME_COUNT} from "./worldWorkerPage";
-import type {WorldToPageMessage} from "./worldWorkerProtocol";
 import {PIXEL_SURFACE, pixelFrame} from "./worldWorkerTestFixtures";
 
 const GPU_WORKER = "rock-gpu.worker.js";
@@ -20,25 +23,7 @@ const BLACK_PIXEL = [0, 0, 0, 255];
 const RED_PIXEL = [200, 0, 0, 255];
 const REPLACED_GLOBALS = ["window", "document", "location", "sessionStorage", "Worker"] as const;
 
-type Listener = (event: unknown) => void;
-
-class Target {
-    public readonly listeners = new Map<string, Set<Listener>>();
-
-    public addEventListener(type: string, listener: Listener): void {
-        this.listeners.set(type, (this.listeners.get(type) ?? new Set()).add(listener));
-    }
-
-    public removeEventListener(type: string, listener: Listener): void {
-        this.listeners.get(type)?.delete(listener);
-    }
-
-    public emit(type: string, event: unknown = {}): void {
-        for (const listener of [...this.listeners.get(type) ?? []]) listener(event);
-    }
-}
-
-class PageElement extends Target {
+class PageElement extends FakeDomTarget {
     public removed = false;
     public focuses = 0;
     public readonly notices: unknown[] = [];
@@ -59,33 +44,16 @@ class PageElement extends Target {
     public insertBefore(node: unknown): void {
         this.notices.push(node);
     }
-
-    public contains(): boolean {
-        return false;
-    }
 }
 
-class PageWorker extends Target {
-    public terminated = false;
-
+class PageWorker extends FakeWorldWorker {
     public constructor(public readonly url: string) {
         super();
         page.workers.push(this);
     }
-
-    public postMessage(): void {
-    }
-
-    public terminate(): void {
-        this.terminated = true;
-    }
-
-    public say(message: WorldToPageMessage): void {
-        this.emit("message", {data: message});
-    }
 }
 
-class RockPage extends Target {
+class RockPage extends FakeDomTarget {
     public readonly workers: PageWorker[] = [];
     public readonly displays: {readonly errors: string[], focuses: number, disposed: boolean}[] = [];
     public readonly signals: string[] = [];
@@ -96,7 +64,8 @@ class RockPage extends Target {
     public readonly document = {documentElement: {dataset: this.dataset}, activeElement: null, hasFocus: () => true, getElementById: (id: keyof RockPage["elements"]) => this.elements[id]};
     public readonly stored = new Map<string, string>();
     public canvasPixels: readonly number[] = [...BLACK_PIXEL, ...RED_PIXEL];
-    private callbacks: ((timestampMs: number) => void)[] = [];
+    public readonly sessionStorage = memoryStorage(this.stored);
+    private readonly animationFrames = new FakeAnimationFrames();
     private nowMs = 0;
 
     public constructor(public readonly search: string) {
@@ -107,28 +76,20 @@ class RockPage extends Target {
         return {pathname: "/rock/", search: this.search, hash: "", href: "https://example.test/rock/", replace: (url: string) => void this.replacedBy.push(url)};
     }
 
-    public get sessionStorage() {
-        const stored = this.stored;
-        return {getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value), removeItem: (key: string) => void stored.delete(key)};
-    }
-
     public dispatchEvent(event: Event): void {
         this.signals.push(event.type);
     }
 
     public requestAnimationFrame(callback: (timestampMs: number) => void): number {
-        return this.callbacks.push(callback);
+        return this.animationFrames.requestAnimationFrame(callback);
     }
 
-    public cancelAnimationFrame(): void {
-        this.callbacks = [];
+    public cancelAnimationFrame(handle: number): void {
+        this.animationFrames.cancelAnimationFrame(handle);
     }
 
     public drawFrames(): void {
-        for (let frame = 0; frame < FRAMES; frame++) {
-            this.nowMs += FRAME_MS;
-            for (const callback of this.callbacks.splice(0)) callback(this.nowMs);
-        }
+        for (let frame = 0; frame < FRAMES; frame++) this.animationFrames.refresh(this.nowMs += FRAME_MS);
     }
 }
 
@@ -154,12 +115,12 @@ function rockDisplay(gpu: boolean): PageDisplay {
 }
 
 function showPixelFrames(worker: PageWorker, count: number): void {
-    for (let frame = 0; frame < count; frame++) worker.say({type: "pixelFrame", frame: pixelFrame(2, 1)});
+    for (let frame = 0; frame < count; frame++) worker.emit({type: "pixelFrame", frame: pixelFrame(2, 1)});
 }
 
 function openOnPixels(): RockPage {
     const opened = open("?backend=gpu&autostart=1");
-    opened.workers[0].say({type: "gpuUnavailable", message: LOST});
+    opened.workers[0].emit({type: "gpuUnavailable", message: LOST});
     return opened;
 }
 
@@ -185,26 +146,22 @@ afterEach(() => {
 });
 
 describe("a world page opened with ?autostart=1", () => {
-    test("starts at once, drops the play button and the focus hint, and unlocks sound once allowed", () => {
-        const {workers, elements, unlocks} = open("?backend=gpu&autostart=1");
+    test("starts at once, drops the play button and the focus hint, unlocks sound once allowed and focuses the game whenever its page is focused later", () => {
+        const {workers, elements, unlocks, displays} = open("?backend=gpu&autostart=1");
         expect(workers.map(({url}) => url)).toEqual([GPU_WORKER]);
         expect([elements.play.removed, elements["focus-hint"].removed, elements.play.focuses, unlocks]).toEqual([true, true, 0, ["onceAllowed"]]);
+        expect(displays[0].focuses).toBe(0);
+        page.dispatch("focus");
+        expect(displays[0].focuses).toBe(1);
     });
 
     test("without the parameter it waits for the click, keeps the hint and never follows the page's focus", () => {
         const {workers, elements, unlocks, displays} = open("?backend=gpu");
         expect([workers.length, elements.play.removed, elements.play.focuses]).toEqual([0, false, 1]);
-        elements.play.emit("click");
+        elements.play.dispatch("click");
         expect([workers.length, elements.play.removed, elements["focus-hint"].removed, unlocks]).toEqual([1, true, false, ["clicked"]]);
-        page.emit("focus");
+        page.dispatch("focus");
         expect(displays[0].focuses).toBe(0);
-    });
-
-    test("focuses the game whenever its page is focused later", () => {
-        const {displays} = open("?autostart=1");
-        expect(displays[0].focuses).toBe(0);
-        page.emit("focus");
-        expect(displays[0].focuses).toBe(1);
     });
 });
 
@@ -214,7 +171,7 @@ describe("the first frame of a world page", () => {
         page.drawFrames();
         expect(signals).toEqual([]);
         page.canvasPixels = [...BLACK_PIXEL, ...BLACK_PIXEL];
-        workers[0].say({type: "ready"});
+        workers[0].emit({type: "ready"});
         page.drawFrames();
         expect([signals, dataset.firstFrame]).toEqual([[], undefined]);
         page.canvasPixels = [...BLACK_PIXEL, ...RED_PIXEL];
@@ -223,13 +180,14 @@ describe("the first frame of a world page", () => {
         expect([signals, dataset.firstFrame]).toEqual([[FIRST_FRAME_EVENT], "shown"]);
     });
 
-    test("is never signalled for a gpu start that fails, and once for the pixels start after it", () => capturedConsole(() => {
+    test("is never signalled for a gpu start that fails, and once for the pixels start after it, which says why on the console", async () => void await capturedConsole(({warnings}) => {
         const {workers, signals, displays, unlocks} = open("?backend=gpu&autostart=1");
-        workers[0].say({type: "screenUnit", pixelsPerScreenUnitX: 8, pixelsPerScreenUnitY: 16});
+        workers[0].emit({type: "screenUnit", pixelsPerScreenUnitX: 8, pixelsPerScreenUnitY: 16});
         page.drawFrames();
-        workers[0].say({type: "gpuDeviceLost", message: LOST});
+        workers[0].emit({type: "gpuDeviceLost", message: LOST});
         page.drawFrames();
         expect([signals, workers.map(({url}) => url), displays[0].disposed]).toEqual([[], [GPU_WORKER, PIXELS_WORKER], true]);
+        expect(warnings).toEqual([`Started with ?backend=pixels because ${LOST}`]);
         page.canvasPixels = [...BLACK_PIXEL, ...BLACK_PIXEL];
         showPixelFrames(workers[1], SETTLED_FRAME_COUNT);
         page.drawFrames();
@@ -237,37 +195,34 @@ describe("the first frame of a world page", () => {
         page.canvasPixels = [...BLACK_PIXEL, ...RED_PIXEL];
         page.drawFrames();
         expect([signals, unlocks]).toEqual([[FIRST_FRAME_EVENT], ["onceAllowed", "onceAllowed"]]);
-        page.emit("focus");
+        page.dispatch("focus");
         expect(displays.map(({focuses}) => focuses)).toEqual([0, 1]);
-    }).then(() => undefined));
+    }));
 
-    test("on pixels waits until the first frames have settled, by their count", () => capturedConsole(() => {
-        const {workers, signals} = openOnPixels();
-        showPixelFrames(workers[1], SETTLED_FRAME_COUNT - 1);
-        page.drawFrames();
-        expect(signals).toEqual([]);
-        showPixelFrames(workers[1], 1);
-        page.drawFrames();
-        expect(signals).toEqual([FIRST_FRAME_EVENT]);
-    }).then(() => undefined));
-
-    test("on pixels still comes when the game shows one frame and then nothing new", () => capturedConsole(async () => {
-        const {workers, signals} = openOnPixels();
-        showPixelFrames(workers[1], 1);
-        page.drawFrames();
-        expect(signals).toEqual([]);
+    test("on pixels waits until enough frames have settled, or no new one comes for a while", async () => void await capturedConsole(async () => {
+        const settling = openOnPixels();
+        showPixelFrames(settling.workers[1], SETTLED_FRAME_COUNT - 1);
+        settling.drawFrames();
+        expect(settling.signals).toEqual([]);
+        showPixelFrames(settling.workers[1], 1);
+        settling.drawFrames();
+        expect(settling.signals).toEqual([FIRST_FRAME_EVENT]);
+        const still = openOnPixels();
+        showPixelFrames(still.workers[1], 1);
+        still.drawFrames();
+        expect(still.signals).toEqual([]);
         await new Promise(done => setTimeout(done, NO_NEW_FRAME_WAIT_MS + FRAME_MS));
-        page.drawFrames();
-        expect(signals).toEqual([FIRST_FRAME_EVENT]);
-    }).then(() => undefined));
+        still.drawFrames();
+        expect(still.signals).toEqual([FIRST_FRAME_EVENT]);
+    }));
 
     test("is not signalled after the game quits", () => {
         const {workers, signals} = open("?autostart=1");
         page.canvasPixels = [...BLACK_PIXEL, ...BLACK_PIXEL];
-        workers[0].say({type: "ready"});
+        workers[0].emit({type: "ready"});
         page.drawFrames();
         Object.assign(page, {close: () => undefined});
-        workers[0].say({type: "quit"});
+        workers[0].emit({type: "quit"});
         page.canvasPixels = [...BLACK_PIXEL, ...RED_PIXEL];
         page.drawFrames();
         expect(signals).toEqual([]);
@@ -275,20 +230,20 @@ describe("the first frame of a world page", () => {
 });
 
 describe("an autostarted page whose gpu device is lost", () => {
-    test("reloads on pixels with autostart=1 kept, and the reloaded page starts by itself, warning on the console only", () => capturedConsole(({warnings}) => {
+    test("reloads on pixels with autostart=1 kept, and the reloaded page starts by itself, warning on the console only", async () => void await capturedConsole(({warnings}) => {
         const {workers, replacedBy, stored} = open("?backend=gpu&autostart=1&cols=80");
-        workers[0].say({type: "ready"});
-        workers[0].say({type: "gpuDeviceLost", message: LOST});
+        workers[0].emit({type: "ready"});
+        workers[0].emit({type: "gpuDeviceLost", message: LOST});
         expect(replacedBy).toEqual(["/rock/?backend=pixels&autostart=1&cols=80"]);
         expect(warnings.length).toBe(1);
         const reloaded = open("?backend=pixels&autostart=1&cols=80", Object.fromEntries(stored));
         expect([reloaded.workers.length, reloaded.elements.play.notices, warnings.length, reloaded.stored.has(GPU_DEVICE_LOST_NOTICE_KEY)]).toEqual([1, [], 2, false]);
-    }).then(() => undefined));
+    }));
 
     test("does not reload again when the page already asks for pixels, but shows the loss as an error", () => {
         const {workers, replacedBy, displays} = open("?backend=pixels&autostart=1");
-        workers[0].say({type: "ready"});
-        workers[0].say({type: "gpuDeviceLost", message: LOST});
+        workers[0].emit({type: "ready"});
+        workers[0].emit({type: "gpuDeviceLost", message: LOST});
         expect([replacedBy, displays[0].errors, workers[0].terminated]).toEqual([[], [`Could not start Rock: ${LOST}`], true]);
     });
 });

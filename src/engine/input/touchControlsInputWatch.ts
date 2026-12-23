@@ -16,10 +16,6 @@ export class TouchControlsInputWatch {
     private readonly last = new LastInputDevice();
     private switchedSinceTaken = false;
 
-    public get device(): InputDevice {
-        return this.last.device;
-    }
-
     public watch(event: InputEvent, settings: GamepadSettings): void {
         if (showsTouchControls(event)) {
             this.last.device = InputDevice.Touch;

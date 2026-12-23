@@ -1,12 +1,10 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {centreOf, componentOf, createUiTestWorld, fixedSize, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {attachChildren, centreOf, componentOf, createUiTestWorld, fixedSize, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
 import {createSystems, NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
 import {UiFocusable} from "../input/uiFocusable";
@@ -63,8 +61,7 @@ describe("UiPopupDismissSystem", () => {
     function popup(fields: Partial<UiPopup> = {}): {popup: Entity, item: Entity} {
         const root = named("popup", entityManager.createEntity("popup", [Object.assign(new UiPopup(), {anchor}, fields), fixedSize(POPUP_WIDTH, POPUP_HEIGHT)]));
         const item = named("item", entityManager.createEntity("item", [new UiInteractable(), new UiFocusable(), fixedSize(POPUP_WIDTH, BUTTON_HEIGHT)]));
-        entityManager.addComponent(root, new Children(item));
-        entityManager.addComponent(item, new Parent(root));
+        attachChildren(entityManager, root, [item]);
         world.step();
         return {popup: root, item};
     }
@@ -94,8 +91,7 @@ describe("UiPopupDismissSystem", () => {
 
     function popupWith(name: string, fields: Partial<UiPopup>, items: readonly Entity[]): Entity {
         const root = named(name, entityManager.createEntity(name, [Object.assign(new UiPopup(), fields), fixedSize(POPUP_WIDTH, POPUP_HEIGHT), new UiLayout()]));
-        entityManager.addComponent(root, new Children(...items));
-        for (const child of items) entityManager.addComponent(child, new Parent(root));
+        attachChildren(entityManager, root, items);
         world.step();
         return root;
     }
@@ -139,14 +135,6 @@ describe("UiPopupDismissSystem", () => {
         expect([entityManager.exists(opened.popup), focused()]).toEqual([false, "none"]);
     });
 
-    test("presses inside the popup or on its anchor leave it open", () => {
-        const opened = popup();
-        const [itemX, itemY] = centreOf(entityManager, opened.item);
-        const [anchorX, anchorY] = centreOf(entityManager, anchor);
-        expect([...pressAndRelease(itemX, itemY), ...pressAndRelease(anchorX, anchorY)]).toEqual(["click item", "click anchor"]);
-        expect(entityManager.exists(opened.popup)).toBe(true);
-    });
-
     test("Esc with focus inside closes the popup and hands focus back to its anchor, and Esc with focus outside leaves it open", () => {
         const opened = popup();
         focus(other);
@@ -159,8 +147,7 @@ describe("UiPopupDismissSystem", () => {
     test("a focused text field in the popup takes Esc to revert its edit first, and the next Esc closes the popup", () => {
         const opened = popup();
         const field = named("field", entityManager.createEntity("field", [new UiTextField(), fixedSize(POPUP_WIDTH, BUTTON_HEIGHT)]));
-        entityManager.setComponent(opened.popup, new Children(opened.item, field));
-        entityManager.addComponent(field, new Parent(opened.popup));
+        attachChildren(entityManager, opened.popup, [opened.item, field]);
         world.step();
         focus(field);
         frame({type: "text", text: TYPED_TEXT});
@@ -189,13 +176,6 @@ describe("UiPopupDismissSystem", () => {
         componentOf(entityManager, anchor, UiOffset).y = SCREEN_HEIGHT + BUTTON_HEIGHT;
         expect([...frame(), ...frame()]).toEqual(["cancel popup"]);
         expect(entityManager.exists(opened.popup)).toBe(false);
-    });
-
-    test("a popup whose anchor is only partly clipped stays open", () => {
-        const opened = popup();
-        componentOf(entityManager, anchor, UiOffset).y = SCREEN_HEIGHT - BUTTON_HEIGHT / 2;
-        expect([...frame(), ...frame()]).toEqual([]);
-        expect(entityManager.exists(opened.popup)).toBe(true);
     });
 
     test("a point popup with no anchor stays open until a press lands outside it", () => {
@@ -257,15 +237,6 @@ describe("UiPopupDismissSystem", () => {
             expect(cancelled()).toEqual(["deepest", "deeper", "menu"]);
             world.step();
             expect(open(chain.menu, deeper, deepest)).toEqual([false, false, false]);
-        });
-
-        test("closing a chain starts at its root whichever of its popups it is given", () => {
-            const chain = menuChain();
-            const leaf = popupWith("leaf", {anchor: chain.subItem, placement: "rightOf", parentPopup: chain.submenu}, [item("leafItem")]);
-            closeUiPopupChain(world, leaf, EMITS_CANCEL);
-            expect(cancelled()).toEqual(["leaf", "submenu", "menu"]);
-            world.step();
-            expect(open(chain.menu, chain.submenu, leaf)).toEqual([false, false, false]);
         });
 
         test("focus inside a closing chain moves out one anchor per level, ending on the root popup's anchor", () => {

@@ -1,53 +1,15 @@
-import {describe, expect, test} from "../../engine/testing/harness";
-import {BLUEPRINT_FILE_FORMAT, BLUEPRINT_FILE_VERSION, parseBlueprintFile} from "../../engine/blueprints/blueprintFile";
+import {describe, test} from "../../engine/testing/harness";
+import {expectProblems, graphDocument} from "../testing/blueprintGraphs";
+import type {GraphFunction, GraphLink, GraphNode} from "../testing/blueprintGraphs";
 import {blueprintFixtureCatalog} from "./blueprintFixtures";
-import {describeBlueprintProblem} from "./blueprintProblems";
 import {compileBlueprint} from "./compileBlueprint";
 import type {CompiledBlueprint} from "./compileBlueprint";
 
-type GraphNode = readonly [id: string, type: string, values?: Readonly<Record<string, unknown>>];
-type GraphLink = readonly [from: string, to: string];
-
-interface GraphParameter {
-    readonly name: string;
-    readonly type: string;
-}
-
-interface GraphFunction {
-    readonly name: string;
-    readonly exported?: boolean;
-    readonly inputs?: readonly GraphParameter[];
-    readonly outputs?: readonly GraphParameter[];
-    readonly nodes: readonly GraphNode[];
-    readonly links?: readonly GraphLink[];
-}
-
-interface ExpectedProblem {
-    readonly nodeId?: string;
-    readonly subject: string;
-    readonly message: RegExp;
-}
-
 const PATH = "blueprints/scorer.blueprint.json";
-const NODE_SPACING = 240;
-const NO_SOURCE = "";
 const ENTRY: GraphNode = ["entry", "function.entry"];
 
-function nodesOf(nodes: readonly GraphNode[]): object[] {
-    return nodes.map(([id, type, values = {}], index) => ({id, type, at: [index * NODE_SPACING, 0], values}));
-}
-
 function graph(nodes: readonly GraphNode[], links: readonly GraphLink[], functions: readonly GraphFunction[] = []): CompiledBlueprint {
-    const document = parseBlueprintFile({
-        format: BLUEPRINT_FILE_FORMAT,
-        version: BLUEPRINT_FILE_VERSION,
-        component: {name: "Scorer", category: "Scoring", requires: ["LocalPosition"], includeDisabled: false},
-        variables: [{name: "total", type: "number", default: 0}],
-        settings: {after: [], before: [], roles: "ClientAndServer", predicted: false},
-        nodes: nodesOf(nodes),
-        links,
-        functions: functions.map(each => ({...each, nodes: nodesOf(each.nodes), links: each.links ?? []})),
-    }, PATH);
+    const document = graphDocument({name: "Scorer", variables: [{name: "total", type: "number", default: 0}], nodes, links, functions}, PATH);
     return compileBlueprint(document, blueprintFixtureCatalog(), PATH);
 }
 
@@ -55,27 +17,18 @@ function graphFunction(name: string, nodes: readonly GraphNode[], links: readonl
     return {name, nodes: [ENTRY, ...nodes].map(([id, type, values]) => [`${name}${id}`, type, values] as const), links: links.map(([from, to]) => [`${name}${from}`, `${name}${to}`] as const)};
 }
 
-function expectProblems(compiled: CompiledBlueprint, expected: readonly ExpectedProblem[]): void {
-    expect(compiled.problems.map(({nodeId, subject}) => ({nodeId, subject}))).toEqual(expected.map(({nodeId, subject}) => ({nodeId, subject})));
-    const unexpectedMessages = compiled.problems.filter((problem, index) => !expected[index].message.test(problem.message)).map(describeBlueprintProblem);
-    expect(unexpectedMessages).toEqual([]);
-    expect(compiled.source).toBe(NO_SOURCE);
-}
-
 describe("compileBlueprint interop problems", () => {
-    test("a Call Function node naming a missing project function names the key and a close match", () => {
-        const compiled = graph([["tick", "event.tick"], ["call", "script.call", {function: "scripts/scoring#scaledPoint", points: 1}]], [["tick.then", "call.in"]]);
-        expectProblems(compiled, [{nodeId: "call", subject: "scripts/scoring#scaledPoint", message: /names no exported project function that takes and gives only .*scripts\/scoring#scaledPoints/}]);
-    });
-
-    test("a Call Function node without a function names the setting", () => {
-        const compiled = graph([["call", "script.call", {function: 3}]], []);
-        expectProblems(compiled, [{nodeId: "call", subject: "values.function", message: /names an exported project function as "file#name", got 3/}]);
-    });
-
-    test("a call naming no graph function names it and a close match", () => {
-        const compiled = graph([["tick", "event.tick"], ["call", "function.call", {function: "scor"}]], [["tick.then", "call.in"]], [graphFunction("score", [])]);
-        expectProblems(compiled, [{nodeId: "call", subject: "scor", message: /no graph function is named scor; did you mean score\?/}]);
+    test("a Call Function node naming no project function, or no graph function, names a close match, and one without a function names the setting", () => {
+        const compiled = graph([
+            ["call", "script.call", {function: "scripts/scoring#scaledPoint", points: 1}],
+            ["unset", "script.call", {function: 3}],
+            ["own", "function.call", {function: "scor"}],
+        ], [], [graphFunction("score", [])]);
+        expectProblems(compiled, [
+            {nodeId: "call", subject: "scripts/scoring#scaledPoint", message: /names no exported project function that takes and gives only .*scripts\/scoring#scaledPoints/},
+            {nodeId: "unset", subject: "values.function", message: /names an exported project function as "file#name", got 3/},
+            {nodeId: "own", subject: "scor", message: /no graph function is named scor; did you mean score\?/},
+        ]);
     });
 
     test("function entry and return nodes outside a function are refused", () => {

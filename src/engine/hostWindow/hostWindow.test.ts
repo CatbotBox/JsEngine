@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
+import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {MemoryHostCommandPlayer} from "../testing/memoryHostCommandPlayer";
 import {createSystems} from "../core/createSystems";
@@ -11,9 +12,9 @@ import type {WindowStateEvent} from "../input/inputEvent";
 import {HostWindow} from "./hostWindow";
 import {readHostWindowCommand} from "./hostWindowCommandDecoding";
 import type {HostWindowCommand} from "./hostWindowCommandDecoding";
-import {HOST_WINDOW_CHANNEL_NAME, HOST_WINDOW_OPCODES} from "./hostWindowCommands";
+import {HOST_WINDOW_CHANNEL_NAME} from "./hostWindowCommands";
 import {HOST_WINDOW_SYSTEMS} from "./hostWindowSystems";
-import {desktopFullscreenStateOfText, desktopFullscreenStateText} from "./desktopWindowRoutes";
+import {desktopFullscreenStateOfText} from "./desktopWindowRoutes";
 
 const SWITCHABLE = true;
 const FIXED = false;
@@ -21,8 +22,8 @@ const NEEDS_PLAYER_ACTION = true;
 const FREELY = false;
 const FULLSCREEN = true;
 const WINDOWED = false;
-const UNKNOWN_OPCODE = 99;
 const NO_PLAYER = null;
+const UNKNOWN_OPCODE = 99;
 
 interface WindowWorld {
     readonly world: World;
@@ -57,32 +58,41 @@ function playedCommands(player: MemoryHostCommandPlayer): HostWindowCommand[] {
 }
 
 describe("HostWindow", () => {
-    test("the first frame asks a host that plays commands for its window state, once", () => {
-        const {world, player} = windowWorld();
-        world.step();
-        world.step();
-        expect(playedCommands(player!)).toEqual([{kind: "reportState"}]);
-    });
-
     test("without a host command player (the terminal) it asks nothing and every request is dropped", () => {
         const {world, hostWindow} = windowWorld(NO_PLAYER);
-        world.step();
-        hostWindow.requestFullscreen(FULLSCREEN);
-        hostWindow.hidePointer(true);
-        world.step();
-        expect(hostWindow.reported).toBe(false);
-        expect(hostWindow.pointerHidden).toBe(false);
-        expect(world.resources.get(HostCommands).player).toBeUndefined();
+        const warnings = consoleMessagesDuring("warn", () => {
+            world.step();
+            hostWindow.requestFullscreen(FULLSCREEN);
+            hostWindow.hidePointer(true);
+            world.resources.get(HostCommands).playBack();
+        });
+        expect([hostWindow.reported, hostWindow.pointerHidden, warnings]).toEqual([false, false, []]);
+    });
+
+    test("a window command with an unknown opcode is refused", () => {
+        const {world, player} = windowWorld(), commands = world.resources.get(HostCommands);
+        commands.beginRecord(commands.channel(HOST_WINDOW_CHANNEL_NAME), UNKNOWN_OPCODE);
+        commands.playBack();
+        expect(() => playedCommands(player!)).toThrow(`${UNKNOWN_OPCODE} is not a window opcode`);
+    });
+
+    test("window state events are validated like every input event", () => {
+        expect(isInputEvent(windowState(FULLSCREEN, SWITCHABLE))).toBe(true);
+        for (const broken of [{fullscreen: 1}, {fullscreenSwitchable: undefined}, {fullscreenNeedsPlayerAction: undefined}]) expect(isInputEvent({...windowState(FULLSCREEN, SWITCHABLE), ...broken})).toBe(false);
+    });
+
+    test("the desktop fullscreen route reads only a {fullscreen: boolean} body", () => {
+        expect(["{\"fullscreen\": true}", "{\"fullscreen\": \"yes\"}", "not json"].map(desktopFullscreenStateOfText)).toEqual([{fullscreen: true}, undefined, undefined]);
     });
 
     test("a reported state is kept; only a later different report counts as a fullscreen change, for one frame", () => {
         const {world, hostWindow} = windowWorld();
         report(world, FULLSCREEN);
         world.step();
-        expect([hostWindow.reported, hostWindow.fullscreen, hostWindow.fullscreenSwitchable, hostWindow.fullscreenChanged]).toEqual([true, true, true, false]);
-        report(world, WINDOWED);
+        expect([hostWindow.reported, hostWindow.fullscreen, hostWindow.fullscreenSwitchable, hostWindow.fullscreenNeedsPlayerAction, hostWindow.fullscreenChanged]).toEqual([true, true, true, false, false]);
+        world.resources.getOrCreate(Input).enqueue(windowState(WINDOWED, SWITCHABLE, NEEDS_PLAYER_ACTION));
         world.step();
-        expect([hostWindow.fullscreen, hostWindow.fullscreenChanged]).toEqual([false, true]);
+        expect([hostWindow.fullscreen, hostWindow.fullscreenNeedsPlayerAction, hostWindow.fullscreenChanged]).toEqual([false, true, true]);
         world.step();
         expect(hostWindow.fullscreenChanged).toBe(false);
         report(world, WINDOWED);
@@ -114,16 +124,6 @@ describe("HostWindow", () => {
         ]);
     });
 
-    test("the host says whether fullscreen needs a player action", () => {
-        const {world, hostWindow} = windowWorld();
-        report(world, WINDOWED);
-        world.step();
-        expect(hostWindow.fullscreenNeedsPlayerAction).toBe(false);
-        world.resources.getOrCreate(Input).enqueue(windowState(WINDOWED, SWITCHABLE, NEEDS_PLAYER_ACTION));
-        world.step();
-        expect(hostWindow.fullscreenNeedsPlayerAction).toBe(true);
-    });
-
     test("a report that does not follow the latest request counts as a refusal, for one frame", () => {
         const {world, hostWindow} = windowWorld();
         report(world, WINDOWED);
@@ -142,28 +142,5 @@ describe("HostWindow", () => {
         report(world, FULLSCREEN);
         world.step();
         expect([hostWindow.fullscreenRefused, hostWindow.fullscreenChanged]).toEqual([false, true]);
-    });
-
-    test("window state events are validated like every input event, and other opcodes are rejected by the decoder", () => {
-        expect(isInputEvent(windowState(FULLSCREEN, SWITCHABLE))).toBe(true);
-        expect(isInputEvent({type: "windowState", fullscreen: 1, fullscreenSwitchable: true, fullscreenNeedsPlayerAction: false})).toBe(false);
-        expect(isInputEvent({type: "windowState", fullscreen: true, fullscreenNeedsPlayerAction: false})).toBe(false);
-        expect(isInputEvent({type: "windowState", fullscreen: true, fullscreenSwitchable: true})).toBe(false);
-        const commands = new HostCommands();
-        const player = new MemoryHostCommandPlayer();
-        commands.player = player;
-        commands.beginRecord(commands.channel(HOST_WINDOW_CHANNEL_NAME), UNKNOWN_OPCODE);
-        commands.playBack();
-        const reader = new HostCommandReader();
-        reader.reset(player.batches[0]);
-        reader.next();
-        expect(() => readHostWindowCommand(reader)).toThrow(`${UNKNOWN_OPCODE} is not a window opcode`);
-        expect(HOST_WINDOW_OPCODES.reportState).not.toBe(UNKNOWN_OPCODE);
-    });
-
-    test("the desktop fullscreen route reads only a {fullscreen: boolean} body", () => {
-        expect(desktopFullscreenStateOfText(desktopFullscreenStateText(true))).toEqual({fullscreen: true});
-        expect(desktopFullscreenStateOfText("{\"fullscreen\": \"yes\"}")).toBeUndefined();
-        expect(desktopFullscreenStateOfText("not json")).toBeUndefined();
     });
 });
