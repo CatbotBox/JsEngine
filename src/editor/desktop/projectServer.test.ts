@@ -77,6 +77,7 @@ const TOOLCHAIN_SERVER_EXITED = "jsengine toolchain-server exited with 1";
 const SOURCE_CHANGE_NOTICE_MS = 5_000;
 const POLL_INTERVAL_MS = 20;
 const UNFINISHED_SAVE = ".jsengine-0123456789abcdef.saving";
+const LONG_AGO = new Date(0);
 const SIMULTANEOUS_SAVE_ROUNDS = 10;
 const SAVED_TEXT = "{\"name\": \"Saved\"}";
 
@@ -596,6 +597,16 @@ describe("project server", () => {
             expect(saved.map(response => response.status)).toEqual([HTTP_OK, HTTP_OK]);
             expect(await (await request(route)).json()).toEqual({gameTarget: TERMINAL, network: TWO_CLIENTS_ON_A_SLOW_LINK});
         }
+    });
+
+    test("opening a project removes the save a crash left behind long ago", async () => {
+        const abandoned = path.join(folder, UNFINISHED_SAVE);
+        fs.writeFileSync(abandoned, "{");
+        await opened(folder);
+        expect(fs.existsSync(abandoned)).toBe(true);
+        fs.utimesSync(abandoned, LONG_AGO, LONG_AGO);
+        await opened(folder);
+        expect(fs.existsSync(abandoned)).toBe(false);
     });
 
     test("browse lists folders and drive or root shortcuts", async () => {

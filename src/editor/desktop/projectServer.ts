@@ -77,7 +77,7 @@ import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf, Project
 import type {ProjectFileConflictBody, ProjectFileVersion} from "../project/projectFileVersions";
 import {ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
 import {folderKey, isLinkedToCheckout} from "./projectLinks";
-import {isUnfinishedSave, saveFile} from "./savedFiles";
+import {isUnfinishedSave, removeAbandonedSaves, saveFile} from "./savedFiles";
 import {ToolchainServerClient} from "./toolchainServerClient";
 import {spawnToolchainServer, watchSourceTree} from "./toolchainServerProcess";
 import type {ToolchainServerStarter} from "./toolchainServerProcess";
@@ -854,6 +854,7 @@ export class ProjectServer {
     private async open(path: string): Promise<OpenProjectResult> {
         const folder = await this.folderOf(path);
         await this.linkUnlinkedProject(folder);
+        await removeAbandonedSaves(folder).catch(error => console.warn(`Could not remove the abandoned saves in ${folder}: ${errorText(error)}`));
         const project = this.projectFor(folder);
         return {id: project.id, path: project.folder, validation: await this.validate(project)};
     }
