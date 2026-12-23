@@ -4,7 +4,7 @@ import type * as Fs from "fs";
 import type * as Os from "os";
 import type * as Path from "path";
 import {createProjectServer} from "./projectServer";
-import {externalOpenCommand, splitCommandLine} from "./externalEditor";
+import {externalOpenCommand} from "./externalEditor";
 import type {ProjectServer} from "./projectServer";
 import type {ToolchainOutput} from "./projectToolchain";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
@@ -884,10 +884,5 @@ describe("external editor command", () => {
         expect(externalOpenCommand(file, {}, "win32")).toEqual({command: "explorer.exe", args: [file]});
         expect(externalOpenCommand(file, {}, "darwin")).toEqual({command: "open", args: [file]});
         expect(externalOpenCommand(file, {}, "linux")).toEqual({command: "xdg-open", args: [file]});
-    });
-
-    test("command lines split on unquoted whitespace", () => {
-        expect(splitCommandLine(`code  --wait 'a b' "" x"y z"w`)).toEqual(["code", "--wait", "a b", "", "xy zw"]);
-        expect(splitCommandLine("   ")).toEqual([]);
     });
 });

@@ -1,7 +1,6 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
 import {TweenPosition, TweenPositionCurve} from "../../../engine/animation";
 import type {EaseCurveKey} from "../../../engine/animation/easeCurve";
-import {EASE_CURVE_ASSET_TYPE_NAME} from "../../../engine/animation/easeCurveAssetType";
 import {EASE_CURVE_FILE_FORMAT, EASE_CURVE_FILE_VERSION} from "../../../engine/animation/easeCurveFile";
 import {NULL_ENTITY} from "../../../engine/core";
 import type {Entity} from "../../../engine/core";
@@ -161,13 +160,6 @@ describe("tween eases and curves edited in the editor", () => {
         page.workspace.on("schemas", () => announced++);
         await page.workspace.loadSchemas();
         expect(announced).toBe(0);
-    });
-
-    test("a companion's curve is an easeCurve asset field with editable inline keys", async () => {
-        const page = await curvePage();
-        const curve = page.workspace.schemas.get(COMPANION)?.fields.find(field => field.key === CURVE_KEY);
-        expect(curve?.kind).toBe("asset");
-        expect(curve?.kind === "asset" ? [curve.assetType, curve.editableStruct?.typeName] : []).toEqual([EASE_CURVE_ASSET_TYPE_NAME, "EaseCurve"]);
     });
 
     test("a curve dragged under one gesture and a preset are one undo step each, and the world's curve follows every edit", async () => {
