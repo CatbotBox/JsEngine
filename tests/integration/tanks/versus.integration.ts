@@ -19,6 +19,7 @@ import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import type {TanksServer} from "../../support/tanks/tanksServer";
 import {expect, finishTest, log, NETWORK_WARNINGS, recordConsole} from "../../support/integrationReport";
+import {TANKS_HINTS} from "../../support/tanks/controlHints";
 import {ServerMode, TanksConfig, TanksMode, TanksState} from "../../../demo/tanks/generated/config";
 import type {ArenaConfig, TankSpawnPoint} from "../../../demo/tanks/generated/config";
 import {isAlive, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
@@ -482,7 +483,7 @@ async function checkMatchOverAndRematch(rig: VersusRig, first: VersusClient, sec
     expect(over && serverPhase(rig.server) === VersusPhase.MatchOver, `the second round win ends the match: both see "${winner}" with REMATCH and TITLE`);
     await rig.run(SETTLE_TICKS);
     expect(!menuShows(second.world, TanksMenuAction.Resume), "MATCH OVER closes a pause menu left open");
-    const panel = first.text(), hint = formatHudText(first.config.hud.resultsHintFormat, {select: "Enter", back: "Esc"});
+    const panel = first.text(), hint = TANKS_HINTS.matchOver.keys;
     const fits = ["REMATCH", "TITLE", hint, hud.rankHeader].every(line => panel.includes(line));
     expect(fits, "the MATCH OVER panel fits 80x24 with its ranking, both buttons and the hint");
     if (!fits) log(panel);

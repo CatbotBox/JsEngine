@@ -31,6 +31,9 @@ export {DEFAULT_REFERENCE_COLUMNS, DEFAULT_REFERENCE_ROWS, DEFAULT_UI_SCALE_STEP
 export type {UiScreenFitSizes} from "./node/uiScreenFit";
 export {UiScreenFitSystem, UI_SCREEN_FIT_SYSTEMS} from "./node/uiScreenFitSystem";
 export {UI_SCREEN_FIT_SCHEMA_ENTRY} from "./node/uiScreenFitSchema";
+export {ControlHintText} from "./controlHint/controlHintText";
+export {CONTROL_HINT_SYSTEMS, ControlHintTextSystem} from "./controlHint/controlHintTextSystem";
+export {CONTROL_HINT_TEXT_SCHEMA_ENTRY} from "./controlHint/controlHintTextSchema";
 export {scrollIntoView} from "./node/uiScrollIntoView";
 export {UiTabOrder, NO_TAB_STOP, isTabTraversal} from "./input/uiTabOrder";
 export {UiBox, uiBoxBackground, uiBoxBorderColor, uiBoxDrawsInAnyState} from "./node/uiBox";

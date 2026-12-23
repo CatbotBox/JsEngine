@@ -1481,8 +1481,10 @@
           "foreground": "#6f7ca0",
           "alignX": "center"
         },
-        "ControlHint": {
-          "hint": "Settings"
+        "ControlHintText": {
+          "keys": "Arrows: choose and change   Esc: back",
+          "pad": "D-pad: choose and change   B: back",
+          "touch": "Tap a setting or drag a slider"
         }
       }
     }

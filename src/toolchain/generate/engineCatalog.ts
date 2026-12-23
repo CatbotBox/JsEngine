@@ -335,6 +335,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtBy: [uiGrid.UI_GRID_SCHEMA_ENTRY],
     },
     {
+        systems: ui.CONTROL_HINT_SYSTEMS,
+        broughtBy: [ui.CONTROL_HINT_TEXT_SCHEMA_ENTRY],
+    },
+    {
         systems: uiGameMenu.QUIT_OFFER_SYSTEMS,
         broughtBy: [uiGameMenu.QUIT_OFFER_SCHEMA_ENTRY],
     },
@@ -448,8 +452,8 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: input.LAST_INPUT_DEVICE_SYSTEMS,
-        broughtBy: [],
-        broughtByCode: [input.LastInputDevice, input.lastInputDeviceOf],
+        broughtBy: [ui.CONTROL_HINT_TEXT_SCHEMA_ENTRY],
+        broughtByCode: [input.LastInputDevice, input.lastInputDeviceOf, input.ShownHintValues],
     },
     {
         systems: hostWindow.HOST_WINDOW_SYSTEMS,

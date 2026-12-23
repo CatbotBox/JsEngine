@@ -603,11 +603,15 @@
           "entity": 2
         },
         "UiText": {
-          "text": "",
+          "text": "Up/Down choose  Left/Right adjust  Esc back",
           "alignX": "center",
           "foreground": "#7d8794"
         },
-        "TanksMenuHint": {}
+        "ControlHintText": {
+          "keys": "Up/Down choose  Left/Right adjust  Esc back",
+          "pad": "D-PAD choose  D-PAD L/R adjust  EAST back",
+          "touch": "tap choose  tap or drag adjust  tap back"
+        }
       }
     }
   ]

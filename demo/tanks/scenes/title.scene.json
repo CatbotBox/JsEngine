@@ -552,8 +552,38 @@
           "entity": 40
         },
         "UiText": {
-          "text": "",
+          "text": "WASD/arrows move   Space fire   Esc pause\nUp/Down choose   Enter select   Esc back",
+          "foreground": "#7d8794",
           "alignX": "center"
+        },
+        "ControlHintText": {
+          "keys": "WASD/arrows move   Space fire   Esc pause\nUp/Down choose   Enter select   Esc back",
+          "pad": "L-STICK/D-PAD move   SOUTH/RB fire   START pause\nD-PAD choose   SOUTH select   EAST back",
+          "touch": "STICK move   FIRE fire   PAUSE pause\ntap choose   tap select   tap back"
+        },
+        "QuitOffer": {}
+      }
+    },
+    {
+      "id": 105,
+      "name": "titleHintsWithoutQuit",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "WASD/arrows move   Space fire   Esc pause\nUp/Down choose   Enter select",
+          "foreground": "#7d8794",
+          "alignX": "center"
+        },
+        "ControlHintText": {
+          "keys": "WASD/arrows move   Space fire   Esc pause\nUp/Down choose   Enter select",
+          "pad": "L-STICK/D-PAD move   SOUTH/RB fire   START pause\nD-PAD choose   SOUTH select",
+          "touch": "STICK move   FIRE fire   PAUSE pause\ntap choose   tap select"
+        },
+        "QuitOffer": {
+          "shownWhereOffered": false
         }
       }
     },
@@ -580,7 +610,6 @@
           "panel": 40,
           "logo": 41,
           "menu": 42,
-          "hints": 45,
           "records": 46,
           "mode": 54,
           "difficulty": 49,

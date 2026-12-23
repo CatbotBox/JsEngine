@@ -1,6 +1,6 @@
 import {App, EntityQuery} from "../../../src/engine/core";
 import type {Component, ComponentCtor, DebugWorld, Entity} from "../../../src/engine/core";
-import {GamepadButton, InputDevice, InputMap, Key, PointerKind, TouchControls} from "../../../src/engine/input";
+import {GamepadButton, hintValuesFor, InputDevice, InputMap, Key, PointerKind, TouchControls} from "../../../src/engine/input";
 import {HALF} from "../../../src/engine/math/units";
 import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../../src/engine/saveData";
 import type {SaveDataTexts} from "../../../src/engine/saveData";
@@ -9,7 +9,6 @@ import {NOT_IN_TREE, UiFocus, UiRect, UiText, UiTreeIndex} from "../../../src/en
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
 import {projectInputActionNames} from "../../../demo/swarm/generated/inputActions";
-import {hintValuesFor} from "../../../demo/swarm/scripts/input/controlHints";
 import {ControlDevice} from "../../../demo/swarm/scripts/input/controls/controlCodes";
 import {controlHintsOf} from "../../../demo/swarm/scripts/input/controls/reboundHints";
 import {CONTROLS_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocuments";

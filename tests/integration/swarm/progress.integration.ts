@@ -1,7 +1,7 @@
 import {nodeText, shipSelectionOf} from "../../support/swarm/hudNodes";
 import {App, commandBufferOf, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
-import {Input, InputDevice, Key, keyForCharacter, NO_MODIFIERS} from "../../../src/engine/input";
+import {hintValuesFor, Input, InputDevice, Key, keyForCharacter, NO_MODIFIERS} from "../../../src/engine/input";
 import type {Modifiers} from "../../../src/engine/input";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../../src/engine/saveData";
@@ -25,7 +25,6 @@ import type {TipConfig} from "../../../demo/swarm/generated/config";
 import {fullLogoRow} from "../../support/swarm/screens";
 import {ConsoleOutput, expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {offerAugments} from "../../../demo/swarm/scripts/augments/augmentOffers";
-import {hintValuesFor} from "../../../demo/swarm/scripts/input/controlHints";
 import {SWARM_CONFIG_FILE} from "../../../demo/swarm/scripts/session";
 import {LocalPosition} from "../../../src/engine/translation";
 import {FULL_TURN_RAD} from "../../../src/engine/math/units";

@@ -40,6 +40,10 @@ export class Backdrop extends Component {
     public paintedLevelSet = UNPAINTED_LEVEL_SET;
 }
 
+export class HelpText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
 export class StatusText extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }

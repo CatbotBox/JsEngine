@@ -650,8 +650,10 @@
           "foreground": "#6f7ca0",
           "alignX": "center"
         },
-        "ControlHint": {
-          "hint": "Ending"
+        "ControlHintText": {
+          "keys": "Left/Right: choose   Enter: select   Esc: back",
+          "pad": "D-pad: choose   A: select   B: back",
+          "touch": "Tap a button"
         }
       }
     }

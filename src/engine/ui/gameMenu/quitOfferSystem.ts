@@ -30,10 +30,10 @@ export class QuitOfferSystem extends System {
     onUpdate(): void {
         const offered = quittingOffered(this.world), entityManager = this.world.entityManager;
         this._outdated.length = 0;
-        this._offers.stream(OFFER_ROWS, ENTITIES_INCLUDING_DISABLED).consume(({entity}) => {
-            if (entityManager.isEnabled(entity) !== offered) this._outdated.push(entity);
+        this._offers.stream(OFFER_ROWS, ENTITIES_INCLUDING_DISABLED).consume(({entity, offer}) => {
+            if (entityManager.isEnabled(entity) !== (offer.shownWhereOffered === offered)) this._outdated.push(entity);
         });
-        for (const entity of this._outdated) entityManager.setEnabledState(entity, offered);
+        for (const entity of this._outdated) entityManager.setEnabledState(entity, !entityManager.isEnabled(entity));
     }
 }
 

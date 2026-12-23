@@ -5,5 +5,5 @@ import {QuitOffer} from "./quitOffer";
 
 export const QUIT_OFFER_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(QuitOffer, "QuitOffer").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+    build: () => componentSchema(QuitOffer, "QuitOffer").boolean("shownWhereOffered").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };

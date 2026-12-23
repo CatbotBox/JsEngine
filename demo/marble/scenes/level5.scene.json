@@ -1716,9 +1716,12 @@
           "overflow": "clip",
           "alignX": "start"
         },
-        "ControlHint": {
-          "hint": "Help"
-        }
+        "ControlHintText": {
+          "keys": "Tilt: WASD / arrows   Restart: R   Pause: Esc / P",
+          "pad": "Tilt: left stick / D-pad   Restart: Y   Pause: Start",
+          "touch": "Tilt: the stick or TILT the phone"
+        },
+        "HelpText": {}
       }
     },
     {

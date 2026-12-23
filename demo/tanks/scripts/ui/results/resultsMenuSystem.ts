@@ -20,10 +20,9 @@ import type {TanksRunRequests} from "../../flow/runTransitions";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {tanksProgressOf} from "../../progress/progress";
 import {runHighlightText} from "../../progress/progressText";
-import {TanksMenuAction, TanksMenuButton, TanksMenuHeading, TanksMenuHighlight, TanksMenuHint, TanksMenuNote} from "../menu/menuComponents";
+import {TanksMenuAction, TanksMenuButton, TanksMenuHeading, TanksMenuHighlight, TanksMenuNote} from "../menu/menuComponents";
 import {backsOutThrough} from "../menu/menuBackOut";
-import {ControlHintValues} from "../../hud/controlHints";
-import {HudTextMemo, TextMemo} from "../../hud/uiTexts";
+import {TextMemo} from "../../hud/uiTexts";
 
 const RESULTS_PREFAB_FIELD = "TanksConfig.menu.resultsPrefab";
 const FIRST_STAGE_NUMBER = 1;
@@ -32,9 +31,7 @@ const NO_HIGHLIGHT = "";
 
 export class TanksResultsMenuSystem extends System {
     private readonly _menu = new GameMenu(this.world, TanksMenuButton);
-    private readonly _hints = new ControlHintValues();
     private readonly _noteText = new TextMemo();
-    private readonly _hintText = new HudTextMemo();
     private readonly _highlightText = new TextMemo();
     private _actions!: ProjectInputActions;
     private _shownPhase: TanksPhase | undefined;
@@ -104,7 +101,7 @@ export class TanksResultsMenuSystem extends System {
 
     private refreshTexts(victory: boolean): void {
         const config = this.world.resources.get(TanksConfig), state = this.world.resources.get(TanksState), hud = config.hud;
-        const survival = playsSurvival(this.world), menu = this._menu, dimColor = TextColor.packedRgb(hud.dimTextRgb);
+        const survival = playsSurvival(this.world), menu = this._menu;
         const results: ResultsText = survival ? config.survival.hud.gameOver : victory ? hud.victory : hud.gameOver;
         if (this._noteText.isStale(state.score, state.kills)) {
             const values = {
@@ -115,7 +112,6 @@ export class TanksResultsMenuSystem extends System {
         }
         menu.write(TanksMenuHeading, results.heading, TextColor.packedRgb(results.rgb));
         menu.write(TanksMenuNote, this._noteText.text, TextColor.packedRgb(hud.textRgb));
-        menu.write(TanksMenuHint, this._hintText.formatted(hud.resultsHintFormat, this._hints.of(this.world)), dimColor);
         writeUiText(this.world, menu.buttonOf(TanksMenuAction.Retry), isSolo(this.world) && canRetryStage(state) ? hud.retryStageButton : hud.retryButton);
         const progress = tanksProgressOf(this.world);
         if (this._highlightText.isStale(progress.revision)) this._highlightText.remember(progress.revision, runHighlightText(config.records, progress));

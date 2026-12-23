@@ -6,8 +6,7 @@ import {GamepadButton, Key, NO_MODIFIERS, PointerButton} from "../../../src/engi
 import {MASTER_BUS_INDEX} from "../../../src/engine/audio";
 import {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import {Parent} from "../../../src/engine/translation";
-import {formatHudText, NOT_IN_TREE, UiFocus, UiRect, UiToggle, UiTreeIndex} from "../../../src/engine/ui";
-import type {HudValues} from "../../../src/engine/ui";
+import {NOT_IN_TREE, UiFocus, UiRect, UiToggle, UiTreeIndex} from "../../../src/engine/ui";
 import {HostCommands} from "../../../src/engine/hostCommands";
 import {HOST_WINDOW_CHANNEL_NAME, HOST_WINDOW_OPCODES} from "../../../src/engine/hostWindow";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
@@ -19,8 +18,9 @@ import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData, storeOnNormalWith, TIPS_SEEN, tipsSeenStore} from "../../support/tanks/tanksSaves";
 import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
+import {TANKS_HINTS} from "../../support/tanks/controlHints";
 import {TanksConfig, TanksPhase} from "../../../demo/tanks/generated/config";
-import type {HintText, TanksControlHints} from "../../../demo/tanks/generated/config";
+import type {HintText} from "../../../demo/tanks/generated/config";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {TanksFullscreenToggle, TanksSetting, TanksSettingValue} from "../../../demo/tanks/scripts/ui/settings/settingsComponents";
 import {SETTINGS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
@@ -90,10 +90,6 @@ function closeTo(value: unknown, expected: number): boolean {
 
 function storeWith(settings: Record<string, unknown>): MemorySaveDataStore {
     return storeOnNormalWith(TIPS_SEEN, [SETTINGS_DOCUMENT, settings]);
-}
-
-function keyHints(hints: TanksControlHints): HudValues {
-    return Object.fromEntries((Object.entries(hints) as [string, HintText][]).map(([action, hint]) => [action, hint.keys]));
 }
 
 class SettingsGame {
@@ -311,14 +307,14 @@ function panelRows(rows: readonly string[]): {top: number, bottom: number} {
 
 async function checkFitsSmallTerminal(): Promise<void> {
     log("--- the title and the settings menu fit 80x24");
-    const game = await startGame(storeWith({})), config = game.config;
+    const game = await startGame(storeWith({}));
     const titleRows = game.rows(), title = panelRows(titleRows);
     expect(title.top !== NOT_FOUND && title.bottom !== NOT_FOUND && game.shows("SETTINGS") && game.shows("QUIT") && game.shows("CO-OP"),
         `the 80x24 title shows its whole panel with the CO-OP and SETTINGS rows (rows ${title.top}-${title.bottom})`);
     await openFromTitle(game);
     const rows = game.rows(), panel = panelRows(rows);
     const labels = [SETTINGS_HEADING, "master volume", "music volume", "sound volume", "screen shake", "pad rumble", "HUD controls", CONTROLS_BUTTON, RESET_BUTTON, BACK_BUTTON,
-        formatHudText(config.hud.settingsHintFormat, keyHints(config.hud.hints))];
+        TANKS_HINTS.settings.keys];
     const missing = labels.filter(text => !game.shows(text));
     expect(panel.top !== NOT_FOUND && panel.bottom !== NOT_FOUND && panel.bottom < TERMINAL_SIZE.rows && missing.length === 0 && rows.every(row => row.length <= TERMINAL_SIZE.columns),
         `the 80x24 settings panel shows its ${SETTING_ROWS} rows, its buttons and the hint inside its border (missing: ${missing.join(" | ") || "none"})`);
