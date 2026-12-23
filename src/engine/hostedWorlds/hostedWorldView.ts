@@ -3,6 +3,7 @@ import type {Entity} from "../core/entity";
 import {entityLabel} from "../core/entityLabel";
 import type {EntityWriteOptions} from "../core/entityWriteOptions";
 import type {World, WorldStoppedEvent} from "../core/world";
+import type {RenderBackendKind} from "../rendering/renderBackend";
 import type {RunMode} from "../tasks/runOptions";
 import {RunningTasks} from "../tasks/runningTasks";
 import {UiFocusable} from "../ui/input/uiFocusable";
@@ -10,8 +11,8 @@ import {UiInteractable} from "../ui/input/uiInteractable";
 import {UiWorldView} from "../ui/node/uiWorldView";
 import {HostedWorldFrames} from "./hostedWorldFrames";
 import type {HostedWorldViewSize} from "./hostedWorldFrames";
-import {HostedWorldRendering} from "./hostedWorldRendering";
-import type {HostedWorldBackend, HostedWorldBackends} from "./hostedWorldRendering";
+import {HostedWorldDrawers, HostedWorldRendering} from "./hostedWorldRendering";
+import type {HostedWorldBackend, HostedWorldBackendInstaller, HostedWorldBackends, HostedWorldDrawerLoader} from "./hostedWorldRendering";
 import {UNLIMITED_FRAMES} from "./hostedWorldTask";
 import type {HostedWorldTask} from "./hostedWorldTask";
 import {startHostedWorld} from "./startHostedWorld";
@@ -26,6 +27,13 @@ export interface HostedWorldViewOptions {
     readonly mode?: RunMode;
     readonly escape?: HostedWorldEscape;
     readonly leastCells?: HostedWorldViewSize;
+    readonly drawnBy?: RenderBackendKind;
+    readonly pixelSize?: number;
+}
+
+interface LoadedRenderer {
+    readonly backend: HostedWorldBackend;
+    readonly install: HostedWorldBackendInstaller;
 }
 
 export const ONE_CHILD_FRAME_PER_FRAME: RunMode = {kind: "synchronous", repeat: "once"};
@@ -33,12 +41,20 @@ export const ONE_CHILD_FRAME_PER_FRAME: RunMode = {kind: "synchronous", repeat: 
 const FRAMES_TO_SETTLE = 3;
 const NO_RENDERING = "this world draws no world views: its render passes have to include the ones of UiWorldView";
 
+function drawerLoaderOf(parent: World, parentKind: RenderBackendKind, kind: RenderBackendKind): HostedWorldDrawerLoader {
+    const drawers = parent.resources.tryGet(HostedWorldDrawers);
+    const load = drawers?.parentKind === parentKind ? drawers.loaders[kind] : undefined;
+    if (load === undefined) throw new Error(`this world renders with ${parentKind} and has no drawer for a hosted world on ${kind}: insert HostedWorldDrawers with one`);
+    return load;
+}
+
 export class HostedWorldView extends Component {
     public readonly child: World;
     public readonly frames: HostedWorldFrames;
     public readonly escape: HostedWorldEscape;
     private readonly _backends: HostedWorldBackends;
     private readonly _mode: RunMode;
+    private readonly _drawnBy: RenderBackendKind | undefined;
     private _state: HostedWorldViewState = "loading";
     private _error: unknown = undefined;
     private _parent: World | undefined;
@@ -46,13 +62,14 @@ export class HostedWorldView extends Component {
     private _childStopped = false;
     private _resting = false;
 
-    public constructor({world, backends, mode = ONE_CHILD_FRAME_PER_FRAME, escape = "leavesView", leastCells}: HostedWorldViewOptions) {
+    public constructor({world, backends, mode = ONE_CHILD_FRAME_PER_FRAME, escape = "leavesView", leastCells, drawnBy, pixelSize}: HostedWorldViewOptions) {
         super();
         this.child = world;
-        this.frames = new HostedWorldFrames(leastCells);
+        this.frames = new HostedWorldFrames(leastCells, pixelSize);
         this.escape = escape;
         this._backends = backends;
         this._mode = mode;
+        this._drawnBy = drawnBy;
     }
 
     static addCompanions(entity: Entity, view: HostedWorldView, writer: EntityWriteOptions): void {
@@ -119,10 +136,10 @@ export class HostedWorldView extends Component {
         parent.onStopped.add(this.parentStopped);
         this.child.onStopped.add(this.childStopped);
         try {
-            const backend = await this.loadedBackend(parent);
+            const {backend, install} = await this.loadedRenderer(parent);
             if (this._state !== "loading") return;
             this.showOn(parent, entity);
-            parent.resources.get(HostedWorldRendering).install(this.child, this.frames, backend.passes);
+            install(this.child, this.frames, backend.passes);
             await backend.start?.(this.child);
             if (this._state !== "loading") return;
             this._task = startHostedWorld(parent, parent.entityManager, entity, {placement: "sameWorker", world: this.child}, this._mode);
@@ -136,12 +153,15 @@ export class HostedWorldView extends Component {
         }
     }
 
-    private async loadedBackend(parent: World): Promise<HostedWorldBackend> {
+    private async loadedRenderer(parent: World): Promise<LoadedRenderer> {
         const rendering = parent.resources.tryGet(HostedWorldRendering);
         if (rendering === undefined) throw new Error(NO_RENDERING);
-        const load = this._backends[rendering.kind];
-        if (load === undefined) throw new Error(`the hosted world has no backend for ${rendering.kind}, which this world renders with`);
-        return load();
+        const parentKind = rendering.kind, kind = this._drawnBy ?? parentKind;
+        const load = this._backends[kind];
+        if (load === undefined) throw new Error(`the hosted world has no backend for ${kind}, which ${kind === parentKind ? "this world renders with" : "its view is drawn by"}`);
+        const loadDrawer = kind === parentKind ? () => rendering.install : drawerLoaderOf(parent, parentKind, kind);
+        const [backend, install] = await Promise.all([load(), loadDrawer()]);
+        return {backend, install};
     }
 
     private showOn(parent: World, entity: Entity): void {

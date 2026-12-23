@@ -33,6 +33,7 @@ export interface GameHost {
     readonly networkRoles?: NetworkRoles;
     readonly splash?: GameSplash | typeof NO_SPLASH;
     readonly ready?: Promise<void>;
+    readonly hostStartScene?: string;
 }
 
 export interface GameOptions extends GameHost {

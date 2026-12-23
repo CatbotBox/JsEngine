@@ -1,5 +1,5 @@
 export interface GpuWorldViewFrame {
-    readonly bitmap: ImageBitmap;
+    readonly bitmap: ImageBitmap | OffscreenCanvas;
     readonly widthPx: number;
     readonly heightPx: number;
 }

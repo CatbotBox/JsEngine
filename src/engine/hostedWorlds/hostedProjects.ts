@@ -26,8 +26,13 @@ export interface HostedProjectTable {
     readonly projects: Readonly<Record<string, HostedProjectLoader>>;
 }
 
+export interface HostedProjectOptions {
+    readonly startScene?: string;
+    readonly tables?: readonly HostedProjectTable[];
+}
+
 const PROJECT_FOLDER = "";
-const NO_BACKENDS: HostedWorldBackends = {};
+const NO_TABLES: readonly HostedProjectTable[] = [];
 
 export class HostedProject extends Resource {
     public constructor(public readonly path: string, public readonly game: StartedGame) {
@@ -40,18 +45,21 @@ export class HostedProjects extends Resource {
         super();
     }
 
-    public backendsOf(path: string): HostedWorldBackends {
+    public backendsOf(path: string, {startScene, tables = NO_TABLES}: HostedProjectOptions = {}): HostedWorldBackends {
         if (!this.paths.includes(path)) throw new Error(`"${path}" is not a project this one can host; "projects" in jsengine.project.json lists ${this.paths.join(", ")}`);
-        const table = this.host.hostedProjects;
-        const load = table?.projects[path];
-        return table === undefined || load === undefined ? NO_BACKENDS : {[table.backend]: async () => this.backendOf(path, await load())};
+        const {hostedProjects} = this.host;
+        const known = hostedProjects === undefined ? tables : [...tables, hostedProjects];
+        return Object.fromEntries(known.flatMap(({backend, projects}) => {
+            const load = projects[path];
+            return load === undefined ? [] : [[backend, async () => this.backendOf(path, await load(), startScene)]];
+        }));
     }
 
-    private backendOf(path: string, code: HostedProjectCode): HostedWorldBackend {
-        return {passes: code.passes, start: child => this.start(child, path, code)};
+    private backendOf(path: string, code: HostedProjectCode, startScene: string | undefined): HostedWorldBackend {
+        return {passes: code.passes, start: child => this.start(child, path, code, startScene)};
     }
 
-    private async start(child: World, path: string, code: HostedProjectCode): Promise<void> {
+    private async start(child: World, path: string, code: HostedProjectCode, hostStartScene: string | undefined): Promise<void> {
         const {directory = PROJECT_FOLDER, files: parentFiles, preload, unknownComponentTypes, schemaChanges} = this.host;
         const files = parentFiles === undefined ? undefined : new HostedProjectFiles(parentFiles, path);
         await files?.loadStartFiles();
@@ -65,6 +73,7 @@ export class HostedProjects extends Resource {
             backendSystems: code.backendSystems,
             hostSchemas: code.hostSchemas,
             splash: NO_SPLASH,
+            hostStartScene,
         });
         child.resources.insert(new HostedProject(path, game));
     }
