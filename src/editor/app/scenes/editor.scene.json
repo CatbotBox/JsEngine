@@ -560,6 +560,73 @@
       }
     },
     {
+      "id": 159,
+      "name": "serverTroubleNotice",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "bar"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "toolbar"
+        },
+        "EditorAppServerTroubleNotice": {}
+      }
+    },
+    {
+      "id": 160,
+      "name": "serverTroubleText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 159
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "EditorAppServerTroubleText": {}
+      }
+    },
+    {
+      "id": 161,
+      "name": "serverTroublePairing",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 159
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Enter Pairing Code…"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "file.pairAgain"
+        },
+        "EditorAppServerTroublePairing": {}
+      }
+    },
+    {
       "id": 155,
       "name": "worldTroubleNotice",
       "enabled": false,

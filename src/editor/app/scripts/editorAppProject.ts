@@ -41,7 +41,7 @@ import {NO_PROJECT_WORLD_HOST_STATUS} from "./projectStatus";
 import {errorText} from "@jsengine/engine/debugging";
 
 export type EditorAppProjectSession = Pick<ProjectWorldSession,
-    "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "pixelScale" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker" | "trouble" | "restart" | "keepWaiting">;
+    "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "pixelScale" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker" | "trouble" | "restart" | "keepWaiting" | "serverTrouble" | "pairAgain">;
 
 const NO_REMAP: EntityRemap = new Map();
 const NO_WORKSPACE = undefined;
@@ -78,6 +78,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         dataAssetsOrNone: () => this.dataAssets,
         play: () => this.play,
         worldTroubleOrNone: () => this.session,
+        serverTrouble: {prompts: this.prompts, controlsOrNone: () => this.session, notice: (level, text) => this.notice(level, text)},
         buildUnavailableReason: () => this.session?.services?.buildUnavailableReason,
         closeProject: () => void closeEditorAppProject(this),
         closeProjectProblem: () => closeProjectProblemOf(this),

@@ -23,6 +23,15 @@ export class EditorAppWorldTroubleNotice extends EditorAppComponent {
 export class EditorAppWorldTroubleText extends EditorAppComponent {
 }
 
+export class EditorAppServerTroubleNotice extends EditorAppComponent {
+}
+
+export class EditorAppServerTroubleText extends EditorAppComponent {
+}
+
+export class EditorAppServerTroublePairing extends EditorAppComponent {
+}
+
 export class EditorAppSceneView extends EditorAppComponent {
     public view = DEFAULT_SCENE_VIEW;
 }

@@ -1,4 +1,5 @@
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "./projectFileSystem";
+import {changedPathsBetween} from "./projectListingChanges";
 import {requireProjectRelativePath} from "../../engine/project/projectPaths";
 import {
     isFilesChangedEvent,
@@ -33,6 +34,7 @@ const JSON_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "applica
 const BINARY_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "application/octet-stream"};
 const NO_STORE: RequestCache = "no-store";
 const HTTP_CONFLICT = 409;
+const NO_PATHS: readonly string[] = [];
 
 function parsedOrUndefined(text: string): unknown {
     try {
@@ -48,6 +50,7 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
     private readonly events: ProjectEventSource;
     private readonly base: string;
     public readonly showInFolder?: (path: string) => Promise<void>;
+    private listed: readonly ProjectEntry[] | undefined;
 
     public constructor(options: HttpProjectFileSystemOptions) {
         this.rootLabel = options.rootLabel;
@@ -59,7 +62,12 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
 
     public async list(): Promise<readonly ProjectEntry[]> {
         const response = await this.request("list the project files", "files", {cache: NO_STORE});
-        return JSON.parse(await response.text()) as ProjectEntry[];
+        return this.listed = JSON.parse(await response.text()) as ProjectEntry[];
+    }
+
+    public async changedSinceListed(): Promise<readonly string[]> {
+        const before = this.listed;
+        return before === undefined ? NO_PATHS : changedPathsBetween(before, await this.list());
     }
 
     public async read(path: string): Promise<Uint8Array> {
