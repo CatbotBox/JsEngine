@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {focusChange, padAxis, padConnected, padDown, padUp} from "../testing/inputEvents";
+import {FOCUS_GAINED, FOCUS_LOST, padAxis, padConnected, padDown, padUp} from "../testing/inputEvents";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core/world";
 import {System} from "../core/system";
@@ -166,9 +166,9 @@ describe("Gamepads connection", () => {
     test("focus gain changes nothing; focus loss releases every button on every pad, zeroes values and axes, and keeps the pads connected", () => {
         const frames = new PadFrames(), {pads} = frames;
         frames.next(connected(PAD_0), connected(PAD_1), press(PAD_0, GamepadButton.North), press(PAD_1, GamepadButton.Start), axis(PAD_1, GamepadAxis.LeftY, 1));
-        frames.next(focusChange(true));
+        frames.next(FOCUS_GAINED);
         expect(transitions(pads, PAD_0, GamepadButton.North)).toEqual([false, true, false]);
-        frames.next(focusChange(false));
+        frames.next(FOCUS_LOST);
         for (const [pad, button] of [[PAD_0, GamepadButton.North], [PAD_1, GamepadButton.Start], [ANY_PAD, GamepadButton.Start]] as const) {
             expect(transitions(pads, pad, button)).toEqual([false, false, true]);
         }

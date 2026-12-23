@@ -39,10 +39,6 @@ export class EntityArchetypeMap<CT extends ComponentType<any> = ComponentType<an
   public constructor(public readonly changeStamps: ChangeStampCounter) {
   }
 
-  public get loadedArchetypes(): number {
-    return this._archetypes.size;
-  }
-
   public onCreateArchetype: Event<EntityArchetype<CT>> = new Event();
   public onPruneArchetype: Event<EntityArchetype<CT>> = new Event();
 

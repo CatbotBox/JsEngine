@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {focusChange, keyDown, padAxis, padConnected, padDown, padUp, pointerDown, pointerMove, pointerUp, touchDown, touchUp} from "../testing/inputEvents";
+import {FOCUS_LOST, keyDown, padAxis, padConnected, padDown, padUp, pointerDown, pointerMove, pointerUp, touchDown, touchUp} from "../testing/inputEvents";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core/world";
 import {GamepadAxis} from "./gamepadAxis";
@@ -21,7 +21,7 @@ const FINGER_DRAG: InputEvent = {type: "pointerMove", x: 10.4, y: 10, pointerKin
 
 const SWITCHES: readonly (readonly [string, readonly (readonly [InputEvent | readonly InputEvent[], InputDevice])[]])[] = [
     ["a pad press switches to the gamepad and a key press back; focus and a connecting pad switch nothing",
-        [[focusChange(false), Keyboard], [padConnected(), Keyboard], [PAD_PRESS, Gamepad], [padUp(GamepadButton.South), Gamepad], [KEY_PRESS, Keyboard]]],
+        [[FOCUS_LOST, Keyboard], [padConnected(), Keyboard], [PAD_PRESS, Gamepad], [padUp(GamepadButton.South), Gamepad], [KEY_PRESS, Keyboard]]],
     ["stick and trigger drift under their deadzones stays, a tilted stick switches",
         [[padAxis(GamepadAxis.LeftX, -DRIFT), Keyboard], [padUp(GamepadButton.RightTrigger, 0, TRIGGER_DRIFT), Keyboard], [padAxis(GamepadAxis.LeftX, -TILT), Gamepad]]],
     ["on the gamepad a nudged mouse stays, a moved or clicked one switches",
