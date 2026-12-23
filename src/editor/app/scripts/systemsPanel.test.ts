@@ -1,7 +1,7 @@
 import type {Entity} from "@jsengine/engine/core";
 import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {Children} from "@jsengine/engine/translation";
-import {listThemeOf, UiBox, UiListSelection, UiTooltip, UiTreeViewState} from "@jsengine/engine/ui";
+import {listThemeOf, UiBox, UiLayout, UiListSelection, UiTooltip, UiTreeViewState} from "@jsengine/engine/ui";
 import type {EditorEntitySystem, EditorSystemDetails, EditorSystemNode} from "../../editorProtocol";
 import {ACCESS_NOT_RECORDED_TEXT, SELECT_ONE_ENTITY_TEXT} from "../../model/entitySystemsPanel";
 import {NOTHING_RECORDED_TEXT, ORDER_BLIND_SPOTS_TEXT, RUNS_BEFORE_TEXT, UNSTATED_ORDER_SECTION_TITLE} from "../../model/systemInspectorSummary";
@@ -15,6 +15,7 @@ import type {SystemsPanelName} from "./systemsTestHarness";
 const RUNNING = {enabled: true, running: true, suspendedWhileEditing: false};
 const PAUSED = {enabled: true, running: false, suspendedWhileEditing: true};
 const NO_NAMES: readonly string[] = [];
+const LONG_NAME_REPEATS = 9;
 const NODES: readonly EditorSystemNode[] = [
     {name: "InputSystem", depth: 0, isGroup: false, ...RUNNING, averageMs: 0.5},
     {name: "TranslationSystemGroup", depth: 0, isGroup: true, ...RUNNING},
@@ -186,6 +187,14 @@ describe("the editor app's system Inspector", () => {
         await systems.settle();
         await systems.settle();
         expect(missingTexts(systems, [UNSTATED_ORDER_SECTION_TITLE, "PhysicsStepSystem", RUNS_BEFORE_TEXT, "the other writes", "Friction", ORDER_BLIND_SPOTS_TEXT])).toEqual([]);
+        const layoutOf = (name: string) => systems.component(systems.builtNamed(`systemInspector.${name}`), UiLayout).direction;
+        expect(layoutOf("unordered0Use0")).toBe("row");
+        const longName = "Friction".repeat(LONG_NAME_REPEATS);
+        systems.editorWorld.systemDetails.set(MOVE_DETAILS.name, {...MOVE_DETAILS, unordered: [{...unordered[0], shared: [{typeName: longName, writes: false, otherWrites: true}]}]});
+        systems.workspace.systems.poll();
+        await systems.settle();
+        await systems.settle();
+        expect([layoutOf("unordered0Use0"), missingTexts(systems, [longName])]).toEqual(["column", []]);
         await systems.click(systems.builtNamed("systemInspector.unordered0Link"));
         expect(systems.workspace.selectedSystem).toBe("PhysicsStepSystem");
     });

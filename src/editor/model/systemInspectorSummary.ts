@@ -48,8 +48,8 @@ export const CHILDREN_SECTION_TITLE = "Children";
 export const QUERIES_SECTION_TITLE = "Queries";
 export const UNSTATED_ORDER_SECTION_TITLE = "Order not stated";
 export const ORDER_BLIND_SPOTS_TEXT = "Not checked: getComponent, ComponentLookup and resources.";
-export const ORDER_NOT_CHECKED_TEXT = "order known once it runs its queries";
-export const NOTHING_RECORDED_TEXT = "read/write and order known once it runs";
+export const ORDER_NOT_CHECKED_TEXT = "order known once it uses its queries";
+export const NOTHING_RECORDED_TEXT = "read/write and order known once it uses its queries";
 export const RUNS_BEFORE_TEXT = "runs before this one";
 export const RUNS_AFTER_TEXT = "runs after this one";
 

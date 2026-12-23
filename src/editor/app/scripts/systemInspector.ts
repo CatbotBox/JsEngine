@@ -18,7 +18,7 @@ import {EditorAppSystem} from "./editorAppSystem";
 import {inspectorSubjectOf} from "./inspectorSubject";
 import {entitiesIncludingDisabled, showIf} from "./shownEntities";
 import {EditorAppInspectorEntityParts, EditorAppSystemInspector, EditorAppSystemLink} from "./systemsComponents";
-import {addChipLines, chipLines, contentWidthOf, showPadding, topDividerParts, wrapByWidth} from "./systemsLayout";
+import {addChipLines, chipLines, chipWidth, contentWidthOf, showPadding, topDividerParts, wrapByWidth} from "./systemsLayout";
 import {systemsLookOf} from "./systemsLook";
 import type {EditorAppSystemsLook} from "./systemsLook";
 import {destroyUiTrees} from "./uiTrees";
@@ -153,10 +153,13 @@ export class EditorAppSystemInspectorSystem extends EditorAppSystem {
 
     private sharedUse(build: InspectorBuild, parent: Entity, name: string, use: SharedUseLine): void {
         const {tree, look, appLook, metrics} = build;
-        const row = tree.add(parent, name, [Object.assign(rowLayout(look.inspectorColumnGap, "start", "start"), {paddingTop: look.inspectorRowGap}), fillWidth()]);
-        tree.add(row, `${name}Label`, [textOf(use.label, appLook.note)]);
-        const chips = tree.add(row, `${name}Chips`, [columnLayout(look.entryLineGap)]);
-        addChipLines(tree, chips, `${name}Chip`, chipLines(use.chips, build.width - lineWidthUnits(use.label, metrics) - look.inspectorColumnGap, look, metrics), look, appLook);
+        const besideLabel = build.width - lineWidthUnits(use.label, metrics) - look.inspectorColumnGap;
+        const fitsBeside = use.chips.every(chip => chipWidth(chip, look, metrics) <= besideLabel);
+        const layout = fitsBeside ? rowLayout(look.inspectorColumnGap, "start", "start") : columnLayout(look.entryLineGap);
+        const outer = tree.add(parent, name, [Object.assign(layout, {paddingTop: look.inspectorRowGap}), fillWidth()]);
+        tree.add(outer, `${name}Label`, [textOf(use.label, appLook.note)]);
+        const chips = tree.add(outer, `${name}Chips`, [columnLayout(look.entryLineGap)]);
+        addChipLines(tree, chips, `${name}Chip`, chipLines(use.chips, fitsBeside ? besideLabel : build.width, look, metrics), look, appLook);
     }
 
     private childrenSection(build: InspectorBuild, inspector: Entity, children: readonly string[]): Entity {
