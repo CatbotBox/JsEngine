@@ -312,19 +312,6 @@ describe("the blueprint graph view", () => {
         return overlayColorsNear(nodeId, NO_MARGIN).includes(look.debug.breakpoint);
     }
 
-    test("a breakpoint hit in the shown graph marks its node, frames it and says where play paused, until play goes on", async () => {
-        await opened();
-        const look = editorAppLookOf(app.world).blueprint;
-        await app.project.blueprints.debug.watch.toggleBreakpoints(GRAPH_PATH, ["print"]);
-        app.canvas.view.setOrigin(FAR_AWAY);
-        await worldIn("paused", traceOf([{id: "tick", runs: 1, values: {}}, {id: "print", runs: 1, values: {}}], "print"));
-        const box = app.nodeBoxes().get("print")!, size = app.project.blueprints.placement.size;
-        expect(Math.abs(box.left + box.width * HALF - size.width * HALF)).toBeLessThan(look.placementStep + SAME_POINT);
-        expect([marked("print", look.debug.hit), statusText().startsWith(`${PAUSED_AT_PREFIX}debug.print`)]).toEqual([true, true]);
-        await worldIn("play");
-        expect([marked("print", look.debug.hit), statusText().startsWith(PAUSED_AT_PREFIX)]).toEqual([false, false]);
-    });
-
     test("revealing a node from elsewhere shows its graph again with that node selected and framed", async () => {
         await opened();
         await openedSecond();
@@ -392,6 +379,19 @@ describe("the blueprint graph view", () => {
             expect([textsNamed(VALUE_NAME), wiresFrom("add.value").map(([color]) => color)]).toEqual([[], [look.debug.unlitWire]]);
             await worldIn("edit");
             expect([wiresFrom("add.value").map(([color]) => color), statusText().startsWith(TRACING_PREFIX)]).toEqual([[look.wires.byType.number], false]);
+        });
+
+        test(`in the ${backend} look a breakpoint hit in the shown graph marks its node, frames it and says where play paused, until play goes on`, async () => {
+            await opened({backend});
+            const look = editorAppLookOf(app.world).blueprint;
+            await app.project.blueprints.debug.watch.toggleBreakpoints(GRAPH_PATH, ["print"]);
+            app.canvas.view.setOrigin(FAR_AWAY);
+            await worldIn("paused", traceOf([{id: "tick", runs: 1, values: {}}, {id: "print", runs: 1, values: {}}], "print"));
+            const box = app.nodeBoxes().get("print")!, size = app.project.blueprints.placement.size;
+            expect(Math.abs(box.left + box.width * HALF - size.width * HALF)).toBeLessThan(look.placementStep + SAME_POINT);
+            expect([marked("print", look.debug.hit), statusText().startsWith(`${PAUSED_AT_PREFIX}debug.print`)]).toEqual([true, true]);
+            await worldIn("play");
+            expect([marked("print", look.debug.hit), statusText().startsWith(PAUSED_AT_PREFIX)]).toEqual([false, false]);
         });
 
         test(`in the ${backend} look F9 on a selected node puts a breakpoint on it and sends it to the world, and the Breakpoint checkbox in its Debugging section takes it off again`, async () => {

@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
 import {EntityQuery} from "@jsengine/engine/core";
-import {UiBox, UiButton, UiListRow, UiSize, UiText, uiTextMetricsOf, UiToggle} from "@jsengine/engine/ui";
+import {UiBox, UiButton, UiListRow, UiSize, UiText, UiTextField, uiTextMetricsOf, UiToggle} from "@jsengine/engine/ui";
 import {UI_HAIRLINE_EDGES, UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
 import {AppUiTestWorld} from "./appUiTestWorld";
 import {consoleCountWidth} from "./consoleHeader";
@@ -9,7 +9,7 @@ import {EditorAppConsolePanel} from "./consolePanelState";
 import {ConsoleTestWorld} from "./consoleTestHarness";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppConsoleFilterLook} from "./editorAppLook";
-import {WINDOW_COLORS as colors, WINDOW_DETAIL_COLORS} from "./windowColors";
+import {NATIVE_DARK_INPUT_COLORS, WINDOW_COLORS as colors, WINDOW_DETAIL_COLORS} from "./windowColors";
 import {WINDOW_SPACING} from "./windowSpacing";
 import {EditorAppProject} from "./editorAppProject";
 
@@ -42,7 +42,7 @@ describe("the editor app's Console header and rows in the window look", () => {
         await app.settle();
     });
 
-    test("level filters are buttons with their count in a pill after the label; the cells look's toggles are hidden", async () => {
+    test("level filters are buttons with their count in a pill after the label and the search has a dark input's placeholder; the cells look's toggles are hidden", async () => {
         log("warn", "careful");
         log("warn", "careful again");
         await app.settle();
@@ -52,6 +52,7 @@ describe("the editor app's Console header and rows in the window look", () => {
         expect([component(warnings, UiText).text, component(warnings, UiText).trailingColumns]).toEqual(["Warnings", filters.countGap + width]);
         expect([component(count, UiText).text, component(count, UiText).foreground, component(count, UiSize).width]).toEqual(["2", colors.warning, width]);
         expect([component(pill, UiBox).background, component(pill, UiSize).width, component(pill, UiSize).height]).toEqual([colors.background, width, WINDOW_SPACING.consoleCountHeight]);
+        expect(component(consoleWorld.entity("consoleSearch"), UiTextField).placeholderColor).toBe(NATIVE_DARK_INPUT_COLORS.placeholder);
         expect(["consoleLevelWarnings", "consoleCollapse"].map(name => entityManager.isEnabled(consoleWorld.entity(name)))).toEqual([false, false]);
         expect([entityManager.isEnabled(warnings), entityManager.isEnabled(consoleWorld.entity("consoleCollapseButton"))]).toEqual([true, true]);
     });

@@ -85,10 +85,6 @@ export class NetworkPlaySessions<Port, Slot extends NetworkPlaySlot> implements 
         return this.running?.sessions ?? NO_SESSIONS;
     }
 
-    public get isRunning(): boolean {
-        return this.running !== undefined;
-    }
-
     public onChange(listener: () => void): () => void {
         this.listeners.add(listener);
         return () => {

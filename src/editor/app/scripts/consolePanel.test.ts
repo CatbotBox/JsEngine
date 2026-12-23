@@ -154,6 +154,16 @@ describe("the editor app's Console panel", () => {
         expect(texts()).toEqual(["boom", "Error: boom", BUNDLE_FRAME]);
     });
 
+    test("a click on a row's marker toggles its stack", () => {
+        log("error", "boom", STACK);
+        log("log", "after");
+        consoleWorld.settle();
+        click(consoleWorld.markerOf(0));
+        expect(texts()).toEqual(["boom", "Error: boom", BUNDLE_FRAME, "after"]);
+        click(consoleWorld.markerOf(0));
+        expect(texts()).toEqual(["boom", "after"]);
+    });
+
     test("selected lines stay selected when stack lines appear above them or old entries are dropped", () => {
         log("error", "boom", STACK);
         log("log", "after");
