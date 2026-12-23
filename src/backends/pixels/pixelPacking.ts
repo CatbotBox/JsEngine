@@ -1,11 +1,11 @@
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, clampToByte} from "../../engine/rendering/packedRgb";
 
 // Pixels are 0xAABBGGRR as read through the little-endian Uint32 view, i.e. R, G, B, A in byte order.
-const PIXEL_RED_SHIFT = 0;
+export const PIXEL_RED_SHIFT = 0;
 export const PIXEL_GREEN_SHIFT = 8;
 export const PIXEL_BLUE_SHIFT = 16;
 export const PIXEL_ALPHA_SHIFT = 24;
-const OPAQUE_ALPHA_BITS = CHANNEL_MAX << PIXEL_ALPHA_SHIFT;
+export const OPAQUE_ALPHA_BITS = CHANNEL_MAX << PIXEL_ALPHA_SHIFT;
 export const PIXEL_RGB_BITS = 0x00FFFFFF;
 
 export const OPAQUE_ALPHA = CHANNEL_MAX;

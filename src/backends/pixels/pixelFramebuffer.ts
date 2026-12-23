@@ -1,15 +1,17 @@
 import {Resource} from "../../engine/core";
 import {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
-import {CHANNEL_MASK, CHANNEL_MAX, clampToByte} from "../../engine/rendering/packedRgb";
+import {CHANNEL_MASK, CHANNEL_MAX} from "../../engine/rendering/packedRgb";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import {PixelDrawnTiles} from "./pixelDrawnTiles";
-import {mixRgb, OPAQUE_ALPHA, PIXEL_ALPHA_SHIFT, PIXEL_RGB_BITS, pixelOfRgb, rgbOfPixel} from "./pixelPacking";
+import {OPAQUE_ALPHA, OPAQUE_ALPHA_BITS, PIXEL_ALPHA_SHIFT, PIXEL_BLUE_SHIFT, PIXEL_GREEN_SHIFT, PIXEL_RED_SHIFT, PIXEL_RGB_BITS, pixelOfRgb, rgbOfPixel} from "./pixelPacking";
 import type {PixelFrame} from "./pixelFrame";
 import type {PixelPresenterSize} from "./pixelPresenter";
 
 const ENDIANNESS_PROBE = 1;
 const NOT_DRAWN = 0;
+const NO_PIXEL = -1;
+const NATIVE_COPY_MIN_PX = 48;
 const BACKGROUND_DEPTH = Number.POSITIVE_INFINITY;
 const NOT_LITTLE_ENDIAN = "PixelFramebuffer writes RGBA bytes through a Uint32Array view and needs a little-endian platform";
 
@@ -21,6 +23,25 @@ function backgroundPixelOf(backgroundRgb: number, backgroundAlpha: number): numb
 
 function platformIsLittleEndian(): boolean {
     return new Uint8Array(new Uint32Array([ENDIANNESS_PROBE]).buffer)[0] === ENDIANNESS_PROBE;
+}
+
+function mixedChannel(below: number, over: number, shift: number, overWeight: number): number {
+    const from = (below >> shift) & CHANNEL_MASK;
+    return Math.round(from + (((over >> shift) & CHANNEL_MASK) - from) * overWeight) << shift;
+}
+
+function blendedPixel(below: number, over: number, alpha: number): number {
+    if (alpha >= 1) return over | OPAQUE_ALPHA_BITS;
+    const belowAlpha = (below >>> PIXEL_ALPHA_SHIFT) / CHANNEL_MAX, blendedAlpha = belowAlpha >= 1 ? 1 : alpha + belowAlpha * (1 - alpha), overWeight = alpha / blendedAlpha;
+    return (Math.round(blendedAlpha * CHANNEL_MAX) << PIXEL_ALPHA_SHIFT)
+        | mixedChannel(below, over, PIXEL_BLUE_SHIFT, overWeight) | mixedChannel(below, over, PIXEL_GREEN_SHIFT, overWeight) | mixedChannel(below, over, PIXEL_RED_SHIFT, overWeight);
+}
+
+function copyShortRun(pixels: Uint32Array, depths: Float32Array, index: number, depth: number, source: Uint32Array, from: number, to: number): void {
+    for (let i = from, target = index; i < to; i++, target++) {
+        pixels[target] = source[i];
+        depths[target] = depth;
+    }
 }
 
 export class PixelFramebuffer extends Resource {
@@ -35,6 +56,7 @@ export class PixelFramebuffer extends Resource {
     private readonly _redrawArea = new SnappedUiRect();
     private _redrawsWholeFrame = true;
     private _undrawnPixelOrNone: number | undefined;
+    private _nearestDrawnDepth = FRONTMOST_DEPTH;
 
     public constructor() {
         super();
@@ -82,6 +104,7 @@ export class PixelFramebuffer extends Resource {
         this.clearToBackground(redraw, backgroundPixel);
         this._drawnTiles.begin(this._widthPx, this._heightPx, backgroundPixel);
         this._undrawnPixelOrNone = backgroundPixel;
+        this._nearestDrawnDepth = BACKGROUND_DEPTH;
         this._redrawsWholeFrame = true;
     }
 
@@ -96,11 +119,22 @@ export class PixelFramebuffer extends Resource {
     }
 
     public markDrawn(leftPx: number, topPx: number, rightPx: number, bottomPx: number): void {
+        this._nearestDrawnDepth = FRONTMOST_DEPTH;
+        this._drawnTiles.mark(leftPx, topPx, rightPx, bottomPx);
+    }
+
+    public markDrawnAt(depth: number, leftPx: number, topPx: number, rightPx: number, bottomPx: number): void {
+        this._nearestDrawnDepth = Math.min(this._nearestDrawnDepth, depth);
         this._drawnTiles.mark(leftPx, topPx, rightPx, bottomPx);
     }
 
     public markAllDrawn(): void {
         this._drawnTiles.markAll();
+        this._nearestDrawnDepth = FRONTMOST_DEPTH;
+    }
+
+    public isInFrontOfEverything(depth: number): boolean {
+        return depth <= this._nearestDrawnDepth;
     }
 
     public rgbAt(x: number, y: number): number {
@@ -129,15 +163,31 @@ export class PixelFramebuffer extends Resource {
     public blendRgb(index: number, depth: number, rgb: number, alpha: number): void {
         if (alpha <= 0 || this._depth[index] < depth) return;
         this._depth[index] = depth;
-        const below = this._pixels[index];
-        const belowAlpha = (below >>> PIXEL_ALPHA_SHIFT) / CHANNEL_MAX;
-        if (alpha >= 1 || belowAlpha >= 1) {
-            this._pixels[index] = pixelOfRgb(alpha >= 1 ? rgb : mixRgb(rgbOfPixel(below), rgb, alpha));
+        this._pixels[index] = blendedPixel(this._pixels[index], pixelOfRgb(rgb), alpha);
+    }
+
+    public copyPixels(index: number, depth: number, source: Uint32Array, from: number, to: number): void {
+        if (to - from < NATIVE_COPY_MIN_PX) {
+            copyShortRun(this._pixels, this._depth, index, depth, source, from, to);
             return;
         }
-        const blendedAlpha = alpha + belowAlpha * (1 - alpha);
-        const blendedRgb = mixRgb(rgbOfPixel(below), rgb, alpha / blendedAlpha);
-        this._pixels[index] = (pixelOfRgb(blendedRgb) & PIXEL_RGB_BITS) | (clampToByte(blendedAlpha * CHANNEL_MAX) << PIXEL_ALPHA_SHIFT);
+        this._pixels.set(source.subarray(from, to), index);
+        this._depth.fill(depth, index, index + to - from);
+    }
+
+    public blendPixels(index: number, depth: number, source: Uint32Array, from: number, to: number, opacity: number): void {
+        const pixels = this._pixels, depths = this._depth;
+        let lastOver = NO_PIXEL, lastBelow = NO_PIXEL, blended = NO_PIXEL;
+        for (let i = from, target = index; i < to; i++, target++) {
+            const over = source[i], below = pixels[target];
+            if (over !== lastOver || below !== lastBelow) {
+                lastOver = over;
+                lastBelow = below;
+                blended = blendedPixel(below, over, (over >>> PIXEL_ALPHA_SHIFT) / CHANNEL_MAX * opacity);
+            }
+            depths[target] = depth;
+            pixels[target] = blended;
+        }
     }
 
     public alphaAt(x: number, y: number): number {
