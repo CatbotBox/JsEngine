@@ -32,6 +32,7 @@ export const UI_NODE_TYPE_NAMES: readonly string[] = [
     "UiFoldout",
     "UiPicker",
     "UiGrid",
+    "UiCurveGraph",
     "UiToast",
     "UiInteractable",
     "UiFocusable",

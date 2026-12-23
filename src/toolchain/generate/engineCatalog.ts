@@ -45,6 +45,7 @@ import type {FieldSchema, FieldType} from "../../engine/scene/fieldSchema";
 import type {SchemaEntry} from "../../engine/scene/schemaEntries";
 import * as translation from "../../engine/translation";
 import * as ui from "../../engine/ui";
+import * as uiCurve from "../../engine/ui/curve";
 import * as uiGrid from "../../engine/ui/grid";
 import * as uiLines from "../../engine/ui/lines";
 import * as uiNotice from "../../engine/ui/notice";
@@ -139,6 +140,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/hostedWorlds", exports: hostedWorlds},
     {entryPoint: "engine/translation", exports: translation},
     {entryPoint: "engine/ui", exports: ui},
+    {entryPoint: "engine/ui/curve", exports: uiCurve},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
     {entryPoint: "engine/ui/lines", exports: uiLines},
     {entryPoint: "engine/ui/notice", exports: uiNotice},
@@ -184,6 +186,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/audio/music", exports: audioMusic},
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/ui", exports: ui},
+    {entryPoint: "engine/ui/curve", exports: uiCurve},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
     {entryPoint: "engine/ui/notice", exports: uiNotice},
     {entryPoint: "engine/ui/textArea", exports: uiTextArea},
@@ -251,6 +254,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_DOCK_SCHEMA_ENTRY,
             ui.UI_FOLDOUT_SCHEMA_ENTRY,
             ui.UI_PICKER_SCHEMA_ENTRY,
+            uiCurve.UI_CURVE_GRAPH_SCHEMA_ENTRY,
             uiGrid.UI_GRID_SCHEMA_ENTRY,
             uiNotice.UI_TOAST_SCHEMA_ENTRY,
             uiTextArea.UI_TEXT_AREA_SCHEMA_ENTRY,
@@ -306,6 +310,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: ui.UI_TOOLTIP_SYSTEMS,
         broughtBy: [ui.UI_TOOLTIP_SCHEMA_ENTRY, ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY],
+    },
+    {
+        systems: uiCurve.UI_CURVE_GRAPH_SYSTEMS,
+        broughtBy: [uiCurve.UI_CURVE_GRAPH_SCHEMA_ENTRY],
     },
     {
         systems: uiGrid.UI_GRID_SYSTEMS,
