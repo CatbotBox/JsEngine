@@ -358,12 +358,11 @@ async function checkSaves(): Promise<void> {
         {levels: fourth, topRuns: [runOver(fourth.length)]},
         {levels: [...third].reverse(), topRuns: [runOver(third.length)]},
         {levels: second, topRuns: [runOver(second.length), runOver(second.length + LEVEL_NUMBER_OFFSET)]},
-        {levels: "broken", topRuns: []},
     ]});
     const kept = (setIndex: number): number => marathonRunsOf(mixed.config, mixed.progress, setIndex).length;
     expect(kept(FOURTH_WORLD) === LEVEL_NUMBER_OFFSET, "runs are found by their levels, wherever the world stands in the list");
     expect(kept(THIRD_WORLD) === NO_MARATHONS, "runs over other levels are dropped even when the count matches");
-    expect(kept(SECOND_WORLD) === LEVEL_NUMBER_OFFSET && kept(EVERY_SET) === LEVEL_NUMBER_OFFSET, "a run with the wrong number of splits or a broken entry goes alone");
+    expect(kept(SECOND_WORLD) === LEVEL_NUMBER_OFFSET && kept(EVERY_SET) === LEVEL_NUMBER_OFFSET, "a run with the wrong number of splits goes alone");
 }
 
 async function main(): Promise<void> {

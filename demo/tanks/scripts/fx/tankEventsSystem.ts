@@ -1,4 +1,5 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
+import {CameraShakeSystem, shakeCamera} from "@jsengine/engine/cameraControllers/2d";
 import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
@@ -15,12 +16,11 @@ import {fineArtOf} from "../art/tanksArt";
 import {DecalKind, Decals} from "./decals";
 import type {DecalPool} from "./decals";
 import {spawnShimmer} from "./spawnShimmer";
-import {CameraShake} from "./cameraShake";
 import {TankSoundPlayer} from "../audio/tankSoundPlayer";
 import {TanksEffects} from "./effects";
 import {HitStop} from "./hitStop";
 import {KillPopup, KillPopups} from "./killPopups";
-import {rumbleEveryPad} from "./rumble";
+import {rumbleWhereOn} from "./rumble";
 
 const NO_TIME = 0;
 const NO_KILLS = 0;
@@ -63,6 +63,10 @@ export class TankEventsSystem extends System {
         return [PredictedSimulationGroup];
     }
 
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [CameraShakeSystem];
+    }
+
     protected onCreate(): void {
         this.requireResourceForUpdate(TanksConfig);
         this.requireAnyForUpdate(this._tanks);
@@ -70,7 +74,6 @@ export class TankEventsSystem extends System {
         this._sounds = this.world.resources.getOrCreate(TankSoundPlayer);
         this._popups = this.world.resources.getOrCreate(KillPopups);
         this._scorches = this.world.resources.getOrCreate(Decals).of(DecalKind.Scorch);
-        this.world.resources.getOrCreate(CameraShake);
     }
 
     onUpdate(): void {
@@ -114,8 +117,8 @@ export class TankEventsSystem extends System {
             this._blastYs.push(y);
             return;
         }
-        this.world.resources.get(CameraShake).start(feel.ownDeathShake, feel.shakeScale);
-        rumbleEveryPad(this.world, feel.ownDeathRumble);
+        shakeCamera(this.world, feel.ownDeathShake, feel.shakeScale);
+        rumbleWhereOn(this.world, feel.ownDeathRumble);
     }
 
     private observeOwnTank(entity: Entity, kills: number, x: number, y: number): void {
@@ -126,17 +129,17 @@ export class TankEventsSystem extends System {
         this._ownY = y;
         if (newKills === NO_KILLS) return;
         const feel = this._config.feel;
-        rumbleEveryPad(this.world, feel.killRumble);
+        rumbleWhereOn(this.world, feel.killRumble);
         this._popups.recordKills(newKills);
         if (isSolo(this.world)) this.world.resources.getOrCreate(HitStop).start(feel.hitStopFrames);
     }
 
     private shakeForNearbyBlasts(): void {
         if (this._blastXs.length === NO_BLASTS || Number.isNaN(this._ownX)) return;
-        const feel = this._config.feel, range = feel.nearbyExplosionRangeUnits, shake = this.world.resources.get(CameraShake);
+        const feel = this._config.feel, range = feel.nearbyExplosionRangeUnits;
         for (let blast = 0; blast < this._blastXs.length; blast++) {
             const distance = Math.hypot(this._blastXs[blast] - this._ownX, this._blastYs[blast] - this._ownY);
-            if (distance < range) shake.start(feel.nearbyExplosionShake, feel.shakeScale * (WHOLE - distance / range));
+            if (distance < range) shakeCamera(this.world, feel.nearbyExplosionShake, feel.shakeScale * (WHOLE - distance / range));
         }
     }
 

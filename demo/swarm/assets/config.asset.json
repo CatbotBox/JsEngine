@@ -608,11 +608,7 @@
       "quit": "HintText",
       "back": "HintText",
       "nextHighScores": "HintText",
-      "nextStats": "HintText",
-      "coopHost": "HintText",
-      "coopMenu": "HintText",
-      "coopBusy": "HintText",
-      "coopNotice": "HintText"
+      "nextStats": "HintText"
     },
     "SwarmHudConfig": {
       "statusLayouts": [
@@ -794,39 +790,9 @@
       "arenaHeightUnits": "number",
       "playerScaling": "CoopPlayerScalingConfig",
       "shipChoiceWaitMs": "number",
-      "menu": "CoopMenuConfig"
-    },
-    "CoopNoticeTexts": {
-      "joinFailedHeading": "string",
-      "hostFailedHeading": "string",
-      "disconnectedHeading": "string",
-      "refused": "string",
-      "timedOut": "string",
-      "closedByHost": "string",
-      "versionMismatch": "string",
-      "failed": "string",
-      "hostEnded": "string",
-      "connectionLost": "string"
-    },
-    "CoopMenuConfig": {
-      "prefab": "asset<prefab>?",
-      "defaultPort": "integer",
-      "recentAddresses": "integer",
-      "padCharacters": "string",
-      "addressSeparator": "string",
-      "recentFormat": "string",
-      "hostNote": "string",
-      "hostUnavailableFormat": "string",
-      "startingFormat": "string",
-      "connectingFormat": "string",
-      "ownServerAddress": "string",
-      "unknownAddress": "string",
       "hostHudFormat": "string",
       "hostPauseNoteFormat": "string",
-      "noLanAddress": "string",
-      "lanAddressesShown": "integer",
-      "textColumns": "integer",
-      "notices": "CoopNoticeTexts"
+      "lanAddressesShown": "integer"
     }
   },
   "schema": {
@@ -2585,7 +2551,7 @@
         "start": {
           "keys": "press ENTER",
           "pad": "press START",
-          "touch": "tap"
+          "touch": "tap PLAY"
         },
         "select": {
           "keys": "press ENTER",
@@ -2625,7 +2591,7 @@
         "restart": {
           "keys": "press R",
           "pad": "press START",
-          "touch": "tap"
+          "touch": "tap RETRY"
         },
         "quit": {
           "keys": "   ESC to quit",
@@ -2646,26 +2612,6 @@
           "keys": "ENTER  next page",
           "pad": "SOUTH  next page",
           "touch": "tap STATS  next page"
-        },
-        "coopHost": {
-          "keys": "HOST",
-          "pad": "NORTH",
-          "touch": "HOST"
-        },
-        "coopMenu": {
-          "keys": "ENTER join, TAB next, ESC back",
-          "pad": "D-PAD edit, WEST delete, LB RB recent\nSOUTH join, EAST back",
-          "touch": "tap JOIN, HOST or BACK"
-        },
-        "coopBusy": {
-          "keys": "ESC cancel",
-          "pad": "EAST cancel",
-          "touch": "tap CANCEL"
-        },
-        "coopNotice": {
-          "keys": "ENTER ok",
-          "pad": "SOUTH ok",
-          "touch": "tap OK"
         }
       }
     },
@@ -2908,39 +2854,9 @@
         "escortCapPerExtraPlayer": 0.5
       },
       "shipChoiceWaitMs": 2000,
-      "menu": {
-        "prefab": {
-          "path": "prefabs/coopMenu.prefab.json"
-        },
-        "defaultPort": 7777,
-        "recentAddresses": 4,
-        "padCharacters": "0123456789.:abcdefghijklmnopqrstuvwxyz-",
-        "addressSeparator": ", ",
-        "recentFormat": "recent: {addresses}",
-        "hostNote": "{coopHost} starts a server on port {port} that friends on your network can join",
-        "hostUnavailableFormat": "HOST is unavailable here: {reason}",
-        "startingFormat": "starting a server on port {port}...",
-        "connectingFormat": "connecting to {address}...",
-        "ownServerAddress": "your server",
-        "unknownAddress": "the server",
-        "hostHudFormat": "HOST {addresses}   ",
-        "hostPauseNoteFormat": "friends join {address}",
-        "noLanAddress": "port {port}, no network found",
-        "lanAddressesShown": 2,
-        "textColumns": 48,
-        "notices": {
-          "joinFailedHeading": "COULD NOT JOIN",
-          "hostFailedHeading": "COULD NOT HOST",
-          "disconnectedHeading": "DISCONNECTED",
-          "refused": "No game server answered at {address}. Check the address, that the host is in their game and that port {port} is open on their firewall.",
-          "timedOut": "{address} did not answer in time.",
-          "closedByHost": "{address} closed the connection.",
-          "versionMismatch": "{address} runs a different version of Swarm. Both players need the same build.",
-          "failed": "The connection to {address} failed: {detail}",
-          "hostEnded": "The host ended the game.",
-          "connectionLost": "Lost the connection to the host: {detail}"
-        }
-      }
+      "hostHudFormat": "HOST {addresses}   ",
+      "hostPauseNoteFormat": "friends join {address}",
+      "lanAddressesShown": 2
     },
     "backdrop": {
       "stars": [

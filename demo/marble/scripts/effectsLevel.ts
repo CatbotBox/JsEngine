@@ -2,7 +2,7 @@ import type {World} from "@jsengine/engine/core";
 import {MarbleConfig} from "../generated/config";
 import type {SparkleBurst} from "../generated/config";
 import {fractionOfPercent} from "./fractions";
-import {loadedSettingsOf} from "./progress";
+import {loadedSettingsOf} from "./loadedSettings";
 
 export function fullEffectsShown(world: World): boolean {
     return loadedSettingsOf(world).fullEffects;

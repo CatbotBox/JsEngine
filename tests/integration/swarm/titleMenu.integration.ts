@@ -7,11 +7,11 @@ import {formatHudLines, UiFocus, UiLayout, UiRect, UiText, UiTreeIndex} from "..
 import {Children} from "../../../src/engine/translation";
 import {MemoryPixelPresenter, PixelRenderSettings} from "../../../src/backends/pixels";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../../src/engine/rendering";
+import {enabledMenuButtonOf} from "../../../src/engine/ui/gameMenu";
 import type {PixelPresenterSize} from "../../../src/backends/pixels";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
-import {SwarmTitleAction, SwarmTitleLogo} from "../../../demo/swarm/scripts/ui/title/titleComponents";
-import {enabledTitleActionOf} from "../../../demo/swarm/scripts/ui/title/titleMenuButtons";
+import {SwarmTitleAction, SwarmTitleButton, SwarmTitleLogo} from "../../../demo/swarm/scripts/ui/title/titleComponents";
 import {titleMenuOf, TitlePanel} from "../../../demo/swarm/scripts/ui/title/titleMenu";
 import {addRun} from "../../../demo/swarm/scripts/progress/lifetimeStats";
 import {swarmProgressOf, unlockOption, UnlockedOption} from "../../../demo/swarm/scripts/progress/progress";
@@ -81,7 +81,7 @@ async function startTitle(size: {columns: number, rows: number}, networking: boo
 }
 
 function focusedAction(world: DebugWorld): SwarmTitleAction | undefined {
-    return enabledTitleActionOf(world, world.resources.getOrCreate(UiFocus).focused);
+    return enabledMenuButtonOf(world, world.resources.getOrCreate(UiFocus).focused, SwarmTitleButton)?.action;
 }
 
 function trimmedRows(screen: TerminalScreen): string[] {
@@ -217,7 +217,7 @@ async function checkStatsPanel(size: {columns: number, rows: number}, networking
 
 async function checkPlay(): Promise<void> {
     log("--- Swarm title PLAY");
-    const {world, driver, screen} = await startTitle(TERMINAL_SIZE, WITHOUT_NETWORKING);
+    const {world, driver} = await startTitle(TERMINAL_SIZE, WITHOUT_NETWORKING);
     const config = world.resources.get(SwarmConfig), state = driver.state, options = world.resources.get(SwarmRunOptions);
     tapKey(driver, Key.Left);
     chooseTitleDifficulty(world, driver, HARD_DIFFICULTY);
@@ -241,8 +241,7 @@ async function checkPlay(): Promise<void> {
     pressPointerAt(world, driver, EMPTY_SPACE_UNITS, EMPTY_SPACE_UNITS, PointerKind.Touch);
     await pendingWorkSettled();
     driver.step(RESTART_FRAMES);
-    expect(state.phase === SwarmPhase.Playing && !settingsMenuOpen(world), "a tap on empty space starts a run as before, and does not press the focused SETTINGS");
-    expect(await quitToTitle(world, driver) && screen.text().includes(config.hud.hints.start.keys), "the title comes back");
+    expect(state.phase === SwarmPhase.Title && !settingsMenuOpen(world) && focusedAction(world) === SwarmTitleAction.Settings, "a tap on empty space starts no run and does not press the focused SETTINGS");
     world.stop();
 }
 

@@ -244,8 +244,10 @@
           "foreground": "#6f7ca0",
           "alignX": "center"
         },
-        "ControlHint": {
-          "hint": "Interstitial"
+        "ControlHintText": {
+          "keys": "Enter: continue now",
+          "pad": "A: continue now",
+          "touch": "Tap Continue"
         }
       }
     }

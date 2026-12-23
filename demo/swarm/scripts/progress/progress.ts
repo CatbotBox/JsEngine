@@ -1,13 +1,13 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {SaveData} from "@jsengine/engine/saveData";
+import {NOT_RANKED, saveDataOf} from "@jsengine/engine/saveData";
 import {SwarmConfig, SwarmRunOptions} from "../../generated/config";
-import {addHighScore, emptyHighScoreBook, NOT_RANKED} from "./highScores";
+import {addHighScore, emptyHighScoreBook} from "./highScores";
 import type {HighScoreBook, HighScoreEntry, HighScoreMode} from "./highScores";
 import {noLifetimeStats} from "./lifetimeStats";
 import type {LifetimeStats} from "./lifetimeStats";
 import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
-import type {SavedSetting, SwarmUnlocks} from "./saveDocuments";
+import type {SwarmUnlocks} from "./saveDocuments";
 import {firstUnlockedDifficulty, firstUnlockedShip, isDifficultyUnlocked, isShipUnlocked} from "./unlocks";
 
 export const UnlockedOption = {
@@ -36,11 +36,9 @@ export interface NewHighScore {
 }
 
 export class SwarmProgress extends Resource {
-    public shippedRunSettings = new Map<string, SavedSetting>();
     public unlocks: SwarmUnlocks = noUnlocks();
     public highScores: HighScoreBook = emptyHighScoreBook();
     public stats: LifetimeStats = noLifetimeStats();
-    public settings = new Map<string, SavedSetting>();
     public seenTips = false;
     public newHighScore: NewHighScore | undefined = undefined;
     public readonly notices: UnlockNotice[] = [];
@@ -49,10 +47,6 @@ export class SwarmProgress extends Resource {
 
 export function swarmProgressOf(world: World): SwarmProgress {
     return world.resources.getOrCreate(SwarmProgress);
-}
-
-export function saveDataOf(world: World): SaveData {
-    return world.resources.getOrCreate(SaveData);
 }
 
 export function unlockedNames(unlocks: SwarmUnlocks, option: UnlockedOption): Set<string> {

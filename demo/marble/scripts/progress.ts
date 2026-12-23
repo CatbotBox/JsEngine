@@ -1,17 +1,15 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {SaveData} from "@jsengine/engine/saveData";
-import {MarbleConfig, MarbleMedal, MarblePhase, MarbleRecord, MarbleSettings} from "../generated/config";
+import {insertRanked, saveDataOf, todayText} from "@jsengine/engine/saveData";
+import {MarbleConfig, MarbleMedal, MarblePhase, MarbleRecord} from "../generated/config";
 import type {MarbleMarathon, MarbleState, MedalTimes} from "../generated/config";
-import {todayTextOf} from "./calendarDate";
 import {raceGhostRunOf} from "./ghostRun";
 import {FIRST_LEVEL_INDEX, levelIndexAfter, levelIndexBefore} from "./levels";
 import {keepCurrentMarathonRuns, rankedMarathonRuns} from "./marathonCourses";
-import {insertRankedRun} from "./rankedRuns";
+import {byTime} from "./rankedRuns";
 import type {RankedRun} from "./rankedRuns";
 import {MEDALS_BY_RANK, noProgress, noStats, PROGRESS_DOCUMENT} from "./saveDocument";
-import type {LevelRecord, MarbleProgressData, SavedSettings} from "./saveDocument";
-import {applySavedSettings} from "./savedSettings";
+import type {LevelRecord, MarbleProgressData} from "./saveDocument";
 
 const NO_MS = 0;
 const NO_GEMS = 0;
@@ -22,11 +20,6 @@ const NEXT_RANK = 1;
 export class MarbleProgress extends Resource {
     public data: MarbleProgressData = noProgress();
     public revision = 0;
-    public settingsRevision = 0;
-}
-
-function saveDataOf(world: World): SaveData {
-    return world.resources.getOrCreate(SaveData);
 }
 
 export function marbleProgressOf(world: World): MarbleProgress {
@@ -35,15 +28,7 @@ export function marbleProgressOf(world: World): MarbleProgress {
     const progress = world.resources.insert(new MarbleProgress());
     progress.data = saveDataOf(world).load(PROGRESS_DOCUMENT);
     keepCurrentMarathonRuns(world.resources.get(MarbleConfig), progress.data);
-    applySavedSettings(world, progress.data.settings);
     return progress;
-}
-
-export function rememberSettings(world: World, settings: SavedSettings): void {
-    const progress = marbleProgressOf(world);
-    progress.data.settings = settings;
-    progress.settingsRevision++;
-    saveDataOf(world).save(PROGRESS_DOCUMENT, progress.data);
 }
 
 export function resetProgress(world: World): void {
@@ -194,7 +179,7 @@ export function recordLevelResult(world: World, config: MarbleConfig, state: Mar
     data.stats.runCount++;
     const run = data.stats.runCount;
     const topRuns = [...previous?.topRuns ?? []];
-    state.rank = insertRankedRun(topRuns, {timeMs: state.elapsedMs, falls: state.falls, gems: state.gems, run, date: todayTextOf(world)}, config.records.topRunCount);
+    state.rank = insertRanked<RankedRun>(topRuns, {timeMs: state.elapsedMs, falls: state.falls, gems: state.gems, run, date: todayText(world)}, byTime, config.records.topRunCount);
     state.medal = medalFor(level.medalTimes, state.elapsedMs);
     const record = recordOf(previous, state, topRuns);
     state.record = recordKindOf(record, previous);
@@ -209,8 +194,8 @@ export function recordLevelResult(world: World, config: MarbleConfig, state: Mar
 export function recordMarathonResult(world: World, config: MarbleConfig, marathon: MarbleMarathon): number {
     const progress = marbleProgressOf(world), data = progress.data;
     data.stats.marathonsFinished++;
-    const run = {timeMs: marathon.finishedMs, falls: marathon.finishedFalls, gems: marathon.finishedGems, run: data.stats.marathonsFinished, date: todayTextOf(world), splitsMs: [...marathon.splitsMs]};
-    const rank = insertRankedRun(rankedMarathonRuns(config, data, marathon.setIndex), run, config.records.topRunCount);
+    const run = {timeMs: marathon.finishedMs, falls: marathon.finishedFalls, gems: marathon.finishedGems, run: data.stats.marathonsFinished, date: todayText(world), splitsMs: [...marathon.splitsMs]};
+    const rank = insertRanked(rankedMarathonRuns(config, data, marathon.setIndex), run, byTime, config.records.topRunCount);
     progress.revision++;
     saveDataOf(world).save(PROGRESS_DOCUMENT, data);
     return rank;
@@ -222,9 +207,4 @@ export function recordUnfinishedAttempt(world: World, state: MarbleState): void 
     countAttempt(progress.data, state);
     progress.revision++;
     saveDataOf(world).save(PROGRESS_DOCUMENT, progress.data);
-}
-
-export function loadedSettingsOf(world: World): MarbleSettings {
-    marbleProgressOf(world);
-    return world.resources.get(MarbleSettings);
 }

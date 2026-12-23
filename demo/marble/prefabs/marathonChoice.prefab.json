@@ -224,7 +224,8 @@
         },
         "MarbleMenuButton": {
           "action": "ClosePanel",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "Back"
         }
       }
     },
@@ -241,8 +242,10 @@
           "foreground": "#6f7ca0",
           "alignX": "center"
         },
-        "ControlHint": {
-          "hint": "Marathons"
+        "ControlHintText": {
+          "keys": "Arrows: choose   Enter: start   Esc: back",
+          "pad": "D-pad: choose   A: start   B: back",
+          "touch": "Tap a marathon to start it"
         }
       }
     }

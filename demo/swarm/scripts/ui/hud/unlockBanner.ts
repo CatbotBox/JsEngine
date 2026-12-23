@@ -1,9 +1,9 @@
 import {commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {formatHudText} from "@jsengine/engine/ui";
+import {formatHudText, writeUiText} from "@jsengine/engine/ui";
 import {SwarmHud} from "./hudComponents";
-import {paintLabel, showLabelText} from "./hudLabels";
+import {paintLabel} from "./hudLabels";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/config";
 import type {UnlockBannerConfig} from "../../../generated/config";
 import {swarmProgressOf, UnlockedOption} from "../../progress/progress";
@@ -68,8 +68,8 @@ export class SwarmUnlockBannerSystem extends System {
         if (notice === undefined || hud === undefined) return;
         const config = this.world.resources.get(SwarmConfig).hud.unlockBanner;
         paintLabel(this.world, hud.unlockTitle, config.color);
-        showLabelText(this.world, hud.unlockTitle, noticeTitle(config, notice));
-        showLabelText(this.world, hud.unlockName, notice.name);
+        writeUiText(this.world, hud.unlockTitle, noticeTitle(config, notice));
+        writeUiText(this.world, hud.unlockName, notice.name);
         this._remainingMs = config.shownMs;
         this.show(SHOWN);
         playUnlockSound(this.world);

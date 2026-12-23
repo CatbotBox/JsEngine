@@ -377,8 +377,7 @@
           "widthMode": "fixed",
           "width": 32
         },
-        "UiFocusScope": {},
-        "TanksMenu": {}
+        "UiFocusScope": {}
       }
     },
     {
@@ -395,7 +394,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Play"
+          "action": "Play",
+          "cue": "None"
         }
       }
     },
@@ -413,7 +413,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Mode"
+          "action": "Mode",
+          "cue": "None"
         }
       }
     },
@@ -431,7 +432,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Difficulty"
+          "action": "Difficulty",
+          "cue": "None"
         }
       }
     },
@@ -449,7 +451,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Stage"
+          "action": "Stage",
+          "cue": "None"
         }
       }
     },
@@ -522,7 +525,8 @@
         "UiButton": {},
         "TanksMenuButton": {
           "action": "QuitGame"
-        }
+        },
+        "QuitOffer": {}
       }
     },
     {
@@ -548,8 +552,38 @@
           "entity": 40
         },
         "UiText": {
-          "text": "",
+          "text": "WASD/arrows move   Space fire   Esc pause\nUp/Down choose   Enter select   Esc back",
+          "foreground": "#7d8794",
           "alignX": "center"
+        },
+        "ControlHintText": {
+          "keys": "WASD/arrows move   Space fire   Esc pause\nUp/Down choose   Enter select   Esc back",
+          "pad": "L-STICK/D-PAD move   SOUTH/RB fire   START pause\nD-PAD choose   SOUTH select   EAST back",
+          "touch": "STICK move   FIRE fire   PAUSE pause\ntap choose   tap select   tap back"
+        },
+        "QuitOffer": {}
+      }
+    },
+    {
+      "id": 105,
+      "name": "titleHintsWithoutQuit",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "WASD/arrows move   Space fire   Esc pause\nUp/Down choose   Enter select",
+          "foreground": "#7d8794",
+          "alignX": "center"
+        },
+        "ControlHintText": {
+          "keys": "WASD/arrows move   Space fire   Esc pause\nUp/Down choose   Enter select",
+          "pad": "L-STICK/D-PAD move   SOUTH/RB fire   START pause\nD-PAD choose   SOUTH select",
+          "touch": "STICK move   FIRE fire   PAUSE pause\ntap choose   tap select"
+        },
+        "QuitOffer": {
+          "shownWhereOffered": false
         }
       }
     },
@@ -576,13 +610,22 @@
           "panel": 40,
           "logo": 41,
           "menu": 42,
-          "hints": 45,
           "records": 46,
           "mode": 54,
           "difficulty": 49,
           "stage": 55,
-          "quit": 44,
           "note": 51
+        }
+      }
+    },
+    {
+      "id": 106,
+      "name": "coopMenuPlace",
+      "components": {
+        "CoopMenuPlace": {
+          "prefab": {
+            "path": "prefabs/coopMenu.prefab.json"
+          }
         }
       }
     }

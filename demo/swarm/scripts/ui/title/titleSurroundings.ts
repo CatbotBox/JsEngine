@@ -1,3 +1,4 @@
+import {CoopMenuPlace, isCoopMenuOpen} from "@jsengine/engine/coop/menu";
 import {NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";
@@ -5,7 +6,6 @@ import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {UiSize} from "@jsengine/engine/ui";
 import {SwarmConfig} from "../../../generated/config";
 import {SwarmArena} from "../../arena/arena";
-import {SwarmCoopMenu} from "../coop/coopComponents";
 import {SwarmHudSystem} from "../hud/hud";
 import {SwarmHud} from "../hud/hudComponents";
 import {showNode} from "../hud/hudLabels";
@@ -21,7 +21,7 @@ export class SwarmTitleSurroundingsSystem extends System {
     private _huds = this.createEntityQuery([SwarmHud]);
     private _fades = this.createEntityQuery([SwarmEdgeFade, UiSize]);
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
-    private _coopMenus = this.createEntityQuery([SwarmCoopMenu]);
+    private _coopPlaces = this.createEntityQuery([CoopMenuPlace]);
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -41,8 +41,9 @@ export class SwarmTitleSurroundingsSystem extends System {
     }
 
     onUpdate(): void {
-        const titlePanel = this._huds.tryGetSingleton({hud: SwarmHud})?.hud.titlePanel;
-        if (titlePanel !== undefined) showNode(this.world, titlePanel, !this._settingsMenus.hasEntity() && !this._coopMenus.hasEntity());
+        const titlePanel = this._huds.tryGetSingleton({hud: SwarmHud})?.hud.titlePanel, settingsOpen = this._settingsMenus.hasEntity();
+        if (titlePanel !== undefined) showNode(this.world, titlePanel, !settingsOpen && !isCoopMenuOpen(this.world));
+        this.entityManager.setEnabledStateForQuery(this._coopPlaces, !settingsOpen);
         const shown = this.besideTouchSticks(), width = screenSpaceOf(this.world).columns * FADE_SCREEN_SHARE;
         this._fades.stream(FADE_ROWS, EVERY_NODE).forEach(({entity, size}) => {
             showNode(this.world, entity, shown);

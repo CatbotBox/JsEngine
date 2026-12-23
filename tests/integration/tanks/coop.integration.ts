@@ -25,10 +25,10 @@ import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions"
 import {BOT_OWNER, isAlive, NO_PLAYER, PLAYERS_TEAM, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
 import {TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
 import {TanksScoreboard} from "../../../demo/tanks/scripts/online/onlineComponents";
-import {ModeChoice} from "../../../demo/tanks/scripts/online/onlineComponents";
-import {coopSessionOf, TanksCoopRole, TanksCoopStage} from "../../../demo/tanks/scripts/ui/coop/coopSession";
+import {HostedMode} from "../../../demo/tanks/scripts/online/teamRequests";
+import {coopSessionOf, CoopRole, CoopStage} from "../../../src/engine/coop";
 import {TanksMenuAction, TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
-import {TanksCoopAction, TanksCoopButton} from "../../../demo/tanks/scripts/ui/coop/coopComponents";
+import {CoopMenuAction, CoopMenuButton} from "../../../src/engine/coop/menu";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
 import {botTeamKillsToWinOf, playerKillsToWinOf} from "../../../demo/tanks/scripts/campaign";
 import {TanksProgress} from "../../../demo/tanks/scripts/progress/progress";
@@ -184,10 +184,10 @@ function focusedActionIn(world: World): TanksMenuAction | undefined {
     return world.entityManager.getComponent<TanksMenuButton>(focused, TanksMenuButton)?.action;
 }
 
-function focusedCoopActionIn(world: World): TanksCoopAction | undefined {
+function focusedCoopActionIn(world: World): CoopMenuAction | undefined {
     const focused = world.resources.getOrCreate(UiFocus).focused;
     if (!world.entityManager.exists(focused)) return undefined;
-    return world.entityManager.getComponent<TanksCoopButton>(focused, TanksCoopButton)?.action;
+    return world.entityManager.getComponent<CoopMenuButton>(focused, CoopMenuButton)?.action;
 }
 
 function pauseButtonDisabled(world: World, action: TanksMenuAction): boolean | undefined {
@@ -338,7 +338,7 @@ async function checkJoinAndTeam(rig: CoopRig, config: TanksConfig): Promise<Coop
     const joined = await rig.runUntil(() => joiners.every(client => playingCoop(client, FIRST_STAGE) && playerTanksIn(client.world).length === TWO_PLAYERS
         && botTanksIn(client.world).length === lineup));
     const [first, second] = joiners.sort((a, b) => (a.ownTank()?.player ?? NO_PLAYER) - (b.ownTank()?.player ?? NO_PLAYER));
-    expect(joiners.every(client => coopSessionOf(client.world).stage === TanksCoopStage.Playing), "a connection made outside the co-op screen (like ?join=) runs through the same co-op session");
+    expect(joiners.every(client => coopSessionOf(client.world).stage === CoopStage.Connected), "a connection made outside the co-op screen (like ?join=) runs through the same co-op session");
     expect(joined && rig.serverState.mode === TanksMode.Coop && rig.serverState.teamSize === TWO_PLAYERS,
         `both players join, the server runs the co-op campaign's stage 1 for a team of ${TWO_PLAYERS}, and each sees both tanks (its own predicted) and ${lineup} bots`);
     const points = config.arenas[stage.arena].coopSpawnPoints;
@@ -458,7 +458,7 @@ async function checkPlayerLeaves(rig: CoopRig, leaver: CoopClient, stayers: read
     expect(left && tankOf(rig.server.world, SECOND_PLAYER) === undefined, "QUIT TO TITLE takes the player back to the title and removes its tank on the server and on the others");
     expect(rig.serverState.phase === TanksPhase.Playing && rig.serverState.stage === stage && stayers.every(client => playingCoop(client, stage)),
         "the run goes on for the players who stayed");
-    expect(coopSessionOf(leaver.world).notice === undefined && coopSessionOf(leaver.world).stage === TanksCoopStage.Idle, "leaving on purpose shows no notice");
+    expect(coopSessionOf(leaver.world).notice === undefined && coopSessionOf(leaver.world).stage === CoopStage.Idle, "leaving on purpose shows no notice");
 }
 
 function coopTableOf(client: CoopClient): number[] {
@@ -515,7 +515,7 @@ async function checkHostLeaves(rig: CoopRig, players: readonly CoopClient[]): Pr
     rig.stopServer();
     const told = await rig.runUntil(() => players.every(client => client.onTitle() && client.text().includes("DISCONNECTED") && client.text().includes("The host ended the game.")));
     expect(told, "every player returns to the title and is told the host ended the game");
-    await rig.runUntil(() => players.every(client => focusedCoopActionIn(client.world) === TanksCoopAction.Ok));
+    await rig.runUntil(() => players.every(client => focusedCoopActionIn(client.world) === CoopMenuAction.Ok));
     for (const client of players) client.tap(Key.Enter);
     const dismissed = await rig.runUntil(() => players.every(client => coopSessionOf(client.world).notice === undefined && !client.text().includes("DISCONNECTED")));
     expect(dismissed && players.every(client => client.onTitle() && client.state.mode === TanksMode.Solo), "ENTER dismisses the notice and leaves a working solo title");
@@ -611,9 +611,9 @@ async function checkVersus(): Promise<void> {
     const host = await startClient("versus host", network);
     rig.clients.push(host);
     const session = coopSessionOf(host.world);
-    session.stage = TanksCoopStage.Connecting;
-    session.role = TanksCoopRole.Hosting;
-    session.hostMode = ModeChoice.Versus;
+    session.stage = CoopStage.Connecting;
+    session.role = CoopRole.Hosting;
+    session.hostedMode = HostedMode.Versus;
     host.client.connect(rig.server.url);
     const friend = await rig.join("versus friend");
     const arena = config.arenas[config.freeForAll.arenas[0]];

@@ -28,7 +28,7 @@ import {TankImages, TREAD_PHASES} from "../../../demo/tanks/scripts/look/tankIma
 import {tankTintOf} from "../../../demo/tanks/scripts/look/playerTints";
 import {tankKindAt} from "../../../demo/tanks/scripts/tankKinds";
 import {Decal, DecalKind, DecalPool} from "../../../demo/tanks/scripts/fx/decals";
-import {CameraShake} from "../../../demo/tanks/scripts/fx/cameraShake";
+import {CameraShake} from "../../../src/engine/cameraControllers/2d";
 import {HitStop} from "../../../demo/tanks/scripts/fx/hitStop";
 import {KillPopup} from "../../../demo/tanks/scripts/fx/killPopups";
 import {SpawnRing} from "../../../demo/tanks/scripts/fx/spawnShimmer";
@@ -247,7 +247,7 @@ interface KillWatch {
 }
 
 async function shootBot(driver: TanksDriver, steps: SimulationSteps, bot: Entity, framesAfter: number): Promise<KillWatch> {
-    const world = driver.world, own = ownTankRow(world).entity, shake = world.resources.get(CameraShake);
+    const world = driver.world, own = ownTankRow(world).entity, shake = world.resources.getOrCreate(CameraShake);
     await driver.runUntil(() => isAlive(tankRowOf(world, bot)!.tank), MAX_WAIT_FRAMES);
     placeTank(world, own, SHOOTER_X, ROW_Y, EAST);
     placeTank(world, bot, TARGET_X, ROW_Y, WEST);
@@ -276,7 +276,7 @@ function heldFramesOf(stepsPerFrame: readonly number[]): number {
 
 async function checkKillFeel(driver: TanksDriver): Promise<void> {
     const world = driver.world, config = driver.config, feel = config.feel, steps = new SimulationSteps(world);
-    const bot = tankRows(world).find(row => row.tank.playerNumber === NO_PLAYER)!.entity, shake = world.resources.get(CameraShake);
+    const bot = tankRows(world).find(row => row.tank.playerNumber === NO_PLAYER)!.entity, shake = world.resources.getOrCreate(CameraShake);
     feel.hitStopFrames = HIT_STOP_FRAMES;
     feel.shakeScale = HALF_SHAKE;
     const first = await shootBot(driver, steps, bot, HIT_STOP_FRAMES + SETTLE_FRAMES);

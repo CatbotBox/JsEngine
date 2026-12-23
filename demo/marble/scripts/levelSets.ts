@@ -1,3 +1,4 @@
+import {wrappedIndex} from "@jsengine/engine/math";
 import type {MarbleConfig} from "../generated/config";
 import {FIRST_LEVEL_INDEX} from "./levels";
 
@@ -32,6 +33,5 @@ export function levelInSetSlot(config: MarbleConfig, setIndex: number, slot: num
 }
 
 export function wrappedSet(config: MarbleConfig, setIndex: number): number {
-    const count = Math.max(levelSetCount(config), ONE_SET);
-    return (setIndex % count + count) % count;
+    return wrappedIndex(setIndex, Math.max(levelSetCount(config), ONE_SET));
 }

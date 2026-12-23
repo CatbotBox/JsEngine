@@ -1,23 +1,18 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
-import {formatHudLines, formatHudText, UiBox, UiText} from "@jsengine/engine/ui";
+import {UiBox, writeUiText} from "@jsengine/engine/ui";
 import {fineArtOf} from "../art/tanksArt";
 import type {PlateStyle} from "../art/plateArt";
 import {UiPlates} from "../ui/skin/uiPlates";
-import type {HudValues, UiBorderStyle} from "@jsengine/engine/ui";
+import type {UiBorderStyle} from "@jsengine/engine/ui";
 
 const NO_TEXT = "";
 const PLATED_BORDER = "none";
 const PLAIN_ACCENT_RGB = 0x59646f;
 
 export function showUiText(world: World, entity: Entity, text: string, rgb: number): void {
-    if (entity === NULL_ENTITY) return;
-    const label = world.entityManager.getComponent<UiText>(entity, UiText);
-    if (label === undefined) return;
-    const foreground = TextColor.packedRgb(rgb);
-    if (label.text !== text) label.text = text;
-    if (label.foreground !== foreground) label.foreground = foreground;
+    writeUiText(world, entity, text, TextColor.packedRgb(rgb));
 }
 
 export function styleUiBox(world: World, entity: Entity, background: TextColor, border: UiBorderStyle, borderColor: TextColor): void {
@@ -43,7 +38,6 @@ export function plateUiText(world: World, entity: Entity, style: PlateStyle, tex
 const NO_KEY = Number.NaN;
 
 const NO_SECOND_KEY = 0;
-const LINE_SEPARATOR = "\n";
 
 export class TextMemo {
     private _key = NO_KEY;
@@ -69,27 +63,5 @@ export class TextMemo {
         this._key = NO_KEY;
         this._secondKey = NO_SECOND_KEY;
         this._text = NO_TEXT;
-    }
-}
-
-export class HudTextMemo {
-    private _template: string | readonly string[] | undefined;
-    private _values: HudValues | undefined;
-    private _text = NO_TEXT;
-
-    public formatted(format: string, values: HudValues): string {
-        if (format !== this._template || values !== this._values) this.remember(format, values, formatHudText(format, values));
-        return this._text;
-    }
-
-    public formattedLines(lines: readonly string[], values: HudValues): string {
-        if (lines !== this._template || values !== this._values) this.remember(lines, values, formatHudLines(lines, values).join(LINE_SEPARATOR));
-        return this._text;
-    }
-
-    private remember(template: string | readonly string[], values: HudValues, text: string): void {
-        this._template = template;
-        this._values = values;
-        this._text = text;
     }
 }

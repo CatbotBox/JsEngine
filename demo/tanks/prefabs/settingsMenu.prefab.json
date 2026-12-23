@@ -15,8 +15,7 @@
           "direction": "column",
           "justify": "center",
           "align": "center"
-        },
-        "TanksMenu": {}
+        }
       }
     },
     {
@@ -93,7 +92,7 @@
           "gap": 2,
           "align": "start"
         },
-        "TanksSetting": {
+        "SettingRow": {
           "field": "masterVolume",
           "kind": "Number",
           "step": 0.05,
@@ -120,7 +119,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Setting"
+          "action": "Setting",
+          "cue": "None"
         }
       }
     },
@@ -141,7 +141,7 @@
           "tabIndex": -1,
           "focusOnClick": false
         },
-        "TanksSettingValue": {}
+        "SettingValue": {}
       }
     },
     {
@@ -157,7 +157,7 @@
           "gap": 2,
           "align": "start"
         },
-        "TanksSetting": {
+        "SettingRow": {
           "field": "music.volume",
           "kind": "Number",
           "step": 0.05,
@@ -184,7 +184,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Setting"
+          "action": "Setting",
+          "cue": "None"
         }
       }
     },
@@ -205,7 +206,7 @@
           "tabIndex": -1,
           "focusOnClick": false
         },
-        "TanksSettingValue": {}
+        "SettingValue": {}
       }
     },
     {
@@ -221,7 +222,7 @@
           "gap": 2,
           "align": "start"
         },
-        "TanksSetting": {
+        "SettingRow": {
           "field": "sounds.volume",
           "kind": "Number",
           "step": 0.05,
@@ -248,7 +249,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Setting"
+          "action": "Setting",
+          "cue": "None"
         }
       }
     },
@@ -269,7 +271,7 @@
           "tabIndex": -1,
           "focusOnClick": false
         },
-        "TanksSettingValue": {}
+        "SettingValue": {}
       }
     },
     {
@@ -285,7 +287,7 @@
           "gap": 2,
           "align": "start"
         },
-        "TanksSetting": {
+        "SettingRow": {
           "field": "feel.shakeScale",
           "kind": "Number",
           "step": 0.25,
@@ -312,7 +314,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Setting"
+          "action": "Setting",
+          "cue": "None"
         }
       }
     },
@@ -333,7 +336,7 @@
           "tabIndex": -1,
           "focusOnClick": false
         },
-        "TanksSettingValue": {}
+        "SettingValue": {}
       }
     },
     {
@@ -349,7 +352,7 @@
           "gap": 2,
           "align": "start"
         },
-        "TanksSetting": {
+        "SettingRow": {
           "field": "feel.rumble",
           "kind": "Flag",
           "step": 0,
@@ -376,7 +379,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Setting"
+          "action": "Setting",
+          "cue": "Move"
         }
       }
     },
@@ -397,7 +401,7 @@
           "tabIndex": -1,
           "focusOnClick": false
         },
-        "TanksSettingValue": {}
+        "SettingValue": {}
       }
     },
     {
@@ -413,7 +417,7 @@
           "gap": 2,
           "align": "start"
         },
-        "TanksSetting": {
+        "SettingRow": {
           "field": "hud.showControls",
           "kind": "Flag",
           "step": 0,
@@ -440,7 +444,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Setting"
+          "action": "Setting",
+          "cue": "Move"
         }
       }
     },
@@ -461,7 +466,7 @@
           "tabIndex": -1,
           "focusOnClick": false
         },
-        "TanksSettingValue": {}
+        "SettingValue": {}
       }
     },
     {
@@ -477,7 +482,14 @@
           "gap": 2,
           "align": "start"
         },
-        "TanksFullscreenRow": {}
+        "SettingRow": {
+          "field": "fullscreen",
+          "kind": "Fullscreen",
+          "step": 0,
+          "min": 0,
+          "max": 0,
+          "decimals": 0
+        }
       }
     },
     {
@@ -497,7 +509,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Fullscreen"
+          "action": "Setting",
+          "cue": "Move"
         }
       }
     },
@@ -518,7 +531,7 @@
           "tabIndex": -1,
           "focusOnClick": false
         },
-        "TanksFullscreenToggle": {}
+        "SettingValue": {}
       }
     },
     {
@@ -583,7 +596,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "CloseSettings"
+          "action": "CloseSettings",
+          "cue": "Back"
         }
       }
     },
@@ -596,11 +610,15 @@
           "entity": 2
         },
         "UiText": {
-          "text": "",
+          "text": "Up/Down choose  Left/Right adjust  Esc back",
           "alignX": "center",
           "foreground": "#7d8794"
         },
-        "TanksMenuHint": {}
+        "ControlHintText": {
+          "keys": "Up/Down choose  Left/Right adjust  Esc back",
+          "pad": "D-PAD choose  D-PAD L/R adjust  EAST back",
+          "touch": "tap choose  tap or drag adjust  tap back"
+        }
       }
     }
   ]

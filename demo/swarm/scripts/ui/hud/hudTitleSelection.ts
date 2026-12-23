@@ -1,6 +1,6 @@
 import type {Entity, World} from "@jsengine/engine/core";
 import {WHITE_RGB} from "@jsengine/engine/rendering";
-import {formatHudText, UI_SIZE_MODES, UiImage, UiSize} from "@jsengine/engine/ui";
+import {formatHudText, UI_SIZE_MODES, UiImage, UiSize, writeUiText} from "@jsengine/engine/ui";
 import type {ShipModel, SwarmConfig} from "../../../generated/config";
 import {difficultyAt, shipModelAt} from "../../flow/runOptions";
 import {pixelsPerColumnIn} from "../look/uiSpace";
@@ -9,14 +9,14 @@ import {lockLines, shipStatFractions, titleChoiceOf} from "../title/titleText";
 import type {TitleChoice} from "../title/titleText";
 import {fillTrack} from "./fillBar";
 import type {SwarmShipSelection} from "./hudPanelComponents";
-import {paintButtonLabel, paintLabel, showLabelText, showOptionalLines} from "./hudLabels";
+import {paintButtonLabel, paintLabel, showOptionalLines} from "./hudLabels";
 
 function showPicker(world: World, picker: Entity, description: Entity, text: string, descriptionText: string, unlocked: boolean, config: SwarmConfig): void {
     const {color, lockedColor} = config.hud.title;
     paintButtonLabel(world, picker, unlocked ? color : lockedColor);
-    showLabelText(world, picker, text);
+    writeUiText(world, picker, text);
     paintLabel(world, description, unlocked ? config.hud.colors.dim : lockedColor);
-    showLabelText(world, description, descriptionText);
+    writeUiText(world, description, descriptionText);
 }
 
 function showPreview(world: World, nodes: SwarmShipSelection, config: SwarmConfig, ship: ShipModel, unlocked: boolean): void {
