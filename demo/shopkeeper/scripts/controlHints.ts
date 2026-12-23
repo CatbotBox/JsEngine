@@ -1,25 +1,14 @@
 import {INCLUDING_DISABLED, Unchanged} from "@jsengine/engine/core";
-import {InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";
+import {quittingOffered} from "@jsengine/engine/hostWindow";
+import {hintTextFor, InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";
 import {UiText, UiTooltip} from "@jsengine/engine/ui";
 import {ShopHintKind, ShopHintText, ShopHintTooltip} from "./components";
-import {quittingOffered} from "./quitting";
 import {ShopSystem} from "./shopSystem";
 import {ShopConfig} from "../generated/config";
-import type {HintText, ShopHints} from "../generated/config";
+import type {ShopHints} from "../generated/config";
 
 const HINT_TEXTS = {read: {hint: ShopHintText}, write: {label: UiText}};
 const HINT_TOOLTIPS = {read: {hint: ShopHintTooltip}, write: {tooltip: UiTooltip}};
-
-export function hintTextFor(hint: HintText, device: InputDevice): string {
-    switch (device) {
-        case InputDevice.Gamepad:
-            return hint.pad;
-        case InputDevice.Touch:
-            return hint.touch;
-        default:
-            return hint.keys;
-    }
-}
 
 export class ShopHintSystem extends ShopSystem {
     private readonly _texts = this.createEntityQuery([ShopHintText, UiText]);

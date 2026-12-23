@@ -1,7 +1,7 @@
 import {INCLUDING_DISABLED, NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {PrefabAsset} from "@jsengine/engine/scene";
-import {steppedNumber, UiEvents, UiFocus, UiSlider, UiText} from "@jsengine/engine/ui";
+import {showUiNode, steppedNumber, UiEvents, UiFocus, UiSlider, UiText, writeUiText} from "@jsengine/engine/ui";
 import type {UiChangeEvent} from "@jsengine/engine/ui";
 import {beginCoachingFirstShop, shopCoachingOf, toggleCoaching} from "./coaching";
 import {ShopHintKind, ShopHintText, ShopMenuAction, ShopSettings, ShopVolume, ShopVolumeSlider} from "./components";
@@ -12,7 +12,6 @@ import {ShopPageSystem} from "./menuPage";
 import type {PageInput} from "./menuPage";
 import {ShopPage} from "./runRequests";
 import {resetShopRecords} from "./shopRules";
-import {setUiShown, showUiText} from "./uiWrites";
 import {setVolume, volumeOf} from "./volumes";
 import {ShopConfig} from "../generated/config";
 
@@ -112,13 +111,13 @@ export class ShopSettingsSystem extends ShopPageSystem {
     }
 
     private show(panel: Readonly<ShopSettings>): void {
-        showUiText(this.world, panel.title, this._confirming ? RESET_TITLE : SETTINGS_TITLE);
-        setUiShown(this.world, panel.choices, !this._confirming);
-        setUiShown(this.world, panel.confirmation, this._confirming);
-        setUiShown(this.world, panel.fullscreen, fullscreenSwitchable(this.world));
-        showUiText(this.world, panel.tips, switchText("Shop tips", shopCoachingOf(this.world).on));
-        showUiText(this.world, panel.fullscreen, switchText("Fullscreen", isFullscreen(this.world)));
-        showUiText(this.world, panel.notice, this._notice);
+        writeUiText(this.world, panel.title, this._confirming ? RESET_TITLE : SETTINGS_TITLE);
+        showUiNode(this.world, panel.choices, !this._confirming);
+        showUiNode(this.world, panel.confirmation, this._confirming);
+        showUiNode(this.world, panel.fullscreen, fullscreenSwitchable(this.world));
+        writeUiText(this.world, panel.tips, switchText("Shop tips", shopCoachingOf(this.world).on));
+        writeUiText(this.world, panel.fullscreen, switchText("Fullscreen", isFullscreen(this.world)));
+        writeUiText(this.world, panel.notice, this._notice);
         const hint = this.entityManager.getComponent<ShopHintText>(panel.hint, ShopHintText), kind = this._confirming ? ShopHintKind.ConfirmReset : ShopHintKind.Settings;
         if (hint !== undefined && hint.hint !== kind) hint.hint = kind;
         this.showVolumes();

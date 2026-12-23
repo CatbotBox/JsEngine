@@ -1,11 +1,11 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import {quittingOffered, quitWhereOffered} from "@jsengine/engine/hostWindow";
 import {Input} from "@jsengine/engine/input";
-import {NOT_IN_TREE, UiFocus, UiTreeIndex} from "@jsengine/engine/ui";
+import {NOT_IN_TREE, showUiNode, UiFocus, UiTreeIndex, writeUiText} from "@jsengine/engine/ui";
 import {ShopMenuAction, ShopTitle} from "./components";
 import {clickedMenuAction, focusedMenuAction, focusFirstMenuButton, moveMenuFocus} from "./menuButtons";
 import {menuStepOf, NO_MENU_STEP} from "./menuInput";
-import {quittingOffered, quitWhereOffered} from "./quitting";
 import {cycledDifficulty, difficultyAt} from "./runOptions";
 import {ShopOpening, ShopPage, shopRunRequestsOf} from "./runRequests";
 import {emptyShopRecordBook} from "./shopRecords";
@@ -14,7 +14,6 @@ import {bestDaysIn, daysText, NO_RECORD} from "./shopRules";
 import {applySavedRunOptions, loadShopRecords, savedShopDifficulty, saveRunOptions} from "./shopSave";
 import {playShopSound} from "./shopSounds";
 import {ShopSystem} from "./shopSystem";
-import {setUiShown, showUiText} from "./uiWrites";
 import {ShopConfig, ShopRunOptions, ShopState} from "../generated/config";
 import type {Difficulty} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
@@ -64,7 +63,7 @@ export class ShopTitleSystem extends ShopSystem {
             return;
         }
         if (this._pageOpened) this.showRecordsAgain(title);
-        setUiShown(this.world, title.quitButton, quittingOffered(this.world));
+        showUiNode(this.world, title.quitButton, quittingOffered(this.world));
         if (title.menu !== this._shownMenu) {
             this.show(title);
             return;
@@ -99,8 +98,8 @@ export class ShopTitleSystem extends ShopSystem {
         this.showDifficulty(title);
         const savedDifficulty = savedShopDifficulty(this.world), entityManager = this.entityManager;
         this._continueShown = entityManager.exists(title.continueButton) && savedDifficulty !== undefined;
-        if (savedDifficulty !== undefined) showUiText(this.world, title.continueButton, `Continue (${difficultyAt(this.world.resources.get(ShopConfig), savedDifficulty).name})`);
-        setUiShown(this.world, title.continueButton, this._continueShown);
+        if (savedDifficulty !== undefined) writeUiText(this.world, title.continueButton, `Continue (${difficultyAt(this.world.resources.get(ShopConfig), savedDifficulty).name})`);
+        showUiNode(this.world, title.continueButton, this._continueShown);
     }
 
     private showRecordsAgain(title: ShopTitle): void {
@@ -112,9 +111,9 @@ export class ShopTitleSystem extends ShopSystem {
     private showDifficulty(title: ShopTitle): void {
         const difficulty = difficultyAt(this.world.resources.get(ShopConfig), this.world.resources.get(ShopRunOptions).difficulty);
         const bestDays = bestDaysIn(this._records, difficulty);
-        showUiText(this.world, title.difficulty, difficulty.name);
-        showUiText(this.world, title.difficultyTerms, termsOf(difficulty));
-        showUiText(this.world, title.record, bestDays === NO_RECORD ? NO_RECORD_TEXT : `Best: the deed in ${daysText(bestDays)}`);
+        writeUiText(this.world, title.difficulty, difficulty.name);
+        writeUiText(this.world, title.difficultyTerms, termsOf(difficulty));
+        writeUiText(this.world, title.record, bestDays === NO_RECORD ? NO_RECORD_TEXT : `Best: the deed in ${daysText(bestDays)}`);
     }
 
     private stepDifficulty(title: ShopTitle, steps: number): void {
@@ -133,7 +132,7 @@ export class ShopTitleSystem extends ShopSystem {
         if (this._asksToGiveUp === asks) return;
         this._asksToGiveUp = asks;
         this._giveUpGuardMs = asks ? this.world.resources.get(ShopConfig).repeatGuardMs : NO_GUARD;
-        showUiText(this.world, title.newShopButton, asks ? GIVE_UP_LABEL : NEW_SHOP_LABEL);
+        writeUiText(this.world, title.newShopButton, asks ? GIVE_UP_LABEL : NEW_SHOP_LABEL);
     }
 
     private activate(action: ShopMenuAction, title: ShopTitle): void {

@@ -1,28 +1,36 @@
-import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
+import {SpriteAnimationSystem, TweenPositionSystem, TweenUiOffsetSystem} from "@jsengine/engine/animation";
+import {commandBufferOf, HeldSystems, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {ShopDaySummary, ShopMenuAction, ShopPauseMenu, ShopUi} from "./components";
 import {CONFIG_FILE} from "./configFile";
+import {ShopCustomerSystem} from "./customerSystem";
+import {ShopEmoteSystem} from "./emoteSystem";
 import {clickedMenuAction, focusedMenuAction, focusFirstMenuButton, moveMenuFocus} from "./menuButtons";
 import {menuStepOf, NO_MENU_STEP} from "./menuInput";
 import {ShopPage, shopRunRequestsOf} from "./runRequests";
 import {ShopActionSystem} from "./shopActionSystem";
 import {playShopSound} from "./shopSounds";
 import {ShopSystem} from "./shopSystem";
-import {SimulationFreeze} from "./simulationFreeze";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const PAUSE_PREFAB_FIELD = "ShopConfig.pauseMenuPrefab";
 const PAUSABLE_PHASES: readonly ShopPhase[] = [ShopPhase.Waiting, ShopPhase.Arriving, ShopPhase.Haggling, ShopPhase.Leaving];
+const NO_SYSTEMS: readonly SystemCtor<System>[] = [];
 const NO_MENU_ENTITIES: readonly Entity[] = [];
+
+function shopSystems(): readonly SystemCtor<System>[] {
+    return [ShopCustomerSystem, ShopEmoteSystem, SpriteAnimationSystem, TweenPositionSystem, TweenUiOffsetSystem];
+}
 
 export class ShopPauseSystem extends ShopSystem {
     private readonly _shopUis = this.createEntityQuery([ShopUi]);
     private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
-    private readonly _freeze = new SimulationFreeze();
+    private readonly _held = new HeldSystems();
+    private readonly _heldWhilePaused = shopSystems();
     private readonly _buttonOrder: Entity[] = [];
     private _actions!: ProjectInputActions;
     private _menuRoot: Entity = NULL_ENTITY;
@@ -48,7 +56,7 @@ export class ShopPauseSystem extends ShopSystem {
         }
         if (this._menuRoot !== NULL_ENTITY) this.runMenu(state, input);
         else if (this.pausable(state) && (input.actionPressed(this._actions.pause) || clickedMenuAction(this.world) === ShopMenuAction.Pause)) this.open(state);
-        this._freeze.apply(this.world, state.paused);
+        this._held.holdOnly(this.world, state.paused ? this._heldWhilePaused : NO_SYSTEMS);
     }
 
     private pausable(state: ShopState): boolean {

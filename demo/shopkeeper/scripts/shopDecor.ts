@@ -1,9 +1,9 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
+import {wrappedIndex} from "@jsengine/engine/math";
 import {saveDataOf} from "@jsengine/engine/saveData";
 import {hasEarnedGoal} from "./shopGoals";
 import {DECOR_DOCUMENT} from "./shopSave";
-import {wrappedIndex} from "./wrappedIndex";
 import {ShopConfig} from "../generated/config";
 import type {DecorOption, DecorSlot} from "../generated/config";
 

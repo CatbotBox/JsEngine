@@ -1,7 +1,7 @@
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, Unchanged} from "@jsengine/engine/core";
 import type {Entity, System, SystemCtor, World} from "@jsengine/engine/core";
 import type {TextColor} from "@jsengine/engine/rendering";
-import {NO_ROW_INDEX, UiBox, UiButton, UiInteractable, UiList, UiListLabels, UiListRow, UiListSelection, UiNumberField, UiSize, UiText} from "@jsengine/engine/ui";
+import {NO_ROW_INDEX, showUiNode, UiBox, UiButton, UiInteractable, UiList, UiListLabels, UiListRow, UiListSelection, UiNumberField, UiSize, UiText, writeUiText} from "@jsengine/engine/ui";
 import type {UiListLabelProvider} from "@jsengine/engine/ui";
 import {ShopHintText, ShopList, ShopListKind, ShopUi} from "./components";
 import type {ShopHintKind} from "./components";
@@ -18,7 +18,6 @@ import {todayNewsOf} from "./shopSummary";
 import {ShopActionSystem} from "./shopActionSystem";
 import {ShopSystem} from "./shopSystem";
 import {isItemUnlocked, shelfCapacityOf, soldItemsOf} from "./shopUpgrades";
-import {setUiShown, showUiText} from "./uiWrites";
 import {canHaggle, canLook, showsPatience} from "./visitForms";
 import {answersFor, canRefuseVisit, canTakeOffer, patienceOf, requestOf, visitNoteOf} from "./visitView";
 import {ShopConfig, ShopPeople, ShopPhase, ShopState, VisitForm} from "../generated/config";
@@ -117,14 +116,14 @@ export class ShopViewSystem extends ShopSystem {
         const difficulty = difficultyOf(this.world), customersPerDay = customersPerDayOf(this.world.resources.get(ShopConfig), state);
         const shownCustomer = Math.min(state.customersServed + NEXT_CUSTOMER, customersPerDay);
         const shownGold = this.countedGold(state);
-        showUiText(this.world, shopUi.day, `Day ${state.day}`);
+        writeUiText(this.world, shopUi.day, `Day ${state.day}`);
         this.showGold(shopUi.gold, shownGold);
-        showUiText(this.world, shopUi.rent, `Rent ${rentDueOn(difficulty, state.day)}g`);
-        showUiText(this.world, shopUi.customer, CLOSED_PHASES.includes(state.phase) ? "Closed" : `Customer ${shownCustomer}/${customersPerDay}`);
+        writeUiText(this.world, shopUi.rent, `Rent ${rentDueOn(difficulty, state.day)}g`);
+        writeUiText(this.world, shopUi.customer, CLOSED_PHASES.includes(state.phase) ? "Closed" : `Customer ${shownCustomer}/${customersPerDay}`);
         this.showDeed(shopUi, state, shownGold);
-        showUiText(this.world, shopUi.difficulty, difficulty.name);
-        showUiText(this.world, shopUi.best, state.bestDays === NO_RECORD ? "" : `Best ${daysText(state.bestDays)}`);
-        showUiText(this.world, shopUi.message, state.message);
+        writeUiText(this.world, shopUi.difficulty, difficulty.name);
+        writeUiText(this.world, shopUi.best, state.bestDays === NO_RECORD ? "" : `Best ${daysText(state.bestDays)}`);
+        writeUiText(this.world, shopUi.message, state.message);
     }
 
     private countedGold(state: ShopState): number {
@@ -144,13 +143,13 @@ export class ShopViewSystem extends ShopSystem {
         this._goldForeground ??= label.foreground;
         const foreground = !this._gold.flashes(config) ? this._goldForeground : this._gold.gained ? config.gainForeground : config.spendForeground;
         if (label.foreground !== foreground) label.foreground = foreground;
-        showUiText(this.world, entity, `Gold ${shownGold}g`);
+        writeUiText(this.world, entity, `Gold ${shownGold}g`);
     }
 
     private showDeed(shopUi: ShopUi, state: ShopState, shownGold: number): void {
         const deedGold = difficultyOf(this.world).deedGold, owned = state.phase === ShopPhase.Won, colors = this.world.resources.get(ShopConfig).deedBar;
         this._ownedMs = owned ? this._ownedMs + this.elapsedMs(state) : NONE;
-        showUiText(this.world, shopUi.deed, owned ? "Deed owned!" : `Deed ${shownGold}/${deedGold}g`);
+        writeUiText(this.world, shopUi.deed, owned ? "Deed owned!" : `Deed ${shownGold}/${deedGold}g`);
         const track = this.entityManager.getComponent<UiSize>(shopUi.deedBar, UiSize), size = this.entityManager.getComponent<UiSize>(shopUi.deedFill, UiSize);
         const fill = this.entityManager.getComponent<UiBox>(shopUi.deedFill, UiBox);
         if (track === undefined || size === undefined || fill === undefined) return;
@@ -163,7 +162,7 @@ export class ShopViewSystem extends ShopSystem {
 
     private showDialogue(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {
         const visit = state.phase === ShopPhase.Haggling && !state.customerAnswered ? state.customer?.visit : undefined;
-        setUiShown(this.world, shopUi.dialogue, visit !== undefined);
+        showUiNode(this.world, shopUi.dialogue, visit !== undefined);
         if (visit === undefined) {
             this._shownVisit = undefined;
             return;
@@ -171,27 +170,27 @@ export class ShopViewSystem extends ShopSystem {
         const people = this.world.resources.get(ShopPeople), pickedItem = pickedItemIn(this.world, shopUi.stock), haggles = canHaggle(visit);
         const note = visitNoteOf(config, people, state, visit, pickedItem), answers = answersFor(config, people, state, visit, pickedItem);
         this.limitAsk(shopUi, config, state, visit);
-        showUiText(this.world, shopUi.request, requestOf(config, people, state, visit));
-        showUiText(this.world, shopUi.patience, patienceOf(visit));
-        setUiShown(this.world, shopUi.patience, showsPatience(visit));
-        showUiText(this.world, shopUi.note, note.text);
+        writeUiText(this.world, shopUi.request, requestOf(config, people, state, visit));
+        writeUiText(this.world, shopUi.patience, patienceOf(visit));
+        showUiNode(this.world, shopUi.patience, showsPatience(visit));
+        writeUiText(this.world, shopUi.note, note.text);
         this.warn(shopUi.note, UiText, note.warns);
-        showUiText(this.world, shopUi.sellButton, answers.take);
-        showUiText(this.world, shopUi.askButton, answers.ask);
+        writeUiText(this.world, shopUi.sellButton, answers.take);
+        writeUiText(this.world, shopUi.askButton, answers.ask);
         this.showAnswersHint(shopUi.answersHint, answers.hint, note.warns);
-        setUiShown(this.world, shopUi.askStepper, haggles);
-        setUiShown(this.world, shopUi.askButton, haggles);
-        setUiShown(this.world, shopUi.lookButton, canLook(visit));
+        showUiNode(this.world, shopUi.askStepper, haggles);
+        showUiNode(this.world, shopUi.askButton, haggles);
+        showUiNode(this.world, shopUi.lookButton, canLook(visit));
         const canAsk = obstacleOf(config, state, visit, visit.limit) === undefined;
         this.setDisabled(shopUi.sellButton, !canTakeOffer(config, people, state, visit, pickedItem));
         const canRefuse = canRefuseVisit(config, people, state, visit);
-        setUiShown(this.world, shopUi.refuseButton, canRefuse);
+        showUiNode(this.world, shopUi.refuseButton, canRefuse);
         this.setDisabled(shopUi.refuseButton, !canRefuse);
         for (const button of [shopUi.askButton, shopUi.askLessButton, shopUi.askMoreButton]) this.setDisabled(button, !canAsk);
     }
 
     private showAnswersHint(entity: Entity, kind: ShopHintKind, crowded: boolean): void {
-        setUiShown(this.world, entity, !crowded);
+        showUiNode(this.world, entity, !crowded);
         const hint = this.entityManager.getComponent<ShopHintText>(entity, ShopHintText);
         if (hint !== undefined && hint.hint !== kind) hint.hint = kind;
     }
@@ -213,7 +212,7 @@ export class ShopViewSystem extends ShopSystem {
     private showStockInfo(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {
         const item = pickedItemIn(this.world, shopUi.stock), shopItem = config.items[item];
         const missing = isMissingAtCounter(state, item);
-        showUiText(this.world, shopUi.stockInfo, shopItem === undefined
+        writeUiText(this.world, shopUi.stockInfo, shopItem === undefined
             ? `Pick an item to buy.\nShelves hold ${shelfCapacityOf(config, state)} each.`
             : `Delivered: ${restockCostOf(config, state, item)}g each\nList price ${shopItem.price}g`);
         this.warn(shopUi.stockInfo, UiText, missing);
@@ -231,10 +230,10 @@ export class ShopViewSystem extends ShopSystem {
 
     private showToday(shopUi: ShopUi): void {
         const news = todayNewsOf(this.world);
-        setUiShown(this.world, shopUi.today, news !== undefined);
+        showUiNode(this.world, shopUi.today, news !== undefined);
         if (news === undefined) return;
-        showUiText(this.world, shopUi.todayEvent, news.title);
-        showUiText(this.world, shopUi.todayNews, news.text);
+        writeUiText(this.world, shopUi.todayEvent, news.title);
+        writeUiText(this.world, shopUi.todayNews, news.text);
     }
 
     private labelLists(): void {

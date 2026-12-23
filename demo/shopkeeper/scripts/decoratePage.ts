@@ -1,7 +1,7 @@
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {PrefabAsset} from "@jsengine/engine/scene";
-import {UiEvents, UiFocus} from "@jsengine/engine/ui";
+import {showUiNode, UiEvents, UiFocus, writeUiText} from "@jsengine/engine/ui";
 import {ShopDecoratePage, ShopDecorButton, ShopMenuAction} from "./components";
 import {enabledMenuActionOf} from "./menuButtons";
 import {NO_MENU_STEP} from "./menuInput";
@@ -9,7 +9,6 @@ import {ShopPageSystem} from "./menuPage";
 import type {PageInput} from "./menuPage";
 import {ShopPage} from "./runRequests";
 import {chosenDecorOf, stepDecor, unlockedDecorOf} from "./shopDecor";
-import {setUiShown, showUiText} from "./uiWrites";
 import {ShopConfig} from "../generated/config";
 
 const PANELS = {panel: ShopDecoratePage};
@@ -70,15 +69,15 @@ export class ShopDecorateSystem extends ShopPageSystem {
     private show(panel: Readonly<ShopDecoratePage>): void {
         const {decorSlots} = this.world.resources.get(ShopConfig), unlockable = decorSlots.flatMap(({options}) => options).filter(({goal}) => goal !== undefined).length;
         const unlocked = decorSlots.reduce((total, slot) => total + unlockedDecorOf(this.world, slot).filter(({goal}) => goal !== undefined).length, NONE);
-        showUiText(this.world, panel.note, unlocked === unlockable ? "Everything is unlocked." : `${unlocked} of ${unlockable} extras unlocked.\nReach goals for more.`);
+        writeUiText(this.world, panel.note, unlocked === unlockable ? "Everything is unlocked." : `${unlocked} of ${unlockable} extras unlocked.\nReach goals for more.`);
         this._buttons.stream(BUTTONS, ENTITIES_INCLUDING_DISABLED).forEach(({entity, button}) => {
             const slot = decorSlots[button.slot];
             if (slot === undefined) {
-                setUiShown(this.world, entity, false);
+                showUiNode(this.world, entity, false);
                 return;
             }
-            if (button.names) showUiText(this.world, entity, chosenDecorOf(this.world, slot).name);
-            else setUiShown(this.world, entity, unlockedDecorOf(this.world, slot).length > ONLY_OPTION);
+            if (button.names) writeUiText(this.world, entity, chosenDecorOf(this.world, slot).name);
+            else showUiNode(this.world, entity, unlockedDecorOf(this.world, slot).length > ONLY_OPTION);
         });
     }
 }

@@ -1,12 +1,12 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {PointerButton} from "@jsengine/engine/input";
+import {wrappedIndex} from "@jsengine/engine/math";
 import {NOT_IN_TREE, UiEvents, UiFocus, UiFocusable, UiInteractable, UiTreeIndex} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import {ShopMenuButton} from "./components";
 import type {ShopMenuAction} from "./components";
 import {playShopSound} from "./shopSounds";
-import {wrappedIndex} from "./wrappedIndex";
 import {ShopConfig} from "../generated/config";
 
 export type ButtonTest = (world: World, entity: Entity) => boolean;

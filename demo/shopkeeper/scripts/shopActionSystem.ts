@@ -1,7 +1,9 @@
 import {SpriteAnimator} from "@jsengine/engine/animation";
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, System, SystemCtor, World} from "@jsengine/engine/core";
+import {quitWhereOffered} from "@jsengine/engine/hostWindow";
 import {Input, PointerButton} from "@jsengine/engine/input";
+import {wrappedIndex} from "@jsengine/engine/math";
 import {clampedNumber, closeUiModal, modalContaining, UiEvents, UiFocus, UiInteractable, UiListSelection, UiNumberField, UiTabs, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {Customer, ShopAction, ShopButton, ShopDaySummary, ShopUi, ShopUpgradeButton} from "./components";
 import {ShopCustomerSystem} from "./customerSystem";
@@ -10,12 +12,10 @@ import {askCustomer, lookAtGoods, obstacleOf, refuseCustomer, suggestItem, takeO
 import {NO_ITEM} from "./goods";
 import {moveFocusAmong} from "./menuButtons";
 import {menuStepOf, NO_MENU_STEP, pressedOverPanel} from "./menuInput";
-import {quitWhereOffered} from "./quitting";
 import {shopRunRequestsOf} from "./runRequests";
 import {pickedItemIn} from "./pickedItem";
 import {buyStock, buyUpgrade, openNextDay, openShop, startNewShop, UpgradeOutcome} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
-import {wrappedIndex} from "./wrappedIndex";
 import {availableUpgradesOf, soldItemsOf, unlockedItemsOf} from "./shopUpgrades";
 import {awaitsAdvice} from "./visitForms";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
