@@ -143,7 +143,7 @@ describe("LocalToWorld after the Vec rework", () => {
         expect(Vec.toArray(l2w.matrix)).toEqual(Vec.toArray(LocalToWorld.fromTRS(Vec.alloc<16>(16), Vec.alloc3(1, 2, 3), Vec.alloc4(0, 0, 0, 1), Vec.alloc3(2, 2, 2))));
     });
 
-    test("mul multiplies any two matrices, also into one of them", () => {
+    test("mul and mulAt multiply any two matrices, also into one of them and inside one packed array", () => {
         const dice = new Dice(5), random = () => Array.from({length: 16}, () => dice.signedUpTo(9));
         const a = random(), b = random();
         const product = Array.from({length: 16}, (_, at) => {
@@ -153,6 +153,10 @@ describe("LocalToWorld after the Vec rework", () => {
         const left = Vec.of<16>(a), right = Vec.of<16>(b);
         expect(Vec.toArray(LocalToWorld.mul(left, right))).toEqual(product);
         expect(Vec.toArray(LocalToWorld.mul(left, right, right))).toEqual(product);
+
+        const packed = new Float32Array([...a, ...b, ...a]);
+        LocalToWorld.mulAt(packed, 0, packed, 16, packed, 32);
+        expect([...packed]).toEqual([...a, ...b, ...product]);
     });
 
     test("transformPoint turns, scales and moves; transformDirection does not move", () => {
