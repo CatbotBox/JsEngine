@@ -4,7 +4,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import type {Rgb} from "@jsengine/engine/scene";
 import {Lifetime, Velocity} from "@jsengine/engine/motion";
-import {FULL_TURN_RAD, MS_PER_SECOND, seededRandomOf} from "@jsengine/engine/math";
+import {FULL_TURN_RAD, MS_PER_SECOND, Random} from "@jsengine/engine/math";
 import {SwarmConfig} from "../../generated/config";
 import type {SparkConfig} from "../../generated/config";
 import {SWARM_CONFIG_FILE} from "../session";
@@ -13,9 +13,16 @@ import {shockwaveFor, spawnEffectAt} from "../fx/effects";
 
 const SHOCKWAVE_PREFAB_FIELD = "SwarmConfig.bomb.shockwaves[].prefab";
 const SHIP_HIT_FIELD = "SwarmConfig.effects.shipHit";
+const EFFECTS_SEED = 1;
+
+class EffectsRandom extends Random {
+    public constructor() {
+        super(EFFECTS_SEED);
+    }
+}
 
 export function spawnSparks(buffer: EntityCommandBuffer, world: World, sparks: SparkConfig, x: number, y: number, count: number, reachUnits: number): void {
-    const random = seededRandomOf(world, world.resources.get(SwarmConfig).randomSeed), spawner = world.resources.get(PrefabSpawner);
+    const random = world.resources.getOrCreate(EffectsRandom), spawner = world.resources.get(PrefabSpawner);
     const prefab = requirePrefab(sparks.prefab, "SwarmConfig.sparks.prefab", SWARM_CONFIG_FILE);
     const tints = sparks.tints;
     for (let i = 0; i < count; i++) {
