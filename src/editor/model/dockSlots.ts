@@ -1,5 +1,5 @@
 import {closePanel, dockNodes, dockPanelHome, dockSplit, dockStack, dockStacks, dockWindowOfNode, dockWindowOfPanel, findDockStack, MAIN_DOCK_WINDOW, movePanel, normalizeDockLayout, stackOfPanel} from "../../engine/ui/dock/dockLayout";
-import type {DockAxis, DockHome, DockLayout, DockNode, DockRules, DockSplit} from "../../engine/ui/dock/dockLayout";
+import type {DockAxis, DockHome, DockLayout, DockNode, DockPanelCheck, DockRules, DockSplit} from "../../engine/ui/dock/dockLayout";
 import {unusedDockId} from "./dockNodeIds";
 
 export interface DockTabSlot {
@@ -31,6 +31,9 @@ const SPLIT_ID_PREFIX = "split";
 const SOLE_SIBLING = 1;
 const FIRST_CHILD = 0;
 const WHOLE = 1;
+const NO_SHARE = 0;
+const SLOT_KINDS: ReadonlySet<unknown> = new Set(["tab", "split", "root"]);
+const AXES: ReadonlySet<unknown> = new Set(["row", "column"]);
 
 function parentSplitOf<Panel extends string>(node: DockNode<Panel> | undefined, id: string): DockSplit<Panel> | undefined {
     if (node === undefined || node.kind === "stack") return undefined;
@@ -96,4 +99,41 @@ function placedAtSlot<Panel extends string>(layout: DockLayout<Panel>, panel: Pa
 export function dockedAtSlot<Panel extends string>(layout: DockLayout<Panel>, panel: Panel, slotOrNone: DockSlot | undefined, homes: readonly DockHome<Panel>[]): DockLayout<Panel> {
     const placed = slotOrNone === undefined || dockWindowOfPanel(layout, panel) === MAIN_DOCK_WINDOW ? undefined : placedAtSlot(layout, panel, slotOrNone);
     return placed !== undefined && dockStacks(placed.root).some(stack => stack.panels.includes(panel)) ? placed : dockPanelHome(layout, panel, homes);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isIndex(value: unknown): value is number {
+    return typeof value === "number" && Number.isInteger(value) && value >= 0;
+}
+
+function isDockSlot(value: unknown): value is DockSlot {
+    if (!isRecord(value) || !SLOT_KINDS.has(value.kind) || typeof value.stack !== "string") return false;
+    if (value.kind === "root") return true;
+    if (value.kind === "tab") return isIndex(value.index);
+    const {split, axis, index, share, siblings} = value;
+    const partOfWhole = typeof share === "number" && share > NO_SHARE && share < WHOLE;
+    return typeof split === "string" && AXES.has(axis) && isIndex(index) && partOfWhole && Array.isArray(siblings) && siblings.length > 0 && siblings.every(id => typeof id === "string");
+}
+
+export function dockSlotsText<Panel extends string>(slots: ReadonlyMap<Panel, DockSlot>): string {
+    return JSON.stringify(Object.fromEntries(slots));
+}
+
+export function parseDockSlots<Panel extends string>(text: string | null, isPanel: DockPanelCheck<Panel>): Map<Panel, DockSlot> {
+    const slots = new Map<Panel, DockSlot>();
+    if (text === null) return slots;
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(text);
+    } catch {
+        return slots;
+    }
+    if (!isRecord(parsed)) return slots;
+    for (const [panel, slot] of Object.entries(parsed)) {
+        if (isPanel(panel) && isDockSlot(slot)) slots.set(panel, slot);
+    }
+    return slots;
 }
