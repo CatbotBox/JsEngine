@@ -12,8 +12,9 @@ import type {PixelFrame} from "./pixelFrame";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {installPixelsBackend} from "./pixelsBackend";
 import {UNSCALED_WORLD_VIEW, UiWorldView} from "../../engine/ui/node/uiWorldView";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
-import {PIXELS_UI_WORLD_VIEW_PASSES} from "./pixelsUiWorldViewPasses";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
+import {PIXELS_UI_WORLD_VIEW_PASSES} from "./uiWorldViewPixelPassSystem";
+import {rgbAt} from "./testing/pixelFrames";
 
 const SIZE = {widthPx: 240, heightPx: 160};
 const SETTLE_STEPS = 3;
@@ -64,11 +65,6 @@ function pixelFrame(widthPx: number, heightPx: number): PixelFrame {
         }
     }
     return {widthPx, heightPx, rgba, pixelsPerScreenUnitX: PIXELS_PER_SCREEN_UNIT, pixelsPerScreenUnitY: PIXELS_PER_SCREEN_UNIT};
-}
-
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
-    const at = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[at] << RED_SHIFT) | (frame.rgba[at + GREEN_BYTE] << GREEN_SHIFT) | frame.rgba[at + BLUE_BYTE];
 }
 
 function settle(world: World): void {

@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {createWorldViewScene, RecordingWorldViewSource} from "../../engine/testing/worldViewScene";
 import type {ShownSize, WorldViewScene} from "../../engine/testing/worldViewScene";
@@ -12,9 +12,8 @@ import {installGpuBackend} from "./gpuBackend";
 import {GpuCanvasPixelPresenter} from "./gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "./gpuDeviceResource";
 import {GpuFrame} from "./gpuFrame";
-import {GPU_UI_PASSES} from "./gpuUiPasses";
-import {GPU_UI_WORLD_VIEW_PASSES} from "./gpuUiWorldViewPasses";
-import {ConsoleRecorder} from "./testing/consoleRecorder";
+import {GPU_UI_PASSES} from "./ui/uiGpuPassSystem";
+import {GPU_UI_WORLD_VIEW_PASSES} from "./uiWorldViewGpuPassSystem";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
 import type {FakeRenderPass} from "./testing/fakeGpuDevice";
 import {decodeUiGpuInstance} from "./testing/uiGpuReferenceRaster";
@@ -23,6 +22,7 @@ import {GPU_BUFFER_USAGE} from "./gpuTypes";
 import {WORLD_VIEW_NAME} from "./gpuWorldViewTargets";
 import {UI_GPU_DRAW_NAME} from "./ui/shaders/uiGpuDrawShader";
 import {UI_GPU_INSTANCE_WORDS, UI_GPU_WORLD_VIEW} from "./ui/uiGpuInstances";
+import {consoleRecorderPerTest} from "./testing/consoleRecording";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SIZE = {widthPx: 240, heightPx: 160};
@@ -38,11 +38,7 @@ const ONE_COPY = 1, TWO_COPIES = 2;
 const DISABLED = false, ENABLED = true;
 const FRAME_EXTENT = {left: 0, top: 0, right: FRAME_WIDTH_PX, bottom: FRAME_HEIGHT_PX};
 
-const recorders: ConsoleRecorder[] = [];
-
-afterEach(() => {
-    for (const recorder of recorders.splice(0)) recorder.detach();
-});
+const recordConsole = consoleRecorderPerTest();
 
 interface Rendered {
     readonly world: World;
@@ -72,7 +68,7 @@ async function settle(world: World, device: FakeGpuDevice): Promise<void> {
 }
 
 async function render(sourceOrNoView: RecordingWorldViewSource | undefined, pixelScale: number = UNSCALED_WORLD_VIEW): Promise<Rendered> {
-    recorders.push(new ConsoleRecorder());
+    recordConsole();
     const device = new FakeGpuDevice();
     const canvas = new FakeCanvas();
     const gpu = new GpuDeviceResource(device, new GpuFrame(device, new FakeCanvasContext(canvas, FORMAT), canvas, FORMAT));

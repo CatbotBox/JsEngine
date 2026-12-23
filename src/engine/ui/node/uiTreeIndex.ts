@@ -1,5 +1,6 @@
 import {Resource} from "../../core";
 import type {Entity} from "../../core";
+import {grownFloat64, grownInt32} from "../../datatypes/grownArrays";
 
 export const NO_PARENT_INDEX = -1;
 export const NOT_IN_TREE = -1;
@@ -121,21 +122,9 @@ export class UiTreeIndex extends Resource {
         if (count <= this._parentIndex.length) return;
         let capacity = this._parentIndex.length;
         while (capacity < count) capacity *= CAPACITY_GROWTH_FACTOR;
-        this._parentIndex = grown(this._parentIndex, capacity);
-        this._depth = grown(this._depth, capacity);
-        this._subtreeEnd = grown(this._subtreeEnd, capacity);
-        this._scales = grownScales(this._scales, capacity);
+        this._parentIndex = grownInt32(this._parentIndex, capacity);
+        this._depth = grownInt32(this._depth, capacity);
+        this._subtreeEnd = grownInt32(this._subtreeEnd, capacity);
+        this._scales = grownFloat64(this._scales, capacity);
     }
-}
-
-function grown(values: Int32Array, capacity: number): Int32Array {
-    const next = new Int32Array(capacity);
-    next.set(values);
-    return next;
-}
-
-function grownScales(values: Float64Array, capacity: number): Float64Array {
-    const next = new Float64Array(capacity);
-    next.set(values);
-    return next;
 }

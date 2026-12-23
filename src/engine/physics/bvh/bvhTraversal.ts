@@ -1,4 +1,5 @@
 import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_STRIDE} from "../../datatypes/aabb";
+import {grownInt32} from "../../datatypes/grownArrays";
 import {aabbOverlapsAabb} from "../shapes/aabb";
 import type {BvhNodes} from "./bvhNodes";
 import type {PairList} from "./pairList";
@@ -71,9 +72,6 @@ export class BvhTraversal {
     }
 
     private grownStack(): Int32Array {
-        const grown = new Int32Array(this.stack.length * STACK_GROWTH_FACTOR);
-        grown.set(this.stack);
-        this.stack = grown;
-        return grown;
+        return this.stack = grownInt32(this.stack, this.stack.length * STACK_GROWTH_FACTOR);
     }
 }

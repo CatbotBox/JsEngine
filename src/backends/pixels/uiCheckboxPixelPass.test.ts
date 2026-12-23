@@ -4,12 +4,12 @@ import {createSystems, World} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
 import {UiButton} from "../../engine/ui/controls/uiButton";
-import {UI_BUTTON_SYSTEMS} from "../../engine/ui/controls/uiButtonSystems";
+import {UI_BUTTON_SYSTEMS} from "../../engine/ui/controls/uiButtonSystem";
 import {UiButtonTheme} from "../../engine/ui/controls/uiButtonTheme";
 import {UiToggle} from "../../engine/ui/controls/uiToggle";
 import type {UiToggleLookChoice} from "../../engine/ui/controls/uiToggle";
 import {UiToggleDrawer} from "../../engine/ui/controls/uiToggleDrawer";
-import {UI_TOGGLE_SYSTEMS} from "../../engine/ui/controls/uiToggleSystems";
+import {UI_TOGGLE_SYSTEMS} from "../../engine/ui/controls/uiToggleSystem";
 import {installUiCheckboxes, UiCheckboxDrawer, UiCheckboxTheme} from "../../engine/ui/checkbox";
 import {UI_INPUT_SYSTEMS} from "../../engine/ui/input/uiInputSystems";
 import {UiContentDrawers} from "../../engine/ui/node/uiContentDrawers";
@@ -17,11 +17,11 @@ import {UiDrawList, UI_DRAW_PAINTER, UI_DRAW_TEXT} from "../../engine/ui/node/ui
 import {UiCheckboxSystem} from "../../engine/ui/checkbox/uiCheckboxSystem";
 import {UiText} from "../../engine/ui/node/uiText";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
-import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 import {PIXELS_UI_TOGGLE_PASSES} from "./pixelsUiTogglePasses";
+import {rgbAt} from "./testing/pixelFrames";
 
 const SIZE = {widthPx: 160, heightPx: 64};
 const UNIT_HEIGHT_PX = 16;
@@ -42,11 +42,6 @@ const LABEL = "Log";
 interface Rendered {
     readonly frame: PixelFrame;
     readonly world: World;
-}
-
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
-    const i = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
 }
 
 function render(look: UiToggleLookChoice, on: boolean, mixed: boolean): Rendered {

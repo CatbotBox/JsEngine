@@ -9,7 +9,7 @@ import {RasterWorkerPool} from "./rasterWorkerPool";
 import {TextureStore} from "./textureStore";
 import {RasterTarget, SubsampleLayers} from "./rasterTarget";
 import type {WorkerFactory} from "../../../platform";
-import {PACKED_RGB_MASK, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK, CHANNEL_MAX} from "../../packedRgb";
+import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, PACKED_RGB_MASK, RED_SHIFT, clampToByte} from "../../packedRgb";
 
 export interface MeshRasterizerConfig {
     maxDepthFade: number;
@@ -43,10 +43,6 @@ export function clampSupersample(value: number): number {
 
 function packUnitRgb(r: number, g: number, b: number): number {
     return (clampToByte(r * CHANNEL_MAX) << RED_SHIFT) | (clampToByte(g * CHANNEL_MAX) << GREEN_SHIFT) | clampToByte(b * CHANNEL_MAX);
-}
-
-function clampToByte(value: number): number {
-    return value <= 0 ? 0 : value >= CHANNEL_MAX ? CHANNEL_MAX : Math.round(value);
 }
 
 function fillSummedShadedVertexColors(colors: Int32Array, vertCount: number, shading: VertexShading): void {

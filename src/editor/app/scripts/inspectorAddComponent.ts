@@ -1,12 +1,12 @@
-import {ENTITIES_INCLUDING_DISABLED, NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {ENTITIES_INCLUDING_DISABLED, NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {openUiPicker, UiEvents, UiPicker, UiPickerState} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {componentStep, pendingComponentOf, requiredStep, SEARCH_COMPONENTS_PLACEHOLDER, withRequiredValue} from "./addComponentSteps";
 import type {AddComponentStep, PendingComponent} from "./addComponentSteps";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {inspectionOf} from "./inspection";
 import type {Inspection} from "./inspection";
 import {EditorAppInspector, EditorAppInspectorAddComponent} from "./inspectorComponents";
@@ -14,7 +14,7 @@ import {widgetOf} from "./inspectorDrawer";
 import {EditorAppInspectorEditSystem} from "./inspectorEdits";
 import {showIf} from "./shownEntities";
 
-export class EditorAppInspectorAddComponentSystem extends System {
+export class EditorAppInspectorAddComponentSystem extends EditorAppSystem {
     private readonly _lists = this.createEntityQuery([EditorAppInspector]);
     private readonly _buttons = this.createEntityQuery([EditorAppInspectorAddComponent, UiPicker]);
     private step: AddComponentStep | undefined = undefined;
@@ -24,10 +24,6 @@ export class EditorAppInspectorAddComponentSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppInspectorEditSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

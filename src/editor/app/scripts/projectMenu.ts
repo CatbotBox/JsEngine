@@ -1,7 +1,4 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import type {Entity} from "@jsengine/engine/core";
 import {listContextRowOf, openUiContextMenu, PLAIN_CLICK, treeRowAt, UiEvents, UiListContextRow} from "@jsengine/engine/ui";
 import type {UiContextMenuEvent} from "@jsengine/engine/ui";
 import type {MenuEntry} from "../../model/commandMenuEntries";
@@ -11,6 +8,7 @@ import type {ProjectPanel} from "../../model/projectPanel";
 import {CommandUiMenu} from "./commandMenuItems";
 import type {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppProjectFolders, EditorAppProjectItems} from "./projectComponents";
 import {isProjectDropTarget} from "./projectDropTargets";
 import {EditorAppProjectPanel} from "./projectPanelResource";
@@ -19,17 +17,9 @@ function folderMenu(commands: EditorAppCommands, panel: ProjectPanel, folder: st
     return projectFolderMenu(commands, folder, folder === ROOT_FOLDER_PATH, panel.selectedPaths);
 }
 
-export class EditorAppProjectMenuSystem extends System {
+export class EditorAppProjectMenuSystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppProjectItems]);
     private readonly _contextRow = new UiListContextRow();
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._views);

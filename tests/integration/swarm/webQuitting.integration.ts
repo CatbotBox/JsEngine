@@ -13,7 +13,7 @@ import {quitConfirmArmed} from "../../../demo/swarm/scripts/flow/quitConfirm";
 import {ControlDevice, padCodeOf} from "../../../demo/swarm/scripts/input/controls/controlCodes";
 import {assignSwarmControl, resetSwarmControls} from "../../../demo/swarm/scripts/input/controls/swarmControls";
 import {SwarmPauseAction, SwarmPauseButton} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
-import {SwarmTitleAction, SwarmTitleButton} from "../../../demo/swarm/scripts/ui/title/titleComponents";
+import {SwarmTitleAction} from "../../../demo/swarm/scripts/ui/title/titleComponents";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";

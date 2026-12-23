@@ -1,8 +1,6 @@
 import {rmSync} from "fs";
 import {EntityQuery} from "../../src/engine/core";
 import type {World} from "../../src/engine/core";
-import {consoleOverride} from "../../src/engine/debugging";
-import {originalConsole} from "../../src/engine/debugging/originalConsole";
 import {LocalPosition, LocalRotation} from "../../src/engine/translation";
 import {Sprite} from "../../src/engine/rendering/2d";
 import {RenderMesh} from "../../src/engine/rendering/3d";
@@ -11,6 +9,7 @@ import {EXIT_SUCCESS} from "../../src/toolchain/cliArguments";
 import {generateCommand} from "../../src/toolchain/commands/generate";
 import {createProjectOutsideTheRepo, KEY_RELEASE_DELAY_MS, startProjectHeadless} from "../support/newProjects";
 import type {RunningProject} from "../support/newProjects";
+import {expect, finishTest, recordConsole, TestEnd} from "../support/integrationReport";
 
 const ARROW_RIGHT = "\x1b[C";
 const ARROW_DOWN = "\x1b[B";
@@ -21,23 +20,7 @@ const RELEASE_WAIT_MS = KEY_RELEASE_DELAY_MS * 5;
 const NO_QUITS = 0;
 const ONE_QUIT = 1;
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const errorRecorder: Console = Object.create(originalConsole);
-errorRecorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-consoleOverride.addConsoleEventListener(errorRecorder);
+recordConsole();
 
 function countOf(world: World, type: typeof Camera | typeof Sprite | typeof RenderMesh): number {
     return new EntityQuery(world, [type]).entityCountIncludingDisabled();
@@ -129,13 +112,7 @@ async function main(): Promise<void> {
             rmSync(created.folder, {recursive: true, force: true});
         }
     }
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(errorRecorder);
-    if (failures > 0) {
-        console.error(`${failures} new project template failures`);
-        process.exit(1);
-    }
-    log("new project templates OK");
+    finishTest("new project templates", TestEnd.WhenIdle);
 }
 
 void main();

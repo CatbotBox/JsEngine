@@ -11,6 +11,7 @@ import type {ProjectManifest} from "../../src/engine/project/projectManifest";
 import type {BuildProjectResult, OpenProjectResult} from "../../src/editor/project/projectServerApi";
 import {registerEditorExtensionsOf} from "../../src/editor/page/editorExtensionSession";
 import {FieldDrawerRegistry} from "../../src/editor/page/fieldDrawers";
+import {expect, finishTest, log, TestEnd} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -40,20 +41,7 @@ const EXTENSIONS_SOURCE = [
 ].join("\r\n");
 const BROKEN_EXTENSIONS_SOURCE = `export function registerEditorExtensions(editor) {\r\n    editor.registerFieldDrawer(\r\n`;
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
 let bundleImports = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
 function writeProjectFile(folder: string, path: string, text: string): void {
     const target = join(folder, ...path.split("/"));
     mkdirSync(dirname(target), {recursive: true});
@@ -149,11 +137,7 @@ async function main(): Promise<void> {
         server.close();
         rmSync(folder, {recursive: true, force: true});
     }
-    if (failures > 0) {
-        console.error(`${failures} editor extension failures`);
-        process.exit(1);
-    }
-    log("editor extensions OK");
+    finishTest("editor extensions", TestEnd.WhenIdle);
 }
 
 void main();

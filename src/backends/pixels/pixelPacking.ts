@@ -1,4 +1,4 @@
-import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../engine/rendering/packedRgb";
+import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, clampToByte} from "../../engine/rendering/packedRgb";
 
 // Pixels are 0xAABBGGRR as read through the little-endian Uint32 view, i.e. R, G, B, A in byte order.
 const PIXEL_RED_SHIFT = 0;
@@ -10,10 +10,6 @@ export const PIXEL_RGB_BITS = 0x00FFFFFF;
 
 export const OPAQUE_ALPHA = CHANNEL_MAX;
 export const TRANSPARENT_ALPHA = 0;
-
-export function clampToByte(value: number): number {
-    return value <= 0 ? 0 : value >= CHANNEL_MAX ? CHANNEL_MAX : Math.round(value);
-}
 
 export function pixelOfRgb(rgb: number): number {
     return OPAQUE_ALPHA_BITS

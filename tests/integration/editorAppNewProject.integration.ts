@@ -17,6 +17,7 @@ import {insertRenderBackendMarker} from "../../src/engine/rendering";
 import {MemoryPlatform} from "../../src/engine/testing";
 import {UiText, UiTextField} from "../../src/engine/ui";
 import {terminalProjectWorldHost} from "../../src/toolchain/launch/terminalEditorHost";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -35,21 +36,6 @@ const NOT_EMPTY = "is not empty";
 const OPEN_TIMEOUT_MS = 180_000;
 const ANSWER_TIMEOUT_MS = 60_000;
 const POLL_INTERVAL_MS = 20;
-
-let failures = 0;
-
-function log(text: string): void {
-    process.stdout.write(`${text}\n`);
-}
-
-function expect(condition: boolean, label: string): void {
-    if (condition) {
-        log(`ok ${label}`);
-        return;
-    }
-    failures++;
-    log(`FAIL ${label}`);
-}
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
@@ -136,12 +122,7 @@ async function main(): Promise<void> {
         server.close();
         rmSync(parent, {recursive: true, force: true, maxRetries: REMOVAL_RETRIES});
     }
-    if (failures > 0) {
-        console.error(`${failures} editor app new project failures`);
-        process.exit(1);
-    }
-    log("editor app new project OK");
-    process.exit(0);
+    finishTest("editor app new project");
 }
 
 void main();

@@ -1,6 +1,8 @@
 import {writeFileSync} from "fs";
 import {encodePng} from "../src/engine/assets/image/png";
-import type {World} from "../src/engine/core";
+import type {System, World} from "../src/engine/core";
+import type {SystemCtor} from "../src/engine/core/system";
+import {UiDrawListSystem, UiLayoutSystem} from "../src/engine/ui";
 import {Input} from "../src/engine/input";
 import {nodeDeflate} from "../src/hosts/terminal/nodePlatform";
 import {EditorAppProject} from "../src/editor/app/scripts/editorAppProject";
@@ -48,24 +50,47 @@ async function openGraph(world: World): Promise<void> {
     await stepFor(world, SETTLE_STEPS);
 }
 
-async function measure(editor: BootedEditor, scenario: EditorScenario): Promise<string> {
+interface SystemTimer {
+    readonly name: string;
+    elapsedMs: number;
+    readonly frameMs: number[];
+}
+
+function timeSystem(world: World, systemClass: SystemCtor<System>, name: string): SystemTimer {
+    const system = world.tryGetSystem(systemClass)!;
+    const timer: SystemTimer = {name, elapsedMs: 0, frameMs: []};
+    const update = system.onUpdate.bind(system);
+    system.onUpdate = () => {
+        const startMs = performance.now();
+        update();
+        timer.elapsedMs += performance.now() - startMs;
+    };
+    return timer;
+}
+
+async function measure(editor: BootedEditor, timers: readonly SystemTimer[], scenario: EditorScenario): Promise<string> {
     const {world, presenter} = editor;
     await scenario.start(world);
     const times: number[] = [];
+    for (const timer of timers) timer.frameMs.length = 0;
     let bytesBefore = presenter.presentedBytes;
     for (let frame = 0; frame < WARMUP_FRAMES + MEASURED_FRAMES; frame++) {
         if (frame === WARMUP_FRAMES) bytesBefore = presenter.presentedBytes;
         const input = world.resources.getOrCreate(Input);
         for (const event of scenario.eventsOfFrame(world, frame)) input.enqueue(event);
+        for (const timer of timers) timer.elapsedMs = 0;
         const startMs = performance.now();
         world.step();
-        if (frame >= WARMUP_FRAMES) times.push(performance.now() - startMs);
+        if (frame >= WARMUP_FRAMES) {
+            times.push(performance.now() - startMs);
+            for (const timer of timers) timer.frameMs.push(timer.elapsedMs);
+        }
         await sleep(FRAME_GAP_MS);
     }
     const megabytesPerFrame = (presenter.presentedBytes - bytesBefore) / MEASURED_FRAMES / BYTES_PER_MEGABYTE;
     await scenario.stop(world);
     await stepFor(world, SETTLE_STEPS);
-    return `${scenario.name.padEnd(14)} median ${formatMs(median(times))} ms  mean ${formatMs(mean(times))} ms  presented ${megabytesPerFrame.toFixed(2)} MB/frame`;
+    return `${scenario.name.padEnd(14)} median ${formatMs(median(times))} ms  mean ${formatMs(mean(times))} ms  presented ${megabytesPerFrame.toFixed(2)} MB/frame${timers.map(timer => `  ${timer.name} ${formatMs(median(timer.frameMs))} ms`).join("")}`;
 }
 
 async function idleLoopFramesPerSecond(world: World): Promise<string> {
@@ -92,7 +117,8 @@ async function runSize(sizeText: string): Promise<void> {
     const screenshotIndex = process.argv.indexOf(SCREENSHOT_FLAG);
     if (screenshotIndex >= 0) saveScreenshot(editor.world, process.argv[screenshotIndex + 1]);
     console.log(`${widthPx}x${heightPx}`);
-    for (const scenario of EDITOR_SCENARIOS) console.log(`  ${await measure(editor, scenario)}`);
+    const timers = [timeSystem(editor.world, UiLayoutSystem, "layout"), timeSystem(editor.world, UiDrawListSystem, "draw list")];
+    for (const scenario of EDITOR_SCENARIOS) console.log(`  ${await measure(editor, timers, scenario)}`);
     console.log(`  ${await measureGpuUiBuild(editor.world, MEASURED_FRAMES, () => stepFor(editor.world, ZOOM_SETTLE_STEPS))}`);
     console.log(`  ${await idleLoopFramesPerSecond(editor.world)}`);
     process.exit(0);

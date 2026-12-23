@@ -1,6 +1,5 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {Unchanged} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiEvents, UiInteractable, UiText, UiTextField} from "@jsengine/engine/ui";
 import type {Command} from "../../model/commandRegistry";
@@ -8,6 +7,7 @@ import {EMPTY_FOLDER_TEXT, NO_SEARCH_RESULTS_TEXT, projectCrumbs, SEARCH_RESULTS
 import type {ProjectPanel} from "../../model/projectPanel";
 import type {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppProjectCommand, EditorAppProjectEmpty, EditorAppProjectPath, EditorAppProjectSearch} from "./projectComponents";
 import {EditorAppProjectPanelSystem} from "./projectPanelHost";
 
@@ -34,7 +34,7 @@ function headerCommand(commands: EditorAppCommands, id: string): Command<string>
     return [assets.createFolder, assets.createScene, assets.refresh].find(command => command.id === id);
 }
 
-export class EditorAppProjectHeaderSystem extends System {
+export class EditorAppProjectHeaderSystem extends EditorAppSystem {
     private readonly _searches = this.createEntityQuery([EditorAppProjectSearch, UiTextField]);
     private readonly _paths = this.createEntityQuery([EditorAppProjectPath, UiText]);
     private readonly _empties = this.createEntityQuery([EditorAppProjectEmpty, UiText]);
@@ -44,10 +44,6 @@ export class EditorAppProjectHeaderSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppProjectPanelSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

@@ -1,10 +1,10 @@
 import {Resource} from "../../engine/core";
 import {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
-import {CHANNEL_MASK, CHANNEL_MAX} from "../../engine/rendering/packedRgb";
+import {CHANNEL_MASK, CHANNEL_MAX, clampToByte} from "../../engine/rendering/packedRgb";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import {PixelDrawnTiles} from "./pixelDrawnTiles";
-import {clampToByte, mixRgb, OPAQUE_ALPHA, PIXEL_ALPHA_SHIFT, PIXEL_RGB_BITS, pixelOfRgb, rgbOfPixel} from "./pixelPacking";
+import {mixRgb, OPAQUE_ALPHA, PIXEL_ALPHA_SHIFT, PIXEL_RGB_BITS, pixelOfRgb, rgbOfPixel} from "./pixelPacking";
 import type {PixelFrame} from "./pixelFrame";
 import type {PixelPresenterSize} from "./pixelPresenter";
 

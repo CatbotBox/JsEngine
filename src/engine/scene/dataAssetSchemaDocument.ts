@@ -1,4 +1,4 @@
-import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, dataAssetDocumentError, migrateDataAssetJson, parseDataAssetDocument} from "./dataAssetDocument";
+import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, dataAssetDocumentError, dataAssetJsonOf, parseDataAssetDocument} from "./dataAssetDocument";
 import type {DataAssetDocument} from "./dataAssetDocument";
 import {isSceneJsonObject} from "./sceneDocument";
 import type {SceneFieldValues, SceneJsonObject} from "./sceneDocument";
@@ -22,7 +22,7 @@ export function dataAssetDocumentWithFields(header: DataAssetHeader, fields: Sce
 }
 
 export function parseDataAssetDocumentWithSchema(source: unknown, path?: string): TypedDataAssetDocument {
-    const value = migrateDataAssetJson(source, path);
+    const value = dataAssetJsonOf(source, path);
     const {type, fields} = parseDataAssetDocument(value, path);
     const {types, schema} = value;
     if (types !== undefined && !isSceneJsonObject(types)) throw dataAssetDocumentError(path, "types", "an object of named types", types);

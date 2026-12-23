@@ -1,22 +1,20 @@
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
-import {dirname, join, resolve} from "path";
+import {mkdirSync, readFileSync, writeFileSync} from "fs";
+import {dirname, join} from "path";
 import {createProjectServer} from "../../src/editor/desktop";
 import type {ProjectServer} from "../../src/editor/desktop";
 import {PROJECT_MANIFEST_FILE} from "../../src/engine/project/projectManifest";
 import {HttpProjectFileSystem} from "../../src/editor/project/httpProjectFileSystem";
-import type {HttpRequestInit} from "../../src/editor/project/httpFetch";
 import {entityTagOf, ETAG_HEADER, ProjectFileConflictError, projectFileVersionOf} from "../../src/editor/project/projectFileVersions";
 import {projectApiUrl} from "../../src/editor/project/projectServerApi";
 import type {OpenProjectResult} from "../../src/editor/project/projectServerApi";
 import {ServerEventStream} from "../../src/editor/project/serverEvents";
-import type {StreamingFetch, StreamingResponse} from "../../src/editor/project/serverEvents";
 import {versionToOverwrite, writeExpectingVersion} from "../../src/editor/model/fileConflicts";
 import {LoadedFileVersions, readVersionedText} from "../../src/editor/model/loadedFileVersions";
+import {serverFetch, withServedProject} from "../support/editorProjectServer";
+import {waiterWithin} from "../support/waiting";
+import {expect, finishTest} from "../support/integrationReport";
 
-const ROOT = resolve(__dirname, "..", "..");
-const SERVER_ORIGIN = "http://localhost";
 const JSON_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "application/json"};
-const FIXTURE_PARENT = join(ROOT, "dist");
 const FIXTURE_PREFIX = "projectFileConflicts-fixture-";
 const SCENE_PATH = "scenes/main.scene.json";
 const ORIGINAL_TEXT = "{\"entities\": []}\n";
@@ -24,7 +22,6 @@ const A_TEXT = "{\"entities\": [\"a\"]}\n";
 const B_TEXT = "{\"entities\": [\"b\"]}\n";
 const LATE_TEXT = "{\"entities\": [\"late\"]}\n";
 const TIMEOUT_MS = 10_000;
-const POLL_INTERVAL_MS = 20;
 const BUILD_UNAVAILABLE = "file conflict checks build nothing";
 
 interface Client {
@@ -34,40 +31,10 @@ interface Client {
     readonly changedPaths: string[];
 }
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
-
-async function waitUntil(condition: () => boolean): Promise<boolean> {
-    const deadline = performance.now() + TIMEOUT_MS;
-    while (!condition()) {
-        if (performance.now() > deadline) return false;
-        await sleep(POLL_INTERVAL_MS);
-    }
-    return true;
-}
-
-function serverFetch(server: ProjectServer) {
-    return (url: string, init?: HttpRequestInit) => server.handle(new Request(new URL(url, SERVER_ORIGIN), init as RequestInit));
-}
-
-function streamingFetch(server: ProjectServer): StreamingFetch {
-    return async (url, init) => await server.handle(new Request(new URL(url, SERVER_ORIGIN), init as RequestInit)) as unknown as StreamingResponse;
-}
+const waitUntil = waiterWithin(TIMEOUT_MS);
 
 function client(server: ProjectServer, projectId: string): Client {
-    const events = new ServerEventStream(projectApiUrl(`${encodeURIComponent(projectId)}/events`), {fetch: streamingFetch(server)});
+    const events = new ServerEventStream(projectApiUrl(`${encodeURIComponent(projectId)}/events`), {fetch: serverFetch(server)});
     const files = new HttpProjectFileSystem({projectId, rootLabel: "fixture", fetch: serverFetch(server), events});
     const changedPaths: string[] = [];
     files.onChange(change => changedPaths.push(...change.paths));
@@ -135,24 +102,8 @@ function writeFixture(folder: string): void {
 }
 
 async function main(): Promise<void> {
-    mkdirSync(FIXTURE_PARENT, {recursive: true});
-    const folder = mkdtempSync(join(FIXTURE_PARENT, FIXTURE_PREFIX));
-    writeFixture(folder);
-    const server = createProjectServer({bun: {unavailableReason: BUILD_UNAVAILABLE}, browse: false});
-    try {
-        await verifyTwoClients(server, folder);
-    } catch (error) {
-        expect(false, `project file conflicts: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
-    } finally {
-        server.close();
-        rmSync(folder, {recursive: true, force: true});
-    }
-    if (failures > 0) {
-        console.error(`${failures} project file conflict failures`);
-        process.exit(1);
-    }
-    log("project file conflicts OK");
-    process.exit(0);
+    await withServedProject({prefix: FIXTURE_PREFIX, label: "project file conflicts", fill: writeFixture}, createProjectServer({bun: {unavailableReason: BUILD_UNAVAILABLE}, browse: false}), verifyTwoClients);
+    finishTest("project file conflicts");
 }
 
 void main();

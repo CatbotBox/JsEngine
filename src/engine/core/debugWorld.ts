@@ -10,7 +10,6 @@ import {InputSystem} from "../input/inputSystem";
 import type {RerunSystem} from "./rerunSystem";
 
 const PERF_STAT_WINDOW_FRAMES = 60;
-const PARTIAL_WINDOW_AVERAGE = false;
 const RUNNING_MARK = "";
 const DISABLED_MARK = "⏸";
 const IDLE_MARK = "idle";
@@ -125,7 +124,7 @@ export class DebugWorld extends World {
     }
 
     public systemAverageMs(system: System): number | undefined {
-        return this._systemPerfStat?.get(system)?.getAvg(PARTIAL_WINDOW_AVERAGE);
+        return this._systemPerfStat?.get(system)?.getAvg();
     }
 
     private handleSystemError(system: System, error: unknown): void {

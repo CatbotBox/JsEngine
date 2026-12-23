@@ -4,8 +4,6 @@ import {GamepadButton, Key} from "../../../src/engine/input";
 import {LocalGameServer, NetworkClient, WebSocketClientTransport} from "../../../src/engine/network";
 import {TextColor} from "../../../src/engine/rendering";
 import {UiBox, uiBoxBackground, UiFocus, UiState} from "../../../src/engine/ui";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
@@ -15,6 +13,7 @@ import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {BACK_SOUND, CONFIRM_SOUND, DENIED_SOUND, MenuSoundTracker, MOVE_SOUND} from "../../support/tanks/menuSoundTracker";
 import {centerOf, coopButtonOf, menuButtonOf, movePointer, pressPointer, releasePointer} from "../../support/tanks/menuPointer";
+import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {TanksPhase} from "../../../demo/tanks/generated/config";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {TanksSettingValue} from "../../../demo/tanks/scripts/ui/settings/settingsComponents";
@@ -48,24 +47,7 @@ const CONFIRM_ARROWS: readonly (readonly [Key, TanksMenuAction])[] = [
 ];
 const NOTICE = {heading: "HEADING", message: "message"};
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-recorder.warn = () => undefined;
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole();
 
 const Networking = {
     Client: "client",
@@ -321,14 +303,7 @@ async function main(): Promise<void> {
     await checkRun();
     await checkHover();
     await checkCoopMenu();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks menu sounds integration failures`);
-        process.exit(1);
-    }
-    log("tanks menu sounds integration test OK");
-    process.exit(0);
+    finishTest("tanks menu sounds integration test");
 }
 
 void main();

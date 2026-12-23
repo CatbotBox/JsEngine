@@ -15,7 +15,7 @@ import {
     setPredicted,
     setRoles,
 } from "./blueprintGraphSettingActions";
-import {BLUEPRINT_ROLES, namesListedIn} from "./blueprintGraphSettingEdits";
+import {BLUEPRINT_ROLES} from "./blueprintGraphSettingEdits";
 import {nodesOf} from "./blueprintGraphJson";
 import {GRAPH_PATH, interopState, interopText, reportFor, sampleState, TEST_COMPONENTS, TEST_SYSTEMS} from "./blueprintTestGraph";
 import {blueprintFixture} from "./blueprintTestHarness";
@@ -76,11 +76,6 @@ describe("blueprint graph settings", () => {
             "\"2fast\" must start with a letter and hold only letters, digits and underscores, such as EnemyChaser",
         ]);
         expect([knownBlueprintNamesOf(undefined).size, BLUEPRINT_ROLES]).toEqual([0, Object.keys(NetworkRoles)]);
-    });
-
-    test("the listed names of a graph read back as strings, and a graph without a component lists none", () => {
-        const state = sampleState();
-        expect([namesListedIn(state, "requires"), namesListedIn({...state, component: "broken"}, "requires")]).toEqual([[], []]);
     });
 
     test("the names a list offers leave out the listed ones, the graph's own component and system, and for a system the one already in the other order list", async () => {

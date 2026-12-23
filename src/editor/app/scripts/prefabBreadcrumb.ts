@@ -1,7 +1,5 @@
-import {commandBufferOf, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {commandBufferOf} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {UiEvents} from "@jsengine/engine/ui";
 import type {EditorSceneTab} from "../../model/sceneDocuments";
 import {PREFAB_MODE_TEXT, prefabBreadcrumbOf} from "../../model/sceneTabStrip";
@@ -9,6 +7,7 @@ import type {PrefabCrumb} from "../../model/sceneTabStrip";
 import {rowLayout, textOf} from "./dialogTree";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {plainButton} from "./inspectorDrawer";
 import {EditorAppPrefabBreadcrumb} from "./sceneTabsComponents";
 import {UiTreeBuilder} from "./uiTreeBuilder";
@@ -27,19 +26,11 @@ function crumbsKey(crumbs: readonly PrefabCrumb[]): string {
     return crumbs.map(crumb => `${crumb.tab.key}:${crumb.label}:${crumb.current}`).join("|");
 }
 
-export class EditorAppPrefabBreadcrumbSystem extends System {
+export class EditorAppPrefabBreadcrumbSystem extends EditorAppSystem {
     private readonly _rows = this.createEntityQuery([EditorAppPrefabBreadcrumb]);
     private readonly _buttons = new Map<Entity, EditorSceneTab>();
     private _parts: Entity[] = [];
     private _shownKey: string | undefined;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._rows);

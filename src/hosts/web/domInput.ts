@@ -8,6 +8,7 @@ import type {
     DomCompositionEvent,
     DomConsumable,
     DomFocusEvent,
+    DomInputEventMap,
     DomInputTarget,
     DomKeyboardEvent,
     DomListenerOptions,
@@ -80,51 +81,39 @@ function cellsAlong(offset: number, extent: number, cells: number): number {
 class DomInput {
     private readonly keysByCode = new Map<string, Key>();
     private readonly buttonsHeld = new Set<PointerButton>();
+    private readonly stopsListening: (() => void)[] = [];
 
     public constructor(private readonly target: DomInputTarget, private readonly options: DomInputOptions) {
     }
 
     // Capture phase, and every handled event stops propagating, so the game consumes its input before page listeners can act on it too.
     public install(): void {
-        const target = this.target;
-        target.addEventListener("keydown", this.onKeyDown, CAPTURE);
-        target.addEventListener("keyup", this.onKeyUp, CAPTURE);
-        target.addEventListener("pointerdown", this.onPointerDown, CAPTURE);
-        target.addEventListener("pointerup", this.onPointerUp, CAPTURE);
-        target.addEventListener("pointermove", this.onPointerMove, CAPTURE);
-        target.addEventListener("pointercancel", this.onPointerCancel, CAPTURE);
-        target.addEventListener("wheel", this.onWheel, CAPTURE_CANCELABLE);
-        target.addEventListener("contextmenu", this.onContextMenu, CAPTURE);
-        target.addEventListener("focusin", this.onFocusIn, CAPTURE);
-        target.addEventListener("focusout", this.onFocusOut, CAPTURE);
-        target.addEventListener("beforecopy", this.onBeforeCopyOrCut, CAPTURE);
-        target.addEventListener("beforecut", this.onBeforeCopyOrCut, CAPTURE);
-        target.addEventListener("copy", this.onCopy, CAPTURE);
-        target.addEventListener("cut", this.onCut, CAPTURE);
-        target.addEventListener("paste", this.onPaste, CAPTURE);
-        target.addEventListener("compositionupdate", this.onCompositionUpdate, CAPTURE);
-        target.addEventListener("compositionend", this.onCompositionEnd, CAPTURE);
+        this.listen("keydown", this.onKeyDown, CAPTURE);
+        this.listen("keyup", this.onKeyUp, CAPTURE);
+        this.listen("pointerdown", this.onPointerDown, CAPTURE);
+        this.listen("pointerup", this.onPointerUp, CAPTURE);
+        this.listen("pointermove", this.onPointerMove, CAPTURE);
+        this.listen("pointercancel", this.onPointerCancel, CAPTURE);
+        this.listen("wheel", this.onWheel, CAPTURE_CANCELABLE);
+        this.listen("contextmenu", this.onContextMenu, CAPTURE);
+        this.listen("focusin", this.onFocusIn, CAPTURE);
+        this.listen("focusout", this.onFocusOut, CAPTURE);
+        this.listen("beforecopy", this.onBeforeCopyOrCut, CAPTURE);
+        this.listen("beforecut", this.onBeforeCopyOrCut, CAPTURE);
+        this.listen("copy", this.onCopy, CAPTURE);
+        this.listen("cut", this.onCut, CAPTURE);
+        this.listen("paste", this.onPaste, CAPTURE);
+        this.listen("compositionupdate", this.onCompositionUpdate, CAPTURE);
+        this.listen("compositionend", this.onCompositionEnd, CAPTURE);
     }
 
     public uninstall(): void {
-        const target = this.target;
-        target.removeEventListener("keydown", this.onKeyDown, CAPTURE);
-        target.removeEventListener("keyup", this.onKeyUp, CAPTURE);
-        target.removeEventListener("pointerdown", this.onPointerDown, CAPTURE);
-        target.removeEventListener("pointerup", this.onPointerUp, CAPTURE);
-        target.removeEventListener("pointermove", this.onPointerMove, CAPTURE);
-        target.removeEventListener("pointercancel", this.onPointerCancel, CAPTURE);
-        target.removeEventListener("wheel", this.onWheel, CAPTURE_CANCELABLE);
-        target.removeEventListener("contextmenu", this.onContextMenu, CAPTURE);
-        target.removeEventListener("focusin", this.onFocusIn, CAPTURE);
-        target.removeEventListener("focusout", this.onFocusOut, CAPTURE);
-        target.removeEventListener("beforecopy", this.onBeforeCopyOrCut, CAPTURE);
-        target.removeEventListener("beforecut", this.onBeforeCopyOrCut, CAPTURE);
-        target.removeEventListener("copy", this.onCopy, CAPTURE);
-        target.removeEventListener("cut", this.onCut, CAPTURE);
-        target.removeEventListener("paste", this.onPaste, CAPTURE);
-        target.removeEventListener("compositionupdate", this.onCompositionUpdate, CAPTURE);
-        target.removeEventListener("compositionend", this.onCompositionEnd, CAPTURE);
+        for (const stopListening of this.stopsListening.splice(0)) stopListening();
+    }
+
+    private listen<K extends keyof DomInputEventMap>(type: K, listener: (event: DomInputEventMap[K]) => void, options: DomListenerOptions): void {
+        this.target.addEventListener(type, listener, options);
+        this.stopsListening.push(() => this.target.removeEventListener(type, listener, options));
     }
 
     private readonly onKeyDown = (event: DomKeyboardEvent): void => {

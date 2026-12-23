@@ -1,7 +1,6 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup, TextColor} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {Unchanged} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
+import {TextColor} from "@jsengine/engine/rendering";
 import {UiButton, UiEvents, UiInteractable, UiText, UiTooltip} from "@jsengine/engine/ui";
 import type {RegisteredCommand} from "../../model/commandRegistry";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
@@ -10,6 +9,7 @@ import {EditorAppCommandButton, EditorAppPlayState} from "./components";
 import type {EditorAppCommands} from "./editorAppCommands";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {toolbarHintOf, toolbarTextOf} from "./toolbarLooks";
 
 export interface ToolbarButtonLook {
@@ -39,17 +39,9 @@ export function toolbarButtonLook(commands: EditorAppCommands, id: string, works
     return {label: toolbarTextOf(id, state, workspaceOrNone), disabled: !state.enabled, checked: state.checked === true, tooltip: commandTitle(state, toolbarHintOf(id))};
 }
 
-export class EditorAppToolbarSystem extends System {
+export class EditorAppToolbarSystem extends EditorAppSystem {
     private readonly _buttons = this.createEntityQuery([EditorAppCommandButton, UiButton, UiText, UiInteractable]);
     private readonly _states = this.createEntityQuery([EditorAppPlayState, UiText]);
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._buttons);

@@ -2,8 +2,9 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {PROJECT_TARGETS} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import type {EditorConsoleLevel} from "../editorProtocol";
+import {missingFeaturesText} from "../project/projectServerApi";
 import type {PackageResult, TargetFeatureReport, TargetReportResult} from "../project/projectServerApi";
-import {BuildWindowModel, buildTargetsOf, missingFeaturesText, packageConsoleLines, targetReportConsoleLines, targetReportView} from "./buildWindowModel";
+import {BuildWindowModel, buildTargetsOf, packageConsoleLines, targetReportConsoleLines, targetReportView} from "./buildWindowModel";
 
 const SCENE = "scenes/main.scene.json";
 const MANIFEST_WITH_TARGETS = JSON.stringify({name: "Game", startScene: SCENE, targets: {window: {backend: "gpu"}, terminal: {}}});

@@ -1,7 +1,7 @@
 import {System} from "../../../engine/core";
 import {RenderCameraOverride} from "../../../engine/rendering/renderCameraOverride";
 import type {RedrawAwarePass} from "../../../engine/rendering/frameRedraw";
-import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
 import {UiDrawList} from "../../../engine/ui/node/uiDrawList";
 import {UiDrawListSystem} from "../../../engine/ui/node/uiDrawListSystem";
@@ -106,3 +106,5 @@ export class UiGpuPassSystem extends System implements RedrawAwarePass, PartialR
         return (presenter === undefined ? undefined : gpuFrameOf(presenter)) ?? this._gpu.frame;
     }
 }
+
+export const GPU_UI_PASSES: readonly RenderPassCtor[] = [UiGpuPassSystem];

@@ -1,4 +1,5 @@
 import {ContactManifolds} from "../contacts/contactManifolds";
+import {grownFloat64, grownInt32} from "../../datatypes/grownArrays";
 
 export const WARM_START_MATCH_UNITS = 0.05;
 
@@ -7,18 +8,6 @@ const NOT_FOUND = -1;
 const NO_IMPULSE = 0;
 const BEFORE = -1, SAME = 0, AFTER = 1;
 const NO_POINTS = 0;
-
-function grownInts(from: Int32Array, length: number): Int32Array {
-    const grown = new Int32Array(length);
-    grown.set(from);
-    return grown;
-}
-
-function grownFloats(from: Float64Array, length: number): Float64Array {
-    const grown = new Float64Array(length);
-    grown.set(from);
-    return grown;
-}
 
 function order(first: number, second: number): number {
     return first < second ? BEFORE : first > second ? AFTER : SAME;
@@ -133,16 +122,16 @@ export class SolverContacts {
         const needed = this.manifolds.pointTotal;
         if (needed <= this.normalImpulse.length) return;
         const capacity = Math.max(needed, this.normalImpulse.length * GROWTH_FACTOR);
-        this.normalImpulse = grownFloats(this.normalImpulse, capacity);
-        this.frictionX = grownFloats(this.frictionX, capacity);
-        this.frictionY = grownFloats(this.frictionY, capacity);
-        this.frictionZ = grownFloats(this.frictionZ, capacity);
+        this.normalImpulse = grownFloat64(this.normalImpulse, capacity);
+        this.frictionX = grownFloat64(this.frictionX, capacity);
+        this.frictionY = grownFloat64(this.frictionY, capacity);
+        this.frictionZ = grownFloat64(this.frictionZ, capacity);
     }
 
     private growKeys(capacity: number): void {
-        this.bodyA = grownInts(this.bodyA, capacity);
-        this.bodyB = grownInts(this.bodyB, capacity);
-        this.partA = grownInts(this.partA, capacity);
-        this.partB = grownInts(this.partB, capacity);
+        this.bodyA = grownInt32(this.bodyA, capacity);
+        this.bodyB = grownInt32(this.bodyB, capacity);
+        this.partA = grownInt32(this.partA, capacity);
+        this.partB = grownInt32(this.partB, capacity);
     }
 }

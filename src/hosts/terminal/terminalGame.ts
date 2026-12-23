@@ -5,7 +5,7 @@ import {Input} from "../../engine/input";
 import type {CellPresenter} from "../../backends/cells/cellPresenter";
 import {AnsiCellPresenter} from "./ansi/ansiCellPresenter";
 import {TerminalInput} from "../terminalInput/terminalInput";
-import {fileLogger} from "./fileLogger";
+import {createFileLogger} from "./fileLogger";
 import {nodePlatform} from "./nodePlatform";
 import {nodeTerminal} from "./nodeTerminal";
 import {terminalUiHost} from "./terminalUiHost";
@@ -31,7 +31,7 @@ export function exitAfterLaunchFailure(gameName: string, error: unknown): never 
 export function runTerminalGame(gameName: string, start: TerminalGameStart): void {
     exitUnlessInteractiveTerminal(gameName);
     installConsoleOverride();
-    consoleOverride.addConsoleEventListener(fileLogger);
+    consoleOverride.addConsoleEventListener(createFileLogger());
     const terminal = nodeTerminal();
     const world = new App({platform: nodePlatform()}).createDebugWorld();
     world.resources.insert(terminalUiHost(terminal));

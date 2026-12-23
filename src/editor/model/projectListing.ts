@@ -18,7 +18,6 @@ export const PROJECT_ITEM_BADGES: Readonly<Record<ProjectItemRef["kind"], string
     image: "IMG",
     pattern: "PAT",
     spriteAnimation: "ANIM",
-    textAnimation: "TANM",
     audio: "SND",
     curve: "CRV",
     blueprint: "BLPR",

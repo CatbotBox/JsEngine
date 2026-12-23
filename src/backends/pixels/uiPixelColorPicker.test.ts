@@ -4,10 +4,10 @@ import {createSystems, World} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
 import {UiButton} from "../../engine/ui/controls/uiButton";
-import {UI_BUTTON_SYSTEMS} from "../../engine/ui/controls/uiButtonSystems";
+import {UI_BUTTON_SYSTEMS} from "../../engine/ui/controls/uiButtonSystem";
 import {UiButtonTheme} from "../../engine/ui/controls/uiButtonTheme";
 import {UiColorField} from "../../engine/ui/fields/uiColorField";
-import {UI_COLOR_FIELD_SYSTEMS} from "../../engine/ui/fields/uiColorFieldSystems";
+import {UI_COLOR_FIELD_SYSTEMS} from "../../engine/ui/fields/uiColorFieldSystem";
 import {DEFAULT_COLOR_MARKER_LIGHT, DEFAULT_COLOR_SWATCH_COLUMNS} from "../../engine/ui/fields/uiColorFieldTheme";
 import type {UiColorPicker} from "../../engine/ui/fields/uiColorPicker";
 import {colorPickerOf, openColorPicker} from "../../engine/ui/fields/uiColorPickerPopup";
@@ -15,19 +15,17 @@ import {UiContentBox} from "../../engine/ui/node/uiContentBox";
 import {measuredContentOf} from "../../engine/ui/node/uiEntityContent";
 import {UI_INPUT_SYSTEMS} from "../../engine/ui/input/uiInputSystems";
 import {UiOffset} from "../../engine/ui/node/uiOffset";
-import {UI_POPUP_SYSTEMS} from "../../engine/ui/popup/uiPopupSystems";
+import {UI_POPUP_SYSTEMS} from "../../engine/ui/popup/uiPopupDismissSystem";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
-import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
+import {rgbAt} from "./testing/pixelFrames";
 
 const SIZE = {widthPx: 400, heightPx: 400};
 const SETTLE_STEPS = 3;
 const UNIT_WIDTH_PX = 8;
 const UNIT_HEIGHT_PX = 16;
-const RED_SHIFT = 16;
-const GREEN_SHIFT = 8;
 const FIELD_X = 1;
 const FIELD_Y = 1;
 const RED = 0xFF0000;
@@ -45,11 +43,6 @@ interface PixelBox {
     readonly top: number;
     readonly right: number;
     readonly bottom: number;
-}
-
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
-    const i = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
 }
 
 function renderOpenPicker(): Rendered {

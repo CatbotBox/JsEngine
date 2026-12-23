@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {newWorldWithPhysics} from "../testing/physicsTestRig";
 import {Component} from "../core/component";
-import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
@@ -16,7 +16,6 @@ import {ContactEvents} from "./contactEvents";
 import type {ReadonlyContactList} from "./contactList";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
-import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {NO_TICK, PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
@@ -109,12 +108,6 @@ interface ContactNames {
 }
 
 const NOTHING: ContactNames = {entered: [], stayed: [], exited: []};
-
-function newWorldWithPhysics(): World {
-    const world = new World({platform: new MemoryPlatform()});
-    createSystems(world, PHYSICS_SYSTEMS);
-    return world;
-}
 
 function sphere(world: World, name: string, x: number, ...tags: Component[]): Entity {
     return world.entityManager.createEntity(name, [new LocalPosition(x, 0, 0), new SphereCollider(RADIUS), ...tags]);

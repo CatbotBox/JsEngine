@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {EntityQuery, NULL_ENTITY} from "@jsengine/engine/core";
+import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
+import {Key, NO_MODIFIERS} from "@jsengine/engine/input";
 import type {Modifiers} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
@@ -12,20 +12,17 @@ import type {EditorAssetTypeDescription} from "../../editorProtocol";
 import {blueprintProblemText} from "../../model/blueprints";
 import type {BlueprintPaletteEntry, BlueprintReportProblem} from "../../model/blueprints";
 import {GRAPH_PATH, picksText, TEST_PALETTE, TEST_PINS} from "../../model/blueprints/blueprintTestGraph";
-import {EditorAppBlueprintLiteral, EditorAppBlueprintLiterals, EditorAppBlueprintSetting} from "./blueprintComponents";
-import {nodeBoxesOf} from "./blueprintNodeBoxes";
+import {EditorAppBlueprintLiterals, EditorAppBlueprintSetting} from "./blueprintComponents";
 import {NO_SETTING_TEXT, settingsTypeName} from "./blueprintNodeSettingDetails";
 import {BlueprintViewTestWorld} from "./blueprintViewTestHarness";
 import {editorAppLookOf} from "./editorAppLook";
 import {isWithinMarked} from "./entityAncestry";
-import {EditorAppFieldForms} from "./fieldForms";
 
 const BACKENDS: readonly RenderBackendKind[] = ["cells", "pixels"];
 const SOUND_PATH = "sounds/beep.wav";
 const SOUND_TYPE: EditorAssetTypeDescription = {name: "audioClip", fileSuffixes: [".wav"], builtInPaths: [], dataAsset: false};
 const UNSCALED = 1;
 const ONE_STEP = 1;
-const FIRST_WIDGET = 0;
 const HAS_PALETTE: readonly BlueprintPaletteEntry[] = [
     ...TEST_PALETTE,
     {title: "Has Health", category: "Entities", type: "entity.hasComponent", values: {component: "Health"}, pins: TEST_PINS["entity.hasComponent"]},
@@ -90,26 +87,8 @@ for (const backend of BACKENDS) {
             return app;
         }
 
-        function entitiesWith(predicate: (entity: Entity) => boolean): Entity[] {
-            const found: Entity[] = [];
-            new EntityQuery(app.world, [UiRect]).stream({}, {includeEntity: true}).forEach(({entity}) => {
-                if (predicate(entity)) found.push(entity);
-            });
-            return found;
-        }
-
-        function literal(nodeId: string, pin: string): Entity {
-            const entityManager = app.world.entityManager;
-            const [found] = entitiesWith(entity => {
-                const marker = entityManager.getComponent<EditorAppBlueprintLiteral>(entity, EditorAppBlueprintLiteral);
-                return marker?.node === nodeId && marker.pin === pin;
-            });
-            if (found === undefined) throw new Error(`node ${nodeId} shows no value for ${pin}`);
-            return found;
-        }
-
         function pickers(): Entity[] {
-            return entitiesWith(entity => app.world.entityManager.hasComponent(entity, UiPicker) && isWithinMarked(app.world, entity, EditorAppBlueprintLiterals));
+            return app.entitiesWith(entity => app.world.entityManager.hasComponent(entity, UiPicker) && isWithinMarked(app.world, entity, EditorAppBlueprintLiterals));
         }
 
         function openPicker(): Entity {
@@ -118,26 +97,13 @@ for (const backend of BACKENDS) {
             return picker;
         }
 
-        function fieldWidget(typeName: string, key: string): Entity {
-            const forms = [...app.world.resources.getOrCreate(EditorAppFieldForms).forms];
-            const binding = forms.map(form => form.bindingOf(typeName, key)).find(found => found !== undefined);
-            if (binding === undefined) throw new Error(`the Inspector shows no ${typeName}.${key}`);
-            return binding.drawer.widgets[FIRST_WIDGET];
-        }
-
-        async function clickAt(x: number, y: number): Promise<void> {
-            await app.frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
-            await app.frame({type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
-            await app.settled();
-        }
-
         async function clickValue(nodeId: string, pin: string): Promise<void> {
-            await clickEntity(literal(nodeId, pin));
+            await clickEntity(app.literal(nodeId, pin));
         }
 
         function setting(nodeId: string, name: string): Entity {
             const entityManager = app.world.entityManager;
-            const [found] = entitiesWith(entity => {
+            const [found] = app.entitiesWith(entity => {
                 const marker = entityManager.getComponent<EditorAppBlueprintSetting>(entity, EditorAppBlueprintSetting);
                 return marker?.node === nodeId && marker.setting === name;
             });
@@ -152,7 +118,7 @@ for (const backend of BACKENDS) {
         async function clickEntity(entity: Entity): Promise<void> {
             const tree = app.world.resources.getOrCreate(UiTreeIndex), node = tree.indexOf(entity), rect = app.component(entity, UiRect);
             const scale = node === NOT_IN_TREE ? UNSCALED : tree.scaleOf(node);
-            await clickAt((rect.x + rect.width * HALF) * scale, (rect.y + rect.height * HALF) * scale);
+            await app.clickAt((rect.x + rect.width * HALF) * scale, (rect.y + rect.height * HALF) * scale);
         }
 
         async function clickSetting(nodeId: string, name: string): Promise<void> {
@@ -165,7 +131,7 @@ for (const backend of BACKENDS) {
         }
 
         function nodeRoot(nodeId: string): Entity {
-            const [found] = entitiesWith(entity => app.world.entityManager.nameOf(entity) === `blueprintNode.${nodeId}`);
+            const [found] = app.entitiesWith(entity => app.world.entityManager.nameOf(entity) === `blueprintNode.${nodeId}`);
             if (found === undefined) throw new Error(`the canvas shows no node ${nodeId}`);
             return found;
         }
@@ -176,16 +142,11 @@ for (const backend of BACKENDS) {
                 await clickSetting(pick.nodeId, pick.setting);
                 await choose(pick.choice);
             } else {
-                await clickNodeHeader(pick.nodeId);
-                await app.pickFrom(fieldWidget(settingsTypeName(pick.nodeId), pick.setting), pick.choice);
+                await app.clickNodeHeader(pick.nodeId);
+                await app.pickFrom(app.fieldWidget(settingsTypeName(pick.nodeId), pick.setting), pick.choice);
                 await app.settled();
             }
             return app.canvas.editor.text!;
-        }
-
-        async function clickNodeHeader(nodeId: string): Promise<void> {
-            const box = nodeBoxesOf(app.canvas.editor.layout!, app.canvas.view, app.project.blueprints.look.placementStep).get(nodeId)!, canvas = app.project.blueprints.placement.box!;
-            await clickAt(canvas.left + box.left + box.width * HALF, canvas.top + box.top + box.header * HALF);
         }
 
         async function choose(query: string): Promise<void> {
@@ -205,12 +166,12 @@ for (const backend of BACKENDS) {
 
         test("an asset input's value opens a pick over its row offering None and the project's files of its type, and the chosen file is its value in one undo step", async () => {
             await opened();
-            expect(app.component(literal("draw", "sound"), UiText).text).toBe("None");
+            expect(app.component(app.literal("draw", "sound"), UiText).text).toBe("None");
             await clickValue("draw", "sound");
             expect(app.component(openPicker(), UiPicker).items.map(item => item.label)).toEqual(["None", SOUND_PATH]);
             await choose("beep");
             expect([document().nodes.find(node => node.id === "draw")!.values, app.canvas.editor.undo.depth, pickers()]).toEqual([{sound: SOUND_PATH}, ONE_STEP, []]);
-            expect(app.component(literal("draw", "sound"), UiText).text).toBe("beep.wav");
+            expect(app.component(app.literal("draw", "sound"), UiText).text).toBe("beep.wav");
         });
 
         test("Escape closes an entity input's pick without a change and gives the canvas its focus back, and Self links a new Self node", async () => {
@@ -227,20 +188,20 @@ for (const backend of BACKENDS) {
 
         test("the Inspector picks a node's setting from its palette choices and an entity input's Self", async () => {
             await opened();
-            await clickNodeHeader("has");
-            const setting = fieldWidget(settingsTypeName("has"), "component");
+            await app.clickNodeHeader("has");
+            const setting = app.fieldWidget(settingsTypeName("has"), "component");
             expect(app.component(setting, UiText).text).toBe("Health");
             await app.pickFrom(setting, "Velocity");
             await app.settled();
-            await app.pickFrom(fieldWidget("blueprint.node.has", "entity"), "Self");
+            await app.pickFrom(app.fieldWidget("blueprint.node.has", "entity"), "Self");
             await app.settled();
             expect([document().nodes.find(node => node.id === "has")!.values, selfLinks(), app.canvas.editor.undo.history.doneOldestFirst]).toEqual([{component: "Velocity"}, ["has.entity"], ["Set Setting", "Link Self"]]);
         });
 
         test("the Inspector picks a later setting a palette entry leaves open, such as Action Input Axis's negative action, from the choices the entries offer", async () => {
             await opened(AXIS_PALETTE, axisText());
-            await clickNodeHeader("axis");
-            const negative = fieldWidget(settingsTypeName("axis"), "negative");
+            await app.clickNodeHeader("axis");
+            const negative = app.fieldWidget(settingsTypeName("axis"), "negative");
             expect(app.component(negative, UiText).text).toBe(NO_SETTING_TEXT);
             await app.pickFrom(negative, "jump");
             await app.settled();

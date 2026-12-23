@@ -4,8 +4,6 @@ import {GamepadButton, Input, Key, NO_MODIFIERS} from "../../../src/engine/input
 import {ACTION_NOT_HELD, ActionInput, GhostOwner, NetworkClient, NetworkClientState, NetworkStats, PredictedGhost} from "../../../src/engine/network";
 import {SceneLoader} from "../../../src/engine/scene";
 import {LocalPosition} from "../../../src/engine/translation";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import type {MemoryNetworkConditions} from "../../../src/engine/testing/memoryNetwork";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
@@ -20,6 +18,7 @@ import {BACK_SOUND, CONFIRM_SOUND, MenuSoundTracker, MOVE_SOUND} from "../../sup
 import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import type {TanksServer} from "../../support/tanks/tanksServer";
+import {expect, finishTest, log, NETWORK_WARNINGS, recordConsole} from "../../support/integrationReport";
 import {ServerMode, TanksConfig, TanksMode, TanksState} from "../../../demo/tanks/generated/config";
 import type {ArenaConfig, TankSpawnPoint} from "../../../demo/tanks/generated/config";
 import {isAlive, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
@@ -85,30 +84,8 @@ const STAGE_CLEAR_STING = "musicStageClear.wav";
 const GAME_OVER_STING = "musicGameOver.wav";
 const ROUND_WON = "roundWon.wav";
 const ROUND_LOST = "roundLost.wav";
-const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const warnings: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-recorder.warn = (...data: unknown[]) => {
-    const text = data.map(String).join(" ");
-    if (NETWORK_WARNINGS.some(prefix => text.includes(prefix))) warnings.push(text);
-};
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole({forbiddenWarnings: NETWORK_WARNINGS});
 
 interface TankView {
     readonly entity: Entity;
@@ -614,15 +591,7 @@ async function main(): Promise<void> {
     await checkMatch();
     await checkBots();
     await checkHudFit();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    expect(warnings.length === 0, `no network warnings logged${warnings.length > 0 ? ": " + warnings.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks versus integration failures`);
-        process.exit(1);
-    }
-    log("tanks versus integration test OK");
-    process.exit(0);
+    finishTest("tanks versus integration test");
 }
 
 void main();

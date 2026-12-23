@@ -5,6 +5,7 @@ import {AUTHORIZATION_HEADER, bearerOf, isLiveWorldAnswer, LIVE_WORLD_HOSTNAME, 
 import type {LiveWorldCall, LiveWorldStatus} from "./liveWorldProtocol";
 import {isProcessAlive, lookUpLiveWorld, removeLiveWorldRecord} from "./liveWorldState";
 import type {LiveWorldFiles, LiveWorldRecord, RunningLiveWorld} from "./liveWorldState";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface LiveWorldProject {
     readonly folder: string;
@@ -21,10 +22,6 @@ const JSON_CONTENT_TYPE = "application/json";
 const POST = "POST";
 
 export const LIVE_WORLD_CALL_TIMEOUT_MS = PROJECT_WORKER_REQUEST_TIMEOUT_MS + CALL_MARGIN_MS;
-
-function messageOf(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 function isTimeout(error: unknown): boolean {
     return error instanceof Error && TIMEOUT_ERROR_NAMES.includes(error.name);
@@ -54,7 +51,7 @@ export class LiveWorldConnection {
             });
         } catch (error) {
             if (isTimeout(error)) throw new CliError(`the world for ${this.project.label} did not answer within ${LIVE_WORLD_CALL_TIMEOUT_MS / MS_PER_SECOND} s; it may still be busy (jsengine world stop${this.project.commandSuffix} ends it)`);
-            throw this.unreachable(messageOf(error));
+            throw this.unreachable(errorText(error));
         }
         if (response.status === HTTP_UNAUTHORIZED) throw this.unreachable("it refused the token in the state file");
         const answer: unknown = await response.json().catch(() => undefined);

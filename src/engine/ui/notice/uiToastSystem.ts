@@ -111,3 +111,5 @@ export class UiToastSystem extends System {
         commandBufferOf(this.world).destroyEntity(live.entity);
     }
 }
+
+export const UI_TOAST_SYSTEMS: readonly SystemCtor<System>[] = [UiToastSystem];

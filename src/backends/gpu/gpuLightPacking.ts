@@ -1,3 +1,5 @@
+import {GpuRecordPacking} from "./gpuRecordPacking";
+
 export const FLOAT_BYTES = 4;
 export const VEC4_FLOATS = 4;
 export const VEC4_W = 3;
@@ -25,57 +27,14 @@ export const LIGHT_CONE_COS_OUTER_OFFSET = LIGHT_SHAPE_OFFSET + 1;
 export const LIGHT_CONE_SCALE_OFFSET = LIGHT_SHAPE_OFFSET + 2;
 export const LIGHT_STRIDE_FLOATS = LIGHT_SHAPE_OFFSET + VEC4_FLOATS;
 
-export const MIN_PACKED_LIGHTS = 1;
 const INITIAL_LIGHT_CAPACITY = 8;
-const GROWTH_FACTOR = 2;
 export const LIGHTS_LIT = 1;
 export const LIGHTS_UNLIT = 0;
 export const NO_SHADOW_MAP_SLOT = -1;
 
-function floatsFor(lightCapacity: number): number {
-    return LIGHTS_HEADER_FLOATS + Math.max(MIN_PACKED_LIGHTS, lightCapacity) * LIGHT_STRIDE_FLOATS;
-}
-
-export class GpuLightPacking {
-    private _data: Float32Array;
-    private _words: Uint32Array;
-    private _count = 0;
-
+export class GpuLightPacking extends GpuRecordPacking {
     public constructor(initialCapacity: number = INITIAL_LIGHT_CAPACITY) {
-        this._data = new Float32Array(floatsFor(initialCapacity));
-        this._words = new Uint32Array(this._data.buffer);
-    }
-
-    public get data(): Float32Array {
-        return this._data;
-    }
-
-    public get words(): Uint32Array {
-        return this._words;
-    }
-
-    public get capacity(): number {
-        return (this._data.length - LIGHTS_HEADER_FLOATS) / LIGHT_STRIDE_FLOATS;
-    }
-
-    public get count(): number {
-        return this._count;
-    }
-
-    public get usedFloats(): number {
-        return floatsFor(this._count);
-    }
-
-    public begin(count: number): void {
-        this._count = count;
-        if (count <= this.capacity) {
-            this._data.fill(0, 0, this.usedFloats);
-            return;
-        }
-        let capacity = this.capacity;
-        while (capacity < count) capacity *= GROWTH_FACTOR;
-        this._data = new Float32Array(floatsFor(capacity));
-        this._words = new Uint32Array(this._data.buffer);
+        super(LIGHTS_HEADER_FLOATS, LIGHT_STRIDE_FLOATS, initialCapacity);
     }
 }
 

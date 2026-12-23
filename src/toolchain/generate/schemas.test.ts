@@ -650,6 +650,13 @@ export class Tagged extends Component {
     public health = 1;
 }
 
+export abstract class CombatComponent extends Component {
+    public static readonly category = COMBAT_CATEGORY;
+}
+
+export class Shielded extends CombatComponent {
+}
+
 export class Widened extends Component {
     public static category = "Loose";
 }
@@ -670,6 +677,10 @@ describe("generateProjectSchemas categories", () => {
             `{key: "health", kind: "number"},`,
             `], category: "Combat"},`,
         ].join("\n"));
+    });
+
+    test("passes the category a component inherits from its base class", () => {
+        expect(entryLines(categories().source).includes(`{kind: "component", ctor: Shielded, name: "Shielded", fields: [], category: "Combat"},`)).toBe(true);
     });
 
     test("warns and leaves out a category that is not a string literal", () => {

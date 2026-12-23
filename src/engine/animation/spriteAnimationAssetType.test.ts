@@ -132,9 +132,8 @@ describe("the spriteAnimation asset type", () => {
         const registry = new ComponentSchemaRegistry();
         registerEngineComponentSchemas(registry);
         expect(registry.assetType(SPRITE_ANIMATION_ASSET_TYPE_NAME)).toBe(SPRITE_ANIMATION_ASSET_TYPE);
-        const clipFields = ["SpriteAnimator", "TextSpriteAnimator"].map(name => registry.byName(name)?.fields.find(field => field.key === "clip"));
-        const clipField = {key: "clip", kind: "string", nullable: false, typeName: ANIMATION_CLIP_TYPE_NAME};
-        expect(clipFields).toEqual([clipField, clipField]);
+        const clipField = registry.byName("SpriteAnimator")?.fields.find(field => field.key === "clip");
+        expect(clipField).toEqual({key: "clip", kind: "string", nullable: false, typeName: ANIMATION_CLIP_TYPE_NAME});
         const animation = SPRITE_ANIMATION_ASSET_TYPE.load(ANIMATION_PATH, loader);
         const animator = new SpriteAnimator(animation, "left");
         animator.speed = HALF_SPEED_BACKWARD;

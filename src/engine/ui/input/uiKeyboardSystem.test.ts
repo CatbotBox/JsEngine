@@ -1,19 +1,14 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {createSystems, NULL_ENTITY, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import {attachChildren, componentOf, createUiTestWorld, focusOn, labelled, stepWith, tapKey} from "../../testing/uiTestRig";
+import {NULL_ENTITY} from "../../core";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {inputMapOf} from "../../input/inputMapDefinitions";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiEvents} from "./uiEvents";
-import {UiFocus} from "./uiFocus";
 import {UiFocusable} from "./uiFocusable";
 import {UiInteractable} from "./uiInteractable";
 import {UiKeyHandlers} from "./uiKeyHandlers";
@@ -21,7 +16,6 @@ import type {UiKeyHandler} from "./uiKeyHandlers";
 import {UiLayout} from "../node/uiLayout";
 import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiShortcut} from "./uiShortcut";
-import {UiText} from "../node/uiText";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -33,17 +27,6 @@ interface Interest {
     readonly click?: boolean;
     readonly keys?: boolean;
     readonly disabled?: boolean;
-}
-
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
 }
 
 function interactable({click = false, keys = false, disabled = false}: Interest): UiInteractable {
@@ -61,32 +44,21 @@ function shortcut(chord: string, name: string): UiShortcut {
     return component;
 }
 
-function label(value: string): UiText {
-    const text = new UiText();
-    text.text = value;
-    return text;
-}
-
-function tap(key: Key, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
-    return [{type: "keyDown", key, repeat: false, ...modifiers}, {type: "keyUp", key, ...modifiers}];
-}
-
 describe("UiKeyboardSystem", () => {
     let world: World;
     let entityManager: EntityManager;
     let input: Input;
 
     function frame(events: readonly InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         return world.resources.get(UiEvents).events
             .filter(event => event.type !== "focus" && event.type !== "blur")
             .map(event => `${event.type} ${entityManager.nameOf(event.target)}`);
     }
 
     function node(name: string, components: readonly Component[], children: readonly Entity[] = []): Entity {
-        const entity = entityManager.createEntity(name, [label(name), new UiLayout(), ...components]);
-        if (children.length > 0) attach(entityManager, entity, children);
+        const entity = entityManager.createEntity(name, [labelled(name), new UiLayout(), ...components]);
+        if (children.length > 0) attachChildren(entityManager, entity, children);
         return entity;
     }
 
@@ -94,20 +66,9 @@ describe("UiKeyboardSystem", () => {
         return node(name, components, children);
     }
 
-    function focusOn(entity: Entity): void {
-        world.resources.getOrCreate(UiFocus).focus(entity);
-        world.step();
-    }
-
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, UI_INPUT_SYSTEMS);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld(UI_INPUT_SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
     });
 
     test("Enter or Space on a focused clickable clicks it with the left button and keeps the keys from the game", () => {
@@ -116,12 +77,12 @@ describe("UiKeyboardSystem", () => {
         const ok = node("ok", [interactable({click: true}), new UiFocusable()]);
         root("root", [ok]);
         world.step();
-        focusOn(ok);
-        expect(frame(tap(Key.Enter))).toEqual(["click ok"]);
+        focusOn(world, ok);
+        expect(frame(tapKey(Key.Enter))).toEqual(["click ok"]);
         expect([world.resources.get(UiEvents).clicked(ok, PointerButton.Left), input.keyboardClaimed, input.actionPressed(start)]).toEqual([true, true, false]);
-        expect(frame(tap(Key.Space))).toEqual(["click ok"]);
+        expect(frame(tapKey(Key.Space))).toEqual(["click ok"]);
         expect(input.actionPressed(bomb)).toBe(false);
-        expect(frame(tap(Key.Enter, SHIFT))).toEqual([]);
+        expect(frame(tapKey(Key.Enter, SHIFT))).toEqual([]);
         expect([input.keyboardClaimed, input.actionPressed(start)]).toEqual([false, true]);
     });
 
@@ -131,13 +92,13 @@ describe("UiKeyboardSystem", () => {
         const offEditor = node("offEditor", [interactable({keys: true, disabled: true})], [editor]);
         root("root", [offEditor]);
         world.step();
-        focusOn(field);
-        expect(frame(tap(Key.Z, CTRL))).toEqual(["keyDown editor"]);
+        focusOn(world, field);
+        expect(frame(tapKey(Key.Z, CTRL))).toEqual(["keyDown editor"]);
         const keyDown = world.resources.get(UiEvents).of("keyDown")[0];
         expect([keyDown.key, keyDown.ctrl, keyDown.shift, keyDown.repeat, entityManager.nameOf(keyDown.origin)]).toEqual([Key.Z, true, false, false, "field"]);
         expect([input.keyboardClaimed, input.keyPressed(Key.Z)]).toEqual([true, false]);
-        component(entityManager, editor, UiInteractable).keys = false;
-        expect(frame(tap(Key.Z, CTRL))).toEqual([]);
+        componentOf(entityManager, editor, UiInteractable).keys = false;
+        expect(frame(tapKey(Key.Z, CTRL))).toEqual([]);
         expect(input.keyboardClaimed).toBe(false);
     });
 
@@ -145,9 +106,9 @@ describe("UiKeyboardSystem", () => {
         const button = node("button", [interactable({click: true}), new UiFocusable()]);
         root("root", [button]);
         world.step();
-        expect(frame(tap(Key.Enter))).toEqual([]);
-        focusOn(button);
-        expect(frame(tap(Key.Escape))).toEqual([]);
+        expect(frame(tapKey(Key.Enter))).toEqual([]);
+        focusOn(world, button);
+        expect(frame(tapKey(Key.Escape))).toEqual([]);
         expect([input.keyboardClaimed, input.keyPressed(Key.Escape)]).toEqual([false, true]);
     });
 
@@ -158,13 +119,13 @@ describe("UiKeyboardSystem", () => {
         const elsewhere = node("elsewhere", [interactable({click: true}), new UiFocusable()]);
         root("root", [outer, elsewhere]);
         world.step();
-        focusOn(inner);
-        expect(frame(tap(Key.S, CTRL))).toEqual(["shortcut panel"]);
+        focusOn(world, inner);
+        expect(frame(tapKey(Key.S, CTRL))).toEqual(["shortcut panel"]);
         expect(world.resources.get(UiEvents).of("shortcut")[0].name).toBe("savePanel");
         expect(input.keyboardClaimed).toBe(true);
-        expect(frame(tap(Key.S, CTRL_SHIFT))).toEqual([]);
-        focusOn(elsewhere);
-        expect(frame(tap(Key.S, CTRL))).toEqual([]);
+        expect(frame(tapKey(Key.S, CTRL_SHIFT))).toEqual([]);
+        focusOn(world, elsewhere);
+        expect(frame(tapKey(Key.S, CTRL))).toEqual([]);
         expect(input.keyboardClaimed).toBe(false);
     });
 
@@ -173,16 +134,16 @@ describe("UiKeyboardSystem", () => {
         root("hud", [button], [shortcut("f5", "refresh")]);
         root("overlay", [node("tip", [])], [shortcut("F5", "overlayRefresh")]);
         world.step();
-        expect(frame(tap(Key.F5))).toEqual(["shortcut overlay"]);
-        focusOn(button);
-        expect(frame(tap(Key.F5))).toEqual(["shortcut hud"]);
+        expect(frame(tapKey(Key.F5))).toEqual(["shortcut overlay"]);
+        focusOn(world, button);
+        expect(frame(tapKey(Key.F5))).toEqual(["shortcut hud"]);
     });
 
     test("a registered key handler takes the keys it claims ahead of the focus path, and keys it declines or keys after its removal route as before", () => {
         const editor = node("editor", [interactable({keys: true, click: false}), new UiFocusable()]);
         root("root", [editor]);
         world.step();
-        focusOn(editor);
+        focusOn(world, editor);
         const handled: string[] = [];
         const handler: UiKeyHandler = {
             keyDown: (event, focused) => {
@@ -193,10 +154,10 @@ describe("UiKeyboardSystem", () => {
         };
         const handlers = world.resources.getOrCreate(UiKeyHandlers);
         handlers.add(handler);
-        expect([frame(tap(Key.Up)), input.keyboardClaimed, handled]).toEqual([[], true, [`${Key.Up} editor`]]);
-        expect(frame(tap(Key.Down))).toEqual(["keyDown editor"]);
+        expect([frame(tapKey(Key.Up)), input.keyboardClaimed, handled]).toEqual([[], true, [`${Key.Up} editor`]]);
+        expect(frame(tapKey(Key.Down))).toEqual(["keyDown editor"]);
         handlers.remove(handler);
-        expect([frame(tap(Key.Up)), handled.length]).toEqual([["keyDown editor"], 1]);
+        expect([frame(tapKey(Key.Up)), handled.length]).toEqual([["keyDown editor"], 1]);
     });
 
     test("within a band the handler whose owner holds focus most deeply asks first, and handlers without a focused owner keep their places", () => {
@@ -204,7 +165,7 @@ describe("UiKeyboardSystem", () => {
         const panel = node("panel", [], [editor]);
         const page = root("page", [panel]);
         world.step();
-        focusOn(editor);
+        focusOn(world, editor);
         const asked: string[] = [];
         const handler = (name: string, owner: Entity | undefined): UiKeyHandler => ({
             keyDown: () => {
@@ -217,7 +178,7 @@ describe("UiKeyboardSystem", () => {
         for (const added of [handler("first", undefined), handler("page", page), handler("elsewhere", NULL_ENTITY), handler("panel", panel), handler("last", undefined), handler("editor", editor)]) {
             handlers.addAfterTextField(added);
         }
-        frame(tap(Key.Up));
+        frame(tapKey(Key.Up));
         expect(asked).toEqual(["first", "editor", "elsewhere", "panel", "last", "page"]);
     });
 
@@ -225,7 +186,7 @@ describe("UiKeyboardSystem", () => {
         const picker = node("picker", [interactable({keys: true, click: false}), new UiFocusable()]);
         root("root", [picker]);
         world.step();
-        focusOn(picker);
+        focusOn(world, picker);
         const typed: string[] = [];
         const handler: UiKeyHandler = {
             keyDown: () => false,
@@ -244,8 +205,8 @@ describe("UiKeyboardSystem", () => {
         const editor = node("editor", [interactable({keys: true, click: false}), new UiFocusable()]);
         root("root", [editor]);
         world.step();
-        focusOn(editor);
-        expect(frame(tap(Key.Tab))).toEqual([]);
-        expect(frame(tap(Key.Tab, CTRL))).toEqual(["keyDown editor"]);
+        focusOn(world, editor);
+        expect(frame(tapKey(Key.Tab))).toEqual([]);
+        expect(frame(tapKey(Key.Tab, CTRL))).toEqual(["keyDown editor"]);
     });
 });

@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import type {BlueprintReport} from "../../project/blueprintReportApi";
-import {graphProblems, nodeIdOfGeneratedLine, problemsByNode, worstSeverityOf} from "./blueprintProblems";
+import {graphProblems, problemsByNode, worstSeverityOf} from "./blueprintProblems";
 
 const NODE_IDS: ReadonlySet<string> = new Set(["tick", "print"]);
 const REPORT: BlueprintReport = {
@@ -28,9 +28,5 @@ describe("blueprint problems", () => {
         const error = {subject: "settings.predicted", message: "reads the keys", severity: "error" as const};
         const unmarked = {subject: "print.value", message: "needs a link"};
         expect([worstSeverityOf([]), worstSeverityOf([warning, warning]), worstSeverityOf([warning, error]), worstSeverityOf([unmarked, warning])]).toEqual([undefined, "warning", "error", "error"]);
-    });
-
-    test("a generated line maps to the narrowest node whose lines hold it", () => {
-        expect([10, 13, 14, 15, 31].map(line => nodeIdOfGeneratedLine(REPORT.nodeMap, line))).toEqual(["tick", "print", "print", "tick", undefined]);
     });
 });

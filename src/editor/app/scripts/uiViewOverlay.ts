@@ -1,7 +1,7 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
+import {Unchanged} from "@jsengine/engine/core";
+import type {System, SystemCtor} from "@jsengine/engine/core";
 import {HALF} from "@jsengine/engine/math";
-import {RenderingSystemGroup, TextColor} from "@jsengine/engine/rendering";
+import {TextColor} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiLines} from "@jsengine/engine/ui/lines";
 import type {EditorUiBox} from "../../editorProtocol";
@@ -9,6 +9,7 @@ import type {UiViewGuides, UiViewOverlay} from "../../model/uiViewController";
 import type {UiScreenPlacement} from "../../model/uiViewPlacement";
 import type {ScreenPoint} from "../../model/viewProjection";
 import {EditorAppUiView} from "./components";
+import {EditorAppSystem} from "./editorAppSystem";
 import {copyLines, sameLines} from "./sceneViewOverlay";
 import {EditorAppUiViewInputSystem} from "./uiViewInput";
 import {EditorAppProject} from "./editorAppProject";
@@ -71,16 +72,12 @@ export function drawUiViewOverlay(lines: UiLines, placement: UiScreenPlacement |
     if (drop !== undefined) pen.segment(drop.from, drop.to, DROP_COLOR, THICK);
 }
 
-export class EditorAppUiViewOverlaySystem extends System {
+export class EditorAppUiViewOverlaySystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppUiView, UiLines]);
     private readonly _drawn = new UiLines();
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppUiViewSystem, EditorAppUiViewInputSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

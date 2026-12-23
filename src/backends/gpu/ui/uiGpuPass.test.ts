@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
+import {describe, expect, test} from "../../../engine/testing/harness";
 import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import {createWorldViewScene, RecordingWorldViewSource} from "../../../engine/testing/worldViewScene";
 import type {ShownSize} from "../../../engine/testing/worldViewScene";
@@ -9,10 +9,10 @@ import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import {boxPaintOf, installUiBoxPaint} from "../../../engine/ui/boxPaint";
 import {installUiCheckboxes} from "../../../engine/ui/checkbox";
 import {UiButton} from "../../../engine/ui/controls/uiButton";
-import {UI_BUTTON_SYSTEMS} from "../../../engine/ui/controls/uiButtonSystems";
+import {UI_BUTTON_SYSTEMS} from "../../../engine/ui/controls/uiButtonSystem";
 import {UiButtonTheme} from "../../../engine/ui/controls/uiButtonTheme";
 import {UiToggle} from "../../../engine/ui/controls/uiToggle";
-import {UI_TOGGLE_SYSTEMS} from "../../../engine/ui/controls/uiToggleSystems";
+import {UI_TOGGLE_SYSTEMS} from "../../../engine/ui/controls/uiToggleSystem";
 import {UI_INPUT_SYSTEMS} from "../../../engine/ui/input/uiInputSystems";
 import {UiImage} from "../../../engine/ui/node/uiImage";
 import {UiOffset} from "../../../engine/ui/node/uiOffset";
@@ -25,8 +25,6 @@ import {CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
 import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
 import {TextColor} from "../../../engine/rendering/textColor";
 import {DEFAULT_TEXT_BACKGROUND_RGB, resolveTextColorRgb} from "../../../engine/rendering/textColorPalette";
-import {Children} from "../../../engine/translation/children";
-import {Parent} from "../../../engine/translation/parent";
 import {UiBox} from "../../../engine/ui/node/uiBox";
 import {UiDrawList} from "../../../engine/ui/node/uiDrawList";
 import {UiLayout} from "../../../engine/ui/node/uiLayout";
@@ -37,17 +35,15 @@ import {MemoryPixelPresenter} from "../../pixels/memoryPixelPresenter";
 import {PixelFramebuffer} from "../../pixels/pixelFramebuffer";
 import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
 import {OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "../../pixels/pixelPacking";
-import {PIXELS_UI_LINES_PASSES} from "../../pixels/pixelsUiLinesPasses";
+import {PIXELS_UI_LINES_PASSES} from "../../pixels/uiLinesPixelPassSystem";
 import {PIXELS_UI_TOGGLE_PASSES} from "../../pixels/pixelsUiTogglePasses";
 import {installGpuBackend} from "../gpuBackend";
 import {GpuCanvasPixelPresenter} from "../gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "../gpuDeviceResource";
 import {GpuFrame, UI_PASS_LABEL} from "../gpuFrame";
 import {GPU_BUFFER_USAGE, GPU_TEXTURE_USAGE} from "../gpuTypes";
-import {GPU_UI_PASSES} from "../gpuUiPasses";
-import {GPU_UI_WORLD_VIEW_PASSES} from "../gpuUiWorldViewPasses";
+import {GPU_UI_WORLD_VIEW_PASSES} from "../uiWorldViewGpuPassSystem";
 import {repeatedFrameSkipping} from "../gpuRepeatedFrames";
-import {ConsoleRecorder} from "../testing/consoleRecorder";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "../testing/fakeGpuDevice";
 import type {FakeGpuBuffer, FakeGpuTexture, FakeGpuTextureView, FakeRenderPass} from "../testing/fakeGpuDevice";
 import {
@@ -75,7 +71,9 @@ import {
     uiGpuColorOf,
     UiGpuInstances,
 } from "./uiGpuInstances";
-import {UiGpuPassSystem} from "./uiGpuPassSystem";
+import {GPU_UI_PASSES, UiGpuPassSystem} from "./uiGpuPassSystem";
+import {attachChildren} from "../../../engine/testing/uiTestRig";
+import {consoleRecorderPerTest} from "../testing/consoleRecording";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SIZE = {widthPx: 240, heightPx: 160};
@@ -130,11 +128,7 @@ const RESIZED = {widthPx: 200, heightPx: 120};
 const NEXT_FRAME_WIDTH_PX = 48;
 const CHANGED_LABEL = "Changed";
 
-const recorders: ConsoleRecorder[] = [];
-
-afterEach(() => {
-    for (const recorder of recorders.splice(0)) recorder.detach();
-});
+const recordConsole = consoleRecorderPerTest();
 
 interface Rendered {
     readonly world: World;
@@ -167,7 +161,7 @@ interface RepeatingRig extends KeptCanvasRig {
 }
 
 async function renderSkippingRepeats(): Promise<RepeatingRig> {
-    recorders.push(new ConsoleRecorder());
+    recordConsole();
     const device = new FakeGpuDevice(), skipping = repeatedFrameSkipping(device);
     const canvas = new FakeCanvas(), context = new FakeCanvasContext(canvas, FORMAT);
     const gpu = new GpuDeviceResource(skipping.device, new GpuFrame(skipping.device, context, canvas, FORMAT, releaseNothing, skipping.frameRepeats()));
@@ -181,7 +175,7 @@ async function renderSkippingRepeats(): Promise<RepeatingRig> {
 }
 
 async function renderOnKeptCanvas(build: (entityManager: EntityManager) => void): Promise<KeptCanvasRig> {
-    recorders.push(new ConsoleRecorder());
+    recordConsole();
     const device = new FakeGpuDevice();
     const canvas = new FakeCanvas(), context = new FakeCanvasContext(canvas, FORMAT);
     const gpu = new GpuDeviceResource(device, new GpuFrame(device, context, canvas, FORMAT));
@@ -218,11 +212,6 @@ async function step(world: World, device: FakeGpuDevice): Promise<void> {
     await nextTask();
 }
 
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
-
 function startLayout(): UiLayout {
     const layout = new UiLayout();
     layout.align = "start";
@@ -242,9 +231,9 @@ function createPanel(entityManager: EntityManager): Entity {
     const label = new UiText();
     label.text = "Hello";
     label.foreground = TextColor.YELLOW;
-    attach(entityManager, root, [panel]);
+    attachChildren(entityManager, root, [panel]);
     const labelEntity = entityManager.createEntity("label", [label]);
-    attach(entityManager, panel, [labelEntity]);
+    attachChildren(entityManager, panel, [labelEntity]);
     return labelEntity;
 }
 
@@ -291,7 +280,7 @@ function uiTextureWrites(device: FakeGpuDevice): number {
 }
 
 async function render(build: (entityManager: EntityManager) => void = createPanel, passes: readonly RenderPassCtor[] = UI_PASSES): Promise<Rendered> {
-    recorders.push(new ConsoleRecorder());
+    recordConsole();
     const device = new FakeGpuDevice();
     const canvas = new FakeCanvas();
     const gpu = new GpuDeviceResource(device, new GpuFrame(device, new FakeCanvasContext(canvas, FORMAT), canvas, FORMAT));

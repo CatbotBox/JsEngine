@@ -2,13 +2,10 @@ export {AudioClip, AUDIO_CLIP_ASSET_TYPE, AUDIO_CLIP_ASSET_TYPE_NAME, AUDIO_CLIP
 export {
     AUDIO_CLIP_PRELOADS_WITHOUT_SIDECAR,
     AUDIO_CLIP_SIDECAR_FORMAT,
-    AUDIO_CLIP_SIDECAR_MIGRATIONS,
     AUDIO_CLIP_SIDECAR_SUFFIX,
     AUDIO_CLIP_SIDECAR_VERSION,
     audioClipSidecarPathOf,
-    audioClipSidecarText,
     isAudioClipSidecarFile,
-    migrateAudioClipSidecarJson,
     parseAudioClipSidecar,
     serializeAudioClipSidecar,
 } from "./audioClipSidecar";

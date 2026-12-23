@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {angularVelocityOf, ClampedMotionSystem, positionAt, velocityOf} from "../testing/physicsTestRig";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import type {System, SystemCtor} from "../core/system";
@@ -18,7 +19,7 @@ import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
 
 const STEP_MS = 500, STEP_SECONDS = 0.5;
-const CLAMPED_STEP_MS = 100, CLAMPED_STEP_SECONDS = 0.1;
+const CLAMPED_STEP_SECONDS = 0.1;
 const DOWN_UNITS_PER_SECOND_SQUARED = -10;
 const NO_GRAVITY = 0, DOUBLE_GRAVITY = 2;
 const DAMPING_PER_SECOND = 1, HALVING_DAMPING_PER_SECOND = 2;
@@ -28,12 +29,6 @@ const FALLING_TICKS = 3;
 const IGNORE_Z = true;
 const NO_MOTION_SYSTEM = null;
 const DISABLED = false, ENABLED = true;
-
-class ClampedMotionSystem extends MotionSystem {
-    protected override stepMs(): number {
-        return Math.min(super.stepMs(), CLAMPED_STEP_MS);
-    }
-}
 
 function newWorld(motionOrNull: SystemCtor<System> | null = MotionSystem): World {
     const world = new World({platform: new MemoryPlatform()});
@@ -46,22 +41,6 @@ function newWorld(motionOrNull: SystemCtor<System> | null = MotionSystem): World
 function withGravity(world: World, x: number, y: number, z: number): World {
     world.resources.getOrCreate(PhysicsSettings).gravityUnitsPerSecondSquared = Vec.alloc3(x, y, z);
     return world;
-}
-
-function velocityOf(x: number, y: number, z: number): Velocity {
-    const velocity = new Velocity();
-    velocity.xUnitsPerSecond = x;
-    velocity.yUnitsPerSecond = y;
-    velocity.zUnitsPerSecond = z;
-    return velocity;
-}
-
-function angularVelocityOf(x: number, y: number, z: number): AngularVelocity {
-    const angular = new AngularVelocity();
-    angular.xRadiansPerSecond = x;
-    angular.yRadiansPerSecond = y;
-    angular.zRadiansPerSecond = z;
-    return angular;
 }
 
 function spinningBodyOf(motionType: BodyMotionType, angularDampingPerSecond: number): PhysicsBody {
@@ -84,10 +63,6 @@ function spawn(world: World, name: string, body: PhysicsBody, velocity: Velocity
 function velocityAt(world: World, entity: Entity): number[] {
     const velocity = world.entityManager.getComponent<Velocity>(entity, Velocity)!;
     return [velocity.xUnitsPerSecond, velocity.yUnitsPerSecond, velocity.zUnitsPerSecond];
-}
-
-function positionAt(world: World, entity: Entity): number[] {
-    return Vec.toArray(world.entityManager.getComponent<LocalPosition>(entity, LocalPosition)!.xyz);
 }
 
 describe("VelocityIntegrationSystem", () => {

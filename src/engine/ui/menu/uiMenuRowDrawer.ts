@@ -15,7 +15,8 @@ import {laysOutShortcutsByRow, menuRowArrowUnits, menuSubmenuColumns} from "./ui
 import {isMenuItemEnabled, isMenuSeparator, UI_MENU_ITEM_KINDS} from "./uiMenuItem";
 import {UiMenuRow} from "./uiMenuRow";
 import {UiMenuState} from "./uiMenuState";
-import {builtInUiMenuTheme, menuThemeOf, UiMenuThemeWatch} from "./uiMenuTheme";
+import {builtInUiMenuTheme, menuThemeOf} from "./uiMenuTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import type {UiMenuTheme} from "./uiMenuTheme";
 import {UiRect} from "../node/uiRect";
 import {isRowIndex} from "../list/uiRowIndex";
@@ -45,7 +46,7 @@ export class UiMenuRowDrawer implements UiContentDrawer {
     private readonly _menus: EntityQuery<[typeof UiMenu]>;
     private readonly _menuLookup: ComponentLookup<UiMenu>;
     private readonly _stateLookup: ComponentLookup<UiMenuState>;
-    private readonly _themeWatch = new UiMenuThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiMenuTheme());
     private readonly _changed = {filterLastUpdated: 0, includeDisabled: INCLUDE_DISABLED};
     private readonly _drawn: boolean[] = [];
     private readonly _separators: boolean[] = [];

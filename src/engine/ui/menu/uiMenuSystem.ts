@@ -1,13 +1,11 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, System, Unchanged} from "../../core";
+import {EntityCommandBufferSystem, NULL_ENTITY, Unchanged} from "../../core";
 import type {Entity} from "../../core";
 import {PointerButton} from "../../input/pointerButton";
-import {UiContentDrawers} from "../node/uiContentDrawers";
 import {UiContextMenuKeys} from "./uiContextMenuKeys";
 import {UiEvents} from "../input/uiEvents";
 import {POINTER_FOCUS, UiFocus} from "../input/uiFocus";
 import {EMITS_CANCEL, WITHOUT_CANCEL} from "../popup/uiHierarchyClose";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
-import {UiKeyHandlers} from "../input/uiKeyHandlers";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {UiMenu} from "./uiMenu";
 import {isMenuSeparator, opensSubmenu} from "./uiMenuItem";
 import {UiMenuKeys} from "./uiMenuKeys";
@@ -31,7 +29,7 @@ import {UiPopup} from "../popup/uiPopup";
 import {closeUiPopupChain, popupChainRootOf, UiPopupChainSystem} from "../popup/uiPopupChain";
 import {isRowIndex, NO_ROW_INDEX} from "../list/uiRowIndex";
 import {UiTooltipSystem} from "../popup/uiTooltipSystem";
-import type {SystemCtor} from "../../core/system";
+import type {System, SystemCtor} from "../../core/system";
 
 export const MENU_HOVER_OPEN_DELAY_MS = 300;
 
@@ -39,20 +37,15 @@ const NO_ELAPSED_MS = 0;
 const MENU_COMPONENTS = {read: {menu: UiMenu, popup: UiPopup}, write: {state: UiMenuState}};
 const EVERY_MENU = {includeEntity: true as const};
 
-export class UiMenuSystem extends System {
+export class UiMenuSystem extends UiControlSystem {
     private readonly _menus = this.createEntityQuery([UiMenu, UiMenuState, UiPopup]);
     private readonly _drawer = new UiMenuRowDrawer(this);
     private readonly _orphaned: Entity[] = [];
     private readonly _changed: Entity[] = [];
     private _keys!: UiMenuKeys;
-    private _contextKeys!: UiContextMenuKeys;
     private _hoverMenu: Entity = NULL_ENTITY;
     private _hoverRow = NO_ROW_INDEX;
     private _hoverMs = NO_ELAPSED_MS;
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiPopupChainSystem, UiTooltipSystem];
@@ -64,20 +57,10 @@ export class UiMenuSystem extends System {
         const resources = this.world.resources;
         resources.getOrCreate(UiEvents);
         resources.getOrCreate(UiFocus);
-        resources.getOrCreate(UiContentDrawers).add(this._drawer);
+        this.useDrawer(this._drawer);
         this._keys = new UiMenuKeys(this.world);
-        this._contextKeys = new UiContextMenuKeys(this.world);
-        const keyHandlers = resources.getOrCreate(UiKeyHandlers);
-        keyHandlers.add(this._keys);
-        keyHandlers.add(this._contextKeys);
-    }
-
-    protected override onDestroy(): void {
-        const resources = this.world.resources;
-        resources.tryGet(UiContentDrawers)?.remove(this._drawer);
-        const keyHandlers = resources.tryGet(UiKeyHandlers);
-        keyHandlers?.remove(this._keys);
-        keyHandlers?.remove(this._contextKeys);
+        this.useKeys(this._keys);
+        this.useKeys(new UiContextMenuKeys(this.world));
     }
 
     override onDisable(): void {

@@ -64,8 +64,6 @@ export class LocalRotation extends Component implements F32Backed {
     }
 
     detachF32(): void {
-        const own = new Float32Array(LocalRotation.f32Width);
-        own.set(asFloat32Array(this._values));
-        this._values = fromFloat32Array<4>(own);
+        this._values = fromFloat32Array<4>(asFloat32Array(this._values).slice());
     }
 }

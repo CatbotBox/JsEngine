@@ -6,7 +6,8 @@ import {dropdownTrailingUnits, fitsWidestDropdownOption, selectedDropdownLabel, 
 import {optionBackground, optionForeground} from "./uiDropdownOptions";
 import {applyDropdownPopupLook} from "./uiDropdownPopup";
 import {UiDropdownState} from "./uiDropdownState";
-import {dropdownThemeOf, UiDropdownThemeWatch} from "./uiDropdownTheme";
+import {builtInUiDropdownTheme, dropdownThemeOf} from "./uiDropdownTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import type {UiDropdownTheme} from "./uiDropdownTheme";
 import {UiScroll} from "../node/uiScroll";
 import {UiSize} from "../node/uiSize";
@@ -24,7 +25,7 @@ const LABEL_COMPONENTS = {read: {dropdown: UiDropdown}, optional: {size: UiSize}
 export class UiDropdownLookSystem extends System {
     private readonly _labels = this.createEntityQuery([UiDropdown, UiText]);
     private readonly _lists = this.createEntityQuery([UiDropdownState]);
-    private readonly _themeWatch = new UiDropdownThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiDropdownTheme());
     private readonly _metricsWatch = new UiTextMetricsWatch();
 
     override systemGroup() {
@@ -45,8 +46,7 @@ export class UiDropdownLookSystem extends System {
 
     onUpdate() {
         const style = dropdownThemeOf(this.world);
-        const themeChanged = this._themeWatch.differs(style);
-        if (themeChanged) this._themeWatch.record(style);
+        const themeChanged = this._themeWatch.changed(style);
         const metrics = uiTextMetricsOf(this.world);
         const metricsChanged = this._metricsWatch.changed(metrics);
         const filter = themeChanged || metricsChanged

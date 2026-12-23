@@ -1,12 +1,10 @@
 import {describe, expect, test} from "../testing/harness";
-import {MemoryPlatform} from "../testing/memoryPlatform";
-import {createSystems} from "../core/createSystems";
+import {newWorldWithPhysics} from "../testing/physicsTestRig";
 import {World} from "../core/world";
 import type {Entity} from "../core/entity";
 import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_STRIDE} from "../datatypes/aabb";
 import {Mulberry32Random} from "../math/randomSource";
 import {LocalPosition} from "../translation/localPosition";
-import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {PhysicsWorld} from "./physicsWorld";
 import {sphereOverlapsAabb, writeAabb} from "./shapes/aabb";
 import {sphereOverlapsSphere} from "./shapes/sphere";
@@ -19,12 +17,6 @@ const CROWD = 24, CROWD_SPACING_UNITS = 3, BURST_ROW_Y = 50;
 const CHURN_TICKS = 80, CHURN_START = 120, MAX_SPAWNS_PER_TICK = 4, MAX_DESPAWNS_PER_TICK = 4;
 const QUERIES_PER_TICK = 8, QUERY_RADIUS_UNITS = 3, QUERY_HALF_UNITS = 2.5;
 const DEPTH_HALF_UNITS = 1;
-
-function newWorldWithPhysics(): World {
-    const world = new World({platform: new MemoryPlatform()});
-    createSystems(world, PHYSICS_SYSTEMS);
-    return world;
-}
 
 function sphereAt(world: World, x: number, radius: number = RADIUS): Entity {
     return world.entityManager.createEntity("sphere", [new LocalPosition(x, 0, 0), new SphereCollider(radius)]);

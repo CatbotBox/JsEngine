@@ -12,7 +12,8 @@ import {disabledLookColor, drawsDisabled} from "../node/uiStyleOverrides";
 import {UiText} from "../node/uiText";
 import {UiToggle} from "./uiToggle";
 import {resolvedToggleLook, toggleIndicatorColor, toggleIndicatorText} from "./uiToggleIndicator";
-import {builtInUiToggleTheme, toggleThemeOf, UiToggleThemeWatch} from "./uiToggleTheme";
+import {builtInUiToggleTheme, toggleThemeOf} from "./uiToggleTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import type {UiToggleTheme} from "./uiToggleTheme";
 import {NOT_IN_TREE} from "../node/uiTreeIndex";
 import type {UiTreeIndex} from "../node/uiTreeIndex";
@@ -27,7 +28,7 @@ export class UiToggleDrawer implements UiContentDrawer {
     private readonly _indicators: (string | undefined)[] = [];
     private readonly _colors: TextColor[] = [];
     private readonly _disabled: boolean[] = [];
-    private readonly _themeWatch = new UiToggleThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiToggleTheme());
     private _theme: Readonly<UiToggleTheme> = builtInUiToggleTheme();
 
     public constructor(private readonly _source: WorldSource) {

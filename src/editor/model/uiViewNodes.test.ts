@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import type {EditorUiBox, EditorUiNode} from "../editorProtocol";
-import {EMPTY_UI_BOX, intersectedUiBox, uiChildrenOf, uiNodesAt} from "./uiViewNodes";
+import {EMPTY_UI_BOX, intersectedUiBox, uiNodesAt} from "./uiViewNodes";
 
 const ROOT = 1 as Entity;
 const PANEL = 2 as Entity;
@@ -52,9 +52,8 @@ describe("UI view hit testing", () => {
         expect(uiNodesAt(NODES, {x: 10, y: 3})[0]).toBe(PANEL);
     });
 
-    test("intersections of disjoint boxes are empty, and children are listed in draw order", () => {
+    test("intersections of disjoint boxes are empty", () => {
         expect(intersectedUiBox(box(0, 0, 2, 2), box(5, 5, 2, 2))).toEqual(EMPTY_UI_BOX);
         expect(intersectedUiBox(box(0, 0, 4, 4), box(2, 1, 4, 4))).toEqual(box(2, 1, 2, 3));
-        expect(uiChildrenOf(NODES, LIST).map(child => child.entity)).toEqual([SCROLLED_AWAY, PARTLY_SCROLLED]);
     });
 });

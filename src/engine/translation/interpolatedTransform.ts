@@ -89,9 +89,7 @@ export class InterpolatedTransform extends Component implements F32Backed {
     }
 
     detachF32(): void {
-        const own = new Float32Array(INTERPOLATED_TRANSFORM_FLOATS);
-        own.set(this._values);
-        this._values = own;
+        this._values = this._values.slice();
     }
 
     public static captureAt(values: Float32Array, v: number, localToWorld: Float32Array, m: number, tickCount: number, restart: boolean): void {

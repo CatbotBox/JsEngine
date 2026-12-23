@@ -1,7 +1,5 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {EntityCommandBufferSystem, NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {closeUiMenu, EMITS_CANCEL, openUiContextMenu, UiEvents, UiInteractable, UiPopup, UiRect, UiText, UiTooltip} from "@jsengine/engine/ui";
 import {EVENT_GRAPH_TITLE, graphTitleOf, NO_BLUEPRINT_OPEN_REASON} from "../../model/blueprints";
 import {choiceEntries} from "../../model/commandMenuEntries";
@@ -11,6 +9,7 @@ import {FREE_ASPECT} from "../../model/gameViewAspect";
 import {ASPECT_TITLE, BLUEPRINT_GRAPH_TITLE, dropdownText, SNAP_STEPS_TEXT, SNAP_STEPS_TITLE, TARGET_TITLE} from "../../model/toolbarTexts";
 import {CommandUiMenu} from "./commandMenuItems";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppToolbarMenu} from "./menuComponents";
 import {closeProjectProblemOf} from "./projectClosing";
 import {gameTargetTextOf} from "./projectTargets";
@@ -69,17 +68,9 @@ export function toolbarMenuTooltip(kind: ToolbarMenuKind, problem: string | unde
     return problem === undefined ? kind.title : `${kind.title}: ${problem}`;
 }
 
-export class EditorAppToolbarMenuSystem extends System {
+export class EditorAppToolbarMenuSystem extends EditorAppSystem {
     private readonly _buttons = this.createEntityQuery([EditorAppToolbarMenu, UiText, UiInteractable]);
     private _open: OpenToolbarMenu | undefined;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._buttons);

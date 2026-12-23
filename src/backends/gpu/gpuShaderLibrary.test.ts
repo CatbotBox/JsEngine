@@ -1,8 +1,8 @@
-import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {describe, expect, test} from "../../engine/testing/harness";
 import {GpuShaderLibrary, unknownSurfaceShaderMessage} from "./gpuShaderLibrary";
 import {LIT_SURFACE_SHADER} from "./gpuSurfaceShader";
 import {assembleSurfaceShader, BASIC_LIT, SURFACE_FUNCTION_SIGNATURE} from "./shaders/basicLitShader";
-import {ConsoleRecorder} from "./testing/consoleRecorder";
+import {consoleRecorderPerTest} from "./testing/consoleRecording";
 
 const TOON = "toon";
 const MISSING = "missing";
@@ -15,17 +15,7 @@ const BRIGHTER_TOON_SOURCE = `${SURFACE_FUNCTION_SIGNATURE} {
     return vec4f(input.lit.rgb * 0.75, 1.0);
 }`;
 
-const recorders: ConsoleRecorder[] = [];
-
-function recordConsole(): ConsoleRecorder {
-    const recorder = new ConsoleRecorder();
-    recorders.push(recorder);
-    return recorder;
-}
-
-afterEach(() => {
-    for (const recorder of recorders.splice(0)) recorder.detach();
-});
+const recordConsole = consoleRecorderPerTest();
 
 describe("GpuShaderLibrary", () => {
     test("holds the built-in lit shader under the reserved name lit, and refuses to replace it", () => {

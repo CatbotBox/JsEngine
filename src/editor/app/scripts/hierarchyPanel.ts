@@ -1,12 +1,12 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {Unchanged} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiDropValidators, UiEvents, UiText, UiTextField, UiTreeSources, UiTreeView} from "@jsengine/engine/ui";
 import {EditorAppHierarchy, EditorAppHierarchyCount, EditorAppHierarchyCreate, EditorAppHierarchySearch} from "./components";
 import {EditorAppConsoleCopySystem} from "./consoleCopy";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppHierarchyDrops} from "./hierarchyDropTargets";
 import {EditorAppHierarchyPanel} from "./hierarchyPanelState";
 
@@ -21,7 +21,7 @@ const CREATE_COMPONENTS = {read: {create: EditorAppHierarchyCreate}};
 const NO_SEARCH = "";
 const NO_ENTITIES = 0;
 
-export class EditorAppHierarchySystem extends System {
+export class EditorAppHierarchySystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppHierarchy, UiTreeView]);
     private readonly _searches = this.createEntityQuery([EditorAppHierarchySearch, UiTextField]);
     private readonly _counts = this.createEntityQuery([EditorAppHierarchyCount, UiText]);
@@ -33,10 +33,6 @@ export class EditorAppHierarchySystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppConsoleCopySystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

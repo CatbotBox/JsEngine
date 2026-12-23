@@ -5,7 +5,6 @@ import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
 import type {UiLook, UiLookThemes} from "../uiLook";
 import {uiWindowColors} from "../uiWindowColors";
 import type {UiBorderStyle} from "../layout/flexStyle";
-import {UiThemeWatch} from "../uiThemeWatch";
 
 export const DEFAULT_DROPDOWN_INDICATOR = "▾";
 export const DEFAULT_DROPDOWN_VISIBLE_ROWS = 8;
@@ -49,10 +48,4 @@ export function builtInUiDropdownTheme(look: UiLook = UI_LOOKS.terminal): Readon
 
 export function dropdownThemeOf(world: World): Readonly<UiDropdownTheme> {
     return world.resources.tryGet(UiDropdownTheme) ?? builtInUiDropdownTheme(uiLookOf(world));
-}
-
-export class UiDropdownThemeWatch extends UiThemeWatch<UiDropdownTheme> {
-    public constructor() {
-        super(builtInUiDropdownTheme());
-    }
 }

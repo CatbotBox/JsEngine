@@ -135,10 +135,6 @@ export class ServerGhosts extends Resource {
         return records === undefined ? undefined : [...records.keys()];
     }
 
-    public connectionGhostsOf(connectionId: number): ReadonlyMap<number, ConnectionGhost> | undefined {
-        return this.connectionStates.get(connectionId)?.ghosts;
-    }
-
     public connectionGhostOf(connectionId: number, ghostId: number): ConnectionGhost | undefined {
         return this.connectionStates.get(connectionId)?.ghosts.get(ghostId);
     }

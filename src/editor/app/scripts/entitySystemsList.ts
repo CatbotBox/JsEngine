@@ -1,7 +1,6 @@
-import {commandBufferOf, Resource, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup, TextColor} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {commandBufferOf, Resource} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
+import {TextColor} from "@jsengine/engine/rendering";
 import {listThemeOf, UiBox, UiInteractable, UiText, uiTextMetricsOf} from "@jsengine/engine/ui";
 import type {UiTextOverflow} from "@jsengine/engine/ui";
 import type {EditorEntitySystem} from "../../editorProtocol";
@@ -13,6 +12,7 @@ import {columnLayout, fillWidth, rowLayout, textOf} from "./dialogTree";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {entitiesIncludingDisabled, showIf} from "./shownEntities";
 import {shownInUi} from "./shownInUi";
 import {EditorAppEntitySystems, EditorAppEntitySystemsHeading, EditorAppEntitySystemsPlaceholder, EditorAppSystemLink} from "./systemsComponents";
@@ -44,18 +44,10 @@ function shownSystemsOf(shown: EntitySystemsShown): readonly EditorEntitySystem[
     return shown.kind === "shown" ? shown.systems : NO_SYSTEMS;
 }
 
-export class EditorAppEntitySystemsSystem extends System {
+export class EditorAppEntitySystemsSystem extends EditorAppSystem {
     private readonly _lists = this.createEntityQuery([EditorAppEntitySystems]);
     private readonly _placeholders = this.createEntityQuery([EditorAppEntitySystemsPlaceholder, UiText]);
     private readonly _headings = this.createEntityQuery([EditorAppEntitySystemsHeading, UiText]);
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._lists);

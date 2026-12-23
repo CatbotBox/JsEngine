@@ -1,7 +1,7 @@
 import {System} from "../../engine/core";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import type {RedrawAwarePass} from "../../engine/rendering/frameRedraw";
-import type {RenderPassKind} from "../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../engine/rendering/renderPasses";
 import type {TextColor} from "../../engine/rendering/textColor";
 import {glyphColumnsOf} from "../../engine/ui/text/textColumns";
 import {
@@ -203,3 +203,5 @@ export class UiCellPassSystem extends System implements RedrawAwarePass {
         screen.setGlyphOverBackground(x, y, UI_DEPTH, glyph, color);
     }
 }
+
+export const CELLS_UI_PASSES: readonly RenderPassCtor[] = [UiCellPassSystem];

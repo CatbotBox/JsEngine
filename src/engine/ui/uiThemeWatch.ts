@@ -15,4 +15,10 @@ export class UiThemeWatch<Theme extends object> {
         this._source = theme;
         for (const key of this._keys) this._seen.set(key, theme[key]);
     }
+
+    public changed(theme: Readonly<Theme>): boolean {
+        if (!this.differs(theme)) return false;
+        this.record(theme);
+        return true;
+    }
 }

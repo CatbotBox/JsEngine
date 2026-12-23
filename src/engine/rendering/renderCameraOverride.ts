@@ -56,6 +56,23 @@ export function renderCameraComponents<S extends RenderCameraSpec>(world: World,
     return cameraQuery.getSingleton(spec) as unknown as RenderCameraRow<S>;
 }
 
+export function multipleCamerasError(cameraCount: number): string {
+    return "ERROR: MULTIPLE CAMERA ENTITIES FOUND (" + cameraCount + ")";
+}
+
+export function renderCameraOrErrorLines<S extends RenderCameraSpec>(
+    world: World, cameraQuery: RenderCameraQuery & Pick<EntityQuery, "enabledEntityCount">, spec: S,
+): RenderCameraRow<S> | string[] {
+    try {
+        return renderCameraComponents(world, cameraQuery, spec) ?? [RENDER_CAMERA_OVERRIDE_ERROR];
+    } catch (error) {
+        const cameraCount = cameraQuery.enabledEntityCount();
+        if (cameraCount == 0) return ["ERROR: NO CAMERA ENTITIES FOUND"];
+        if (cameraCount > 1) return [multipleCamerasError(cameraCount)];
+        return ["ERROR: UNEXPECTED ERROR HAPPENED WITH CAMERA SYSTEM", String(error)];
+    }
+}
+
 export function renderTargetDrawsWorld(world: World): boolean {
     return world.resources.tryGet(RenderCameraOverride)?.worldEnabled !== false;
 }

@@ -1,8 +1,6 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import type {InputEvent, Modifiers, PointerButton, PointerPosition} from "@jsengine/engine/input";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {POINTER_FOCUS, UiEvents, UiFocus, UiKeyHandlers, UiPointerDowns} from "@jsengine/engine/ui";
 import {parentEntityOf} from "@jsengine/engine/scene";
@@ -13,6 +11,7 @@ import {EditorAppBlueprintCanvas, EditorAppBlueprintLiteral, EditorAppBlueprintL
 import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {isWithinEntity, isWithinMarked} from "./entityAncestry";
 
 const NO_ORIGINS: readonly Entity[] = [];
@@ -21,7 +20,7 @@ function modifiersOf(event: Modifiers): SceneViewModifiers {
     return {command: event.ctrl || event.meta, shift: event.shift, alt: event.alt};
 }
 
-export class EditorAppBlueprintInputSystem extends System {
+export class EditorAppBlueprintInputSystem extends EditorAppSystem {
     private readonly _canvases = this.createEntityQuery([EditorAppBlueprintCanvas]);
     private readonly _held = new Set<PointerButton>();
     private _captured: BlueprintCanvasController | undefined;
@@ -30,10 +29,6 @@ export class EditorAppBlueprintInputSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppBlueprintViewSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

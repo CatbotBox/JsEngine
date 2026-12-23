@@ -1,7 +1,4 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import type {Entity} from "@jsengine/engine/core";
 import {openUiContextMenu, UI_TABS_PART_ROLES, UiEvents, UiTabs, UiTabsPart} from "@jsengine/engine/ui";
 import type {UiContextMenuEvent} from "@jsengine/engine/ui";
 import {sceneTabMenu} from "../../model/editorMenus";
@@ -11,6 +8,7 @@ import type {SceneTabStripItem} from "../../model/sceneTabStrip";
 import {CommandUiMenu} from "./commandMenuItems";
 import type {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {widgetOf} from "./inspectorDrawer";
 import {EditorAppSceneTabs} from "./sceneTabsComponents";
 
@@ -19,7 +17,7 @@ const NOTHING_SHOWN = "";
 const NO_ITEMS: readonly SceneTabStripItem[] = [];
 const NOT_CLOSABLE = false;
 
-export class EditorAppSceneTabsSystem extends System {
+export class EditorAppSceneTabsSystem extends EditorAppSystem {
     private readonly _strips = this.createEntityQuery([EditorAppSceneTabs, UiTabs]);
     private _items: readonly SceneTabStripItem[] = NO_ITEMS;
     private _closable = NOT_CLOSABLE;
@@ -28,14 +26,6 @@ export class EditorAppSceneTabsSystem extends System {
 
     public get menu(): CommandUiMenu | undefined {
         return this._menu;
-    }
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

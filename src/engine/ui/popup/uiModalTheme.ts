@@ -5,7 +5,6 @@ import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
 import type {UiLook, UiLookThemes} from "../uiLook";
 import {uiWindowColors} from "../uiWindowColors";
 import type {UiBorderStyle} from "../layout/flexStyle";
-import {UiThemeWatch} from "../uiThemeWatch";
 
 export const DEFAULT_MODAL_PADDING_X = 1;
 export const DEFAULT_MODAL_GAP = 1;
@@ -49,10 +48,4 @@ export function builtInUiModalTheme(look: UiLook = UI_LOOKS.terminal): Readonly<
 
 export function modalThemeOf(world: World): Readonly<UiModalTheme> {
     return world.resources.tryGet(UiModalTheme) ?? builtInUiModalTheme(uiLookOf(world));
-}
-
-export class UiModalThemeWatch extends UiThemeWatch<UiModalTheme> {
-    public constructor() {
-        super(builtInUiModalTheme());
-    }
 }

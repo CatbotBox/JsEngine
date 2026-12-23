@@ -3,7 +3,8 @@ import type {Entity} from "../../core";
 import type {WorldSource} from "../../core/worldSource";
 import {UI_IMAGE_PIXELS_PER_UNIT_X, UI_IMAGE_PIXELS_PER_UNIT_Y} from "../layout/imageUnits";
 import type {UiColorFieldTheme} from "./uiColorFieldTheme";
-import {builtInUiColorFieldTheme, colorFieldThemeOf, UiColorFieldThemeWatch} from "./uiColorFieldTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
+import {builtInUiColorFieldTheme, colorFieldThemeOf} from "./uiColorFieldTheme";
 import {UiColorPicker} from "./uiColorPicker";
 import {UiHueStripImage, UiSaturationBrightnessImage} from "./uiColorPickerImages";
 import type {UiColorPickerLayout} from "./uiColorPickerImages";
@@ -32,7 +33,7 @@ class PickerLayout implements UiColorPickerLayout {
 
 export class UiColorPickerDrawer implements UiContentDrawer {
     private readonly _pickers: EntityQuery<[typeof UiColorPicker]>;
-    private readonly _themeWatch = new UiColorFieldThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiColorFieldTheme());
     private readonly _squares = new Map<Entity, UiSaturationBrightnessImage>();
     private readonly _strips = new Map<Entity, UiHueStripImage>();
     private readonly _seen = new Set<Entity>();

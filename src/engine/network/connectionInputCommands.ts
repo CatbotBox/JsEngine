@@ -10,7 +10,6 @@ export const NO_INPUT_TICK = 0;
 const EMPTY_SLOT_TICK = -1;
 const NO_INPUTS = 0;
 const NO_INPUT_BODY = undefined;
-const NO_SNAPSHOT_TICK = 0;
 const NO_INPUT_SINK = undefined;
 const ON_TIME_MARGIN_TICKS = 0;
 
@@ -19,7 +18,6 @@ export class ConnectionInputCommands {
     private readonly slotTicks = new Float64Array(INPUT_BUFFER_CAPACITY_TICKS).fill(EMPTY_SLOT_TICK);
     private readonly slotBodies: (Uint8Array | undefined)[] = new Array<Uint8Array | undefined>(INPUT_BUFFER_CAPACITY_TICKS).fill(NO_INPUT_BODY);
     private _newestInputTick = NO_INPUT_TICK;
-    private _ackedSnapshotTick = NO_SNAPSHOT_TICK;
     private _lastMarginTicks = Number.NaN;
     private _smoothedMarginTicks = Number.NaN;
     private _receivedInputCount = NO_INPUTS;
@@ -30,10 +28,6 @@ export class ConnectionInputCommands {
 
     public get newestInputTick(): number {
         return this._newestInputTick;
-    }
-
-    public get ackedSnapshotTick(): number {
-        return this._ackedSnapshotTick;
     }
 
     public get appliedInputTick(): number {
@@ -77,7 +71,6 @@ export class ConnectionInputCommands {
         const tick = reader.tick, marginTicks = tick - serverTick;
         this._receivedInputCount++;
         this._newestInputTick = tick;
-        this._ackedSnapshotTick = reader.ackedSnapshotTick;
         this.recordMargin(tick, marginTicks);
         if (marginTicks < ON_TIME_MARGIN_TICKS) {
             this._lateInputCount++;
