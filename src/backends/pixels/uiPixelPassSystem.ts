@@ -14,6 +14,7 @@ import type {PartialRedrawPass} from "./partialRedraw";
 import type {PixelFrameArea} from "./pixelFrame";
 import {FRONTMOST_DEPTH, PixelFramebuffer} from "./pixelFramebuffer";
 import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
+import {readyPicturesOf} from "./2d/readyPictures";
 import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";
 import {commandUnitWidthPx, snapCommandClip, snapCommandRect, unitHeightPxOf} from "./uiCommandSnapping";
 import {placeUiGlyphs, selectedUiGlyphSource} from "./uiGlyphPlacement";
@@ -91,7 +92,7 @@ export class UiPixelPassSystem extends System implements RedrawAwarePass, Partia
         this._glyphBlender.begin(framebuffer);
         const redraw = framebuffer.redrawArea;
         const kinds = list.kinds;
-        this._images.beginFrame();
+        this._images.beginFrame(readyPicturesOf(this.world));
         for (let command = 0; command < list.count; command++) {
             const kind = kinds[command];
             const unitWidthPx = commandUnitWidthPx(list, command, framebuffer.pixelsPerScreenUnitX);
