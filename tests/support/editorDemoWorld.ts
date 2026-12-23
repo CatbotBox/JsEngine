@@ -16,6 +16,7 @@ import type {EditorWorldService} from "../../src/editor/world/editorWorldService
 import type {DemoProject} from "./demoProjects";
 import {demoFrameHashFiles} from "./demoFrameHashLaunch";
 import type {HashedDemo} from "./demoFrameHashLaunch";
+import {sleep} from "./waiting";
 
 export type DemoBackend = "pixels" | "cells";
 
@@ -41,8 +42,6 @@ const DELIVERY_DELAY_MS = 0;
 const LATEST_ONLY = 1;
 const ERROR_LEVEL = "error";
 const CONSOLE_EVENT = "console";
-
-const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
 class MessagePipe {
     private readonly listeners: MessageListener[] = [];

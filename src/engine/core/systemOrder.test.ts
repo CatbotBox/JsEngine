@@ -41,6 +41,24 @@ class RunsBeforeFirstSystem extends OrderedSystem {
     }
 }
 
+class LastSystem extends OrderedSystem {
+    public override updateLast(): boolean {
+        return true;
+    }
+}
+
+class LastBeforeLastSystem extends LastSystem {
+    public override updateBefore(): readonly SystemCtor<System>[] {
+        return [LastSystem];
+    }
+}
+
+class RunsAfterLastSystem extends OrderedSystem {
+    public override updateAfter(): readonly SystemCtor<System>[] {
+        return [LastSystem];
+    }
+}
+
 class CycleASystem extends OrderedSystem {
     public override updateAfter(): readonly SystemCtor<System>[] {
         return [CycleCSystem];
@@ -93,31 +111,35 @@ function orderedNames(world: World): string[] {
 }
 
 describe("system order edges", () => {
-    test("updateAfter moves a system behind the system it names", () => {
-        const world = worldWith([RunsAfterSecondSystem, FirstSystem, SecondSystem]);
-        expect(orderedNames(world)).toEqual(["FirstSystem", "SecondSystem", "RunsAfterSecondSystem"]);
-    });
-
-    test("updateBefore moves a system ahead of the system it names", () => {
-        const world = worldWith([FirstSystem, RunsBeforeFirstSystem]);
-        expect(orderedNames(world)).toEqual(["RunsBeforeFirstSystem", "FirstSystem"]);
-    });
-
-    test("among systems ready to run the earliest registered goes first", () => {
-        const world = worldWith([FirstSystem, SecondSystem, RunsBeforeFirstSystem]);
-        expect(orderedNames(world)).toEqual(["SecondSystem", "RunsBeforeFirstSystem", "FirstSystem"]);
-    });
-
-    test("systems without edges keep registration order", () => {
-        const world = worldWith([SecondSystem, FirstSystem]);
-        expect(orderedNames(world)).toEqual(["SecondSystem", "FirstSystem"]);
-    });
+    const orders: readonly (readonly [string, readonly SystemCtor<System>[], readonly string[]])[] = [
+        ["updateAfter moves a system behind the system it names", [RunsAfterSecondSystem, FirstSystem, SecondSystem], ["FirstSystem", "SecondSystem", "RunsAfterSecondSystem"]],
+        ["updateBefore moves a system ahead of the system it names; of systems ready to run the earliest registered goes first", [FirstSystem, SecondSystem, RunsBeforeFirstSystem], ["SecondSystem", "RunsBeforeFirstSystem", "FirstSystem"]],
+        ["systems without edges keep registration order", [SecondSystem, FirstSystem], ["SecondSystem", "FirstSystem"]],
+    ];
+    for (const [name, systems, order] of orders) test(name, () => expect(orderedNames(worldWith(systems))).toEqual(order));
 
     test("an edge to an absent system is ignored until that system is created", () => {
         const world = worldWith([RunsAfterSecondSystem, FirstSystem]);
         expect(orderedNames(world)).toEqual(["RunsAfterSecondSystem", "FirstSystem"]);
         world.createSystem(SecondSystem);
         expect(orderedNames(world)).toEqual(["FirstSystem", "SecondSystem", "RunsAfterSecondSystem"]);
+    });
+
+    test("a system that updates last stays behind every member, also behind the ones created later or held back by an edge", () => {
+        const world = worldWith([LastSystem, FirstSystem, RunsAfterSecondSystem]);
+        expect(orderedNames(world)).toEqual(["FirstSystem", "RunsAfterSecondSystem", "LastSystem"]);
+        world.createSystem(SecondSystem);
+        expect(orderedNames(world)).toEqual(["FirstSystem", "SecondSystem", "RunsAfterSecondSystem", "LastSystem"]);
+    });
+
+    test("systems that update last follow their own edges, then registration order", () => {
+        const world = worldWith([LastSystem, LastBeforeLastSystem, FirstSystem]);
+        expect(orderedNames(world)).toEqual(["FirstSystem", "LastBeforeLastSystem", "LastSystem"]);
+    });
+
+    test("a system ordered after one that updates last throws", () => {
+        const world = worldWith([LastSystem]);
+        expect(() => world.createSystem(RunsAfterLastSystem)).toThrow("System order cycle in OrderedGroup: LastSystem -> RunsAfterLastSystem -> LastSystem");
     });
 
     test("a cycle throws naming the systems on it and leaves the group unchanged", () => {
@@ -131,14 +153,9 @@ describe("system order edges", () => {
         expect(() => world.createSystem(SelfOrderedSystem)).toThrow("System order cycle in OrderedGroup: SelfOrderedSystem -> SelfOrderedSystem");
     });
 
-    test("an edge into another group throws when the naming system joins last", () => {
-        const world = worldWith([OtherGroupSystem]);
-        expect(() => world.createSystem(CrossGroupSystem)).toThrow(CROSS_GROUP_ERROR);
-    });
-
-    test("an edge into another group throws when the named system joins last", () => {
-        const world = worldWith([CrossGroupSystem]);
-        expect(() => world.createSystem(OtherGroupSystem)).toThrow(CROSS_GROUP_ERROR);
+    test("an edge into another group throws, whichever system joins last", () => {
+        expect(() => worldWith([OtherGroupSystem]).createSystem(CrossGroupSystem)).toThrow(CROSS_GROUP_ERROR);
+        expect(() => worldWith([CrossGroupSystem]).createSystem(OtherGroupSystem)).toThrow(CROSS_GROUP_ERROR);
     });
 
     test("removing a system re-resolves the remaining members", () => {

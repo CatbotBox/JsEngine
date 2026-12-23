@@ -5,9 +5,9 @@ const CLOSE_DIGITS = 9;
 const AXES = [BOX_AXIS_0, BOX_AXIS_1, BOX_AXIS_2];
 const SIGNS = [-1, 1];
 
-export function expectClose(actual: readonly number[], expected: readonly number[]): void {
+export function expectClose(actual: readonly number[], expected: readonly number[], digits: number = CLOSE_DIGITS): void {
     expect(actual.length).toBe(expected.length);
-    actual.forEach((value, k) => expect(value).toBeCloseTo(expected[k], CLOSE_DIGITS));
+    actual.forEach((value, k) => expect(value).toBeCloseTo(expected[k], digits));
 }
 
 function corner(box: Float64Array, signs: number[]): number[] {

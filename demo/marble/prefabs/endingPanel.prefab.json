@@ -45,13 +45,22 @@
             "palette": 0
           },
           "border": "double",
-          "borderColor": "#ffd24a"
+          "borderColor": "#5a6aa0"
         },
         "UiFocusScope": {},
         "GlassPanel": {
-          "fillOpacity": 0.9,
-          "outlinePx": 2,
-          "cornerRadius": 1
+          "fillOpacity": 0.88,
+          "outlinePx": 1,
+          "cornerRadius": 1.5
+        },
+        "UiScale": {
+          "scale": 1.25
+        },
+        "WindowLayout": {
+          "width": 74,
+          "gap": 1,
+          "paddingX": 3,
+          "paddingY": 1
         }
       }
     },
@@ -80,7 +89,7 @@
         },
         "UiText": {
           "text": "GAME COMPLETE!",
-          "foreground": "#ffd24a",
+          "foreground": "#ffcf6b",
           "alignX": "center"
         },
         "UiScale": {
@@ -98,9 +107,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "center"
         },
         "EndingText": {
@@ -160,6 +167,38 @@
           "tint": "#ffd24a",
           "opacity": 1,
           "fit": "stretch"
+        },
+        "LookPart": {
+          "look": "Terminal"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "endingGoldPicture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9,
+          "heightMode": "fixed",
+          "height": 4.5
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#ffd24a",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "Medal",
+          "columns": 9
         }
       }
     },
@@ -217,6 +256,38 @@
           "tint": "#c0c8d0",
           "opacity": 1,
           "fit": "stretch"
+        },
+        "LookPart": {
+          "look": "Terminal"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "endingSilverPicture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9,
+          "heightMode": "fixed",
+          "height": 4.5
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#c0c8d0",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "Medal",
+          "columns": 9
         }
       }
     },
@@ -274,6 +345,38 @@
           "tint": "#cd7f32",
           "opacity": 1,
           "fit": "stretch"
+        },
+        "LookPart": {
+          "look": "Terminal"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "endingBronzePicture",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9,
+          "heightMode": "fixed",
+          "height": 4.5
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#cd7f32",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "Medal",
+          "columns": 9
         }
       }
     },
@@ -336,9 +439,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "center"
         },
         "EndingText": {
@@ -356,9 +457,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 13
-          },
+          "foreground": "#ff86e2",
           "alignX": "center"
         },
         "EndingText": {
@@ -392,9 +491,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "center"
         },
         "EndingText": {
@@ -412,9 +509,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "center"
         },
         "EndingText": {
@@ -432,9 +527,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 11
-          },
+          "foreground": "#ffcf6b",
           "alignX": "center"
         },
         "EndingText": {
@@ -468,9 +561,7 @@
         },
         "UiText": {
           "text": "Made with JsEngine",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "alignX": "center"
         }
       }
@@ -485,9 +576,7 @@
         },
         "UiText": {
           "text": "Thanks for playing!",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "alignX": "center"
         }
       }
@@ -557,9 +646,7 @@
         },
         "UiText": {
           "text": "Left/Right: choose   Enter: select   Esc: back",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "center"
         },
         "ControlHint": {

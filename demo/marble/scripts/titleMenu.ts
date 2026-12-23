@@ -19,7 +19,8 @@ import {clearedLevelCount, everyLevelCleared, gemCountTotal, isLevelUnlocked, ma
 import {quitUnlessInBrowser} from "./quitting";
 import type {MarbleProgressData} from "./saveDocument";
 import {loadMarbleLevel} from "./sceneFlow";
-import {setHasUnlockedLevel, setLockedTextOf, TitleLevelSets} from "./titleLevelSets";
+import {setLockedTextOf, TitleLevelSets} from "./titleLevelSets";
+import {setHasUnlockedLevel} from "./unlockedSets";
 
 const NO_TEXT = "";
 const NO_DETAIL = "";

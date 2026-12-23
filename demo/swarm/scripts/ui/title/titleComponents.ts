@@ -35,3 +35,7 @@ export class SwarmTitleButton extends Component {
 
     public action: SwarmTitleAction = SwarmTitleAction.Play;
 }
+
+export class SwarmEdgeFade extends Component {
+    public static readonly category = SWARM_CATEGORY;
+}

@@ -1,9 +1,8 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
-import {attachChildren, componentOf, createUiTestWorld, fixedSize, focusOn, namedEvents, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, CTRL, CTRL_SHIFT, fixedSize, focusOn, namedEvents, pointerAt, SHIFT, spawnRoot, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
-import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
@@ -13,7 +12,6 @@ import {UiFocus} from "../input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiHost} from "../node/uiHost";
-import {UiLayout} from "../node/uiLayout";
 import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UiTextField} from "../textField/uiTextField";
 import {fieldEditing} from "../textField/uiTextFieldEditing";
@@ -29,9 +27,6 @@ const SCREEN_HEIGHT = 12;
 const AREA_WIDTH = 10;
 const AREA_ROWS = 3;
 const PAST_DOUBLE_CLICK_MS = 1000;
-const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
-const CTRL_SHIFT: Modifiers = {...NO_MODIFIERS, ctrl: true, shift: true};
 const FIELD_EVENT_TYPES: ReadonlySet<string> = new Set(["change", "submit", "cancel"]);
 
 function click(x: number, y: number, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
@@ -41,7 +36,6 @@ function click(x: number, y: number, modifiers: Modifiers = NO_MODIFIERS): Input
 describe("UiTextArea", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
 
     function frame(...events: readonly InputEvent[]): string[] {
         stepWith(world, events);
@@ -58,8 +52,7 @@ describe("UiTextArea", () => {
     }
 
     function rootWith(children: readonly Entity[]): void {
-        const layout = Object.assign(new UiLayout(), {align: "start"});
-        attachChildren(entityManager, entityManager.createEntity("root", [layout]), children);
+        spawnRoot(entityManager, children);
         world.step();
     }
 
@@ -74,7 +67,6 @@ describe("UiTextArea", () => {
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS, ...UI_TEXT_AREA_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
-        input = world.resources.getOrCreate(Input);
     });
 
     test("a text area edits through multi-line editing; Enter inserts a line break, Ctrl+Enter and leaving commit with a submit", () => {
@@ -156,9 +148,9 @@ describe("UiTextArea", () => {
         expect(selectionOf(world, notes)).toEqual([10, 10]);
         frame(...click(1, 0.5, SHIFT));
         expect(selectionOf(world, notes)).toEqual([10, 1]);
-        frame({type: "pointerDown", button: PointerButton.Left, x: 5, y: 0.5, ...NO_MODIFIERS});
-        frame({type: "pointerMove", x: 3, y: 1.5, ...NO_MODIFIERS});
-        frame({type: "pointerUp", button: PointerButton.Left, x: 3, y: 1.5, ...NO_MODIFIERS});
+        frame(pointerAt("pointerDown", 5, 0.5));
+        frame(pointerAt("pointerMove", 3, 1.5));
+        frame(pointerAt("pointerUp", 3, 1.5));
         expect(selectionOf(world, notes)).toEqual([5, 11]);
         world.step(PAST_DOUBLE_CLICK_MS);
         frame(...click(7, 1.5));

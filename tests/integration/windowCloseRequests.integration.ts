@@ -4,6 +4,7 @@ import type {CellFrame} from "../../src/backends/cells/cellFrame";
 import {App} from "../../src/engine/core";
 import type {World} from "../../src/engine/core";
 import {MemoryFileSource} from "../../src/engine/testing";
+import {nextTask} from "../../src/engine/testing/promises";
 import {PageLeaving} from "../../src/hosts/web/worldPage";
 import {connectWorldWorker} from "../../src/hosts/web/worldWorkerPage";
 import type {WorldWorker} from "../../src/hosts/web/worldWorkerPage";
@@ -12,6 +13,7 @@ import type {WorldWorkerScope} from "../../src/hosts/web/worldWorkerPlatform";
 import type {CellWorldDisplay} from "../../src/hosts/web/worldDisplay";
 import type {CellSurfaceSize, PageToWorldMessage, WorldToPageMessage} from "../../src/hosts/web/worldWorkerProtocol";
 import {expect, finishTest, log} from "../support/integrationReport";
+import {sleep} from "../support/waiting";
 
 const SURFACE: CellSurfaceSize = {kind: "cells", columns: 20, rows: 5};
 const GRACE_MS = 60_000;
@@ -22,16 +24,8 @@ const CONFIRMED = true;
 const DECLINED = false;
 const SECOND_REQUEST = 2;
 
-function nextTask(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
-}
-
 async function settle(): Promise<void> {
     for (let task = 0; task < SETTLE_TASKS; task++) await nextTask();
-}
-
-function waited(ms: number): Promise<void> {
-    return new Promise(done => setTimeout(done, ms));
 }
 
 class ElectronWindow implements CloseRequestedWindow {
@@ -204,7 +198,7 @@ async function verifyConfirmedQuit(): Promise<void> {
     electron.clickClose();
     await settle();
     const heldAgain = electron.clickClose();
-    await waited(PAST_PAGE_ANSWER_WAIT_MS);
+    await sleep(PAST_PAGE_ANSWER_WAIT_MS);
     world.step();
     expect(confirmation.asked === 1 && heldAgain && electron.scripts.length === 1 && !electron.closed && !electron.destroyed && !app.quitting,
         "an editor: the close asks, a second click while it asks is held without asking again, and nothing closes or times out while it asks");

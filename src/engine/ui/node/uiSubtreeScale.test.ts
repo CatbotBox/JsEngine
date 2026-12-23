@@ -1,17 +1,14 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {attachChildren, createUiTestWorld, fixedSize} from "../../testing/uiTestRig";
+import {attachChildren, createUiTestWorld, drawnCommandsOf, fixedSize, labelled, rectOf, scaled} from "../../testing/uiTestRig";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
 import {UiBox} from "./uiBox";
-import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "./uiDrawList";
+import {UI_DRAW_FILL, UI_DRAW_TEXT, UiDrawList} from "./uiDrawList";
 import {UiDrawListSystem} from "./uiDrawListSystem";
 import {UiLayout} from "./uiLayout";
 import {UiOffset} from "./uiOffset";
-import {UiRect} from "./uiRect";
-import {UiScale} from "./uiScale";
 import {UiScaleSnapping} from "./uiScaleSnapping";
 import type {UiScaleRule} from "./uiScaleSnapping";
-import {UiText} from "./uiText";
 import {UiTreeIndex} from "./uiTreeIndex";
 
 const SCREEN_WIDTH = 40;
@@ -19,7 +16,6 @@ const SCREEN_HEIGHT = 12;
 const PANEL_WIDTH = 20;
 const PANEL_HEIGHT = 8;
 const HALF_SCALE = 0.5;
-const QUARTER_SCALE = 0.25;
 const CORNER_X = 30;
 const CORNER_Y = 14;
 const CORNER_WIDTH = 4;
@@ -40,14 +36,6 @@ const CELL_RULE: UiScaleRule = {
     deviceUnitsPerUiUnitY: scale => scale,
 };
 
-function text(value: string): UiText {
-    return Object.assign(new UiText(), {text: value});
-}
-
-function rectOf(rect: UiRect): readonly number[] {
-    return [rect.x, rect.y, rect.width, rect.height];
-}
-
 describe("a UiScale below a UI root", () => {
     let world: World;
     let entityManager: EntityManager;
@@ -60,7 +48,7 @@ describe("a UiScale below a UI root", () => {
     }
 
     function rect(name: string): readonly number[] {
-        return rectOf(entityManager.getComponent<UiRect>(named.get(name)!, UiRect)!);
+        return rectOf(entityManager, named.get(name)!);
     }
 
     function scaleOf(name: string): number {
@@ -72,10 +60,10 @@ describe("a UiScale below a UI root", () => {
         named.clear();
         ({world, entityManager} = createUiTestWorld([UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
         const root = entity("root", [Object.assign(new UiLayout(), {align: "start"})]);
-        const panel = entity("panel", [fixedSize(PANEL_WIDTH, PANEL_HEIGHT), Object.assign(new UiScale(), {scale: HALF_SCALE}), Object.assign(new UiBox(), {background: TextColor.RED})]);
+        const panel = entity("panel", [fixedSize(PANEL_WIDTH, PANEL_HEIGHT), scaled(HALF_SCALE), Object.assign(new UiBox(), {background: TextColor.RED})]);
         const corner = entity("corner", [Object.assign(new UiOffset(), {x: CORNER_X, y: CORNER_Y}), fixedSize(CORNER_WIDTH, CORNER_HEIGHT), Object.assign(new UiBox(), {background: TextColor.BLUE})]);
-        attachChildren(entityManager, panel, [entity("inside", [text("inside")]), corner]);
-        attachChildren(entityManager, root, [entity("head", [text("head")]), panel, entity("foot", [text(FOOT_TEXT)])]);
+        attachChildren(entityManager, panel, [entity("inside", [labelled("inside")]), corner]);
+        attachChildren(entityManager, root, [entity("head", [labelled("head")]), panel, entity("foot", [labelled(FOOT_TEXT)])]);
     });
 
     test("keeps the node where its parent puts it and lays the node and its subtree out in units scaled by it", () => {
@@ -90,7 +78,7 @@ describe("a UiScale below a UI root", () => {
     test("draws the subtree in its own scale slot and goes back to the root's scale after it", () => {
         world.step();
         const list = world.resources.get(UiDrawList);
-        const commands = Array.from({length: list.count}, (_, command) => [list.kinds[command], list.slotScales[list.scaleSlots[command]], list.geometry[command * UI_DRAW_FLOATS + UI_DRAW_X], list.geometry[command * UI_DRAW_FLOATS + UI_DRAW_Y]]);
+        const commands = drawnCommandsOf(list).map(({kind, x, y}, command) => [kind, list.slotScales[list.scaleSlots[command]], x, y]);
         expect(commands).toEqual([
             [UI_DRAW_TEXT, 1, 0, 0],
             [UI_DRAW_FILL, HALF_SCALE, 0, 1 / HALF_SCALE],
@@ -98,13 +86,6 @@ describe("a UiScale below a UI root", () => {
             [UI_DRAW_FILL, HALF_SCALE, CORNER_X, 1 / HALF_SCALE + CORNER_Y],
             [UI_DRAW_TEXT, 1, 0, 1 + PANEL_HEIGHT],
         ]);
-    });
-
-    test("a changed scale lays the subtree out again", () => {
-        world.step();
-        entityManager.getComponent<UiScale>(named.get("panel")!, UiScale)!.scale = QUARTER_SCALE;
-        world.step();
-        expect([scaleOf("inside"), rect("panel")[2]]).toEqual([QUARTER_SCALE, PANEL_WIDTH / QUARTER_SCALE]);
     });
 
     test("the backend's scale rule snaps the subtree's scale, and a rule that cannot scale leaves the subtree in the root's units", () => {

@@ -2,52 +2,25 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
 import {LaunchParameters} from "../../engine/project/launchParameters";
-import {installLaunchParameters, launchParametersFromArguments} from "./terminalLaunchParameters";
+import {installLaunchParameters} from "./terminalLaunchParameters";
 
-const RUNTIME_AND_SCRIPT = ["bun", "src/editor/app/generated/main.terminal.ts"];
-const EDITED_PROJECT = "demo/2d";
-const PROJECT_PARAMETER = "project";
-
-function parametersOf(...userArguments: string[]): LaunchParameters {
-    return launchParametersFromArguments([...RUNTIME_AND_SCRIPT, ...userArguments]);
-}
-
-describe("launch parameters from the command line", () => {
-    test("--name value and --name=value both name a parameter", () => {
-        expect(parametersOf("--project", EDITED_PROJECT).get(PROJECT_PARAMETER)).toBe(EDITED_PROJECT);
-        expect(parametersOf(`--project=${EDITED_PROJECT}`).get(PROJECT_PARAMETER)).toBe(EDITED_PROJECT);
-        expect(parametersOf("--project=a=b").get(PROJECT_PARAMETER)).toBe("a=b");
-    });
-
-    test("a flag without a value is empty, also when another option follows it", () => {
-        const parameters = parametersOf("--verbose", "--project", EDITED_PROJECT, "--trace");
-        expect(parameters.get("verbose")).toBe("");
-        expect(parameters.get(PROJECT_PARAMETER)).toBe(EDITED_PROJECT);
-        expect(parameters.get("trace")).toBe("");
-    });
-
-    test("the first value wins, like a repeated query parameter", () => {
-        expect(parametersOf("--project", EDITED_PROJECT, "--project", "demo/3d").get(PROJECT_PARAMETER)).toBe(EDITED_PROJECT);
-    });
-
-    test("the runtime and script, bare words, an empty name and everything after -- are no parameters", () => {
-        const parameters = launchParametersFromArguments(["--runtime", "--script", "loose", "--=x", "--", "--project", EDITED_PROJECT]);
-        expect(parameters.get("runtime")).toBe(undefined);
-        expect(parameters.get("script")).toBe(undefined);
-        expect(parameters.get("")).toBe(undefined);
-        expect(parameters.get(PROJECT_PARAMETER)).toBe(undefined);
-    });
-
-    test("a value may start with a single dash", () => {
-        expect(parametersOf("--offset", "-5").get("offset")).toBe("-5");
-    });
-});
+const RUNTIME_AND_SCRIPT = ["--runtime", "--script"];
 
 describe("installLaunchParameters on the terminal", () => {
-    test("inserts the command line's parameters as the world's LaunchParameters", () => {
-        const world = new World({platform: new MemoryPlatform()});
-        const installed = installLaunchParameters(world, [...RUNTIME_AND_SCRIPT, "--project", EDITED_PROJECT]);
-        expect(world.resources.tryGet(LaunchParameters)).toBe(installed);
-        expect(installed.get(PROJECT_PARAMETER)).toBe(EDITED_PROJECT);
-    });
+    const CASES: [proves: string, userArguments: string[], parameters: Record<string, string | undefined>][] = [
+        ["--name value and --name=value both name a parameter", ["--project", "demo/2d", "--assigned=a=b"], {project: "demo/2d", assigned: "a=b"}],
+        ["a flag without a value is empty, also when another option follows it", ["--verbose", "--project", "demo/2d", "--trace"], {verbose: "", project: "demo/2d", trace: ""}],
+        ["the first value wins, like a repeated query parameter", ["--project", "demo/2d", "--project", "demo/3d"], {project: "demo/2d"}],
+        ["a value may start with a single dash", ["--offset", "-5"], {offset: "-5"}],
+        ["the runtime and script, bare words, an empty name and everything after -- are no parameters",
+            ["loose", "--=x", "--", "--project", "demo/2d"], {runtime: undefined, script: undefined, "": undefined, project: undefined}],
+    ];
+    for (const [proves, userArguments, parameters] of CASES) {
+        test(proves, () => {
+            const world = new World({platform: new MemoryPlatform()});
+            installLaunchParameters(world, [...RUNTIME_AND_SCRIPT, ...userArguments]);
+            const installed = world.resources.get(LaunchParameters);
+            for (const [name, value] of Object.entries(parameters)) expect([name, installed.get(name)]).toEqual([name, value]);
+        });
+    }
 });

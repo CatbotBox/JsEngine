@@ -1,10 +1,9 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {attachChildren, componentOf, createUiTestWorld, focusOn, labelled, stepWith, tapKey} from "../../testing/uiTestRig";
+import {attachChildren, componentOf, createUiTestWorld, CTRL, CTRL_SHIFT, focusOn, labelled, SHIFT, stepWith, tapKey} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
-import {NO_MODIFIERS} from "../../input/inputEvent";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import type {InputEvent} from "../../input/inputEvent";
 import {inputMapOf} from "../../input/inputMapDefinitions";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
@@ -19,9 +18,6 @@ import {UiShortcut} from "./uiShortcut";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
-const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
-const CTRL_SHIFT: Modifiers = {...NO_MODIFIERS, ctrl: true, shift: true};
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 
 interface Interest {
     readonly click?: boolean;
@@ -29,19 +25,12 @@ interface Interest {
     readonly disabled?: boolean;
 }
 
-function interactable({click = false, keys = false, disabled = false}: Interest): UiInteractable {
-    const component = new UiInteractable();
-    component.click = click;
-    component.keys = keys;
-    component.disabled = disabled;
-    return component;
+function interactable(interest: Interest): UiInteractable {
+    return Object.assign(new UiInteractable(), {click: false}, interest);
 }
 
 function shortcut(chord: string, name: string): UiShortcut {
-    const component = new UiShortcut();
-    component.chord = chord;
-    component.name = name;
-    return component;
+    return Object.assign(new UiShortcut(), {chord, name});
 }
 
 describe("UiKeyboardSystem", () => {
@@ -62,10 +51,6 @@ describe("UiKeyboardSystem", () => {
         return entity;
     }
 
-    function root(name: string, children: readonly Entity[], components: readonly Component[] = []): Entity {
-        return node(name, components, children);
-    }
-
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld(UI_INPUT_SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
@@ -75,7 +60,7 @@ describe("UiKeyboardSystem", () => {
         input.useInputMap(inputMapOf({start: {keys: [Key.Enter]}, bomb: {keys: [Key.Space]}}));
         const start = input.action("start"), bomb = input.action("bomb");
         const ok = node("ok", [interactable({click: true}), new UiFocusable()]);
-        root("root", [ok]);
+        node("root", [], [ok]);
         world.step();
         focusOn(world, ok);
         expect(frame(tapKey(Key.Enter))).toEqual(["click ok"]);
@@ -90,7 +75,7 @@ describe("UiKeyboardSystem", () => {
         const field = node("field", [interactable({click: true}), new UiFocusable()]);
         const editor = node("editor", [interactable({keys: true, click: false})], [field]);
         const offEditor = node("offEditor", [interactable({keys: true, disabled: true})], [editor]);
-        root("root", [offEditor]);
+        node("root", [], [offEditor]);
         world.step();
         focusOn(world, field);
         expect(frame(tapKey(Key.Z, CTRL))).toEqual(["keyDown editor"]);
@@ -104,7 +89,7 @@ describe("UiKeyboardSystem", () => {
 
     test("a key no node accepts is not claimed and reaches the game, and with nothing focused only global shortcuts act", () => {
         const button = node("button", [interactable({click: true}), new UiFocusable()]);
-        root("root", [button]);
+        node("root", [], [button]);
         world.step();
         expect(frame(tapKey(Key.Enter))).toEqual([]);
         focusOn(world, button);
@@ -117,7 +102,7 @@ describe("UiKeyboardSystem", () => {
         const panel = node("panel", [shortcut("ctrl+s", "savePanel")], [inner]);
         const outer = node("outer", [shortcut("Ctrl+S", "saveAll")], [panel]);
         const elsewhere = node("elsewhere", [interactable({click: true}), new UiFocusable()]);
-        root("root", [outer, elsewhere]);
+        node("root", [], [outer, elsewhere]);
         world.step();
         focusOn(world, inner);
         expect(frame(tapKey(Key.S, CTRL))).toEqual(["shortcut panel"]);
@@ -131,8 +116,8 @@ describe("UiKeyboardSystem", () => {
 
     test("a shortcut on a root is global: with nothing focused the topmost root answers, and the focus path still comes first", () => {
         const button = node("button", [interactable({click: true}), new UiFocusable()]);
-        root("hud", [button], [shortcut("f5", "refresh")]);
-        root("overlay", [node("tip", [])], [shortcut("F5", "overlayRefresh")]);
+        node("hud", [shortcut("f5", "refresh")], [button]);
+        node("overlay", [shortcut("F5", "overlayRefresh")], [node("tip", [])]);
         world.step();
         expect(frame(tapKey(Key.F5))).toEqual(["shortcut overlay"]);
         focusOn(world, button);
@@ -141,7 +126,7 @@ describe("UiKeyboardSystem", () => {
 
     test("a registered key handler takes the keys it claims ahead of the focus path, and keys it declines or keys after its removal route as before", () => {
         const editor = node("editor", [interactable({keys: true, click: false}), new UiFocusable()]);
-        root("root", [editor]);
+        node("root", [], [editor]);
         world.step();
         focusOn(world, editor);
         const handled: string[] = [];
@@ -163,7 +148,7 @@ describe("UiKeyboardSystem", () => {
     test("within a band the handler whose owner holds focus most deeply asks first, and handlers without a focused owner keep their places", () => {
         const editor = node("editor", [interactable({keys: true, click: false}), new UiFocusable()]);
         const panel = node("panel", [], [editor]);
-        const page = root("page", [panel]);
+        const page = node("page", [], [panel]);
         world.step();
         focusOn(world, editor);
         const asked: string[] = [];
@@ -184,7 +169,7 @@ describe("UiKeyboardSystem", () => {
 
     test("a key handler that takes typed text claims the keyboard, and text it declines is left unclaimed", () => {
         const picker = node("picker", [interactable({keys: true, click: false}), new UiFocusable()]);
-        root("root", [picker]);
+        node("root", [], [picker]);
         world.step();
         focusOn(world, picker);
         const typed: string[] = [];
@@ -203,7 +188,7 @@ describe("UiKeyboardSystem", () => {
 
     test("Tab is left to focus traversal and never routed as a key", () => {
         const editor = node("editor", [interactable({keys: true, click: false}), new UiFocusable()]);
-        root("root", [editor]);
+        node("root", [], [editor]);
         world.step();
         focusOn(world, editor);
         expect(frame(tapKey(Key.Tab))).toEqual([]);

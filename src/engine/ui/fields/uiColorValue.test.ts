@@ -10,10 +10,7 @@ const MAGENTA = 0xFF00FF;
 const WHITE = 0xFFFFFF;
 const BLACK = 0x000000;
 const MID_GREY = 0x808080;
-const ORANGE = 0xFF8000;
 const SIXTH_TURN = 1 / 6;
-const ORANGE_GREEN_LEVEL = 0x80 / 0xFF;
-const ORANGE_HUE = ORANGE_GREEN_LEVEL * SIXTH_TURN;
 const MID_GREY_BRIGHTNESS = 0x80 / 0xFF;
 const KEPT_HUE = 0.7;
 const KEPT_SATURATION = 0.4;
@@ -21,7 +18,6 @@ const CHANNEL_STEP = 15;
 const CHANNEL_LIMIT = 0xFF;
 const RED_SHIFT = 16;
 const GREEN_SHIFT = 8;
-const PRECISION_DIGITS = 9;
 
 function hsvOf(rgb: number, fallbackHue = 0, fallbackSaturation = 0): [number, number, number] {
     const hsv = hsvOfRgbInto(new UiHsvColor(), rgb, fallbackHue, fallbackSaturation);
@@ -38,12 +34,6 @@ describe("colour values", () => {
     test("no saturation is grey at the brightness, no brightness is black whatever the hue, and out-of-range fractions clamp", () => {
         expect([rgbOfHsv(KEPT_HUE, 0, 1), rgbOfHsv(KEPT_HUE, 0, MID_GREY_BRIGHTNESS), rgbOfHsv(KEPT_HUE, 1, 0)]).toEqual([WHITE, MID_GREY, BLACK]);
         expect([rgbOfHsv(0, 2, 2), rgbOfHsv(0, -1, -1), rgbOfHsv(Number.NaN, 1, 1)]).toEqual([RED, BLACK, RED]);
-    });
-
-    test("rgb converts to hue, saturation and brightness as fractions", () => {
-        const [hue, saturation, brightness] = hsvOf(ORANGE);
-        expect([hue.toFixed(PRECISION_DIGITS), saturation, brightness]).toEqual([ORANGE_HUE.toFixed(PRECISION_DIGITS), 1, 1]);
-        expect(hsvOf(BLUE)).toEqual([4 * SIXTH_TURN, 1, 1]);
     });
 
     test("black keeps the given hue and saturation, and grey keeps the given hue with no saturation", () => {

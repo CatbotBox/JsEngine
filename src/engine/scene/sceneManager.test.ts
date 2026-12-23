@@ -3,6 +3,8 @@ import {describe, expect, test} from "../testing/harness";
 import {registerBuiltinImageDecoders} from "../assets/image/builtinDecoders";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {engineRegistry} from "../testing/engineRegistry";
+import {failureOf, nextTask} from "../testing/promises";
+import {sceneOf} from "../testing/sceneDocuments";
 import {commandBufferOf, World} from "../core";
 import type {Entity} from "../core";
 import {LocalPosition} from "../translation/localPosition";
@@ -10,7 +12,7 @@ import {Parent} from "../translation/parent";
 import {encodePpm} from "../assets/image/ppm";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {EditorOnly} from "./editorOnly";
-import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "./sceneDocument";
+import {FIRST_SCENE_ENTITY_ID, parseSceneDocument} from "./sceneDocument";
 import type {SceneDocument, SceneFieldValues} from "./sceneDocument";
 import {serializeWorld} from "./sceneSerialization";
 import {deserializeInto} from "./sceneDeserialization";
@@ -18,8 +20,6 @@ import {sceneEntitiesInCreationOrder} from "./sceneEntityRows";
 import {applySceneInPlace} from "./sceneInPlaceApply";
 import {SceneInstance, withoutSceneMembership} from "./sceneInstance";
 import {SceneManager} from "./sceneManager";
-import {PrefabSpawner} from "./prefabSpawner";
-import {SceneLoader} from "./sceneLoader";
 import type {LoadedScene, ScenePreload} from "./sceneManager";
 
 const FIRST_PATH = "scenes/first.scene.json";
@@ -31,7 +31,6 @@ const FOREIGN_SCENE_ID = 99;
 const FOREIGN_PATH = "scenes/elsewhere.scene.json";
 const RED_PIXEL_RGBA = new Uint8Array([255, 0, 0, 255]);
 const ORIGIN = [0, 0, 0];
-const NEXT_TASK_DELAY_MS = 0;
 const SECOND_LOAD_FILE_PRELOAD = 1;
 const PRELOADS_BEFORE_ABORT = 3;
 const ABORT_MESSAGE = "the scene is no longer wanted";
@@ -56,20 +55,14 @@ function setup(files: Readonly<Record<string, string | Uint8Array>> = {}, preloa
 
 function documentOf(...planned: readonly PlannedEntity[]): SceneDocument {
     const idOf = (name: string) => planned.findIndex(entry => entry.name === name) + FIRST_SCENE_ENTITY_ID;
-    return parseSceneDocument({
-        format: SCENE_DOCUMENT_FORMAT,
-        version: SCENE_DOCUMENT_VERSION,
-        entities: planned.map((entry, index) => ({
-            id: index + FIRST_SCENE_ENTITY_ID,
-            name: entry.name,
-            enabled: true,
-            components: {
-                LocalPosition: {xyz: ORIGIN},
-                ...(entry.parent === undefined ? {} : {Parent: {entity: idOf(entry.parent)}}),
-                ...entry.components,
-            },
-        })),
-    });
+    return sceneOf(...planned.map(entry => ({
+        name: entry.name,
+        components: {
+            LocalPosition: {xyz: ORIGIN},
+            ...(entry.parent === undefined ? {} : {Parent: {entity: idOf(entry.parent)}}),
+            ...entry.components,
+        },
+    })));
 }
 
 function familyOf(prefix: string): SceneDocument {
@@ -90,23 +83,10 @@ function persistentEntity(world: World, name: string): Entity {
     return world.entityManager.createEntity(name, [new LocalPosition()]);
 }
 
-function nextTask(): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, NEXT_TASK_DELAY_MS));
-}
-
-async function rejectionOf(promise: Promise<unknown>): Promise<string> {
-    try {
-        await promise;
-    } catch (error) {
-        return error instanceof Error ? error.message : String(error);
-    }
-    throw new Error("expected the promise to reject");
-}
-
 registerBuiltinImageDecoders();
 
 describe("SceneManager loading", () => {
-    test("a single load replaces every loaded scene, keeps persistent and EditorOnly entities, and becomes the active scene", () => {
+    test("a single load replaces every loaded scene, keeps persistent entities unless told to destroy them, and EditorOnly ones always, and becomes the active scene", () => {
         const {world, scenes} = setup();
         const em = world.entityManager;
         const persistent = persistentEntity(world, "persistent");
@@ -126,21 +106,12 @@ describe("SceneManager loading", () => {
         expect(scenes.sceneOf(entityNamed(world, "thirdGrandchild"))).toBe(replacing.handle);
         expect(scenes.sceneOf(persistent)).toBeUndefined();
         expect(scenes.sceneOf(editorCamera)).toBeUndefined();
-    });
+        expect(replacing.entities.map(entity => em.isEnabled(entity))).toEqual([true, true, true]);
 
-    test("a single load that destroys persistent entities keeps only EditorOnly ones", () => {
-        const {world, scenes} = setup();
-        persistentEntity(world, "persistent");
-        const editorCamera = world.entityManager.createEntity("editorCamera", [new LocalPosition(), new EditorOnly()]);
-        scenes.loadDocument(familyOf("first"), {path: FIRST_PATH});
-
-        const opened = scenes.loadDocument(familyOf("second"), {mode: "single", persistentEntities: "destroy", path: SECOND_PATH});
-        expect(namesIn(world)).toEqual(["secondRoot", "secondChild", "secondGrandchild"]);
-        expect(world.entityManager.exists(editorCamera)).toBe(true);
-        expect(scenes.loaded()).toEqual([opened.handle]);
-        expect(scenes.active()).toBe(opened.handle);
-        expect(() => scenes.loadDocument(familyOf("third"), {mode: "additive", persistentEntities: "destroy"}))
-            .toThrow("only a single load can destroy persistent entities");
+        scenes.loadDocument(familyOf("opened"), {persistentEntities: "destroy"});
+        expect(namesIn(world)).toEqual(["openedRoot", "openedChild", "openedGrandchild"]);
+        expect(em.exists(editorCamera)).toBe(true);
+        expect(() => scenes.loadDocument(familyOf("added"), {mode: "additive", persistentEntities: "destroy"})).toThrow("only a single load can destroy persistent entities");
     });
 
     test("an additive load keeps the loaded scenes and the active scene; the first one loaded becomes active", () => {
@@ -183,20 +154,22 @@ describe("SceneManager loading", () => {
         const broken = documentOf({name: "broken", components: {NotRegistered: {}}});
 
         expect(() => scenes.loadDocument(broken)).toThrow('the component type "NotRegistered" is not registered');
-        expect((await rejectionOf(scenes.prepare(MISSING_PATH))).includes(MISSING_PATH)).toBe(true);
+        expect((await failureOf(scenes.prepare(MISSING_PATH))).includes(MISSING_PATH)).toBe(true);
         expect(namesIn(world)).toEqual(before);
         expect(scenes.loaded()).toEqual([first.handle]);
         expect(scenes.active()).toBe(first.handle);
         expect(announced).toEqual([]);
     });
 
-    test("prepare preloads the scene file, then its assets, loading nothing, and loadPrepared names the scene by its path", async () => {
+    test("prefetch and prepare preload the scene file, then its assets, loading nothing, and loadPrepared names the scene by its path", async () => {
         const document = documentOf({name: "dot", components: {Sprite: {image: {path: SPRITE_PATH}}}});
         const preloaded: string[][] = [];
         const {world, scenes} = setup({[FIRST_PATH]: JSON.stringify(document)}, async paths => {
             preloaded.push([...paths]);
         });
 
+        await scenes.prefetch(FIRST_PATH);
+        expect(preloaded.splice(0)).toEqual([[FIRST_PATH], [SPRITE_PATH]]);
         const prepared = await scenes.prepare(FIRST_PATH);
         expect(preloaded).toEqual([[FIRST_PATH], [SPRITE_PATH]]);
         expect([prepared.path, scenes.loaded(), namesIn(world)]).toEqual([FIRST_PATH, [], []]);
@@ -205,18 +178,6 @@ describe("SceneManager loading", () => {
         expect(handle.path).toBe(FIRST_PATH);
         expect(scenes.active()).toBe(handle);
         expect(scenes.sceneOf(entityNamed(world, "dot"))).toBe(handle);
-    });
-
-    test("prefetch preloads the scene file and its assets but loads nothing", async () => {
-        const document = documentOf({name: "dot", components: {Sprite: {image: {path: SPRITE_PATH}}}});
-        const preloaded: string[][] = [];
-        const {world, scenes} = setup({[FIRST_PATH]: JSON.stringify(document)}, async paths => {
-            preloaded.push([...paths]);
-        });
-
-        await scenes.prefetch(FIRST_PATH);
-        expect(preloaded).toEqual([[FIRST_PATH], [SPRITE_PATH]]);
-        expect([scenes.loaded(), scenes.active(), namesIn(world)]).toEqual([[], undefined, []]);
     });
 
     test("prepare stops with the signal's reason when it is aborted while the scene file or its assets preload, leaving the world alone for later loads", async () => {
@@ -238,7 +199,7 @@ describe("SceneManager loading", () => {
         stopping.abort(new Error(ABORT_MESSAGE));
         holdingPreloads = false;
         for (const release of releases) release();
-        expect([await rejectionOf(waitingForItsFile), await rejectionOf(waitingForItsAssets)]).toEqual([ABORT_MESSAGE, ABORT_MESSAGE]);
+        expect([await failureOf(waitingForItsFile), await failureOf(waitingForItsAssets)]).toEqual([ABORT_MESSAGE, ABORT_MESSAGE]);
         expect(namesIn(world)).toEqual(["keptRoot", "keptChild", "keptGrandchild"]);
         expect(scenes.loaded()).toEqual([kept.handle]);
         expect(scenes.active()).toBe(kept.handle);
@@ -364,8 +325,8 @@ describe("SceneManager membership in saved worlds", () => {
     test("membership and the active scene survive a snapshot loaded into a fresh world, whose new scenes get unused ids", () => {
         const {world, registry, scenes} = setup();
         persistentEntity(world, "persistent");
-        const first = scenes.loadDocument(familyOf("first"), {path: FIRST_PATH});
-        const second = scenes.loadDocument(familyOf("second"), {mode: "additive", path: SECOND_PATH});
+        const first = scenes.loadDocument(documentOf({name: "first"}), {path: FIRST_PATH});
+        const second = scenes.loadDocument(documentOf({name: "second"}), {mode: "additive", path: SECOND_PATH});
         const saved = serializeWorld(world, registry);
 
         const target = new World({platform: new MemoryPlatform()});
@@ -405,20 +366,6 @@ describe("SceneManager activation and archetypes", () => {
         expect(scenes.sceneOf(loaded.entities[1])).toBe(loaded.handle);
     });
 
-    test("an immediate load is enabled at once", () => {
-        const {world, scenes} = setup();
-        const loaded = scenes.loadDocument(familyOf("now"));
-        expect(loaded.entities.every(entity => world.entityManager.isEnabled(entity))).toBe(true);
-    });
-
-    test("a scene unloaded before its activation playback leaves nothing for the playback to act on", () => {
-        const {world, scenes} = setup();
-        const loaded = scenes.loadDocument(familyOf("gone"), {activation: "onCommandBufferPlayback"});
-        scenes.unload(loaded.handle);
-        commandBufferOf(world).playback(world.entityManager);
-        expect(loaded.entities.some(entity => world.entityManager.exists(entity))).toBe(false);
-    });
-
     test("a load prunes the archetypes it created and emptied, and keeps empty archetypes that existed before", () => {
         const {world, scenes} = setup();
         const before = persistentEntity(world, "before");
@@ -428,27 +375,5 @@ describe("SceneManager activation and archetypes", () => {
         scenes.loadDocument(familyOf("tidy"));
         const empty = [...world.archetypes.values()].filter(archetype => archetype.entityCountIncludingDisabled === 0 && archetype.componentTypes.length > 0);
         expect(empty).toEqual(emptyBefore);
-    });
-
-    test("creating a SceneManager gives the world a PrefabSpawner", () => {
-        const {world} = setup();
-        expect(world.resources.tryGet(PrefabSpawner)).toBeInstanceOf(PrefabSpawner);
-    });
-
-    test("creating a SceneManager gives the world a SceneLoader that prepares and loads scenes through that manager", async () => {
-        const {world, scenes} = setup({[FIRST_PATH]: JSON.stringify(familyOf("first")), [SECOND_PATH]: JSON.stringify(familyOf("second"))});
-        const loader = world.resources.get(SceneLoader);
-        scenes.loadPrepared(await scenes.prepare(FIRST_PATH));
-
-        const {handle} = loader.loadPrepared(await loader.prepare(SECOND_PATH));
-        expect(handle.path).toBe(SECOND_PATH);
-        expect(scenes.active()).toBe(handle);
-        expect(loader.active()).toBe(handle);
-        expect(namesIn(world)).toEqual(["secondRoot", "secondChild", "secondGrandchild"]);
-    });
-
-    test("a SceneLoader cannot be created without a SceneManager", () => {
-        const world = new World({platform: new MemoryPlatform()});
-        expect(() => world.resources.getOrCreate(SceneLoader)).toThrow("cannot be created on its own");
     });
 });

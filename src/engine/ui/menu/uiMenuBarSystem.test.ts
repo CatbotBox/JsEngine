@@ -1,12 +1,10 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {centreOf, componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {ALT, centreOf, componentOf, createUiTestWorld, labelled, pointerAt, spawnRoot, stepWith, tapKey} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
 import {UiFocusable} from "../input/uiFocusable";
@@ -36,7 +34,6 @@ const TITLE_PADDING_Y = 0.25;
 const TEXT_ROW = 1;
 const PADDED_SIDES = 2;
 const FILE = 0, EDIT = 1, VIEW = 2;
-const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
 
 const MENUS: readonly UiMenuBarMenu[] = [
     {label: "File", items: [menuItem("file.new", "New"), UI_MENU_SEPARATOR, submenuItem("file.recent", "Recent", [menuItem("file.recent.a", "a.json")])]},
@@ -104,11 +101,8 @@ describe("UiMenuBarSystem", () => {
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_MENU_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         bar = entityManager.createEntity("bar", [Object.assign(new UiMenuBar(), {menus: MENUS}), Object.assign(new UiLayout(), {direction: "row"})]);
-        editor = entityManager.createEntity("editor", [Object.assign(new UiText(), {text: "editor"}), new UiInteractable(), new UiFocusable()]);
-        const root = entityManager.createEntity("root", [Object.assign(new UiLayout(), {align: "start"})]);
-        entityManager.addComponent(root, new Children(bar, editor));
-        entityManager.addComponent(bar, new Parent(root));
-        entityManager.addComponent(editor, new Parent(root));
+        editor = entityManager.createEntity("editor", [labelled("editor"), new UiInteractable(), new UiFocusable()]);
+        spawnRoot(entityManager, [bar, editor]);
         settle();
         world.resources.getOrCreate(UiFocus).focus(editor);
         settle();

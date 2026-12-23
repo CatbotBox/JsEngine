@@ -1,14 +1,14 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {TouchControlsGyroLayout} from "../../engine/input/touchControlsCommandDecoding";
-import {TouchGyroDirection, TouchGyroStick} from "../../engine/input/touchControlsGyro";
+import {TouchGyroDirection} from "../../engine/input/touchControlsGyro";
 import {HALF} from "../../engine/math/units";
-import {screenQuarterTurns, screenTiltInto, TiltCalibration, tiltDeflectionInto, wrappedDegrees} from "./touchTilt";
+import {gyroLayout} from "./testing/touchLayouts";
+import {screenQuarterTurns, screenTiltInto, TiltCalibration, tiltDeflectionInto} from "./touchTilt";
 import type {StickDeflection} from "./touchStick";
 
 const FULL_TILT_DEGREES = 25;
 const DEADZONE_DEGREES = 5;
-const HALF_TILT_DEGREES = DEADZONE_DEGREES + (FULL_TILT_DEGREES - DEADZONE_DEGREES) * HALF;
-const INSIDE_DEADZONE_DEGREES = 4;
+const HALF_TILT_DEGREES = 15;
 const PAST_FULL_DEGREES = 60;
 const BETA = 7;
 const GAMMA = 3;
@@ -16,103 +16,53 @@ const UPRIGHT = 0;
 const LANDSCAPE_LEFT = 90;
 const UPSIDE_DOWN = 180;
 const LANDSCAPE_RIGHT = 270;
-const NEGATIVE_LANDSCAPE_RIGHT = -90;
-const NEARLY_LANDSCAPE_LEFT = 88;
 const EPSILON_DIGITS = 6;
-const NEUTRAL_BETA = 50;
-const NEUTRAL_GAMMA = 170;
-const ACROSS_THE_WRAP_GAMMA = -170;
-const WRAPPED_STEP_DEGREES = 20;
-
-const GYRO: TouchControlsGyroLayout = {
-    stick: TouchGyroStick.Left,
-    fullTiltDegrees: FULL_TILT_DEGREES,
-    deadzoneDegrees: DEADZONE_DEGREES,
-    xDirection: TouchGyroDirection.Normal,
-    yDirection: TouchGyroDirection.Normal,
-};
-
-function fresh(): StickDeflection {
-    return {x: 0, y: 0};
-}
+const DIAGONAL = Math.SQRT1_2;
+const GYRO = gyroLayout({fullTiltDegrees: FULL_TILT_DEGREES, deadzoneDegrees: DEADZONE_DEGREES});
 
 function expectDeflection(actual: StickDeflection, x: number, y: number): void {
     expect(actual.x).toBeCloseTo(x, EPSILON_DIGITS);
     expect(actual.y).toBeCloseTo(y, EPSILON_DIGITS);
 }
 
-describe("screen-relative tilt", () => {
-    test("each screen angle maps beta and gamma onto screen x and y", () => {
-        expect(screenTiltInto(BETA, GAMMA, UPRIGHT, fresh())).toEqual({x: GAMMA, y: BETA});
-        expect(screenTiltInto(BETA, GAMMA, LANDSCAPE_LEFT, fresh())).toEqual({x: BETA, y: -GAMMA});
-        expect(screenTiltInto(BETA, GAMMA, UPSIDE_DOWN, fresh())).toEqual({x: -GAMMA, y: -BETA});
-        expect(screenTiltInto(BETA, GAMMA, LANDSCAPE_RIGHT, fresh())).toEqual({x: -BETA, y: GAMMA});
-        expect(screenTiltInto(BETA, GAMMA, NEGATIVE_LANDSCAPE_RIGHT, fresh())).toEqual({x: -BETA, y: GAMMA});
-        expect(screenTiltInto(0, 0, UPSIDE_DOWN, fresh())).toEqual({x: 0, y: 0});
-    });
-
-    test("angles snap to the nearest quarter turn, and a non-finite angle counts as upright", () => {
-        expect([screenQuarterTurns(NEARLY_LANDSCAPE_LEFT), screenQuarterTurns(NEGATIVE_LANDSCAPE_RIGHT), screenQuarterTurns(Number.NaN)]).toEqual([1, 3, 0]);
-    });
-
-    test("differences wrap into -180..180 degrees", () => {
-        expect([wrappedDegrees(ACROSS_THE_WRAP_GAMMA - NEUTRAL_GAMMA), wrappedDegrees(NEUTRAL_GAMMA - ACROSS_THE_WRAP_GAMMA)]).toEqual([WRAPPED_STEP_DEGREES, -WRAPPED_STEP_DEGREES]);
-    });
+test("each screen angle, snapped to a quarter turn, maps beta and gamma onto screen x and y", () => {
+    const mapped = [UPRIGHT, LANDSCAPE_LEFT, UPSIDE_DOWN, LANDSCAPE_RIGHT].map(angle => screenTiltInto(BETA, GAMMA, angle, {x: 0, y: 0}));
+    expect(mapped).toEqual([{x: GAMMA, y: BETA}, {x: BETA, y: -GAMMA}, {x: -GAMMA, y: -BETA}, {x: -BETA, y: GAMMA}]);
+    expect([88, -90, Number.NaN].map(screenQuarterTurns)).toEqual([1, 3, 0]);
 });
 
 describe("tiltDeflectionInto", () => {
-    test("tilt inside the deadzone is centred; past it the stick ramps to full at the full tilt angle and then holds", () => {
-        expect(tiltDeflectionInto(INSIDE_DEADZONE_DEGREES, 0, UPRIGHT, GYRO, fresh())).toEqual({x: 0, y: 0});
-        expectDeflection(tiltDeflectionInto(HALF_TILT_DEGREES, 0, UPRIGHT, GYRO, fresh()), 0, HALF);
-        expectDeflection(tiltDeflectionInto(0, -FULL_TILT_DEGREES, UPRIGHT, GYRO, fresh()), -1, 0);
-        expectDeflection(tiltDeflectionInto(0, PAST_FULL_DEGREES, UPRIGHT, GYRO, fresh()), 1, 0);
-    });
-
-    test("a diagonal tilt past full lands on the unit circle", () => {
-        const diagonal = tiltDeflectionInto(PAST_FULL_DEGREES, PAST_FULL_DEGREES, UPRIGHT, GYRO, fresh());
-        expectDeflection(diagonal, Math.SQRT1_2, Math.SQRT1_2);
-    });
-
-    test("inverted directions flip their axis only", () => {
-        const invertedX = tiltDeflectionInto(PAST_FULL_DEGREES, PAST_FULL_DEGREES, UPRIGHT, {...GYRO, xDirection: TouchGyroDirection.Inverted}, fresh());
-        expectDeflection(invertedX, -Math.SQRT1_2, Math.SQRT1_2);
-        const invertedY = tiltDeflectionInto(PAST_FULL_DEGREES, 0, UPRIGHT, {...GYRO, yDirection: TouchGyroDirection.Inverted}, fresh());
-        expectDeflection(invertedY, 0, -1);
-    });
-
-    test("in landscape the screen-relative mapping applies before the deadzone and scale", () => {
-        expectDeflection(tiltDeflectionInto(HALF_TILT_DEGREES, 0, LANDSCAPE_LEFT, GYRO, fresh()), HALF, 0);
-        expectDeflection(tiltDeflectionInto(0, HALF_TILT_DEGREES, LANDSCAPE_RIGHT, GYRO, fresh()), 0, HALF);
-    });
-
-    test("a full tilt angle no larger than the deadzone gives full deflection just past the deadzone", () => {
-        expectDeflection(tiltDeflectionInto(DEADZONE_DEGREES + 1, 0, UPRIGHT, {...GYRO, fullTiltDegrees: DEADZONE_DEGREES}, fresh()), 0, 1);
-    });
+    const CASES: [proves: string, beta: number, gamma: number, angle: number, gyro: Partial<TouchControlsGyroLayout>, x: number, y: number][] = [
+        ["tilt inside the deadzone is centred", DEADZONE_DEGREES - 1, 0, UPRIGHT, {}, 0, 0],
+        ["past the deadzone the stick ramps up", HALF_TILT_DEGREES, 0, UPRIGHT, {}, 0, HALF],
+        ["the full tilt angle is full deflection", 0, -FULL_TILT_DEGREES, UPRIGHT, {}, -1, 0],
+        ["a diagonal tilt past full lands on the unit circle", PAST_FULL_DEGREES, PAST_FULL_DEGREES, UPRIGHT, {}, DIAGONAL, DIAGONAL],
+        ["an inverted x flips only x", PAST_FULL_DEGREES, PAST_FULL_DEGREES, UPRIGHT, {xDirection: TouchGyroDirection.Inverted}, -DIAGONAL, DIAGONAL],
+        ["an inverted y flips only y", PAST_FULL_DEGREES, PAST_FULL_DEGREES, UPRIGHT, {yDirection: TouchGyroDirection.Inverted}, DIAGONAL, -DIAGONAL],
+        ["in landscape the screen's axes apply before the deadzone and scale", HALF_TILT_DEGREES, 0, LANDSCAPE_LEFT, {}, HALF, 0],
+        ["a full tilt angle no larger than the deadzone gives full deflection just past the deadzone", DEADZONE_DEGREES + 1, 0, UPRIGHT, {fullTiltDegrees: DEADZONE_DEGREES}, 0, 1],
+    ];
+    for (const [proves, beta, gamma, angle, gyro, x, y] of CASES) {
+        test(proves, () => expectDeflection(tiltDeflectionInto(beta, gamma, angle, {...GYRO, ...gyro}, {x: 1, y: 1}), x, y));
+    }
 });
 
 describe("TiltCalibration", () => {
-    test("the first reading is neutral and later ones are relative to it, also across the gamma wrap", () => {
-        const calibration = new TiltCalibration(), into = fresh();
-        expect(calibration.deflectionInto({beta: NEUTRAL_BETA, gamma: NEUTRAL_GAMMA}, UPRIGHT, GYRO, into)).toBe(true);
-        expect(into).toEqual({x: 0, y: 0});
-        calibration.deflectionInto({beta: NEUTRAL_BETA, gamma: ACROSS_THE_WRAP_GAMMA}, UPRIGHT, GYRO, into);
-        expectDeflection(into, HALF + (WRAPPED_STEP_DEGREES - HALF_TILT_DEGREES) / (FULL_TILT_DEGREES - DEADZONE_DEGREES), 0);
-    });
-
-    test("readings without angles are skipped and leave calibration waiting", () => {
-        const calibration = new TiltCalibration(), into = fresh();
+    test("the first reading with angles is neutral and later ones are relative to it, also across the gamma wrap", () => {
+        const calibration = new TiltCalibration(), into = {x: 1, y: 1};
         expect(calibration.deflectionInto({beta: null, gamma: null}, UPRIGHT, GYRO, into)).toBe(false);
-        calibration.deflectionInto({beta: NEUTRAL_BETA, gamma: 0}, UPRIGHT, GYRO, into);
-        calibration.deflectionInto({beta: NEUTRAL_BETA + HALF_TILT_DEGREES, gamma: 0}, UPRIGHT, GYRO, into);
-        expectDeflection(into, 0, HALF);
+        expect(calibration.deflectionInto({beta: 50, gamma: 175}, UPRIGHT, GYRO, into)).toBe(true);
+        expect(into).toEqual({x: 0, y: 0});
+        calibration.deflectionInto({beta: 50, gamma: 175 + HALF_TILT_DEGREES - 360}, UPRIGHT, GYRO, into);
+        expectDeflection(into, HALF, 0);
     });
 
     test("a different screen quarter turn, or a reset, makes the next reading the new neutral", () => {
-        const calibration = new TiltCalibration(), into = fresh();
-        calibration.deflectionInto({beta: NEUTRAL_BETA, gamma: 0}, UPRIGHT, GYRO, into);
-        calibration.deflectionInto({beta: NEUTRAL_BETA + PAST_FULL_DEGREES, gamma: 0}, LANDSCAPE_LEFT, GYRO, into);
+        const calibration = new TiltCalibration(), into = {x: 1, y: 1};
+        calibration.deflectionInto({beta: 50, gamma: 0}, UPRIGHT, GYRO, into);
+        calibration.deflectionInto({beta: 80, gamma: 0}, LANDSCAPE_LEFT, GYRO, into);
         expect(into).toEqual({x: 0, y: 0});
-        calibration.deflectionInto({beta: NEUTRAL_BETA + PAST_FULL_DEGREES + HALF_TILT_DEGREES, gamma: 0}, LANDSCAPE_LEFT, GYRO, into);
+        calibration.deflectionInto({beta: 80 + HALF_TILT_DEGREES, gamma: 0}, LANDSCAPE_LEFT, GYRO, into);
         expectDeflection(into, HALF, 0);
         calibration.reset();
         calibration.deflectionInto({beta: 0, gamma: 0}, LANDSCAPE_LEFT, GYRO, into);

@@ -13,7 +13,7 @@ import {BossKind, SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/c
 import type {BossStats} from "../../../demo/swarm/generated/config";
 import {arenaLimitOf} from "../../../demo/swarm/scripts/bosses/bossActions";
 import {bossHitPointsAt, bossKindAt, TWIN_LANCER_BODIES} from "../../../demo/swarm/scripts/bosses/bossWaves";
-import {bossBarText} from "../../../demo/swarm/scripts/ui/hud/hudBossBar";
+import {showsBossBar} from "./hudNodes";
 import {scheduledPickAfter} from "../../../demo/swarm/scripts/augments/augmentSchedule";
 import {PrefabSpawner} from "../../../src/engine/scene";
 import {UiBox, UiText} from "../../../src/engine/ui";
@@ -142,8 +142,8 @@ function checkHiveQueen(world: DebugWorld, driver: SwarmDriver, config: SwarmCon
         `wave ${wave} spawns one ${stats.name} with ${queen.enemy.hitPoints} hit points instead of the swarm`);
     expect(audio.playsOf("bossWarning.wav").length > warningsBefore, "the boss wave starts with the boss warning sound");
     checkBossIntro(world, driver, config, audio, stats);
-    const bar = bossBarText(config.hud.bossBar, queen.enemy.hitPoints, queen.boss.maxHitPoints, stats.name);
-    expect(screenText().includes(bar), `the HUD draws the boss HP bar (${bar})`);
+    expect(screenText().includes(stats.name) && showsBossBar(world, stats.name, queen.enemy.hitPoints, queen.boss.maxHitPoints),
+        `the HUD draws the ${stats.name}'s name over a bar filled to ${queen.enemy.hitPoints} of ${queen.boss.maxHitPoints} hit points`);
 
     clearAroundBoss(world, driver);
     const brooded = driver.runUntil(() => countOf(world, Scatter) >= queenConfig.broodCount, () => driver.hold(NO_KEYS));
@@ -195,7 +195,7 @@ function checkHiveQueen(world: DebugWorld, driver: SwarmDriver, config: SwarmCon
         "a boss goes down with an explosion chain, a big shake, hit-stop and its defeat sound");
     let mostExplosions = 0;
     const chainDone = driver.runUntil(() => countOf(world, ExplosionChain) === 0, () => driver.hold(NO_KEYS), () => {
-        mostExplosions = Math.max(mostExplosions, driver.animationsOf(config.explosion.prefab).length);
+        mostExplosions = Math.max(mostExplosions, driver.animationsOf(config.explosion.bossPrefab).length);
     });
     expect(chainDone && mostExplosions >= MIN_CHAINED_EXPLOSIONS, `the explosion chain overlaps explosions over about a second (up to ${mostExplosions} at once)`);
     pickBonusAugment(world, driver, config, stats.name, wave, rerollsBefore);

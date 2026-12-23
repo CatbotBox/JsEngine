@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, stepWith} from "../../testing/uiTestRig";
+import {clickAt, componentOf, createUiTestWorld, fixedSize, rectOf, SHIFT, shownListRow, stepWith, tapKey} from "../../testing/uiTestRig";
 import {ENTITIES_INCLUDING_DISABLED, EntityQuery} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
@@ -14,7 +14,6 @@ import {selectListRow} from "../list/uiListSelecting";
 import {UiListSelection} from "../list/uiListSelection";
 import {UiListState} from "../list/uiListState";
 import {UI_LIST_SYSTEMS} from "../list/uiListLookSystem";
-import {UiRect} from "../node/uiRect";
 import {UiScroll} from "../node/uiScroll";
 import {UI_SCROLL_LAYOUT_SYSTEMS} from "../node/uiScrollLayoutSystem";
 import {UiSize} from "../node/uiSize";
@@ -34,7 +33,6 @@ const NARROW_COLUMNS = 2;
 const POOLED_LINES = 8;
 const SETTLE_STEPS = 3;
 const REVEALED_ITEM = 60;
-const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const ENABLED_ONLY = {includeEntity: true as const};
 
 describe("gridColumnsFor", () => {
@@ -69,29 +67,24 @@ describe("UiGridSystem", () => {
         return cellEntities(ENABLED_ONLY).map(entity => componentOf(entityManager, entity, UiListRow).index).sort((a, b) => a - b);
     }
 
-    function cellRect(index: number): {x: number, y: number, width: number, height: number} {
-        const cell = cellEntities(ENABLED_ONLY).find(entity => componentOf(entityManager, entity, UiListRow).index === index);
-        if (cell === undefined) throw new Error(`no shown cell holds item ${index}`);
-        const rect = componentOf(entityManager, cell, UiRect);
-        return {x: rect.x, y: rect.y, width: rect.width, height: rect.height};
+    function cellRect(index: number): readonly number[] {
+        return rectOf(entityManager, shownListRow(world, grid, index));
     }
 
     function press(index: number, modifiers: Modifiers = NO_MODIFIERS): void {
-        const rect = cellRect(index);
-        const x = rect.x + 1, y = rect.y + 1;
-        frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...modifiers});
-        frame({type: "pointerUp", button: PointerButton.Left, x, y, ...modifiers});
+        const [x, y] = cellRect(index);
+        frame(...clickAt(x + 1, y + 1, PointerButton.Left, modifiers));
+        frame();
     }
 
     function keys(key: Key): void {
-        frame({type: "keyDown", key, repeat: false, ...NO_MODIFIERS}, {type: "keyUp", key, ...NO_MODIFIERS});
+        frame(...tapKey(key));
         frame();
     }
 
     function gridOf(count: number, width: number = GRID_WIDTH): Entity {
-        const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width, height: GRID_HEIGHT});
         const list = Object.assign(new UiList(), {rowCount: count, rowHeight: CELL_HEIGHT, selection: "multi"});
-        return entityManager.createEntity("grid", [Object.assign(new UiGrid(), {cellWidth: CELL_WIDTH}), list, size]);
+        return entityManager.createEntity("grid", [Object.assign(new UiGrid(), {cellWidth: CELL_WIDTH}), list, fixedSize(width, GRID_HEIGHT)]);
     }
 
     beforeEach(() => {
@@ -104,7 +97,7 @@ describe("UiGridSystem", () => {
     test("the columns follow the content width, and each item sits in a fixed-width cell at its column and line", () => {
         const state = componentOf(entityManager, grid, UiListState);
         expect([state.columns, state.columnWidth]).toEqual([COLUMNS, CELL_WIDTH]);
-        expect(cellRect(5)).toEqual({x: CELL_WIDTH, y: CELL_HEIGHT, width: CELL_WIDTH, height: CELL_HEIGHT});
+        expect(cellRect(5)).toEqual([CELL_WIDTH, CELL_HEIGHT, CELL_WIDTH, CELL_HEIGHT]);
         expect(componentOf(entityManager, grid, UiScroll).contentHeight).toBe(Math.ceil(ITEM_COUNT / COLUMNS) * CELL_HEIGHT);
     });
 
@@ -123,14 +116,14 @@ describe("UiGridSystem", () => {
         grid = gridOf(COLUMNS + NARROW_COLUMNS);
         settle();
         expect(shownCells()).toEqual([0, 1, 2, 3, 4, 5]);
-        expect(cellRect(5)).toEqual({x: CELL_WIDTH, y: CELL_HEIGHT, width: CELL_WIDTH, height: CELL_HEIGHT});
+        expect(cellRect(5)).toEqual([CELL_WIDTH, CELL_HEIGHT, CELL_WIDTH, CELL_HEIGHT]);
     });
 
     test("narrowing the grid re-flows the cells into fewer columns", () => {
         componentOf(entityManager, grid, UiSize).width = NARROW_GRID_WIDTH;
         settle();
         expect(componentOf(entityManager, grid, UiListState).columns).toBe(NARROW_COLUMNS);
-        expect(cellRect(5)).toEqual({x: CELL_WIDTH, y: 2 * CELL_HEIGHT, width: CELL_WIDTH, height: CELL_HEIGHT});
+        expect(cellRect(5)).toEqual([CELL_WIDTH, 2 * CELL_HEIGHT, CELL_WIDTH, CELL_HEIGHT]);
     });
 
     test("left and right step one item, up and down a whole line, and Shift+click selects the items between", () => {

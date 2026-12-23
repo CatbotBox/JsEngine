@@ -4,7 +4,7 @@ import {Input} from "@jsengine/engine/input";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {TextColor} from "@jsengine/engine/rendering";
 import {requirePrefab} from "@jsengine/engine/scene";
-import {formatHudText, UiText} from "@jsengine/engine/ui";
+import {formatHudText, UiImage, UiText} from "@jsengine/engine/ui";
 import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
@@ -17,9 +17,11 @@ import {chosenMenuButton, MenuButtonFinder, MenuStep, navigateMenu, SpawnedMenu}
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {MarblePauseSystem} from "./pauseMenu";
 import {marbleProgressOf, medalFor} from "./progress";
+import {MedalPicture, MedalPictures} from "./medalPictures";
 import {FIRST_PLACE} from "./rankedRuns";
 import {medalTextOf, nextMedalTextOf, rankTextOf, recordTextOf} from "./resultsPanel";
 import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow";
+import {UiPicture} from "./uiPictures";
 
 const INTERSTITIAL_PREFAB_FIELD = "MarbleConfig.marathon.interstitialPrefab";
 const RESULTS_PREFAB_FIELD = "MarbleConfig.marathon.resultsPrefab";
@@ -37,6 +39,7 @@ const WITH_DISABLED = {includeDisabled: true} as const;
 export class MarbleMarathonSystem extends System {
     private readonly _buttons = this.createEntityQuery([MarbleMenuButton]);
     private readonly _lines = this.createEntityQuery([MarathonText, UiText]);
+    private readonly _medalPictures = new MedalPictures(this.createEntityQuery([MedalPicture, UiPicture, UiImage]));
     private readonly _finder = new MenuButtonFinder(this._buttons);
     private readonly _menu = new SpawnedMenu();
     private readonly _focusOrder: Entity[] = [];
@@ -139,6 +142,7 @@ export class MarbleMarathonSystem extends System {
         lines.set(MarathonLine.NextMedal, nextMedalTextOf(config, times, medal));
         lines.set(MarathonLine.Record, this.marathonRecordText(config, marathon));
         this._medalColor = config.medalColors[medal];
+        this._medalPictures.show(this.world, medal);
     }
 
     private marathonRecordText(config: MarbleConfig, {rank, setIndex}: MarbleMarathon): string {

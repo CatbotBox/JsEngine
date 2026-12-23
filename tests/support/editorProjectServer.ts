@@ -1,5 +1,5 @@
-import {cpSync, mkdirSync, mkdtempSync, rmSync} from "fs";
-import {basename, join, resolve} from "path";
+import {cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync} from "fs";
+import {basename, dirname, join, resolve} from "path";
 import {errorText} from "../../src/engine/debugging/errorText";
 import type {BlueprintViewTestWorld} from "../../src/editor/app/scripts/blueprintViewTestHarness";
 import {createProjectServer} from "../../src/editor/desktop";
@@ -77,6 +77,14 @@ export async function messageOf(work: Promise<unknown>): Promise<string> {
 
 export function stackOf(error: unknown): string {
     return error instanceof Error ? error.stack ?? error.message : String(error);
+}
+
+export function writeProjectFiles(folder: string, files: Readonly<Record<string, string>>): void {
+    for (const [path, text] of Object.entries(files)) {
+        const target = join(folder, path);
+        mkdirSync(dirname(target), {recursive: true});
+        writeFileSync(target, text);
+    }
 }
 
 export function copyProjectSources(sourceProject: string, folder: string): void {

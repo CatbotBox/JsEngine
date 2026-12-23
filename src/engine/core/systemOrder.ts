@@ -25,6 +25,7 @@ export function resolveOrder(scope: OrderScope): System[] {
         successors[from].push(to);
         predecessors[to].push(from);
     };
+    const updatedLast = [...members.keys()].filter(index => members[index].updateLast());
     for (let index = FIRST_INDEX; index < count; index++) {
         const system = members[index];
         for (const ctor of system.updateAfter()) {
@@ -35,6 +36,8 @@ export function resolveOrder(scope: OrderScope): System[] {
             const other = memberPositionOrNull(scope, system, ctor, positions);
             if (other !== null) addEdge(index, other);
         }
+        if (system.updateLast()) continue;
+        for (const last of updatedLast) addEdge(index, last);
     }
     const waiting = predecessors.map(list => list.length);
     const placed = new Array<boolean>(count).fill(NOT_PLACED);

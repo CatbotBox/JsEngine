@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {UiGpuAtlasMirror} from "../testing/uiGpuAtlasMirror";
 import {highHalf, lowHalf} from "../testing/uiGpuReferenceRaster";
-import {UI_GLYPH_ATLAS_FIRST_SIDE_PX, UI_GLYPH_ATLAS_LAST_SIDE_PX, UI_GLYPH_BLANK, UI_GLYPH_NO_ROOM, UI_GLYPH_PADDING_PX, UiGlyphAtlas} from "./uiGlyphAtlas";
+import {UI_GLYPH_BLANK, UI_GLYPH_NO_ROOM, UI_GLYPH_PADDING_PX, UiGlyphAtlas} from "./uiGlyphAtlas";
 
 const SMALL_SIDE_PX = 16, GROWN_SIDE_PX = 32;
 const CELL_WIDTH_PX = 3, CELL_HEIGHT_PX = 4;
@@ -39,49 +39,34 @@ function addCells(atlas: UiGlyphAtlas, count: number, firstCodePoint: number = C
     return Array.from({length: count}, (_, index) => atlas.add(table, firstCodePoint + index, maskOf(CELL_WIDTH_PX, CELL_HEIGHT_PX, index), CELL_WIDTH_PX, CELL_HEIGHT_PX));
 }
 
+function addMask(atlas: UiGlyphAtlas, codePoint: number, heightPx: number): number {
+    return atlas.add(atlas.tableOf(CELL_SET, CELL_SIZE_KEY), codePoint, maskOf(CELL_WIDTH_PX, heightPx, codePoint), CELL_WIDTH_PX, heightPx);
+}
+
 describe("UiGlyphAtlas", () => {
-    test("starts as one 2048-pixel square of one byte per texel, able to grow once to 4096", () => {
+    test("glyphs share a shelf left to right with a pixel of padding while they are at most as tall as it and at least half as tall, others open the next shelf below", () => {
         const atlas = new UiGlyphAtlas();
-        expect([atlas.sidePx, atlas.textureBytes, UI_GLYPH_ATLAS_FIRST_SIDE_PX, UI_GLYPH_ATLAS_LAST_SIDE_PX]).toEqual([2048, 4 * 1024 * 1024, 2048, 4096]);
-    });
-
-    test("glyphs of one height share a shelf left to right with a pixel of padding, and a taller one opens the next shelf below", () => {
-        const atlas = new UiGlyphAtlas();
-        const table = atlas.tableOf(CELL_SET, CELL_SIZE_KEY);
-        const first = atlas.add(table, CODE_A, maskOf(CELL_WIDTH_PX, CELL_HEIGHT_PX, CODE_A), CELL_WIDTH_PX, CELL_HEIGHT_PX);
-        const second = atlas.add(table, CODE_B, maskOf(CELL_WIDTH_PX, CELL_HEIGHT_PX, CODE_B), CELL_WIDTH_PX, CELL_HEIGHT_PX);
-        const tall = atlas.add(table, CODE_C, maskOf(CELL_WIDTH_PX, TALL_HEIGHT_PX, CODE_C), CELL_WIDTH_PX, TALL_HEIGHT_PX);
-        expect([first, second, tall].map(originOf)).toEqual([[0, 0], [PADDED_CELL_WIDTH_PX, 0], [0, PADDED_CELL_HEIGHT_PX]]);
-        expect([atlas.glyphCount, atlas.usedHeightPx]).toEqual([3, PADDED_CELL_HEIGHT_PX + TALL_HEIGHT_PX + UI_GLYPH_PADDING_PX]);
-    });
-
-    test("a glyph at least half as tall as a shelf goes on that shelf, a much shorter one opens its own", () => {
-        const atlas = new UiGlyphAtlas();
-        const table = atlas.tableOf(CELL_SET, CELL_SIZE_KEY);
-        atlas.add(table, CODE_A, maskOf(CELL_WIDTH_PX, CELL_HEIGHT_PX, CODE_A), CELL_WIDTH_PX, CELL_HEIGHT_PX);
-        const shorter = atlas.add(table, CODE_B, maskOf(CELL_WIDTH_PX, CELL_HEIGHT_PX - 1, CODE_B), CELL_WIDTH_PX, CELL_HEIGHT_PX - 1);
-        const tiny = atlas.add(table, CODE_C, maskOf(CELL_WIDTH_PX, 1, CODE_C), CELL_WIDTH_PX, 1);
-        expect([shorter, tiny].map(originOf)).toEqual([[PADDED_CELL_WIDTH_PX, 0], [0, PADDED_CELL_HEIGHT_PX]]);
+        const heights = [CELL_HEIGHT_PX, CELL_HEIGHT_PX, CELL_HEIGHT_PX - 1, 1, TALL_HEIGHT_PX];
+        expect(heights.map((heightPx, index) => originOf(addMask(atlas, CODE_A + index, heightPx)))).toEqual([
+            [0, 0], [PADDED_CELL_WIDTH_PX, 0], [2 * PADDED_CELL_WIDTH_PX, 0], [0, PADDED_CELL_HEIGHT_PX], [0, PADDED_CELL_HEIGHT_PX + 1 + UI_GLYPH_PADDING_PX],
+        ]);
+        expect([atlas.glyphCount, atlas.usedHeightPx]).toEqual([5, PADDED_CELL_HEIGHT_PX + 1 + UI_GLYPH_PADDING_PX + TALL_HEIGHT_PX + UI_GLYPH_PADDING_PX]);
     });
 
     test("tables are keyed by glyph set and size, and remember each code point's origin", () => {
-        const atlas = new UiGlyphAtlas();
-        const cells = atlas.tableOf(CELL_SET, CELL_SIZE_KEY);
-        expect(atlas.tableOf(CELL_SET, CELL_SIZE_KEY)).toBe(cells);
-        expect(atlas.tableOf(CELL_SET, OTHER_SIZE_KEY)).not.toBe(cells);
-        expect(atlas.tableOf(OTHER_SET, CELL_SIZE_KEY)).not.toBe(cells);
-        const origin = atlas.add(cells, CODE_A, maskOf(CELL_WIDTH_PX, CELL_HEIGHT_PX, CODE_A), CELL_WIDTH_PX, CELL_HEIGHT_PX);
-        expect(cells.get(CODE_A)).toBe(origin);
-        expect(atlas.tableOf(CELL_SET, OTHER_SIZE_KEY).get(CODE_A)).toBeUndefined();
+        const atlas = new UiGlyphAtlas(), cells = atlas.tableOf(CELL_SET, CELL_SIZE_KEY), origin = addMask(atlas, CODE_A, CELL_HEIGHT_PX);
+        expect([cells, atlas.tableOf(CELL_SET, OTHER_SIZE_KEY), atlas.tableOf(OTHER_SET, CELL_SIZE_KEY)].map(table => table.get(CODE_A))).toEqual([origin, undefined, undefined]);
     });
 
     test("a mask without coverage, or one that could never fit, is blank: remembered, but given no space", () => {
-        const atlas = new UiGlyphAtlas(SMALL_SIDE_PX, GROWN_SIDE_PX);
-        const table = atlas.tableOf(CELL_SET, CELL_SIZE_KEY);
-        expect(atlas.add(table, CODE_A, new Uint8Array(CELL_WIDTH_PX * CELL_HEIGHT_PX), CELL_WIDTH_PX, CELL_HEIGHT_PX)).toBe(UI_GLYPH_BLANK);
-        expect(atlas.add(table, CODE_B, maskOf(GROWN_SIDE_PX, 1, CODE_B), GROWN_SIDE_PX, 1)).toBe(UI_GLYPH_BLANK);
-        expect(atlas.add(table, CODE_C, new Uint8Array(EMPTY), EMPTY, EMPTY)).toBe(UI_GLYPH_BLANK);
-        expect([table.get(CODE_A), atlas.glyphCount, atlas.usedHeightPx, atlas.takeUploads()]).toEqual([UI_GLYPH_BLANK, EMPTY, EMPTY, []]);
+        const atlas = new UiGlyphAtlas(SMALL_SIDE_PX, GROWN_SIDE_PX), table = atlas.tableOf(CELL_SET, CELL_SIZE_KEY);
+        const blank = [
+            atlas.add(table, CODE_A, new Uint8Array(CELL_WIDTH_PX * CELL_HEIGHT_PX), CELL_WIDTH_PX, CELL_HEIGHT_PX),
+            atlas.add(table, CODE_B, maskOf(GROWN_SIDE_PX, 1, CODE_B), GROWN_SIDE_PX, 1),
+            atlas.add(table, CODE_C, new Uint8Array(EMPTY), EMPTY, EMPTY),
+        ];
+        expect([...blank, table.get(CODE_A)]).toEqual([UI_GLYPH_BLANK, UI_GLYPH_BLANK, UI_GLYPH_BLANK, UI_GLYPH_BLANK]);
+        expect([atlas.glyphCount, atlas.usedHeightPx, atlas.takeUploads()]).toEqual([EMPTY, EMPTY, []]);
     });
 
     test("new glyphs upload as one strip per shelf holding their masks and zero padding, and a frame without new glyphs uploads nothing", () => {

@@ -134,10 +134,6 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         this.autoTouch = page.primaryPointerIsCoarse() ? AutoTouchState.Touched : AutoTouchState.NotTouched;
     }
 
-    public get shown(): boolean {
-        return this.root !== undefined;
-    }
-
     public install(): void {
         const {view, container} = this.page;
         view.addEventListener("pointerdown", this.onPagePointerDown, CAPTURE_PASSIVE);

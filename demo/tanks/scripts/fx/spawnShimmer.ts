@@ -7,6 +7,7 @@ import {Lifetime} from "@jsengine/engine/motion";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import type {ShimmerConfig} from "../../generated/config";
+import {fineArtOf} from "../art/tanksArt";
 import {TANKS_CATEGORY} from "../components";
 import {TANKS_CONFIG_FILE} from "../session";
 import {PixelCanvas} from "../look/pixelCanvas";
@@ -49,6 +50,10 @@ export class RingImages extends Resource {
     }
 }
 
+export function shimmerRingOf(world: World, radiusUnits: number): SpriteImage {
+    return fineArtOf(world)?.spawnRing(radiusUnits) ?? world.resources.getOrCreate(RingImages).ofRadius(Math.round(radiusUnits));
+}
+
 export function spawnShimmer(world: World, buffer: EntityCommandBuffer, config: ShimmerConfig, x: number, y: number, rgb: number): void {
     if (config.durationMs <= NO_TIME) return;
     const spawned = world.resources.get(PrefabSpawner).spawn(buffer, requirePrefab(config.prefab, SHIMMER_PREFAB_FIELD, TANKS_CONFIG_FILE));
@@ -58,7 +63,7 @@ export function spawnShimmer(world: World, buffer: EntityCommandBuffer, config: 
     const sprite = spawned.rootComponent(Sprite);
     sprite.tint = rgb;
     sprite.opacity = config.opacity;
-    sprite.image = world.resources.getOrCreate(RingImages).ofRadius(Math.round(config.startRadiusPixels));
+    sprite.image = shimmerRingOf(world, config.startRadiusPixels);
     spawned.rootComponent(SpawnRing).durationMs = config.durationMs;
     const lifetime = spawned.rootComponent(Lifetime);
     lifetime.durationMs = lifetime.remainingMs = config.durationMs;

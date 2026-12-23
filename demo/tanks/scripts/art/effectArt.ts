@@ -1,0 +1,141 @@
+import {FULL_TURN_RAD, Random} from "@jsengine/engine/math";
+import type {SpriteImage} from "@jsengine/engine/rendering/2d";
+import {DIRECTIONS} from "../directions";
+import {ArtCanvas} from "./artCanvas";
+import {disc, line, PIXEL_UNITS, polygon, ring} from "./artKit";
+import {paintParts, PLAIN_FRAME, SMOOTH_FRAME} from "./artParts";
+import type {ArtPart} from "./artParts";
+
+export const EffectLook = {
+    None: "none",
+    Flash: "flash",
+    Glow: "glow",
+    Smoke: "smoke",
+    Blast: "blast",
+    Shock: "shock",
+    Ember: "ember",
+    Spark: "spark",
+    Splinter: "splinter",
+    Shard: "shard",
+} as const;
+
+export type EffectLook = typeof EffectLook[keyof typeof EffectLook];
+
+export interface EffectSheet {
+    readonly frames: number;
+    readonly variants: number;
+    readonly turns: boolean;
+    readonly ownColours: boolean;
+    readonly fades: boolean;
+}
+
+interface EffectDrawing extends EffectSheet {
+    readonly sizeUnits: number;
+    readonly smooth?: true;
+    readonly draw: (progress: number, random: Random) => readonly ArtPart[];
+}
+
+const WHITE = 0xffffff;
+const HOT_RGB = 0xfff3c4;
+const FLAME_RGB = 0xffa63a;
+const BURN_RGB = 0xd9481c;
+const EMBER_RGB = 0x8a2f1c;
+const SOOT_RGB = 0x4a403a;
+const DARK_SOOT_RGB = 0x2b2522;
+const WOOD_RGB = 0xc8925a;
+const STONE_RGB = 0x7d756d;
+const VARIANT_SEED = 7919;
+const WHOLE = 1;
+const PUFF_SHADES = 3;
+
+interface Puff {
+    readonly x: number;
+    readonly y: number;
+    readonly radius: number;
+}
+
+function puffsAround(random: Random, count: number, radius: number, nearest: number, furthest: number, thinnest: number, thickest: number): readonly Puff[] {
+    return Array.from({length: count}, (_, index) => {
+        const angle = (index + random.between(-0.3, 0.3)) * FULL_TURN_RAD / count, away = radius * random.between(nearest, furthest);
+        return {x: Math.cos(angle) * away, y: Math.sin(angle) * away, radius: radius * random.between(thinnest, thickest)};
+    });
+}
+
+function shadedPuffs(puffs: readonly Puff[], shades: readonly number[]): readonly ArtPart[] {
+    return shades.flatMap((rgb, step) => puffs.map(({x, y, radius}) => {
+        const lift = radius * step / PUFF_SHADES;
+        return disc(x - lift * 0.45, y - lift * 0.65, radius - lift, {rgb});
+    }));
+}
+
+function drawFlash(progress: number, random: Random): readonly ArtPart[] {
+    const size = WHOLE - progress * 0.55, reach = 3.6 * size, width = 0.8 * size;
+    return [
+        polygon([[-0.5, 0], [0.35, -width], [reach, random.between(-0.15, 0.15)], [0.35, width]], 0, {rgb: FLAME_RGB}),
+        ...[-1, 1].map(side => polygon([[-0.2, 0], [0.5, side * 1.5 * size], [0.85, side * 0.2]], 0, {rgb: FLAME_RGB})),
+        polygon([[-0.2, 0], [0.4, -width * 0.55], [reach * 0.7, 0], [0.4, width * 0.55]], 0, {rgb: HOT_RGB}),
+        disc(0.4, 0, 0.42 * size, {rgb: WHITE}),
+    ];
+}
+
+function drawSmoke(progress: number, random: Random): readonly ArtPart[] {
+    const radius = 0.6 + progress * 0.8, thinning = WHOLE - progress * 0.45;
+    return shadedPuffs([{x: 0, y: 0, radius: radius * 0.6 * thinning}, ...puffsAround(random, 5, radius, 0.45, 0.65, 0.4 * thinning, 0.6 * thinning)], [0xb4b4b4, 0xdadada, 0xf6f6f6]);
+}
+
+function drawBlast(progress: number, random: Random): readonly ArtPart[] {
+    const grown = WHOLE - (WHOLE - progress) ** 2.4, radius = 0.9 + grown * 2.5, thinning = WHOLE - Math.max(0, progress - 0.4) * 1.25;
+    const outer = puffsAround(random, 10, radius, 0.62, 0.86, 0.26 * thinning, 0.42 * thinning), inner = puffsAround(random, 6, radius, 0.1, 0.5, 0.3 * thinning, 0.44 * thinning), all = [...outer, ...inner];
+    if (progress < 0.2) return [...shadedPuffs(all, [BURN_RGB, FLAME_RGB]), disc(0, 0, radius * 0.72, {rgb: HOT_RGB}), disc(0, 0, radius * 0.45, {rgb: WHITE})];
+    if (progress < 0.5) return [...shadedPuffs(outer, [EMBER_RGB, BURN_RGB, FLAME_RGB]), ...shadedPuffs(inner, [FLAME_RGB, HOT_RGB])];
+    if (progress < 0.75) return [...shadedPuffs(outer, [DARK_SOOT_RGB, SOOT_RGB]), ...shadedPuffs(inner, [EMBER_RGB, BURN_RGB, FLAME_RGB])];
+    return shadedPuffs(all, [DARK_SOOT_RGB, SOOT_RGB]);
+}
+
+function drawSplinter(progress: number, random: Random): readonly ArtPart[] {
+    const angle = (random.next() + progress) * FULL_TURN_RAD, half = random.between(0.4, 0.9), x = Math.cos(angle) * half, y = Math.sin(angle) * half;
+    return [line([-x, -y + PIXEL_UNITS], [x, y + PIXEL_UNITS], 0, {rgb: WOOD_RGB, tone: 0.5}), line([-x, -y], [x, y], 0, {rgb: WOOD_RGB, tone: random.between(0.85, 1.2)})];
+}
+
+function drawShard(progress: number, random: Random): readonly ArtPart[] {
+    const angle = (random.next() + progress) * FULL_TURN_RAD, half = random.between(0.35, 0.6), x = Math.cos(angle) * half, y = Math.sin(angle) * half;
+    return [polygon([[x, y], [-y * 0.8, x * 0.8], [-x, -y], [y * 0.6, -x * 0.6]], 0, {rgb: STONE_RGB, relief: 0.35})];
+}
+
+const DRAWINGS: Readonly<Record<EffectLook, EffectDrawing | undefined>> = {
+    none: undefined,
+    flash: {frames: 3, variants: 2, turns: true, ownColours: true, fades: false, sizeUnits: 8, draw: drawFlash},
+    glow: {frames: 1, variants: 1, turns: false, ownColours: false, fades: true, sizeUnits: 16, smooth: true, draw: () => [disc(0, 0, 3, {rgb: WHITE, soft: 4.4, opacity: 0.55})]},
+    smoke: {frames: 6, variants: 3, turns: false, ownColours: false, fades: true, sizeUnits: 5, draw: drawSmoke},
+    blast: {frames: 10, variants: 2, turns: false, ownColours: true, fades: false, sizeUnits: 11, draw: drawBlast},
+    shock: {frames: 7, variants: 1, turns: false, ownColours: false, fades: true, sizeUnits: 14, draw: progress => [ring(0, 0, 1.2 + progress * 4.8, 0.3 - progress * 0.2, {rgb: WHITE, opacity: 0.8})]},
+    ember: {frames: 1, variants: 2, turns: false, ownColours: false, fades: true, sizeUnits: 2, draw: (_, random) => [disc(0, 0, random.between(0.2, 0.32), {rgb: WHITE})]},
+    spark: {frames: 1, variants: 1, turns: true, ownColours: false, fades: true, sizeUnits: 2.4, draw: () => [line([-0.5, 0], [0.5, 0], 0, {rgb: WHITE})]},
+    splinter: {frames: 8, variants: 3, turns: false, ownColours: true, fades: true, sizeUnits: 2.8, draw: drawSplinter},
+    shard: {frames: 8, variants: 3, turns: false, ownColours: true, fades: true, sizeUnits: 2.8, draw: drawShard},
+};
+
+export function effectSheetOf(look: EffectLook): EffectSheet | undefined {
+    return DRAWINGS[look];
+}
+
+export function drawnEffect(look: EffectLook, variant: number, frame: number, direction: number, pixelsPerUnit: number): SpriteImage | undefined {
+    const drawing = DRAWINGS[look];
+    if (drawing === undefined) return undefined;
+    const canvas = new ArtCanvas(drawing.sizeUnits, drawing.sizeUnits, pixelsPerUnit), progress = drawing.frames === WHOLE ? 0 : frame / (drawing.frames - WHOLE);
+    paintParts(canvas, drawing.draw(progress, new Random((variant + WHOLE) * VARIANT_SEED)), {...drawing.smooth === true ? SMOOTH_FRAME : PLAIN_FRAME, turnRad: direction * FULL_TURN_RAD / DIRECTIONS});
+    return canvas.toTrimmedImage();
+}
+
+const RING_MARKS = 4;
+const RING_MARGIN_UNITS = 1;
+
+export function drawnSpawnRing(radiusUnits: number, pixelsPerUnit: number): SpriteImage {
+    const size = (radiusUnits + RING_MARGIN_UNITS) * 2, canvas = new ArtCanvas(size, size, pixelsPerUnit);
+    const marks = Array.from({length: RING_MARKS}, (_, mark) => {
+        const angle = (mark + 0.5) * FULL_TURN_RAD / RING_MARKS, x = Math.cos(angle), y = Math.sin(angle);
+        return line([x * (radiusUnits - 0.9), y * (radiusUnits - 0.9)], [x * (radiusUnits + 0.3), y * (radiusUnits + 0.3)], 0.16, {rgb: WHITE});
+    });
+    paintParts(canvas, [disc(0, 0, radiusUnits, {rgb: WHITE, opacity: 0.1}), ring(0, 0, radiusUnits, PIXEL_UNITS, {rgb: WHITE}), ...marks], PLAIN_FRAME);
+    return canvas.toTrimmedImage();
+}

@@ -1,114 +1,41 @@
 import {describe, expect, test} from "../testing/harness";
+import {keyDown, padAxis, padConnected, padDown, pointerDown, pointerMove, touchDown} from "../testing/inputEvents";
 import {GamepadAxis} from "./gamepadAxis";
 import {GamepadButton} from "./gamepadButton";
 import {GamepadSettings} from "./gamepadSettings";
-import {NO_MODIFIERS, PointerKind} from "./inputEvent";
 import type {InputEvent} from "./inputEvent";
 import {Key} from "./key";
-import {InputDevice} from "./lastInputDevice";
 import {PointerButton} from "./pointerButton";
 import {TOUCH_CONTROLS_PAD} from "./touchControlsCommands";
 import {TouchControlsInputWatch} from "./touchControlsInputWatch";
 
-const PAD = 0;
-const PAD_ID = "test pad";
-const TOUCH_PAD_ID = "Touch controls";
-const STANDARD_MAPPING = true;
-const PRESSED = true;
-const RELEASED = false;
-const FULL_PRESS = 1;
-const NO_PRESS = 0;
-const NOT_REPEATED = false;
-const STICK_DRIFT = 0.15;
-const STICK_TILT = 0.6;
-const POINTER_START = 10;
-const POINTER_NUDGE = 10.4;
-const POINTER_FAR = 13;
+const SWITCHED = true, STAYED = false;
+const DRIFT = 0.15, TILT = 0.6;
+const CONTROLS_SHOW = padConnected(TOUCH_CONTROLS_PAD), KEY_PRESS = keyDown(Key.Z), PAD_PRESS = padDown(GamepadButton.South), TOUCH = touchDown(10, 10);
 
-const TOUCH_PAD_CONNECTED: InputEvent = {type: "gamepadConnected", pad: TOUCH_CONTROLS_PAD, id: TOUCH_PAD_ID, standardMapping: STANDARD_MAPPING};
-const REAL_PAD_CONNECTED: InputEvent = {type: "gamepadConnected", pad: PAD, id: PAD_ID, standardMapping: STANDARD_MAPPING};
-
-function keyPress(key: Key): InputEvent[] {
-    return [{type: "keyDown", key, repeat: NOT_REPEATED, ...NO_MODIFIERS}, {type: "keyUp", key, ...NO_MODIFIERS}];
-}
-
-function padPress(button: GamepadButton, pad: number = PAD): InputEvent[] {
-    return [{type: "gamepadButton", pad, button, pressed: PRESSED, value: FULL_PRESS}, {type: "gamepadButton", pad, button, pressed: RELEASED, value: NO_PRESS}];
-}
-
-function stick(value: number, pad: number = PAD): InputEvent {
-    return {type: "gamepadAxis", pad, axis: GamepadAxis.LeftX, value};
-}
-
-function mouseMove(x: number, y: number): InputEvent {
-    return {type: "pointerMove", x, y, pointerKind: PointerKind.Mouse, ...NO_MODIFIERS};
-}
-
-function pointerDown(x: number, y: number, pointerKind: PointerKind): InputEvent {
-    return {type: "pointerDown", button: PointerButton.Left, x, y, pointerKind, ...NO_MODIFIERS};
-}
-
-function switchedAfter(watch: TouchControlsInputWatch, ...events: InputEvent[]): boolean {
-    const settings = new GamepadSettings();
-    for (const event of events) watch.watch(event, settings);
-    return watch.takeSwitchedFromTouch();
-}
-
-function shownWatch(): TouchControlsInputWatch {
-    const watch = new TouchControlsInputWatch();
-    switchedAfter(watch, TOUCH_PAD_CONNECTED);
-    return watch;
-}
+const FRAMES: readonly (readonly [string, readonly (readonly [readonly InputEvent[], boolean])[]])[] = [
+    ["keys and pads switch nothing before the controls show", [[[KEY_PRESS, PAD_PRESS], STAYED]]],
+    ["a key press switches once", [[[CONTROLS_SHOW], STAYED], [[KEY_PRESS], SWITCHED], [[KEY_PRESS], STAYED]]],
+    ["a real pad switches past its deadzones; drift and a bare connect do not",
+        [[[CONTROLS_SHOW, padConnected(), padAxis(GamepadAxis.LeftX, DRIFT)], STAYED], [[padAxis(GamepadAxis.LeftX, TILT)], SWITCHED], [[CONTROLS_SHOW, PAD_PRESS], SWITCHED]]],
+    ["the touch pad's own stick and buttons never switch",
+        [[[CONTROLS_SHOW, padAxis(GamepadAxis.LeftX, TILT, TOUCH_CONTROLS_PAD), padDown(GamepadButton.South, TOUCH_CONTROLS_PAD)], STAYED]]],
+    ["a mouse switches only once moved past the threshold; its click alone does not",
+        [[[CONTROLS_SHOW, TOUCH, pointerDown(PointerButton.Left, 10, 10), pointerMove(10.4, 10)], STAYED], [[pointerMove(13, 10)], SWITCHED]]],
+    ["a touch or the controls showing later in the same frame cancels the switch",
+        [[[CONTROLS_SHOW, KEY_PRESS, CONTROLS_SHOW], STAYED], [[KEY_PRESS, TOUCH], STAYED]]],
+    ["a touch on the view after a switch arms the watch again",
+        [[[CONTROLS_SHOW, KEY_PRESS], SWITCHED], [[TOUCH], STAYED], [[PAD_PRESS], SWITCHED]]],
+];
 
 describe("TouchControlsInputWatch", () => {
-    test("starts on the keyboard, so keys and pads switch nothing before the controls show", () => {
-        const watch = new TouchControlsInputWatch();
-        expect(watch.device).toBe(InputDevice.Keyboard);
-        expect(switchedAfter(watch, ...keyPress(Key.Z), ...padPress(GamepadButton.South))).toBe(false);
-    });
-
-    test("the touch pad connecting means the controls show, so the device is touch", () => {
-        expect(shownWatch().device).toBe(InputDevice.Touch);
-    });
-
-    test("a key press after the controls show switches from touch, once", () => {
-        const watch = shownWatch();
-        expect(switchedAfter(watch, ...keyPress(Key.Z))).toBe(true);
-        expect(switchedAfter(watch, ...keyPress(Key.X))).toBe(false);
-    });
-
-    test("a real pad switches past its deadzones; drift and a bare connect do not", () => {
-        const watch = shownWatch();
-        expect(switchedAfter(watch, REAL_PAD_CONNECTED, stick(STICK_DRIFT))).toBe(false);
-        expect(switchedAfter(watch, stick(STICK_TILT))).toBe(true);
-        expect(watch.device).toBe(InputDevice.Gamepad);
-        expect(switchedAfter(watch, TOUCH_PAD_CONNECTED, ...padPress(GamepadButton.South))).toBe(true);
-    });
-
-    test("the touch pad's own stick and buttons never switch from touch", () => {
-        const watch = shownWatch();
-        expect(switchedAfter(watch, stick(STICK_TILT, TOUCH_CONTROLS_PAD), ...padPress(GamepadButton.South, TOUCH_CONTROLS_PAD))).toBe(false);
-        expect(watch.device).toBe(InputDevice.Touch);
-    });
-
-    test("a mouse switches only once moved past the threshold; its click alone does not", () => {
-        const watch = shownWatch();
-        expect(switchedAfter(watch, pointerDown(POINTER_START, POINTER_START, PointerKind.Touch))).toBe(false);
-        expect(switchedAfter(watch, pointerDown(POINTER_START, POINTER_START, PointerKind.Mouse), pointerDown(POINTER_START, POINTER_START, PointerKind.Pen))).toBe(false);
-        expect(switchedAfter(watch, mouseMove(POINTER_NUDGE, POINTER_START))).toBe(false);
-        expect(switchedAfter(watch, mouseMove(POINTER_FAR, POINTER_START))).toBe(true);
-    });
-
-    test("a touch later in the same frame cancels the switch", () => {
-        const watch = shownWatch();
-        expect(switchedAfter(watch, ...keyPress(Key.Z), TOUCH_PAD_CONNECTED)).toBe(false);
-        expect(switchedAfter(watch, ...keyPress(Key.Z), pointerDown(POINTER_START, POINTER_START, PointerKind.Touch))).toBe(false);
-    });
-
-    test("a touch on the view after a switch arms the watch again", () => {
-        const watch = shownWatch();
-        expect(switchedAfter(watch, ...keyPress(Key.Z))).toBe(true);
-        expect(switchedAfter(watch, pointerDown(POINTER_START, POINTER_START, PointerKind.Touch))).toBe(false);
-        expect(switchedAfter(watch, ...padPress(GamepadButton.East))).toBe(true);
-    });
+    for (const [name, frames] of FRAMES) {
+        test(name, () => {
+            const watch = new TouchControlsInputWatch(), settings = new GamepadSettings();
+            expect(frames.map(([events]) => {
+                for (const event of events) watch.watch(event, settings);
+                return watch.takeSwitchedFromTouch();
+            })).toEqual(frames.map(([, switched]) => switched));
+        });
+    }
 });

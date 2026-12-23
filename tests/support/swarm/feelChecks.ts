@@ -21,6 +21,7 @@ import {SwarmDriver} from "./driver";
 import {bombAndStep, enemyMatching, enemyPrefabEndingWith, phaseOf, shootEnemyAt, spawnAt} from "./entities";
 import {BEHAVIOUR_OFFSET_UNITS, BRUTE_PREFAB_SUFFIX, FRAME_MS, HELD_INTERMISSION_MS, LAST_LIFE, MIN_HIT_DAMAGE, MS_DECIMALS, MS_PER_SECOND, NO_COMBO, NO_HIT_POINTS, NO_KEYS, NO_OFFSET, NOT_PICKED, ONE_LIFE, POSITION_TOLERANCE_UNITS, RESTART_FRAMES, SETTLE_FRAMES, SPAWN_AND_ACT_FRAMES, SPITTER_PREFAB_SUFFIX, SWARMER_KILL_DAMAGE, SWARMER_PREFAB_SUFFIX, TEST_LIVES, UNSCALED} from "./testConstants";
 
+const REPEATED_SPACES = / +/g;
 const FIRST_TIER = 0;
 const ONE_KILL = 1;
 const COMBO_LAPSE_EXTRA_FRAMES = 2;
@@ -199,13 +200,13 @@ export function checkGameOverSummary(world: DebugWorld, driver: SwarmDriver, con
     const ship = driver.shipPosition();
     spawnAt(world, spitterShot, ship.x, ship.y);
     driver.step(SPAWN_AND_ACT_FRAMES + SETTLE_FRAMES);
-    const summary = screenText();
+    const summary = screenText().replace(REPEATED_SPACES, " ");
     const seconds = Math.floor(state.runTimeMs / MS_PER_SECOND);
     expect(phaseOf(state) === SwarmPhase.GameOver && summary.includes(`BEST COMBO ${state.bestCombo}`) && summary.includes(`KILLS ${state.kills}`)
         && summary.includes(`TIME ${Math.floor(seconds / SECONDS_PER_MINUTE)}:`),
         `the game over summary shows score, wave, kills, best combo ${state.bestCombo} and run time`);
     const shipName = shipModelAt(config, driver.ship().model).name, difficultyName = difficultyAt(config, state.difficulty).name;
-    expect(summary.includes(`SHIP ${shipName}   DIFFICULTY ${difficultyName}`), `the game over summary names the ship and difficulty (${shipName}, ${difficultyName})`);
+    expect(summary.includes(`SHIP ${shipName}`) && summary.includes(`DIFFICULTY ${difficultyName}`), `the game over summary names the ship and difficulty (${shipName}, ${difficultyName})`);
     expect(owned.length > 0 && owned.every(augment => summary.includes(`${augment.name} x${picksOf(state.augmentPicks, augments.indexOf(augment))}`)),
         `the game over summary lists the augments taken (${owned.map(augment => augment.name).join(", ")})`);
     driver.tap(Key.R);

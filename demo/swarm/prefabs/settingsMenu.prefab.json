@@ -36,18 +36,25 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 48
+          "width": 50
         },
         "UiBox": {
-          "background": {
-            "palette": 0
-          },
-          "border": "double",
-          "borderColor": {
-            "palette": 14
-          }
+          "background": "#0b1020",
+          "border": "single",
+          "borderColor": "#2a4a72",
+          "cornerRadius": 1
         },
-        "UiFocusScope": {}
+        "UiFocusScope": {},
+        "SwarmUiFit": {
+          "columns": 50,
+          "rows": 19,
+          "minScale": 0.75,
+          "maxScale": 1.5,
+          "fixedColumns": 50
+        },
+        "UiScale": {
+          "scale": 1
+        }
       }
     },
     {
@@ -60,10 +67,11 @@
         },
         "UiText": {
           "text": "S E T T I N G S",
-          "foreground": {
-            "palette": 14
-          },
+          "foreground": "#40e0ff",
           "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 1.25
         }
       }
     },
@@ -77,11 +85,12 @@
         },
         "UiLayout": {
           "direction": "column",
-          "align": "stretch"
+          "align": "stretch",
+          "gap": 0.25
         },
         "UiSize": {
           "heightMode": "fixed",
-          "height": 8
+          "height": 10
         },
         "UiScroll": {
           "verticalScrollEnabled": true,
@@ -126,9 +135,7 @@
         },
         "UiText": {
           "text": "master volume",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -148,9 +155,7 @@
           "text": ""
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "background": "#0b1020"
         },
         "UiSlider": {},
         "SwarmSettingValue": {}
@@ -193,9 +198,7 @@
         },
         "UiText": {
           "text": "music volume",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -215,9 +218,7 @@
           "text": ""
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "background": "#0b1020"
         },
         "UiSlider": {},
         "SwarmSettingValue": {}
@@ -260,9 +261,7 @@
         },
         "UiText": {
           "text": "effects volume",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -282,9 +281,7 @@
           "text": ""
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "background": "#0b1020"
         },
         "UiSlider": {},
         "SwarmSettingValue": {}
@@ -327,9 +324,7 @@
         },
         "UiText": {
           "text": "fullscreen",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -349,9 +344,7 @@
           "text": ""
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "background": "#0b1020"
         },
         "UiToggle": {},
         "SwarmSettingValue": {}
@@ -394,9 +387,7 @@
         },
         "UiText": {
           "text": "ui scale",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -417,18 +408,10 @@
           "placeholder": "",
           "maxLength": 8,
           "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff",
+          "placeholderColor": "#7f95b8",
+          "selectionBackground": "#24507c",
+          "caretColor": "#40e0ff"
         },
         "UiNumberField": {},
         "UiSize": {
@@ -436,12 +419,9 @@
           "width": 8
         },
         "UiBox": {
-          "background": {
-            "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
+          "background": "#16243e",
+          "focusedBackground": "#146a8c",
+          "cornerRadius": 0.4
         },
         "SwarmSettingValue": {}
       }
@@ -487,9 +467,7 @@
         },
         "UiText": {
           "text": "font",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -508,11 +486,7 @@
         "UiText": {
           "text": ""
         },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
+        "UiButton": {},
         "UiDropdown": {
           "options": [
             "pixel",
@@ -559,9 +533,7 @@
         },
         "UiText": {
           "text": "show fps",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -581,9 +553,7 @@
           "text": ""
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "background": "#0b1020"
         },
         "UiToggle": {},
         "SwarmSettingValue": {}
@@ -626,9 +596,7 @@
         },
         "UiText": {
           "text": "pilot name",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -649,30 +617,19 @@
           "placeholder": "name",
           "maxLength": 12,
           "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff",
+          "placeholderColor": "#7f95b8",
+          "selectionBackground": "#24507c",
+          "caretColor": "#40e0ff"
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 13
         },
         "UiBox": {
-          "background": {
-            "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
+          "background": "#16243e",
+          "focusedBackground": "#146a8c",
+          "cornerRadius": 0.4
         },
         "SwarmSettingValue": {}
       }
@@ -701,9 +658,7 @@
         },
         "UiText": {
           "text": "CUSTOM RUN (scores not recorded)",
-          "foreground": {
-            "palette": 14
-          }
+          "foreground": "#ffd060"
         }
       }
     },
@@ -745,9 +700,7 @@
         },
         "UiText": {
           "text": "seed",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -768,30 +721,19 @@
           "placeholder": "random",
           "maxLength": 10,
           "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff",
+          "placeholderColor": "#7f95b8",
+          "selectionBackground": "#24507c",
+          "caretColor": "#40e0ff"
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 12
         },
         "UiBox": {
-          "background": {
-            "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
+          "background": "#16243e",
+          "focusedBackground": "#146a8c",
+          "cornerRadius": 0.4
         },
         "SwarmSettingValue": {}
       }
@@ -834,9 +776,7 @@
         },
         "UiText": {
           "text": "start lives",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -856,9 +796,7 @@
           "text": ""
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "background": "#0b1020"
         },
         "UiSlider": {},
         "SwarmSettingValue": {}
@@ -902,9 +840,7 @@
         },
         "UiText": {
           "text": "ship speed",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -925,18 +861,10 @@
           "placeholder": "",
           "maxLength": 8,
           "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff",
+          "placeholderColor": "#7f95b8",
+          "selectionBackground": "#24507c",
+          "caretColor": "#40e0ff"
         },
         "UiNumberField": {},
         "UiSize": {
@@ -944,12 +872,9 @@
           "width": 8
         },
         "UiBox": {
-          "background": {
-            "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
+          "background": "#16243e",
+          "focusedBackground": "#146a8c",
+          "cornerRadius": 0.4
         },
         "SwarmSettingValue": {}
       }
@@ -992,9 +917,7 @@
         },
         "UiText": {
           "text": "invulnerable ms",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1015,18 +938,10 @@
           "placeholder": "",
           "maxLength": 8,
           "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff",
+          "placeholderColor": "#7f95b8",
+          "selectionBackground": "#24507c",
+          "caretColor": "#40e0ff"
         },
         "UiNumberField": {},
         "UiSize": {
@@ -1034,12 +949,9 @@
           "width": 8
         },
         "UiBox": {
-          "background": {
-            "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
+          "background": "#16243e",
+          "focusedBackground": "#146a8c",
+          "cornerRadius": 0.4
         },
         "SwarmSettingValue": {}
       }
@@ -1082,9 +994,7 @@
         },
         "UiText": {
           "text": "fire rate /s",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1105,18 +1015,10 @@
           "placeholder": "",
           "maxLength": 8,
           "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff",
+          "placeholderColor": "#7f95b8",
+          "selectionBackground": "#24507c",
+          "caretColor": "#40e0ff"
         },
         "UiNumberField": {},
         "UiSize": {
@@ -1124,12 +1026,9 @@
           "width": 8
         },
         "UiBox": {
-          "background": {
-            "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
+          "background": "#16243e",
+          "focusedBackground": "#146a8c",
+          "cornerRadius": 0.4
         },
         "SwarmSettingValue": {}
       }
@@ -1172,9 +1071,7 @@
         },
         "UiText": {
           "text": "bullet speed",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1195,18 +1092,10 @@
           "placeholder": "",
           "maxLength": 8,
           "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff",
+          "placeholderColor": "#7f95b8",
+          "selectionBackground": "#24507c",
+          "caretColor": "#40e0ff"
         },
         "UiNumberField": {},
         "UiSize": {
@@ -1214,12 +1103,9 @@
           "width": 8
         },
         "UiBox": {
-          "background": {
-            "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
+          "background": "#16243e",
+          "focusedBackground": "#146a8c",
+          "cornerRadius": 0.4
         },
         "SwarmSettingValue": {}
       }
@@ -1262,9 +1148,7 @@
         },
         "UiText": {
           "text": "start bombs",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1285,18 +1169,10 @@
           "placeholder": "",
           "maxLength": 8,
           "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff",
+          "placeholderColor": "#7f95b8",
+          "selectionBackground": "#24507c",
+          "caretColor": "#40e0ff"
         },
         "UiNumberField": {},
         "UiSize": {
@@ -1304,12 +1180,9 @@
           "width": 8
         },
         "UiBox": {
-          "background": {
-            "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
+          "background": "#16243e",
+          "focusedBackground": "#146a8c",
+          "cornerRadius": 0.4
         },
         "SwarmSettingValue": {}
       }
@@ -1352,9 +1225,7 @@
         },
         "UiText": {
           "text": "max bombs",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1375,18 +1246,10 @@
           "placeholder": "",
           "maxLength": 8,
           "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff",
+          "placeholderColor": "#7f95b8",
+          "selectionBackground": "#24507c",
+          "caretColor": "#40e0ff"
         },
         "UiNumberField": {},
         "UiSize": {
@@ -1394,12 +1257,9 @@
           "width": 8
         },
         "UiBox": {
-          "background": {
-            "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
+          "background": "#16243e",
+          "focusedBackground": "#146a8c",
+          "cornerRadius": 0.4
         },
         "SwarmSettingValue": {}
       }
@@ -1442,9 +1302,7 @@
         },
         "UiText": {
           "text": "bomb radius",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1465,18 +1323,10 @@
           "placeholder": "",
           "maxLength": 8,
           "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff",
+          "placeholderColor": "#7f95b8",
+          "selectionBackground": "#24507c",
+          "caretColor": "#40e0ff"
         },
         "UiNumberField": {},
         "UiSize": {
@@ -1484,12 +1334,9 @@
           "width": 8
         },
         "UiBox": {
-          "background": {
-            "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
+          "background": "#16243e",
+          "focusedBackground": "#146a8c",
+          "cornerRadius": 0.4
         },
         "SwarmSettingValue": {}
       }
@@ -1532,9 +1379,7 @@
         },
         "UiText": {
           "text": "first wave",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1555,18 +1400,10 @@
           "placeholder": "",
           "maxLength": 8,
           "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff",
+          "placeholderColor": "#7f95b8",
+          "selectionBackground": "#24507c",
+          "caretColor": "#40e0ff"
         },
         "UiNumberField": {},
         "UiSize": {
@@ -1574,12 +1411,9 @@
           "width": 8
         },
         "UiBox": {
-          "background": {
-            "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
+          "background": "#16243e",
+          "focusedBackground": "#146a8c",
+          "cornerRadius": 0.4
         },
         "SwarmSettingValue": {}
       }
@@ -1622,9 +1456,7 @@
         },
         "UiText": {
           "text": "intermission ms",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1645,18 +1477,10 @@
           "placeholder": "",
           "maxLength": 8,
           "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff",
+          "placeholderColor": "#7f95b8",
+          "selectionBackground": "#24507c",
+          "caretColor": "#40e0ff"
         },
         "UiNumberField": {},
         "UiSize": {
@@ -1664,12 +1488,9 @@
           "width": 8
         },
         "UiBox": {
-          "background": {
-            "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
+          "background": "#16243e",
+          "focusedBackground": "#146a8c",
+          "cornerRadius": 0.4
         },
         "SwarmSettingValue": {}
       }
@@ -1712,9 +1533,7 @@
         },
         "UiText": {
           "text": "speed jitter",
-          "foreground": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1735,18 +1554,10 @@
           "placeholder": "",
           "maxLength": 8,
           "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
+          "foreground": "#d8e8ff",
+          "placeholderColor": "#7f95b8",
+          "selectionBackground": "#24507c",
+          "caretColor": "#40e0ff"
         },
         "UiNumberField": {},
         "UiSize": {
@@ -1754,12 +1565,9 @@
           "width": 8
         },
         "UiBox": {
-          "background": {
-            "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
+          "background": "#16243e",
+          "focusedBackground": "#146a8c",
+          "cornerRadius": 0.4
         },
         "SwarmSettingValue": {}
       }
@@ -1788,12 +1596,10 @@
           "entity": 64
         },
         "UiText": {
-          "text": " CONTROLS "
+          "text": "CONTROLS"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingX": 1
         },
         "SwarmSettingButton": {
           "action": "Controls"
@@ -1809,12 +1615,10 @@
           "entity": 64
         },
         "UiText": {
-          "text": " RESET "
+          "text": "RESET"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingX": 1
         },
         "SwarmSettingButton": {
           "action": "Reset"
@@ -1830,12 +1634,10 @@
           "entity": 64
         },
         "UiText": {
-          "text": " RESET PROGRESS "
+          "text": "RESET PROGRESS"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingX": 1
         },
         "SwarmSettingButton": {
           "action": "ResetProgress"
@@ -1851,12 +1653,10 @@
           "entity": 64
         },
         "UiText": {
-          "text": " CLOSE "
+          "text": "CLOSE"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingX": 1
         },
         "SwarmSettingButton": {
           "action": "Close"

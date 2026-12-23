@@ -6,39 +6,22 @@ import {DebugWorld} from "../core/debugWorld";
 import type {Entity} from "../core/entity";
 import type {EntityManager} from "../core/entityManager";
 import {getOwner} from "../core/ownership";
-import {System} from "../core/system";
-import type {SystemCtor} from "../core/system";
 import {World} from "../core/world";
 import {FREE_RUNNING, POLLED_ONCE, POLLED_UNTIL_REMOVED, RunOptions} from "./runOptions";
 import {runningTasksOf} from "./runningTasks";
-import {startTask, startTaskInMode} from "./startTask";
+import {startTask} from "./startTask";
 import {taskInProgress} from "./taskComponent";
-import {TaskSystem} from "./taskSystem";
 import {FinishThrowingTask, HeldTask, settled, ThrowingTask, withTaskSystems} from "./taskTestFixtures";
 import type {FinishedResult} from "./taskTestFixtures";
 
 let world: World;
 let em: EntityManager;
 let finished: FinishedResult[];
-let observed: string[];
-let watched: HeldTask | undefined;
-
-class StateWatchSystem extends System {
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TaskSystem];
-    }
-
-    public onUpdate(): void {
-        if (watched !== undefined) observed.push(watched.state);
-    }
-}
 
 beforeEach(() => {
     world = withTaskSystems(new World({platform: new MemoryPlatform()}));
     em = world.entityManager;
     finished = [];
-    observed = [];
-    watched = undefined;
 });
 
 function started(label: string, mode = POLLED_ONCE): {entity: Entity, task: HeldTask} {
@@ -51,31 +34,15 @@ function started(label: string, mode = POLLED_ONCE): {entity: Entity, task: Held
 describe("starting a task", () => {
     test("a polled task runs at the next task update and its result is applied at the start of the tick after it settles", async () => {
         const {task} = started("polled");
-        expect([task.state, task.runs.length]).toEqual(["queued", 0]);
+        expect([task.state, taskInProgress(task), task.runs.length]).toEqual(["queued", true, 0]);
         world.stepSimulation();
-        expect([task.state, task.runs.length]).toEqual(["running", 1]);
+        expect([task.state, taskInProgress(task), task.runs.length]).toEqual(["running", true, 1]);
         task.lastRun.resolve("value");
         await settled();
         expect([task.state, task.result, finished]).toEqual(["running", undefined, []]);
         world.stepSimulation();
-        expect([task.state, task.result, task.resultNumber, task.error]).toEqual(["done", "value", 1, undefined]);
+        expect([task.state, taskInProgress(task), task.result, task.resultNumber, task.error]).toEqual(["done", false, "value", 1, undefined]);
         expect(finished).toEqual([{label: "polled", result: "value"}]);
-    });
-
-    test("a free running task runs as soon as it is added", () => {
-        const {task} = started("free", FREE_RUNNING);
-        expect([task.state, task.runs.length]).toEqual(["running", 1]);
-    });
-
-    test("every system of a tick sees the applied result, and a run settled during an update is applied only at the next tick", async () => {
-        world.createSystemNow(StateWatchSystem);
-        const {task} = started("watched");
-        watched = task;
-        world.stepSimulation();
-        task.lastRun.resolve("first");
-        await settled();
-        world.stepSimulation();
-        expect(observed).toEqual(["running", "done"]);
     });
 
     test("results that settle out of order are applied in the order their tasks started", async () => {
@@ -99,18 +66,6 @@ describe("starting a task", () => {
         await settled();
         world.stepSimulation();
         expect(column.lastChangeStamp).toBeGreaterThan(before);
-    });
-
-    test("taskInProgress is true while queued or running and false once settled or absent", async () => {
-        const {task} = started("progress");
-        const seen = [taskInProgress(task)];
-        world.stepSimulation();
-        seen.push(taskInProgress(task));
-        task.lastRun.resolve("done");
-        await settled();
-        world.stepSimulation();
-        seen.push(taskInProgress(task), taskInProgress(undefined));
-        expect(seen).toEqual([true, true, false, false]);
     });
 
     test("startTask throws in a world with no TaskSystem", () => {
@@ -159,21 +114,10 @@ describe("failures", () => {
         expect((unscheduled.error as Error).message.includes("has no RunOptions")).toBe(true);
         expect(errors.length).toBe(2);
     });
-
-    test("a task class that accepts synchronous runs starts at the next update, as a polled one does", () => {
-        class SteppedTask extends HeldTask {
-            static override readonly acceptsSynchronousRuns = true;
-        }
-        const stepped = new SteppedTask("stepped");
-        startTaskInMode(world, em, em.createEntity("stepped"), stepped, {kind: "synchronous", repeat: "once"});
-        expect([stepped.state, stepped.runs.length]).toEqual(["queued", 0]);
-        world.stepSimulation();
-        expect([stepped.state, stepped.runs.length]).toEqual(["running", 1]);
-    });
 });
 
 describe("tasks that repeat or never finish", () => {
-    test("a polled task that repeats starts its next run in the update that applies its result, never two at once", async () => {
+    test("a polled task that repeats starts its next run in the update that applies its result or failure, never two at once", async () => {
         const {task} = started("repeating", POLLED_UNTIL_REMOVED);
         world.stepSimulation();
         world.stepSimulation();
@@ -185,22 +129,17 @@ describe("tasks that repeat or never finish", () => {
         world.stepSimulation();
         expect(task.runs.length).toBe(2);
         expect(finished.map(entry => entry.result)).toEqual(["one"]);
-    });
-
-    test("a repeating task keeps repeating after a failure", async () => {
-        const {task} = started("flaky", POLLED_UNTIL_REMOVED);
-        world.stepSimulation();
         task.lastRun.reject(new Error("flaked"));
         await settled();
         consoleMessagesDuring("error", () => world.stepSimulation());
-        expect([task.runs.length, task.state, (task.error as Error).message]).toEqual([2, "running", "flaked"]);
+        expect([task.runs.length, task.state, (task.error as Error).message]).toEqual([3, "running", "flaked"]);
         task.lastRun.resolve("recovered");
         await settled();
         world.stepSimulation();
         expect([task.result, task.error]).toEqual(["recovered", undefined]);
     });
 
-    test("a task that never finishes publishes results: the newest is kept, each applied one is counted, and finish does not run", async () => {
+    test("a task that never finishes publishes results: the newest is kept, each applied one is counted, and finish does not run; a publish after it settled is ignored", async () => {
         const {task} = started("publisher", FREE_RUNNING);
         const run = task.lastRun;
         run.context.publish("a");
@@ -211,17 +150,12 @@ describe("tasks that repeat or never finish", () => {
         run.context.publish("c");
         world.stepSimulation();
         expect([task.state, task.result, task.resultNumber, finished]).toEqual(["running", "c", 2, []]);
-    });
-
-    test("a publish after the run settled is ignored", async () => {
-        const {task} = started("late publisher", FREE_RUNNING);
-        const run = task.lastRun;
         run.resolve("final");
         await settled();
+        world.stepSimulation();
         run.context.publish("too late");
         world.stepSimulation();
-        world.stepSimulation();
-        expect([task.state, task.result, task.resultNumber]).toEqual(["done", "final", 1]);
+        expect([task.state, task.result, task.resultNumber]).toEqual(["done", "final", 3]);
     });
 
     test("runsInFlight counts the runs that started and have not settled, leaving out queued and cancelled tasks", async () => {

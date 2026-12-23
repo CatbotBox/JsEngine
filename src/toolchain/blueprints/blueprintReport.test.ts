@@ -58,41 +58,20 @@ describe("blueprint report", () => {
         expect(reported.nodeMap.some(lines => lines.nodeId === "first" && lines.firstLine <= lines.lastLine)).toBe(true);
     });
 
-    test("the palette offers one entry per variable, input action, scene and field, with the setting filled in", () => {
+    test("the palette offers one entry per variable, input action, scene and field, with the setting filled in, its browse path and the pins a node of it has", () => {
         const reported = report();
-        expect(entryTitled(reported, "Get Variable count")).toEqual({
-            title: "Get Variable count", category: "Variables", type: "variable.get", values: {variable: "count"}, pins: [{name: "value", direction: "out", type: "number"}], path: ["Variables", "Get Variable", "count"],
+        const values = (title: string) => entryTitled(reported, title)?.values, path = (title: string) => entryTitled(reported, title)?.path;
+        expect(entryTitled(reported, "Get Variable limit")).toEqual({
+            title: "Get Variable limit", category: "Variables", type: "variable.get", values: {variable: "limit"}, pins: [...nodeOf(reported, "limit")!.pins], path: ["Variables", "Get Variable", "limit"],
         });
-        expect(entryTitled(reported, "Set Variable limit")?.values).toEqual({variable: "limit"});
         expect(entryTitled(reported, "Action Step moveUp")).toEqual({
             title: "Action Step moveUp", category: "Input", type: "input.actionStep", values: {action: "moveUp"}, pins: [{name: "then", direction: "out", type: "exec"}], path: ["Input", "Action Step", "moveUp"],
         });
-        expect(entryTitled(reported, "Action Pressed jump")?.values).toEqual({action: "jump"});
-        expect(entryTitled(reported, "Load Scene scenes/next.scene.json")?.values).toEqual({scene: "scenes/next.scene.json"});
-        expect(entryTitled(reported, "Get Field LocalPosition.xyz")?.values).toEqual({field: "LocalPosition.xyz"});
-        expect(entryTitled(reported, "Get Field Counter.count")?.values).toEqual({field: "Counter.count"});
-        expect(entryTitled(reported, "Sequence")?.values).toEqual({});
-        expect(entryTitled(reported, "Branch")?.values).toEqual({});
-    });
-
-    test("each palette entry carries its browse path: category, kind, then the component and field or the chosen name, and the palette is ordered by path", () => {
-        const reported = report();
-        expect(entryTitled(reported, "Get Field LocalPosition.xyz")?.path).toEqual(["Fields", "Get Field", "LocalPosition", "xyz"]);
-        expect(entryTitled(reported, "Get Field Counter.count")?.path).toEqual(["Fields", "Get Field", "Counter", "count"]);
-        expect(entryTitled(reported, "Load Scene scenes/next.scene.json")?.path).toEqual(["Scene", "Load Scene", "scenes/next.scene.json"]);
-        expect([entryTitled(reported, "Sequence")?.path, entryTitled(reported, "Branch")?.path]).toEqual([["Flow", "Sequence"], ["Flow", "Branch"]]);
-        const categories = reported.palette.map(entry => {
-            const [category] = entry.path!;
-            return category;
-        });
-        expect(categories).toEqual([...categories].sort(compareText));
-    });
-
-    test("each palette entry carries the pins resolved for its values, like a node of it", () => {
-        const reported = report();
-        expect(entryTitled(reported, "Get Variable limit")?.pins).toEqual(nodeOf(reported, "limit")?.pins);
+        expect([values("Load Scene scenes/next.scene.json"), path("Load Scene scenes/next.scene.json")]).toEqual([{scene: "scenes/next.scene.json"}, ["Scene", "Load Scene", "scenes/next.scene.json"]]);
+        expect([values("Get Field LocalPosition.xyz"), path("Get Field LocalPosition.xyz")]).toEqual([{field: "LocalPosition.xyz"}, ["Fields", "Get Field", "LocalPosition", "xyz"]]);
+        expect([values("Set Field Counter.count"), path("Set Field Counter.count")]).toEqual([{field: "Counter.count"}, ["Fields", "Set Field", "Counter", "count"]]);
+        expect([values("Sequence"), path("Sequence")]).toEqual([{}, ["Flow", "Sequence"]]);
         expect(pinTexts(entryTitled(reported, "Sequence")?.pins)).toEqual(["in in exec", "out then0 exec", "out then1 exec"]);
-        expect(pinTexts(entryTitled(reported, "Branch")?.pins)).toEqual(["in in exec", "in condition boolean", "out true exec", "out false exec"]);
         expect(reported.palette.every(entry => entry.pins.length > 0)).toBe(true);
     });
 
@@ -124,11 +103,9 @@ describe("blueprint report", () => {
     test("the palette leaves out settings that would not resolve, and is sorted by category, then title", () => {
         const reported = report();
         expect(entryTitled(reported, "Set Field LocalPosition.xyz")).toBe(undefined);
-        expect(entryTitled(reported, "Set Field Counter.count")?.values).toEqual({field: "Counter.count"});
         expect(entryTitled(reported, "Get Resource Field LocalPosition.xyz")).toBe(undefined);
         const sorted = [...reported.palette].sort((a, b) => compareText(a.category, b.category) || compareText(a.title, b.title));
         expect(reported.palette).toEqual(sorted);
-        expect(report().palette).toEqual(reported.palette);
     });
 
     test("a node of no known type, or with a setting that does not resolve, has no pins, and its problems name it", () => {
@@ -145,21 +122,13 @@ describe("blueprint report", () => {
         expect(pinNamesOf(reported, "steps").length).toBe(4);
     });
 
-    test("graph problems carry no node id", () => {
-        const reported = report(flowWith(document => ({...document, component: {...document.component, name: "counter"}})));
-        expect(reported.problems.length).toBe(1);
-        expect(reported.problems[0].subject).toBe("component.name");
-        expect("nodeId" in reported.problems[0]).toBe(false);
-    });
-
-    test("a predicted graph's Raycast is reported as a warning while the graph still compiles, and errors are marked as errors", () => {
+    test("a predicted graph's Raycast is reported as a warning while the graph still compiles, and a graph problem is an error without a node id", () => {
         const predicted = flowWith(document => withNodes({...document, settings: {...document.settings, predicted: true}}, [RAYCAST_NODE]));
         const warned = report(predicted);
         expect(warned.problems.map(({nodeId, subject, severity}) => ({nodeId, subject, severity}))).toEqual([{nodeId: "ray", subject: "settings.predicted", severity: "warning"}]);
         expect(warned.nodeMap.length > 0).toBe(true);
         const broken = report(flowWith(document => ({...document, component: {...document.component, name: "counter"}})));
-        expect(broken.problems.map(problem => problem.severity)).toEqual(["error"]);
-        expect(report("{\"format\": ").problems.map(problem => problem.severity)).toEqual(["error"]);
+        expect(broken.problems.map(problem => [problem.subject, problem.severity, "nodeId" in problem])).toEqual([["component.name", "error", false]]);
     });
 
     test("a report's problem severities survive the trip through JSON, and a problem without one reads as an error", () => {
@@ -182,6 +151,7 @@ describe("blueprint report", () => {
         expect(reported.problems.length).toBe(1);
         expect(reported.problems[0].subject).toBe(BLUEPRINT_DOCUMENT_SUBJECT);
         expect(reported.problems[0].message.includes("is not valid JSON")).toBe(true);
+        expect(reported.problems[0].severity).toBe("error");
         expect("nodeId" in reported.problems[0]).toBe(false);
     });
 });

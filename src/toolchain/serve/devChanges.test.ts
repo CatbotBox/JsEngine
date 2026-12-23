@@ -15,15 +15,11 @@ const INPUT_2D = join(DEMO_2D, "assets", "input.asset.json");
 const TUNING_3D = join(DEMO_3D, "assets", "config.asset.json");
 
 describe("dev server change classification", () => {
-    test("data assets of served projects apply in place, named by their site path", () => {
-        expect(classifyDevChanges([TUNING_2D, TUNING_3D, INPUT_2D, TUNING_2D], PROJECTS)).toEqual({
+    test("data assets of served projects apply in place, named by their site path, whatever the case of the suffix", () => {
+        expect(classifyDevChanges([TUNING_2D, TUNING_3D, INPUT_2D, TUNING_2D, join(DEMO_2D, "assets", "Boss.ASSET.JSON")], PROJECTS)).toEqual({
             kind: "dataAssets",
-            sitePaths: ["/2d/assets/config.asset.json", "/2d/assets/input.asset.json", "/3d/assets/config.asset.json"],
+            sitePaths: ["/2d/assets/Boss.ASSET.JSON", "/2d/assets/config.asset.json", "/2d/assets/input.asset.json", "/3d/assets/config.asset.json"],
         });
-    });
-
-    test("the suffix is matched without regard to case", () => {
-        expect(classifyDevChanges([join(DEMO_2D, "assets", "Boss.ASSET.JSON")], PROJECTS)).toEqual({kind: "dataAssets", sitePaths: ["/2d/assets/Boss.ASSET.JSON"]});
     });
 
     test("any code, scene, prefab or manifest change in the batch reloads the pages", () => {

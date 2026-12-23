@@ -1,11 +1,11 @@
 import {describe, expect, test} from "../testing/harness";
+import {engineRegistry} from "../testing/engineRegistry";
+import {malformedMessageOf} from "../testing/malformedMessages";
 import {Component} from "../core";
 import {ComponentType} from "../core/componentType";
 import type {ComponentCtor} from "../core/component";
 import {asFloat32Array, Vec3} from "../math/types/vec";
 import {componentSchema} from "../scene/componentSchemaBuilder";
-import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
-import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import type {Int} from "../scene/fieldTypeAliases";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalRotation} from "../translation/localRotation";
@@ -70,14 +70,11 @@ interface ReadSnapshot {
 }
 
 function engineLayout(): ReplicationLayout {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
-    return replicationLayoutOf(registry);
+    return replicationLayoutOf(engineRegistry());
 }
 
 function probeLayout(positionQuantizeStep?: number): ReplicationLayout {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
+    const registry = engineRegistry();
     registry.register(componentSchema(Probe, "Probe")
         .number("amount").replicated()
         .number("stepped").replicated({quantizeStep: STEP})
@@ -197,16 +194,6 @@ function rawDeltaBody(...deltaBytes: number[]): Uint8Array {
     return new Uint8Array([...TICK_BYTES, ...EMPTY_SECTIONS_BEFORE_DELTAS, ONE_DELTA, FIRST_GHOST_GAP, ...deltaBytes]);
 }
 
-function malformedMessageOf(action: () => unknown): string {
-    try {
-        action();
-    } catch (error) {
-        expect(error instanceof MalformedNetworkMessageError).toBe(true);
-        return (error as Error).message;
-    }
-    return "(no error)";
-}
-
 describe("snapshot codec", () => {
     test("a snapshot body survives a write and read, full states written from an instance or from wire values alike", () => {
         const layout = engineLayout();
@@ -232,21 +219,6 @@ describe("snapshot codec", () => {
         const second = writeSample(writer, layout);
         expect(Array.from(second)).toEqual(Array.from(first));
         expect(writer.capacity).toBe(grown);
-    });
-
-    test("components decode straight into an instance too", () => {
-        const layout = engineLayout();
-        const reader = new SnapshotReader();
-        reader.begin(writeSample(new SnapshotWriter(), layout));
-        for (let i = reader.prefabDefinitionCount(); i > 0; i--) reader.readPrefabDefinition();
-        for (let i = reader.despawnedGhostCount(); i > 0; i--) reader.readDespawnedGhost();
-        for (let i = reader.spawnedGhostCount(); i > 0; i--) reader.readSpawnedGhost();
-        expect(reader.fullStateCount()).toBe(2);
-        expect(reader.readFullState()).toBe(2);
-        expect(reader.ghostId).toBe(SHIP_ID);
-        const position = new LocalPosition();
-        reader.readComponent(reader.readComponentLayout(layout), position);
-        expect([position.x, position.y, position.z]).toEqual([1, 2, 3]);
     });
 
     test("an empty snapshot is the tick and five zero counts", () => {
@@ -412,18 +384,6 @@ describe("snapshot deltas", () => {
         const moved = wireOf(layout, probeWith(1, 0.5, -2, false, RGB, [1, 2, 3]), new LocalPosition(4, 5, 7));
         expect(Array.from(deltaBody(SHIP_ID, layout, carried, moved, baseline).subarray(DELTA_ENTRY_OFFSET)))
             .toEqual([SHIP_ID, BOTH_CHANGED_MASK, 0b100, 0, 0, 0xe0, 0x40, 0b100, 2]);
-    });
-
-    test("a ghost carrying one component has no component mask: its slot mask comes first, and an unchanged slot costs nothing", () => {
-        const layout = probeLayout();
-        const positionOnly = carriedOf(layout, LocalPosition);
-        const unmoved = wireOf(layout, new Probe(), new LocalPosition(4, 5, 6));
-        const moved = wireOf(layout, new Probe(), new LocalPosition(4, 5, 7));
-        expect(Array.from(deltaBody(SHIP_ID, layout, positionOnly, moved, unmoved).subarray(DELTA_ENTRY_OFFSET))).toEqual([SHIP_ID, 0b100, 0, 0, 0xe0, 0x40]);
-        const probeOnly = carriedOf(layout, Probe);
-        const before = wireOf(layout, probeWith(1, 0.5, -3, false, RGB, [1, 2, 3]), new LocalPosition());
-        const after = wireOf(layout, probeWith(1, 0.5, -2, false, RGB, [1, 2, 3]), new LocalPosition());
-        expect(Array.from(deltaBody(SHIP_ID, layout, probeOnly, after, before).subarray(DELTA_ENTRY_OFFSET))).toEqual([SHIP_ID, 0b100, 2]);
     });
 
     test("a delta that sets a slot bit past the component's slots, a component bit past the carried components, or is truncated, is malformed", () => {

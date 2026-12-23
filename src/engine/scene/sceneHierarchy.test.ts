@@ -2,10 +2,10 @@ import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {engineRegistry} from "../testing/engineRegistry";
 import {World} from "../core";
-import type {Entity} from "../core";
+import type {Entity, EntityManager} from "../core";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorld} from "../translation/localToWorld";
-import {Parent, ParentTransform} from "../translation/parent";
+import {Parent} from "../translation/parent";
 import {Vec} from "../math/types/vec";
 import {Children} from "../translation/children";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
@@ -19,6 +19,7 @@ import {sceneEntitiesInCreationOrder} from "./sceneEntityRows";
 import {applySceneInPlace} from "./sceneInPlaceApply";
 
 const SETTLE_STEPS = 3;
+const REGISTRY = engineRegistry();
 
 function newWorld(): World {
     const world = new World({platform: new MemoryPlatform()});
@@ -67,25 +68,20 @@ describe("Children order", () => {
 });
 
 describe("sibling order in scene documents", () => {
-    test("children in creation order save no sibling index", () => {
-        const world = newWorld();
-        family(world);
-        expect(serializeWorld(world, engineRegistry()).document.entities.some(record => record.siblingIndex !== undefined)).toBe(false);
-    });
-
-    test("reordered children save their sibling index and load in that order before any tick", () => {
+    test("only reordered children save their sibling index, and they load in that order before any tick", () => {
         const world = newWorld();
         const {parent, c} = family(world);
+        expect(serializeWorld(world, REGISTRY).document.entities.map(record => record.siblingIndex)).toEqual([undefined, undefined, undefined, undefined]);
         world.entityManager.getComponent<Children>(parent, Children)!.moveChild(c, 0);
-        const saved = serializeWorld(world, engineRegistry());
+        const saved = serializeWorld(world, REGISTRY);
         expect(saved.document.entities.map(record => record.siblingIndex)).toEqual([undefined, 1, 2, 0]);
 
         const target = newWorld();
-        const loaded = deserializeInto(target, engineRegistry(), parseSceneDocument(JSON.stringify(saved.document)));
+        const loaded = deserializeInto(target, REGISTRY, parseSceneDocument(JSON.stringify(saved.document)));
         expect(namesOf(target, childrenOf(target, loaded.entities[0]))).toEqual(["c", "a", "b"]);
         for (let i = 0; i < SETTLE_STEPS; i++) target.step();
         expect(namesOf(target, childrenOf(target, loaded.entities[0]))).toEqual(["c", "a", "b"]);
-        expect(serializeWorld(target, engineRegistry()).document).toEqual(saved.document);
+        expect(serializeWorld(target, REGISTRY).document).toEqual(saved.document);
     });
 
     test("a reordered scene root order saves root sibling indices and loads back", () => {
@@ -94,27 +90,27 @@ describe("sibling order in scene documents", () => {
         const first = em.createEntity("first", [new LocalPosition()]);
         const second = em.createEntity("second", [new LocalPosition()]);
         setSceneRootOrder(world, [second, first]);
-        const saved = serializeWorld(world, engineRegistry());
+        const saved = serializeWorld(world, REGISTRY);
         expect(saved.document.entities.map(record => record.siblingIndex)).toEqual([1, 0]);
 
         const target = newWorld();
-        deserializeInto(target, engineRegistry(), parseSceneDocument(JSON.stringify(saved.document)));
+        deserializeInto(target, REGISTRY, parseSceneDocument(JSON.stringify(saved.document)));
         expect(namesOf(target, sceneRoots(target))).toEqual(["second", "first"]);
-        expect(serializeWorld(target, engineRegistry()).document).toEqual(saved.document);
+        expect(serializeWorld(target, REGISTRY).document).toEqual(saved.document);
     });
 
     test("applySceneInPlace restores sibling and root order, including a recreated child", () => {
         const world = newWorld();
         const {parent, a, b, c} = family(world);
         const loose = world.entityManager.createEntity("loose", [new LocalPosition()]);
-        const snapshot = serializeWorld(world, engineRegistry());
+        const snapshot = serializeWorld(world, REGISTRY);
         const children = world.entityManager.getComponent<Children>(parent, Children)!;
         children.moveChild(a, 2);
         world.entityManager.destroyEntity(b);
         children.removeChildKeepingOrder(b);
         setSceneRootOrder(world, [loose, parent]);
 
-        const restored = applySceneInPlace(world, engineRegistry(), snapshot);
+        const restored = applySceneInPlace(world, REGISTRY, snapshot);
         const recreatedB = restored.entities[2];
         expect(childrenOf(world, parent)).toEqual([a, recreatedB, c]);
         expect(namesOf(world, sceneRoots(world))).toEqual(["parent", "loose"]);
@@ -122,99 +118,37 @@ describe("sibling order in scene documents", () => {
 });
 
 describe("applySceneInPlace after hierarchy changes during play", () => {
-    const PARENT_X = 100;
-    const LOCAL_X = 1;
-    const OTHER_PARENT_X = 50;
+    const cases: readonly {readonly what: string, readonly hadParent: boolean, readonly change: (em: EntityManager, moved: Entity, other: Entity) => void, readonly playedX: number}[] = [
+        {what: "a root given a parent", hadParent: false, change: (em, moved, other) => em.addComponent(moved, new Parent(other)), playedX: 51},
+        {what: "a child detached", hadParent: true, change: (em, moved) => em.removeComponent(moved, Parent), playedX: 101},
+        {what: "a child moved to another parent", hadParent: true, change: (em, moved, other) => em.setComponent(moved, new Parent(other)), playedX: 51},
+    ];
+    for (const {what, hadParent, change, playedX} of cases) {
+        test(`${what} is restored where it was, at once and after the next ticks`, () => {
+            const world = newWorld(), em = world.entityManager;
+            const settle = () => {
+                for (let i = 0; i < SETTLE_STEPS; i++) world.step();
+            };
+            const parent = em.createEntity("parent", [new LocalPosition(100, 0, 0), new LocalToWorld()]);
+            const other = em.createEntity("other", [new LocalPosition(50, 0, 0), new LocalToWorld()]);
+            const moved = em.createEntity("moved", [new LocalPosition(1, 0, 0), new LocalToWorld(), ...(hadParent ? [new Parent(parent)] : [])]);
+            const worldX = () => Vec.x(em.getComponent<LocalToWorld>(moved, LocalToWorld)!.position);
+            settle();
+            const snapshot = serializeWorld(world, REGISTRY), savedX = worldX();
 
-    function settle(world: World): void {
-        for (let i = 0; i < SETTLE_STEPS; i++) world.step();
+            change(em, moved, other);
+            settle();
+            expect(worldX()).toBe(playedX);
+
+            applySceneInPlace(world, REGISTRY, snapshot);
+            for (const wait of [() => undefined, settle]) {
+                wait();
+                expect([childrenOf(world, parent), childrenOf(world, other), em.hasComponent(moved, Parent)]).toEqual([hadParent ? [moved] : [], [], hadParent]);
+                expect(serializeWorld(world, REGISTRY).document).toEqual(snapshot.document);
+            }
+            expect(worldX()).toBe(savedX);
+        });
     }
-
-    function localX(world: World, entity: Entity): number {
-        return world.entityManager.getComponent<LocalPosition>(entity, LocalPosition)!.x;
-    }
-
-    function worldX(world: World, entity: Entity): number {
-        return Vec.x(world.entityManager.getComponent<LocalToWorld>(entity, LocalToWorld)!.position);
-    }
-
-    function spawn(world: World, name: string, x: number, parentOrNull: Entity | null): Entity {
-        const components = [new LocalPosition(x, 0, 0), new LocalToWorld()];
-        return world.entityManager.createEntity(name, parentOrNull === null ? components : [...components, new Parent(parentOrNull)]);
-    }
-
-    test("a root given a parent during play is restored as that root", () => {
-        const world = newWorld();
-        const em = world.entityManager;
-        const parent = spawn(world, "parent", PARENT_X, null);
-        const entity = spawn(world, "entity", LOCAL_X, null);
-        settle(world);
-        const snapshot = serializeWorld(world, engineRegistry());
-
-        em.addComponent(entity, new Parent(parent));
-        settle(world);
-        expect(worldX(world, entity)).toBe(PARENT_X + LOCAL_X);
-        expect(childrenOf(world, parent)).toEqual([entity]);
-
-        applySceneInPlace(world, engineRegistry(), snapshot);
-        expect(em.hasComponent(entity, Parent)).toBe(false);
-        expect(em.hasComponent(entity, ParentTransform)).toBe(false);
-        expect(childrenOf(world, parent)).toEqual([]);
-        settle(world);
-
-        expect(localX(world, entity)).toBe(LOCAL_X);
-        expect(worldX(world, entity)).toBe(LOCAL_X);
-        expect(childrenOf(world, parent)).toEqual([]);
-        expect(serializeWorld(world, engineRegistry()).document).toEqual(snapshot.document);
-    });
-
-    test("a child detached during play is restored under its parent", () => {
-        const world = newWorld();
-        const em = world.entityManager;
-        const parent = spawn(world, "parent", PARENT_X, null);
-        const child = spawn(world, "child", LOCAL_X, parent);
-        settle(world);
-        const snapshot = serializeWorld(world, engineRegistry());
-
-        em.removeComponent(child, Parent);
-        settle(world);
-        expect(localX(world, child)).toBe(PARENT_X + LOCAL_X);
-        expect(childrenOf(world, parent)).toEqual([]);
-
-        applySceneInPlace(world, engineRegistry(), snapshot);
-        expect(childrenOf(world, parent)).toEqual([child]);
-        settle(world);
-
-        expect(em.getComponent<Parent>(child, Parent)?.entity).toBe(parent);
-        expect(localX(world, child)).toBe(LOCAL_X);
-        expect(worldX(world, child)).toBe(PARENT_X + LOCAL_X);
-        expect(childrenOf(world, parent)).toEqual([child]);
-        expect(serializeWorld(world, engineRegistry()).document).toEqual(snapshot.document);
-    });
-
-    test("a child moved to another parent during play is restored under its first parent", () => {
-        const world = newWorld();
-        const em = world.entityManager;
-        const parent = spawn(world, "parent", PARENT_X, null);
-        const other = spawn(world, "other", OTHER_PARENT_X, null);
-        const child = spawn(world, "child", LOCAL_X, parent);
-        settle(world);
-        const snapshot = serializeWorld(world, engineRegistry());
-
-        em.setComponent(child, new Parent(other));
-        settle(world);
-        expect(worldX(world, child)).toBe(OTHER_PARENT_X + LOCAL_X);
-
-        applySceneInPlace(world, engineRegistry(), snapshot);
-        settle(world);
-
-        expect(em.getComponent<Parent>(child, Parent)?.entity).toBe(parent);
-        expect(localX(world, child)).toBe(LOCAL_X);
-        expect(worldX(world, child)).toBe(PARENT_X + LOCAL_X);
-        expect(childrenOf(world, parent)).toEqual([child]);
-        expect(childrenOf(world, other)).toEqual([]);
-        expect(serializeWorld(world, engineRegistry()).document).toEqual(snapshot.document);
-    });
 });
 
 describe("subtree documents", () => {
@@ -224,22 +158,22 @@ describe("subtree documents", () => {
         const {parent, a, b} = family(world);
         const grandchild = em.createEntity("grandchild", [new LocalPosition(), new Parent(a)]);
         em.createEntity("helper", [new LocalPosition(), new Parent(a), new EditorOnly()]);
-        const saved = serializeEntities(world, engineRegistry(), [a]);
+        const saved = serializeEntities(world, REGISTRY, [a]);
         expect(saved.entities).toEqual([a, grandchild]);
         expect(saved.document.entities.map(record => record.name)).toEqual(["a", "grandchild"]);
         expect(saved.document.entities[0].components.Parent).toEqual({entity: null});
         expect(saved.document.entities[1].components.Parent).toEqual({entity: 1});
         expect(saved.report.danglingEntityRefs).toEqual([]);
-        expect(() => serializeEntities(world, engineRegistry(), [parent, 0 as Entity])).toThrow("entity 0 is not a scene entity");
-        expect(serializeEntities(world, engineRegistry(), [b, a]).document.entities.map(record => [record.name, record.siblingIndex]))
+        expect(() => serializeEntities(world, REGISTRY, [parent, 0 as Entity])).toThrow("entity 0 is not a scene entity");
+        expect(serializeEntities(world, REGISTRY, [b, a]).document.entities.map(record => [record.name, record.siblingIndex]))
             .toEqual([["a", 1], ["b", 0], ["grandchild", undefined]]);
     });
 
     test("instantiateDocument parents the roots under a new parent at a sibling index", () => {
         const world = newWorld();
         const {parent, a, b, c} = family(world);
-        const document = serializeEntities(world, engineRegistry(), [a]).document;
-        const created = instantiateDocument(world, engineRegistry(), document, {parent, siblingIndex: 1});
+        const document = serializeEntities(world, REGISTRY, [a]).document;
+        const created = instantiateDocument(world, REGISTRY, document, {parent, siblingIndex: 1});
         expect(created.roots.length).toBe(1);
         expect(created.report.droppedComponents).toEqual([]);
         expect(childrenOf(world, parent)).toEqual([a, created.roots[0], b, c]);
@@ -251,8 +185,8 @@ describe("subtree documents", () => {
         const em = world.entityManager;
         const first = em.createEntity("first", [new LocalPosition()]);
         em.createEntity("second", [new LocalPosition()]);
-        const document = serializeEntities(world, engineRegistry(), [first]).document;
-        const created = instantiateDocument(world, engineRegistry(), document, {parent: null, siblingIndex: 1});
+        const document = serializeEntities(world, REGISTRY, [first]).document;
+        const created = instantiateDocument(world, REGISTRY, document, {parent: null, siblingIndex: 1});
         expect(created.roots.length).toBe(1);
         expect(world.entityManager.hasComponent(created.roots[0], Parent)).toBe(false);
         expect(namesOf(world, sceneRoots(world))).toEqual(["first", "first", "second"]);
@@ -266,10 +200,10 @@ describe("editor-only entities", () => {
         const em = world.entityManager;
         em.createEntity("scene", [new LocalPosition()]);
         const helper = em.createEntity("helper", [new LocalPosition(), new EditorOnly()]);
-        const snapshot = serializeWorld(world, engineRegistry());
+        const snapshot = serializeWorld(world, REGISTRY);
         expect(snapshot.document.entities.map(record => record.name)).toEqual(["scene"]);
         expect(snapshot.entities.includes(helper)).toBe(false);
-        applySceneInPlace(world, engineRegistry(), snapshot);
+        applySceneInPlace(world, REGISTRY, snapshot);
         expect(em.exists(helper)).toBe(true);
     });
 });

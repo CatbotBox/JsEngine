@@ -25,6 +25,15 @@
         "UiLayout": {
           "direction": "column",
           "align": "center"
+        },
+        "SwarmUiFit": {
+          "columns": 56,
+          "rows": 8,
+          "minScale": 0.75,
+          "maxScale": 1.5
+        },
+        "UiScale": {
+          "scale": 1
         }
       }
     },
@@ -38,9 +47,7 @@
         },
         "UiText": {
           "text": "Reset config?",
-          "foreground": {
-            "palette": 14
-          }
+          "foreground": "#d8e8ff"
         }
       }
     },
@@ -68,12 +75,10 @@
           "entity": 4
         },
         "UiText": {
-          "text": " RESET "
+          "text": "RESET"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingX": 1
         },
         "SwarmSettingButton": {
           "action": "ConfirmReset"
@@ -89,12 +94,10 @@
           "entity": 4
         },
         "UiText": {
-          "text": " CANCEL "
+          "text": "CANCEL"
         },
         "UiButton": {
-          "background": {
-            "palette": 8
-          }
+          "paddingX": 1
         },
         "UiFocusable": {
           "tabIndex": 1

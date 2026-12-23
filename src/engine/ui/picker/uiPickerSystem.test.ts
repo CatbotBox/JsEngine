@@ -1,10 +1,9 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {NULL_ENTITY} from "../../core";
-import type {Component, Entity, EntityManager, World} from "../../core";
+import type {Entity, EntityManager, World} from "../../core";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiButton} from "../controls/uiButton";
 import {UI_BUTTON_SYSTEMS} from "../controls/uiButtonSystem";
 import {UiDrawList} from "../node/uiDrawList";
@@ -13,7 +12,6 @@ import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiInteractable} from "../input/uiInteractable";
-import {UiLayout} from "../node/uiLayout";
 import {UI_LIST_SYSTEMS} from "../list/uiListLookSystem";
 import {NO_PICKER_CHOICE, pickerItem, UI_PICKER_ITEM_LISTINGS, UiPicker} from "./uiPicker";
 import {UiPickerState} from "./uiPickerState";
@@ -26,7 +24,7 @@ import {UiText} from "../node/uiText";
 import {UiTextField} from "../textField/uiTextField";
 import {UiListRow} from "../list/uiListRow";
 import {FAKE_TEXT_METRICS} from "../../testing/fakeTextMetrics";
-import {componentOf, createUiTestWorld, drawnTextsOf, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, drawnTextsOf, labelled, pointerAt, spawnRoot, stepWith, tapKey} from "../../testing/uiTestRig";
 import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UiSize} from "../node/uiSize";
 import {COLUMN_METRICS} from "../text/textMetrics";
@@ -101,11 +99,9 @@ describe("UiPickerSystem", () => {
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
-        const root = entityManager.createEntity("root", [Object.assign(new UiLayout(), {align: "start"})]);
         picker = entityManager.createEntity("addComponent", [Object.assign(new UiPicker(), {items: [...ITEMS]}), Object.assign(new UiButton(), {border: "none"}),
-            Object.assign(new UiText(), {text: "Add Component"}), new Parent(root)]);
-        const outside = entityManager.createEntity("outside", [new UiText(), new UiInteractable(), new Parent(root)]);
-        entityManager.addComponent(root, new Children(picker, outside));
+            labelled("Add Component")]);
+        spawnRoot(entityManager, [picker, entityManager.createEntity("outside", [new UiText(), new UiInteractable()])]);
         world.step();
     });
 

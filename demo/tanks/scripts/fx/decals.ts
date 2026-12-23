@@ -1,6 +1,7 @@
 import {Component, NULL_ENTITY, Resource} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {Sprite} from "@jsengine/engine/rendering/2d";
+import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
@@ -12,6 +13,8 @@ export const DecalKind = {
     TreadMark: 0,
     ShellTrail: 1,
     Scorch: 2,
+    WallMark: 3,
+    Splinters: 4,
 } as const;
 
 export type DecalKind = typeof DecalKind[keyof typeof DecalKind];
@@ -42,6 +45,7 @@ export class DecalPool {
     public readonly rgbs: number[] = [];
     public readonly opacities: number[] = [];
     public readonly fadesMs: number[] = [];
+    public readonly images: (SpriteImage | undefined)[] = [];
     public readonly placements: number[] = [];
     private readonly _entities: Entity[] = [];
     private readonly _spawnFrames: number[] = [];
@@ -54,7 +58,7 @@ export class DecalPool {
         return this._entities.length;
     }
 
-    public place(world: World, buffer: EntityCommandBuffer, config: DecalConfig, x: number, y: number): void {
+    public place(world: World, buffer: EntityCommandBuffer, config: DecalConfig, x: number, y: number, fineImageOrNone?: SpriteImage): void {
         if (config.maxDecals <= NO_DECALS) return;
         if (this._next >= config.maxDecals) this._next = FIRST_SLOT;
         const slot = this._next++;
@@ -64,6 +68,7 @@ export class DecalPool {
         this.rgbs[slot] = config.rgb;
         this.opacities[slot] = config.opacity;
         this.fadesMs[slot] = config.fadeMs;
+        this.images[slot] = fineImageOrNone;
         this.placements[slot]++;
         if (this.isLive(world, slot)) return;
         this._entities[slot] = this.spawn(world, buffer, config, slot);
@@ -83,6 +88,7 @@ export class DecalPool {
         this.rgbs.push(UNPLACED_VALUE);
         this.opacities.push(UNPLACED_VALUE);
         this.fadesMs.push(UNPLACED_VALUE);
+        this.images.push(undefined);
         this.placements.push(NO_PLACEMENTS);
     }
 
@@ -93,6 +99,7 @@ export class DecalPool {
         position.y = this.ys[slot];
         sprite.tint = config.rgb;
         sprite.opacity = config.opacity;
+        if (this.images[slot] !== undefined) sprite.image = this.images[slot];
         decal.kind = this.kind;
         decal.slot = slot;
         decal.placement = this.placements[slot];
@@ -103,7 +110,7 @@ export class DecalPool {
 }
 
 export class Decals extends Resource {
-    public readonly pools: readonly DecalPool[] = [new DecalPool(DecalKind.TreadMark), new DecalPool(DecalKind.ShellTrail), new DecalPool(DecalKind.Scorch)];
+    public readonly pools: readonly DecalPool[] = [new DecalPool(DecalKind.TreadMark), new DecalPool(DecalKind.ShellTrail), new DecalPool(DecalKind.Scorch), new DecalPool(DecalKind.WallMark), new DecalPool(DecalKind.Splinters)];
 
     public of(kind: number): DecalPool {
         return this.pools[kind];

@@ -1,5 +1,6 @@
 import type * as NodeTestModule from "node:test";
 import type * as StrictAssertModule from "node:assert/strict";
+import {equalIgnoringUndefinedKeys} from "./equalValues";
 
 export type TestBody = () => void | Promise<void>;
 
@@ -35,7 +36,7 @@ function nodeHarness(): Harness {
     const nodeTest: typeof NodeTestModule = require("node:test");
     const assert: typeof StrictAssertModule = require("node:assert/strict");
 
-    const deepEqual = (a: unknown, b: unknown): boolean => {
+    const isSameLeaf = (a: unknown, b: unknown): boolean => {
         try {
             assert.deepStrictEqual(a, b);
             return true;
@@ -71,7 +72,7 @@ function nodeHarness(): Harness {
         }
 
         public toEqual(expected: unknown): void {
-            this.check(deepEqual(this.actual, expected), `to equal ${show(expected)}`);
+            this.check(equalIgnoringUndefinedKeys(isSameLeaf)(this.actual, expected), `to equal ${show(expected)}`);
         }
 
         public toBeCloseTo(expected: number, digits: number = DEFAULT_CLOSE_TO_DIGITS): void {

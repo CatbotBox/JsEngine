@@ -1,21 +1,12 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {CliError, EXIT_USAGE, parseOptions} from "../cliArguments";
+import {EXIT_USAGE, parseOptions} from "../cliArguments";
+import {cliErrorOf} from "../testing/cliFailures";
 import {DEVICE_PIXEL_RATIO_OPTION, devicePixelRatioOf} from "./windowLaunch";
 
 const OPTIONS = {"device-pixel-ratio": DEVICE_PIXEL_RATIO_OPTION} as const;
 
 function ratioOf(args: readonly string[]): string | undefined {
     return devicePixelRatioOf(parseOptions("run", args, OPTIONS));
-}
-
-function usageErrorOf(args: readonly string[]): string {
-    try {
-        ratioOf(args);
-    } catch (error) {
-        if (error instanceof CliError && error.exitCode === EXIT_USAGE) return error.message;
-        throw error;
-    }
-    throw new Error(`${args.join(" ")} did not fail`);
 }
 
 describe("--device-pixel-ratio", () => {
@@ -27,7 +18,9 @@ describe("--device-pixel-ratio", () => {
 
     test("refuses zero, negatives and text", () => {
         for (const ratio of ["0", "-1", "big"]) {
-            expect(usageErrorOf([`--device-pixel-ratio=${ratio}`])).toBe(`--device-pixel-ratio must be a number above 0; got "${ratio}"`);
+            const {exitCode, message} = cliErrorOf(() => ratioOf([`--device-pixel-ratio=${ratio}`]));
+            expect(exitCode).toBe(EXIT_USAGE);
+            expect(message).toBe(`--device-pixel-ratio must be a number above 0; got "${ratio}"`);
         }
     });
 });

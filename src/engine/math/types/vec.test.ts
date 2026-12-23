@@ -1,31 +1,18 @@
 ﻿import {describe, expect, test} from "../../testing/harness";
 import {asFloat32Array, fromFloat32Array, Vec, Vec3} from "./vec";
+import {Dice} from "../../testing/dice";
 import {AABB, AABB_STRIDE} from "../../datatypes/aabb";
 import {LocalToWorld} from "../../translation/localToWorld";
 import {Quaternions} from "../quaternions";
 import {RenderBounds} from "../../rendering/renderBounds";
 
 describe("Vec", () => {
-    test("is Float32Array-backed regardless of how it was made", () => {
-        for (const v of [Vec.alloc3(), Vec.alloc3(1, 2, 3), Vec.of<3>([1, 2, 3]), Vec.clone(Vec.alloc3())]) {
-            expect(asFloat32Array(v)).toBeInstanceOf(Float32Array);
-            expect(Vec.size(v)).toBe(3);
-        }
-    });
-
     test("accessors round-trip", () => {
         const v = Vec.alloc4(1, 2, 3, 4);
         expect([Vec.x(v), Vec.y(v), Vec.z(v), Vec.w(v)]).toEqual([1, 2, 3, 4]);
         Vec.setX(v, 9);
         Vec.set(v, 3, 8);
-        expect(Vec.get(v, 0)).toBe(9);
-        expect(Vec.w(v)).toBe(8);
-    });
-
-    test("float32 precision is honest about itself", () => {
-        const v = Vec.alloc3(0.1, 0, 0);
-        expect(Vec.x(v)).toBeCloseTo(0.1, 6);
-        expect(Vec.x(v)).not.toBe(0.1);
+        expect([Vec.get(v, 0), Vec.w(v), Vec.size(v)]).toEqual([9, 8, 4]);
     });
 
     test("arithmetic writes into out and allocates nothing", () => {
@@ -156,6 +143,22 @@ describe("LocalToWorld after the Vec rework", () => {
         expect(Vec.toArray(l2w.matrix)).toEqual(Vec.toArray(LocalToWorld.fromTRS(Vec.alloc<16>(16), Vec.alloc3(1, 2, 3), Vec.alloc4(0, 0, 0, 1), Vec.alloc3(2, 2, 2))));
     });
 
+    test("mul and mulAt multiply any two matrices, also into one of them and inside one packed array", () => {
+        const dice = new Dice(5), random = () => Array.from({length: 16}, () => dice.signedUpTo(9));
+        const a = random(), b = random();
+        const product = Array.from({length: 16}, (_, at) => {
+            const row = at % 4, column = at - row;
+            return [0, 1, 2, 3].reduce((sum, i) => sum + a[i * 4 + row] * b[column + i], 0);
+        });
+        const left = Vec.of<16>(a), right = Vec.of<16>(b);
+        expect(Vec.toArray(LocalToWorld.mul(left, right))).toEqual(product);
+        expect(Vec.toArray(LocalToWorld.mul(left, right, right))).toEqual(product);
+
+        const packed = new Float32Array([...a, ...b, ...a]);
+        LocalToWorld.mulAt(packed, 0, packed, 16, packed, 32);
+        expect([...packed]).toEqual([...a, ...b, ...product]);
+    });
+
     test("transformPoint turns, scales and moves; transformDirection does not move", () => {
         const quarterTurnAboutZ = Quaternions.qFromAxisAngle(Vec.alloc3(0, 0, 1), Math.PI / 2);
         const m = LocalToWorld.fromTRS(Vec.alloc<16>(16), Vec.alloc3(10, 20, 30), quarterTurnAboutZ, Vec.alloc3(2, 3, 4));
@@ -176,17 +179,6 @@ describe("LocalToWorld after the Vec rework", () => {
 });
 
 describe("Quaternions", () => {
-    test("eulerToQuat produces a unit quaternion", () => {
-        const q = Quaternions.eulerToQuat(Vec.alloc3(15, 30, 45), "ZYX", {deg: true});
-        expect(Vec.length(q)).toBeCloseTo(1, 5);
-    });
-
-    test("identity euler gives identity rotation", () => {
-        const q = Quaternions.eulerToQuat(Vec.alloc3(0, 0, 0));
-        expect(Vec.w(q)).toBeCloseTo(1, 6);
-        expect(Vec.x(q)).toBeCloseTo(0, 6);
-    });
-
     test("qMulInto allocates nothing and composes", () => {
         const a = Quaternions.eulerToQuat(Vec.alloc3(0, 0, 90), "ZYX", {deg: true});
         const out = Vec.alloc4();

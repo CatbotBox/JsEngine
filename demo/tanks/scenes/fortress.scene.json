@@ -63,7 +63,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#6c7783"
         }
       }
     },
@@ -91,7 +91,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#6c7783"
         }
       }
     },
@@ -119,7 +119,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#6c7783"
         }
       }
     },
@@ -147,7 +147,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#6c7783"
         }
       }
     },
@@ -175,7 +175,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#6c7783"
         }
       }
     },
@@ -203,7 +203,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#6c7783"
         }
       }
     },
@@ -231,7 +231,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#6c7783"
         }
       }
     },
@@ -259,7 +259,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#6c7783"
         }
       }
     },
@@ -287,7 +287,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#6c7783"
         }
       }
     },
@@ -315,7 +315,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#6c7783"
         }
       }
     },
@@ -343,7 +343,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#6c7783"
         }
       }
     },
@@ -371,7 +371,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#6c7783"
         }
       }
     },
@@ -399,7 +399,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#6c7783"
         }
       }
     },
@@ -427,7 +427,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#6c7783"
         }
       }
     },
@@ -451,7 +451,8 @@
         },
         "ArenaFloor": {
           "widthUnits": 78,
-          "heightUnits": 40
+          "heightUnits": 40,
+          "theme": "Fortress"
         }
       }
     },

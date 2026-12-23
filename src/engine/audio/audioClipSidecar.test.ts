@@ -24,23 +24,14 @@ describe("audio clip sidecars", () => {
         expect([isAudioClipSidecarFile(SIDECAR_PATH), isAudioClipSidecarFile("SOUNDS/HUM.WAV.CLIP.JSON"), isAudioClipSidecarFile(CLIP_PATH)]).toEqual([true, true, false]);
     });
 
-    test("parses preload", () => {
-        expect(parseAudioClipSidecar(sidecarJson({preload: false}), SIDECAR_PATH)).toEqual({preload: false});
-        expect(parseAudioClipSidecar(sidecarJson({preload: true}), SIDECAR_PATH)).toEqual({preload: true});
-    });
-
     test("errors name the file and the key", () => {
         expect(() => parseAudioClipSidecar("{", SIDECAR_PATH)).toThrow(`"${SIDECAR_PATH}" is not valid JSON`);
         expect(() => parseAudioClipSidecar("[]", SIDECAR_PATH)).toThrow(`"${SIDECAR_PATH}": the document must be an object`);
         expect(() => parseAudioClipSidecar(JSON.stringify({format: "jsengine-scene", version: 1, preload: true}), SIDECAR_PATH)).toThrow(`"${SIDECAR_PATH}": format must be`);
         expect(() => parseAudioClipSidecar(JSON.stringify({format: AUDIO_CLIP_SIDECAR_FORMAT, version: "1", preload: true}), SIDECAR_PATH)).toThrow(`"${SIDECAR_PATH}": version must be a whole number`);
+        expect(() => parseAudioClipSidecar(JSON.stringify({format: AUDIO_CLIP_SIDECAR_FORMAT, version: NEWER_VERSION, preload: true}), SIDECAR_PATH)).toThrow(`version ${NEWER_VERSION} is newer than the supported version ${AUDIO_CLIP_SIDECAR_VERSION}`);
         expect(() => parseAudioClipSidecar(sidecarJson({preload: "no"}), SIDECAR_PATH)).toThrow(`"${SIDECAR_PATH}": preload must be true or false`);
         expect(() => parseAudioClipSidecar(sidecarJson({}), SIDECAR_PATH)).toThrow(`"${SIDECAR_PATH}": preload must be true or false`);
-    });
-
-    test("a newer version throws", () => {
-        const newer = JSON.stringify({format: AUDIO_CLIP_SIDECAR_FORMAT, version: NEWER_VERSION, preload: true});
-        expect(() => parseAudioClipSidecar(newer, SIDECAR_PATH)).toThrow(`version ${NEWER_VERSION} is newer than the supported version ${AUDIO_CLIP_SIDECAR_VERSION}`);
     });
 
     test("a serialized sidecar is the whole indented document and parses back to the same settings", () => {

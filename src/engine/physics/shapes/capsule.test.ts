@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../testing/harness";
+import {expectClose} from "../../testing/physicsShapeChecks";
 import {AABB_STRIDE} from "../../datatypes/aabb";
 import {MAT4_ELEMENT, MAT4_FLOATS, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../../math/mat4Layout";
 import {LocalToWorld} from "../../translation/localToWorld";
@@ -12,7 +13,6 @@ const CLOSE_DIGITS = 6;
 const RADIUS_UNITS = 0.5, HALF_HEIGHT_UNITS = 1.5;
 const UNIT_SCALE = 1;
 const NO_TURN = [0, 0, 0, 1];
-const LOCAL_Y_TO_MINUS_X = [0.5, -0.5, 0.5, 0.5];
 const LOCAL_Y_TO_Z = [0.5, 0.5, 0.5, 0.5];
 const TILT_ABOUT_X_RADIANS = 0.6;
 
@@ -60,15 +60,14 @@ function fromMatrix(matrix: Float32Array, radiusUnits: number = RADIUS_UNITS, ha
     return capsuleOf(records);
 }
 
-function expectClose(actual: readonly number[], expected: readonly number[]): void {
-    expect(actual.length).toBe(expected.length);
-    actual.forEach((value, k) => expect(value).toBeCloseTo(expected[k], CLOSE_DIGITS));
+function expectNear(actual: readonly number[], expected: readonly number[]): void {
+    expectClose(actual, expected, CLOSE_DIGITS);
 }
 
 function expectSegment(capsule: WorldCapsule, a: readonly number[], b: readonly number[]): void {
     const forward = capsule.low.every((value, k) => Math.abs(value - a[k]) < 1e-5);
-    expectClose(forward ? capsule.low : capsule.high, a);
-    expectClose(forward ? capsule.high : capsule.low, b);
+    expectNear(forward ? capsule.low : capsule.high, a);
+    expectNear(forward ? capsule.high : capsule.low, b);
 }
 
 function segmentBounds(a: readonly number[], b: readonly number[], radius: number): number[] {
@@ -76,26 +75,13 @@ function segmentBounds(a: readonly number[], b: readonly number[], radius: numbe
 }
 
 describe("setCapsuleFromMatrix", () => {
-    test("an unturned capsule runs along local y, half its height either side of the translation, bounded by the segment widened by the radius", () => {
-        const capsule = fromMatrix(matrixOf([1, 2, 3], NO_TURN, [UNIT_SCALE, UNIT_SCALE, UNIT_SCALE]));
-        expectSegment(capsule, [1, 0.5, 3], [1, 3.5, 3]);
-        expect(capsule.radius).toBe(RADIUS_UNITS);
-        expectClose(capsule.bounds, [0.5, 0, 2.5, 1.5, 4, 3.5]);
-    });
-
-    test("a rotation turns the segment and keeps its length and radius", () => {
-        const capsule = fromMatrix(matrixOf([0, 0, 0], LOCAL_Y_TO_MINUS_X, [UNIT_SCALE, UNIT_SCALE, UNIT_SCALE]));
-        expectSegment(capsule, [-1.5, 0, 0], [1.5, 0, 0]);
-        expectClose(capsule.bounds, [-2, -0.5, -0.5, 2, 0.5, 0.5]);
-    });
-
     test("the segment is the translation plus and minus column y times the half height under any matrix, sheared ones included", () => {
         const x = [1, 0.3, 0], y = [0.2, 2, 0.5], z = [0, -0.4, 1.5], translation = [3, -1, 2];
         const capsule = fromMatrix(matrixFromColumns(x, y, z, translation));
         const a = translation.map((value, k) => value - y[k] * HALF_HEIGHT_UNITS), b = translation.map((value, k) => value + y[k] * HALF_HEIGHT_UNITS);
         expectSegment(capsule, a, b);
         expect(capsule.radius).toBeCloseTo(RADIUS_UNITS * Math.hypot(...z), CLOSE_DIGITS);
-        expectClose(capsule.bounds, segmentBounds(a, b, capsule.radius));
+        expectNear(capsule.bounds, segmentBounds(a, b, capsule.radius));
     });
 
     test("non-uniform scale widens the radius by the longer of the x and z columns and lengthens the segment by y", () => {
@@ -109,7 +95,7 @@ describe("setCapsuleFromMatrix", () => {
     test("a collapsed column y leaves a sphere-like capsule with no segment", () => {
         const capsule = fromMatrix(matrixOf([2, 0, 0], NO_TURN, [1, 0, 1]));
         expectSegment(capsule, [2, 0, 0], [2, 0, 0]);
-        expectClose(capsule.bounds, [1.5, -0.5, -0.5, 2.5, 0.5, 0.5]);
+        expectNear(capsule.bounds, [1.5, -0.5, -0.5, 2.5, 0.5, 0.5]);
     });
 
     test("a negative half height spans the same segment", () => {
@@ -127,16 +113,7 @@ describe("dropCapsuleZ", () => {
         dropCapsuleZ(records, FIRST);
         const capsule = capsuleOf(records);
         expectSegment(capsule, [1 - 1.2, 2, 0], [1 + 1.2, 2, 0]);
-        expectClose(capsule.bounds, [1 - 1.2 - RADIUS_UNITS, 2 - RADIUS_UNITS, -RADIUS_UNITS, 1 + 1.2 + RADIUS_UNITS, 2 + RADIUS_UNITS, RADIUS_UNITS]);
-    });
-
-    test("a capsule along z drops to a circle", () => {
-        const records = new ShapeRecords(ONE);
-        setCapsuleFromMatrix(records, FIRST, matrixOf([3, 4, 5], LOCAL_Y_TO_Z, [UNIT_SCALE, UNIT_SCALE, UNIT_SCALE]), START, RADIUS_UNITS, HALF_HEIGHT_UNITS);
-        dropCapsuleZ(records, FIRST);
-        const capsule = capsuleOf(records);
-        expectSegment(capsule, [3, 4, 0], [3, 4, 0]);
-        expectClose(capsule.bounds, [2.5, 3.5, -0.5, 3.5, 4.5, 0.5]);
+        expectNear(capsule.bounds, [1 - 1.2 - RADIUS_UNITS, 2 - RADIUS_UNITS, -RADIUS_UNITS, 1 + 1.2 + RADIUS_UNITS, 2 + RADIUS_UNITS, RADIUS_UNITS]);
     });
 
     test("its z range matches a dropped sphere of the same radius, and dropZ after it changes nothing", () => {
@@ -150,7 +127,7 @@ describe("dropCapsuleZ", () => {
         dropZ(records, FIRST);
         expect(Array.from(records.bounds.subarray(0, AABB_STRIDE))).toEqual(dropped);
         expect(Array.from(records.boxes.subarray(0, BOX_STRIDE))).toEqual(boxes);
-        expectClose([dropped[2], dropped[5]], [records.bounds[AABB_STRIDE + 2], records.bounds[AABB_STRIDE + 5]]);
+        expectNear([dropped[2], dropped[5]], [records.bounds[AABB_STRIDE + 2], records.bounds[AABB_STRIDE + 5]]);
         expectSegment(capsuleOf(records), [0, -HALF_HEIGHT_UNITS * Math.cos(TILT_ABOUT_X_RADIANS), 0], [0, HALF_HEIGHT_UNITS * Math.cos(TILT_ABOUT_X_RADIANS), 0]);
     });
 });

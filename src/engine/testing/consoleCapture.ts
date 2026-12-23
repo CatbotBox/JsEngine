@@ -31,13 +31,14 @@ export function consoleMessagesDuring(method: ConsoleMethod, action: () => void)
 }
 
 export interface CapturedConsole {
+    readonly logs: string[];
     readonly warnings: string[];
     readonly errors: string[];
 }
 
 export async function capturedConsole(run: (captured: CapturedConsole) => void | Promise<void>): Promise<CapturedConsole> {
-    const captured: CapturedConsole = {warnings: [], errors: []};
-    const stopCapturing = captureConsole({warn: captured.warnings, error: captured.errors});
+    const captured: CapturedConsole = {logs: [], warnings: [], errors: []};
+    const stopCapturing = captureConsole({log: captured.logs, warn: captured.warnings, error: captured.errors});
     try {
         await run(captured);
     } finally {

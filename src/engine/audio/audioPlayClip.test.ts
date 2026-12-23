@@ -1,15 +1,11 @@
 import {describe, expect, test} from "../testing/harness";
+import {newAudioWorld, playCommand, stepAudio as step} from "../testing/audioRig";
+import type {AudioWorld} from "../testing/audioRig";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {MemoryHostCommandPlayer} from "../testing/memoryHostCommandPlayer";
-import {takePlayedAudioCommands} from "../testing/playedAudioCommands";
-import {createSystems} from "../core/createSystems";
 import {World} from "../core/world";
-import {HostCommands} from "../hostCommands/hostCommands";
 import {AudioClip} from "./audioClip";
 import {NO_AUDIO_VOICE} from "./audioDefaults";
-import {AudioBus, AudioMixer} from "./audioMixer";
 import {AudioSource} from "./audioSource";
-import {AUDIO_SYSTEMS} from "./audioSystems";
 import {HALF} from "../math/units";
 
 const MUSIC = 1;
@@ -17,25 +13,10 @@ const QUARTER = 0.25;
 const DOUBLE_PITCH = 2;
 const AUDIO_SYSTEMS_NAME = "AUDIO_SYSTEMS";
 
-interface AudioWorld {
-    readonly world: World;
-    readonly player: MemoryHostCommandPlayer;
-}
-
 function audioWorldWithMusicBus(): AudioWorld {
-    const world = new World({platform: new MemoryPlatform()}), player = new MemoryHostCommandPlayer(), mixer = new AudioMixer();
-    mixer.buses.push(Object.assign(new AudioBus(), {name: "music"}));
-    world.resources.insert(mixer);
-    createSystems(world, AUDIO_SYSTEMS);
-    world.resources.getOrCreate(HostCommands).player = player;
-    world.step();
-    player.clear();
-    return {world, player};
-}
-
-function step({world, player}: AudioWorld): unknown[] {
-    world.step();
-    return takePlayedAudioCommands(player);
+    const audio = newAudioWorld("music");
+    step(audio);
+    return audio;
 }
 
 function jingle(): AudioClip {
@@ -49,7 +30,7 @@ describe("AudioSource clip primitives", () => {
         expect(voice).toBe(1);
         expect(step(audio)).toEqual([
             {kind: "loadClip", clip: 1, bytes: [4, 2]},
-            {kind: "play", voice, clip: 1, bus: MUSIC, gain: HALF, pan: 0, rate: DOUBLE_PITCH, loop: true},
+            playCommand(voice, 1, {bus: MUSIC, gain: HALF, rate: DOUBLE_PITCH, loop: true}),
         ]);
         AudioSource.setClipVolume(world, voice, QUARTER);
         AudioSource.setClipPitch(world, voice, HALF);
@@ -61,20 +42,14 @@ describe("AudioSource clip primitives", () => {
         ]);
     });
 
-    test("the engine keeps no state for clip voices, so commands for a voice that already ended still go to the host", () => {
+    test("playClip defaults to full volume, normal pitch, once, on the master bus; commands for a voice that already ended still go to the host", () => {
         const audio = audioWorldWithMusicBus(), world = audio.world;
         const voice = AudioSource.playClip(world, jingle());
-        step(audio);
+        expect(step(audio)[1]).toEqual(playCommand(voice, 1));
         AudioSource.stopClip(world, voice);
         AudioSource.stopClip(world, voice);
         AudioSource.setClipVolume(world, voice, HALF);
         expect(step(audio)).toEqual([{kind: "stop", voice}, {kind: "stop", voice}, {kind: "setVoiceGain", voice, gain: HALF}]);
-    });
-
-    test("playClip defaults to full volume, normal pitch, once, on the master bus", () => {
-        const audio = audioWorldWithMusicBus();
-        AudioSource.playClip(audio.world, jingle());
-        expect(step(audio)[1]).toEqual({kind: "play", voice: 1, clip: 1, bus: 0, gain: 1, pan: 0, rate: 1, loop: false});
     });
 
     test("NO_AUDIO_VOICE records nothing", () => {

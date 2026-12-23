@@ -1,0 +1,18 @@
+newmtl Panel0
+Kd 0.8 0.8 0.8
+map_Kd world2Panel0.png
+newmtl Panel1
+Kd 0.8 0.8 0.8
+map_Kd world2Panel1.png
+newmtl Panel2
+Kd 0.8 0.8 0.8
+map_Kd world2Panel2.png
+newmtl Panel3
+Kd 0.8 0.8 0.8
+map_Kd world2Panel3.png
+newmtl Panel4
+Kd 0.8 0.8 0.8
+map_Kd world2Panel4.png
+newmtl Panel5
+Kd 0.8 0.8 0.8
+map_Kd world2Panel5.png

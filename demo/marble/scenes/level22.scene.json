@@ -123,9 +123,9 @@
         },
         "RenderMesh": {
           "mesh": {
-            "path": "models/backdrop/backdrop.obj"
+            "path": "models/backdrop/world1.obj"
           },
-          "color": "#333d6b",
+          "color": "#ffffff",
           "faceCulling": "BackFaces",
           "castsShadows": false
         },
@@ -2075,9 +2075,7 @@
         },
         "UiText": {
           "text": "Tilt: WASD / arrows   Restart: R   Pause: Esc / P",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "background": "default",
           "wrap": "none",
           "overflow": "clip",
@@ -2177,21 +2175,30 @@
       "lodTrianglesPerPixel": 0.25
     },
     "GpuMeshPassSettings": {
-      "textureFiltering": "nearest",
+      "textureFiltering": "linear",
       "sampleCount": "multisample4",
       "orthographicDepthRange": 1000,
       "evictUnusedAfterFrames": 600,
       "lodTrianglesPerPixel": 0.25
     },
+    "GpuPostProcessSettings": {
+      "exposure": 1.05,
+      "toneMapping": "aces",
+      "bloomEnabled": true,
+      "bloomThreshold": 0.9,
+      "bloomKnee": 0.3,
+      "bloomIntensity": 0.22,
+      "bloomMipLevels": 5
+    },
     "GpuShadowSettings": {
       "mapSize": 2048,
       "maxDistance": 30,
       "fadeFraction": 0.1,
-      "depthBiasTexels": 0.5,
-      "normalBiasTexels": 1.5,
+      "depthBiasTexels": 1.5,
+      "normalBiasTexels": 3,
       "slopeBias": 1,
-      "filterRadiusTexels": 1,
-      "strength": 1
+      "filterRadiusTexels": 3,
+      "strength": 0.86
     }
   }
 }

@@ -8,17 +8,31 @@ import {Enemy, EnemyShot} from "../../../demo/swarm/scripts/enemies/enemyCompone
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
 import {PrefabSpawner} from "../../../src/engine/scene";
 import type {PrefabAsset, SpawnedPrefab} from "../../../src/engine/scene";
+import {GREEN_SHIFT, RED_SHIFT} from "../../../src/engine/rendering";
 import {Sprite} from "../../../src/engine/rendering/2d";
+import type {SpriteImage} from "../../../src/engine/rendering/2d";
+import {OPAQUE_ALPHA, RGBA_BYTES_PER_PIXEL} from "../../../src/backends/pixels";
+import {TurningArt} from "../../../demo/swarm/scripts/looks/turningArt";
 import {ONE_BOMB, SPAWN_AND_ACT_FRAMES, SWARMER_PREFAB_SUFFIX} from "./testConstants";
 import {SwarmDriver} from "./driver";
 
+function commonestOpaqueRgb(image: SpriteImage): number | undefined {
+    const counts = new Map<number, number>();
+    for (let i = 0; i < image.rgba.length; i += RGBA_BYTES_PER_PIXEL) {
+        const [red, green, blue, alpha] = image.rgba.subarray(i, i + RGBA_BYTES_PER_PIXEL);
+        if (alpha !== OPAQUE_ALPHA) continue;
+        const rgb = red << RED_SHIFT | green << GREEN_SHIFT | blue;
+        counts.set(rgb, (counts.get(rgb) ?? 0) + 1);
+    }
+    return [...counts].sort(([, a], [, b]) => b - a)[0]?.[0];
+}
+
 export function swarmerColorOf(world: DebugWorld): number {
-    const spawner = world.resources.get(PrefabSpawner);
-    const swarmer = world.resources.get(SwarmConfig).waves.enemies.find(enemy => enemy.prefab?.sourcePath.endsWith(SWARMER_PREFAB_SUFFIX))?.prefab;
-    if (swarmer === undefined) throw new Error(`SwarmConfig lists no ${SWARMER_PREFAB_SUFFIX}`);
-    const palette = spawner.templateOf(swarmer).rootComponentDefaults(Sprite)?.image?.pattern?.palette;
-    if (palette === undefined || palette.length === 0) throw new Error(`${SWARMER_PREFAB_SUFFIX} has no sprite pattern colour`);
-    return palette[0].rgb;
+    const swarmer = enemyPrefabEndingWith(world.resources.get(SwarmConfig), SWARMER_PREFAB_SUFFIX);
+    const frame = world.resources.get(PrefabSpawner).templateOf(swarmer).rootComponentDefaults(TurningArt)?.animation?.clips[0].frames[0];
+    const rgb = frame === undefined ? undefined : commonestOpaqueRgb(frame);
+    if (rgb === undefined) throw new Error(`${SWARMER_PREFAB_SUFFIX} has no turning art with an opaque colour`);
+    return rgb;
 }
 
 export function enemyPrefabEndingWith(config: SwarmConfig, suffix: string): PrefabAsset {

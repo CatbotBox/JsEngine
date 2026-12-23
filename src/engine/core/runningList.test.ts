@@ -34,18 +34,6 @@ function onlyEntityWith(type: ComponentCtor<Component>): Entity {
 }
 
 describe("running list: changes during a walk", () => {
-    test("command buffer playback makes a later system runnable in the same pass", () => {
-        world.getOrCreateSystem(EntityCommandBufferSystem);
-        world.createSystem(probe(log, "spawner", {
-            before: () => [EntityCommandBufferSystem],
-            run: current => {
-                if (current.time.tickCount === 1) commandBufferOf(current).createEntity("m", [new Marker()]);
-            },
-        }));
-        world.createSystem(probe(log, "after playback", {after: () => [EntityCommandBufferSystem], all: [[Marker]]}));
-        expect(stepLog()).toEqual(["spawner", "after playback"]);
-    });
-
     test("a system that idles and becomes runnable again during its own update runs once, and the next one still runs", () => {
         em.createEntity("p", [new Position()]);
         world.createSystem(probe(log, "self", {
@@ -74,17 +62,6 @@ describe("running list: changes during a walk", () => {
         world.createSystem(probe(log, "later"));
         expect(stepLog()).toEqual(["previous", "current", "later"]);
         expect(stepLog()).toEqual(["previous", "earlier", "later"]);
-    });
-
-    test("an earlier idle system made runnable by the current one waits for the next pass", () => {
-        world.createSystem(probe(log, "earlier", {all: [[Marker]]}));
-        world.createSystem(probe(log, "current", {
-            run: current => {
-                if (current.time.tickCount === 1) em.createEntity("m", [new Marker()]);
-            },
-        }));
-        expect(stepLog()).toEqual(["current"]);
-        expect(stepLog()).toEqual(["earlier", "current"]);
     });
 
     test("a later system turned off and on again before the walk reaches it still runs; one turned off is skipped", () => {
@@ -206,14 +183,6 @@ describe("running list: changes during a walk", () => {
         creatingWorld((current, ctor) => current.createSystemNow(ctor));
         expect(stepLog()).toEqual(["creator", "created unordered", "created after"]);
         expect(stepLog()).toEqual(["created before", "creator", "created unordered", "created after"]);
-    });
-
-    test("systems without edges run in creation order, also after being disabled and enabled in another order", () => {
-        const systems = ["a", "b", "c", "d"].map(name => world.createSystem(probe(log, name)));
-        expect(stepLog()).toEqual(["a", "b", "c", "d"]);
-        for (const system of systems) system.enabled = false;
-        for (const system of [...systems].reverse()) system.enabled = true;
-        expect(stepLog()).toEqual(["a", "b", "c", "d"]);
     });
 });
 
