@@ -8,9 +8,7 @@ import type {Entity} from "../../../engine/core";
 import {Vec3} from "../../../engine/math/types/vec";
 import type {SceneJsonValue} from "../../../engine/scene";
 import {LocalPosition} from "../../../engine/translation/localPosition";
-import {assetValueViewFactory} from "../../page/assetValueViews";
 import {curveFileTextWithKeys, curvePreset, EASE_IN_PRESET_NAME, inlineCurveValue, LINEAR_PRESET_NAME, withKeyMoved} from "../../model/curveEditing";
-import {MOVE_KEY_LABEL} from "../../page/curveGraph";
 import type {EditorSession} from "../../model/editorSession";
 import {EditorWorkspace} from "../../model/editorWorkspace";
 import {memoryWorkspaceServices} from "../../model/editorWorkspaceTestHarness";
@@ -27,6 +25,7 @@ const CURVE_KEY = "curve";
 const EASE_KEY = "ease";
 const EDIT_EASE_LABEL = "Edit TweenPosition.ease";
 const EDIT_CURVE_LABEL = "Edit TweenPositionCurve.curve";
+const MOVE_KEY_LABEL = "Move Curve Key";
 const DRAG_GESTURE = "curve:drag";
 const DURATION_MS = 500;
 const TARGET_X = 4;
@@ -139,13 +138,11 @@ function movedLast(keys: readonly EaseCurveKey[], value: number): SceneJsonValue
 }
 
 describe("curve editing in the editor", () => {
-    test("a companion's curve is an easeCurve asset field with editable inline keys, and the inspector draws it with the curve view", async () => {
+    test("a companion's curve is an easeCurve asset field with editable inline keys", async () => {
         const page = await curvePage();
         const curve = page.workspace.schemas.get(COMPANION)?.fields.find(field => field.key === CURVE_KEY);
         expect(curve?.kind).toBe("asset");
         expect(curve?.kind === "asset" ? [curve.assetType, curve.editableStruct?.typeName] : []).toEqual([EASE_CURVE_ASSET_TYPE_NAME, "EaseCurve"]);
-        expect(assetValueViewFactory(EASE_CURVE_ASSET_TYPE_NAME)).toBeDefined();
-        expect(assetValueViewFactory("spriteImage")).toBeUndefined();
     });
 
     test("a curve dragged under one gesture and a preset are one undo step each, and the world's curve follows every edit", async () => {

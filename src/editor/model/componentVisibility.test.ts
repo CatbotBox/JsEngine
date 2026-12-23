@@ -1,9 +1,9 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {ENGINE_COMPONENT_CATEGORIES} from "../../engine/scene/componentCategories";
 import type {EditorComponentDescription, EditorResourceDescription} from "../editorProtocol";
-import {addableComponentGroups} from "../model/addableComponents";
-import {isHiddenComponent, isHiddenResource} from "../model/componentVisibility";
-import {isCreatableDataAssetType} from "../model/dataAssetDrafts";
+import {addableComponentGroups} from "./addableComponents";
+import {isHiddenComponent, isHiddenResource} from "./componentVisibility";
+import {isCreatableDataAssetType} from "./dataAssetDrafts";
 
 function described(typeName: string, category: string): EditorComponentDescription {
     return {typeName, persistence: "fields", fields: [], inferred: false, category};

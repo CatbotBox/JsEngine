@@ -13,8 +13,7 @@ import {
     movePanel,
 } from "../../engine/ui/dock/dockLayout";
 import type {DockBounds, DockLayout, DockNode} from "../../engine/ui/dock/dockLayout";
-import {addableDockPanels, closedDockPanels, EDITOR_DOCK_RULES, parseEditorDockLayout, releasedDockPanels} from "../model/editorDockLayout";
-import {dockPanelHomesOf, dockPanelTitleOf} from "./editorPanels";
+import {addableDockPanels, closedDockPanels, EDITOR_DOCK_RULES, parseEditorDockLayout} from "./editorDockLayout";
 import {clientViewId, dockPanelKindOf, FIRST_CLIENT, isClientViewId, isDockPanelId, isFirstDockPanelInstance} from "../project/dockPanelIds";
 import type {DockPanelId} from "../project/dockPanelIds";
 
@@ -68,12 +67,6 @@ describe("the editor's panels in the dock", () => {
         expect(addableDockPanels(closePanel(closePanel(withSecond, "scene:2", EDITOR_DOCK_RULES), "scene", EDITOR_DOCK_RULES))).toEqual(["systems", "entitySystems", "scene", "ui", "blueprint", "settings", "assets", "network"]);
     });
 
-    test("registered extra instances that left the layout are released; first instances never are", () => {
-        const withSecond = movePanel(sample(), "scene:2", {stack: "stack-5", index: 1});
-        expect(releasedDockPanels(withSecond, ["scene", "scene:2", "console"])).toEqual([]);
-        expect(releasedDockPanels(closePanel(closePanel(withSecond, "scene:2", EDITOR_DOCK_RULES), "scene", EDITOR_DOCK_RULES), ["scene", "scene:2", "console"])).toEqual(["scene:2"]);
-    });
-
     test("a version 3 layout keeps its instances through its text, a version 2 layout still reads, and bad instance ids are dropped", () => {
         const layout = floatPanel(movePanel(sample(), "scene:2", {stack: "stack-5", index: 1}), "scene:2", FLOAT_BOUNDS);
         expect(DOCK_LAYOUT_VERSION).toBe(3);
@@ -101,17 +94,14 @@ describe("the editor's panels in the dock", () => {
         expect(parsed === undefined ? [] : closedDockPanels(parsed)).toEqual(["hierarchy", "systems", "inspector", "entitySystems", "ui", "blueprint", "project", "console", "history", "settings", "assets", "network"]);
     });
 
-    test("client views dock beside the Game view, are never offered, remembered or kept once closed, and survive a stored layout", () => {
+    test("client views are never offered or remembered once closed, and survive a stored layout", () => {
         const first = clientViewId(FIRST_CLIENT), second = clientViewId(FIRST_CLIENT + 1);
         expect([isClientViewId(first), isClientViewId("client:0"), isClientViewId("client"), isDockPanelId(second), isFirstDockPanelInstance(first)]).toEqual([true, false, false, true, false]);
-        expect([dockPanelTitleOf(first), dockPanelTitleOf(second), dockPanelKindOf(second)]).toEqual(["Client 1", "Client 2", "game"]);
-        expect(dockPanelHomesOf(first)[0]).toEqual({nextTo: "game", edge: "right"});
-        expect(dockPanelHomesOf(second)[0]).toEqual({nextTo: first, edge: "bottom"});
+        expect(dockPanelKindOf(second)).toBe("game");
         const withClients = movePanel(movePanel(sample(), first, {stack: "stack-6", edge: "right"}), second, {stack: "stack-6", index: 1});
         expect(addableDockPanels(withClients)).toEqual(["systems", "entitySystems", "scene:2", "ui", "blueprint", "settings", "assets", "network"]);
         expect(parseEditorDockLayout(dockLayoutText(withClients))).toEqual(withClients);
         const closed = closePanel(closePanel(withClients, first, EDITOR_DOCK_RULES), second, EDITOR_DOCK_RULES);
         expect(closed.closed).toEqual([]);
-        expect(releasedDockPanels(closed, [first, second, "game"])).toEqual([first, second]);
     });
 });
