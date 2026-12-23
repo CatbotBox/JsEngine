@@ -4,6 +4,7 @@ import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {UiButton, UiLayout, UiSize} from "@jsengine/engine/ui";
 import {SwarmUiFitSystem} from "./uiFitSystem";
 import {drawsInCells} from "./uiSpace";
+import {SwarmTitleSurroundingsSystem} from "../title/titleSurroundings";
 
 const BUTTON_ROWS = {write: {button: UiButton}};
 const LAYOUT_ROWS = {write: {layout: UiLayout}};
@@ -25,6 +26,10 @@ export class SwarmCellRowsSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [SwarmUiFitSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [SwarmTitleSurroundingsSystem];
     }
 
     onUpdate(): void {

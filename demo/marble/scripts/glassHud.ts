@@ -11,7 +11,7 @@ import {HudBannerPill, HudValue, HudValueKind, HudValues} from "./hudValues";
 import {MarbleHudSystem} from "./marbleHud";
 import {MarbleLookPartSystem} from "./lookParts";
 import {medalPictureNameOf, medalTintOf} from "./medalPictures";
-import {UiPicture} from "./uiPictures";
+import {MarbleUiPictureSystem, UiPicture} from "./uiPictures";
 
 const STYLE_FILE = "assets/uiStyle.asset.json";
 const HUD_PREFAB_FIELD = "MarbleUiStyle.hud.prefab";
@@ -51,7 +51,7 @@ export class MarbleGlassHudSystem extends System {
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
-        return [MarbleLookPartSystem];
+        return [MarbleLookPartSystem, MarbleUiPictureSystem];
     }
 
     protected onCreate(): void {

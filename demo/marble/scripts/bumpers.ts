@@ -13,6 +13,7 @@ import {MarbleAudioSystem} from "./marbleAudio";
 import {startShake} from "./viewShake";
 import {MarbleConfig, MarbleState} from "../generated/config";
 import type {Bumpers} from "../generated/config";
+import {BoostPadSystem} from "./boostPads";
 
 const SETTLED_MS = 0;
 const WHOLE = 1;
@@ -32,6 +33,10 @@ export class BumperSystem extends System {
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [BoostPadSystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

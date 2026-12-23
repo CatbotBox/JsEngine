@@ -6,8 +6,8 @@ import type {AnyCT} from "../../engine/util/tokenUtils";
 import type {EditorSystemDetails, EditorSystemNode, EditorSystemQuery, EditorSystemRunState, SystemTreeResult} from "../editorProtocol";
 import {componentTypeName, orderedComponentTypes} from "./entityInspection";
 import type {GameplaySystemGate} from "./gameplaySystemGate";
-import {describeSystems, isRunningInHierarchy} from "./systemIntrospection";
-import type {QueryAccessRecorder, QueryDescription, SystemDescription} from "./systemIntrospection";
+import {describeSystems, isRunningInHierarchy} from "../../engine/core/systemIntrospection";
+import type {QueryAccessRecorder, QueryDescription, SystemDescription} from "../../engine/core/systemIntrospection";
 
 interface OptionalSystemFields {
     rerunOf?: string;

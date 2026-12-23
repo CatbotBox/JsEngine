@@ -22,6 +22,7 @@ import {FIRST_PLACE} from "./rankedRuns";
 import {bestDeltaColorOf, bestDeltaTextOf} from "./bestDelta";
 import {ResultJingles} from "./resultJingles";
 import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow";
+import {MarbleTitleSystem} from "./titleMenu";
 import {UiPicture} from "./uiPictures";
 
 const RESULTS_PREFAB_FIELD = "MarbleConfig.resultsPrefab";
@@ -91,6 +92,10 @@ export class MarbleResultsSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [MarblePauseSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [MarbleTitleSystem];
     }
 
     protected onCreate(): void {

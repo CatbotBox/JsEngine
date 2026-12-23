@@ -6,7 +6,7 @@ import {projectFolderOf, readProjectManifest} from "../project";
 import {inspectDataAsset} from "../projectData/assetInspection";
 import {parseFieldPath, WHOLE_VALUE} from "../projectData/fieldPath";
 import type {GeneratedFilesUse} from "../projectData/generatedModules";
-import {DEFAULT_HEADLESS_BACKEND, HEADLESS_BACKENDS, startedSystemOrder} from "../projectData/headlessSystemOrder";
+import {DEFAULT_HEADLESS_BACKEND, HEADLESS_BACKENDS, playedUnorderedSystems, startedSystemOrder} from "../projectData/headlessSystemOrder";
 import type {HeadlessBackend} from "../projectData/headlessSystemOrder";
 import {projectFileOf, readDataAssetDocument, readSceneDocument} from "../projectData/projectFiles";
 import {inspectProject} from "../projectData/projectInspection";
@@ -18,6 +18,7 @@ import {inspectSchemas} from "../projectData/schemaInspection";
 import {systemOrderNode} from "../projectData/systemOrder";
 import {jsonText, textTreeLines} from "../projectData/textTree";
 import type {Inspection} from "../projectData/textTree";
+import {unorderedSystemsNodes} from "../projectData/unorderedSystemsReport";
 import {PROJECT_OPTION} from "../targets";
 import {requireScope} from "./command";
 import type {CommandResult} from "./command";
@@ -37,6 +38,7 @@ const OPTIONS = {
     json: {kind: "flag"},
     all: {kind: "flag"},
     backend: {kind: "value", values: HEADLESS_BACKENDS},
+    unordered: {kind: "flag"},
     "no-generate": {kind: "flag"},
 } as const;
 
@@ -94,6 +96,10 @@ async function inspectSystems(request: InspectRequest): Promise<Inspection> {
     requirePositionals(request, NO_POSITIONALS, "no names");
     const folder = projectFolderOf(request.options.value("project"));
     const backend = (request.options.value("backend") ?? DEFAULT_HEADLESS_BACKEND) as HeadlessBackend;
+    if (request.options.flag("unordered")) {
+        const report = await playedUnorderedSystems(folder, backend, generatedFilesUse(request.options));
+        return {json: {backend, ...report}, nodes: unorderedSystemsNodes(report)};
+    }
     const systems = await startedSystemOrder(folder, backend, generatedFilesUse(request.options));
     return {json: {backend, systems}, nodes: systems.map(systemOrderNode)};
 }
@@ -142,7 +148,7 @@ export async function inspectCommand(args: readonly string[]): Promise<CommandRe
     if (subject === undefined || subject.startsWith(OPTION_PREFIX)) throw usageError(`jsengine inspect needs what to inspect first; use one of ${INSPECT_SUBJECTS.join(", ")}`);
     if (!isInspectSubject(subject)) throw usageError(`unknown inspect subject "${subject}"; use one of ${INSPECT_SUBJECTS.join(", ")}`);
     const {positionals, options} = parseArguments(`inspect ${subject}`, rest, OPTIONS);
-    requireScope(options, ["backend"], subject === "systems", "inspect systems");
+    requireScope(options, ["backend", "unordered"], subject === "systems", "inspect systems");
     requireScope(options, ["no-generate"], subject === "schemas" || subject === "systems" || subject === "scene" || subject === "prefab", "inspect schemas, systems, scene and prefab");
     requireScope(options, ["all"], subject === "scene" || subject === "prefab", "inspect scene and prefab");
     printInspection(await inspectionOf({subject, positionals, options}), outputOf(options));

@@ -87,7 +87,7 @@ import {GameplaySystemGate, GameplayTickCounterSystem} from "./gameplaySystemGat
 import {applyPresentationDerivations} from "./presentationDerivations";
 import {entitySystems} from "./entitySystems";
 import {systemDetails, systemTree} from "./systemTree";
-import {QueryAccessRecorder} from "./systemIntrospection";
+import {QueryAccessRecorder} from "../../engine/core/systemIntrospection";
 import {entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneEntityCount, sceneRoots} from "./entityInspection";
 import {describeSchemas} from "./schemaDescription";
 import {SceneMembership} from "./sceneMembership";

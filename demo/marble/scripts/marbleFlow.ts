@@ -1,5 +1,5 @@
 import {System} from "@jsengine/engine/core";
-import type {Entity, World} from "@jsengine/engine/core";
+import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
 import {AudioOneShot} from "@jsengine/engine/audio";
 import type {AudioClip} from "@jsengine/engine/audio";
 import {Input} from "@jsengine/engine/input";
@@ -22,6 +22,8 @@ import {loadMarbleLevel, marbleSceneLoading, reloadMarbleState} from "./sceneFlo
 import {BannerTone, MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
+import {JumpLandingMarkSystem} from "./jumpLandingMark";
+import {MarbleAudioSystem} from "./marbleAudio";
 
 const STOPPED = 0;
 const LEVEL_RAD = 0;
@@ -53,6 +55,10 @@ export class MarbleFlowSystem extends System {
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [MarbleAudioSystem, JumpLandingMarkSystem];
     }
 
     protected onCreate(): void {

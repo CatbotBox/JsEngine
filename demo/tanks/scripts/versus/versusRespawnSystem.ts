@@ -6,6 +6,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {isAlive, Tank} from "../components";
 import {isServerHost, isVersus} from "../session";
 import {currentArenaOf} from "../campaign";
+import {RoundSystem} from "../roundSystem";
 import {ShellHitSystem} from "../shellHitSystem";
 import {EnemyPositions, farthestSpawnPointIndex, NO_SPAWN_POINT} from "./spawnChoice";
 
@@ -30,7 +31,7 @@ export class VersusRespawnSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [ShellHitSystem];
+        return [ShellHitSystem, RoundSystem];
     }
 
     protected onCreate(): void {
