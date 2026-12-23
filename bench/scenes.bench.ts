@@ -14,6 +14,7 @@ import {GAME_SCENES} from "./scenes/gameScenes";
 import {NETWORK_SCENE} from "./scenes/networkScene";
 
 const SCENE_FILE = join("bench", "scenes.bench.ts");
+const MODULE_BUNDLE_NAME = "[name].mjs";
 const REPO = resolve(__dirname, "..");
 const MEASURE_FLAG = "--measure";
 const GARBAGE_FLAG = "--garbage";
@@ -121,7 +122,8 @@ async function measure(name: string): Promise<void> {
 const bundles = new Map<string, Promise<string>>();
 
 async function bundleOf(checkout: string): Promise<string> {
-    const built = await Bun.build({entrypoints: [join(checkout, SCENE_FILE)], target: process.argv.includes(NODE_FLAG) ? "node" : "bun", outdir: mkdtempSync(join(tmpdir(), "scenes-bench-"))});
+    const target = process.argv.includes(NODE_FLAG) ? "node" : "bun", outdir = mkdtempSync(join(tmpdir(), "scenes-bench-"));
+    const built = await Bun.build({entrypoints: [join(checkout, SCENE_FILE)], target, outdir, naming: MODULE_BUNDLE_NAME});
     return built.outputs[0].path;
 }
 
