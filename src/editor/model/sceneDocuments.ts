@@ -984,8 +984,10 @@ export class SceneDocuments {
         this.rememberDiskVersion(path, version);
         const entry = tab.entryWithPath(path);
         if (entry === undefined || !entry.loaded) return;
+        const comparable = contentMayMatch && tab === this.tabs.active && this.workspace.mode === "edit";
+        if (comparable) await this.markEditedScenes(tab);
         if (!contentMayMatch || entry.dirty) entry.savedContentOrUnknown = undefined;
-        if (!contentMayMatch || tab !== this.tabs.active || this.workspace.mode !== "edit" || !entry.dirty) return;
+        if (!comparable || !entry.dirty) return;
         const result = await this.sceneInWorld(tab, entry, path);
         if (await projectFileVersionOf(result.sceneText) !== version) return;
         markUnchanged(entry);

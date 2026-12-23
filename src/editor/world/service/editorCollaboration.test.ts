@@ -385,6 +385,15 @@ describe("collaborative editing over one room", () => {
         expect([door?.recordId, door?.parent]).toEqual([2, await entityNamed(b, "Level")]);
     });
 
+    test("a save that comes right after its edit leaves nobody's scene with unsaved changes", async () => {
+        const {a, b} = await twoClients();
+        await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+        await a.workspace.scenes.save();
+        await expectConverged([a, b]);
+        await b.workspace.run(() => b.workspace.scenes.markShownEdits());
+        expect([await namesIn(b), b.workspace.scenes.dirty]).toEqual([["Level", "Gate", "Lamp"], false]);
+    });
+
     test("a late joiner replays the unsaved edits, and after a save loads them from disk", async () => {
         const {server, room, a, b} = await twoClients();
         await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
