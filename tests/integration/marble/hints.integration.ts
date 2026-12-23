@@ -65,7 +65,8 @@ async function checkTitleHints(session: MarbleSession): Promise<void> {
     log("--- the Levels page has its own hint, following the last device too");
     expect(driver.openLevelsPage() && driver.openFrontPage(), "Esc leaves the Levels page with Levels focused");
     touchEmptySpot(driver);
-    expect(driver.titlePage() === TitlePage.Levels, "a tap outside the front page buttons confirms the focused Levels as Enter does");
+    expect(driver.titlePage() === TitlePage.Front && showsOnly(session, MARBLE_HINTS.title, "touch"), "a tap outside the front page buttons doesn't press the focused Levels");
+    expect(driver.openLevelsPage(), "Enter does");
     driver.press(Key.Up);
     expect(showsOnly(session, MARBLE_HINTS.levels, "keys") && !session.screen().includes(MARBLE_HINTS.title.keys), `the Levels page swaps in its key hint ("${MARBLE_HINTS.levels.keys}")`);
     const levelsWidth = panelArea(session.world, TITLE_PANEL).width;
@@ -122,7 +123,7 @@ function checkResultsHints(session: MarbleSession): void {
     driver.press(Key.Down);
     expect(showsOnly(session, MARBLE_HINTS.results, "keys"), "a key press switches the results footer back to keys");
     touchEmptySpot(driver);
-    expect(!session.screen().includes(MARBLE_HINTS.results.keys) && !session.screen().includes(MARBLE_HINTS.results.touch), "a tap outside the buttons confirms the focused button as Enter does and closes the results");
+    expect(driver.won && showsOnly(session, MARBLE_HINTS.results, "touch"), "a tap outside the buttons keeps the results open");
 }
 
 async function bannerOnLevel(store: MemorySaveDataStore, levelIndex: number, introOverride?: {readonly introOrNone: string | undefined}): Promise<string> {

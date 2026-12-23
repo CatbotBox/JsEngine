@@ -113,7 +113,7 @@ export class MarbleTitleSystem extends System {
         if (!select.pageChosen) this.land(select, state);
         if (select.shownProgressRevision !== progress.revision || select.shownSetIndex !== select.setIndex) this.showSet(select, progress.revision);
         if (this.quits(input, select)) return;
-        this.runMenu(input, select, state, progress.revision);
+        this.runMenu(select, state, progress.revision);
         this.showDetail(select, state);
     }
 
@@ -190,9 +190,8 @@ export class MarbleTitleSystem extends System {
         return true;
     }
 
-    private runMenu(input: Input, select: LevelSelect, state: MarbleState, revision: number): void {
+    private runMenu(select: LevelSelect, state: MarbleState, revision: number): void {
         const onLevels = select.page === TitlePage.Levels;
-        if (onLevels) input.claimTap();
         const chosen = this._menu.run(onLevels ? MarbleMenuAction.CloseLevels : undefined);
         if (chosen !== undefined) {
             this.choose(chosen, select, state, revision);

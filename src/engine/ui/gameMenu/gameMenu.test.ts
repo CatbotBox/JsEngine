@@ -2,6 +2,7 @@ import {BeforeTranslationSystemGroup, commandBufferOf, System} from "../../core"
 import type {Entity, World} from "../../core";
 import {Input} from "../../input/input";
 import {inputMapOf} from "../../input/inputMapDefinitions";
+import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PrefabAsset} from "../../scene/prefabAsset";
 import {componentSchema} from "../../scene/componentSchemaBuilder";
@@ -11,7 +12,7 @@ import {platformSceneAssetLoader} from "../../scene/sceneAssets";
 import {engineRegistry} from "../../testing/engineRegistry";
 import {describe, expect, test} from "../../testing/harness";
 import {sceneOf} from "../../testing/sceneDocuments";
-import {centreOf, clickAt, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {centreOf, clickAt, createUiTestWorld, pointerAt, stepWith, tapAt, tapKey} from "../../testing/uiTestRig";
 import {UI_BUTTON_SYSTEMS} from "../controls/uiButtonSystem";
 import {UiFocus} from "../input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
@@ -56,6 +57,8 @@ const PANEL = {UiLayout: {direction: "column"}};
 const DISABLED = true;
 const SHOWN = true;
 const HIDDEN = false;
+const NO_EVENTS: readonly InputEvent[] = [];
+const BESIDE_BUTTONS = [SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1] as const;
 
 const MENU_KEYS = inputMapOf({
     navigateUp: {keys: [Key.Up]}, navigateDown: {keys: [Key.Down]}, navigateLeft: {keys: [Key.Left]}, navigateRight: {keys: [Key.Right]},
@@ -98,6 +101,15 @@ function placeOf(world: World, button: Entity): [number, number] {
     return centreOf(world.entityManager, button);
 }
 
+function chosenByTap(world: World, system: TitleSystem, [x, y]: readonly [number, number]): TestAction[] {
+    const chosen: TestAction[] = [];
+    for (const events of [[tapAt("pointerDown", x, y)], [tapAt("pointerUp", x, y)], NO_EVENTS]) {
+        stepWith(world, events);
+        if (system.chosen !== undefined) chosen.push(system.chosen);
+    }
+    return chosen;
+}
+
 describe("GameMenu", () => {
     test("the first button starts focused, steps wrap around and skip a disabled button, and each cues a move", () => {
         const game = openTitle();
@@ -118,6 +130,12 @@ describe("GameMenu", () => {
         settle(world);
         stepWith(world, clickAt(...placeOf(world, settings)));
         expect([system.chosen, cues.take()]).toEqual([undefined, [MenuCue.Denied]]);
+    });
+
+    test("a tap on a button presses it once, and a tap beside the buttons presses nothing", () => {
+        const {world, system} = openTitle(), settings = placeOf(world, system.title.buttonOf(TestAction.Settings));
+        expect([chosenByTap(world, system, settings), chosenByTap(world, system, BESIDE_BUTTONS)]).toEqual([[TestAction.Settings], []]);
+        expect(system.title.focusedAction()).toBe(TestAction.Settings);
     });
 
     test("the mouse takes the focus when it moves onto a button, not while it rests on one", () => {
