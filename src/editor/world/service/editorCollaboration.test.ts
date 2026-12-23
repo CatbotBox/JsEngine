@@ -3,7 +3,7 @@ import {Component, Resource} from "../../../engine/core";
 import type {Entity} from "../../../engine/core";
 import {NULL_ENTITY} from "../../../engine/core/entity";
 import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
-import {componentSchema, parseSceneDocument, resourceSchema, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
+import {componentSchema, parseSceneDocument, resourceSchema} from "../../../engine/scene";
 import type {SceneEntityRecord} from "../../../engine/scene";
 import {MemoryCollabLink} from "../../project/collabChannels";
 import {CollabRole, MAX_CHAT_TEXT_LENGTH, SESSION_EDITORS_EVENT} from "../../project/collabProtocol";
@@ -15,30 +15,20 @@ import {ServerEventStream} from "../../project/serverEvents";
 import {CollabSession, REJOINED_SESSION} from "../../model/collabSession";
 import type {CollabPresenceSource} from "../../model/collabSession";
 import {DISPLAY_NAME_STORAGE_KEY} from "../../model/displayName";
-import type {EditorSession} from "../../model/editorSession";
 import {DEFAULT_ENTITY_NAME, EditorWorkspace} from "../../model/editorWorkspace";
-import {memoryWorkspaceServices, RecordingEditorPrompts} from "../../model/editorWorkspaceTestHarness";
+import {RecordingEditorPrompts} from "../../model/editorWorkspaceTestHarness";
 import {FAKE_PROJECT_ID, FakeProjectServer} from "../../model/fakeProjectServer";
 import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
 import {reactToChangedFiles} from "../../model/projectFileReactions";
 import type {WorkspaceCollaborationFactory} from "../../model/workspaceCollaboration";
 import {READ_ONLY_GUEST_REASON} from "../../model/guestAccess";
 import type {EditorEntitySummary, EditorMode, EditorOp, EditorRequest, EditorResultOf} from "../../editorProtocol";
-import {ask, byName, childrenOf, disposeEditorWorlds, editorWorld, eventsOf, fieldsOf, sleep} from "./editorServiceTestHarness";
+import {ask, byName, childrenOf, disposeEditorWorlds, editorWorld, entityNames, fieldsOf, LEVEL_PATH, OTHER_PATH, placed, savedSceneText, sleep, workspaceOver} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
-const LEVEL_PATH = "scenes/level.scene.json";
-const OTHER_PATH = "scenes/other.scene.json";
 const CRATE_PATH = "prefabs/crate.prefab.json";
-const OTHER_TEXT = JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: 1, name: "Rock", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}}]});
-const CRATE_TEXT = JSON.stringify({
-    format: SCENE_DOCUMENT_FORMAT,
-    version: SCENE_DOCUMENT_VERSION,
-    entities: [
-        {id: 1, name: "Crate", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}},
-        {id: 2, name: "Lid", enabled: true, components: {LocalPosition: {xyz: [0, 1, 0]}, Parent: {entity: 1}}},
-    ],
-});
+const OTHER_TEXT = savedSceneText(placed("Rock", 0));
+const CRATE_TEXT = savedSceneText(placed("Crate", 0), {name: "Lid", components: {LocalPosition: {xyz: [0, 1, 0]}, Parent: {entity: 1}}});
 const PROJECT_NAME = "Game";
 const WEATHER = "Weather";
 const WIND = "wind";
@@ -55,15 +45,7 @@ const QUIET_ROUNDS = 3;
 const POSITION = "LocalPosition";
 const XYZ = "xyz";
 
-const LEVEL_TEXT = JSON.stringify({
-    format: SCENE_DOCUMENT_FORMAT,
-    version: SCENE_DOCUMENT_VERSION,
-    entities: [
-        {id: 1, name: "Level", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}},
-        {id: 2, name: "Door", enabled: true, components: {LocalPosition: {xyz: [1, 0, 0]}, Parent: {entity: 1}}},
-        {id: 3, name: "Lamp", enabled: true, components: {LocalPosition: {xyz: [4, 2, 0]}}},
-    ],
-}, null, 2);
+const LEVEL_TEXT = savedSceneText(placed("Level", 0), placed("Door", 1, 1), {name: "Lamp", components: {LocalPosition: {xyz: [4, 2, 0]}}});
 
 interface Client {
     readonly name: string;
@@ -147,15 +129,13 @@ async function join(server: FakeProjectServer, room: CollabRoom, name: string, o
     let attached: CollabSession | undefined;
     const presence = options.presence;
     const collaboration: WorkspaceCollaborationFactory = {attach: workspace => attached = new CollabSession(workspace, presence === undefined ? {open: link.open, name} : {open: link.open, name, presence})};
-    const session: EditorSession = {client: harnessed.client, events: eventsOf(harnessed), files, project: {name: PROJECT_NAME, startScene: LEVEL_PATH}, collaboration, role};
     const prompts = new RecordingEditorPrompts();
     const storage = new MemoryEditorStorage();
-    const workspace = new EditorWorkspace(session, {...memoryWorkspaceServices(), storage, prompts});
+    const workspace = workspaceOver(harnessed, {files, startScene: LEVEL_PATH, storage, prompts}, {collaboration, role});
     const stopReacting = files.onChange(change => reactToChangedFiles(workspace, change.paths));
     cleanups.push(() => {
         stopReacting();
         events.close();
-        workspace.stop();
     });
     const collabSession = attached!;
     if (presence === undefined) expect(await collabSession.whenConnected()).toBe(true);
@@ -202,7 +182,7 @@ async function entityNamed(client: Client, name: string): Promise<Entity> {
 }
 
 async function namesIn(client: Client): Promise<(string | null)[]> {
-    return (await summaries(client)).map(summary => summary.name);
+    return await entityNames(client.harnessed);
 }
 
 async function positionOf(client: Client, name: string): Promise<unknown> {

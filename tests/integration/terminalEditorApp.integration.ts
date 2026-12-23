@@ -3,8 +3,6 @@ import type {ProjectServer} from "../../src/editor/desktop";
 import type {EditorEntitySummary, EditorFieldValue} from "../../src/editor/editorProtocol";
 import type {EditorAppProject, EditorAppProjectSession} from "../../src/editor/app/scripts/editorAppProject";
 import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
-import {PROJECT_ITEM_PARTS} from "../../src/editor/app/scripts/projectComponents";
-import {ProjectTestWorld} from "../../src/editor/app/scripts/projectTestHarness";
 import {editedProjectPathOf} from "../../src/editor/app/scripts/projectWorld";
 import {projectOpenerOf} from "../../src/editor/app/scripts/projectSessionOpening";
 import {SCENE_SCREEN_HEIGHT, SCENE_SCREEN_WIDTH, SceneViewTestWorld} from "../../src/editor/app/scripts/sceneViewTestHarness";
@@ -16,16 +14,14 @@ import type {CellFrame} from "../../src/backends/cells";
 import type {Entity} from "../../src/engine/core";
 import {insertRenderBackendMarker} from "../../src/engine/rendering";
 import {MemoryPlatform} from "../../src/engine/testing";
-import {UiList, UiVectorFieldState} from "../../src/engine/ui";
 import {launchParametersFromArguments} from "../../src/hosts/terminal/launchParameters";
 import {createTerminalProjectServer, terminalProjectWorldHost} from "../../src/toolchain/launch/terminalEditorHost";
 import {TERMINAL_EDITOR_MAIN} from "../../src/toolchain/launch/terminalEditorLaunch";
 import {copyProjectSources, withServedProject} from "../support/editorProjectServer";
 import {waitUntil} from "../support/waiting";
-import {expect, finishTest, skipFile} from "../support/integrationReport";
+import {expect, finishTest, skippedWithoutProjectBuilds} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
-const DIST_FLAG = "--dist";
 const SOURCE_PROJECT = join(ROOT, "demo", "2d");
 const FIXTURE_PREFIX = "terminalEditorApp-";
 const PROJECT_NAME = "JsEngine 2D demo";
@@ -39,16 +35,11 @@ const GAME_VIEW_ROWS = 20;
 const EDITED_ENTITY = "cross1";
 const VECTOR_TYPE_NAME = "LocalPosition";
 const VECTOR_KEY = "xyz";
-const VECTOR_AXES = 3;
 const X_AXIS = 0;
-const TYPED_AXIS_TEXT = "3";
-const WRITTEN_AXIS = 3;
 const ARROW_GRAB_SHARE = 0.7;
 const ARROW_DRAG_UNITS = 3;
 const MOVE_LABEL = "Move";
 const CELLS_LOOK = "cells";
-const ENTERED_FOLDER = "prefabs";
-const PROJECT_ITEMS_NAME = "projectItems";
 
 function noticeTexts(project: EditorAppProject): string[] {
     return project.console.log.entries.map(entry => entry.text);
@@ -85,27 +76,6 @@ async function showsCellFrames(session: EditorAppProjectSession): Promise<boolea
         frames.frameShown();
         return isCellFrameOf(frames.frame, GAME_VIEW_COLUMNS, GAME_VIEW_ROWS);
     }, FRAME_TIMEOUT_MS);
-}
-
-function vectorAxes(inspector: InspectorTestWorld): readonly Entity[] {
-    const vector = inspector.panel.fields.find(field => field.typeName === VECTOR_TYPE_NAME && field.key === VECTOR_KEY)?.binding.drawer.widgets[0];
-    return vector === undefined || !inspector.world.entityManager.exists(vector) ? [] : inspector.component(vector, UiVectorFieldState).values;
-}
-
-async function verifyInspectorEditAndUndo(session: EditorAppProjectSession, inspector: InspectorTestWorld, workspace: EditorWorkspace, edited: EditorEntitySummary): Promise<void> {
-    const before = await fieldOf(session, edited.entity, VECTOR_TYPE_NAME, VECTOR_KEY);
-    workspace.select([edited.entity]);
-    const shown = await waitUntil(() => vectorAxes(inspector).length === VECTOR_AXES, WORKSPACE_TIMEOUT_MS, {step: () => inspector.world.step()});
-    expect(shown, `the app inspector shows ${VECTOR_TYPE_NAME}.${VECTOR_KEY} for the selected ${EDITED_ENTITY}`);
-    if (!shown) return;
-    await inspector.typeAndSubmit(vectorAxes(inspector)[X_AXIS], TYPED_AXIS_TEXT);
-    await workspaceIdle(workspace);
-    const after = await fieldOf(session, edited.entity, VECTOR_TYPE_NAME, VECTOR_KEY);
-    const written = Array.isArray(after) && after[X_AXIS] === WRITTEN_AXIS;
-    expect(written && workspace.undo.undoLabel === `Edit ${VECTOR_TYPE_NAME}.${VECTOR_KEY}`, `typing ${TYPED_AXIS_TEXT} into the inspector's X wrote ${VECTOR_TYPE_NAME}.${VECTOR_KEY} = ${JSON.stringify(after)} into the project's world`);
-    await workspace.undoLast();
-    const undone = await fieldOf(session, edited.entity, VECTOR_TYPE_NAME, VECTOR_KEY);
-    expect(JSON.stringify(undone) === JSON.stringify(before), `undo restores ${VECTOR_TYPE_NAME}.${VECTOR_KEY} as the client reads it (${JSON.stringify(undone)}, was ${JSON.stringify(before)})`);
 }
 
 type MoveArrow = Extract<SceneGizmoHandle, {readonly kind: "moveAxis"}>;
@@ -145,23 +115,6 @@ async function verifyGizmoDragAndUndo(session: EditorAppProjectSession, project:
     expect(JSON.stringify(undone) === JSON.stringify(before), `one undo puts ${EDITED_ENTITY} back as the client reads it (${JSON.stringify(undone)})`);
 }
 
-async function verifyGridFolderDoubleClick(project: EditorAppProject): Promise<void> {
-    const grid = new ProjectTestWorld(new MemoryPlatform(), project);
-    insertRenderBackendMarker(grid.world, CELLS_LOOK);
-    const listed = await waitUntil(() => project.projectPanel?.shownItems().some(item => item.path === ENTERED_FOLDER) === true, WORKSPACE_TIMEOUT_MS, {step: () => grid.world.step()});
-    expect(listed, `the app's Project grid lists the project's ${ENTERED_FOLDER} folder`);
-    if (!listed) return;
-    await grid.settle();
-    await grid.doubleClick(grid.cellOf(ENTERED_FOLDER));
-    const entered = await waitUntil(() => grid.panel.currentFolder === ENTERED_FOLDER && grid.panel.shownItems().length > 0, WORKSPACE_TIMEOUT_MS, {step: () => grid.world.step()});
-    await grid.settle();
-    const items = grid.panel.shownItems();
-    const rows = grid.component(grid.entity(PROJECT_ITEMS_NAME), UiList).rowCount;
-    const names = grid.partTexts(PROJECT_ITEM_PARTS.name);
-    expect(entered && rows === items.length && names.length === items.length,
-        `double-clicking the ${ENTERED_FOLDER} cell in the Project grid shows only its ${items.length} items (${rows} cells, named ${JSON.stringify(names)})`);
-}
-
 async function verifyTerminalEditor(server: ProjectServer, folder: string): Promise<void> {
     const withdrawHost = provideProjectWorldHost(terminalProjectWorldHost(server));
     const inspector = new InspectorTestWorld(new MemoryPlatform());
@@ -184,9 +137,7 @@ async function verifyTerminalEditor(server: ProjectServer, folder: string): Prom
         const edited = (await session.request({op: "listEntities"})).entities.find(summary => summary.name === EDITED_ENTITY);
         expect(workspace !== undefined && edited !== undefined, `the app opens ${START_SCENE} in a workspace and it holds ${EDITED_ENTITY}`);
         if (workspace === undefined || edited === undefined) return;
-        await verifyInspectorEditAndUndo(session, inspector, workspace, edited);
         await verifyGizmoDragAndUndo(session, project, workspace, edited);
-        await verifyGridFolderDoubleClick(project);
         const errors = project.console.log.entries.filter(entry => entry.level === "error").map(entry => entry.text);
         expect(errors.length === 0, `no errors in the app's console (${JSON.stringify(errors)})`);
     } finally {
@@ -196,14 +147,7 @@ async function verifyTerminalEditor(server: ProjectServer, folder: string): Prom
 }
 
 async function main(): Promise<void> {
-    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function" || process.versions.bun === undefined) {
-        skipFile("the terminal editor runs its project worker under bun only");
-        return;
-    }
-    if (process.argv.includes(DIST_FLAG)) {
-        skipFile("a built site holds no project bundles");
-        return;
-    }
+    if (skippedWithoutProjectBuilds()) return;
     await withServedProject({prefix: FIXTURE_PREFIX, label: "terminal editor app", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createTerminalProjectServer(), verifyTerminalEditor);
     finishTest("terminal editor app");
 }

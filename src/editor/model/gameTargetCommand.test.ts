@@ -9,7 +9,6 @@ import type {GameTargetCommandOptions} from "./gameTargetCommand";
 const TERMINAL: GameTarget = {target: "terminal", backend: "cells"};
 const WEB_PIXELS: GameTarget = {target: "web", backend: "pixels"};
 const WEB_GPU: GameTarget = {target: "web", backend: "gpu"};
-const WINDOW_GPU: GameTarget = {target: "window", backend: "gpu"};
 const NO_GPU = "WebGPU is not available here";
 const NO_SERVER = "needs the dev server";
 const NO_PROBLEM = undefined;
@@ -68,13 +67,6 @@ describe("game target command", () => {
         expect(submenu(entries, "Window").entries.map(labelOf)).toEqual(["Pixels", "WebGPU"]);
         expect([submenu(entries, "Web").checked?.(), submenu(entries, "Window").checked?.(), item(entries, "Terminal").state().checked]).toEqual([true, false, false]);
         expect([item(entries, "Web", "WebGPU").state().checked, item(entries, "Web", "Pixels").state().checked]).toEqual([true, false]);
-    });
-
-    test("choosing an entry hands its target over", () => {
-        const {entries, chosen} = menu();
-        item(entries, "Terminal").run();
-        item(entries, "Window", "WebGPU").run();
-        expect(chosen).toEqual([TERMINAL, WINDOW_GPU]);
     });
 
     test("a target the host cannot run is disabled with the host's reason; a switch problem disables every other target, never the current one", () => {

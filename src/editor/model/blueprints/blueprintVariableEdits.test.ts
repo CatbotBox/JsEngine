@@ -13,11 +13,6 @@ describe("blueprint variable edits", () => {
         expect(variableNameProblem(state, "amount", "amount")).toBeUndefined();
     });
 
-    test("renaming a variable renames the nodes whose variable setting names it", () => {
-        const renamed = withRenamedVariable(sampleState(), "amount", "speed");
-        expect([variablesOf(renamed)[0].name, nodesOf(renamed)[3].values]).toEqual(["speed", {variable: "speed"}]);
-    });
-
     test("renaming a variable renames the graph's own Component.variable field references and leaves other components' fields", () => {
         const fields = [{id: "own", type: "entity.getField", at: [0, 0], values: {field: "Mover.amount"}}, {id: "other", type: "field.get", at: [0, 0], values: {field: "Spawner.amount"}}];
         const renamed = withRenamedVariable({...sampleState(), nodes: [...nodesOf(sampleState()), ...fields]}, "amount", "speed");

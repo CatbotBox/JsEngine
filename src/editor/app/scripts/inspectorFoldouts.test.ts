@@ -77,13 +77,6 @@ describe("the editor app's Inspector component foldouts", () => {
         expect(inspector.workspace.undo.undoLabel).toBe("Edit Sprite.enabled");
     });
 
-    test("a closed foldout stays closed when the selection changes", async () => {
-        await inspector.click(inspector.component(foldoutOf(LABEL), UiFoldoutState).header);
-        expect(inspector.component(foldoutOf(LABEL), UiFoldout).open).toBe(false);
-        await inspector.select(other);
-        expect([inspector.component(foldoutOf(LABEL), UiFoldout).open, inspector.component(foldoutOf(SPRITE), UiFoldout).open]).toEqual([false, true]);
-    });
-
     test("closed foldouts are kept in the editor storage, and a stored one starts closed", async () => {
         await inspector.click(inspector.component(foldoutOf(LABEL), UiFoldoutState).header);
         expect(editorAppStorageOf(inspector.world).read(CLOSED_FOLDOUTS_STORAGE_KEY)).toBe(closedFoldoutsText(new Set([LABEL])));

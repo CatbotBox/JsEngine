@@ -6,18 +6,16 @@ import {BlueprintViewTestWorld} from "../../src/editor/app/scripts/blueprintView
 import type {EditorBlueprintTraceEvent} from "../../src/editor/editorProtocol";
 import type {BlueprintPoint} from "../../src/editor/model/blueprints";
 import type {EditorWorkspace} from "../../src/editor/model/editorWorkspace";
-import {ProjectWorldSession} from "../../src/editor/model/projectWorldSession";
 import {EntityQuery} from "../../src/engine/core";
 import type {Entity} from "../../src/engine/core";
 import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import {HALF} from "../../src/engine/math";
 import {MemoryPlatform} from "../../src/engine/testing";
 import {UiText} from "../../src/engine/ui";
-import {appWaitsFor, BundleWorkers, copyProjectSources, createBuildingProjectServer, noCanvas, serverFetch, withServedProject} from "../support/editorProjectServer";
-import {expect, finishTest, skipFile} from "../support/integrationReport";
+import {appWaitsFor, copyProjectSources, createBuildingProjectServer, ServedProjectSession, withServedProject} from "../support/editorProjectServer";
+import {expect, finishTest, skippedWithoutProjectBuilds} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
-const DIST_FLAG = "--dist";
 const SOURCE_PROJECT = join(ROOT, "tests", "support", "blueprintProject");
 const FIXTURE_PREFIX = "editorAppBlueprintDebug-";
 const PROJECT_WORLD_BACKEND = "pixels";
@@ -117,21 +115,9 @@ async function verifyBreakpointAndStep(app: BlueprintViewTestWorld): Promise<voi
 }
 
 async function verifyBlueprintDebugging(server: ProjectServer, folder: string): Promise<void> {
-    const lines: string[] = [];
-    const workers = new BundleWorkers(server);
     const app = new BlueprintViewTestWorld(new MemoryPlatform(), "cells");
     const project = app.project;
-    const session = new ProjectWorldSession({
-        projectPath: folder,
-        backend: PROJECT_WORLD_BACKEND,
-        createCanvas: noCanvas,
-        fetch: serverFetch(server),
-        spawnWorker: url => workers.spawn(url),
-        report: (level, text) => lines.push(`${level}: ${text}`),
-        onEvent: event => project.receive(event),
-        onWorldChanged: (change, remap) => project.worldChanged(change, remap),
-    });
-    project.session = session;
+    const served = new ServedProjectSession(server, folder, PROJECT_WORLD_BACKEND, project), {session, lines} = served;
     try {
         await session.open();
         const loaded = await appWaitsFor(app, () => lines.some(line => LOADED_LINE.test(line)), LOAD_TIMEOUT_MS);
@@ -147,27 +133,14 @@ async function verifyBlueprintDebugging(server: ProjectServer, folder: string): 
         if (!reported || !watched) return;
         await verifyTraceAndValues(app, workspace);
         await verifyBreakpointAndStep(app);
-        const errorLines = lines.filter(line => line.startsWith("error: "));
-        const consoleErrors = project.console.log.entries.filter(entry => entry.level === "error").map(entry => entry.text);
-        expect(errorLines.length === 0 && consoleErrors.length === 0 && workers.errors.length === 0, `no error lines, console errors or worker errors (${JSON.stringify([...errorLines, ...consoleErrors, ...workers.errors])})`);
+        expect(served.problems().length === 0, `no error lines, console errors or worker errors (${JSON.stringify(served.problems())})`);
     } finally {
         app.dispose();
     }
 }
 
 async function main(): Promise<void> {
-    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") {
-        skipFile("this runtime has no Web Worker global");
-        return;
-    }
-    if (process.argv.includes(DIST_FLAG)) {
-        skipFile("a built site holds no project bundles");
-        return;
-    }
-    if (process.versions.bun === undefined) {
-        skipFile("building project workers needs bun");
-        return;
-    }
+    if (skippedWithoutProjectBuilds()) return;
     await withServedProject({prefix: FIXTURE_PREFIX, label: "editor app blueprint debugging", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createBuildingProjectServer(), verifyBlueprintDebugging);
     finishTest("editor app blueprint debugging");
 }

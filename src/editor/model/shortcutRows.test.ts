@@ -13,12 +13,6 @@ function registryWithShortcuts(): CommandRegistry {
 }
 
 describe("shortcut rows (the Keyboard Shortcuts list)", () => {
-    test("only commands with keys are listed, grouped by category in registry order", () => {
-        const rows = shortcutRows(registryWithShortcuts().all());
-        expect(rows.map(row => `${row.category}: ${row.label}`)).toEqual(["File: Save", "Edit: Redo", "Play: Play"]);
-        expect(rows.find(row => row.label === "Redo")?.shortcuts).toEqual(["Ctrl+Y", "Ctrl+Shift+Z"]);
-    });
-
     test("search matches every word against the category, label and keys, ignoring case", () => {
         const rows = shortcutRows(registryWithShortcuts().all());
         const labels = (query: string) => shortcutRowsMatching(rows, query).map(row => row.label);

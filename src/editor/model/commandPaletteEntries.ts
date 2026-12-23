@@ -1,7 +1,6 @@
 import type {RegisteredCommand} from "./commandRegistry";
 
 export interface PaletteEntry {
-    readonly key: string;
     readonly category: string;
     readonly label: string;
     readonly shortcutText: string | undefined;
@@ -12,8 +11,7 @@ export interface PaletteEntry {
 }
 
 export function paletteEntries(commands: readonly RegisteredCommand[]): PaletteEntry[] {
-    return commands.flatMap(command => command.paletteChoices().map((choice, index): PaletteEntry => ({
-        key: `${command.id}#${index}`,
+    return commands.flatMap(command => command.paletteChoices().map((choice): PaletteEntry => ({
         category: command.category,
         label: choice.state.label,
         shortcutText: choice.state.shortcutText,

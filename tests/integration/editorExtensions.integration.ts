@@ -13,10 +13,9 @@ import {World} from "../../src/engine/core";
 import type {Component, Entity} from "../../src/engine/core";
 import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
 import {UiText} from "../../src/engine/ui";
-import {expect, finishTest, skipFile, TestEnd} from "../support/integrationReport";
+import {expect, finishTest, skippedWithoutProjectBuilds, TestEnd} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
-const DIST_FLAG = "--dist";
 const SERVER_ORIGIN = "http://localhost";
 const JSON_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "application/json"};
 const FIXTURE_PARENT = join(ROOT, "dist");
@@ -113,14 +112,7 @@ async function expectBundleDrawsWithTheEditorsEngine(source: string, label: stri
 }
 
 async function main(): Promise<void> {
-    if (process.argv.includes(DIST_FLAG)) {
-        skipFile("a built site holds no project bundles");
-        return;
-    }
-    if (process.versions.bun === undefined) {
-        skipFile("building project bundles needs bun");
-        return;
-    }
+    if (skippedWithoutProjectBuilds()) return;
     mkdirSync(FIXTURE_PARENT, {recursive: true});
     const folder = mkdtempSync(join(FIXTURE_PARENT, FIXTURE_PREFIX));
     const server = createProjectServer({repoRoot: ROOT, bun: {path: process.execPath}, browse: false});

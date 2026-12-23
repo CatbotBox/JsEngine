@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {rejectionOf} from "../../engine/testing/promises";
 import {FETCH_RELAY_MESSAGE_TYPE} from "./fetchRelayProtocol";
 import {serveFetchRelay} from "./fetchRelayServing";
 import type {RelayableResponse} from "./fetchRelayServing";
@@ -88,15 +89,6 @@ function streamingResponse(): StreamControl {
         enqueue: text => controller?.enqueue(new TextEncoder().encode(text)),
         cancelled: () => cancelled,
     };
-}
-
-async function rejectionOf(promise: Promise<unknown>): Promise<Error> {
-    try {
-        await promise;
-    } catch (error) {
-        return error as Error;
-    }
-    throw new Error("expected the promise to reject");
 }
 
 describe("the fetch relay (a worker's project server requests answered by the editor that launched it)", () => {

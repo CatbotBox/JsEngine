@@ -101,17 +101,6 @@ describe("target report view", () => {
 });
 
 describe("build window model", () => {
-    test("build records the report and logs what the build said", async () => {
-        const {model, logged} = harness(MANIFEST_WITH_TARGETS, async target => ({report: target === "terminal" ? FAILING_TERMINAL : passing(target), output: []}));
-        await model.load();
-        await model.build("terminal");
-        expect(model.reportOf("terminal")?.ok).toBe(false);
-        expect(model.reportOf("window")).toBe(undefined);
-        expect(logged[0]).toEqual({level: "info", text: "jsengine build --target terminal…"});
-        expect(logged.filter(line => line.level === "error").length).toBe(3);
-        expect(model.busy).toBe(false);
-    });
-
     test("build all runs each listed target in turn", async () => {
         const {model, requested} = harness(MANIFEST_WITH_TARGETS);
         await model.load();

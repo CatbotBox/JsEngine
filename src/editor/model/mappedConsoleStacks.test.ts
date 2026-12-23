@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {nextTask} from "../../engine/testing/promises";
 import {MappedConsoleStacks} from "./mappedConsoleStacks";
 import type {StackLine} from "./sourceMaps";
 import type {StackMapper} from "./stackMapper";
@@ -25,10 +26,6 @@ class ManualStackMapper implements StackMapper {
     }
 }
 
-function settled(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
-}
-
 function texts(lines: readonly StackLine[]): string[] {
     return lines.map(line => line.text);
 }
@@ -41,7 +38,7 @@ describe("mapped console stacks", () => {
         stacks.linesOf(STACK, mapper);
         expect(mapper.requested).toEqual([STACK]);
         mapper.answer(MAPPED);
-        await settled();
+        await nextTask();
         expect([stacks.mapped, stacks.linesOf(STACK, mapper)]).toEqual([1, MAPPED]);
     });
 
@@ -59,7 +56,7 @@ describe("mapped console stacks", () => {
         mapper.fail();
         stacks.keepOnly(new Set([STACK]));
         mapper.answer(MAPPED);
-        await settled();
+        await nextTask();
         expect(stacks.mapped).toBe(1);
         expect(texts(stacks.linesOf(STACK, mapper))).toEqual(STACK.split("\n"));
         stacks.linesOf(OTHER_STACK, mapper);

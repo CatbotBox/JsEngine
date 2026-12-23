@@ -3,6 +3,7 @@ import {HostCommands} from "../../engine/hostCommands/hostCommands";
 import type {HostCommandScope} from "../../engine/hostCommands/hostCommandScope";
 import {HOST_COMMAND_SCOPE_OPCODES, hostedChannelOf} from "../../engine/hostCommands/hostCommandScopeNames";
 import {describe, expect, test} from "../../engine/testing/harness";
+import {nextTask, rejectionOf} from "../../engine/testing/promises";
 import {MemoryHostCommandPlayer} from "../../engine/testing/memoryHostCommandPlayer";
 import {POLLED_ONCE} from "../../engine/tasks/runOptions";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
@@ -76,10 +77,6 @@ function relayAnswersOf(worker: FakeProjectWorker): {readonly kind: unknown, rea
         });
 }
 
-function nextTask(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
-}
-
 function oneFileProject(): ProjectFileSystem {
     const unsupported = () => Promise.reject(new Error("read-only test project"));
     return {
@@ -137,15 +134,6 @@ function startWorld(frames: ProjectWorldFrames = new ProjectWorldFrames("pixels"
 
 function framesOf(backend: RenderBackendKind): ProjectWorldFrames {
     return new ProjectWorldFrames(backend);
-}
-
-async function rejectionOf(promise: Promise<unknown>): Promise<Error> {
-    try {
-        await promise;
-    } catch (error) {
-        return error as Error;
-    }
-    throw new Error("expected the promise to reject");
 }
 
 describe("ProjectWorldWorker (an edited project's editor worker feeding a world view)", () => {

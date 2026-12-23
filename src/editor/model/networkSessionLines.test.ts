@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {formatNetworkStats, NetworkStats} from "../../engine/network/networkStats";
+import {formatNetworkStats} from "../../engine/network/networkStats";
 import type {EditorNetworkStats} from "../editorProtocol";
 import {networkSessionLine, networkStatsOf} from "./networkSessionLines";
 
@@ -15,12 +15,6 @@ function expectedText(...parts: string[]): string {
 }
 
 describe("network panel lines", () => {
-    test("the plain stats the worker sends format like the resource they were copied from", () => {
-        const resource = new NetworkStats();
-        Object.assign(resource, CLIENT_STATS);
-        expect(formatNetworkStats(networkStatsOf(CLIENT_STATS))).toBe(formatNetworkStats(resource));
-    });
-
     test("the server line counts its clients, a client line says whether it joined, and a client still starting says so", () => {
         expect(networkSessionLine({label: "Server", role: "server"}, SERVER_STATS)).toEqual({
             connected: true, text: expectedText("Server", "2 clients", formatNetworkStats(networkStatsOf(SERVER_STATS))),

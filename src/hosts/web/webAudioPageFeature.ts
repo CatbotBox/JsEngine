@@ -10,8 +10,6 @@ import type {WebAudioContext} from "./webAudioPlayer";
 export type WebAudioContextFactory = () => WebAudioContext | undefined;
 
 export interface WebAudioPageFeature extends PageHostFeature {
-    readonly player: WebAudioPlayer | undefined;
-
     unlock(): void;
     unlockOnceAllowed(): void;
 }
@@ -20,7 +18,7 @@ export type PlayerInputWatcher = (onInput: () => void) => () => void;
 
 const NO_AUDIO_MESSAGE = "This browser has no Web Audio (AudioContext); the game stays silent";
 
-export function createBrowserAudioContext(): WebAudioContext | undefined {
+function createBrowserAudioContext(): WebAudioContext | undefined {
     return typeof AudioContext === "undefined" ? undefined : new AudioContext();
 }
 
@@ -64,9 +62,6 @@ export function createWebAudioPageFeature(createContext: WebAudioContextFactory,
         };
     };
     return {
-        get player(): WebAudioPlayer | undefined {
-            return player;
-        },
         unlock: () => playerOrUndefined()?.resume(),
         unlockOnceAllowed: () => {
             const lockedPlayer = playerOrUndefined();
