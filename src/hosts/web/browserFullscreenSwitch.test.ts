@@ -86,7 +86,7 @@ function windowStateOf(fullscreen: boolean, fullscreenSwitchable: boolean = AVAI
 
 function hostWindowPageOf(page: FakePage, view: FramedView): {readonly host: HostWindowPage, readonly events: InputEvent[]} {
     const events: InputEvent[] = [];
-    const host = new HostWindowPage({enqueue: event => events.push(event)}, browserFullscreenSwitch(page, view), {setHidden: () => {}});
+    const host = new HostWindowPage({enqueue: event => events.push(event)}, browserFullscreenSwitch(page, view), {setHidden: () => {}}, {show: () => {}, restore: () => {}});
     return {host, events};
 }
 

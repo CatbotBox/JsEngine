@@ -13,6 +13,11 @@ export interface PointerVisibility {
     setHidden(hidden: boolean): void;
 }
 
+export interface WindowTitle {
+    show(title: string): void;
+    restore(): void;
+}
+
 const NOT_REPORTED = undefined;
 const FORCED = true;
 const ON_CHANGE = false;
@@ -22,7 +27,7 @@ export class HostWindowPage {
     private _uninstalled = false;
     private readonly _stopWatching: () => void;
 
-    public constructor(private readonly _sink: InputEventSink, private readonly _fullscreen: FullscreenSwitch, private readonly _pointer: PointerVisibility) {
+    public constructor(private readonly _sink: InputEventSink, private readonly _fullscreen: FullscreenSwitch, private readonly _pointer: PointerVisibility, private readonly _title: WindowTitle) {
         this._stopWatching = _fullscreen.onChange(() => this.report(ON_CHANGE));
     }
 
@@ -37,6 +42,9 @@ export class HostWindowPage {
             case "setPointerHidden":
                 this._pointer.setHidden(command.hidden);
                 return;
+            case "setTitle":
+                this._title.show(command.title);
+                return;
         }
     }
 
@@ -44,6 +52,7 @@ export class HostWindowPage {
         this._uninstalled = true;
         this._stopWatching();
         this._pointer.setHidden(false);
+        this._title.restore();
     }
 
     private report(forced: boolean): void {
