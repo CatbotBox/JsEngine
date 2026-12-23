@@ -7,11 +7,14 @@ import type {ProjectFileSystem} from "../project/projectFileSystem";
 import type {EditorNoticeLevel} from "./editorSession";
 import {EMPTY_INPUT_MAP, inputMapProblems, inputMapText, isInputMapDirty, openInputMapDraft} from "./inputMapDraft";
 import type {InputMapDraft} from "./inputMapDraft";
+import type {KeptProjectSettings} from "./keptChanges";
 import {checkNetworkPlayDraft, isNetworkPlayDraftDirty, networkPlayDraftOf} from "./networkPlayDraft";
 import type {NetworkPlayDraft, NetworkPlayDraftCheck, NetworkPlayField} from "./networkPlayDraft";
 import {normalizeProjectPath} from "./projectFiles";
 import {checkManifestDraft, isManifestDraftDirty, manifestWithResource, openManifestDraft} from "./projectManifestEdits";
 import type {ManifestDraft, ManifestDraftCheck} from "./projectManifestEdits";
+import {PROJECT_SETTINGS_TAB_LABELS} from "./projectSettingsTexts";
+import type {ProjectSettingsTabName} from "./projectSettingsTexts";
 import {errorText} from "../../engine/debugging/errorText";
 
 export interface ProjectSettingsServices {
@@ -85,7 +88,7 @@ export class ProjectSettingsModel {
     public revision = 0;
     private readonly listeners = new Set<() => void>();
 
-    public constructor(private readonly services: ProjectSettingsServices) {
+    public constructor(private readonly services: ProjectSettingsServices, private keptOrNone?: KeptProjectSettings) {
     }
 
     public onChange(listener: () => void): () => void {
@@ -145,7 +148,18 @@ export class ProjectSettingsModel {
         await this.loadManifest();
         await this.loadInputMap();
         await this.loadNetwork();
+        this.restoreKept();
         this.changed();
+    }
+
+    public changesToKeep(): KeptProjectSettings | undefined {
+        if (!this.dirty) return this.keptOrNone;
+        const {manifest, inputMap, network} = this;
+        return {
+            manifest: this.manifestDirty && manifest?.kind === "loaded" ? manifest.draft : undefined,
+            inputMap: this.inputMapDirty && inputMap.kind === "loaded" ? {path: inputMap.path, draft: inputMap.draft} : undefined,
+            network: this.networkDirty && network.kind === "loaded" ? network.draft : undefined,
+        };
     }
 
     public setNetworkDraft(draft: NetworkPlayDraft): void {
@@ -217,6 +231,26 @@ export class ProjectSettingsModel {
         const inputMap = this.inputMap;
         if (inputMap.kind !== "unbound" && changed.has(inputMap.path)) await this.inputMapChangedOnDisk();
         this.changed();
+    }
+
+    private restoreKept(): void {
+        const kept = this.keptOrNone, {manifest, inputMap, network} = this;
+        this.keptOrNone = undefined;
+        if (kept === undefined) return;
+        const lost: ProjectSettingsTabName[] = [];
+        if (kept.manifest !== undefined) {
+            if (manifest?.kind === "loaded") this.manifest = {...manifest, draft: kept.manifest};
+            else lost.push("manifest");
+        }
+        if (kept.inputMap !== undefined) {
+            if (inputMap.kind === "loaded" && inputMap.path === kept.inputMap.path) this.inputMap = {...inputMap, draft: kept.inputMap.draft};
+            else lost.push("inputMap");
+        }
+        if (kept.network !== undefined) {
+            if (network.kind === "loaded") this.network = {...network, draft: kept.network};
+            else lost.push("network");
+        }
+        for (const tab of lost) this.services.report("warn", `The unsaved changes on the ${PROJECT_SETTINGS_TAB_LABELS[tab]} tab were dropped, because its settings could not be read`);
     }
 
     private changed(): void {

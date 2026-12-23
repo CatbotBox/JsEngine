@@ -9,6 +9,7 @@ import {sceneLoadStatus, sceneSaveStatus} from "./sceneStatusText";
 import type {EditorWorkspace, EditorWorkspaceServices} from "./editorWorkspace";
 import {askForFileConflictChoice, conflictOf, versionToOverwrite, writeExpectingVersion} from "./fileConflicts";
 import {GUEST_EDIT_REFUSED} from "./guestAccess";
+import type {KeptScene, KeptSceneChanges, KeptSceneTab} from "./keptChanges";
 import {readVersionedText} from "./loadedFileVersions";
 import type {LoadedFileVersions, VersionedText} from "./loadedFileVersions";
 import {documentRootCount} from "./prefabInstancePaths";
@@ -356,6 +357,88 @@ export class SceneDocuments {
     public async reloadPendingFromDisk(): Promise<void> {
         if (this.tabs.active.pendingReloadPaths.size === 0) return;
         await this.workspace.run(() => this.reloadPending(this.tabs.active));
+    }
+
+    public async changesToKeep(): Promise<KeptSceneTab[]> {
+        await this.unmarkScenesBackAtSaved();
+        const shown = this.tabs.active, kept: KeptSceneTab[] = [];
+        for (const tab of [...this.tabs.tabs]) {
+            if (!tab.dirty) continue;
+            if (!(await this.activate(tab))) throw new Error(`The unsaved changes in the ${tab.name} tab could not be read`);
+            const active = this.activeEntry(), scenes: KeptScene[] = [];
+            for (const entry of tab.scenes) scenes.push({path: entry.path, loaded: entry.loaded, active: entry === active, changes: entry.dirty ? await this.changesOf(tab, entry) : undefined});
+            kept.push({kind: tab.kind, shown: tab === shown, scenes});
+        }
+        await this.activate(shown);
+        return kept;
+    }
+
+    public async restoreChanges(kept: readonly KeptSceneTab[]): Promise<KeptSceneTab[]> {
+        const failed: KeptSceneTab[] = [];
+        let shown: EditorSceneTab | undefined;
+        for (const keptTab of kept) {
+            if (!(await this.restoreTab(keptTab))) failed.push(keptTab);
+            else if (keptTab.shown) shown = this.tabs.active;
+        }
+        if (shown !== undefined) await this.activate(shown);
+        return failed;
+    }
+
+    private async changesOf(tab: EditorSceneTab, entry: SceneEntry): Promise<KeptSceneChanges> {
+        const {sceneId, sceneText} = await this.workspace.request({op: "saveScene", scene: sceneRefOf(entry)});
+        tab.bindScene(entry, sceneId);
+        return {sceneText, savedContent: entry.savedContentOrUnknown, baseVersion: entry.path === null ? undefined : this.versions().of(entry.path)};
+    }
+
+    private async restoreTab(kept: KeptSceneTab): Promise<boolean> {
+        const holding = this.tabs.tabs.find(tab => kept.scenes.some(scene => scene.path !== null && tab.entryWithPath(scene.path)?.loaded === true));
+        if (holding !== undefined && !(await this.activate(holding))) return false;
+        const opened = await this.workspace.run(async () => {
+            if (holding === undefined) {
+                await this.replaceOrAddTab(kept.kind, tab => this.loadKept(tab, kept));
+            } else {
+                await this.loadKept(holding, kept);
+                holding.history.undo.clear();
+            }
+            return true;
+        });
+        if (opened !== true) return false;
+        this.worldReplaced();
+        return true;
+    }
+
+    private async loadKept(tab: EditorSceneTab, kept: KeptSceneTab): Promise<void> {
+        let active: SceneEntry | undefined;
+        tab.scenes.splice(0);
+        tab.pendingPrefabPaths.clear();
+        for (const scene of kept.scenes) {
+            const entry = await this.loadKeptScene(tab, scene);
+            if (scene.active) active = entry;
+        }
+        if (active !== undefined) tab.bindScene(active, (await this.workspace.request({op: "setActiveScene", scene: sceneRefOf(active)})).sceneId);
+        await this.rememberUneditedContents(tab);
+    }
+
+    private async loadKeptScene(tab: EditorSceneTab, {path: keptPath, loaded, changes}: KeptScene): Promise<SceneEntry | undefined> {
+        const onDisk = keptPath === null ? undefined : await readVersionedText(this.files(), keptPath).catch(() => undefined);
+        const path = onDisk === undefined ? null : keptPath, sceneText = changes?.sceneText ?? onDisk?.text;
+        if (sceneText === undefined) return undefined;
+        const entry = this.tabs.entry(path, null, loaded);
+        if (loaded) {
+            const additive = tab.loadedScenes().length > 0;
+            if (additive) await this.keepActiveSceneBound(tab);
+            const {sceneId} = await this.workspace.request({op: "loadScene", sceneText, ...(path === null ? {} : {path}), ...(additive ? {additive} : {})});
+            tab.scenes.push(entry);
+            tab.bindScene(entry, sceneId);
+        } else {
+            tab.scenes.push(entry);
+        }
+        if (path !== null && onDisk !== undefined) this.loadedFromDisk(path, changes?.baseVersion ?? onDisk.version);
+        if (changes === undefined) return entry;
+        entry.dirty = true;
+        if (onDisk?.version === changes.baseVersion) entry.savedContentOrUnknown = changes.savedContent;
+        else if (path !== null && onDisk !== undefined) this.warnChangedUnderEdits(path, onDisk.version);
+        return entry;
     }
 
     private async openDocument(path: string, kind: "scene" | "prefab"): Promise<void> {

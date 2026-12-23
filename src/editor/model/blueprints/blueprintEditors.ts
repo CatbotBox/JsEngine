@@ -1,4 +1,5 @@
 import type {ChoiceOption} from "../editorPrompts";
+import type {KeptText} from "../keptChanges";
 import {normalizeProjectPath} from "../projectFiles";
 import {BlueprintEditor} from "./blueprintEditor";
 import type {BlueprintEditorHost} from "./blueprintFileAccess";
@@ -100,6 +101,16 @@ export class BlueprintEditors {
             if (dirty.length === 0) return;
             for (const editor of dirty) if (editor.dirty && !(await editor.save())) unsaved.add(editor);
         }
+    }
+
+    public changesToKeep(): KeptText[] {
+        return [...this.opened.values()].flatMap(editor => editor.changesToKeep() ?? []);
+    }
+
+    public async restoreChanges(kept: KeptText): Promise<void> {
+        const editor = await this.open(kept.path);
+        if (editor.problem !== undefined) throw new Error(editor.problem);
+        editor.restoreChanges(kept);
     }
 
     public onChange(listener: () => void): () => void {

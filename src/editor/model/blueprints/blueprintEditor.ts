@@ -1,5 +1,6 @@
+import type {KeptText} from "../keptChanges";
 import {normalizeProjectPath} from "../projectFiles";
-import {readBlueprint, savedTextOf, writeBlueprint} from "./blueprintFileAccess";
+import {blueprintStateOf, readBlueprint, savedTextOf, writeBlueprint} from "./blueprintFileAccess";
 import type {BlueprintSave, LoadedBlueprint} from "./blueprintFileAccess";
 import {BlueprintGraphEditing} from "./blueprintGraphEditing";
 import {errorText} from "../../../engine/debugging/errorText";
@@ -31,6 +32,21 @@ export class BlueprintEditor extends BlueprintGraphEditing {
 
     public revert(): Promise<void> {
         return this.load();
+    }
+
+    public changesToKeep(): KeptText | undefined {
+        const state = this.shownState;
+        return state === undefined || !this.dirty ? undefined : {path: this.path, text: this.memos.textOf(state), baseVersion: this.host.fileVersions.of(this.path)};
+    }
+
+    public restoreChanges({text, baseVersion}: KeptText): void {
+        const versions = this.host.fileVersions;
+        if (baseVersion !== undefined && baseVersion !== versions.of(this.path)) {
+            versions.remember(this.path, baseVersion);
+            this.diskChanged = true;
+        }
+        this.adopt(blueprintStateOf(text, this.path));
+        this.feed.requestNow();
     }
 
     public async save(): Promise<boolean> {
