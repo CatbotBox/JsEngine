@@ -6,6 +6,7 @@ import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {LocalScale, Parent} from "@jsengine/engine/translation";
 import {channelMeshOr, switchChannelOf} from "./gates";
 import {FloorSwitch, LATCHING_SWITCH_MS, SwitchButton} from "./pieceComponents";
+import {richLooksShown} from "./looks/visuals";
 import {FloorSwitchSystem} from "./switches";
 import {MarbleConfig} from "../generated/config";
 
@@ -13,9 +14,16 @@ const EVEN = 2;
 const ODD = 1;
 const BUTTON_ROWS = {read: {parent: Parent, button: SwitchButton}, write: {scale: LocalScale, mesh: RenderMesh}};
 
+export function switchLitColor(config: MarbleConfig, {channel, pressed, openMs, remainingMs}: Readonly<Pick<FloorSwitch, "channel" | "pressed" | "openMs" | "remainingMs">>): number {
+    const tuning = config.switches, lit = switchChannelOf(config, channel)?.color ?? BLACK_RGB;
+    if (!pressed || openMs === LATCHING_SWITCH_MS) return lit;
+    return remainingMs < tuning.warningMs && Math.floor(remainingMs / tuning.blinkPeriodMs) % EVEN === ODD ? tuning.pressedColor : lit;
+}
+
 export class SwitchLookSystem extends System {
     private readonly buttons = this.createEntityQuery([SwitchButton, Parent, LocalScale, RenderMesh]);
     private _config!: MarbleConfig;
+    private _rich = false;
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
@@ -32,15 +40,13 @@ export class SwitchLookSystem extends System {
 
     onUpdate(): void {
         this._config = this.world.resources.get(MarbleConfig);
+        this._rich = richLooksShown(this.world);
         this.buttons.stream(BUTTON_ROWS).consume(this.paint);
     }
 
     private colorOf(floorSwitch: FloorSwitch): number {
-        const tuning = this._config.switches, lit = switchChannelOf(this._config, floorSwitch.channel)?.color ?? BLACK_RGB;
-        if (!floorSwitch.pressed) return lit;
-        if (floorSwitch.openMs === LATCHING_SWITCH_MS) return tuning.pressedColor;
-        const blinkOff = floorSwitch.remainingMs < tuning.warningMs && Math.floor(floorSwitch.remainingMs / tuning.blinkPeriodMs) % EVEN === ODD;
-        return blinkOff ? tuning.pressedColor : lit;
+        const latched = floorSwitch.pressed && floorSwitch.openMs === LATCHING_SWITCH_MS;
+        return latched ? this._config.switches.pressedColor : switchLitColor(this._config, floorSwitch);
     }
 
     private readonly paint = ({parent, button, scale, mesh}: {parent: Readonly<Pick<Parent, "entity">>; button: Readonly<Pick<SwitchButton, "halfUnits">>; scale: LocalScale; mesh: RenderMesh}): typeof Unchanged | undefined => {
@@ -48,7 +54,7 @@ export class SwitchLookSystem extends System {
         if (floorSwitch === undefined) return Unchanged;
         const timing = floorSwitch.pressed && floorSwitch.openMs > LATCHING_SWITCH_MS;
         const half = timing ? button.halfUnits * floorSwitch.remainingMs / floorSwitch.openMs : button.halfUnits, color = this.colorOf(floorSwitch);
-        const look = channelMeshOr(switchChannelOf(this._config, floorSwitch.channel)?.buttonMesh, mesh.mesh);
+        const channel = switchChannelOf(this._config, floorSwitch.channel), look = channelMeshOr(this._rich ? channel?.symbolMesh : channel?.buttonMesh, mesh.mesh);
         if (scale.x === half && scale.z === half && mesh.color === color && mesh.mesh === look) return Unchanged;
         scale.x = scale.z = half;
         mesh.color = color;
