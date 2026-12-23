@@ -1,4 +1,4 @@
-import {writeFileSync} from "fs";
+import {saveFile} from "../../editor/desktop/savedFiles";
 import {SCENE_FILE_SUFFIX} from "../../engine/project/projectManifest";
 import {DATA_ASSET_FILE_SUFFIX, PREFAB_FILE_SUFFIX} from "../../engine/scene";
 import {EXIT_SUCCESS, parseArguments, usageError} from "../cliArguments";
@@ -185,7 +185,7 @@ export async function dataCommand(args: readonly string[]): Promise<CommandResul
     const edited = suffix === DATA_ASSET_FILE_SUFFIX ? editedAsset(request, file, original) : editedScene(request, file, original);
     const changed = edited.text !== original;
     const written = changed && !options.flag("dry-run");
-    if (written) writeFileSync(file.path, edited.text);
+    if (written) await saveFile(file.path, edited.text);
     printOutcome(file, edited.outcome, written, changed, options);
     return EXIT_SUCCESS;
 }
