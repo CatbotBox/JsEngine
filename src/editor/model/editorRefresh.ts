@@ -38,7 +38,7 @@ export const MAX_INSPECTED_ENTITIES = 64;
 
 type IntervalHandle = ReturnType<typeof setInterval>;
 
-export class CoalescedRefresh {
+class CoalescedRefresh {
     private running = false;
     private runAgain = false;
 

@@ -27,22 +27,15 @@ export interface SceneViewSink {
 }
 
 export interface SceneViewLink {
-    setShown(shown: boolean): void;
     close(): void;
 }
 
 export interface SceneViewLinkOptions {
     readonly view: FramedViewId;
-    readonly shown: boolean;
     readonly frameInfo?: (info: EditorFrameInfo) => void;
 }
 
 const READY_MESSAGE_TYPE = "ready";
-const NOTHING = 0;
-
-function emptySurfaceLike(surface: ProjectWorldSurface): ProjectWorldSurface {
-    return surface.kind === "cells" ? {kind: "cells", columns: NOTHING, rows: NOTHING} : {kind: "pixels", widthPx: NOTHING, heightPx: NOTHING};
-}
 
 function isReadyMessage(data: unknown): boolean {
     return typeof data === "object" && data !== null && (data as {readonly type?: unknown}).type === READY_MESSAGE_TYPE;
@@ -59,7 +52,6 @@ export function sceneViewFailureMessage(name: string, reason: string): string {
 export function linkSceneView(sink: SceneViewSink, port: SceneViewPort, options: SceneViewLinkOptions): SceneViewLink {
     const view = options.view;
     let closed = false;
-    let shown = options.shown;
     const post = (message: SceneViewPageMessage, transfer: Transferable[] = []): void => {
         if (!closed) port.postMessage(message, transfer);
     };
@@ -88,21 +80,9 @@ export function linkSceneView(sink: SceneViewSink, port: SceneViewPort, options:
     };
     port.addEventListener("message", receive);
     sink.starting();
-    const shownSurface = (): ProjectWorldSurface => {
-        const current = sink.surfaceSize();
-        return shown ? current : emptySurfaceLike(current);
-    };
-    post({type: SCENE_VIEW_MESSAGE_TYPE, view, kind: "open", surface: shownSurface()});
-    const postSurface = (): void => post({type: SCENE_VIEW_MESSAGE_TYPE, view, kind: "resize", surface: shownSurface()});
-    const stopWatchingResize = sink.onResize(() => {
-        if (shown) postSurface();
-    });
+    post({type: SCENE_VIEW_MESSAGE_TYPE, view, kind: "open", surface: sink.surfaceSize()});
+    const stopWatchingResize = sink.onResize(() => post({type: SCENE_VIEW_MESSAGE_TYPE, view, kind: "resize", surface: sink.surfaceSize()}));
     return {
-        setShown: next => {
-            if (next === shown) return;
-            shown = next;
-            postSurface();
-        },
         close: () => {
             if (closed) return;
             post({type: SCENE_VIEW_MESSAGE_TYPE, view, kind: "close"});

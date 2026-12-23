@@ -23,15 +23,15 @@ describe("network panel lines", () => {
 
     test("the server line counts its clients, a client line says whether it joined, and a client still starting says so", () => {
         expect(networkSessionLine({label: "Server", role: "server"}, SERVER_STATS)).toEqual({
-            role: "server", connected: true, text: expectedText("Server", "2 clients", formatNetworkStats(networkStatsOf(SERVER_STATS))),
+            connected: true, text: expectedText("Server", "2 clients", formatNetworkStats(networkStatsOf(SERVER_STATS))),
         });
         expect(networkSessionLine({label: "Server", role: "server"}, {...SERVER_STATS, connectionCount: 1}).text.startsWith(expectedText("Server", "1 client", ""))).toBe(true);
         expect(networkSessionLine({label: "Client 1", role: "client"}, CLIENT_STATS)).toEqual({
-            role: "client", connected: true, text: expectedText("Client 1", "connected", formatNetworkStats(networkStatsOf(CLIENT_STATS))),
+            connected: true, text: expectedText("Client 1", "connected", formatNetworkStats(networkStatsOf(CLIENT_STATS))),
         });
         expect(networkSessionLine({label: "Client 2", role: "client"}, {...CLIENT_STATS, connectionCount: 0})).toEqual({
-            role: "client", connected: false, text: expectedText("Client 2", "not connected", formatNetworkStats(networkStatsOf({...CLIENT_STATS, connectionCount: 0}))),
+            connected: false, text: expectedText("Client 2", "not connected", formatNetworkStats(networkStatsOf({...CLIENT_STATS, connectionCount: 0}))),
         });
-        expect(networkSessionLine({label: "Client 3", role: "client"}, null)).toEqual({role: "client", connected: false, text: expectedText("Client 3", "starting…")});
+        expect(networkSessionLine({label: "Client 3", role: "client"}, null)).toEqual({connected: false, text: expectedText("Client 3", "starting…")});
     });
 });

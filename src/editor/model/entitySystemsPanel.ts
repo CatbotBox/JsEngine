@@ -54,11 +54,3 @@ export function entitySystemsPlaceholderText(shown: EntitySystemsShown): string 
 export function groupPathText(system: Pick<EditorEntitySystem, "groupPath">): string {
     return system.groupPath.join(GROUP_SEPARATOR);
 }
-
-export function componentAccessTitle(typeName: string, access: ChipAccess): string {
-    return `${typeName}: ${access}`;
-}
-
-export function selectSystemTitle(name: string): string {
-    return `Select ${name}`;
-}

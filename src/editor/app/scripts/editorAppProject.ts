@@ -1,6 +1,5 @@
 import {Resource} from "@jsengine/engine/core";
 import type {EditorConsoleLevel, EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
-import {noPreviewAudioContext} from "../../model/audioClipPreview";
 import type {DataAssetsPanel} from "../../model/dataAssetsPanel";
 import type {EditorNoticeLevel, EditorPlaySessions, EntityRemap} from "../../model/editorSession";
 import type {EditorStorage} from "../../model/editorStorage";
@@ -69,7 +68,6 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public readonly workspaceHost = new ProjectWorldWorkspace({
         storage: {read: key => this.storage.read(key), write: (key, value) => this.storage.write(key, value)},
         prompts: this.prompts,
-        createPreviewAudioContext: noPreviewAudioContext,
         consoleLog: this.console.log,
     });
     public readonly blueprints: EditorAppBlueprints = new EditorAppBlueprints(() => this.session?.services, this, (level, text) => this.notice(level, text));

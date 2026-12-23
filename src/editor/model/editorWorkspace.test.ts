@@ -3,7 +3,6 @@ import type {ProjectEntry, ProjectFileSystem} from "../project/projectFileSystem
 import type {EditorClient} from "./editorClient";
 import type {EditorSession} from "./editorSession";
 import {EditorWorkspace} from "./editorWorkspace";
-import {noPreviewAudioContext} from "./audioClipPreview";
 import {RecordingEditorPrompts} from "./editorWorkspaceTestHarness";
 import {MemoryEditorStorage} from "./memoryEditorStorage";
 import {RECENT_SCENES_STORAGE_KEY, withRecentScene} from "./recentScenes";
@@ -31,7 +30,7 @@ afterEach(() => {
 });
 
 function workspaceOver(storage: MemoryEditorStorage, prompts: RecordingEditorPrompts = new RecordingEditorPrompts()): EditorWorkspace {
-    const workspace = new EditorWorkspace(session(), {storage, prompts, createPreviewAudioContext: noPreviewAudioContext});
+    const workspace = new EditorWorkspace(session(), {storage, prompts});
     workspaces.push(workspace);
     return workspace;
 }

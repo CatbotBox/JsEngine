@@ -6,9 +6,9 @@ import type {EditorNoticeLevel, EntityRemap} from "./editorSession";
 import {entityRemapOf, recordIdsOfRecords} from "./snapshotEntityPairing";
 
 export const RELOAD_WORKER_START_TIMEOUT_MS = 120_000;
-export const RELOADING_SUMMARY = "Reloading the game code...";
-export const RELOADED_SUMMARY = "Reloaded the game code";
-export const RELOAD_FAILED_SUMMARY = "Hot reload failed";
+const RELOADING_SUMMARY = "Reloading the game code...";
+const RELOADED_SUMMARY = "Reloaded the game code";
+const RELOAD_FAILED_SUMMARY = "Hot reload failed";
 
 const REBUILT_GAME = "The rebuilt game";
 

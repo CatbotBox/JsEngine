@@ -22,7 +22,7 @@ const TEXT_COMPONENTS = {write: {text: UiText}};
 const COMMAND_COMPONENTS = {read: {command: EditorAppProjectCommand}, write: {interactable: UiInteractable}};
 
 export function projectPathText(panel: ProjectPanel, rootLabel: string): string {
-    return panel.searching ? SEARCH_RESULTS_TEXT : projectCrumbs(rootLabel, panel.currentFolder).map(crumb => crumb.label).join(PROJECT_PATH_SEPARATOR);
+    return panel.searching ? SEARCH_RESULTS_TEXT : projectCrumbs(rootLabel, panel.currentFolder).join(PROJECT_PATH_SEPARATOR);
 }
 
 export function projectEmptyText(panel: ProjectPanel): string {

@@ -23,7 +23,7 @@ import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
 import {reactToChangedFiles} from "../../model/projectFileReactions";
 import type {WorkspaceCollaborationFactory} from "../../model/workspaceCollaboration";
 import {READ_ONLY_GUEST_REASON} from "../../model/guestAccess";
-import type {EditorEntitySummary, EditorOp, EditorRequest, EditorResultOf} from "../../editorProtocol";
+import type {EditorEntitySummary, EditorMode, EditorOp, EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {ask, byName, childrenOf, disposeEditorWorlds, editorWorld, eventsOf, fieldsOf, sleep} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
@@ -247,9 +247,9 @@ describe("read-only guests and chat in the room", () => {
         expect(gus.workspace.consoleLog.entries.some(entry => entry.text.includes(READ_ONLY_GUEST_REASON))).toBe(true);
         expect([gus.workspace.scenes.activeTab.dirty, gus.workspace.scenes.dirty, await gus.workspace.scenes.save()]).toEqual([true, false, false]);
         expect(new TextDecoder().decode(server.files.get(LEVEL_PATH))).toBe(LEVEL_TEXT);
-        await gus.workspace.setMode("play");
+        await switchMode(gus, "play");
         expect(gus.workspace.mode).toBe("play");
-        await gus.workspace.setMode("edit");
+        await switchMode(gus, "edit");
         await expectConverged([ana, gus]);
     });
 
@@ -346,12 +346,12 @@ describe("collaborative editing over one room", () => {
 
     test("an editor in Play holds the others' edits and applies them on Stop", async () => {
         const {a, b} = await twoClients();
-        await a.workspace.setMode("play");
+        await switchMode(a, "play");
         await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
         await quiet([b]);
         await sleep(QUIET_POLL_MS * QUIET_ROUNDS);
         expect(await namesIn(a)).toEqual(["Level", "Door", "Lamp"]);
-        await a.workspace.setMode("edit");
+        await switchMode(a, "edit");
         await expectConverged([a, b]);
         expect(await namesIn(a)).toEqual(["Level", "Door", "Torch"]);
     });
@@ -729,6 +729,11 @@ describe("per-user undo, relayed gaps, rejoin, display names and solo editing", 
         expect(await namesIn(a)).toEqual(["Level", "Torch", DEFAULT_ENTITY_NAME]);
     });
 });
+
+async function switchMode(client: Client, mode: EditorMode): Promise<void> {
+    await client.workspace.request({op: "setMode", mode});
+    expect(await waitFor(() => client.workspace.mode === mode)).toBe(true);
+}
 
 async function waitFor(condition: () => boolean, timeoutMs: number = QUIET_TIMEOUT_MS): Promise<boolean> {
     const deadline = performance.now() + timeoutMs;

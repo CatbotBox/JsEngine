@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {keyChordOf} from "./commandRegistry";
 import type {KeyEventLike, RegisteredCommand} from "./commandRegistry";
-import {CLOSE_PROJECT_UNAVAILABLE_REASON, NO_RECENT_SCENES_REASON} from "./fileCommands";
+import {NO_RECENT_SCENES_REASON} from "./fileCommands";
 import {NO_TWEEN_SELECTED_REASON, PREVIEW_TWEENS_LABEL, PREVIEW_WHILE_PLAYING_REASON, STOP_TWEEN_PREVIEW_LABEL} from "./playCommands";
 import {PANEL_CLOSED_REASON, PANEL_DOCKED_REASON, PANEL_HAS_OWN_WINDOW_REASON} from "./windowCommands";
 import {ALREADY_START_SCENE_REASON, PREFAB_START_SCENE_REASON, UNSAVED_START_SCENE_REASON} from "./startSceneCommand";
@@ -178,14 +178,6 @@ describe("editor menu bar", () => {
         expect(action(menuNamed(menus, "Edit"), "Undo History").disabled).toBe(false);
         action(menuNamed(menus, "Edit"), "Undo History").run();
         expect(editor.calls).toEqual(["showPanel console", "showPanel history"]);
-    });
-
-    test("Close Project works only when the page can return to the start screen", () => {
-        let closed = 0;
-        expect(action(menuNamed(menuBarItems(fakeEditor(() => closed++)), "File"), "Close Project").disabled).toBe(false);
-        action(menuNamed(menuBarItems(fakeEditor(() => closed++)), "File"), "Close Project").run();
-        expect(closed).toBe(1);
-        expect(action(menuNamed(menuBarItems(fakeEditor()), "File"), "Close Project").title).toBe(CLOSE_PROJECT_UNAVAILABLE_REASON);
     });
 
     test("Undo names the action it undoes and is unavailable while the game runs", () => {

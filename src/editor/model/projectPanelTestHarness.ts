@@ -1,5 +1,4 @@
 import type {EditorEvent} from "../editorProtocol";
-import {noPreviewAudioContext} from "./audioClipPreview";
 import {editorSessionOf} from "./editorSession";
 import {EditorWorkspace} from "./editorWorkspace";
 import {RecordingEditorPrompts} from "./editorWorkspaceTestHarness";
@@ -27,7 +26,7 @@ export async function projectPanelFixture(texts: Readonly<Record<string, string>
     files.log.length = 0;
     const prompts = new RecordingEditorPrompts();
     const session = editorSessionOf({client: new FakeEditorWorld().client, events: NO_EVENTS}, {files, project: PROJECT});
-    const workspace = new EditorWorkspace(session, {storage: new MemoryEditorStorage(), prompts, createPreviewAudioContext: noPreviewAudioContext});
+    const workspace = new EditorWorkspace(session, {storage: new MemoryEditorStorage(), prompts});
     const panel = new ProjectPanel(workspace, {prompts, rebuildsOnCodeChange: NO_REBUILDS});
     panel.bind();
     await panel.reload();

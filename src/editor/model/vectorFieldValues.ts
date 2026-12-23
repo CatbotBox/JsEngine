@@ -3,7 +3,7 @@ import type {SceneJsonValue} from "../../engine/scene";
 import type {EditorFieldValue} from "../editorProtocol";
 import {eulerDegreesOfQuaternion, eulerDegreeText} from "./fieldValueText";
 import type {EulerDegrees} from "./fieldValueText";
-import {InvalidFieldText, numericOf} from "./fieldValueEdits";
+import {InvalidFieldText} from "./fieldValueEdits";
 import {componentOfIndex, mixedValueOf} from "./multiSelection";
 import type {RotationEulerCache} from "./rotationEulerCache";
 
@@ -28,10 +28,6 @@ export function withVectorComponent(value: EditorFieldValue, length: number, ind
     const components = vectorComponents(value, length);
     components[index] = component;
     return components;
-}
-
-export function vectorAxisNumbers(values: readonly EditorFieldValue[], index: number): number[] {
-    return componentOfIndex(values, index).map(numericOf);
 }
 
 export function sharedVectorAxis(values: readonly EditorFieldValue[], index: number): EditorFieldValue | undefined {

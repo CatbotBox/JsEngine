@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {serializeAudioClipSidecar} from "../../engine/audio/audioClipSidecar";
 import type {ProjectEntry} from "../project/projectFileSystem";
-import {clipPreloadLabel, clipPreloads, writeClipPreload} from "./audioClipSettings";
+import {clipPreloadLabel, settingsFilePreloads, writeClipPreload} from "./audioClipSettings";
 import type {ProjectFileOperations} from "./fileUndo";
 import {EntityRefs, UndoStack} from "./undoStack";
 import type {EditorRequester} from "./undoStack";
@@ -58,29 +58,29 @@ function projectWith(sidecarText?: string): {readonly files: MemoryProjectFiles,
 describe("a clip's Preload setting", () => {
     test("a clip without a sidecar preloads; turning Preload off writes the sidecar, and undo removes it again", async () => {
         const {files, history} = projectWith();
-        expect(await clipPreloads(files, CLIP_PATH)).toBe(true);
+        expect(await settingsFilePreloads(files, SIDECAR_PATH)).toBe(true);
         const command = await writeClipPreload(files, CLIP_PATH, false);
         history.push(command);
-        expect([command.label, files.text(SIDECAR_PATH), await clipPreloads(files, CLIP_PATH)]).toEqual([clipPreloadLabel(CLIP_PATH, false), serializeAudioClipSidecar({preload: false}), false]);
+        expect([command.label, files.text(SIDECAR_PATH), await settingsFilePreloads(files, SIDECAR_PATH)]).toEqual([clipPreloadLabel(CLIP_PATH, false), serializeAudioClipSidecar({preload: false}), false]);
         await history.undo();
-        expect([files.files.has(SIDECAR_PATH), await clipPreloads(files, CLIP_PATH)]).toEqual([false, true]);
+        expect([files.files.has(SIDECAR_PATH), await settingsFilePreloads(files, SIDECAR_PATH)]).toEqual([false, true]);
     });
 
     test("turning Preload on writes preload true rather than deleting the sidecar, and undo restores its exact text", async () => {
         const {files, history} = projectWith(HAND_WRITTEN_SIDECAR);
-        expect(await clipPreloads(files, `./${CLIP_PATH}`)).toBe(false);
+        expect(await settingsFilePreloads(files, SIDECAR_PATH)).toBe(false);
         history.push(await writeClipPreload(files, CLIP_PATH, true));
-        expect([files.text(SIDECAR_PATH), await clipPreloads(files, CLIP_PATH)]).toEqual([serializeAudioClipSidecar({preload: true}), true]);
+        expect([files.text(SIDECAR_PATH), await settingsFilePreloads(files, SIDECAR_PATH)]).toEqual([serializeAudioClipSidecar({preload: true}), true]);
         await history.undo();
         expect(files.text(SIDECAR_PATH)).toBe(HAND_WRITTEN_SIDECAR);
         await history.redo();
-        expect(await clipPreloads(files, CLIP_PATH)).toBe(true);
+        expect(await settingsFilePreloads(files, SIDECAR_PATH)).toBe(true);
     });
 
     test("a broken sidecar is reported naming the file", async () => {
         const {files} = projectWith("{");
         let failure = "";
-        await clipPreloads(files, CLIP_PATH).catch((error: unknown) => failure = String(error));
+        await settingsFilePreloads(files, SIDECAR_PATH).catch((error: unknown) => failure = String(error));
         expect(failure.includes(SIDECAR_PATH)).toBe(true);
     });
 

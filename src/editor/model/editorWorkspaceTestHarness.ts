@@ -1,4 +1,3 @@
-import {noPreviewAudioContext} from "./audioClipPreview";
 import type {ChoiceOptions, ChosenSavePath, EditorPrompts, SavePathOptions, TextPromptOptions} from "./editorPrompts";
 import type {EditorWorkspaceServices} from "./editorWorkspace";
 import {MemoryEditorStorage} from "./memoryEditorStorage";
@@ -36,5 +35,5 @@ export class RecordingEditorPrompts implements EditorPrompts {
 }
 
 export function memoryWorkspaceServices(): EditorWorkspaceServices {
-    return {storage: new MemoryEditorStorage(), prompts: new RecordingEditorPrompts(), createPreviewAudioContext: noPreviewAudioContext};
+    return {storage: new MemoryEditorStorage(), prompts: new RecordingEditorPrompts()};
 }

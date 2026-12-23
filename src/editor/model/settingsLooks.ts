@@ -6,7 +6,6 @@ export interface ResourceLook {
     readonly sourceTitle: string;
     readonly badge: string;
     readonly badgeTitle: string;
-    readonly live: boolean;
     readonly removable: boolean;
     readonly removeTitle: string;
 }
@@ -17,13 +16,8 @@ export interface SettingsToolbarLook {
     readonly addTitle: string;
 }
 
-export const NO_RESOURCES_TEXT = "The world holds no registered resource.";
-export const ADD_RESOURCE_TEXT = "Add Resource";
-export const ADD_RESOURCE_SEARCH_PLACEHOLDER = "Search resources";
 export const NO_ADDABLE_RESOURCES_TEXT = "Every registered resource is already in the world";
 export const REMOVE_RESOURCE_TEXT = "Remove";
-export const REFRESH_SETTINGS_TEXT = "Refresh";
-export const REFRESH_SETTINGS_TITLE = "Read the resources again";
 
 const SCENE_BADGE_TEXT = "scene";
 const DATA_ASSET_BADGE_TEXT = "data asset";
@@ -56,7 +50,6 @@ export function resourceLookOf(typeName: string, dataAssetPath: string | null, m
         sourceTitle: dataAssetPath === null ? NO_SOURCE : `Loaded from the data asset ${dataAssetPath}`,
         badge: !editing ? LIVE_TEXT : fromDataAsset ? DATA_ASSET_BADGE_TEXT : SCENE_BADGE_TEXT,
         badgeTitle: !editing ? LIVE_BADGE_TITLE : fromDataAsset ? DATA_ASSET_BADGE_TITLE : SCENE_BADGE_TITLE,
-        live: !editing,
         removable: editing && !fromDataAsset,
         removeTitle: removeTitleOf(typeName, dataAssetPath, editing),
     };
