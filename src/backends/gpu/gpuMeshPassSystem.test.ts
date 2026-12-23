@@ -281,18 +281,18 @@ describe("GpuMeshPassSystem", () => {
     test("a GpuSurfaceShader skips its entities until its pipeline is ready, then draws them with the registered shader in a batch of their own with their params", async () => {
         const mesh = quad(), rig = await settledPass(world => {
             world.resources.getOrCreate(GpuShaderLibrary).register(TOON, TOON_SOURCE);
-            addQuads(world, 2, {mesh});
             addQuads(world, 1, {mesh, shader: () => new GpuSurfaceShader(TOON, TOON_PARAMS)});
+            addQuads(world, 2, {mesh});
         }, 1), {device} = rig;
         const drawn = () => [shadersOf(lastScenePass(device)!), drawsOf(lastScenePass(device)!).map(draw => [draw[1], draw[4]])];
-        expect(drawn()).toEqual([[LIT_SURFACE_SHADER], [[2, 0]]]);
+        expect(drawn()).toEqual([[LIT_SURFACE_SHADER], [[2, 1]]]);
         await settle(rig);
-        expect(drawn()).toEqual([[LIT_SURFACE_SHADER, TOON], [[2, 0], [1, 2]]]);
+        expect(drawn()).toEqual([[TOON, LIT_SURFACE_SHADER], [[1, 0], [2, 1]]]);
         const paramsOf = (instance: number) => {
             const start = instance * INSTANCE_FLOATS + INSTANCE_PARAMS_OFFSET;
             return [...writesTo(device, "instances").at(-1)!.subarray(start, start + SURFACE_SHADER_PARAMS)];
         };
-        expect([paramsOf(0), paramsOf(2)]).toEqual([new Array(SURFACE_SHADER_PARAMS).fill(0), TOON_PARAMS]);
+        expect([paramsOf(0), paramsOf(2)]).toEqual([TOON_PARAMS, new Array(SURFACE_SHADER_PARAMS).fill(0)]);
     });
 
     test("the frame uniforms carry the seconds elapsed since the pass was created", async () => {
