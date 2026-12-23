@@ -12,9 +12,9 @@ import type {RumbleConfig} from "../../../demo/swarm/generated/config";
 import {NO_PLAYS} from "./testConstants";
 
 const SOUNDS_DIRECTORY = join(__dirname, "..", "..", "..", "demo", "swarm", "sounds");
-export const CORE_SOUND_FILES = ["shoot.wav", "hit.wav", "bomb.wav", "waveStart.wav", "gameOver.wav", "musicTitle.wav", "musicGameplay.wav"] as const;
+export const CORE_SOUND_FILES = ["shoot.wav", "hit.wav", "bomb.wav", "waveStart.wav", "gameOver.wav", "musicTitle.ogg", "musicGameplay.ogg"] as const;
 export const ENEMY_SOUND_FILES = ["enemyShot.wav", "burst.wav"] as const;
-export const BOSS_SOUND_FILES = ["bossWarning.wav", "bossDefeated.wav", "musicBoss.wav"] as const;
+export const BOSS_SOUND_FILES = ["bossWarning.wav", "bossDefeated.wav", "musicBoss.ogg"] as const;
 const CUE_SOUND_FILES = ["uiNavigate.wav", "uiConfirm.wav", "augmentOffered.wav", "augmentPicked.wav", "reroll.wav", "skip.wav", "unlock.wav", "bossIntro.wav", "heartbeat.wav", "newHighScore.wav"] as const;
 const SOUND_FILES = [...CORE_SOUND_FILES, ...ENEMY_SOUND_FILES, ...BOSS_SOUND_FILES, ...CUE_SOUND_FILES] as const;
 export const UNMATCHED_CLIP = "unmatched";

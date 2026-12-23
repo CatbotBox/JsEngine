@@ -38,6 +38,7 @@ import {dataAssetPathProblem, dataAssetText, isCreatableDataAssetType} from "./d
 import {askForConfigAsset, createConfigAsset, manifestResourceTypes} from "./configAssetCreation";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {EditorClientClosedError} from "./editorClient";
+import {isSceneEditOp} from "./requestKinds";
 import type {EditorNoticeLevel, EditorSession, EntityRemap} from "./editorSession";
 import {EditorRefresh, EMPTY_SELECTION_DETAILS} from "./editorRefresh";
 import type {SelectionDetails} from "./editorRefresh";
@@ -95,7 +96,7 @@ import type {HandleModes} from "./handleModes";
 import {SceneDocuments} from "./sceneDocuments";
 import {InspectedSubject} from "./inspectedSubject";
 import {SystemSelection} from "./systemSelection";
-import type {TabHistory} from "./sceneDocuments";
+import type {RestartPoint, TabHistory} from "./sceneDocuments";
 import {parseSnapEnabled, parseSnapSteps, SNAP_ENABLED_STORAGE_KEY, SNAP_STEPS_STORAGE_KEY, snapStepsText, withSnapStep} from "./snapSteps";
 import type {SnapStepChoice, SnapSteps} from "./snapSteps";
 import {curveCompanionChangesOf, curveCompanionOf, isTweenTypeName, LINEAR_CURVE_COMPANION_VALUES} from "./tweenCurveCompanions";
@@ -125,6 +126,8 @@ import {displayNameOf, storedDisplayName, storeDisplayName} from "./displayName"
 import {GUEST_EDIT_REFUSED, GUEST_JOINED_NOTICE, GuestRequester} from "./guestAccess";
 import {CollabRole} from "../project/collabProtocol";
 import type {WorkspaceCollaboration} from "./workspaceCollaboration";
+import {StashRefresh} from "./stashRefresh";
+import type {StashTaken} from "./stashRefresh";
 import {errorText} from "../../engine/debugging/errorText";
 
 export type WorkspaceTopic =
@@ -145,7 +148,7 @@ export interface ComponentValuesClipboard {
     readonly values: SceneJsonObject;
 }
 
-interface WorkspaceStatus {
+export interface WorkspaceStatus {
     readonly level: EditorNoticeLevel;
     readonly text: string;
 }
@@ -154,6 +157,7 @@ export const DEFAULT_ENTITY_NAME = "Entity";
 export const ERROR_REPEAT_SUPPRESSION_MS = 5000;
 export const MAX_SELECTION_BOUNDS = 64;
 
+const NOTHING_CARRIED_OVER: EntityRemap = new Map();
 const LOCAL_POSITION_TYPE_NAME = "LocalPosition";
 const LOCAL_POSITION_KEY = "xyz";
 const RENDER_MESH_TYPE_NAME = "RenderMesh";
@@ -163,6 +167,7 @@ const SPRITE_KEY = "image";
 const UNSAFE_FILE_NAME_CHARACTERS = /[\\/:*?"<>|\u0000-\u001f]/g;
 const SAFE_REPLACEMENT = "_";
 const NO_VALUES: SceneJsonObject = {};
+const NO_COST_MS = 0;
 const ENTITY_PICK_HINT = "Click an entity in the Scene view to pick it (Esc cancels)";
 const ENTITY_PICK_SCENE_VIEW_HINT = "The Scene view is hidden while the game view is maximized: stop the game and click an entity in the Scene view to pick it (Esc cancels)";
 const DATA_ASSETS_FOLDER = "assets";
@@ -279,6 +284,7 @@ export class EditorWorkspace implements UndoContext {
     private entityPick: EntityPick | undefined;
     private guestRequester: GuestRequester | undefined;
     private readonly prefabsChangedInPlay = new Set<string>();
+    private readonly stashes: StashRefresh;
 
     public constructor(private currentSession: EditorSession, private readonly services: EditorWorkspaceServices) {
         this.consoleLog = services.consoleLog ?? new ConsoleLog();
@@ -315,6 +321,7 @@ export class EditorWorkspace implements UndoContext {
             reportError: error => this.reportError(error),
             sessionClosed: () => this.sessionClosed(),
         });
+        this.stashes = new StashRefresh({changes: () => this.changesSeen(), ready: () => this.canStash(), take: () => this.takeStash()});
         this.systems = new SystemSelection({client: () => this.client, emit: topic => this.emit(topic), reportError: error => this.reportError(error)});
         this.subscribeEvents();
         this.collaboration = currentSession.collaboration?.attach(this);
@@ -428,11 +435,12 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public reportError(error: unknown): void {
-        if (this.closed) return;
         if (error instanceof EditorClientClosedError) {
+            if (isSceneEditOp(error.op)) this.scenes.editUnfinished();
             this.sessionClosed();
             return;
         }
+        if (this.closed) return;
         const text = errorText(error);
         const now = Date.now();
         if (this.lastError !== undefined && this.lastError.text === text && now - this.lastError.timeMs < ERROR_REPEAT_SUPPRESSION_MS) return;
@@ -453,6 +461,26 @@ export class EditorWorkspace implements UndoContext {
         });
     }
 
+    public async keepShownScene(): Promise<void> {
+        await this.stashes.flush();
+        await this.markEditedScenes();
+        await this.readEdits().catch(error => this.reportError(error));
+    }
+
+    public async markEditedScenes(): Promise<void> {
+        await this.run(() => this.canStash() ? this.scenes.markShownEdits() : Promise.resolve());
+    }
+
+    public readEdits(): Promise<number> {
+        const reading = this.queue.then(() => this.canStash() ? this.scenes.readEdits() : NO_COST_MS);
+        this.queue = reading.then(() => undefined, () => undefined);
+        return reading;
+    }
+
+    public keepShownSceneSoon(): void {
+        this.stashes.soon();
+    }
+
     public whenIdle(action: () => void): void {
         this.queue = this.queue.then(action, action);
     }
@@ -461,10 +489,12 @@ export class EditorWorkspace implements UndoContext {
         await this.loadSchemas();
         this.refresh.start();
         this.systems.polling.start();
+        this.stashes.start();
         if (this.readOnly) this.notice("info", GUEST_JOINED_NOTICE);
     }
 
     public stop(): void {
+        this.stashes.stop();
         this.refresh.stop();
         this.systems.polling.stop();
         this.unsubscribeEvents();
@@ -472,9 +502,23 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public async replaceSession(session: EditorSession, remap: EntityRemap): Promise<void> {
+        await this.adoptSession(session, remap);
+        await this.scenes.bringBackShown();
+    }
+
+    public async startInNewWorld(session: EditorSession, point: RestartPoint): Promise<void> {
+        const shown = this.scenes.shownScenes();
+        this.mode = "edit";
+        await this.adoptSession(session, NOTHING_CARRIED_OVER);
+        await this.scenes.reopen(shown, point);
+        this.collaboration?.editingResumed();
+    }
+
+    private async adoptSession(session: EditorSession, remap: EntityRemap): Promise<void> {
         this.cancelEntityPick();
         this.unsubscribeEvents();
         this.currentSession = session;
+        this.scenes.sessionAdopted(session);
         this.collaboration?.sessionReplaced();
         this.closed = false;
         this.gameCameraMissing = false;
@@ -496,6 +540,8 @@ export class EditorWorkspace implements UndoContext {
         this.refresh.refreshAll();
         this.systems.polling.stop();
         this.systems.polling.start();
+        this.stashes.forget();
+        this.stashes.start();
     }
 
     public async loadSchemas(): Promise<void> {
@@ -1512,13 +1558,32 @@ export class EditorWorkspace implements UndoContext {
         }
     }
 
+    public changesSeen(): number {
+        return this.currentSession.client.changesRequested + this.scenes.versionsRemembered;
+    }
+
+    private canStash(): boolean {
+        return !this.closed && this.mode === "edit" && !this.tweenPreviewing && this.scenes.showsWorld && this.collaboration?.settled !== false;
+    }
+
+    private async takeStash(): Promise<StashTaken | undefined> {
+        const taking = this.queue.then(async () => {
+            if (!this.canStash()) return undefined;
+            const changes = this.changesSeen();
+            const costMs = await this.scenes.stashShown().catch(error => this.reportError(error));
+            return {changes, costMs: costMs ?? NO_COST_MS};
+        });
+        this.queue = taking.then(() => undefined);
+        return taking;
+    }
+
     private sessionClosed(): void {
         if (this.closed) return;
         this.closed = true;
         this.cancelEntityPick();
+        this.stashes.stop();
         this.refresh.stop();
         this.systems.polling.stop();
-        this.notice("warn", "The editor session ended");
         this.emit("state");
     }
 }

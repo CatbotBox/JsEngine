@@ -1,13 +1,12 @@
-import {AudioOneShot} from "@jsengine/engine/audio";
-import type {AudioClip} from "@jsengine/engine/audio";
+import type {VariedSound} from "@jsengine/engine/audio";
 import {System} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {MenuCue, MenuCues} from "@jsengine/engine/ui/gameMenu";
-import {EFFECT_OPTIONS} from "./audioBuses";
+import {playEffect} from "./effectSounds";
 import {MarbleConfig} from "../generated/config";
 import type {MarbleSounds} from "../generated/config";
 
-function clipOf(sounds: MarbleSounds, cue: MenuCue): AudioClip | undefined {
+function soundOf(sounds: MarbleSounds, cue: MenuCue): VariedSound | undefined {
     switch (cue) {
         case MenuCue.Move:
             return sounds.menuMove;
@@ -35,8 +34,8 @@ export class MarbleMenuSoundSystem extends System {
     onUpdate(): void {
         const sounds = this.world.resources.get(MarbleConfig).sounds;
         for (const cue of this.world.resources.getOrCreate(MenuCues).take()) {
-            const clip = clipOf(sounds, cue);
-            if (clip !== undefined) AudioOneShot.play(this.world, clip, EFFECT_OPTIONS);
+            const sound = soundOf(sounds, cue);
+            if (sound !== undefined) playEffect(this.world, sound);
         }
     }
 }

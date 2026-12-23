@@ -48,6 +48,10 @@ class FailingStore implements SaveDataStore {
     public remove(): Promise<void> {
         return this.write();
     }
+
+    public async hold(): Promise<boolean> {
+        return false;
+    }
 }
 
 describe("SaveData", () => {
@@ -154,5 +158,31 @@ describe("SaveData", () => {
         expect(() => saveData.load({...SCORES, key: "../escape"})).toThrow("not a save data key");
         expect(() => saveData.save({...SCORES, key: ""}, NO_SCORE)).toThrow("not a save data key");
         expect(() => saveData.save({...SCORES, version: 0}, NO_SCORE)).toThrow("version");
+    });
+
+    test("rereading takes what another running copy saved or removed since, and keeps a save made meanwhile", async () => {
+        const store = new MemorySaveDataStore([[SCORES_KEY, saveDocumentText(CURRENT_VERSION, {best: 1})]]);
+        const saveData = await SaveData.open(store), other = await SaveData.open(store);
+        other.save({...SCORES, key: "other"}, {best: 2});
+        other.remove(SCORES);
+        await other.flush();
+        expect(saveData.keys()).toEqual([SCORES_KEY]);
+        await saveData.reread();
+        expect([saveData.keys(), saveData.load(SCORES)]).toEqual([["other"], NO_SCORE]);
+        const rereading = saveData.reread();
+        saveData.save(SCORES, {best: 3});
+        await rereading;
+        expect([[...saveData.keys()].sort(), saveData.load(SCORES)]).toEqual([["other", SCORES_KEY].sort(), {best: 3}]);
+    });
+
+    test("holding asks the store, and is granted once saves only live in memory", async () => {
+        const failing = new FailingStore(async () => new Map());
+        const saveData = await SaveData.open(failing);
+        expect(await saveData.hold(SCORES)).toBe(false);
+        await capturedConsole(async () => {
+            saveData.save(SCORES, {best: 1});
+            await saveData.flush();
+        });
+        expect(await saveData.hold(SCORES)).toBe(true);
     });
 });

@@ -2,7 +2,6 @@ import {errorText} from "../../engine/debugging/errorText";
 import type {ProjectFileVersion} from "../project/projectFileVersions";
 import type {BlueprintEditors} from "./blueprints/blueprintEditors";
 import type {DataAssetsPanel} from "./dataAssetsPanel";
-import type {EditorStorage} from "./editorStorage";
 import type {EditorWorkspace} from "./editorWorkspace";
 import type {InputMapDraft} from "./inputMapDraft";
 import type {NetworkPlayDraft} from "./networkPlayDraft";
@@ -12,8 +11,6 @@ import type {ProjectSettingsModel} from "./projectSettingsModel";
 import type {SceneContent} from "./sceneContent";
 import {sceneEntryName} from "./sceneTabs";
 import type {SceneTabKind} from "./sceneTabs";
-
-export const KEPT_CHANGES_STORAGE_KEY = "jsengine.editor.keptChanges";
 
 export interface KeptText {
     readonly path: string;
@@ -40,9 +37,15 @@ export interface KeptSceneTab {
     readonly scenes: readonly KeptScene[];
 }
 
+export interface KeptSettingsFile<D> {
+    readonly path: string;
+    readonly baseText: string;
+    readonly draft: D;
+}
+
 export interface KeptProjectSettings {
-    readonly manifest?: ManifestDraft;
-    readonly inputMap?: {readonly path: string, readonly draft: InputMapDraft};
+    readonly manifest?: KeptSettingsFile<ManifestDraft>;
+    readonly inputMap?: KeptSettingsFile<InputMapDraft>;
     readonly network?: NetworkPlayDraft;
 }
 
@@ -57,7 +60,7 @@ export interface ChangedDocuments {
     readonly workspace: EditorWorkspace;
     readonly blueprints: BlueprintEditors | undefined;
     readonly dataAssets: DataAssetsPanel | undefined;
-    readonly settings: ProjectSettingsModel | undefined;
+    readonly settings: Pick<ProjectSettingsModel, "changesToKeep"> | undefined;
 }
 
 export interface RestoringDocuments extends Omit<ChangedDocuments, "settings"> {
@@ -68,48 +71,51 @@ interface TextRestorer {
     restoreChanges(kept: KeptText): Promise<void>;
 }
 
-type KeptChangesByProject = Readonly<Record<string, KeptChanges>>;
+export const NOTHING_KEPT: KeptChanges = {sceneTabs: [], blueprints: [], dataAssets: []};
 
-const NOTHING_KEPT: KeptChangesByProject = {};
 const PROJECT_SETTINGS_NAME = "the project settings";
 const NAME_SEPARATOR = ", ";
+const NO_SETTINGS: KeptProjectSettings = {};
 
-function keptByProject(storage: EditorStorage): KeptChangesByProject {
-    const text = storage.read(KEPT_CHANGES_STORAGE_KEY);
-    return text === null ? NOTHING_KEPT : JSON.parse(text) as KeptChangesByProject;
+export function changesToKeep({workspace, blueprints, dataAssets, settings}: ChangedDocuments): KeptChanges | undefined {
+    const sceneTabs = workspace.scenes.changesToKeep();
+    if (sceneTabs === undefined) return undefined;
+    return {sceneTabs, blueprints: blueprints?.changesToKeep() ?? [], dataAssets: dataAssets?.changesToKeep() ?? [], settings: settings?.changesToKeep()};
 }
 
-function store(storage: EditorStorage, projectKey: string, keptOrNone: KeptChanges | undefined): void {
-    const others = Object.entries(keptByProject(storage)).filter(([key]) => key !== projectKey);
-    storage.write(KEPT_CHANGES_STORAGE_KEY, JSON.stringify(Object.fromEntries(keptOrNone === undefined ? others : [...others, [projectKey, keptOrNone]])));
-}
-
-function holdsChanges({sceneTabs, blueprints, dataAssets, settings}: KeptChanges): boolean {
+export function holdsChanges({sceneTabs, blueprints, dataAssets, settings}: KeptChanges): boolean {
     return sceneTabs.length > 0 || blueprints.length > 0 || dataAssets.length > 0 || settings !== undefined;
 }
 
-function namesOf(tab: KeptSceneTab): string[] {
+function partsOf({sceneTabs, blueprints, dataAssets, settings: {manifest, inputMap, network} = NO_SETTINGS}: KeptChanges): unknown[] {
+    return [
+        ...sceneTabs.flatMap(({kind, shown, scenes}) => [kind, shown, ...scenes.flatMap(({path, loaded, active, changes}) => [path, loaded, active, changes])]),
+        ...[...blueprints, ...dataAssets].flatMap(({path, text, baseVersion}) => [path, text, baseVersion]),
+        manifest?.draft, inputMap?.draft, network,
+    ];
+}
+
+export function sameChanges(first: KeptChanges, second: KeptChanges): boolean {
+    const parts = partsOf(first), others = partsOf(second);
+    return parts.length === others.length && parts.every((part, index) => part === others[index]);
+}
+
+export function namesOfKeptTab(tab: KeptSceneTab): string[] {
     return tab.scenes.flatMap(scene => scene.changes === undefined ? [] : [scene.path ?? sceneEntryName(scene)]);
 }
 
-export async function keepChanges({workspace, blueprints, dataAssets, settings}: ChangedDocuments, storage: EditorStorage): Promise<void> {
-    if (workspace.readOnly) return;
-    const kept: KeptChanges = {
-        sceneTabs: await workspace.scenes.changesToKeep(),
-        blueprints: blueprints?.changesToKeep() ?? [],
-        dataAssets: dataAssets?.changesToKeep() ?? [],
-        settings: settings?.changesToKeep(),
-    };
-    store(storage, workspace.scenes.projectKey(), holdsChanges(kept) ? kept : undefined);
+export function namesOfChanges({sceneTabs, blueprints, dataAssets, settings}: KeptChanges): string[] {
+    return [...sceneTabs.flatMap(namesOfKeptTab), ...[...blueprints, ...dataAssets].map(({path}) => path), ...settings === undefined ? [] : [PROJECT_SETTINGS_NAME]];
 }
 
-export async function restoreKeptChanges(documents: RestoringDocuments, storage: EditorStorage): Promise<void> {
-    const {workspace} = documents, projectKey = workspace.scenes.projectKey();
-    const kept = keptByProject(storage)[projectKey];
-    if (kept === undefined || workspace.readOnly) return;
-    const restored: string[] = [], sceneTabs: KeptSceneTab[] = [];
-    for (const tab of await workspace.scenes.restoreChanges(kept.sceneTabs)) sceneTabs.push(tab);
-    for (const tab of kept.sceneTabs) if (!sceneTabs.includes(tab)) restored.push(...namesOf(tab));
+export function namesText(names: readonly string[]): string {
+    return names.join(NAME_SEPARATOR);
+}
+
+export async function restoreKeptChanges(documents: RestoringDocuments, kept: KeptChanges): Promise<KeptChanges> {
+    const {workspace} = documents, restored: string[] = [];
+    const sceneTabs = await workspace.scenes.restoreChanges(kept.sceneTabs);
+    for (const tab of kept.sceneTabs) if (!sceneTabs.includes(tab)) restored.push(...namesOfKeptTab(tab));
     const files = allProjectPaths(await workspace.session.files.list());
     const restoreTexts = async (texts: readonly KeptText[], restorer: TextRestorer | undefined): Promise<KeptText[]> => {
         const failed: KeptText[] = [];
@@ -134,6 +140,6 @@ export async function restoreKeptChanges(documents: RestoringDocuments, storage:
         documents.openSettings(kept.settings);
         restored.push(PROJECT_SETTINGS_NAME);
     }
-    store(storage, projectKey, holdsChanges(failed) ? failed : undefined);
-    if (restored.length > 0) workspace.notice("info", `Your unsaved changes are back: ${restored.join(NAME_SEPARATOR)}`);
+    if (restored.length > 0) workspace.notice("info", `Your unsaved changes are back: ${namesText(restored)}`);
+    return failed;
 }

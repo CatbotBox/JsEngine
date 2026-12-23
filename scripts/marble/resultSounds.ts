@@ -1,64 +1,48 @@
-import {addNote, normalizeToPeak, sampleCountOf, sineWave, triangleWave} from "../audio/soundSynth";
-import type {NoteEnvelope} from "../audio/soundSynth";
+import {BLOWN_BOTTLE, GLASS_BAR, GLASS_TUBE, WOOD_BAR} from "../audio/instruments/glassAndWood";
+import {SoundCanvas} from "../audio/soundCanvas";
+import {SMALL_AIR} from "./openAir";
 
-const G4_HZ = 392;
-const C5_HZ = 523.25;
-const E5_HZ = 659.25;
-const G5_HZ = 783.99;
-const A5_HZ = 880;
-const D6_HZ = 1174.66;
-const E6_HZ = 1318.51;
-const A6_HZ = 1760;
-
-interface JingleNote {
-    readonly startSeconds: number;
-    readonly seconds: number;
-    readonly hz: number;
-    readonly gain: number;
+export function checkpoint(): SoundCanvas {
+    return new SoundCanvas(1.4, 1341)
+        .play(WOOD_BAR, "E5", {gain: 0.5, hold: 0.05})
+        .phrase(GLASS_TUBE, ["B5", "E6"], [0.11, 0.3], 0.6)
+        .play(GLASS_BAR, "B6", {gain: 0.2, start: 0.22, hold: 0.1})
+        .room(SMALL_AIR, 0.3);
 }
 
-const MEDAL_SECONDS = 0.95;
-const MEDAL_ENVELOPE: NoteEnvelope = {attackSeconds: 0.006, releaseSeconds: 0.12};
-const MEDAL_OVERTONE_RATIO = 2;
-const MEDAL_OVERTONE_GAIN = 0.4;
-const MEDAL_NOTES: readonly JingleNote[] = [
-    {startSeconds: 0, seconds: 0.11, hz: G4_HZ, gain: 0.8},
-    {startSeconds: 0.13, seconds: 0.11, hz: G4_HZ, gain: 0.8},
-    {startSeconds: 0.26, seconds: 0.69, hz: C5_HZ, gain: 0.8},
-    {startSeconds: 0.26, seconds: 0.69, hz: E5_HZ, gain: 0.6},
-    {startSeconds: 0.26, seconds: 0.69, hz: G5_HZ, gain: 0.6},
-];
-
-const NEW_BEST_SECONDS = 0.75;
-const NEW_BEST_LOUDNESS = 0.65;
-const NEW_BEST_ENVELOPE: NoteEnvelope = {attackSeconds: 0.003, releaseSeconds: 0.2};
-const NEW_BEST_SHIMMER_RATIO = 3;
-const NEW_BEST_SHIMMER_GAIN = 0.2;
-const NEW_BEST_NOTES: readonly JingleNote[] = [
-    {startSeconds: 0, seconds: 0.22, hz: A5_HZ, gain: 0.7},
-    {startSeconds: 0.07, seconds: 0.22, hz: D6_HZ, gain: 0.7},
-    {startSeconds: 0.14, seconds: 0.22, hz: E6_HZ, gain: 0.7},
-    {startSeconds: 0.21, seconds: 0.24, hz: A6_HZ, gain: 0.8},
-    {startSeconds: 0.35, seconds: 0.22, hz: E6_HZ, gain: 0.6},
-    {startSeconds: 0.42, seconds: 0.33, hz: A6_HZ, gain: 1},
-];
-
-export function medalWonSamples(): Float32Array {
-    const samples = new Float32Array(sampleCountOf(MEDAL_SECONDS));
-    for (const note of MEDAL_NOTES) {
-        const start = sampleCountOf(note.startSeconds), length = Math.min(sampleCountOf(note.seconds), samples.length - start);
-        addNote(samples, start, length, note.hz, note.gain, triangleWave, MEDAL_ENVELOPE);
-        addNote(samples, start, length, note.hz * MEDAL_OVERTONE_RATIO, note.gain * MEDAL_OVERTONE_GAIN, triangleWave, MEDAL_ENVELOPE);
-    }
-    return normalizeToPeak(samples);
+export function goal(): SoundCanvas {
+    return new SoundCanvas(1.08, 1342)
+        .phrase(WOOD_BAR, ["E5", "B5", "G#5", "E6", "B5", "G#6"], [0.07, 0.07, 0.07, 0.07, 0.07, 0.07], 0.55)
+        .phrase(GLASS_BAR, ["E6", "G#6", "B6", "E7+B6+G#6"], [0.14, 0.14, 0.14, 0.2], 0.45)
+        .play(BLOWN_BOTTLE, "E4", {gain: 0.4, start: 0.3, hold: 0.3})
+        .room(SMALL_AIR, 0.25);
 }
 
-export function newBestSamples(): Float32Array {
-    const samples = new Float32Array(sampleCountOf(NEW_BEST_SECONDS));
-    for (const note of NEW_BEST_NOTES) {
-        const start = sampleCountOf(note.startSeconds), length = Math.min(sampleCountOf(note.seconds), samples.length - start);
-        addNote(samples, start, length, note.hz, note.gain, sineWave, NEW_BEST_ENVELOPE);
-        addNote(samples, start, length, note.hz * NEW_BEST_SHIMMER_RATIO, note.gain * NEW_BEST_SHIMMER_GAIN, sineWave, NEW_BEST_ENVELOPE);
-    }
-    return normalizeToPeak(samples).map(sample => sample * NEW_BEST_LOUDNESS);
+export function medalWon(): SoundCanvas {
+    return new SoundCanvas(0.98, 1343)
+        .phrase(GLASS_TUBE, ["B5", "B5", "E6+G#6+B6"], [0.12, 0.12, 0.25], 0.5)
+        .phrase(WOOD_BAR, ["B4", "B4", "E5"], [0.12, 0.12, 0.1], 0.5)
+        .play(BLOWN_BOTTLE, "B4", {gain: 0.45, start: 0.18, hold: 0.3})
+        .play(GLASS_BAR, "E7", {gain: 0.3, start: 0.24, hold: 0.1})
+        .room(SMALL_AIR, 0.3);
+}
+
+export function newBest(): SoundCanvas {
+    return new SoundCanvas(1.6, 1344).phrase(GLASS_BAR, ["E6", "F#6", "B6", "C#7", "F#7", "B7"], [0.075, 0.075, 0.075, 0.075, 0.15, 0.3], 0.5).phrase(WOOD_BAR, ["E5", "B5", "F#6"], [0.15, 0.15, 0.15], 0.35).room(SMALL_AIR, 0.35);
+}
+
+export function menuMove(): SoundCanvas {
+    return new SoundCanvas(0.3, 1305).play(WOOD_BAR, "B5", {gain: 0.7, hold: 0.02, velocity: 0.7}).play(GLASS_BAR, "B6", {gain: 0.12, hold: 0.02}).room(SMALL_AIR, 0.12);
+}
+
+export function menuConfirm(): SoundCanvas {
+    return new SoundCanvas(0.95, 1306).play(WOOD_BAR, "E5", {gain: 0.6, hold: 0.02}).play(GLASS_BAR, "B6", {gain: 0.42, start: 0.075, hold: 0.1}).room(SMALL_AIR, 0.25);
+}
+
+export function menuBack(): SoundCanvas {
+    return new SoundCanvas(0.8, 1307).play(GLASS_BAR, "B5", {gain: 0.34, hold: 0.05}).play(WOOD_BAR, "E5", {gain: 0.6, start: 0.075, hold: 0.02}).room(SMALL_AIR, 0.25);
+}
+
+export function menuDenied(): SoundCanvas {
+    return new SoundCanvas(0.45, 1308).phrase(WOOD_BAR, ["C4", "B3"], [0.08, 0.05], 0.9).room(SMALL_AIR, 0.15);
 }

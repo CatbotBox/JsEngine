@@ -1,12 +1,11 @@
 import {BeforeTranslationSystemGroup, System, Unchanged} from "@jsengine/engine/core";
-import {AudioOneShot} from "@jsengine/engine/audio";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {Velocity} from "@jsengine/engine/motion";
 import {BLACK_RGB} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import type {Mesh} from "@jsengine/engine/rendering/3d";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {EFFECTS_BUS} from "./audioBuses";
+import {playEffect} from "./effectSounds";
 import {richLooksShown} from "./looks/visuals";
 import {FloorSwitch, SwitchGate} from "./pieceComponents";
 import {MarbleConfig, MarbleState} from "../generated/config";
@@ -59,8 +58,7 @@ export class SwitchGateSystem extends System {
         this._rich = richLooksShown(this.world);
         this.switches.stream(SWITCH_ROWS).consume(this.collectOpenChannel);
         this.gates.stream(GATE_ROWS).consume(this.move);
-        const clip = this._config.sounds.gateClose;
-        if (this._closed > NO_GATES_CLOSED && clip !== undefined) AudioOneShot.play(this.world, clip, {volume: this._tuning.closeVolume, bus: EFFECTS_BUS});
+        if (this._closed > NO_GATES_CLOSED) playEffect(this.world, this._config.sounds.gateClose);
     }
 
     private readonly collectOpenChannel = ({floorSwitch}: {floorSwitch: Readonly<Pick<FloorSwitch, "pressed" | "channel">>}): typeof Unchanged => {

@@ -149,8 +149,8 @@ export class ProjectSettingsModel {
         if (!this.dirty) return this.keptOrNone;
         const {manifest, inputMap, network} = this;
         return {
-            manifest: this.manifestDirty && manifest?.kind === "loaded" ? manifest.draft : undefined,
-            inputMap: this.inputMapDirty && inputMap.kind === "loaded" ? {path: inputMap.path, draft: inputMap.draft} : undefined,
+            manifest: this.manifestDirty && manifest?.kind === "loaded" ? {path: PROJECT_MANIFEST_FILE, baseText: manifest.savedText, draft: manifest.draft} : undefined,
+            inputMap: this.inputMapDirty && inputMap.kind === "loaded" ? {path: inputMap.path, baseText: inputMap.savedText, draft: inputMap.draft} : undefined,
             network: this.networkDirty && network.kind === "loaded" ? network.draft : undefined,
         };
     }
@@ -226,12 +226,20 @@ export class ProjectSettingsModel {
         if (kept === undefined) return;
         const lost: ProjectSettingsTabName[] = [];
         if (kept.manifest !== undefined) {
-            if (manifest?.kind === "loaded") this.manifest = {...manifest, draft: kept.manifest};
-            else lost.push("manifest");
+            if (manifest?.kind === "loaded") {
+                this.manifest = {...manifest, draft: kept.manifest.draft};
+                if (manifest.savedText !== kept.manifest.baseText) this.changedOnDisk.add("manifest");
+            } else {
+                lost.push("manifest");
+            }
         }
         if (kept.inputMap !== undefined) {
-            if (inputMap.kind === "loaded" && inputMap.path === kept.inputMap.path) this.inputMap = {...inputMap, draft: kept.inputMap.draft};
-            else lost.push("inputMap");
+            if (inputMap.kind === "loaded" && inputMap.path === kept.inputMap.path) {
+                this.inputMap = {...inputMap, draft: kept.inputMap.draft};
+                if (inputMap.savedText !== kept.inputMap.baseText) this.changedOnDisk.add("inputMap");
+            } else {
+                lost.push("inputMap");
+            }
         }
         if (kept.network !== undefined) {
             if (network.kind === "loaded") this.network = {...network, draft: kept.network};

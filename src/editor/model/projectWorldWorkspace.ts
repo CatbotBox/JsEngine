@@ -1,14 +1,9 @@
-import type {Entity} from "../../engine/core";
 import type {EditorEvent} from "../editorProtocol";
 import {EditorEventRelay} from "./editorEventRelay";
 import type {EditorSession, EntityRemap} from "./editorSession";
 import {EditorWorkspace} from "./editorWorkspace";
 import type {EditorWorkspaceServices} from "./editorWorkspace";
 import type {ProjectWorldChange} from "./projectPlayWorld";
-
-function unchangedHandlesOf(workspace: EditorWorkspace): EntityRemap {
-    return new Map<Entity, Entity>(workspace.entities.map(summary => [summary.entity, summary.entity]));
-}
 
 export class ProjectWorldWorkspace {
     public readonly events = new EditorEventRelay();
@@ -28,6 +23,11 @@ export class ProjectWorldWorkspace {
         return this.queue;
     }
 
+    public async whenSceneKept(): Promise<void> {
+        await this.queue;
+        await this.current?.keepShownScene();
+    }
+
     public receive(event: EditorEvent): void {
         this.events.deliver(event);
     }
@@ -42,8 +42,9 @@ export class ProjectWorldWorkspace {
                 await workspace.scenes.openStartScene();
             });
         }
-        const handles = change === "reloaded" ? remap : unchangedHandlesOf(existing);
-        return this.enqueue(() => existing.replaceSession(session, handles));
+        if (change !== "reloaded") return this.enqueue(() => existing.startInNewWorld(session, change === "startedFromOlder" ? "older" : "latest"));
+        existing.scenes.carriedInto(session);
+        return this.enqueue(() => existing.replaceSession(session, remap));
     }
 
     public close(): void {

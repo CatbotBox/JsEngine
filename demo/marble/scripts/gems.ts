@@ -1,9 +1,8 @@
 import {commandBufferOf, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {AudioOneShot} from "@jsengine/engine/audio";
 import {AfterPhysicsSystemGroup, ContactEvents} from "@jsengine/engine/physics";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {EFFECTS_BUS} from "./audioBuses";
+import {playEffect} from "./effectSounds";
 import {Gem, Marble} from "./components";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {burstSparkles} from "./effectsLevel";
@@ -51,7 +50,7 @@ export class GemPickupSystem extends System {
         this.burstOrigin.yUnits = position?.y ?? ORIGIN_UNITS;
         this.burstOrigin.zUnits = position?.z ?? ORIGIN_UNITS;
         burstSparkles(this.world, config.gems.burst, this.burstOrigin);
-        if (config.sounds.gem !== undefined) AudioOneShot.play(this.world, config.sounds.gem, {volume: config.gems.volume, bus: EFFECTS_BUS});
+        playEffect(this.world, config.sounds.gem);
         commandBufferOf(this.world).destroyEntity(gemEntity);
     }
 }

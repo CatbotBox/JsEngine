@@ -8,6 +8,7 @@ import {clickedMenuAction, focusedMenuAction, focusFirstMenuButton, moveMenuFocu
 import {menuStepOf, NO_MENU_STEP} from "./menuInput";
 import {ShopPage, shopRunRequestsOf} from "./runRequests";
 import {ShopActionSystem} from "./shopActionSystem";
+import {playShopSound} from "./shopSounds";
 import {ShopSystem} from "./shopSystem";
 import {SimulationFreeze} from "./simulationFreeze";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
@@ -88,6 +89,7 @@ export class ShopPauseSystem extends ShopSystem {
         }
         if (this._focusPending && focusFirstMenuButton(this.world, this._menuRoot, this._buttonOrder)) this._focusPending = false;
         const action = clickedMenuAction(this.world) ?? (input.actionPressed(actions.confirm) ? focusedMenuAction(this.world) : undefined);
+        if (action !== undefined) playShopSound(this.world, this.world.resources.get(ShopConfig).sounds.menuConfirm);
         if (action === ShopMenuAction.Resume) {
             this.close();
             return;

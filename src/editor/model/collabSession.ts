@@ -48,7 +48,7 @@ import type {CollabWrite} from "./collabWrites";
 import type {EditorWorkspace} from "./editorWorkspace";
 import {readVersionedText} from "./loadedFileVersions";
 import type {EditorRequester, EntityRef, EntityStableKey, UndoCommand, UndoDirection, UndoGuard, UndoWrite} from "./undoStack";
-import type {WorkspaceCollaboration} from "./workspaceCollaboration";
+import type {CollabPosition, WorkspaceCollaboration} from "./workspaceCollaboration";
 import {isFieldOfComponent, isPresenceField} from "./writtenFields";
 
 export interface CollabPresenceSource {
@@ -125,6 +125,7 @@ const PreviewPolicy = {
 type PreviewPolicy = typeof PreviewPolicy[keyof typeof PreviewPolicy];
 
 export const SETTLE_TIMEOUT_MS = 5000;
+export const CATCH_UP_TIMEOUT_MS = 10_000;
 export const ALLOCATION_TIMEOUT_MS = 10_000;
 export const REPLAY_RETRY_DELAY_MS = 250;
 export const REPLAY_ATTEMPTS = 8;
@@ -167,6 +168,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     private readonly awaiting = new Map<string, AwaitedReplay>();
     private readonly backlog = new Map<string, CollabStampedOperation[]>();
     private readonly lastAppliedSeqs = new Map<string, number>();
+    private readonly ownAppliedBefore = new Map<string, number>();
     private readonly savedVersions = new Map<string, ProjectFileVersion>();
     private readonly idBlocks = new Map<string, IdBlock>();
     private readonly allocations = new Map<number, (reply: CollabAllocatedNews | undefined) => void>();
@@ -177,6 +179,8 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     private readonly stopListening: (() => void)[];
     private readonly connection: Promise<boolean>;
     private resolveConnection: (connected: boolean) => void = () => undefined;
+    private readonly editorsCounted: Promise<void>;
+    private resolveEditorsCounted: () => void = () => undefined;
     private link: NetworkMessageLink | undefined;
     private phase: Phase = Phase.Waiting;
     private resyncing = false;
@@ -188,6 +192,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     private nextRequestId = FIRST_ID;
     private lastSeq = NO_SEQ;
     private writeOrder = 0;
+    private roomsLeft = 0;
 
     public constructor(private readonly workspace: EditorWorkspace, private readonly options: CollabSessionOptions) {
         const raw: EditorRequester = {request: request => workspace.session.client.request(request)};
@@ -215,6 +220,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
             refused: reason => this.left(reason),
         });
         this.connection = new Promise(resolve => this.resolveConnection = resolve);
+        this.editorsCounted = new Promise(resolve => this.resolveEditorsCounted = resolve);
         const presenceChanged = (): void => this.sendPresence();
         this.stopListening = [workspace.on("selection", presenceChanged), workspace.on("document", presenceChanged), workspace.on("entities", presenceChanged)];
         const presence = options.presence;
@@ -242,6 +248,10 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         return (this.phase === Phase.Joined || this.phase === Phase.Rejoining) && this.workspace.mode === "edit";
     }
 
+    public get sharesWithOthers(): boolean {
+        return this.relaying && this.members.length > ALONE;
+    }
+
     public get joined(): boolean {
         return this.phase === Phase.Joined;
     }
@@ -253,6 +263,14 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     public get idle(): boolean {
         const settling = this.phase === Phase.Joining || this.phase === Phase.Rejoining || this.resyncing;
         return !settling && this.pending.length === 0 && this.inbox.length === 0 && this.awaiting.size === 0 && !this.drainScheduled;
+    }
+
+    public get settled(): boolean {
+        return this.rejoining || this.idle;
+    }
+
+    public get position(): CollabPosition {
+        return {room: this.roomsLeft, appliedSeqs: new Map(this.lastAppliedSeqs), nextOpId: this.nextOpId};
     }
 
     public get undoGuard(): UndoGuard | undefined {
@@ -291,6 +309,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     }
 
     public sessionReplaced(): void {
+        this.pinRefs();
         this.records.invalidate();
     }
 
@@ -313,9 +332,29 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         this.untrackedPaths.delete(path);
         this.backlog.delete(path);
         this.lastAppliedSeqs.delete(path);
+        this.ownAppliedBefore.delete(path);
         this.records.invalidate();
         if (!this.connected) return;
         this.awaitReplay(path, version);
+    }
+
+    public canReturnTo(position: CollabPosition): boolean {
+        return position.room === this.roomsLeft;
+    }
+
+    public async returnedTo({appliedSeqs, nextOpId}: CollabPosition, paths: readonly string[]): Promise<void> {
+        this.records.invalidate();
+        if (this.phase === Phase.Ended) return;
+        for (const path of paths) {
+            this.backlog.delete(path);
+            this.lastAppliedSeqs.set(path, appliedSeqs.get(path) ?? NO_SEQ);
+            this.ownAppliedBefore.set(path, nextOpId);
+        }
+        await this.redo(this.liveOwnOperations().filter(pending => pending.opId >= nextOpId && paths.includes(pending.path)), []);
+        for (const path of paths) {
+            const version = this.workspace.fileVersions.of(path);
+            if (this.connected && version !== undefined) this.awaitReplay(path, version);
+        }
     }
 
     public async settle(): Promise<boolean> {
@@ -329,6 +368,18 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
             if (!this.connected || remainingMs <= 0) return false;
             await this.nextArrival(remainingMs);
         }
+    }
+
+    public async whenCaughtUp(): Promise<void> {
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const timeout = new Promise<void>(resolve => timer = setTimeout(resolve, CATCH_UP_TIMEOUT_MS));
+        await Promise.race([this.catchUp(), timeout]).finally(() => clearTimeout(timer));
+    }
+
+    private async catchUp(): Promise<void> {
+        await this.editorsCounted;
+        if (this.phase === Phase.Waiting || !(await this.connection)) return;
+        await this.workspace.run(() => this.settle());
     }
 
     public sceneSaved(path: string): void {
@@ -363,6 +414,11 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
             }
         }
         this.reportDropped();
+    }
+
+    public async shareUnsavedScenes(paths: readonly string[]): Promise<void> {
+        for (const path of paths) this.untrackedPaths.add(path);
+        await this.shareLoadedUntrackedEdits();
     }
 
     public async allocateRecordIds(path: string, count: number): Promise<CollabRecordId[]> {
@@ -431,6 +487,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         if (this.phase === Phase.Ended) return;
         this.rejoinTimer = undefined;
         if (this.phase === Phase.Waiting) this.phase = Phase.Joining;
+        this.resolveEditorsCounted();
         this.link = connectToRoom(this.room, this.options.transport, this.options.url, (reason, detail) => this.disconnected(reason, detail), {settings: this.options.linkSettings ?? COLLAB_LINK_SETTINGS});
     }
 
@@ -446,6 +503,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     private editorsChanged(data: unknown): void {
         if (this.phase !== Phase.Waiting || !isCollabEditorsEvent(data)) return;
         if (data.shared || data.count >= EDITORS_TO_COLLABORATE) this.connect();
+        this.resolveEditorsCounted();
     }
 
     private requestAllocation(path: string, count: number, floor: number): Promise<CollabAllocatedNews | undefined> {
@@ -494,6 +552,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     }
 
     private forgetFormerRoom(): void {
+        this.roomsLeft++;
         this.lastSeq = NO_SEQ;
         this.lastAppliedSeqs.clear();
         this.idBlocks.clear();
@@ -591,6 +650,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         if (this.rejoinTimer !== undefined) clearTimeout(this.rejoinTimer);
         this.rejoinTimer = undefined;
         this.resolveConnection(false);
+        this.resolveEditorsCounted();
         for (const stop of this.stopListening) stop();
         for (const finish of [...this.allocations.values()]) finish(undefined);
         this.inbox.length = 0;
@@ -818,24 +878,26 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         await this.records.ensure();
         const route = this.routeOf(path);
         const seen = Math.max(this.lastAppliedSeqs.get(path) ?? NO_SEQ, ...(this.backlog.get(path) ?? []).map(op => op.seq));
+        const ownAppliedBefore = this.ownAppliedBefore.get(path) ?? FIRST_ID;
         let fresh: CollabStampedOperation[] = [];
         for (const op of ops) {
             this.lastSeq = Math.max(this.lastSeq, op.seq);
-            const index = this.room.isOwn(op.memberId) ? this.pending.findIndex(pending => pending.opId === op.opId) : NOT_FOUND;
+            const own = this.room.isOwn(op.memberId);
+            const index = own ? this.pending.findIndex(pending => pending.opId === op.opId) : NOT_FOUND;
             if (index >= 0) {
-                const own = this.pending[index];
-                if (!own.detached && !own.appliedOnEcho) {
+                const pending = this.pending[index];
+                if (!pending.detached && !pending.appliedOnEcho) {
                     await this.deliver(route, path, fresh);
                     fresh = [];
-                    this.forget(own);
+                    this.forget(pending);
                     this.lastAppliedSeqs.set(path, Math.max(this.lastAppliedSeqs.get(path) ?? NO_SEQ, op.seq));
                     continue;
                 }
-                this.forget(own);
+                this.forget(pending);
                 fresh.push(op);
                 continue;
             }
-            if (op.seq > seen) fresh.push(op);
+            if (op.seq > seen && !(own && op.opId < ownAppliedBefore)) fresh.push(op);
         }
         await this.deliver(route, path, fresh);
         this.resendUnsent(path);

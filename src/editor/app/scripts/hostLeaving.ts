@@ -1,10 +1,7 @@
 import {System} from "@jsengine/engine/core";
 import {errorText} from "@jsengine/engine/debugging";
 import type {LeaveConfirmation} from "@jsengine/engine/platform";
-import {SaveData} from "@jsengine/engine/saveData";
-import {keepChanges} from "../../model/keptChanges";
 import {EditorAppProject} from "./editorAppProject";
-import {changedDocumentsOf} from "./keptChangesRestoring";
 import {editorAppHasUnsavedDocuments} from "./projectClosing";
 
 function nothingToStop(): void {
@@ -43,12 +40,9 @@ export class EditorAppHostLeavingSystem extends System {
         try {
             if (project.play.mode !== "edit") await project.play.togglePlay();
             await project.workspaceHost.whenSettled();
-            const documents = changedDocumentsOf(project);
-            if (documents === undefined) return;
-            await keepChanges(documents, project.storage);
-            const saveData = this.world.resources.tryGet(SaveData);
-            await saveData?.flush();
-            if (saveData?.failure !== undefined) throw new Error(saveData.failure);
+            const keeping = project.changeKeeping;
+            if (keeping === undefined) return;
+            await keeping.keepForReload();
         } catch (error) {
             project.notice("error", `The unsaved changes could not be kept for the reload: ${errorText(error)}`);
             return;

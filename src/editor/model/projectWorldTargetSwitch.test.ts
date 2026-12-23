@@ -39,7 +39,7 @@ async function opened(server: FakeProjectServer): Promise<Opened> {
             return worker;
         },
         report: (level, text) => lines.push(`${level}: ${text}`),
-        onWorldChanged: change => changes.push(change),
+        onWorldChanged: change => void changes.push(change),
     });
     expect(await session.open()).toBe(true);
     expect(await waitUntil(() => server.openStreams > 0)).toBe(true);

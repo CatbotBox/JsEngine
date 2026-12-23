@@ -60,7 +60,7 @@ async function runOnPixels(): Promise<void> {
     expect(swarmersVisible, `swarmers are drawn in their colour (${pixelsMatching(playing, 0, playing.heightPx, isSwarmer)} px)`);
     expect(pixelsMatching(playing, 0, HUD_BAND_PX, isPainted) > 0, "the HUD text paints the top band");
     expect(pixelsMatching(playing, HUD_BAND_PX, playing.heightPx, isPainted) > 0, "the playfield paints non-background pixels");
-    const musicPlays = audio.playsOf("musicGameplay.wav");
+    const musicPlays = audio.playsOf("musicGameplay.ogg");
     expect(musicPlays.length === ONE_PLAY && musicPlays[0].loop, "the gameplay music plays, looping, on pixels too");
 
     openPauseMenu(driver);
