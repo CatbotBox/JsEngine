@@ -10,6 +10,7 @@ import type {InputEvent} from "../../engine/input/inputEvent";
 import {Key} from "../../engine/input/key";
 import {FAKE_PROJECT_NAME, FAKE_PROJECT_WORLD_TARGET, FakeProjectServer, fakeWorkerUrl, rebuiltEvent} from "./fakeProjectServer";
 import {FakeProjectWorker} from "./fakeProjectWorker";
+import {GRAPHICS_RESTART_TEXTS} from "./hotReload";
 import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
 import type {ProjectWorldChange} from "./projectPlayWorld";
 import {NO_PROJECT_SERVER} from "./projectWorldOpening";
@@ -42,6 +43,8 @@ const VIEW_HEIGHT_PX = 48;
 const PIXEL_BYTES = 4;
 const SECOND_FRAME_BYTE = 255;
 const APP_WORKER_URL = "http://localhost:4000/editor-app/main.web-pixels.worker.js";
+const DEVICE_LOST_MESSAGE = {type: "gpuDeviceLost", message: "the WebGPU device was lost (unknown): the driver was reset"};
+const NO_ADAPTER = "WebGPU is unavailable in the world worker (no WebGPU adapter is available)";
 const TYPE_ERROR = "scripts/hud.ts:2:7 Type 'string' is not assignable to type 'number'.";
 const SERVER_ORIGIN = "http://localhost:4000";
 
@@ -247,6 +250,29 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         expect(await waitUntil(() => lines.some(line => line.startsWith("error: Hot reload failed, the previous game code keeps running: ")))).toBe(true);
         expect(spawned.length).toBe(1);
         expect(spawned[0].terminated).toBe(false);
+        session.dispose();
+    });
+
+    test("a world whose graphics device was lost starts again with its state; one lost again right after stays as it is and says so", async () => {
+        const {lines, spawned, opening, session, changes} = openSession();
+        await opening;
+        spawned[0].send(DEVICE_LOST_MESSAGE);
+        const restarted = `info: ${GRAPHICS_RESTART_TEXTS.done} (${ENTITY_COUNT} entities carried over)`;
+        expect(await waitUntil(() => lines.includes(restarted))).toBe(true);
+        expect(lines.slice(-3)).toEqual([`error: ${PROJECT_NAME} has no graphics: ${DEVICE_LOST_MESSAGE.message}`, `info: ${GRAPHICS_RESTART_TEXTS.starting}`, restarted]);
+        expect([spawned.map(worker => worker.url), spawned[0].terminated, spawned[1].requestedOps, changes]).toEqual([[FIRST_WORKER_URL, FIRST_WORKER_URL], true, ["importSnapshot"], ["started", "reloaded"]]);
+        spawned[1].send(DEVICE_LOST_MESSAGE);
+        expect(lines.slice(-2)).toEqual([`error: ${PROJECT_NAME} has no graphics: ${DEVICE_LOST_MESSAGE.message}`, `error: ${GRAPHICS_RESTART_TEXTS.failed}`]);
+        expect([spawned.length, spawned[1].terminated]).toEqual([2, false]);
+        session.dispose();
+    });
+
+    test("a world without a graphics device says why it did not start", async () => {
+        const {lines, spawned, opening, session} = openSession(MANUAL_READY);
+        expect(await waitUntil(() => spawned.length === 1)).toBe(true);
+        spawned[0].send({type: "gpuUnavailable", message: NO_ADAPTER});
+        await opening;
+        expect([lines.at(-1), session.running, spawned[0].terminated]).toEqual([`error: Could not start ${PROJECT_NAME}: ${NO_ADAPTER}`, false, true]);
         session.dispose();
     });
 
