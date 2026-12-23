@@ -4,6 +4,9 @@
   "type": "UiButtonTheme",
   "fields": {
     "foreground": "#d8dee6",
+    "disabledForeground": {
+      "palette": 8
+    },
     "background": "default",
     "hoveredBackground": "default",
     "pressedBackground": "#1f6f9f",
