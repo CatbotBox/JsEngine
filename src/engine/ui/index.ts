@@ -67,7 +67,8 @@ export {UiSliderSystem, UI_SLIDER_SYSTEMS} from "./controls/uiSliderSystem";
 export {UiSliderLookSystem} from "./controls/uiSliderLookSystem";
 export {UiNumberField} from "./fields/uiNumberField";
 export {NUMBER_FIELD_SHIFT_STEPS} from "./fields/uiNumberFieldKeys";
-export {UiNumberFieldSystem, SCRUB_THRESHOLD_UNITS, SCRUB_UNITS_PER_STEP, UI_NUMBER_FIELD_SYSTEMS} from "./fields/uiNumberFieldSystem";
+export {UiNumberFieldSystem, UI_NUMBER_FIELD_SYSTEMS} from "./fields/uiNumberFieldSystem";
+export {SCRUB_THRESHOLD_UNITS, SCRUB_UNITS_PER_STEP} from "./fields/uiStepGesture";
 export {UiNumberFieldTextSystem} from "./fields/uiNumberFieldTextSystem";
 export {
     DEFAULT_VECTOR_AXES,
@@ -548,6 +549,7 @@ export type {
     UiPressEvent,
     UiReleaseEvent,
     UiShortcutEvent,
+    UiStepEvent,
     UiSubmitEvent,
     UiWheelEvent,
 } from "./input/uiEvents";

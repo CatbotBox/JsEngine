@@ -23,6 +23,7 @@ export type UiEventType =
     | "keyDown"
     | "shortcut"
     | "change"
+    | "step"
     | "submit"
     | "cancel"
     | "activate"
@@ -97,6 +98,13 @@ export interface UiChangeEvent extends UiEventFields {
     readonly type: "change";
 }
 
+export interface UiStepEvent extends UiEventFields {
+    readonly type: "step";
+    readonly index: number;
+    readonly steps: number;
+    readonly begins: boolean;
+}
+
 export interface UiSubmitEvent extends UiEventFields {
     readonly type: "submit";
     readonly index: number;
@@ -164,6 +172,7 @@ export type UiEvent =
     | UiKeyDownEvent
     | UiShortcutEvent
     | UiChangeEvent
+    | UiStepEvent
     | UiSubmitEvent
     | UiCancelEvent
     | UiActivateEvent
@@ -179,6 +188,7 @@ export type UiEventOfType<Type extends UiEventType> = Extract<UiEvent, {readonly
 
 const NO_EVENTS: readonly UiEvent[] = [];
 const NO_DELTA = 0;
+const NO_STEPS = 0;
 const NO_NAME = "";
 const NO_ID = "";
 const UNZONED: UiDropZone = "onto";
@@ -203,6 +213,8 @@ export class UiEventRecord {
     public id = NO_ID;
     public index = NO_ROW_INDEX;
     public zone: UiDropZone = UNZONED;
+    public steps = NO_STEPS;
+    public begins = false;
 
     public setModifiers(modifiers: Modifiers): void {
         this.ctrl = modifiers.ctrl;
@@ -230,6 +242,7 @@ export class UiEvents extends Resource {
         keyDown: [],
         shortcut: [],
         change: [],
+        step: [],
         submit: [],
         cancel: [],
         activate: [],
@@ -283,6 +296,8 @@ export class UiEvents extends Resource {
         record.id = NO_ID;
         record.index = NO_ROW_INDEX;
         record.zone = UNZONED;
+        record.steps = NO_STEPS;
+        record.begins = false;
         this._events.push(record);
         this._byType[type].push(record);
         return record;

@@ -1,5 +1,6 @@
 import type {Component, Entity, World} from "../../engine/core";
 import type {SceneJsonValue} from "../../engine/scene/sceneDocument";
+import type {UiStepEvent} from "../../engine/ui/input/uiEvents";
 
 export const EDITOR_EXTENSIONS_EXPORT = "registerEditorExtensions";
 export const SHARED_EDITOR_MODULES_KEY = "jsengineSharedEditorModules";
@@ -22,7 +23,9 @@ export interface ExtensionFieldDescription {
     readonly typeName: string;
 }
 
-export type FieldDrawerEvent = "change" | "submit" | "click";
+export type FieldStep = Pick<UiStepEvent, "index" | "steps" | "begins">;
+
+export type FieldDrawerEvent = "change" | "submit" | "click" | FieldStep;
 
 export type FieldDrawerEdit = {readonly values: readonly SceneJsonValue[]} | {readonly problem: string};
 
