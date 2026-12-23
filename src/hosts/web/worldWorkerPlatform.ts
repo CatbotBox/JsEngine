@@ -34,6 +34,7 @@ export interface WorldWorkerScope extends BrowserWorkerHost, MaybeAnimationFrame
 }
 
 const MAX_FRAMES_IN_FLIGHT = 2;
+export const RELOAD_HOLD_TIMEOUT_MS = 15_000;
 
 const GPU_BACKEND: RenderBackendKind = "gpu";
 const NO_SCREEN_UNIT = 0;
@@ -89,6 +90,7 @@ export class PageConnection {
     private readonly exitCallbacks = new Set<() => void>();
     private readonly quitRequestCallbacks = new Set<() => void>();
     private readonly quitHolds = new QuitHolds();
+    private readonly reloadHolds = new QuitHolds();
     private readonly dataAssetReloadListeners = new Set<(paths: readonly string[]) => void>();
     private readonly hostReplyListeners = new Set<HostCommandReplyListener>();
     private framesInFlight = 0;
@@ -129,6 +131,7 @@ export class PageConnection {
                 };
             },
             holdQuitUntil: settled => this.quitHolds.hold(settled),
+            holdReloadUntil: settled => this.reloadHolds.hold(settled),
             answerQuitRequest: answer => this.scope.postMessage({type: "quitAnswer", answer}),
             confirmLeaving: confirmation => this.scope.postMessage({type: "leaveConfirmation", confirmation}),
         };
@@ -266,7 +269,8 @@ export class PageConnection {
     }
 
     public reportGpuDeviceLost(message: string): void {
-        this.scope.postMessage({type: "gpuDeviceLost", message});
+        const report = (): void => this.scope.postMessage({type: "gpuDeviceLost", message});
+        this.reloadHolds.quitAfterSettling(() => this.quitHolds.quitAfterSettling(report), RELOAD_HOLD_TIMEOUT_MS);
     }
 
     private cellSurface(): CellSurfaceSize {
