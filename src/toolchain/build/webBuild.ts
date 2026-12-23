@@ -34,6 +34,7 @@ import type {HostTarget} from "../targets";
 import {isWebProjectDataFile} from "./webDistFiles";
 import {buildProjectAssetManifest, projectAssetRegistry} from "./projectAssets";
 import {audioClipFormatWarnings} from "./audioClipFormats";
+import {outdatedScenesIn, outdatedScenesWarnings} from "../projectData/outdatedScenes";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
 import {blueprintTraceInGameBundle} from "./blueprintTraceGuard";
 import {bundleInputsOf, requireMetafile} from "./bundleMetafile";
@@ -225,7 +226,7 @@ class WebSiteBuild {
         const folders = this.projects.map(project => project.slug + SITE_PATH_SEPARATOR).join(", ");
         console.log(`${this.options.prod ? "production" : "dev"} build of ${folders}${this.showcase ? " and the landing page" : ""} in ${repoRelative(this.out)}`);
         this.report(built);
-        for (const warning of this.audioClipWarnings(built)) console.warn(`warning: ${warning}`);
+        for (const warning of [...this.audioClipWarnings(built), ...await this.outdatedScenesWarnings()]) console.warn(`warning: ${warning}`);
         const editorBundles = this.entries.filter(entry => roleOf(entry) === EDITOR_ROLE).length;
         console.log(`guard OK: ${this.entries.length - editorBundles} game bundles free of "${EDITOR_MESSAGE_TYPE}", ${editorBundles} editor bundles carry it`);
         return targetFeatureReport(this.options.target, checkBundleFeatures(this.featureChecks));
@@ -245,6 +246,11 @@ class WebSiteBuild {
 
     private audioClipWarnings(built: readonly BuiltProject[]): string[] {
         return built.flatMap(({project, manifest}) => audioClipFormatWarnings(this.options.target, manifest.files.map(file => posix.join(project.slug, file.path))));
+    }
+
+    private async outdatedScenesWarnings(): Promise<string[]> {
+        const outdated = await Promise.all(this.projects.map(async ({folder, slug}) => outdatedScenesIn(folder, await projectAssetRegistry(folder)).map(path => posix.join(slug, path))));
+        return outdatedScenesWarnings(outdated.flat());
     }
 
     private siteRelative(path: string): string {
