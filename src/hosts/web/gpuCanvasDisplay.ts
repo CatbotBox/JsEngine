@@ -3,18 +3,12 @@ import {pixelCanvasDisplayOptionsFromQuery} from "./framebufferFit";
 import type {PixelCanvasDisplayOptions} from "./framebufferFit";
 import type {GpuWorldDisplay} from "./worldDisplay";
 
-const VISIBLE = true;
-
 export class GpuCanvasDisplay extends FramebufferCanvasDisplay<never> implements GpuWorldDisplay {
     private transferred = false;
 
-    public constructor(container: HTMLElement, options: PixelCanvasDisplayOptions = {}, visible: boolean = VISIBLE) {
+    public constructor(container: HTMLElement, options: PixelCanvasDisplayOptions = {}) {
         super(container, options);
-        this.shell.mount(this.fit, visible);
-    }
-
-    public hasFocus(): boolean {
-        return this.shell.hasFocus();
+        this.shell.mount(this.fit);
     }
 
     public transferCanvas(): OffscreenCanvas {
