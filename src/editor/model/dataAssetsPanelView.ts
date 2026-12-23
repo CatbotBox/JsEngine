@@ -94,6 +94,8 @@ export function dataAssetDetailsOf(panel: DataAssetsPanel): DataAssetDetailsView
     return {kind: "fields", draft, description, editable, editableKey: editable.map(field => field.key).join(KEY_LIST_SEPARATOR), warnings};
 }
 
+export const CLOSED_DATA_ASSETS_TOOLBAR: DataAssetsToolbarView = {saveEnabled: false, revertEnabled: false, note: NO_NOTE};
+
 export function dataAssetsToolbarOf(panel: DataAssetsPanel): DataAssetsToolbarView {
     const path = panel.selectedPath;
     const draft = path === undefined ? undefined : panel.openDrafts.get(path);

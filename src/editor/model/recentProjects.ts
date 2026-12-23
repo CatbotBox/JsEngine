@@ -14,6 +14,8 @@ export interface KeyValueStorage {
 export const RECENT_PROJECTS_KEY = "jsengine.editor.recentProjects";
 export const MAX_RECENT_PROJECTS = 10;
 
+const CUT_MARK = "…";
+
 function isRecentProject(value: unknown): value is RecentProject {
     if (typeof value !== "object" || value === null) return false;
     const project = value as {path?: unknown, name?: unknown, openedAtMs?: unknown};
@@ -53,4 +55,8 @@ export function forgetRecentProject(storage: KeyValueStorage | undefined, path: 
 
 export function editorKeyValueStorage(storage: EditorStorage): KeyValueStorage {
     return {getItem: key => storage.read(key), setItem: (key, value) => storage.write(key, value)};
+}
+
+export function endOfPath(path: string, maxCharacters: number): string {
+    return path.length <= maxCharacters ? path : CUT_MARK + path.slice(path.length - maxCharacters + CUT_MARK.length);
 }
