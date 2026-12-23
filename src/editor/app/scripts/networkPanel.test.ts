@@ -3,11 +3,12 @@ import type {Entity} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {UI_INPUT_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UiText, UiTextField} from "@jsengine/engine/ui";
+import type {NetworkRoomChatMessage} from "@jsengine/engine/network/room";
 import {CHAT_EMPTY_TEXT, CHAT_HEADING, chatTimeText} from "../../model/collabChat";
 import {COLLABORATORS_HEADING} from "../../model/collaborators";
 import type {EditorPlaySessions, EditorSessionExtras} from "../../model/editorSession";
 import type {WorkspaceCollaboration, WorkspaceCollaborationFactory} from "../../model/workspaceCollaboration";
-import type {CollabChatMessage, CollabMember} from "../../project/collabProtocol";
+import type {CollabMember} from "../../project/collabProtocol";
 import {DOCK_PANEL_TITLES} from "../../project/dockPanelTitles";
 import {EditorAppPanel} from "./components";
 import {FakeEditorWorld} from "../../model/fakeEditorWorld";
@@ -73,7 +74,7 @@ class NetworkTestWorld extends AppUiTestWorld {
 }
 
 class FakeChat {
-    public messages: readonly CollabChatMessage[] = [];
+    public messages: readonly NetworkRoomChatMessage[] = [];
     public unread = 0;
     public readonly sent: string[] = [];
 }
@@ -140,8 +141,8 @@ describe("the editor app's Network panel", () => {
 
     test("lists the collaborators in their colours, this editor first marked as you, and drops them when the session ends", async () => {
         let members: readonly CollabMember[] = [
-            {id: SELF_ID, name: "Ana", color: ANA_COLOR, role: "editor", activeScene: "scenes/main.scene.json", selection: []},
-            {id: SELF_ID + 1, name: "Ben", color: BEN_COLOR, role: "editor", activeScene: null, selection: []},
+            {id: SELF_ID, name: "Ana", color: ANA_COLOR, role: "editor", presence: {activeScene: "scenes/main.scene.json", selection: []}},
+            {id: SELF_ID + 1, name: "Ben", color: BEN_COLOR, role: "editor", presence: {activeScene: null, selection: []}},
         ];
         const network = await opened(undefined, collaborationWith(() => members));
         expect([network.shown("networkEmpty"), network.shown("networkSessions")]).toEqual([false, true]);
@@ -154,8 +155,8 @@ describe("the editor app's Network panel", () => {
 
     test("marks read-only guests, shows the chat in the senders' colours, sends typed messages and counts unread ones on the tab while hidden", async () => {
         const members: readonly CollabMember[] = [
-            {id: SELF_ID, name: "Ana", color: ANA_COLOR, role: "editor", activeScene: null, selection: []},
-            {id: SELF_ID + 1, name: "Gus", color: BEN_COLOR, role: "guest", activeScene: null, selection: []},
+            {id: SELF_ID, name: "Ana", color: ANA_COLOR, role: "editor", presence: {activeScene: null, selection: []}},
+            {id: SELF_ID + 1, name: "Gus", color: BEN_COLOR, role: "guest", presence: {activeScene: null, selection: []}},
         ];
         const chat = new FakeChat();
         chat.messages = [{id: 1, memberId: SELF_ID + 1, name: "Gus", color: BEN_COLOR, text: "hi all", timeMs: CHAT_TIME_MS}];

@@ -10,14 +10,14 @@ const LEVEL_PATH = "scenes/level.scene.json";
 const LEVEL_SCENE_ID = 4;
 const UNTITLED_SCENE_ID = 5;
 const DOOR_RECORD = 2;
-const ANA: CollabMember = {id: 1, name: "Ana", color: 0x0090FF, role: "editor", activeScene: LEVEL_PATH, selection: []};
-const BEN: CollabMember = {id: 2, name: "ben", color: 0xF76B15, role: "editor", activeScene: null, selection: [{path: LEVEL_PATH, recordId: DOOR_RECORD}, {path: LEVEL_PATH, recordId: 3}]};
+const ANA: CollabMember = {id: 1, name: "Ana", color: 0x0090FF, role: "editor", presence: {activeScene: LEVEL_PATH, selection: []}};
+const BEN: CollabMember = {id: 2, name: "ben", color: 0xF76B15, role: "editor", presence: {activeScene: null, selection: [{path: LEVEL_PATH, recordId: DOOR_RECORD}, {path: LEVEL_PATH, recordId: 3}]}};
 
 function collaboration(members: readonly CollabMember[], selfId: number): WorkspaceCollaboration {
     return {
         members,
         selfIdOrNone: selfId,
-        selectorsOf: (path, recordId) => members.filter(member => member.id !== selfId && member.selection.some(ref => ref.path === path && ref.recordId === recordId)),
+        selectorsOf: (path, recordId) => members.filter(member => member.id !== selfId && member.presence.selection.some(ref => ref.path === path && ref.recordId === recordId)),
     } as Partial<WorkspaceCollaboration> as WorkspaceCollaboration;
 }
 
