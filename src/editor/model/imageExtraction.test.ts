@@ -6,8 +6,6 @@ import {parseSpritePatternFile} from "../../engine/rendering/2d/spritePatternFil
 import {parseSpriteImageSidecar} from "../../engine/rendering/2d/spriteImageSidecar";
 import {encodeBase64} from "../../engine/scene/base64";
 import type {EditorComponentDetails, EditorRequest} from "../editorProtocol";
-import type {ProjectEntry} from "../project/projectFileSystem";
-import type {ProjectFileOperations} from "./fileUndo";
 import {
     extractableImageFieldKeys,
     extractedImagePath,
@@ -25,6 +23,7 @@ import {
     patternInlining,
     PNG_IMAGE_FILE,
 } from "./imageExtraction";
+import {MemoryProjectTree} from "./memoryProjectTree";
 import {EntityRefs, FieldsCommand} from "./undoStack";
 import type {EditorRequester, UndoContext} from "./undoStack";
 
@@ -37,42 +36,13 @@ const PATH = "assets/Player.png";
 const PATTERN_PATH = "assets/Player.pattern.json";
 const INLINE_PATTERN = {rows: ["#o", "oo"], palette: [{char: "#", rgb: "#ff0000"}, {char: "o", rgb: "#00ff00"}]};
 
-class MemoryFiles implements ProjectFileOperations {
-    public readonly files = new Map<string, Uint8Array>();
-
-    public async list(): Promise<readonly ProjectEntry[]> {
-        return [...this.files].map(([path, contents]): ProjectEntry => ({path, kind: "file", size: contents.length, mtimeMs: 0}));
-    }
-
-    public async read(path: string): Promise<Uint8Array> {
-        const contents = this.files.get(path);
-        if (contents === undefined) throw new Error(`no file ${path}`);
-        return contents;
-    }
-
-    public async write(path: string, contents: Uint8Array | string): Promise<void> {
-        this.files.set(path, typeof contents === "string" ? new TextEncoder().encode(contents) : contents);
-    }
-
-    public async remove(path: string): Promise<void> {
-        this.files.delete(path);
-    }
-
-    public async rename(): Promise<void> {
-        throw new Error("not used");
-    }
-
-    public async makeDirectory(): Promise<void> {
-    }
-}
-
-function recordingContext(): {readonly context: UndoContext, readonly requests: EditorRequest[], readonly files: MemoryFiles} {
+function recordingContext(): {readonly context: UndoContext, readonly requests: EditorRequest[], readonly files: MemoryProjectTree} {
     const requests: EditorRequest[] = [];
     const client = {request: async (request: EditorRequest) => {
         requests.push(request);
         return {values: []};
     }} as unknown as EditorRequester;
-    const files = new MemoryFiles();
+    const files = new MemoryProjectTree();
     return {context: {client, refs: new EntityRefs(), files}, requests, files};
 }
 
@@ -190,7 +160,7 @@ describe("inline image extraction", () => {
         expect(files.files.has(PATTERN_PATH)).toBe(false);
 
         await command.redo(context);
-        expect(new TextDecoder().decode(files.files.get(PATTERN_PATH)!)).toBe(extraction.contents);
+        expect(files.text(PATTERN_PATH)).toBe(extraction.contents);
     });
 });
 

@@ -13,10 +13,11 @@ import {curveFileTextWithKeys, inlineCurveValue} from "../../model/curveEditing"
 import type {EditorSession} from "../../model/editorSession";
 import {EditorWorkspace} from "../../model/editorWorkspace";
 import {memoryWorkspaceServices} from "../../model/editorWorkspaceTestHarness";
+import {projectTreeOf} from "../../model/memoryProjectTree";
+import type {MemoryProjectTree} from "../../model/memoryProjectTree";
 import {LINEAR_CURVE_VALUE} from "../../model/tweenCurveCompanions";
 import {HOLDS_NO_ENTITIES} from "../../model/undoStack";
 import type {FieldChange} from "../../model/undoStack";
-import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../../project/projectFileSystem";
 import {ask, disposeEditorWorlds, editorWorld, fieldsOf} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
@@ -46,57 +47,10 @@ function presetKeys(name: string): readonly EaseCurveKey[] {
     return CURVE_PRESETS.find(preset => preset.name === name)!.keys;
 }
 
-class MemoryProjectFiles implements ProjectFileSystem {
-    public readonly rootLabel = "curves";
-    public readonly texts = new Map<string, string>();
-    public writes = 0;
-
-    public constructor(files: Readonly<Record<string, string>>) {
-        for (const [path, text] of Object.entries(files)) this.texts.set(path, text);
-    }
-
-    public async list(): Promise<readonly ProjectEntry[]> {
-        return [...this.texts].map(([path, text]): ProjectEntry => ({path, kind: "file", size: text.length, mtimeMs: this.writes}));
-    }
-
-    public async read(path: string): Promise<Uint8Array> {
-        return new TextEncoder().encode(await this.readText(path));
-    }
-
-    public async readText(path: string): Promise<string> {
-        const text = this.texts.get(path);
-        if (text === undefined) throw new Error(`No file ${path}`);
-        return text;
-    }
-
-    public async write(path: string, contents: Uint8Array | string): Promise<void> {
-        this.writes++;
-        this.texts.set(path, typeof contents === "string" ? contents : new TextDecoder().decode(contents));
-    }
-
-    public async remove(path: string): Promise<void> {
-        this.texts.delete(path);
-    }
-
-    public async rename(from: string, to: string): Promise<void> {
-        const text = await this.readText(from);
-        this.texts.delete(from);
-        this.texts.set(to, text);
-    }
-
-    public async makeDirectory(): Promise<void> {
-        return;
-    }
-
-    public onChange(_listener: (change: ProjectFileChange) => void): () => void {
-        return () => undefined;
-    }
-}
-
 interface CurvePage {
     readonly harnessed: Harnessed;
     readonly workspace: EditorWorkspace;
-    readonly files: MemoryProjectFiles;
+    readonly files: MemoryProjectTree;
     readonly entity: Entity;
 }
 
@@ -113,7 +67,7 @@ async function curvePage(): Promise<CurvePage> {
         entity = world.entityManager.createEntity("mover", [new LocalPosition()]);
         TweenPosition.start(world.entityManager, entity, Vec3.alloc(TARGET_X, 0, 0), DURATION_MS);
     });
-    const files = new MemoryProjectFiles({[HOP_PATH]: HOP_FILE_TEXT, [BROKEN_PATH]: "{"});
+    const files = projectTreeOf({[HOP_PATH]: HOP_FILE_TEXT, [BROKEN_PATH]: "{"});
     const session: EditorSession = {
         client: harnessed.client,
         events: {onEvent: () => () => undefined},
@@ -181,15 +135,15 @@ describe("curve editing in the editor", () => {
         const {workspace, files} = page;
         const moved = withKeyMoved(LINEAR, 1, 1, 0.5);
         expect(await workspace.editProjectFile(HOP_PATH, MOVE_KEY_LABEL, text => curveFileTextWithKeys(text, moved, HOP_PATH))).toBe(true);
-        const edited = files.texts.get(HOP_PATH)!;
+        const edited = files.text(HOP_PATH)!;
         expect(edited).toBe(curveFileTextWithKeys(HOP_FILE_TEXT, moved));
         expect(edited.includes("\n\t\"keys\"")).toBe(true);
         expect([workspace.undo.depth, workspace.undo.undoLabel]).toEqual([1, MOVE_KEY_LABEL]);
 
         await workspace.undoLast();
-        expect(files.texts.get(HOP_PATH)).toBe(HOP_FILE_TEXT);
+        expect(files.text(HOP_PATH)).toBe(HOP_FILE_TEXT);
         await workspace.redoLast();
-        expect(files.texts.get(HOP_PATH)).toBe(edited);
+        expect(files.text(HOP_PATH)).toBe(edited);
     });
 
     test("a file edit that changes nothing records nothing, and one that cannot apply writes nothing and reports it", async () => {
@@ -197,7 +151,7 @@ describe("curve editing in the editor", () => {
         const {workspace, files} = page;
         expect(await workspace.editProjectFile(HOP_PATH, MOVE_KEY_LABEL, UNCHANGED_TEXT)).toBe(true);
         expect(await workspace.editProjectFile(BROKEN_PATH, MOVE_KEY_LABEL, text => curveFileTextWithKeys(text, EASE_IN, BROKEN_PATH))).toBe(false);
-        expect([files.writes, workspace.undo.depth, files.texts.get(BROKEN_PATH)]).toEqual([0, 0, "{"]);
+        expect([files.log.length, workspace.undo.depth, files.text(BROKEN_PATH)]).toEqual([0, 0, "{"]);
         expect(workspace.status.level).toBe("error");
     });
 

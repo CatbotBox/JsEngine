@@ -1,7 +1,9 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {EditorResourceDescription} from "../editorProtocol";
 import {dataAssetText, fieldsToSave, isDraftDirty, openDataAssetDraft, withDraftField} from "./dataAssetDrafts";
-import {MemoryProjectFiles, undoStackOver} from "./projectFilesTestHarness";
+import {projectTreeOf} from "./memoryProjectTree";
+import type {MemoryProjectTree} from "./memoryProjectTree";
+import {undoStackOver} from "./projectFilesTestHarness";
 import {applySchemaEditToFile, draftWithSchemaEdit} from "./schemaDocuments";
 import {addSchemaKey, removeSchemaKey, retypeSchemaKey} from "./schemaEdits";
 import {editableFieldsOf} from "./schemaFieldMatches";
@@ -20,10 +22,8 @@ const STALE_DESCRIPTION: EditorResourceDescription = {typeName: "GameConfig", fi
     {key: "gone", kind: "boolean"},
 ]};
 
-function projectFiles(): MemoryProjectFiles {
-    const files = new MemoryProjectFiles();
-    files.files.set(PATH, new TextEncoder().encode(dataAssetText(HEADER, FIELDS)));
-    return files;
+function projectFiles(): MemoryProjectTree {
+    return projectTreeOf({[PATH]: dataAssetText(HEADER, FIELDS)});
 }
 
 describe("schema edits on the asset file", () => {
