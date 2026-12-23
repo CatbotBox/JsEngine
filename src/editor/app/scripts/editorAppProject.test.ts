@@ -1,4 +1,4 @@
-import {afterEach, beforeEach, describe, expect, test} from "@jsengine/engine/testing";
+import {afterEach, beforeEach, describe, expect, nextTask, test} from "@jsengine/engine/testing";
 import type {Entity} from "@jsengine/engine/core";
 import type {EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {editorSessionOf} from "../../model/editorSession";
@@ -16,10 +16,6 @@ const RELOAD_TIMEOUT_MS = 5000;
 
 function consoleEvent(text: string): EditorEvent {
     return {kind: "console", level: "log", text, timeMs: 1};
-}
-
-function settled(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
 }
 
 describe("EditorAppProject (the app's project world, its play state, console and workspace)", () => {
@@ -49,7 +45,7 @@ describe("EditorAppProject (the app's project world, its play state, console and
         expect(project.workspace?.consoleLog).toBe(project.console.log);
         project.receive(consoleEvent("after"));
         project.receive({kind: "modeChanged", mode: "paused", gameplayTicks: 0});
-        await settled();
+        await nextTask();
         expect(consoleTexts().filter(text => text === "before" || text === "after")).toEqual(["before", "after"]);
         expect([project.play.mode, project.workspace?.mode]).toEqual(["paused", "paused"]);
     });
@@ -80,7 +76,7 @@ describe("EditorAppProject (the app's project world, its play state, console and
         attach(world);
         project.worldChanged("started");
         const played = project.play.togglePlay();
-        await settled();
+        await nextTask();
         expect([session.requests, project.play.mode]).toEqual([[], "edit"]);
         order.push("scene loaded");
         world.finishLoading();

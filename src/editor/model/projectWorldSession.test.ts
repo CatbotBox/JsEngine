@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {nextTask, waitUntil} from "../../engine/testing/promises";
 import {POLLED_ONCE} from "../../engine/tasks/runOptions";
 import type {GameTarget} from "../project/editorSettings";
 import {PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_FILES_CHANGED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
@@ -29,8 +30,6 @@ const SECOND_WORKER_URL = fakeWorkerUrl(2);
 const FIRST_EXTENSIONS_URL = "/api/projects/p1/editor-extensions.js?v=1";
 const SECOND_EXTENSIONS_URL = "/api/projects/p1/editor-extensions.js?v=2";
 const ENTITY_COUNT = 4;
-const WAIT_LIMIT_MS = 2000;
-const POLL_MS = 1;
 const TERMINAL_CELLS: GameTarget = {target: "terminal", backend: "cells"};
 const START_SCENE = "scenes/main.scene.json";
 const LOADED_LINE = `info: Loaded ${PROJECT_NAME}: ${ENTITY_COUNT} entities`;
@@ -52,15 +51,6 @@ const TYPE_ERROR = "scripts/hud.ts:2:7 Type 'string' is not assignable to type '
 const OPENED_PIXEL_SCALE = 3;
 const EDITED_PIXEL_SCALE = 2;
 const SERVER_ORIGIN = "http://localhost:4000";
-
-async function waitUntil(condition: () => boolean): Promise<boolean> {
-    const deadline = Date.now() + WAIT_LIMIT_MS;
-    while (!condition()) {
-        if (Date.now() > deadline) return false;
-        await new Promise(done => setTimeout(done, POLL_MS));
-    }
-    return true;
-}
 
 interface Opened {
     readonly server: FakeProjectServer;
@@ -273,7 +263,7 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         const {server, lines, spawned, session} = openSession(MANUAL_READY);
         expect(await waitUntil(() => spawned.length === 1 && server.openStreams > 0)).toBe(true);
         server.send(PROJECT_EVENT_REBUILT, rebuiltEvent(SECOND_WORKER_URL));
-        await new Promise(done => setTimeout(done, POLL_MS));
+        await nextTask();
         expect(spawned.length).toBe(1);
         spawned[0].send({type: "error", message: "boom"});
         expect(await waitUntil(() => spawned.length === 2)).toBe(true);

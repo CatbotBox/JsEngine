@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {nextTask} from "../../engine/testing/promises";
 import type {NetworkConditions} from "../../engine/network/networkConditions";
 import type {EditorNetworkStats, EditorRequest, EditorResultOf} from "../editorProtocol";
 import type {EditorNoticeLevel} from "./editorSession";
@@ -140,7 +141,7 @@ describe("multiplayer Play sessions", () => {
         built.sessions.stopped();
         built.release();
         await built.sessions.whenClientsStarted();
-        await new Promise(done => setTimeout(done, 0));
+        await nextTask();
         expect(built.clients.length).toBe(2);
         expect(built.clients.every(client => client.disposed && client.requests.length === 0)).toBe(true);
         expect(built.sessions.sessions).toEqual([]);

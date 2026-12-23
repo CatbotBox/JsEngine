@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {nextTask} from "../../engine/testing/promises";
 import type {HttpFetch, HttpResponseLike} from "../project/httpFetch";
 import {FakeProjectWorker} from "./fakeProjectWorker";
 import {fetchedBundleWorkers} from "./fetchedBundleWorkers";
@@ -67,10 +68,6 @@ function spawning(): Spawning {
         return worker;
     }, urls);
     return {answer, fetched, spawned, urls, worker: workers(WORKER_URL)};
-}
-
-function nextTask(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
 }
 
 describe("fetchedBundleWorkers (a worker without a server URL spawns a project's editor worker from its fetched bundle)", () => {

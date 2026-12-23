@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {nextTask} from "../../engine/testing/promises";
 import {FREE_RUNNING} from "../../engine/tasks/runOptions";
 import type {NetworkConditions} from "../../engine/network/networkConditions";
 import type {InputEvent} from "../../engine/input/inputEvent";
@@ -52,10 +53,6 @@ const UNUSED_FETCH: RelayableFetch = () => Promise.reject(new Error("not fetched
 const NO_CANVAS = (): OffscreenCanvas => {
     throw new Error("cells worlds take no canvas");
 };
-
-function nextTask(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
-}
 
 function portMessagesOf(worker: FakeProjectWorker, kind: string): PostedPortMessage[] {
     return worker.posted.filter((message): message is PostedPortMessage => {

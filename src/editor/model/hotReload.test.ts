@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {rejectionOf} from "../../engine/testing/promises";
 import type {Entity} from "../../engine/core";
 import {EditorClient} from "./editorClient";
 import {EMPTY_LOAD_REPORT, FakeProjectWorker} from "./fakeProjectWorker";
@@ -27,15 +28,6 @@ class FakeSession {
         this.disposed = true;
         this.client.close();
     }
-}
-
-async function rejectionOf(promise: Promise<unknown>): Promise<Error> {
-    try {
-        await promise;
-    } catch (error) {
-        return error as Error;
-    }
-    throw new Error("expected the promise to reject");
 }
 
 describe("hot reload helpers", () => {

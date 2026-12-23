@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {nextTask} from "../../engine/testing/promises";
 import {ProjectFileNotLoadedError, ProjectFileSource} from "./projectFileSource";
 import type {ProjectFilesChannel} from "./projectFileSource";
 import {serveProjectFiles} from "./projectFileServing";
@@ -86,10 +87,6 @@ async function connected(files: MemoryProjectFiles): Promise<ProjectFileSource> 
     return source;
 }
 
-function settle(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
-}
-
 describe("project files protocol", () => {
     test("guards accept the messages each side sends and reject others", () => {
         expect(isProjectFilesWorldMessage({type: PROJECT_FILES_MESSAGE_TYPE, kind: "read", requestId: 1, path: "a.obj"})).toBe(true);
@@ -131,7 +128,7 @@ describe("ProjectFileSource", () => {
         await source.ensureLoaded(["b.txt"]);
         files.put("b.txt", "buzz", 2);
         files.changed(["b.txt"]);
-        await settle();
+        await nextTask();
         expect(source.isLoaded("b.txt")).toBe(false);
         await source.ensureLoaded(["b.txt"]);
         expect(source.readText("b.txt")).toBe("buzz");
@@ -163,7 +160,7 @@ describe("ProjectFileSource", () => {
             return bytes;
         };
         const stale = source.ensureLoaded(["a.txt"]);
-        await settle();
+        await nextTask();
         files.put("a.txt", "fresh");
         await source.refetch(["a.txt"]);
         releaseStaleRead();

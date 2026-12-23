@@ -1,4 +1,4 @@
-import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {afterEach, beforeEach, describe, expect, MemoryPlatform, nextTask, test} from "@jsengine/engine/testing";
 import {createSystems, EntityQuery, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
@@ -38,10 +38,6 @@ interface ButtonLook {
     readonly tinted: boolean;
 }
 
-function settled(): Promise<void> {
-    return new Promise(done => setTimeout(done, 0));
-}
-
 describe("EditorAppToolbarSystem (toolbar buttons and dropdowns over the shared editor commands)", () => {
     let world: World;
     let project: EditorAppProject;
@@ -72,7 +68,7 @@ describe("EditorAppToolbarSystem (toolbar buttons and dropdowns over the shared 
     async function settle(): Promise<void> {
         world.step();
         events.clear();
-        await settled();
+        await nextTask();
         world.step();
     }
 

@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {nextTask} from "../../engine/testing/promises";
 import {FOLDER_PATH_NEEDED, PAIRING_CODE_NEEDED, ProjectStart} from "./projectStart";
 import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "./projectStart";
 
@@ -24,10 +25,6 @@ class AnsweringOpener implements ProjectOpener {
     }
 }
 
-async function settled(): Promise<void> {
-    await new Promise(resolve => setTimeout(resolve, 0));
-}
-
 describe("ProjectStart (the start screen's open flow over the shared recent projects)", () => {
     test("an empty path or pairing code asks for one and opens nothing, and a second open waits for the first", async () => {
         const start = new ProjectStart(undefined, () => NOW_MS);
@@ -46,7 +43,7 @@ describe("ProjectStart (the start screen's open flow over the shared recent proj
         await start.begin("", CODE, local);
         expect([local.asked, start.phase]).toEqual([[], "choosing"]);
         void start.begin("", CODE, shared);
-        await settled();
+        await nextTask();
         expect([shared.asked, shared.codes, start.screenShown]).toEqual([[SHARED_ORIGIN], [CODE], false]);
     });
 });

@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {afterEach, describe, expect, MemoryPlatform, nextTask, test} from "@jsengine/engine/testing";
 import {createSystems, EntityQuery, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Camera, ScreenSize} from "@jsengine/engine/rendering";
@@ -70,7 +70,7 @@ class SceneViewDockWorld {
 
     public async settle(): Promise<void> {
         for (let step = 0; step < SETTLE_STEPS; step++) {
-            await new Promise(done => setTimeout(done, 0));
+            await nextTask();
             this.world.step();
         }
     }
