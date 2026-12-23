@@ -154,6 +154,7 @@ export const DEFAULT_ENTITY_NAME = "Entity";
 export const ERROR_REPEAT_SUPPRESSION_MS = 5000;
 export const MAX_SELECTION_BOUNDS = 64;
 
+const NOTHING_CARRIED_OVER: EntityRemap = new Map();
 const LOCAL_POSITION_TYPE_NAME = "LocalPosition";
 const LOCAL_POSITION_KEY = "xyz";
 const RENDER_MESH_TYPE_NAME = "RenderMesh";
@@ -472,9 +473,23 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public async replaceSession(session: EditorSession, remap: EntityRemap): Promise<void> {
+        await this.adoptSession(session, remap);
+        await this.scenes.bringBackShown();
+    }
+
+    public async startInNewWorld(session: EditorSession): Promise<void> {
+        const shown = this.scenes.shownScenes();
+        this.mode = "edit";
+        await this.adoptSession(session, NOTHING_CARRIED_OVER);
+        await this.scenes.reopen(shown);
+        this.collaboration?.editingResumed();
+    }
+
+    private async adoptSession(session: EditorSession, remap: EntityRemap): Promise<void> {
         this.cancelEntityPick();
         this.unsubscribeEvents();
         this.currentSession = session;
+        this.scenes.sessionAdopted(session);
         this.collaboration?.sessionReplaced();
         this.closed = false;
         this.gameCameraMissing = false;

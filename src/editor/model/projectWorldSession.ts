@@ -387,8 +387,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         this.report("info", texts.starting);
         this.networkPlay.sessions.suspend();
         try {
-            const reloaded = await reloadIntoSession(previous.client, () => this.spawnWorld(project, built.workerUrl));
-            await this.loadEditorExtensions(project, built);
+            const reloaded = await reloadIntoSession(previous.client, () => this.spawnWorld(project, built.workerUrl), {prepare: () => this.loadEditorExtensions(project, built)});
             if (this.disposed) {
                 reloaded.session.dispose();
                 return;

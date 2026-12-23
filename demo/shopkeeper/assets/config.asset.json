@@ -127,7 +127,26 @@
       "dayOver": "asset<audioClip>?",
       "bankrupt": "asset<audioClip>?",
       "deed": "asset<audioClip>?",
-      "goal": "asset<audioClip>?"
+      "goal": "asset<audioClip>?",
+      "trustGained": "asset<audioClip>?",
+      "trustLost": "asset<audioClip>?",
+      "gift": "asset<audioClip>?",
+      "crackFound": "asset<audioClip>?",
+      "ouch": "asset<audioClip>?",
+      "orderAgreed": "asset<audioClip>?",
+      "orderHandedOver": "asset<audioClip>?",
+      "orderMissed": "asset<audioClip>?",
+      "goodAdvice": "asset<audioClip>?",
+      "marketOpens": "asset<audioClip>?",
+      "rumourTrue": "asset<audioClip>?",
+      "rumourWrong": "asset<audioClip>?",
+      "inspectionPassed": "asset<audioClip>?",
+      "fined": "asset<audioClip>?",
+      "rivalDeal": "asset<audioClip>?",
+      "crateBought": "asset<audioClip>?",
+      "templeGift": "asset<audioClip>?",
+      "menuMove": "asset<audioClip>?",
+      "menuConfirm": "asset<audioClip>?"
     },
     "MusicConfig": {
       "title": "asset<audioClip>?",
@@ -1040,14 +1059,71 @@
       },
       "goal": {
         "path": "sounds/goal.wav"
+      },
+      "trustGained": {
+        "path": "sounds/trustGained.wav"
+      },
+      "trustLost": {
+        "path": "sounds/trustLost.wav"
+      },
+      "gift": {
+        "path": "sounds/gift.wav"
+      },
+      "crackFound": {
+        "path": "sounds/crackFound.wav"
+      },
+      "ouch": {
+        "path": "sounds/ouch.wav"
+      },
+      "orderAgreed": {
+        "path": "sounds/dealSealed.wav"
+      },
+      "orderHandedOver": {
+        "path": "sounds/orderHandedOver.wav"
+      },
+      "orderMissed": {
+        "path": "sounds/badNews.wav"
+      },
+      "goodAdvice": {
+        "path": "sounds/goodNews.wav"
+      },
+      "marketOpens": {
+        "path": "sounds/marketOpens.wav"
+      },
+      "rumourTrue": {
+        "path": "sounds/goodNews.wav"
+      },
+      "rumourWrong": {
+        "path": "sounds/badNews.wav"
+      },
+      "inspectionPassed": {
+        "path": "sounds/dealSealed.wav"
+      },
+      "fined": {
+        "path": "sounds/fined.wav"
+      },
+      "rivalDeal": {
+        "path": "sounds/dealSealed.wav"
+      },
+      "crateBought": {
+        "path": "sounds/crateBought.wav"
+      },
+      "templeGift": {
+        "path": "sounds/templeGift.wav"
+      },
+      "menuMove": {
+        "path": "sounds/menuMove.wav"
+      },
+      "menuConfirm": {
+        "path": "sounds/menuConfirm.wav"
       }
     },
     "music": {
       "title": {
-        "path": "sounds/musicTitle.wav"
+        "path": "sounds/musicTitle.ogg"
       },
       "shop": {
-        "path": "sounds/musicShop.wav"
+        "path": "sounds/musicShop.ogg"
       },
       "fadeInMs": 1500,
       "fadeOutMs": 1000,

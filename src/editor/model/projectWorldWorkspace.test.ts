@@ -61,7 +61,7 @@ describe("ProjectWorldWorkspace (the editor app's one workspace over the project
         expect([host.workspace, workspace.session, workspace.selection]).toEqual([workspace, reloaded, [carried]]);
     });
 
-    test("a world started again after it stopped is rebound with unchanged handles", async () => {
+    test("a world started again after it stopped keeps the workspace, but nothing selected in the old world", async () => {
         const host = hostOver();
         const first = new FakeEditorWorld(), second = new FakeEditorWorld();
         const entity = first.add("entity");
@@ -71,7 +71,7 @@ describe("ProjectWorldWorkspace (the editor app's one workspace over the project
         expect(await waitUntil(() => workspace.entities.length > 0)).toBe(true);
         workspace.select([entity]);
         await host.sessionChanged("started", sessionOver(second, host), NO_REMAP);
-        expect([host.workspace, workspace.selection]).toEqual([workspace, [entity]]);
+        expect([host.workspace, workspace.selection]).toEqual([workspace, []]);
     });
 
     test("closing stops the workspace and forgets it; the next started world mounts a fresh workspace over its own session", async () => {

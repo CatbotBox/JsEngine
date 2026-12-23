@@ -81,8 +81,8 @@ const FILLED_PARTICIPANTS = 3;
 const FULL_ARENA = 4;
 const WIDE_KILLS_TO_WIN = 99;
 const WIDE_KILLS = 98;
-const STAGE_CLEAR_STING = "musicStageClear.wav";
-const GAME_OVER_STING = "musicGameOver.wav";
+const STAGE_CLEAR_STING = "musicStageClear.ogg";
+const GAME_OVER_STING = "musicGameOver.ogg";
 const ROUND_WON = "roundWon.wav";
 const ROUND_LOST = "roundLost.wav";
 
