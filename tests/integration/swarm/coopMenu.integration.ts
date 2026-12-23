@@ -20,6 +20,7 @@ import {TerminalScreen} from "../../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {SwarmHostCommandLog} from "../../support/swarm/hostCommandLog";
 import {BROWSER_PAGE, reportHostWindow} from "../../support/hostWindow";
+import {skipPart} from "../../support/integrationReport";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {Enemy} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {Ship} from "../../../demo/swarm/scripts/player/shipComponents";
@@ -49,6 +50,7 @@ const NONE = 0;
 const LINE_BREAK = "\n";
 const LISTENING_LINE = /server listening on port (\d+)/;
 const WINDOWS_PLATFORM = "win32";
+const MACOS = "darwin";
 const TERMINATE_SIGNAL = "SIGTERM";
 const BUN_EXECUTABLE_ON_PATH = "bun";
 const SHORT_INTERMISSION_MS = 200;
@@ -431,6 +433,15 @@ async function checkHosting(): Promise<void> {
     expect(await friend.until(() => friend.onTitle()), "OK dismisses the notice");
     expect(await portIsFree(port), `the host's port ${port} is free again`);
 
+    for (const world of [host.world, friend.world]) world.stop();
+}
+
+async function checkHostingOnTakenPort(): Promise<void> {
+    log("--- hosting on a port another program holds");
+    if (process.platform === MACOS) {
+        skipPart("hosting on a port in use", "macOS lets the game listen on every address while the test holds the port on 127.0.0.1 only");
+        return;
+    }
     const busy = await listeningServer(socket => socket.destroy());
     const takenPort = portOf(busy);
     const blocked = await startClient(new MemorySaveDataStore(), inProcessHosting(takenPort));
@@ -442,7 +453,7 @@ async function checkHosting(): Promise<void> {
     expect(refused && blocked.text().includes(`port ${takenPort} is already in use`) && blocked.session.stage === CoopStage.Idle,
         "hosting on a port in use explains it and stays on the title");
     await closed(busy);
-    for (const world of [host.world, friend.world, blocked.world]) world.stop();
+    blocked.world.stop();
 }
 
 async function checkHostingUnavailable(): Promise<void> {
@@ -490,8 +501,10 @@ async function main(): Promise<void> {
         killProcessTree(child);
     }
     client.world.stop();
-    if (RUNS_UNDER_BUN) await checkHosting();
-    else await checkHostingUnavailable();
+    if (RUNS_UNDER_BUN) {
+        await checkHosting();
+        await checkHostingOnTakenPort();
+    } else await checkHostingUnavailable();
     expect(quitRequests === NONE, `no step asked the game to quit (${quitRequests})`);
     await checkBrowserQuitKey();
     finishSwarmTest("swarm co-op menu integration test");
