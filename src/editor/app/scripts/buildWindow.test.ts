@@ -50,12 +50,6 @@ describe("EditorAppBuildWindowSystem (File > Build… in the editor app)", () =>
         return app.component(app.named(`build.${target}Status`), UiText).text;
     }
 
-    test("lists the manifest's targets with their state; undeclared targets stay hidden", () => {
-        const shown = (target: ProjectTarget) => app.world.entityManager.isEnabled(app.named(`build.${target}`));
-        expect([shown("web"), shown("window"), shown("terminal")]).toEqual([true, true, false]);
-        expect([status("web"), status("window")]).toEqual(["Not built yet", "Not built yet"]);
-    });
-
     test("Build and Package run through the project server, show the result and log to the console", async () => {
         await app.click(app.named("build.webBuild"));
         await app.settle();

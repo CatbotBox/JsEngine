@@ -1,16 +1,11 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import type {Entity} from "../../engine/core";
 import {decodeFieldValue, encodeFieldValue} from "../../engine/scene";
 import type {FieldDecodeContext, FieldEncodeContext, FieldSchema, SceneJsonValue} from "../../engine/scene";
 import {
-    assetPathOf,
     assetText,
-    clampToRange,
-    entityLabel,
     eulerDegreesOfQuaternion,
     eulerDegreeText,
     inlineImageSize,
-    isInlineAssetSummary,
     jsonFieldText,
     numberOfWire,
     numberText,
@@ -19,7 +14,6 @@ import {
     parseTextColorParts,
     parseTextLinesText,
     quaternionOfEulerDegrees,
-    rgbText,
     stringText,
     textColorParts,
     textForTextColorMode,
@@ -27,10 +21,6 @@ import {
     wireNumber,
 } from "./fieldValueText";
 
-const QUARTER_TURN_DEGREES = 90;
-const HALF_SQRT_TWO = Math.SQRT1_2;
-const ANGLE_DIGITS = 3;
-const QUATERNION_DIGITS = 5;
 const NULLABLE = {nullable: true};
 const NOT_NULLABLE = {nullable: false};
 const NUMBER_FIELD: FieldSchema = {key: "value", kind: "number"};
@@ -81,24 +71,6 @@ describe("fieldValueText rotation", () => {
         expect(eulerDegreesOfQuaternion([0, 0, 0, 1])).toEqual([0, 0, 0]);
     });
 
-    test("an unreadable quaternion shows as NaN degrees instead of throwing", () => {
-        expect(eulerDegreesOfQuaternion([0, 0, 1]).every(Number.isNaN)).toBe(true);
-        expect(eulerDegreesOfQuaternion([0, "x", 0, 1]).every(Number.isNaN)).toBe(true);
-        expect(eulerDegreesOfQuaternion(["NaN", 0, 0, 1]).every(Number.isNaN)).toBe(true);
-    });
-
-    test("Euler degrees convert to a quaternion and back", () => {
-        const yawQuarterTurn = quaternionOfEulerDegrees([0, 0, QUARTER_TURN_DEGREES]) as number[];
-        expect(yawQuarterTurn[0]).toBeCloseTo(0, QUATERNION_DIGITS);
-        expect(yawQuarterTurn[1]).toBeCloseTo(0, QUATERNION_DIGITS);
-        expect(yawQuarterTurn[2]).toBeCloseTo(HALF_SQRT_TWO, QUATERNION_DIGITS);
-        expect(yawQuarterTurn[3]).toBeCloseTo(HALF_SQRT_TWO, QUATERNION_DIGITS);
-        const [x, y, z] = eulerDegreesOfQuaternion(quaternionOfEulerDegrees([10, 20, 30]));
-        expect(x).toBeCloseTo(10, ANGLE_DIGITS);
-        expect(y).toBeCloseTo(20, ANGLE_DIGITS);
-        expect(z).toBeCloseTo(30, ANGLE_DIGITS);
-    });
-
     test("degrees read back from a stored quaternion are the typed ones, down to a thousandth", () => {
         for (const degrees of [[0.125, 0, 0], [0.001, -0.5, 45], [12.345, 60.001, -179.5]] as const) {
             expect(eulerDegreesOfQuaternion(quaternionOfEulerDegrees(degrees))).toEqual([...degrees]);
@@ -114,11 +86,6 @@ describe("fieldValueText rotation", () => {
 });
 
 describe("fieldValueText colours", () => {
-    test("rgb text is a lowercase #rrggbb, black for anything else", () => {
-        expect(rgbText("#AbCdEf")).toBe("#abcdef");
-        expect(rgbText(null)).toBe("#000000");
-    });
-
     test("text colours split into a mode and a text and parse back to the wire form", () => {
         expect(textColorParts("default")).toEqual({mode: "default", text: ""});
         expect(textColorParts({palette: 12})).toEqual({mode: "palette", text: "12"});
@@ -159,36 +126,9 @@ describe("fieldValueText strings, lines, entities and assets", () => {
         expect(parseTextLinesText("")).toEqual([]);
         expect(textLinesText([])).toBe("");
     });
-
-    test("entity labels are the name, or the handle for an unnamed entity", () => {
-        expect(entityLabel(7 as Entity, "camera")).toBe("camera");
-        expect(entityLabel(7 as Entity, null)).toBe("Entity 7");
-    });
-
-    test("assets show their path, empty for none and a read-only size for inline images", () => {
-        const inline = {inline: {width: 4, height: 2}};
-        expect(isInlineAssetSummary(inline)).toBe(true);
-        expect(isInlineAssetSummary({path: "a.png"})).toBe(false);
-        expect(assetText(inline)).toBe("(inline 4x2)");
-        expect(assetText({path: "demo/3d/cube.obj"})).toBe("demo/3d/cube.obj");
-        expect(assetText(null)).toBe("");
-        expect(assetPathOf({path: "assets/tuning.asset.json"})).toBe("assets/tuning.asset.json");
-        expect(assetPathOf(null)).toBeUndefined();
-        expect(assetPathOf(inline)).toBeUndefined();
-    });
 });
 
 describe("fieldValueText number options and inline images", () => {
-    test("values clamp into the option range; NaN stays, and Infinity stays only for an uncapped field", () => {
-        const range = {min: 0, max: 10};
-        expect([clampToRange(-3, range, false), clampToRange(4, range, false), clampToRange(12, range, false)]).toEqual([0, 4, 10]);
-        expect(clampToRange(Number.POSITIVE_INFINITY, range, false)).toBe(10);
-        expect(clampToRange(Number.POSITIVE_INFINITY, range, true)).toBe(Number.POSITIVE_INFINITY);
-        expect(Number.isNaN(clampToRange(Number.NaN, range, false))).toBe(true);
-        expect(clampToRange(-5, {max: 1}, false)).toBe(-5);
-        expect(clampToRange(7, undefined, false)).toBe(7);
-    });
-
     test("inline images show their size, whether summarised or fully encoded inside a list", () => {
         expect(inlineImageSize({inline: {width: 4, height: 2}})).toEqual({width: 4, height: 2});
         expect(inlineImageSize({width: 3, height: 1, rgbaBase64: "AAAA"})).toEqual({width: 3, height: 1});

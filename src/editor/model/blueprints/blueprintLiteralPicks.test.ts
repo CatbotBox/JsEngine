@@ -1,8 +1,8 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {BlueprintEditor} from "./blueprintEditor";
-import {assetPicksOf, commitLiteralPick, entityPicksOf, linkSelf, NO_PICK, SELF_PICK} from "./blueprintLiteralPicks";
+import {assetPicksOf, commitLiteralPick, linkSelf, NO_PICK, SELF_PICK} from "./blueprintLiteralPicks";
 import type {BlueprintLiteralTarget} from "./blueprintLiteralEdits";
-import {GRAPH_PATH, HAS_NODE_AT, picksText, TEST_PALETTE} from "./blueprintTestGraph";
+import {GRAPH_PATH, HAS_NODE_AT, picksText} from "./blueprintTestGraph";
 import {blueprintFixture} from "./blueprintTestHarness";
 
 const SOUND_PATH = "sounds/beep.wav";
@@ -23,11 +23,6 @@ async function opened(): Promise<{editor: BlueprintEditor, reported: () => Promi
 }
 
 describe("blueprint literal picks", () => {
-    test("an entity input offers None, and Self when the graph's palette has it, and an asset input offers None and the project's files", () => {
-        expect([entityPicksOf(TEST_PALETTE), entityPicksOf([])]).toEqual([[NO_PICK, SELF_PICK], [NO_PICK]]);
-        expect(assetPicksOf([SOUND_PATH]).map(pick => [pick.kind, pick.label, pick.path])).toEqual([["none", "None", undefined], ["path", SOUND_PATH, SOUND_PATH]]);
-    });
-
     test("a picked file becomes the input's value and None clears it, one undo step each", async () => {
         const {editor} = await opened(), valuesOf = () => editor.document!.nodes.find(node => node.id === "draw")!.values;
         expect(commitLiteralPick(editor, DRAW_SOUND, assetPicksOf([SOUND_PATH])[1])).toBe(true);

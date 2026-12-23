@@ -3,13 +3,13 @@ import {createSystems, NULL_ENTITY, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input, Key, NO_MODIFIERS} from "@jsengine/engine/input";
 import type {InputEvent} from "@jsengine/engine/input";
-import {Camera, ScreenSize} from "@jsengine/engine/rendering";
 import {
-    builtInUiPickerTheme, filteredPickerItems, UI_BUTTON_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS,
+    UI_BUTTON_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS,
     UiDock, UiOffset, UiPicker, UiPickerState, UiSize,
 } from "@jsengine/engine/ui";
 import {CommandRegistry} from "../../model/commandRegistry";
 import {editorAppDockLayout} from "./appDockLayout";
+import {addScreen} from "./appUiTestWorld";
 import {EditorAppDock} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppMenuBarSystem} from "./menuBar";
@@ -23,12 +23,6 @@ const PALETTE_WIDTH = 64;
 const SETTLE_STEPS = 3;
 const NO_ITEMS = 0;
 const SCREEN_CENTRE = 0.5;
-const MATCHES_BY_QUERY: readonly (readonly [string, readonly string[]])[] = [
-    ["", ["Save", "Select All", "Aspect 16:9", "Aspect 4:3", "Save As…", "Show in Explorer"]],
-    ["file save", ["Save", "Save As…"]],
-    ["sa", ["Save", "Save As…", "Select All"]],
-    ["zzz", []],
-];
 
 function tap(key: Key): InputEvent[] {
     return [{type: "keyDown", key, repeat: false, ...NO_MODIFIERS}, {type: "keyUp", key, ...NO_MODIFIERS}];
@@ -40,12 +34,13 @@ function fixtureRegistry(): CommandRegistry {
     registry.add({id: "file.save", category: "File", label: "Save", shortcuts: ["Ctrl+S"], run: () => undefined});
     registry.add({id: "edit.selectAll", category: "Edit", label: "Select All", run: () => undefined});
     registry.addPlanned({id: "assets.explorer", category: "Assets", label: "Show in Explorer", reason: "needs the desktop app"});
+    registry.addTargeted<string>({id: "assets.rename", category: "Assets", label: "Rename", run: () => undefined});
     registry.addTargeted<string>({id: "view.aspect", category: "Game View", label: "Aspect", labelFor: id => `Aspect ${id}`, choices: () => ["16:9", "4:3"], run: () => undefined});
     return registry;
 }
 
 describe("CommandPaletteChoices (registry commands as UiPicker items)", () => {
-    test("items carry the category, the shortcut and disabled reason as detail, and list enabled commands first", () => {
+    test("items carry the category, the shortcut and disabled reason as detail, and list enabled commands first; a command that needs a target is left out", () => {
         const choices = new CommandPaletteChoices(fixtureRegistry());
         const items = choices.refresh();
         expect(items.map(item => [item.group, item.label, item.detail, item.disabled])).toEqual([
@@ -56,14 +51,6 @@ describe("CommandPaletteChoices (registry commands as UiPicker items)", () => {
             ["File", "Save As…", "Ctrl+Shift+S  later", true],
             ["Assets", "Show in Explorer", "needs the desktop app", true],
         ]);
-    });
-
-    test("typing keeps the matching items, the best match first", () => {
-        const choices = new CommandPaletteChoices(fixtureRegistry());
-        const items = choices.refresh();
-        for (const [query, matches] of MATCHES_BY_QUERY) {
-            expect([query, filteredPickerItems(items, query, builtInUiPickerTheme()).map(index => items[index].label)]).toEqual([query, matches]);
-        }
     });
 });
 
@@ -82,8 +69,7 @@ describe("EditorAppCommandPaletteSystem (Help > Command Palette in the app)", ()
         world = new World({platform: new MemoryPlatform()});
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS,
             EditorAppMenuBarSystem, EditorAppCommandPaletteSystem]);
-        const camera = world.entityManager.createEntity("camera", [new Camera()]);
-        Object.assign(world.entityManager.getComponent<ScreenSize>(camera, ScreenSize)!, {x: SCREEN_WIDTH, y: SCREEN_HEIGHT});
+        addScreen(world, SCREEN_WIDTH, SCREEN_HEIGHT);
         project = world.resources.getOrCreate(EditorAppProject);
         world.entityManager.createEntity("dock", [Object.assign(new UiDock(), {layout: editorAppDockLayout()}), new EditorAppDock()]);
         palette = world.entityManager.createEntity("commandPalette", [

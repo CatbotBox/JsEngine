@@ -8,14 +8,12 @@ import {ClientGameViewsTestWorld} from "../../src/editor/app/scripts/clientGameV
 import {EditorAppPanel} from "../../src/editor/app/scripts/components";
 import type {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
 import {networkSessionLine} from "../../src/editor/model/networkSessionLines";
-import {ProjectWorldSession} from "../../src/editor/model/projectWorldSession";
 import {GAME_VIEW_ID} from "../../src/editor/project/dockPanelIds";
-import {BundleWorkers, copyProjectSources, createBuildingProjectServer, noCanvas, serverFetch, withServedProject} from "../support/editorProjectServer";
+import {copyProjectSources, createBuildingProjectServer, ServedProjectSession, withServedProject} from "../support/editorProjectServer";
 import {waitUntil} from "../support/waiting";
-import {expect, finishTest, skipFile} from "../support/integrationReport";
+import {expect, finishTest, skippedWithoutProjectBuilds} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
-const DIST_FLAG = "--dist";
 const SOURCE_PROJECT = join(ROOT, "demo", "swarm");
 const FIXTURE_PREFIX = "editorAppNetworkPlay-";
 const LOADED_LINE = /^info: Loaded (.+): (\d+) entities$/;
@@ -52,21 +50,9 @@ function statsText(stats: EditorNetworkStats | null): string {
 }
 
 async function verifyNetworkPlay(server: ProjectServer, folder: string): Promise<void> {
-    const lines: string[] = [];
-    const workers = new BundleWorkers(server);
     const app = new ClientGameViewsTestWorld(new MemoryPlatform());
     const project = app.project;
-    const session = new ProjectWorldSession({
-        projectPath: folder,
-        backend: PROJECT_WORLD_BACKEND,
-        createCanvas: noCanvas,
-        fetch: serverFetch(server),
-        spawnWorker: url => workers.spawn(url),
-        report: (level, text) => void lines.push(`${level}: ${text}`),
-        onEvent: event => project.receive(event),
-        onWorldChanged: (change, remap) => project.worldChanged(change, remap),
-    });
-    project.session = session;
+    const served = new ServedProjectSession(server, folder, PROJECT_WORLD_BACKEND, project), {session, lines, workers} = served;
     const step = (): void => app.world.step();
     try {
         await session.open();
@@ -112,8 +98,7 @@ async function verifyNetworkPlay(server: ProjectServer, folder: string): Promise
         await project.play.togglePlay();
         const stopped = await waitUntil(() => session.clientViews.views.length === 0 && session.playSessions.sessions.length === 0 && app.panelOf(FIRST_CLIENT_PANEL) === undefined, STOP_TIMEOUT_MS, {step});
         expect(stopped && project.play.mode === "edit", `Stop ends the client worlds and removes their Game panels (${project.play.stateText})`);
-        const errorLines = lines.filter(line => line.startsWith("error: "));
-        expect(errorLines.length === 0 && workers.errors.length === 0, `no error lines or worker errors (${JSON.stringify([...errorLines, ...workers.errors])})`);
+        expect(served.problems().length === 0, `no error lines, console errors or worker errors (${JSON.stringify(served.problems())})`);
     } finally {
         app.dispose();
         session.dispose();
@@ -121,18 +106,7 @@ async function verifyNetworkPlay(server: ProjectServer, folder: string): Promise
 }
 
 async function main(): Promise<void> {
-    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") {
-        skipFile("this runtime has no Web Worker global");
-        return;
-    }
-    if (process.argv.includes(DIST_FLAG)) {
-        skipFile("a built site holds no project bundles");
-        return;
-    }
-    if (process.versions.bun === undefined) {
-        skipFile("building project workers needs bun");
-        return;
-    }
+    if (skippedWithoutProjectBuilds()) return;
     await withServedProject({prefix: FIXTURE_PREFIX, label: "editor app network play", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createBuildingProjectServer(), verifyNetworkPlay);
     finishTest("editor app network play");
 }

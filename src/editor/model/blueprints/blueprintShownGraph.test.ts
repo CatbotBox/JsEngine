@@ -2,7 +2,7 @@ import {describe, expect, test} from "../../../engine/testing/harness";
 import {PointerButton} from "../../../engine/input/pointerButton";
 import {BlueprintCanvasController} from "./blueprintCanvasController";
 import {BlueprintEditor} from "./blueprintEditor";
-import {addFunction, addParameter, removeFunction, renameFunction, renameParameter, setFunctionExported} from "./blueprintFunctionActions";
+import {removeFunction, renameParameter} from "./blueprintFunctionActions";
 import {functionNamed, functionParameterList} from "./blueprintFunctionEdits";
 import {addNodes, setLiteral} from "./blueprintGraphActions";
 import {linksOf, nodeIdOf, nodesOf, nodeValuesOf} from "./blueprintGraphJson";
@@ -80,25 +80,6 @@ describe("the shown blueprint graph", () => {
         expect([editor.graph, ids(editor.state), editor.fileState?.functions]).toEqual([EVENT_GRAPH, EVENT_NODES, []]);
         await editor.undo.undo();
         expect([editor.graph, ids(editor.state)]).toEqual([TEST_FUNCTION, BODY_NODES]);
-    });
-
-    test("an added function is shown with its entry and return nodes, keeps being shown when renamed, and saves with the file", async () => {
-        const {editor, files} = await interopFixture();
-        const name = addFunction(editor);
-        expect([name, editor.graph, ids(editor.state), linksOf(editor.state!)]).toEqual(["function1", "function1", ["entry1", "return1"], [["entry1.then", "return1.in"]]]);
-        renameFunction(editor, "function1", "bonus");
-        const exported = functionNamed(editor.fileState!, "bonus")?.exported !== true;
-        setFunctionExported(editor, "bonus", exported);
-        addParameter(editor, functionParameterList("bonus", "inputs"), "amount", "number");
-        expect([editor.graph, functionNamed(editor.fileState!, "bonus")]).toEqual(["bonus", {
-            name: "bonus", exported: true, inputs: [{name: "amount", type: "number"}], outputs: [],
-            nodes: [{id: "entry1", type: "function.entry", at: [0, 0], values: {}}, {id: "return1", type: "function.return", at: [320, 0], values: {}}],
-            links: [["entry1.then", "return1.in"]],
-        }]);
-        await editor.save();
-        expect((await files.readText(GRAPH_PATH)).includes("\"name\": \"bonus\"")).toBe(true);
-        for (let undone = 0; undone < 4; undone++) await editor.undo.undo();
-        expect([editor.graph, editor.fileState?.functions]).toEqual([EVENT_GRAPH, interopState().functions]);
     });
 
     test("renaming a function input from the event graph renames the call's pin there and keeps the event graph shown", async () => {

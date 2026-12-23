@@ -13,31 +13,32 @@ import {SphereCollider} from "./sphereCollider";
 import {Trigger} from "./trigger";
 
 const NON_NEGATIVE: NumberFieldBuildOptions = {min: 0};
+const COLLIDER_SIZE: NumberFieldBuildOptions = {...NON_NEGATIVE, float32: true};
 const AT_LEAST_ONE: IntegerFieldBuildOptions = {min: 1};
 
 export const SPHERE_COLLIDER_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(SphereCollider, "SphereCollider").number("radiusUnits", NON_NEGATIVE)
+    build: () => componentSchema(SphereCollider, "SphereCollider").number("radiusUnits", COLLIDER_SIZE)
         .category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
 };
 
 export const AABB_COLLIDER_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(AABBCollider, "AABBCollider")
-        .number("halfExtentX", NON_NEGATIVE).number("halfExtentY", NON_NEGATIVE).number("halfExtentZ", NON_NEGATIVE)
+        .number("halfExtentX", COLLIDER_SIZE).number("halfExtentY", COLLIDER_SIZE).number("halfExtentZ", COLLIDER_SIZE)
         .category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
 };
 
 export const BOX_COLLIDER_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(BoxCollider, "BoxCollider")
-        .number("halfExtentX", NON_NEGATIVE).number("halfExtentY", NON_NEGATIVE).number("halfExtentZ", NON_NEGATIVE)
+        .number("halfExtentX", COLLIDER_SIZE).number("halfExtentY", COLLIDER_SIZE).number("halfExtentZ", COLLIDER_SIZE)
         .category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
 };
 
 export const CAPSULE_COLLIDER_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(CapsuleCollider, "CapsuleCollider").number("radiusUnits", NON_NEGATIVE).number("halfHeightUnits", NON_NEGATIVE)
+    build: () => componentSchema(CapsuleCollider, "CapsuleCollider").number("radiusUnits", COLLIDER_SIZE).number("halfHeightUnits", COLLIDER_SIZE)
         .category(ENGINE_COMPONENT_CATEGORIES.physics).build(),
 };
 

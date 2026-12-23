@@ -9,13 +9,7 @@ import {Vec3} from "../../../engine/math/types/vec";
 import {ComponentSchemaRegistry, registerEngineComponentSchemas, untrackedComponentOf} from "../../../engine/scene";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {Parent} from "../../../engine/translation/parent";
-import {isEditorEventMessage} from "../../editorProtocolGuards";
-import type {EditorEvent} from "../../editorProtocol";
-import type {EditorSession} from "../../model/editorSession";
-import {EditorWorkspace} from "../../model/editorWorkspace";
-import {memoryWorkspaceServices} from "../../model/editorWorkspaceTestHarness";
-import type {ProjectFileSystem} from "../../project/projectFileSystem";
-import {ask, disposeEditorWorlds, editorWorld, failureOf, fieldsOf, framesPass, waitUntil} from "./editorServiceTestHarness";
+import {ask, disposeEditorWorlds, editorWorld, failureOf, fieldsOf, framesPass, waitUntil, workspaceOver} from "./editorServiceTestHarness";
 import type {EditorWorldOptions, Harnessed} from "./editorServiceTestHarness";
 import {NOTHING_TO_PREVIEW_TEXT} from "../tweenPreview";
 import {EDIT_DURING_TWEEN_PREVIEW_TEXT} from "../tweenPreviewEffects";
@@ -31,8 +25,6 @@ const BYSTANDER_FROM_X = -4;
 const BYSTANDER_TO_X = 40;
 const DURATIONS_TO_OUTLAST = 3;
 const TWEEN_SYSTEM_LIST_EXPORT = /^TWEEN_\w+_SYSTEMS$/;
-const PROJECT_NAME = "Tweens";
-const NO_START_SCENE = null;
 const LOCAL_POSITION_TYPE = ComponentType.of(LocalPosition);
 const TWEEN_POSITION_TYPE = ComponentType.of(TweenPosition);
 
@@ -197,7 +189,7 @@ describe("editor tween preview", () => {
     test("a preview leaves no undo step and no edited scene behind", async () => {
         const scene = tweenScene(LoopMode.Once, SHORT_DURATION_MS);
         const {harnessed, mover} = scene;
-        const workspace = pageOver(harnessed);
+        const workspace = workspaceOver(harnessed);
         await workspace.loadSchemas();
         workspace.select([mover]);
 
@@ -214,7 +206,7 @@ describe("editor tween preview", () => {
     test("the page stops a running preview before undoing, so the undo applies to the restored scene", async () => {
         const scene = tweenScene(LoopMode.PingPong, LONG_DURATION_MS);
         const {harnessed, mover} = scene;
-        const workspace = pageOver(harnessed);
+        const workspace = workspaceOver(harnessed);
         await workspace.loadSchemas();
         await workspace.createEmpty(null);
         expect(workspace.undo.canUndo).toBe(true);
@@ -268,27 +260,3 @@ describe("editor tween preview", () => {
     });
 });
 
-const pages: EditorWorkspace[] = [];
-
-afterEach(() => {
-    for (const workspace of pages.splice(0)) workspace.stop();
-});
-
-function pageOver(harnessed: Harnessed): EditorWorkspace {
-    const session: EditorSession = {
-        client: harnessed.client,
-        events: {
-            onEvent: (listener: (event: EditorEvent) => void) => {
-                harnessed.toPage.listen(message => {
-                    if (isEditorEventMessage(message.data)) listener(message.data.event);
-                });
-                return () => undefined;
-            },
-        },
-        files: {} as ProjectFileSystem,
-        project: {name: PROJECT_NAME, startScene: NO_START_SCENE},
-    };
-    const workspace = new EditorWorkspace(session, memoryWorkspaceServices());
-    pages.push(workspace);
-    return workspace;
-}

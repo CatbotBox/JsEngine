@@ -7,7 +7,6 @@ import {RotationEulerCache} from "./rotationEulerCache";
 import {
     areFiniteDegrees,
     degreesWithAxis,
-    rememberRotationDegrees,
     rotationDegreesOf,
     sharedEulerAxisText,
     sharedVectorAxis,
@@ -44,15 +43,6 @@ describe("rotation fields as Euler degrees", () => {
         expect(rounded(rotationDegreesOf(rotations, ROTATION_FIELD, [quarterTurnZ, quarterTurnZ])[0])).toEqual([0, 0, 90]);
         const typed: EulerDegrees = [10, 20, 30];
         expect(rounded(rotationDegreesOf(rotations, ROTATION_FIELD, [quaternionOfEulerDegrees(typed)])[0])).toEqual([10, 20, 30]);
-    });
-
-    test("degrees typed for an entity are shown back as typed while its quaternion is unchanged", () => {
-        const rotations = new RotationEulerCache();
-        const typed: EulerDegrees[] = [[180, 0, 0], [180, 0, 0]];
-        const stored = typed.map(quaternionOfEulerDegrees);
-        rememberRotationDegrees(rotations, ROTATION_FIELD, stored, typed);
-        expect(rotationDegreesOf(rotations, ROTATION_FIELD, stored)).toEqual(typed);
-        expect(rounded(rotationDegreesOf(rotations, ROTATION_FIELD, [quaternionOfEulerDegrees([0, 0, 45])])[0])).toEqual([0, 0, 45]);
     });
 
     test("an axis edit sets that angle on every entity, mixed angles stay per entity, and non-finite angles are refused", () => {

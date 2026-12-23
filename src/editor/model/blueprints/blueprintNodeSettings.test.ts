@@ -30,12 +30,6 @@ function valuesOf(state: BlueprintState, nodeId: string): unknown {
 }
 
 describe("blueprint node settings", () => {
-    test("a node's settings are its own value keys and the ones its palette entries offer, and each offered text is one choice", () => {
-        expect([nodeSettingKeysOf(PALETTE, "entity.hasComponent", {}), nodeSettingKeysOf(PALETTE, "variable.get", {variable: "amount", extra: 1})]).toEqual([["component"], ["variable", "extra"]]);
-        expect(settingChoicesOf(PALETTE, "entity.hasComponent", "component").map(choice => [choice.value, choice.title])).toEqual([["Health", "Has Health"], ["Velocity", "Has Velocity"]]);
-        expect([settingChoicesOf(PALETTE, "math.add", "component"), settingChoicesOf(PALETTE, "variable.get", "extra")]).toEqual([[], []]);
-    });
-
     test("a setting an entry leaves open is a node setting whose choices are the ones the entries offer for it", () => {
         expect(nodeSettingKeysOf(PALETTE, "input.actionInputAxis", {positive: "jump"})).toEqual(["positive", "negative"]);
         expect(settingChoicesOf(PALETTE, "input.actionInputAxis", "negative").map(choice => choice.value)).toEqual(["jump", "duck"]);

@@ -14,7 +14,7 @@ const OPTIONS: SavePathOptions = {
     validate: (folder, name) => name.trim().length === 0 ? "Name the file" : `${folder}/${name.trim()}` === "scenes/taken" ? TAKEN_PROBLEM : undefined,
 };
 
-describe("save path answers (the save-path prompt's rules, shared by both editors)", () => {
+describe("save path answers", () => {
     test("the project root is listed under its label and the starting folder is preselected, falling back to the first", () => {
         expect(savePathFolderLabels(OPTIONS)).toEqual(["Game", "scenes", "scenes/levels"]);
         expect(savePathFolderIndex(OPTIONS)).toBe(1);

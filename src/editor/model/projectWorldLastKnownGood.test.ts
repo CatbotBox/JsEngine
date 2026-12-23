@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {waitUntil} from "../../engine/testing/promises";
 import {PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
 import {FAKE_PROJECT_NAME, FakeProjectServer, fakeWorkerUrl, rebuiltEvent} from "./fakeProjectServer";
 import {FakeProjectWorker} from "./fakeProjectWorker";
@@ -6,23 +7,12 @@ import type {ProjectWorldChange} from "./projectPlayWorld";
 import {ProjectWorldSession} from "./projectWorldSession";
 
 const ENTITY_COUNT = 4;
-const WAIT_LIMIT_MS = 2000;
-const POLL_MS = 1;
 const BUILD_ERROR = "scripts/historyPanel.ts:88:24: Unexpected ;";
 const STARTUP_ERROR = "the new build threw while starting";
 const DID_NOT_BUILD_LINE = `error: The game code did not build:\n${BUILD_ERROR}`;
 const KEPT_RUNNING_LINE = `error: Hot reload failed, the previous game code keeps running: ${STARTUP_ERROR}`;
 const LOADED_LINE = `info: Loaded ${FAKE_PROJECT_NAME}: ${ENTITY_COUNT} entities`;
 const RELOADED_LINE = `info: Reloaded the game code (${ENTITY_COUNT} entities carried over)`;
-
-async function waitUntil(condition: () => boolean): Promise<boolean> {
-    const deadline = Date.now() + WAIT_LIMIT_MS;
-    while (!condition()) {
-        if (Date.now() > deadline) return false;
-        await new Promise(done => setTimeout(done, POLL_MS));
-    }
-    return true;
-}
 
 function openedSession() {
     const server = new FakeProjectServer();

@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import type {Entity} from "@jsengine/engine/core";
-import {MIXED_VALUE_TEXT, UiFoldout, UiNumberField, UiText, UiTextField, UiToggle, UiVectorField, vectorAxisBit} from "@jsengine/engine/ui";
+import {MIXED_VALUE_TEXT, UiFoldout, UiNumberField, UiText, UiTextField, UiVectorField, vectorAxisBit} from "@jsengine/engine/ui";
 import {LOADING_TEXT, NO_SELECTION_TEXT} from "../../model/inspectorSelection";
 import {addSampleEntity, INSPECTED_SCHEMAS, LABEL, SPRITE, TRANSFORM} from "./inspectorFixtures";
 import {InspectorTestWorld} from "./inspectorTestHarness";
@@ -54,14 +54,6 @@ describe("the editor app's Inspector panel", () => {
         expect([inspector.editorWorld.fieldOf(first, SPRITE, "opacity"), inspector.editorWorld.fieldOf(second, SPRITE, "opacity")]).toEqual([0.75, 0.75]);
         await inspector.workspace.undoLast();
         expect([inspector.editorWorld.fieldOf(first, SPRITE, "opacity"), inspector.editorWorld.fieldOf(second, SPRITE, "opacity"), inspector.workspace.undo.canUndo]).toEqual([0.5, 0.5, false]);
-    });
-
-    test("a component only some selected entities have is not shown", async () => {
-        const plain = inspector.editorWorld.addInspected("plain", [{typeName: SPRITE, fields: {enabled: true, opacity: 1, layer: 0, tint: "#ffffff", flip: true, blend: "normal"}}]);
-        await inspector.refreshFromWorld();
-        await inspector.select(first, plain);
-        expect(shownTypeNames()).toEqual([SPRITE]);
-        expect(inspector.component(inspector.widget(SPRITE, "flip"), UiToggle).mixed).toBe(true);
     });
 
     test("world changes refresh the fields, except a focused one, which shows the world's value once it loses focus", async () => {

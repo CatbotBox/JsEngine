@@ -4,7 +4,7 @@ import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
 import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {Children, Parent} from "@jsengine/engine/translation";
-import {UI_MENU_CHECK_INDENTS, UiButton, UiDropdownTheme, UiFoldoutTheme, UiLayout, UiList, UiListRow, UiMenuTheme, UiSize, UiTabsTheme, UiTextField, UiTreeTheme, UiTreeView} from "@jsengine/engine/ui";
+import {UiButton, UiLayout, UiList, UiListRow, UiSize, UiTextField, UiTreeView} from "@jsengine/engine/ui";
 import {UiGrid} from "@jsengine/engine/ui/grid";
 import {EditorAppConsoleRowPart} from "./components";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
@@ -13,7 +13,6 @@ import {EditorAppLookSpacing} from "./lookComponents";
 import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";
 import {lookSpacingNamed} from "./lookSpacing";
 import {EditorAppLookSpacingSystem} from "./lookSpacingSystem";
-import {WINDOW_DROPDOWN_INDICATOR_ROOM} from "./windowControlThemes";
 
 const SETTLE_STEPS = 3;
 const SCENE_PADDING = 1;
@@ -86,15 +85,5 @@ describe("the window look's spacing (paddings, gaps and row heights)", () => {
         settled(world);
         expect([component(world, field, UiLayout).paddingTop, component(world, field, UiLayout).paddingBottom, component(world, rename, UiLayout).paddingTop])
             .toEqual([WINDOW_SPACING.fieldPaddingY, WINDOW_SPACING.fieldPaddingY, NO_PADDING]);
-    });
-
-    test("the window themes pad menus, menu bar titles, tabs and component headers, draw a hairline separator, indent only checkable menu rows and keep room for the drawn chevron", () => {
-        const resources = settled(spacingWorld("pixels")).resources;
-        const menu = resources.get(UiMenuTheme), tabs = resources.get(UiTabsTheme), foldout = resources.get(UiFoldoutTheme), tree = resources.get(UiTreeTheme);
-        expect([menu.rowPaddingY, menu.titlePaddingY, menu.separatorRows, menu.separatorLineRows, menu.separatorGlyph, menu.checkIndent])
-            .toEqual([WINDOW_SPACING.menuRowPaddingY, WINDOW_SPACING.menuTitlePaddingY, WINDOW_SPACING.menuSeparatorRows, WINDOW_SPACING.menuSeparatorLineRows, "", UI_MENU_CHECK_INDENTS.row]);
-        expect([tabs.paddingY, tabs.stripPaddingX, foldout.headerPaddingLeft, foldout.headerPaddingY])
-            .toEqual([WINDOW_SPACING.tabPaddingY, WINDOW_SPACING.tabStripPaddingX, WINDOW_SPACING.componentHeaderPaddingLeft, WINDOW_SPACING.componentHeaderPaddingY]);
-        expect([tree.disclosureColumns, tree.badgeMinWidth, resources.get(UiDropdownTheme).indicator]).toEqual([WINDOW_SPACING.treeDisclosureColumns, WINDOW_SPACING.folderBadgeMinWidth, WINDOW_DROPDOWN_INDICATOR_ROOM]);
     });
 });

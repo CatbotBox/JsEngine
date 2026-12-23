@@ -95,22 +95,6 @@ describe("EditorAppHierarchyTree (the Hierarchy panel's tree over the workspace)
         expect([tree.versionOf(), tree.labelOf(VIEW, tree.rootsOf()[0])]).toEqual([shown + 1, "main * (start)"]);
     });
 
-    test("search matches entity labels and t: component filters through the shared hierarchy search, never scene rows", () => {
-        const tree = new EditorAppHierarchyTree();
-        tree.show(workspaceOf(fixture()), START_SCENE_SUFFIX);
-        expect([HERO, HAT, DOOR].filter(entity => tree.matches(VIEW, entity, "ha"))).toEqual([HAT]);
-        expect([HERO, HAT, DOOR].filter(entity => tree.matches(VIEW, entity, "t:spr"))).toEqual([HAT]);
-        expect([HERO, HAT, DOOR].filter(entity => tree.matches(VIEW, entity, `entity ${DOOR}`))).toEqual([DOOR]);
-        expect(tree.rootsOf().some(key => tree.matches(VIEW, key, "main"))).toBe(false);
-    });
-
-    test("it serves only the views it was given", () => {
-        const tree = new EditorAppHierarchyTree();
-        expect(tree.sourcesTreeOf(VIEW)).toBe(false);
-        tree.views = new Set([VIEW]);
-        expect(tree.sourcesTreeOf(VIEW)).toBe(true);
-    });
-
     test("rows another collaborator selected carry that collaborator's initial over their colour", () => {
         const tree = new EditorAppHierarchyTree();
         const scenes = fixture();

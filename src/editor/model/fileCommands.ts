@@ -43,7 +43,6 @@ export interface FileCommandHooks {
 }
 
 export const NO_RECENT_SCENES_REASON = "No recent scenes";
-export const NO_OTHER_DOCUMENTS: OtherDocuments = {focused: () => false, dirty: () => false, save: () => Promise.resolve()};
 
 const SAVE_WHILE_PLAYING_REASON = "The scene can only be saved while editing; stop the game first";
 const OPEN_RECENT_LABEL = "Open Recent";

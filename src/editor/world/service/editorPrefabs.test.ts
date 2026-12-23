@@ -1,12 +1,13 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
+import {sceneText} from "../../../engine/testing/sceneDocuments";
 import type {Entity, World} from "../../../engine/core";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {LocalToWorld} from "../../../engine/translation/localToWorld";
 import {Parent} from "../../../engine/translation/parent";
 import type {MemoryFileSource} from "../../../engine/testing/memoryPlatform";
-import {DataAssets, FIRST_SCENE_ENTITY_ID, parseSceneDocument, PrefabSpawner, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
+import {DataAssets, parseSceneDocument, PrefabSpawner} from "../../../engine/scene";
 import type {PrefabAsset, SceneDocument} from "../../../engine/scene";
-import {ask, byName, childrenOf, disposeEditorWorlds, editorWorld, failureOf, fieldsOf} from "./editorServiceTestHarness";
+import {ask, byName, childrenOf, disposeEditorWorlds, editorWorld, failureOf, fieldsOf, placed} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
 const ENEMY_PREFAB = "prefabs/enemy.prefab.json";
@@ -51,11 +52,7 @@ interface BoltGame {
 }
 
 function boltText(...roots: readonly BoltRoot[]): string {
-    return JSON.stringify({
-        format: SCENE_DOCUMENT_FORMAT,
-        version: SCENE_DOCUMENT_VERSION,
-        entities: roots.map((root, index) => ({id: index + FIRST_SCENE_ENTITY_ID, name: root.name, enabled: true, components: {LocalPosition: {xyz: [root.x, 0, 0]}}})),
-    });
+    return sceneText(...roots.map(root => placed(root.name, root.x)));
 }
 
 function boltGame(): BoltGame {

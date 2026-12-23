@@ -6,9 +6,6 @@ const ERROR_CLASS = "error";
 const IN_TAB_ORDER = 0;
 const FALLBACK_DEVICE_PIXEL_RATIO = 1;
 const OPAQUE_CANVAS: CanvasRenderingContext2DSettings = {alpha: false};
-const DISPLAYED = "";
-const NOT_DISPLAYED = "none";
-const VISIBLE = true;
 const RESIZE_EVENT = "resize";
 const CLICK_EVENT = "click";
 const CHANGE_EVENT = "change";
@@ -55,7 +52,6 @@ export class CanvasDisplayShell<Frame> {
     private pendingFrame: Frame | undefined;
     private drawRequestedIn: Window | undefined;
     private showingError = false;
-    private visible = VISIBLE;
     private disposed = false;
     private fit: (() => void) | undefined;
     private followedWindow: Window | undefined;
@@ -88,34 +84,25 @@ export class CanvasDisplayShell<Frame> {
         return this.context = context;
     }
 
-    public mount(fit: () => void, visible: boolean = VISIBLE): void {
+    public mount(fit: () => void): void {
         this.fit = fit;
         this.canvas.tabIndex = IN_TAB_ORDER;
         this.status.id = STATUS_ELEMENT_ID;
         this.status.hidden = true;
-        this.setVisible(visible);
         this.container.append(this.canvas, this.status);
         this.followWindow();
         fit();
         this.container.addEventListener(RESIZE_EVENT, this.containerResized);
         this.container.addEventListener(CLICK_EVENT, this.focusCanvas);
-        if (visible && !focusIsInEmbeddingPage(this.window())) this.canvas.focus();
-        this.trackFocus(visible);
+        if (!focusIsInEmbeddingPage(this.window())) this.canvas.focus();
+        this.trackFocus();
     }
 
     public devicePixelRatio(): number {
         return devicePixelRatioOf(this.window());
     }
 
-    public show(): void {
-        this.setVisible(VISIBLE);
-    }
-
-    public hide(): void {
-        this.setVisible(!VISIBLE);
-    }
-
-    public hasFocus(): boolean {
+    private hasFocus(): boolean {
         return this.canvas.ownerDocument.activeElement === this.canvas;
     }
 
@@ -186,15 +173,8 @@ export class CanvasDisplayShell<Frame> {
         return this.canvas.ownerDocument.defaultView ?? window;
     }
 
-    private setVisible(visible: boolean): void {
-        this.visible = visible;
-        const display = visible ? DISPLAYED : NOT_DISPLAYED;
-        this.canvas.style.display = display;
-        this.status.style.display = display;
-    }
-
     private readonly focusCanvas = (): void => {
-        if (this.visible) this.canvas.focus();
+        this.canvas.focus();
     };
 
     private readonly containerResized = (): void => {
@@ -233,10 +213,10 @@ export class CanvasDisplayShell<Frame> {
         for (const acknowledge of this.pendingAcknowledgements.splice(0)) acknowledge();
     };
 
-    private trackFocus(showFocusNow: boolean): void {
+    private trackFocus(): void {
         this.container.addEventListener(FOCUS_IN_EVENT, this.showKeyboardFocus);
         this.container.addEventListener(FOCUS_OUT_EVENT, this.showKeyboardFocus);
-        if (showFocusNow) this.showKeyboardFocus();
+        this.showKeyboardFocus();
     }
 
     private readonly showKeyboardFocus = (): void => {

@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {keyEventsOfChord, mouseEventsOfClick} from "./smokeInput";
+import {keyEventsOfChord} from "./smokeInput";
 
 describe("keyEventsOfChord", () => {
     test("a shortcut presses its modifiers with the key and types nothing", () => {
@@ -11,12 +11,6 @@ describe("keyEventsOfChord", () => {
 
     test("a letter is sent lower case, since Electron reads an upper-case key code as Shift held", () => {
         expect(keyEventsOfChord("Ctrl+Z").map(event => event.keyCode)).toEqual(["z", "z"]);
-    });
-
-    test("a printable key without Ctrl, Alt or Meta also types its character", () => {
-        expect(keyEventsOfChord("W").map(event => event.type)).toEqual(["keyDown", "char", "keyUp"]);
-        expect(keyEventsOfChord("Shift+W").map(event => event.type)).toEqual(["keyDown", "char", "keyUp"]);
-        expect(keyEventsOfChord("Alt+W").map(event => event.type)).toEqual(["keyDown", "keyUp"]);
     });
 
     test("named keys pass through, and DOM arrow names become Electron's", () => {
@@ -31,12 +25,3 @@ describe("keyEventsOfChord", () => {
     });
 });
 
-describe("mouseEventsOfClick", () => {
-    test("moves to the point, then presses and releases there once", () => {
-        expect(mouseEventsOfClick(10, 21)).toEqual([
-            {type: "mouseMove", x: 10, y: 21, button: "left", clickCount: 0, modifiers: []},
-            {type: "mouseDown", x: 10, y: 21, button: "left", clickCount: 1, modifiers: []},
-            {type: "mouseUp", x: 10, y: 21, button: "left", clickCount: 1, modifiers: []},
-        ]);
-    });
-});

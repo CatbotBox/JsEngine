@@ -98,7 +98,7 @@ describe("connectWorldWorker (the page's end)", () => {
     test("data asset reloads and quit requests are posted while the worker runs; an empty reload posts nothing and a closed page cannot deliver", () => {
         const {worker, page} = connectedPage();
         expect([page.reloadDataAssets(ASSET_PATHS), page.reloadDataAssets([]), page.requestQuit()]).toEqual([true, true, true]);
-        page.close();
+        worker.emit({type: "quit"});
         expect([page.reloadDataAssets(ASSET_PATHS), page.requestQuit()]).toEqual([false, false]);
         expect(worker.posted.slice(1)).toEqual([{type: "reloadDataAssets", paths: ASSET_PATHS}, {type: "requestQuit"}]);
     });

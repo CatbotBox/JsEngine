@@ -134,7 +134,7 @@ export class WebAudioPlayer {
         }
     }
 
-    public stopAll(): void {
+    private stopAll(): void {
         for (const voice of this.voices.values()) this.release(voice);
         this.voices.clear();
         for (const clip of this.clips.values()) clip.waitingVoices.length = 0;

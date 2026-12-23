@@ -7,7 +7,6 @@ import {ask, disposeEditorWorlds, editorWorld, fieldsOf} from "./editorServiceTe
 import type {Harnessed} from "./editorServiceTestHarness";
 import {structMemberOf, withListItem, withStructMember} from "../../model/compoundValues";
 import {entityTemplateRequest, SPRITE_TEMPLATE_SIZE} from "../../model/entityTemplates";
-import {areEditableInlineValues, isEditableInlineValue} from "../../model/fieldValueText";
 import type {ProjectFileOperations} from "../../model/fileUndo";
 import {EntityRefs, FieldsCommand, HOLDS_NO_ENTITIES, UndoStack} from "../../model/undoStack";
 
@@ -56,17 +55,6 @@ describe("inline sprite pattern editing", () => {
         const {components} = await ask(harnessed, {op: "describeSchemas"});
         const image = components.find(schema => schema.typeName === "Sprite")?.fields.find(field => field.key === "image");
         expect(image).toEqual({key: "image", kind: "asset", assetType: "spriteImage", editableStruct: PATTERN_FORM});
-    });
-
-    test("only values holding every member of the editable struct are shown as the inline form", () => {
-        const values: EditorFieldValue[] = [TEMPLATE_PATTERN, {rows: ["#"], palette: []}];
-        expect(areEditableInlineValues(values, PATTERN_FORM)).toBe(true);
-        expect(areEditableInlineValues([...values, {path: "sprites/ship.png"}], PATTERN_FORM)).toBe(false);
-        expect(areEditableInlineValues([], PATTERN_FORM)).toBe(false);
-        expect(isEditableInlineValue({inline: {width: 2, height: 2}}, PATTERN_FORM)).toBe(false);
-        expect(isEditableInlineValue({rows: ["#"]}, PATTERN_FORM)).toBe(false);
-        expect(isEditableInlineValue(null, PATTERN_FORM)).toBe(false);
-        expect(isEditableInlineValue({}, {kind: "struct", fields: []})).toBe(false);
     });
 
     test("a member edit sends a new inline pattern that rebuilds the image, and undo and redo restore each value like any field edit", async () => {

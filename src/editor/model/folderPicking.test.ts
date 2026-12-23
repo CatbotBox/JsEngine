@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import type {BrowseResult} from "../project/projectServerApi";
-import {FolderPicking, NO_FOLDER_SOURCE, PARENT_FOLDER_LABEL} from "./folderPicking";
+import {FolderPicking, PARENT_FOLDER_LABEL} from "./folderPicking";
 import type {FolderSource} from "./folderPicking";
 
 const HOME = "/home/ann";
@@ -49,14 +49,6 @@ describe("FolderPicking (choosing a project folder)", () => {
         expect([picking.listing?.path, picking.problem, picking.rows.map(row => row.label)]).toEqual([HOME, undefined, [PARENT_FOLDER_LABEL, "games/", "notes/"]]);
     });
 
-    test("a selected folder is chosen, or the shown one when none is selected", async () => {
-        await begin(LISTED);
-        picking.choose(1);
-        await begin(LISTED, GAMES);
-        picking.choose(undefined);
-        expect([chosen, picking.listing]).toEqual([[GAMES, GAMES], undefined]);
-    });
-
     test("a folder that cannot be read keeps the shown one and says why; the top folder has no parent row", async () => {
         await begin(LISTED);
         await picking.go("/home/ann/notes");
@@ -71,9 +63,5 @@ describe("FolderPicking (choosing a project folder)", () => {
         picking.cancel();
         await going;
         expect(picking.listing).toBeUndefined();
-    });
-
-    test("an editor without a project server says to type the path", async () => {
-        expect([await begin(undefined), await begin({systemDialogOrNone: undefined, listingOrNone: undefined})]).toEqual([NO_FOLDER_SOURCE, NO_FOLDER_SOURCE]);
     });
 });

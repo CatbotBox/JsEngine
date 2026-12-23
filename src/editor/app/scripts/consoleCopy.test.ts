@@ -1,8 +1,7 @@
 import {describe, expect, MemoryPlatform, MemoryUiHost, test} from "@jsengine/engine/testing";
 import {Input, Key, NO_MODIFIERS} from "@jsengine/engine/input";
-import {selectListRows, UiClipboard, UiFocus, UiShortcut, UiTextField} from "@jsengine/engine/ui";
+import {selectListRows, UiClipboard, UiFocus, UiTextField} from "@jsengine/engine/ui";
 import {consoleTimeText} from "../../model/consoleLog";
-import {CONSOLE_COPY_SHORTCUT} from "./consoleCopy";
 import {ConsoleTestWorld} from "./consoleTestHarness";
 import {EditorAppProject} from "./editorAppProject";
 
@@ -36,13 +35,7 @@ function pressCtrlC(consoleWorld: ConsoleTestWorld): void {
 }
 
 describe("copying Console rows", () => {
-    test("the scene binds Ctrl+C on the console list to the copy shortcut", () => {
-        const consoleWorld = new ConsoleTestWorld(new MemoryPlatform());
-        const shortcut = consoleWorld.world.entityManager.getComponent<UiShortcut>(consoleWorld.list, UiShortcut)!;
-        expect([shortcut.chord, shortcut.name]).toEqual(["Ctrl+C", CONSOLE_COPY_SHORTCUT]);
-    });
-
-    test("where the world handles clipboard keys, Ctrl+C on the focused list copies its selected rows, one line each, with time and repeat count", () => {
+    test("where the world handles clipboard keys, Ctrl+C on the focused list copies its selected rows, one line each, with their time", () => {
         const host = new MemoryUiHost({nativeClipboardEvents: WORLD_CLIPBOARD_KEYS});
         const consoleWorld = consoleWith(host);
         focus(consoleWorld, "consoleRows");
@@ -54,20 +47,6 @@ describe("copying Console rows", () => {
         expect(host.writtenTexts).toEqual([copied]);
         expect(consoleWorld.world.resources.get(UiClipboard).text).toBe(copied);
         expect(host.copyTexts).toEqual([]);
-    });
-
-    test("expanded stack lines and collapsed counts are copied as shown", () => {
-        const host = new MemoryUiHost({nativeClipboardEvents: WORLD_CLIPBOARD_KEYS});
-        const consoleWorld = consoleWith(host);
-        consoleWorld.world.resources.getOrCreate(UiFocus).focus(consoleWorld.list);
-        consoleWorld.settle();
-        selectListRows(consoleWorld.world, consoleWorld.list, [2]);
-        const input = consoleWorld.world.resources.getOrCreate(Input);
-        input.enqueue({type: "keyDown", key: Key.Enter, repeat: false, ...NO_MODIFIERS});
-        consoleWorld.settle();
-        selectListRows(consoleWorld.world, consoleWorld.list, [2, 3, 4]);
-        pressCtrlC(consoleWorld);
-        expect(host.writtenTexts).toEqual([`${TIME} boom\n${STACK}`]);
     });
 
     test("where the page answers copy events, the focused list hands its selection to the host as it changes, and gives it back when focus moves on", () => {

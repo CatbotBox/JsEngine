@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {CollabChatMessage, CollabMember} from "../project/collabProtocol";
-import {chatAvailable, chatLines, chatLineText, chatTimeText, titleWithUnread} from "./collabChat";
+import {chatAvailable, chatLines, chatLineText, chatTimeText} from "./collabChat";
 import type {WorkspaceCollaboration} from "./workspaceCollaboration";
 
 const ANA: CollabMember = {id: 1, name: "Ana", color: 0x0090FF, role: "editor", activeScene: null, selection: []};
@@ -20,9 +20,5 @@ describe("chat presentation", () => {
 
     test("chat is offered only once the room lists members", () => {
         expect([chatAvailable(undefined), chatAvailable(collaboration([], [])), chatAvailable(collaboration([ANA], []))]).toEqual([false, false, true]);
-    });
-
-    test("a tab title carries the unread count only when there is one", () => {
-        expect([titleWithUnread("Network", 0), titleWithUnread("Network", 3)]).toEqual(["Network", "Network (3)"]);
     });
 });

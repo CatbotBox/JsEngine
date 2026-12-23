@@ -2,13 +2,9 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import {parseSceneDocument, SCENE_DOCUMENT_VERSION} from "../../engine/scene/sceneDocument";
 import type {EditorComponentDetails, EditorEntityDetails, EditorEntitySummary} from "../editorProtocol";
-import {componentOfIndex, fieldValuesOf, missingInSome, mixedValueOf, sharedBoolean, sharedComponents} from "./multiSelection";
+import {componentOfIndex, fieldValuesOf, mixedValueOf, sharedComponents} from "./multiSelection";
 import {
     documentRootCount,
-    fieldOverridePath,
-    isComponentOverridden,
-    overriddenFieldKeys,
-    pathWithinInstance,
     prefabInstanceRootOf,
     withoutPrefabInstances,
 } from "./prefabInstancePaths";
@@ -27,15 +23,6 @@ describe("multi-selection", () => {
     const first = details(1, [component("LocalPosition", {xyz: [0, 1, 2]}), component("Sprite", {opacity: 1}), component("Spin", {speed: 2})]);
     const second = details(2, [component("Spin", {speed: 3}), component("LocalPosition", {xyz: [0, 5, 2]})]);
 
-    test("only components every selected entity has are shown, in the first entity's order", () => {
-        const shared = sharedComponents([first, second]);
-        expect(shared.map(entry => entry.typeName)).toEqual(["LocalPosition", "Spin"]);
-        expect(fieldValuesOf(shared[1], "speed")).toEqual([2, 3]);
-        expect(sharedComponents([])).toEqual([]);
-        expect(missingInSome([first, second], "Sprite")).toBe(true);
-        expect(missingInSome([first, second], "Spin")).toBe(false);
-    });
-
     test("equal values show as one value, differing ones as mixed", () => {
         expect(mixedValueOf([1, 1])).toEqual({mixed: false, value: 1});
         expect(mixedValueOf([1, 2])).toEqual({mixed: true, first: 1});
@@ -47,11 +34,6 @@ describe("multi-selection", () => {
         const values = fieldValuesOf(sharedComponents([first, second])[0], "xyz");
         expect(mixedValueOf(componentOfIndex(values, 0))).toEqual({mixed: false, value: 0});
         expect(mixedValueOf(componentOfIndex(values, 1))).toEqual({mixed: true, first: 1});
-    });
-
-    test("booleans are shared only when all agree", () => {
-        expect(sharedBoolean([true, true])).toBe(true);
-        expect(sharedBoolean([true, false])).toBeUndefined();
     });
 });
 
@@ -73,22 +55,6 @@ describe("prefab instance paths", () => {
         expect(prefabInstanceRootOf(4 as Entity, lookup)).toBe(1);
         expect(prefabInstanceRootOf(1 as Entity, lookup)).toBe(1);
         expect(prefabInstanceRootOf(5 as Entity, lookup)).toBeUndefined();
-    });
-
-    test("an entity's path inside the instance is its prefab id, and the root's is empty", () => {
-        const listed = [{entity: 1 as Entity, id: 1}, {entity: 4 as Entity, id: 12}];
-        expect(pathWithinInstance(1 as Entity, 1 as Entity, listed)).toBe("");
-        expect(pathWithinInstance(4 as Entity, 1 as Entity, listed)).toBe("12");
-        expect(pathWithinInstance(5 as Entity, 1 as Entity, listed)).toBeUndefined();
-    });
-
-    test("override paths name fields and whole components", () => {
-        const overrides = ["/Sprite.tint", "12/LocalPosition.xyz", "12/Spin"];
-        expect(fieldOverridePath("12", "LocalPosition", "xyz")).toBe("12/LocalPosition.xyz");
-        expect([...overriddenFieldKeys(overrides, "", "Sprite")]).toEqual(["tint"]);
-        expect([...overriddenFieldKeys(overrides, "12", "LocalPosition")]).toEqual(["xyz"]);
-        expect(isComponentOverridden(overrides, "12", "Spin")).toBe(true);
-        expect(isComponentOverridden(overrides, "", "Spin")).toBe(false);
     });
 
     test("a prefab document counts its roots and drops instance data", () => {

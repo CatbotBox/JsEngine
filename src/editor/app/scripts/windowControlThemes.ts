@@ -3,7 +3,7 @@ import {WINDOW_COLORS as colors, DISABLED_TEXT_COLOR} from "./windowColors";
 import {WINDOW_SHAPES} from "./windowShapes";
 import {WINDOW_SPACING} from "./windowSpacing";
 
-export const WINDOW_DROPDOWN_INDICATOR_ROOM = " ";
+const WINDOW_DROPDOWN_INDICATOR_ROOM = " ";
 
 const TENTHS_SLIDER_COLUMNS = 11;
 
