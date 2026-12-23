@@ -1,9 +1,9 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {AUDIO_CHANNEL_NAME, AUDIO_OPCODES} from "../../engine/audio/audioCommands";
+import {AUDIO_CHANNEL_NAME, AUDIO_OPCODES, AUDIO_REPLY_OPCODES} from "../../engine/audio/audioCommands";
 import type {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
 import {hostCommandRouterOf} from "./hostCommandRouter";
 import type {PageHostContext} from "./pageHostFeature";
-import {audioRecord, FakeAudioContext} from "../../engine/testing/webAudioFakes";
+import {audioRecord, FakeAudioContext, settled} from "../../engine/testing/webAudioFakes";
 import {capturedConsole} from "../../engine/testing/consoleCapture";
 import {createWebAudioPageFeature} from "./webAudioPageFeature";
 import {connectWorldWorker} from "./worldWorkerPage";
@@ -132,6 +132,29 @@ describe("hostCommandRouterOf", () => {
         expect(gamepad).toEqual([`gamepad:${RUMBLE}(0,100)`]);
     });
 
+    test("each scope of a channel gets a handler of its own, which closes with its scope; a channel without scopes ignores them", () => {
+        const {worker, page} = connectedPage();
+        const router = hostCommandRouterOf(page), seenBy: string[] = [];
+        let opened = 0;
+        const stop = router.handle(AUDIO_CHANNEL_NAME, () => seenBy.push("page"), reply => {
+            const name = `scope ${++opened}`;
+            return {
+                play: reader => {
+                    seenBy.push(`${name} ${reader.field(0)}`);
+                    reply({opcode: AUDIO_REPLY_OPCODES.voiceEnded, fields: [reader.field(0)]});
+                },
+                close: () => seenBy.push(`${name} closed`),
+            };
+        });
+        router.handle(GAMEPAD, () => seenBy.push("gamepad"));
+        worker.emit(message(["audio#1", "audio#2", "gamepad#1", "scopes#1"], [record(0, AUDIO_OPCODES.stop, 5), record(1, AUDIO_OPCODES.stop, 6), record(0, AUDIO_OPCODES.stop, 7), record(2, RUMBLE), record(3, 1)]));
+        stop();
+        expect(seenBy).toEqual(["scope 1 5", "scope 2 6", "scope 1 7", "scope 1 closed", "scope 2 closed"]);
+        expect(worker.posted.filter(posted => posted.type === "hostReply")).toEqual([5, 6, 7].map((voice, index) => ({
+            type: "hostReply", reply: {channel: index === 1 ? "audio#2" : "audio#1", opcode: AUDIO_REPLY_OPCODES.voiceEnded, fields: [voice]},
+        })));
+    });
+
     test("a handler that throws is reported and the remaining records still play", async () => {
         const {worker, page} = connectedPage();
         const played: string[] = [];
@@ -202,6 +225,25 @@ describe("the Web Audio page feature", () => {
         expect([contexts.length, contexts[0].resumes]).toEqual([1, 1]);
         uninstall();
         expect([contexts[0].closes, feature.player]).toEqual([1, undefined]);
+    });
+
+    test("every scope plays into a context of its own, so one game's pause leaves the others sounding, and closing the scope closes it", async () => {
+        const contexts: FakeAudioContext[] = [];
+        const feature = createWebAudioPageFeature(() => {
+            const context = new FakeAudioContext();
+            contexts.push(context);
+            return context;
+        }, () => () => undefined);
+        const {worker, page} = connectedPage();
+        const uninstall = feature.install(contextOf(page));
+        worker.emit(message([AUDIO_CHANNEL_NAME, "audio#1", "audio#2"], [record(0, AUDIO_OPCODES.resume), record(1, AUDIO_OPCODES.resume), record(2, AUDIO_OPCODES.resume)]));
+        await settled();
+        worker.emit(message(["audio#1"], [record(0, AUDIO_OPCODES.suspend)]));
+        expect(contexts.map(context => context.suspends)).toEqual([0, 1, 0]);
+        worker.emit(message(["scopes#1"], [record(0, 1)]));
+        expect(contexts.map(context => context.closes)).toEqual([0, 1, 0]);
+        uninstall();
+        expect(contexts.map(context => context.closes)).toEqual([1, 1, 1]);
     });
 
     test("a page that never gets an audio record never creates a context, also when uninstalled", () => {

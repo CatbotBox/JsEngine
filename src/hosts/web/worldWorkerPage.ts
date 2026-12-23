@@ -1,4 +1,5 @@
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
+import type {HostCommandReply} from "../../engine/hostCommands/hostCommandReply";
 import type {InputEvent, InputEventSink} from "../../engine/input/inputEvent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {UiScreenRect} from "../../engine/ui/node/uiHost";
@@ -42,6 +43,7 @@ export interface WorldWorkerPage {
     requestQuit(): boolean;
     reloadDataAssets(paths: readonly string[]): boolean;
     onHostCommands(listener: (message: HostCommandsMessage) => void): () => void;
+    replyToHostCommands(reply: HostCommandReply): void;
     onQuitAnswer(listener: (answer: QuitRequestAnswer) => void): () => void;
     onLeaveConfirmation(listener: (confirmation: LeaveConfirmation) => void): () => void;
     onClose(listener: () => void): () => void;
@@ -252,6 +254,7 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
             return !closed;
         },
         onHostCommands: listener => subscribe(hostCommandListeners, listener),
+        replyToHostCommands: reply => post({type: "hostReply", reply}),
         onQuitAnswer: listener => subscribe(quitAnswerListeners, listener),
         onLeaveConfirmation: listener => subscribe(leaveConfirmationListeners, listener),
         onClose: listener => {

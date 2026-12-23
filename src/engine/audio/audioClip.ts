@@ -7,18 +7,19 @@ export const AUDIO_CLIP_ASSET_TYPE_NAME = "audioClip";
 
 export const AUDIO_CLIP_FILE_SUFFIXES: readonly string[] = [".wav", ".mp3", ".ogg", ".opus"];
 
+export type AudioClipFetcher = () => Promise<Uint8Array>;
+
 export class AudioClip {
+    public durationSeconds: number | undefined = undefined;
+    public problem: string | undefined = undefined;
+    public readonly fetcherOrNone: AudioClipFetcher | undefined;
     private bytes: Uint8Array | undefined;
     private readonly files: FileSource | undefined;
 
-    public constructor(public readonly sourcePath: string, bytesOrFiles: Uint8Array | FileSource) {
-        if (bytesOrFiles instanceof Uint8Array) {
-            this.bytes = bytesOrFiles;
-            this.files = undefined;
-        } else {
-            this.bytes = undefined;
-            this.files = bytesOrFiles;
-        }
+    public constructor(public readonly sourcePath: string, source: Uint8Array | FileSource | AudioClipFetcher) {
+        this.bytes = source instanceof Uint8Array ? source : undefined;
+        this.fetcherOrNone = typeof source === "function" ? source : undefined;
+        this.files = typeof source === "function" || source instanceof Uint8Array ? undefined : source;
     }
 
     public static fromFile(path: string, files: FileSource): AudioClip {
@@ -36,10 +37,11 @@ export class AudioClip {
     }
 
     public readBytes(): Uint8Array {
-        const bytes = this.bytes;
+        const bytes = this.bytes, files = this.files;
         if (bytes !== undefined) return bytes;
+        if (files === undefined) throw new Error(`Audio clip "${this.sourcePath}" was not fetched yet`);
         try {
-            return this.bytes = this.files!.readBytes(this.sourcePath);
+            return this.bytes = files.readBytes(this.sourcePath);
         } catch (error) {
             throw new Error(`Audio clip "${this.sourcePath}" could not be read: ${errorText(error)}`);
         }

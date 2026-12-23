@@ -1,4 +1,5 @@
 export {AudioClip, AUDIO_CLIP_ASSET_TYPE, AUDIO_CLIP_ASSET_TYPE_NAME, AUDIO_CLIP_FILE_SUFFIXES} from "./audioClip";
+export type {AudioClipFetcher} from "./audioClip";
 export {
     AUDIO_CLIP_PRELOADS_WITHOUT_SIDECAR,
     AUDIO_CLIP_SIDECAR_FORMAT,
@@ -24,6 +25,9 @@ export {AUDIO_SYSTEMS} from "./audioSystems";
 export {
     AUDIO_CHANNEL_NAME,
     AUDIO_OPCODES,
+    AUDIO_REPLY_OPCODES,
+    CLIP_DECODED_FIELDS,
+    CLIP_FAILED_FIELDS,
     LOAD_CLIP_FIELDS,
     LOOPING,
     NOT_LOOPING,
@@ -32,7 +36,9 @@ export {
     SET_VOICE_GAIN_FIELDS,
     SET_VOICE_RATE_FIELDS,
     STOP_FIELDS,
+    UNLOAD_CLIP_FIELDS,
     UPDATE_FIELDS,
+    VOICE_ENDED_FIELDS,
 } from "./audioCommands";
 export {readAudioCommand} from "./audioCommandDecoding";
 export type {AudioCommand} from "./audioCommandDecoding";
