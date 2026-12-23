@@ -12,6 +12,6 @@
     "paths": {"@electron/fuses": ["./node_modules/@electron/fuses/dist/index.d.ts"]}
   },
   "ts-node": {"compilerOptions": {"module": "CommonJS", "moduleResolution": "Node"}},
-  "include": ["src/**/*", "demo/**/*", "bench/**/*", "scripts/**/*.ts", "tests/**/*.ts"],
+  "include": ["src/**/*", "demo/**/*", "docs/**/*", "bench/**/*", "scripts/**/*.ts", "tests/**/*.ts"],
   "exclude": ["node_modules", "dist"]
 }

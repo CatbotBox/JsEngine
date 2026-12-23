@@ -16,6 +16,7 @@ export {
 } from "./projectManifest";
 export type {ProjectSplash, ProjectSplashSetting} from "./projectSplash";
 export {DEFAULT_SPLASH_DURATION_MS, NO_SPLASH, SPLASH_DURATION_LIMITS_MS, SPLASH_MANIFEST_KEY} from "./projectSplash";
+export {PROJECTS_MANIFEST_KEY} from "./hostedProjectPaths";
 export {showProjectSplash} from "./splashScreen";
 export type {ProjectTarget, ProjectTargets, ProjectTargetSettings, ServerTarget, ServerTargetSettings, TargetRenderDefaults} from "./projectTargets";
 export {

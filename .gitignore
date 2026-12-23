@@ -103,4 +103,5 @@ release
 
 demo/*/generated/
 src/editor/app/generated/
+docs/generated/
 *.wgsl.generated.ts

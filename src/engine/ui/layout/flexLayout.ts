@@ -190,6 +190,10 @@ function contentSizeOn(textExtent: TextExtent | undefined, adornmentColumns: num
     return Math.max(textSize, axis === AXIS_X ? textFieldFitUnits(field.text, field.placeholder, metrics) : TEXT_FIELD_LINES);
 }
 
+function wrappedLineCount(text: FlexTextContent, widthUnits: number, metrics: UiTextMetrics): number {
+    return text.formatted?.lineCountAt(widthUnits, metrics) ?? wrapTextLines(text.text, widthUnits, metrics).length;
+}
+
 function alignedStart(align: UiAlign, freeSpace: number): number {
     const free = Math.max(0, freeSpace);
     if (align === "center") return free * HALF;
@@ -543,10 +547,10 @@ export class FlexLayout {
     }
 
     private measureText(text: FlexTextContent, size: FlexSizeStyle, container: FlexContainerStyle, inset: number, scroll: FlexScrollStyle | undefined, scale: number): TextExtent {
-        const extent = measureTextExtent(text.text, this._textMetrics);
+        const extent = text.formatted?.extentWith(this._textMetrics) ?? measureTextExtent(text.text, this._textMetrics);
         if (text.wrap !== "word" || size.widthMode !== "fixed") return extent;
         const textWidth = fitSizeOn(size, AXIS_X, NO_CONTENT_UNITS, NO_CONTENT_UNITS) / scale - paddingOn(container, inset, AXIS_X) - alwaysReservedOn(scroll, AXIS_X) - adornmentColumnsOf(text);
-        return {widthUnits: extent.widthUnits, lines: wrapTextLines(text.text, textWidth, this._textMetrics).length};
+        return {widthUnits: extent.widthUnits, lines: wrappedLineCount(text, textWidth, this._textMetrics)};
     }
 
     private arrange(tree: FlexLayoutTree, node: number): void {
@@ -714,7 +718,7 @@ export class FlexLayout {
             const scroll = tree.scrolls[child];
             const scale = tree.relativeScales[child];
             const textWidth = this._extent[AXIS_X][child] / scale - paddingOn(container, inset, AXIS_X) - alwaysReservedOn(scroll, AXIS_X) - adornmentColumnsOf(text);
-            const lines = wrapTextLines(text.text, textWidth, this._textMetrics).length;
+            const lines = wrappedLineCount(text, textWidth, this._textMetrics);
             const around = paddingOn(container, inset, AXIS_Y) + alwaysReservedOn(scroll, AXIS_Y);
             const wrapped = fitSizeOn(size, AXIS_Y, Math.max(this._stack[AXIS_Y][child], lines) * scale, around * scale);
             const capsChanged = this._caps !== undefined && this._caps.rewrap(tree, child, lines, around);

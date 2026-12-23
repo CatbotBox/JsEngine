@@ -1,6 +1,7 @@
 import {readdirSync} from "fs";
 import {dirname, isAbsolute, join, relative, resolve} from "path";
 import * as ts from "typescript";
+import {PROJECTS_MANIFEST_KEY} from "../../engine/project/hostedProjectPaths";
 import type {ProjectManifest} from "../../engine/project/projectManifest";
 import {CliError} from "../cliArguments";
 import {displayPath, hasProjectManifest, readProjectManifest} from "../project";
@@ -25,6 +26,7 @@ const ENGINE_SOURCE_SEGMENT = "/src/engine/";
 const ENGINE_ROOT_ENTRY_POINT = "engine";
 const RESOLUTION_PROBE_FILE = "index.ts";
 const SETTINGS_BASE_PATH = ".";
+const NO_HOSTED_PROJECTS: readonly string[] = [];
 
 export interface ExportReference {
     readonly fileName: string;
@@ -43,10 +45,16 @@ export interface ExportedClass {
 
 export type CacheableFileExtraction<T> = (sources: ProjectSources, file: string) => T;
 
+export interface HostedProjectSources {
+    readonly path: string;
+    readonly sources: ProjectSources;
+}
+
 export interface ProjectProgramHost {
     createProgram(rootNames: readonly string[], options: ts.CompilerOptions, overlay: ProgramOverlay): ts.Program;
     extractFromFile<T>(sources: ProjectSources, file: string, extraction: CacheableFileExtraction<T>): T;
     rereadChangedFiles(): void;
+    forHostedProject?(projectFolder: string): ProjectProgramHost;
 }
 
 export const ONE_SHOT_PROGRAM_HOST: ProjectProgramHost = {
@@ -81,7 +89,7 @@ export function listProjectFiles(projectFolder: string, include: (name: string) 
         for (const entry of readdirSync(directory, {withFileTypes: true})) {
             const path = join(directory, entry.name);
             if (entry.isDirectory()) {
-                if (!EXCLUDED_DIRECTORY_NAMES.has(entry.name) && path !== generatedFolder) visit(path);
+                if (!EXCLUDED_DIRECTORY_NAMES.has(entry.name) && path !== generatedFolder && !hasProjectManifest(path)) visit(path);
             } else if (include(entry.name)) {
                 found.push(path);
             }
@@ -142,6 +150,7 @@ export class ProjectSources {
     private builtChecker: ts.TypeChecker | undefined;
     private readManifest: ProjectManifest | undefined;
     private manifestWasRead = false;
+    private readHostedProjects: readonly HostedProjectSources[] | undefined;
 
     private constructor(
         public readonly folder: string,
@@ -213,6 +222,19 @@ export class ProjectSources {
             this.manifestWasRead = true;
         }
         return this.readManifest;
+    }
+
+    public get hostedProjects(): readonly HostedProjectSources[] {
+        this.readHostedProjects ??= (this.manifest?.projects ?? NO_HOSTED_PROJECTS).map(path => this.hostedProjectAt(path));
+        return this.readHostedProjects;
+    }
+
+    private hostedProjectAt(path: string): HostedProjectSources {
+        const folder = join(this.folder, path);
+        const sources = ProjectSources.read(folder, this.repoRoot, this.programHost.forHostedProject?.(folder) ?? this.programHost);
+        const listed = sources.manifest?.projects ?? NO_HOSTED_PROJECTS;
+        if (listed.length > 0) throw new CliError(`${displayPath(folder)} lists "${PROJECTS_MANIFEST_KEY}" of its own, but ${displayPath(this.folder)} already hosts it; a hosted project cannot host others`);
+        return {path, sources};
     }
 
     public relativeFile(fileName: string): string {
