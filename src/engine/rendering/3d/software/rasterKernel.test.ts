@@ -57,6 +57,35 @@ describe("rasterizeTriangleBand sampling", () => {
         expect(depth[0]).toBe(Number.POSITIVE_INFINITY);
     });
 
+    test("draws exactly the samples inside its three edges, also for slivers and for triangles reaching past the frame", () => {
+        const steps = [-3, -0.75, 0.25, 1.5, 2.5, 4, 6.25], corners = steps.flatMap((x, i) => steps.map((y, j): [number, number] => [x + j / 8, y + i / 8]));
+        const isInside = (points: [number, number][], x: number, y: number): boolean => points.every(([fromX, fromY], corner) => {
+            const [toX, toY] = points[(corner + 1) % points.length];
+            return (toX - fromX) * (y - fromY) - (toY - fromY) * (x - fromX) <= 0;
+        });
+        let partlyDrawn = 0;
+        for (let i = 0; i < 2000; i++) {
+            const points = [corners[i % 49], corners[(i * 5 + 11) % 49], corners[(i * 17 + (i >> 5)) % 49]], [[ax, ay], [bx, by], [cx, cy]] = points;
+            const winding = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+            if (winding === 0) continue;
+            if (winding > 0) points.reverse();
+            const drawn = Array.from(rasterize(points).depth, depth => depth === 1);
+            expect(drawn).toEqual(Array.from(drawn, (_, cell) => isInside(points, cell % WIDTH + 0.5, Math.floor(cell / WIDTH) + 0.5)));
+            if (drawn.includes(true) && drawn.includes(false)) partlyDrawn++;
+        }
+        expect(partlyDrawn > 1000).toBe(true);
+    });
+
+    test("of two triangles at the same depth the later one shows", () => {
+        const first = packTriangle(COVERING_TRIANGLE, {color: 0xFF0000}), second = packTriangle(COVERING_TRIANGLE, {color: 0x00FF00});
+        const floats = new Float32Array([...first.floats, ...second.floats]), depth = new Float32Array(WIDTH * HEIGHT).fill(Number.POSITIVE_INFINITY), color = new Int32Array(WIDTH * HEIGHT);
+        const ints = new Int32Array(floats.buffer);
+        ints.set(first.ints, 0);
+        ints.set(second.ints, TRI_STRIDE);
+        rasterizeTriangleBand(floats, ints, 2, null, 0, 0, depth, color, new Int32Array(0), new Int32Array(0), WIDTH, 0, HEIGHT, FAR_DEPTH_FADE, FULL_QUANT_MASK);
+        expect(color[0]).toBe(0x00FF00);
+    });
+
     test("only one winding is visible", () => {
         const visible = rasterize([[0, 0], [0, 4], [4, 0]]);
         const culled = rasterize([[0, 0], [4, 0], [0, 4]]);
