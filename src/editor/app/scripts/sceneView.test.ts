@@ -15,6 +15,7 @@ import {SCENE_SCREEN_HEIGHT, SCENE_SCREEN_WIDTH, SceneViewTestWorld} from "./sce
 const PROJECT = {name: "Scene fixture", startScene: null};
 const NO_ENTRIES: readonly ProjectEntry[] = [];
 const FILES = {rootLabel: "fixture", list: () => Promise.resolve(NO_ENTRIES)} as unknown as ProjectFileSystem;
+const PROJECT_PIXEL_SCALE = 3;
 const PIXELS_PER_SCREEN_UNIT_X = 8, PIXELS_PER_SCREEN_UNIT_Y = 16;
 const ARROW_GRAB = {x: 15, y: 10};
 const CTRL = {...NO_MODIFIERS, ctrl: true};
@@ -55,6 +56,13 @@ describe("the editor app's Scene view", () => {
         expect(scene.component(scene.view, UiWorldView).source).toBe(frames);
         expect(scene.bound?.area).not.toBeUndefined();
         expect(scene.bound?.controller.active).toBe(true);
+    });
+
+    test("draws at the project's pixel scale", async () => {
+        const {scene, session} = await opened();
+        session.pixelScale = PROJECT_PIXEL_SCALE;
+        await scene.settle();
+        expect(scene.component(scene.view, UiWorldView).pixelScale).toBe(PROJECT_PIXEL_SCALE);
     });
 
     test("a click picks the entity under the pointer and focuses the view; a click on nothing clears", async () => {

@@ -1,6 +1,9 @@
 import type {HostCommandScope} from "../../engine/hostCommands/hostCommandScope";
 import type {HostedWorker} from "../../engine/hostedWorlds/hostedWorld";
 import type {InputEvent} from "../../engine/input/inputEvent";
+import {PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
+import {targetRenderDefaults} from "../../engine/project/projectTargets";
+import type {ProjectTargets} from "../../engine/project/projectTargets";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {FREE_RUNNING, POLLED_ONCE} from "../../engine/tasks/runOptions";
 import type {TaskRunMode} from "../../engine/tasks/runOptions";
@@ -89,6 +92,7 @@ export const MIN_GRAPHICS_RESTART_INTERVAL_MS = 10_000;
 const LINE_BREAK = "\n";
 const NO_REMAP: EntityRemap = new Map();
 const NEVER_MS = -Infinity;
+const CELLS_BACKEND: RenderBackendKind = "cells";
 
 function nothingToStop(): void {
 }
@@ -101,7 +105,9 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     private shownTarget: GameTarget;
     private project: OpenedProjectWorld | undefined;
     private current: ProjectWorldWorker | undefined;
+    private targets: ProjectTargets | undefined;
     private stopFollowingEvents: () => void = nothingToStop;
+    private stopFollowingManifest: () => void = nothingToStop;
     private starting = false;
     private reloading = false;
     private queued: BuiltWorld | undefined;
@@ -146,6 +152,11 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         return this.shownTarget;
     }
 
+    public get pixelScale(): number | undefined {
+        const {target, backend} = this.shownTarget;
+        return backend === CELLS_BACKEND ? undefined : targetRenderDefaults(this.targets, target).pixelScale;
+    }
+
     public get textInput(): ProjectWorldTextInput | undefined {
         return this.current?.textInput;
     }
@@ -185,6 +196,10 @@ export class ProjectWorldSession implements ProjectPlayWorld {
             return false;
         }
         this.project = project;
+        this.targets = project.targets;
+        this.stopFollowingManifest = project.files.onChange(change => {
+            if (change.paths.includes(PROJECT_MANIFEST_FILE)) void this.readTargets(project);
+        });
         this.networkPlay.useSettings(new CachedNetworkPlaySettings(serverNetworkPlaySettings(project.services)));
         const {fetch, serverOrigin, authorizeUrl} = this.options;
         const webSocketOrNone = this.options.webSocketOrNone ?? globalWebSocketOrNone();
@@ -224,12 +239,19 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         this.disposed = true;
         this.queued = undefined;
         this.networkPlay.dispose();
+        this.stopFollowingManifest();
         this.project?.events.close();
         this.follow(undefined);
         this.current?.dispose();
         this.current = undefined;
         this.sceneViews.dispose();
         this.frames.clear();
+    }
+
+    private async readTargets(project: OpenedProjectWorld): Promise<void> {
+        const text = await project.files.readText(PROJECT_MANIFEST_FILE).catch(() => undefined);
+        const validation = text === undefined ? undefined : validateProjectManifest(text);
+        if (validation?.ok === true) this.targets = validation.manifest.targets;
     }
 
     private report(level: EditorNoticeLevel, text: string): void {

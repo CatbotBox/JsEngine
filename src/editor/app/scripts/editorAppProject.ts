@@ -40,7 +40,7 @@ import {NO_PROJECT_WORLD_HOST_STATUS} from "./projectStatus";
 import {errorText} from "@jsengine/engine/debugging";
 
 export type EditorAppProjectSession = Pick<ProjectWorldSession,
-    "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker">;
+    "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "pixelScale" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker">;
 
 const NO_REMAP: EntityRemap = new Map();
 const NO_WORKSPACE = undefined;
