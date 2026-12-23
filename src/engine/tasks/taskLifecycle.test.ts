@@ -11,7 +11,6 @@ import {FREE_RUNNING, POLLED_ONCE, POLLED_UNTIL_REMOVED, RunOptions} from "./run
 import {runningTasksOf} from "./runningTasks";
 import {startTask} from "./startTask";
 import {taskInProgress} from "./taskComponent";
-import {TaskSystem} from "./taskSystem";
 import {FinishThrowingTask, HeldTask, settled, ThrowingTask, withTaskSystems} from "./taskTestFixtures";
 import type {FinishedResult} from "./taskTestFixtures";
 

@@ -5,7 +5,7 @@ import {dataAssetText, sceneText} from "../testing/sceneDocuments";
 import {decodeImageFile} from "../assets/image/decodedImage";
 import type {ImageDecoderEntry} from "../assets/image/decodedImage";
 import {commandBufferOf, Component, NetworkRoles, Resource, System, World} from "../core";
-import {Input, InputMap, resolveInputActions} from "../input";
+import {Input, resolveInputActions} from "../input";
 import {INPUT_MAP_SCHEMA_ENTRY} from "../input/schemas";
 import {LocalPosition} from "../translation/localPosition";
 import {LOCAL_POSITION_SCHEMA_ENTRY} from "../translation/schemas";

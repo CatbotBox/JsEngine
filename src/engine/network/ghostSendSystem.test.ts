@@ -10,7 +10,6 @@ import {Beacon, PREFAB_BEACON_LEVEL, replicationRegistry} from "../testing/repli
 import {DRONE_PREFAB_PATH, ROCK_PREFAB_PATH} from "../testing/replicationPrefabs";
 import {joinedProbe, runProbes, runSnapshots, serverGhostsOf, SnapshotProbe} from "../testing/snapshotProbe";
 import {ghostMoverOf, NO_STEP} from "../testing/ghostMover";
-import {GhostSendSystem} from "./ghostSendSystem";
 import {NetworkId, NO_NETWORK_ID} from "./networkId";
 import {DEFAULT_NETWORK_LINK_SETTINGS} from "./networkLink";
 import type {NetworkLinkSettings} from "./networkLink";
