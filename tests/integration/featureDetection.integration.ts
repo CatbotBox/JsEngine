@@ -7,6 +7,7 @@ import type {TargetFeatureReport} from "../../src/toolchain/build/featureReport"
 import {runCli} from "../../src/toolchain/cli";
 import {EXIT_FAILURE, EXIT_SUCCESS} from "../../src/toolchain/cliArguments";
 import {GENERATED_GAME_FILE, GENERATED_SYSTEMS_FILE, TERMINAL_MAIN_FILE} from "../../src/toolchain/projectLayout";
+import {expect, finishTest, log, TestEnd} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const FIXTURE_PARENT = join(ROOT, "dist");
@@ -14,19 +15,6 @@ const FIXTURE_PREFIX = "featureDetection-project-";
 const GAME_FILE = "game.ts";
 const GPU_FILE = "gpuUsage.ts";
 const GPU_USE_LINE = 2;
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 function engineCoreFrom(folder: string): string {
     return relative(folder, join(ROOT, "src", "engine", "core")).replace(/\\/g, "/");
@@ -97,12 +85,7 @@ async function main(): Promise<void> {
     } finally {
         rmSync(folder, {recursive: true, force: true});
     }
-    if (failures > 0) {
-        log(`${failures} check(s) failed`);
-        process.exitCode = 1;
-    } else {
-        log("all feature detection checks passed");
-    }
+    finishTest("feature detection checks", TestEnd.WhenIdle);
 }
 
 void main();

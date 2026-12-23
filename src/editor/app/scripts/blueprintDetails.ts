@@ -1,6 +1,5 @@
-import {commandBufferOf, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {commandBufferOf} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {Children, TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiEvents} from "@jsengine/engine/ui";
 import type {BlueprintCanvasController} from "../../model/blueprints";
@@ -13,6 +12,7 @@ import type {BlueprintDetailsView} from "./blueprintDetailsViews";
 import {columnLayout} from "./dialogTree";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {FieldForm} from "./fieldForm";
 import {FieldFormBuilder} from "./fieldFormBuilder";
 import {EditorAppFieldForms, EditorAppFieldFormSystem} from "./fieldForms";
@@ -22,7 +22,7 @@ import {destroyUiTrees} from "./uiTrees";
 const NOTHING_BUILT = "";
 const NO_PARTS: readonly Entity[] = [];
 
-export class EditorAppBlueprintDetailsSystem extends System {
+export class EditorAppBlueprintDetailsSystem extends EditorAppSystem {
     private readonly _containers = this.createEntityQuery([EditorAppBlueprintDetails]);
     private readonly _form = new FieldForm();
     private readonly _buttons = new Map<Entity, () => void>();
@@ -32,10 +32,6 @@ export class EditorAppBlueprintDetailsSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppBlueprintInputSystem, EditorAppFieldFormSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

@@ -1,8 +1,8 @@
-import {errorText} from "./errorText";
 import {newProjectFolderPath, newProjectRequestProblem, NO_PROJECT_CREATION} from "./newProjectForm";
 import type {NewProjectRequest} from "./newProjectForm";
 import {forgetRecentProject, readRecentProjects, rememberRecentProject} from "./recentProjects";
 import type {KeyValueStorage, RecentProject} from "./recentProjects";
+import {errorText} from "../../engine/debugging/errorText";
 
 export type ProjectOpening =
     | {readonly kind: "opened", readonly path: string, readonly name: string}

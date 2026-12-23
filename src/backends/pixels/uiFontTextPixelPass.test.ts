@@ -2,7 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {BAR_ASCENT_PER_EM, BAR_DESCENT_PER_EM, BAR_INK_WIDTH_PX, BarGlyphCanvas} from "../../engine/testing/barGlyphCanvas";
 import {World} from "../../engine/core/world";
-import type {Entity, EntityManager} from "../../engine/core";
+import type {EntityManager} from "../../engine/core";
 import {HALF} from "../../engine/math/units";
 import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
@@ -11,26 +11,24 @@ import {quantisedAdvanceUnits} from "../../engine/rendering/text/canvasFontFace"
 import {HostGlyphSource} from "../../engine/rendering/text/hostGlyphSource";
 import {PixelFontGlyphSource} from "../../engine/rendering/text/pixelFontGlyphSource";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
-import {Children} from "../../engine/translation/children";
-import {Parent} from "../../engine/translation/parent";
 import {installUiFontText} from "../../engine/ui/font/uiFontTextSystem";
 import {UiLayout} from "../../engine/ui/node/uiLayout";
 import {UiSize} from "../../engine/ui/node/uiSize";
 import {UiText} from "../../engine/ui/node/uiText";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
-import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {DRAWN_TILE_SIZE_PX} from "./pixelDrawnTiles";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
+import {rgbAt} from "./testing/pixelFrames";
+import {attachChildren} from "../../engine/testing/uiTestRig";
 
 const SIZE = {widthPx: 240, heightPx: 160};
 const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
 const SIZE_ROWS = 0.75;
 const A_ADVANCE_PER_EM = 0.3;
 const SETTLE_STEPS = 3;
-const RED_SHIFT = 16, GREEN_SHIFT = 8;
 const BACKGROUND_RGB = 0x000000;
 const YELLOW_RGB = resolveTextColorRgb(TextColor.YELLOW, BACKGROUND_RGB);
 const LOOK_DEFAULT_RGB = 0xd8dee9;
@@ -50,11 +48,6 @@ const ADVANCE_PX = quantisedAdvanceUnits(A_ADVANCE_PER_EM * SIZE_ROWS * SCREEN_U
 interface Rendered {
     readonly frame: PixelFrame;
     readonly framebuffer: PixelFramebuffer;
-}
-
-function rgbAt(frame: PixelFrame, x: number, y: number): number {
-    const i = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
-    return (frame.rgba[i] << RED_SHIFT) | (frame.rgba[i + 1] << GREEN_SHIFT) | frame.rgba[i + 2];
 }
 
 function litColumns(frame: PixelFrame, y: number): number[] {
@@ -79,11 +72,6 @@ function barColumns(pens: readonly number[]): number[] {
 
 function label(value: string, foreground: TextColor = TextColor.YELLOW): UiText {
     return Object.assign(new UiText(), {text: value, foreground});
-}
-
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
 }
 
 function render(build: (entityManager: EntityManager) => void, defaultForeground: TextColor = TextColor.DEFAULT): Rendered {
@@ -113,7 +101,7 @@ describe("font text on the pixels backend", () => {
     test("glyphs are cut by the command's clip", () => {
         const {frame} = render(em => {
             const panel = em.createEntity("panel", [Object.assign(new UiLayout(), {clip: true, align: "start"}), Object.assign(new UiSize(), {widthMode: "fixed", width: CLIP_WIDTH_UNITS})]);
-            attach(em, panel, [em.createEntity("label", [label(SIX_GLYPHS), Object.assign(new UiSize(), {widthMode: "fixed", width: WIDE_UNITS})])]);
+            attachChildren(em, panel, [em.createEntity("label", [label(SIX_GLYPHS), Object.assign(new UiSize(), {widthMode: "fixed", width: WIDE_UNITS})])]);
         });
         const clipRightPx = CLIP_WIDTH_UNITS * UNIT_WIDTH_PX;
         const columns = litColumns(frame, INK_ROW_PX);

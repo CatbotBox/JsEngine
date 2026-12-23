@@ -16,6 +16,7 @@ import type {EditorSimulation} from "../targets";
 import {absoluteBuildPath, buildError, describeBuildErrors, describeExtensionError, projectDisplayPath} from "./editorBuildErrors";
 import type {EditorBuildError} from "./editorBuildErrors";
 import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
+import {errorText} from "../../engine/debugging/errorText";
 
 const LINE_BREAK = "\n";
 const FOLDER_HASH_HEX_DIGITS = 16;
@@ -23,10 +24,6 @@ const NO_DEFINES: Readonly<Record<string, string>> = {};
 
 export function editorWorkerBundleFile(simulation: EditorSimulation): string {
     return `editor.${simulation.target}-${simulation.backend}.worker.js`;
-}
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 type MetafileBuildOutput = BuildOutput & {readonly metafile?: {readonly inputs: Readonly<Record<string, unknown>>}};
@@ -77,7 +74,7 @@ export async function buildEditorWorker(projectFolder: string, simulation: Edito
         manifest = readProjectManifest(folder);
     } catch (error) {
         const details = error instanceof CliError ? error.details : [];
-        return {ok: false, errors: details.length > 0 ? details : [describeError(error)], generatedFiles: PROJECT_GENERATED_FILES};
+        return {ok: false, errors: details.length > 0 ? details : [errorText(error)], generatedFiles: PROJECT_GENERATED_FILES};
     }
     const directory = projectBuildDirectory(folder);
     mkdirSync(directory, {recursive: true});
@@ -93,7 +90,7 @@ export async function buildEditorWorker(projectFolder: string, simulation: Edito
         generatedFiles = generatedFilePaths(folder, generated);
     } catch (error) {
         const details = error instanceof CliError ? error.details : [];
-        return {ok: false, errors: [`Could not generate the files in ${GENERATED_FOLDER}/: ${describeError(error)}`, ...details], generatedFiles: PROJECT_GENERATED_FILES};
+        return {ok: false, errors: [`Could not generate the files in ${GENERATED_FOLDER}/: ${errorText(error)}`, ...details], generatedFiles: PROJECT_GENERATED_FILES};
     }
     const worker = await bundle(editorMain, bundlePath, editorWorkerDefines(simulation.target));
     if (!worker.ok) return {ok: false, errors: describeBuildErrors(worker.errors, {folder, entry: manifest.entry ?? DEFAULT_ENTRY_FILE, editorMain}), generatedFiles};
@@ -115,6 +112,6 @@ export async function editorWorkerReport(projectOption: string | undefined, simu
     try {
         return await buildEditorWorker(projectFolderOf(projectOption), simulation, generate);
     } catch (error) {
-        return {ok: false, errors: [describeError(error)], generatedFiles: []};
+        return {ok: false, errors: [errorText(error)], generatedFiles: []};
     }
 }

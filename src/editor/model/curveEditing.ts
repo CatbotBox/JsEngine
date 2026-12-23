@@ -1,13 +1,13 @@
 import {EaseCurve} from "../../engine/animation/easeCurve";
 import type {EaseCurveKey} from "../../engine/animation/easeCurve";
-import {decodeEaseCurveKeysJson, encodeEaseCurveJson, isEaseCurveJson, migrateEaseCurveJson, parseEaseCurveFile} from "../../engine/animation/easeCurveFile";
+import {decodeEaseCurveKeysJson, encodeEaseCurveJson, isEaseCurveJson, easeCurveJsonOf, parseEaseCurveFile} from "../../engine/animation/easeCurveFile";
 import {describeJson, isSceneJsonObject} from "../../engine/scene/sceneDocument";
 import type {SceneJsonObject} from "../../engine/scene";
 import type {EditorFieldValue} from "../editorProtocol";
 import {CURVE_KEY_POINT_AXIS_SEPARATOR, CURVE_KEY_POINTS_SEPARATOR} from "../project/editorUiHooks";
-import {errorText} from "./errorText";
 import {assetPathOf} from "./fieldValueText";
 import {jsonTextFormattedLike} from "./jsonTextFormat";
+import {errorText} from "../../engine/debugging/errorText";
 
 export const CURVE_START_TIME = 0;
 export const CURVE_END_TIME = 1;
@@ -326,6 +326,6 @@ export function curveFileKeys(text: string, path?: string): readonly EaseCurveKe
 }
 
 export function curveFileTextWithKeys(text: string, keys: readonly EaseCurveKey[], path?: string): string {
-    const document = migrateEaseCurveJson(text, path);
+    const document = easeCurveJsonOf(text, path);
     return jsonTextFormattedLike(text, {...document, ...inlineCurveValue(keys)});
 }

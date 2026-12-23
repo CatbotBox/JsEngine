@@ -1,8 +1,7 @@
+import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {ManualFrameScheduler} from "../testing/manualFrameScheduler";
-import {consoleOverride} from "../debugging";
-import {originalConsole} from "../debugging/originalConsole";
 import {App} from "./app";
 import {System} from "./system";
 import type {SystemCtor} from "./system";
@@ -50,26 +49,6 @@ class RecordingHandler implements SystemErrorHandler {
     }
 }
 
-function ignore(): void {
-}
-
-function consoleErrorsDuring(action: () => void): number {
-    let errors = 0;
-    const methods: Record<string, (...args: unknown[]) => void> = {};
-    for (const key in originalConsole) methods[key] = ignore;
-    methods.error = () => errors++;
-    const recorder = methods as unknown as Console;
-    consoleOverride.removeConsoleEventListener(originalConsole);
-    consoleOverride.addConsoleEventListener(recorder);
-    try {
-        action();
-    } finally {
-        consoleOverride.removeConsoleEventListener(recorder);
-        consoleOverride.addConsoleEventListener(originalConsole);
-    }
-    return errors;
-}
-
 function loopingWorld(debug: boolean): {readonly world: World, readonly platform: MemoryPlatform, readonly scheduler: ManualFrameScheduler} {
     const scheduler = new ManualFrameScheduler();
     const platform = new MemoryPlatform({frameScheduler: scheduler});
@@ -97,7 +76,7 @@ describe("DebugWorld system errors", () => {
         const stopped = stoppedErrors(world);
         platform.advance(ONE_TICK_MS);
 
-        expect(consoleErrorsDuring(() => scheduler.frame(platform.now()))).toBe(1);
+        expect(consoleMessagesDuring("error", () => scheduler.frame(platform.now())).length).toBe(1);
         expect(stopped.map(error => (error as Error).message)).toEqual([`error while running system: ThrowingSystem Error: Error: ${FAILURE}`]);
         expect(scheduler.running).toBe(false);
     });

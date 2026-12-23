@@ -1,10 +1,8 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import type {Entity} from "@jsengine/engine/core";
 import {closeUiModal, KEYBOARD_FOCUS, UiEvents, UiFocus, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {EditorAppProject} from "./editorAppProject";
 import type {EditorAppPrompts} from "./editorAppPrompts";
+import {EditorAppSystem} from "./editorAppSystem";
 
 export interface AnsweredPrompt<Answer> {
     answer(value: Answer | undefined): void;
@@ -22,16 +20,8 @@ interface OpenPrompt<Prompt, Modal> {
 
 const NO_ANSWER = undefined;
 
-export abstract class EditorAppPromptSystem<Answer, Prompt extends AnsweredPrompt<Answer>, Modal extends PromptModal> extends System {
+export abstract class EditorAppPromptSystem<Answer, Prompt extends AnsweredPrompt<Answer>, Modal extends PromptModal> extends EditorAppSystem {
     private _open: OpenPrompt<Prompt, Modal> | undefined;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     onUpdate(): void {
         const open = this._open;

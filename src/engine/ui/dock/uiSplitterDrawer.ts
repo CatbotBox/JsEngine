@@ -12,7 +12,8 @@ import type {UiDrawList} from "../node/uiDrawList";
 import {UiSplit} from "./uiSplit";
 import {childSpansAlong, inFlowChildrenOf} from "./uiSplitChildren";
 import {UiSplitState} from "./uiSplitState";
-import {builtInUiSplitTheme, splitThemeOf, UiSplitThemeWatch} from "./uiSplitTheme";
+import {builtInUiSplitTheme, splitThemeOf} from "./uiSplitTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import type {UiSplitTheme} from "./uiSplitTheme";
 import {NOT_IN_TREE} from "../node/uiTreeIndex";
 import type {UiTreeIndex} from "../node/uiTreeIndex";
@@ -42,7 +43,7 @@ function addGlyphs(list: UiDrawList, glyph: string): void {
 
 export class UiSplitterDrawer implements UiContentDrawer {
     private readonly _splits: EntityQuery<[typeof UiSplit, typeof UiSplitState]>;
-    private readonly _themeWatch = new UiSplitThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiSplitTheme());
     private readonly _changed = {filterLastUpdated: 0, includeDisabled: INCLUDE_DISABLED};
     private readonly _lines = new Map<number, SplitterLines>();
     private readonly _children: Entity[] = [];

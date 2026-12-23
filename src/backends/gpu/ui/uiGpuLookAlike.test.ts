@@ -5,10 +5,10 @@ import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import {boxPaintOf, installUiBoxPaint} from "../../../engine/ui/boxPaint";
 import {installUiCheckboxes} from "../../../engine/ui/checkbox";
 import {UiButton} from "../../../engine/ui/controls/uiButton";
-import {UI_BUTTON_SYSTEMS} from "../../../engine/ui/controls/uiButtonSystems";
+import {UI_BUTTON_SYSTEMS} from "../../../engine/ui/controls/uiButtonSystem";
 import {UiButtonTheme} from "../../../engine/ui/controls/uiButtonTheme";
 import {UiToggle} from "../../../engine/ui/controls/uiToggle";
-import {UI_TOGGLE_SYSTEMS} from "../../../engine/ui/controls/uiToggleSystems";
+import {UI_TOGGLE_SYSTEMS} from "../../../engine/ui/controls/uiToggleSystem";
 import {UiImage} from "../../../engine/ui/node/uiImage";
 import {UiOffset} from "../../../engine/ui/node/uiOffset";
 import {UiSortOrder} from "../../../engine/ui/node/uiSortOrder";
@@ -19,8 +19,6 @@ import type {Component, Entity, EntityManager} from "../../../engine/core";
 import {Camera} from "../../../engine/rendering/camera";
 import {CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
 import {TextColor} from "../../../engine/rendering/textColor";
-import {Children} from "../../../engine/translation/children";
-import {Parent} from "../../../engine/translation/parent";
 import type {UiBorderStyle} from "../../../engine/ui/layout/flexStyle";
 import {UiFocus} from "../../../engine/ui/input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../../../engine/ui/input/uiInputSystems";
@@ -39,10 +37,10 @@ import {MemoryPixelPresenter} from "../../pixels/memoryPixelPresenter";
 import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
 import type {PixelFrame} from "../../pixels/pixelFrame";
 import {installPixelsBackend} from "../../pixels/pixelsBackend";
-import {PIXELS_UI_LINES_PASSES} from "../../pixels/pixelsUiLinesPasses";
-import {PIXELS_UI_PASSES} from "../../pixels/pixelsUiPasses";
+import {PIXELS_UI_LINES_PASSES} from "../../pixels/uiLinesPixelPassSystem";
+import {PIXELS_UI_PASSES} from "../../pixels/uiPixelPassSystem";
 import {PIXELS_UI_TOGGLE_PASSES} from "../../pixels/pixelsUiTogglePasses";
-import {PIXELS_UI_WORLD_VIEW_PASSES} from "../../pixels/pixelsUiWorldViewPasses";
+import {PIXELS_UI_WORLD_VIEW_PASSES} from "../../pixels/uiWorldViewPixelPassSystem";
 import {withClip, withColor, withInstancesMovedToEnd, withLinesShifted, withoutInstance, withRect, withSwappedInstances} from "../testing/uiGpuInstanceMutations";
 import {compareInk} from "../testing/uiGpuGlyphLookAlike";
 import {compareLookAlike, UI_LOOK_ALIKE_ROUNDING, UI_LOOK_ALIKE_TOLERANCE} from "../testing/uiGpuLookAlike";
@@ -53,6 +51,7 @@ import {captureUiGpuFrame, lookAlikeReportOf} from "../testing/uiGpuFrameCapture
 import type {UiGpuFrameCapture, UiGpuFrameReport} from "../testing/uiGpuFrameCapture";
 import {slantedWireRunsOf, wireRunsOf} from "../testing/uiGpuLineLookAlike";
 import {UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_LINE, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL, UI_GPU_WORLD_VIEW, uiGpuColorOf} from "./uiGpuInstances";
+import {attachChildren} from "../../../engine/testing/uiTestRig";
 
 const SIZE = {widthPx: 480, heightPx: 240};
 const SETTLE_STEPS = 3;
@@ -106,11 +105,6 @@ const ICON_TEXELS: readonly (readonly number[])[] = [
     [CHANNEL_MAX, 0, 0, CHANNEL_MAX], [0, CHANNEL_MAX, 0, 128], [0, 0, CHANNEL_MAX, CHANNEL_MAX],
     [200, 200, 200, 0], [40, 80, 120, CHANNEL_MAX], [CHANNEL_MAX, CHANNEL_MAX, CHANNEL_MAX, 64],
 ];
-
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
 
 function layout(direction: "row" | "column", clip: boolean = SHOWS_OVERFLOW): UiLayout {
     const component = new UiLayout();
@@ -166,17 +160,17 @@ function buildShapes(world: World): void {
     const root = entity(em, "root", [layout("row")]);
     const boxes = entity(em, "boxes", [layout("column")]);
     const others = entity(em, "others", [layout("column")]);
-    attach(em, boxes, [
+    attachChildren(em, boxes, [
         entity(em, "square", [fixedSize(BOX_WIDTH_UNITS, BOX_HEIGHT_UNITS), box(TextColor.BLUE, "single", TextColor.BRIGHT_WHITE, SQUARE)]),
         entity(em, "double", [fixedSize(BOX_WIDTH_UNITS, BOX_HEIGHT_UNITS), box(TextColor.GREEN, "double", TextColor.BRIGHT_WHITE, ROUNDED)]),
         entity(em, "thick", [fixedSize(BOX_WIDTH_UNITS, BOX_HEIGHT_UNITS), box(TextColor.RED, "thick", TextColor.YELLOW, MORE_ROUNDED)]),
     ]);
     const clipper = entity(em, "clipper", [layout("column", CLIPS), fixedSize(CLIPPER_WIDTH_UNITS, CLIPPER_HEIGHT_UNITS)]);
-    attach(em, clipper, [entity(em, "clipped", [fixedSize(CLIPPED_WIDTH_UNITS, CLIPPED_HEIGHT_UNITS), box(TextColor.CYAN, "single", TextColor.BRIGHT_WHITE, ROUNDED)])]);
+    attachChildren(em, clipper, [entity(em, "clipped", [fixedSize(CLIPPED_WIDTH_UNITS, CLIPPED_HEIGHT_UNITS), box(TextColor.CYAN, "single", TextColor.BRIGHT_WHITE, ROUNDED)])]);
     const zoom = new UiScale();
     zoom.scale = ZOOMED;
     const zoomed = entity(em, "zoomed", [zoom, layout("column")]);
-    attach(em, zoomed, [
+    attachChildren(em, zoomed, [
         entity(em, "scaled", [fixedSize(SCALED_WIDTH_UNITS, SCALED_HEIGHT_UNITS), box(TextColor.MAGENTA, "single", TextColor.BRIGHT_WHITE, ROUNDED)]),
         entity(em, "zoomed label", [label(ZOOMED_TEXT, TextColor.BRIGHT_GREEN)]),
     ]);
@@ -185,17 +179,17 @@ function buildShapes(world: World): void {
     textField.caretColor = TextColor.BRIGHT_YELLOW;
     textField.selectOnFocus = false;
     const field = entity(em, "field", [textField, fixedSize(FIELD_WIDTH_UNITS, BOX_HEIGHT_UNITS)]);
-    attach(em, others, [clipper, zoomed, field]);
+    attachChildren(em, others, [clipper, zoomed, field]);
     const texts = entity(em, "texts", [layout("column")]);
     const textClipper = entity(em, "text clipper", [layout("column", CLIPS), fixedSize(CLIPPER_WIDTH_UNITS, CLIPPER_HEIGHT_UNITS)]);
     const textZoom = new UiScale();
     textZoom.scale = ZOOMED;
     const zoomedText = entity(em, "zoomed text", [textZoom, unpaddedColumn()]);
-    attach(em, zoomedText, [entity(em, "clipped label", [label(CLIPPED_TEXT, TextColor.BRIGHT_YELLOW)])]);
-    attach(em, textClipper, [zoomedText]);
-    attach(em, texts, [entity(em, "label", [label(LABEL_TEXT, TextColor.BRIGHT_WHITE)]), textClipper, buildLines(world)]);
+    attachChildren(em, zoomedText, [entity(em, "clipped label", [label(CLIPPED_TEXT, TextColor.BRIGHT_YELLOW)])]);
+    attachChildren(em, textClipper, [zoomedText]);
+    attachChildren(em, texts, [entity(em, "label", [label(LABEL_TEXT, TextColor.BRIGHT_WHITE)]), textClipper, buildLines(world)]);
     const painted = buildPainted(world);
-    attach(em, root, [boxes, others, texts, painted]);
+    attachChildren(em, root, [boxes, others, texts, painted]);
     world.resources.getOrCreate(UiFocus).focus(field);
 }
 
@@ -206,7 +200,7 @@ function buildLines(world: World): Entity {
     lines.polyline([2, 4, 6, 9, 14], [1, 3.4, 1.3, 3.8, 2.1], TextColor.BRIGHT_CYAN, MEDIUM);
     lines.line(3, 3.8, 8, 0.2, TextColor.BRIGHT_MAGENTA, THICK);
     const panel = entity(em, "lines panel", [Object.assign(unpaddedColumn(), {clip: CLIPS}), fixedSize(LINES_PANEL_UNITS.width, LINES_PANEL_UNITS.height), box(TextColor.BLUE, "none", TextColor.DEFAULT, SQUARE)]);
-    attach(em, panel, [entity(em, "lines", [lines, fixedSize(LINES_UNITS.width, LINES_UNITS.height)])]);
+    attachChildren(em, panel, [entity(em, "lines", [lines, fixedSize(LINES_UNITS.width, LINES_UNITS.height)])]);
     return panel;
 }
 
@@ -230,7 +224,7 @@ function buildPainted(world: World): Entity {
     installUiCheckboxes(world);
     const painted = entity(em, "painted", [layout("column")]);
     const icons = entity(em, "icons", [unpaddedRow()]), toggles = entity(em, "toggles", [unpaddedRow()]);
-    attach(em, painted, [
+    attachChildren(em, painted, [
         entity(em, "translucent paint", [fixedSize(PAINT_WIDTH_UNITS, PAINT_HEIGHT_UNITS), box(TextColor.DEFAULT, "none", TextColor.DEFAULT, ROUNDED),
             boxPaintOf({fillColor: TextColor.packedRgb(PAINT_FILL_RGB), fillOpacity: HALF_OPACITY, hairlineEdges: "all", hairlineColor: TextColor.packedRgb(PAINT_LINE_RGB)})]),
         entity(em, "edge paint", [fixedSize(PAINT_WIDTH_UNITS, PAINT_HEIGHT_UNITS),
@@ -238,11 +232,11 @@ function buildPainted(world: World): Entity {
         icons,
         toggles,
     ]);
-    attach(em, icons, [
+    attachChildren(em, icons, [
         entity(em, "stretched icon", [image({tint: TINT_RGB, fit: "stretch"}), fixedSize(IMAGE_WIDTH_UNITS, IMAGE_HEIGHT_UNITS)]),
         entity(em, "faded icon", [image({opacity: IMAGE_OPACITY})]),
     ]);
-    attach(em, toggles, [entity(em, "checked", toggle(CHECKED)), entity(em, "unchecked", toggle(UNCHECKED))]);
+    attachChildren(em, toggles, [entity(em, "checked", toggle(CHECKED)), entity(em, "unchecked", toggle(UNCHECKED))]);
     return painted;
 }
 
@@ -291,17 +285,17 @@ function buildWorldViewUnderPopup(world: World): void {
     source.present(viewFrame());
     const root = entity(em, "root", [unpaddedColumn()]);
     const panel = entity(em, "view panel", [Object.assign(unpaddedColumn(), {clip: CLIPS}), fixedSize(VIEW_PANEL_UNITS.width, VIEW_PANEL_UNITS.height), box(TextColor.BLUE, "none", TextColor.DEFAULT, SQUARE)]);
-    attach(em, panel, [
+    attachChildren(em, panel, [
         entity(em, "view", [Object.assign(new UiWorldView(), {source, pixelScale: VIEW_PIXEL_SCALE}), fixedSize(VIEW_UNITS.width, VIEW_UNITS.height)]),
         entity(em, "label under the popup", [label(UNDER_POPUP_TEXT, TextColor.BRIGHT_WHITE)]),
         entity(em, "icon under the popup", [image({fit: "stretch"}), fixedSize(UNDER_ICON_UNITS.width, UNDER_ICON_UNITS.height)]),
     ]);
-    attach(em, root, [panel]);
+    attachChildren(em, root, [panel]);
     const popup = entity(em, "popup", [
         Object.assign(new UiSortOrder(), {order: POPUP_SORT_ORDER}), Object.assign(new UiOffset(), POPUP_AT), unpaddedColumn(),
         fixedSize(POPUP_UNITS.width, POPUP_UNITS.height), box(TextColor.RED, "single", TextColor.BRIGHT_WHITE, SQUARE),
     ]);
-    attach(em, popup, [entity(em, "menu item", [label(POPUP_TEXT, TextColor.BRIGHT_YELLOW)]), entity(em, "menu icon", [image({})])]);
+    attachChildren(em, popup, [entity(em, "menu item", [label(POPUP_TEXT, TextColor.BRIGHT_YELLOW)]), entity(em, "menu icon", [image({})])]);
 }
 
 function capturedWorldView(): UiGpuFrameCapture {

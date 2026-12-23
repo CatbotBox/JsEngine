@@ -9,6 +9,7 @@ import {PROJECT_MANIFEST_FILE} from "../../src/engine/project/projectManifest";
 import {createProjectSchemaRegistry} from "../../src/engine/project/projectSchemas";
 import {checkGeneratedFiles, writeGeneratedFiles} from "../../src/toolchain/generate/generatedFiles";
 import {GENERATED_SCHEMAS_FILE} from "../../src/toolchain/projectLayout";
+import {expect, finishTest, TestEnd} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const FIXTURE_PARENT = join(ROOT, "dist");
@@ -49,19 +50,6 @@ interface FixtureModules {
     readonly Beacon: ComponentCtor<Beacon>;
     readonly Waypoint: new () => Waypoint;
     readonly Gradient: new (from: number, to: number) => Gradient;
-}
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
 }
 
 function sameJson(a: unknown, b: unknown): boolean {
@@ -197,9 +185,4 @@ function roundTripGeneratedFixture(): void {
 }
 
 roundTripGeneratedFixture();
-if (failures > 0) {
-    log(`${failures} check(s) failed`);
-    process.exitCode = 1;
-} else {
-    log("all project schema checks passed");
-}
+finishTest("project schema checks", TestEnd.WhenIdle);

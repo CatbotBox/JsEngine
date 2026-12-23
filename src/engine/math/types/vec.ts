@@ -14,8 +14,6 @@ export type ReadonlyVec3 = ReadonlyVec<3>;
 export type ReadonlyVec4 = ReadonlyVec<4>;
 export type ReadonlyVec16 = ReadonlyVec<16>;
 
-export type truthVec<N> = boolean[] & { length: N };
-
 export function asFloat32Array<N extends number>(v: ReadonlyVec<N>): Float32Array {
     return v as unknown as Float32Array;
 }

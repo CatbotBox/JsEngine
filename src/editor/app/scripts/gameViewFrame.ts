@@ -1,13 +1,13 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup, SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
-import {Parent, TranslationSystemGroup} from "@jsengine/engine/translation";
+import {Unchanged} from "@jsengine/engine/core";
+import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
+import {Parent} from "@jsengine/engine/translation";
 import {UiRect, UiSize} from "@jsengine/engine/ui";
 import {evenlyCentredInWholeUnits, fittedAspectRectInUnits} from "../../model/storedGameViewAspect";
 import {EditorAppGameView} from "./components";
 import type {EditorAppLookKind} from "./editorAppLook";
 import {editorAppLookKindOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 
 const FILL_EXTENT = 1;
 const CELL_GRID_LOOK: EditorAppLookKind = "cells";
@@ -29,16 +29,8 @@ function showsFixed(size: UiSize, width: number, height: number): boolean {
     return true;
 }
 
-export class EditorAppGameViewFrameSystem extends System {
+export class EditorAppGameViewFrameSystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppGameView, Parent, UiSize]);
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._views);

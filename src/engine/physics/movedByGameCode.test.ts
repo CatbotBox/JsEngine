@@ -1,11 +1,10 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {positionAt, runTicks, TICKS_PER_SECOND} from "../testing/physicsTestRig";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {createSystems} from "../core/createSystems";
-import type {Entity} from "../core/entity";
 import {System} from "../core/system";
 import {World} from "../core/world";
-import {Vec} from "../math/types/vec";
 import {MovedByGameCode, MovedOutsidePhysics} from "../motion/externallyMoved";
 import {MotionSystem} from "../motion/motionSystem";
 import {Velocity} from "../motion/velocity";
@@ -17,10 +16,7 @@ import {PhysicsBody} from "./physicsBody";
 import {PhysicsSettings} from "./physicsSettings";
 import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
-import {MS_PER_SECOND} from "../math/units";
 
-const TICKS_PER_SECOND = 60;
-const STEP_MS = MS_PER_SECOND / TICKS_PER_SECOND;
 const DRIVE_UNITS_PER_TICK = 0.25;
 const DRIVE_TICKS = 40;
 const DRIFT_UNITS_PER_SECOND = 3;
@@ -69,14 +65,6 @@ function driftingVelocity(): Velocity {
     return velocity;
 }
 
-function positionAt(world: World, entity: Entity): number[] {
-    return Vec.toArray(world.entityManager.getComponent<LocalPosition>(entity, LocalPosition)!.xyz);
-}
-
-function run(world: World, ticks: number): void {
-    for (let tick = 0; tick < ticks; tick++) world.step(STEP_MS);
-}
-
 describe("MovedByGameCode", () => {
     test("brings MovedOutsidePhysics, so neither the motion systems nor physics move it by its velocity", () => {
         const world = newWorld();
@@ -84,7 +72,7 @@ describe("MovedByGameCode", () => {
         const marker = entities.createEntity("marker", [new LocalPosition(), driftingVelocity(), new MovedByGameCode()]);
         const body = entities.createEntity("body", [new LocalPosition(), new LocalToWorld(), new AABBCollider(HALF_UNIT, HALF_UNIT, HALF_UNIT), driftingVelocity(),
             bodyOf(BodyMotionType.Kinematic), new MovedByGameCode()]);
-        run(world, DRIVE_TICKS);
+        runTicks(world, DRIVE_TICKS);
         expect([marker, body].map(entity => entities.hasComponent(entity, MovedOutsidePhysics))).toEqual([true, true]);
         expect([positionAt(world, marker), positionAt(world, body)]).toEqual([ORIGIN, ORIGIN]);
     });
@@ -97,7 +85,7 @@ describe("MovedByGameCode", () => {
             new Velocity(), bodyOf(BodyMotionType.Kinematic), new MovedByGameCode()]);
         const crate = entities.createEntity("crate", [new LocalPosition(CRATE_START_X, 0, 0), new LocalToWorld(), new AABBCollider(HALF_UNIT, HALF_UNIT, HALF_UNIT),
             new Velocity(), bodyOf(BodyMotionType.Dynamic)]);
-        run(world, DRIVE_TICKS);
+        runTicks(world, DRIVE_TICKS);
         expect(positionAt(world, pusher)).toEqual([PUSHER_START_X + DRIVE_TICKS * DRIVE_UNITS_PER_TICK, 0, 0]);
         expect(positionAt(world, crate)[X]).toBeGreaterThan(CRATE_START_X + DRIVE_UNITS_PER_TICK);
     });

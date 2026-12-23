@@ -1,6 +1,5 @@
-import {NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {pickerItem, UiEvents, UiPicker, UiPickerState, UiTooltip} from "@jsengine/engine/ui";
 import type {EditorMode} from "../../editorProtocol";
@@ -8,6 +7,7 @@ import {NO_ADDABLE_RESOURCES_TEXT, settingsToolbarLookOf} from "../../model/sett
 import type {SettingsResources} from "../../model/settingsResources";
 import {showDisabled, showText} from "./dialogTree";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {widgetOf} from "./inspectorDrawer";
 import {EditorAppSettingsAdd, EditorAppSettingsNote, EditorAppSettingsRefresh} from "./settingsComponents";
 import {EditorAppSettingsSystem} from "./settingsPanel";
@@ -17,7 +17,7 @@ import {entitiesIncludingDisabled} from "./shownEntities";
 const NO_CHOICES: readonly string[] = [];
 const UNAVAILABLE = true;
 
-export class EditorAppSettingsToolbarSystem extends System {
+export class EditorAppSettingsToolbarSystem extends EditorAppSystem {
     private readonly _notes = this.createEntityQuery([EditorAppSettingsNote]);
     private readonly _adds = this.createEntityQuery([EditorAppSettingsAdd, UiPicker]);
     private readonly _refreshes = this.createEntityQuery([EditorAppSettingsRefresh]);
@@ -27,10 +27,6 @@ export class EditorAppSettingsToolbarSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppSettingsSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

@@ -1,6 +1,7 @@
 import type {ProjectFileSystem} from "./projectFileSystem";
 import {isProjectFilesWorldMessage, PROJECT_FILES_MESSAGE_TYPE} from "./projectFilesProtocol";
 import type {ProjectFileReadMessage, ProjectFilesPageMessage, ProjectListedFile} from "./projectFilesProtocol";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface ProjectFilesPort {
     postMessage(message: ProjectFilesPageMessage, transfer: ArrayBuffer[]): void;
@@ -12,10 +13,6 @@ export interface ProjectFileServing {
 }
 
 const NO_TRANSFER: ArrayBuffer[] = [];
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 function ownedBuffer(bytes: Uint8Array): ArrayBuffer {
     if (bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength && bytes.buffer instanceof ArrayBuffer) return bytes.buffer;
@@ -38,7 +35,7 @@ export function serveProjectFiles(port: ProjectFilesPort, files: ProjectFileSyst
                 .map(entry => ({path: entry.path, size: entry.size, mtimeMs: entry.mtimeMs}));
             post({type: PROJECT_FILES_MESSAGE_TYPE, kind: "listing", files: listed});
         } catch (error) {
-            if (listing === listingsStarted) post({type: PROJECT_FILES_MESSAGE_TYPE, kind: "listingFailed", error: describeError(error)});
+            if (listing === listingsStarted) post({type: PROJECT_FILES_MESSAGE_TYPE, kind: "listingFailed", error: errorText(error)});
         }
     };
     const answer = async (request: ProjectFileReadMessage): Promise<void> => {
@@ -46,7 +43,7 @@ export function serveProjectFiles(port: ProjectFilesPort, files: ProjectFileSyst
             const bytes = ownedBuffer(await files.read(request.path));
             post({type: PROJECT_FILES_MESSAGE_TYPE, kind: "contents", requestId: request.requestId, ok: true, bytes}, [bytes]);
         } catch (error) {
-            post({type: PROJECT_FILES_MESSAGE_TYPE, kind: "contents", requestId: request.requestId, ok: false, error: describeError(error)});
+            post({type: PROJECT_FILES_MESSAGE_TYPE, kind: "contents", requestId: request.requestId, ok: false, error: errorText(error)});
         }
     };
 

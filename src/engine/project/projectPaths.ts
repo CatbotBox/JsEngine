@@ -30,11 +30,6 @@ export function projectPathSegments(path: string): string[] {
     return requireProjectRelativePath(path).split(PATH_SEPARATOR);
 }
 
-export function parentProjectPath(path: string): string | undefined {
-    const end = path.lastIndexOf(PATH_SEPARATOR);
-    return end < 0 ? undefined : path.slice(0, end);
-}
-
 export function joinProjectPath(directory: string | undefined, name: string): string {
     return directory === undefined || directory.length === 0 ? name : directory + PATH_SEPARATOR + name;
 }
@@ -43,8 +38,4 @@ export function projectFileExtension(path: string): string {
     const name = path.slice(path.lastIndexOf(PATH_SEPARATOR) + 1);
     const dot = name.lastIndexOf(".");
     return dot <= 0 ? "" : name.slice(dot).toLowerCase();
-}
-
-export function isInsideProjectDirectory(path: string, directory: string): boolean {
-    return path === directory || path.startsWith(directory + PATH_SEPARATOR);
 }

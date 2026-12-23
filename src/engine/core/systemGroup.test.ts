@@ -178,6 +178,26 @@ describe("SystemGroup lifecycle", () => {
     });
 });
 
+describe("SystemGroup.addSystem and removeSystem", () => {
+    test("a system made by addSystem runs in the group until removeSystem destroys it", () => {
+        const added = probe(log, "added", {group: () => InspectableGroup});
+        const group = world.getOrCreateSystem(InspectableGroup);
+        group.addSystem(added);
+        const system = world.tryGetSystem(added)!;
+        expect(group.systems.includes(system)).toBe(true);
+        expect(stepLog().includes("added")).toBe(true);
+
+        group.removeSystem(added);
+        expect(stepLog()).toEqual([]);
+        expectNoLongerReferenced(group, system);
+        expect(world.hasSystem(added)).toBe(false);
+    });
+
+    test("removeSystem refuses a system the world does not have", () => {
+        expect(() => world.getOrCreateSystem(InspectableGroup).removeSystem(probe(log, "missing"))).toThrow("doesnt exist in world");
+    });
+});
+
 describe("running list: groups", () => {
     test("a disabled group keeps its children's state, is not updated, and resumes with them", () => {
         const Group = probeGroup(log, "group");

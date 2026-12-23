@@ -3,8 +3,6 @@ import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
 import type {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import {formatHudText} from "../../../src/engine/ui";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
@@ -12,6 +10,7 @@ import {TerminalScreen} from "../../support/terminalScreen";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {insertSaveData, storeOf, TIPS_SEEN} from "../../support/tanks/tanksSaves";
 import type {SavedDocument} from "../../support/tanks/tanksSaves";
+import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {TanksPhase, TanksRunOptions} from "../../../demo/tanks/generated/config";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {resetTanksProgress} from "../../../demo/tanks/scripts/progress/progressLoading";
@@ -40,23 +39,7 @@ const OLDER_SAVES: readonly (readonly [string, readonly SavedDocument[]])[] = [
     ["a saved HARD that is locked", [TIPS_SEEN, [RUN_OPTIONS_DOCUMENT, {difficulty: HARD}]]],
 ];
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole();
 
 class DifficultyGame {
     public constructor(public readonly world: DebugWorld, public readonly driver: TanksDriver, private readonly saveData: SaveData) {}
@@ -141,14 +124,7 @@ async function main(): Promise<void> {
     await checkOlderSaves();
     await checkSavedChoices();
     await checkReset();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks starting difficulty integration failures`);
-        process.exit(1);
-    }
-    log("tanks starting difficulty integration test OK");
-    process.exit(0);
+    finishTest("tanks starting difficulty integration test");
 }
 
 void main();

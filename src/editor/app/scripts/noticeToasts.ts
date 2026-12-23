@@ -1,13 +1,10 @@
-import {System} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiToast} from "@jsengine/engine/ui/notice";
 import type {UiToastLook} from "@jsengine/engine/ui/notice";
 import type {EditorNoticeLevel} from "../../model/editorSession";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 
 export const INFO_TOAST_MS = 4000;
 export const WARNING_TOAST_MS = 6000;
@@ -23,15 +20,7 @@ export function noticeToastLook(look: EditorAppLook, level: EditorNoticeLevel): 
     return {durationMs: NOTICE_TOAST_DURATIONS_MS[level], ...look.toasts[level]};
 }
 
-export class EditorAppNoticeToastSystem extends System {
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
-
+export class EditorAppNoticeToastSystem extends EditorAppSystem {
     onUpdate(): void {
         const look = editorAppLookOf(this.world);
         for (const notice of this.world.resources.getOrCreate(EditorAppProject).notices.drain()) UiToast.show(this.world, notice.text, noticeToastLook(look, notice.level));

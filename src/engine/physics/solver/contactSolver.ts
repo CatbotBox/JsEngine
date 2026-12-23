@@ -1,4 +1,5 @@
 import type {Entity} from "../../core/entity";
+import {grownInt32} from "../../datatypes/grownArrays";
 import {NO_SLOT} from "../ownerSlots";
 import type {OwnerSnapshot} from "../ownerSnapshot";
 import type {PhysicsSettings} from "../physicsSettings";
@@ -133,9 +134,7 @@ export class ContactSolver {
 
     private queueLatePass(slot: number): void {
         if (this.latePassCount === this.latePasses.length) {
-            const grown = new Int32Array(this.latePasses.length * GROWTH_FACTOR);
-            grown.set(this.latePasses);
-            this.latePasses = grown;
+            this.latePasses = grownInt32(this.latePasses, this.latePasses.length * GROWTH_FACTOR);
         }
         this.latePasses[this.latePassCount++] = slot;
     }

@@ -1,7 +1,7 @@
 import type {ProjectEntry} from "../project/projectFileSystem";
-import {errorText} from "./errorText";
 import {makeThumbnail, ThumbnailCache} from "./projectThumbnails";
 import type {Thumbnail} from "./projectThumbnails";
+import {errorText} from "../../engine/debugging/errorText";
 
 export class ProjectThumbnailQueue {
     private readonly cache = new ThumbnailCache<Thumbnail>();

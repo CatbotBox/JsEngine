@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../testing/harness";
+import {expectClose} from "../../testing/physicsShapeChecks";
 import {Vec3, Vec4} from "../../math/types/vec";
 import {CAPSULE_SHAPE_EXTENSION} from "../capsuleShapeExtension";
 import {installShapeExtension} from "../shapeExtensions";
@@ -62,11 +63,6 @@ function collide(records: ShapeRecords, a: number, b: number, ignoreZ: boolean =
         points: Array.from({length: count}, (_, k) => [out.pointX[first + k], out.pointY[first + k], out.pointZ[first + k], out.depth[first + k]]),
         features: Array.from({length: count}, (_, k) => out.feature[first + k]),
     };
-}
-
-function expectClose(actual: readonly number[], expected: readonly number[]): void {
-    expect(actual.length).toBe(expected.length);
-    actual.forEach((value, k) => expect(value).toBeCloseTo(expected[k], CLOSE_DIGITS));
 }
 
 function sortedPoints(contact: Contact): number[][] {

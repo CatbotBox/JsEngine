@@ -12,7 +12,7 @@ import {
 import {MASTER_BUS_INDEX} from "../../engine/audio/audioDefaults";
 import type {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
 import {fieldCountOf, isBus, isGain, isId, isLoopFlag, isPan, isRate, UNKNOWN_FIELD_COUNT} from "./audioCommandValidation";
-import type {WebAudioBuffer, WebAudioBufferSourceNode, WebAudioContext, WebAudioGainNode, WebAudioNode, WebAudioPannerNode, WebAudioParam} from "../../engine/audio/webAudioContext";
+import type {WebAudioBuffer, WebAudioBufferSourceNode, WebAudioContext, WebAudioGainNode, WebAudioPannerNode} from "../../engine/audio/webAudioContext";
 
 export type {WebAudioBuffer, WebAudioBufferSourceNode, WebAudioContext, WebAudioGainNode, WebAudioNode, WebAudioPannerNode, WebAudioParam} from "../../engine/audio/webAudioContext";
 

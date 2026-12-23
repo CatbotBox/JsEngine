@@ -10,7 +10,7 @@ import {CellKind, copyCellFrame} from "../cellFrame";
 import type {CellFrame} from "../cellFrame";
 import type {CellPresenter, CellPresenterSize} from "../cellPresenter";
 import {installCellsBackend} from "../cellsBackend";
-import {CELLS_SPRITE_PASSES} from "./cellsSpritePasses";
+import {CELLS_SPRITE_PASSES} from "./spriteCellPassSystem";
 import {SpriteCellPassSettings} from "./spriteCellPassSettings";
 
 const COLUMNS = 16;

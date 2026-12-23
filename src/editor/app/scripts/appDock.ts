@@ -1,13 +1,12 @@
-import {ComponentType, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
+import {ComponentType, NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
+import type {Entity, World} from "@jsengine/engine/core";
 import {untrackedComponentOf} from "@jsengine/engine/scene";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {EMPTY_DOCK_LAYOUT, UiDock, UiDockPanels} from "@jsengine/engine/ui";
 import type {DockLayout, DockSize, UiDockPanelSource} from "@jsengine/engine/ui";
 import {floatingDockPanels} from "../../model/floatingDockPanels";
 import {editorAppDockLayout} from "./appDockLayout";
 import {EditorAppDock, EditorAppPanel} from "./components";
+import {EditorAppSystem} from "./editorAppSystem";
 
 const INCLUDE_DISABLED = true;
 const PANEL_COMPONENTS = {read: {panel: EditorAppPanel}};
@@ -56,18 +55,10 @@ class EditorAppDockPanels implements UiDockPanelSource {
     }
 }
 
-export class EditorAppDockSystem extends System {
+export class EditorAppDockSystem extends EditorAppSystem {
     private readonly _panels = this.createEntityQuery([EditorAppPanel]);
     private readonly _docks = this.createEntityQuery([EditorAppDock, UiDock]);
     private _source!: EditorAppDockPanels;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._docks);

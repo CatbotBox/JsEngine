@@ -1,16 +1,13 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {Unchanged} from "@jsengine/engine/core";
 import {NOT_IN_TREE, UiOffset, UiRect, UiScaleSnapping, UiSize, UiTreeIndex, UiWorldView} from "@jsengine/engine/ui";
 import type {ProjectWorldSurface} from "../../model/projectWorldFrames";
 import type {UiViewExtent} from "../../model/uiViewPlacement";
 import {EditorAppUiView, EditorAppUiViewScreen} from "./components";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {rescaledWorldView, worldViewPixelScaleFor} from "./uiDensity";
 import type {EditorAppUiViews} from "./uiViews";
 
-const UNSCALED = 1;
 const FIXED_MODE = "fixed";
 const STAGE_COMPONENTS = {read: {rect: UiRect}};
 const SCREEN_COMPONENTS = {write: {view: UiWorldView, offset: UiOffset, size: UiSize}};
@@ -34,17 +31,9 @@ function storedIfChanged(current: number, wanted: number, store: (value: number)
     return true;
 }
 
-export class EditorAppUiViewSystem extends System {
+export class EditorAppUiViewSystem extends EditorAppSystem {
     private readonly _stages = this.createEntityQuery([EditorAppUiView, UiRect]);
     private readonly _screens = this.createEntityQuery([EditorAppUiViewScreen, UiWorldView, UiOffset, UiSize, UiRect]);
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireQueryOrResourceForUpdate(this._stages, EditorAppProject);

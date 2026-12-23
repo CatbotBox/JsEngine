@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {createLinesScene} from "../../engine/testing/uiLinesScene";
 import {World} from "../../engine/core/world";
@@ -8,18 +8,18 @@ import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
 import {MemoryPixelPresenter} from "../pixels/memoryPixelPresenter";
 import {PixelFramebuffer} from "../pixels/pixelFramebuffer";
 import {TRANSPARENT_ALPHA} from "../pixels/pixelPacking";
-import {PIXELS_UI_LINES_PASSES} from "../pixels/pixelsUiLinesPasses";
+import {PIXELS_UI_LINES_PASSES} from "../pixels/uiLinesPixelPassSystem";
 import {installGpuBackend} from "./gpuBackend";
 import {GpuCanvasPixelPresenter} from "./gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "./gpuDeviceResource";
 import {GpuFrame} from "./gpuFrame";
 import {GPU_BUFFER_USAGE} from "./gpuTypes";
-import {GPU_UI_PASSES} from "./gpuUiPasses";
-import {ConsoleRecorder} from "./testing/consoleRecorder";
+import {GPU_UI_PASSES} from "./ui/uiGpuPassSystem";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
 import {decodedRgbOf, decodeUiGpuInstance} from "./testing/uiGpuReferenceRaster";
 import {UI_GPU_DRAW_NAME} from "./ui/shaders/uiGpuDrawShader";
 import {UI_GPU_INSTANCE_WORDS, UI_GPU_LINE} from "./ui/uiGpuInstances";
+import {consoleRecorderPerTest} from "./testing/consoleRecording";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SIZE = {widthPx: 240, heightPx: 160};
@@ -29,18 +29,14 @@ const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
 const BACKGROUND_RGB = 0x000000;
 const LINE_ROW = 2, LINE_FROM = 1, LINE_TO = 10, LINE_PROBE_COLUMN = 5;
 
-const recorders: ConsoleRecorder[] = [];
-
-afterEach(() => {
-    for (const recorder of recorders.splice(0)) recorder.detach();
-});
+const recordConsole = consoleRecorderPerTest();
 
 function ignore(): void {
 }
 
 describe("UiLines on the gpu backend", () => {
     test("are line instances of the gpu UI pass in the line's colour, and the overlay stays transparent where the line runs", async () => {
-        recorders.push(new ConsoleRecorder());
+        recordConsole();
         const device = new FakeGpuDevice();
         const canvas = new FakeCanvas();
         const gpu = new GpuDeviceResource(device, new GpuFrame(device, new FakeCanvasContext(canvas, FORMAT), canvas, FORMAT));

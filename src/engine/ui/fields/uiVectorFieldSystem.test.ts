@@ -1,14 +1,11 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {createSystems, NULL_ENTITY, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {componentOf, createUiTestWorld, fixedWidth, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import {NULL_ENTITY} from "../../core";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
-import {Key, keyForCharacter} from "../../input/key";
+import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
@@ -21,17 +18,15 @@ import {UiInteractable} from "../input/uiInteractable";
 import {UiLayout} from "../node/uiLayout";
 import {UiNumberField} from "./uiNumberField";
 import {NUMBER_FIELD_SHIFT_STEPS} from "./uiNumberFieldKeys";
-import {UI_NUMBER_FIELD_SYSTEMS} from "./uiNumberFieldSystems";
-import {SCRUB_UNITS_PER_STEP} from "./uiNumberFieldSystem";
+import {UI_NUMBER_FIELD_SYSTEMS, SCRUB_UNITS_PER_STEP} from "./uiNumberFieldSystem";
 import {UiRect} from "../node/uiRect";
-import {UiSize} from "../node/uiSize";
 import {NO_UI_STATE, UI_STATE_FOCUSED, UiState} from "../node/uiState";
 import {UiText} from "../node/uiText";
 import {UiTextField} from "../textField/uiTextField";
 import {roundToDecimals} from "./uiNumberValue";
 import {DEFAULT_VECTOR_DECIMALS, DEFAULT_VECTOR_STEP, UiVectorField} from "./uiVectorField";
 import {UI_VECTOR_FIELD_PART_ROLES, UiVectorFieldPart} from "./uiVectorFieldPart";
-import {UI_VECTOR_FIELD_SYSTEMS} from "./uiVectorFieldSystems";
+import {UI_VECTOR_FIELD_SYSTEMS} from "./uiVectorFieldSystem";
 import {UiVectorFieldState} from "./uiVectorFieldState";
 import {builtInUiVectorFieldTheme, UiVectorFieldTheme} from "./uiVectorFieldTheme";
 import {HALF} from "../../math/units";
@@ -49,46 +44,17 @@ const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const POSITION: Partial<UiVectorField> = {x: 1, y: 2, z: 3};
 
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function key(pressed: Key, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
-    return [{type: "keyDown", key: pressed, repeat: false, ...modifiers}, {type: "keyUp", key: pressed, ...modifiers}];
-}
-
-function typing(text: string): InputEvent[] {
-    const events: InputEvent[] = [];
-    for (const character of text) {
-        const typedKey = keyForCharacter(character);
-        if (typedKey !== undefined) events.push({type: "keyDown", key: typedKey.key, repeat: false, ...NO_MODIFIERS, shift: typedKey.shift});
-        events.push({type: "text", text: character});
-    }
-    return events;
-}
-
 function pointer(type: "pointerDown" | "pointerUp" | "pointerMove", x: number): InputEvent {
     if (type === "pointerMove") return {type, x, y: ROW_Y, ...NO_MODIFIERS};
     return {type, button: PointerButton.Left, x, y: ROW_Y, ...NO_MODIFIERS};
 }
 
-function fixedWidth(width: number): UiSize {
-    const size = new UiSize();
-    size.widthMode = "fixed";
-    size.width = width;
-    return size;
-}
-
 describe("UiVectorFieldSystem", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
 
     function frame(...events: readonly InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         return world.resources.get(UiEvents).of("change").map(event => `change ${entityManager.nameOf(event.target)}`);
     }
 
@@ -104,7 +70,7 @@ describe("UiVectorFieldSystem", () => {
     }
 
     function state(field: Entity): UiVectorFieldState {
-        return component(entityManager, field, UiVectorFieldState);
+        return componentOf(entityManager, field, UiVectorFieldState);
     }
 
     function axisField(field: Entity, axis: number): Entity {
@@ -116,20 +82,20 @@ describe("UiVectorFieldSystem", () => {
     }
 
     function shownParts(field: Entity): string[] {
-        return component(entityManager, field, Children).children.map(child => {
+        return componentOf(entityManager, field, Children).children.map(child => {
             const name = entityManager.nameOf(child);
             const textField = entityManager.getComponent<UiTextField>(child, UiTextField);
-            return `${name} ${textField?.text ?? component(entityManager, child, UiText).text}`;
+            return `${name} ${textField?.text ?? componentOf(entityManager, child, UiText).text}`;
         });
     }
 
     function values(field: Entity): number[] {
-        const vector = component(entityManager, field, UiVectorField);
+        const vector = componentOf(entityManager, field, UiVectorField);
         return [vector.x, vector.y, vector.z];
     }
 
     function centreX(entity: Entity): number {
-        const rect = component(entityManager, entity, UiRect);
+        const rect = componentOf(entityManager, entity, UiRect);
         return rect.x + rect.width * HALF;
     }
 
@@ -139,8 +105,8 @@ describe("UiVectorFieldSystem", () => {
     }
 
     function retyped(text: string): string[] {
-        frame(...key(Key.A, CTRL), ...typing(text));
-        return frame(...key(Key.Enter));
+        frame(...tapKey(Key.A, CTRL), ...typeText(text));
+        return frame(...tapKey(Key.Enter));
     }
 
     function scrubbedLabel(field: Entity, axis: number, steps: number): string[] {
@@ -152,21 +118,14 @@ describe("UiVectorFieldSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_NUMBER_FIELD_SYSTEMS, ...UI_VECTOR_FIELD_SYSTEMS]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_NUMBER_FIELD_SYSTEMS, ...UI_VECTOR_FIELD_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
     });
 
     test("spawns a label and a number field per axis, in a row in axis order, showing the vector's values", () => {
         const position = vectorField();
         expect(shownParts(position)).toEqual(["position.xLabel X", "position.x 1.00", "position.yLabel Y", "position.y 2.00", "position.zLabel Z", "position.z 3.00"]);
-        expect(component(entityManager, position, UiLayout).direction).toBe("row");
-        const lefts = state(position).values.map(value => component(entityManager, value, UiRect).x);
+        expect(componentOf(entityManager, position, UiLayout).direction).toBe("row");
+        const lefts = state(position).values.map(value => componentOf(entityManager, value, UiRect).x);
         expect(lefts.every((left, axis) => axis === X_AXIS || left > lefts[axis - 1])).toBe(true);
     });
 
@@ -177,15 +136,15 @@ describe("UiVectorFieldSystem", () => {
         entityManager.addComponent(position, new Parent(root));
         world.step();
         expect(shownParts(position)).toEqual(["position.xLabel X", "position.x 1.00", "position.yLabel Y", "position.y 2.00", "position.zLabel Z", "position.z 3.00"]);
-        expect(state(position).values.every(value => component(entityManager, value, UiRect).width > 0)).toBe(true);
+        expect(state(position).values.every(value => componentOf(entityManager, value, UiRect).width > 0)).toBe(true);
     });
 
     test("disabling a vector field drops focus from its focused axis and the axis's focus look in that same frame", () => {
         const position = vectorField();
         focused(axisField(position, X_AXIS));
-        component(entityManager, position, UiInteractable).disabled = true;
+        componentOf(entityManager, position, UiInteractable).disabled = true;
         frame();
-        const focusedBits = component(entityManager, axisField(position, X_AXIS), UiState).bits & UI_STATE_FOCUSED;
+        const focusedBits = componentOf(entityManager, axisField(position, X_AXIS), UiState).bits & UI_STATE_FOCUSED;
         expect([world.resources.get(UiFocus).focused, focusedBits]).toEqual([NULL_ENTITY, NO_UI_STATE]);
     });
 
@@ -196,8 +155,8 @@ describe("UiVectorFieldSystem", () => {
 
     test("with a unit, each number field fits its text and its unit follows right after it, taking the rest of the axis's share", () => {
         const pivot = vectorField({axes: 2, x: 0.5, y: 0.25, unit: "%"});
-        const rectOf = (entity: Entity): UiRect => component(entityManager, entity, UiRect);
-        const fits = state(pivot).values.map(value => rectOf(value).width === textFieldFitUnits(component(entityManager, value, UiTextField).text, "", COLUMN_METRICS));
+        const rectOf = (entity: Entity): UiRect => componentOf(entityManager, entity, UiRect);
+        const fits = state(pivot).values.map(value => rectOf(value).width === textFieldFitUnits(componentOf(entityManager, value, UiTextField).text, "", COLUMN_METRICS));
         const follows = state(pivot).units.map((unit, axis) => rectOf(unit).x === rectOf(axisField(pivot, axis)).x + rectOf(axisField(pivot, axis)).width);
         const lastUnit = rectOf(state(pivot).units[Y_AXIS]);
         expect([fits, follows, lastUnit.x + lastUnit.width]).toEqual([[true, true], [true, true], rectOf(pivot).x + FIELD_WIDTH]);
@@ -206,8 +165,8 @@ describe("UiVectorFieldSystem", () => {
     test("Enter in an axis writes that axis into the vector and emits one change targeting the vector field; keystrokes before it change nothing on the vector", () => {
         const position = vectorField();
         focused(axisField(position, Y_AXIS));
-        expect(frame(...key(Key.A, CTRL), ...typing("7.5")).filter(change => change === "change position")).toEqual([]);
-        expect(frame(...key(Key.Enter))).toEqual(["change position.y", "change position"]);
+        expect(frame(...tapKey(Key.A, CTRL), ...typeText("7.5")).filter(change => change === "change position")).toEqual([]);
+        expect(frame(...tapKey(Key.Enter))).toEqual(["change position.y", "change position"]);
         expect(values(position)).toEqual([1, 7.5, 3]);
         expect(retyped("7.5")).toEqual([]);
     });
@@ -222,8 +181,8 @@ describe("UiVectorFieldSystem", () => {
     test("ArrowUp and ArrowDown step the focused axis, Shift ten steps, and the vector follows with one change each", () => {
         const position = vectorField();
         focused(axisField(position, X_AXIS));
-        expect(frame(...key(Key.Up))).toEqual(["change position.x", "change position"]);
-        frame(...key(Key.Down, SHIFT));
+        expect(frame(...tapKey(Key.Up))).toEqual(["change position.x", "change position"]);
+        frame(...tapKey(Key.Down, SHIFT));
         expect(values(position)).toEqual([roundToDecimals(1 + DEFAULT_VECTOR_STEP - DEFAULT_VECTOR_STEP * NUMBER_FIELD_SHIFT_STEPS, DEFAULT_VECTOR_DECIMALS), 2, 3]);
         expect(shownParts(position)[1]).toBe("position.x 0.10");
     });
@@ -254,7 +213,7 @@ describe("UiVectorFieldSystem", () => {
 
     test("writing the vector from code updates the axis texts without a change event", () => {
         const position = vectorField();
-        const vector = component(entityManager, position, UiVectorField);
+        const vector = componentOf(entityManager, position, UiVectorField);
         vector.x = -4;
         vector.z = 12.345;
         expect(frame()).toEqual([]);
@@ -265,30 +224,30 @@ describe("UiVectorFieldSystem", () => {
         const position = vectorField();
         focused(axisField(position, X_AXIS));
         const focus = world.resources.get(UiFocus);
-        frame(...key(Key.Tab));
+        frame(...tapKey(Key.Tab));
         const afterOne = focus.focused;
-        frame(...key(Key.Tab));
+        frame(...tapKey(Key.Tab));
         expect([afterOne, focus.focused]).toEqual([axisField(position, Y_AXIS), axisField(position, Z_AXIS)]);
     });
 
     test("a disabled vector field disables its axes and labels: no focus, no steps, no scrub, and its texts dim; enabling it again restores them", () => {
         const position = vectorField();
         focused(axisField(position, X_AXIS));
-        component(entityManager, position, UiInteractable).disabled = true;
+        componentOf(entityManager, position, UiInteractable).disabled = true;
         for (let step = 0; step < SETTLE_STEPS; step++) frame();
         const theme = builtInUiVectorFieldTheme();
-        expect(state(position).values.every(value => component(entityManager, value, UiInteractable).disabled)).toBe(true);
-        expect([world.resources.get(UiFocus).focused === axisField(position, X_AXIS), component(entityManager, axisLabel(position, X_AXIS), UiText).foreground]).toEqual([false, theme.disabledColor]);
-        expect([...frame(...key(Key.Up)), ...scrubbedLabel(position, Y_AXIS, SCRUB_STEPS)]).toEqual([]);
-        component(entityManager, position, UiInteractable).disabled = false;
+        expect(state(position).values.every(value => componentOf(entityManager, value, UiInteractable).disabled)).toBe(true);
+        expect([world.resources.get(UiFocus).focused === axisField(position, X_AXIS), componentOf(entityManager, axisLabel(position, X_AXIS), UiText).foreground]).toEqual([false, theme.disabledColor]);
+        expect([...frame(...tapKey(Key.Up)), ...scrubbedLabel(position, Y_AXIS, SCRUB_STEPS)]).toEqual([]);
+        componentOf(entityManager, position, UiInteractable).disabled = false;
         frame();
-        expect([component(entityManager, axisLabel(position, X_AXIS), UiText).foreground, scrubbedLabel(position, Y_AXIS, SCRUB_STEPS)]).toEqual([theme.xLabelColor, ["change position"]]);
+        expect([componentOf(entityManager, axisLabel(position, X_AXIS), UiText).foreground, scrubbedLabel(position, Y_AXIS, SCRUB_STEPS)]).toEqual([theme.xLabelColor, ["change position"]]);
     });
 
     test("changing the axis count or unit rebuilds the parts and keeps the values", () => {
         const position = vectorField();
         const old = axisField(position, X_AXIS);
-        const vector = component(entityManager, position, UiVectorField);
+        const vector = componentOf(entityManager, position, UiVectorField);
         vector.axes = 2;
         vector.unit = "m";
         for (let step = 0; step < SETTLE_STEPS; step++) frame();
@@ -302,22 +261,22 @@ describe("UiVectorFieldSystem", () => {
         entityManager.addComponent(position, new Children(leftover));
         for (let step = 0; step < SETTLE_STEPS; step++) frame();
         expect([entityManager.exists(leftover), shownParts(position)[0]]).toEqual([false, "position.xLabel X"]);
-        expect(component(entityManager, position, Children).children.length).toBe(state(position).labels.length * 2);
+        expect(componentOf(entityManager, position, Children).children.length).toBe(state(position).labels.length * 2);
     });
 
     test("relabelling restyles the labels in place, and a UiVectorFieldTheme resource recolours them", () => {
         const position = vectorField();
         const label = axisLabel(position, X_AXIS);
-        component(entityManager, position, UiVectorField).labels = ["Pitch"];
+        componentOf(entityManager, position, UiVectorField).labels = ["Pitch"];
         frame();
         world.resources.insert(Object.assign(new UiVectorFieldTheme(), {xLabelColor: TextColor.MAGENTA}));
         frame();
-        expect([axisLabel(position, X_AXIS), component(entityManager, label, UiText).text, component(entityManager, label, UiText).foreground]).toEqual([label, "Pitch", TextColor.MAGENTA]);
+        expect([axisLabel(position, X_AXIS), componentOf(entityManager, label, UiText).text, componentOf(entityManager, label, UiText).foreground]).toEqual([label, "Pitch", TextColor.MAGENTA]);
     });
 
     test("the axis fields take their number from the vector, not their own defaults", () => {
         const position = vectorField({x: 1e6, y: -1e6, z: 0});
-        const field = component(entityManager, axisField(position, X_AXIS), UiNumberField);
+        const field = componentOf(entityManager, axisField(position, X_AXIS), UiNumberField);
         expect([field.value, field.min, field.max, shownParts(position)[1]]).toEqual([1e6, Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY, "position.x 1000000.00"]);
     });
 });

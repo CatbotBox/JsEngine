@@ -1,11 +1,10 @@
-import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, Unchanged} from "@jsengine/engine/core";
+import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
 import {MIXED_VALUE_TEXT, UiEvents, UiInteractable, UiText, UiTextField, UiToggle} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {entityHeaderOf, entityNameOfText, LOADING_TEXT, NO_SELECTION_TEXT} from "../../model/inspectorSelection";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {inspectionOf} from "./inspection";
 import type {Inspection} from "./inspection";
 import {EditorAppInspector, EditorAppInspectorEnabled, EditorAppInspectorHandle, EditorAppInspectorHeader, EditorAppInspectorName, EditorAppInspectorPlaceholder} from "./inspectorComponents";
@@ -13,21 +12,13 @@ import {focusedOrPressed, markedWidgetOf} from "./inspectorDrawer";
 import {EditorAppInspectorPanel} from "./inspectorPanelState";
 import {entitiesIncludingDisabled} from "./shownEntities";
 
-export class EditorAppInspectorHeaderSystem extends System {
+export class EditorAppInspectorHeaderSystem extends EditorAppSystem {
     private readonly _lists = this.createEntityQuery([EditorAppInspector]);
     private readonly _headers = this.createEntityQuery([EditorAppInspectorHeader]);
     private readonly _placeholders = this.createEntityQuery([EditorAppInspectorPlaceholder, UiText]);
     private readonly _toggles = this.createEntityQuery([EditorAppInspectorEnabled, UiToggle]);
     private readonly _names = this.createEntityQuery([EditorAppInspectorName, UiTextField]);
     private readonly _handles = this.createEntityQuery([EditorAppInspectorHandle, UiText]);
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._lists);

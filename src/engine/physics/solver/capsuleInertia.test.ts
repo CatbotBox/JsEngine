@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../testing/harness";
+import {expectClose} from "../../testing/physicsShapeChecks";
 import {makeEntityHandle} from "../../core/entity";
 import {CAPSULE_SHAPE_EXTENSION} from "../capsuleShapeExtension";
 import {ColliderParts} from "../colliderParts";
@@ -75,11 +76,6 @@ function inverse(m: Matrix): number[] {
         (f * g - d * i) / determinant, (a * i - c * g) / determinant, (c * d - a * f) / determinant,
         (d * h - e * g) / determinant, (b * g - a * h) / determinant, (a * e - b * d) / determinant,
     ];
-}
-
-function expectClose(actual: readonly number[], expected: readonly number[]): void {
-    expect(actual.length).toBe(expected.length);
-    actual.forEach((value, k) => expect(value).toBeCloseTo(expected[k], CLOSE_DIGITS));
 }
 
 describe("capsule inertia", () => {

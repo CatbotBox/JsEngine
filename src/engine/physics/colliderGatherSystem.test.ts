@@ -1,6 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {MemoryPlatform} from "../testing/memoryPlatform";
-import {createSystems} from "../core/createSystems";
+import {newWorldWithPhysics} from "../testing/physicsTestRig";
 import {World} from "../core/world";
 import {Quaternions} from "../math/quaternions";
 import {Vec} from "../math/types/vec";
@@ -11,7 +10,6 @@ import {LocalToWorld} from "../translation/localToWorld";
 import {Parent} from "../translation/parent";
 import {AABBCollider} from "./aabbCollider";
 import {BoxCollider} from "./boxCollider";
-import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 
@@ -19,12 +17,6 @@ const Z_AXIS = Vec.alloc3(0, 0, 1);
 const QUARTER_TURN_RAD = Math.PI / 2, TURN_45_RAD = Math.PI / 4;
 const POINT = 0;
 const ENABLED = true, DISABLED = false;
-
-function newWorldWithPhysics(): World {
-    const world = new World({platform: new MemoryPlatform()});
-    createSystems(world, PHYSICS_SYSTEMS);
-    return world;
-}
 
 function rotationAboutZ(radians: number): LocalRotation {
     const rotation = new LocalRotation();

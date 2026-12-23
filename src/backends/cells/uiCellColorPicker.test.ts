@@ -6,10 +6,10 @@ import {Camera} from "../../engine/rendering/camera";
 import {SIX_BITS_PER_CHANNEL_MASK} from "../../engine/rendering/packedRgb";
 import {TextColor} from "../../engine/rendering/textColor";
 import {UiButton} from "../../engine/ui/controls/uiButton";
-import {UI_BUTTON_SYSTEMS} from "../../engine/ui/controls/uiButtonSystems";
+import {UI_BUTTON_SYSTEMS} from "../../engine/ui/controls/uiButtonSystem";
 import {UiColorField} from "../../engine/ui/fields/uiColorField";
 import {HEX_COLOR_COLUMNS} from "../../engine/ui/fields/uiColorFieldColumns";
-import {UI_COLOR_FIELD_SYSTEMS} from "../../engine/ui/fields/uiColorFieldSystems";
+import {UI_COLOR_FIELD_SYSTEMS} from "../../engine/ui/fields/uiColorFieldSystem";
 import {DEFAULT_COLOR_MARKER_LIGHT, DEFAULT_COLOR_SWATCH_COLUMNS, DEFAULT_COLOR_SWATCH_GAP_COLUMNS} from "../../engine/ui/fields/uiColorFieldTheme";
 import type {UiColorPicker} from "../../engine/ui/fields/uiColorPicker";
 import {sampleFraction} from "../../engine/ui/fields/uiColorPickerAxis";
@@ -19,12 +19,12 @@ import {UiContentBox} from "../../engine/ui/node/uiContentBox";
 import {measuredContentOf} from "../../engine/ui/node/uiEntityContent";
 import {UI_INPUT_SYSTEMS} from "../../engine/ui/input/uiInputSystems";
 import {UiOffset} from "../../engine/ui/node/uiOffset";
-import {UI_POPUP_SYSTEMS} from "../../engine/ui/popup/uiPopupSystems";
-import {CellKind, copyCellFrame, NO_COLOR} from "./cellFrame";
+import {UI_POPUP_SYSTEMS} from "../../engine/ui/popup/uiPopupDismissSystem";
+import {CellKind, NO_COLOR} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
-import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
-import {CELLS_UI_PASSES} from "./cellsUiPasses";
+import {CELLS_UI_PASSES} from "./uiCellPassSystem";
+import {FrameKeeper} from "./testing/frameKeeper";
 
 const COLUMNS = 48;
 const ROWS = 24;
@@ -41,28 +41,6 @@ const SAMPLED_ROW = 2;
 const HEX_LEFT = FIELD_X + DEFAULT_COLOR_SWATCH_COLUMNS + DEFAULT_COLOR_SWATCH_GAP_COLUMNS;
 
 type Halves = readonly [top: number, bottom: number];
-
-class FrameKeeper implements CellPresenter {
-    public lastFrame: CellFrame | undefined;
-
-    public size(): CellPresenterSize {
-        return {columns: COLUMNS, rows: ROWS};
-    }
-
-    public onResize(): () => void {
-        return () => undefined;
-    }
-
-    public start(): void {
-    }
-
-    public stop(): void {
-    }
-
-    public present(frame: CellFrame): void {
-        this.lastFrame = copyCellFrame(frame);
-    }
-}
 
 interface Rendered {
     readonly frame: CellFrame;
@@ -82,7 +60,7 @@ function quantised(rgb: number): number {
 }
 
 function renderOpenPicker(): Rendered {
-    const presenter = new FrameKeeper();
+    const presenter = new FrameKeeper(COLUMNS, ROWS);
     const world = new World({platform: new MemoryPlatform()});
     installCellsBackend(world, presenter, CELLS_UI_PASSES);
     createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_COLOR_FIELD_SYSTEMS]);

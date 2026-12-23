@@ -22,6 +22,7 @@ import type {HudValues} from "../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
+import {expect, finishTest, TestEnd} from "../support/integrationReport";
 import {CoachTip, EVERY_COACH_TIP} from "../../demo/shopkeeper/scripts/coaching";
 import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopHintKind, ShopHintText, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopSettings, ShopTitle, ShopTouchButton, ShopTouchPlace, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
 import {chosenDecorOf} from "../../demo/shopkeeper/scripts/shopDecor";
@@ -204,19 +205,6 @@ const NO_QUITS = 0;
 const ONE_QUIT = 1;
 const ONE_FRAME = 1;
 const TITLE_BUTTONS_IN_BROWSER: readonly ShopMenuAction[] = [ShopMenuAction.NewShop, ShopMenuAction.HowToPlay, ShopMenuAction.Goals, ShopMenuAction.Settings];
-
-function log(message: string) {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string) {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 function pendingWorkSettled(): Promise<void> {
     return new Promise(done => setTimeout(done, NEXT_TASK_DELAY_MS));
@@ -2741,12 +2729,7 @@ async function main(): Promise<void> {
     for (const check of CHECKS) {
         if (chosen.length === 0 || chosen.includes(check.name)) await check();
     }
-
-    if (failures > 0) {
-        log(`${failures} shopkeeper check(s) failed`);
-        process.exit(1);
-    }
-    log("shopkeeper ok");
+    finishTest("shopkeeper", TestEnd.WhenIdle);
 }
 
 main().catch(error => {

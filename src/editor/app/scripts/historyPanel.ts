@@ -1,12 +1,11 @@
-import {Resource, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {Resource} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {selectListRow, UiEvents, UiList, UiListSelection} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {undoHistoryRows} from "../../model/undoHistoryRows";
 import type {UndoHistoryRow} from "../../model/undoHistoryRows";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppHistory} from "./historyComponents";
 
 const NO_ROWS: readonly UndoHistoryRow[] = [];
@@ -21,19 +20,11 @@ export class EditorAppHistoryPanel extends Resource {
     public historyChanges = 0;
 }
 
-export class EditorAppHistorySystem extends System {
+export class EditorAppHistorySystem extends EditorAppSystem {
     private readonly _lists = this.createEntityQuery([EditorAppHistory, UiList, UiListSelection]);
     private _followed: EditorWorkspace | undefined;
     private _unsubscribes: (() => void)[] = [];
     private _shownChanges = NOT_SHOWN;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._lists);

@@ -12,14 +12,13 @@ import {Camera} from "../../src/engine/rendering";
 import {FieldOfView, LIGHT_KIND_RECT, LIGHT_KIND_SPHERE, LIGHT_KIND_SPOT, LIGHT_KIND_TUBE, MeshRenderStats, SceneLights} from "../../src/engine/rendering/3d";
 import {LocalRotation} from "../../src/engine/translation";
 import {Vec} from "../../src/engine/math/types/vec";
-import {consoleOverride} from "../../src/engine/debugging";
-import {originalConsole} from "../../src/engine/debugging/originalConsole";
 import {inflate, meshCachePathFor} from "../../src/engine/rendering/3d";
 import {joinPath, normalizePath} from "../../src/engine/platform";
 import {TerminalScreen} from "../support/terminalScreen";
 import {buildProjectAssetManifest, projectAssetRegistry} from "../../src/toolchain/build/projectAssets";
 import {nodePlatform} from "../../src/hosts/terminal";
 import {DEMO_3D_PROJECT, startCellsDemo} from "../support/demoProjects";
+import {expect, expectNoErrorsLogged, finishTest, log, recordConsole, stopRecordingConsole, TestEnd} from "../support/integrationReport";
 import {BYTES_PER_MB} from "../../src/engine/math/units";
 
 const ROOT = resolve(__dirname, "..", "..");
@@ -45,19 +44,6 @@ const SHOWCASE_KIND_NAMES: ReadonlyMap<number, string> = new Map([
 ]);
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
-
-function log(message: string) {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string) {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 async function fetchFromDisk(url: string): Promise<FetchedFile> {
     let bytes: Uint8Array;
@@ -108,10 +94,7 @@ const RealSharedArrayBuffer = globalThis.SharedArrayBuffer;
 });
 
 async function main(): Promise<void> {
-    const errors: string[] = [];
-    const errorRecorder: Console = Object.create(originalConsole);
-    errorRecorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-    consoleOverride.addConsoleEventListener(errorRecorder);
+    recordConsole();
 
     const manifest = buildProjectAssetManifest(ROOT, DEMO_3D_PROJECT.directory, nodePlatform(), await projectAssetRegistry(join(ROOT, DEMO_3D_PROJECT.directory)));
     const preloaded = new PreloadedFileSource({fetch: fetchFromDisk});
@@ -191,7 +174,7 @@ async function main(): Promise<void> {
     const pngs = manifest.files.filter(file => file.path.toLowerCase().endsWith(".png"));
     expect(pngs.length === 0 || inflateCalls >= pngs.length, `PNG textures inflated by the hand-written inflate (${inflateCalls} call(s), ${pngs.length} PNG(s))`);
     expect(sharedBuffersAllocated === 0, `no SharedArrayBuffer allocated: the raster stayed single-threaded (${sharedBuffersAllocated})`);
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
+    expectNoErrorsLogged();
 
     const lights = world.resources.get(SceneLights);
     const sceneLightKinds = Array.from(lights.kind.subarray(0, lights.count));
@@ -204,7 +187,7 @@ async function main(): Promise<void> {
         showcase.push(lights.hasHemisphere ? "hemisphere" : added.map(kind => SHOWCASE_KIND_NAMES.get(kind) ?? String(kind)).join("+") || "none");
     }
     expect(showcase.join(",") === SHOWCASE_CYCLE.join(","), `the showcase light key cycles ${showcase.join(" -> ")}`);
-    expect(errors.length === 0, `no errors logged while cycling showcase lights${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
+    expectNoErrorsLogged(" while cycling showcase lights");
 
     const cameraQuery = new EntityQuery(world, [Camera, FieldOfView, LocalRotation]);
     const cameraView = () => {
@@ -222,20 +205,15 @@ async function main(): Promise<void> {
     expect(platform.quitCount === 0, "Ctrl+C waits for the next frame's input");
     world.step(FRAME_MS);
     expect(platform.quitCount === 1, "Ctrl+C stopped the world and quit the platform");
-    expect(errors.length === 0, `no errors logged while quitting${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
+    expectNoErrorsLogged(" while quitting");
     const altScreenExits = gameTerminal.text().split(Ansi.modes.altScreenExit).length - 1;
     expect(altScreenExits === 1, `stopping the world restored the presenter's screen once (${altScreenExits})`);
 
     terminalInput.stop();
     expect(!gameTerminal.started && gameTerminal.text().endsWith("\x1b[?1003l\x1b[?1006l\x1b[?1016l\x1b[?25h"), "stopping terminal input restored the mouse mode and the cursor");
-    consoleOverride.removeConsoleEventListener(errorRecorder);
+    stopRecordingConsole();
     (globalThis as {SharedArrayBuffer: unknown}).SharedArrayBuffer = RealSharedArrayBuffer;
-
-    if (failures > 0) {
-        console.error(`${failures} 3D demo smoke-test failures`);
-        process.exit(1);
-    }
-    log("3D demo smoke test OK");
+    finishTest("3D demo smoke test", TestEnd.WhenIdle);
 }
 
 void main();

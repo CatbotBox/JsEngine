@@ -1,4 +1,4 @@
-import {BLUEPRINT_FILE_SUFFIX, migrateBlueprintJson} from "../../engine/blueprints/blueprintFile";
+import {BLUEPRINT_FILE_SUFFIX, blueprintJsonOf} from "../../engine/blueprints/blueprintFile";
 import {isSceneJsonObject} from "../../engine/scene/sceneDocument";
 import {filesWithSuffixes} from "./assetChoices";
 import {blueprintComponentNameOf, blueprintComponentNameProblem, blueprintDeclaredNamesOf, blueprintFileStemOf} from "./blueprints/blueprintComponentNames";
@@ -15,7 +15,7 @@ export function newBlueprintPathOf(folder: string, name: string): string {
 
 function graphComponentNameOf(text: string, path: string): string | undefined {
     try {
-        const component = migrateBlueprintJson(text, path).component;
+        const component = blueprintJsonOf(text, path).component;
         return isSceneJsonObject(component) && typeof component.name === "string" ? component.name : undefined;
     } catch {
         return undefined;

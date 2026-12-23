@@ -9,7 +9,8 @@ import {UiListRow} from "../list/uiListRow";
 import {UiPicker} from "./uiPicker";
 import {pickerItemRowText} from "./uiPickerItems";
 import {UiPickerList} from "./uiPickerList";
-import {pickerThemeOf, UiPickerThemeWatch} from "./uiPickerTheme";
+import {builtInUiPickerTheme, pickerThemeOf} from "./uiPickerTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import {UiText} from "../node/uiText";
 
 const INCLUDE_DISABLED = true;
@@ -24,7 +25,7 @@ export class UiPickerRowSystem extends System {
     private readonly _lists = this.createEntityQuery([UiPickerList]);
     private readonly _pickerLists = new ComponentLookup(this, UiPickerList);
     private readonly _pickers = new ComponentLookup(this, UiPicker);
-    private readonly _themeWatch = new UiPickerThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiPickerTheme());
     private readonly _changedRows = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, filterBlackList: [UiText]};
     private readonly _changedLists = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0};
 
@@ -46,8 +47,7 @@ export class UiPickerRowSystem extends System {
 
     onUpdate() {
         const theme = pickerThemeOf(this.world);
-        const themeChanged = this._themeWatch.differs(theme);
-        if (themeChanged) this._themeWatch.record(theme);
+        const themeChanged = this._themeWatch.changed(theme);
         this._changedRows.filterLastUpdated = this.lastUpdateStamp;
         this._changedLists.filterLastUpdated = this.lastUpdateStamp;
         const relabelsAll = themeChanged || this._lists.stream(PICKER_LIST_COMPONENTS, this._changedLists).hasAny();

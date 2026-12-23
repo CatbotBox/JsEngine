@@ -2,10 +2,7 @@ import type {SystemErrorHandler} from "../../engine/core/debugWorld";
 import type {System} from "../../engine/core";
 import type {EditorMode} from "../editorProtocol";
 import {BlueprintFailures} from "./blueprintFailures";
-
-export function errorText(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
+import {errorText} from "../../engine/debugging/errorText";
 
 function recordedAsNew(reportedMessages: Set<string>, error: unknown): boolean {
     const message = errorText(error);

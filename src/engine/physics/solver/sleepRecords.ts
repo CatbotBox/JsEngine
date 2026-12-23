@@ -1,5 +1,6 @@
 import type {Entity} from "../../core/entity";
 import {AABB_STRIDE} from "../../datatypes/aabb";
+import {grownFloat64, grownInt32, grownUint32} from "../../datatypes/grownArrays";
 import type {OwnerSlots} from "../ownerSlots";
 import {aabbEqualsAabb} from "../shapes/aabb";
 
@@ -9,18 +10,6 @@ const INITIAL_SLOT_CAPACITY = 256;
 const INITIAL_PARTNER_CAPACITY = 256;
 const GROWTH_FACTOR = 2;
 const FIRST_SLOT = 0;
-
-function grownInts(from: Int32Array, length: number, fill: number): Int32Array {
-    const grown = new Int32Array(length).fill(fill);
-    grown.set(from);
-    return grown;
-}
-
-function grownFloats(from: Float64Array, length: number): Float64Array {
-    const grown = new Float64Array(length);
-    grown.set(from);
-    return grown;
-}
 
 export class SleepRecords {
     public count = 0;
@@ -37,9 +26,9 @@ export class SleepRecords {
     public ensureSlotCapacity(slotCapacity: number): void {
         if (slotCapacity <= this.nextMember.length) return;
         const capacity = Math.max(slotCapacity, this.nextMember.length * GROWTH_FACTOR);
-        this.nextMember = grownInts(this.nextMember, capacity, NO_RECORD);
-        this.firstPartner = grownInts(this.firstPartner, capacity, NO_PARTNER);
-        this.bounds = grownFloats(this.bounds, capacity * AABB_STRIDE);
+        this.nextMember = grownInt32(this.nextMember, capacity, NO_RECORD);
+        this.firstPartner = grownInt32(this.firstPartner, capacity, NO_PARTNER);
+        this.bounds = grownFloat64(this.bounds, capacity * AABB_STRIDE);
     }
 
     public has(slot: number): boolean {
@@ -113,11 +102,9 @@ export class SleepRecords {
     }
 
     private growPartners(capacity: number): void {
-        this.partnerSlot = grownInts(this.partnerSlot, capacity, NO_PARTNER);
-        const entities = new Uint32Array(capacity);
-        entities.set(this.partnerEntity);
-        this.partnerEntity = entities;
-        this.partnerBounds = grownFloats(this.partnerBounds, capacity * AABB_STRIDE);
-        this.partnerNext = grownInts(this.partnerNext, capacity, NO_PARTNER);
+        this.partnerSlot = grownInt32(this.partnerSlot, capacity, NO_PARTNER);
+        this.partnerEntity = grownUint32(this.partnerEntity, capacity);
+        this.partnerBounds = grownFloat64(this.partnerBounds, capacity * AABB_STRIDE);
+        this.partnerNext = grownInt32(this.partnerNext, capacity, NO_PARTNER);
     }
 }

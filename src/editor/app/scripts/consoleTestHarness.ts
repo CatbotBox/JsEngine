@@ -2,21 +2,37 @@ import {createSystems, EntityQuery, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {insertRenderBackendMarker, TextColor} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
+import type {SchemaEntry} from "@jsengine/engine/scene";
 import type {Platform} from "@jsengine/engine/platform";
 import {Parent} from "@jsengine/engine/translation";
 import {UI_BUTTON_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TOGGLE_SYSTEMS, UiHost, UiListRow, UiText} from "@jsengine/engine/ui";
 import type {UiHostMembers} from "@jsengine/engine/ui";
 import consoleRowPrefab from "../prefabs/consoleRow.prefab.json";
 import {loadAppPanel} from "./appPanelLoading";
-import {EditorAppConsoleRowPart} from "./components";
+import {
+    EditorAppConsole, EditorAppConsoleClear, EditorAppConsoleCollapse, EditorAppConsoleCollapseButton, EditorAppConsoleCount, EditorAppConsoleCountPill, EditorAppConsoleLevelFilter,
+    EditorAppConsoleLevelToggle, EditorAppConsoleRowPart, EditorAppConsoleSearch,
+} from "./components";
 import {EditorAppConsoleCopySystem} from "./consoleCopy";
 import {EditorAppConsoleHeaderSystem} from "./consoleHeader";
 import {EditorAppConsoleListSystem} from "./consoleList";
-import {CONSOLE_SCHEMAS} from "./consolePanelDocument";
 import {EditorAppConsoleRowFillSystem} from "./consoleRowFill";
 import {EditorAppLookSystem} from "./editorAppLookSystem";
 import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";
 import {EditorAppLookSpacingSystem} from "./lookSpacingSystem";
+
+const CONSOLE_SCHEMAS: readonly SchemaEntry[] = [
+    {kind: "component", ctor: EditorAppConsole, name: "EditorAppConsole", fields: []},
+    {kind: "component", ctor: EditorAppConsoleRowPart, name: "EditorAppConsoleRowPart", fields: [{key: "part", kind: "string", nullable: false}]},
+    {kind: "component", ctor: EditorAppConsoleLevelToggle, name: "EditorAppConsoleLevelToggle", fields: [{key: "level", kind: "string", nullable: false}]},
+    {kind: "component", ctor: EditorAppConsoleCollapse, name: "EditorAppConsoleCollapse", fields: []},
+    {kind: "component", ctor: EditorAppConsoleSearch, name: "EditorAppConsoleSearch", fields: []},
+    {kind: "component", ctor: EditorAppConsoleClear, name: "EditorAppConsoleClear", fields: []},
+    {kind: "component", ctor: EditorAppConsoleLevelFilter, name: "EditorAppConsoleLevelFilter", fields: [{key: "level", kind: "string", nullable: false}]},
+    {kind: "component", ctor: EditorAppConsoleCollapseButton, name: "EditorAppConsoleCollapseButton", fields: []},
+    {kind: "component", ctor: EditorAppConsoleCountPill, name: "EditorAppConsoleCountPill", fields: [{key: "level", kind: "string", nullable: false}]},
+    {kind: "component", ctor: EditorAppConsoleCount, name: "EditorAppConsoleCount", fields: [{key: "level", kind: "string", nullable: false}]},
+];
 
 export interface ShownConsoleRow {
     readonly index: number;

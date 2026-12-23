@@ -6,8 +6,6 @@ import {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import {SceneLoader} from "../../../src/engine/scene";
 import {LocalPosition} from "../../../src/engine/translation";
 import {formatHudText, UiFocus, UiInteractable} from "../../../src/engine/ui";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import type {MemoryNetworkConditions} from "../../../src/engine/testing/memoryNetwork";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
@@ -21,6 +19,7 @@ import {insertSaveData, tipsSeenStore} from "../../support/tanks/tanksSaves";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import {coopScoreSlots, showsInOrder} from "../../support/tanks/hudRows";
 import type {TanksServer} from "../../support/tanks/tanksServer";
+import {expect, finishTest, log, NETWORK_WARNINGS, recordConsole} from "../../support/integrationReport";
 import {ServerMode, TanksConfig, TanksMode, TanksPhase, TanksState} from "../../../demo/tanks/generated/config";
 import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions";
 import {BOT_OWNER, isAlive, NO_PLAYER, PLAYERS_TEAM, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
@@ -79,30 +78,8 @@ const PAD = 0;
 const PAD_ID = "scripted pad";
 const STANDARD_MAPPING = true;
 const MENU_BUTTONS = Object.keys(TanksMenuAction).length;
-const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const warnings: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-recorder.warn = (...data: unknown[]) => {
-    const text = data.map(String).join(" ");
-    if (NETWORK_WARNINGS.some(prefix => text.includes(prefix))) warnings.push(text);
-};
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole({forbiddenWarnings: NETWORK_WARNINGS});
 
 interface TankView {
     readonly entity: Entity;
@@ -664,15 +641,7 @@ async function main(): Promise<void> {
     await checkCoopCampaign();
     await checkVersus();
     await checkFourPlayerHud();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    expect(warnings.length === 0, `no network warnings logged${warnings.length > 0 ? ": " + warnings.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks co-op integration failures`);
-        process.exit(1);
-    }
-    log("tanks co-op integration test OK");
-    process.exit(0);
+    finishTest("tanks co-op integration test");
 }
 
 void main();

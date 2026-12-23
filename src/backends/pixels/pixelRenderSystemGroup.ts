@@ -3,7 +3,7 @@ import type {PresentationBacklog} from "../../engine/platform/platform";
 import {Camera} from "../../engine/rendering/camera";
 import {RenderingSystemGroup} from "../../engine/rendering/renderingSystemGroup";
 import {ScreenSize} from "../../engine/rendering/screenSize";
-import {cameraComponentsOf, RENDER_CAMERA_OVERRIDE_ERROR, RenderCameraOverride, renderCameraComponents, renderTargetCamera, RenderTargetCameras} from "../../engine/rendering/renderCameraOverride";
+import {cameraComponentsOf, multipleCamerasError, RenderCameraOverride, renderCameraOrErrorLines, renderTargetCamera, RenderTargetCameras} from "../../engine/rendering/renderCameraOverride";
 import {TextColor} from "../../engine/rendering/textColor";
 import {DrawnPasses, FrameRedraw} from "../../engine/rendering/frameRedraw";
 import {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
@@ -36,10 +36,6 @@ interface PixelTargetState {
 
 function reportsPresentation(presenter: PixelPresenter): presenter is PixelPresenter & PresentationBacklog {
     return presenter.backlogged !== undefined && presenter.onPresented !== undefined;
-}
-
-function multipleCamerasError(cameraCount: number): string {
-    return "ERROR: MULTIPLE CAMERA ENTITIES FOUND (" + cameraCount + ")";
 }
 
 export class PixelRenderSystemGroup extends SystemGroup {
@@ -105,7 +101,8 @@ export class PixelRenderSystemGroup extends SystemGroup {
         const settings = this.world.resources.tryGet(PixelRenderSettings);
         const backgroundAlpha = presenter.overlaysScene === true ? TRANSPARENT_ALPHA : OPAQUE_ALPHA;
         const backgroundRgb = backgroundColorOf(settings), pixelsPerScreenUnitX = pixelsPerScreenUnitXOf(settings, size);
-        const cameraError = this.cameraError();
+        const camera = renderCameraOrErrorLines(this.world, this._cameraQuery, CAMERA_SPEC);
+        const cameraError = Array.isArray(camera) ? camera : undefined;
         const redrawRequested = this.redrawRequested();
         if (redrawRequested) presenter.forgetPresentedFrame?.();
         const overlaysScene = presenter.overlaysScene === true;
@@ -164,18 +161,6 @@ export class PixelRenderSystemGroup extends SystemGroup {
 
     private forgetDrawn(): void {
         this._drawnPresenter = undefined;
-    }
-
-    private cameraError(): string[] | undefined {
-        try {
-            const camera = renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC);
-            return camera === undefined ? [RENDER_CAMERA_OVERRIDE_ERROR] : undefined;
-        } catch (error) {
-            const cameraCount = this._cameraQuery.enabledEntityCount();
-            if (cameraCount == 0) return ["ERROR: NO CAMERA ENTITIES FOUND"];
-            if (cameraCount > 1) return [multipleCamerasError(cameraCount)];
-            return ["ERROR: UNEXPECTED ERROR HAPPENED WITH CAMERA SYSTEM", String(error)];
-        }
     }
 
     private drawCameraError(framebuffer: PixelFramebuffer, lines: readonly string[]): void {

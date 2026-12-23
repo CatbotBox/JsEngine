@@ -1,7 +1,6 @@
-import {commandBufferOf, NULL_ENTITY, Resource, System, Unchanged} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup, TextColor} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {commandBufferOf, NULL_ENTITY, Resource, Unchanged} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
+import {TextColor} from "@jsengine/engine/rendering";
 import {UiEvents, UiText, UiTextField} from "@jsengine/engine/ui";
 import type {UiTextWrap} from "@jsengine/engine/ui";
 import {CHAT_EMPTY_TEXT, CHAT_HEADING, CHAT_MAX_LENGTH, CHAT_PLACEHOLDER, chatAvailable, chatLines, chatLineText, titleWithUnread} from "../../model/collabChat";
@@ -19,6 +18,7 @@ import {fillWidth, textOf} from "./dialogTree";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {markedWidgetOf, widgetOf} from "./inspectorDrawer";
 import {EditorAppNetworkChatInput, EditorAppNetworkEmpty, EditorAppNetworkSessionLine, EditorAppNetworkSessions} from "./networkComponents";
 import {entitiesIncludingDisabled, showIf} from "./shownEntities";
@@ -92,19 +92,11 @@ export function shownNetworkLines(look: EditorAppLook, workspace: EditorWorkspac
     ];
 }
 
-export class EditorAppNetworkSystem extends System {
+export class EditorAppNetworkSystem extends EditorAppSystem {
     private readonly _empties = this.createEntityQuery([EditorAppNetworkEmpty, UiText]);
     private readonly _lists = this.createEntityQuery([EditorAppNetworkSessions]);
     private readonly _chatInputs = this.createEntityQuery([EditorAppNetworkChatInput, UiTextField]);
     private readonly _panels = this.createEntityQuery([EditorAppPanel]);
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._empties);

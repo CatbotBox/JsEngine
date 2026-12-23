@@ -12,6 +12,7 @@ import {AssetFiles} from "./assetFiles";
 import type {ProjectResourceBinding} from "./projectManifest";
 import {createProjectSchemaRegistry} from "./projectSchemas";
 import type {GameOptions, GameSplash, ShownSplashScreen, StartedGame} from "./startGameTypes";
+import {errorText} from "../debugging/errorText";
 
 const START_SCENE_LOAD_MODE: SceneLoadMode = "single";
 const DEFAULT_START_SCENE_ACTIVATION: SceneActivation = "onCommandBufferPlayback";
@@ -25,10 +26,6 @@ function bindingLabel(index: number): string {
 }
 
 function ignore(): void {
-}
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 function requireResourceSchema(registry: ComponentSchemaRegistry, binding: ProjectResourceBinding, index: number): ResourceSchema {
@@ -46,7 +43,7 @@ async function loadResources(world: World, scenes: SceneManager, registry: Compo
         try {
             return dataAssets.load(binding.path, schemas[index].ctor);
         } catch (error) {
-            throw new Error(`${bindingLabel(index)}: could not load the ${binding.type} data asset "${binding.path}": ${describeError(error)}`);
+            throw new Error(`${bindingLabel(index)}: could not load the ${binding.type} data asset "${binding.path}": ${errorText(error)}`);
         }
     });
     for (const resource of loaded) world.resources.insert(resource);
@@ -66,7 +63,7 @@ async function startPlaying(world: World, scenes: SceneManager, options: GameOpt
 function startPlayingAfterSplash(shown: ShownSplashScreen, startable: Promise<unknown>, startPlayingNow: () => Promise<SceneHandle | undefined>): Promise<SceneHandle | undefined> {
     startable.catch(ignore);
     const started = shown.ended.then(() => startable).then(startPlayingNow).finally(() => shown.remove());
-    started.catch(error => console.error(`The game could not start after its splash screen: ${describeError(error)}`));
+    started.catch(error => console.error(`The game could not start after its splash screen: ${errorText(error)}`));
     return started;
 }
 

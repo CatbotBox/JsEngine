@@ -4,7 +4,6 @@ import {TextColor} from "../../rendering/textColor";
 import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
 import type {UiLook, UiLookThemes} from "../uiLook";
 import {uiWindowColors} from "../uiWindowColors";
-import {UiThemeWatch} from "../uiThemeWatch";
 
 export const DEFAULT_CHECKBOX_SIZE_ROWS = 0.72;
 export const DEFAULT_CHECKBOX_CORNER_SHARE = 0.18;
@@ -31,10 +30,4 @@ export function builtInUiCheckboxTheme(look: UiLook = UI_LOOKS.terminal): Readon
 
 export function checkboxThemeOf(world: World): Readonly<UiCheckboxTheme> {
     return world.resources.tryGet(UiCheckboxTheme) ?? builtInUiCheckboxTheme(uiLookOf(world));
-}
-
-export class UiCheckboxThemeWatch extends UiThemeWatch<UiCheckboxTheme> {
-    public constructor() {
-        super(builtInUiCheckboxTheme());
-    }
 }

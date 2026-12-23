@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {engineRegistry} from "../testing/engineRegistry";
 import {World} from "../core";
 import type {Entity} from "../core";
 import {LocalPosition} from "../translation/localPosition";
@@ -9,8 +10,6 @@ import {Vec} from "../math/types/vec";
 import {Children} from "../translation/children";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
 import {LocalToWorldSystem} from "../translation/localToWorldSystem";
-import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
-import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import {EditorOnly} from "./editorOnly";
 import {parseSceneDocument} from "./sceneDocument";
 import {orderedSceneRoots, SceneRootOrder, setSceneRootOrder} from "./sceneHierarchy";
@@ -26,12 +25,6 @@ function newWorld(): World {
     world.getOrCreateSystem(TranslationSystemGroup);
     world.getOrCreateSystem(LocalToWorldSystem);
     return world;
-}
-
-function engineRegistry(): ComponentSchemaRegistry {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
-    return registry;
 }
 
 function childrenOf(world: World, parent: Entity): readonly Entity[] {

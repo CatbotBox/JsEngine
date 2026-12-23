@@ -149,7 +149,6 @@ describe("engine system lists", () => {
             {source: {entryPoint: "engine/ui", name: "UI_FOLDOUT_SYSTEMS"}, broughtBy: ["UiFoldout"]},
             {source: {entryPoint: "engine/ui", name: "UI_PICKER_SYSTEMS"}, broughtBy: ["UiPicker"]},
             {source: {entryPoint: "engine/animation", name: "SPRITE_ANIMATION_SYSTEMS"}, broughtBy: ["SpriteAnimator"]},
-            {source: {entryPoint: "engine/animation", name: "TEXT_SPRITE_ANIMATION_SYSTEMS"}, broughtBy: ["TextSpriteAnimator"]},
             {
                 source: {entryPoint: "engine/audio", name: "AUDIO_SYSTEMS"},
                 broughtBy: ["AudioSource", "AudioOneShot", "AudioListener", "AudioMixer"],

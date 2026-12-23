@@ -13,14 +13,13 @@ import type {SchemaEntry} from "../../../src/engine/scene";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import type {Platform} from "../../../src/engine/platform";
 import {formatHudText, UiFocus, UiInteractable, UiTextField} from "../../../src/engine/ui";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
 import {installLocalGameServer} from "../../../src/hosts/server";
 import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {tipsSeenStore} from "../../support/tanks/tanksSaves";
+import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {Tank} from "../../../demo/tanks/scripts/components";
 import {TanksMenuAction, TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {TanksCoopAction, TanksCoopAddress, TanksCoopButton, TanksCoopMenu} from "../../../demo/tanks/scripts/ui/coop/coopComponents";
@@ -70,23 +69,7 @@ const PANEL_TITLE = "C O - O P";
 const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: backendTypeNames()}];
 const RUNS_UNDER_BUN = typeof Bun !== "undefined";
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole();
 
 function delay(ms: number): Promise<void> {
     return new Promise(done => setTimeout(done, ms));
@@ -660,14 +643,7 @@ async function main(): Promise<void> {
         await checkSurvivalHostNote();
     } else await checkHostingUnavailable();
     expect(quitRequests === NONE, `no step asked the game to quit (${quitRequests})`);
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks co-op menu integration failures`);
-        process.exit(1);
-    }
-    log("tanks co-op menu integration test OK");
-    process.exit(0);
+    finishTest("tanks co-op menu integration test");
 }
 
 void main();

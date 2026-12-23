@@ -1,9 +1,9 @@
 import type {EditorEvent, EditorMode, EditorServiceState} from "../editorProtocol";
 import type {EditorNoticeLevel, EditorPlaySessions} from "./editorSession";
-import {errorText} from "./errorText";
 import {pauseToggleTarget, playStateText, playToggleLabel, playToggleProblem, playToggleTarget, worldStoppedReason, worldStoppedText} from "./playModeRules";
 import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
 import type {ProjectPlayWorld, ProjectWorldChange} from "./projectPlayWorld";
+import {errorText} from "../../engine/debugging/errorText";
 
 export type ProjectPlayReport = (level: EditorNoticeLevel, text: string) => void;
 

@@ -2,8 +2,9 @@ import {PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/proje
 import {declaredTargets, PROJECT_TARGETS} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import type {EditorConsoleLevel} from "../editorProtocol";
-import {PACKAGED_TARGET} from "../project/projectServerApi";
-import type {FeatureProblem, MissingFeatures, PackageResult, TargetFeatureReport, TargetReportResult} from "../project/projectServerApi";
+import {missingFeaturesText, PACKAGED_TARGET} from "../project/projectServerApi";
+import type {FeatureProblem, PackageResult, TargetFeatureReport, TargetReportResult} from "../project/projectServerApi";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface BuildWindowServices {
     readonly readManifest: () => Promise<string>;
@@ -51,10 +52,6 @@ const PACKAGE_COMMAND = `jsengine package --target ${PACKAGED_TARGET}`;
 const MANIFEST_PROBLEM = `${PROJECT_MANIFEST_FILE} has problems, so every target is listed; fix it in Project Settings`;
 const MANIFEST_UNREADABLE = `Could not read ${PROJECT_MANIFEST_FILE}, so every target is listed`;
 
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
-
 export function buildCommandText(target: ProjectTarget): string {
     return `jsengine build --target ${target}`;
 }
@@ -64,11 +61,6 @@ export function buildTargetsOf(manifestText: string | undefined): BuildTargetLis
     const validation = validateProjectManifest(manifestText);
     if (!validation.ok) return {targets: PROJECT_TARGETS, problem: MANIFEST_PROBLEM};
     return {targets: declaredTargets(validation.manifest.targets)};
-}
-
-export function missingFeaturesText(missing: MissingFeatures): string {
-    const alternatives = missing.anyOf.length === 0 ? [] : [missing.anyOf.length === 1 ? missing.anyOf[0] : `one of ${missing.anyOf.join(", ")}`];
-    return [...missing.allOf, ...alternatives].join(" and ");
 }
 
 function problemView(bundle: string, problem: FeatureProblem): FeatureProblemView {
@@ -122,7 +114,7 @@ export function packageConsoleLines(result: PackageResult): ConsoleLine[] {
 }
 
 export function failedTargetReport(target: ProjectTarget, error: unknown): TargetReportResult {
-    return {report: {ok: false, target, bundles: [], errors: [describeError(error)]}, output: []};
+    return {report: {ok: false, target, bundles: [], errors: [errorText(error)]}, output: []};
 }
 
 export class BuildWindowModel {
@@ -197,7 +189,7 @@ export class BuildWindowModel {
         this.running = {target: PACKAGED_TARGET, action: "package"};
         this.changed();
         this.services.log("info", `${PACKAGE_COMMAND}…`);
-        const result = await this.services.packageProject().catch((error): PackageResult => ({ok: false, output: [describeError(error)]}));
+        const result = await this.services.packageProject().catch((error): PackageResult => ({ok: false, output: [errorText(error)]}));
         this.packaged = result.ok;
         this.logLines(packageConsoleLines(result));
         this.changed();

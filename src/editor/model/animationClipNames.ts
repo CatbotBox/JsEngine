@@ -1,18 +1,10 @@
-import type {FrameClipSource} from "../../engine/animation/frameClipFile";
 import {isSpriteAnimationFile, parseSpriteAnimationFile} from "../../engine/animation/spriteAnimationFile";
-import {isTextAnimationFile, parseTextAnimationFile} from "../../engine/animation/textAnimationFile";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {normalizeProjectPath} from "./projectFiles";
 
 export type AnimationClipsChangedListener = (paths: readonly string[]) => void;
 
 const NO_SUBSCRIPTION = (): void => undefined;
-
-function parsedClips(path: string, text: string): readonly FrameClipSource[] | undefined {
-    if (isSpriteAnimationFile(path)) return parseSpriteAnimationFile(text, path).clips;
-    if (isTextAnimationFile(path)) return parseTextAnimationFile(text, path).clips;
-    return undefined;
-}
 
 export class AnimationClipNames {
     private readonly cache = new Map<string, Promise<readonly string[] | undefined>>();
@@ -65,7 +57,8 @@ export class AnimationClipNames {
         const files = this.boundFiles;
         if (files === undefined) return undefined;
         try {
-            return parsedClips(path, await files.readText(path))?.map(clip => clip.name);
+            const text = await files.readText(path);
+            return isSpriteAnimationFile(path) ? parseSpriteAnimationFile(text, path).clips.map(clip => clip.name) : undefined;
         } catch {
             return undefined;
         }

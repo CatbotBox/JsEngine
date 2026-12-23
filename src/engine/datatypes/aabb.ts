@@ -1,4 +1,4 @@
-﻿import {fromFloat32Array, Vec3} from "../math/types/vec";
+import {fromFloat32Array, Vec3} from "../math/types/vec";
 
 declare const AABBTag: unique symbol;
 

@@ -1,6 +1,7 @@
 import {SmokeUi} from "./smokeUi";
 import type {SmokeClock, SmokePage} from "./smokeUi";
 import type {SmokeFlow, SmokeFlowResult, SmokeHost} from "./smokeFlows";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface SmokeFlowRunOptions {
     readonly page: SmokePage;
@@ -16,10 +17,6 @@ export interface SmokeFlowRunOptions {
 }
 
 const NO_DURATION = 0;
-
-function reasonOf(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 export function selectFlows(flows: readonly SmokeFlow[], names: readonly string[] | undefined): SmokeFlow[] {
     if (names === undefined) return [...flows];
@@ -52,7 +49,7 @@ export async function runSmokeFlows(flows: readonly SmokeFlow[], options: SmokeF
         try {
             await flow.run({ui, host: options.host, note: text => notes.push(text)});
         } catch (error) {
-            reason = reasonOf(error);
+            reason = errorText(error);
         }
         const newErrors = options.pageErrors().slice(errorsBefore);
         if (newErrors.length > 0) {

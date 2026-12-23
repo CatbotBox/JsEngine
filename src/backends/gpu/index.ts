@@ -5,14 +5,14 @@ export type {GpuCanvasAttacher, GpuEntryPoint, GpuRepeatedFrameSkipping, GpuRepe
 export {GpuFrame, DEPTH_FORMAT, FRAME_FINISHED, FRAME_REPEATED, clearColorOf} from "./gpuFrame";
 export type {GpuFrameFinish, GpuFrameRepeats} from "./gpuFrame";
 export {repeatedFrameSkipping} from "./gpuRepeatedFrames";
-export {GPU_UI_PASSES} from "./gpuUiPasses";
+export {GPU_UI_PASSES} from "./ui/uiGpuPassSystem";
 export {GPU_WORLD_TEXT_PASSES} from "./gpuWorldTextPasses";
-export {GPU_UI_WORLD_VIEW_PASSES} from "./gpuUiWorldViewPasses";
+export {GPU_UI_WORLD_VIEW_PASSES} from "./uiWorldViewGpuPassSystem";
 export {GpuCanvasPixelPresenter, gpuCanvasPresenterFactory, gpuFrameOf, MAX_GPU_FRAMES_IN_FLIGHT} from "./gpuCanvasPixelPresenter";
 export type {GpuCanvasPresenterFactory, GpuCanvasPresenterSurface, ScreenUnitReport} from "./gpuCanvasPixelPresenter";
 export {GpuMeshPassSettings, LINEAR_TEXTURE_FILTERING, MULTISAMPLE_COUNT, NEAREST_TEXTURE_FILTERING, SINGLE_SAMPLE_COUNT} from "./gpuMeshPassSettings";
 export type {GpuSampleCount, GpuTextureFiltering} from "./gpuMeshPassSettings";
-export {GpuMeshPassSystem} from "./gpuMeshPassSystem";
+export {GPU_MESH_PASSES, GpuMeshPassSystem} from "./gpuMeshPassSystem";
 export {
     GpuShadowSettings,
     MAX_POINT_SHADOWS,
@@ -97,7 +97,6 @@ export {assembleSurfaceShader, BASIC_LIT, LIT_SURFACE_WGSL, SURFACE_FUNCTION_SIG
 export {OVERLAY} from "./shaders/overlayShader";
 export {GPU_HOST_SCHEMAS, GPU_SCHEMAS, registerGpuComponentSchemas} from "./gpuComponentSchemas";
 export {installGpuBackend} from "./gpuBackend";
-export {GPU_MESH_PASSES} from "./gpuMeshPasses";
 export {
     GPU_MESH_PASS_SETTINGS_SCHEMA_ENTRY,
     GPU_POST_PROCESS_SETTINGS_SCHEMA_ENTRY,

@@ -1,6 +1,6 @@
 import {parseSceneDocument} from "../../engine/scene/sceneDocument";
 import type {ProjectEntry} from "../project/projectFileSystem";
-import {loadSpriteAnimationPreview, loadTextAnimationPreview} from "./animationPreview";
+import {loadSpriteAnimationPreview} from "./animationPreview";
 import type {AnimationPreviewContent} from "./animationPreview";
 import {AudioClipPane} from "./audioClipPane";
 import {groupOutline, outlineCode} from "../model/codeOutline";
@@ -8,7 +8,6 @@ import type {OutlineGroup, OutlineSymbol} from "../model/codeOutline";
 import {curveFileKeys} from "../model/curveEditing";
 import {CurveFileEditor} from "./curveFileEditor";
 import {createElement, replaceChildrenInPlace} from "./dom";
-import {errorText} from "../model/errorText";
 import type {EditorWorkspace} from "../model/editorWorkspace";
 import {MeshOrbitPreview, meshFacts, paintImage} from "./meshPreview";
 import {documentRootCount} from "../model/prefabInstancePaths";
@@ -17,6 +16,7 @@ import {canDecodeProjectImage, decodeProjectImage} from "../model/projectImages"
 import {EMPTY_MESH_REASON, MAX_MESH_THUMBNAIL_BYTES, parseObjBytes} from "../model/projectThumbnails";
 import type {ProjectFileKind} from "../model/projectFiles";
 import {EXTERNAL_EDITOR_UNAVAILABLE_TEXT} from "../model/projectOpening";
+import {errorText} from "../../engine/debugging/errorText";
 
 type Fact = readonly [label: string, value: string];
 
@@ -189,8 +189,6 @@ export class ProjectFilePreview {
             }
             case "spriteAnimation":
                 return animationContent(await loadSpriteAnimationPreview(document, files, entry.path, isShown));
-            case "textAnimation":
-                return animationContent(await loadTextAnimationPreview(document, files, entry.path, isShown));
             case "audio": {
                 const clipPane = new AudioClipPane(document, this.workspace, entry.path);
                 return {facts: [], body: [clipPane.element], clipPane};

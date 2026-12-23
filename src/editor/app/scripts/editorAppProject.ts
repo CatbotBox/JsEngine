@@ -5,7 +5,6 @@ import type {DataAssetsPanel} from "../../model/dataAssetsPanel";
 import type {EditorNoticeLevel, EditorPlaySessions, EntityRemap} from "../../model/editorSession";
 import type {EditorStorage} from "../../model/editorStorage";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
-import {errorText} from "../../model/errorText";
 import {FileTypeIcons} from "../../model/fileTypeIcons";
 import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
 import {NO_CLIENT, ProjectSessionGameView} from "../../model/projectGameView";
@@ -37,6 +36,7 @@ import {gameTargetOptionsOf} from "./projectTargets";
 import {EditorAppSceneViews} from "./sceneViews";
 import {EditorAppUiViews} from "./uiViews";
 import {NO_PROJECT_WORLD_HOST_STATUS} from "./projectStatus";
+import {errorText} from "@jsengine/engine/debugging";
 
 export type EditorAppProjectSession = Pick<ProjectWorldSession,
     "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker">;

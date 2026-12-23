@@ -1,7 +1,5 @@
-import {commandBufferOf, Resource, System} from "@jsengine/engine/core";
-import type {Component, Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {commandBufferOf, Resource} from "@jsengine/engine/core";
+import type {Component, Entity} from "@jsengine/engine/core";
 import {lineWidthUnits, UiInteractable, UiLayout, uiTextMetricsOf} from "@jsengine/engine/ui";
 import type {UiTextMetrics, UiTextOverflow} from "@jsengine/engine/ui";
 import type {EditorSystemDetails} from "../../editorProtocol";
@@ -15,6 +13,7 @@ import {columnLayout, fillWidth, fixedWidth, rowLayout, textOf} from "./dialogTr
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {inspectorSubjectOf} from "./inspectorSubject";
 import {entitiesIncludingDisabled, showIf} from "./shownEntities";
 import {EditorAppInspectorEntityParts, EditorAppSystemInspector, EditorAppSystemLink} from "./systemsComponents";
@@ -46,17 +45,9 @@ export function systemLinkParts(name: string, text: string, look: EditorAppSyste
     return [textOf(text, look.linkColor), new UiInteractable(), Object.assign(new EditorAppSystemLink(), {system: name})];
 }
 
-export class EditorAppSystemInspectorSystem extends System {
+export class EditorAppSystemInspectorSystem extends EditorAppSystem {
     private readonly _inspectors = this.createEntityQuery([EditorAppSystemInspector]);
     private readonly _entityParts = this.createEntityQuery([EditorAppInspectorEntityParts]);
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireQueryOrResourceForUpdate(this._inspectors, EditorAppProject);

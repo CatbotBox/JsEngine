@@ -63,8 +63,6 @@ import {
     SPRITE_ANIMATION_CLIPS,
     SPRITE_ANIMATION_FILE,
     spriteAnimationText,
-    TEXT_ANIMATION_FILE,
-    TEXT_ANIMATION_TEXT,
     waitForSettledReload,
 } from "./animationSmokeSteps";
 import {configAssetFlows} from "./configAssetSmokeFlows";
@@ -238,11 +236,10 @@ export function projectFlows(): SmokeFlow[] {
             await ui.waitForCount(entries, 0, "console entries after Clear");
             await host.writeFile(join(folder, ANIMATION_SHEET_FILE), ANIMATION_SHEET_TEXT);
             await host.writeFile(join(folder, SPRITE_ANIMATION_FILE), spriteAnimationText(SPRITE_ANIMATION_CLIPS));
-            await host.writeFile(join(folder, TEXT_ANIMATION_FILE), TEXT_ANIMATION_TEXT);
             await host.writeFile(join(folder, ANIMATED_SCENE_FILE), ANIMATED_SCENE_TEXT);
             await waitForSettledReload(ui, entries);
             await showDockTab(ui, "project");
-            for (const file of [SPRITE_ANIMATION_FILE, TEXT_ANIMATION_FILE, ANIMATED_SCENE_FILE]) await ui.waitForVisible(projectItem(file), `${file} in the Project panel`);
+            for (const file of [SPRITE_ANIMATION_FILE, ANIMATED_SCENE_FILE]) await ui.waitForVisible(projectItem(file), `${file} in the Project panel`);
             await previewAnimationFiles(ui);
             await chooseAnimatorClip(ui, host, folder);
         },
