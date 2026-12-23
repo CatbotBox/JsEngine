@@ -1,9 +1,11 @@
 import {Unchanged} from "@jsengine/engine/core";
+import type {System, SystemCtor} from "@jsengine/engine/core";
 import {HostWindow} from "@jsengine/engine/hostWindow";
 import {UiText, UiTooltip} from "@jsengine/engine/ui";
 import {documentTitleText} from "../../model/documentTitle";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {editorAppLookOf} from "./editorAppLook";
+import {EditorAppLookSystem} from "./editorAppLookSystem";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppDocumentTitle, EditorAppStatusMessage} from "./menuComponents";
@@ -22,6 +24,10 @@ function titleOf(workspace: EditorWorkspace): string {
 export class EditorAppDocumentStatusSystem extends EditorAppSystem {
     private readonly _messages = this.createEntityQuery([EditorAppStatusMessage, UiText, UiTooltip]);
     private readonly _titles = this.createEntityQuery([EditorAppDocumentTitle, UiText, UiTooltip]);
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), EditorAppLookSystem];
+    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._messages);
