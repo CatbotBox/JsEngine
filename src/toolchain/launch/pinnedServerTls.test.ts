@@ -4,6 +4,7 @@ import type * as Https from "https";
 import type {AddressInfo} from "net";
 import type * as Path from "path";
 import {certificateFingerprint} from "../../editor/desktop";
+import {failureOf} from "../../engine/testing/promises";
 import {pinnedServerTls} from "./pinnedServerTls";
 
 const fs = require("fs") as typeof Fs;
@@ -21,15 +22,6 @@ const HTTP_OK = 200;
 
 let server: Https.Server;
 let origin = "";
-
-async function failureOf(work: Promise<unknown>): Promise<string> {
-    try {
-        await work;
-        return "";
-    } catch (error) {
-        return error instanceof Error ? error.message : String(error);
-    }
-}
 
 beforeEach(async () => {
     server = https.createServer({cert: CERTIFICATE, key: PRIVATE_KEY}, (_request, response) => {

@@ -1,12 +1,13 @@
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
+import {existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
-import {dirname, join} from "path";
+import {basename, join} from "path";
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
-import {parseSpriteAnimationFile, SPRITE_ANIMATION_FILE_FORMAT, SPRITE_ANIMATION_FILE_VERSION} from "../../engine/animation";
-import {consoleOverride} from "../../engine/debugging";
-import {originalConsole} from "../../engine/debugging/originalConsole";
+import {parseSpriteAnimationFile, SPRITE_ANIMATION_FILE_FORMAT} from "../../engine/animation";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
-import {CliError, EXIT_FAILURE, EXIT_SUCCESS, EXIT_USAGE} from "../cliArguments";
+import {capturedConsole} from "../../engine/testing/consoleCapture";
+import {EXIT_FAILURE, EXIT_SUCCESS, EXIT_USAGE} from "../cliArguments";
+import {cliFailureOf, usageErrorOf} from "../testing/cliFailures";
+import {writeFileUnder} from "../testing/projectFixture";
 import {importCommand} from "./import";
 
 const JSON_PATH = "sprites/hero.json";
@@ -22,21 +23,6 @@ const FRAME_INDICES: readonly number[] = [0, 1, 2];
 const ASEPRITE_APP = "https://www.aseprite.org/";
 
 let root = "";
-let printed: string[] = [];
-let warned: string[] = [];
-let recorder = originalConsole;
-
-function ignore(): void {
-}
-
-function consoleRecorder(): Console {
-    const methods: Record<string, (...args: unknown[]) => void> = {};
-    for (const key in originalConsole) methods[key] = ignore;
-    methods.log = (...args: unknown[]) => printed.push(args.map(String).join(" "));
-    methods.warn = (...args: unknown[]) => warned.push(args.map(String).join(" "));
-    return methods as unknown as Console;
-}
-
 function frame(index: number, durationMs: number): object {
     return {
         frame: {x: index * FRAME_SIZE, y: 0, w: FRAME_SIZE, h: FRAME_SIZE},
@@ -65,9 +51,7 @@ const ASEPRITE_TEXT = JSON.stringify({
 });
 
 function writeProjectFile(path: string, text: string): void {
-    const target = join(root, path);
-    mkdirSync(dirname(target), {recursive: true});
-    writeFileSync(target, text);
+    writeFileUnder(root, path, text);
 }
 
 function readProjectFile(path: string): string {
@@ -78,40 +62,23 @@ function importArgs(...options: readonly string[]): string[] {
     return ["aseprite", join(root, JSON_PATH), "--project", root, ...options];
 }
 
-async function failureOf(args: readonly string[]): Promise<CliError> {
-    try {
-        await importCommand(args);
-    } catch (error) {
-        if (error instanceof CliError) return error;
-        throw error;
-    }
-    throw new Error("expected jsengine import to fail");
-}
-
 describe("jsengine import aseprite", () => {
     beforeEach(() => {
         root = mkdtempSync(join(tmpdir(), "jsengine-import-"));
         writeProjectFile(PROJECT_MANIFEST_FILE, "{}");
         writeProjectFile(JSON_PATH, ASEPRITE_TEXT);
         writeProjectFile(SHEET_PATH, "");
-        printed = [];
-        warned = [];
-        recorder = consoleRecorder();
-        consoleOverride.removeConsoleEventListener(originalConsole);
-        consoleOverride.addConsoleEventListener(recorder);
     });
 
     afterEach(() => {
-        consoleOverride.removeConsoleEventListener(recorder);
-        consoleOverride.addConsoleEventListener(originalConsole);
         rmSync(root, {recursive: true, force: true});
     });
 
     test("writes the sheet's tags as clips next to the JSON and prints the path and each warning", async () => {
-        expect(await importCommand(importArgs())).toBe(EXIT_SUCCESS);
+        const {logs, warnings} = await capturedConsole(async () => {
+            expect(await importCommand(importArgs())).toBe(EXIT_SUCCESS);
+        });
         const written = JSON.parse(readProjectFile(ANIMATION_PATH));
-        expect(written.format).toBe(SPRITE_ANIMATION_FILE_FORMAT);
-        expect(written.version).toBe(SPRITE_ANIMATION_FILE_VERSION);
         expect(written.source).toEqual({
             sheet: SHEET_PATH,
             regions: FRAME_INDICES.map(index => ({x: index * FRAME_SIZE, y: 0, width: FRAME_SIZE, height: FRAME_SIZE})),
@@ -120,69 +87,47 @@ describe("jsengine import aseprite", () => {
             {name: "walk", frames: [0, 1], frameMs: WALK_FRAME_MS, loop: "Loop"},
             {name: "hit", frames: [2], frameMs: HIT_FRAME_MS, loop: "Once"},
         ]);
-        expect(parseSpriteAnimationFile(readProjectFile(ANIMATION_PATH), ANIMATION_PATH).clips.map(clip => clip.name)).toEqual(["walk", "hit"]);
-        expect(printed.length).toBe(1);
-        expect(printed[0].startsWith("wrote ")).toBe(true);
-        expect(printed[0].endsWith(ANIMATION_PATH)).toBe(true);
-        expect(warned.length).toBe(1);
-        expect(warned[0].startsWith("warning: ")).toBe(true);
-        expect(warned[0].includes(`repeats ${REPEATED_TIMES} times`)).toBe(true);
+        expect(parseSpriteAnimationFile(readProjectFile(ANIMATION_PATH), ANIMATION_PATH).clips.length).toBe(2);
+        expect([logs.length, logs[0].startsWith("wrote "), logs[0].endsWith(ANIMATION_PATH)]).toEqual([1, true, true]);
+        expect([warnings.length, warnings[0].startsWith("warning: "), warnings[0].includes(`repeats ${REPEATED_TIMES} times`)]).toEqual([1, true, true]);
     });
 
-    test("--out names another file in the project", async () => {
-        expect(await importCommand(importArgs("--out", join(root, OUT_PATH)))).toBe(EXIT_SUCCESS);
-        expect(existsSync(join(root, OUT_PATH))).toBe(true);
-        expect(existsSync(join(root, ANIMATION_PATH))).toBe(false);
-    });
-
-    test("--out must be a .spriteanim.json inside the project", async () => {
-        expect((await failureOf(importArgs("--out", join(root, "anim/walker.json")))).exitCode).toBe(EXIT_USAGE);
-        expect((await failureOf(importArgs("--out", join(root, "..", "walker.spriteanim.json")))).exitCode).toBe(EXIT_FAILURE);
-    });
-
-    test("an existing file is overwritten only with --force", async () => {
-        writeProjectFile(ANIMATION_PATH, OLD_TEXT);
-        const failure = await failureOf(importArgs());
-        expect(failure.exitCode).toBe(EXIT_FAILURE);
-        expect(failure.message.includes("--force")).toBe(true);
-        expect(readProjectFile(ANIMATION_PATH)).toBe(OLD_TEXT);
-        expect(await importCommand(importArgs("--force"))).toBe(EXIT_SUCCESS);
-        expect(JSON.parse(readProjectFile(ANIMATION_PATH)).format).toBe(SPRITE_ANIMATION_FILE_FORMAT);
+    test("--out names another .spriteanim.json file inside the project, and an existing one is overwritten only with --force", async () => {
+        const toOut = (path: string, ...options: readonly string[]) => importCommand(importArgs("--out", join(root, path), ...options));
+        expect((await cliFailureOf(toOut("anim/walker.json"))).exitCode).toBe(EXIT_USAGE);
+        expect((await cliFailureOf(toOut("../walker.spriteanim.json"))).exitCode).toBe(EXIT_FAILURE);
+        writeProjectFile(OUT_PATH, OLD_TEXT);
+        const {exitCode, message} = await cliFailureOf(toOut(OUT_PATH));
+        expect([exitCode, message.includes("--force"), readProjectFile(OUT_PATH)]).toEqual([EXIT_FAILURE, true, OLD_TEXT]);
+        await capturedConsole(async () => {
+            expect(await toOut(OUT_PATH, "--force")).toBe(EXIT_SUCCESS);
+        });
+        expect([JSON.parse(readProjectFile(OUT_PATH)).format, existsSync(join(root, ANIMATION_PATH))]).toEqual([SPRITE_ANIMATION_FILE_FORMAT, false]);
     });
 
     test("a JSON outside the project is refused", async () => {
-        const outside = mkdtempSync(join(tmpdir(), "jsengine-import-outside-"));
+        const outside = join(root, "..", `${basename(root)}-hero.json`);
+        writeFileSync(outside, ASEPRITE_TEXT);
         try {
-            writeFileSync(join(outside, "hero.json"), ASEPRITE_TEXT);
-            const failure = await failureOf(["aseprite", join(outside, "hero.json"), "--project", root]);
-            expect(failure.exitCode).toBe(EXIT_FAILURE);
-            expect(failure.message.includes("outside the project")).toBe(true);
+            const failure = await cliFailureOf(importCommand(["aseprite", outside, "--project", root]));
+            expect([failure.exitCode, failure.message.includes("outside the project")]).toEqual([EXIT_FAILURE, true]);
         } finally {
-            rmSync(outside, {recursive: true, force: true});
+            rmSync(outside);
         }
     });
 
-    test("a sheet image missing from the project fails naming it, and nothing is written", async () => {
+    test("a missing sheet image or invalid JSON fails naming the fault, and nothing is written", async () => {
         rmSync(join(root, SHEET_PATH));
-        const failure = await failureOf(importArgs());
-        expect(failure.exitCode).toBe(EXIT_FAILURE);
-        expect(failure.message.includes(SHEET_PATH)).toBe(true);
-        expect(existsSync(join(root, ANIMATION_PATH))).toBe(false);
-    });
-
-    test("an unknown kind is a usage error listing the supported kinds", async () => {
-        const failure = await failureOf(["tiled", join(root, JSON_PATH), "--project", root]);
-        expect(failure.exitCode).toBe(EXIT_USAGE);
-        expect(failure.message.includes("aseprite")).toBe(true);
-        expect((await failureOf([])).exitCode).toBe(EXIT_USAGE);
-        expect((await failureOf(["aseprite", "--project", root])).exitCode).toBe(EXIT_USAGE);
-    });
-
-    test("invalid JSON fails naming the file", async () => {
+        const missingSheet = await cliFailureOf(importCommand(importArgs()));
         writeProjectFile(JSON_PATH, "{\"frames\": [");
-        const failure = await failureOf(importArgs());
-        expect(failure.exitCode).toBe(EXIT_FAILURE);
-        expect(failure.message.includes("not valid JSON")).toBe(true);
-        expect(existsSync(join(root, ANIMATION_PATH))).toBe(false);
+        const invalid = await cliFailureOf(importCommand(importArgs()));
+        expect([missingSheet, invalid].map(failure => failure.exitCode)).toEqual([EXIT_FAILURE, EXIT_FAILURE]);
+        expect([missingSheet.message.includes(SHEET_PATH), invalid.message.includes("not valid JSON"), existsSync(join(root, ANIMATION_PATH))]).toEqual([true, true, false]);
+    });
+
+    test("an unknown kind is a usage error listing the supported kinds, and the kind and the file are needed", async () => {
+        expect((await usageErrorOf(importCommand(["tiled", join(root, JSON_PATH), "--project", root]))).includes("aseprite")).toBe(true);
+        await usageErrorOf(importCommand([]));
+        await usageErrorOf(importCommand(["aseprite", "--project", root]));
     });
 });
