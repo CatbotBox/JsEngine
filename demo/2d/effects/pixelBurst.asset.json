@@ -1,0 +1,121 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ParticleEffect",
+  "fields": {
+    "seed": 1,
+    "maxPerLayer": 20000,
+    "layers": [
+      {
+        "image": {
+          "rows": [
+            "#"
+          ],
+          "palette": [
+            {
+              "char": "#",
+              "rgb": "#ffffff"
+            }
+          ]
+        },
+        "frames": null,
+        "mesh": null,
+        "burst": 1000,
+        "perSecond": 0,
+        "lifetimeMs": {
+          "min": 5000,
+          "max": 10000
+        },
+        "offsetUnits": [
+          0,
+          0,
+          0.5
+        ],
+        "start": {
+          "boxUnits": [
+            50,
+            100,
+            0.5
+          ],
+          "aim": "Fan",
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "spreadRad": 3.141592653589793,
+          "evenly": false,
+          "radiusUnits": {
+            "min": 0,
+            "max": 0
+          },
+          "speedUnitsPerSecond": {
+            "min": 0,
+            "max": 0
+          },
+          "minDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ],
+          "maxDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ]
+        },
+        "forces": null,
+        "turn": null,
+        "scale": {
+          "min": 1,
+          "max": 1
+        },
+        "scaleOverLife": null,
+        "opacity": 1,
+        "opacityOverLife": {
+          "keys": [
+            {
+              "time": 0,
+              "value": 1,
+              "inTangent": 0,
+              "outTangent": 0
+            },
+            {
+              "time": 0.9,
+              "value": 1,
+              "inTangent": 0,
+              "outTangent": -10
+            },
+            {
+              "time": 1,
+              "value": 0,
+              "inTangent": -10,
+              "outTangent": 0
+            }
+          ]
+        },
+        "colors": [
+          "#e6194b",
+          "#f58231",
+          "#ffe119",
+          "#bfef45",
+          "#3cb44b",
+          "#42d4f4",
+          "#4363d8",
+          "#911eb4",
+          "#f032e6",
+          "#9a6324",
+          "#808000",
+          "#469990",
+          "#000075",
+          "#a9a9a9"
+        ],
+        "endColor": {
+          "color": "#ffb7ce",
+          "fraction": 1
+        },
+        "reports": false
+      }
+    ]
+  }
+}
