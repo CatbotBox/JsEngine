@@ -50,9 +50,9 @@ function fixturePath(folder: string, file: string): string {
     return relative(ROOT, join(folder, file)).replace(/\\/g, "/");
 }
 
-async function builtForTerminal(folder: string, guarded: boolean): Promise<{readonly exitCode: CommandResult, readonly errors: string}> {
+async function builtForTerminal(folder: string, guarded: boolean): Promise<{readonly exitCode: CommandResult | undefined, readonly errors: string}> {
     writeFixture(folder, guarded);
-    let exitCode: CommandResult = undefined;
+    let exitCode: CommandResult | undefined;
     const {errors} = await capturedConsole(async () => {
         exitCode = await runCli(["build", "--target", "terminal", "--project", folder]);
     });
