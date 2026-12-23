@@ -73,7 +73,8 @@ describe("asset references", () => {
     });
 
     test("preload and loadOnDemand merge independently, and a file also needed up front is not on demand", () => {
-        expect(entryReferences(entry("Never", true), entry("AssetDefault", false))).toEqual([{kind: CLIP, path: "a.wav"}]);
+        const onDemand = entry("Never", true), upFront = entry("AssetDefault", false);
+        for (const order of [[onDemand, upFront], [upFront, onDemand]]) expect(entryReferences(...order)).toEqual([{kind: CLIP, path: "a.wav"}]);
         expect(entryReferences(entry("Always", true), entry("Never", true))).toEqual([{kind: CLIP, path: "a.wav", loadOnDemand: true, preload: true}]);
         expect(entryReferences(entry("Never", false), entry("Never", true))).toEqual([{kind: CLIP, path: "a.wav", preload: false}]);
     });

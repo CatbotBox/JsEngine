@@ -10,7 +10,9 @@ import {componentSchema, resourceSchema, structFields} from "./componentSchemaBu
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, dataAssetPathOf, parseDataAssetDocument} from "./dataAssetDocument";
 import {DataAssets, dataAssetsOf, encodeDataAssetFields, serializeDataAsset} from "./dataAssets";
 import type {DataAssetReloaded, DataAssetSchemaChanges, DataAssetsSettings} from "./dataAssets";
+import {PrefabSpawner} from "./prefabSpawner";
 import {describeSchemaChange} from "./schemaChanges";
+import {SceneLoader} from "./sceneLoader";
 import {SceneManager} from "./sceneManager";
 import {serializeWorld} from "./sceneSerialization";
 
@@ -129,6 +131,13 @@ describe("DataAssets", () => {
         files.set(TUNING_PATH, dataAssetText("Tuning", {speed: RELOADED_SPEED, limit: null, waves: [], spread: {min: 0, max: 1}}));
         assets.reload(TUNING_PATH);
         expect([tuning.speed, assets.schemaChangesOf(TUNING_PATH), assets.schemaChangeReports()]).toEqual([RELOADED_SPEED, [], []]);
+    });
+
+    test("DataAssets, PrefabSpawner and SceneLoader say what creates them when a world makes one by itself", () => {
+        const resources = new World({platform: new MemoryPlatform()}).resources;
+        expect(() => resources.getOrCreate(DataAssets)).toThrow("create it with dataAssetsOf(world, registry)");
+        expect(() => resources.getOrCreate(PrefabSpawner)).toThrow("create it with prefabSpawnerOf(world, registry, assets)");
+        expect(() => resources.getOrCreate(SceneLoader)).toThrow("SceneLoader comes from a SceneManager");
     });
 
     test("a scene manager hands its schema change policy to the DataAssets it creates", () => {
