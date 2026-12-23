@@ -18,7 +18,8 @@
         ],
         "buttons": [],
         "gamepadButtons": [],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "sell",
@@ -30,7 +31,8 @@
         "gamepadButtons": [
           "South"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "ask",
@@ -42,7 +44,8 @@
         "gamepadButtons": [
           "West"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "refuse",
@@ -54,7 +57,8 @@
         "gamepadButtons": [
           "East"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "buy",
@@ -66,7 +70,8 @@
         "gamepadButtons": [
           "North"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "askLess",
@@ -79,7 +84,8 @@
         "gamepadButtons": [
           "DPadLeft"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "askMore",
@@ -92,7 +98,8 @@
         "gamepadButtons": [
           "DPadRight"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "previousItem",
@@ -104,7 +111,8 @@
         "gamepadButtons": [
           "DPadUp"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "nextItem",
@@ -116,7 +124,8 @@
         "gamepadButtons": [
           "DPadDown"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "confirm",
@@ -126,7 +135,8 @@
         "gamepadButtons": [
           "South"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "pause",
@@ -138,7 +148,8 @@
         "gamepadButtons": [
           "Start"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "back",
@@ -150,7 +161,8 @@
         "gamepadButtons": [
           "East"
         ],
-        "gamepadAxes": []
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "navigateUp",
@@ -168,7 +180,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "navigateDown",
@@ -186,7 +199,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "navigateLeft",
@@ -204,7 +218,8 @@
             "direction": "Negative",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       },
       {
         "name": "navigateRight",
@@ -222,7 +237,8 @@
             "direction": "Positive",
             "threshold": 0.5
           }
-        ]
+        ],
+        "taps": false
       }
     ]
   }

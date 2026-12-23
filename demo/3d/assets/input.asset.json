@@ -10,7 +10,10 @@
           "W"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "flyCameraBackward",
@@ -18,7 +21,10 @@
           "S"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "flyCameraRight",
@@ -26,7 +32,10 @@
           "D"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "flyCameraLeft",
@@ -34,7 +43,10 @@
           "A"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "flyCameraDown",
@@ -42,7 +54,10 @@
           "Q"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "flyCameraUp",
@@ -50,7 +65,10 @@
           "E"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "rotateModelsUp",
@@ -58,7 +76,10 @@
           "Up"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "rotateModelsDown",
@@ -66,7 +87,10 @@
           "Down"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "rotateModelsLeft",
@@ -74,7 +98,10 @@
           "Left"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "rotateModelsRight",
@@ -82,7 +109,10 @@
           "Right"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "shrinkModels",
@@ -90,7 +120,10 @@
           "BracketLeft"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "growModels",
@@ -98,7 +131,10 @@
           "BracketRight"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "flyCameraZoomIn",
@@ -106,7 +142,10 @@
           "Z"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "flyCameraZoomOut",
@@ -114,7 +153,10 @@
           "X"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "rotateSunUp",
@@ -122,7 +164,10 @@
           "I"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "rotateSunDown",
@@ -130,7 +175,10 @@
           "K"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "rotateSunLeft",
@@ -138,7 +186,10 @@
           "J"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "rotateSunRight",
@@ -146,7 +197,10 @@
           "L"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "spawnModel",
@@ -154,7 +208,10 @@
           "Space"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "despawnModel",
@@ -162,7 +219,10 @@
           "Backspace"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "nextModel",
@@ -170,7 +230,10 @@
           "N"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "reloadModels",
@@ -178,7 +241,10 @@
           "R"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "flyCameraLook",
@@ -186,7 +252,10 @@
         "chords": [],
         "buttons": [
           "Left"
-        ]
+        ],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "toggleMeshPass",
@@ -194,7 +263,10 @@
           "V"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "toggleHud",
@@ -202,7 +274,10 @@
           "Tab"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "logSystemOrder",
@@ -210,7 +285,10 @@
           "G"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "toggleTextures",
@@ -218,7 +296,10 @@
           "T"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "toggleTextureFiltering",
@@ -226,7 +307,10 @@
           "M"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "cycleSurfaceShader",
@@ -234,7 +318,10 @@
           "O"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "toggleShadows",
@@ -242,7 +329,10 @@
           "U"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "togglePostProcessing",
@@ -250,7 +340,10 @@
           "C"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "toggleHalfBlock",
@@ -258,7 +351,10 @@
           "B"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "toggleLod",
@@ -266,7 +362,10 @@
           "F"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "lessDetail",
@@ -274,7 +373,10 @@
           "Minus"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "moreDetail",
@@ -282,7 +384,10 @@
           "Equal"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "supersample1x1",
@@ -290,7 +395,10 @@
           "Num1"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "supersample2x2",
@@ -298,7 +406,10 @@
           "Num2"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "supersample2x4",
@@ -306,7 +417,10 @@
           "Num3"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "supersample4x4",
@@ -314,7 +428,10 @@
           "Num4"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "cycleRenderPacing",
@@ -322,7 +439,10 @@
           "Y"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "toggleLights",
@@ -330,7 +450,10 @@
           "H"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "toggleLamp",
@@ -338,7 +461,10 @@
           "P"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "cycleShowcaseLight",
@@ -346,7 +472,10 @@
           "Semicolon"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "dropBox",
@@ -354,7 +483,10 @@
           "Enter"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       },
       {
         "name": "quit",
@@ -370,7 +502,10 @@
             "meta": false
           }
         ],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": [],
+        "taps": false
       }
     ]
   }
