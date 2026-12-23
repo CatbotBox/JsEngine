@@ -6,6 +6,7 @@ import {WorldSpaceRenderBounds} from "../../worldSpaceRenderBounds";
 import type {FieldOfView} from "../fieldOfView";
 import {SceneLights} from "../lighting/sceneLights";
 import {SceneLightsGatherSystem} from "../lighting/sceneLightsGatherSystem";
+import {MeshCrowd} from "../meshCrowd";
 import {MeshRenderSettings} from "../meshRenderSettings";
 import {MeshRenderStats} from "../meshRenderStats";
 import type {RenderWalkCounter} from "../meshRenderStats";
@@ -38,8 +39,7 @@ export abstract class SoftwareMeshPassSystem extends System {
     protected override onCreate(): void {
         this._drawer = new MeshSceneDrawer({meshesWithoutBounds: this._meshesWithoutBounds, meshesWithBounds: this._meshesWithBounds}, this.world.platform.workers);
         this.world.resources.getOrCreate(MeshRenderStats);
-        this.requireAnyForUpdate(this._meshesWithoutBounds);
-        this.requireAnyForUpdate(this._meshesWithBounds);
+        this.requireQueryOrResourceForUpdate([RenderMesh, LocalToWorld], MeshCrowd);
         this.world.ensureSystemExists(RenderMeshBoundsSystem);
         this.world.ensureSystemExists(SceneLightsGatherSystem);
     }
@@ -71,6 +71,7 @@ export abstract class SoftwareMeshPassSystem extends System {
             lodTrianglesPerRasterPixel,
             lodBias: meshSettings.lodBias,
             sceneLights: this.world.resources.tryGet(SceneLights),
+            crowd: this.world.resources.tryGet(MeshCrowd),
         });
     }
 }

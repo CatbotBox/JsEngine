@@ -6,8 +6,7 @@ import type {SpriteImage} from "../rendering/2d/spriteImage";
 import {CellsRenderBackend} from "../rendering/renderBackend";
 import type {WorldViewRect} from "../rendering/screenUnits";
 import {DrawnParticle} from "./particleCrowd";
-import type {ParticleCrowd, ParticleSpot} from "./particleCrowd";
-import type {ParticleLayer} from "./particleEffect";
+import type {ParticleSpot} from "./particleCrowd";
 import type {Particles} from "./particles";
 import {turnedPicture} from "./turnedPicture";
 
@@ -30,20 +29,16 @@ export class ParticleSprites {
     public paintInto(painter: CrowdPainter, view: WorldViewRect): void {
         this._onCells = this.world.resources.tryGet(CellsRenderBackend) !== undefined;
         this._used = 0;
-        for (const shown of this.particles.shown) {
-            const layers = shown.effect.layers, count = Math.min(shown.crowds.length, layers.length), origin = shown.originIn(this.world);
-            for (let index = 0; index < count; index++) this.paintCrowd(shown.crowds[index], layers[index], origin, view, painter);
-        }
-    }
-
-    private paintCrowd(crowd: ParticleCrowd, layer: ParticleLayer, origin: ParticleSpot, view: WorldViewRect, painter: CrowdPainter): void {
-        const drawn = this._drawn, frames = layer.frames?.clips[0].frames, stepsBack = this.particles.stepsBack, stepSeconds = this.particles.stepSeconds;
-        for (let index = 0; index < crowd.count; index++) {
-            if (!crowd.drawnInto(drawn, layer, index, stepsBack, stepSeconds)) continue;
-            const image = frames === undefined ? layer.image : frames[Math.floor(drawn.life * frames.length)];
-            if (image === undefined) return;
-            this.paintOne(turnedPicture(image, drawn.angle), origin, view, painter);
-        }
+        this.particles.visitCrowds((crowd, layer, origin, stepsBack, stepSeconds) => {
+            if (layer.mesh !== undefined) return;
+            const drawn = this._drawn, frames = layer.frames?.clips[0].frames;
+            for (let index = 0; index < crowd.count; index++) {
+                if (!crowd.drawnInto(drawn, layer, index, stepsBack, stepSeconds)) continue;
+                const image = frames === undefined ? layer.image : frames[Math.floor(drawn.life * frames.length)];
+                if (image === undefined) return;
+                this.paintOne(turnedPicture(image, drawn.angle), origin, view, painter);
+            }
+        });
     }
 
     private paintOne(image: SpriteImage, origin: ParticleSpot, view: WorldViewRect, painter: CrowdPainter): void {

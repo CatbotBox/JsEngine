@@ -1,10 +1,14 @@
 import {createSystems, World} from "../core";
 import type {Entity} from "../core";
 import {EaseCurve} from "../animation/easeCurve";
+import {MAT4_FLOATS} from "../math/mat4Layout";
 import {Vec} from "../math/types/vec";
 import {SpriteCrowd} from "../rendering/2d/spriteCrowd";
 import type {CrowdPainter} from "../rendering/2d/spriteCrowd";
 import {SpriteImage} from "../rendering/2d/spriteImage";
+import {Mesh} from "../rendering/3d/mesh";
+import {MeshBuilder} from "../rendering/3d/meshBuilder";
+import {MeshCrowd} from "../rendering/3d/meshCrowd";
 import {WorldViewRect, worldViewRectInto} from "../rendering/screenUnits";
 import {ActiveScene} from "../scene/sceneInstance";
 import {describe, expect, test} from "../testing/harness";
@@ -12,9 +16,11 @@ import {MemoryPlatform} from "../testing/memoryPlatform";
 import {LocalPosition} from "../translation/localPosition";
 import {LocalToWorld} from "../translation/localToWorld";
 import {ParticleAim} from "./particleAim";
-import {ParticleEffect, ParticleForces, ParticleLayer, ParticleRange, ParticleStart} from "./particleEffect";
+import {ParticleEffect, ParticleForces, ParticleLayer, ParticleRange, ParticleStart, ParticleTurn} from "./particleEffect";
 import {ParticleEmitter} from "./particleEmitter";
 import {particlesOf} from "./particles";
+import {PARTICLE_MESH_SYSTEMS} from "./particleMeshSystem";
+import {PARTICLE_SPRITE_SYSTEMS, ParticleSpriteSystem} from "./particleSpriteSystem";
 import {PARTICLE_SYSTEMS, ParticleSystem} from "./particleSystem";
 
 const FRAME_MS = 100;
@@ -25,6 +31,7 @@ const UP = Vec.alloc3(0, 1);
 const VIEW_UNITS = 100;
 const DOWN_2D = Vec.alloc3(0, 10);
 const STRAIGHT = 0;
+const QUARTER_TURN_RAD = Math.PI / 2;
 const FADE_OUT = new EaseCurve([{time: 0, value: 1, inTangent: 0, outTangent: -1}, {time: 1, value: 0, inTangent: -1, outTangent: 0}]);
 
 interface Drawn {
@@ -35,7 +42,7 @@ interface Drawn {
 
 function newWorld(): World {
     const world = new World({platform: new MemoryPlatform()});
-    createSystems(world, PARTICLE_SYSTEMS);
+    createSystems(world, [...PARTICLE_SYSTEMS, ...PARTICLE_SPRITE_SYSTEMS, ...PARTICLE_MESH_SYSTEMS]);
     return world;
 }
 
@@ -50,6 +57,7 @@ function rounded(value: number): number {
 
 function paintIn(world: World, drawObject: CrowdPainter["drawObject"]): void {
     const view = worldViewRectInto(new WorldViewRect(), 0, 0, VIEW_UNITS, VIEW_UNITS);
+    world.tryGetSystem(ParticleSpriteSystem)?.update();
     world.resources.tryGet(SpriteCrowd)?.paintInto({drawObject: (sprite, x, y, depth) => drawObject(sprite, x + view.xMin, y + view.yMin, depth)}, view);
 }
 
@@ -216,6 +224,21 @@ describe("particles", () => {
         world.entityManager.destroyEntity(spot);
         world.step(FRAME_MS);
         expect(xsIn(world)).toEqual([23]);
+    });
+
+    test("a layer with a mesh is placed among the meshes, turned, sized and colored, and not among the pictures", () => {
+        const world = newWorld(), mesh = new Mesh(new MeshBuilder()), turn = Object.assign(new ParticleTurn(), {angleRad: new ParticleRange(QUARTER_TURN_RAD)});
+        particlesOf(world).burst(effectOf({mesh, turn, scale: new ParticleRange(2), colors: [0x00FF00]}), 5, 3, 1);
+        world.step(FRAME_MS);
+        const placed: unknown[] = [];
+        world.resources.get(MeshCrowd).visit((shown, color, matrices, row) => {
+            placed.push([shown === mesh, color, Array.from(matrices.subarray(row * MAT4_FLOATS, (row + 1) * MAT4_FLOATS), rounded)]);
+        });
+        const columns = [[0, 0, -2, 0], [0, 2, 0, 0], [2, 0, 0, 0], [5, 3, 1, 1]];
+        expect(placed).toEqual([[true, 0x00FF00, columns.flat()]]);
+        expect(drawnIn(world)).toEqual([]);
+        world.stop();
+        expect(world.resources.tryGet(MeshCrowd)).toBeUndefined();
     });
 
     test("a color given with the burst fills only the layers that name none", () => {

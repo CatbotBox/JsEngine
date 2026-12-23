@@ -10,6 +10,7 @@ import {describe, expect, test} from "../testing/harness";
 import {PredictionRig} from "../testing/predictionRig";
 import {ParticleEffect, ParticleLayer, ParticleRange} from "./particleEffect";
 import {particlesOf} from "./particles";
+import {PARTICLE_SPRITE_SYSTEMS} from "./particleSpriteSystem";
 import {PARTICLE_SYSTEMS} from "./particleSystem";
 
 const LATENT_CONDITIONS = {oneWayLatencyMs: 75, jitterMs: 0, lossFraction: 0, retransmitDelayMs: 0};
@@ -57,8 +58,8 @@ function puffsIn(world: World): number[] {
 describe("particles in a networked game", () => {
     test("a step the client repeats after a correction shows its burst once, and a server without a screen shows none", () => {
         const rig = new PredictionRig(LATENT_CONDITIONS), client = rig.addClient().session.world, server = rig.serverWorld;
-        createSystems(client, [...PARTICLE_SYSTEMS, PuffEveryPredictedStep, PuffEveryTick], NetworkRoles.Client);
-        createSystems(server, [...PARTICLE_SYSTEMS, PuffEveryPredictedStep, PuffEveryTick], NetworkRoles.Server);
+        createSystems(client, [...PARTICLE_SYSTEMS, ...PARTICLE_SPRITE_SYSTEMS, PuffEveryPredictedStep, PuffEveryTick], NetworkRoles.Client);
+        createSystems(server, [...PARTICLE_SYSTEMS, ...PARTICLE_SPRITE_SYSTEMS, PuffEveryPredictedStep, PuffEveryTick], NetworkRoles.Server);
         rig.run(SETTLE_TICKS);
         rig.pusher.pushTick = rig.serverTick + PUSH_DELAY_TICKS;
         rig.pusher.pushUnits = PUSH_UNITS;

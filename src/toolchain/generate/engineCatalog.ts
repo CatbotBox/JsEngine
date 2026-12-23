@@ -410,6 +410,18 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtBy: [particles.PARTICLE_EFFECT_SCHEMA_ENTRY, particles.PARTICLE_EMITTER_SCHEMA_ENTRY],
         broughtByCode: [particles.Particles, particles.particlesOf],
     },
+    {
+        systems: particles.PARTICLE_SPRITE_SYSTEMS,
+        broughtBy: [],
+        broughtByCode: [particles.ParticleLayer],
+        broughtByData: [{typeName: particles.PARTICLE_EFFECT_TYPE_NAME, matches: particles.particleEffectShowsPictures}],
+    },
+    {
+        systems: particles.PARTICLE_MESH_SYSTEMS,
+        broughtBy: [],
+        broughtByCode: [particles.ParticleLayer],
+        broughtByData: [{typeName: particles.PARTICLE_EFFECT_TYPE_NAME, matches: particles.particleEffectShowsMeshes}],
+    },
     {systems: animation.SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.SPRITE_ANIMATOR_SCHEMA_ENTRY]},
     {
         systems: audio.AUDIO_SYSTEMS,

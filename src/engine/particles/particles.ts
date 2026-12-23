@@ -5,8 +5,8 @@ import type {World} from "../core/world";
 import type {ReadonlyVec3} from "../math/types/vec";
 import {MS_PER_SECOND} from "../math/units";
 import {PredictionTick} from "../network/predictionTick";
-import type {ParticleSpot} from "./particleCrowd";
-import type {ParticleEffect} from "./particleEffect";
+import type {ParticleCrowd, ParticleSpot} from "./particleCrowd";
+import type {ParticleEffect, ParticleLayer} from "./particleEffect";
 import {ShownEffect, WORLD_ORIGIN} from "./shownEffect";
 
 const FULL_SPEED = 1;
@@ -21,6 +21,8 @@ export interface BurstOptions {
     readonly countFraction?: number;
     readonly follow?: Entity;
 }
+
+export type ParticleCrowdVisitor = (crowd: ParticleCrowd, layer: ParticleLayer, origin: ParticleSpot, stepsBack: number, stepSeconds: number) => void;
 
 const PLAIN_BURST: BurstOptions = {};
 
@@ -64,6 +66,13 @@ export class Particles extends Resource {
         let shown = this._shown.find(each => each.effect === effect && each.followed === follow);
         if (shown === undefined) this._shown.push(shown = new ShownEffect(effect, follow));
         shown.give(layerIndex, {count, mostAlive: effect.maxPerLayer, color, direction, ...(follow === undefined ? {x, y, z} : WORLD_ORIGIN)});
+    }
+
+    public visitCrowds(visitor: ParticleCrowdVisitor): void {
+        for (const shown of this._shown) {
+            const layers = shown.effect.layers, count = Math.min(shown.crowds.length, layers.length), origin = shown.originIn(this.world);
+            for (let index = 0; index < count; index++) visitor(shown.crowds[index], layers[index], origin, this.stepsBack, this._stepSeconds);
+        }
     }
 
     public aliveCount(effectOrEvery?: ParticleEffect): number {
