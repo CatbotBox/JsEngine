@@ -38,21 +38,12 @@ export interface CommandSpec<A> {
 
 export type VoidCommandSpec = Omit<CommandSpec<void>, "target" | "choices">;
 
-export interface PlannedCommandSpec {
-    readonly id: string;
-    readonly category: string;
-    readonly label: string;
-    readonly shortcuts?: readonly string[];
-    readonly reason: string;
-}
-
 export interface CommandState {
     readonly label: string;
     readonly enabled: boolean;
     readonly reason: string | undefined;
     readonly checked: boolean | undefined;
     readonly shortcutText: string | undefined;
-    readonly planned: boolean;
 }
 
 export interface CommandChoice {
@@ -65,7 +56,6 @@ export interface RegisteredCommand {
     readonly category: string;
     readonly label: string;
     readonly shortcuts: readonly KeyChord[];
-    readonly planned: boolean;
     readonly invocableAlone: boolean;
     readonly textEntryPolicy: TextEntryPolicy;
 
@@ -163,7 +153,6 @@ export class Command<A> implements RegisteredCommand {
     public constructor(
         private readonly spec: CommandSpec<A>,
         public readonly shortcuts: readonly KeyChord[],
-        private readonly plannedReason: string | undefined,
     ) {
         this.textEntryPolicy = spec.inTextEntry ?? DEFAULT_TEXT_ENTRY_POLICY;
     }
@@ -180,16 +169,12 @@ export class Command<A> implements RegisteredCommand {
         return this.spec.label;
     }
 
-    public get planned(): boolean {
-        return this.plannedReason !== undefined;
-    }
-
     public get invocableAlone(): boolean {
         return this.spec.target !== undefined;
     }
 
     public explainsWhenDisabled(): boolean {
-        return this.planned || (this.spec.explainsWhenDisabled?.() ?? false);
+        return this.spec.explainsWhenDisabled?.() ?? false;
     }
 
     public yieldsKey(): boolean {
@@ -206,14 +191,13 @@ export class Command<A> implements RegisteredCommand {
     }
 
     public stateOf(argument: A): CommandState {
-        const reason = this.plannedReason ?? this.spec.disabledReason?.(argument);
+        const reason = this.spec.disabledReason?.(argument);
         return {
             label: this.spec.labelFor?.(argument) ?? this.spec.label,
             enabled: reason === undefined,
             reason,
             checked: this.spec.checked?.(argument),
             shortcutText: this.firstShortcutText(),
-            planned: this.planned,
         };
     }
 
@@ -226,7 +210,7 @@ export class Command<A> implements RegisteredCommand {
     public stateAlone(): CommandState {
         const target = this.target();
         if (target !== undefined) return this.stateOf(target.argument);
-        return {label: this.spec.label, enabled: false, reason: this.plannedReason ?? NO_TARGET_REASON, checked: undefined, shortcutText: this.firstShortcutText(), planned: this.planned};
+        return {label: this.spec.label, enabled: false, reason: NO_TARGET_REASON, checked: undefined, shortcutText: this.firstShortcutText()};
     }
 
     public runAlone(): boolean {
@@ -238,7 +222,7 @@ export class Command<A> implements RegisteredCommand {
         if (this.spec.choices !== undefined) {
             return this.choices().map(argument => ({state: this.stateOf(argument), run: () => this.runWith(argument)}));
         }
-        if (!this.invocableAlone && !this.planned) return [];
+        if (!this.invocableAlone) return [];
         return [{state: this.stateAlone(), run: () => this.runAlone()}];
     }
 
@@ -253,15 +237,11 @@ export class CommandRegistry {
     private readonly bindings = new Map<string, RegisteredCommand>();
 
     public add(spec: VoidCommandSpec): Command<void> {
-        return this.register({...spec, target: NO_ARGUMENT}, undefined);
+        return this.register({...spec, target: NO_ARGUMENT});
     }
 
     public addTargeted<A>(spec: CommandSpec<A>): Command<A> {
-        return this.register(spec, undefined);
-    }
-
-    public addPlanned(spec: PlannedCommandSpec): Command<void> {
-        return this.register({id: spec.id, category: spec.category, label: spec.label, shortcuts: spec.shortcuts, target: NO_ARGUMENT, run: NO_ARGUMENT}, spec.reason);
+        return this.register(spec);
     }
 
     public get(id: string): RegisteredCommand | undefined {
@@ -286,7 +266,7 @@ export class CommandRegistry {
         return {kind: "bound", command, leavesTextEntry: context.inTextEntry && policy === "allowedWithoutEdits"};
     }
 
-    private register<A>(spec: CommandSpec<A>, plannedReason: string | undefined): Command<A> {
+    private register<A>(spec: CommandSpec<A>): Command<A> {
         if (this.commands.has(spec.id)) throw new CommandRegistrationError(`The command ${spec.id} is registered twice`);
         const shortcuts = (spec.shortcuts ?? []).map(parseShortcut);
         if (shortcuts.length > 0 && spec.target === undefined) {
@@ -298,7 +278,7 @@ export class CommandRegistry {
             if (bound !== undefined) throw new CommandRegistrationError(`${shortcutText(shortcuts[index])} is bound to both ${bound.id} and ${spec.id}`);
             if (keys.indexOf(key) !== index) throw new CommandRegistrationError(`The command ${spec.id} lists ${shortcutText(shortcuts[index])} twice`);
         }
-        const command = new Command(spec, shortcuts, plannedReason);
+        const command = new Command(spec, shortcuts);
         this.commands.set(spec.id, command);
         for (const key of keys) this.bindings.set(key, command);
         return command;

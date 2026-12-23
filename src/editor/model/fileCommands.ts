@@ -1,5 +1,3 @@
-import {hookedCommand} from "./commandHooks";
-import type {CommandHook} from "./commandHooks";
 import type {Command} from "./commandRegistry";
 import {FILE_CATEGORY, setStartSceneCommand} from "./startSceneCommand";
 import {editingProblem} from "./workspaceCommandScope";
@@ -30,12 +28,17 @@ export interface OtherDocuments {
 }
 
 export interface FileCommandHooks {
-    readonly openSceneChooser: CommandHook;
-    readonly saveAs: CommandHook;
-    readonly projectSettings: CommandHook;
-    readonly build: CommandHook;
-    readonly closeProject: CommandHook;
     readonly otherDocuments: OtherDocuments;
+
+    openSceneChooser(): void;
+
+    saveAs(): void;
+
+    openProjectSettings(): void;
+
+    openBuildWindow(): void;
+
+    closeProject(): void;
 
     buildUnavailableReason(): string | undefined;
 
@@ -47,10 +50,6 @@ export const NO_RECENT_SCENES_REASON = "No recent scenes";
 const SAVE_WHILE_PLAYING_REASON = "The scene can only be saved while editing; stop the game first";
 const OPEN_RECENT_LABEL = "Open Recent";
 
-function closeProjectCommand(scope: WorkspaceCommandScope, hooks: FileCommandHooks): Command<void> {
-    return hookedCommand(scope.registry, {id: "file.closeProject", category: FILE_CATEGORY, label: "Close Project", disabledReason: () => hooks.closeProjectProblem?.()}, hooks.closeProject);
-}
-
 export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCommandHooks): FileCommands {
     const registry = scope.registry;
     const playing = (): boolean => scope.playing();
@@ -59,7 +58,7 @@ export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCo
     const recordingProblem = scope.writing(workspace => workspace.recording ? undefined : SAVE_WHILE_PLAYING_REASON);
     return {
         newScene: scope.action("file.newScene", FILE_CATEGORY, "New Scene", workspace => void workspace.scenes.newScene(), {shortcuts: ["Ctrl+N"], disabledReason: scope.writing(editingProblem), explainsWhenDisabled: playing}),
-        openScene: hookedCommand(registry, {id: "file.openScene", category: FILE_CATEGORY, label: "Open Scene…", shortcuts: ["Ctrl+O"], disabledReason: editing, explainsWhenDisabled: playing}, hooks.openSceneChooser),
+        openScene: registry.add({id: "file.openScene", category: FILE_CATEGORY, label: "Open Scene…", shortcuts: ["Ctrl+O"], disabledReason: editing, explainsWhenDisabled: playing, run: () => hooks.openSceneChooser()}),
         openRecent: registry.addTargeted<string>({
             id: "file.openRecent", category: FILE_CATEGORY, label: OPEN_RECENT_LABEL,
             labelFor: path => `${OPEN_RECENT_LABEL}: ${path}`,
@@ -74,17 +73,18 @@ export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCo
             disabledReason: scope.writing(workspace => others.focused() || workspace.recording ? undefined : SAVE_WHILE_PLAYING_REASON),
             explainsWhenDisabled: playing,
         }),
-        saveAs: hookedCommand(registry, {id: "file.saveAs", category: FILE_CATEGORY, label: "Save As…", shortcuts: ["Ctrl+Shift+S"], disabledReason: recordingProblem, explainsWhenDisabled: playing}, hooks.saveAs),
+        saveAs: registry.add({id: "file.saveAs", category: FILE_CATEGORY, label: "Save As…", shortcuts: ["Ctrl+Shift+S"], disabledReason: recordingProblem, explainsWhenDisabled: playing, run: () => hooks.saveAs()}),
         saveAll: scope.action("file.saveAll", FILE_CATEGORY, "Save All", workspace => void (async () => {
             if (others.dirty()) await (others.saveAll === undefined ? others.save() : others.saveAll());
             await workspace.scenes.saveAll();
         })(), {disabledReason: recordingProblem, explainsWhenDisabled: playing}),
         setStartScene: setStartSceneCommand(scope),
-        projectSettings: hookedCommand(registry, {id: "file.projectSettings", category: FILE_CATEGORY, label: "Project Settings…", disabledReason: () => scope.writingProblem()}, hooks.projectSettings),
-        build: hookedCommand(registry, {
+        projectSettings: registry.add({id: "file.projectSettings", category: FILE_CATEGORY, label: "Project Settings…", disabledReason: () => scope.writingProblem(), run: () => hooks.openProjectSettings()}),
+        build: registry.add({
             id: "file.build", category: FILE_CATEGORY, label: "Build…", shortcuts: ["Ctrl+Shift+B"],
             disabledReason: scope.writing(() => hooks.buildUnavailableReason()),
-        }, hooks.build),
-        closeProject: closeProjectCommand(scope, hooks),
+            run: () => hooks.openBuildWindow(),
+        }),
+        closeProject: registry.add({id: "file.closeProject", category: FILE_CATEGORY, label: "Close Project", disabledReason: () => hooks.closeProjectProblem?.(), run: () => hooks.closeProject()}),
     };
 }

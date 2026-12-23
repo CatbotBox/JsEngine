@@ -74,7 +74,9 @@ import type {CollabJoinOptions, CollabMembership, CollabSessionJoin} from "../pr
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf, ProjectFileConflictError, throwIfVersionDiffers, versionOfEntityTag} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody, ProjectFileVersion} from "../project/projectFileVersions";
 import {ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
+import {HttpError} from "./httpError";
 import {folderKey, isLinkedToCheckout} from "./projectLinks";
+import {requestTextWithin} from "./requestBodies";
 import {isUnfinishedSave, removeAbandonedSaves, saveFile} from "./savedFiles";
 import {ToolchainServerClient} from "./toolchainServerClient";
 import {spawnToolchainServer, watchSourceTree} from "./toolchainServerProcess";
@@ -135,7 +137,6 @@ const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_METHOD_NOT_ALLOWED = 405;
 const HTTP_CONFLICT = 409;
-const HTTP_PAYLOAD_TOO_LARGE = 413;
 const HTTP_INTERNAL_ERROR = 500;
 const HTTP_SERVICE_UNAVAILABLE = 503;
 const PROJECT_ID_BYTES = 12;
@@ -176,12 +177,6 @@ const OWNER_ONLY_ROUTES: ReadonlySet<string> = new Set([PROJECT_OPEN_EXTERNALLY_
 const FILE_ROUTE = "file";
 const WRITING_ROUTES: ReadonlySet<string> = new Set(["rename", "mkdir", ...BUILD_ROUTES]);
 const FILE_READING_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD"]);
-
-class HttpError extends Error {
-    public constructor(public readonly status: number, message: string) {
-        super(message);
-    }
-}
 
 function fileConflict(error: ProjectFileConflictError): Response {
     const body: ProjectFileConflictBody = {error: error.message, currentVersion: error.currentVersionOrNullIfMissing};
@@ -610,9 +605,7 @@ export class ProjectServer {
         const key = url.searchParams.get(SESSION_MEMBER_QUERY_PARAMETER);
         const member = key === null ? undefined : this.streamedMembers.get(key);
         if (member === undefined || member.projectId !== project.id) throw new HttpError(HTTP_NOT_FOUND, UNKNOWN_SESSION_MEMBER);
-        const text = await request.text();
-        if (text.length > MAX_COLLAB_MESSAGE_BYTES) throw new HttpError(HTTP_PAYLOAD_TOO_LARGE, `a collaboration message may hold at most ${MAX_COLLAB_MESSAGE_BYTES} bytes`);
-        member.membership.receive(decodeCollabMessage(text));
+        member.membership.receive(decodeCollabMessage(await requestTextWithin(request, {maxBytes: MAX_COLLAB_MESSAGE_BYTES})));
         return json({});
     }
 

@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import type * as Fs from "fs";
 import type * as Https from "https";
+import type * as Net from "net";
 import type * as Os from "os";
 import type * as Path from "path";
 import type {NetworkInterfaceInfo} from "os";
@@ -11,13 +12,15 @@ import type {PairResult} from "../project/projectServerApi";
 import {certificateFingerprint} from "./certificateFingerprints";
 import {createProjectServer, SharedBuilds} from "./projectServer";
 import type {ProjectServer} from "./projectServer";
-import {ProjectShare} from "./projectShare";
+import {MAX_PAIRING_BODY_BYTES, ProjectShare} from "./projectShare";
 import {distSiteResponder, HTTPS_SCHEME, listenForSharedEditors} from "./projectShareListener";
 import type {ShareListener} from "./projectShareListener";
 import {LaterPairingCodes, pairedLine, renewedCodeLine, shareBannerLines, shareBaseUrls, shareTlsCredentialsOf} from "./projectSharing";
+import {HTTP_PAYLOAD_TOO_LARGE, HTTP_REQUEST_TIMEOUT} from "./requestBodies";
 
 const fs = require("fs") as typeof Fs;
 const https = require("https") as typeof Https;
+const net = require("net") as typeof Net;
 const os = require("os") as typeof Os;
 const path = require("path") as typeof Path;
 
@@ -42,6 +45,33 @@ function httpsText(url: string, ca: string, headers: Readonly<Record<string, str
     });
 }
 
+interface HeldRequest {
+    readonly statuses: readonly string[];
+    readonly closed: boolean;
+}
+
+function heldRequest(port: number, route: string, bodyStart: string, heldUntilMs: number): Promise<HeldRequest> {
+    return new Promise((resolve, reject) => {
+        let received = "";
+        const socket = net.connect(port, LOOPBACK, () => {
+            socket.write(`POST /__project/${route} HTTP/1.1\r\nHost: ${LOOPBACK}\r\nContent-Length: ${ANNOUNCED_BODY_BYTES}\r\n\r\n${bodyStart}`);
+        });
+        const finish = (closed: boolean): void => {
+            clearTimeout(patience);
+            socket.destroy();
+            resolve({statuses: received.match(STATUS_LINES) ?? [], closed});
+        };
+        const patience = setTimeout(() => finish(false), heldUntilMs);
+        socket.on("data", chunk => received += chunk.toString(UTF8));
+        socket.on("close", () => finish(true));
+        socket.on("error", reject);
+    });
+}
+
+const ANNOUNCED_BODY_BYTES = 64 * 1024 * 1024;
+const STATUS_LINES = /^HTTP\/1\.1 \d+/gm;
+const SHORT_TIME_LIMIT_MS = 100;
+const HELD_REQUEST_PATIENCE_MS = 3_000;
 const LOOPBACK = "127.0.0.1";
 const ANY_FREE_PORT = 0;
 const HTTP_OK = 200;
@@ -125,6 +155,27 @@ describe("the share listener", () => {
         const written = await fetch(`${base()}/__project/${projectId}/file/scenes/other.scene.json`, {method: "PUT", body: SCENE_TEXT, headers});
         expect(written.status).toBe(HTTP_OK);
         expect(fs.readFileSync(path.join(folder, "scenes", "other.scene.json"), "utf8")).toBe(SCENE_TEXT);
+    });
+
+    test("an unpaired request is refused before its body arrives, and cut off when the rest doesn't come", async () => {
+        const impatient = await listenForSharedEditors({host: LOOPBACK, port: ANY_FREE_PORT, share, respondToSite: distSiteResponder(dist), unreadBodyTimeLimitMs: SHORT_TIME_LIMIT_MS});
+        try {
+            expect(await heldRequest(impatient.port, `${projectId}/files`, "{", HELD_REQUEST_PATIENCE_MS)).toEqual({statuses: [`HTTP/1.1 ${HTTP_UNAUTHORIZED}`], closed: true});
+        } finally {
+            impatient.close();
+        }
+    });
+
+    test("a pairing request holds a short body and must send it in time", async () => {
+        const tooLong = JSON.stringify({code: "x".repeat(MAX_PAIRING_BODY_BYTES)});
+        expect((await fetch(`${base()}/__project/pair`, {method: "POST", body: tooLong})).status).toBe(HTTP_PAYLOAD_TOO_LARGE);
+        const hurried = new ProjectShare({server, projectId, builds: SharedBuilds.Refused, isLocalAddress: () => false, pairingBodyTimeLimitMs: SHORT_TIME_LIMIT_MS});
+        const impatient = await listenForSharedEditors({host: LOOPBACK, port: ANY_FREE_PORT, share: hurried, respondToSite: distSiteResponder(dist), unreadBodyTimeLimitMs: SHORT_TIME_LIMIT_MS});
+        try {
+            expect(await heldRequest(impatient.port, "pair", "{", HELD_REQUEST_PATIENCE_MS)).toEqual({statuses: [`HTTP/1.1 ${HTTP_REQUEST_TIMEOUT}`], closed: true});
+        } finally {
+            impatient.close();
+        }
     });
 
     test("a port in use fails the listen with the reason", async () => {
