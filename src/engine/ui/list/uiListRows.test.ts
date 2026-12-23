@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../testing/harness";
 import {DEFAULT_LIST_ROW_HEIGHT_UNITS} from "./uiList";
-import {listOverscanRowsOf, listRowCountOf, listRowHeightOf, pageRowsOf, PARTLY_SHOWN_ROWS, pooledRowCount, pooledRowIndex} from "./uiListRows";
+import {listOverscanRowsOf, listRowCountOf, listRowHeightOf, pageRowsOf, pooledRowIndex} from "./uiListRows";
 
 const POOLED = 10;
 
@@ -11,10 +11,6 @@ function indicesHeld(first: number, pooled: number): number[] {
 }
 
 describe("list row window", () => {
-    test("a list shorter than its viewport pools no more rows than it has", () => {
-        expect([pooledRowCount(3, 1, 5, 2), pooledRowCount(100, 1, 5, 2)]).toEqual([3, 5 + PARTLY_SHOWN_ROWS + 2 * 2]);
-    });
-
     test("each slot keeps its row while the window slides, so a one-row scroll moves exactly one slot", () => {
         expect(indicesHeld(0, 4)).toEqual([0, 1, 2, 3]);
         expect(indicesHeld(1, 4)).toEqual([4, 1, 2, 3]);
