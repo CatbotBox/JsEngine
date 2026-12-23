@@ -62,8 +62,12 @@ export class WorldHangWatch {
         return this.silence >= this.noticeAtMs;
     }
 
+    public get restartsItself(): boolean {
+        return !this.waiting && this.options.isEditing();
+    }
+
     public tick(): void {
-        const {now, isShown, isEditing, requestsTakeLong, ask, restart} = this.options;
+        const {now, isShown, requestsTakeLong, ask, restart} = this.options;
         const nowMs = now(), sinceTickMs = nowMs - this.tickedAtMs;
         this.tickedAtMs = nowMs;
         if (this.unanswered === undefined) {
@@ -80,7 +84,7 @@ export class WorldHangWatch {
             this.countFromNow();
         }
         this.silence += sinceTickMs;
-        if (!this.waiting && isEditing() && this.silence >= this.limits.restartMs) restart(this.silence);
+        if (this.restartsItself && this.silence >= this.limits.restartMs) restart(this.silence);
     }
 
     public answered(pulse: number): void {

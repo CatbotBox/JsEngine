@@ -165,7 +165,7 @@ describe("a project world that stops is started again", () => {
     test("one that hangs while editing is noticed, then started again after 10 s", async () => {
         latest().hanging = true;
         pass(PULSE_INTERVAL_MS + HANG_LIMITS.noticeMs);
-        expect([session.trouble, wakes > 0]).toEqual([{kind: "hangs", silentMs: HANG_LIMITS.noticeMs}, true]);
+        expect([session.trouble, wakes > 0]).toEqual([{kind: "hangs", silentMs: HANG_LIMITS.noticeMs, restartsItself: true}, true]);
         pass(HANG_LIMITS.restartMs - HANG_LIMITS.noticeMs);
         await startedAgain(2);
         expect([lines.includes(HUNG_LINE), spawned[0].terminated, session.trouble]).toEqual([true, true, undefined]);
@@ -184,7 +184,7 @@ describe("a project world that stops is started again", () => {
         modeIs("play");
         latest().hanging = true;
         pass(PULSE_INTERVAL_MS + 3 * HANG_LIMITS.restartMs);
-        expect([spawned.length, session.trouble?.kind]).toEqual([1, "hangs"]);
+        expect([spawned.length, session.trouble]).toEqual([1, {kind: "hangs", silentMs: 3 * HANG_LIMITS.restartMs, restartsItself: false}]);
         session.keepWaiting();
         expect(session.trouble).toBeUndefined();
         session.restart();

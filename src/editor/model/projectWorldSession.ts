@@ -37,6 +37,7 @@ import type {ProjectWorldCanvasFactory} from "./projectWorldMessages";
 import {projectWorldTarget, projectWorldTargetChoice, projectWorldTargetProblem} from "./projectWorldTargets";
 import {PULSE_INTERVAL_MS, REAL_PULSE_CLOCK, WorldHangWatch} from "./worldHangWatch";
 import type {PulseClock} from "./worldHangWatch";
+import type {WorldTrouble} from "./worldTrouble";
 import {WorldRestarts} from "./worldRestarts";
 import type {WorldRestart} from "./worldRestarts";
 import {ProjectWorldWorker} from "./projectWorldWorker";
@@ -74,8 +75,6 @@ export interface ProjectWorldSessionOptions extends ProjectWorldHost {
     readonly onGameCodeBuilt?: (build: GameCodeBuild) => void;
     readonly pulseClock?: PulseClock;
 }
-
-export type WorldTrouble = {readonly kind: "hangs", readonly silentMs: number} | {readonly kind: "stopped"};
 
 interface BuiltWorld extends GameCodeBuild {
     readonly workerUrl: string;
@@ -166,7 +165,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
 
     public get trouble(): WorldTrouble | undefined {
         const watch = this.watch;
-        if (watch !== undefined) return watch.hangs ? {kind: "hangs", silentMs: watch.silentMs} : undefined;
+        if (watch !== undefined) return watch.hangs ? {kind: "hangs", silentMs: watch.silentMs, restartsItself: watch.restartsItself} : undefined;
         return this.startedBuild === undefined || this.starting !== undefined || this.disposed ? undefined : {kind: "stopped"};
     }
 

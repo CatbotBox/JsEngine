@@ -40,7 +40,7 @@ import {NO_PROJECT_WORLD_HOST_STATUS} from "./projectStatus";
 import {errorText} from "@jsengine/engine/debugging";
 
 export type EditorAppProjectSession = Pick<ProjectWorldSession,
-    "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "pixelScale" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker">;
+    "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "pixelScale" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker" | "trouble" | "restart" | "keepWaiting">;
 
 const NO_REMAP: EntityRemap = new Map();
 const NO_WORKSPACE = undefined;
@@ -76,6 +76,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         projectOrNone: () => this.projectPanel,
         dataAssetsOrNone: () => this.dataAssets,
         play: () => this.play,
+        worldTroubleOrNone: () => this.session,
         buildUnavailableReason: () => this.session?.services?.buildUnavailableReason,
         closeProject: () => void closeEditorAppProject(this),
         closeProjectProblem: () => closeProjectProblemOf(this),
