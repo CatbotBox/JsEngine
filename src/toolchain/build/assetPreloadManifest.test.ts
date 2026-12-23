@@ -3,6 +3,7 @@ import {tmpdir} from "os";
 import {dirname, join} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {AUDIO_CLIP_SIDECAR_FORMAT, AUDIO_CLIP_SIDECAR_SUFFIX, AUDIO_CLIP_SIDECAR_VERSION} from "../../engine/audio/audioClipSidecar";
+import {serializeSpriteImageSidecar, spriteImageSidecarPathOf} from "../../engine/rendering/2d/spriteImageSidecar";
 import {inflate} from "../../engine/rendering/3d";
 import {ComponentSchemaRegistry, registerEngineComponentSchemas, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene";
 import type {SceneFieldValues} from "../../engine/scene";
@@ -19,6 +20,7 @@ const HUM_SIDECAR_PATH = HUM_PATH + AUDIO_CLIP_SIDECAR_SUFFIX;
 const SCENE_PATH = "scenes/main.scene.json";
 const OTHER_SCENE_PATH = "scenes/other.scene.json";
 const SPLASH_IMAGE_PATH = "art/logo.png";
+const SPLASH_SIDECAR_PATH = spriteImageSidecarPathOf(SPLASH_IMAGE_PATH);
 const UP_FRONT = "up front";
 const LAZY = "lazy";
 const disk = {files: fsFileSource(require("fs") as SyncFileSystem), inflate};
@@ -112,6 +114,15 @@ describe("the asset manifest and per-reference preload", () => {
         expect(builtManifest(scenes, withSplash({image: SPLASH_IMAGE_PATH})).splashFiles).toEqual([sitePath(SPLASH_IMAGE_PATH)]);
         expect(builtManifest(scenes, withSplash({text: "Studio"})).splashFiles).toBeUndefined();
         expect(builtManifest(scenes).splashFiles).toBeUndefined();
+    });
+
+    test("a splash image's sidecar is up front and fetched with the image", () => {
+        const withSidecar = (root: string): void => {
+            withSplash({image: SPLASH_IMAGE_PATH})(root);
+            writeProjectFile(root, SPLASH_SIDECAR_PATH, serializeSpriteImageSidecar({pixelsPerUnit: 2}));
+        };
+        expect(manifestOf({}, withSidecar)).toEqual({[sitePath(SPLASH_IMAGE_PATH)]: UP_FRONT, [sitePath(SPLASH_SIDECAR_PATH)]: UP_FRONT});
+        expect(builtManifest({}, withSidecar).splashFiles).toEqual([sitePath(SPLASH_IMAGE_PATH), sitePath(SPLASH_SIDECAR_PATH)]);
     });
 
     test("a sidecar that does not parse fails the manifest naming it", () => {
