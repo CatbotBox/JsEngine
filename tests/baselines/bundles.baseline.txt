@@ -47,14 +47,14 @@ demo/marble web pixels page: 69 modules, 75650 bytes minified
 demo/marble web pixels worker: 726 modules, 909834 bytes minified
 demo/marble web gpu page: 70 modules, 76123 bytes minified
 demo/marble web gpu worker: 786 modules, 1012980 bytes minified
-demo/shopkeeper terminal cells main: 583 modules, 638171 bytes minified
+demo/shopkeeper terminal cells main: 584 modules, 638691 bytes minified
 demo/shopkeeper web all bootstrap: 5 modules, 1861 bytes minified
 demo/shopkeeper web cells page: 69 modules, 81513 bytes minified
-demo/shopkeeper web cells worker: 581 modules, 643740 bytes minified
+demo/shopkeeper web cells worker: 582 modules, 644227 bytes minified
 demo/shopkeeper web pixels page: 69 modules, 75653 bytes minified
-demo/shopkeeper web pixels worker: 601 modules, 661079 bytes minified
+demo/shopkeeper web pixels worker: 602 modules, 661562 bytes minified
 demo/shopkeeper web gpu page: 70 modules, 76130 bytes minified
-demo/shopkeeper web gpu worker: 653 modules, 752323 bytes minified
+demo/shopkeeper web gpu worker: 654 modules, 752834 bytes minified
 demo/tanks terminal cells main: 807 modules, 1007035 bytes minified
 demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
 demo/tanks web cells page: 69 modules, 81503 bytes minified
@@ -385,6 +385,7 @@ src/editor/app web gpu worker: 1337 modules, 1714982 bytes minified
   demo/shopkeeper/scripts/titleMenu.ts: 49,52,54,56
   demo/shopkeeper/scripts/touchLayout.ts: 49,52,54,56
   demo/shopkeeper/scripts/touchLayoutSystem.ts: 49,52,54,56
+  demo/shopkeeper/scripts/touchPlace.ts: 49,52,54,56
   demo/shopkeeper/scripts/uiWrites.ts: 49,52,54,56
   demo/shopkeeper/scripts/volumes.ts: 49,52,54,56
   demo/shopkeeper/scripts/wrappedIndex.ts: 49,52,54,56
