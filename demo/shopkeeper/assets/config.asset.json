@@ -430,7 +430,6 @@
     "difficulties": [
       "Difficulty"
     ],
-    "olderSaveDifficulty": "string",
     "recordsPerDifficulty": "integer",
     "ledgerLength": "integer",
     "sounds": "ShopSounds",
@@ -1031,7 +1030,6 @@
         "customersPerDay": 6
       }
     ],
-    "olderSaveDifficulty": "Normal",
     "recordsPerDifficulty": 5,
     "ledgerLength": 40,
     "sounds": {

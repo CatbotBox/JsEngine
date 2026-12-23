@@ -6,8 +6,7 @@ import {CONFIG_FILE} from "./configFile";
 import {difficultyOf} from "./runOptions";
 import {isGreatSale} from "./salePopup";
 import {customersPerDayOf} from "./shopEvents";
-import {recordTableOf} from "./shopRecords";
-import {GOALS_DOCUMENT, loadShopRecords} from "./shopSave";
+import {GOALS_DOCUMENT} from "./shopSave";
 import {ShopConfig, ShopGoalRule, ShopState} from "../generated/config";
 import type {ShopGoal, Visit} from "../generated/config";
 
@@ -25,28 +24,16 @@ function withinDays(days: number, goal: ShopGoal): boolean {
     return goal.amount === ANY_DAY || days <= goal.amount;
 }
 
-function creditRecordedDeeds(world: World, goals: ShopGoals): void {
-    const records = loadShopRecords(world);
-    for (const goal of world.resources.get(ShopConfig).goals) {
-        if (goal.rule === ShopGoalRule.Deed && recordTableOf(records, goal.difficulty ?? "").some(({days}) => withinDays(days, goal))) goals.earned.add(goal.id);
-    }
-}
-
 export function shopGoalsOf(world: World): ShopGoals {
     const loaded = world.resources.tryGet(ShopGoals);
     if (loaded !== undefined) return loaded;
     const goals = world.resources.insert(new ShopGoals()), saved = world.resources.getOrCreate(SaveData).load(GOALS_DOCUMENT);
-    if (saved === undefined) creditRecordedDeeds(world, goals);
-    else for (const id of saved.earned) goals.earned.add(id);
+    for (const id of saved?.earned ?? []) goals.earned.add(id);
     return goals;
 }
 
 export function hasEarnedGoal(world: World, id: string): boolean {
     return shopGoalsOf(world).earned.has(id);
-}
-
-export function saveShopGoals(world: World): void {
-    world.resources.getOrCreate(SaveData).save(GOALS_DOCUMENT, {earned: [...shopGoalsOf(world).earned]});
 }
 
 function earnGoals(world: World, isReached: GoalTest): void {
@@ -56,7 +43,7 @@ function earnGoals(world: World, isReached: GoalTest): void {
         goals.earned.add(goal.id);
         goals.unannounced.push(goal.id);
     }
-    saveShopGoals(world);
+    world.resources.getOrCreate(SaveData).save(GOALS_DOCUMENT, {earned: [...goals.earned]});
 }
 
 export function earnSaleGoals(world: World, {goods, kind: visitorKind}: Readonly<Visit>, priceGold: number): void {

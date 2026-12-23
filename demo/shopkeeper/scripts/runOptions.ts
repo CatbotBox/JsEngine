@@ -22,20 +22,6 @@ export function difficultyNamed(config: ShopConfig, name: string): number {
     return config.difficulties.findIndex(difficulty => difficulty.name === name);
 }
 
-function olderSaveDifficultyOf(config: ShopConfig): number {
-    const difficulty = difficultyNamed(config, config.olderSaveDifficulty);
-    if (difficulty === NOT_LISTED) {
-        const names = config.difficulties.map(each => `"${each.name}"`).join(", ");
-        throw new Error(`ShopConfig.olderSaveDifficulty "${config.olderSaveDifficulty}" is not in ShopConfig.difficulties (${names}): name one of them in ${CONFIG_FILE}`);
-    }
-    return difficulty;
-}
-
-export function savedDifficultyOf(config: ShopConfig, name: string): number {
-    const difficulty = difficultyNamed(config, name);
-    return difficulty === NOT_LISTED ? olderSaveDifficultyOf(config) : difficulty;
-}
-
 export function cycledDifficulty(config: ShopConfig, difficulty: number, steps: number): number {
     const count = config.difficulties.length;
     if (count <= NO_DIFFICULTIES) throw new Error(`ShopConfig.difficulties is empty: list at least one in ${CONFIG_FILE}`);
@@ -44,5 +30,4 @@ export function cycledDifficulty(config: ShopConfig, difficulty: number, steps: 
 
 export function requireValidDifficulties(config: ShopConfig): void {
     if (config.difficulties.length === NO_DIFFICULTIES) throw new Error(`ShopConfig.difficulties is empty: list at least one in ${CONFIG_FILE}`);
-    olderSaveDifficultyOf(config);
 }

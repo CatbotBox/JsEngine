@@ -10,7 +10,7 @@ import {difficultyAt, difficultyOf} from "./runOptions";
 import {deliveryCostOf, marketCostOf, restockCostOf, rolledMarketOf} from "./market";
 import {forgetRumour, rumourVerdictOf, spreadRumour} from "./rumours";
 import {customersLostToGossip, customersPerDayOf, eventOf, rolledNewsFor, startRolledDay} from "./shopEvents";
-import {earnDeedGoals, earnRentGoals, earnUpgradeGoals, saveShopGoals} from "./shopGoals";
+import {earnDeedGoals, earnRentGoals, earnUpgradeGoals} from "./shopGoals";
 import {addShopRecord, FIRST_RANK, NOT_RANKED, recordTableOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
 import {forgetSavedShop, forgetShopRecords, loadShopRecords, restoreSavedShop, saveShop, saveShopRecords} from "./shopSave";
@@ -267,7 +267,6 @@ function restoreBestDays(world: World): void {
 }
 
 export function resetShopRecords(world: World): void {
-    saveShopGoals(world);
     forgetShopRecords(world);
     restoreBestDays(world);
 }

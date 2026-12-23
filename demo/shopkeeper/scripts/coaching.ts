@@ -1,7 +1,7 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
-import {COACHING_DOCUMENT, loadShopRecords} from "./shopSave";
+import {COACHING_DOCUMENT} from "./shopSave";
 import type {CoachLines} from "../generated/config";
 
 export const CoachTip = {
@@ -26,20 +26,12 @@ export const CoachTip = {
 
 export type CoachTip = typeof CoachTip[keyof typeof CoachTip];
 
-const FIRST_SHOP_TIPS: readonly CoachTip[] = [CoachTip.Offer, CoachTip.Ask, CoachTip.Reply, CoachTip.Rush, CoachTip.Rent, CoachTip.Evening];
-
 export const EVERY_COACH_TIP: readonly CoachTip[] = Object.values(CoachTip);
-
-const NO_RECORDS = 0;
 
 export class ShopCoaching extends Resource {
     public begun = false;
     public on = false;
     public readonly seen = new Set<string>();
-}
-
-function markFirstShopTipsSeen(coaching: ShopCoaching): void {
-    for (const tip of FIRST_SHOP_TIPS) coaching.seen.add(tip);
 }
 
 export function shopCoachingOf(world: World): ShopCoaching {
@@ -50,23 +42,18 @@ export function shopCoachingOf(world: World): ShopCoaching {
     coaching.begun = true;
     coaching.on = saved.on;
     for (const tip of saved.seen) coaching.seen.add(tip);
-    if (saved.begunWithoutTips) {
-        coaching.on = true;
-        markFirstShopTipsSeen(coaching);
-    }
     return coaching;
 }
 
 function saveCoaching(world: World, coaching: ShopCoaching): void {
     coaching.begun = true;
-    world.resources.getOrCreate(SaveData).save(COACHING_DOCUMENT, {on: coaching.on, seen: [...coaching.seen], begunWithoutTips: false});
+    world.resources.getOrCreate(SaveData).save(COACHING_DOCUMENT, {on: coaching.on, seen: [...coaching.seen]});
 }
 
 export function beginCoachingFirstShop(world: World): void {
     const coaching = shopCoachingOf(world);
     if (coaching.begun) return;
     coaching.on = true;
-    if (loadShopRecords(world).size !== NO_RECORDS) markFirstShopTipsSeen(coaching);
     saveCoaching(world, coaching);
 }
 

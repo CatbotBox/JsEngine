@@ -4,8 +4,8 @@ import type {SaveDocument} from "@jsengine/engine/saveData";
 import {NO_MANNER} from "./manners";
 import {NO_REGULAR} from "./regulars";
 import {isAmount, isCount, isFlag, isRecord, isText, isWhole, listOf, maybe, oneOf, recordOf} from "./savedShape";
-import {difficultyAt, difficultyNamed, NOT_LISTED, savedDifficultyOf} from "./runOptions";
-import {addShopRecord, emptyShopRecordBook, shopRecordBookData, shopRecordBookOf} from "./shopRecords";
+import {difficultyAt, difficultyNamed, NOT_LISTED} from "./runOptions";
+import {emptyShopRecordBook, shopRecordBookData, shopRecordBookOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
 import {NO_SPECIAL} from "./specialDays";
 import {wantsGoods} from "./visitForms";
@@ -128,6 +128,7 @@ function savedShopIn(world: World): SavedShop | undefined {
     const saved = world.resources.getOrCreate(SaveData).load(SHOP_DOCUMENT).shop;
     if (saved === undefined || saved.contents !== contentsOf(world)) return undefined;
     const config = world.resources.get(ShopConfig), people = world.resources.get(ShopPeople);
+    if (difficultyNamed(config, saved.difficulty) === NOT_LISTED) return undefined;
     if (![saved.special.today, saved.special.next, ...saved.special.seen].every(special => isListedOrNone(special, people.specials.days, NO_SPECIAL))) return undefined;
     return isListedOrNone(saved.rumourRegular, people.regulars, NO_REGULAR) && saved.regulars.length === people.regulars.length && saved.orders.every(order => goodsListed(config, order.goods) && isPersonListed(world, order)) ? saved : undefined;
 }
@@ -138,7 +139,7 @@ export function hasSavedShop(world: World): boolean {
 
 export function savedShopDifficulty(world: World): number | undefined {
     const saved = savedShopIn(world);
-    return saved === undefined ? undefined : savedDifficultyOf(world.resources.get(ShopConfig), saved.difficulty);
+    return saved === undefined ? undefined : difficultyNamed(world.resources.get(ShopConfig), saved.difficulty);
 }
 
 export function restoreSavedShop(world: World): void {
@@ -146,7 +147,7 @@ export function restoreSavedShop(world: World): void {
     if (saved === undefined) return;
     const state = world.resources.get(ShopState), {contents: _, difficulty, hour, customer, customerAnswered, stock, ...rest} = structuredClone(saved), open = hour === SavedHour.Open;
     Object.assign(state, rest);
-    state.difficulty = savedDifficultyOf(world.resources.get(ShopConfig), difficulty);
+    state.difficulty = difficultyNamed(world.resources.get(ShopConfig), difficulty);
     state.stock = state.stock.map((count, item) => stock[item] ?? count);
     state.phase = PHASE_AT[hour];
     state.customerAnswered = customerAnswered && open;
@@ -181,24 +182,6 @@ export function forgetSavedShop(world: World): void {
     world.resources.getOrCreate(SaveData).remove(SHOP_DOCUMENT);
 }
 
-export interface ShopRecord {
-    readonly fewestDaysToDeed: number;
-}
-
-const FIRST_RECORD_VERSION = 1;
-
-function shopRecordOf(data: unknown, storedVersion: number): ShopRecord | undefined {
-    if (storedVersion !== FIRST_RECORD_VERSION || !isRecord(data) || !isCount(data.fewestDaysToDeed)) return undefined;
-    return {fewestDaysToDeed: data.fewestDaysToDeed};
-}
-
-export const SHOP_RECORD_DOCUMENT: SaveDocument<ShopRecord | undefined> = {
-    key: "shopRecord",
-    version: FIRST_RECORD_VERSION,
-    fallback: () => undefined,
-    read: shopRecordOf,
-};
-
 const FIRST_RECORDS_VERSION = 1;
 
 function shopRecordsOf(data: unknown, storedVersion: number): ShopRecordBook | undefined {
@@ -214,14 +197,7 @@ export const SHOP_RECORDS_DOCUMENT: SaveDocument<ShopRecordBook> = {
 };
 
 export function loadShopRecords(world: World): ShopRecordBook {
-    const saveData = world.resources.getOrCreate(SaveData), book = saveData.load(SHOP_RECORDS_DOCUMENT);
-    const older = saveData.load(SHOP_RECORD_DOCUMENT);
-    if (older === undefined) return book;
-    const config = world.resources.get(ShopConfig);
-    if (older.fewestDaysToDeed !== NOTHING_YET) addShopRecord(book, config.olderSaveDifficulty, {days: older.fewestDaysToDeed, goldLeft: NOTHING_YET}, config.recordsPerDifficulty);
-    saveData.save(SHOP_RECORDS_DOCUMENT, book);
-    saveData.remove(SHOP_RECORD_DOCUMENT);
-    return book;
+    return world.resources.getOrCreate(SaveData).load(SHOP_RECORDS_DOCUMENT);
 }
 
 export function saveShopRecords(world: World, book: ShopRecordBook): void {
@@ -229,9 +205,7 @@ export function saveShopRecords(world: World, book: ShopRecordBook): void {
 }
 
 export function forgetShopRecords(world: World): void {
-    const saveData = world.resources.getOrCreate(SaveData);
-    saveData.remove(SHOP_RECORDS_DOCUMENT);
-    saveData.remove(SHOP_RECORD_DOCUMENT);
+    world.resources.getOrCreate(SaveData).remove(SHOP_RECORDS_DOCUMENT);
 }
 
 export interface SavedRunOptions {
@@ -268,18 +242,15 @@ export function saveRunOptions(world: World): void {
 export interface SavedCoaching {
     readonly on: boolean;
     readonly seen: readonly string[];
-    readonly begunWithoutTips: boolean;
 }
 
-const FIRST_COACHING_VERSION = 1;
 const PEOPLE_COACHING_VERSION = 2;
-const COACHING_VERSIONS: readonly number[] = [FIRST_COACHING_VERSION, PEOPLE_COACHING_VERSION];
 
 const isTextList = listOf(isText);
 
 function savedCoachingOf(data: unknown, storedVersion: number): SavedCoaching | undefined {
-    if (!COACHING_VERSIONS.includes(storedVersion) || !isRecord(data) || typeof data.on !== "boolean" || !isTextList(data.seen)) return undefined;
-    return {on: data.on, seen: data.seen, begunWithoutTips: storedVersion === FIRST_COACHING_VERSION && !data.on && data.seen.length === NOTHING_YET};
+    if (storedVersion !== PEOPLE_COACHING_VERSION || !isRecord(data) || typeof data.on !== "boolean" || !isTextList(data.seen)) return undefined;
+    return {on: data.on, seen: data.seen};
 }
 
 export const COACHING_DOCUMENT: SaveDocument<SavedCoaching | undefined> = {
