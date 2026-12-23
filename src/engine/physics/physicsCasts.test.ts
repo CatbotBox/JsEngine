@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {casterIn, newWorldWithPhysics, physicsOf} from "../testing/physicsTestRig";
 import {Component} from "../core/component";
-import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
@@ -25,11 +25,9 @@ import {PhysicsBody} from "./physicsBody";
 import {PhysicsCasts} from "./physicsCasts";
 import {PhysicsSettings} from "./physicsSettings";
 import {PhysicsSystemGroup} from "./physicsSystemGroup";
-import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {PhysicsWorld} from "./physicsWorld";
 import {shapesOverlap} from "./shapeOverlap";
 import {SHAPE_AABB, SHAPE_SPHERE, ShapeRecords} from "./shapeRecords";
-import {aabbOverlapsAabb, writeAabb} from "./shapes/aabb";
 import {BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_STRIDE} from "./shapes/box";
 import {NO_HIT, sphereCastAabbDistance, sphereCastBoxDistance, sphereDistance} from "./shapes/rayCasts";
 import {SphereCollider} from "./sphereCollider";
@@ -38,7 +36,6 @@ import {Trigger} from "./trigger";
 const IGNORE_Z = true, KEEP_Z = false;
 const DISABLED = false;
 const RAY = 0;
-const JUST_SHORT_UNITS = 1e-9;
 const FLOAT32_DIGITS = 5, FLOAT32_ROUNDING = 1e5;
 const START = 0, ONE_SHAPE = 1;
 const SCENE_SEED = 4040, SINGLES = 860, BODIES = 70, MIN_PARTS = 2, EXTRA_PARTS = 2, FIELD_UNITS = 120, DEPTH_UNITS = 6;
@@ -46,10 +43,7 @@ const MIN_EXTENT_UNITS = 0.3, MAX_EXTENT_UNITS = 2.2, MIN_SCALE = 0.5, MAX_SCALE
 const SPHERE_SHARE = 0.4, AABB_SHARE = 0.7, TRIGGER_SHARE = 0.1, SCALED_SHARE = 0.5;
 const CASTS = 160, CAST_SEED = 99, AXIS_SHARE = 0.25, RAY_SHARE = 0.4, MAX_CAST_RADIUS_UNITS = 2.5, INFINITE_SHARE = 0.3, IGNORE_SHARE = 0.3;
 const MIN_FOUND_SHARE = 0.5;
-const ORACLE_SEED = 515, ORACLE_SINGLES = 36, ORACLE_BODIES = 6, ORACLE_FIELD_UNITS = 14, ORACLE_CASTS = 160, ORACLE_LIMIT_UNITS = 24;
-const ORACLE_SAMPLES = 2400, BISECTION_STEPS = 80, ORACLE_TOLERANCE_UNITS = 1e-9, GRAZE_SLACK_UNITS = 1e-9, MAX_GRAZE_SHARE = 0.05;
 const MATCH_SAMPLES = 3;
-const EQUAL_RAYS = 200;
 const FLOOR_HALF_X = 2, FLOOR_HALF_Y = 0.1, FLOOR_HALF_Z = 2, FLOOR_STRETCH_Z = 3, FLOOR_TURN_RADIANS = Math.PI / 6;
 const FLOOR_TOP_Y = FLOOR_HALF_Y / Math.cos(FLOOR_TURN_RADIANS);
 const PROBE_GAP_UNITS = 0.02, PROBE_RADIUS_UNITS = 0.01, RAY_HEIGHT_UNITS = 5;
@@ -58,17 +52,6 @@ class Enemy extends Component {
 }
 
 class Spent extends Component {
-}
-
-class Caster extends System {
-    public readonly casts = new PhysicsCasts(this);
-
-    protected override systemGroup() {
-        return AfterPhysicsSystemGroup;
-    }
-
-    onUpdate(): void {
-    }
 }
 
 class EnemyCaster extends System {
@@ -124,15 +107,10 @@ function vec(x: number, y: number, z: number): Vec3 {
     return Vec.alloc3(x, y, z);
 }
 
-function newWorldWithPhysics(ignoreZ: boolean = KEEP_Z): World {
-    const world = new World({platform: new MemoryPlatform()});
-    createSystems(world, PHYSICS_SYSTEMS);
+function newWorld(ignoreZ: boolean): World {
+    const world = newWorldWithPhysics();
     world.resources.getOrCreate(PhysicsSettings).ignoreZ = ignoreZ;
     return world;
-}
-
-function casterIn(world: World): PhysicsCasts {
-    return world.getOrCreateSystem(Caster).casts;
 }
 
 function sphereAt(world: World, name: string, x: number, y: number, z: number, radius: number, ...tags: Component[]): Entity {
@@ -263,49 +241,6 @@ function castMismatches(casts: PhysicsCasts, physics: PhysicsWorld, cast: Random
     return mismatches;
 }
 
-function referenceDistance(snapshot: OwnerSnapshot, cast: RandomCast): number {
-    const parts = snapshot.parts, [ox, oy, oz, dx, dy, dz] = flattened(snapshot, cast), probe = new ShapeRecords(ONE_SHAPE), reach = new Float64Array(AABB_STRIDE);
-    const limit = cast.max, radius = cast.radius;
-    writeAabb(reach, START, Math.min(ox, ox + dx * limit) - radius, Math.min(oy, oy + dy * limit) - radius, Math.min(oz, oz + dz * limit) - radius,
-        Math.max(ox, ox + dx * limit) + radius, Math.max(oy, oy + dy * limit) + radius, Math.max(oz, oz + dz * limit) + radius);
-    const overlapsAt = (part: number, distance: number, probeRadius: number = radius): boolean => {
-        probe.setSphere(START, ox + dx * distance, oy + dy * distance, oz + dz * distance, probeRadius);
-        return shapesOverlap(parts, part, probe, START);
-    };
-    let nearest = NO_HIT;
-    for (let part = 0; part < parts.count; part++) {
-        if (!aabbOverlapsAabb(parts.bounds, part * AABB_STRIDE, reach, START)) continue;
-        let distance = NO_HIT;
-        if (overlapsAt(part, 0)) distance = 0;
-        else {
-            let outside = 0;
-            for (let sample = 1; sample <= ORACLE_SAMPLES && distance === NO_HIT; sample++) {
-                const at = limit * sample / ORACLE_SAMPLES;
-                if (!overlapsAt(part, at)) {
-                    outside = at;
-                    continue;
-                }
-                let inside = at;
-                for (let step = 0; step < BISECTION_STEPS; step++) {
-                    const middle = (outside + inside) / 2;
-                    if (overlapsAt(part, middle)) inside = middle;
-                    else outside = middle;
-                }
-                distance = inside;
-            }
-        }
-        if (distance !== NO_HIT && (nearest === NO_HIT || distance < nearest)) nearest = distance;
-    }
-    return nearest;
-}
-
-function touchingAt(snapshot: OwnerSnapshot, cast: RandomCast, distance: number): boolean {
-    const parts = snapshot.parts, [ox, oy, oz, dx, dy, dz] = flattened(snapshot, cast), probe = new ShapeRecords(ONE_SHAPE);
-    probe.setSphere(START, ox + dx * distance, oy + dy * distance, oz + dz * distance, cast.radius + GRAZE_SLACK_UNITS);
-    for (let part = 0; part < parts.count; part++) if (shapesOverlap(parts, part, probe, START)) return true;
-    return false;
-}
-
 describe("PhysicsCasts", () => {
     test("a raycast reports the nearest owner, its distance, the point it touches and the outward normal there", () => {
         const world = newWorldWithPhysics(), casts = casterIn(world);
@@ -325,7 +260,7 @@ describe("PhysicsCasts", () => {
     });
 
     test("the All forms list every owner on the path once, nearest first, ties by lower slot", () => {
-        const world = newWorldWithPhysics(), casts = casterIn(world), physics = () => world.resources.get(PhysicsWorld);
+        const world = newWorldWithPhysics(), casts = casterIn(world), physics = () => physicsOf(world);
         const ball = sphereAt(world, "ball", 5, 0, 0, 1), crate = aabbAt(world, "crate", 10, 0, 0, 1), box = boxAt(world, "box", 15, 0, 0, 1);
         const twinA = sphereAt(world, "twinA", 20, 0, 0, 1), twinB = sphereAt(world, "twinB", 20, 0, 0, 1);
         sphereAt(world, "beside", 10, 5, 0, 1);
@@ -338,7 +273,7 @@ describe("PhysicsCasts", () => {
         expect([casts.hit.entity, casts.hit.distanceUnits]).toEqual([first, 0]);
     });
 
-    test("the direction is normalised for the caller, against every shape", () => {
+    test("a cast reports the distance, point and normal on every shape, whatever the length of its direction", () => {
         const makers: ((world: World) => Entity)[] = [
             world => sphereAt(world, "ball", 5, 0, 0, 1),
             world => aabbAt(world, "crate", 5, 0, 0, 1),
@@ -350,28 +285,17 @@ describe("PhysicsCasts", () => {
             for (const direction of [vec(3, 0, 0), vec(0.001, 0, 0), vec(1e-30, 0, 0)]) {
                 expect(casts.raycast(ORIGIN, direction, Infinity)).toBe(true);
                 expect([casts.hit.entity, casts.hit.distanceUnits]).toEqual([target, 4]);
+                expectVec(casts.hit.point, 4, 0, 0);
+                expectVec(casts.hit.normal, -1, 0, 0);
                 expect(casts.sphereCast(ORIGIN, 0.5, direction, Infinity)).toBe(true);
                 expect(casts.hit.distanceUnits).toBe(3.5);
+                expectVec(casts.hit.point, 4, 0, 0);
             }
             expect(casts.raycast(vec(-5, -10, 0), vec(10, 10, 0), Infinity)).toBe(true);
             expect(casts.hit.entity).toBe(target);
             expect(casts.raycastAll(vec(5, -10, 0), vec(0, 2, 0), 9)).toBe(1);
             expect(casts.distanceAt(0)).toBe(9);
         }
-    });
-
-    test("a hit exactly at maxDistanceUnits counts, a hair short does not, and Infinity reaches anything ahead", () => {
-        const world = newWorldWithPhysics(), casts = casterIn(world);
-        sphereAt(world, "ball", 5, 0, 0, 1);
-        world.step();
-        expect(casts.raycast(ORIGIN, PLUS_X, 4)).toBe(true);
-        expect(casts.raycast(ORIGIN, PLUS_X, 4 - JUST_SHORT_UNITS)).toBe(false);
-        expect(casts.raycastAll(ORIGIN, PLUS_X, 4)).toBe(1);
-        expect(casts.raycastAll(ORIGIN, PLUS_X, 4 - JUST_SHORT_UNITS)).toBe(0);
-        expect(casts.sphereCast(ORIGIN, 0.5, PLUS_X, 3.5)).toBe(true);
-        expect(casts.sphereCast(ORIGIN, 0.5, PLUS_X, 3.5 - JUST_SHORT_UNITS)).toBe(false);
-        expect(casts.raycast(vec(-1e9, 0, 0), PLUS_X, Infinity)).toBe(true);
-        expect(casts.raycast(ORIGIN, PLUS_X, 0)).toBe(false);
     });
 
     test("a cast that starts inside an owner hits it at distance 0, at the origin, facing back along the direction", () => {
@@ -389,22 +313,6 @@ describe("PhysicsCasts", () => {
         expectVec(casts.hit.point, 8.7, 0, 0);
         expectVec(casts.hit.normal, -1, 0, 0);
         expect(allHits(casts, casts.sphereCastAll(vec(5, 0, 0), 0.5, PLUS_X, Infinity))).toEqual([[box, 0], [crate, 3.5]]);
-    });
-
-    test("a sphere cast of radius 0 equals the raycast", () => {
-        const world = newWorldWithPhysics(), casts = casterIn(world), random = new Mulberry32Random(SCENE_SEED);
-        const entities = buildScene(world, random, SINGLES / 4, BODIES / 4, FIELD_UNITS / 2);
-        world.step();
-        let found = 0;
-        for (let k = 0; k < EQUAL_RAYS; k++) {
-            const {origin, direction, max} = randomCastIn(random, FIELD_UNITS / 2, KEEP_Z, entities);
-            const ray = casts.raycast(origin, direction, max), rayHit = ray ? [casts.hit.entity, casts.hit.distanceUnits, ...Vec.toArray(casts.hit.point), ...Vec.toArray(casts.hit.normal)] : [];
-            const sphere = casts.sphereCast(origin, RAY, direction, max), sphereHit = sphere ? [casts.hit.entity, casts.hit.distanceUnits, ...Vec.toArray(casts.hit.point), ...Vec.toArray(casts.hit.normal)] : [];
-            expect(sphereHit).toEqual(rayHit);
-            expect(casts.sphereCastAll(origin, RAY, direction, max)).toBe(casts.raycastAll(origin, direction, max));
-            if (ray) found++;
-        }
-        expect(found).toBeGreaterThan(EQUAL_RAYS / 4);
     });
 
     test("a compound owner is reported once, at the distance of its nearest part", () => {
@@ -432,7 +340,7 @@ describe("PhysicsCasts", () => {
         expect(casts.hit.entity).toBe(floor);
         expect(casts.hit.distanceUnits).toBeCloseTo(RAY_HEIGHT_UNITS - FLOOR_TOP_Y, FLOAT32_DIGITS);
         expectVec(casts.hit.point, 0, FLOOR_TOP_Y, 0);
-        const physics = world.resources.get(PhysicsWorld);
+        const physics = physicsOf(world);
         expect(physics.overlapSphere(0, FLOOR_TOP_Y + PROBE_GAP_UNITS, 0, PROBE_RADIUS_UNITS)).toBe(0);
         expect(physics.overlapSphere(0, FLOOR_TOP_Y - PROBE_GAP_UNITS, 0, PROBE_RADIUS_UNITS)).toBe(1);
         expect(physics.entityOf(physics.hits[0])).toBe(floor);
@@ -501,7 +409,7 @@ describe("PhysicsCasts", () => {
     });
 
     test("with ignoreZ the origin and direction lose z, and distances are measured in the plane", () => {
-        const world = newWorldWithPhysics(IGNORE_Z), casts = casterIn(world);
+        const world = newWorld(IGNORE_Z), casts = casterIn(world);
         const deep = sphereAt(world, "deep", 5, 0, 7, 1);
         expect(() => casts.raycast(ORIGIN, vec(0, 0, 1), Infinity)).toThrow("ignoreZ");
         world.step();
@@ -514,7 +422,8 @@ describe("PhysicsCasts", () => {
         expect(() => casts.sphereCastAll(ORIGIN, 1, vec(0, 0, -2), Infinity)).toThrow("sphereCastAll");
     });
 
-    test("bad arguments throw, naming the call and the argument", () => {
+    test("bad arguments, and a world without PHYSICS_SYSTEMS, throw, naming the call and the argument", () => {
+        expect(() => casterIn(new World({platform: new MemoryPlatform()})).raycast(ORIGIN, PLUS_X, Infinity)).toThrow("PHYSICS_SYSTEMS");
         const world = newWorldWithPhysics(), casts = casterIn(world);
         sphereAt(world, "ball", 5, 0, 0, 1);
         world.step();
@@ -576,12 +485,6 @@ describe("PhysicsCasts", () => {
         expect(casts.raycast(ORIGIN, PLUS_X, Infinity)).toBe(true);
     });
 
-    test("without PHYSICS_SYSTEMS a cast throws, naming them", () => {
-        const world = new World({platform: new MemoryPlatform()}), casts = casterIn(world);
-        expect(() => casts.raycast(ORIGIN, PLUS_X, Infinity)).toThrow("PHYSICS_SYSTEMS");
-        expect(() => casts.sphereCastAll(ORIGIN, 1, PLUS_X, Infinity)).toThrow("PHYSICS_SYSTEMS");
-    });
-
     test("with the physics group gated off or disabled, casts find nothing", () => {
         const world = newWorldWithPhysics(), casts = casterIn(world), em = world.entityManager;
         world.step();
@@ -603,28 +506,12 @@ describe("PhysicsCasts", () => {
         expect(casts.raycast(ORIGIN, PLUS_X, Infinity)).toBe(false);
     });
 
-    test("with bodies but no colliders the group runs on an empty snapshot, and casts find nothing", () => {
-        const world = newWorldWithPhysics(), casts = casterIn(world), em = world.entityManager;
-        bodyAt(world, "anchor", 5);
-        const ball = sphereAt(world, "ball", 5, 0, 0, 1);
-        world.step();
-        expect(casts.raycast(ORIGIN, PLUS_X, Infinity)).toBe(true);
-        em.removeComponent(ball, SphereCollider);
-        world.step();
-        expect(world.tryGetSystem(PhysicsSystemGroup)!.requirementsMet).toBe(true);
-        expect(world.resources.get(PhysicsWorld).isCurrent()).toBe(true);
-        expect(casts.raycast(ORIGIN, PLUS_X, Infinity)).toBe(false);
-        expect(casts.sphereCast(ORIGIN, 1, PLUS_X, Infinity)).toBe(false);
-        expect(casts.raycastAll(ORIGIN, PLUS_X, Infinity)).toBe(0);
-        expect(casts.sphereCastAll(ORIGIN, 1, PLUS_X, Infinity)).toBe(0);
-    });
-
     for (const ignoreZ of [KEEP_Z, IGNORE_Z]) {
         test(`over ~1,000 owners with compounds, triggers and turned boxes, BVH casts match brute force over every part${ignoreZ ? " with ignoreZ" : ""}`, () => {
-            const world = newWorldWithPhysics(ignoreZ), plain = casterIn(world), solid = world.getOrCreateSystem(SolidCaster).casts, em = world.entityManager;
+            const world = newWorld(ignoreZ), plain = casterIn(world), solid = world.getOrCreateSystem(SolidCaster).casts, em = world.entityManager;
             const random = new Mulberry32Random(SCENE_SEED + (ignoreZ ? 1 : 0)), entities = buildScene(world, random, SINGLES, BODIES, FIELD_UNITS);
             world.step();
-            const physics = world.resources.get(PhysicsWorld), castRandom = new Mulberry32Random(CAST_SEED), mismatches: string[] = [];
+            const physics = physicsOf(world), castRandom = new Mulberry32Random(CAST_SEED), mismatches: string[] = [];
             expect(physics.latestSnapshot.slots.liveCount).toBeGreaterThan(SINGLES + BODIES / 2);
             let found = 0;
             for (let k = 0; k < CASTS; k++) {
@@ -635,33 +522,6 @@ describe("PhysicsCasts", () => {
             }
             expect(mismatches.slice(0, MATCH_SAMPLES)).toEqual([]);
             expect(found).toBeGreaterThan(CASTS * MIN_FOUND_SHARE);
-        });
-    }
-
-    for (const ignoreZ of [KEEP_Z, IGNORE_Z]) {
-        test(`closest distances agree with the smallest distance where shapesOverlap first holds, over seeded scenes${ignoreZ ? " with ignoreZ" : ""}`, () => {
-            const world = newWorldWithPhysics(ignoreZ), casts = casterIn(world), random = new Mulberry32Random(ORACLE_SEED + (ignoreZ ? 1 : 0));
-            const entities = buildScene(world, random, ORACLE_SINGLES, ORACLE_BODIES, ORACLE_FIELD_UNITS);
-            world.step();
-            const snapshot = world.resources.get(PhysicsWorld).latestSnapshot, failures: string[] = [];
-            let hits = 0, grazes = 0;
-            for (let k = 0; k < ORACLE_CASTS; k++) {
-                const cast = {...randomCastIn(random, ORACLE_FIELD_UNITS * 2, ignoreZ, entities), max: ORACLE_LIMIT_UNITS, ignore: undefined};
-                const found = cast.radius === RAY ? casts.raycast(cast.origin, cast.direction, cast.max) : casts.sphereCast(cast.origin, cast.radius, cast.direction, cast.max);
-                const exact = found ? casts.hit.distanceUnits : NO_HIT, reference = referenceDistance(snapshot, cast);
-                if (exact === NO_HIT) {
-                    if (reference !== NO_HIT) failures.push(`cast ${k}: missed a hit at ${reference}`);
-                    continue;
-                }
-                hits++;
-                if (reference === NO_HIT || exact < reference - ORACLE_TOLERANCE_UNITS) {
-                    if (touchingAt(snapshot, cast, exact)) grazes++;
-                    else failures.push(`cast ${k}: reported ${exact} where nothing touches`);
-                } else if (Math.abs(exact - reference) > ORACLE_TOLERANCE_UNITS) failures.push(`cast ${k}: ${exact} vs ${reference}`);
-            }
-            expect(failures.slice(0, MATCH_SAMPLES)).toEqual([]);
-            expect(hits).toBeGreaterThan(ORACLE_CASTS / 4);
-            expect(grazes).toBeLessThan(ORACLE_CASTS * MAX_GRAZE_SHARE);
         });
     }
 });

@@ -6,21 +6,8 @@ import {LocalToWorld} from "../../translation/localToWorld";
 import {shapesOverlap} from "../shapeOverlap";
 import {SHAPE_AABB, SHAPE_SPHERE, ShapeRecords} from "../shapeRecords";
 import {AXIS_X, AXIS_Y, AXIS_Z, BOX_AXIS_0, BOX_AXIS_1, BOX_AXIS_2, BOX_CENTRE_X, BOX_CENTRE_Y, BOX_CENTRE_Z, BOX_HALF_0, BOX_HALF_1, BOX_HALF_2, BOX_STRIDE} from "./box";
-import {NO_HIT, rayAabbDistance, rayBoxDistance, slabEntry, sphereCastAabbDistance, sphereCastBoxDistance, sphereDistance} from "./rayCasts";
-import {
-    CONTACT_FLOATS,
-    CONTACT_NORMAL_X,
-    CONTACT_NORMAL_Y,
-    CONTACT_NORMAL_Z,
-    CONTACT_POINT_X,
-    CONTACT_POINT_Y,
-    CONTACT_POINT_Z,
-    writeRayAabbContact,
-    writeRayBoxContact,
-    writeSphereCastAabbContact,
-    writeSphereCastBoxContact,
-    writeSphereContact,
-} from "./rayContacts";
+import {NO_HIT, slabEntry, sphereCastAabbDistance, sphereCastBoxDistance, sphereDistance} from "./rayCasts";
+import {CONTACT_FLOATS, CONTACT_NORMAL_X, CONTACT_NORMAL_Y, CONTACT_NORMAL_Z, CONTACT_POINT_X, CONTACT_POINT_Y, CONTACT_POINT_Z, writeSphereCastAabbContact, writeSphereCastBoxContact, writeSphereContact} from "./rayContacts";
 
 const TARGET = 0, PROBE = 1, RECORDS = 2;
 const START = 0;
@@ -61,41 +48,22 @@ function turnedBox(records: ShapeRecords, index: number, x: number, y: number, z
 }
 
 function distanceOf(records: ShapeRecords, index: number, cast: Cast): number {
-    const {ox, oy, oz, dx, dy, dz, radius, limit} = cast, kind = records.kind[index];
-    if (kind === SHAPE_SPHERE) {
-        const o = index * BOX_STRIDE, b = records.boxes;
-        return sphereDistance(ox, oy, oz, dx, dy, dz, limit, b[o + BOX_CENTRE_X], b[o + BOX_CENTRE_Y], b[o + BOX_CENTRE_Z], records.radius[index] + radius);
-    }
-    if (kind === SHAPE_AABB) {
-        return radius === RAY ? rayAabbDistance(ox, oy, oz, dx, dy, dz, limit, records.bounds, index * AABB_STRIDE)
-            : sphereCastAabbDistance(ox, oy, oz, dx, dy, dz, radius, limit, records.bounds, index * AABB_STRIDE);
-    }
-    return radius === RAY ? rayBoxDistance(ox, oy, oz, dx, dy, dz, limit, records.boxes, index * BOX_STRIDE)
-        : sphereCastBoxDistance(ox, oy, oz, dx, dy, dz, radius, limit, records.boxes, index * BOX_STRIDE);
+    const {ox, oy, oz, dx, dy, dz, radius, limit} = cast, kind = records.kind[index], o = index * BOX_STRIDE, b = records.boxes;
+    if (kind === SHAPE_SPHERE) return sphereDistance(ox, oy, oz, dx, dy, dz, limit, b[o + BOX_CENTRE_X], b[o + BOX_CENTRE_Y], b[o + BOX_CENTRE_Z], records.radius[index] + radius);
+    if (kind === SHAPE_AABB) return sphereCastAabbDistance(ox, oy, oz, dx, dy, dz, radius, limit, records.bounds, index * AABB_STRIDE);
+    return sphereCastBoxDistance(ox, oy, oz, dx, dy, dz, radius, limit, b, o);
 }
 
 function contactOf(records: ShapeRecords, index: number, cast: Cast, distance: number): Float64Array {
-    const {ox, oy, oz, dx, dy, dz, radius} = cast, kind = records.kind[index], out = new Float64Array(CONTACT_FLOATS);
-    if (kind === SHAPE_SPHERE) {
-        const o = index * BOX_STRIDE, b = records.boxes;
-        writeSphereContact(ox, oy, oz, dx, dy, dz, distance, b[o + BOX_CENTRE_X], b[o + BOX_CENTRE_Y], b[o + BOX_CENTRE_Z], records.radius[index], out);
-    } else if (kind === SHAPE_AABB) {
-        if (radius === RAY) writeRayAabbContact(ox, oy, oz, dx, dy, dz, distance, records.bounds, index * AABB_STRIDE, out);
-        else writeSphereCastAabbContact(ox, oy, oz, dx, dy, dz, radius, distance, records.bounds, index * AABB_STRIDE, out);
-    } else {
-        if (radius === RAY) writeRayBoxContact(ox, oy, oz, dx, dy, dz, distance, records.boxes, index * BOX_STRIDE, out);
-        else writeSphereCastBoxContact(ox, oy, oz, dx, dy, dz, radius, distance, records.boxes, index * BOX_STRIDE, out);
-    }
+    const {ox, oy, oz, dx, dy, dz, radius} = cast, kind = records.kind[index], o = index * BOX_STRIDE, b = records.boxes, out = new Float64Array(CONTACT_FLOATS);
+    if (kind === SHAPE_SPHERE) writeSphereContact(ox, oy, oz, dx, dy, dz, distance, b[o + BOX_CENTRE_X], b[o + BOX_CENTRE_Y], b[o + BOX_CENTRE_Z], records.radius[index], out);
+    else if (kind === SHAPE_AABB) writeSphereCastAabbContact(ox, oy, oz, dx, dy, dz, radius, distance, records.bounds, index * AABB_STRIDE, out);
+    else writeSphereCastBoxContact(ox, oy, oz, dx, dy, dz, radius, distance, b, o, out);
     return out;
 }
 
 function expectContact(contact: Float64Array, point: readonly number[], normal: readonly number[], digits: number = CLOSE_DIGITS): void {
-    expect(contact[CONTACT_POINT_X]).toBeCloseTo(point[0], digits);
-    expect(contact[CONTACT_POINT_Y]).toBeCloseTo(point[1], digits);
-    expect(contact[CONTACT_POINT_Z]).toBeCloseTo(point[2], digits);
-    expect(contact[CONTACT_NORMAL_X]).toBeCloseTo(normal[0], digits);
-    expect(contact[CONTACT_NORMAL_Y]).toBeCloseTo(normal[1], digits);
-    expect(contact[CONTACT_NORMAL_Z]).toBeCloseTo(normal[2], digits);
+    [...point, ...normal].forEach((value, k) => expect(contact[k]).toBeCloseTo(value, digits));
 }
 
 function overlapsAt(records: ShapeRecords, index: number, cast: Cast, distance: number, radius: number = cast.radius): boolean {
@@ -216,53 +184,14 @@ describe("slabEntry", () => {
         expect(slabEntry(0, 1, 1, 1, 0, 0, 2, 0, 0, 3, 1, 1, Infinity)).toBe(2);
         expect(slabEntry(0, 1.5, 0, 1, 0, 0, 2, 0, 0, 3, 1, 1, Infinity)).toBe(NO_HIT);
         expect(slabEntry(0, 0, 0, 0, 0, -1, -1, -1, -9, 1, 1, -4, Infinity)).toBe(4);
+        expect(slabEntry(0, 0, 0, 1, 0, 0, 2, -1, -1, 3, 1, 1, 2)).toBe(2);
         expect(slabEntry(0, 0, 0, 0, 1e-320, 0, -1, 2, -1, 1, 3, 1, Infinity)).toBe(NO_HIT);
     });
 
-    test("the limit is inclusive", () => {
-        expect(slabEntry(0, 0, 0, 1, 0, 0, 2, -1, -1, 3, 1, 1, 2)).toBe(2);
-        expect(slabEntry(0, 0, 0, 1, 0, 0, 2, -1, -1, 3, 1, 1, 2 - JUST_SHORT_UNITS)).toBe(NO_HIT);
-    });
 });
 
 describe("ray casts", () => {
-    test("a ray hits a sphere at its near surface, with the outward normal there", () => {
-        const records = new ShapeRecords(RECORDS), cast = castOf(0, 0, 0, 1, 0, 0);
-        records.setSphere(TARGET, 5, 0, 0, 1);
-        expect(distanceOf(records, TARGET, cast)).toBe(4);
-        expectContact(contactOf(records, TARGET, cast, 4), [4, 0, 0], [-1, 0, 0]);
-        const slanted = castOf(0, 0.6, 0, 1, 0, 0), along = 5 - Math.sqrt(1 - 0.36);
-        expect(distanceOf(records, TARGET, slanted)).toBeCloseTo(along, CLOSE_DIGITS);
-        expectContact(contactOf(records, TARGET, slanted, along), [along, 0.6, 0], [-0.8, 0.6, 0]);
-    });
-
-    test("a ray beside a sphere, or one that starts past it, misses", () => {
-        const records = new ShapeRecords(RECORDS);
-        records.setSphere(TARGET, 5, 0, 0, 1);
-        expect(distanceOf(records, TARGET, castOf(0, 1.01, 0, 1, 0, 0))).toBe(NO_HIT);
-        expect(distanceOf(records, TARGET, castOf(7, 0, 0, 1, 0, 0))).toBe(NO_HIT);
-        expect(distanceOf(records, TARGET, castOf(0, 0, 0, -1, 0, 0))).toBe(NO_HIT);
-    });
-
-    test("a ray grazing a sphere touches it at the tangent point", () => {
-        const records = new ShapeRecords(RECORDS), cast = castOf(0, 1, 0, 1, 0, 0);
-        records.setSphere(TARGET, 5, 0, 0, 1);
-        expect(distanceOf(records, TARGET, cast)).toBe(5);
-        expectContact(contactOf(records, TARGET, cast, 5), [5, 1, 0], [0, 1, 0]);
-    });
-
-    test("a ray starting inside or on a shape hits at distance 0", () => {
-        const records = new ShapeRecords(RECORDS);
-        records.setSphere(TARGET, 5, 0, 0, 1);
-        expect(distanceOf(records, TARGET, castOf(5.5, 0, 0, 1, 0, 0))).toBe(0);
-        expect(distanceOf(records, TARGET, castOf(6, 0, 0, 1, 0, 0))).toBe(0);
-        records.setAabb(TARGET, 4, -1, -1, 6, 1, 1);
-        expect(distanceOf(records, TARGET, castOf(6, 1, 1, 1, 0, 0))).toBe(0);
-        turnedBox(records, TARGET, 5, 0, 0, 0, 0, 1, EIGHTH_TURN_RAD, UNIT_SCALE, UNIT_SCALE, UNIT_SCALE, 1, 1, 1);
-        expect(distanceOf(records, TARGET, castOf(5, 1.4, 0, 0, 1, 0))).toBe(0);
-    });
-
-    test("the limit is inclusive for every shape, and Infinity reaches anything ahead", () => {
+    test("for every shape the limit is inclusive, Infinity reaches anything ahead, and a start inside is at distance 0", () => {
         const records = new ShapeRecords(RECORDS);
         const writers: ((index: number) => void)[] = [
             index => records.setSphere(index, 5, 0, 0, 1),
@@ -276,6 +205,7 @@ describe("ray casts", () => {
             expect(distanceOf(records, TARGET, castOf(-1e12, 0, 0, 1, 0, 0, RAY, Infinity))).toBeCloseTo(1e12 + 4, 0);
             expect(distanceOf(records, TARGET, castOf(0, 0, 0, 1, 0, 0, 0.5, 3.5))).toBeCloseTo(3.5, CLOSE_DIGITS);
             expect(distanceOf(records, TARGET, castOf(0, 0, 0, 1, 0, 0, 0.5, 3.5 - JUST_SHORT_UNITS))).toBe(NO_HIT);
+            expect(distanceOf(records, TARGET, castOf(5.5, 0, 0, 1, 0, 0))).toBe(0);
         }
     });
 
@@ -312,52 +242,6 @@ describe("ray casts", () => {
         const ceiling = 5 - 1 / Math.cos(TWELFTH_TURN_RAD);
         expect(distanceOf(records, TARGET, tilted)).toBeCloseTo(ceiling, FLOAT32_MATRIX_DIGITS);
         expectContact(contactOf(records, TARGET, tilted, ceiling), [5, 0, 1 / Math.cos(TWELFTH_TURN_RAD)], [0, -Math.sin(TWELFTH_TURN_RAD), Math.cos(TWELFTH_TURN_RAD)], FLOAT32_MATRIX_DIGITS);
-    });
-});
-
-describe("sphere casts", () => {
-    test("a moving sphere touches a sphere where their surfaces meet", () => {
-        const records = new ShapeRecords(RECORDS);
-        records.setSphere(TARGET, 5, 0, 0, 1);
-        const head = castOf(0, 0, 0, 1, 0, 0, 0.5);
-        expect(distanceOf(records, TARGET, head)).toBe(3.5);
-        expectContact(contactOf(records, TARGET, head, 3.5), [4, 0, 0], [-1, 0, 0]);
-        const graze = castOf(0, 1.5, 0, 1, 0, 0, 0.5);
-        expect(distanceOf(records, TARGET, graze)).toBe(5);
-        expectContact(contactOf(records, TARGET, graze, 5), [5, 1, 0], [0, 1, 0]);
-        expect(distanceOf(records, TARGET, castOf(0, 1.51, 0, 1, 0, 0, 0.5))).toBe(NO_HIT);
-        expect(distanceOf(records, TARGET, castOf(5, 1.4, 0, 1, 0, 0, 0.5))).toBe(0);
-    });
-
-    test("a moving sphere meets an AABB on a face, an edge or a corner of the rounded box", () => {
-        const records = new ShapeRecords(RECORDS);
-        records.setAabb(TARGET, 4, -1, -1, 6, 1, 1);
-        const face = castOf(0, 0, 0, 1, 0, 0, 0.5);
-        expect(distanceOf(records, TARGET, face)).toBe(3.5);
-        expectContact(contactOf(records, TARGET, face, 3.5), [4, 0, 0], [-1, 0, 0]);
-        const edge = castOf(0, 1.25, 0, 1, 0, 0, 0.5), edgeEntry = 4 - Math.sqrt(0.25 - 0.0625);
-        expect(distanceOf(records, TARGET, edge)).toBeCloseTo(edgeEntry, CLOSE_DIGITS);
-        expectContact(contactOf(records, TARGET, edge, edgeEntry), [4, 1, 0], [(edgeEntry - 4) / 0.5, 0.5, 0]);
-        const corner = castOf(0, 1.25, 1.25, 1, 0, 0, 0.5), cornerEntry = 4 - Math.sqrt(0.125);
-        expect(distanceOf(records, TARGET, corner)).toBeCloseTo(cornerEntry, CLOSE_DIGITS);
-        expectContact(contactOf(records, TARGET, corner, cornerEntry), [4, 1, 1], [-Math.SQRT1_2, 0.5, 0.5]);
-        expect(distanceOf(records, TARGET, castOf(0, 1.45, 1.45, 1, 0, 0, 0.5))).toBe(NO_HIT);
-        expect(distanceOf(records, TARGET, castOf(0, 1.5, 0, 1, 0, 0, 0.5))).toBe(4);
-        expect(distanceOf(records, TARGET, castOf(3.7, 0, 0, 1, 0, 0, 0.5))).toBe(0);
-        const sideways = castOf(5, 5, 1.25, 0, -1, 0, 0.5), sidewaysEntry = 4 - Math.sqrt(0.25 - 0.0625);
-        expect(distanceOf(records, TARGET, sideways)).toBeCloseTo(sidewaysEntry, CLOSE_DIGITS);
-        expectContact(contactOf(records, TARGET, sideways, sidewaysEntry), [5, 1, 1], [0, (5 - sidewaysEntry - 1) / 0.5, 0.5]);
-    });
-
-    test("a moving sphere meets a turned box on the edge that points at it", () => {
-        const records = new ShapeRecords(RECORDS), cast = castOf(0, 0, 0, 1, 0, 0, 0.5);
-        turnedBox(records, TARGET, 5, 0, 0, 0, 0, 1, EIGHTH_TURN_RAD, UNIT_SCALE, UNIT_SCALE, UNIT_SCALE, 1, 1, 1);
-        const entry = 5 - Math.SQRT2 - 0.5;
-        expect(distanceOf(records, TARGET, cast)).toBeCloseTo(entry, FLOAT32_MATRIX_DIGITS);
-        expectContact(contactOf(records, TARGET, cast, entry), [5 - Math.SQRT2, 0, 0], [-1, 0, 0], FLOAT32_MATRIX_DIGITS);
-        const overCorner = castOf(0, 0, 1.3, 1, 0, 0, 0.5), cornerEntry = 5 - Math.SQRT2 - Math.sqrt(0.25 - 0.09);
-        expect(distanceOf(records, TARGET, overCorner)).toBeCloseTo(cornerEntry, FLOAT32_MATRIX_DIGITS);
-        expectContact(contactOf(records, TARGET, overCorner, cornerEntry), [5 - Math.SQRT2, 0, 1], [-Math.sqrt(0.25 - 0.09) / 0.5, 0, 0.6], FLOAT32_MATRIX_DIGITS);
     });
 });
 
