@@ -1,5 +1,3 @@
-import {SILENCE} from "./soundSynth";
-
 const MULBERRY32_INCREMENT = 0x6D2B79F5;
 const MULBERRY32_FIRST_SHIFT = 15;
 const MULBERRY32_SECOND_SHIFT = 7;
@@ -23,17 +21,5 @@ export class SeededNoise {
         mixed = Math.imul(mixed ^ (mixed >>> MULBERRY32_FIRST_SHIFT), mixed | LOWEST_BIT);
         mixed ^= mixed + Math.imul(mixed ^ (mixed >>> MULBERRY32_SECOND_SHIFT), mixed | MULBERRY32_ODD_MULTIPLIER);
         return ((mixed ^ (mixed >>> MULBERRY32_THIRD_SHIFT)) >>> 0) / UINT32_RANGE * NOISE_SPAN - NOISE_OFFSET;
-    }
-}
-
-export class OnePoleLowPass {
-    private output = SILENCE;
-
-    public constructor(private readonly smoothing: number) {
-    }
-
-    public filter(input: number): number {
-        this.output += this.smoothing * (input - this.output);
-        return this.output;
     }
 }

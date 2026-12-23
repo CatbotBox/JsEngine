@@ -5,7 +5,9 @@ import {NOT_IN_TREE, UiEvents, UiFocus, UiFocusable, UiInteractable, UiTreeIndex
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import {ShopMenuButton} from "./components";
 import type {ShopMenuAction} from "./components";
+import {playShopSound} from "./shopSounds";
 import {wrappedIndex} from "./wrappedIndex";
+import {ShopConfig} from "../generated/config";
 
 export type ButtonTest = (world: World, entity: Entity) => boolean;
 
@@ -62,6 +64,7 @@ export function moveFocusAmong(world: World, menuRoot: Entity, steps: number, or
     const current = order.indexOf(focus.focused);
     const next = current === NOT_FOUND ? (steps > NO_STEPS ? FIRST_BUTTON : order.length - 1) : wrappedIndex(current + steps, order.length);
     focus.focus(order[next]);
+    playShopSound(world, world.resources.get(ShopConfig).sounds.menuMove);
 }
 
 export function focusFirstMenuButton(world: World, menuRoot: Entity, order: Entity[]): boolean {

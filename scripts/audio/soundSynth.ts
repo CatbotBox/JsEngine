@@ -5,23 +5,11 @@ import {encodeWav16} from "./wavFile";
 export const SAMPLE_RATE_HZ = 22050;
 export const TWO_PI = 2 * Math.PI;
 export const SILENCE = 0;
-export const FULL_GAIN = 1;
 
 const PEAK_DBFS = -3;
 const DECIBELS_PER_AMPLITUDE_DECADE = 20;
 const DECIMAL_BASE = 10;
 const PEAK_AMPLITUDE = Math.pow(DECIMAL_BASE, PEAK_DBFS / DECIBELS_PER_AMPLITUDE_DECADE);
-
-const QUARTER_CYCLE = 0.25;
-const HALF_CYCLE = 0.5;
-const TRIANGLE_SLOPE = 4;
-
-export type Waveform = (phaseCycles: number) => number;
-
-export interface NoteEnvelope {
-    readonly attackSeconds: number;
-    readonly releaseSeconds: number;
-}
 
 export function sampleCountOf(seconds: number): number {
     return Math.round(seconds * SAMPLE_RATE_HZ);
@@ -35,31 +23,12 @@ export function sineWave(phaseCycles: number): number {
     return Math.sin(TWO_PI * phaseCycles);
 }
 
-export function triangleWave(phaseCycles: number): number {
-    const cycle = phaseCycles + QUARTER_CYCLE - Math.floor(phaseCycles + QUARTER_CYCLE);
-    return FULL_GAIN - TRIANGLE_SLOPE * Math.abs(cycle - HALF_CYCLE);
-}
-
-export function attackReleaseGain(seconds: number, durationSeconds: number, envelope: NoteEnvelope): number {
-    const rising = seconds / envelope.attackSeconds;
-    const falling = (durationSeconds - seconds) / envelope.releaseSeconds;
-    return Math.max(SILENCE, Math.min(FULL_GAIN, rising, falling));
-}
-
 export function exponentialDecay(seconds: number, decaySeconds: number): number {
     return Math.exp(-seconds / decaySeconds);
 }
 
 export function exponentialSweepHz(startHz: number, endHz: number, progress: number): number {
     return startHz * Math.pow(endHz / startHz, progress);
-}
-
-export function addNote(samples: Float32Array, startSample: number, lengthSamples: number, frequencyHz: number, gain: number, waveform: Waveform, envelope: NoteEnvelope): void {
-    const durationSeconds = secondsAt(lengthSamples);
-    for (let i = 0; i < lengthSamples; i++) {
-        const seconds = secondsAt(i);
-        samples[startSample + i] += gain * attackReleaseGain(seconds, durationSeconds, envelope) * waveform(frequencyHz * seconds);
-    }
 }
 
 export function normalizeToPeak(samples: Float32Array): Float32Array {

@@ -68,14 +68,14 @@ function meetInspector(world: World, customer: Customer): void {
         state.gold -= gold;
         state.spentToday += gold;
         record(world, `Paid the inspector ${gold}g.`);
-        playShopSound(world, config.sounds.walkOut);
+        playShopSound(world, config.sounds.fined);
         react(customer, CustomerMood.Sad);
         return;
     }
     state.gold += gold;
     state.earnedToday += gold;
     record(world, `The inspector is pleased: a prize of ${gold}g!`);
-    playShopSound(world, config.sounds.greatSale);
+    playShopSound(world, config.sounds.inspectionPassed);
     react(customer, CustomerMood.Happy);
     earnInspectionGoals(world);
 }
@@ -86,7 +86,7 @@ function giveToTemple(world: World, customer: Customer, visit: Visit): void {
     raiseEveryTrust(people, state);
     if (state.regulars.some(({trust}) => trust >= people.trust.most)) earnTrustGoals(world);
     record(world, people.specials.temple.thanks, `Gave ${goodsTally(config, visit.goods)} to the temple.`);
-    playShopSound(world, config.sounds.sale);
+    playShopSound(world, config.sounds.templeGift);
     react(customer, CustomerMood.Happy);
 }
 
@@ -99,6 +99,7 @@ export function agreeWithSpecial(world: World, customer: Customer, visit: Visit)
             break;
         case SpecialKind.Rival:
             facePrices(world, customer, peaceNews, peaceFraction, peaceCustomers);
+            playShopSound(world, world.resources.get(ShopConfig).sounds.rivalDeal);
             break;
         case SpecialKind.Temple:
             giveToTemple(world, customer, visit);
