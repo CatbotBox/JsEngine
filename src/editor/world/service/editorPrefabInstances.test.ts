@@ -260,6 +260,60 @@ describe("a prefab's children in an instance", () => {
     });
 });
 
+describe("the changed mark of a scene whose instances follow their prefab", () => {
+    test("an update that changes the scene marks it until it is undone or saved, and one that changes nothing doesn't", async () => {
+        const page = await housePage(), {scenes} = page.workspace;
+        await changePrefab(page, CABINET, document => document);
+        expect(scenes.dirty).toBe(false);
+        await changePrefab(page, CABINET, withLoweredShelf);
+        expect(scenes.dirty).toBe(true);
+        await page.workspace.undoLast();
+        expect([await positionOf(page, "Shelf"), await overridesOf(page), scenes.dirty]).toEqual([SHELF_START, [], false]);
+        await page.workspace.redoLast();
+        expect([await positionOf(page, "Shelf"), scenes.dirty]).toEqual([SHELF_LOWERED, true]);
+        expect([await scenes.save(), scenes.dirty]).toEqual([true, false]);
+        await changePrefab(page, CABINET, document => document);
+        expect(scenes.dirty).toBe(false);
+    });
+
+    test("a scene opened behind its prefab is marked until the update is undone, and an edit after that joins the overrides in its file", async () => {
+        const saved = instanceOf(cabinet(), CABINET, IN_SCENE);
+        const [root, door] = saved;
+        saved[0] = {...root, components: {...root.components, PrefabInstance: {...root.components.PrefabInstance, overrides: ["2/LocalPosition.xyz"]}}};
+        saved[1] = {...door, components: {...door.components, LocalPosition: {xyz: [4, 0, 0]}}};
+        const page = await pageWith({[CABINET]: textOf(withLoweredShelf(cabinet())), [HOUSE]: sceneWith(saved, IN_SCENE + HINGE_ID)}), {scenes} = page.workspace;
+        await scenes.openScene(HOUSE);
+        await settled(page);
+        expect([await positionOf(page, "Shelf"), await overridesOf(page), scenes.dirty]).toEqual([SHELF_LOWERED, ["2/LocalPosition.xyz"], true]);
+        await page.workspace.undoLast();
+        expect([await positionOf(page, "Shelf"), await overridesOf(page), scenes.dirty]).toEqual([SHELF_START, ["2/LocalPosition.xyz"], false]);
+        await moveTo(page, "Hinge", HINGE_START, HINGE_MOVED);
+        expect([await overridesOf(page), scenes.dirty]).toEqual([["2/LocalPosition.xyz", "3/LocalPosition.xyz"], true]);
+        await changePrefab(page, CABINET, document => document);
+        expect([await positionOf(page, "Shelf"), await positionOf(page, "Door"), await positionOf(page, "Hinge")]).toEqual([SHELF_LOWERED, [4, 0, 0], HINGE_MOVED]);
+    });
+
+    test("an edit after an undone update is the instance's only override, and the next update keeps it", async () => {
+        const page = await housePage();
+        await changePrefab(page, CABINET, withLoweredShelf);
+        await page.workspace.undoLast();
+        await moveTo(page, "Hinge", HINGE_START, HINGE_MOVED);
+        expect(await overridesOf(page)).toEqual(["3/LocalPosition.xyz"]);
+        await changePrefab(page, CABINET, document => document);
+        expect([await positionOf(page, "Shelf"), await positionOf(page, "Hinge"), await overridesOf(page)]).toEqual([SHELF_LOWERED, HINGE_MOVED, ["3/LocalPosition.xyz"]]);
+    });
+
+    test("overrides applied from a saved scene mark it, and undo removes the mark", async () => {
+        const page = await housePage(), {workspace} = page;
+        await moveTo(page, "Hinge", HINGE_START, HINGE_MOVED);
+        expect([await workspace.scenes.save(), workspace.scenes.dirty]).toEqual([true, false]);
+        await workspace.applyPrefab(await entityNamed(page, "Cabinet"));
+        expect([await overridesOf(page), workspace.scenes.dirty]).toEqual([[], true]);
+        await workspace.undoLast();
+        expect([await overridesOf(page), workspace.scenes.dirty]).toEqual([["3/LocalPosition.xyz"], false]);
+    });
+});
+
 describe("applying an instance", () => {
     test("its added child gets an id of its own, the other instances follow, and undo and redo bring back the file and all instances", async () => {
         const page = await housePage(), {workspace} = page;
@@ -305,10 +359,10 @@ describe("opening a scene with instances", () => {
         const page = await pageWith({[CABINET]: textOf(withLampFirst(cabinet())), [HOUSE]: sceneWith(saved, IN_SCENE + HINGE_ID)});
         await page.workspace.scenes.openScene(HOUSE);
         await settled(page);
-        expect([await childNames(page, "Cabinet"), await overridesOf(page), page.workspace.scenes.dirty]).toEqual([["Lamp", "Door", "Shelf"], ["3/LocalPosition.xyz"], false]);
+        expect([await childNames(page, "Cabinet"), await overridesOf(page), page.workspace.scenes.dirty]).toEqual([["Lamp", "Door", "Shelf"], ["3/LocalPosition.xyz"], true]);
         await expectHingeKept(page);
         await page.workspace.undoLast();
-        expect(await childNames(page, "Cabinet")).toEqual(["Door", "Shelf"]);
+        expect([await childNames(page, "Cabinet"), page.workspace.scenes.dirty]).toEqual([["Door", "Shelf"], false]);
         await expectHingeKept(page);
     });
 

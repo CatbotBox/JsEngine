@@ -645,6 +645,28 @@ describe("per-user undo, relayed gaps, rejoin, display names and solo editing", 
         expect([...errorsOf(a), ...errorsOf(b)]).toEqual([]);
     });
 
+    test("a prefab update that changes the shared scene marks it for every editor until one saves it, and never asks a guest to save", async () => {
+        const {server, room, a, b} = await twoClients();
+        const gus = await join(server, room, "Gus", {role: CollabRole.Guest});
+        const everyone = [a, b, gus];
+        await a.workspace.instantiateAsset(CRATE_PATH, {target: {parent: null, before: null}});
+        await expectConverged(everyone);
+        expect(await a.workspace.scenes.save()).toBe(true);
+        await quiet(everyone);
+        const marks = () => everyone.map(({workspace}) => workspace.scenes.dirty);
+        expect(marks()).toEqual([false, false, false]);
+
+        const [crate, lid] = parseSceneDocument(CRATE_TEXT).entities;
+        const openCrate = {...parseSceneDocument(CRATE_TEXT), entities: [crate, {...lid, components: {...lid.components, LocalPosition: {xyz: [0, 3, 0]}}}]};
+        server.files.set(CRATE_PATH, new TextEncoder().encode(JSON.stringify(openCrate)));
+        await a.workspace.updateInstancesOf([CRATE_PATH]);
+        await expectConverged(everyone);
+        expect([await positionOf(gus, "Lid"), marks()]).toEqual([[0, 3, 0], [true, true, false]]);
+        expect(await a.workspace.scenes.save()).toBe(true);
+        await quiet(everyone);
+        expect(marks()).toEqual([false, false, false]);
+    });
+
     test("a move into another scene through the Parent field converges with the same record ids, and so does moving back", async () => {
         const {a, b} = await twoClients();
         await openOtherScene([a, b]);

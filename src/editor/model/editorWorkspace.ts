@@ -1295,7 +1295,6 @@ export class EditorWorkspace implements UndoContext {
         const documentText = await this.currentSession.files.readText(sourcePath);
         const changed = await this.recordingReplaced(UPDATE_PREFAB_LABEL, instances, () => this.request({op: "updatePrefabInstances", sourcePath, documentText}));
         if (changed === 0) return;
-        await this.scenes.instancesUpdated();
         this.notice("info", `Updated ${instanceCountText(changed)} of ${sourcePath}`);
     }
 
