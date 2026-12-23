@@ -216,6 +216,18 @@ f 1 2 3
         expect(Array.from(mesh.vertices.raw)).toEqual([0, 0, 0, 1, 0, 0, 0, 1, 0]);
     });
 
+    test("faces share a corner only when its position, uv, normal and material are all the same", () => {
+        const triangles = (...faces: string[]): number[][] => {
+            const mesh = Mesh.parseObj(["v 0 0 0", "v 1 0 0", "v 0 1 0", "vt 0 0", "vt 1 1", "vn 0 0 1", "vn 0 1 0", "usemtl a", "f 1/1/1 2/1/1 3/1/1", ...faces].join("\n"));
+            return Array.from({length: mesh.triangleCount}, (_, t) => Array.from(mesh.triangles.raw.subarray(t * 3, t * 3 + 3)));
+        };
+        const first = [0, 1, 2];
+        expect(triangles("f 1/1/1 2/1/1 3/1/1", "f -3/-2/-2 -2/-2/-2 -1/-2/-2")).toEqual([first, first, first]);
+        expect(triangles("f 1/2/1 2/1/1 3/1/1", "f 1/1/2 2/1/1 3/1/1", "f 1/1/1 2/1/1 3/2/1")).toEqual([first, [3, 1, 2], [4, 1, 2], [0, 1, 5]]);
+        expect(triangles("f 1 2/1 3//1", "f 1// 2/1/ 3//1")).toEqual([first, [3, 4, 5], [3, 4, 5]]);
+        expect(triangles("usemtl b", "f 1/1/1 2/1/1 3/1/1", "usemtl a", "f 3/1/1 1/1/1 2/1/1")).toEqual([first, [3, 4, 5], [2, 0, 1]]);
+    });
+
     test("a face referencing an undefined position throws", () => {
         expect(() => Mesh.parseObj("v 0 0 0\nf 1 2 3\n")).toThrow("not defined");
     });

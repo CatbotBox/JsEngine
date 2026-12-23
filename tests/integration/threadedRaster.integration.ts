@@ -16,7 +16,7 @@ import {browserWorkerFactory} from "../../src/hosts/web/worker";
 import {AnsiCellEncoder, nodePlatform} from "../../src/hosts/terminal";
 import type {WorkerFactory} from "../../src/engine/platform";
 import {WHITE_RGB, PACKED_RGB_MASK} from "../../src/engine/rendering/packedRgb";
-import {expect, finishTest, log} from "../support/integrationReport";
+import {expect, finishTest, skipPart} from "../support/integrationReport";
 import {waitUntil} from "../support/waiting";
 
 registerBuiltinImageDecoders();
@@ -131,7 +131,7 @@ async function expectThreadedEqualsSingleThreaded(workersName: string, workers: 
 
 async function main(): Promise<void> {
     for (const pass of PASSES) await expectThreadedEqualsSingleThreaded("terminal workers", nodePlatform().workers!, pass);
-    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") log("browser worker factory: skipped, this runtime has no Web Worker global");
+    if (typeof (globalThis as {Worker?: unknown}).Worker !== "function") skipPart("browser worker factory", "this runtime has no Web Worker global");
     else await expectThreadedEqualsSingleThreaded("browser workers", browserWorkerFactory(), FULL_PASS);
     finishTest("threaded raster");
 }
