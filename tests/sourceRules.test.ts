@@ -53,7 +53,7 @@ const ALLOWED_LAYERS: Readonly<Record<string, readonly string[]>> = {
     [EDITOR_MODEL]: EDITOR_MODEL_IMPORTS,
     "editor": ["engine", ...BACKENDS, "editor project", EDITOR_PROTOCOL, EDITOR_MODEL, "editor"],
     "editor launch": ["engine", ...BACKENDS, "hosts/web", "editor project", EDITOR_PROTOCOL, EDITOR_MODEL, "editor", "editor launch"],
-    "editor desktop": ["engine", ...BACKENDS, "editor project", "hosts/desktop", "editor desktop"],
+    "editor desktop": ["engine", ...BACKENDS, "editor project", "hosts/desktop", "hosts/server", "editor desktop"],
     [EDITOR_APP]: EDITOR_APP_IMPORTS,
     "editor app backend cells": ["engine", "backends/cells", EDITOR_APP, "editor app backend cells"],
     "editor app backend pixels": ["engine", "backends/pixels", EDITOR_APP, "editor app backend pixels"],

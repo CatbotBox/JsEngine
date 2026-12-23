@@ -5,10 +5,12 @@ import {createServer as createTlsServer} from "https";
 import type {AddressInfo} from "net";
 import type {Duplex} from "stream";
 import {contentTypeOf, distFileFor, ISOLATION_HEADERS} from "../../hosts/desktop";
+import {NodeWebSocketUpgrades, refuseWebSocketUpgrade} from "../../hosts/server";
+import {MAX_COLLAB_MESSAGE_BYTES} from "../project/collabProtocol";
 import {PROJECT_API_PREFIX} from "../project/projectServerApi";
-import {joinOverWebSocket, refuseUpgradeWith} from "./collabSessionSockets";
 import type {ProjectShare} from "./projectShare";
 import {errorText} from "../../engine/debugging/errorText";
+import type {NetworkTransportAcceptor} from "../../engine/network";
 
 export type SiteResponder = (request: Request) => Promise<Response>;
 
@@ -44,6 +46,7 @@ const SCHEME_SEPARATOR = "://";
 const UNKNOWN_ADDRESS = "";
 const CLOSE_EVENT = "close";
 const DATA_EVENT = "data";
+const DRAIN_EVENT = "drain";
 const END_EVENT = "end";
 const ERROR_EVENT = "error";
 const READ_ON_DEMAND: QueuingStrategy<Uint8Array> = {highWaterMark: 0};
@@ -111,6 +114,18 @@ function dropUnreadBody(incoming: IncomingMessage, timeLimitMs: number): void {
     incoming.resume();
 }
 
+function written(outgoing: ServerResponse): Promise<void> {
+    return new Promise(resolve => {
+        const done = (): void => {
+            outgoing.off(DRAIN_EVENT, done);
+            outgoing.off(CLOSE_EVENT, done);
+            resolve();
+        };
+        outgoing.on(DRAIN_EVENT, done);
+        outgoing.on(CLOSE_EVENT, done);
+    });
+}
+
 async function writeResponse(response: Response, outgoing: ServerResponse, signal: AbortSignal): Promise<void> {
     const headers: Record<string, string> = {};
     response.headers.forEach((value, name) => headers[name] = value);
@@ -128,7 +143,7 @@ async function writeResponse(response: Response, outgoing: ServerResponse, signa
         for (;;) {
             const {done, value} = await reader.read();
             if (done || signal.aborted) break;
-            outgoing.write(value);
+            if (!outgoing.write(value)) await written(outgoing);
         }
     } finally {
         signal.removeEventListener("abort", cancel);
@@ -177,20 +192,21 @@ export function listenForSharedEditors(options: ShareListenerOptions): Promise<S
         await writeResponse(response, outgoing, abort.signal).catch(() => outgoing.destroy());
         dropUnreadBody(incoming, unreadBodyTimeLimitMs);
     };
-    const upgradedSockets = new Set<Duplex>();
-    const upgrade = async (incoming: IncomingMessage, socket: Duplex, head: Buffer): Promise<void> => {
-        upgradedSockets.add(socket);
-        socket.once(CLOSE_EVENT, () => upgradedSockets.delete(socket));
+    const upgrades = new NodeWebSocketUpgrades({maxMessageBytes: MAX_COLLAB_MESSAGE_BYTES});
+    const acceptorFor = (incoming: IncomingMessage): NetworkTransportAcceptor | Response => {
         try {
-            const join = options.share.sessionJoin(headOf(incoming, NEVER_ABORTED, origin), incoming.socket.remoteAddress ?? UNKNOWN_ADDRESS);
-            if (join instanceof Response) await refuseUpgradeWith(socket, join);
-            else joinOverWebSocket(incoming.headers, socket, head, join);
+            return options.share.sessionJoin(headOf(incoming, NEVER_ABORTED, origin), incoming.socket.remoteAddress ?? UNKNOWN_ADDRESS);
         } catch (error) {
-            await refuseUpgradeWith(socket, plainResponse(HTTP_BAD_REQUEST, errorText(error))).catch(() => socket.destroy());
+            return plainResponse(HTTP_BAD_REQUEST, errorText(error));
         }
     };
+    const upgrade = (incoming: IncomingMessage, socket: Duplex, head: Buffer): void => {
+        const accept = acceptorFor(incoming);
+        if (accept instanceof Response) void refuseWebSocketUpgrade(socket, accept);
+        else upgrades.accept(incoming, socket, head, accept);
+    };
     const server = serverFor(options.tlsOrNone, (incoming, outgoing) => void respond(incoming, outgoing));
-    server.on(UPGRADE_EVENT, (incoming: IncomingMessage, socket: Duplex, head: Buffer) => void upgrade(incoming, socket, head));
+    server.on(UPGRADE_EVENT, (incoming: IncomingMessage, socket: Duplex, head: Buffer) => upgrade(incoming, socket, head));
     return new Promise((resolve, reject) => {
         server.once("error", reject);
         server.listen(options.port, options.host, () => {
@@ -198,8 +214,7 @@ export function listenForSharedEditors(options: ShareListenerOptions): Promise<S
             resolve({port: (server.address() as AddressInfo).port, scheme, close: () => {
                 server.close();
                 server.closeAllConnections();
-                for (const socket of upgradedSockets) socket.destroy();
-                upgradedSockets.clear();
+                upgrades.close();
             }});
         });
     });

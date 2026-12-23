@@ -9,14 +9,15 @@ export const HTTP_REQUEST_TIMEOUT = 408;
 export const HTTP_PAYLOAD_TOO_LARGE = 413;
 
 const MS_PER_SECOND = 1000;
+const NO_BYTES = new Uint8Array(0);
 
-async function readWithin(body: ReadableStream<Uint8Array>, maxBytes: number): Promise<string> {
+async function readWithin(body: ReadableStream<Uint8Array>, maxBytes: number): Promise<Uint8Array> {
     const reader = body.getReader();
     const chunks: Uint8Array[] = [];
     let totalBytes = 0;
     for (;;) {
         const {done, value} = await reader.read();
-        if (done) return new TextDecoder().decode(Buffer.concat(chunks));
+        if (done) return new Uint8Array(Buffer.concat(chunks));
         totalBytes += value.length;
         if (totalBytes > maxBytes) throw new HttpError(HTTP_PAYLOAD_TOO_LARGE, `this request's body may hold at most ${maxBytes} bytes`);
         chunks.push(value);
@@ -24,7 +25,11 @@ async function readWithin(body: ReadableStream<Uint8Array>, maxBytes: number): P
 }
 
 export async function requestTextWithin(request: Request, limits: RequestBodyLimits): Promise<string> {
-    if (request.body === null) return "";
+    return new TextDecoder().decode(await requestBytesWithin(request, limits));
+}
+
+export async function requestBytesWithin(request: Request, limits: RequestBodyLimits): Promise<Uint8Array> {
+    if (request.body === null) return NO_BYTES;
     const read = readWithin(request.body, limits.maxBytes);
     const {timeLimitMs} = limits;
     if (timeLimitMs === undefined) return await read;

@@ -39,6 +39,7 @@ const MESSAGES: readonly NetworkMessage[] = [
     {kind: NetworkMessageKind.Reject, reason: NetworkRejectReason.InputCommandMismatch, detail: "other input commands"},
     {kind: NetworkMessageKind.LoadScene, scenePath: SCENE_PATH},
     {kind: NetworkMessageKind.InputCommands, payload: new Uint8Array([4, 5])},
+    {kind: NetworkMessageKind.GameMessage, payload: new Uint8Array([6])},
     snapshotWithoutInputReport(new Uint8Array(0)),
 ];
 
