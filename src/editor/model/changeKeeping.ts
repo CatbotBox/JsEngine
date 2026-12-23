@@ -110,8 +110,8 @@ export class ChangeKeeping {
         const documents = this.services.documents(), forReload = keptFor === "reload";
         if (!forReload && !this.due(documents)) return;
         if (forReload) await documents.workspace.markEditedScenes();
-        const tookMs = await documents.workspace.readEdits(), changes = changesToKeep(documents);
-        if (changes === undefined) {
+        const tookMs = await documents.workspace.readEdits().catch(() => undefined), changes = changesToKeep(documents);
+        if (tookMs === undefined || changes === undefined) {
             if (forReload) throw new Error("a changed scene could not be read");
             return;
         }
