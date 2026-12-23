@@ -28,7 +28,7 @@ import {
 } from "./projectSharing";
 import type {ProjectSharingSettings, ShareTlsFiles} from "./projectSharing";
 import {locateBun} from "./projectToolchain";
-import {renderBackendMatches, requestedRenderBackend} from "./smokeBackend";
+import {renderBackendMatches, requestedRenderBackend} from "./pageBackend";
 import {editorSmokeFlows, recoverEditor} from "./editorSmokeFlows";
 import {runSmokeFlows, selectFlows, smokeFlowsPassed} from "./smokeFlowRunner";
 import type {SmokeFile, SmokeFlow, SmokeFlowResult, SmokeHost, SmokeRegion, SmokeViewport} from "./smokeFlows";

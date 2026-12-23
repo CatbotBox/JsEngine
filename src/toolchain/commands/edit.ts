@@ -12,7 +12,8 @@ import {editorAppFolder, projectPagePath, withProjectQuery, withQueryParameter} 
 import {EDITOR_PAGE} from "../build/webDistFiles";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
-import {launchTerminalEditor, TERMINAL_EDITOR_NEEDS_BUN, terminalConnectionArguments, terminalSharingArguments} from "../launch/terminalEditorLaunch";
+import {launchTerminalEditor, TERMINAL_EDITOR_NEEDS_BUN, terminalConnectionArguments} from "../launch/terminalEditorLaunch";
+import {terminalSharingArguments} from "../launch/terminalEditorSharing";
 import {DEVICE_PIXEL_RATIO_OPTION, devicePixelRatioOf, launchWindow} from "../launch/windowLaunch";
 import {declaredTargetDefaults, hasProjectManifest, projectFolderOf} from "../project";
 import {REPO_ROOT, slashed} from "../repoPaths";
@@ -211,7 +212,8 @@ async function editRemotely(options: ParsedOptions, target: EditTarget, remote: 
     });
 }
 
-function sharedPagePath(app: boolean, requestedBackend: string | undefined): string {
+function sharedPagePath(app: boolean, target: EditTarget, requestedBackend: string | undefined): string {
+    if (target === TERMINAL_TARGET) return editorAppLaunch(WEB_TARGET, backendFor(TERMINAL_TARGET, requestedBackend), NO_PROJECTS).page;
     return app ? editorAppLaunch(WEB_TARGET, requestedBackend, NO_PROJECTS).page : EDITOR_PAGE;
 }
 
@@ -236,7 +238,7 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
         return await editRemotely(options, target, {origin, pairingCodeOrNone: options.value("code"), fingerprintOrNone: pinnedFingerprintOf(options.value(FINGERPRINT_PARAMETER), origin)});
     }
     const folder = editedProjectFolder(options.value("project"));
-    const sharing = sharingOf(options, folder, sharedPagePath(app, options.value("backend")));
+    const sharing = sharingOf(options, folder, sharedPagePath(app, target, options.value("backend")));
     const editedProjectPath = folder === undefined ? undefined : serverProjectPath(folder);
     const projects: EditedProjectPaths = {editedOrNone: editedProjectPath, nestedOrNone: serverProjectPathOf(options.value(NESTED_PROJECT_PARAMETER))};
     if (target === TERMINAL_TARGET) {
