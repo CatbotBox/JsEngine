@@ -86,10 +86,6 @@ export class UiPointerNodes {
     private _hitScrollbar = false;
     private readonly _scrollbars = new UiPointerScrollbars();
 
-    public get count(): number {
-        return this._count;
-    }
-
     public get flags(): Uint16Array {
         return this._flags;
     }
