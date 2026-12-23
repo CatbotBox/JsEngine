@@ -1,11 +1,10 @@
 import type {Entity} from "../../engine/core";
 import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
 import {FIRST_SCENE_ENTITY_ID} from "../../engine/scene/sceneDocument";
-import type {EditorEntitySummary, EditorSceneRef, ListEntitiesResult} from "../editorProtocol";
+import type {EditorEntitySummary, EditorNextRecordId, EditorSceneRef, ListEntitiesResult} from "../editorProtocol";
 import type {CollabRecordId, CollabRecordRef} from "../project/collabProtocol";
 import type {EditorRequester} from "./undoStack";
 
-const HIGHEST_OF_NO_RECORD_IDS = FIRST_SCENE_ENTITY_ID - 1;
 const NOT_FOUND = -1;
 
 function bySiblingIndex(a: EditorEntitySummary, b: EditorEntitySummary): number {
@@ -19,6 +18,7 @@ export class CollabRecords {
     private sceneIdsByPath = new Map<string, number>();
     private activeSceneId = NO_SCENE_ID;
     private all: readonly EditorEntitySummary[] = [];
+    private nextRecordIds: readonly EditorNextRecordId[] = [];
     private current = false;
 
     public constructor(private readonly requester: EditorRequester, private readonly shown: () => void = () => undefined) {
@@ -38,6 +38,7 @@ export class CollabRecords {
 
     public show(listing: ListEntitiesResult): void {
         this.all = listing.entities;
+        this.nextRecordIds = listing.nextRecordIds;
         this.activeSceneId = listing.activeSceneId;
         this.pathsBySceneId = new Map(listing.scenes.map((scene: EditorSceneRef) => [scene.id, scene.path]));
         this.sceneIdsByPath = new Map(listing.scenes.flatMap(scene => scene.path === null ? [] : [[scene.path, scene.id] as const]));
@@ -95,10 +96,9 @@ export class CollabRecords {
         return this.entitiesByPath.get(path)?.get(recordId);
     }
 
-    public highestRecordId(path: string): number {
-        let highest = HIGHEST_OF_NO_RECORD_IDS;
-        for (const recordId of this.entitiesByPath.get(path)?.keys() ?? []) highest = Math.max(highest, recordId);
-        return highest;
+    public highestGivenRecordId(path: string): number {
+        const sceneId = this.sceneIdOf(path);
+        return (this.nextRecordIds.find(next => next.sceneId === sceneId)?.nextRecordId ?? FIRST_SCENE_ENTITY_ID) - 1;
     }
 
     public parentOf(entity: Entity): Entity | null {

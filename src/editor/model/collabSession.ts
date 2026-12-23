@@ -345,7 +345,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
             if (!this.connected) throw new Error(this.phase === Phase.Rejoining ? ALLOCATION_WHILE_REJOINING : ALLOCATION_FAILED);
             await this.records.ensure();
             const wanted = Math.min(Math.max(count - ids.length, RECORD_ID_BLOCK), MAX_RECORD_ID_ALLOCATION);
-            const reply = await this.requestAllocation(path, wanted, Math.max(this.records.highestRecordId(path), ...ids));
+            const reply = await this.requestAllocation(path, wanted, Math.max(this.records.highestGivenRecordId(path), ...ids));
             if (reply === undefined) throw new Error(ALLOCATION_FAILED);
             const block: IdBlock = {next: reply.first, end: reply.first + reply.count};
             this.idBlocks.set(path, block);

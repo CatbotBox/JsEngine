@@ -282,24 +282,12 @@ export class CollabRequester implements EditorRequester {
         await records.ensure();
         const path = this.pathForNewRoots(request.parent ?? null, undefined);
         if (path === undefined) return await this.forwardedStructural(request);
-        const recordIds = await this.sink.allocateRecordIds(path, 1);
-        const created = await this.forwardedStructural(request);
-        const root = await this.renumbered(path, created.entity, recordIds);
-        return await this.world.raw.request({op: "getEntity", entity: root});
-    }
-
-    private async renumbered(path: string, root: Entity, recordIds: readonly CollabRecordId[]): Promise<Entity> {
-        const {records, raw} = this.world;
-        const serialized = await raw.request({op: "serializeEntities", entities: [root]});
-        await records.refresh();
-        const summary = records.summaryOf(root);
+        const [recordId] = await this.sink.allocateRecordIds(path, 1);
         const sceneId = records.sceneIdOf(path);
-        if (summary === undefined || sceneId === undefined) return root;
-        await this.forwardedStructural({op: "destroyEntity", entity: root});
-        const placed: InstantiateEntitiesRequest = {op: "instantiateEntities", documentText: serialized.documentText, parent: summary.parent, siblingIndex: summary.siblingIndex, recordIds};
-        const created = await this.forwardedStructural(summary.parent === null ? {...placed, scene: {id: sceneId, path}} : placed);
-        await this.sendInstantiated(path, serialized.documentText, created, summary.parent, null);
-        return created.roots[FIRST];
+        const created = await this.forwardedStructural(sceneId === undefined ? {...request, recordId} : {...request, recordId, scene: {id: sceneId, path}});
+        const {documentText, entities, recordIds} = await this.world.raw.request({op: "serializeEntities", entities: [created.entity]});
+        await this.sendInstantiated(path, documentText, {roots: [created.entity], entities, recordIds}, request.parent ?? null, null);
+        return created;
     }
 
     private async instantiate(request: InstantiateEntitiesRequest): Promise<InstantiateEntitiesResult> {
@@ -319,7 +307,7 @@ export class CollabRequester implements EditorRequester {
         return created;
     }
 
-    private async sendInstantiated(path: string, documentText: string, created: InstantiateEntitiesResult, parent: Entity | null, prefabSourcePath: string | null): Promise<void> {
+    private async sendInstantiated(path: string, documentText: string, created: Pick<InstantiateEntitiesResult, "roots" | "entities" | "recordIds">, parent: Entity | null, prefabSourcePath: string | null): Promise<void> {
         const {records} = this.world;
         const recordIds = assignedRecordIds(created.recordIds);
         const first = created.roots[FIRST];

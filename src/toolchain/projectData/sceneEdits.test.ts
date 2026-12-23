@@ -151,6 +151,16 @@ describe("scene edits match what the editor saves", () => {
         expect(cleared).toEqual([`${PLAYER_ID} Follow.target`, `${PLAYER_ID} Follow.route.0`, `${PLAYER_ID} Follow.route.1`, `${CAMERA_ID} Follow.target`]);
     });
 
+    test("the id of a destroyed newest entity is not given again, also after the file was written", () => {
+        const withoutNewest = parseSceneDocument(cliSaved(registry, fixture, editor => {
+            editor.createEntity("spawn", TO_ROOT, NO_SIBLING_INDEX);
+            editor.destroyEntity("spawn");
+        }));
+        expect(withoutNewest.nextEntityId).toBe(NEW_ID + 1);
+        const again = parseSceneDocument(cliSaved(registry, withoutNewest, editor => editor.createEntity("next", TO_ROOT, NO_SIBLING_INDEX)));
+        expect([again.nextEntityId, again.entities.find(record => record.name === "next")?.id]).toEqual([undefined, NEW_ID + 1]);
+    });
+
     test("reparent keeps the world position and sibling order the editor's setParent gives", () => {
         const expected = editorSaved(registry, fixture, (world, entityOf) => {
             setParent(world, entityOf(PLAYER_ID), entityOf(CAMERA_ID), NO_SIBLING_INDEX);
