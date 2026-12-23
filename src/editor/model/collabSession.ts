@@ -1,22 +1,41 @@
 import type {Entity} from "../../engine/core";
+import {NetworkCloseReason} from "../../engine/network/networkCloseReason";
+import type {NetworkClientTransport, NetworkLinkSettings} from "../../engine/network";
+import {connectToRoom, NetworkRoomArrival, NetworkRoomClient} from "../../engine/network/room";
+import type {NetworkMessageLink, NetworkRoomChatMessage} from "../../engine/network/room";
 import {parseSceneDocument} from "../../engine/scene/sceneDocument";
-import {CHAT_HISTORY_LENGTH, COLLAB_PROTOCOL_VERSION, isCollabEditorsEvent, isCollabFieldOperation, MAX_RECORD_ID_ALLOCATION, sendableChatText, SESSION_EDITORS_EVENT} from "../project/collabProtocol";
+import {
+    COLLAB_LINK_SETTINGS,
+    COLLAB_PROTOCOL_VERSION,
+    isCollabEditorsEvent,
+    isCollabFieldOperation,
+    isCollabGreeting,
+    isCollabNews,
+    isCollabPresence,
+    isCollabRole,
+    MAX_PRESENCE_SELECTION,
+    MAX_RECORD_ID_ALLOCATION,
+    REPLAY_FROM_THE_START,
+    SESSION_EDITORS_EVENT,
+} from "../project/collabProtocol";
 import type {
-    CollabAllocatedMessage,
-    CollabChatMessage,
+    CollabAllocatedNews,
+    CollabGreeting,
     CollabMember,
     CollabMemberId,
+    CollabNews,
     CollabOperation,
     CollabPresence,
     CollabRecordId,
     CollabRecordRef,
-    CollabReplayUnknownMessage,
-    CollabServerMessage,
+    CollabReplayNews,
+    CollabReplayStaleNews,
+    CollabRequest,
+    CollabRole,
+    CollabSavedNews,
     CollabStampedOperation,
-    CollabStampedSavedMessage,
-    CollabWelcomeMessage,
+    CollabStampedOperationNews,
 } from "../project/collabProtocol";
-import type {CollabChannel, CollabChannelOpener} from "../project/collabChannels";
 import type {ProjectFileVersion} from "../project/projectFileVersions";
 import {applyOperation, InverseCapture, NO_INVERSE, onPath} from "./collabOperations";
 import type {CollabPathedOperation, CollabWorld} from "./collabOperations";
@@ -37,7 +56,9 @@ export interface CollabPresenceSource {
 }
 
 export interface CollabSessionOptions {
-    readonly open: CollabChannelOpener;
+    readonly transport: NetworkClientTransport;
+    readonly url: string;
+    readonly linkSettings?: NetworkLinkSettings;
     readonly name: string | null;
     readonly presence?: CollabPresenceSource;
 }
@@ -50,11 +71,15 @@ interface PendingOperation {
     inverse: readonly CollabPathedOperation[];
     detached: boolean;
     unsent: boolean;
+    stamped: boolean;
 }
 
 interface AwaitedReplay {
     readonly version: ProjectFileVersion;
     attempts: number;
+    known: boolean;
+    throughSeq: number;
+    ops: CollabStampedOperation[];
 }
 
 interface IdBlock {
@@ -99,19 +124,11 @@ const PreviewPolicy = {
 
 type PreviewPolicy = typeof PreviewPolicy[keyof typeof PreviewPolicy];
 
-const JoinKind = {
-    First: "first",
-    Again: "again",
-} as const;
-
-type JoinKind = typeof JoinKind[keyof typeof JoinKind];
-
 export const SETTLE_TIMEOUT_MS = 5000;
 export const ALLOCATION_TIMEOUT_MS = 10_000;
 export const REPLAY_RETRY_DELAY_MS = 250;
 export const REPLAY_ATTEMPTS = 8;
 export const RECORD_ID_BLOCK = 32;
-export const MAX_PRESENCE_SELECTION = 64;
 export const SAVE_NOTICE_WAIT_MS = 1000;
 export const FIRST_REJOIN_DELAY_MS = 250;
 export const MAX_REJOIN_DELAY_MS = 15_000;
@@ -124,15 +141,13 @@ export const ALLOCATION_WHILE_REJOINING = "New entities need record ids from the
 export const DELETED_SINCE = "an entity it changes no longer exists";
 export const EXISTS_AGAIN = "the entities it brings back exist again";
 
-const NO_MEMBERS: readonly CollabMember[] = [];
-const NO_CHAT: readonly CollabChatMessage[] = [];
-const NONE_UNREAD = 0;
 const NO_WRITES: readonly UndoWrite[] = [];
 const FIRST_ID = 1;
 const NO_SEQ = 0;
 const NO_ORDER = -1;
 const ALONE = 1;
 const OWN_WRITER = -1;
+const FORMER_MEMBER = -2;
 const NOT_FOUND = -1;
 const REJOIN_BACKOFF_FACTOR = 2;
 const APPLIED_HERE_FIRST = false;
@@ -144,44 +159,35 @@ function editsText(count: number): string {
 
 export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, UndoGuard {
     public readonly requester: CollabRequester;
-    public members: readonly CollabMember[] = NO_MEMBERS;
-    public chat: readonly CollabChatMessage[] = NO_CHAT;
-    public unreadChat = NONE_UNREAD;
-    public selfIdOrNone: CollabMemberId | undefined;
+    private readonly room: NetworkRoomClient<CollabPresence, CollabRole, CollabNews, CollabGreeting, CollabRequest>;
     private readonly records: CollabRecords;
     private readonly world: CollabWorld;
     private readonly pending: PendingOperation[] = [];
-    private readonly inbox: CollabServerMessage[] = [];
+    private readonly inbox: CollabNews[] = [];
     private readonly awaiting = new Map<string, AwaitedReplay>();
     private readonly backlog = new Map<string, CollabStampedOperation[]>();
     private readonly lastAppliedSeqs = new Map<string, number>();
     private readonly savedVersions = new Map<string, ProjectFileVersion>();
     private readonly idBlocks = new Map<string, IdBlock>();
-    private readonly allocations = new Map<number, (reply: CollabAllocatedMessage | undefined) => void>();
+    private readonly allocations = new Map<number, (reply: CollabAllocatedNews | undefined) => void>();
     private readonly arrivalWaiters = new Set<() => void>();
     private readonly droppedBy = new Map<CollabMemberId, number>();
-    private readonly ownMemberIds = new Set<CollabMemberId>();
     private readonly writers = new Map<string, Map<string, Writer>>();
     private readonly untrackedPaths = new Set<string>();
     private readonly stopListening: (() => void)[];
     private readonly connection: Promise<boolean>;
     private resolveConnection: (connected: boolean) => void = () => undefined;
-    private channel: CollabChannel | undefined;
+    private link: NetworkMessageLink | undefined;
     private phase: Phase = Phase.Waiting;
-    private attempt = 0;
-    private everJoined = false;
     private resyncing = false;
     private rejoinDelayMs = FIRST_REJOIN_DELAY_MS;
     private rejoinTimer: ReturnType<typeof setTimeout> | undefined;
-    private refusal: string | undefined;
     private drainScheduled = false;
     private settledCleanly = false;
     private nextOpId = FIRST_ID;
     private nextRequestId = FIRST_ID;
     private lastSeq = NO_SEQ;
     private writeOrder = 0;
-    private sentPresence = "";
-    private name: string | null;
 
     public constructor(private readonly workspace: EditorWorkspace, private readonly options: CollabSessionOptions) {
         const raw: EditorRequester = {request: request => workspace.session.client.request(request)};
@@ -194,13 +200,42 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
             readProjectText: path => workspace.session.files.readText(path),
         };
         this.requester = new CollabRequester(this.world, this);
-        this.name = workspace.displayName ?? options.name;
+        this.room = new NetworkRoomClient<CollabPresence, CollabRole, CollabNews, CollabGreeting, CollabRequest>({
+            version: COLLAB_PROTOCOL_VERSION,
+            name: workspace.displayName ?? options.name,
+            isPresence: isCollabPresence,
+            isRole: isCollabRole,
+            isBody: isCollabNews,
+            isGreeting: isCollabGreeting,
+        }, {
+            joined: (greeting, arrival) => this.welcomed(greeting, arrival),
+            membersChanged: () => workspace.emit("collaborators"),
+            chatChanged: () => workspace.emit("chat"),
+            received: news => this.received(news),
+            refused: reason => this.left(reason),
+        });
         this.connection = new Promise(resolve => this.resolveConnection = resolve);
         const presenceChanged = (): void => this.sendPresence();
         this.stopListening = [workspace.on("selection", presenceChanged), workspace.on("document", presenceChanged), workspace.on("entities", presenceChanged)];
         const presence = options.presence;
         if (presence === undefined) this.connect();
         else this.stopListening.push(presence.onLatest(SESSION_EDITORS_EVENT, data => this.editorsChanged(data)));
+    }
+
+    public get members(): readonly CollabMember[] {
+        return this.room.members;
+    }
+
+    public get chat(): readonly NetworkRoomChatMessage[] {
+        return this.room.chat;
+    }
+
+    public get unreadChat(): number {
+        return this.room.unreadChat;
+    }
+
+    public get selfIdOrNone(): CollabMemberId | undefined {
+        return this.room.selfIdOrNone;
     }
 
     public get relaying(): boolean {
@@ -233,32 +268,26 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     }
 
     public selectorsOf(path: string, recordId: CollabRecordId): readonly CollabMember[] {
-        return this.members.filter(member => member.id !== this.selfIdOrNone && member.selection.some(ref => ref.path === path && ref.recordId === recordId));
+        return this.members.filter(member => member.id !== this.selfIdOrNone && member.presence.selection.some(ref => ref.path === path && ref.recordId === recordId));
     }
 
     public detach(): void {
         if (this.phase === Phase.Ended) return;
-        const channel = this.channel;
+        const link = this.link;
         this.end();
-        channel?.close();
+        link?.close();
     }
 
     public rename(nameOrDefault: string | null): void {
-        this.name = nameOrDefault ?? this.options.name;
-        if (this.connected) this.channel?.send({type: "rename", name: this.name});
+        this.room.rename(nameOrDefault ?? this.options.name);
     }
 
     public sendChat(text: string): boolean {
-        const sendable = sendableChatText(text);
-        if (sendable === undefined || !this.connected) return false;
-        this.channel?.send({type: "chat", text: sendable});
-        return true;
+        return this.room.say(text);
     }
 
     public markChatRead(): void {
-        if (this.unreadChat === NONE_UNREAD) return;
-        this.unreadChat = NONE_UNREAD;
-        this.workspace.emit("chat");
+        this.room.markChatRead();
     }
 
     public sessionReplaced(): void {
@@ -274,7 +303,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         if (this.phase === Phase.Ended) return;
         for (const pending of [...this.pending]) {
             if (pending.path !== path) continue;
-            if (pending.unsent) {
+            if (pending.unsent || pending.stamped) {
                 this.forget(pending);
                 continue;
             }
@@ -286,8 +315,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         this.lastAppliedSeqs.delete(path);
         this.records.invalidate();
         if (!this.connected) return;
-        this.awaiting.set(path, {version, attempts: 0});
-        this.channel?.send({type: "opened", path, version});
+        this.awaitReplay(path, version);
     }
 
     public async settle(): Promise<boolean> {
@@ -296,7 +324,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         const deadline = Date.now() + SETTLE_TIMEOUT_MS;
         for (;;) {
             await this.processInbox(PreviewPolicy.ApplyDuringPreview);
-            if (this.pending.length === 0) return this.settledCleanly = true;
+            if (this.pending.length === 0 && this.awaiting.size === 0) return this.settledCleanly = true;
             const remainingMs = deadline - Date.now();
             if (!this.connected || remainingMs <= 0) return false;
             await this.nextArrival(remainingMs);
@@ -308,7 +336,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         this.settledCleanly = false;
         const version = this.workspace.fileVersions.of(path);
         if (!settled || !this.connected || version === undefined) return;
-        this.channel?.send({type: "saved", path, version, throughSeq: this.lastSeq});
+        this.room.send({type: "saved", path, version, throughSeq: this.lastSeq});
     }
 
     public async awaitSaveNotice(path: string, version: ProjectFileVersion): Promise<void> {
@@ -387,10 +415,10 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
 
     private queue(path: string, op: CollabOperation, inverse: readonly CollabPathedOperation[], appliedOnEcho: boolean): PendingOperation {
         const unsent = !this.connected || this.pending.some(pending => pending.unsent && pending.path === path);
-        const pending: PendingOperation = {opId: this.nextOpId++, path, op, appliedOnEcho, inverse, detached: false, unsent};
+        const pending: PendingOperation = {opId: this.nextOpId++, path, op, appliedOnEcho, inverse, detached: false, unsent, stamped: false};
         this.pending.push(pending);
         if (!appliedOnEcho) this.noteWrites(writesOf(path, op), OWN_WRITER);
-        if (!unsent) this.channel?.send({type: "op", opId: pending.opId, path, op});
+        if (!unsent) this.room.send({type: "op", opId: pending.opId, path, op});
         return pending;
     }
 
@@ -402,20 +430,17 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     private connect(): void {
         if (this.phase === Phase.Ended) return;
         this.rejoinTimer = undefined;
-        const attempt = ++this.attempt;
         if (this.phase === Phase.Waiting) this.phase = Phase.Joining;
-        this.refusal = undefined;
-        const channel = this.options.open({
-            received: message => {
-                if (attempt === this.attempt) this.received(message);
-            },
-            closed: reason => {
-                if (attempt === this.attempt) this.channelClosed(reason);
-            },
-        });
-        if (attempt !== this.attempt) return;
-        this.channel = channel;
-        channel.send({type: "join", version: COLLAB_PROTOCOL_VERSION, name: this.name});
+        this.link = connectToRoom(this.room, this.options.transport, this.options.url, (reason, detail) => this.disconnected(reason, detail), {settings: this.options.linkSettings ?? COLLAB_LINK_SETTINGS});
+    }
+
+    private awaitReplay(path: string, version: ProjectFileVersion): void {
+        this.awaiting.set(path, {version, attempts: 0, known: true, throughSeq: REPLAY_FROM_THE_START, ops: []});
+        this.askForReplay(path, version, REPLAY_FROM_THE_START);
+    }
+
+    private askForReplay(path: string, version: ProjectFileVersion, afterSeq: number): void {
+        this.room.send({type: "opened", path, version, afterSeq});
     }
 
     private editorsChanged(data: unknown): void {
@@ -423,80 +448,59 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         if (data.shared || data.count >= EDITORS_TO_COLLABORATE) this.connect();
     }
 
-    private requestAllocation(path: string, count: number, floor: number): Promise<CollabAllocatedMessage | undefined> {
+    private requestAllocation(path: string, count: number, floor: number): Promise<CollabAllocatedNews | undefined> {
         if (!this.connected) return Promise.resolve(undefined);
         const requestId = this.nextRequestId++;
         return new Promise(resolve => {
             const timer = setTimeout(() => finish(undefined), ALLOCATION_TIMEOUT_MS);
-            const finish = (reply: CollabAllocatedMessage | undefined): void => {
+            const finish = (reply: CollabAllocatedNews | undefined): void => {
                 clearTimeout(timer);
                 this.allocations.delete(requestId);
                 resolve(reply);
             };
             this.allocations.set(requestId, finish);
-            this.channel?.send({type: "allocate", requestId, path, count, floor});
+            this.room.send({type: "allocate", requestId, path, count, floor});
         });
     }
 
-    private received(message: CollabServerMessage): void {
+    private received(news: CollabNews): void {
         if (this.phase === Phase.Ended) return;
-        switch (message.type) {
-            case "welcome":
-                this.welcomed(message);
-                return;
-            case "members":
-                this.members = message.members;
-                this.workspace.emit("collaborators");
-                return;
-            case "allocated":
-                this.allocations.get(message.requestId)?.(message);
-                return;
-            case "refused":
-                this.refusal = message.reason;
-                return;
-            case "chat":
-                this.chatReceived(message.message);
-                return;
-            default:
-                this.inbox.push(message);
-                this.wakeArrivals();
-                this.scheduleDrain();
+        if (news.type === "allocated") {
+            this.allocations.get(news.requestId)?.(news);
+            return;
         }
+        this.inbox.push(news);
+        this.wakeArrivals();
+        this.scheduleDrain();
     }
 
-    private welcomed(message: CollabWelcomeMessage): void {
-        const kind = this.everJoined ? JoinKind.Again : JoinKind.First;
-        if (kind === JoinKind.Again && message.seq < this.lastSeq) {
-            this.lastSeq = NO_SEQ;
-            this.lastAppliedSeqs.clear();
-        }
-        this.selfIdOrNone = message.memberId;
-        this.ownMemberIds.add(message.memberId);
-        this.chat = message.chat;
-        this.workspace.emit("chat");
-        this.lastSeq = Math.max(this.lastSeq, message.seq);
+    private welcomed({seq}: CollabGreeting, arrival: NetworkRoomArrival): void {
+        if (arrival === NetworkRoomArrival.ToNewRoom) this.forgetFormerRoom();
+        this.lastSeq = Math.max(this.lastSeq, seq);
+        const rejoined = this.phase === Phase.Rejoining;
         this.phase = Phase.Joined;
-        this.everJoined = true;
         this.rejoinDelayMs = FIRST_REJOIN_DELAY_MS;
         this.resolveConnection(true);
-        this.sentPresence = "";
         this.sendPresence();
-        if (kind === JoinKind.Again) this.workspace.notice("info", REJOINED_SESSION);
+        if (rejoined) this.workspace.notice("info", REJOINED_SESSION);
         this.resyncing = true;
         void this.workspace.run(async () => {
             try {
-                await this.resync(kind);
+                await this.resync(arrival);
             } finally {
                 this.resyncing = false;
             }
         });
     }
 
-    private chatReceived(message: CollabChatMessage): void {
-        const kept = this.chat.length >= CHAT_HISTORY_LENGTH ? this.chat.slice(this.chat.length - CHAT_HISTORY_LENGTH + 1) : this.chat;
-        this.chat = [...kept, message];
-        if (!this.ownMemberIds.has(message.memberId)) this.unreadChat++;
-        this.workspace.emit("chat");
+    private forgetFormerRoom(): void {
+        this.lastSeq = NO_SEQ;
+        this.lastAppliedSeqs.clear();
+        this.idBlocks.clear();
+        for (const [path, ops] of this.backlog) this.backlog.set(path, ops.map(op => ({...op, seq: NO_SEQ, memberId: FORMER_MEMBER})));
+        for (const fields of this.writers.values()) {
+            for (const [field, {member, order}] of fields) if (member !== OWN_WRITER) fields.set(field, {member: FORMER_MEMBER, order});
+        }
     }
 
     private heldScenes(): Map<string, ProjectFileVersion> {
@@ -510,15 +514,15 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         return held;
     }
 
-    private async resync(kind: JoinKind): Promise<void> {
+    private async resync(arrival: NetworkRoomArrival): Promise<void> {
         if (!this.connected) return;
-        if (kind === JoinKind.First && !this.workspace.readOnly) await this.shareUntrackedEdits();
+        const sharesAnew = arrival === NetworkRoomArrival.ToNewRoom && !this.workspace.readOnly;
         const held = this.heldScenes();
-        for (const pending of [...this.pending]) if (pending.unsent && !held.has(pending.path)) this.forget(pending);
+        for (const pending of [...this.pending]) if (pending.unsent && (!held.has(pending.path) || (sharesAnew && !pending.appliedOnEcho))) this.forget(pending);
+        if (sharesAnew) await this.shareUntrackedEdits();
         for (const [path, version] of held) {
             if (!this.connected) return;
-            this.awaiting.set(path, {version, attempts: 0});
-            this.channel?.send({type: "opened", path, version});
+            this.awaitReplay(path, version);
         }
     }
 
@@ -552,31 +556,30 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         for (const {op, inverse} of sceneDiffOperations(parseSceneDocument(onDisk.text), parseSceneDocument(current.sceneText))) this.sent(path, op, onPath(path, inverse));
     }
 
-    private channelClosed(reason: string): void {
+    private disconnected(reason: NetworkCloseReason, detail: string): void {
+        this.link = undefined;
         if (this.phase === Phase.Ended) return;
-        if (this.refusal !== undefined || !this.everJoined) {
-            const refusal = this.refusal;
-            const noticed = this.everJoined || refusal !== undefined;
-            this.end();
-            if (noticed) this.workspace.notice("warn", `${LEFT_SESSION}: ${refusal ?? reason}. Your edits stay in this editor; reopen the project to join again.`);
-            return;
-        }
-        this.dropped(reason);
+        if (this.phase === Phase.Joining) this.end();
+        else if (reason === NetworkCloseReason.MessageTooLarge) this.left(detail);
+        else this.dropped(detail);
     }
 
-    private dropped(reason: string): void {
+    private left(reason: string): void {
+        if (this.phase === Phase.Ended) return;
+        this.end();
+        this.workspace.notice("warn", `${LEFT_SESSION}: ${reason}. Your edits stay in this editor; reopen the project to join again.`);
+    }
+
+    private dropped(detail: string): void {
         const firstDrop = this.phase === Phase.Joined;
         this.phase = Phase.Rejoining;
-        this.channel = undefined;
-        this.attempt++;
-        for (const pending of this.pending) if (!pending.detached) pending.unsent = true;
+        for (const pending of [...this.pending]) {
+            if (pending.detached) this.forget(pending);
+            else pending.unsent = true;
+        }
         this.awaiting.clear();
         for (const finish of [...this.allocations.values()]) finish(undefined);
-        if (this.members.length > 0) {
-            this.members = NO_MEMBERS;
-            this.workspace.emit("collaborators");
-        }
-        if (firstDrop) this.workspace.notice("warn", `${LOST_SESSION}: ${reason}; rejoining`);
+        if (firstDrop) this.workspace.notice("warn", `${LOST_SESSION}: ${detail}; rejoining`);
         this.rejoinTimer = setTimeout(() => this.connect(), this.rejoinDelayMs);
         this.rejoinDelayMs = Math.min(this.rejoinDelayMs * REJOIN_BACKOFF_FACTOR, MAX_REJOIN_DELAY_MS);
         this.wakeArrivals();
@@ -584,8 +587,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
 
     private end(): void {
         this.phase = Phase.Ended;
-        this.attempt++;
-        this.channel = undefined;
+        this.link = undefined;
         if (this.rejoinTimer !== undefined) clearTimeout(this.rejoinTimer);
         this.rejoinTimer = undefined;
         this.resolveConnection(false);
@@ -595,14 +597,8 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         this.pending.length = 0;
         this.awaiting.clear();
         this.wakeArrivals();
-        if (this.chat.length > 0 || this.unreadChat > NONE_UNREAD) {
-            this.chat = NO_CHAT;
-            this.unreadChat = NONE_UNREAD;
-            this.workspace.emit("chat");
-        }
-        if (this.members.length === 0) return;
-        this.members = NO_MEMBERS;
-        this.workspace.emit("collaborators");
+        this.room.forgetChat();
+        this.room.disconnected();
     }
 
     private canApply(policy: PreviewPolicy): boolean {
@@ -635,8 +631,8 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         });
     }
 
-    private isRemoteOperation(message: CollabServerMessage): message is CollabServerMessage & CollabStampedOperation & {readonly type: "op"} {
-        return message.type === "op" && !this.ownMemberIds.has(message.memberId);
+    private isRemoteOperation(message: CollabNews): message is CollabStampedOperationNews {
+        return message.type === "op" && !this.room.isOwn(message.memberId);
     }
 
     private async processInbox(policy: PreviewPolicy): Promise<void> {
@@ -662,7 +658,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         this.reportDropped();
     }
 
-    private async process(message: CollabServerMessage): Promise<void> {
+    private async process(message: CollabNews): Promise<void> {
         switch (message.type) {
             case "op":
                 await this.acknowledge(message);
@@ -670,16 +666,13 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
             case "saved":
                 this.lastSeq = Math.max(this.lastSeq, message.seq);
                 this.savedVersions.set(message.path, message.version);
-                if (!this.ownMemberIds.has(message.memberId)) await this.savedElsewhere(message);
+                if (!this.room.isOwn(message.memberId)) await this.savedElsewhere(message);
                 return;
             case "replay":
-                await this.replayed(message.path, message.ops);
+                await this.gather(message);
                 return;
             case "replayStale":
-                this.replayStale(message.path);
-                return;
-            case "replayUnknown":
-                await this.replayUnknown(message);
+                this.replayStale(message);
                 return;
             default:
                 return;
@@ -691,6 +684,10 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         const index = this.pending.findIndex(pending => pending.opId === own.opId);
         if (index < 0) {
             await this.applyRemote([own]);
+            return;
+        }
+        if (this.awaiting.has(own.path)) {
+            this.pending[index].stamped = true;
             return;
         }
         const [acknowledged] = this.pending.splice(index, 1);
@@ -748,7 +745,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
             const outcome = await applyOperation(this.world, stamped.path, opOrNone, InverseCapture.Skipped);
             if (outcome.droppedEdits > 0) this.droppedBy.set(stamped.memberId, (this.droppedBy.get(stamped.memberId) ?? 0) + outcome.droppedEdits);
         }
-        const own = this.ownMemberIds.has(stamped.memberId);
+        const own = this.room.isOwn(stamped.memberId);
         const writes = writesOf(stamped.path, stamped.op).filter(write => own || !ownKeys.has(writeKey(write)));
         this.noteWrites(writes, own ? OWN_WRITER : stamped.memberId);
         this.lastAppliedSeqs.set(stamped.path, Math.max(this.lastAppliedSeqs.get(stamped.path) ?? NO_SEQ, stamped.seq));
@@ -791,15 +788,40 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         else if (route === Route.Backlog) this.backlogOf(path).push(...ops);
     }
 
+    private async gather({path, version, known, afterSeq, ops, complete}: CollabReplayNews): Promise<void> {
+        const awaited = this.awaiting.get(path);
+        if (awaited === undefined || awaited.version !== version) return;
+        if (!known && ++awaited.attempts < REPLAY_ATTEMPTS) {
+            setTimeout(() => {
+                if (this.awaiting.get(path) === awaited && this.connected) this.askForReplay(path, version, REPLAY_FROM_THE_START);
+            }, REPLAY_RETRY_DELAY_MS);
+            return;
+        }
+        if (afterSeq !== REPLAY_FROM_THE_START && (afterSeq !== awaited.throughSeq || known !== awaited.known)) {
+            if (known !== awaited.known) this.askForReplay(path, version, REPLAY_FROM_THE_START);
+            return;
+        }
+        if (afterSeq === REPLAY_FROM_THE_START) awaited.ops = [];
+        awaited.known = known;
+        awaited.ops.push(...ops);
+        if (!complete) {
+            awaited.throughSeq = ops[ops.length - 1].seq;
+            this.askForReplay(path, version, awaited.throughSeq);
+            return;
+        }
+        this.awaiting.delete(path);
+        if (!known) this.workspace.notice("warn", `${path} on disk is not the version the session's unsaved edits started from; applying those edits to it anyway`);
+        await this.replayed(path, awaited.ops);
+    }
+
     private async replayed(path: string, ops: readonly CollabStampedOperation[]): Promise<void> {
-        if (!this.awaiting.delete(path)) return;
         await this.records.ensure();
         const route = this.routeOf(path);
         const seen = Math.max(this.lastAppliedSeqs.get(path) ?? NO_SEQ, ...(this.backlog.get(path) ?? []).map(op => op.seq));
         let fresh: CollabStampedOperation[] = [];
         for (const op of ops) {
             this.lastSeq = Math.max(this.lastSeq, op.seq);
-            const index = this.ownMemberIds.has(op.memberId) ? this.pending.findIndex(pending => pending.opId === op.opId) : NOT_FOUND;
+            const index = this.room.isOwn(op.memberId) ? this.pending.findIndex(pending => pending.opId === op.opId) : NOT_FOUND;
             if (index >= 0) {
                 const own = this.pending[index];
                 if (!own.detached && !own.appliedOnEcho) {
@@ -824,14 +846,16 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         for (const pending of this.pending) {
             if (pending.path !== path || !pending.unsent || !this.connected) continue;
             pending.unsent = false;
-            this.channel?.send({type: "op", opId: pending.opId, path, op: pending.op});
+            this.room.send({type: "op", opId: pending.opId, path, op: pending.op});
         }
     }
 
-    private replayStale(path: string): void {
-        if (!this.awaiting.delete(path)) return;
-        const stayed = this.pending.filter(pending => pending.path === path && pending.unsent);
-        for (const pending of stayed) this.forget(pending);
+    private replayStale({path, version}: CollabReplayStaleNews): void {
+        if (this.awaiting.get(path)?.version !== version) return;
+        this.awaiting.delete(path);
+        const answered = this.pending.filter(pending => pending.path === path && (pending.unsent || pending.stamped));
+        const stayed = answered.filter(pending => !pending.stamped);
+        for (const pending of answered) this.forget(pending);
         if (stayed.length > 0) {
             this.workspace.notice("warn", `${editsText(stayed.length)} to ${path} made while disconnected stayed in this editor: a collaborator saved ${path} meanwhile, and saving asks whether to overwrite their version`);
         }
@@ -839,25 +863,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         void this.workspace.scenes.fileChangedOnDisk(path);
     }
 
-    private async replayUnknown(message: CollabReplayUnknownMessage): Promise<void> {
-        const {path} = message;
-        const awaited = this.awaiting.get(path);
-        if (awaited === undefined) return;
-        awaited.attempts++;
-        if (awaited.attempts < REPLAY_ATTEMPTS) {
-            setTimeout(() => {
-                if (this.awaiting.get(path) === awaited && this.connected) this.channel?.send({type: "opened", path, version: awaited.version});
-            }, REPLAY_RETRY_DELAY_MS);
-            return;
-        }
-        this.awaiting.delete(path);
-        this.workspace.notice("warn", `${path} on disk is not the version the session's unsaved edits started from; applying those edits to it anyway`);
-        await this.records.ensure();
-        await this.deliver(this.routeOf(path), path, message.ops.filter(op => !this.ownMemberIds.has(op.memberId) || !this.pending.some(pending => pending.opId === op.opId)));
-        this.resendUnsent(path);
-    }
-
-    private async savedElsewhere(message: CollabStampedSavedMessage): Promise<void> {
+    private async savedElsewhere(message: CollabSavedNews): Promise<void> {
         const {path} = message;
         if (this.awaiting.has(path)) return;
         const ownEditsAfter = this.pending.some(pending => pending.path === path && !pending.detached);
@@ -866,7 +872,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     }
 
     private memberName(memberId: CollabMemberId): string {
-        if (this.ownMemberIds.has(memberId)) return "you";
+        if (this.room.isOwn(memberId)) return "you";
         return this.members.find(member => member.id === memberId)?.name ?? "a collaborator who left";
     }
 
@@ -990,10 +996,6 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
 
     private sendPresence(): void {
         if (!this.connected) return;
-        const presence = this.presenceNow();
-        const text = JSON.stringify(presence);
-        if (text === this.sentPresence) return;
-        this.sentPresence = text;
-        this.channel?.send({type: "presence", presence});
+        this.room.setPresence(this.presenceNow());
     }
 }
