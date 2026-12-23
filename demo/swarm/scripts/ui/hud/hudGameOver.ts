@@ -1,6 +1,6 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
-import {formatHudLines, UiLayout, UiOffset} from "@jsengine/engine/ui";
+import {formatHudLines, UiLayout, UiOffset, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {SwarmUiFit} from "../look/lookComponents";
 import {drawsInCells, fittedScale, ownScaleOf} from "../look/uiSpace";
@@ -10,7 +10,7 @@ import type {HudFrame} from "./hudValues";
 import {gameOverContent} from "./gameOverContent";
 import type {GameOverContent} from "./gameOverContent";
 import {scoreColumns} from "./hudScoreTables";
-import {paintLabel, showLabelText, showNode, showOptionalLines} from "./hudLabels";
+import {paintLabel, showNode, showOptionalLines} from "./hudLabels";
 import {rowCount, showTable} from "./hudTable";
 
 const LINE_SEPARATOR = "\n";
@@ -48,14 +48,14 @@ export class HudGameOver {
         if (nodes === undefined) return;
         const config = frame.swarmConfig.hud, banner = config.gameOver, content = this.fittedContent(world, frame, nodes, values, promptLines);
         paintLabel(world, nodes.title, banner.color);
-        showLabelText(world, nodes.title, formatHudLines(banner.lines, values).join(LINE_SEPARATOR));
-        showLabelText(world, nodes.score, formatHudLines(banner.scoreLines, values).join(LINE_SEPARATOR));
+        writeUiText(world, nodes.title, formatHudLines(banner.lines, values).join(LINE_SEPARATOR));
+        writeUiText(world, nodes.score, formatHudLines(banner.scoreLines, values).join(LINE_SEPARATOR));
         showTable(world, nodes.facts, content.facts);
         showOptionalLines(world, nodes.augments, content.augments);
         showOptionalLines(world, nodes.scoresHeading, content.scores.heading);
         showTable(world, nodes.scores, scoreColumns(config.colors, content.scores.columns));
         showOptionalLines(world, nodes.nextUnlock, content.nextUnlock);
-        showLabelText(world, this._prompt, promptLines.join(LINE_SEPARATOR));
+        writeUiText(world, this._prompt, promptLines.join(LINE_SEPARATOR));
         const layout = world.entityManager.getComponent<UiLayout>(this._root, UiLayout), gap = content.layout.gapRows;
         if (layout === undefined || layout.gap === gap) return;
         layout.gap = gap;

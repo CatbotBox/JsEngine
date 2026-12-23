@@ -82,6 +82,19 @@ describe("EntityQuery", () => {
     });
 });
 
+describe("setEnabledStateForQuery", () => {
+    test("marks entities as changed only when it switches one of them", () => {
+        const positions = new EntityQuery(world, [Position]);
+        em.createEntity("still", [new Position()]);
+        const switches = (enabled: boolean) => {
+            const since = world.changeStamps.advance();
+            em.setEnabledStateForQuery(positions as never, enabled);
+            return positions.stream({read: {position: Position}}, {filterLastUpdated: since, includeDisabled: true}).hasAny();
+        };
+        expect([switches(ENABLED), switches(DISABLED), switches(DISABLED), switches(ENABLED)]).toEqual([false, true, false, true]);
+    });
+});
+
 describe("EntityQuery disposal", () => {
     test("a removed system's queries leave no listeners on the world", () => {
         const listeners = () => [

@@ -5,9 +5,10 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
 import {UI_LOOKS, UiButton, UiFocus, uiLookOf} from "@jsengine/engine/ui";
 import {boxPaintOf, UI_HAIRLINE_EDGES, UiBoxPaint} from "@jsengine/engine/ui/boxPaint";
+import {enabledMenuButtonOf} from "@jsengine/engine/ui/gameMenu";
 import {MarbleUiStyle} from "../generated/config";
 import {MARBLE_CATEGORY} from "./components";
-import {enabledMenuButtonOf} from "./menus";
+import {MarbleMenuButton} from "./menuComponents";
 
 const ROW_OUTLINE_PX = 1;
 const NO_OPACITY = 0;
@@ -48,7 +49,7 @@ export class MarbleMenuSelectionSystem extends System {
 
     private selectedButton(): Entity {
         const focus = this.world.resources.get(UiFocus);
-        return focus.focusVisible && enabledMenuButtonOf(this.world, focus.focused) !== undefined ? focus.focused : NULL_ENTITY;
+        return focus.focusVisible && enabledMenuButtonOf(this.world, focus.focused, MarbleMenuButton) !== undefined ? focus.focused : NULL_ENTITY;
     }
 
     private buttonOf(entity: Entity): UiButton | undefined {

@@ -1,5 +1,5 @@
 import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
-import {loadedSettingsOf} from "../../../demo/marble/scripts/progress";
+import {loadedSettingsOf} from "../../../demo/marble/scripts/loadedSettings";
 import type {MarbleSample} from "../../support/marble/driver";
 import {BUMPER_ALLEY_SOUTH_LANE} from "../../support/marble/levelRoutes";
 import {flagMesh, partTallies, platformTriangles, ripplesShown} from "../../support/marble/looks";

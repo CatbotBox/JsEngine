@@ -15,7 +15,7 @@ import {expect, finishTest, log, recordConsole} from "../../support/integrationR
 import {TanksPhase} from "../../../demo/tanks/generated/config";
 import {Crate, NO_PLAYER, PLAYERS_TEAM, Shell, Tank, UNPROTECTED} from "../../../demo/tanks/scripts/components";
 import {dropPickup} from "../../../demo/tanks/scripts/powerUps/pickupDrops";
-import {lifetimeStatsOf, noLifetimeStats} from "../../../demo/tanks/scripts/progress/lifetimeStats";
+import {LIFETIME_STATS, noLifetimeStats} from "../../../demo/tanks/scripts/progress/lifetimeStats";
 import type {LifetimeStats} from "../../../demo/tanks/scripts/progress/lifetimeStats";
 import {TanksProgress} from "../../../demo/tanks/scripts/progress/progress";
 import {resetTanksProgress} from "../../../demo/tanks/scripts/progress/progressLoading";
@@ -144,7 +144,7 @@ function sameStats(a: LifetimeStats, b: LifetimeStats): boolean {
 async function savedStats(game: StatsGame, store: MemorySaveDataStore): Promise<LifetimeStats | undefined> {
     await game.saveData.flush();
     const text = store.texts.get(STATS_DOCUMENT.key);
-    return text === undefined ? undefined : lifetimeStatsOf(JSON.parse(text).data);
+    return text === undefined ? undefined : LIFETIME_STATS.read(JSON.parse(text).data, STATS_DOCUMENT.key);
 }
 
 async function checkPage(): Promise<void> {

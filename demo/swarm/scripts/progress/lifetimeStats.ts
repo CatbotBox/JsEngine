@@ -1,15 +1,13 @@
-import {isCount, isRecord} from "./savedValues";
+import {SAVED_COUNT, savedMap, savedRecord} from "@jsengine/engine/saveData";
+import type {SavedIn} from "@jsengine/engine/saveData";
 import type {RunRecord} from "./runTracker";
 
-export interface LifetimeStats {
-    runs: number;
-    kills: number;
-    bestWave: number;
-    bestCombo: number;
-    playTimeMs: number;
-    readonly bossesDefeated: Map<string, number>;
-    readonly bestWaveByShip: Map<string, number>;
-}
+export const LIFETIME_STATS = savedRecord({
+    runs: SAVED_COUNT, kills: SAVED_COUNT, bestWave: SAVED_COUNT, bestCombo: SAVED_COUNT, playTimeMs: SAVED_COUNT,
+    bossesDefeated: savedMap(SAVED_COUNT), bestWaveByShip: savedMap(SAVED_COUNT),
+});
+
+export type LifetimeStats = SavedIn<typeof LIFETIME_STATS>;
 
 const NO_COUNT = 0;
 const ONE_RUN = 1;
@@ -36,25 +34,4 @@ export function lowestShipWave(stats: LifetimeStats, ships: readonly {readonly n
         lowest = Math.min(lowest, medalRun?.ship === name ? Math.max(recorded, medalRun.wave) : recorded);
     }
     return ships.length === NO_COUNT ? NO_COUNT : lowest;
-}
-
-export function lifetimeStatsData(stats: LifetimeStats): unknown {
-    return {...stats, bossesDefeated: Object.fromEntries(stats.bossesDefeated), bestWaveByShip: Object.fromEntries(stats.bestWaveByShip)};
-}
-
-function countsOf(value: unknown): Map<string, number> | undefined {
-    if (!isRecord(value)) return undefined;
-    const counts = new Map<string, number>();
-    for (const [name, count] of Object.entries(value)) {
-        if (!isCount(count)) return undefined;
-        counts.set(name, count);
-    }
-    return counts;
-}
-
-export function lifetimeStatsOf(data: unknown): LifetimeStats | undefined {
-    if (!isRecord(data)) return undefined;
-    const {runs, kills, bestWave, bestCombo, playTimeMs} = data, bossesDefeated = countsOf(data.bossesDefeated), bestWaveByShip = countsOf(data.bestWaveByShip);
-    if (!isCount(runs) || !isCount(kills) || !isCount(bestWave) || !isCount(bestCombo) || !isCount(playTimeMs)) return undefined;
-    return bossesDefeated === undefined || bestWaveByShip === undefined ? undefined : {runs, kills, bestWave, bestCombo, playTimeMs, bossesDefeated, bestWaveByShip};
 }

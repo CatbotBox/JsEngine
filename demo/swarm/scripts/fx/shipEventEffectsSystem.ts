@@ -1,17 +1,17 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import {rumbleEveryPad} from "@jsengine/engine/input";
+import {shakeCamera} from "@jsengine/engine/cameraControllers/2d";
 import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, NetworkClient, NO_GHOST_OWNER} from "@jsengine/engine/network";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {UNSEEN_COUNT} from "../componentConventions";
 import {Ship} from "../player/shipComponents";
-import {SwarmConfig, SwarmState} from "../../generated/config";
+import {SwarmConfig} from "../../generated/config";
 import {spawnShipHit, spawnShockwave} from "../combat/combatEffects";
 import {shipLoadoutOf} from "../augments/shipLoadouts";
 import {isConnectedClient} from "../session";
 import {playBombSound} from "../audio/sounds";
-import {rumbleOnBomb, rumbleOnShipHit} from "./rumble";
 import {ShipLookSystem} from "../player/shipLookSystem";
-import {startShake} from "./impactFeel";
 import {EnemyLookSystem} from "./enemyLookSystem";
 
 const SHIP_ROWS = {read: {position: LocalPosition}, write: {ship: Ship}, optional: {owner: GhostOwner}};
@@ -56,15 +56,17 @@ export class ShipEventEffectsSystem extends System {
     }
 
     private presentBomb(x: number, y: number, model: number): void {
-        startShake(this.world.resources.get(SwarmState), this.world.resources.get(SwarmConfig).feel.shake.bomb);
+        const config = this.world.resources.get(SwarmConfig);
+        shakeCamera(this.world, config.feel.shake.bomb);
         playBombSound(this.world);
-        rumbleOnBomb(this.world);
+        rumbleEveryPad(this.world, config.bombRumble);
         spawnShockwave(this._buffer, this.world, x, y, shipLoadoutOf(this.world, model).bombRadiusUnits);
     }
 
     private presentHit(x: number, y: number, isLocalShip: boolean): void {
-        if (isLocalShip) rumbleOnShipHit(this.world);
-        startShake(this.world.resources.get(SwarmState), this.world.resources.get(SwarmConfig).feel.shake.lifeLost);
+        const config = this.world.resources.get(SwarmConfig);
+        if (isLocalShip) rumbleEveryPad(this.world, config.shipHitRumble);
+        shakeCamera(this.world, config.feel.shake.lifeLost);
         spawnShipHit(this._buffer, this.world, x, y);
     }
 }

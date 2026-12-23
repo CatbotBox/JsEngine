@@ -2,6 +2,7 @@ import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
 import {TanksMode, TanksPhase} from "../../generated/config";
+import type {TanksState} from "../../generated/config";
 import {TANKS_CATEGORY} from "../components";
 
 export const ModeChoice = {
@@ -70,3 +71,7 @@ export class TanksScoreboard extends Component {
     public waveBots: Int = 0;
     public gainedLives: Int = 0;
 }
+
+export const SCOREBOARD_FIELDS = [
+    "mode", "phase", "stage", "difficulty", "score", "kills", "stageKills", "teamSize", "clearPoints", "quickPoints", "survival", "wave", "lives", "waveBots", "gainedLives",
+] as const satisfies readonly (keyof TanksScoreboard & keyof TanksState)[];

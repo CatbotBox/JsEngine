@@ -1,24 +1,19 @@
 import {BeforeTranslationSystemGroup, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {Input} from "@jsengine/engine/input";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Parent} from "@jsengine/engine/translation";
-import {formatHudText, NOT_IN_TREE, UiFocus, UiInteractable, UiText, UiTreeIndex} from "@jsengine/engine/ui";
+import {formatHudText, UiFocus, UiInteractable, UiText} from "@jsengine/engine/ui";
+import {GameMenu} from "@jsengine/engine/ui/gameMenu";
 import {MarbleConfig, MarbleMedal, MarbleState, TitlePanel} from "../generated/config";
-import {projectInputActionsOf} from "../generated/inputActions";
-import type {ProjectInputActions} from "../generated/inputActions";
 import {secondsText} from "./levels";
 import {startMarathon} from "./marathon";
-import {anyMarathonOpen, marathonLevelCount, marathonLockText, marathonMedalTimes, marathonName, marathonOpen, marathonRunsOf, marathonSets} from "./marathonCourses";
+import {marathonLevelCount, marathonLockText, marathonMedalTimes, marathonName, marathonOpen, marathonRunsOf, marathonSets} from "./marathonCourses";
 import {MarathonCell, MarathonChoiceDetail, MarathonColumn, MarathonTable, MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
-import {backPressed, chosenMenuEntity, enabledMenuButtonOf, MenuButtonFinder, pressedLockedMenuButton} from "./menus";
-import {MenuSound, playMenuSound} from "./menuSounds";
 import {marbleProgressOf, medalFor} from "./progress";
 import {FIRST_PLACE} from "./rankedRuns";
 import type {MarbleProgressData} from "./saveDocument";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
-import {TitlePanelControl} from "./titlePanels";
-import {MarbleTitleSystem} from "./titleMenu";
+import {closeTitlePanel, MarbleTitleSystem} from "./titleMenu";
 
 const CHOICE_PREFAB_FIELD = "MarbleConfig.marathon.choicePrefab";
 const ROW_PREFAB_FIELD = "MarbleConfig.marathon.choiceRowPrefab";
@@ -31,34 +26,24 @@ const WITH_DISABLED_ENTITIES = {includeEntity: true, includeDisabled: true} as c
 const TABLE_ROWS = {read: {table: MarathonTable}};
 const CELL_ROWS = {read: {cell: MarathonCell}, write: {label: UiText}};
 const BUTTON_ROWS = {read: {cell: MarathonCell}, write: {interactable: UiInteractable}};
-const FOCUS_ROWS = {read: {cell: MarathonCell}};
 const DETAIL_ROWS = {write: {label: UiText}};
 
 type CellPlace = Readonly<Pick<MarathonCell, "setIndex" | "column">>;
 
 export class MarbleMarathonChoiceSystem extends System {
-    private readonly _menuButtons = this.createEntityQuery([MarbleMenuButton]);
     private readonly _tables = this.createEntityQuery([MarathonTable]);
     private readonly _cells = this.createEntityQuery([MarathonCell, UiText]);
     private readonly _rowButtons = this.createEntityQuery([MarathonCell, UiInteractable]);
     private readonly _details = this.createEntityQuery([MarathonChoiceDetail, UiText]);
-    private readonly _control = new TitlePanelControl({
-        kind: TitlePanel.Marathons,
-        openAction: MarbleMenuAction.OpenMarathons,
-        prefabField: CHOICE_PREFAB_FIELD,
-        prefabOf: config => config.marathon.choicePrefab,
-        placeFocus: () => this.focusRow(),
-    }, new MenuButtonFinder(this._menuButtons));
+    private readonly _menu = new GameMenu(this, MarbleMenuButton);
     private readonly _toShow: Entity[] = [];
     private readonly _toHide: Entity[] = [];
-    private _actions!: ProjectInputActions;
     private _config!: MarbleConfig;
     private _progress!: MarbleProgressData;
     private _table: Entity = NULL_ENTITY;
     private _rowsPending = false;
     private _preferredSet = FIRST_SET;
     private _focusSet = FIRST_SET;
-    private _focusEntity: Entity = NULL_ENTITY;
     private _describedEntity: Entity = NULL_ENTITY;
     private _detail = NO_TEXT;
 
@@ -73,49 +58,35 @@ export class MarbleMarathonChoiceSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(MarbleConfig);
         this.requireResourceForUpdate(MarbleState);
-        this._actions = projectInputActionsOf(this.world);
     }
 
     onUpdate(): void {
-        const resources = this.world.resources, state = resources.get(MarbleState), input = resources.get(Input), actions = this._actions;
+        const resources = this.world.resources, state = resources.get(MarbleState), wanted = state.titlePanel === TitlePanel.Marathons;
         this._config = resources.get(MarbleConfig);
         this._progress = marbleProgressOf(this.world).data;
-        if (!this._control.isOpen) {
-            if (this.openingChosen(input) && this._control.openWhenChosen(this.world, state, input, actions.menuConfirm)) this._rowsPending = true;
+        if (!this._menu.isOpen) {
+            if (wanted) this.open();
             return;
         }
-        if (this._rowsPending && this._control.isSpawned(this.world)) this.fillTable();
-        if (!this._control.ready(this.world, state)) return;
-        input.claimTap();
-        if (backPressed(input, actions)) {
-            this._control.closeWithSound(this.world, state);
-            return;
-        }
-        const chosen = chosenMenuEntity(this.world, input, actions.menuConfirm), action = enabledMenuButtonOf(this.world, chosen)?.action;
-        if (action === MarbleMenuAction.ClosePanel) {
-            this._control.closeWithSound(this.world, state);
-            return;
-        }
-        if (action === MarbleMenuAction.StartMarathon) {
-            this.start(state, chosen);
-            return;
-        }
-        if (pressedLockedMenuButton(this.world, input)) playMenuSound(this.world, MenuSound.Denied);
-        this._control.navigate(this.world, input, actions);
-        this.showDetail();
+        if (this._rowsPending && this._menu.isSpawned) this.fillTable();
+        const action = this._menu.run(MarbleMenuAction.ClosePanel);
+        if (!wanted || action === MarbleMenuAction.ClosePanel) closeTitlePanel(state, TitlePanel.Marathons, this._menu);
+        else if (action === MarbleMenuAction.StartMarathon) this.start(state);
+        else if (this._menu.isSpawned) this.showDetail();
     }
 
-    private openingChosen(input: Input): boolean {
-        const chosen = enabledMenuButtonOf(this.world, chosenMenuEntity(this.world, input, this._actions.menuConfirm));
-        return chosen?.action === MarbleMenuAction.OpenMarathons && anyMarathonOpen(this._config, this._progress);
+    private open(): void {
+        this._menu.openOver(requirePrefab(this._config.marathon.choicePrefab, CHOICE_PREFAB_FIELD, MARBLE_CONFIG_FILE));
+        this._menu.focus(button => button.action === MarbleMenuAction.StartMarathon);
+        this._rowsPending = true;
     }
 
-    private start(state: MarbleState, chosen: Entity): void {
-        const setIndex = this.setIndexOf(chosen);
+    private start(state: MarbleState): void {
+        const setIndex = this.setIndexOf(this._menu.chosen);
         if (setIndex === undefined) return;
         this._preferredSet = setIndex;
-        playMenuSound(this.world, MenuSound.Confirm);
-        this._control.leave(this.world, state);
+        this._menu.leave();
+        state.titlePanel = TitlePanel.None;
         startMarathon(this.world, setIndex);
     }
 
@@ -138,6 +109,7 @@ export class MarbleMarathonChoiceSystem extends System {
         for (const entity of this._toShow) this.entityManager.setEnabledState(entity, SHOWN);
         for (const entity of this._toHide) this.entityManager.setEnabledState(entity, HIDDEN);
         this._rowButtons.stream(BUTTON_ROWS).consume(this.lockButton);
+        this._menu.focus((_, entity) => this.setIndexOf(entity) === this._focusSet);
     }
 
     private addRow(setIndex: number): void {
@@ -150,15 +122,6 @@ export class MarbleMarathonChoiceSystem extends System {
         }
     }
 
-    private focusRow(): boolean {
-        this._focusEntity = NULL_ENTITY;
-        this._rowButtons.stream(FOCUS_ROWS, WITH_ENTITIES).consume(this.findFocusButton);
-        const tree = this.world.resources.tryGet(UiTreeIndex);
-        if (tree === undefined || this._focusEntity === NULL_ENTITY || tree.indexOf(this._focusEntity) === NOT_IN_TREE) return false;
-        this.world.resources.getOrCreate(UiFocus).focus(this._focusEntity);
-        return true;
-    }
-
     private showDetail(): void {
         const focused = this.world.resources.getOrCreate(UiFocus).focused;
         if (focused === this._describedEntity) return;
@@ -169,7 +132,7 @@ export class MarbleMarathonChoiceSystem extends System {
 
     private detailTextOf(focused: Entity): string {
         const title = this._config.title, setIndex = this.setIndexOf(focused);
-        if (setIndex === undefined) return enabledMenuButtonOf(this.world, focused) === undefined ? NO_TEXT : title.backDetailText;
+        if (setIndex === undefined) return this._menu.focusedAction() === undefined ? NO_TEXT : title.backDetailText;
         const times = marathonMedalTimes(this._config, setIndex);
         return formatHudText(title.medalTargetsText, {gold: secondsText(times.goldMs), silver: secondsText(times.silverMs), bronze: secondsText(times.bronzeMs)});
     }
@@ -210,10 +173,6 @@ export class MarbleMarathonChoiceSystem extends System {
 
     private readonly lockButton = ({cell, interactable}: {cell: CellPlace; interactable: UiInteractable}): void => {
         interactable.disabled = !marathonOpen(this._config, this._progress, cell.setIndex);
-    };
-
-    private readonly findFocusButton = ({entity, cell}: {entity: Entity; cell: CellPlace}): void => {
-        if (cell.setIndex === this._focusSet) this._focusEntity = entity;
     };
 
     private readonly writeDetail = ({label}: {label: UiText}): typeof Unchanged | undefined => {

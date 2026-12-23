@@ -1,5 +1,8 @@
+import {CoopSessionSystem, takeCoopEnded} from "@jsengine/engine/coop";
+import {isCoopMenuOpen} from "@jsengine/engine/coop/menu";
 import {BeforeTranslationSystemGroup, commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
+import {quittingOffered} from "@jsengine/engine/hostWindow";
 import {Input} from "@jsengine/engine/input";
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
 import {projectInputActionsOf} from "../../generated/inputActions";
@@ -7,11 +10,10 @@ import type {ProjectInputActions} from "../../generated/inputActions";
 import {SwarmHud} from "../ui/hud/hudComponents";
 import {SwarmPauseMenu} from "../ui/pause/pauseComponents";
 import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
-import {SwarmCoopMenu} from "../ui/coop/coopComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
 import {isPlayPhase} from "../session";
 import {countDownQuitConfirm, disarmQuitConfirm, quitConfirmArmed, quitsWithConfirm, SwarmQuitConfirm} from "./quitConfirm";
-import {quittingOffered} from "./quitting";
+import {showSwarmTitle} from "./runTransitions";
 import {playUiNavigateSound} from "../audio/cueSounds";
 import {PlayerShipSystem} from "../player/playerShipSystem";
 import {ShipCommandSystem} from "../player/shipCommandSystem";
@@ -19,7 +21,6 @@ import {SwarmUiDisplaySystem} from "../ui/settings/uiDisplay";
 
 export class SwarmControlSystem extends System {
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
-    private _coopMenus = this.createEntityQuery([SwarmCoopMenu]);
     private _pauseMenus = this.createEntityQuery([SwarmPauseMenu]);
     private _huds = this.createEntityQuery([SwarmHud]);
     private _actions!: ProjectInputActions;
@@ -29,7 +30,7 @@ export class SwarmControlSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SwarmUiDisplaySystem, ShipCommandSystem, PlayerShipSystem];
+        return [SwarmUiDisplaySystem, ShipCommandSystem, PlayerShipSystem, CoopSessionSystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
@@ -41,6 +42,7 @@ export class SwarmControlSystem extends System {
     }
 
     onUpdate(): void {
+        if (takeCoopEnded(this.world)) showSwarmTitle(this.world);
         const input = this.world.resources.get(Input);
         if (this.quits(input)) {
             this.world.requestQuit();
@@ -60,7 +62,7 @@ export class SwarmControlSystem extends System {
 
     private confirmsQuit(input: Input, confirm: SwarmQuitConfirm): boolean {
         const state = this.world.resources.tryGet(SwarmState), config = this.world.resources.tryGet(SwarmConfig);
-        if (state === undefined || config === undefined || !quitsWithConfirm(state.phase) || this._settingsMenus.hasEntity() || this._coopMenus.hasEntity()) {
+        if (state === undefined || config === undefined || !quitsWithConfirm(state.phase) || this._settingsMenus.hasEntity() || isCoopMenuOpen(this.world)) {
             disarmQuitConfirm(confirm);
             return false;
         }
@@ -77,8 +79,8 @@ export class SwarmControlSystem extends System {
     }
 
     private escapeOwnedByMenus(input: Input): boolean {
-        const menuOpen = this._settingsMenus.hasEntity() || this._coopMenus.hasEntity();
-        if (menuOpen && input.actionPressed(this._actions.closeSettings)) return true;
+        const menuOpen = this._settingsMenus.hasEntity() || isCoopMenuOpen(this.world);
+        if (menuOpen && input.actionPressed(this._actions.menuBack)) return true;
         if (!input.actionPressed(this._actions.pause)) return false;
         const state = this.world.resources.tryGet(SwarmState);
         return this._pauseMenus.hasEntity() || (state !== undefined && isPlayPhase(state.phase));

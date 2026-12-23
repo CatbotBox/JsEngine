@@ -2,7 +2,7 @@ import {Random} from "../../src/engine/math";
 import {MemorySaveDataStore, SaveData} from "../../src/engine/saveData";
 import {SWARM_PERF_WAVE_ENEMIES} from "../../tests/support/swarm/perfLoad";
 import {insertSaveData} from "../../tests/support/tanks/tanksSaves";
-import {FixedCalendarDate} from "../../demo/marble/scripts/calendarDate";
+import {FixedCalendarDate} from "../../src/engine/saveData";
 import {SWARM_CONFIG_FILE} from "../../demo/swarm/scripts/session";
 import {ALL_BACKENDS} from "./benchOutput";
 import type {BenchBackend} from "./benchOutput";

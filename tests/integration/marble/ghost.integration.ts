@@ -9,14 +9,13 @@ import {MarbleMedal, MarbleSettings} from "../../../demo/marble/generated/config
 import type {GhostRace} from "../../../demo/marble/generated/config";
 import {BannerText, RaceGhost} from "../../../demo/marble/scripts/components";
 import {GhostRecorder} from "../../../demo/marble/scripts/ghostRecorder";
-import {ghostTrackOf, placeOnTrack} from "../../../demo/marble/scripts/ghostTrack";
+import {GHOST_TRACK, placeOnTrack} from "../../../demo/marble/scripts/ghostTrack";
 import type {GhostTrack} from "../../../demo/marble/scripts/ghostTrack";
 import {secondsText} from "../../../demo/marble/scripts/levels";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
-import {marbleProgressOf} from "../../../demo/marble/scripts/progress";
-import {PROGRESS_DOCUMENT, WITH_GEMS_VERSION} from "../../../demo/marble/scripts/saveDocument";
-import {MarbleSetting} from "../../../demo/marble/scripts/settingsComponents";
-import {settingRowOf} from "../../../demo/marble/scripts/settingsDisplay";
+import {forgetSeenTips, marbleProgressOf} from "../../../demo/marble/scripts/progress";
+import {PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
+import {focusedSettingField, savedSettingsIn} from "../../support/settingRows";
 import type {MarbleDriver} from "../../support/marble/driver";
 import {raceGhostOf} from "../../support/marble/effects";
 import {FIRST_ROLL_ROUTE} from "../../support/marble/levelRoutes";
@@ -24,9 +23,11 @@ import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {progressStore, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
 
+const WITH_GEMS_VERSION = 3;
 const FIRST_LEVEL = 0;
 const FIRST_ROLL_ID = "first-roll";
 const LANES_ID = "lanes";
+const GHOST_OFF_TEXT = "Off";
 const STALL_WAYPOINT = 1;
 const FIRST_STALL_MS = 3000;
 const SLOWER_STALL_MS = 6000;
@@ -63,7 +64,7 @@ interface TimedPosition {
 
 interface SavedGhosts {
     readonly version: number;
-    readonly data: {readonly ghosts?: Record<string, unknown>; readonly settings?: {readonly showGhost?: boolean} | null; readonly levels: Record<string, {readonly bestTimeMs: number; readonly mostGems: number}>};
+    readonly data: {readonly ghosts?: Record<string, unknown>; readonly levels: Record<string, {readonly bestTimeMs: number; readonly mostGems: number}>};
 }
 
 async function savedDocument(session: MarbleSession, store: MemorySaveDataStore): Promise<SavedGhosts | undefined> {
@@ -73,7 +74,8 @@ async function savedDocument(session: MarbleSession, store: MemorySaveDataStore)
 }
 
 async function savedTrack(session: MarbleSession, store: MemorySaveDataStore): Promise<GhostTrack | undefined> {
-    return ghostTrackOf((await savedDocument(session, store))?.data.ghosts?.[FIRST_ROLL_ID]);
+    const saved = (await savedDocument(session, store))?.data.ghosts?.[FIRST_ROLL_ID];
+    return saved === undefined ? undefined : GHOST_TRACK.read(saved, FIRST_ROLL_ID);
 }
 
 function playFirstRollStalling(driver: MarbleDriver, stallMs: number, watch: () => void): boolean {
@@ -143,7 +145,7 @@ async function openSettingsFromTitle(session: MarbleSession): Promise<boolean> {
 }
 
 function focusedSetting(session: MarbleSession): string | undefined {
-    return settingRowOf(session.world.entityManager, session.driver.focusedEntity())?.setting;
+    return focusedSettingField(session.world);
 }
 
 async function checkRaces(): Promise<void> {
@@ -235,11 +237,12 @@ async function checkRaces(): Promise<void> {
     while (driver.focusedButton()?.action !== MarbleMenuAction.LevelSelect) driver.press(Key.Down);
     driver.press(Key.Enter);
     expect(await openSettingsFromTitle(session), "the settings open from the title");
-    while (focusedSetting(session) !== MarbleSetting.Ghost) driver.press(Key.Down);
+    while (focusedSetting(session) !== "showGhost") driver.press(Key.Down);
     driver.press(Key.Enter);
     const settings = world.resources.get(MarbleSettings);
-    expect(!settings.showGhost && session.screen().includes(driver.config.settingsTexts.offText), "Enter turns the ghost off");
-    expect((await savedDocument(session, store))?.data.settings?.showGhost === false, "the ghost setting is saved");
+    expect(!settings.showGhost && session.screen().includes(GHOST_OFF_TEXT), "Enter turns the ghost off");
+    await session.saveData.flush();
+    expect(savedSettingsIn(store).showGhost === false, "the ghost setting is saved");
     driver.press(Key.Escape);
     driver.settleMenu();
     expect(await driver.startLevelFromTitle(FIRST_LEVEL), "the first level starts again");
@@ -290,10 +293,9 @@ async function checkMigration(): Promise<void> {
     const progress = marbleProgressOf(world).data, lanes = progress.records.get(LANES_ID);
     expect(lanes?.bestTimeMs === OLD_BEST_MS && lanes.mostGems === OLD_GEMS && lanes.fewestFalls === OLD_FALLS && progress.unlocked.has(LANES_ID), `the records and gems survive (${JSON.stringify(lanes)})`);
     expect(progress.ghosts.size === NO_COUNT && world.resources.get(MarbleSettings).showGhost, "there are no ghosts and the ghost setting starts on");
-    expect(await openSettingsFromTitle(session), "the settings open");
-    driver.press(Key.Right);
+    forgetSeenTips(world);
     const saved = await savedDocument(session, store);
-    expect(saved?.version === PROGRESS_DOCUMENT.version && saved.data.levels[LANES_ID]?.mostGems === OLD_GEMS && Object.keys(saved.data.ghosts ?? {}).length === NO_COUNT && saved.data.settings?.showGhost === true,
+    expect(saved?.version === PROGRESS_DOCUMENT.version && saved.data.levels[LANES_ID]?.mostGems === OLD_GEMS && Object.keys(saved.data.ghosts ?? {}).length === NO_COUNT,
         `the next save writes version ${PROGRESS_DOCUMENT.version} with the old records (${JSON.stringify(saved?.data.levels)})`);
     session.world.stop();
 }

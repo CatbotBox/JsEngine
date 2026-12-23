@@ -15,8 +15,7 @@
           "direction": "column",
           "justify": "center",
           "align": "center"
-        },
-        "SwarmCoopMenu": {}
+        }
       }
     },
     {
@@ -90,7 +89,7 @@
           "gap": 1,
           "align": "stretch"
         },
-        "SwarmCoopPanel": {
+        "CoopMenuPanel": {
           "view": "Join"
         }
       }
@@ -155,7 +154,7 @@
           "focusedBackground": "#146a8c",
           "cornerRadius": 0.4
         },
-        "SwarmCoopAddress": {}
+        "CoopMenuAddress": {}
       }
     },
     {
@@ -170,7 +169,7 @@
           "text": "",
           "foreground": "#7f95b8"
         },
-        "SwarmCoopText": {
+        "CoopMenuText": {
           "role": "Recent"
         }
       }
@@ -187,7 +186,7 @@
           "text": "",
           "foreground": "#ff5060"
         },
-        "SwarmCoopText": {
+        "CoopMenuText": {
           "role": "Problem"
         }
       }
@@ -221,7 +220,7 @@
         "UiButton": {
           "paddingX": 1
         },
-        "SwarmCoopButton": {
+        "CoopMenuButton": {
           "action": "Join"
         }
       }
@@ -240,8 +239,9 @@
         "UiButton": {
           "paddingX": 1
         },
-        "SwarmCoopButton": {
-          "action": "Host"
+        "CoopMenuButton": {
+          "action": "Host",
+          "hostInput": "hostCoop"
         }
       }
     },
@@ -259,8 +259,9 @@
         "UiButton": {
           "paddingX": 1
         },
-        "SwarmCoopButton": {
-          "action": "Back"
+        "CoopMenuButton": {
+          "action": "Back",
+          "cue": "Back"
         }
       }
     },
@@ -276,7 +277,7 @@
           "text": "",
           "foreground": "#7f95b8"
         },
-        "SwarmCoopText": {
+        "CoopMenuText": {
           "role": "HostNote"
         }
       }
@@ -290,11 +291,13 @@
           "entity": 4
         },
         "UiText": {
-          "text": "",
+          "text": "ENTER join, TAB next, ESC back",
           "foreground": "#7f95b8"
         },
-        "SwarmCoopText": {
-          "role": "JoinHint"
+        "ControlHintText": {
+          "keys": "ENTER join, TAB next, ESC back",
+          "pad": "D-PAD edit, WEST delete, LB RB recent\nSOUTH join, EAST back",
+          "touch": "tap JOIN, HOST or BACK"
         }
       }
     },
@@ -311,7 +314,7 @@
           "gap": 1,
           "align": "stretch"
         },
-        "SwarmCoopPanel": {
+        "CoopMenuPanel": {
           "view": "Busy"
         }
       }
@@ -329,7 +332,7 @@
           "foreground": "#d8e8ff",
           "alignX": "center"
         },
-        "SwarmCoopText": {
+        "CoopMenuText": {
           "role": "Busy"
         }
       }
@@ -362,8 +365,9 @@
         "UiButton": {
           "paddingX": 1
         },
-        "SwarmCoopButton": {
-          "action": "Cancel"
+        "CoopMenuButton": {
+          "action": "Cancel",
+          "cue": "Back"
         }
       }
     },
@@ -376,12 +380,14 @@
           "entity": 16
         },
         "UiText": {
-          "text": "",
+          "text": "ESC cancel",
           "foreground": "#7f95b8",
           "alignX": "center"
         },
-        "SwarmCoopText": {
-          "role": "BusyHint"
+        "ControlHintText": {
+          "keys": "ESC cancel",
+          "pad": "EAST cancel",
+          "touch": "tap CANCEL"
         }
       }
     },
@@ -398,7 +404,7 @@
           "gap": 1,
           "align": "stretch"
         },
-        "SwarmCoopPanel": {
+        "CoopMenuPanel": {
           "view": "Notice"
         }
       }
@@ -416,7 +422,7 @@
           "foreground": "#ff5060",
           "alignX": "center"
         },
-        "SwarmCoopText": {
+        "CoopMenuText": {
           "role": "NoticeHeading"
         }
       }
@@ -434,7 +440,7 @@
           "foreground": "#d8e8ff",
           "alignX": "center"
         },
-        "SwarmCoopText": {
+        "CoopMenuText": {
           "role": "NoticeMessage"
         }
       }
@@ -467,8 +473,9 @@
         "UiButton": {
           "paddingX": 1
         },
-        "SwarmCoopButton": {
-          "action": "Ok"
+        "CoopMenuButton": {
+          "action": "Ok",
+          "cue": "Confirm"
         }
       }
     },
@@ -481,12 +488,14 @@
           "entity": 21
         },
         "UiText": {
-          "text": "",
+          "text": "ENTER ok",
           "foreground": "#7f95b8",
           "alignX": "center"
         },
-        "SwarmCoopText": {
-          "role": "NoticeHint"
+        "ControlHintText": {
+          "keys": "ENTER ok",
+          "pad": "SOUTH ok",
+          "touch": "tap OK"
         }
       }
     }

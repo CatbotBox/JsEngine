@@ -1,20 +1,17 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, INCLUDING_DISABLED, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
 import {TextColor, WHITE_RGB} from "@jsengine/engine/rendering";
-import {COLUMN_METRICS, formatHudLines, formatHudText, UiButton, UiImage, UiInteractable, uiTextMetricsOf} from "@jsengine/engine/ui";
-import type {HudValues} from "@jsengine/engine/ui";
+import {COLUMN_METRICS, formatHudText, UiButton, UiImage, UiInteractable, uiTextMetricsOf} from "@jsengine/engine/ui";
 import {TanksConfig, TanksRun, TanksRunOptions} from "../../../generated/config";
 import type {DifficultyConfig, TitleText} from "../../../generated/config";
 import {fineArtOf} from "../../art/tanksArt";
 import {difficultyAt, stageArenaOf} from "../../campaign";
 import {isConnectingClient} from "../../session";
-import {ControlHintValues} from "../../hud/controlHints";
 import {showUiText} from "../../hud/uiTexts";
 import {stageStarsOn, starTotalOn} from "../../progress/campaignProgress";
 import {highScoreTableOf} from "../../progress/highScores";
 import {highScoresOf, RecordTable, tanksProgressOf} from "../../progress/progress";
 import type {TanksProgress} from "../../progress/progress";
-import {canQuitGame} from "../../quitting";
 import {STARS_PER_STAGE, stageStarsTextOf} from "../../progress/stageStars";
 import type {StageStars} from "../../progress/stageStars";
 import {isDifficultyUnlocked} from "../../progress/unlocks";
@@ -65,15 +62,12 @@ function paintButton(world: World, entity: Entity, foreground: TextColor): void 
 export class TanksTitleTextSystem extends System {
     private _titles = this.createEntityQuery([TanksTitle]);
     private _shownTitle: Readonly<TanksTitle> | undefined;
-    private readonly _hints = new ControlHintValues();
-    private _shownHints: HudValues | undefined;
     private _shownConnecting: boolean | undefined;
     private _shownRevision = NO_REVISION;
     private _shownChoice = NO_CHOICE;
     private _shownStage = NO_CHOICE;
     private _shownRun: TanksRun | undefined;
     private _shownBlocks: boolean | undefined;
-    private _shownCanQuit: boolean | undefined;
     private _shownArt: number | undefined;
     private readonly _logoImage = new TitleLogoImage();
 
@@ -101,22 +95,19 @@ export class TanksTitleTextSystem extends System {
         const run = this.world.resources.tryGet(TanksRunOptions)?.run ?? TanksRun.Campaign;
         if (title === undefined) return;
         const stage = titleStageOf(this.world);
-        const hints = this._hints.of(this.world), blocks = uiTextMetricsOf(this.world) !== COLUMN_METRICS, canQuit = canQuitGame(this.world), art = fineArtOf(this.world)?.pixelsPerUnit;
-        if (title === this._shownTitle && hints === this._shownHints && connecting === this._shownConnecting && progress.revision === this._shownRevision && choice === this._shownChoice
-            && stage === this._shownStage && run === this._shownRun && blocks === this._shownBlocks && canQuit === this._shownCanQuit && art === this._shownArt) return;
+        const blocks = uiTextMetricsOf(this.world) !== COLUMN_METRICS, art = fineArtOf(this.world)?.pixelsPerUnit;
+        if (title === this._shownTitle && connecting === this._shownConnecting && progress.revision === this._shownRevision && choice === this._shownChoice
+            && stage === this._shownStage && run === this._shownRun && blocks === this._shownBlocks && art === this._shownArt) return;
         this._shownTitle = title;
-        this._shownHints = hints;
         this._shownConnecting = connecting;
         this._shownRevision = progress.revision;
         this._shownChoice = choice;
         this._shownStage = stage;
         this._shownRun = run;
         this._shownBlocks = blocks;
-        this._shownCanQuit = canQuit;
         this._shownArt = art;
         const config = this.world.resources.get(TanksConfig), hud = config.hud, text = hud.title;
         this.showLogo(title.logo, text, blocks);
-        showUiText(this.world, title.hints, formatHudLines(canQuit ? text.hintLines : text.withoutQuitHintLines, hints).join(LINE_SEPARATOR), hud.dimTextRgb);
         const difficulty = difficultyAt(config, choice), unlocked = isDifficultyUnlocked(config, progress.unlocks, choice);
         showUiText(this.world, title.mode, formatHudText(config.survival.hud.modeFormat, {mode: runNameOf(config, run)}), hud.textRgb);
         showUiText(this.world, title.difficulty, formatHudText(text.difficultyFormat, {difficulty: difficulty.name}), hud.textRgb);

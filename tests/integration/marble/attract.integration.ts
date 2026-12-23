@@ -8,11 +8,12 @@ import {formatHudText} from "../../../src/engine/ui";
 import {MarbleAttractRuns, MarblePhase} from "../../../demo/marble/generated/config";
 import {attractPlaybackOf} from "../../../demo/marble/scripts/attractPlayback";
 import {AttractMarble} from "../../../demo/marble/scripts/components";
-import {ghostTrackOf, placeOnTrack} from "../../../demo/marble/scripts/ghostTrack";
+import {GHOST_TRACK, placeOnTrack} from "../../../demo/marble/scripts/ghostTrack";
 import type {GhostTrack} from "../../../demo/marble/scripts/ghostTrack";
 import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {LEVEL_NUMBER_OFFSET} from "../../../demo/marble/scripts/levels";
 import {FRAME_MS} from "../../support/marble/driver";
+import {MARBLE_HINTS} from "../../support/marble/controlHints";
 import {shadowOf} from "../../support/marble/effects";
 import {fitsScreen, panelArea} from "../../support/marble/panels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
@@ -33,7 +34,6 @@ const NO_QUITS = 0;
 const WAKE_FRAMES = 2;
 const ROTATION_COMPONENTS = 4;
 const TITLE_PANEL = "titlePanel";
-const NO_SPLITS = {};
 const WITH_HIDDEN = {includeDisabled: true, includeEntity: true} as const;
 
 interface AttractSample {
@@ -59,10 +59,7 @@ function attractMarbleOf(world: DebugWorld): AttractSample {
 function attractTracksOf(session: MarbleSession): GhostTrack[] {
     const runs = session.world.resources.get(MarbleAttractRuns).runs;
     return session.driver.config.attract.runNames.map(name => {
-        const run = runs.find(candidate => candidate.name === name);
-        const track = run === undefined ? undefined : ghostTrackOf({...run, splits: NO_SPLITS});
-        if (track === undefined) throw new Error(`no attract run named ${name}`);
-        return track;
+        return GHOST_TRACK.read(runs.find(run => run.name === name), name);
     });
 }
 
@@ -86,7 +83,7 @@ async function checkReplay(): Promise<void> {
     expect(!attract.playing && !attractMarbleOf(world).shown, "nothing replays before the idle time");
     driver.step(EXTRA_FRAMES + EXTRA_FRAMES);
     expect(attract.playing && attract.runIndex === FIRST_RUN && attractMarbleOf(world).shown, "the first recorded run starts once the title is idle");
-    const wakeHint = driver.config.hints.attract.keys;
+    const wakeHint = MARBLE_HINTS.attract.keys;
     let text = session.screen();
     const playDetail = formatHudText(driver.config.title.playDetailText, {number: FIRST_LEVEL + LEVEL_NUMBER_OFFSET, name: driver.config.levels[FIRST_LEVEL].name});
     expect(text.includes(wakeHint) && !text.includes(playDetail) && !text.includes(driver.config.title.playLabel), "the title panel folds to its heading and a wake hint");
@@ -141,7 +138,7 @@ async function checkReplayOverLevels(): Promise<void> {
     expect(await driver.titleLoaded() && driver.openLevelsPage(), "the Levels page opens");
     const attract = attractPlaybackOf(world), firstRow = driver.config.levels[FIRST_LEVEL].name;
     driver.step(framesUntilAttract(session));
-    const wakeHint = driver.config.hints.attract.keys;
+    const wakeHint = MARBLE_HINTS.attract.keys;
     let text = session.screen();
     expect(attract.playing && text.includes(wakeHint) && !text.includes(firstRow), "the Levels page folds away for the replay");
     expect(fitsScreen(panelArea(world, TITLE_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows), "the folded panel lies inside 80x24");
@@ -149,7 +146,7 @@ async function checkReplayOverLevels(): Promise<void> {
     driver.step(WAKE_FRAMES);
     text = session.screen();
     const focused = driver.focusedButton();
-    expect(!attract.playing && driver.titlePage() === TitlePage.Levels && text.includes(firstRow) && text.includes(driver.config.hints.levels.keys), "Esc wakes the title back on the Levels page");
+    expect(!attract.playing && driver.titlePage() === TitlePage.Levels && text.includes(firstRow) && text.includes(MARBLE_HINTS.levels.keys), "Esc wakes the title back on the Levels page");
     expect(focused?.action === MarbleMenuAction.StartLevel && focused.levelIndex === FIRST_LEVEL && session.platform.quitCount === NO_QUITS, "the level focused before the replay is focused again");
     world.stop();
 }

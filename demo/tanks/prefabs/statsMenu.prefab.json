@@ -15,8 +15,7 @@
           "direction": "column",
           "justify": "center",
           "align": "center"
-        },
-        "TanksMenu": {}
+        }
       }
     },
     {
@@ -126,7 +125,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "CloseStats"
+          "action": "CloseStats",
+          "cue": "Back"
         }
       }
     }

@@ -18,9 +18,8 @@ import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {ConsoleOutput, expect, finishTest, log, recordConsole, TestEnd} from "../../support/integrationReport";
 import {Boss} from "../../../demo/swarm/scripts/bosses/bossComponents";
 import {Enemy, EnemyShot} from "../../../demo/swarm/scripts/enemies/enemyComponents";
-import {SwarmSetting, SwarmSettingValue} from "../../../demo/swarm/scripts/ui/settings/settingsComponents";
+import {SettingRow, SETTINGS_DOCUMENT, SettingValue} from "../../../src/engine/gameSettings";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
-import {SETTINGS_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocuments";
 import {MUSIC_BUS} from "../../../demo/swarm/scripts/audio/music";
 import {EFFECTS_BUS} from "../../../demo/swarm/scripts/audio/soundPlayback";
 
@@ -240,9 +239,9 @@ class MusicRun {
 
     public settingValue(field: string): Entity | undefined {
         let found: Entity | undefined;
-        const query = new EntityQuery(this.world, [SwarmSettingValue, Parent]);
+        const query = new EntityQuery(this.world, [SettingValue, Parent]);
         query.stream({read: {parent: Parent}}, {includeEntity: true}).forEach(({entity, parent}) => {
-            if (this.world.entityManager.getComponent<SwarmSetting>(parent.entity, SwarmSetting)?.field === field) found = entity;
+            if (this.world.entityManager.getComponent<SettingRow>(parent.entity, SettingRow)?.field === field) found = entity;
         });
         query.dispose();
         return found;
@@ -250,7 +249,7 @@ class MusicRun {
 
     public settingStepOf(value: Entity): number {
         const row = this.world.entityManager.getComponent<Parent>(value, Parent)?.entity;
-        const setting = row === undefined ? undefined : this.world.entityManager.getComponent<SwarmSetting>(row, SwarmSetting);
+        const setting = row === undefined ? undefined : this.world.entityManager.getComponent<SettingRow>(row, SettingRow);
         return setting?.step ?? Number.NaN;
     }
 

@@ -14,8 +14,7 @@
           "paddingX": 2,
           "paddingY": 1,
           "gap": 1
-        },
-        "TanksMenu": {}
+        }
       }
     },
     {
@@ -94,7 +93,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "CancelReset"
+          "action": "CancelReset",
+          "cue": "Back"
         }
       }
     }

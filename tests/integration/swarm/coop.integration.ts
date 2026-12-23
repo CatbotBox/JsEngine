@@ -31,7 +31,7 @@ import {Spitter} from "../../../demo/swarm/scripts/enemies/enemyKindComponents";
 import {AimMarker, NETWORK_POSITION_STEP_UNITS, Ship} from "../../../demo/swarm/scripts/player/shipComponents";
 import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
 import {SwarmGameOverAction, SwarmGameOverButton} from "../../../demo/swarm/scripts/ui/gameOver/gameOverComponents";
-import {enabledMenuActionOf} from "../../../demo/swarm/scripts/ui/menuButtons";
+import {enabledMenuButtonOf} from "../../../src/engine/ui/gameMenu";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/config";
 import {seededSwarmPlatform, startSwarmServerWorld} from "../../support/swarm/coopWorlds";
 import {checkDasherHitTints} from "../../support/swarm/dasherChecks";
@@ -230,7 +230,7 @@ function focusedPauseActionIn(world: World): SwarmPauseAction | undefined {
 }
 
 function focusedGameOverActionIn(world: World): SwarmGameOverAction | undefined {
-    return enabledMenuActionOf(world, world.resources.getOrCreate(UiFocus).focused, SwarmGameOverButton);
+    return enabledMenuButtonOf(world, world.resources.getOrCreate(UiFocus).focused, SwarmGameOverButton)?.action;
 }
 
 function restartDisabledIn(world: World): boolean {

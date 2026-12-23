@@ -12,6 +12,7 @@ import {HostCommandPlaybackGroup} from "../hostCommands/hostCommandPlaybackGroup
 import {HostCommands} from "../hostCommands/hostCommands";
 import {GAMEPAD_CHANNEL_NAME, GAMEPAD_OPCODES} from "./gamepadCommands";
 import {readGamepadCommand} from "./gamepadCommandDecoding";
+import {rumbleEveryPad} from "./gamepadRumble";
 import {ANY_PAD, Gamepads} from "./gamepads";
 import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, GamepadSettings, MIN_GAMEPAD_POLL_INTERVAL_MS} from "./gamepadSettings";
 import {GAMEPAD_SYSTEMS} from "./gamepadSystems";
@@ -97,12 +98,12 @@ describe("Gamepads.rumble", () => {
         expect(rumbled(NO_PADS, rumble(PAD_1, RUMBLE_MS, HALF, HALF), rumble(ANY_PAD, RUMBLE_MS, HALF, HALF)).batchCount).toBe(0);
     });
 
-    test("decodes back into the rumble the game asked for", () => {
-        const commands = new HostCommands(), player = new MemoryHostCommandPlayer(), gamepads = new Gamepads();
+    test("rumbling every pad at half strength decodes back into half the magnitudes", () => {
+        const world = new World({platform: new MemoryPlatform()}), commands = new HostCommands(), player = new MemoryHostCommandPlayer(), gamepads = world.resources.insert(new Gamepads());
         commands.player = player;
         gamepads.useHostCommands(commands);
         gamepads.beginFrame([padConnected(PAD_1)], new GamepadSettings(), NO_LAYOUTS_RESOURCE);
-        gamepads.rumble(ANY_PAD, RUMBLE_MS, HALF, QUARTER);
+        rumbleEveryPad(world, {durationMs: RUMBLE_MS, strongMagnitude: FULL, weakMagnitude: HALF}, HALF);
         commands.playBack();
         const reader = new HostCommandReader();
         reader.reset(player.batches[0]);

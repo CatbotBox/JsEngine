@@ -20,4 +20,5 @@ export type {RandomSource} from "./randomSource";
 export {Random, seededRandomOf} from "./random";
 export {BYTES_PER_KB, BYTES_PER_MB, FULL_TURN_RAD, HALF, MS_PER_SECOND, SECONDS_PER_MINUTE} from "./units";
 export {shortestFloat32} from "./shortestFloat32";
+export {wrappedIndex} from "./wrappedIndex";
 export {RANDOM_RESOURCE_NAME, RANDOM_SCHEMA_ENTRY} from "./randomSchema";

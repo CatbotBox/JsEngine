@@ -18,7 +18,7 @@ import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
 import {SwarmHostCommandLog} from "../../support/swarm/hostCommandLog";
-import {BROWSER_PAGE, DESKTOP_WINDOW, reportHostWindow} from "../../support/swarm/hostWindow";
+import {BROWSER_PAGE, DESKTOP_WINDOW, reportHostWindow} from "../../support/hostWindow";
 import {choosePauseAction, openPauseMenu, pauseMenuOpen, settingsMenuOpen} from "../../support/swarm/pauseChecks";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {FRAME_MS, LINE_BREAK, NO_KEYS, SETTLE_FRAMES, TERMINAL_SIZE} from "../../support/swarm/testConstants";
