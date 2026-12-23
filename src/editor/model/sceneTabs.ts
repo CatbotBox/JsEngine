@@ -3,7 +3,9 @@ import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
 import type {EditorNextRecordId, EditorRecordRef, EditorSceneRef} from "../editorProtocol";
 import {isAncestorFolder, normalizeProjectPath, stemOf} from "./projectFiles";
 import type {SceneContent} from "./sceneContent";
-import type {HistoryPosition} from "./undoStack";
+import type {CollabPosition} from "./workspaceCollaboration";
+import type {ProjectFileVersion} from "../project/projectFileVersions";
+import type {EntityRefsMark, HistoryMark, HistoryPosition} from "./undoStack";
 
 export type SceneTabKind = "scene" | "prefab";
 
@@ -17,11 +19,25 @@ export interface SceneEntry {
     readonly savedAt: Set<HistoryPosition>;
 }
 
+export interface StashedScene {
+    readonly entry: SceneEntry;
+    readonly sceneId: number | null;
+    readonly loaded: boolean;
+    readonly dirty: boolean;
+    readonly savedContentOrUnknown: SceneContent | undefined;
+    readonly savedAt: readonly HistoryPosition[];
+    readonly versionOrNone: ProjectFileVersion | undefined;
+}
+
 export interface TabStash {
     readonly documentText: string;
     readonly entities: readonly Entity[];
     readonly records: readonly (EditorRecordRef | null)[];
     readonly nextRecordIds: readonly EditorNextRecordId[];
+    readonly scenes: readonly StashedScene[];
+    readonly history: HistoryMark;
+    readonly refs: EntityRefsMark;
+    readonly sharedPositionOrNone: CollabPosition | undefined;
 }
 
 export const UNTITLED_SCENE_NAME = "Untitled";
@@ -54,6 +70,7 @@ export class SceneTab<H> {
     public readonly scenes: SceneEntry[] = [];
     public readonly pendingReloadPaths = new Set<string>();
     public stash: TabStash | undefined;
+    public olderStash: TabStash | undefined;
 
     public constructor(public readonly key: number, public readonly kind: SceneTabKind, public readonly history: H, public readonly originKey: number | undefined) {
     }

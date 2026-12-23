@@ -4,12 +4,20 @@ import type {ProjectFileVersion} from "../project/projectFileVersions";
 import type {EditorWorkspace} from "./editorWorkspace";
 import type {EditorRequester, UndoGuard} from "./undoStack";
 
+export interface CollabPosition {
+    readonly room: number;
+    readonly appliedSeqs: ReadonlyMap<string, number>;
+    readonly nextOpId: number;
+}
+
 export interface WorkspaceCollaboration {
     readonly requester: EditorRequester;
     readonly members: readonly CollabMember[];
     readonly selfIdOrNone: CollabMemberId | undefined;
     readonly undoGuard: UndoGuard | undefined;
     readonly relaying: boolean;
+    readonly settled: boolean;
+    readonly position: CollabPosition;
     readonly chat: readonly NetworkRoomChatMessage[];
     readonly unreadChat: number;
 
@@ -28,6 +36,10 @@ export interface WorkspaceCollaboration {
     awaitSaveNotice(path: string, version: ProjectFileVersion): Promise<void>;
 
     documentsRestored(): Promise<void>;
+
+    canReturnTo(position: CollabPosition): boolean;
+
+    returnedTo(position: CollabPosition, paths: readonly string[]): Promise<void>;
 
     editingResumed(): void;
 
