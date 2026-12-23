@@ -1,16 +1,14 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
+import {sceneText} from "../../../engine/testing/sceneDocuments";
 import {Component} from "../../../engine/core";
 import type {Entity} from "../../../engine/core";
 import {NULL_ENTITY} from "../../../engine/core/entity";
-import {componentSchema, parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
+import {componentSchema, parseSceneDocument} from "../../../engine/scene";
 import type {SceneDocument, SceneEntityRecord} from "../../../engine/scene";
 import type {EditorEntitySummary, EditorRecordId, EditorRecordRef} from "../../editorProtocol";
-import {ask, byName, disposeEditorWorlds, editorWorld} from "./editorServiceTestHarness";
+import {ask, byName, disposeEditorWorlds, editorWorld, LEVEL_PATH, OTHER_PATH, placed, savedSceneText} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
-const LEVEL_PATH = "scenes/level.scene.json";
-const OTHER_PATH = "scenes/other.scene.json";
-const SCENE_TEXT_INDENT_SPACES = 2;
 const ROBOT_PREFAB = "prefabs/robot.prefab.json";
 
 class Pointer extends Component {
@@ -19,26 +17,16 @@ class Pointer extends Component {
     public target: Entity = NULL_ENTITY;
 }
 
-function sceneText(entities: readonly SceneEntityRecord[]): string {
-    return JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities}, null, SCENE_TEXT_INDENT_SPACES);
-}
+const LEVEL_TEXT = savedSceneText(
+    {id: 2, ...placed("Level", 0)},
+    {id: 5, ...placed("Door", 1, 2)},
+    {id: 7, ...placed("Key", 2, 2)},
+    {id: 9, name: "Lock", components: {LocalPosition: {xyz: [3, 0, 0]}, Pointer: {target: 7}}},
+);
 
-const LEVEL_TEXT = sceneText([
-    {id: 2, name: "Level", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}},
-    {id: 5, name: "Door", enabled: true, components: {LocalPosition: {xyz: [1, 0, 0]}, Parent: {entity: 2}}},
-    {id: 7, name: "Key", enabled: true, components: {LocalPosition: {xyz: [2, 0, 0]}, Parent: {entity: 2}}},
-    {id: 9, name: "Lock", enabled: true, components: {LocalPosition: {xyz: [3, 0, 0]}, Pointer: {target: 7}}},
-]);
+const OTHER_TEXT = savedSceneText({id: 2, ...placed("Elsewhere", 0)}, {id: 5, ...placed("Sign", 1)});
 
-const OTHER_TEXT = sceneText([
-    {id: 2, name: "Elsewhere", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}},
-    {id: 5, name: "Sign", enabled: true, components: {LocalPosition: {xyz: [1, 0, 0]}}},
-]);
-
-const ROBOT_TEXT = sceneText([
-    {id: 3, name: "Robot", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}},
-    {id: 8, name: "Arm", enabled: true, components: {LocalPosition: {xyz: [1, 0, 0]}, Parent: {entity: 3}}},
-]);
+const ROBOT_TEXT = savedSceneText({id: 3, ...placed("Robot", 0)}, {id: 8, ...placed("Arm", 1, 3)});
 
 afterEach(disposeEditorWorlds);
 
