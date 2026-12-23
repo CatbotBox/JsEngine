@@ -20,7 +20,7 @@ import type {UiChangeEvent, UiSubmitEvent} from "../ui/input/uiEvents";
 import {UiFocus} from "../ui/input/uiFocus";
 import {UiKeyHandlers} from "../ui/input/uiKeyHandlers";
 import {popupContaining} from "../ui/popup/uiPopupScope";
-import {changeSetting, GameSettings, settingValueOf} from "./gameSettings";
+import {changeSetting, GameSettings, gameSettingsOf, settingValueOf} from "./gameSettings";
 import {SettingKind, SettingRow, SettingValue} from "./settingComponents";
 import {isSwitch, steppedSetting, typedSetting} from "./settingRules";
 import type {SettingData} from "./settingRules";
@@ -41,6 +41,7 @@ export class SettingRowsSystem extends System {
     private readonly _rows = this.createEntityQuery([SettingRow]);
     private readonly _shown = new Map<Entity, SettingData>();
     private _actions: ResolvedInputActions<typeof MENU_ACTION_NAMES> | undefined;
+    private _hasWaitedForSettings = false;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -55,6 +56,7 @@ export class SettingRowsSystem extends System {
     }
 
     onUpdate(): void {
+        if (this.waitsForSettings()) return;
         for (const entity of this._shown.keys()) if (!this.entityManager.exists(entity)) this._shown.delete(entity);
         this.followInput(this.world.resources.get(Input));
         const changed = this.applyWidgets(), typed = this.applyTypedTexts();
@@ -63,10 +65,16 @@ export class SettingRowsSystem extends System {
         this._values.stream(VALUE_ROWS, WITH_ENTITIES).consume(({entity}) => this.refresh(entity));
     }
 
+    private waitsForSettings(): boolean {
+        if (this._hasWaitedForSettings || this.world.resources.tryGet(GameSettings) !== undefined) return false;
+        this._hasWaitedForSettings = true;
+        return true;
+    }
+
     private rowAround(entity: Entity): Readonly<SettingRow> | undefined {
         for (let node: Entity | undefined = entity; node !== undefined; node = parentEntityOf(this.world, node)) {
             const row = this.entityManager.getComponent<SettingRow>(node, SettingRow);
-            if (row !== undefined) return this.world.resources.get(GameSettings).rowOf(row.field);
+            if (row !== undefined) return gameSettingsOf(this.world).rowOf(row.field);
         }
         return undefined;
     }
