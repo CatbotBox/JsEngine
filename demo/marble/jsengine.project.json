@@ -58,7 +58,22 @@
   "schemas": {
     "exclude": [
       "MarbleProgress",
-      "RaceGhostRun"
+      "RaceGhostRun",
+      "PiecePart",
+      "FollowingPart",
+      "JewelPart",
+      "HaloPart",
+      "BumperCapPart",
+      "ChevronPart",
+      "BeltRibsPart",
+      "GateSlotPart",
+      "SwitchCapPart",
+      "CountdownPart",
+      "LampPart",
+      "SweepArcPart",
+      "BellowsPart",
+      "FlagPart",
+      "Ripple"
     ]
   },
   "systems": {

@@ -379,7 +379,10 @@
     "SwitchChannel": {
       "color": "rgb",
       "buttonMesh": "asset<mesh>",
-      "gateMesh": "asset<mesh>"
+      "gateMesh": "asset<mesh>",
+      "symbolMesh": "asset<mesh>",
+      "gateCell": "asset<mesh>",
+      "gateCellUnits": "number"
     },
     "Switches": {
       "channels": [
@@ -488,6 +491,120 @@
       "burstGapMs": "number",
       "burstRounds": "integer",
       "texts": "EndingTexts"
+    },
+    "PieceLookMeshes": {
+      "jewel": "asset<mesh>",
+      "halo": "asset<mesh>",
+      "bumperBody": "asset<mesh>",
+      "bumperCap": "asset<mesh>",
+      "boostPlate": "asset<mesh>",
+      "chevron": "asset<mesh>",
+      "trimBar": "asset<mesh>",
+      "trimCorner": "asset<mesh>",
+      "padPlate": "asset<mesh>",
+      "startEmblem": "asset<mesh>",
+      "checkpointEmblem": "asset<mesh>",
+      "goalLight": "asset<mesh>",
+      "goalDark": "asset<mesh>",
+      "flagPole": "asset<mesh>",
+      "flagCloth": "asset<mesh>",
+      "beltSlab": "asset<mesh>",
+      "beltRib": "asset<mesh>",
+      "beltDrum": "asset<mesh>",
+      "beltArrow": "asset<mesh>",
+      "plank": "asset<mesh>",
+      "plankAlternate": "asset<mesh>",
+      "skirt": "asset<mesh>",
+      "hazardRim": "asset<mesh>",
+      "axisArrows": "asset<mesh>",
+      "guideRail": "asset<mesh>",
+      "gatePost": "asset<mesh>",
+      "gateRail": "asset<mesh>",
+      "switchHousing": "asset<mesh>",
+      "switchCap": "asset<mesh>",
+      "countdownPip": "asset<mesh>",
+      "armStripe": "asset<mesh>",
+      "armEnd": "asset<mesh>",
+      "hub": "asset<mesh>",
+      "lamp": "asset<mesh>",
+      "sweepDash": "asset<mesh>",
+      "jumpSocket": "asset<mesh>",
+      "jumpTarget": "asset<mesh>",
+      "jumpBellows": "asset<mesh>",
+      "landingTarget": "asset<mesh>",
+      "ripple1": "asset<mesh>",
+      "ripple2": "asset<mesh>",
+      "ripple3": "asset<mesh>",
+      "ripple4": "asset<mesh>",
+      "raceGhost": "asset<mesh>",
+      "spark": "asset<mesh>"
+    },
+    "RippleLook": {
+      "color": "rgb",
+      "fromUnits": "number",
+      "toUnits": "number",
+      "lifetimeMs": "number"
+    },
+    "JewelLook": {
+      "bobUnits": "number",
+      "bobPeriodMs": "number"
+    },
+    "GemHaloLook": {
+      "color": "rgb",
+      "radiusUnits": "number",
+      "pulsePeriodMs": "number",
+      "pulseDepth": "number"
+    },
+    "BumperCapLook": {
+      "growth": "number",
+      "riseUnits": "number",
+      "bounces": "number",
+      "brightAbove": "number"
+    },
+    "ChevronLook": {
+      "baseColor": "rgb",
+      "peakColor": "rgb",
+      "periodMs": "number"
+    },
+    "BeltLook": {
+      "ribColor": "rgb",
+      "arrowColor": "rgb"
+    },
+    "GoalLook": {
+      "frameColor": "rgb",
+      "wavePeriodMs": "number",
+      "beaconPeriodMs": "number",
+      "beacon": "RippleLook"
+    },
+    "SweeperLook": {
+      "lampColor": "rgb",
+      "lampDimColor": "rgb",
+      "lampPeriodMs": "number",
+      "arcColor": "rgb",
+      "arcStrength": "number"
+    },
+    "SwitchCapLook": {
+      "pressMs": "number",
+      "restYUnits": "number",
+      "pressedYUnits": "number"
+    },
+    "PieceLooks": {
+      "meshes": "PieceLookMeshes",
+      "jewel": "JewelLook",
+      "gemHalo": "GemHaloLook",
+      "gemRipple": "RippleLook",
+      "bumperCap": "BumperCapLook",
+      "bumperRipple": "RippleLook",
+      "chevrons": "ChevronLook",
+      "belt": "BeltLook",
+      "padFrameColor": "rgb",
+      "checkpointRipple": "RippleLook",
+      "goal": "GoalLook",
+      "sweeper": "SweeperLook",
+      "switchCap": "SwitchCapLook",
+      "gateSlotShade": "number",
+      "idleCountdownShade": "number",
+      "jumpRipple": "RippleLook"
     }
   },
   "schema": {
@@ -554,7 +671,8 @@
     "sweepers": "Sweepers",
     "attract": "TitleAttract",
     "tips": "MarbleTips",
-    "ending": "MarbleEnding"
+    "ending": "MarbleEnding",
+    "pieceLooks": "PieceLooks"
   },
   "fields": {
     "levels": [
@@ -1410,21 +1528,22 @@
     "gems": {
       "volume": 0.8,
       "burst": {
-        "count": 14,
+        "count": 20,
         "shape": "Fountain",
         "colors": [
           "#ff8ae8",
           "#ff4fd8",
-          "#ffffff"
+          "#ffffff",
+          "#ffc4f3"
         ],
         "minSpeedUnitsPerSecond": 1.2,
-        "maxSpeedUnitsPerSecond": 2.6,
+        "maxSpeedUnitsPerSecond": 3,
         "minUpSpeedUnitsPerSecond": 2,
         "maxUpSpeedUnitsPerSecond": 3.4,
         "minLifetimeMs": 350,
-        "maxLifetimeMs": 650,
-        "minSizeUnits": 0.18,
-        "maxSizeUnits": 0.3
+        "maxLifetimeMs": 720,
+        "minSizeUnits": 0.14,
+        "maxSizeUnits": 0.32
       }
     },
     "bumpers": {
@@ -1610,7 +1729,14 @@
           },
           "gateMesh": {
             "path": "models/gate/gate.obj"
-          }
+          },
+          "symbolMesh": {
+            "path": "models/looks/barsSymbol.obj"
+          },
+          "gateCell": {
+            "path": "models/looks/barsCell.obj"
+          },
+          "gateCellUnits": 0.24
         },
         {
           "color": "#ff8a2a",
@@ -1619,7 +1745,14 @@
           },
           "gateMesh": {
             "path": "models/gate/checksGate.obj"
-          }
+          },
+          "symbolMesh": {
+            "path": "models/looks/checksSymbol.obj"
+          },
+          "gateCell": {
+            "path": "models/looks/checksCell.obj"
+          },
+          "gateCellUnits": 0.4
         }
       ],
       "pressedColor": "#26303c",
@@ -1753,6 +1886,220 @@
         "oneLeftText": "{left} to go",
         "marathonOpenText": "Full marathon now open.  {left}",
         "perfectText": "Every medal gold and every gem found: a perfect game!"
+      }
+    },
+    "pieceLooks": {
+      "meshes": {
+        "jewel": {
+          "path": "models/looks/jewel.obj"
+        },
+        "halo": {
+          "path": "models/looks/halo.obj"
+        },
+        "bumperBody": {
+          "path": "models/looks/bumperBody.obj"
+        },
+        "bumperCap": {
+          "path": "models/looks/bumperCap.obj"
+        },
+        "boostPlate": {
+          "path": "models/looks/boostPlate.obj"
+        },
+        "chevron": {
+          "path": "models/looks/chevron.obj"
+        },
+        "trimBar": {
+          "path": "models/looks/trimBar.obj"
+        },
+        "trimCorner": {
+          "path": "models/looks/trimCorner.obj"
+        },
+        "padPlate": {
+          "path": "models/looks/padPlate.obj"
+        },
+        "startEmblem": {
+          "path": "models/looks/startEmblem.obj"
+        },
+        "checkpointEmblem": {
+          "path": "models/looks/checkpointEmblem.obj"
+        },
+        "goalLight": {
+          "path": "models/looks/goalLight.obj"
+        },
+        "goalDark": {
+          "path": "models/looks/goalDark.obj"
+        },
+        "flagPole": {
+          "path": "models/looks/flagPole.obj"
+        },
+        "flagCloth": {
+          "path": "models/looks/flagCloth.obj"
+        },
+        "beltSlab": {
+          "path": "models/looks/beltSlab.obj"
+        },
+        "beltRib": {
+          "path": "models/looks/beltRib.obj"
+        },
+        "beltDrum": {
+          "path": "models/looks/beltDrum.obj"
+        },
+        "beltArrow": {
+          "path": "models/looks/beltArrow.obj"
+        },
+        "plank": {
+          "path": "models/looks/plank.obj"
+        },
+        "plankAlternate": {
+          "path": "models/looks/plankAlternate.obj"
+        },
+        "skirt": {
+          "path": "models/looks/skirt.obj"
+        },
+        "hazardRim": {
+          "path": "models/looks/hazardRim.obj"
+        },
+        "axisArrows": {
+          "path": "models/looks/axisArrows.obj"
+        },
+        "guideRail": {
+          "path": "models/looks/guideRail.obj"
+        },
+        "gatePost": {
+          "path": "models/looks/gatePost.obj"
+        },
+        "gateRail": {
+          "path": "models/looks/gateRail.obj"
+        },
+        "switchHousing": {
+          "path": "models/looks/switchHousing.obj"
+        },
+        "switchCap": {
+          "path": "models/looks/switchCap.obj"
+        },
+        "countdownPip": {
+          "path": "models/looks/countdownPip.obj"
+        },
+        "armStripe": {
+          "path": "models/looks/armStripe.obj"
+        },
+        "armEnd": {
+          "path": "models/looks/armEnd.obj"
+        },
+        "hub": {
+          "path": "models/looks/hub.obj"
+        },
+        "lamp": {
+          "path": "models/looks/lamp.obj"
+        },
+        "sweepDash": {
+          "path": "models/looks/sweepDash.obj"
+        },
+        "jumpSocket": {
+          "path": "models/looks/jumpSocket.obj"
+        },
+        "jumpTarget": {
+          "path": "models/looks/jumpTarget.obj"
+        },
+        "jumpBellows": {
+          "path": "models/looks/jumpBellows.obj"
+        },
+        "landingTarget": {
+          "path": "models/looks/landingTarget.obj"
+        },
+        "ripple1": {
+          "path": "models/looks/ripple1.obj"
+        },
+        "ripple2": {
+          "path": "models/looks/ripple2.obj"
+        },
+        "ripple3": {
+          "path": "models/looks/ripple3.obj"
+        },
+        "ripple4": {
+          "path": "models/looks/ripple4.obj"
+        },
+        "raceGhost": {
+          "path": "models/looks/raceGhost.obj"
+        },
+        "spark": {
+          "path": "models/looks/spark.obj"
+        }
+      },
+      "jewel": {
+        "bobUnits": 0.05,
+        "bobPeriodMs": 2600
+      },
+      "gemHalo": {
+        "color": "#e667c9",
+        "radiusUnits": 0.38,
+        "pulsePeriodMs": 2600,
+        "pulseDepth": 0.5
+      },
+      "gemRipple": {
+        "color": "#ff9cec",
+        "fromUnits": 0.35,
+        "toUnits": 0.95,
+        "lifetimeMs": 420
+      },
+      "bumperCap": {
+        "growth": 0.1,
+        "riseUnits": 0.09,
+        "bounces": 1.25,
+        "brightAbove": 0.35
+      },
+      "bumperRipple": {
+        "color": "#fff2b0",
+        "fromUnits": 0.6,
+        "toUnits": 1.25,
+        "lifetimeMs": 400
+      },
+      "chevrons": {
+        "baseColor": "#a8650c",
+        "peakColor": "#ffe23a",
+        "periodMs": 900
+      },
+      "belt": {
+        "ribColor": "#59667c",
+        "arrowColor": "#ffd24a"
+      },
+      "padFrameColor": "#ffffff",
+      "checkpointRipple": {
+        "color": "#7ce8ff",
+        "fromUnits": 0.6,
+        "toUnits": 1.7,
+        "lifetimeMs": 520
+      },
+      "goal": {
+        "frameColor": "#ffd98a",
+        "wavePeriodMs": 1100,
+        "beaconPeriodMs": 2800,
+        "beacon": {
+          "color": "#4fb873",
+          "fromUnits": 1.15,
+          "toUnits": 1.5,
+          "lifetimeMs": 1300
+        }
+      },
+      "sweeper": {
+        "lampColor": "#ff5a3c",
+        "lampDimColor": "#7a2018",
+        "lampPeriodMs": 900,
+        "arcColor": "#ffd24a",
+        "arcStrength": 0.4
+      },
+      "switchCap": {
+        "pressMs": 70,
+        "restYUnits": 0.015,
+        "pressedYUnits": -0.012
+      },
+      "gateSlotShade": 0.35,
+      "idleCountdownShade": 0.55,
+      "jumpRipple": {
+        "color": "#d8ff9a",
+        "fromUnits": 0.6,
+        "toUnits": 1.35,
+        "lifetimeMs": 420
       }
     }
   }
