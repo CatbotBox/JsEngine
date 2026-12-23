@@ -1,5 +1,7 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, System} from "../../core";
 import type {Entity, World} from "../../core";
+import {GamepadAxis, GamepadAxisDirection} from "../../input/gamepadAxis";
+import {GAMEPAD_SYSTEMS} from "../../input/gamepadSystems";
 import {Input} from "../../input/input";
 import {inputMapOf} from "../../input/inputMapDefinitions";
 import type {InputEvent} from "../../input/inputEvent";
@@ -11,7 +13,7 @@ import type {SceneEntityRecord} from "../../scene/sceneDocument";
 import {platformSceneAssetLoader} from "../../scene/sceneAssets";
 import {engineRegistry} from "../../testing/engineRegistry";
 import {describe, expect, test} from "../../testing/harness";
-import {touchDown, touchUp} from "../../testing/inputEvents";
+import {keyDown, keyUp, padAxis, padConnected, REPEATED, touchDown, touchUp} from "../../testing/inputEvents";
 import {sceneOf} from "../../testing/sceneDocuments";
 import {centreOf, clickAt, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
 import {UI_BUTTON_SYSTEMS} from "../controls/uiButtonSystem";
@@ -59,16 +61,21 @@ const DISABLED = true;
 const SHOWN = true;
 const HIDDEN = false;
 const NO_EVENTS: readonly InputEvent[] = [];
+const STICK_THRESHOLD = 0.5;
+const STICK_DOWN = padAxis(GamepadAxis.LeftY, 1);
+const STICK_AT_REST = padAxis(GamepadAxis.LeftY, 0);
+const PAST_STICK_REPEAT_MS = 500;
+const FIELD = "field";
 const BESIDE_BUTTONS = [SCREEN_WIDTH - 1, SCREEN_HEIGHT - 1] as const;
 
 const MENU_KEYS = inputMapOf({
-    navigateUp: {keys: [Key.Up]}, navigateDown: {keys: [Key.Down]}, navigateLeft: {keys: [Key.Left]}, navigateRight: {keys: [Key.Right]},
-    menuConfirm: {keys: [Key.C]}, menuBack: {keys: [Key.Escape]}, pause: {keys: [Key.Down, Key.P]},
+    navigateUp: {keys: [Key.Up]}, navigateDown: {keys: [Key.Down], gamepadAxes: [{axis: GamepadAxis.LeftY, direction: GamepadAxisDirection.Positive, threshold: STICK_THRESHOLD}]},
+    navigateLeft: {keys: [Key.Left]}, navigateRight: {keys: [Key.Right]}, menuConfirm: {keys: [Key.C]}, menuBack: {keys: [Key.Escape]}, pause: {keys: [Key.Down, Key.P]},
 });
 
-function menuPrefab(name: string, root: SceneEntityRecord["components"]): PrefabAsset {
+function menuPrefab(name: string, root: SceneEntityRecord["components"], ...others: readonly Partial<SceneEntityRecord>[]): PrefabAsset {
     const buttons = Object.keys(TestAction).map(action => ({name: action, components: {Parent: {entity: 1}, UiText: {text: action}, UiButton: {}, TestButton: {action}}}));
-    return new PrefabAsset(`${name}.prefab.json`, sceneOf({name, components: root}, ...buttons));
+    return new PrefabAsset(`${name}.prefab.json`, sceneOf({name, components: root}, ...buttons, ...others));
 }
 
 interface TitleGame {
@@ -82,7 +89,7 @@ function settle(world: World): void {
 }
 
 function openTitle(): TitleGame {
-    const {world} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_MODAL_SYSTEMS, TitleSystem], SCREEN_WIDTH, SCREEN_HEIGHT), registry = engineRegistry();
+    const {world} = createUiTestWorld([...GAMEPAD_SYSTEMS, ...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_MODAL_SYSTEMS, TitleSystem], SCREEN_WIDTH, SCREEN_HEIGHT), registry = engineRegistry();
     registry.registerComponentClass(TestButton);
     prefabSpawnerOf(world, registry, platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate}));
     world.resources.insert(MENU_KEYS);
@@ -96,6 +103,11 @@ function openTitle(): TitleGame {
 function pressed({world, system, cues}: TitleGame, key: Key): [TestAction | undefined, TestAction | undefined, readonly MenuCue[]] {
     stepWith(world, tapKey(key));
     return [system.chosen, system.title.focusedAction(), cues.take()];
+}
+
+function focusedAfter(world: World, menu: TitleSystem["title"], ...events: readonly InputEvent[]): TestAction | undefined {
+    stepWith(world, events, PAST_STICK_REPEAT_MS);
+    return menu.focusedAction();
 }
 
 function placeOf(world: World, button: Entity): [number, number] {
@@ -119,6 +131,49 @@ describe("GameMenu", () => {
         expect(pressed(game, Key.Down)).toEqual([undefined, TestAction.Quit, [MenuCue.Move]]);
         expect(pressed(game, Key.Down)).toEqual([undefined, TestAction.Play, [MenuCue.Move]]);
         expect(pressed(game, Key.Left)).toEqual([undefined, TestAction.Play, []]);
+    });
+
+    test("a held direction walks on with a move each, opposite ones cancel out, and back is heard between the repeats", () => {
+        const {world, system, cues} = openTitle(), {title, dialog} = system, repeat = keyDown(Key.Down, REPEATED);
+        const walked = [keyDown(Key.Down), repeat, repeat].map(event => [focusedAfter(world, title, event), cues.take()]);
+        expect(walked).toEqual([[TestAction.Settings, [MenuCue.Move]], [TestAction.Quit, [MenuCue.Move]], [TestAction.Play, [MenuCue.Move]]]);
+        expect([focusedAfter(world, title, repeat, ...tapKey(Key.Up)), cues.take()]).toEqual([TestAction.Play, []]);
+        dialog.openOver(menuPrefab("dialog", PANEL));
+        settle(world);
+        stepWith(world, [keyUp(Key.Down), keyDown(Key.Down)]);
+        stepWith(world, [repeat, ...tapKey(Key.Escape)]);
+        expect(system.chosen).toBe(TestAction.Quit);
+    });
+
+    test("a direction held while a menu opens or comes back does nothing until it is pressed again", () => {
+        const {world, system} = openTitle(), {title, dialog} = system, press = keyDown(Key.Down), repeat = keyDown(Key.Down, REPEATED), release = keyUp(Key.Down);
+        expect(focusedAfter(world, title, press)).toBe(TestAction.Settings);
+        dialog.openOver(menuPrefab("dialog", PANEL));
+        settle(world);
+        expect([[repeat], [release, press], [repeat]].map(events => focusedAfter(world, dialog, ...events))).toEqual([TestAction.Play, TestAction.Settings, TestAction.Quit]);
+        dialog.close();
+        settle(world);
+        expect([[repeat], [release, press], [repeat]].map(events => focusedAfter(world, title, ...events))).toEqual([TestAction.Settings, TestAction.Quit, TestAction.Play]);
+    });
+
+    test("a held stick walks on, but not in a menu that opened while it was held", () => {
+        const {world, system} = openTitle(), {title, dialog} = system;
+        expect([[padConnected(), STICK_DOWN], NO_EVENTS].map(events => focusedAfter(world, title, ...events))).toEqual([TestAction.Settings, TestAction.Quit]);
+        dialog.openOver(menuPrefab("dialog", PANEL));
+        settle(world);
+        expect([NO_EVENTS, [STICK_AT_REST], [STICK_DOWN], NO_EVENTS].map(events => focusedAfter(world, dialog, ...events)))
+            .toEqual([TestAction.Play, TestAction.Play, TestAction.Settings, TestAction.Quit]);
+    });
+
+    test("a text field in a menu keeps the arrow keys it uses, also held ones", () => {
+        const {world, system} = openTitle(), {dialog} = system, focus = world.resources.getOrCreate(UiFocus);
+        dialog.open(menuPrefab("dialog", PANEL, {name: FIELD, components: {Parent: {entity: 1}, UiTextField: {text: FIELD}}}));
+        settle(world);
+        const field = dialog.entities.find(entity => world.entityManager.nameOf(entity) === FIELD)!;
+        focus.focus(field);
+        stepWith(world, [keyDown(Key.Left)]);
+        stepWith(world, [keyDown(Key.Left, REPEATED)]);
+        expect(focus.focused).toBe(field);
     });
 
     test("confirming or clicking returns the button's action with its cue, and clicking a disabled one is denied", () => {
@@ -193,6 +248,14 @@ describe("GameMenu", () => {
         expect(system.dialog.focusedAction()).toBe(TestAction.Settings);
         stepWith(world, tapKey(Key.Escape));
         expect(system.chosen).toBe(TestAction.Quit);
+    });
+
+    test("in a modal a held direction walks on once it was pressed there", () => {
+        const {world, system} = openTitle(), {title, dialog} = system, press = keyDown(Key.Down), repeat = keyDown(Key.Down, REPEATED);
+        expect(focusedAfter(world, title, press)).toBe(TestAction.Settings);
+        dialog.open(menuPrefab("question", MODAL));
+        settle(world);
+        expect([[repeat], [keyUp(Key.Down), press], [repeat]].map(events => focusedAfter(world, dialog, ...events))).toEqual([TestAction.Play, TestAction.Settings, TestAction.Quit]);
     });
 
     test("a page takes the focus in the frame it is shown, not while it is hidden", () => {
