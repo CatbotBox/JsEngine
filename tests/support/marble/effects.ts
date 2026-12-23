@@ -1,9 +1,11 @@
 import {EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
+import {particlesOf} from "../../../src/engine/particles";
+import type {ParticleEffect} from "../../../src/engine/particles";
 import {RenderMesh} from "../../../src/engine/rendering/3d";
 import {LocalPosition, LocalRotation, LocalScale} from "../../../src/engine/translation";
 import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../../src/engine/rendering";
-import {Bumper, CheckpointMarker, Gem, GoalPad, Marble, MarbleGhost, MarbleShadow, RaceGhost, Sparkle, TiltPivot} from "../../../demo/marble/scripts/components";
+import {Bumper, CheckpointMarker, Gem, GoalPad, Marble, MarbleGhost, MarbleShadow, RaceGhost, TiltPivot} from "../../../demo/marble/scripts/components";
 
 const WITH_HIDDEN = {includeDisabled: true, includeEntity: true} as const;
 const LEVEL_ROTATION_W = 1;
@@ -51,12 +53,14 @@ export function brightnessOf(rgb: number): number {
     return ((rgb >> RED_SHIFT) & CHANNEL_MASK) + ((rgb >> GREEN_SHIFT) & CHANNEL_MASK) + (rgb & CHANNEL_MASK);
 }
 
+const ONLY_LAYER = 0;
+
+export function sparklesIn(burst: ParticleEffect | undefined): number {
+    return burst!.layers[ONLY_LAYER].burst;
+}
+
 export function sparkleCount(world: DebugWorld): number {
-    let count = 0;
-    new EntityQuery(world, [Sparkle]).stream({read: {sparkle: Sparkle}}, WITH_HIDDEN).consume(() => {
-        count++;
-    });
-    return count;
+    return particlesOf(world).aliveCount();
 }
 
 export function goalPadColor(world: DebugWorld): number {

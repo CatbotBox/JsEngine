@@ -1,0 +1,97 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ParticleEffect",
+  "fields": {
+    "seed": 1,
+    "maxPerLayer": 1000,
+    "layers": [
+      {
+        "image": null,
+        "frames": null,
+        "mesh": {
+          "path": "models/looks/spark.obj"
+        },
+        "burst": 12,
+        "perSecond": 0,
+        "lifetimeMs": {
+          "min": 350,
+          "max": 600
+        },
+        "offsetUnits": [
+          0,
+          0,
+          0
+        ],
+        "start": {
+          "boxUnits": [
+            0,
+            0,
+            0
+          ],
+          "aim": "Ring",
+          "direction": [
+            0,
+            1,
+            0
+          ],
+          "spreadRad": 3.141592653589793,
+          "evenly": false,
+          "radiusUnits": {
+            "min": 0,
+            "max": 0
+          },
+          "speedUnitsPerSecond": {
+            "min": 1.2,
+            "max": 2.8
+          },
+          "minDriftUnitsPerSecond": [
+            0,
+            1.5,
+            0
+          ],
+          "maxDriftUnitsPerSecond": [
+            0,
+            3,
+            0
+          ]
+        },
+        "forces": {
+          "gravityUnitsPerSecondSquared": [
+            0,
+            -9,
+            0
+          ],
+          "dragPerSecond": 0,
+          "landsBelowUnits": null
+        },
+        "turn": {
+          "angleRad": {
+            "min": 0,
+            "max": 6.283185307179586
+          },
+          "spinRadiansPerSecond": {
+            "min": 0,
+            "max": 0
+          }
+        },
+        "scale": {
+          "min": 0.18,
+          "max": 0.28
+        },
+        "scaleOverLife": {
+          "path": "effects/shrink.curve.json"
+        },
+        "opacity": 1,
+        "opacityOverLife": null,
+        "colors": [
+          "#7ce8ff",
+          "#e6fbff",
+          "#40b8e0"
+        ],
+        "endColor": null,
+        "reports": false
+      }
+    ]
+  }
+}

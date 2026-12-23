@@ -1,7 +1,7 @@
 import {Vec} from "../../../src/engine/math";
 import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
 import {FRAME_MS} from "../../support/marble/driver";
-import {brightnessOf, ghostOf, marbleLookOf, markerColorsOf, sparkleCount} from "../../support/marble/effects";
+import {brightnessOf, ghostOf, marbleLookOf, markerColorsOf, sparkleCount, sparklesIn} from "../../support/marble/effects";
 import {LANES_INTO_HOLE, LANES_TO_CHECKPOINT, LANES_TO_GAP, rideLanesPlatform} from "../../support/marble/levelRoutes";
 import {expect, finishMarbleTest} from "../../support/marble/report";
 import {progressStore, startCellsMarble} from "../../support/marble/session";
@@ -73,7 +73,7 @@ async function main(): Promise<void> {
     driver.step();
     expect(!ghostOf(world).shown && marbleLookOf(world).meshShown, "after landing the real marble shows again");
     expect(driver.state.padFlashRemainingMs > NONE && litOnly()[0] !== config.checkpointLitColor, "the landing flashes the pad");
-    expect(sparkleCount(world) >= drop.landingBurst.count, `the landing rings the pad with sparkles (${sparkleCount(world)})`);
+    expect(sparkleCount(world) >= sparklesIn(drop.landingBurst), `the landing rings the pad with sparkles (${sparkleCount(world)})`);
     expect(driver.state.shakeRemainingMs > NONE, "the landing settles the view with a small shake");
     driver.stepUntil(() => driver.state.padFlashRemainingMs === NONE && driver.state.shakeRemainingMs === NONE);
     driver.step();

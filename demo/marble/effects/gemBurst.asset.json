@@ -1,0 +1,98 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ParticleEffect",
+  "fields": {
+    "seed": 1,
+    "maxPerLayer": 1000,
+    "layers": [
+      {
+        "image": null,
+        "frames": null,
+        "mesh": {
+          "path": "models/looks/spark.obj"
+        },
+        "burst": 20,
+        "perSecond": 0,
+        "lifetimeMs": {
+          "min": 350,
+          "max": 720
+        },
+        "offsetUnits": [
+          0,
+          0,
+          0
+        ],
+        "start": {
+          "boxUnits": [
+            0,
+            0,
+            0
+          ],
+          "aim": "Ring",
+          "direction": [
+            0,
+            1,
+            0
+          ],
+          "spreadRad": 3.141592653589793,
+          "evenly": false,
+          "radiusUnits": {
+            "min": 0,
+            "max": 0
+          },
+          "speedUnitsPerSecond": {
+            "min": 1.2,
+            "max": 3
+          },
+          "minDriftUnitsPerSecond": [
+            0,
+            2,
+            0
+          ],
+          "maxDriftUnitsPerSecond": [
+            0,
+            3.4,
+            0
+          ]
+        },
+        "forces": {
+          "gravityUnitsPerSecondSquared": [
+            0,
+            -9,
+            0
+          ],
+          "dragPerSecond": 0,
+          "landsBelowUnits": null
+        },
+        "turn": {
+          "angleRad": {
+            "min": 0,
+            "max": 6.283185307179586
+          },
+          "spinRadiansPerSecond": {
+            "min": 0,
+            "max": 0
+          }
+        },
+        "scale": {
+          "min": 0.14,
+          "max": 0.32
+        },
+        "scaleOverLife": {
+          "path": "effects/shrink.curve.json"
+        },
+        "opacity": 1,
+        "opacityOverLife": null,
+        "colors": [
+          "#ff8ae8",
+          "#ff4fd8",
+          "#ffffff",
+          "#ffc4f3"
+        ],
+        "endColor": null,
+        "reports": false
+      }
+    ]
+  }
+}

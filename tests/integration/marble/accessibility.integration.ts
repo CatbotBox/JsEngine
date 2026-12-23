@@ -7,7 +7,7 @@ import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
 import {focusedSettingField, savedSettingsIn} from "../../support/settingRows";
 import {startShake} from "../../../demo/marble/scripts/viewShake";
 import type {MarbleDriver, Waypoint} from "../../support/marble/driver";
-import {bumperColorOf, goalPadColor, markerColorsOf, pivotRotation, sparkleCount} from "../../support/marble/effects";
+import {bumperColorOf, goalPadColor, markerColorsOf, pivotRotation, sparkleCount, sparklesIn} from "../../support/marble/effects";
 import {LANES_INTO_THE_LEFT_RAIL, playFirstRoll} from "../../support/marble/levelRoutes";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {progressStore, startCellsMarble} from "../../support/marble/session";
@@ -111,7 +111,7 @@ async function checkReducedBumper(session: MarbleSession): Promise<void> {
 async function checkReducedCelebration(session: MarbleSession): Promise<void> {
     log("--- reduced effects: fewer sparkles, no checkpoint flash, no goal pulse");
     const {driver, world} = session, config = driver.config, celebration = config.goalCelebration;
-    const reducedCount = Math.round(celebration.burst.count * config.reducedEffects.sparkleFraction);
+    const reducedCount = Math.round(sparklesIn(celebration.burst) * config.reducedEffects.sparkleFraction);
     loadMarbleLevel(world, FIRST_ROLL_LEVEL);
     expect(await driver.levelLoaded(), "First Roll starts");
     driver.state.padFlashRemainingMs = config.checkpointFlash.flashMs;
@@ -120,7 +120,7 @@ async function checkReducedCelebration(session: MarbleSession): Promise<void> {
     expect(playFirstRoll(driver) && driver.won, "First Roll is won");
     driver.release();
     driver.step();
-    expect(sparkleCount(world) === reducedCount && reducedCount < celebration.burst.count, `the goal bursts into ${sparkleCount(world)} sparkles instead of ${celebration.burst.count}`);
+    expect(sparkleCount(world) === reducedCount && reducedCount < sparklesIn(celebration.burst), `the goal bursts into ${sparkleCount(world)} sparkles instead of ${sparklesIn(celebration.burst)}`);
     let pulsed = false;
     for (let frame = 0; frame < MAX_CELEBRATION_FRAMES && driver.won; frame++) {
         if (goalPadColor(world) !== celebration.padColor) pulsed = true;
