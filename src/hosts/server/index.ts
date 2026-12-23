@@ -4,3 +4,7 @@ export {portFromArguments, runGameServer, startGameServer} from "./gameServer";
 export type {GameServerOptions, GameServerStart} from "./gameServer";
 export {installLocalGameServer} from "./localGameServer";
 export type {LocalGameServerOptions} from "./localGameServer";
+export {NodeWebSocketServerTransport} from "./nodeWebSocketServerTransport";
+export type {NodeWebSocketServerTransportOptions} from "./nodeWebSocketServerTransport";
+export {NodeWebSocketUpgrades, refuseWebSocketUpgrade} from "./nodeWebSocketUpgrades";
+export type {NodeWebSocketLimits} from "./nodeWebSocketUpgrades";
