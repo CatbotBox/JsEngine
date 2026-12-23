@@ -25,6 +25,7 @@
     "gyroXDirection": "Normal",
     "gyroYDirection": "Normal",
     "placement": "Beside",
+    "reservedCssPx": 0,
     "orientation": "Landscape"
   }
 }

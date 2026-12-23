@@ -6,6 +6,9 @@
     "trackColumns": 9,
     "fillColor": "#40e0ff",
     "trackColor": "#2a4a72",
-    "thumbColor": "#ffffff"
+    "thumbColor": "#ffffff",
+    "disabledColor": {
+      "palette": 8
+    }
   }
 }

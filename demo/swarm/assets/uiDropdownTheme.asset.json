@@ -12,6 +12,9 @@
     "highlightBackground": "#146a8c",
     "highlightForeground": "#d8e8ff",
     "optionPaddingX": 1,
-    "maxVisibleRows": 6
+    "maxVisibleRows": 6,
+    "disabledColor": {
+      "palette": 8
+    }
   }
 }
