@@ -6,13 +6,11 @@ import type {MovePlan, ReadonlySiblingLists, SiblingKey, SiblingLists} from "../
 import type {
     EditorFieldEdit,
     EditorFieldTypeDescription,
-    EditorRecordId,
     EditorRequest,
     EditorResultOf,
-    EditorSceneRef,
-    InstantiateEntitiesRequest,
-    InstantiateEntitiesResult,
 } from "../editorProtocol";
+import {applyTransform} from "./entityTransforms";
+import type {TransformValues} from "./entityTransforms";
 import type {ProjectFileOperations} from "./fileUndo";
 import {componentField, ENABLED_FIELD, NAME_FIELD, PARENT_FIELD} from "./writtenFields";
 
@@ -180,16 +178,18 @@ export function storedValueOf(refs: EntityRefs, value: SceneJsonValue, shape: En
     return {kind: "struct", value, members};
 }
 
-export function jsonOfStoredValue(stored: StoredValue): SceneJsonValue {
+export type HandleOrNullOf = (ref: EntityRef) => Entity | null;
+
+export function jsonOfStoredValue(stored: StoredValue, handleOrNullOf: HandleOrNullOf = handleOf): SceneJsonValue {
     switch (stored.kind) {
         case "json":
             return stored.value;
         case "entity":
-            return stored.ref === null ? null : handleOf(stored.ref);
+            return stored.ref === null ? null : handleOrNullOf(stored.ref);
         case "list":
-            return stored.items.map(jsonOfStoredValue);
+            return stored.items.map(item => jsonOfStoredValue(item, handleOrNullOf));
         case "struct":
-            return {...stored.value, ...jsonOfStoredValues(stored.members)};
+            return {...stored.value, ...jsonOfStoredValues(stored.members, handleOrNullOf)};
     }
 }
 
@@ -199,9 +199,9 @@ export function storedValuesOf(refs: EntityRefs, values: Readonly<Record<string,
     return stored;
 }
 
-export function jsonOfStoredValues(values: StoredValues): SceneJsonObject {
+export function jsonOfStoredValues(values: StoredValues, handleOrNullOf: HandleOrNullOf = handleOf): SceneJsonObject {
     const json: SceneJsonObject = {};
-    for (const [key, stored] of values) json[key] = jsonOfStoredValue(stored);
+    for (const [key, stored] of values) json[key] = jsonOfStoredValue(stored, handleOrNullOf);
     return json;
 }
 
@@ -424,102 +424,6 @@ export class ComponentPresenceCommand extends PresenceCommand {
     }
 }
 
-export interface RecordedSubtree {
-    readonly root: EntityRef;
-    readonly entities: readonly EntityRef[];
-    readonly recordIds?: readonly EditorRecordId[];
-    readonly documentText: string;
-    readonly parent: EntityRef | null;
-    readonly siblingIndex: number;
-    readonly scene?: EditorSceneRef;
-}
-
-export interface SubtreeRecord {
-    readonly root: Entity;
-    readonly entitiesInCreationOrder: readonly Entity[];
-    readonly recordIds?: readonly EditorRecordId[];
-    readonly documentText: string;
-    readonly parent: Entity | null;
-    readonly siblingIndex: number;
-    readonly scene?: EditorSceneRef;
-}
-
-export function recordSubtree(refs: EntityRefs, record: SubtreeRecord): RecordedSubtree {
-    const recorded: RecordedSubtree = {
-        root: refs.refOf(record.root),
-        entities: record.entitiesInCreationOrder.map(entity => refs.refOf(entity)),
-        documentText: record.documentText,
-        parent: record.parent === null ? null : refs.refOf(record.parent),
-        siblingIndex: record.siblingIndex,
-    };
-    const withRecordIds = record.recordIds === undefined ? recorded : {...recorded, recordIds: record.recordIds};
-    return record.scene === undefined ? withRecordIds : {...withRecordIds, scene: record.scene};
-}
-
-function rebindRecreated(refs: EntityRefs, subtree: RecordedSubtree, created: InstantiateEntitiesResult): void {
-    const createdByRecordId = new Map<number, Entity>();
-    created.recordIds.forEach((recordId, index) => {
-        if (recordId !== null && !createdByRecordId.has(recordId)) createdByRecordId.set(recordId, created.entities[index]);
-    });
-    const recordIds = subtree.recordIds !== undefined && subtree.recordIds.length === subtree.entities.length ? subtree.recordIds : undefined;
-    const claimed = new Set<Entity>();
-    const unpaired: number[] = [];
-    subtree.entities.forEach((ref, index) => {
-        const recordId = recordIds?.[index] ?? null;
-        const target = recordId === null ? undefined : createdByRecordId.get(recordId);
-        if (target === undefined || claimed.has(target)) {
-            unpaired.push(index);
-            return;
-        }
-        claimed.add(target);
-        refs.rebind(ref, target);
-    });
-    if (created.entities.length === subtree.entities.length) {
-        for (const index of unpaired) {
-            const target = created.entities[index];
-            if (claimed.has(target)) continue;
-            claimed.add(target);
-            refs.rebind(subtree.entities[index], target);
-        }
-    }
-    const root = created.roots[0];
-    if (!subtree.root.alive && root !== undefined) refs.rebind(subtree.root, root);
-}
-
-export class ExistenceCommand extends PresenceCommand {
-    public constructor(label: string, private readonly subtrees: readonly RecordedSubtree[], presentAfter: boolean) {
-        super(label, presentAfter);
-    }
-
-    public writes(direction: UndoDirection): readonly UndoWrite[] {
-        return this.subtrees.flatMap((subtree): UndoWrite[] => {
-            const members = [subtree.root, ...subtree.entities.filter(ref => ref !== subtree.root)];
-            if (!this.isAdding(direction)) return members.map(ref => ({kind: "destroy", ref}));
-            return [...members.map((ref): UndoWrite => ({kind: "create", ref})), ...needsAll(subtree.parent === null ? [] : [subtree.parent])];
-        });
-    }
-
-    protected async remove(context: UndoContext): Promise<void> {
-        for (const subtree of this.subtrees) {
-            await context.client.request({op: "destroyEntity", entity: handleOf(subtree.root)});
-            for (const ref of subtree.entities) context.refs.markDead(ref);
-            context.refs.markDead(subtree.root);
-        }
-    }
-
-    protected async add(context: UndoContext): Promise<void> {
-        const ordered = [...this.subtrees].sort((a, b) => a.siblingIndex - b.siblingIndex);
-        for (const subtree of ordered) {
-            const parent = subtree.parent === null ? null : handleOf(subtree.parent);
-            const placed: InstantiateEntitiesRequest = parent === null && subtree.scene !== undefined
-                ? {op: "instantiateEntities", documentText: subtree.documentText, parent, siblingIndex: subtree.siblingIndex, scene: subtree.scene}
-                : {op: "instantiateEntities", documentText: subtree.documentText, parent, siblingIndex: subtree.siblingIndex};
-            const request: InstantiateEntitiesRequest = subtree.recordIds === undefined ? placed : {...placed, recordIds: subtree.recordIds};
-            rebindRecreated(context.refs, subtree, await context.client.request(request));
-        }
-    }
-}
-
 export interface StoredSiblingList {
     readonly parent: EntityRef | null;
     readonly children: readonly EntityRef[];
@@ -541,25 +445,46 @@ function resolvedSiblingLists(lists: readonly StoredSiblingList[]): SiblingLists
     return resolved;
 }
 
+export interface TransformChange {
+    readonly entity: Entity;
+    readonly before: TransformValues;
+    readonly after: TransformValues;
+}
+
+interface StoredTransformChange {
+    readonly ref: EntityRef;
+    readonly before: TransformValues;
+    readonly after: TransformValues;
+}
+
 export class SiblingOrderCommand implements UndoCommand {
     public constructor(
         public readonly label: string,
         private readonly before: readonly StoredSiblingList[],
         private readonly after: readonly StoredSiblingList[],
-        private readonly moved: readonly EntityRef[] = [],
+        private readonly moved: readonly EntityRef[],
+        private readonly transforms: readonly StoredTransformChange[],
     ) {
     }
 
-    public static record(refs: EntityRefs, label: string, plan: MovePlan<Entity>): SiblingOrderCommand {
-        return new SiblingOrderCommand(label, storedSiblingLists(refs, plan.before), storedSiblingLists(refs, plan.after), plan.moves.map(move => refs.refOf(move.entity)));
+    public static record(refs: EntityRefs, label: string, plan: MovePlan<Entity>, transforms: readonly TransformChange[]): SiblingOrderCommand {
+        return new SiblingOrderCommand(
+            label,
+            storedSiblingLists(refs, plan.before),
+            storedSiblingLists(refs, plan.after),
+            plan.moves.map(move => refs.refOf(move.entity)),
+            transforms.map(({entity, before, after}) => ({ref: refs.refOf(entity), before, after})),
+        );
     }
 
-    public undo(context: UndoContext): Promise<void> {
-        return this.restore(context, this.after, this.before);
+    public async undo(context: UndoContext): Promise<void> {
+        await this.restore(context, this.after, this.before);
+        for (const {ref, before} of this.transforms) if (ref.alive) await applyTransform(context.client, ref.handle, before);
     }
 
-    public redo(context: UndoContext): Promise<void> {
-        return this.restore(context, this.before, this.after);
+    public async redo(context: UndoContext): Promise<void> {
+        await this.restore(context, this.before, this.after);
+        for (const {ref, after} of this.transforms) if (ref.alive) await applyTransform(context.client, ref.handle, after);
     }
 
     public writes(direction: UndoDirection): readonly UndoWrite[] {
