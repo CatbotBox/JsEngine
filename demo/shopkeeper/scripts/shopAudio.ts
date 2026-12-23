@@ -1,5 +1,6 @@
-import {AudioMixer} from "@jsengine/engine/audio";
-import {MUSIC_BUS_NAME, MusicPlayer} from "@jsengine/engine/audio/music";
+import {AudioMixer, AudioSystem} from "@jsengine/engine/audio";
+import {MUSIC_BUS_NAME, MusicPlayer, MusicPlayerSystem} from "@jsengine/engine/audio/music";
+import type {System, SystemCtor} from "@jsengine/engine/core";
 import {loadedSettingsOf} from "./loadedSettings";
 import {EFFECTS_BUS} from "./shopSounds";
 import {ShopSystem} from "./shopSystem";
@@ -14,6 +15,14 @@ function volumePercentOrUndefined({musicVolumePercent, soundVolumePercent}: Shop
 }
 
 export class ShopAudioSystem extends ShopSystem {
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), MusicPlayerSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [...super.updateBefore(), AudioSystem];
+    }
+
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);
         this.requireResourceForUpdate(ShopState);
