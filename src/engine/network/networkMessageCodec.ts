@@ -102,6 +102,7 @@ export class NetworkMessageCodec {
             case NetworkMessageKind.Snapshot:
                 return encodeSnapshot(message);
             case NetworkMessageKind.InputCommands:
+            case NetworkMessageKind.GameMessage:
                 return new PayloadWriter(message.kind, message.payload.length).bytes(message.payload).payload;
         }
     }
@@ -148,6 +149,7 @@ export class NetworkMessageCodec {
             case NetworkMessageKind.Snapshot:
                 return this.decodeSnapshot(reader);
             case NetworkMessageKind.InputCommands:
+            case NetworkMessageKind.GameMessage:
                 return {kind, payload: reader.rest()};
             default:
                 throw new MalformedNetworkMessageError(`received a message of unknown kind ${kind}`);

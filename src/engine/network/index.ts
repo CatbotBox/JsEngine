@@ -36,6 +36,7 @@ export {
     UNKNOWN_REPLICATION_HASH,
 } from "./networkMessages";
 export type {
+    GameMessage,
     HelloMessage,
     InputCommandsMessage,
     LoadSceneMessage,
@@ -174,8 +175,9 @@ export {interpolateReplicatedComponentSlots, readReplicatedComponentSlots, write
 export {replicatedComponentDiffers, replicatedSlotDiffers, replicatedValuesDiffer} from "./replicatedValueDiff";
 export {changeMaskBytes, NO_PREDICTED_SPAWN_ORDINAL, NO_PREDICTED_SPAWN_TICK, NO_STRAY_MASK_BIT, SnapshotReader, SnapshotWriter} from "./snapshotCodec";
 export {NetworkServer, replicationHashText} from "./networkServer";
-export type {NetworkServerConnection} from "./networkServer";
+export type {NetworkServerConnection, ServerGameMessageHandlers} from "./networkServer";
 export {NetworkClient, NetworkClientState} from "./networkClient";
+export type {ClientGameMessageHandlers} from "./networkClient";
 export {NETWORK_SYSTEMS, NetworkClientSystem, NetworkServerSystem, replicationRegistryOf} from "./networkSystems";
 export {restrictToNetworkRoles, systemClassesOutsideNetworkRoles} from "./networkRoleRestriction";
 export {JOIN_QUERY_PARAMETER, joinServer, joinUrlProblem} from "./joinServer";

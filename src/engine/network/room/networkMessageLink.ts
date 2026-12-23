@@ -22,6 +22,12 @@ function repeatOnTimer(action: () => void, intervalMs: number): () => void {
     return () => clearInterval(timer);
 }
 
+export function sendOrClose(link: NetworkLink, payload: Uint8Array): void {
+    if (link.state !== NetworkLinkState.Open) return;
+    if (payload.length <= link.maxPayloadBytes) link.send(payload);
+    else link.closeWith(NetworkCloseReason.MessageTooLarge, `a ${payload.length}-byte message is above the ${link.maxPayloadBytes}-byte cap`);
+}
+
 export class NetworkMessageLink implements NetworkTransportHandlers {
     private readonly link: NetworkLink;
     private readonly stopUpdates: () => void;
@@ -46,12 +52,7 @@ export class NetworkMessageLink implements NetworkTransportHandlers {
     }
 
     public send(payload: Uint8Array): void {
-        if (this.link.state !== NetworkLinkState.Open) return;
-        if (payload.length <= this.link.maxPayloadBytes) {
-            this.link.send(payload);
-            return;
-        }
-        this.link.closeWith(NetworkCloseReason.MessageTooLarge, `a ${payload.length}-byte message is above the ${this.link.maxPayloadBytes}-byte cap`);
+        sendOrClose(this.link, payload);
         this.reportIfClosed();
     }
 
