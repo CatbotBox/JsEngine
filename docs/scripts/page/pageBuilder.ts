@@ -57,6 +57,7 @@ const LEAST_CELL_COLUMNS = 4;
 const ROW_PADDING_ROWS = 0.4;
 const LINED_HEADING_LEVEL = 2;
 const NOTHING_ROWS = 0;
+const NO_COLUMNS = 0;
 const WORD_GAP = /\s+/;
 export const CODE_FONT = "code";
 
@@ -132,7 +133,7 @@ export class PageBuilder {
 
     private spans(spans: readonly MarkdownSpan[], colour: DocsPalette["text"]): readonly UiRichTextSpan[] {
         const {page, palette, repositoryUrl} = this.plan;
-        return spans.map(({kind, text, link}) => {
+        return spans.filter(span => span.kind !== "comment").map(({kind, text, link}) => {
             const target = link === undefined ? undefined : writtenTarget(linkTargetOf(page.address, link, repositoryUrl));
             const linked = target === undefined ? {} : {link: target};
             if (kind === "code") return {text, font: CODE_FONT, background: palette.raised, ...linked, ...target === undefined ? {foreground: colour} : {}};
@@ -226,6 +227,7 @@ export class PageBuilder {
     }
 
     private textWidth({kind, text}: MarkdownSpan): number {
+        if (kind === "comment") return NO_COLUMNS;
         const characters = [...text];
         return kind === "code" ? characters.length : characters.reduce((total, character) => total + this.plan.advanceOf(character.codePointAt(0)!), 0);
     }

@@ -1,4 +1,4 @@
-export type MarkdownSpanKind = "text" | "strong" | "emphasis" | "code";
+export type MarkdownSpanKind = "text" | "strong" | "emphasis" | "code" | "comment";
 
 export interface MarkdownSpan {
     readonly kind: MarkdownSpanKind;
@@ -68,6 +68,9 @@ export type MarkdownBlock =
     | MarkdownComment
     | MarkdownRule;
 
+export const COMMENT_START = "<!--";
+export const COMMENT_END = "-->";
+
 export function markdownText(spans: readonly MarkdownSpan[]): string {
-    return spans.map(span => span.text).join("");
+    return spans.filter(span => span.kind !== "comment").map(span => span.text).join("");
 }

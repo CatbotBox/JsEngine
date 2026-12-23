@@ -31,6 +31,7 @@ function escaped(text: string): string {
 }
 
 function spanHtml({kind, text}: MarkdownSpan): string {
+    if (kind === "comment") return "";
     return kind === "text" ? escaped(text) : `<${TAG_BY_SPAN_KIND[kind]}>${escaped(text)}</${TAG_BY_SPAN_KIND[kind]}>`;
 }
 

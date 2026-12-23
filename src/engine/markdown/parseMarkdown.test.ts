@@ -136,6 +136,34 @@ describe("Markdown blocks", () => {
     });
 });
 
+describe("Markdown comments inside a sentence", () => {
+    const comment = (value: string): MarkdownSpan => ({kind: "comment", text: value});
+
+    test("a comment is a span where it stands, also right after a word, a code span, bold text and a link", () => {
+        expect(spansOf("0.6<!-- live: PhysicsBody.friction --> is")).toEqual([text("0.6"), comment("live: PhysicsBody.friction"), text(" is")]);
+        expect(spansOf("`a`<!--b-->**c**<!-- d -->[e](f.md)<!-- g\nh -->")).toEqual([
+            code("a"), comment("b"), {kind: "strong", text: "c"}, comment("d"), {kind: "text", text: "e", link: "f.md"}, comment("g\nh"),
+        ]);
+    });
+
+    test("what a comment says is not read as Markdown, and in code it is text", () => {
+        expect(spansOf("a<!-- **b [c `d` <i> -->")).toEqual([text("a"), comment("**b [c `d` <i>")]);
+        expect(spansOf("`a <!-- b -->`")).toEqual([code("a <!-- b -->")]);
+        expect(spansOf("**a<!-- ** --> b**")).toEqual([{kind: "strong", text: "a"}, comment("**"), {kind: "strong", text: " b"}]);
+    });
+
+    test("lists, tables, quotes and headings hold them, and the text and ids leave them out", () => {
+        const spans = [text("a"), comment("b")];
+        expect(parseMarkdown("- a<!-- b -->\n\n> a<!-- b -->\n\n| a<!-- b --> |\n|---|\n| a<!-- b --> |\n\n# a<!-- b -->")).toEqual([
+            {kind: "list", ordered: false, items: [[paragraph(...spans)]]},
+            {kind: "quote", blocks: [paragraph(...spans)]},
+            {kind: "table", header: [spans], rows: [[spans]]},
+            {kind: "heading", level: 1, spans, id: "a"},
+        ]);
+        expect(markdownText([...spans, text("c")])).toBe("ac");
+    });
+});
+
 describe("Markdown spans", () => {
     test("bold, italic and code text, also inside words and next to punctuation", () => {
         expect(spansOf("a **b c** *d*, `e *f* \\n` (**g**)")).toEqual([
@@ -232,7 +260,11 @@ describe("Markdown that is refused", () => {
 
     test("other span syntax", () => {
         expectRefused("a\nb<br>", 2, "write \\<");
-        expectRefused("a <!-- b -->", 1, "HTML is not supported");
+        expectRefused("a\nb <!-- c\n\nd -->", 2, "the comment is never closed in this paragraph");
+        expectRefused("- a <!-- b\n- c -->", 1, "the comment is never closed in this paragraph");
+        expectRefused("a <!DOCTYPE html>", 1, "HTML is not supported");
+        expectRefused("a <!-- b --><i>c</i>", 1, "HTML is not supported");
+        expectRefused("[<!-- b -->](a.md)", 1, "a link is written");
         expectRefused("<https://example.com>", 1, "HTML is not supported");
         expectRefused("see https://example.com", 1, "write [text](address)");
         expectRefused("see www.example.com", 1, "write [text](address)");
