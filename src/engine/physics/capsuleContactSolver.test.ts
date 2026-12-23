@@ -1,12 +1,10 @@
 import {describe, expect, test} from "../testing/harness";
-import {MemoryPlatform} from "../testing/memoryPlatform";
-import {FixedStepMotionSystem, positionAt, rotationAt, runTicks, STEP_MS} from "../testing/physicsTestRig";
+import {angularVelocityAt, FixedStepMotionSystem, newWorldWithRigidBodies, positionAt, rotationAt, runTicks, STEP_MS, velocityAt} from "../testing/physicsTestRig";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {World} from "../core/world";
 import {Quaternions} from "../math/quaternions";
 import {Vec} from "../math/types/vec";
-import {ANGULAR_MOTION_SYSTEMS} from "../motion/angularMotionSystem";
 import {AngularVelocity} from "../motion/angularVelocity";
 import {Velocity} from "../motion/velocity";
 import {LocalPosition} from "../translation/localPosition";
@@ -19,8 +17,6 @@ import {CAPSULE_COLLIDER_SYSTEMS} from "./capsuleColliderSystems";
 import {ContactSolverSystem} from "./contactSolverSystem";
 import {PhysicsBody} from "./physicsBody";
 import {PhysicsSettings} from "./physicsSettings";
-import {PHYSICS_SYSTEMS} from "./physicsSystems";
-import {RIGID_BODY_SYSTEMS} from "./rigidBodySystems";
 
 const SLOP_UNITS = new PhysicsSettings().contactSlopUnits;
 const SETTLE_TICKS = 240, TUMBLE_SETTLE_TICKS = 600, STAY_TICKS = 300;
@@ -44,16 +40,16 @@ const LOCAL_Y_TO_Z: readonly number[] = [0.5, 0.5, 0.5, 0.5];
 const X_AXIS = Vec.alloc3(1, 0, 0), Z_AXIS = Vec.alloc3(0, 0, 1);
 
 function newWorld(ignoreZ: boolean): World {
-    const world = new World({platform: new MemoryPlatform()});
-    world.getOrCreateSystem(FixedStepMotionSystem);
-    createSystems(world, ANGULAR_MOTION_SYSTEMS);
-    createSystems(world, PHYSICS_SYSTEMS);
+    const world = newWorldWithRigidBodies(FixedStepMotionSystem, settings => {
+        settings.ignoreZ = ignoreZ;
+        settings.sleepingEnabled = SLEEPING_OFF;
+    });
     createSystems(world, CAPSULE_COLLIDER_SYSTEMS);
-    createSystems(world, RIGID_BODY_SYSTEMS);
-    const settings = world.resources.getOrCreate(PhysicsSettings);
-    settings.ignoreZ = ignoreZ;
-    settings.sleepingEnabled = SLEEPING_OFF;
     return world;
+}
+
+function isMoving(world: World, entity: Entity): boolean {
+    return Math.hypot(...velocityAt(world, entity)) >= REST_SPEED_UNITS_PER_SECOND || Math.hypot(...angularVelocityAt(world, entity)) >= REST_SPEED_UNITS_PER_SECOND;
 }
 
 function spawnFloor(world: World): Entity {
@@ -66,16 +62,6 @@ function spawnCapsule(world: World, name: string, y: number, rotation: readonly 
         new CapsuleCollider(radius, HALF_HEIGHT_UNITS), new Velocity(), new AngularVelocity(), new PhysicsBody()]);
 }
 
-function speedOf(world: World, entity: Entity): number {
-    const velocity = world.entityManager.getComponent<Velocity>(entity, Velocity)!;
-    return Math.hypot(velocity.xUnitsPerSecond, velocity.yUnitsPerSecond, velocity.zUnitsPerSecond);
-}
-
-function spinOf(world: World, entity: Entity): number {
-    const angular = world.entityManager.getComponent<AngularVelocity>(entity, AngularVelocity)!;
-    return Math.hypot(angular.xRadiansPerSecond, angular.yRadiansPerSecond, angular.zRadiansPerSecond);
-}
-
 function axisTiltDegrees([x, , z]: readonly number[]): number {
     const upward = 1 - 2 * (x * x + z * z);
     return Math.asin(Math.min(UNIT_Y, Math.abs(upward))) * DEGREES_PER_HALF_TURN / Math.PI;
@@ -86,15 +72,14 @@ function contactPoints(world: World): number {
 }
 
 function expectStaysAtRest(world: World, entity: Entity): void {
-    expect([speedOf(world, entity) < REST_SPEED_UNITS_PER_SECOND, spinOf(world, entity) < REST_SPEED_UNITS_PER_SECOND]).toEqual([true, true]);
+    expect(isMoving(world, entity)).toBe(false);
     const settled = positionAt(world, entity), turned = rotationAt(world, entity);
-    let fastest = 0, fastestSpin = 0;
+    let moved = false;
     for (let tick = 0; tick < STAY_TICKS; tick++) {
         world.step(STEP_MS);
-        fastest = Math.max(fastest, speedOf(world, entity));
-        fastestSpin = Math.max(fastestSpin, spinOf(world, entity));
+        if (isMoving(world, entity)) moved = true;
     }
-    expect([fastest < REST_SPEED_UNITS_PER_SECOND, fastestSpin < REST_SPEED_UNITS_PER_SECOND]).toEqual([true, true]);
+    expect(moved).toBe(false);
     positionAt(world, entity).forEach((value, k) => expect(Math.abs(value - settled[k])).toBeLessThan(CREEP_UNITS));
     rotationAt(world, entity).forEach((value, k) => expect(Math.abs(value - turned[k])).toBeLessThan(CREEP_UNITS));
 }
@@ -123,7 +108,7 @@ describe("capsules in the contact solver", () => {
             expect(axisTiltDegrees(rotationAt(world, capsule))).toBeGreaterThan(FLAT_TOLERANCE_DEGREES);
             runTicks(world, TUMBLE_SETTLE_TICKS);
             expect(axisTiltDegrees(rotationAt(world, capsule))).toBeLessThan(FLAT_TOLERANCE_DEGREES);
-            expect([speedOf(world, capsule) < REST_SPEED_UNITS_PER_SECOND, spinOf(world, capsule) < REST_SPEED_UNITS_PER_SECOND]).toEqual([true, true]);
+            expect(isMoving(world, capsule)).toBe(false);
             expect(positionAt(world, capsule)[1]).toBeLessThan(RADIUS_UNITS + DROP_GAP_UNITS);
         });
     }
