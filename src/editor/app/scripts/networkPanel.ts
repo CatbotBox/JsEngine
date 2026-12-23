@@ -1,5 +1,5 @@
 import {commandBufferOf, NULL_ENTITY, Resource, Unchanged} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UiEvents, UiText, UiTextField} from "@jsengine/engine/ui";
 import type {UiTextWrap} from "@jsengine/engine/ui";
@@ -20,6 +20,7 @@ import type {EditorAppLook} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
 import {markedWidgetOf, widgetOf} from "./inspectorDrawer";
+import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";
 import {EditorAppNetworkChatInput, EditorAppNetworkEmpty, EditorAppNetworkSessionLine, EditorAppNetworkSessions} from "./networkComponents";
 import {entitiesIncludingDisabled, showIf} from "./shownEntities";
 import {showPadding} from "./systemsLayout";
@@ -97,6 +98,10 @@ export class EditorAppNetworkSystem extends EditorAppSystem {
     private readonly _lists = this.createEntityQuery([EditorAppNetworkSessions]);
     private readonly _chatInputs = this.createEntityQuery([EditorAppNetworkChatInput, UiTextField]);
     private readonly _panels = this.createEntityQuery([EditorAppPanel]);
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), EditorAppLookDetailsSystem];
+    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._empties);

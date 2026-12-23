@@ -1,5 +1,5 @@
 import {Unchanged} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UiButton, UiEvents, UiInteractable, UiText, UiTooltip} from "@jsengine/engine/ui";
 import type {RegisteredCommand} from "../../model/commandRegistry";
@@ -10,6 +10,7 @@ import type {EditorAppCommands} from "./editorAppCommands";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppSystem} from "./editorAppSystem";
+import {EditorAppLookSpacingSystem} from "./lookSpacingSystem";
 import {toolbarHintOf, toolbarTextOf} from "./toolbarLooks";
 
 export interface ToolbarButtonLook {
@@ -42,6 +43,10 @@ export function toolbarButtonLook(commands: EditorAppCommands, id: string, works
 export class EditorAppToolbarSystem extends EditorAppSystem {
     private readonly _buttons = this.createEntityQuery([EditorAppCommandButton, UiButton, UiText, UiInteractable]);
     private readonly _states = this.createEntityQuery([EditorAppPlayState, UiText]);
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [...super.updateAfter(), EditorAppLookSpacingSystem];
+    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._buttons);
