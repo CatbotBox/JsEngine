@@ -15,6 +15,7 @@ import {
     TupleToUnion
 } from "../util/tokenUtils";
 import {EntityQueryStream} from "./entityQueryStream";
+import {StreamColumns} from "./streamColumns";
 import {WorldSource} from "./worldSource";
 
 type TokenOrCtor = AnyCT | ComponentCtor<Component>;
@@ -62,6 +63,7 @@ export class EntityQuery<
         cachedArchetypes: []
     }
 
+    private _streamColumns: StreamColumns[] = [];
     private _tracked: boolean = false;
     private _occupiedArchetypes: number = 0;
     private _occupancyWatchers: readonly OccupancyWatcher[] = [];
@@ -167,6 +169,7 @@ export class EntityQuery<
             this._occupiedArchetypes = 0;
         }
         this._occupancyWatchers = [];
+        this._streamColumns = [];
         this._lazyLoaded.world = undefined!;
         this._lazyLoaded.cachedArchetypes = [];
         this.getWorld = this.getCachedArchetypes = this.throwDisposed;
@@ -302,7 +305,14 @@ export class EntityQuery<
         options?: EntityStreamOptions<IncludeEntity>
     ): EntityQueryStream<R, W, O, IncludeEntity> {
         this.noteAccess(spec);
-        return new EntityQueryStream<R, W, O, IncludeEntity>(this.archetypes, spec, options);
+        return new EntityQueryStream<R, W, O, IncludeEntity>(this.getCachedArchetypes(), spec, options, this.columnsFor(spec, options?.filterBlackList));
+    }
+
+    private columnsFor(spec: QueryStreamSpec, ignoredChanges: readonly TokenOrCtor[] | undefined): StreamColumns {
+        for (const columns of this._streamColumns) if (columns.servesStreamOf(spec, ignoredChanges)) return columns;
+        const columns = new StreamColumns(spec, ignoredChanges);
+        this._streamColumns.push(columns);
+        return columns;
     }
 }
 

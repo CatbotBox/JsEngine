@@ -1,11 +1,14 @@
-﻿import {AnyCT, CompMap, RWRow, toTokens, toTokenSpec} from "../util/tokenUtils";
+﻿import type {AnyCT, CompMap, RWRow} from "../util/tokenUtils";
 import {BLOCK_SHIFT, BLOCK_SIZE, ComponentStore} from "./componentStore";
 import {EntityArchetype} from "./entityArchetype";
 import {EntityStreamOptions} from "./entityStreamOptions";
 import type {Entity} from "./entity";
+import {StreamColumns} from "./streamColumns";
+import type {ArchetypeColumns} from "./streamColumns";
 
 const FRESH_ROW_PER_ENTITY = false;
 const REUSED_ROW = true;
+const EVERY_STAMP = Number.NEGATIVE_INFINITY;
 
 export type ColumnSpan<K extends string> = {
     start: number;
@@ -17,115 +20,39 @@ export type ColumnSpan<K extends string> = {
 
 export const Unchanged: unique symbol = Symbol("Unchanged");
 
+function anyChangedSince(stores: readonly ComponentStore<AnyCT>[], since: number): boolean {
+    for (let i = 0; i < stores.length; i++) if (stores[i].lastChangeStamp >= since) return true;
+    return false;
+}
+
 interface Plan {
-    arch: EntityArchetype;
-    readCols: ComponentStore<AnyCT>[];
-    writeCols: ComponentStore<AnyCT>[];
-    optCols: (ComponentStore<AnyCT> | undefined)[];
-    watchCols: ComponentStore<AnyCT>[];
-    visitEveryBlock: boolean;
-    since: number;
+    readonly columns: ArchetypeColumns;
+    readonly visitEveryBlock: boolean;
+    readonly since: number;
 }
 
 export class EntityQueryStream<R extends CompMap, W extends CompMap, O extends CompMap, IncludeEntity extends boolean> {
-    private readonly readKeys: string[];
-    private readonly writeKeys: string[];
-    private readonly readTokens: AnyCT[];
-    private readonly writeTokens: AnyCT[];
-    private readonly optionalKeys: string[];
-    private readonly optionalTokens: AnyCT[];
+    private _plans: Plan[] | null = null;
 
     constructor(
-        private arches: IterableIterator<EntityArchetype<AnyCT>>,
+        private arches: Iterable<EntityArchetype<AnyCT>>,
         spec: { read?: R; write?: W; optional?: O },
         private options?: EntityStreamOptions<IncludeEntity>,
+        private readonly columns: StreamColumns = new StreamColumns(spec, options?.filterBlackList),
     ) {
-        const read = spec.read ? toTokenSpec(spec.read as Record<string, any>) : {};
-        const write = spec.write ? toTokenSpec(spec.write as Record<string, any>) : {};
-        this.readKeys = Object.keys(read);
-        this.writeKeys = Object.keys(write);
-        this.readTokens = this.readKeys.map(k => (read as any)[k]);
-        this.writeTokens = this.writeKeys.map(k => (write as any)[k]);
-        const optional = spec.optional ? toTokenSpec(spec.optional as Record<string, any>) : {};
-        this.optionalKeys = Object.keys(optional);
-        this.optionalTokens = this.optionalKeys.map(k => (optional as any)[k]);
     }
-
-    private _plans: Plan[] | null = null;
 
     private plans(): Plan[] {
         if (this._plans) return this._plans;
-        const plans: Plan[] = [];
-
-        const sinceStamp = this.options?.filterLastUpdated as number;
-        const filtering = this.options?.filterLastUpdated !== undefined;
-        const blackList = this.options?.filterBlackList
-            ? new Set<AnyCT>(toTokens(this.options.filterBlackList))
-            : undefined;
-
-        const additionsOnly = this.options?.structuralFilter === "additions";
-
+        const plans: Plan[] = [], since = this.options?.filterLastUpdated ?? EVERY_STAMP;
+        const filtering = this.options?.filterLastUpdated !== undefined, additionsOnly = this.options?.structuralFilter === "additions";
+        let position = 0;
         for (const arch of this.arches) {
-            let skipped = filtering;
-            let visitEveryBlock = !filtering;
-
-            const structuralTime = additionsOnly ? arch.lastEntityAddedStamp : arch.lastStructuralChangeStamp;
-            if (skipped && structuralTime >= sinceStamp) {
-                skipped = false;
-                if (!additionsOnly) visitEveryBlock = true;
-            }
-
-            const readCols: ComponentStore<AnyCT>[] = [];
-            const writeCols: ComponentStore<AnyCT>[] = [];
-            const watchCols: ComponentStore<AnyCT>[] = [];
-            let missing = false;
-
-            for (let k = 0; k < this.readTokens.length; k++) {
-                const token = this.readTokens[k];
-                const col = arch.getColumn(token);
-                if (col === undefined) {
-                    missing = true;
-                    break;
-                }
-                readCols.push(col);
-                if (!(blackList && blackList.has(token))) {
-                    watchCols.push(col);
-                    if (skipped && col.lastChangeStamp >= sinceStamp) skipped = false;
-                }
-            }
-            if (missing) continue;
-
-            for (let k = 0; k < this.writeTokens.length; k++) {
-                const token = this.writeTokens[k];
-                const col = arch.getColumn(token);
-                if (col === undefined) {
-                    missing = true;
-                    break;
-                }
-                writeCols.push(col);
-                if (!(blackList && blackList.has(token))) {
-                    watchCols.push(col);
-                    if (skipped && col.lastChangeStamp >= sinceStamp) skipped = false;
-                }
-            }
-            if (missing) continue;
-
-            const optCols: (ComponentStore<AnyCT> | undefined)[] = [];
-            for (let k = 0; k < this.optionalTokens.length; k++) {
-                const token = this.optionalTokens[k];
-                const col = arch.getColumn(token);
-                optCols.push(col);
-                if (col !== undefined && !(blackList && blackList.has(token))) {
-                    watchCols.push(col);
-                    if (skipped && col.lastChangeStamp >= sinceStamp) skipped = false;
-                }
-            }
-            if (skipped) continue;
-
-            plans.push({
-                arch, readCols, writeCols, optCols, watchCols, visitEveryBlock,
-                since: sinceStamp,
-            });
+            const columns = this.columns.ofArchetype(arch, position++);
+            if (!columns.complete) continue;
+            const structureChanged = (additionsOnly ? arch.lastEntityAddedStamp : arch.lastStructuralChangeStamp) >= since;
+            if (filtering && !structureChanged && !anyChangedSince(columns.watched, since)) continue;
+            plans.push({columns, visitEveryBlock: !filtering || (structureChanged && !additionsOnly), since});
         }
         this._plans = plans;
         return plans;
@@ -133,7 +60,7 @@ export class EntityQueryStream<R extends CompMap, W extends CompMap, O extends C
 
     public count(): number {
         let count = 0;
-        for (const {arch} of this.plans()) {
+        for (const {columns: {archetype: arch}} of this.plans()) {
             count += this.options?.includeDisabled ? arch.entityCountIncludingDisabled : arch.enabledEntityCount;
         }
         return count;
@@ -141,7 +68,7 @@ export class EntityQueryStream<R extends CompMap, W extends CompMap, O extends C
 
     public hasAny(): boolean {
         const includeDisabled = this.options?.includeDisabled;
-        for (const {arch} of this.plans()) {
+        for (const {columns: {archetype: arch}} of this.plans()) {
             if ((includeDisabled ? arch.entityCountIncludingDisabled : arch.enabledEntityCount) > 0) return true;
         }
         return false;
@@ -157,7 +84,7 @@ export class EntityQueryStream<R extends CompMap, W extends CompMap, O extends C
 
     public consumeSpans(cb: (span: ColumnSpan<(keyof R | keyof W | keyof O) & string>) => unknown): void {
         const includeDisabled = !!this.options?.includeDisabled;
-        const readKeys = this.readKeys, writeKeys = this.writeKeys, optKeys = this.optionalKeys;
+        const {readKeys, writeKeys, optionalKeys: optKeys} = this.columns;
         const span: ColumnSpan<string> = {
             start: 0, end: 0, entities: [],
             cols: {} as Record<string, Float32Array | undefined>,
@@ -165,7 +92,7 @@ export class EntityQueryStream<R extends CompMap, W extends CompMap, O extends C
         };
         const cols = span.cols, stores = span.stores;
 
-        for (const {arch, readCols, writeCols, optCols, watchCols, visitEveryBlock, since} of this.plans()) {
+        for (const {columns: {archetype: arch, read: readCols, write: writeCols, optional: optCols, watched: watchCols}, visitEveryBlock, since} of this.plans()) {
             const n = includeDisabled ? arch.entityCountIncludingDisabled : arch.enabledEntityCount;
             if (n === 0) continue;
             const hasWrites = writeCols.length > 0;
@@ -214,10 +141,10 @@ export class EntityQueryStream<R extends CompMap, W extends CompMap, O extends C
     private run(cb: (row: any) => unknown, reuseRow: boolean): void {
         const includeEntity = !!this.options?.includeEntity;
         const includeDisabled = !!this.options?.includeDisabled;
-        const readKeys = this.readKeys, writeKeys = this.writeKeys, optKeys = this.optionalKeys;
+        const {readKeys, writeKeys, optionalKeys: optKeys} = this.columns;
         const shared: any = reuseRow ? {} : undefined;
 
-        for (const {arch, readCols, writeCols, optCols, watchCols, visitEveryBlock, since} of this.plans()) {
+        for (const {columns: {archetype: arch, read: readCols, write: writeCols, optional: optCols, watched: watchCols}, visitEveryBlock, since} of this.plans()) {
             const n = includeDisabled ? arch.entityCountIncludingDisabled : arch.enabledEntityCount;
             const hasWrites = writeCols.length > 0;
             const stamp = hasWrites ? arch.changeStamps.current : 0;
