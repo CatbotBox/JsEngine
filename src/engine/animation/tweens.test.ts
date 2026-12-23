@@ -257,7 +257,7 @@ describe("starting tweens", () => {
         expect(xAfter(world, entity, HALF_MS)).toBe((MOVED_X + TARGET_X) / 2);
     });
 
-    test("transform and offset tweens add a missing target; sprite and image tweens wait for one", () => {
+    test("transform and offset tweens add a missing target and go from its defaults; sprite and image tweens wait for one", () => {
         const world = worldWith(CASES.flatMap(({systems}) => systems));
         const entities = CASES.map(({start, tween}) => {
             const entity = world.entityManager.createEntity(tween.name);
@@ -266,6 +266,8 @@ describe("starting tweens", () => {
         });
         world.step(HALF_MS);
         expect(CASES.map(({target}, i) => world.entityManager.hasComponent(entities[i], target))).toEqual([true, true, true, false, false, true, false, false]);
+        const added = CASES.flatMap(({target, values}, i) => world.entityManager.hasComponent(entities[i], target) ? [values(world, entities[i])] : []);
+        [[5, -5, 0.5], [5.5, -4.5, 1], Vec.toArray(EIGHTH_TURN), [5, -2]].forEach((halfway, i) => expectClose(added[i], halfway));
         const elapsed = CASES.map(({tween}, i) => world.entityManager.getComponent<TweenComponent>(entities[i], tween)!.elapsedMs);
         expect(elapsed).toEqual([HALF_MS, HALF_MS, HALF_MS, 0, 0, HALF_MS, 0, 0]);
     });

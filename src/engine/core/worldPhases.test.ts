@@ -1,124 +1,69 @@
-import {describe, expect, test} from "../testing/harness";
-import {MemoryPlatform} from "../testing/memoryPlatform";
-import {World} from "./world";
-import {System} from "./system";
-import type {SystemCtor} from "./system";
+import {beforeEach, describe, expect, test} from "../testing/harness";
+import type {World} from "./world";
 import {SystemGroup} from "./systemGroup";
+import type {System, SystemCtor} from "./system";
 import {PresentationSystemGroup} from "./presentationSystemGroup";
 import {RootSystemGroup} from "./rootSystemGroup";
 import {commandBufferOf, EntityCommandBufferSystem} from "./entityCommandBufferSystem";
-import {Component} from "./component";
+import {EntityQuery} from "./entityQuery";
+import {loggedWorld, Marker, probe} from "./runningListTestFixtures";
 
 const TICK_DELTA_MS = 10;
 const FRAME_DELTA_MS = 4;
 const HALF_TICK = 0.5;
 
-class PhaseLog {
-    public readonly entries: string[] = [];
-}
-
-const logs = new WeakMap<World, PhaseLog>();
-
-function logOf(world: World): PhaseLog {
-    let log = logs.get(world);
-    if (log === undefined) logs.set(world, log = new PhaseLog());
-    return log;
-}
-
-class Marker extends Component {
-}
-
-class SimulationProbe extends System {
-    public onUpdate(): void {
-        logOf(this.world).entries.push(`simulation ${this.world.time.deltaTimeMs}`);
-    }
-}
+let world: World;
+let log: string[];
 
 class ProbePresentationGroup extends PresentationSystemGroup {
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [SimulationProbe];
-    }
 }
 
-class AfterPresentationProbe extends System {
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [ProbePresentationGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [EntityCommandBufferSystem];
-    }
-
-    public onUpdate(): void {
-        logOf(this.world).entries.push("after presentation");
-    }
-}
-
-class PresentationProbe extends System {
-    private readonly markers = this.createEntityQuery([Marker]);
-
-    override systemGroup() {
-        return ProbePresentationGroup;
-    }
-
-    public onUpdate(): void {
-        const time = this.world.time;
-        logOf(this.world).entries.push(`presentation ${time.deltaTimeMs} alpha ${time.tickAlpha} markers ${this.markers.enabledEntityCount()}`);
-    }
-}
-
-function phasedWorld(): World {
-    const world = new World({platform: new MemoryPlatform()});
-    world.ensureSystemExists(PresentationProbe);
-    world.ensureSystemExists(SimulationProbe);
-    return world;
-}
+beforeEach(() => {
+    ({world, log} = loggedWorld());
+    world.createSystem(probe(log, "simulation", {before: () => [ProbePresentationGroup], run: ({time}) => log.push(`${time.deltaTimeMs} ms`)}));
+    world.createSystem(probe(log, "presentation", {
+        group: () => ProbePresentationGroup,
+        run: ({time}) => log.push(`${time.deltaTimeMs} ms alpha ${time.tickAlpha} markers ${new EntityQuery(world, [Marker]).enabledEntityCount()}`),
+    }));
+});
 
 describe("World phases", () => {
     test("step runs one simulation tick, then one presentation, each seeing its own delta", () => {
-        const world = phasedWorld();
         world.step(TICK_DELTA_MS);
-        expect(logOf(world).entries).toEqual([`simulation ${TICK_DELTA_MS}`, `presentation ${TICK_DELTA_MS} alpha 0 markers 0`]);
-        expect([world.time.tickCount, world.time.frameCount]).toEqual([1, 1]);
-        expect([world.time.tickDeltaTimeMs, world.time.frameDeltaTimeMs]).toEqual([TICK_DELTA_MS, TICK_DELTA_MS]);
+        expect(log).toEqual(["simulation", "10 ms", "presentation", "10 ms alpha 0 markers 0"]);
+        const {tickCount, frameCount, tickDeltaTimeMs, frameDeltaTimeMs} = world.time;
+        expect([tickCount, frameCount, tickDeltaTimeMs, frameDeltaTimeMs]).toEqual([1, 1, TICK_DELTA_MS, TICK_DELTA_MS]);
     });
 
     test("stepSimulation runs only the simulation; renderFrame runs only the presentation with the frame delta", () => {
-        const world = phasedWorld();
         world.stepSimulation(TICK_DELTA_MS);
+        expect(log).toEqual(["simulation", "10 ms"]);
         world.renderFrame(FRAME_DELTA_MS, HALF_TICK);
-        expect(logOf(world).entries).toEqual([`simulation ${TICK_DELTA_MS}`, `presentation ${FRAME_DELTA_MS} alpha ${HALF_TICK} markers 0`]);
-        expect([world.time.tickCount, world.time.frameCount]).toEqual([1, 1]);
-        expect(world.time.frameDeltaTimeMs).toBe(FRAME_DELTA_MS);
-        expect(world.time.deltaTimeMs).toBe(TICK_DELTA_MS);
+        expect(log.slice(2)).toEqual(["presentation", "4 ms alpha 0.5 markers 0"]);
+        const {tickCount, frameCount, deltaTimeMs, frameDeltaTimeMs} = world.time;
+        expect([tickCount, frameCount, deltaTimeMs, frameDeltaTimeMs]).toEqual([1, 1, TICK_DELTA_MS, FRAME_DELTA_MS]);
     });
 
-    test("step presents before the systems ordered after the presentation, so its own commands are played back when it returns", () => {
-        const world = phasedWorld();
-        world.ensureSystemExists(AfterPresentationProbe);
-        const buffer = commandBufferOf(world);
-        const marked = buffer.createEntity("marked", [new Marker()]);
+    test("commands ordered after the presentation play back at the end of a step, but at the start of a tick on its own, so the next frame sees them", () => {
+        world.createSystem(probe(log, "after presentation", {after: () => [ProbePresentationGroup], before: () => [EntityCommandBufferSystem]}));
+        const marked = commandBufferOf(world).createEntity("marked", [new Marker()]);
         world.step(TICK_DELTA_MS);
-        expect(logOf(world).entries).toEqual([`simulation ${TICK_DELTA_MS}`, `presentation ${TICK_DELTA_MS} alpha 0 markers 0`, "after presentation"]);
+        expect(log).toEqual(["simulation", "10 ms", "presentation", "10 ms alpha 0 markers 0", "after presentation"]);
         expect(world.entityManager.exists(marked)).toBe(true);
-        world.step(TICK_DELTA_MS);
-        expect(logOf(world).entries[4]).toBe(`presentation ${TICK_DELTA_MS} alpha 0 markers 1`);
-    });
 
-    test("a simulation tick on its own starts with the systems ordered after the presentation, so a following frame sees their work", () => {
-        const world = phasedWorld();
-        world.ensureSystemExists(AfterPresentationProbe);
-        commandBufferOf(world).createEntity("marked", [new Marker()]);
+        log.length = 0;
+        commandBufferOf(world).createEntity("second", [new Marker()]);
         world.stepSimulation(TICK_DELTA_MS);
         world.renderFrame(FRAME_DELTA_MS);
-        expect(logOf(world).entries).toEqual(["after presentation", `simulation ${TICK_DELTA_MS}`, `presentation ${FRAME_DELTA_MS} alpha 0 markers 1`]);
+        expect(log).toEqual(["after presentation", "simulation", "10 ms", "presentation", "4 ms alpha 0 markers 2"]);
     });
 
     test("a disabled root group runs neither phase", () => {
-        const world = phasedWorld();
         world.getOrCreateSystem(RootSystemGroup).enabled = false;
         world.step(TICK_DELTA_MS);
-        expect(logOf(world).entries).toEqual([]);
+        world.stepSimulation(TICK_DELTA_MS);
+        world.renderFrame(FRAME_DELTA_MS);
+        expect(log).toEqual([]);
     });
 
     test("a presentation group nested in a simulation group runs with the simulation", () => {
@@ -134,19 +79,8 @@ describe("World phases", () => {
             }
         }
 
-        class NestedProbe extends System {
-            override systemGroup() {
-                return NestedPresentationGroup;
-            }
-
-            public onUpdate(): void {
-                logOf(this.world).entries.push("nested");
-            }
-        }
-
-        const world = phasedWorld();
-        world.ensureSystemExists(NestedProbe);
+        world.createSystem(probe(log, "nested", {group: () => NestedPresentationGroup}));
         world.stepSimulation(TICK_DELTA_MS);
-        expect(logOf(world).entries).toEqual([`simulation ${TICK_DELTA_MS}`, "nested"]);
+        expect(log).toEqual(["simulation", "10 ms", "nested"]);
     });
 });
