@@ -1,13 +1,13 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
 import {MAX_UNDO_ENTRIES} from "../../model/undoStack";
-import {ask} from "./editorServiceTestHarness";
-import {componentOf, disposePages, entityNamed, LEVEL_PATH, LEVER_START, MOVED_ONCE, moveTo, openedPage, OTHER_PATH, OTHER_TEXT, savedText, seeEdits} from "./linkedSceneTestHarness";
+import {ask, disposeEditorWorlds, LEVEL_PATH, OTHER_PATH} from "./editorServiceTestHarness";
+import {componentOf, entityNamed, LEVER_START, MOVED_ONCE, moveTo, openedPage, OTHER_TEXT, savedText, seeEdits} from "./linkedSceneTestHarness";
 
 const POSITION = "LocalPosition";
 const NOTES_PATH = "notes.txt";
 const MOVED_TWICE: readonly number[] = [4, 0, 0];
 
-afterEach(disposePages);
+afterEach(disposeEditorWorlds);
 
 describe("undoing back to the saved scene", () => {
     test("a scene loses its changed mark once every edit is undone, and gets it back on redo", async () => {

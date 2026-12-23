@@ -1,48 +1,25 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
 import {NULL_ENTITY} from "../../../engine/core";
 import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
-import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
+import {parseSceneDocument} from "../../../engine/scene";
 import {UNPARENT_TARGET} from "../../../engine/ui/tree/hierarchyDrop";
-import type {EditorSession} from "../../model/editorSession";
 import {EditorWorkspace} from "../../model/editorWorkspace";
-import {memoryWorkspaceServices} from "../../model/editorWorkspaceTestHarness";
 import {projectTreeOf} from "../../model/memoryProjectTree";
 import type {MemoryProjectTree} from "../../model/memoryProjectTree";
 import {HOLDS_NO_ENTITIES} from "../../model/undoStack";
-import {ask, byName, disposeEditorWorlds, editorWorld, eventsOf} from "./editorServiceTestHarness";
+import {ask, byName, disposeEditorWorlds, editorWorld, entityNames, LEVEL_PATH, LEVEL_TEXT, OTHER_PATH, placed, savedSceneText, workspaceOver} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
-const LEVEL_PATH = "scenes/level.scene.json";
-const OTHER_PATH = "scenes/other.scene.json";
 const PREFAB_PATH = "prefabs/enemy.prefab.json";
 const PROJECT_NAME = "Game";
 const EDITED_GUN_XYZ = [4, 0, 0];
 const EDITED_DOOR_XYZ = [7, 0, 0];
 const THROWING_WORLD_SOURCE = "entityInspection.ts:";
 
-const LEVEL_TEXT = JSON.stringify({
-    format: SCENE_DOCUMENT_FORMAT,
-    version: SCENE_DOCUMENT_VERSION,
-    entities: [
-        {id: 1, name: "Level", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}},
-        {id: 2, name: "Door", enabled: true, components: {LocalPosition: {xyz: [1, 0, 0]}, Parent: {entity: 1}}},
-    ],
-}, null, 2);
 
-const OTHER_TEXT = JSON.stringify({
-    format: SCENE_DOCUMENT_FORMAT,
-    version: SCENE_DOCUMENT_VERSION,
-    entities: [{id: 1, name: "Elsewhere", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}}],
-}, null, 2);
+const OTHER_TEXT = savedSceneText(placed("Elsewhere", 0));
 
-const PREFAB_TEXT = JSON.stringify({
-    format: SCENE_DOCUMENT_FORMAT,
-    version: SCENE_DOCUMENT_VERSION,
-    entities: [
-        {id: 1, name: "Enemy", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}},
-        {id: 2, name: "Gun", enabled: true, components: {LocalPosition: {xyz: [1, 0, 0]}, Parent: {entity: 1}}},
-    ],
-}, null, 2);
+const PREFAB_TEXT = savedSceneText(placed("Enemy", 0), placed("Gun", 1, 1));
 
 function manifestText(startScene: string | null): string {
     return JSON.stringify(startScene === null ? {name: PROJECT_NAME} : {name: PROJECT_NAME, startScene}, null, 2);
@@ -54,12 +31,7 @@ interface Page {
     readonly workspace: EditorWorkspace;
 }
 
-const pages: EditorWorkspace[] = [];
-
-afterEach(() => {
-    for (const workspace of pages.splice(0)) workspace.stop();
-    disposeEditorWorlds();
-});
+afterEach(disposeEditorWorlds);
 
 function editorPage(startScene: string | null = LEVEL_PATH): Page {
     const files = projectTreeOf({
@@ -69,19 +41,7 @@ function editorPage(startScene: string | null = LEVEL_PATH): Page {
         [PREFAB_PATH]: PREFAB_TEXT,
     });
     const harnessed = editorWorld(undefined, {readProjectText: path => files.readText(path)});
-    const session: EditorSession = {
-        client: harnessed.client,
-        events: eventsOf(harnessed),
-        files,
-        project: {name: PROJECT_NAME, startScene},
-    };
-    const workspace = new EditorWorkspace(session, memoryWorkspaceServices());
-    pages.push(workspace);
-    return {harnessed, files, workspace};
-}
-
-async function names(page: Page): Promise<(string | null)[]> {
-    return (await ask(page.harnessed, {op: "listEntities"})).entities.map(entity => entity.name);
+    return {harnessed, files, workspace: workspaceOver(harnessed, {files, startScene})};
 }
 
 async function listed(page: Page, name: string) {
@@ -108,7 +68,7 @@ describe("editor scene tabs against the world", () => {
         expect([tab.main?.path, tab.main?.loaded, tab.main?.dirty]).toEqual([LEVEL_PATH, true, false]);
         expect(tab.main?.sceneId).toBe((await ask(page.harnessed, {op: "listEntities"})).activeSceneId);
         expect(scenes.recentScenes()).toEqual([LEVEL_PATH]);
-        expect(await names(page)).toEqual(["Level", "Door"]);
+        expect(await entityNames(page.harnessed)).toEqual(["Level", "Door"]);
     });
 
     test("a project without a start scene gets an untitled scene that is active in the world", async () => {
@@ -135,15 +95,15 @@ describe("editor scene tabs against the world", () => {
         const second = scenes.activeTab;
         expect(second === first).toBe(false);
         expect(scenes.tabs.tabs.length).toBe(2);
-        expect(await names(page)).toEqual(["Elsewhere"]);
+        expect(await entityNames(page.harnessed)).toEqual(["Elsewhere"]);
         expect(workspace.undo.canUndo).toBe(false);
 
         expect(await scenes.activate(first)).toBe(true);
-        expect(await names(page)).toEqual(["Level", "Door", "Entity"]);
+        expect(await entityNames(page.harnessed)).toEqual(["Level", "Door", "Entity"]);
         expect(first.main!.sceneId).toBe(levelId);
         expect(workspace.undo.undoLabel).toBe("Create Empty");
         await workspace.undoLast();
-        expect(await names(page)).toEqual(["Level", "Door"]);
+        expect(await entityNames(page.harnessed)).toEqual(["Level", "Door"]);
         expect(second.stash === undefined).toBe(false);
 
         await scenes.openScene(OTHER_PATH);
@@ -187,7 +147,7 @@ describe("editor scene tabs against the world", () => {
         const prefabTab = scenes.activeTab;
         expect([prefabTab.kind, prefabTab.originKey]).toEqual(["prefab", sceneTab.key]);
         expect(scenes.tabs.breadcrumb(prefabTab)).toEqual([sceneTab, prefabTab]);
-        expect(await names(page)).toEqual(["Enemy", "Gun"]);
+        expect(await entityNames(page.harnessed)).toEqual(["Enemy", "Gun"]);
         const gun = (await listed(page, "Gun"))!.entity;
         await ask(page.harnessed, {op: "setField", entity: gun, typeName: "LocalPosition", key: "xyz", value: EDITED_GUN_XYZ});
         expect(await scenes.save()).toBe(true);
@@ -196,7 +156,7 @@ describe("editor scene tabs against the world", () => {
         expect(await scenes.activate(sceneTab)).toBe(true);
         await workspace.run(async () => undefined);
         expect(await fieldOf(page, "Gun", "LocalPosition", "xyz")).toEqual(EDITED_GUN_XYZ);
-        expect(await names(page)).toEqual(["Level", "Door", "Enemy", "Gun"]);
+        expect(await entityNames(page.harnessed)).toEqual(["Level", "Door", "Enemy", "Gun"]);
     });
 
     test("closing the prefab tab goes back to its scene", async () => {
@@ -208,7 +168,7 @@ describe("editor scene tabs against the world", () => {
         await scenes.closeTab(scenes.activeTab);
         expect(scenes.tabs.tabs).toEqual([sceneTab]);
         expect(scenes.activeTab).toBe(sceneTab);
-        expect(await names(page)).toEqual(["Level", "Door"]);
+        expect(await entityNames(page.harnessed)).toEqual(["Level", "Door"]);
     });
 
     test("additive scenes, Set Active, Unload, Load and Remove keep the tab in step with the world", async () => {
@@ -227,16 +187,16 @@ describe("editor scene tabs against the world", () => {
 
         await scenes.unloadScene(other, false);
         expect([other.loaded, other.sceneId, other.path]).toEqual([false, null, OTHER_PATH]);
-        expect(await names(page)).toEqual(["Level", "Door"]);
+        expect(await entityNames(page.harnessed)).toEqual(["Level", "Door"]);
         expect((await ask(page.harnessed, {op: "listEntities"})).activeSceneId).toBe(level.sceneId!);
 
         await scenes.loadScene(other);
         expect(other.loaded).toBe(true);
-        expect(await names(page)).toEqual(["Level", "Door", "Elsewhere"]);
+        expect(await entityNames(page.harnessed)).toEqual(["Level", "Door", "Elsewhere"]);
 
         await scenes.unloadScene(level, true);
         expect(tab.scenes).toEqual([other]);
-        expect(await names(page)).toEqual(["Elsewhere"]);
+        expect(await entityNames(page.harnessed)).toEqual(["Elsewhere"]);
         await scenes.unloadScene(other, false);
         expect(other.loaded).toBe(true);
     });
@@ -264,7 +224,7 @@ describe("editor scene tabs against the world", () => {
         await scenes.newScene();
         expect(scenes.tabs.tabs.length).toBe(2);
         expect([scenes.activeTab.main?.path, scenes.activeTab.main?.sceneId !== null]).toEqual([null, true]);
-        expect(await names(page)).toEqual([]);
+        expect(await entityNames(page.harnessed)).toEqual([]);
     });
 
     test("Set as Start Scene rewrites the manifest, and renaming the start scene's folder follows it", async () => {

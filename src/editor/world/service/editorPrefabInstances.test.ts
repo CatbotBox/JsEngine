@@ -2,8 +2,8 @@ import {afterEach, describe, expect, test} from "../../../engine/testing/harness
 import type {Entity} from "../../../engine/core";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
 import type {SceneDocument, SceneEntityRecord, SceneFieldValues} from "../../../engine/scene";
-import {ask, childrenOf, fieldsOf} from "./editorServiceTestHarness";
-import {componentOf, disposePages, entityNamed, moveTo, openedPage, OTHER_PATH, savedContent, savedText} from "./linkedSceneTestHarness";
+import {ask, childrenOf, disposeEditorWorlds, entityNames, fieldsOf, OTHER_PATH, placed} from "./editorServiceTestHarness";
+import {componentOf, entityNamed, moveTo, openedPage, savedContent, savedText} from "./linkedSceneTestHarness";
 import type {Page} from "./linkedSceneTestHarness";
 
 const CABINET = "prefabs/cabinet.prefab.json";
@@ -19,7 +19,7 @@ const HINGE_MOVED: readonly number[] = [0, 7, 0];
 const SHELF_START: readonly number[] = [0, 2, 0];
 const SHELF_LOWERED: readonly number[] = [0, 1.5, 0];
 
-afterEach(disposePages);
+afterEach(disposeEditorWorlds);
 
 function record(id: number, name: string, parentOrNone: number | undefined, xyz: readonly number[], more: Readonly<Record<string, SceneFieldValues>> = {}): SceneEntityRecord {
     return {id, name, enabled: true, components: {LocalPosition: {xyz: [...xyz]}, ...(parentOrNone === undefined ? {} : {Parent: {entity: parentOrNone}}), ...more}};
@@ -122,10 +122,6 @@ async function switchTarget(page: Page): Promise<string | undefined> {
 
 async function expectHingeKept(page: Page): Promise<void> {
     expect([await positionOf(page, "Hinge"), await switchTarget(page)]).toEqual([HINGE_MOVED, "Hinge"]);
-}
-
-async function namesInWorld(page: Page): Promise<(string | null)[]> {
-    return (await ask(page.harnessed, {op: "listEntities"})).entities.map(summary => summary.name);
 }
 
 const reordered = ({entities: [root, door, hinge, shelf]}: SceneDocument) =>
@@ -481,7 +477,7 @@ describe("a prefab instance inside another prefab", () => {
         await workspace.scenes.activate(houseTab);
         await settled(page);
         expect(await childNames(page, "Cabinet")).toEqual(["Lamp", "Door", "Board"]);
-        expect((await namesInWorld(page)).filter(name => name === "Lamp").length).toBe(1);
+        expect((await entityNames(page.harnessed)).filter(name => name === "Lamp").length).toBe(1);
         expect([await overridesOf(page), await overridesOf(page, "Room")]).toEqual([["3/LocalPosition.xyz", "4/@name"], [`${NESTED + HINGE_ID}/LocalPosition.xyz`]]);
         await expectHingeKept(page);
         const details = await ask(page.harnessed, {op: "getEntity", entity: await entityNamed(page, "Cabinet")});

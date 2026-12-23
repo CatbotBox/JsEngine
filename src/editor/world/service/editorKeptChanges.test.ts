@@ -1,25 +1,20 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
-import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
-import type {EditorSession} from "../../model/editorSession";
 import {EditorWorkspace} from "../../model/editorWorkspace";
-import {memoryWorkspaceServices, RecordingEditorPrompts} from "../../model/editorWorkspaceTestHarness";
+import {RecordingEditorPrompts} from "../../model/editorWorkspaceTestHarness";
 import {FILE_CONFLICT_TITLE} from "../../model/fileConflicts";
 import {keepChanges, restoreKeptChanges} from "../../model/keptChanges";
 import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
-import {ask, byName, disposeEditorWorlds, editorWorld} from "./editorServiceTestHarness";
+import {ask, byName, disposeEditorWorlds, editorWorld, entityNames, LEVEL_PATH, OTHER_PATH, placed, savedSceneText, workspaceOver} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
-const LEVEL_PATH = "scenes/level.scene.json";
-const OTHER_PATH = "scenes/other.scene.json";
 const PREFAB_PATH = "prefabs/enemy.prefab.json";
 const PROJECT = {name: "Game", startScene: LEVEL_PATH};
-const NO_EVENTS = {onEvent: () => () => undefined};
 const NO_OTHER_DOCUMENTS = {blueprints: undefined, dataAssets: undefined, settings: undefined, openSettings: () => undefined};
 
 function sceneText(name: string): string {
-    return JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: 1, name, enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}}]});
+    return savedSceneText(placed(name, 0));
 }
 
 interface Page {
@@ -28,12 +23,7 @@ interface Page {
     readonly prompts: RecordingEditorPrompts;
 }
 
-const opened: EditorWorkspace[] = [];
-
-afterEach(() => {
-    for (const workspace of opened.splice(0)) workspace.stop();
-    disposeEditorWorlds();
-});
+afterEach(disposeEditorWorlds);
 
 class Project {
     public readonly files = new MemoryProjectTree();
@@ -49,9 +39,7 @@ class Project {
 
     public async opened(): Promise<Page> {
         const harnessed = editorWorld(), prompts = new RecordingEditorPrompts();
-        const session: EditorSession = {client: harnessed.client, events: NO_EVENTS, files: this.files, project: PROJECT};
-        const workspace = new EditorWorkspace(session, {...memoryWorkspaceServices(), storage: this.storage, prompts});
-        opened.push(workspace);
+        const workspace = workspaceOver(harnessed, {files: this.files, startScene: LEVEL_PATH, storage: this.storage, prompts});
         await workspace.loadSchemas();
         await workspace.scenes.openStartScene();
         return {harnessed, workspace, prompts};
@@ -65,8 +53,8 @@ class Project {
     }
 }
 
-async function names({harnessed}: Page): Promise<string[]> {
-    return (await ask(harnessed, {op: "listEntities"})).entities.map(entity => entity.name ?? "").sort();
+async function names({harnessed}: Page): Promise<(string | null)[]> {
+    return (await entityNames(harnessed)).sort();
 }
 
 async function rename(page: Page, from: string, to: string): Promise<void> {

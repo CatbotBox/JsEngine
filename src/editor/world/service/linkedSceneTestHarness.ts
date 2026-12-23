@@ -11,11 +11,9 @@ import {MemoryProjectTree} from "../../model/memoryProjectTree";
 import {sceneContentOf} from "../../model/sceneContent";
 import type {SceneContent} from "../../model/sceneContent";
 import {HOLDS_NO_ENTITIES} from "../../model/undoStack";
-import {ask, byName, disposeEditorWorlds, editorWorld, eventsOf, fieldsOf} from "./editorServiceTestHarness";
+import {ask, byName, editorWorld, fieldsOf, LEVEL_PATH, OTHER_PATH, workspaceOver} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
-export const LEVEL_PATH = "scenes/level.scene.json";
-export const OTHER_PATH = "scenes/other.scene.json";
 const POSITION = "LocalPosition";
 const XYZ = "xyz";
 const LEVEL_ID = 1, DOOR_ID = 2, HINGE_ID = 3, LEVER_ID = 4, GUARD_ID = 5;
@@ -64,13 +62,6 @@ export interface Page {
     readonly workspace: EditorWorkspace;
 }
 
-const opened: EditorWorkspace[] = [];
-
-export function disposePages(): void {
-    for (const workspace of opened.splice(0)) workspace.stop();
-    disposeEditorWorlds();
-}
-
 export async function openedPage(startScene: string | null = LEVEL_PATH): Promise<Page> {
     const files = new MemoryProjectTree();
     const harnessed = editorWorld(undefined, {
@@ -84,9 +75,7 @@ export async function openedPage(startScene: string | null = LEVEL_PATH): Promis
     await files.write(PROJECT_MANIFEST_FILE, JSON.stringify(startScene === null ? {name: "Game"} : {name: "Game", startScene}));
     await files.write(LEVEL_PATH, LEVEL_TEXT);
     await files.write(OTHER_PATH, OTHER_TEXT);
-    const session: EditorSession = {client: harnessed.client, events: eventsOf(harnessed), files, project: {name: "Game", startScene}};
-    const workspace = new EditorWorkspace(session, memoryWorkspaceServices());
-    opened.push(workspace);
+    const workspace = workspaceOver(harnessed, {files, startScene});
     await workspace.loadSchemas();
     await workspace.scenes.openStartScene();
     return {harnessed, files, workspace};

@@ -10,15 +10,13 @@ import type {SceneJsonValue} from "../../../engine/scene";
 import {LocalPosition} from "../../../engine/translation/localPosition";
 import {CURVE_PRESETS, withKeyMoved} from "../../../engine/ui/curve/curveKeys";
 import {curveFileTextWithKeys, inlineCurveValue} from "../../model/curveEditing";
-import type {EditorSession} from "../../model/editorSession";
 import {EditorWorkspace} from "../../model/editorWorkspace";
-import {memoryWorkspaceServices} from "../../model/editorWorkspaceTestHarness";
 import {projectTreeOf} from "../../model/memoryProjectTree";
 import type {MemoryProjectTree} from "../../model/memoryProjectTree";
 import {LINEAR_CURVE_VALUE} from "../../model/tweenCurveCompanions";
 import {HOLDS_NO_ENTITIES} from "../../model/undoStack";
 import type {FieldChange} from "../../model/undoStack";
-import {ask, disposeEditorWorlds, editorWorld, fieldsOf} from "./editorServiceTestHarness";
+import {ask, disposeEditorWorlds, editorWorld, fieldsOf, workspaceOver} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
 const TWEEN = "TweenPosition";
@@ -31,8 +29,6 @@ const MOVE_KEY_LABEL = "Move Curve Key";
 const DRAG_GESTURE = "curve:drag";
 const DURATION_MS = 500;
 const TARGET_X = 4;
-const PROJECT_NAME = "Curves";
-const NO_START_SCENE = null;
 const HOP_PATH = "curves/hop.curve.json";
 const BROKEN_PATH = "curves/broken.curve.json";
 const MISSING_PATH = "curves/missing.curve.json";
@@ -54,12 +50,7 @@ interface CurvePage {
     readonly entity: Entity;
 }
 
-const pages: EditorWorkspace[] = [];
-
-afterEach(() => {
-    for (const workspace of pages.splice(0)) workspace.stop();
-    disposeEditorWorlds();
-});
+afterEach(disposeEditorWorlds);
 
 async function curvePage(): Promise<CurvePage> {
     let entity = NULL_ENTITY;
@@ -68,14 +59,7 @@ async function curvePage(): Promise<CurvePage> {
         TweenPosition.start(world.entityManager, entity, Vec3.alloc(TARGET_X, 0, 0), DURATION_MS);
     });
     const files = projectTreeOf({[HOP_PATH]: HOP_FILE_TEXT, [BROKEN_PATH]: "{"});
-    const session: EditorSession = {
-        client: harnessed.client,
-        events: {onEvent: () => () => undefined},
-        files,
-        project: {name: PROJECT_NAME, startScene: NO_START_SCENE},
-    };
-    const workspace = new EditorWorkspace(session, memoryWorkspaceServices());
-    pages.push(workspace);
+    const workspace = workspaceOver(harnessed, {files});
     await workspace.loadSchemas();
     return {harnessed, workspace, files, entity};
 }
