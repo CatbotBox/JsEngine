@@ -89,6 +89,10 @@ export class StreamColumns {
         return this.columns[position] = this.columnsIn(archetype);
     }
 
+    public forgetArchetypeAt(position: number): void {
+        this.columns.splice(position, 1);
+    }
+
     private columnsIn(archetype: EntityArchetype<AnyCT>): ArchetypeColumns {
         const read: Store[] = [], write: Store[] = [], watched: Store[] = [];
         const collect = (tokens: readonly AnyCT[], stores: Store[]): boolean => tokens.every(token => {
