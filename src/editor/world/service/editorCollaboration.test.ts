@@ -530,7 +530,7 @@ describe("per-user undo, relayed gaps, rejoin, display names and solo editing", 
         }
     });
 
-    test("a duplicate and a paste keep their links in both editors, also after undo and redo", async () => {
+    test("a duplicate, a paste and a new prefab keep their links in both editors, also after undo and redo", async () => {
         const {a, b} = await twoClients();
         const listedFirst = await summaries(a);
         const [door, lamp] = [await entityNamed(a, "Door"), await entityNamed(a, "Lamp")];
@@ -547,8 +547,9 @@ describe("per-user undo, relayed gaps, rejoin, display names and solo editing", 
         await a.workspace.duplicate([door]);
         await a.workspace.copy([lamp]);
         await a.workspace.paste();
+        await a.workspace.createPrefab(door, "prefabs");
         const made = a.workspace.undo.depth;
-        for (const depth of [made, made - SOLO, 0, made]) {
+        for (const depth of [made, made - PAIR, 0, made]) {
             await a.workspace.jumpToHistory(depth);
             await expectConverged([a, b]);
             if (depth === made) expect(await targetsIn(b)).toEqual([doorId, doorId, lampId, lampId]);
