@@ -1,11 +1,11 @@
 import {Component, System, Unchanged} from "@jsengine/engine/core";
+import {quittingOffered} from "@jsengine/engine/hostWindow";
 import {InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {UiText} from "@jsengine/engine/ui";
 import {MARBLE_CATEGORY} from "./components";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import type {ControlHints, HintText} from "../generated/config";
-import {runsInBrowser} from "./quitting";
 
 export const ControlHintKind = {
     Help: "help",
@@ -64,7 +64,7 @@ export class MarbleControlHintSystem extends System {
     onUpdate(): void {
         this._hints = this.world.resources.get(MarbleConfig).hints;
         this._device = lastInputDeviceOf(this.world);
-        this._inBrowser = runsInBrowser(this.world);
+        this._inBrowser = !quittingOffered(this.world);
         const state = this.world.resources.tryGet(MarbleState);
         this._playLive = state !== undefined && state.phase === MarblePhase.Playing && !state.paused;
         this._labels.stream(HINT_ROWS, WITH_DISABLED).consume(this.showHint);

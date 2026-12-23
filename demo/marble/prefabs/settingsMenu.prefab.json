@@ -140,7 +140,8 @@
         },
         "MarbleMenuButton": {
           "action": "AdjustSetting",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "None"
         },
         "WindowLayout": {
           "width": 20
@@ -333,7 +334,8 @@
         },
         "MarbleMenuButton": {
           "action": "AdjustSetting",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "None"
         },
         "WindowLayout": {
           "width": 20
@@ -526,7 +528,8 @@
         },
         "MarbleMenuButton": {
           "action": "AdjustSetting",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "None"
         },
         "WindowLayout": {
           "width": 20
@@ -719,7 +722,8 @@
         },
         "MarbleMenuButton": {
           "action": "AdjustSetting",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "None"
         },
         "WindowLayout": {
           "width": 20
@@ -788,7 +792,8 @@
         },
         "MarbleMenuButton": {
           "action": "AdjustSetting",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "None"
         },
         "WindowLayout": {
           "width": 20
@@ -857,7 +862,8 @@
         },
         "MarbleMenuButton": {
           "action": "AdjustSetting",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "None"
         },
         "WindowLayout": {
           "width": 20
@@ -1050,7 +1056,8 @@
         },
         "MarbleMenuButton": {
           "action": "AdjustSetting",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "None"
         },
         "WindowLayout": {
           "width": 20
@@ -1119,7 +1126,8 @@
         },
         "MarbleMenuButton": {
           "action": "AdjustSetting",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "None"
         },
         "WindowLayout": {
           "width": 20
@@ -1312,7 +1320,8 @@
         },
         "MarbleMenuButton": {
           "action": "AdjustSetting",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "None"
         },
         "WindowLayout": {
           "width": 20
@@ -1454,7 +1463,8 @@
         },
         "MarbleMenuButton": {
           "action": "CloseSettings",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "Back"
         }
       }
     },

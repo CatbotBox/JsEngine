@@ -377,8 +377,7 @@
           "widthMode": "fixed",
           "width": 32
         },
-        "UiFocusScope": {},
-        "TanksMenu": {}
+        "UiFocusScope": {}
       }
     },
     {
@@ -395,7 +394,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Play"
+          "action": "Play",
+          "cue": "None"
         }
       }
     },
@@ -413,7 +413,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Mode"
+          "action": "Mode",
+          "cue": "None"
         }
       }
     },
@@ -431,7 +432,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Difficulty"
+          "action": "Difficulty",
+          "cue": "None"
         }
       }
     },
@@ -449,7 +451,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Stage"
+          "action": "Stage",
+          "cue": "None"
         }
       }
     },
@@ -522,7 +525,8 @@
         "UiButton": {},
         "TanksMenuButton": {
           "action": "QuitGame"
-        }
+        },
+        "QuitOffer": {}
       }
     },
     {
@@ -581,7 +585,6 @@
           "mode": 54,
           "difficulty": 49,
           "stage": 55,
-          "quit": 44,
           "note": 51
         }
       }

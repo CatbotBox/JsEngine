@@ -7,11 +7,11 @@ import {formatHudLines, UiFocus, UiLayout, UiRect, UiText, UiTreeIndex} from "..
 import {Children} from "../../../src/engine/translation";
 import {MemoryPixelPresenter, PixelRenderSettings} from "../../../src/backends/pixels";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../../src/engine/rendering";
+import {enabledMenuButtonOf} from "../../../src/engine/ui/gameMenu";
 import type {PixelPresenterSize} from "../../../src/backends/pixels";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
-import {SwarmTitleAction, SwarmTitleLogo} from "../../../demo/swarm/scripts/ui/title/titleComponents";
-import {enabledTitleActionOf} from "../../../demo/swarm/scripts/ui/title/titleMenuButtons";
+import {SwarmTitleAction, SwarmTitleButton, SwarmTitleLogo} from "../../../demo/swarm/scripts/ui/title/titleComponents";
 import {titleMenuOf, TitlePanel} from "../../../demo/swarm/scripts/ui/title/titleMenu";
 import {addRun} from "../../../demo/swarm/scripts/progress/lifetimeStats";
 import {swarmProgressOf, unlockOption, UnlockedOption} from "../../../demo/swarm/scripts/progress/progress";
@@ -81,7 +81,7 @@ async function startTitle(size: {columns: number, rows: number}, networking: boo
 }
 
 function focusedAction(world: DebugWorld): SwarmTitleAction | undefined {
-    return enabledTitleActionOf(world, world.resources.getOrCreate(UiFocus).focused);
+    return enabledMenuButtonOf(world, world.resources.getOrCreate(UiFocus).focused, SwarmTitleButton)?.action;
 }
 
 function trimmedRows(screen: TerminalScreen): string[] {

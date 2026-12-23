@@ -1,6 +1,7 @@
 import {Component, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {Int, TextLines} from "@jsengine/engine/scene";
+import {MenuButtonComponent} from "@jsengine/engine/ui/gameMenu";
 import {SWARM_CATEGORY} from "../../componentConventions";
 
 export const SwarmSettingKind = {
@@ -53,7 +54,7 @@ export class SwarmSettingValue extends Component {
     public static readonly category = SWARM_CATEGORY;
 }
 
-export class SwarmSettingButton extends Component {
+export class SwarmSettingButton extends MenuButtonComponent {
     public static readonly category = SWARM_CATEGORY;
 
     public action: SwarmSettingAction = SwarmSettingAction.Close;

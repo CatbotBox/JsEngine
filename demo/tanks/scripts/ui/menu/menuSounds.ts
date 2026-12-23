@@ -1,57 +1,44 @@
-import type {World} from "@jsengine/engine/core";
+import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
+import {NetworkRoles, System} from "@jsengine/engine/core";
+import {MenuCue, MenuCues} from "@jsengine/engine/ui/gameMenu";
 import {TanksConfig} from "../../../generated/config";
 import type {TankSound, TankSoundsConfig} from "../../../generated/config";
 import {TankSoundPlayer} from "../../audio/tankSoundPlayer";
-import {TanksMenuAction} from "./menuComponents";
 
-export const MenuSound = {
-    Move: "move",
-    Confirm: "confirm",
-    Back: "back",
-    Denied: "denied",
-} as const;
-
-export type MenuSound = typeof MenuSound[keyof typeof MenuSound];
-
-function tankSoundOf(sounds: TankSoundsConfig, sound: MenuSound): TankSound {
-    switch (sound) {
-        case MenuSound.Move:
+function tankSoundOf(sounds: TankSoundsConfig, cue: MenuCue): TankSound | undefined {
+    switch (cue) {
+        case MenuCue.Move:
             return sounds.menuMove;
-        case MenuSound.Confirm:
+        case MenuCue.Confirm:
             return sounds.menuConfirm;
-        case MenuSound.Back:
+        case MenuCue.Back:
             return sounds.menuBack;
-        case MenuSound.Denied:
+        case MenuCue.Denied:
             return sounds.menuDenied;
-    }
-}
-
-export function playMenuSound(world: World, sound: MenuSound): void {
-    world.resources.getOrCreate(TankSoundPlayer).playInMenu(world, tankSoundOf(world.resources.get(TanksConfig).sounds, sound));
-}
-
-export function choiceSoundOf(action: TanksMenuAction): MenuSound | undefined {
-    switch (action) {
-        case TanksMenuAction.Setting:
-        case TanksMenuAction.Fullscreen:
+        case MenuCue.None:
             return undefined;
-        case TanksMenuAction.Mode:
-        case TanksMenuAction.Difficulty:
-        case TanksMenuAction.Stage:
-        case TanksMenuAction.RecordsTable:
-            return MenuSound.Move;
-        case TanksMenuAction.CloseRecords:
-        case TanksMenuAction.CloseStats:
-        case TanksMenuAction.CancelReset:
-        case TanksMenuAction.CloseControls:
-        case TanksMenuAction.CloseSettings:
-            return MenuSound.Back;
-        default:
-            return MenuSound.Confirm;
     }
 }
 
-export function playChoiceSound(world: World, action: TanksMenuAction): void {
-    const sound = choiceSoundOf(action);
-    if (sound !== undefined) playMenuSound(world, sound);
+export class TanksMenuSoundSystem extends System {
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(TanksConfig);
+        this.world.resources.getOrCreate(MenuCues);
+    }
+
+    onUpdate(): void {
+        const world = this.world, sounds = world.resources.get(TanksConfig).sounds, player = world.resources.getOrCreate(TankSoundPlayer);
+        for (const cue of world.resources.getOrCreate(MenuCues).take()) {
+            const sound = tankSoundOf(sounds, cue);
+            if (sound !== undefined) player.playInMenu(world, sound);
+        }
+    }
 }

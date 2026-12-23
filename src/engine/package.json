@@ -44,6 +44,7 @@
     "./ui/checkbox": "./ui/checkbox/index.ts",
     "./ui/curve": "./ui/curve/index.ts",
     "./ui/font": "./ui/font/index.ts",
+    "./ui/gameMenu": "./ui/gameMenu/index.ts",
     "./ui/grid": "./ui/grid/index.ts",
     "./ui/lines": "./ui/lines/index.ts",
     "./ui/notice": "./ui/notice/index.ts",

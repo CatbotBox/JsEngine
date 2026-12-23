@@ -117,7 +117,8 @@
         },
         "MarbleMenuButton": {
           "action": "Resume",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "Back"
         }
       }
     },
@@ -202,7 +203,8 @@
         "MarbleMenuButton": {
           "action": "QuitGame",
           "levelIndex": 0
-        }
+        },
+        "QuitOffer": {}
       }
     },
     {

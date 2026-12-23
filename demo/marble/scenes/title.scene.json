@@ -701,8 +701,7 @@
         },
         "UiFocusScope": {},
         "LevelSelect": {
-          "shownProgressRevision": -1,
-          "focusPlaced": false
+          "shownProgressRevision": -1
         },
         "GlassPanel": {
           "fillOpacity": 0,
@@ -992,7 +991,8 @@
         },
         "MarbleMenuButton": {
           "action": "OpenMarathons",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "None"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -1104,7 +1104,8 @@
         },
         "MarbleMenuButton": {
           "action": "OpenEnding",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "None"
         },
         "UiSize": {
           "widthMode": "fixed",
@@ -3166,7 +3167,8 @@
         },
         "MarbleMenuButton": {
           "action": "CloseLevels",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "Back"
         },
         "UiSize": {
           "widthMode": "fixed",

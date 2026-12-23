@@ -1,5 +1,6 @@
 import {Component} from "@jsengine/engine/core";
 import type {Int} from "@jsengine/engine/scene";
+import {MenuButtonComponent} from "@jsengine/engine/ui/gameMenu";
 import {SWARM_CATEGORY} from "../../componentConventions";
 
 export class SwarmTitleLogo extends Component {
@@ -30,7 +31,7 @@ export const SwarmTitleAction = {
 
 export type SwarmTitleAction = typeof SwarmTitleAction[keyof typeof SwarmTitleAction];
 
-export class SwarmTitleButton extends Component {
+export class SwarmTitleButton extends MenuButtonComponent {
     public static readonly category = SWARM_CATEGORY;
 
     public action: SwarmTitleAction = SwarmTitleAction.Play;

@@ -1,5 +1,6 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, INCLUDING_DISABLED, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
+import {quittingOffered} from "@jsengine/engine/hostWindow";
 import {TextColor, WHITE_RGB} from "@jsengine/engine/rendering";
 import {COLUMN_METRICS, formatHudLines, formatHudText, UiButton, UiImage, UiInteractable, uiTextMetricsOf} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
@@ -14,7 +15,6 @@ import {stageStarsOn, starTotalOn} from "../../progress/campaignProgress";
 import {highScoreTableOf} from "../../progress/highScores";
 import {highScoresOf, RecordTable, tanksProgressOf} from "../../progress/progress";
 import type {TanksProgress} from "../../progress/progress";
-import {canQuitGame} from "../../quitting";
 import {STARS_PER_STAGE, stageStarsTextOf} from "../../progress/stageStars";
 import type {StageStars} from "../../progress/stageStars";
 import {isDifficultyUnlocked} from "../../progress/unlocks";
@@ -101,7 +101,7 @@ export class TanksTitleTextSystem extends System {
         const run = this.world.resources.tryGet(TanksRunOptions)?.run ?? TanksRun.Campaign;
         if (title === undefined) return;
         const stage = titleStageOf(this.world);
-        const hints = this._hints.of(this.world), blocks = uiTextMetricsOf(this.world) !== COLUMN_METRICS, canQuit = canQuitGame(this.world), art = fineArtOf(this.world)?.pixelsPerUnit;
+        const hints = this._hints.of(this.world), blocks = uiTextMetricsOf(this.world) !== COLUMN_METRICS, canQuit = quittingOffered(this.world), art = fineArtOf(this.world)?.pixelsPerUnit;
         if (title === this._shownTitle && hints === this._shownHints && connecting === this._shownConnecting && progress.revision === this._shownRevision && choice === this._shownChoice
             && stage === this._shownStage && run === this._shownRun && blocks === this._shownBlocks && canQuit === this._shownCanQuit && art === this._shownArt) return;
         this._shownTitle = title;

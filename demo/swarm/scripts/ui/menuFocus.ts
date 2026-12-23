@@ -1,23 +1,12 @@
 import type {Entity, World} from "@jsengine/engine/core";
 import {NOT_IN_TREE, UiFocus, UiTreeIndex} from "@jsengine/engine/ui";
-import {SwarmPauseButton} from "./pauseComponents";
-import type {SwarmPauseAction} from "./pauseComponents";
-import {clickedMenuAction, enabledMenuActionOf} from "../menuButtons";
-import {playUiNavigateSound} from "../../audio/cueSounds";
+import {playUiNavigateSound} from "../audio/cueSounds";
 
 export const NEXT_BUTTON = 1;
 export const PREVIOUS_BUTTON = -1;
 
 const NOT_FOUND = -1;
 const FIRST_BUTTON = 0;
-
-export function enabledPauseActionOf(world: World, entity: Entity): SwarmPauseAction | undefined {
-    return enabledMenuActionOf(world, entity, SwarmPauseButton);
-}
-
-export function clickedPauseAction(world: World): SwarmPauseAction | undefined {
-    return clickedMenuAction(world, SwarmPauseButton);
-}
 
 export function moveMenuFocus(world: World, menuRoot: Entity, direction: number, order: Entity[], isEntry: (world: World, entity: Entity) => boolean): void {
     const tree = world.resources.tryGet(UiTreeIndex);
@@ -33,12 +22,4 @@ export function moveMenuFocus(world: World, menuRoot: Entity, direction: number,
     const next = current === NOT_FOUND ? (direction === NEXT_BUTTON ? FIRST_BUTTON : order.length - 1) : (current + direction + order.length) % order.length;
     focus.focus(order[next]);
     playUiNavigateSound(world);
-}
-
-function isPauseEntry(world: World, entity: Entity): boolean {
-    return enabledPauseActionOf(world, entity) !== undefined;
-}
-
-export function movePauseFocus(world: World, menuRoot: Entity, direction: number, order: Entity[]): void {
-    moveMenuFocus(world, menuRoot, direction, order, isPauseEntry);
 }

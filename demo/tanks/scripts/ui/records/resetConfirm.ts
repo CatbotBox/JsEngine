@@ -1,68 +1,38 @@
-import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import type {Input} from "@jsengine/engine/input";
-import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
-import {closeUiModal, EMITS_CANCEL, UiEvents, UiModal, WITHOUT_CANCEL} from "@jsengine/engine/ui";
-import type {ProjectInputActions} from "../../../generated/inputActions";
+import {requirePrefab} from "@jsengine/engine/scene";
+import {GameMenu, MenuAxis} from "@jsengine/engine/ui/gameMenu";
 import {TanksConfig} from "../../../generated/config";
 import {TANKS_CONFIG_FILE} from "../../session";
 import {resetTanksProgress} from "../../progress/progressLoading";
-import {TanksMenuAction} from "../menu/menuComponents";
-import {MenuNavigator, MenuPlacement} from "../menu/menuNavigator";
-import {MenuSound, playChoiceSound, playMenuSound} from "../menu/menuSounds";
-import {spawnMenuPrefab} from "../menu/spawnedMenus";
+import {TanksMenuAction, TanksMenuButton} from "../menu/menuComponents";
+import type {TanksMenu} from "../menu/menuPage";
 
 const RESET_CONFIRM_PREFAB_FIELD = "TanksConfig.menu.resetConfirmPrefab";
 
 export class ResetConfirm {
-    private readonly _menu = new MenuNavigator(MenuPlacement.Modal);
-    private _awaitingSpawn = false;
+    private readonly _menu: TanksMenu;
 
-    public open(world: World): void {
-        const prefab = requirePrefab(world.resources.get(TanksConfig).menu.resetConfirmPrefab, RESET_CONFIRM_PREFAB_FIELD, TANKS_CONFIG_FILE);
-        if (world.resources.get(PrefabSpawner).templateOf(prefab).rootComponentDefaults(UiModal) === undefined) {
-            throw new Error(`Prefab "${prefab.sourcePath}" (${RESET_CONFIRM_PREFAB_FIELD}) needs a UiModal on its root entity`);
-        }
-        const spawned = spawnMenuPrefab(world, prefab, RESET_CONFIRM_PREFAB_FIELD);
-        this._menu.bind(spawned.root, spawned.entities, TanksMenuAction.CancelReset);
-        this._awaitingSpawn = true;
+    public constructor(private readonly _world: World) {
+        this._menu = new GameMenu(_world, TanksMenuButton, MenuAxis.Both);
     }
 
-    public isOpen(world: World): boolean {
-        const root = this._menu.root, entityManager = world.entityManager;
-        if (root === NULL_ENTITY) return false;
-        if (!entityManager.exists(root)) return this._awaitingSpawn;
-        this._awaitingSpawn = false;
-        const modal = entityManager.getComponent<UiModal>(root, UiModal);
-        return modal !== undefined && !modal.closing;
+    public get isOpen(): boolean {
+        return this._menu.isOpen;
     }
 
-    public wasDismissed(world: World): boolean {
-        const root = this._menu.root, cancels = world.resources.tryGet(UiEvents)?.of("cancel");
-        return root !== NULL_ENTITY && cancels !== undefined && cancels.some(cancel => cancel.target === root);
+    public open(): void {
+        const prefab = requirePrefab(this._world.resources.get(TanksConfig).menu.resetConfirmPrefab, RESET_CONFIRM_PREFAB_FIELD, TANKS_CONFIG_FILE);
+        this._menu.open(prefab, TanksMenuAction.CancelReset);
     }
 
-    public run(world: World, input: Input, actions: ProjectInputActions): void {
-        const root = this._menu.root;
-        if (!world.entityManager.exists(root)) return;
-        if (input.actionPressed(actions.menuBack)) {
-            playMenuSound(world, MenuSound.Back);
-            closeUiModal(world, root, EMITS_CANCEL);
-            return;
-        }
-        const action = this._menu.chosenAction(world, input, actions);
-        if (action !== undefined) playChoiceSound(world, action);
-        if (action === TanksMenuAction.ConfirmReset) {
-            resetTanksProgress(world);
-            closeUiModal(world, root, WITHOUT_CANCEL);
-        } else if (action === TanksMenuAction.CancelReset) {
-            closeUiModal(world, root, EMITS_CANCEL);
-        }
+    public run(): void {
+        const action = this._menu.run(TanksMenuAction.CancelReset);
+        if (action === undefined) return;
+        this._menu.close();
+        if (action === TanksMenuAction.ConfirmReset) resetTanksProgress(this._world);
     }
 
-    public forget(world: World): void {
-        if (this.isOpen(world) && world.entityManager.exists(this._menu.root)) closeUiModal(world, this._menu.root, WITHOUT_CANCEL);
-        this._menu.unbind();
-        this._awaitingSpawn = false;
+    public close(): void {
+        this._menu.close();
     }
 }

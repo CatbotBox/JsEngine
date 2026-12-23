@@ -891,7 +891,8 @@
         },
         "MarbleMenuButton": {
           "action": "PreviousPage",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "Move"
         }
       }
     },
@@ -912,7 +913,8 @@
         },
         "MarbleMenuButton": {
           "action": "ClosePanel",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "Back"
         }
       }
     },
@@ -933,7 +935,8 @@
         },
         "MarbleMenuButton": {
           "action": "NextPage",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "Move"
         }
       }
     },

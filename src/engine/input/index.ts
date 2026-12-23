@@ -6,6 +6,7 @@ export type {GamepadAxisBindingDefinition, InputActionDefinition, KeyChordDefini
 export {resolveInputAction, resolveInputActions} from "./inputActionResolution"
 export type {InputActionNames, ResolvedInputActions} from "./inputActionResolution"
 export {actionAxis} from "./actionAxis"
+export {actionSteps} from "./actionSteps"
 export {actionStepWithoutKeyDown} from "./actionStepWithoutKeyDown"
 export {inputMapFieldsBindGamepad} from "./inputMapFieldsBindGamepad"
 export {InputSystem} from "./inputSystem"

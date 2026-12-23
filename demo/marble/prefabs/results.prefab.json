@@ -609,7 +609,8 @@
         },
         "MarbleMenuButton": {
           "action": "OpenEnding",
-          "levelIndex": 0
+          "levelIndex": 0,
+          "cue": "None"
         }
       }
     },

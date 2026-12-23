@@ -15,6 +15,7 @@ import * as translationSchemas from "../translation/schemas";
 import * as uiSchemas from "../ui/schemas";
 import {UI_AUDIO_PREVIEW_SCHEMA_ENTRY} from "../ui/audio/uiAudioPreviewSchema";
 import {UI_CURVE_GRAPH_SCHEMA_ENTRY, UI_CURVE_GRAPH_STATE_SCHEMA_ENTRY} from "../ui/curve/uiCurveGraphSchema";
+import {QUIT_OFFER_SCHEMA_ENTRY} from "../ui/gameMenu/quitOfferSchema";
 import {UI_GRID_SCHEMA_ENTRY} from "../ui/grid/uiGridSchema";
 import {UI_LINES_SCHEMA_ENTRY} from "../ui/lines/uiLinesSchema";
 import {UI_TEXT_AREA_SCHEMA_ENTRY, UI_TEXT_AREA_STATE_SCHEMA_ENTRY} from "../ui/textArea/uiTextAreaSchema";
@@ -131,6 +132,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     uiSchemas.UI_FOLDOUT_PART_SCHEMA_ENTRY,
     uiSchemas.UI_PICKER_SCHEMA_ENTRY,
     uiSchemas.UI_BIND_BUTTON_SCHEMA_ENTRY,
+    QUIT_OFFER_SCHEMA_ENTRY,
     UI_GRID_SCHEMA_ENTRY,
     UI_LINES_SCHEMA_ENTRY,
     UI_AUDIO_PREVIEW_SCHEMA_ENTRY,

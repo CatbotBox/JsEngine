@@ -1,6 +1,7 @@
 export {HostWindow} from "./hostWindow"
 export {HostWindowSystem} from "./hostWindowSystem"
 export {HOST_WINDOW_SYSTEMS} from "./hostWindowSystems"
+export {quittingOffered, quitWhereOffered} from "./quitting"
 export {fieldOfFlag, flagOfField, HOST_WINDOW_CHANNEL_NAME, HOST_WINDOW_OPCODES, SET_FULLSCREEN_FIELDS, SET_POINTER_HIDDEN_FIELDS, SET_TITLE_FIELDS} from "./hostWindowCommands"
 export {readHostWindowCommand} from "./hostWindowCommandDecoding"
 export type {HostWindowCommand} from "./hostWindowCommandDecoding"

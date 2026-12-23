@@ -48,6 +48,7 @@ import * as translation from "../../engine/translation";
 import * as ui from "../../engine/ui";
 import * as uiAudio from "../../engine/ui/audio";
 import * as uiCurve from "../../engine/ui/curve";
+import * as uiGameMenu from "../../engine/ui/gameMenu";
 import * as uiGrid from "../../engine/ui/grid";
 import * as uiLines from "../../engine/ui/lines";
 import * as uiNotice from "../../engine/ui/notice";
@@ -145,6 +146,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/audio", exports: uiAudio},
     {entryPoint: "engine/ui/curve", exports: uiCurve},
+    {entryPoint: "engine/ui/gameMenu", exports: uiGameMenu},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
     {entryPoint: "engine/ui/lines", exports: uiLines},
     {entryPoint: "engine/ui/notice", exports: uiNotice},
@@ -192,6 +194,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/audio", exports: uiAudio},
     {entryPoint: "engine/ui/curve", exports: uiCurve},
+    {entryPoint: "engine/ui/gameMenu", exports: uiGameMenu},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
     {entryPoint: "engine/ui/notice", exports: uiNotice},
     {entryPoint: "engine/ui/textArea", exports: uiTextArea},
@@ -332,6 +335,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtBy: [uiGrid.UI_GRID_SCHEMA_ENTRY],
     },
     {
+        systems: uiGameMenu.QUIT_OFFER_SYSTEMS,
+        broughtBy: [uiGameMenu.QUIT_OFFER_SCHEMA_ENTRY],
+    },
+    {
         systems: uiNotice.UI_TOAST_SYSTEMS,
         broughtBy: [uiNotice.UI_TOAST_SCHEMA_ENTRY],
     },
@@ -446,8 +453,8 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: hostWindow.HOST_WINDOW_SYSTEMS,
-        broughtBy: [],
-        broughtByCode: [hostWindow.HostWindow],
+        broughtBy: [uiGameMenu.QUIT_OFFER_SCHEMA_ENTRY],
+        broughtByCode: [hostWindow.HostWindow, hostWindow.quittingOffered, hostWindow.quitWhereOffered],
     },
     {
         systems: network.NETWORK_SYSTEMS,

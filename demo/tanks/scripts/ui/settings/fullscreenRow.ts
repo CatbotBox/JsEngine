@@ -1,7 +1,7 @@
-import type {Entity, World} from "@jsengine/engine/core";
+import type {World} from "@jsengine/engine/core";
 import {HostWindow} from "@jsengine/engine/hostWindow";
 import {UiEvents, UiToggle} from "@jsengine/engine/ui";
-import {showMenuEntities} from "../menu/spawnedMenus";
+import type {TanksMenu} from "../menu/menuPage";
 import {TanksFullscreenRow, TanksFullscreenToggle} from "./settingsComponents";
 
 export class FullscreenRow {
@@ -24,10 +24,10 @@ export class FullscreenRow {
         return true;
     }
 
-    public refresh(menuEntities: readonly Entity[]): void {
+    public refresh(menu: TanksMenu): void {
         const hostWindow = this.hostWindow, entityManager = this._world.entityManager;
-        showMenuEntities(this._world, menuEntities, TanksFullscreenRow, hostWindow.fullscreenSwitchable);
-        for (const entity of menuEntities) {
+        menu.show(TanksFullscreenRow, hostWindow.fullscreenSwitchable);
+        for (const entity of menu.entities) {
             const toggle = entityManager.exists(entity) && entityManager.hasComponent(entity, TanksFullscreenToggle) ? entityManager.getComponent<UiToggle>(entity, UiToggle) : undefined;
             if (toggle !== undefined && toggle.on !== hostWindow.fullscreen) toggle.on = hostWindow.fullscreen;
         }

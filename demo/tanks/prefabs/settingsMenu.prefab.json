@@ -15,8 +15,7 @@
           "direction": "column",
           "justify": "center",
           "align": "center"
-        },
-        "TanksMenu": {}
+        }
       }
     },
     {
@@ -120,7 +119,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Setting"
+          "action": "Setting",
+          "cue": "None"
         }
       }
     },
@@ -184,7 +184,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Setting"
+          "action": "Setting",
+          "cue": "None"
         }
       }
     },
@@ -248,7 +249,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Setting"
+          "action": "Setting",
+          "cue": "None"
         }
       }
     },
@@ -312,7 +314,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Setting"
+          "action": "Setting",
+          "cue": "None"
         }
       }
     },
@@ -376,7 +379,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Setting"
+          "action": "Setting",
+          "cue": "None"
         }
       }
     },
@@ -440,7 +444,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Setting"
+          "action": "Setting",
+          "cue": "None"
         }
       }
     },
@@ -497,7 +502,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "Fullscreen"
+          "action": "Fullscreen",
+          "cue": "None"
         }
       }
     },
@@ -583,7 +589,8 @@
         },
         "UiButton": {},
         "TanksMenuButton": {
-          "action": "CloseSettings"
+          "action": "CloseSettings",
+          "cue": "Back"
         }
       }
     },

@@ -4,20 +4,20 @@ import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {TextColor} from "@jsengine/engine/rendering";
 import type {PrefabAsset, SceneEntityRecord} from "@jsengine/engine/scene";
+import {requirePrefab} from "@jsengine/engine/scene";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
+import {GameMenu} from "@jsengine/engine/ui/gameMenu";
 import {TanksConfig} from "../../generated/config";
 import {FIRST_BOT_STYLE} from "../components";
 import type {FreeForAllHudConfig} from "../../generated/config";
 import {arenaAt, versusArenaIndexAt} from "../campaign";
-import {isVersus} from "../session";
+import {isVersus, TANKS_CONFIG_FILE} from "../session";
 import {runRequestsOf} from "../flow/runTransitions";
 import {requestTeamRetry} from "../online/teamRequests";
-import {TanksMenuAction, TanksMenuHeading, TanksMenuHighlight, TanksMenuHint, TanksMenuNote} from "../ui/menu/menuComponents";
-import {MenuNavigator} from "../ui/menu/menuNavigator";
-import {playChoiceSound} from "../ui/menu/menuSounds";
-import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../ui/menu/spawnedMenus";
+import {TanksMenuAction, TanksMenuButton, TanksMenuHeading, TanksMenuHighlight, TanksMenuHint, TanksMenuNote} from "../ui/menu/menuComponents";
+import {backsOutThrough} from "../ui/menu/menuBackOut";
 import {ControlHintValues} from "../hud/controlHints";
 import {HudTextMemo, TextMemo} from "../hud/uiTexts";
 import {VersusMatch, VersusPhase, VersusRankCell, VersusStanding} from "./versusComponents";
@@ -56,7 +56,7 @@ export class VersusResultsSystem extends System {
     private _matches = this.createEntityQuery([VersusMatch]);
     private _standings = this.createEntityQuery([VersusStanding]);
     private _cells = this.createEntityQuery([VersusRankCell, UiText]);
-    private readonly _menu = new MenuNavigator();
+    private readonly _menu = new GameMenu(this.world, TanksMenuButton);
     private readonly _records = new StandingRecords();
     private readonly _hints = new ControlHintValues();
     private readonly _hintText = new HudTextMemo();
@@ -96,11 +96,9 @@ export class VersusResultsSystem extends System {
     }
 
     private open(phase: VersusPhase): void {
-        this.close();
-        const freeForAll = this._config.freeForAll, matchOver = phase === VersusPhase.MatchOver, prefab = matchOver ? freeForAll.matchOverPrefab : freeForAll.resultsPrefab;
-        const spawned = spawnMenuPrefab(this.world, prefab, matchOver ? MATCH_OVER_PREFAB_FIELD : RESULTS_PREFAB_FIELD);
-        if (prefab !== undefined) this.showFilledCells(prefab, spawned.entities);
-        this._menu.bind(spawned.root, spawned.entities, TanksMenuAction.Retry);
+        const freeForAll = this._config.freeForAll, matchOver = phase === VersusPhase.MatchOver;
+        const prefab = matchOver ? requirePrefab(freeForAll.matchOverPrefab, MATCH_OVER_PREFAB_FIELD, TANKS_CONFIG_FILE) : requirePrefab(freeForAll.resultsPrefab, RESULTS_PREFAB_FIELD, TANKS_CONFIG_FILE);
+        this.showFilledCells(prefab, this._menu.open(prefab).entities);
         this._rowTexts.forget();
         this._noteText.forget();
         this._shownPhase = phase;
@@ -115,21 +113,17 @@ export class VersusResultsSystem extends System {
     }
 
     private close(): void {
-        if (this._shownPhase === undefined) return;
-        destroyMenuEntities(this.world, this._menu.spawnedEntities);
-        this._menu.unbind();
+        this._menu.close();
         this._shownPhase = undefined;
     }
 
     private followMenu(): void {
-        const input = this.world.resources.get(Input);
-        if (input.actionPressed(this._actions.menuBack)) {
-            if (this._menu.backsOutFrom(this.world, TanksMenuAction.QuitToTitle)) this.activate(TanksMenuAction.QuitToTitle);
+        if (this.world.resources.get(Input).actionPressed(this._actions.menuBack)) {
+            if (backsOutThrough(this.world, this._menu, TanksMenuAction.QuitToTitle)) this.activate(TanksMenuAction.QuitToTitle);
             return;
         }
-        const action = this._menu.chosenAction(this.world, input, this._actions);
+        const action = this._menu.run();
         if (action === undefined) return;
-        playChoiceSound(this.world, action);
         this.activate(action);
     }
 
@@ -144,17 +138,17 @@ export class VersusResultsSystem extends System {
     }
 
     private refreshTexts(match: Readonly<VersusMatch>, phase: VersusPhase): void {
-        const config = this._config, hud = config.freeForAll.hud, entities = this._menu.spawnedEntities;
+        const config = this._config, hud = config.freeForAll.hud, menu = this._menu, dimColor = TextColor.packedRgb(config.hud.dimTextRgb);
         if (phase === VersusPhase.Results) {
             const winner = this.participantOf(match.roundWinner);
-            showMenuText(this.world, entities, TanksMenuHeading, formatHudText(hud.roundWinFormat, {winner: longNameOf(hud, winner), round: match.round + ROUND_NUMBER_OFFSET}), participantTintOf(config, winner));
+            menu.write(TanksMenuHeading, formatHudText(hud.roundWinFormat, {winner: longNameOf(hud, winner), round: match.round + ROUND_NUMBER_OFFSET}), TextColor.packedRgb(participantTintOf(config, winner)));
         } else {
             const winner = this.participantOf(match.matchWinner);
-            showMenuText(this.world, entities, TanksMenuHeading, hud.matchOverHeading, hud.headingRgb);
-            showMenuText(this.world, entities, TanksMenuHighlight, formatHudText(hud.matchWinFormat, {winner: longNameOf(hud, winner)}), participantTintOf(config, winner));
-            showMenuText(this.world, entities, TanksMenuHint, this._hintText.formatted(config.hud.resultsHintFormat, this._hints.of(this.world)), config.hud.dimTextRgb);
+            menu.write(TanksMenuHeading, hud.matchOverHeading, TextColor.packedRgb(hud.headingRgb));
+            menu.write(TanksMenuHighlight, formatHudText(hud.matchWinFormat, {winner: longNameOf(hud, winner)}), TextColor.packedRgb(participantTintOf(config, winner)));
+            menu.write(TanksMenuHint, this._hintText.formatted(config.hud.resultsHintFormat, this._hints.of(this.world)), dimColor);
         }
-        showMenuText(this.world, entities, TanksMenuNote, this.noteText(match, phase), config.hud.dimTextRgb);
+        menu.write(TanksMenuNote, this.noteText(match, phase), dimColor);
         this.showRanking(hud);
     }
 
