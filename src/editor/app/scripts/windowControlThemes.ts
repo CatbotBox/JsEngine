@@ -5,6 +5,8 @@ import {WINDOW_SPACING} from "./windowSpacing";
 
 export const WINDOW_DROPDOWN_INDICATOR_ROOM = " ";
 
+const TENTHS_SLIDER_COLUMNS = 11;
+
 export function withFields<Theme extends object>(theme: Theme, fields: Partial<Theme>): Theme {
     return Object.assign(theme, fields);
 }
@@ -35,7 +37,7 @@ export function windowToggleTheme(): UiToggleTheme {
 }
 
 export function windowSliderTheme(): UiSliderTheme {
-    return withFields(new UiSliderTheme(), {fillColor: colors.accent, trackColor: colors.border, thumbColor: colors.text, disabledColor: DISABLED_TEXT_COLOR});
+    return withFields(new UiSliderTheme(), {trackColumns: TENTHS_SLIDER_COLUMNS, fillColor: colors.accent, trackColor: colors.border, thumbColor: colors.text, disabledColor: DISABLED_TEXT_COLOR});
 }
 
 export function windowDropdownTheme(): UiDropdownTheme {
