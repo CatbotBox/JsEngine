@@ -254,4 +254,20 @@ describe("the strip of meadow", () => {
         await run.swipeUp(run.reading.shown.built.blocks[1].entity, MOVED_UNITS);
         expect(scrollTop(run)).toBeGreaterThan(0);
     }, RUN_TIMEOUT_MS);
+
+    test("a number tapped low on the screen moves up, clear of the keyboard, and the strip returns after Enter", async () => {
+        const run = await openFlock(PHONE), {shown} = run.reading, [key] = run.keys("Wandering.unitsPerSecond");
+        await run.see(key.face);
+        const middle = run.reading.middleOf(shown.scroller).y, rowsBeside = screenRectOf(run.reading.world, shown.scroller).height;
+        expect(run.reading.middleOf(key.face).y).toBeGreaterThan(middle);
+        run.reading.click(key.face, PointerKind.Touch);
+        await run.run(TICKS_WATCHED);
+        expect(run.reading.middleOf(key.face).y).toBeLessThan(middle);
+        expect(screenRectOf(run.reading.world, shown.scroller).height).toBeGreaterThan(rowsBeside);
+        run.reading.type(String(FEWER_SHEEP));
+        run.reading.press(Key.Enter);
+        await run.run(TICKS_TO_REBUILD);
+        expect(numberOf(run, "Wandering.unitsPerSecond")).toBe(FEWER_SHEEP);
+        expect(screenRectOf(run.reading.world, shown.scroller).height).toBe(rowsBeside);
+    }, RUN_TIMEOUT_MS);
 });
