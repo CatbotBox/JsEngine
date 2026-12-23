@@ -17,8 +17,8 @@ export interface WindowLaunchOptions {
     readonly smoke: boolean;
     readonly screenshot?: string;
     readonly project?: string;
-    readonly flows?: string;
     readonly smokeSteps?: string;
+    readonly smokeTitle?: string;
     readonly devicePixelRatio?: string;
     readonly sharing?: ProjectSharingSettings;
     readonly remotePage?: string;
@@ -45,7 +45,7 @@ export function devicePixelRatioOf(options: ParsedOptions): string | undefined {
 const WINDOW_TARGET: HostTarget = "window";
 
 export async function buildWindowSite(project?: string): Promise<WindowSiteBuild> {
-    const features = await buildWebSite({prod: false, withEditor: true, target: WINDOW_TARGET, project, regenerate: true});
+    const features = await buildWebSite({prod: false, target: WINDOW_TARGET, project, regenerate: true});
     return {mainProcess: await bundleMainProcess(), features};
 }
 
@@ -75,8 +75,8 @@ export async function launchWindow(options: WindowLaunchOptions): Promise<number
     const forwardedFlags = [
         ...(options.smoke ? [SMOKE_FLAG] : []),
         ...(options.screenshot === undefined ? [] : [`--screenshot=${options.screenshot}`]),
-        ...(options.flows === undefined ? [] : [`--flows=${options.flows}`]),
         ...(options.smokeSteps === undefined ? [] : [`--smoke-steps=${options.smokeSteps}`]),
+        ...(options.smokeTitle === undefined ? [] : [`--smoke-title=${options.smokeTitle}`]),
         ...(options.devicePixelRatio === undefined ? [] : [`--device-pixel-ratio=${options.devicePixelRatio}`]),
         ...sharingFlags(options.sharing),
         ...(options.remotePage === undefined ? [] : [`${REMOTE_PAGE_FLAG}=${options.remotePage}`]),

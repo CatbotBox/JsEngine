@@ -20,7 +20,7 @@ const TLS_FILES = {certificatePath: join(TLS_FIXTURES, "shareTest.cert.pem"), pr
 const FINGERPRINT = "EE:61:B5:B5:C4:15:1A:C6:74:7E:48:64:82:85:85:6B:A0:89:DB:98:A1:1C:12:C2:3C:7C:11:A6:C0:44:A5:70";
 
 describe("jsengine edit --target terminal", () => {
-    test("refuses the options of the page editors and every backend but cells", async () => {
+    test("refuses the options of the web and window editors and every backend but cells", async () => {
         expect(await usageErrorOf(editCommand(["--target", "terminal", "--no-build"]))).toBe("--no-build applies to --target web or window only; drop it");
         expect(await usageErrorOf(editCommand(["--target", "terminal", "--smoke"]))).toBe("--smoke applies to --target window only; drop it");
         expect(await usageErrorOf(editCommand(["--target", "terminal", "--backend", "pixels"]))).toBe("the terminal renders cells only; drop --backend pixels or use --backend cells");
@@ -36,8 +36,7 @@ describe("jsengine edit --target terminal", () => {
         expect(terminalEditorCommand(undefined)).toEqual([process.execPath, TERMINAL_EDITOR_MAIN]);
     });
 
-    test("--nested-project belongs to the engine-drawn editor and reaches the terminal editor's command line", async () => {
-        expect(await usageErrorOf(editCommand(["--target", "web", "--nested-project", EDITED_PROJECT]))).toBe("--nested-project applies to the engine-drawn editor (--app or --target terminal) only; drop it");
+    test("--nested-project reaches the terminal editor's command line", () => {
         expect(terminalEditorCommand(EDITOR_APP_PROJECT, EDITED_PROJECT)).toEqual([process.execPath, TERMINAL_EDITOR_MAIN, "--project", EDITOR_APP_PROJECT, "--nested-project", EDITED_PROJECT]);
     });
 });
@@ -64,7 +63,7 @@ describe("jsengine edit --share and --connect", () => {
     test("the share port is a whole number up to 65535, 8090 when not given; --connect keeps only the URL's origin", () => {
         expect([sharePortOf(undefined), sharePortOf("0"), sharePortOf("9000")]).toEqual([DEFAULT_SHARE_PORT, 0, 9000]);
         for (const port of ["", "x", "1.5", "-1", "65536"]) expect(() => sharePortOf(port)).toThrow(`--port must be a whole number from 0 to 65535; got "${port}"`);
-        expect(connectedOriginOf(`${REMOTE_URL}/editor.html?x=1`)).toBe(REMOTE_URL);
+        expect(connectedOriginOf(`${REMOTE_URL}/app/?backend=gpu`)).toBe(REMOTE_URL);
     });
 
     test("the terminal editor's command line carries the share or the connection", () => {
