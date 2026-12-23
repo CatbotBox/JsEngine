@@ -1,10 +1,9 @@
 import type {SceneJsonValue} from "../../engine/scene";
-import type {SchemaDocument} from "../model/schemaStructs";
-import {baseText} from "../model/schemaTypeChoices";
-import {enumMembersTextProblem, typesEntryNameProblem} from "../model/schemaTypeProblems";
-import {addTypesEntry, removeTypesEntry} from "../model/schemaTypesEdits";
-import {askForChoice, askForText} from "./dialogs";
 import type {SchemaAuthoringServices, SchemaKeyFlows} from "./schemaKeyFlows";
+import type {SchemaDocument} from "./schemaStructs";
+import {baseText} from "./schemaTypeChoices";
+import {enumMembersTextProblem, typesEntryNameProblem} from "./schemaTypeProblems";
+import {addTypesEntry, removeTypesEntry} from "./schemaTypesEdits";
 
 type TypesEntryKind = "struct" | "enum";
 
@@ -16,8 +15,8 @@ export class SchemaTypesFlows {
     }
 
     public async addEntry(document: SchemaDocument): Promise<void> {
-        const page = this.services.page;
-        const name = await askForText(page, {
+        const prompts = this.services.prompts;
+        const name = await prompts.askForText({
             title: "Add a types entry",
             label: "Type name",
             initialValue: EMPTY_TEXT,
@@ -26,7 +25,7 @@ export class SchemaTypesFlows {
         });
         if (name === undefined) return;
         const trimmed = name.trim();
-        const kind = await askForChoice<TypesEntryKind>(page, {
+        const kind = await prompts.askForChoice<TypesEntryKind>({
             title: `New type ${trimmed}`,
             message: "A struct groups keys under one name; an enum lists named values.",
             choices: [{label: "Struct", value: "struct", primary: true}, {label: "Enum", value: "enum"}],
@@ -47,7 +46,7 @@ export class SchemaTypesFlows {
     }
 
     private async enumDefinition(name: string): Promise<SceneJsonValue | undefined> {
-        const members = await askForText(this.services.page, {
+        const members = await this.services.prompts.askForText({
             title: `Members of ${name}`,
             label: "Members, such as a|b|c or Name=value|…",
             initialValue: EMPTY_TEXT,

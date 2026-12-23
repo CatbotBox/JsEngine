@@ -132,15 +132,6 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
         return {...report, nodes, palette: this.palette, problems: this.problems};
     }
 
-    public entityNamed(name: string): Entity {
-        let found: Entity | undefined;
-        new EntityQuery(this.world, [UiRect]).stream({}, {includeEntity: true, includeDisabled: true}).forEach(({entity}) => {
-            if (this.world.entityManager.nameOf(entity) === name) found = entity;
-        });
-        if (found === undefined) throw new Error(`no entity named ${name}`);
-        return found;
-    }
-
     public entitiesWith(predicate: (entity: Entity) => boolean): Entity[] {
         const found: Entity[] = [];
         new EntityQuery(this.world, [UiRect]).stream({}, {includeEntity: true}).forEach(({entity}) => {

@@ -5,6 +5,7 @@ import {DataAssetsPanel} from "../../model/dataAssetsPanel";
 import {DATA_ASSET_DIRTY_MARKER, dataAssetsToolbarOf} from "../../model/dataAssetsPanelView";
 import type {EditorSession} from "../../model/editorSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
+import {SchemaSections, schemaServicesOf} from "../../model/schemaSections";
 import {DOCK_PANEL_TITLES} from "../../project/dockPanelTitles";
 import type {DockPanelKind} from "../../project/dockPanelIds";
 import {EditorAppPanel} from "./components";
@@ -76,6 +77,7 @@ export class EditorAppDataAssetsSystem extends EditorAppSystem {
         state.forgetDetails();
         state.shownChanges = NOT_SHOWN;
         const panel = project.dataAssets = workspace === undefined ? undefined : new DataAssetsPanel(workspace, {editing: () => state.form.editing});
+        state.schemaSectionsOrNone = panel === undefined ? undefined : new SchemaSections(schemaServicesOf(panel));
         if (workspace === undefined || panel === undefined) return;
         const changed = (): void => {
             state.changes++;

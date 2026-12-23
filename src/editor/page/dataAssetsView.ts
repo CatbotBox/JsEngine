@@ -15,7 +15,7 @@ import {
     SAVE_DATA_ASSET_TITLE,
 } from "../model/dataAssetsPanelView";
 import type {DataAssetItemView} from "../model/dataAssetsPanelView";
-import {enumNameSuggestionsOf, schemaTypeContextOf} from "../model/schemaAuthoring";
+import {schemaServicesOf} from "../model/schemaSections";
 import {SchemaSection} from "./schemaSection";
 import {createButton, createElement, isDomNode, isFocusWithin} from "./dom";
 import type {EditorWorkspace} from "../model/editorWorkspace";
@@ -78,12 +78,7 @@ export class DataAssetsView {
         body.append(this.list, this.details);
         container.replaceChildren(toolbar, body);
         this.panel = new DataAssetsPanel(workspace, {editing: () => isFocusWithin(this.details)});
-        this.schemaSection = new SchemaSection(document, {
-            page: document,
-            typeContext: types => schemaTypeContextOf(workspace, types),
-            enumNameSuggestions: types => enumNameSuggestionsOf(workspace, types),
-            apply: (label, edit) => this.panel.editSchema(label, edit),
-        });
+        this.schemaSection = new SchemaSection(document, schemaServicesOf(this.panel));
         this.panel.onChange(change => {
             if (change === "all") this.render();
             else this.renderListAndToolbar();

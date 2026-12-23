@@ -1,24 +1,23 @@
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
-import {addSchemaKey, removeSchemaKey, renameSchemaKey, retypeSchemaKey} from "../model/schemaEdits";
-import type {SchemaEdit} from "../model/schemaEdits";
-import type {SchemaRow} from "../model/schemaRows";
-import {inlineStructOf, schemaKeyPathText, structAt} from "../model/schemaStructs";
-import type {SchemaDocument, SchemaStructPath} from "../model/schemaStructs";
-import {choiceOfSpelling, spellingOfChoice} from "../model/schemaTypeChoices";
-import type {SchemaTypeChoice} from "../model/schemaTypeChoices";
-import {schemaTypeOptions} from "../model/schemaTypeOptions";
-import {schemaKeyProblem, schemaTypeProblem} from "../model/schemaTypeProblems";
-import type {SchemaTypeContext} from "../model/schemaTypeProblems";
-import {askForText} from "./dialogs";
-import {askForSchemaKey} from "./schemaKeyDialog";
-import type {SchemaKeyAnswer} from "./schemaKeyDialog";
+import type {EditorPrompts} from "./editorPrompts";
+import {addSchemaKey, removeSchemaKey, renameSchemaKey, retypeSchemaKey} from "./schemaEdits";
+import type {SchemaEdit} from "./schemaEdits";
+import type {SchemaKeyAnswer} from "./schemaKeyPrompt";
+import type {SchemaRow} from "./schemaRows";
+import {inlineStructOf, schemaKeyPathText, structAt} from "./schemaStructs";
+import type {SchemaDocument, SchemaStructPath} from "./schemaStructs";
+import {choiceOfSpelling, spellingOfChoice} from "./schemaTypeChoices";
+import type {SchemaTypeChoice} from "./schemaTypeChoices";
+import {schemaTypeOptions} from "./schemaTypeOptions";
+import {schemaKeyProblem, schemaTypeProblem} from "./schemaTypeProblems";
+import type {SchemaTypeContext} from "./schemaTypeProblems";
 
 export interface SchemaAuthoringServices {
-    readonly page: Document;
+    readonly prompts: EditorPrompts;
 
     typeContext(types: SceneJsonObject): SchemaTypeContext;
 
-    enumNameSuggestions(types: SceneJsonObject): readonly string[];
+    engineEnumNames(types: SceneJsonObject): readonly string[];
 
     apply(label: string, edit: SchemaEdit): Promise<void>;
 }
@@ -30,6 +29,10 @@ export interface AddedKey {
 
 const NO_KEYS: readonly string[] = [];
 const NEW_KEY_NAME = "";
+
+function namesOf(choice: SchemaTypeChoice | undefined): readonly string[] {
+    return choice?.base.kind === "named" ? [choice.base.name] : [];
+}
 
 export class SchemaKeyFlows {
     public constructor(private readonly services: SchemaAuthoringServices) {
@@ -43,7 +46,7 @@ export class SchemaKeyFlows {
 
     public async renameKey(document: SchemaDocument, row: SchemaRow): Promise<void> {
         const keys = Object.keys(structAt(document, row.at));
-        const name = await askForText(this.services.page, {
+        const name = await this.services.prompts.askForText({
             title: `Rename ${row.keyPath}`,
             label: "New key name",
             initialValue: row.key,
@@ -75,14 +78,14 @@ export class SchemaKeyFlows {
 
     private askForType(document: SchemaDocument, title: string, existingKeysOrRetype: readonly string[] | undefined, initialChoice: SchemaTypeChoice | undefined): Promise<SchemaKeyAnswer | undefined> {
         const context = this.services.typeContext(document.types);
+        const engineEnums = new Set([...this.services.engineEnumNames(document.types), ...namesOf(initialChoice)].filter(name => document.types[name] === undefined));
         const keyName = existingKeysOrRetype === undefined ? undefined : {initial: NEW_KEY_NAME, problem: (key: string) => schemaKeyProblem(key, existingKeysOrRetype)};
-        return askForSchemaKey(this.services.page, {
+        return this.services.prompts.askForSchemaKey({
             title,
             confirmText: keyName === undefined ? "Change" : "Add",
             keyName,
-            typeOptions: schemaTypeOptions(document.types, [...context.assetTypes].sort()),
+            typeOptions: schemaTypeOptions(document.types, [...context.assetTypes].sort(), [...engineEnums].sort()),
             initialChoice,
-            enumNameSuggestions: this.services.enumNameSuggestions(document.types),
             problem: choice => schemaTypeProblem(choice, context),
         });
     }
