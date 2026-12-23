@@ -1,7 +1,7 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
-import {formatHudLines, formatHudText, UiBox, UiText} from "@jsengine/engine/ui";
+import {formatHudLines, formatHudText, UiBox, writeUiText} from "@jsengine/engine/ui";
 import {fineArtOf} from "../art/tanksArt";
 import type {PlateStyle} from "../art/plateArt";
 import {UiPlates} from "../ui/skin/uiPlates";
@@ -12,12 +12,7 @@ const PLATED_BORDER = "none";
 const PLAIN_ACCENT_RGB = 0x59646f;
 
 export function showUiText(world: World, entity: Entity, text: string, rgb: number): void {
-    if (entity === NULL_ENTITY) return;
-    const label = world.entityManager.getComponent<UiText>(entity, UiText);
-    if (label === undefined) return;
-    const foreground = TextColor.packedRgb(rgb);
-    if (label.text !== text) label.text = text;
-    if (label.foreground !== foreground) label.foreground = foreground;
+    writeUiText(world, entity, text, TextColor.packedRgb(rgb));
 }
 
 export function styleUiBox(world: World, entity: Entity, background: TextColor, border: UiBorderStyle, borderColor: TextColor): void {

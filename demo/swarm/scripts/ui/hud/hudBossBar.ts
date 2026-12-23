@@ -1,5 +1,6 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, EntityQuery, World} from "@jsengine/engine/core";
+import {writeUiText} from "@jsengine/engine/ui";
 import {Boss, BossPhase} from "../../bosses/bossComponents";
 import {Enemy} from "../../enemies/enemyComponents";
 import {SwarmPhase} from "../../../generated/config";
@@ -8,7 +9,7 @@ import type {BossKind} from "../../../generated/config";
 import {ChangeWatch} from "./changeWatch";
 import type {SwarmHud} from "./hudComponents";
 import {fillTrack} from "./fillBar";
-import {showLabelText, showNode} from "./hudLabels";
+import {showNode} from "./hudLabels";
 import type {HudFrame} from "./hudValues";
 
 const NO_HIT_POINTS = 0;
@@ -51,7 +52,7 @@ export class HudBossBar {
         this._watch.see(this._inSecondPhase);
         if (!this._watch.takeChanged()) return;
         const swarmConfig = frame.swarmConfig, bar = swarmConfig.hud.bossBar;
-        showLabelText(world, this._name, bossStatsOf(swarmConfig.bosses, kind).name);
+        writeUiText(world, this._name, bossStatsOf(swarmConfig.bosses, kind).name);
         fillTrack(world, this._trough, this._fill, this._hitPoints / this._maxHitPoints, this._inSecondPhase ? bar.phaseTwoColor : bar.color);
     }
 

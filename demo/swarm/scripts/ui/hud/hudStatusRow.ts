@@ -1,7 +1,7 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, EntityQuery, World} from "@jsengine/engine/core";
 import {FrameRate} from "@jsengine/engine/datatypes";
-import {UiOffset} from "@jsengine/engine/ui";
+import {UiOffset, writeUiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import type {Enemy} from "../../enemies/enemyComponents";
 import {SwarmPhase} from "../../../generated/config";
@@ -16,7 +16,7 @@ import {fittedAugmentTagLine, fittedStatusRow} from "./statusLine";
 import type {StatusSegments} from "./statusLine";
 import {onLastLife, stateValues} from "./hudValues";
 import type {HudFrame} from "./hudValues";
-import {paintLabel, showLabelText} from "./hudLabels";
+import {paintLabel} from "./hudLabels";
 import {HudVitalsView} from "./hudVitals";
 
 const NO_TEXT = "";
@@ -87,8 +87,8 @@ export class HudStatusRow {
         const statsFormats = swarmConfig.showFps ? config.fpsStatsFormats : config.statsFormats;
         const row = showsRow ? fittedStatusRow(config, values, reserved, shown, statsFormats, this._statsValues, columns) : undefined;
         paintLabel(world, this._status, lastLife ? config.lastLife.color : config.statusColor);
-        showLabelText(world, this._status, row === undefined ? NO_TEXT : [row.status, tagLineWithin(columns)].filter(line => line !== NO_TEXT).join(LINE_SEPARATOR));
-        showLabelText(world, this._stats, row?.stats ?? NO_TEXT);
+        writeUiText(world, this._status, row === undefined ? NO_TEXT : [row.status, tagLineWithin(columns)].filter(line => line !== NO_TEXT).join(LINE_SEPARATOR));
+        writeUiText(world, this._stats, row?.stats ?? NO_TEXT);
         if (this._vitals !== undefined && row === undefined) this._view.show(world, this._vitals, config, {values, shown, onLastLife: lastLife, showsFps: swarmConfig.showFps, columns, tagLineWithin});
     }
 

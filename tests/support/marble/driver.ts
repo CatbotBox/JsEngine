@@ -7,12 +7,11 @@ import type {ReadonlyVec} from "../../../src/engine/math";
 import {AngularVelocity, Velocity} from "../../../src/engine/motion";
 import {RenderMesh} from "../../../src/engine/rendering/3d";
 import {LocalPosition, LocalRotation} from "../../../src/engine/translation";
-import {SceneLoader} from "../../../src/engine/scene";
+import {SceneLoader, worldSceneLoading} from "../../../src/engine/scene";
 import {NOT_IN_TREE, UiFocus, UiInteractable, UiRect, UiText, UiTreeIndex} from "../../../src/engine/ui";
 import {BannerText, CheckpointMarker, Marble, MovingPlatform} from "../../../demo/marble/scripts/components";
 import {LevelSelect, LevelSetHeading, MarathonCell, MarathonColumn, MarbleMenuAction, MarbleMenuButton, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {SweeperArm} from "../../../demo/marble/scripts/pieceComponents";
-import {marbleSceneLoading} from "../../../demo/marble/scripts/sceneFlow";
 import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState, TitlePanel} from "../../../demo/marble/generated/config";
 import type {MarbleHostCommandLog} from "./hostCommandLog";
 
@@ -179,7 +178,7 @@ export class MarbleDriver {
 
     public get onTitle(): boolean {
         const state = this.state;
-        return state.phase === MarblePhase.Title && !marbleSceneLoading(this.world) && this.world.resources.get(SceneLoader).active()?.path === this.config.titleScenePath;
+        return state.phase === MarblePhase.Title && !worldSceneLoading(this.world) && this.world.resources.get(SceneLoader).active()?.path === this.config.titleScenePath;
     }
 
     public async titleSceneShown(): Promise<boolean> {

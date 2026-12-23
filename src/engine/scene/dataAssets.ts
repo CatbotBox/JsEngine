@@ -6,7 +6,7 @@ import {normalizePath} from "../platform/paths";
 import type {SpriteImage} from "../rendering/2d/spriteImage";
 import {Event} from "../util/event";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
-import {dataAssetDocumentText, newDataAssetDocument, parseDataAssetDocument, rememberDataAssetPath} from "./dataAssetDocument";
+import {dataAssetDocumentText, dataAssetPathOf, newDataAssetDocument, parseDataAssetDocument, rememberDataAssetPath} from "./dataAssetDocument";
 import type {DataAssetDocument} from "./dataAssetDocument";
 import {hasEntityFields} from "./fieldSchema";
 import type {ResourceSchema} from "./fieldSchema";
@@ -219,4 +219,10 @@ export class DataAssets extends Resource {
 
 export function dataAssetsOf(world: World, registry: ComponentSchemaRegistry, options: AssetLoadOptions = world.platform, settings: DataAssetsSettings = NO_SETTINGS): DataAssets {
     return world.resources.tryGet(DataAssets) ?? world.resources.insert(new DataAssets(registry, options, settings));
+}
+
+export function reloadDataAsset(world: World, asset: Resource): void {
+    const path = dataAssetPathOf(asset);
+    if (path !== undefined && world.resources.get(DataAssets).reload(path) !== undefined) return;
+    throw new Error(`${resourceCtorOf(asset).name} has no asset values to reload: list its asset under "resources" in jsengine.project.json`);
 }

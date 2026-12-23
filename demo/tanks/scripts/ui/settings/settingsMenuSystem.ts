@@ -1,12 +1,11 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
+import {reloadDataAsset} from "@jsengine/engine/scene";
 import {UiFocus} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {TanksConfig} from "../../../generated/config";
-import {TANKS_CONFIG_FILE} from "../../session";
 import {ControlHintValues} from "../../hud/controlHints";
 import {HudTextMemo} from "../../hud/uiTexts";
 import {TanksMenuAction, TanksMenuHint} from "../menu/menuComponents";
@@ -154,10 +153,7 @@ export class TanksSettingsMenuSystem extends System {
     }
 
     private resetSettings(): void {
-        const path = dataAssetPathOf(this.world.resources.get(TanksConfig));
-        if (path === undefined || this.world.resources.get(DataAssets).reload(path) === undefined) {
-            throw new Error(`TanksConfig has no asset values to reset to: load it from ${TANKS_CONFIG_FILE} through "resources" in jsengine.project.json`);
-        }
+        reloadDataAsset(this.world, this.world.resources.get(TanksConfig));
         forgetSettings(this.world);
     }
 }
