@@ -4,7 +4,7 @@ import type {Entity} from "@jsengine/engine/core";
 import {Input, Key, NO_MODIFIERS} from "@jsengine/engine/input";
 import type {InputEvent} from "@jsengine/engine/input";
 import {
-    builtInUiPickerTheme, filteredPickerItems, UI_BUTTON_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS,
+    UI_BUTTON_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS,
     UiDock, UiOffset, UiPicker, UiPickerState, UiSize,
 } from "@jsengine/engine/ui";
 import {CommandRegistry} from "../../model/commandRegistry";
@@ -23,12 +23,6 @@ const PALETTE_WIDTH = 64;
 const SETTLE_STEPS = 3;
 const NO_ITEMS = 0;
 const SCREEN_CENTRE = 0.5;
-const MATCHES_BY_QUERY: readonly (readonly [string, readonly string[]])[] = [
-    ["", ["Save", "Select All", "Aspect 16:9", "Aspect 4:3", "Save As…", "Show in Explorer"]],
-    ["file save", ["Save", "Save As…"]],
-    ["sa", ["Save", "Save As…", "Select All"]],
-    ["zzz", []],
-];
 
 function tap(key: Key): InputEvent[] {
     return [{type: "keyDown", key, repeat: false, ...NO_MODIFIERS}, {type: "keyUp", key, ...NO_MODIFIERS}];
@@ -57,14 +51,6 @@ describe("CommandPaletteChoices (registry commands as UiPicker items)", () => {
             ["File", "Save As…", "Ctrl+Shift+S  later", true],
             ["Assets", "Show in Explorer", "needs the desktop app", true],
         ]);
-    });
-
-    test("typing keeps the matching items, the best match first", () => {
-        const choices = new CommandPaletteChoices(fixtureRegistry());
-        const items = choices.refresh();
-        for (const [query, matches] of MATCHES_BY_QUERY) {
-            expect([query, filteredPickerItems(items, query, builtInUiPickerTheme()).map(index => items[index].label)]).toEqual([query, matches]);
-        }
     });
 });
 

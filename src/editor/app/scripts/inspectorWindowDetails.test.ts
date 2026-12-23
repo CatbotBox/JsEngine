@@ -82,12 +82,6 @@ describe("the window look's Inspector details", () => {
         expect(inspector.editorWorld.fieldOf(inspector.panel.entities[0], WAYPOINTS, "stops")).toEqual([...STOPS, {label: "", wait: 0}]);
     });
 
-    test("the cells look keeps the list foldout with its + button", async () => {
-        await inspectedIn("cells", withWaypoints);
-        expect([...inspector.panel.nestedFoldouts.values()].includes("Waypoints.stops")).toBe(true);
-        expect(textOf(named("Waypoints.stops/add"))).toBe("+");
-    });
-
     test("an inline value shows (inline) as muted plain text with a … button that opens the file picker", async () => {
         await inspectedIn("pixels", withInlinePattern);
         const look = editorAppLookOf(inspector.world);

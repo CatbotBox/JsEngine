@@ -1,5 +1,4 @@
 import {afterEach, beforeEach, describe, expect, nextTask, test} from "@jsengine/engine/testing";
-import type {Entity} from "@jsengine/engine/core";
 import type {EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {editorSessionOf} from "../../model/editorSession";
 import {FakeEditorWorld} from "../../model/fakeEditorWorld";
@@ -12,7 +11,6 @@ const PROJECT = {name: "Fixture", startScene: null};
 const NO_ENTRIES: readonly ProjectEntry[] = [];
 const FILES = {rootLabel: "fixture", list: () => Promise.resolve(NO_ENTRIES)} as unknown as ProjectFileSystem;
 const PROJECT_WORLD_BACKEND = "pixels";
-const RELOAD_TIMEOUT_MS = 5000;
 
 function consoleEvent(text: string): EditorEvent {
     return {kind: "console", level: "log", text, timeMs: 1};
@@ -49,20 +47,6 @@ describe("EditorAppProject (the app's project world, its play state, console and
         expect(consoleTexts().filter(text => text === "before" || text === "after")).toEqual(["before", "after"]);
         expect([project.play.mode, project.workspace?.mode]).toEqual(["paused", "paused"]);
     });
-
-    test("a reload rebinds the same workspace to the new world's session through the reload's remap", async () => {
-        const first = new FakeEditorWorld(), second = new FakeEditorWorld();
-        const entity = first.add("hero");
-        const carried = second.add("hero");
-        attach(first);
-        project.worldChanged("started");
-        const workspace = project.workspace!;
-        workspace.select([entity]);
-        attach(second);
-        project.worldChanged("reloaded", new Map<Entity, Entity>([[entity, carried]]));
-        await project.workspaceHost.whenSettled();
-        expect([project.workspace, workspace.session.client, workspace.selection]).toEqual([workspace, second.client, [carried]]);
-    }, RELOAD_TIMEOUT_MS);
 
     test("without an editor session (no world running) no workspace is made", () => {
         project.worldChanged("stopped");

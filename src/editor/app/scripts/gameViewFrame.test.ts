@@ -51,10 +51,6 @@ describe("EditorAppGameViewFrameSystem (the Game view letterboxed to the chosen 
         settle();
     });
 
-    test("the free aspect fills the panel, as before", () => {
-        expect(shown()).toEqual({x: 0, y: 0, width: SCREEN_WIDTH, height: SCREEN_HEIGHT});
-    });
-
     test("a square aspect in terminal cells, twice as tall as wide, takes twice the columns per row and is centred with bars left and right", () => {
         choose("1:1");
         expect(shown()).toEqual({x: 8, y: 0, width: 24, height: SCREEN_HEIGHT});

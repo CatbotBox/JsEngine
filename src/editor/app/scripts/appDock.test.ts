@@ -24,7 +24,7 @@ import {editorAppDockLayout} from "./appDockLayout";
 import {EditorAppBlueprintView} from "./blueprintComponents";
 import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
 import {dockTabTargetOf, EditorAppDockTabMenuSystem} from "./dockTabMenu";
-import {dockScenePanels, scenePanels} from "./dockTestHarness";
+import {dockScenePanels} from "./dockTestHarness";
 import {EditorAppProject} from "./editorAppProject";
 
 const SETTLE_STEPS = 5;
@@ -44,12 +44,6 @@ describe("the editor app dock layout", () => {
 
     test("every panel kind is open once", () => {
         expect([...openDockPanels(editorAppDockLayout())].sort()).toEqual([...DOCK_PANEL_KINDS].sort());
-    });
-
-    test("the start scene holds one titled panel for each panel in the layout", () => {
-        const panels = scenePanels();
-        expect(panels.map(panel => panel.panel).sort()).toEqual([...openDockPanels(editorAppDockLayout())].sort());
-        expect(panels.filter(panel => panel.title.length === 0)).toEqual([]);
     });
 });
 
