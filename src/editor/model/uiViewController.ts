@@ -195,10 +195,7 @@ export class UiViewController {
     public placement(): UiScreenPlacement | undefined {
         const panel = this.host.panel(), frame = this.host.frame();
         if (!isSizedExtent(panel) || !isSizedExtent(frame)) return undefined;
-        if (!this.panChosen) {
-            this.panChosen = true;
-            this.pan = {...UNZOOMED_PAN, zoom: this.host.initialZoom(fittingZoom(panel, frame))};
-        }
+        if (!this.panChosen) this.pan = {...UNZOOMED_PAN, zoom: this.host.initialZoom(fittingZoom(panel, frame))};
         return screenPlacementOf(panel, frame, this.pan);
     }
 
@@ -219,12 +216,10 @@ export class UiViewController {
                 this.wheel(action === "in" ? NOTCH_IN : NOTCH_OUT, {x: panel.width * HALF, y: panel.height * HALF});
                 return;
             case "actual":
-                this.panChosen = true;
-                this.pan = UNZOOMED_PAN;
+                this.choosePan(UNZOOMED_PAN);
                 return;
             case "fit":
-                this.panChosen = true;
-                this.pan = {...UNZOOMED_PAN, zoom: this.host.zoomFitting(fittingZoom(panel, frame))};
+                this.choosePan({...UNZOOMED_PAN, zoom: this.host.zoomFitting(fittingZoom(panel, frame))});
         }
     }
 
@@ -296,7 +291,7 @@ export class UiViewController {
         }
         switch (gesture.kind) {
             case "pan":
-                this.pan = pannedBy(this.pan, point.x - gesture.last.x, point.y - gesture.last.y);
+                this.choosePan(pannedBy(this.pan, point.x - gesture.last.x, point.y - gesture.last.y));
                 gesture.last = point;
                 return;
             case "edit":
@@ -328,7 +323,7 @@ export class UiViewController {
         if (!this.active || !isSizedExtent(panel) || !isSizedExtent(frame)) return;
         this.placement();
         const zoom = this.host.zoomAfter(this.pan.zoom, notches);
-        if (zoom !== this.pan.zoom) this.pan = zoomedAbout(this.pan, panel, frame, point, zoom);
+        if (zoom !== this.pan.zoom) this.choosePan(zoomedAbout(this.pan, panel, frame, point, zoom));
     }
 
     public cancel(): void {
@@ -342,6 +337,11 @@ export class UiViewController {
         this.shownInfo = info;
         this.lastInfoMs = this.host.nowMs();
         this.host.infoShown?.(info);
+    }
+
+    private choosePan(pan: UiViewPan): void {
+        this.panChosen = true;
+        this.pan = pan;
     }
 
     private units(placement: UiScreenPlacement | undefined): UiScreenUnits | undefined {

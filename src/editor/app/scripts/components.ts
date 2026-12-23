@@ -30,6 +30,9 @@ export class EditorAppUiView extends EditorAppComponent {
 export class EditorAppUiViewScreen extends EditorAppComponent {
 }
 
+export class EditorAppUiViewOverlay extends EditorAppComponent {
+}
+
 export class EditorAppUiViewZoom extends EditorAppComponent {
     public action: UiViewZoomAction = "actual";
 }

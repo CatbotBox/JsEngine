@@ -3,12 +3,13 @@ import type {System, SystemCtor} from "@jsengine/engine/core";
 import {HALF} from "@jsengine/engine/math";
 import {TextColor} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {UiScaleSnapping} from "@jsengine/engine/ui";
 import {UiLines} from "@jsengine/engine/ui/lines";
 import type {EditorUiBox} from "../../editorProtocol";
 import type {UiViewGuides, UiViewOverlay} from "../../model/uiViewController";
-import type {UiScreenPlacement} from "../../model/uiViewPlacement";
+import type {UiScreenPlacement, UiViewExtent} from "../../model/uiViewPlacement";
 import type {ScreenPoint} from "../../model/viewProjection";
-import {EditorAppUiView} from "./components";
+import {EditorAppUiViewOverlay} from "./components";
 import {EditorAppSystem} from "./editorAppSystem";
 import {copyLines, sameLines} from "./sceneViewOverlay";
 import {EditorAppUiViewInputSystem} from "./uiViewInput";
@@ -25,7 +26,7 @@ const GAP_COLOR = TextColor.rgb(0xc8, 0x78, 0xff);
 const DROP_COLOR = TextColor.rgb(0xff, 0xe0, 0x66);
 const THIN = 1;
 const THICK = 2;
-const HANDLE_SIZE_UNITS = 1;
+const HANDLE_WIDTH_UNITS = 1;
 const LINES_COMPONENTS = {write: {lines: UiLines}};
 
 class UiOverlayPen {
@@ -53,7 +54,11 @@ function drawGuides(pen: UiOverlayPen, guides: UiViewGuides | undefined, withCon
     if (withContent) pen.box(guides.content, CONTENT_COLOR, THIN);
 }
 
-export function drawUiViewOverlay(lines: UiLines, placement: UiScreenPlacement | undefined, overlay: UiViewOverlay | undefined, rootScale: number): void {
+function squareHandleOf(snapping: UiScaleSnapping, rootScale: number): UiViewExtent {
+    return {width: HANDLE_WIDTH_UNITS, height: HANDLE_WIDTH_UNITS * snapping.deviceUnitsPerUiUnitX(rootScale) / snapping.deviceUnitsPerUiUnitY(rootScale)};
+}
+
+export function drawUiViewOverlay(lines: UiLines, placement: UiScreenPlacement | undefined, overlay: UiViewOverlay | undefined, rootScale: number, handleSize: UiViewExtent): void {
     lines.clear();
     if (placement === undefined) return;
     const pen = new UiOverlayPen(lines, rootScale);
@@ -65,15 +70,14 @@ export function drawUiViewOverlay(lines: UiLines, placement: UiScreenPlacement |
     const highlighted = overlay.highlighted;
     for (const handle of overlay.handles) {
         const lit = highlighted !== undefined && highlighted.horizontal === handle.horizontal && highlighted.vertical === handle.vertical;
-        const half = HANDLE_SIZE_UNITS * HALF;
-        pen.box({x: handle.center.x - half, y: handle.center.y - half, width: HANDLE_SIZE_UNITS, height: HANDLE_SIZE_UNITS}, lit ? HOVER_COLOR : HANDLE_COLOR, THIN);
+        pen.box({x: handle.center.x - handleSize.width * HALF, y: handle.center.y - handleSize.height * HALF, ...handleSize}, lit ? HOVER_COLOR : HANDLE_COLOR, THIN);
     }
     const drop = overlay.dropIndicator;
     if (drop !== undefined) pen.segment(drop.from, drop.to, DROP_COLOR, THICK);
 }
 
 export class EditorAppUiViewOverlaySystem extends EditorAppSystem {
-    private readonly _views = this.createEntityQuery([EditorAppUiView, UiLines]);
+    private readonly _overlays = this.createEntityQuery([EditorAppUiViewOverlay, UiLines]);
     private readonly _drawn = new UiLines();
 
     override updateAfter(): readonly SystemCtor<System>[] {
@@ -81,14 +85,15 @@ export class EditorAppUiViewOverlaySystem extends EditorAppSystem {
     }
 
     protected onCreate(): void {
-        this.requireAnyForUpdate(this._views);
+        this.requireAnyForUpdate(this._overlays);
     }
 
     onUpdate(): void {
-        const state = this.world.resources.getOrCreate(EditorAppProject).uiView;
+        const resources = this.world.resources;
+        const state = resources.getOrCreate(EditorAppProject).uiView;
         const controller = state.controller;
-        drawUiViewOverlay(this._drawn, controller?.placement(), controller?.overlay(), state.rootScale);
-        this._views.stream(LINES_COMPONENTS).consume(({lines}) => {
+        drawUiViewOverlay(this._drawn, controller?.placement(), controller?.overlay(), state.rootScale, squareHandleOf(resources.getOrCreate(UiScaleSnapping), state.rootScale));
+        this._overlays.stream(LINES_COMPONENTS).consume(({lines}) => {
             if (sameLines(lines, this._drawn)) return Unchanged;
             copyLines(lines, this._drawn);
             return undefined;
