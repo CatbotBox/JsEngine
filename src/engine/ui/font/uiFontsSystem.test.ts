@@ -65,12 +65,13 @@ describe("the UiFonts asset", () => {
         expect([scope.registered, world.resources.tryGet(UiDisplaySettings)]).toEqual([[], undefined]);
     });
 
-    test("text drawn before the files have arrived uses the fallback fonts and is replaced when they arrive", async () => {
+    test("text drawn before the files have arrived uses the fallback fonts without naming the others, and is replaced when they arrive", async () => {
         const world = await gameWith(FONTS, "pixels", new FakeFontScope());
         world.step();
-        const fallback = uiTextMetricsOf(world);
-        expect(fallback instanceof UiFontTextMetrics).toBe(true);
+        const fallback = uiTextMetricsOf(world), {family, headingFamily, codeFamily} = world.resources.get(UiFontTextSettings);
+        expect([fallback instanceof UiFontTextMetrics, family, headingFamily, codeFamily]).toEqual([true, DEFAULT_UI_FONT_FAMILY, undefined, undefined]);
         await nextTask();
+        world.step();
         const loaded = uiTextMetricsOf(world);
         expect([loaded instanceof UiFontTextMetrics, loaded === fallback]).toEqual([true, false]);
         world.step();
@@ -109,12 +110,14 @@ describe("the UiFonts asset", () => {
     test("a changed asset applies again, an unchanged one leaves settings a game tunes alone", async () => {
         const scope = new FakeFontScope(), world = await gameWith(FONTS, "pixels", scope), settings = () => world.resources.get(UiFontTextSettings);
         world.step();
+        await nextTask();
         settings().sizeRows = 1;
         world.step();
         expect(settings().sizeRows).toBe(1);
         const fonts = world.resources.get(UiFonts);
         fonts.text = fonts.heading;
         world.step();
+        await nextTask();
         expect([settings().family, settings().sizeRows]).toEqual([`Title, ${DEFAULT_UI_FONT_FAMILY}`, SIZE_ROWS]);
     });
 });

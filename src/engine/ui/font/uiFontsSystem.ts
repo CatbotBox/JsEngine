@@ -32,6 +32,8 @@ export function installUiFonts(world: World, scope?: FontFaceScope): void {
     if (system !== undefined) system.scope = scope;
 }
 
+type UiFontFaces = Readonly<Pick<UiFonts, "sizeRows"> & Partial<Pick<UiFonts, "text" | "heading" | "code">>>;
+
 export class UiFontsSystem extends System {
     public scope: FontFaceScope | undefined;
     private _text: UiFontFace | undefined;
@@ -60,12 +62,21 @@ export class UiFontsSystem extends System {
         this._heading = heading;
         this._code = code;
         this._sizeRows = sizeRows;
-        this.apply(fonts);
         const files = [text, heading, code].flatMap(filesOf);
-        if (files.length > 0) loadFontFiles(this.world, files, this.scope).catch(error => console.error(`The UI keeps its fallback fonts: ${errorText(error)}`));
+        this.apply(files.length === 0 ? fonts : {sizeRows});
+        if (files.length > 0) void this.applyLoaded(files, {text, heading, code, sizeRows});
     }
 
-    private apply({text, heading, code, sizeRows}: Readonly<UiFonts>): void {
+    private async applyLoaded(files: readonly FontFaceFile[], faces: UiFontFaces): Promise<void> {
+        try {
+            await loadFontFiles(this.world, files, this.scope);
+        } catch (error) {
+            console.error(`The UI keeps its fallback fonts: ${errorText(error)}`);
+        }
+        if (faces.text === this._text && faces.heading === this._heading && faces.code === this._code) this.apply(faces);
+    }
+
+    private apply({text, heading, code, sizeRows}: UiFontFaces): void {
         const resources = this.world.resources, settings = resources.getOrCreate(UiFontTextSettings);
         settings.family = text === undefined ? DEFAULT_UI_FONT_FAMILY : familiesOf(text, DEFAULT_UI_FONT_FAMILY);
         settings.headingFamily = heading === undefined ? undefined : familiesOf(heading, DEFAULT_UI_FONT_FAMILY);
