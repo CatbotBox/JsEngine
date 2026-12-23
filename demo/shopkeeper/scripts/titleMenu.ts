@@ -136,7 +136,6 @@ export class ShopTitleSystem extends ShopSystem {
 
     private backOut(): void {
         if (!quittingOffered(this.world)) this.askToGiveUp(SETTLED);
-        else if (this._menu.focusedAction() === ShopMenuAction.Quit) this.world.requestQuit();
-        else this._menu.focus(ShopMenuAction.Quit);
+        else if (this._menu.backsOutThrough(ShopMenuAction.Quit)) this.world.requestQuit();
     }
 }
