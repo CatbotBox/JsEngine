@@ -831,6 +831,59 @@ describe("per-user undo, relayed gaps, rejoin, display names and solo editing", 
         expect(a.workspace.scenes.activeTab.dirty).toBe(true);
     });
 
+    test("an editor without edits of its own since, and a guest in any case, show the scene as somebody saved it while they were disconnected", async () => {
+        const {server, room, a, b} = await twoClients(), guest = await join(server, room, "Gus", {role: CollabRole.Guest});
+        await b.workspace.rename(await entityNamed(b, "Door"), "Gate");
+        await a.workspace.rename(await entityNamed(a, "Level"), "World");
+        await expectConverged([a, b, guest]);
+        await dropUntilReconnected(a, () => dropUntilReconnected(guest, async () => {
+            await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+            expect(await b.workspace.scenes.save()).toBe(true);
+            await b.workspace.createEmpty(null);
+            await quiet([b]);
+        }));
+        await quiet([a, b, guest]);
+        for (const client of [a, guest]) {
+            expect([client.name, await namesIn(client), noticed(client, `Reloaded ${LEVEL_PATH}`)]).toEqual([client.name, ["World", "Gate", "Torch", DEFAULT_ENTITY_NAME], true]);
+        }
+        expect(noticed(guest, "saving asks")).toBe(false);
+    });
+
+    test("an edit that was under way when the connection dropped, or made alone in a tab not shown since, stays although somebody saved the scene meanwhile", async () => {
+        const {a, b} = await twoClients();
+        await dropUntilReconnected(a, async () => {
+            await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+            expect(await b.workspace.scenes.save()).toBe(true);
+        });
+        await quiet([a, b]);
+        expect(await namesIn(a)).toEqual(["Level", "Door", "Torch"]);
+        a.link.holdWhatTheClientSends();
+        await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+        await dropUntilReconnected(a, async () => {
+            await b.workspace.rename(await entityNamed(b, "Torch"), "Lantern");
+            expect(await b.workspace.scenes.save()).toBe(true);
+        });
+        await quiet([a, b]);
+        expect([await namesIn(a), a.workspace.scenes.activeTab.dirty]).toEqual([["Level", "Gate", "Torch"], true]);
+
+        const server = sharedProject(), room = new CollabRoom(), announcer = new EditorCountAnnouncer();
+        announcer.announce(SOLO);
+        const c = await join(server, room, "Cleo", {presence: announcer});
+        await c.workspace.rename(await entityNamed(c, "Door"), "Gate");
+        await c.workspace.scenes.openScene(OTHER_PATH);
+        announcer.announce(PAIR);
+        const d = await join(server, room, "Dora");
+        expect(await waitFor(() => c.session.joined)).toBe(true);
+        await dropUntilReconnected(c, async () => {
+            await d.workspace.rename(await entityNamed(d, "Lamp"), "Torch");
+            expect(await d.workspace.scenes.save()).toBe(true);
+        });
+        await quiet([c, d]);
+        await c.workspace.scenes.openScene(LEVEL_PATH);
+        await quiet([c, d]);
+        expect(await namesIn(c)).toEqual(["Level", "Gate", "Lamp"]);
+    });
+
     test("a display name set in Preferences is stored and shown to the other editors", async () => {
         const {a, b} = await twoClients();
         a.workspace.setDisplayName("  Annie  ");
@@ -1064,6 +1117,16 @@ describe("sharing over connections that fail", () => {
             expect(await a.workspace.scenes.loadedTexts()).toEqual(await b.workspace.scenes.loadedTexts());
         });
 
+        test("keeps edits that whoever saved the scene meanwhile never saw", async () => {
+            const {server, restarted, b, returns} = await awayAfterSharedEdits();
+            const c = await join(server, restarted, "Cleo");
+            await c.workspace.rename(await entityNamed(c, "Level"), "World");
+            expect(await c.workspace.scenes.save()).toBe(true);
+            await returns(b);
+            await quiet([b, c]);
+            expect([await namesIn(b), noticed(b, "your unsaved changes are kept")]).toEqual([["Level", "Gate", "Lamp", DEFAULT_ENTITY_NAME], true]);
+        });
+
         test("does the same for a scene in a tab it doesn't show, once it shows that tab", async () => {
             const {a, b, returns} = await awayAfterSharedEdits();
             await b.workspace.scenes.openScene(OTHER_PATH);
@@ -1142,6 +1205,27 @@ describe("sharing over connections that fail", () => {
             await a.workspace.scenes.openScene(LEVEL_PATH);
             await expectConverged([a, b]);
             expect(await namesIn(b)).toEqual(["Level", "Portal", "Torch"]);
+        });
+
+        test("a guest shows the saved scene, also in a tab it doesn't show", async () => {
+            for (const shownPath of [LEVEL_PATH, OTHER_PATH]) {
+                const server = sharedProject(), room = new CollabRoom(), restarted = new CollabRoom();
+                const a = await join(server, room, "Ana"), guest = await join(server, room, "Gus", {role: CollabRole.Guest});
+                await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+                await expectConverged([a, guest]);
+                if (shownPath !== LEVEL_PATH) await guest.workspace.scenes.openScene(shownPath);
+                await dropUntilReconnected(guest, async () => {
+                    await dropUntilReconnected(a, async () => {
+                        for (const client of [a, guest]) client.link.room = restarted;
+                    });
+                    await a.workspace.rename(await entityNamed(a, "Gate"), "Portal");
+                    expect(await a.workspace.scenes.save()).toBe(true);
+                });
+                await quiet([a, guest]);
+                if (shownPath !== LEVEL_PATH) await guest.workspace.scenes.openScene(LEVEL_PATH);
+                await quiet([a, guest]);
+                expect([shownPath, await namesIn(guest), noticed(guest, `Reloaded ${LEVEL_PATH}`)]).toEqual([shownPath, ["Level", "Portal", "Lamp"], true]);
+            }
         });
 
         test("a guest shows what the editors have, without edits only an editor who never came back had", async () => {
