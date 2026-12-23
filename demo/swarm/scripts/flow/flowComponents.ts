@@ -2,6 +2,7 @@ import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int} from "@jsengine/engine/scene";
 import {SwarmPhase} from "../../generated/config";
+import type {SwarmState} from "../../generated/config";
 import {SWARM_CATEGORY} from "../componentConventions";
 
 export class SwarmScoreboard extends Component {
@@ -40,3 +41,7 @@ export class SwarmScoreboard extends Component {
     public rerolls: Int = 0;
     public difficulty: Int = 0;
 }
+
+export const SCOREBOARD_FIELDS = [
+    "phase", "score", "kills", "wave", "startWave", "customRun", "lives", "bombs", "intermissionRemainingMs", "lastClearEarnedBomb", "combo", "bestCombo", "rerolls", "difficulty",
+] as const satisfies readonly (keyof SwarmScoreboard & keyof SwarmState)[];
