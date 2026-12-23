@@ -27,8 +27,9 @@ import {ArenaBlocks, NO_BLOCK} from "../../../demo/tanks/scripts/arenaBlocks";
 import {Crate, isAlive, NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
 import {TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
 import {ModeChoice} from "../../../demo/tanks/scripts/online/onlineComponents";
+import {teamRequestsOf} from "../../../demo/tanks/scripts/online/teamRequests";
 import {KillPopup} from "../../../demo/tanks/scripts/fx/killPopups";
-import {coopSessionOf, TanksCoopRole, TanksCoopStage} from "../../../demo/tanks/scripts/ui/coop/coopSession";
+import {coopSessionOf, CoopRole, CoopStage} from "../../../src/engine/coop";
 import {TanksMenuAction, TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {runRequestsOf} from "../../../demo/tanks/scripts/flow/runTransitions";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
@@ -552,9 +553,9 @@ class OnlineRig {
         await startCellsDemo(world, new AnsiCellPresenter(terminal), TANKS_PROJECT);
         if (hostsSurvivalRun) {
             const session = coopSessionOf(world);
-            session.stage = TanksCoopStage.Connecting;
-            session.role = TanksCoopRole.Hosting;
-            session.hostMode = ModeChoice.Survival;
+            session.stage = CoopStage.Connecting;
+            session.role = CoopRole.Hosting;
+            teamRequestsOf(world).hostMode = ModeChoice.Survival;
         }
         const joined = new OnlineClient(world, client, terminal);
         this.clients.push(joined);

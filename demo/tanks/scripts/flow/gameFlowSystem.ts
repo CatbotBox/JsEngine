@@ -1,3 +1,4 @@
+import {takeCoopEnded} from "@jsengine/engine/coop";
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, NetworkServer, PredictedSimulationGroup} from "@jsengine/engine/network";
@@ -111,9 +112,9 @@ export class TanksGameFlowSystem extends System {
     }
 
     private followRequests(state: TanksState, requests: TanksRunRequests): void {
-        const start = requests.start, retry = requests.retry, restartStage = requests.restartStage, returnToTitle = requests.returnToTitle;
+        const {start, retry, restartStage, returnToTitle} = requests, coopEnded = takeCoopEnded(this.world);
         requests.start = requests.retry = requests.restartStage = requests.returnToTitle = false;
-        if (returnToTitle) this.returnToTitle(state);
+        if (returnToTitle || coopEnded) this.returnToTitle(state);
         else if (start && state.phase === TanksPhase.Title && !tanksSceneLoading(this.world)) this.startChosenRun(state, requests.startStage);
         else if (retry && canRetryStage(state)) this.startRun(state, state.difficulty, CAMPAIGN_RUN, state.stage);
         else if (retry && isRunOver(state.phase)) this.startChosenRun(state, FIRST_STAGE);

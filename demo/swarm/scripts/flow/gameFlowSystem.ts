@@ -20,7 +20,7 @@ import {difficultyAt, isDifficulty, shipModelAt} from "./runOptions";
 import {KillEffects} from "../fx/popups";
 import {titleChoiceUnlocked} from "../ui/title/titleMenu";
 import {SwarmControlSystem} from "./controlSystem";
-import {loadSwarmScene, reloadSwarmState, SwarmRunRequests, swarmSceneLoading, TITLE_SCENE_FILE} from "./runTransitions";
+import {loadSwarmScene, reloadSwarmState, showSwarmTitle, SwarmRunRequests, swarmSceneLoading} from "./runTransitions";
 
 const GAMEPLAY_SCENE_FILE = "scenes/main.scene.json";
 const NO_FIRE_COOLDOWN_MS = 0;
@@ -98,7 +98,7 @@ export class SwarmGameFlowSystem extends System {
         if (requests.returnToTitle) {
             requests.returnToTitle = false;
             requests.restart = false;
-            this.returnToTitle(state);
+            this.returnToTitle();
             return;
         }
         if (state.phase === SwarmPhase.Starting) {
@@ -200,10 +200,9 @@ export class SwarmGameFlowSystem extends System {
         return !swarmSceneLoading(this.world) && this.world.resources.get(SceneLoader).active()?.path === GAMEPLAY_SCENE_FILE;
     }
 
-    private returnToTitle(state: SwarmState): void {
+    private returnToTitle(): void {
         this.clearEntities();
-        reloadSwarmState(this.world, state);
-        loadSwarmScene(this.world, TITLE_SCENE_FILE);
+        showSwarmTitle(this.world);
     }
 
     private clearField(state: SwarmState): void {

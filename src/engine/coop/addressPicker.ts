@@ -1,4 +1,4 @@
-import {UNLIMITED_LENGTH} from "@jsengine/engine/ui";
+import {UNLIMITED_LENGTH} from "../ui/text/textLength";
 
 export const NEXT_CHOICE = 1;
 export const PREVIOUS_CHOICE = -1;

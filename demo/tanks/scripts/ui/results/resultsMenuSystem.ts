@@ -1,3 +1,4 @@
+import {leaveCoop} from "@jsengine/engine/coop";
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
@@ -10,7 +11,7 @@ import {currentArenaOf} from "../../campaign";
 import {campaignPhaseOf, canRetryStage, isRunOver} from "../../flow/runPhases";
 import {isCoop, isSolo, playsSurvival} from "../../session";
 import {waveNumberOf} from "../../survival/survivalWaves";
-import {leaveCoop, requestTeamRetry} from "../coop/coopSession";
+import {requestTeamRetry} from "../../online/teamRequests";
 import {runRequestsOf} from "../../flow/runTransitions";
 import type {TanksRunRequests} from "../../flow/runTransitions";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";

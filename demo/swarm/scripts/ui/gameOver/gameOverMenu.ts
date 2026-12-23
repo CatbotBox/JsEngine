@@ -5,12 +5,11 @@ import {NOT_IN_TREE, UiFocus, UiInteractable, UiTreeIndex} from "@jsengine/engin
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/config";
-import {SwarmRunRequests} from "../../flow/runTransitions";
+import {leaveRunForTitle, SwarmRunRequests} from "../../flow/runTransitions";
 import {restartSharesPlayKey} from "../../input/controls/boundActions";
 import {swarmControlsOf} from "../../input/controls/swarmControls";
 import {ShipCommandSystem} from "../../player/shipCommandSystem";
 import {playUiConfirmSound} from "../../audio/cueSounds";
-import {leaveRunForTitle} from "../coop/leaveRun";
 import {SwarmHud} from "../hud/hudComponents";
 import {clickedMenuAction, enabledMenuActionOf} from "../menuButtons";
 import {moveMenuFocus, NEXT_BUTTON, PREVIOUS_BUTTON} from "../pause/pauseMenuButtons";
@@ -120,7 +119,7 @@ export class SwarmGameOverMenuSystem extends System {
                 this.world.resources.getOrCreate(SwarmRunRequests).restart = true;
                 return;
             case SwarmGameOverAction.Title:
-                leaveRunForTitle(this.world, state);
+                leaveRunForTitle(this.world);
                 return;
         }
     }

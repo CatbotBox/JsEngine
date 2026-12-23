@@ -1,3 +1,5 @@
+import {coopSettingsOf, CoopStage, shownCoopAddress} from "@jsengine/engine/coop";
+import type {CoopSession} from "@jsengine/engine/coop";
 import {commandBufferOf} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {LocalGameServer} from "@jsengine/engine/network";
@@ -6,10 +8,7 @@ import type {HudValues} from "@jsengine/engine/ui";
 import type {CoopMenuConfig} from "../../../generated/config";
 import {showLabelText} from "../hud/hudLabels";
 import {SwarmCoopAction, SwarmCoopTextRole, SwarmCoopView} from "./coopComponents";
-import {SwarmCoopStage} from "./coopSession";
-import type {SwarmCoopSession} from "./coopSession";
 import type {CoopMenuParts} from "./coopMenuParts";
-import {shownCoopAddress} from "./coopFailures";
 
 const NO_TEXT = "";
 const LINE_SEPARATOR = "\n";
@@ -20,9 +19,9 @@ export interface CoopJoinTexts {
     readonly problem: string;
 }
 
-export function coopViewOf(session: SwarmCoopSession): SwarmCoopView {
+export function coopViewOf(session: CoopSession): SwarmCoopView {
     if (session.notice !== undefined) return SwarmCoopView.Notice;
-    const busy = session.stage === SwarmCoopStage.StartingServer || session.stage === SwarmCoopStage.Connecting;
+    const busy = session.stage === CoopStage.StartingServer || session.stage === CoopStage.Connecting;
     return busy && !session.leaving ? SwarmCoopView.Busy : SwarmCoopView.Join;
 }
 
@@ -40,9 +39,9 @@ function hostNoteOf(world: World, menu: CoopMenuConfig, hints: HudValues): strin
     return formatHudText(menu.hostNote, {...hints, port: local.defaultPort});
 }
 
-function busyTextOf(menu: CoopMenuConfig, session: SwarmCoopSession): string {
-    if (session.stage === SwarmCoopStage.StartingServer) return formatHudText(menu.startingFormat, {port: session.port});
-    return formatHudText(menu.connectingFormat, {address: shownCoopAddress(menu, session)});
+function busyTextOf(world: World, menu: CoopMenuConfig, session: CoopSession): string {
+    if (session.stage === CoopStage.StartingServer) return formatHudText(menu.startingFormat, {port: session.port});
+    return formatHudText(menu.connectingFormat, {address: shownCoopAddress(coopSettingsOf(world), session)});
 }
 
 export class CoopMenuTexts {
@@ -69,12 +68,12 @@ export class CoopMenuTexts {
         this.show(SwarmCoopTextRole.JoinHint, String(this.hints.coopMenu));
     }
 
-    public showBusy(session: SwarmCoopSession): void {
-        this.show(SwarmCoopTextRole.Busy, busyTextOf(this.menu, session));
+    public showBusy(session: CoopSession): void {
+        this.show(SwarmCoopTextRole.Busy, busyTextOf(this.world, this.menu, session));
         this.show(SwarmCoopTextRole.BusyHint, String(this.hints.coopBusy));
     }
 
-    public showNotice(session: SwarmCoopSession): void {
+    public showNotice(session: CoopSession): void {
         this.show(SwarmCoopTextRole.NoticeHeading, session.notice?.heading ?? NO_TEXT);
         this.show(SwarmCoopTextRole.NoticeMessage, session.notice?.message ?? NO_TEXT);
         this.show(SwarmCoopTextRole.NoticeHint, String(this.hints.coopNotice));

@@ -1,3 +1,5 @@
+import {CoopSessionSystem, coopSessionOf, CoopStage} from "@jsengine/engine/coop";
+import type {CoopSession} from "@jsengine/engine/coop";
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
@@ -7,11 +9,9 @@ import {projectInputActionsOf} from "../../../generated/inputActions";
 import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
 import {TANKS_CONFIG_FILE} from "../../session";
 import {activeScenePathOf, TITLE_SCENE_FILE} from "../../flow/runPhases";
+import {titleMenuOf} from "../title/titleMenu";
 import {TanksTitleMenuSystem} from "../title/titleMenuSystem";
 import {TanksCoopAction, TanksCoopMenu, TanksCoopView} from "./coopComponents";
-import {coopSessionOf, TanksCoopStage} from "./coopSession";
-import type {TanksCoopSession} from "./coopSession";
-import {TanksCoopSessionSystem} from "./coopSessionSystem";
 import {CoopMenuParts} from "./coopMenuParts";
 import {CoopAddressInput} from "./coopAddressInput";
 import {coopViewOf, CoopMenuTexts} from "./coopMenuViews";
@@ -41,7 +41,7 @@ export class TanksCoopMenuSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [TanksCoopSessionSystem, TanksTitleMenuSystem];
+        return [CoopSessionSystem, TanksTitleMenuSystem];
     }
 
     protected onCreate(): void {
@@ -54,7 +54,7 @@ export class TanksCoopMenuSystem extends System {
     onUpdate(): void {
         const state = this.world.resources.get(TanksState), session = coopSessionOf(this.world);
         if (!this._open) {
-            if (this.opens(state, session)) this.open(session);
+            if (this.opens(state, session)) this.open();
             return;
         }
         if (!this._parts.find(this.world)) return;
@@ -62,29 +62,29 @@ export class TanksCoopMenuSystem extends System {
             this._address.begin(this.world, this._parts);
             this._addressShown = true;
         }
-        if (session.stage === TanksCoopStage.Playing || !this.onTitle(state)) {
-            this.close(session);
+        if (session.stage === CoopStage.Connected || !this.onTitle(state)) {
+            this.close();
             return;
         }
         const view = coopViewOf(session);
         this.present(view, session);
         if (this._focusPending !== NULL_ENTITY && focusedWhenShown(this.world, this._focusPending)) this._focusPending = NULL_ENTITY;
-        if (this._input.closes(view, session, this.world.resources.get(Input))) this.close(session);
+        if (this._input.closes(view, session, this.world.resources.get(Input))) this.close();
     }
 
     private onTitle(state: TanksState): boolean {
         return state.phase === TanksPhase.Title && activeScenePathOf(this.world) === TITLE_SCENE_FILE;
     }
 
-    private opens(state: TanksState, session: TanksCoopSession): boolean {
+    private opens(state: TanksState, session: CoopSession): boolean {
         if (!this.onTitle(state)) {
-            session.menuOpen = false;
+            titleMenuOf(this.world).coopOpen = false;
             return false;
         }
-        return session.menuOpen || session.notice !== undefined;
+        return titleMenuOf(this.world).coopOpen || session.notice !== undefined;
     }
 
-    private open(session: TanksCoopSession): void {
+    private open(): void {
         const prefab = requirePrefab(this.world.resources.get(TanksConfig).coop.menu.prefab, MENU_PREFAB_FIELD, TANKS_CONFIG_FILE);
         const spawner = this.world.resources.get(PrefabSpawner);
         if (spawner.templateOf(prefab).rootComponentDefaults(TanksCoopMenu) === undefined) {
@@ -92,12 +92,12 @@ export class TanksCoopMenuSystem extends System {
         }
         this._parts.reset(spawner.spawn(commandBufferOf(this.world), prefab).entities);
         this._open = true;
-        session.menuOpen = true;
+        titleMenuOf(this.world).coopOpen = true;
         this._addressShown = false;
         this._shownView = undefined;
     }
 
-    private close(session: TanksCoopSession): void {
+    private close(): void {
         const buffer = commandBufferOf(this.world), entityManager = this.world.entityManager;
         for (const entity of this._parts.entities) {
             if (entityManager.exists(entity)) buffer.destroyEntity(entity);
@@ -105,10 +105,10 @@ export class TanksCoopMenuSystem extends System {
         this._parts.reset(NO_MENU_ENTITIES);
         this._open = false;
         this._focusPending = NULL_ENTITY;
-        session.menuOpen = false;
+        titleMenuOf(this.world).coopOpen = false;
     }
 
-    private present(view: TanksCoopView, session: TanksCoopSession): void {
+    private present(view: TanksCoopView, session: CoopSession): void {
         const texts = new CoopMenuTexts(this.world, this._parts, this.world.resources.get(TanksConfig).coop.menu, this._hints.of(this.world));
         texts.showView(view);
         if (view !== this._shownView) {

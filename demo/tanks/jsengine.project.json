@@ -35,6 +35,10 @@
       "path": "assets/network.asset.json"
     },
     {
+      "type": "CoopSettings",
+      "path": "assets/coop.asset.json"
+    },
+    {
       "type": "AudioMixer",
       "path": "assets/audio.asset.json"
     }
@@ -56,8 +60,8 @@
       "TanksProgress",
       "TanksRunRequests",
       "TanksSettingsMenuState",
+      "TanksTeamRequests",
       "TanksTitleMenu",
-      "TanksCoopSession",
       "TanksVersus",
       "VersusTankHits"
     ]

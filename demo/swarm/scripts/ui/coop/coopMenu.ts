@@ -1,3 +1,5 @@
+import {CoopSessionSystem, coopSessionOf, CoopStage} from "@jsengine/engine/coop";
+import type {CoopSession} from "@jsengine/engine/coop";
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input, lastInputDeviceOf} from "@jsengine/engine/input";
@@ -16,9 +18,6 @@ import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {TitleSelectSystem} from "../title/titleSelect";
 import {takeTitleCoopRequest} from "../title/titleMenu";
 import {SwarmCoopAction, SwarmCoopMenu, SwarmCoopView} from "./coopComponents";
-import {coopSessionOf, SwarmCoopStage} from "./coopSession";
-import type {SwarmCoopSession} from "./coopSession";
-import {SwarmCoopSessionSystem} from "./coopSessionSystem";
 import {CoopMenuParts} from "./coopMenuParts";
 import {CoopAddressInput} from "./coopAddressInput";
 import {coopViewOf, CoopMenuTexts} from "./coopMenuViews";
@@ -48,7 +47,7 @@ export class SwarmCoopMenuSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [SwarmSettingsMenuSystem, SwarmCoopSessionSystem];
+        return [SwarmSettingsMenuSystem, CoopSessionSystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
@@ -74,7 +73,7 @@ export class SwarmCoopMenuSystem extends System {
             this._address.begin(this.world, this._parts);
             this._addressShown = true;
         }
-        if (session.stage === SwarmCoopStage.Playing || (state.phase !== SwarmPhase.Title && session.notice === undefined)) {
+        if (session.stage === CoopStage.Connected || (state.phase !== SwarmPhase.Title && session.notice === undefined)) {
             this.close();
             return;
         }
@@ -84,7 +83,7 @@ export class SwarmCoopMenuSystem extends System {
         if (this._input.closes(view, session, input)) this.close();
     }
 
-    private opens(state: SwarmState, session: SwarmCoopSession, input: Input): boolean {
+    private opens(state: SwarmState, session: CoopSession, input: Input): boolean {
         const chosenOnTitle = takeTitleCoopRequest(this.world);
         if (state.phase !== SwarmPhase.Title || this._settingsMenus.hasEntity()) return false;
         if (session.notice !== undefined) return this.world.resources.tryGet(SceneLoader)?.active()?.path === TITLE_SCENE_FILE;
@@ -114,7 +113,7 @@ export class SwarmCoopMenuSystem extends System {
         this._focusPending = NULL_ENTITY;
     }
 
-    private present(view: SwarmCoopView, session: SwarmCoopSession): void {
+    private present(view: SwarmCoopView, session: CoopSession): void {
         const config = this.world.resources.get(SwarmConfig);
         const texts = new CoopMenuTexts(this.world, this._parts, config.coop.menu, hintValuesFor(config.hud.hints, lastInputDeviceOf(this.world)));
         texts.showView(view);

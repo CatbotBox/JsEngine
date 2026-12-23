@@ -1,5 +1,5 @@
-import {describe, expect, test} from "@jsengine/engine/testing";
-import {UNLIMITED_LENGTH} from "@jsengine/engine/ui";
+import {describe, expect, test} from "../testing/harness";
+import {UNLIMITED_LENGTH} from "../ui/text/textLength";
 import {NEXT_CHOICE, NO_RECENT_ADDRESS, PREVIOUS_CHOICE, steppedRecentIndex, withCharacterAdded, withLastCharacterRemoved, withLastCharacterStepped} from "./addressPicker";
 
 const CHARACTERS = "0123456789.:";

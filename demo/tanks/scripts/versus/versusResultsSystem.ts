@@ -1,3 +1,4 @@
+import {leaveCoop} from "@jsengine/engine/coop";
 import {BeforeTranslationSystemGroup, commandBufferOf, ENTITIES_INCLUDING_DISABLED, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
@@ -12,7 +13,7 @@ import type {FreeForAllHudConfig} from "../../generated/config";
 import {arenaAt, versusArenaIndexAt} from "../campaign";
 import {isVersus} from "../session";
 import {runRequestsOf} from "../flow/runTransitions";
-import {leaveCoop, requestTeamRetry} from "../ui/coop/coopSession";
+import {requestTeamRetry} from "../online/teamRequests";
 import {TanksMenuAction, TanksMenuHeading, TanksMenuHighlight, TanksMenuHint, TanksMenuNote} from "../ui/menu/menuComponents";
 import {MenuNavigator} from "../ui/menu/menuNavigator";
 import {playChoiceSound} from "../ui/menu/menuSounds";

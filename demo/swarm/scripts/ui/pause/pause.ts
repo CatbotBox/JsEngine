@@ -1,3 +1,4 @@
+import {hostedJoinAddressesOf} from "@jsengine/engine/coop";
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
@@ -10,16 +11,15 @@ import {SwarmSettingsMenu} from "../settings/settingsComponents";
 import {SwarmConfig, SwarmState} from "../../../generated/config";
 import {isNetworked, isPlayPhase, SWARM_CONFIG_FILE} from "../../session";
 import {quitWhereOffered} from "../../flow/quitting";
-import {SwarmRunRequests} from "../../flow/runTransitions";
+import {leaveRunForTitle, SwarmRunRequests} from "../../flow/runTransitions";
 import {SwarmControlSystem} from "../../flow/controlSystem";
 import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {playUiConfirmSound} from "../../audio/cueSounds";
 import {SimulationFreeze} from "./simulationFreeze";
 import {clickedPauseAction, enabledPauseActionOf, movePauseFocus, NEXT_BUTTON, PREVIOUS_BUTTON} from "./pauseMenuButtons";
-import {leaveRunForTitle} from "../coop/leaveRun";
-import {hostingNoteOf} from "../coop/hostAddresses";
 
 const PAUSE_PREFAB_FIELD = "SwarmConfig.menu.pausePrefab";
+const FIRST_ADDRESS = 0;
 const NO_MENU_ENTITIES: readonly Entity[] = [];
 const SETTINGS_ALREADY_SHOWN = true;
 const SETTINGS_REQUESTED = false;
@@ -132,7 +132,8 @@ export class SwarmPauseMenuSystem extends System {
                 this.close();
                 return;
             case SwarmPauseAction.QuitToTitle:
-                this.quitToTitle(state);
+                this.close();
+                leaveRunForTitle(this.world);
                 return;
             case SwarmPauseAction.QuitGame:
                 quitWhereOffered(this.world);
@@ -195,19 +196,18 @@ export class SwarmPauseMenuSystem extends System {
         else state.paused = false;
     }
 
-    private quitToTitle(state: SwarmState): void {
-        this.close();
-        leaveRunForTitle(this.world, state);
-    }
-
     private refreshNote(state: SwarmState): void {
-        const config = this.world.resources.get(SwarmConfig), menu = config.menu;
-        this._note = isNetworked(this.world) ? hostingNoteOf(this.world, config.coop.menu) ?? menu.coopPauseNote : formatHudText(menu.pausedNoteFormat, {wave: state.wave, score: state.score});
+        this._note = isNetworked(this.world) ? this.networkedNote() : formatHudText(this.world.resources.get(SwarmConfig).menu.pausedNoteFormat, {wave: state.wave, score: state.score});
         this._notes.stream(NOTE_ROWS).consume(({label}) => {
             if (label.text === this._note) return Unchanged;
             label.text = this._note;
             return undefined;
         });
+    }
+
+    private networkedNote(): string {
+        const {coop, menu} = this.world.resources.get(SwarmConfig), address = hostedJoinAddressesOf(this.world)[FIRST_ADDRESS];
+        return address === undefined ? menu.coopPauseNote : formatHudText(coop.menu.hostPauseNoteFormat, {address});
     }
 
     private refreshRestart(): void {

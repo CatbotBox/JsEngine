@@ -23,9 +23,8 @@ import {expect, finishTest, log, recordConsole} from "../../support/integrationR
 import {Tank} from "../../../demo/tanks/scripts/components";
 import {TanksMenuAction, TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {TanksCoopAction, TanksCoopAddress, TanksCoopButton, TanksCoopMenu} from "../../../demo/tanks/scripts/ui/coop/coopComponents";
-import {coopSessionOf, TanksCoopStage} from "../../../demo/tanks/scripts/ui/coop/coopSession";
-import type {TanksCoopSession} from "../../../demo/tanks/scripts/ui/coop/coopSession";
-import {JOIN_ADDRESSES_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
+import {coopSessionOf, CoopStage, JOIN_ADDRESSES_DOCUMENT} from "../../../src/engine/coop";
+import type {CoopSession} from "../../../src/engine/coop";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
 import {TanksConfig, TanksMode, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/config";
 import type {HintText, TanksControlHints} from "../../../demo/tanks/generated/config";
@@ -108,7 +107,7 @@ class MenuClient {
         return this.world.resources.get(NetworkClient);
     }
 
-    public get session(): TanksCoopSession {
+    public get session(): CoopSession {
         return coopSessionOf(this.world);
     }
 
@@ -224,7 +223,7 @@ class MenuClient {
     }
 
     public playingOnline(mode: TanksMode): boolean {
-        return this.client.state === NetworkClientState.Connected && this.session.stage === TanksCoopStage.Playing && !this.menuOpen()
+        return this.client.state === NetworkClientState.Connected && this.session.stage === CoopStage.Connected && !this.menuOpen()
             && this.ownsPredictedTank() && this.state.mode === mode && this.state.phase === TanksPhase.Playing;
     }
 
@@ -236,7 +235,7 @@ class MenuClient {
             await this.step();
         }
         this.tap(Key.Enter);
-        return this.until(() => this.onTitle() && this.client.state === NetworkClientState.Disconnected && this.session.stage === TanksCoopStage.Idle);
+        return this.until(() => this.onTitle() && this.client.state === NetworkClientState.Disconnected && this.session.stage === CoopStage.Idle);
     }
 
     private field(): AddressField | undefined {
@@ -410,7 +409,7 @@ async function checkTitleAndValidation(client: MenuClient, config: TanksConfig):
     await client.typeAndJoin("gamebox:abc");
     await client.step(SETTLE_FRAMES);
     expect(client.text().includes("the port must be a number from 1") && client.client.state === NetworkClientState.Disconnected
-        && client.session.stage === TanksCoopStage.Idle && panelFits(client),
+        && client.session.stage === CoopStage.Idle && panelFits(client),
     "an address with a bad port shows why under the field, tries no connection, and the screen still fits 80x24");
     client.type("x");
     await client.step(SETTLE_FRAMES);
@@ -443,7 +442,7 @@ async function checkFailedJoin(client: MenuClient): Promise<void> {
     await client.typeAndJoin(address);
     const noticed = await client.until(() => client.text().includes("COULD NOT JOIN") && client.focusedCoopAction() === TanksCoopAction.Ok);
     await client.step(SETTLE_FRAMES);
-    expect(noticed && client.text().includes(`No game server answered at ${address}.`) && client.session.stage === TanksCoopStage.Idle && panelFits(client),
+    expect(noticed && client.text().includes(`No game server answered at ${address}.`) && client.session.stage === CoopStage.Idle && panelFits(client),
         `joining ${address}, where nothing listens, shows COULD NOT JOIN with the reason (${client.session.stage})`);
     client.tap(Key.Enter);
     const back = await client.until(() => client.onTitle() && client.focusedTitleAction() === TanksMenuAction.Coop);
@@ -460,7 +459,7 @@ async function checkCancel(client: MenuClient): Promise<void> {
     const connecting = await client.until(() => client.text().includes(`connecting to ${address}...`));
     expect(connecting && client.client.state !== NetworkClientState.Disconnected, `joining a server that never answers shows "connecting to ${address}..."`);
     client.tap(Key.Escape);
-    const cancelled = await client.until(() => client.client.state === NetworkClientState.Disconnected && client.session.stage === TanksCoopStage.Idle && client.fieldFocused());
+    const cancelled = await client.until(() => client.client.state === NetworkClientState.Disconnected && client.session.stage === CoopStage.Idle && client.fieldFocused());
     await client.step(SETTLE_FRAMES);
     expect(cancelled && client.menuOpen() && !client.text().includes("COULD NOT JOIN") && client.fieldText() === address,
         "ESC cancels the connection back to the join screen, keeping the address and showing no error");
@@ -564,7 +563,7 @@ async function checkHosting(): Promise<void> {
     blocked.tapPad(GamepadButton.North);
     const refused = await blocked.until(() => blocked.text().includes("COULD NOT HOST"));
     await blocked.step(SETTLE_FRAMES);
-    expect(refused && blocked.text().includes(`${takenPort}`) && blocked.session.stage === TanksCoopStage.Idle && panelFits(blocked),
+    expect(refused && blocked.text().includes(`${takenPort}`) && blocked.session.stage === CoopStage.Idle && panelFits(blocked),
         "hosting on a port in use explains it and stays on the title");
     await closed(busy);
     for (const world of [host.world, friend.world, blocked.world]) world.stop();

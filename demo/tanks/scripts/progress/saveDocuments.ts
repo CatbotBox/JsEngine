@@ -21,17 +21,11 @@ export interface SavedTips {
 
 export type SavedSettings = Map<string, unknown>;
 
-export interface SavedJoinAddresses {
-    readonly last: string;
-    readonly recent: readonly string[];
-}
-
 const FIRST_VERSION = 1;
 const NO_RUN = "";
 export const NO_SAVED_DIFFICULTY = "";
 const NO_RUN_OPTIONS: SavedRunOptions = {difficulty: NO_SAVED_DIFFICULTY, run: NO_RUN};
 const NO_TIPS_SEEN: SavedTips = {seen: false};
-const NO_JOIN_ADDRESSES: SavedJoinAddresses = {last: "", recent: []};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -70,11 +64,6 @@ function seenBotStylesOf(data: unknown): Set<string> | undefined {
 
 function settingsOf(data: unknown): SavedSettings | undefined {
     return isRecord(data) ? new Map(Object.entries(data)) : undefined;
-}
-
-function joinAddressesOf(data: unknown): SavedJoinAddresses | undefined {
-    if (!isRecord(data) || typeof data.last !== "string" || !isTextList(data.recent)) return undefined;
-    return {last: data.last, recent: data.recent};
 }
 
 export const UNLOCKS_DOCUMENT: SaveDocument<TanksUnlocks> = {
@@ -161,12 +150,4 @@ export const SETTINGS_DOCUMENT: SaveDocument<SavedSettings> = {
     fallback: () => new Map(),
     read: inFirstVersion(settingsOf),
     write: settings => Object.fromEntries(settings),
-};
-
-export const JOIN_ADDRESSES_DOCUMENT: SaveDocument<SavedJoinAddresses> = {
-    key: "joinAddresses",
-    version: FIRST_VERSION,
-    fallback: () => NO_JOIN_ADDRESSES,
-    read: inFirstVersion(joinAddressesOf),
-    write: addresses => ({last: addresses.last, recent: [...addresses.recent]}),
 };

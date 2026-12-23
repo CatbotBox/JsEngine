@@ -1,3 +1,4 @@
+import {hostedJoinAddressesOf, isHostingCoop} from "@jsengine/engine/coop";
 import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, PredictionTick} from "@jsengine/engine/network";
@@ -12,7 +13,6 @@ import {ALIVE, isAlive, NO_PLAYER, NO_POWER_UP, POWER_UP_OVER, Tank} from "../co
 import {powerUpKindAt} from "../powerUps/powerUps";
 import {playerTintOf} from "../look/playerTints";
 import {isConnectedClient, isConnectingClient, isCoop, isVersus} from "../session";
-import {hostedJoinAddressOf} from "../ui/coop/hostAddresses";
 import {currentArenaIndexOf, currentArenaOf} from "../campaign";
 import {VersusStanding} from "../versus/versusComponents";
 import {ControlHintValues} from "./controlHints";
@@ -21,6 +21,7 @@ import {HudSystem} from "./hudSystem";
 import {showUiText, plateUiBox, TextMemo} from "./uiTexts";
 
 const NO_TEXT = "";
+const FIRST_ADDRESS = 0;
 const NO_BORDER = "none";
 const NO_COUNTDOWN = 0;
 const OFFLINE_KEY = -1;
@@ -136,7 +137,7 @@ export class HudLinesSystem extends System {
     }
 
     private onlineStatus(): OnlineStatus {
-        if (hostedJoinAddressOf(this.world, this.world.resources.get(TanksConfig).coop.menu) !== undefined) return OnlineStatus.Hosting;
+        if (isHostingCoop(this.world)) return OnlineStatus.Hosting;
         if (isCoop(this.world)) return OnlineStatus.Coop;
         return isVersus(this.world) ? OnlineStatus.Versus : OnlineStatus.Joining;
     }
@@ -147,7 +148,7 @@ export class HudLinesSystem extends System {
         const player = this._knownPlayer;
         switch (status) {
             case OnlineStatus.Hosting:
-                return formatHudText(coop.hud.hostStatusFormat, {player, address: hostedJoinAddressOf(this.world, coop.menu) ?? NO_TEXT});
+                return formatHudText(coop.hud.hostStatusFormat, {player, address: hostedJoinAddressesOf(this.world)[FIRST_ADDRESS] ?? NO_TEXT});
             case OnlineStatus.Coop:
                 return formatHudText(coop.hud.statusFormat, {player});
             default:
