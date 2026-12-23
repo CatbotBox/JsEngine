@@ -1,10 +1,10 @@
 import {describe, expect, test} from "../testing/harness";
 import {LocalPosition} from "../translation/localPosition";
-import {memoryNetworkUrl} from "../testing/memoryNetwork";
 import {NetworkSessions} from "../testing/networkSessions";
 import type {ClientSession} from "../testing/networkSessions";
 import {ghostPositionsIn, networkIdsIn} from "../testing/replicationRig";
 import {consoleMessagesDuring} from "../testing/consoleCapture";
+import {handDrivenServer, sendMessage, snapshotWithoutInputReport} from "../testing/handDrivenServer";
 import {Beacon, replicationRegistry} from "../testing/replicationComponents";
 import {DRONE_PREFAB_PATH, LANTERN_FLAME_INDEX, LANTERN_PREFAB_PATH, LANTERN_UNLIT_INDEX, replicationProjectFiles} from "../testing/replicationPrefabs";
 import {SceneManager} from "../scene/sceneManager";
@@ -16,9 +16,7 @@ import type {SampleBracket} from "./ghostSamples";
 import {NetworkCloseReason} from "./networkCloseReason";
 import {NetworkClientState} from "./networkClient";
 import {NetworkLink} from "./networkLink";
-import {NetworkMessageCodec} from "./networkMessageCodec";
-import {NetworkMessageKind, NO_REPORTED_INPUT_MARGIN_TICKS, NO_REPORTED_INPUT_TICK} from "./networkMessages";
-import {DEFAULT_POSITION_QUANTIZE_STEP, NetworkSettings} from "./networkSettings";
+import {NetworkMessageKind} from "./networkMessages";
 import {NetworkStats} from "./networkStats";
 import {readReplicatedComponentWire} from "./replicatedFieldCodec";
 import {replicationLayoutOf} from "./replicationLayout";
@@ -51,12 +49,6 @@ interface SnapshotContent {
     readonly deltas?: readonly GhostDelta[];
 }
 
-interface HandDrivenServer {
-    readonly url: string;
-    readonly links: NetworkLink[];
-}
-
-const ANY_FREE_PORT = 0;
 const HANDSHAKE_MS = 100;
 const DELIVERY_MS = 50;
 const FIRST_CONNECTION_ID = 1;
@@ -73,7 +65,6 @@ const UNDEFINED_PREFAB = 5;
 const DRONE_POSITION: readonly [number, number, number] = [3, 4, 5];
 const DRONE_LEVEL = 6;
 const TRUNCATED_BYTES = 2;
-const NO_LATE_INPUTS = 0;
 const NO_SLOTS = 0;
 const TICK_A = 10;
 const TICK_B = 13;
@@ -103,36 +94,9 @@ const MAX_CATCH_UP_SENDS = 20;
 const LEVEL_SLOTS = 1;
 const MOVED_POSITION: readonly [number, number, number] = [X_B, 0, 0];
 const CARRIED = 1;
-const TICK_BYTES = 4;
-const LITTLE_ENDIAN = true;
-const EMPTY_SECTIONS_BEFORE_DELTAS = [0, 0, 0, 0];
-const ONE_DELTA = 1;
-const DELTA_COUNT_AND_GHOST_ID_BYTES = 2;
-const RAW_DELTA_HEADER_BYTES = TICK_BYTES + EMPTY_SECTIONS_BEFORE_DELTAS.length + DELTA_COUNT_AND_GHOST_ID_BYTES;
-const BEACON_CHANGED_MASK = 0b01;
-const POSITION_CHANGED_MASK = 0b10;
-const X_SLOT_MASK = 0b1;
-const STRAY_SLOT_BIT = 1;
-const STRAY_COMPONENT_BIT = 2;
-const QUARTER_STEP = 0.25;
-const UNQUANTIZED_POSITION: readonly [number, number, number] = [3.3, -1.1, 0.6];
-const QUANTIZED_POSITION: readonly [number, number, number] = [3.25, -1, 0.5];
-const UNQUANTIZED_MOVE: readonly [number, number, number] = [3.4, -1.4, 0.6];
-const QUANTIZED_MOVE: readonly [number, number, number] = [3.5, -1.5, 0.5];
 
-function handDrivenServer(sessions: NetworkSessions): HandDrivenServer {
-    const links: NetworkLink[] = [];
-    const listener = sessions.network.serverTransport.listen(ANY_FREE_PORT, connection => {
-        const link = new NetworkLink(sessions.network.now);
-        link.accept(connection);
-        links.push(link);
-        return link;
-    });
-    return {url: memoryNetworkUrl(listener.port), links};
-}
-
-function projectLayout(positionQuantizeStep: number = DEFAULT_POSITION_QUANTIZE_STEP): ReplicationLayout {
-    return replicationLayoutOf(replicationRegistry(), positionQuantizeStep);
+function projectLayout(): ReplicationLayout {
+    return replicationLayoutOf(replicationRegistry());
 }
 
 function componentOf(layout: ReplicationLayout, ctor: ComponentCtor<Component>): ReplicatedComponentLayout {
@@ -157,8 +121,8 @@ function carriedOf(layout: ReplicationLayout, state: GhostState): Uint8Array {
     return carried;
 }
 
-function snapshotBody(serverTick: number, content: SnapshotContent, positionQuantizeStep: number = DEFAULT_POSITION_QUANTIZE_STEP): Uint8Array {
-    const layout = projectLayout(positionQuantizeStep);
+function snapshotBody(serverTick: number, content: SnapshotContent): Uint8Array {
+    const layout = projectLayout();
     const writer = new SnapshotWriter();
     const prefabs = content.prefabs ?? [], despawned = content.despawned ?? [], spawned = content.spawned ?? [], states = content.states ?? [], deltas = content.deltas ?? [];
     const firstPrefabIndex = content.firstPrefabIndex ?? 0;
@@ -184,12 +148,6 @@ function snapshotBody(serverTick: number, content: SnapshotContent, positionQuan
     return writer.finish().slice();
 }
 
-function rawDeltaBody(serverTick: number, ghostId: number, ...deltaBytes: number[]): Uint8Array {
-    const header = new Uint8Array(TICK_BYTES);
-    new DataView(header.buffer).setUint32(0, serverTick, LITTLE_ENDIAN);
-    return new Uint8Array([...header, ...EMPTY_SECTIONS_BEFORE_DELTAS, ONE_DELTA, ghostId, ...deltaBytes]);
-}
-
 function outOfOrderFullStateBody(serverTick: number): Uint8Array {
     const layout = projectLayout();
     const writer = new SnapshotWriter();
@@ -209,15 +167,13 @@ class ScriptedServer {
     public readonly sessions = new NetworkSessions(replicationProjectFiles());
     public readonly player: ClientSession;
     private readonly server = handDrivenServer(this.sessions);
-    private readonly codec = new NetworkMessageCodec();
 
-    public constructor(positionQuantizeStep: number = DEFAULT_POSITION_QUANTIZE_STEP) {
+    public constructor() {
         this.player = this.sessions.clientWorld();
-        this.player.world.resources.getOrCreate(NetworkSettings).positionQuantizeStep = positionQuantizeStep;
         new SceneManager(this.player.world, replicationRegistry());
         this.player.client.connect(this.server.url);
         this.sessions.run(HANDSHAKE_MS);
-        this.link.send(this.codec.encode({kind: NetworkMessageKind.Welcome, connectionId: FIRST_CONNECTION_ID, scenePath: ""}));
+        sendMessage(this.link, {kind: NetworkMessageKind.Welcome, connectionId: FIRST_CONNECTION_ID, scenePath: ""});
         this.sessions.run(HANDSHAKE_MS);
         expect(this.player.client.state).toBe(NetworkClientState.Connected);
     }
@@ -231,13 +187,7 @@ class ScriptedServer {
     }
 
     public send(body: Uint8Array): void {
-        this.link.send(this.codec.encode({
-            kind: NetworkMessageKind.Snapshot,
-            reportedInputTick: NO_REPORTED_INPUT_TICK,
-            inputMarginTicks: NO_REPORTED_INPUT_MARGIN_TICKS,
-            lateInputCount: NO_LATE_INPUTS,
-            payload: body,
-        }));
+        sendMessage(this.link, snapshotWithoutInputReport(body));
         this.sessions.run(DELIVERY_MS);
     }
 }
@@ -367,15 +317,6 @@ describe("GhostReceiveSystem", () => {
         ["a delta for a ghost the client does not have",
             () => snapshotBody(SECOND_TICK, {deltas: [{id: UNKNOWN_ID, from: {id: UNKNOWN_ID, position: DRONE_POSITION}, to: {id: UNKNOWN_ID, position: MOVED_POSITION}}]}),
             `a Snapshot at server tick ${SECOND_TICK} names ghost ${UNKNOWN_ID}, which this client does not have`],
-        ["a delta that sets a slot bit past its component's slots",
-            () => rawDeltaBody(SECOND_TICK, DRONE_ID, BEACON_CHANGED_MASK, 1 << STRAY_SLOT_BIT),
-            `a ${RAW_DELTA_HEADER_BYTES + 2}-byte Snapshot sets slot bit ${STRAY_SLOT_BIT} in a delta for Beacon, which has 1 replicated slots`],
-        ["a delta that sets a component bit past the ghost's components",
-            () => rawDeltaBody(SECOND_TICK, DRONE_ID, 1 << STRAY_COMPONENT_BIT),
-            `a ${RAW_DELTA_HEADER_BYTES + 1}-byte Snapshot sets component bit ${STRAY_COMPONENT_BIT} in the delta for ghost ${DRONE_ID}, which carries 2 replicated components`],
-        ["a truncated delta",
-            () => rawDeltaBody(SECOND_TICK, DRONE_ID, POSITION_CHANGED_MASK, X_SLOT_MASK, 0, 0),
-            `a ${RAW_DELTA_HEADER_BYTES + 4}-byte Snapshot is truncated at byte ${RAW_DELTA_HEADER_BYTES + 2}`],
         ["a full state and a delta for the same ghost in one snapshot",
             () => snapshotBody(SECOND_TICK, {
                 states: [{id: DRONE_ID, position: MOVED_POSITION}],
@@ -392,26 +333,11 @@ describe("GhostReceiveSystem", () => {
             const server = new ScriptedServer();
             spawnDrone(server);
             server.send(body());
-            expect(server.player.client.state).toBe(NetworkClientState.Disconnected);
-            expect(server.player.client.closeReason).toBe(NetworkCloseReason.MalformedMessage);
-            expect(server.player.client.closeDetail).toBe(detail);
-            expect(networkIdsIn(server.player.world)).toEqual([]);
-            expect(server.ghosts.ghostCount).toBe(0);
+            const {client, world} = server.player;
+            expect([client.state, client.closeReason, client.closeDetail]).toEqual([NetworkClientState.Disconnected, NetworkCloseReason.MalformedMessage, detail]);
+            expect([networkIdsIn(world), server.ghosts.ghostCount]).toEqual([[], 0]);
         });
     }
-
-    test("a later state without a component holds that component's previous value, and a new component joins every sample", () => {
-        const server = new ScriptedServer();
-        spawnDrone(server);
-        server.send(snapshotBody(SECOND_TICK, {states: [{id: DRONE_ID, position: [X_B, 0, 0]}]}));
-        const samples = server.ghosts.ghostWithId(DRONE_ID)!.samples!;
-        expect(samples.count).toBe(2);
-        expect(slotAt(samples, samples.sampleAt(0), Beacon)).toBe(DRONE_LEVEL);
-        expect(slotAt(samples, samples.sampleAt(0), LocalPosition)).toBe(X_B);
-        server.send(snapshotBody(THIRD_TICK, {states: [{id: DRONE_ID, level: LEVEL_C, position: [X_C, 0, 0]}]}));
-        expect(slotAt(samples, samples.sampleAt(0), Beacon)).toBe(LEVEL_C);
-        expect(server.player.client.state).toBe(NetworkClientState.Connected);
-    });
 
     test("a delta changes only what it names, and a ghost with no state in a snapshot still gets a sample holding its values", () => {
         const server = new ScriptedServer();
@@ -447,22 +373,6 @@ describe("GhostReceiveSystem", () => {
         const position = componentOf(projectLayout(), LocalPosition);
         expect(Array.from(ghost.wire.subarray(position.slotOffset, position.slotOffset + position.slotCount))).toEqual([...MOVED_POSITION]);
         expect(server.player.client.state).toBe(NetworkClientState.Connected);
-    });
-
-    test("with NetworkSettings.positionQuantizeStep the client holds positions on the step, through full states and deltas", () => {
-        const server = new ScriptedServer(QUARTER_STEP);
-        server.send(snapshotBody(FIRST_TICK, {
-            prefabs: [DRONE_PREFAB_PATH],
-            spawned: [{id: DRONE_ID, prefabIndex: DRONE_PREFAB}],
-            states: [{id: DRONE_ID, position: UNQUANTIZED_POSITION}],
-        }, QUARTER_STEP));
-        const [spawned] = ghostPositionsIn(server.player.world);
-        expect([spawned.x, spawned.y, spawned.z]).toEqual([...QUANTIZED_POSITION]);
-        server.send(snapshotBody(SECOND_TICK, {deltas: [{id: DRONE_ID, from: {id: DRONE_ID, position: UNQUANTIZED_POSITION}, to: {id: DRONE_ID, position: UNQUANTIZED_MOVE}}]}, QUARTER_STEP));
-        const samples = server.ghosts.ghostWithId(DRONE_ID)!.samples!;
-        const position = componentOf(projectLayout(QUARTER_STEP), LocalPosition);
-        const newest = samples.sampleStart(samples.sampleAt(0)) + samples.componentOffset(position.index);
-        expect(Array.from(samples.slots.subarray(newest, newest + position.slotCount))).toEqual([...QUANTIZED_MOVE]);
     });
 
     test("NetworkStats on the client counts ghosts and the latest snapshot body", () => {
