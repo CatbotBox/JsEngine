@@ -116,8 +116,10 @@ describe("UiScrollSystem", () => {
         expect(scrollY()).toBe(LIST_HEIGHT);
         frame(pointerAt("pointerDown", BAR_X, 3), pointerAt("pointerUp", BAR_X, 3));
         expect(scrollY()).toBe(LIST_HEIGHT);
+        componentOf(entityManager, list, UiScroll).scrollY = MAX_SCROLL;
+        world.step();
         frame(pointerAt("pointerDown", BAR_X, 0), pointerAt("pointerUp", BAR_X, 0));
-        expect(scrollY()).toBe(0);
+        expect(scrollY()).toBe(MAX_SCROLL - LIST_HEIGHT);
     });
 
     test("presses on the scrollbar stay with the scroll node, presses in the content reach the content's acceptors", () => {
