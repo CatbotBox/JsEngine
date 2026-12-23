@@ -1,5 +1,6 @@
 import {spawn} from "child_process";
-import {readSync, writeFileSync, writeSync} from "fs";
+import {mkdtempSync, readSync, writeFileSync, writeSync} from "fs";
+import {tmpdir} from "os";
 import {join, resolve} from "path";
 import {mean, median} from "./_harness";
 import {detectGc, runtimeLabel} from "./benchRuntime";
@@ -7,6 +8,10 @@ import {megacyclesOf, processorWork} from "./processorWork";
 import type {ProcessorWork} from "./processorWork";
 import type {BenchBackend} from "./scenes/benchOutput";
 import type {BenchScene} from "./scenes/benchScene";
+import {CROWD_SCENES} from "./scenes/crowdScenes";
+import {DEMO_SCENES} from "./scenes/demoScenes";
+import {GAME_SCENES} from "./scenes/gameScenes";
+import {NETWORK_SCENE} from "./scenes/networkScene";
 
 const SCENE_FILE = join("bench", "scenes.bench.ts");
 const REPO = resolve(__dirname, "..");
@@ -18,7 +23,7 @@ const NODE_FLAG = "--node";
 const RESULT_MARK = "RESULT ";
 const COUNT_MARK = "COUNT";
 const COUNTED = "\n";
-const NODE_ARGUMENTS = ["-r", "ts-node/register/transpile-only", "--expose-gc"];
+const NODE_ARGUMENTS = ["--expose-gc"];
 const STANDARD_INPUT = 0, STANDARD_OUTPUT = 1;
 const GARBAGE_START_MARK = "GARBAGE START", GARBAGE_END_MARK = "GARBAGE END";
 const STANDARD_ERROR = 2;
@@ -60,10 +65,6 @@ function optionOf(flag: string): string | undefined {
 }
 
 function sceneCases(): SceneCase[] {
-    const {CROWD_SCENES} = require("./scenes/crowdScenes") as typeof import("./scenes/crowdScenes");
-    const {DEMO_SCENES} = require("./scenes/demoScenes") as typeof import("./scenes/demoScenes");
-    const {GAME_SCENES} = require("./scenes/gameScenes") as typeof import("./scenes/gameScenes");
-    const {NETWORK_SCENE} = require("./scenes/networkScene") as typeof import("./scenes/networkScene");
     return [...GAME_SCENES, ...DEMO_SCENES, NETWORK_SCENE, ...CROWD_SCENES].flatMap(scene =>
         scene.backends.map(backend => ({name: scene.backends.length === 1 ? scene.name : `${scene.name}, ${backend}`, scene, backend})));
 }
@@ -114,9 +115,22 @@ async function measure(name: string): Promise<void> {
     process.stdout.write(`${RESULT_MARK}${JSON.stringify(result)}\n`, () => process.exit(0));
 }
 
+const bundles = new Map<string, Promise<string>>();
+
+async function bundleOf(checkout: string): Promise<string> {
+    const built = await Bun.build({entrypoints: [join(checkout, SCENE_FILE)], target: process.argv.includes(NODE_FLAG) ? "node" : "bun", outdir: mkdtempSync(join(tmpdir(), "scenes-bench-"))});
+    return built.outputs[0].path;
+}
+
+function bundleOnce(checkout: string): Promise<string> {
+    const bundle = bundles.get(checkout) ?? bundleOf(checkout);
+    bundles.set(checkout, bundle);
+    return bundle;
+}
+
 async function child(checkout: string, name: string, extra: readonly string[] = [], environment: NodeJS.ProcessEnv = {}): Promise<{result: SceneResult; log: string}> {
-    const node = optionOf(NODE_FLAG), counts: number[] = [];
-    const running = spawn(node ?? process.execPath, [...(node === undefined ? [] : NODE_ARGUMENTS), SCENE_FILE, MEASURE_FLAG, name, ...extra], {cwd: checkout, env: {...process.env, ...environment}});
+    const node = optionOf(NODE_FLAG), counts: number[] = [], bundle = await bundleOnce(checkout);
+    const running = spawn(node ?? process.execPath, [...(node === undefined ? [] : NODE_ARGUMENTS), bundle, MEASURE_FLAG, name, ...extra], {cwd: checkout, env: {...process.env, ...environment}});
     let output = "", log = "";
     running.stdout.setEncoding("utf8").on("data", (text: string) => {
         output += text;
