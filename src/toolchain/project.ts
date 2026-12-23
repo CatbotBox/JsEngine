@@ -8,6 +8,8 @@ import {CliError, usageError} from "./cliArguments";
 import {slashed} from "./repoPaths";
 
 const CURRENT_FOLDER = ".";
+const FOLDER_SEPARATOR = "/";
+const NO_HOSTED_PROJECTS: readonly string[] = [];
 
 export function displayPath(path: string): string {
     const fromHere = slashed(relative(process.cwd(), path));
@@ -16,6 +18,12 @@ export function displayPath(path: string): string {
 
 export function hasProjectManifest(folder: string): boolean {
     return existsSync(join(folder, PROJECT_MANIFEST_FILE));
+}
+
+export function projectBelow(folder: string, file: string): string | undefined {
+    const names = slashed(relative(folder, file)).split(FOLDER_SEPARATOR).slice(0, -1);
+    const folders = names.map((_, index) => names.slice(0, index + 1).join(FOLDER_SEPARATOR));
+    return folders.find(path => hasProjectManifest(join(folder, path)));
 }
 
 export function projectFolderOf(projectOption: string | undefined): string {
@@ -29,6 +37,10 @@ export function readProjectManifest(folder: string): ProjectManifest {
     const validation = validateProjectManifest(readFileSync(join(folder, PROJECT_MANIFEST_FILE), "utf8"), path => existsSync(join(folder, path)));
     if (validation.ok) return validation.manifest;
     throw new CliError(`${displayPath(join(folder, PROJECT_MANIFEST_FILE))} has problems; fix them and try again`, validation.problems);
+}
+
+export function hostedProjectPathsOf(folder: string): readonly string[] {
+    return readProjectManifest(folder).projects ?? NO_HOSTED_PROJECTS;
 }
 
 export function declaredTargetDefaults(folder: string, target: ProjectTarget): TargetRenderDefaults {

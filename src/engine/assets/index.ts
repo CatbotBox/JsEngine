@@ -10,5 +10,6 @@ export {deflate, deflateStored} from "./image/deflate";
 export {inflate, inflateRaw} from "./image/inflate";
 export {MESH_CACHE_EXTENSION, MESH_CACHE_FOLDER, MESH_CACHE_FORMAT_VERSION, meshCachePathFor, readMeshCache, writeMeshCache} from "./meshCache";
 export type {CachedGeometry, CachedMesh} from "./meshCache";
+export {TEXT_FILE_ASSET_TYPE, TEXT_FILE_ASSET_TYPE_ENTRY, TEXT_FILE_ASSET_TYPE_NAME, TEXT_FILE_SUFFIXES, TextFile} from "./textFile";
 export {parseMtl} from "./mtlParser";
 export type {MaterialLibrary} from "./mtlParser";

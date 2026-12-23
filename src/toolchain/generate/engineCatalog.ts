@@ -50,6 +50,7 @@ import * as uiCurve from "../../engine/ui/curve";
 import * as uiGrid from "../../engine/ui/grid";
 import * as uiLines from "../../engine/ui/lines";
 import * as uiNotice from "../../engine/ui/notice";
+import * as uiRichText from "../../engine/ui/richText";
 import * as uiTextArea from "../../engine/ui/textArea";
 import type {AnyCtor} from "../../engine/util/tokenUtils";
 
@@ -146,8 +147,10 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/ui/grid", exports: uiGrid},
     {entryPoint: "engine/ui/lines", exports: uiLines},
     {entryPoint: "engine/ui/notice", exports: uiNotice},
+    {entryPoint: "engine/ui/richText", exports: uiRichText},
     {entryPoint: "engine/ui/textArea", exports: uiTextArea},
     {entryPoint: "engine/network", exports: network},
+    {entryPoint: "engine/assets", exports: assets},
 ];
 
 const BACKEND_SCHEMA_MODULES: readonly SourceModule[] = [
@@ -175,8 +178,6 @@ const IMAGE_DECODER_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/assets", exports: assets},
 ];
 
-const ENGINE_SYSTEM_CLASS_MODULES: readonly SourceModule[] = [...ENGINE_SCHEMA_MODULES, ...IMAGE_DECODER_MODULES];
-
 const ABSTRACT_ENGINE_SYSTEMS: ReadonlySet<unknown> = new Set([core.System, core.SystemGroup, core.RerunSystem, core.PresentationSystemGroup]);
 
 const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
@@ -192,6 +193,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/ui/curve", exports: uiCurve},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
     {entryPoint: "engine/ui/notice", exports: uiNotice},
+    {entryPoint: "engine/ui/richText", exports: uiRichText},
     {entryPoint: "engine/ui/textArea", exports: uiTextArea},
     {entryPoint: "engine/input", exports: input},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
@@ -263,9 +265,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             uiGrid.UI_GRID_SCHEMA_ENTRY,
             uiNotice.UI_TOAST_SCHEMA_ENTRY,
             uiTextArea.UI_TEXT_AREA_SCHEMA_ENTRY,
+            uiRichText.UI_RICH_TEXT_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
-        broughtByCode: [ui.UiEvents],
+        broughtByCode: [ui.UiEvents, hostedWorlds.HostedWorldView],
     },
     {
         systems: ui.UI_SCROLL_LAYOUT_SYSTEMS,
@@ -335,6 +338,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: uiTextArea.UI_TEXT_AREA_SYSTEMS,
         broughtBy: [uiTextArea.UI_TEXT_AREA_SCHEMA_ENTRY],
+    },
+    {
+        systems: uiRichText.UI_RICH_TEXT_SYSTEMS,
+        broughtBy: [uiRichText.UI_RICH_TEXT_SCHEMA_ENTRY],
     },
     {
         systems: ui.UI_LIST_SYSTEMS,
@@ -465,17 +472,23 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: tasks.TASK_SYSTEMS,
         broughtBy: [],
-        broughtByCode: [tasks.startTask, tasks.TaskComponent, scene.SceneLoadTask, scene.startSceneLoad, hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask],
+        broughtByCode: [tasks.startTask, tasks.TaskComponent, scene.SceneLoadTask, scene.startSceneLoad, hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask, hostedWorlds.HostedWorldView],
     },
     {
         systems: hostedWorlds.HOSTED_WORLD_SYSTEMS,
         broughtBy: [],
-        broughtByCode: [hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask],
+        broughtByCode: [hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask, hostedWorlds.HostedWorldView],
+    },
+    {
+        systems: hostedWorlds.HOSTED_WORLD_VIEW_SYSTEMS,
+        broughtBy: [],
+        broughtByCode: [hostedWorlds.HostedWorldView],
     },
 ];
 
 const CODE_EXPORT_RULES: readonly CodeExportRule[] = [
     {exports: [ui.openUiContextMenu], brings: ui.UI_MENU_SCHEMA_ENTRY},
+    {exports: [hostedWorlds.HostedWorldView], brings: ui.UI_WORLD_VIEW_SCHEMA_ENTRY},
 ];
 
 const NAMED_BY_CODE = true;
@@ -604,6 +617,7 @@ export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_FOLDOUT_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_PICKER_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, uiNotice.UI_TOAST_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, uiRichText.UI_RICH_TEXT_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
 ];
 
 function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {
@@ -662,7 +676,7 @@ function isConcreteSystemClass(value: unknown): boolean {
 
 function engineSystemClasses(): ReadonlyMap<string, SourceExport> {
     const classes = new Map<string, {readonly source: SourceExport, readonly value: unknown}>();
-    for (const module of ENGINE_SYSTEM_CLASS_MODULES) {
+    for (const module of ENGINE_SCHEMA_MODULES) {
         for (const [name, value] of Object.entries(module.exports)) {
             if (!isConcreteSystemClass(value)) continue;
             const known = classes.get(name);
@@ -690,7 +704,7 @@ function systemGroupNameOf(systemClass: typeof core.System): string {
 }
 
 export function engineSystemGroupOf(className: string): string | undefined {
-    engineSystemGroups ??= new Map(ENGINE_SYSTEM_CLASS_MODULES.flatMap(module => Object.entries(module.exports)
+    engineSystemGroups ??= new Map(ENGINE_SCHEMA_MODULES.flatMap(module => Object.entries(module.exports)
         .filter((entry): entry is [string, typeof core.System] => isSystemClass(entry[1]))
         .map(([name, value]) => [name, systemGroupNameOf(value)] as const)));
     return engineSystemGroups.get(className);

@@ -5,6 +5,7 @@ import {NOTHING_CHANGED} from "../pixels/partialRedraw";
 import type {PartialRedrawPass} from "../pixels/partialRedraw";
 import type {PixelFrameArea} from "../pixels/pixelFrame";
 import {PixelRenderSystemGroup} from "../pixels/pixelRenderSystemGroup";
+import {provideHostedGpu} from "./hostedGpuWorlds";
 import {UiGpuPainterEncoders} from "./ui/uiGpuPainterEncoders";
 import {UiGpuPassSystem} from "./ui/uiGpuPassSystem";
 import {UiWorldViewGpuEncoder} from "./ui/uiWorldViewGpuEncoder";
@@ -34,6 +35,7 @@ export class UiWorldViewGpuPassSystem extends UiWorldViewPassSystem implements P
     protected override onCreate() {
         super.onCreate();
         this.world.resources.getOrCreate(UiGpuPainterEncoders).add(this._encoder);
+        provideHostedGpu(this.world);
     }
 
     protected override onDestroy(): void {

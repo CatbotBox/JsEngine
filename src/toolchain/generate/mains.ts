@@ -13,6 +13,8 @@ import {
     generatedBackendSchemasFile,
     generatedBackendSystemsExport,
     generatedBackendSystemsFile,
+    generatedHostedProjectsExport,
+    generatedHostedProjectsFile,
     projectSlug,
     SERVER_MAIN_FILE,
     START_PROJECT_EXPORT,
@@ -121,6 +123,8 @@ const BACKEND_MAINS: Readonly<Record<RenderBackendKind, BackendMain>> = {
 };
 const GPU_DEVICE_VARIABLE = "device";
 const WORLD_ARGUMENT = "world";
+const ENGINE_PROJECT_ENTRY_POINT = "engine/project";
+const START_WITH_HOSTED_PROJECTS_CONSTANT = "startWithHostedProjects";
 const WORLD_AND_PAGE_ARGUMENTS = "world, page";
 const EDITOR_INSTALLER_PARAMETERS_WITH_GAME_VIEW = "world, page, gameView";
 
@@ -231,6 +235,32 @@ class MainsWriter {
         return {names: [START_PROJECT_EXPORT], module: this.entryModule};
     }
 
+    private get hostsProjects(): boolean {
+        return (this.sources.manifest?.projects ?? []).length > 0;
+    }
+
+    private get startFunction(): string {
+        return this.hostsProjects ? START_WITH_HOSTED_PROJECTS_CONSTANT : START_PROJECT_EXPORT;
+    }
+
+    private get startOption(): string {
+        return this.hostsProjects ? `${START_PROJECT_EXPORT}: ${START_WITH_HOSTED_PROJECTS_CONSTANT}` : START_PROJECT_EXPORT;
+    }
+
+    private startImports(kind: RenderBackendKind): ModuleImport[] {
+        if (!this.hostsProjects) return [this.startProjectImport()];
+        return [
+            this.startProjectImport(),
+            {names: ["StartProject"], module: this.sources.entryPointModule(ENGINE_PROJECT_ENTRY_POINT), typeOnly: true},
+            {names: [generatedHostedProjectsExport(kind)], module: this.sources.projectModule(generatedHostedProjectsFile(kind))},
+        ];
+    }
+
+    private startFunctionLines(kind: RenderBackendKind): string[] {
+        if (!this.hostsProjects) return [];
+        return [`const ${START_WITH_HOSTED_PROJECTS_CONSTANT}: StartProject = (world, host) => ${START_PROJECT_EXPORT}(world, {...host, hostedProjects: ${generatedHostedProjectsExport(kind)}});`];
+    }
+
     private backendSystemsImport(kind: RenderBackendKind): ModuleImport {
         return {names: [generatedBackendSystemsExport(kind)], module: this.sources.projectModule(generatedBackendSystemsFile(kind))};
     }
@@ -255,16 +285,17 @@ class MainsWriter {
             {names: terminalNames, module: this.sources.entryPointModule(TERMINAL_HOST_ENTRY_POINT)},
             ...(hostsLocalServer ? this.serverStartImports() : []),
             ...this.hostFeatureImports(TERMINAL_FEATURE),
-            this.startProjectImport(),
+            ...this.startImports(TERMINAL_BACKEND),
             ...this.backendHostImports(TERMINAL_BACKEND),
         ], [
             `const ${PROJECT_DIRECTORY_CONSTANT} = ${TERMINAL_PROJECT_DIRECTORY};`,
             ...(hostsLocalServer ? [this.serverHostSchemasLine()] : []),
+            ...this.startFunctionLines(TERMINAL_BACKEND),
             "",
             `runTerminalGame(${JSON.stringify(this.gameName)}, async (world, presenter) => {`,
             `${GENERATED_INDENT}${backend.installer.name}(world, presenter, ${generatedBackendPassesExport(TERMINAL_BACKEND)});`,
             ...this.hostFeatureInstallLines(TERMINAL_FEATURE, WORLD_ARGUMENT),
-            `${GENERATED_INDENT}await ${START_PROJECT_EXPORT}(world, {directory: ${PROJECT_DIRECTORY_CONSTANT}, ${this.backendHostOptions(TERMINAL_BACKEND)}});`,
+            `${GENERATED_INDENT}await ${this.startFunction}(world, {directory: ${PROJECT_DIRECTORY_CONSTANT}, ${this.backendHostOptions(TERMINAL_BACKEND)}});`,
             "});",
         ]);
     }
@@ -337,10 +368,11 @@ class MainsWriter {
             ...[...backend.setupImports, ...(pageWatch === undefined ? [] : [pageWatch])].map(module => this.exported(module)),
             {names: ["runProjectInWorker", "runWorldWorker"], module: this.sources.entryPointModule(WEB_WORKER_ENTRY_POINT)},
             ...this.hostFeatureImports(workerFeature),
-            this.startProjectImport(),
+            ...this.startImports(kind),
             ...this.backendHostImports(kind),
         ], [
             `const ${PROJECT_DIRECTORY_CONSTANT} = ${JSON.stringify(WEB_PROJECT_DIRECTORY)};`,
+            ...this.startFunctionLines(kind),
             "",
             "runWorldWorker(async (page, files) => {",
             ...backend.presenterSetup.map(line => GENERATED_INDENT + line),
@@ -348,7 +380,7 @@ class MainsWriter {
             `${GENERATED_INDENT}${backend.installer.name}(world, ${backend.installArguments}, ${generatedBackendPassesExport(kind)});`,
             ...(pageWatch === undefined ? [] : [`${GENERATED_INDENT}${pageWatch.name}(${WORLD_AND_PAGE_ARGUMENTS});`]),
             ...this.hostFeatureInstallLines(workerFeature, WORLD_AND_PAGE_ARGUMENTS),
-            `${GENERATED_INDENT}await runProjectInWorker(world, page, files, {directory: ${PROJECT_DIRECTORY_CONSTANT}, ${START_PROJECT_EXPORT}, ${this.backendHostOptions(kind)}});`,
+            `${GENERATED_INDENT}await runProjectInWorker(world, page, files, {directory: ${PROJECT_DIRECTORY_CONSTANT}, ${this.startOption}, ${this.backendHostOptions(kind)}});`,
             "});",
         ]);
     }
@@ -366,11 +398,12 @@ class MainsWriter {
             ...(editorPresenter?.imports ?? backend.setupImports).map(module => this.exported(module)),
             {names: ["runProjectEditorWorker"], module: this.sources.entryPointModule(EDITOR_LAUNCH_ENTRY_POINT)},
             ...this.hostFeatureImports(editorWorkerFeature),
-            this.startProjectImport(),
+            ...this.startImports(kind),
             {names: [GENERATED_PROJECT_SYSTEMS_EXPORT, GENERATED_SYSTEMS_EXPORT], module: this.sources.projectModule(GENERATED_SYSTEMS_FILE)},
             this.backendSystemsImport(kind),
         ], [
-            `runProjectEditorWorker(${START_PROJECT_EXPORT}, {shared: ${GENERATED_SYSTEMS_EXPORT}, backend: ${generatedBackendSystemsExport(kind)}, project: ${GENERATED_PROJECT_SYSTEMS_EXPORT}}, async (${installerParameters}) => {`,
+            ...this.startFunctionLines(kind),
+            `runProjectEditorWorker(${this.startFunction}, {shared: ${GENERATED_SYSTEMS_EXPORT}, backend: ${generatedBackendSystemsExport(kind)}, project: ${GENERATED_PROJECT_SYSTEMS_EXPORT}}, async (${installerParameters}) => {`,
             ...(editorPresenter?.setup ?? backend.presenterSetup).map(line => GENERATED_INDENT + line),
             `${GENERATED_INDENT}${backend.installer.name}(world, ${backend.installArguments}, ${backend.editorPasses.name});`,
             ...this.hostFeatureInstallLines(editorWorkerFeature, WORLD_AND_PAGE_ARGUMENTS),
