@@ -7,7 +7,7 @@ import {EditorAppDockSystem} from "./appDock";
 import {addScreen} from "./appUiTestWorld";
 import {EditorAppDock, EditorAppPanel} from "./components";
 
-export const DOCK_SCREEN_WIDTH = 160;
+const DOCK_SCREEN_WIDTH = 160;
 export const DOCK_SCREEN_HEIGHT = 48;
 
 const FILL = 1;
@@ -27,7 +27,7 @@ export function filledSize(): UiSize {
     return Object.assign(new UiSize(), {widthMode: "fill", width: FILL, heightMode: "fill", height: FILL});
 }
 
-export function scenePanels(): ScenePanel[] {
+function scenePanels(): ScenePanel[] {
     return editorScene.entities.flatMap(({components}) => (components as {readonly EditorAppPanel?: ScenePanel}).EditorAppPanel ?? []);
 }
 
