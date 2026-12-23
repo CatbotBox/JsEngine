@@ -71,12 +71,15 @@ function missingCanvas(): Error {
         + `a ${GPU_BACKEND} world needs the page opened with ?backend=${GPU_BACKEND}`);
 }
 
+export type GpuDeviceLossHandler = (message: string) => void;
+
 export class PageConnection {
     public readonly platform: Platform;
     public readonly query: string;
 
     private surface: SurfaceSize;
-    private readonly canvas: OffscreenCanvas | undefined;
+    private canvas: OffscreenCanvas | undefined;
+    private readonly newGpuCanvasListeners: ((canvas: OffscreenCanvas) => void)[] = [];
     private shownScreenUnitX = NO_SCREEN_UNIT;
     private shownScreenUnitY = NO_SCREEN_UNIT;
     private cells: CellPresenter | undefined;
@@ -92,6 +95,7 @@ export class PageConnection {
     private readyReported = false;
     private readonly returnedPixelBuffers = new PixelFrameBufferPool(MAX_FRAMES_IN_FLIGHT);
     private readonly triggersOrNone: FrameTriggers | undefined;
+    private gpuDeviceLossHandler: GpuDeviceLossHandler = message => this.reportGpuDeviceLost(message);
 
     private constructor(private readonly scope: WorldWorkerScope, init: InitMessage, files: FileSource) {
         this.surface = init.surface;
@@ -178,6 +182,13 @@ export class PageConnection {
         return this.canvas;
     }
 
+    public requestNewGpuCanvas(): Promise<OffscreenCanvas> {
+        return new Promise(resolve => {
+            this.newGpuCanvasListeners.push(resolve);
+            this.scope.postMessage({type: "newGpuCanvas"});
+        });
+    }
+
     public showScreenUnit(pixelsPerScreenUnitX: number, pixelsPerScreenUnitY: number): void {
         if (pixelsPerScreenUnitX === this.shownScreenUnitX && pixelsPerScreenUnitY === this.shownScreenUnitY) return;
         this.shownScreenUnitX = pixelsPerScreenUnitX;
@@ -246,6 +257,14 @@ export class PageConnection {
         else this.scope.postMessage({type: "error", message: error instanceof Error ? error.message : String(error)});
     }
 
+    public handleGpuDeviceLossesWith(handler: GpuDeviceLossHandler): void {
+        this.gpuDeviceLossHandler = handler;
+    }
+
+    public gpuDeviceLost(message: string): void {
+        this.gpuDeviceLossHandler(message);
+    }
+
     public reportGpuDeviceLost(message: string): void {
         this.scope.postMessage({type: "gpuDeviceLost", message});
     }
@@ -308,6 +327,10 @@ export class PageConnection {
                 break;
             case "hostReply":
                 for (const listener of [...this.hostReplyListeners]) listener(message.reply);
+                break;
+            case "gpuCanvas":
+                this.canvas = message.canvas;
+                for (const listener of this.newGpuCanvasListeners.splice(0)) listener(message.canvas);
                 break;
             case "requestQuit":
                 for (const callback of [...this.quitRequestCallbacks]) callback();

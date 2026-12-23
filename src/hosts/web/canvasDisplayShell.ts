@@ -48,7 +48,7 @@ function keepsNothing(): void {
 }
 
 export class CanvasDisplayShell<Frame> {
-    public readonly canvas = document.createElement("canvas");
+    private _canvas = document.createElement("canvas");
     private context: CanvasRenderingContext2D | undefined;
     private readonly status = document.createElement("div");
     private readonly pendingAcknowledgements: (() => void)[] = [];
@@ -66,6 +66,19 @@ export class CanvasDisplayShell<Frame> {
         private readonly draw: (frame: Frame) => void,
         private readonly discard: (frame: Frame) => void = keepsNothing,
     ) {
+    }
+
+    public get canvas(): HTMLCanvasElement {
+        return this._canvas;
+    }
+
+    public replaceCanvas(): void {
+        const replaced = this._canvas, focused = this.hasFocus();
+        const replacement = replaced.cloneNode() as HTMLCanvasElement;
+        replaced.before(replacement);
+        this._canvas = replacement;
+        if (focused) replacement.focus();
+        replaced.remove();
     }
 
     public context2d(): CanvasRenderingContext2D {
