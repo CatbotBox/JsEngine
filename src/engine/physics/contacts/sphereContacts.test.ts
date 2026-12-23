@@ -61,9 +61,9 @@ function sphereBox(spheres: ShapeRecords, boxes: ShapeRecords, order: number, ig
 describe("collideSpheresInto", () => {
     test("unequal radii put the point midway between the two surface points", () => {
         const out = new ContactManifolds();
-        const contact = only(out, collideSpheresInto(out, sphere(0, 0, 0, 2), FIRST, sphere(0, 2.5, 0, 1), FIRST, KEEP_Z));
-        expectClose(contact.normal, [0, 1, 0]);
-        expectClose(contact.point, [0, 1.75, 0]);
+        const contact = only(out, collideSpheresInto(out, sphere(0, 0, 0, 2), FIRST, sphere(1.5, 2, 0, 1), FIRST, KEEP_Z));
+        expectClose(contact.normal, [0.6, 0.8, 0]);
+        expectClose(contact.point, [1.05, 1.4, 0]);
         expect([contact.points, contact.feature]).toEqual([1, SPHERE_FEATURE]);
         expect(contact.depth).toBeCloseTo(0.5, CLOSE_DIGITS);
     });

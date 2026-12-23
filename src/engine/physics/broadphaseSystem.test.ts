@@ -14,7 +14,7 @@ import {SphereCollider} from "./sphereCollider";
 const SEED = 99, CHURN_START = 100, CHURN_TICKS = 60, MAX_CHANGES_PER_TICK = 5, BURST_EVERY = 20, BURST_SPAWNS = 100, TELEPORT_CHANCE = 0.001;
 const FIELD_UNITS = 40, DEPTH_UNITS = 6, MIN_RADIUS_UNITS = 0.5, MAX_RADIUS_UNITS = 2, MAX_STEP_UNITS = 0.1;
 const QUERIES_PER_TICK = 8, QUERY_UNITS = 3;
-const RADIUS = 1, POINT = 0, CROWD = 24, CROWD_SPACING_UNITS = 3, FAR_UNITS = 100, SPREAD_FACTOR = 10;
+const RADIUS = 1, POINT = 0, CROWD = 24, CROWD_SPACING_UNITS = 3, FAR_UNITS = 100, SPREAD_FACTOR = 10, OUTLIER_STEPS = 3, OUTLIER_STEP_UNITS = 5;
 const DOUBLINGS = 120, TOUCHING_NEXT_SHARE = 0.4;
 const HEAP = 100, NAN_SPHERES = 4;
 const ORIGIN = Vec.alloc3(0, 0, 0), ALONG_X = Vec.alloc3(1, 0, 0);
@@ -128,10 +128,13 @@ describe("BroadphaseSystem", () => {
         const world = newWorldWithPhysics(), crowd = crowdIn(world);
         world.step();
         world.step();
-        sphereAt(world, -FAR_UNITS);
-        world.step();
-        expect(rebuildsOf(world)).toBe(1);
-        expect(physicsOf(world).overlapSphere(-FAR_UNITS, 0, 0, RADIUS)).toBe(1);
+        const outlier = sphereAt(world, -FAR_UNITS);
+        for (let steps = 0; steps < OUTLIER_STEPS; steps++) {
+            world.step();
+            expect(rebuildsOf(world)).toBe(1);
+            expect(physicsOf(world).overlapSphere(-FAR_UNITS - steps * OUTLIER_STEP_UNITS, 0, 0, POINT)).toBe(1);
+            world.entityManager.getComponent<LocalPosition>(outlier, LocalPosition)!.x -= OUTLIER_STEP_UNITS;
+        }
         for (let k = 0; k < CROWD; k++) sphereAt(world, k * CROWD_SPACING_UNITS, RADIUS, FAR_UNITS);
         world.step();
         expect(rebuildsOf(world)).toBe(2);

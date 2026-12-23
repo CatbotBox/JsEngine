@@ -485,7 +485,7 @@ describe("PhysicsCasts", () => {
         expect(casts.raycast(ORIGIN, PLUS_X, Infinity)).toBe(true);
     });
 
-    test("with the physics group gated off or disabled, casts find nothing", () => {
+    test("with the physics group gated off, disabled or run without a collider, casts find nothing", () => {
         const world = newWorldWithPhysics(), casts = casterIn(world), em = world.entityManager;
         world.step();
         expect(casts.raycast(ORIGIN, PLUS_X, Infinity)).toBe(false);
@@ -501,6 +501,11 @@ describe("PhysicsCasts", () => {
         em.addComponent(ball, new SphereCollider(1));
         world.step();
         expect(casts.raycast(ORIGIN, PLUS_X, Infinity)).toBe(true);
+        em.removeComponent(ball, SphereCollider);
+        bodyAt(world, "body without a collider", 5);
+        world.step();
+        expect([physicsOf(world).isCurrent(), casts.raycast(ORIGIN, PLUS_X, Infinity), casts.raycastAll(ORIGIN, PLUS_X, Infinity)]).toEqual([true, false, 0]);
+        em.addComponent(ball, new SphereCollider(1));
         world.tryGetSystem(PhysicsSystemGroup)!.enabled = DISABLED;
         world.step();
         expect(casts.raycast(ORIGIN, PLUS_X, Infinity)).toBe(false);

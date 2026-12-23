@@ -24,11 +24,13 @@ function boundsOf(records: ShapeRecords, index: number): number[] {
 
 describe("ShapeRecords", () => {
     test("a sphere scales its radius by the longest matrix axis, a mirrored one by its size", () => {
-        const records = new ShapeRecords(ONE_RECORD);
-        records.setSphereFromMatrix(FIRST, turnedScaledMatrix(1, -3, 2), START, 0.5);
-        expect(records.kind[FIRST]).toBe(SHAPE_SPHERE);
-        expect(records.radius[FIRST]).toBeCloseTo(1.5, CLOSE_DIGITS);
-        expect(boundsOf(records, FIRST)).toEqual([8.5, -1.5, -1.5, 11.5, 1.5, 1.5]);
+        for (const [sx, sy, sz] of [[-3, 1, 2], [1, -3, 2], [1, 2, -3]]) {
+            const records = new ShapeRecords(ONE_RECORD);
+            records.setSphereFromMatrix(FIRST, turnedScaledMatrix(sx, sy, sz), START, 0.5);
+            expect(records.kind[FIRST]).toBe(SHAPE_SPHERE);
+            expect(records.radius[FIRST]).toBeCloseTo(1.5, CLOSE_DIGITS);
+            expect(boundsOf(records, FIRST)).toEqual([8.5, -1.5, -1.5, 11.5, 1.5, 1.5]);
+        }
     });
 
     test("an AABB scales its half extents by each axis length and ignores the rotation", () => {
