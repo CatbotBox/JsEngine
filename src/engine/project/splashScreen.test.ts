@@ -2,11 +2,11 @@ import {describe, expect, test} from "../testing/harness";
 import {pressKey} from "../testing/keyPresses";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {failureOf, nextTask} from "../testing/promises";
+import {sceneText} from "../testing/sceneDocuments";
 import type {ImageDecoderEntry} from "../assets/image/decodedImage";
 import {Component, NetworkRoles, System, World} from "../core";
 import {Key} from "../input";
 import {LOCAL_POSITION_SCHEMA_ENTRY} from "../translation/schemas";
-import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../scene";
 import {serializeSpriteImageSidecar, spriteImageSidecarPathOf} from "../rendering/2d/spriteImageSidecar";
 import {UiImage} from "../ui/node/uiImage";
 import {UiSize} from "../ui/node/uiSize";
@@ -19,11 +19,7 @@ import {startGame} from "./startGame";
 import type {GameOptions, GameSplash} from "./startGameTypes";
 
 const START_SCENE = "scenes/start.scene.json";
-const START_TEXT = JSON.stringify({
-    format: SCENE_DOCUMENT_FORMAT,
-    version: SCENE_DOCUMENT_VERSION,
-    entities: [{id: 1, name: "Start", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}}],
-});
+const START_TEXT = sceneText({name: "Start", components: {LocalPosition: {xyz: [0, 0, 0]}}});
 const STEP_MS = 100;
 const STEPS_BEFORE_END = DEFAULT_SPLASH_DURATION_MS / STEP_MS - 1;
 const CREDIT: ProjectSplash = {durationMs: DEFAULT_SPLASH_DURATION_MS, skippable: true};
