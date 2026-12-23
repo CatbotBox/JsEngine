@@ -106,7 +106,13 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     const reach = servesLocalNetwork ? "other devices on the network can open it" : "only this computer can open it (--lan serves the network)";
     console.log(`bound to ${boundAddresses.join(" and ")}: ${reach}`);
     if (dev) console.log(`dev: ${sourceWatching}`);
-    if (options.open !== undefined) Bun.spawn(browserOpenCommand(siteUrl + options.open));
+    if (options.open !== undefined) openInBrowser(siteUrl + options.open);
+}
+
+function openInBrowser(url: string): void {
+    const command = browserOpenCommand(url);
+    if (Bun.which(command[0]) === null) console.log(`open ${url} in a browser`);
+    else Bun.spawn(command);
 }
 
 async function shareSite(share: ProjectSharingSettings, projectServer: ProjectServer, respond: SiteResponder): Promise<void> {
