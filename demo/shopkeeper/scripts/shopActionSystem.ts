@@ -101,8 +101,7 @@ export class ShopActionSystem extends ShopSystem {
         menu.adopt(summaryRoot);
         if (isNew || menu.focusedButton() === undefined) menu.focus((_, entity) => entity === summary.button);
         if (pressedOverModal(input, actions.menuBack)) {
-            if (menu.focusedAction() === ShopAction.BackToTitle) this.press(summary.backButton);
-            else menu.focus(ShopAction.BackToTitle);
+            if (menu.backsOutThrough(ShopAction.BackToTitle)) this.press(summary.backButton);
             return;
         }
         if (menu.run() !== undefined) this.press(menu.chosen);
