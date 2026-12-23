@@ -1,8 +1,8 @@
-import {errorText} from "../errorText";
 import {normalizeProjectPath} from "../projectFiles";
 import {readBlueprint, savedTextOf, writeBlueprint} from "./blueprintFileAccess";
 import type {BlueprintSave, LoadedBlueprint} from "./blueprintFileAccess";
 import {BlueprintGraphEditing} from "./blueprintGraphEditing";
+import {errorText} from "../../../engine/debugging/errorText";
 
 export class BlueprintEditor extends BlueprintGraphEditing {
     private readonly work = new Set<Promise<void>>();

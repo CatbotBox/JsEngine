@@ -4,7 +4,6 @@ import type {SceneDocument, SceneEntityRecord} from "../../engine/scene";
 export const ROOT_ENTITY_PATH = "";
 
 const PATH_SEPARATOR = "/";
-const FIELD_SEPARATOR = ".";
 const UNORDERED_SIBLING = Number.POSITIVE_INFINITY;
 
 export interface DocumentTree {
@@ -48,14 +47,6 @@ export function documentTree(document: SceneDocument): DocumentTree {
 
 export function childEntityPath(parentPath: string, childIndex: number): string {
     return parentPath === ROOT_ENTITY_PATH ? `${childIndex}` : `${parentPath}${PATH_SEPARATOR}${childIndex}`;
-}
-
-export function componentOverridePath(entityPath: string, typeName: string): string {
-    return `${entityPath}${PATH_SEPARATOR}${typeName}`;
-}
-
-export function fieldOverridePath(entityPath: string, typeName: string, key: string): string {
-    return `${componentOverridePath(entityPath, typeName)}${FIELD_SEPARATOR}${key}`;
 }
 
 export function entityPropertyPath(entityPath: string, property: string): string {

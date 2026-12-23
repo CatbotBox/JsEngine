@@ -1,27 +1,20 @@
 import {describe, expect, test} from "../testing/harness";
 import {registerBuiltinImageDecoders} from "../assets/image/builtinDecoders";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {engineRegistry} from "../testing/engineRegistry";
 import {EaseCurve} from "../animation/easeCurve";
 import {easeCurveFileJson, easeCurveFileText} from "../animation/easeCurveFile";
 import {Ease} from "../animation/easing";
 import {LoopMode} from "../animation/loopMode";
 import {TweenEnd} from "../animation/tweenEnd";
-import {TweenPosition} from "../animation/tweenPosition";
-import {TweenPositionCurve} from "../animation/tweenPositionCurve";
-import {TweenRotation} from "../animation/tweenRotation";
-import {TweenRotationCurve} from "../animation/tweenRotationCurve";
-import {TweenScale} from "../animation/tweenScale";
-import {TweenScaleCurve} from "../animation/tweenScaleCurve";
-import {TweenSpriteOpacity} from "../animation/tweenSpriteOpacity";
-import {TweenSpriteOpacityCurve} from "../animation/tweenSpriteOpacityCurve";
-import {TweenSpriteTint} from "../animation/tweenSpriteTint";
-import {TweenSpriteTintCurve} from "../animation/tweenSpriteTintCurve";
-import {TweenUiImageOpacity} from "../animation/tweenUiImageOpacity";
-import {TweenUiImageOpacityCurve} from "../animation/tweenUiImageOpacityCurve";
-import {TweenUiImageTint} from "../animation/tweenUiImageTint";
-import {TweenUiImageTintCurve} from "../animation/tweenUiImageTintCurve";
-import {TweenUiOffset} from "../animation/tweenUiOffset";
-import {TweenUiOffsetCurve} from "../animation/tweenUiOffsetCurve";
+import {TweenPosition, TweenPositionCurve} from "../animation/tweenPosition";
+import {TweenRotation, TweenRotationCurve} from "../animation/tweenRotation";
+import {TweenScale, TweenScaleCurve} from "../animation/tweenScale";
+import {TweenSpriteOpacity, TweenSpriteOpacityCurve} from "../animation/tweenSpriteOpacity";
+import {TweenSpriteTint, TweenSpriteTintCurve} from "../animation/tweenSpriteTint";
+import {TweenUiImageOpacity, TweenUiImageOpacityCurve} from "../animation/tweenUiImageOpacity";
+import {TweenUiImageTint, TweenUiImageTintCurve} from "../animation/tweenUiImageTint";
+import {TweenUiOffset, TweenUiOffsetCurve} from "../animation/tweenUiOffset";
 import {Component, World} from "../core";
 import type {Entity} from "../core";
 import {Vec, Vec2, Vec3, Vec4} from "../math/types/vec";
@@ -66,7 +59,6 @@ import {AngularVelocity} from "../motion/angularVelocity";
 import {Velocity} from "../motion/velocity";
 import {MovedByGameCode} from "../motion/externallyMoved";
 import {SpriteAnimator} from "../animation/spriteAnimator";
-import {TextSpriteAnimator} from "../animation/textSpriteAnimator";
 import {AABBCollider} from "../physics/aabbCollider";
 import {BoxCollider} from "../physics/boxCollider";
 import {CapsuleCollider} from "../physics/capsuleCollider";
@@ -127,8 +119,6 @@ import {UiGrid} from "../ui/grid/uiGrid";
 import {UiTextArea} from "../ui/textArea/uiTextArea";
 import {UiLines} from "../ui/lines/uiLines";
 import {encodePpm} from "../assets/image/ppm";
-import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
-import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import {PrefabInstance} from "./prefabInstance";
 import {SceneInstance} from "./sceneInstance";
 import {platformSceneAssetLoader} from "./sceneAssets";
@@ -198,12 +188,6 @@ function newWorld(platform: MemoryPlatform): World {
     world.getOrCreateSystem(TranslationSystemGroup);
     world.getOrCreateSystem(LocalToWorldSystem);
     return world;
-}
-
-function engineRegistry(): ComponentSchemaRegistry {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
-    return registry;
 }
 
 function buildEveryComponentWorld(world: World, platform: MemoryPlatform): EveryComponentWorld {
@@ -317,11 +301,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     text.transparentChar = "#";
     text.foreground = TextColor.BRIGHT_RED;
     text.background = TextColor.rgb(1, 2, 3);
-    const textAnimator = new TextSpriteAnimator(undefined, "wave");
-    textAnimator.speed = 2;
-    textAnimator.playing = false;
-    textAnimator.timeMs = 75;
-    const label = em.createEntity("label", [text, new PrefabInstance(PREFAB_PATH, ["/TextSprite.image"]), textAnimator]);
+    const label = em.createEntity("label", [text, new PrefabInstance(PREFAB_PATH, ["/TextSprite.image"])]);
 
     const sunRotation = new LocalRotation();
     sunRotation.xyzw = Quaternions.eulerToQuat(Vec3.alloc(0.7, -0.6, 0));

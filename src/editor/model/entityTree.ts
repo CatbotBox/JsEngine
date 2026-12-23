@@ -1,5 +1,5 @@
 import type {Entity} from "../../engine/core";
-import {buildTree, flattenTree, preorderKeys, treeNodeShape} from "../../engine/ui/tree/treeRows";
+import {buildTree, flattenTree, treeNodeShape} from "../../engine/ui/tree/treeRows";
 import type {TreeNode} from "../../engine/ui/tree/treeRows";
 import type {EditorEntitySummary} from "../editorProtocol";
 import {entityLabel} from "./fieldValueText";
@@ -24,7 +24,6 @@ export const ENTITY_TREE_ROW_LIMIT = 500;
 
 const NOTHING_COLLAPSED: ReadonlySet<Entity> = new Set();
 const SUMMARY_SHAPE = treeNodeShape((summary: EditorEntitySummary) => summary);
-const ENTITY_SHAPE = treeNodeShape((summary: EditorEntitySummary) => summary.entity);
 
 export function entitySummaryLabel(summary: EditorEntitySummary): string {
     return entityLabel(summary.entity, summary.name);
@@ -49,8 +48,4 @@ export function entityTreeRows(
     });
     const rows = flattened.rows.map(row => ({summary: row.key, depth: row.depth, hasChildren: row.hasChildren, expanded: row.expanded}));
     return {rows, hiddenCount: flattened.hiddenCount};
-}
-
-export function preorderEntities(roots: readonly EntityTreeNode[]): Entity[] {
-    return preorderKeys(roots, ENTITY_SHAPE);
 }

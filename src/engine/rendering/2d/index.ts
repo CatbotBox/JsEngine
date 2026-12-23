@@ -3,15 +3,12 @@ export {DEFAULT_PIXELS_PER_UNIT} from "./pixelsPerUnit";
 export {SpriteImage} from "./spriteImage";
 export {
     isSpriteImageSidecarFile,
-    migrateSpriteImageSidecarJson,
     parseSpriteImageSidecar,
     serializeSpriteImageSidecar,
     SPRITE_IMAGE_SIDECAR_FORMAT,
-    SPRITE_IMAGE_SIDECAR_MIGRATIONS,
     SPRITE_IMAGE_SIDECAR_SUFFIX,
     SPRITE_IMAGE_SIDECAR_VERSION,
     spriteImageSidecarPathOf,
-    spriteImageSidecarText,
 } from "./spriteImageSidecar";
 export type {SpriteImageSidecar} from "./spriteImageSidecar";
 export {mirroredSpriteImageX, spriteImageRegion} from "./spriteImageTransforms";

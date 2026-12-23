@@ -1,4 +1,4 @@
-import {beforeEach, consoleErrorsDuring, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {beforeEach, consoleMessagesDuring, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {createSystems, EntityQuery, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {PrefabAsset} from "@jsengine/engine/scene";
@@ -88,7 +88,7 @@ describe("model downloads", () => {
         const failed = startModelDownload(world, grid, model, files, undefined);
         files.last.reject(new Error(FAILURE));
         await settled();
-        const errors = consoleErrorsDuring(() => world.stepSimulation());
+        const errors = consoleMessagesDuring("error", () => world.stepSimulation());
         expect([failed.state, (failed.error as Error).message]).toEqual(["failed", FAILURE]);
         expect(errors.length).toBe(1);
         expect([errors[0].startsWith(`ModelDownloadTask on "fox download"`), errors[0].includes(FAILURE)]).toEqual([true, true]);

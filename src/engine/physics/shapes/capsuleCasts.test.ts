@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../testing/harness";
+import {expectClose} from "../../testing/physicsShapeChecks";
 import {Mulberry32Random} from "../../math/randomSource";
 import {ShapeRecords} from "../shapeRecords";
 import {setCapsule} from "./capsule";
@@ -40,11 +41,6 @@ function contactOf(records: ShapeRecords, ray: Ray, castRadius: number, distance
     const [ox, oy, oz] = ray.origin, [dx, dy, dz] = unit(ray.direction), out = new Float64Array(CONTACT_FLOATS);
     writeCapsuleCastContact(records, FIRST, ox, oy, oz, dx, dy, dz, castRadius, distance, out);
     return [Array.from(out.subarray(CONTACT_POINT_X, CONTACT_POINT_X + 3)), Array.from(out.subarray(CONTACT_NORMAL_X, CONTACT_NORMAL_X + 3))];
-}
-
-function expectClose(actual: readonly number[], expected: readonly number[]): void {
-    expect(actual.length).toBe(expected.length);
-    actual.forEach((value, k) => expect(value).toBeCloseTo(expected[k], CLOSE_DIGITS));
 }
 
 function segmentGap(centre: readonly number[], axis: readonly number[], half: number, point: readonly number[]): number {

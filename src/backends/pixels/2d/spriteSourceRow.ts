@@ -1,14 +1,10 @@
-import {WHITE_RGB, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK, CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
+import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, WHITE_RGB, clampToByte} from "../../../engine/rendering/packedRgb";
 import {RGBA_BYTES_PER_PIXEL} from "../pixelFrame";
 import {pixelOfRgb} from "../pixelPacking";
 
 const ALPHA_BYTE_OFFSET = 3;
 const GREEN_BYTE_OFFSET = 1;
 const BLUE_BYTE_OFFSET = 2;
-
-function clampToByte(value: number): number {
-    return value <= 0 ? 0 : value >= CHANNEL_MAX ? CHANNEL_MAX : Math.round(value);
-}
 
 function depthFadeOf(depth: number, maxDepthFade: number): number {
     if (maxDepthFade === Number.POSITIVE_INFINITY) return 1;

@@ -1,8 +1,7 @@
+import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {ManualFrameScheduler} from "../testing/manualFrameScheduler";
-import {consoleOverride} from "../debugging";
-import {originalConsole} from "../debugging/originalConsole";
 import {App} from "./app";
 import type {RequestedQuitHandling} from "./app";
 import {World} from "./world";
@@ -156,26 +155,6 @@ function owner(entries: string[], handling: RequestedQuitHandling): () => Reques
     };
 }
 
-function ignore(): void {
-}
-
-function consoleErrorsDuring(action: () => void): string[] {
-    const errors: string[] = [];
-    const methods: Record<string, (...args: unknown[]) => void> = {};
-    for (const key in originalConsole) methods[key] = ignore;
-    methods.error = (...args: unknown[]) => errors.push(args.map(String).join(" "));
-    const recorder = methods as unknown as Console;
-    consoleOverride.removeConsoleEventListener(originalConsole);
-    consoleOverride.addConsoleEventListener(recorder);
-    try {
-        action();
-    } finally {
-        consoleOverride.removeConsoleEventListener(recorder);
-        consoleOverride.addConsoleEventListener(originalConsole);
-    }
-    return errors;
-}
-
 describe("App quit", () => {
     test("the quit groups run once per world in creation order after the frame, then every world stops, then the platform quits", () => {
         const entries: string[] = [];
@@ -249,7 +228,7 @@ describe("App quit", () => {
         const kept = journaled(app.createWorld(), "kept", entries, QUIT_SYSTEMS);
 
         unloaded.stop();
-        const errors = consoleErrorsDuring(() => failing.step());
+        const errors = consoleMessagesDuring("error", () => failing.step());
 
         expect(entries).toEqual(["unloaded stopped", "failing stopped"]);
         expect(errors.length).toBe(1);
@@ -297,7 +276,7 @@ describe("App quit", () => {
         journaled(app.createWorld(), "plain", entries, [FailingSaveOnQuit, CloseOnQuit]);
 
         debug.requestQuit();
-        const errors = consoleErrorsDuring(() => debug.step());
+        const errors = consoleMessagesDuring("error", () => debug.step());
 
         expect(entries).toEqual([
             "debug failing save", "debug close", "plain failing save", "plain close",
@@ -315,7 +294,7 @@ describe("App quit", () => {
         const world = journaled(app.createDebugWorld(), "world", entries, [Gameplay, FailingGameplay, SaveOnQuit]);
         world.resources.insert(new QuitNow());
 
-        const errors = consoleErrorsDuring(() => world.step());
+        const errors = consoleMessagesDuring("error", () => world.step());
 
         expect(entries).toEqual(["world gameplay", "world stopped"]);
         expect(errors.length).toBe(1);

@@ -355,7 +355,7 @@ class SchemaGenerator {
     }
 
     private staticCategoryOf(symbol: ts.Symbol, role: SchemaRole, className: string, relativeFile: string): string | undefined {
-        const member = symbol.exports?.get(STATIC_CATEGORY_KEY as ts.__String);
+        const member = this.checker.getTypeOfSymbol(symbol).getProperty(STATIC_CATEGORY_KEY);
         if (member === undefined) return undefined;
         if (role === "resource") {
             this.warn(`${className}.${STATIC_CATEGORY_KEY}: ${RESOURCE_CATEGORY_WARNING} (${relativeFile})`);

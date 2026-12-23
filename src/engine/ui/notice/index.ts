@@ -10,5 +10,4 @@ export {
     UiToastTheme,
 } from "./uiToastTheme";
 export {UI_TOAST_SCHEMA_ENTRY, UI_TOAST_STACK_SCHEMA_ENTRY, UI_TOAST_THEME_SCHEMA_ENTRY} from "./uiToastSchema";
-export {UiToastSystem} from "./uiToastSystem";
-export {UI_TOAST_SYSTEMS} from "./uiToastSystems";
+export {UiToastSystem, UI_TOAST_SYSTEMS} from "./uiToastSystem";

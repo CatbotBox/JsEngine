@@ -31,14 +31,6 @@ export class TextureStore {
         return (this.table.length / TextureStore.DESCRIPTOR_STRIDE) | 0;
     }
 
-    public get uploadedTextureCount(): number {
-        return this.textureCount;
-    }
-
-    public get uploadedTexelCount(): number {
-        return this.usedTexels;
-    }
-
     public idOf(texture: Texture): number {
         const existing = this.idByTexture.get(texture);
         if (existing !== undefined) return existing;

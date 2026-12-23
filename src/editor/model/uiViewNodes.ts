@@ -31,7 +31,3 @@ export function uiNodesAt(nodesInDrawOrder: readonly EditorUiNode[], point: Scre
 export function uiNodeOf(nodes: readonly EditorUiNode[], entity: Entity): EditorUiNode | undefined {
     return nodes.find(node => node.entity === entity);
 }
-
-export function uiChildrenOf(nodes: readonly EditorUiNode[], parent: Entity): EditorUiNode[] {
-    return nodes.filter(node => node.parent === parent);
-}

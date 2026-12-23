@@ -1,6 +1,5 @@
-import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import type {EditorComponentDescription} from "../../editorProtocol";
 import {EMPTY_SELECTION_DETAILS} from "../../model/editorRefresh";
@@ -10,6 +9,7 @@ import {fieldValuesOf} from "../../model/multiSelection";
 import type {SharedComponent} from "../../model/multiSelection";
 import {prefabOverrideMarksOf} from "../../model/prefabOverrideMarks";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {inspectionOf, sameEntities} from "./inspection";
 import type {Inspection} from "./inspection";
 import {InspectorFoldoutBuilder} from "./inspectorBuild";
@@ -25,15 +25,11 @@ const LIST_COMPONENTS = {read: {list: EditorAppInspector}};
 const WITH_ENTITY = {includeEntity: true as const};
 const NO_SCHEMAS: ReadonlyMap<string, EditorComponentDescription> = new Map();
 
-export class EditorAppInspectorSystem extends System {
+export class EditorAppInspectorSystem extends EditorAppSystem {
     private readonly _lists = this.createEntityQuery([EditorAppInspector]);
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppInspectorEditSystem, EditorAppInspectorHeaderSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

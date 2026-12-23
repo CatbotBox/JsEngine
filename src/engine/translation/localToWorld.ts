@@ -189,9 +189,7 @@ export class LocalToWorld extends Component implements F32Backed {
     }
 
     detachF32(): void {
-        const own = new Float32Array(LocalToWorld.f32Width);
-        own.set(asFloat32Array(this._matrix));
-        this._matrix = fromFloat32Array<16>(own);
+        this._matrix = fromFloat32Array<16>(raw(this._matrix).slice());
     }
 
     public static identity(out: Vec16 = Vec.alloc<16>(LocalToWorld.f32Width)): Vec16 {

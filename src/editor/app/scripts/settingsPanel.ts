@@ -1,13 +1,12 @@
-import {commandBufferOf, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {commandBufferOf} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {NOT_IN_TREE, UiTreeIndex} from "@jsengine/engine/ui";
 import type {EditorResourceDescription, EditorResourceDetails} from "../../editorProtocol";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {resourceLookOf, settingsPollIntervalMs} from "../../model/settingsLooks";
 import {SettingsResources} from "../../model/settingsResources";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppFieldForms} from "./fieldForms";
 import {EditorAppSettingsEmpty, EditorAppSettingsResources} from "./settingsComponents";
 import {SettingsFoldoutBuilder, showResourceLook} from "./settingsFoldouts";
@@ -20,18 +19,10 @@ const WITH_ENTITY = {includeEntity: true as const};
 const EVERY_ENTITY = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 const KEY_SEPARATOR = "|";
 
-export class EditorAppSettingsSystem extends System {
+export class EditorAppSettingsSystem extends EditorAppSystem {
     private readonly _lists = this.createEntityQuery([EditorAppSettingsResources]);
     private readonly _empties = this.createEntityQuery([EditorAppSettingsEmpty]);
     private _shownSchemas: ReadonlyMap<string, EditorResourceDescription> | undefined;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._lists);

@@ -33,10 +33,4 @@ export class GameStatsPoll {
             this._previous = current;
         }, ignorePollFailure).finally(() => this._polling = false);
     }
-
-    public reset(): void {
-        this._previous = undefined;
-        this._rates = undefined;
-        this._sincePollMs = GAME_STATS_POLL_INTERVAL_MS;
-    }
 }

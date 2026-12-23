@@ -25,6 +25,8 @@ import {UiDragDropSystem} from "../input/uiDragDropSystem";
 import {UiSplitSystem} from "./uiSplitSystem";
 import {UiTabsSystem} from "./uiTabsSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
+import {UiDockBuildSystem} from "./uiDockBuildSystem";
+import {UiDockOrderSystem} from "./uiDockOrderSystem";
 import type {SystemCtor} from "../../core/system";
 
 const DOCK_TARGET_COMPONENTS = {write: {target: UiDropTarget, interactable: UiInteractable}};
@@ -207,3 +209,5 @@ export class UiDockSystem extends System {
         return shownDockRoot(built, this.stateOf(dock).builtMaximized);
     }
 }
+
+export const UI_DOCK_SYSTEMS: readonly SystemCtor<System>[] = [UiDockSystem, UiDockBuildSystem, UiDockOrderSystem];

@@ -1,14 +1,12 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {componentOf, createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
 import {createSystems, EntityQuery, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import type {Entity, EntityManager} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
@@ -16,7 +14,7 @@ import {UiList} from "./uiList";
 import {UiListRow} from "./uiListRow";
 import {selectListRows} from "./uiListSelecting";
 import {UiListSelection} from "./uiListSelection";
-import {UI_LIST_SYSTEMS} from "./uiListSystems";
+import {UI_LIST_SYSTEMS} from "./uiListLookSystem";
 import {UiRect} from "../node/uiRect";
 import {NO_ROW_INDEX} from "./uiRowIndex";
 import {UiScroll} from "../node/uiScroll";
@@ -31,7 +29,7 @@ import type {UiTreeSource} from "./uiTreeSources";
 import {DEFAULT_TREE_INDENT_COLUMNS, TREE_DISCLOSURE_COLUMNS, UiTreeView} from "./uiTreeView";
 import type {UiTreeKey} from "./uiTreeView";
 import {UiTreeViewRow} from "./uiTreeViewRow";
-import {UI_TREE_VIEW_SYSTEMS} from "./uiTreeViewSystems";
+import {UI_TREE_VIEW_SYSTEMS} from "./uiTreeRenameSystem";
 import {UiTreeViewState} from "./uiTreeViewState";
 import {ComponentSchemaRegistry} from "../../scene/componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "../../scene/engineComponentSchemas";
@@ -73,16 +71,6 @@ const MIXED_CHILDREN: ReadonlyMap<UiTreeKey, readonly UiTreeKey[]> = new Map<UiT
     ["comet", [7]],
 ]);
 
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function tap(key: Key, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
-    return [{type: "keyDown", key, repeat: false, ...modifiers}, {type: "keyUp", key, ...modifiers}];
-}
-
 class MapTreeSource implements UiTreeSource {
     public version = 0;
 
@@ -113,15 +101,13 @@ class MapTreeSource implements UiTreeSource {
 describe("UiTreeViewSystem", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let view: Entity;
     let source: MapTreeSource;
     let changes = 0;
     let moves: MoveRecord[] = [];
 
     function frame(...events: readonly InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         const uiEvents = world.resources.get(UiEvents);
         changes += uiEvents.of("change").filter(event => event.target === view).length;
         for (const move of uiEvents.of("move")) moves.push({index: move.index, zone: move.zone, keys: [...movedTreeKeys(world, move.target)]});
@@ -145,7 +131,7 @@ describe("UiTreeViewSystem", () => {
     }
 
     function keys(key: Key, modifiers: Modifiers = NO_MODIFIERS): void {
-        frame(...tap(key, modifiers));
+        frame(...tapKey(key, modifiers));
         frame();
     }
 
@@ -159,7 +145,7 @@ describe("UiTreeViewSystem", () => {
     }
 
     function selection(): UiListSelection {
-        return component(entityManager, view, UiListSelection);
+        return componentOf(entityManager, view, UiListSelection);
     }
 
     function selectedKeys(): UiTreeKey[] {
@@ -181,7 +167,7 @@ describe("UiTreeViewSystem", () => {
     }
 
     function pressColumn(key: UiTreeKey, column: number, modifiers: Modifiers = NO_MODIFIERS): void {
-        const rect = component(entityManager, rowShowing(key), UiRect);
+        const rect = componentOf(entityManager, rowShowing(key), UiRect);
         const x = rect.x + ROW_PADDING_X + column + 0.5, y = rect.y + rect.height / 2;
         frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...modifiers});
         frame({type: "pointerUp", button: PointerButton.Left, x, y, ...modifiers});
@@ -194,14 +180,7 @@ describe("UiTreeViewSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         source = new MapTreeSource(() => view, PLANET_ROOTS, PLANETS);
         world.resources.getOrCreate(UiTreeSources).add(source);
         changes = 0;
@@ -212,13 +191,13 @@ describe("UiTreeViewSystem", () => {
         createView();
         expect(entityManager.hasComponent(view, UiList)).toBe(true);
         expect(shownKeys()).toEqual(["0:sun", "1:mercury", "1:earth", "2:moon", "1:mars", "2:phobos", "2:deimos", "0:comet"]);
-        expect(component(entityManager, view, UiList).rowCount).toBe(8);
+        expect(componentOf(entityManager, view, UiList).rowCount).toBe(8);
         setTreeNodeExpanded(world, view, "mars", COLLAPSED);
         settle();
         expect(shownKeys()).toEqual(["0:sun", "1:mercury", "1:earth", "2:moon", "1:mars", "0:comet"]);
         setTreeNodeExpanded(world, view, "sun", COLLAPSED);
         settle();
-        expect([shownKeys(), component(entityManager, view, UiList).rowCount]).toEqual([["0:sun", "0:comet"], 2]);
+        expect([shownKeys(), componentOf(entityManager, view, UiList).rowCount]).toEqual([["0:sun", "0:comet"], 2]);
         setTreeNodeExpanded(world, view, "sun", EXPANDED);
         settle();
         expect(shownKeys()).toEqual(["0:sun", "1:mercury", "1:earth", "2:moon", "1:mars", "0:comet"]);
@@ -319,26 +298,26 @@ describe("UiTreeViewSystem", () => {
         source.version++;
         settle();
         expect(shownKeys().slice(-2)).toEqual(["0:comet", "1:tail"]);
-        expect(component(entityManager, rowShowing("tail"), UiText).text).toBe("tail");
+        expect(componentOf(entityManager, rowShowing("tail"), UiText).text).toBe("tail");
         source.roots = [...PLANET_ROOTS].reverse();
         source.version++;
         settle();
         expect(shownKeys().slice(0, 3)).toEqual(["0:comet", "1:tail", "0:sun"]);
-        expect([0, 1, 2].map(index => component(entityManager, rowShowing(treeRowAt(world, view, index)!.key), UiText).text)).toEqual(["comet", "tail", "sun"]);
+        expect([0, 1, 2].map(index => componentOf(entityManager, rowShowing(treeRowAt(world, view, index)!.key), UiText).text)).toEqual(["comet", "tail", "sun"]);
     });
 
     test("each row shows its node's label after its indent and disclosure, and carries the node it shows", () => {
         createView({indentColumns: 3});
         const moon = rowShowing("moon");
-        const text = component(entityManager, moon, UiText);
+        const text = componentOf(entityManager, moon, UiText);
         expect([text.text, text.leadingColumns]).toEqual(["moon", 2 * 3 + TREE_DISCLOSURE_COLUMNS]);
-        const treeRow = component(entityManager, moon, UiTreeViewRow);
+        const treeRow = componentOf(entityManager, moon, UiTreeViewRow);
         expect([treeRow.view, treeRow.key, treeRow.depth, treeRow.hasChildren, treeRow.expanded]).toEqual([view, "moon", 2, false, false]);
-        const mars = component(entityManager, rowShowing("mars"), UiTreeViewRow);
+        const mars = componentOf(entityManager, rowShowing("mars"), UiTreeViewRow);
         expect([mars.depth, mars.hasChildren, mars.expanded]).toEqual([1, true, true]);
         setTreeNodeExpanded(world, view, "earth", COLLAPSED);
         settle();
-        const recycled = component(entityManager, rowShowing("mars"), UiText);
+        const recycled = componentOf(entityManager, rowShowing("mars"), UiText);
         expect([recycled.text, recycled.leadingColumns]).toEqual(["mars", 3 + TREE_DISCLOSURE_COLUMNS]);
     });
 
@@ -353,10 +332,10 @@ describe("UiTreeViewSystem", () => {
 
     test("a search shows the matching nodes and their ancestors, and clearing it brings back the collapsed tree", () => {
         createView({startCollapsed: true});
-        component(entityManager, view, UiTreeView).search = " MOON ";
+        componentOf(entityManager, view, UiTreeView).search = " MOON ";
         settle();
         expect(shownKeys()).toEqual(["0:sun", "1:earth", "2:moon"]);
-        component(entityManager, view, UiTreeView).search = "";
+        componentOf(entityManager, view, UiTreeView).search = "";
         settle();
         expect(shownKeys()).toEqual(["0:sun", "0:comet"]);
     });
@@ -365,7 +344,7 @@ describe("UiTreeViewSystem", () => {
         createView();
         setTreeNodeExpanded(world, view, "mars", COLLAPSED);
         settle();
-        const tree = component(entityManager, view, UiTreeView);
+        const tree = componentOf(entityManager, view, UiTreeView);
         tree.search = "o";
         settle();
         expect(shownKeys()).toEqual(["0:sun", "1:earth", "2:moon", "1:mars", "2:phobos", "2:deimos", "0:comet"]);
@@ -386,7 +365,7 @@ describe("UiTreeViewSystem", () => {
 
     test("changing or clearing a search forgets the results collapsed under it", () => {
         createView();
-        const tree = component(entityManager, view, UiTreeView);
+        const tree = componentOf(entityManager, view, UiTreeView);
         tree.search = "o";
         settle();
         setTreeNodeExpanded(world, view, "sun", COLLAPSED);
@@ -406,7 +385,7 @@ describe("UiTreeViewSystem", () => {
 
     test("Left collapses a search result and Right expands it again", () => {
         createView();
-        component(entityManager, view, UiTreeView).search = "moon";
+        componentOf(entityManager, view, UiTreeView).search = "moon";
         settle();
         world.resources.getOrCreate(UiFocus).focus(view);
         selection().cursor = rowOf("earth");
@@ -426,7 +405,7 @@ describe("UiTreeViewSystem", () => {
         revealTreeNode(world, view, chain[DEEP_CHAIN_LENGTH - 1]);
         settle();
         expect(shownKeys().length).toBe(DEEP_CHAIN_LENGTH);
-        expect(component(entityManager, view, UiScroll).scrollY).toBe(DEEP_CHAIN_LENGTH - VIEW_ROWS);
+        expect(componentOf(entityManager, view, UiScroll).scrollY).toBe(DEEP_CHAIN_LENGTH - VIEW_ROWS);
         expect(treeRowIndexOf(world, view, "missing")).toBe(NO_ROW_INDEX);
     });
 
@@ -452,7 +431,7 @@ describe("UiTreeViewSystem", () => {
             const row = treeRowAt(reloaded, reloadedView, index)!;
             reloadedRows.push(`${row.depth}:${row.key}`);
         }
-        const toggled = component(reloaded.entityManager, reloadedView, UiTreeViewState).toggled;
+        const toggled = componentOf(reloaded.entityManager, reloadedView, UiTreeViewState).toggled;
         expect([reloadedRows, toggled.has("sun"), toggled.has(1), toggled.size]).toEqual([collapsed, true, true, 2]);
     });
 });

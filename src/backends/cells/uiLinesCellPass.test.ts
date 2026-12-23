@@ -6,13 +6,12 @@ import {World} from "../../engine/core/world";
 import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
 import type {UiLines} from "../../engine/ui/lines/uiLines";
-import {copyCellFrame} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
-import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
-import {CELLS_UI_LINES_PASSES} from "./cellsUiLinesPasses";
-import {CELLS_UI_PASSES} from "./cellsUiPasses";
+import {CELLS_UI_LINES_PASSES} from "./uiLinesCellPassSystem";
+import {CELLS_UI_PASSES} from "./uiCellPassSystem";
 import {cellLineGlyph} from "./uiLinesCellPainter";
+import {FrameKeeper} from "./testing/frameKeeper";
 
 const COLUMNS = 30;
 const ROWS = 12;
@@ -25,30 +24,8 @@ const VERTICAL = 0x2502;
 const FALLING = 0x2572;
 const RISING = 0x2571;
 
-class FrameKeeper implements CellPresenter {
-    public lastFrame: CellFrame | undefined;
-
-    public size(): CellPresenterSize {
-        return {columns: COLUMNS, rows: ROWS};
-    }
-
-    public onResize(): () => void {
-        return () => undefined;
-    }
-
-    public start(): void {
-    }
-
-    public stop(): void {
-    }
-
-    public present(frame: CellFrame): void {
-        this.lastFrame = copyCellFrame(frame);
-    }
-}
-
 function render(draw: (lines: UiLines) => void, panelUnits: ShownSize = LINES_UNITS): CellFrame {
-    const presenter = new FrameKeeper();
+    const presenter = new FrameKeeper(COLUMNS, ROWS);
     const world = new World({platform: new MemoryPlatform()});
     installCellsBackend(world, presenter, [...CELLS_UI_PASSES, ...CELLS_UI_LINES_PASSES]);
     world.entityManager.createEntity("camera", [new Camera()]);

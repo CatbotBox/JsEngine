@@ -4,8 +4,6 @@ import {ANY_PAD, GamepadAxis, GamepadButton} from "../../../src/engine/input";
 import {DEFAULT_STICK_DEADZONE_FRACTION} from "../../../src/engine/input/gamepadSettings";
 import type {GamepadCommand} from "../../../src/engine/input/gamepadCommandDecoding";
 import {LocalPosition} from "../../../src/engine/translation";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
@@ -13,6 +11,7 @@ import {TerminalScreen} from "../../support/terminalScreen";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData, tipsSeenStore} from "../../support/tanks/tanksSaves";
+import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {TanksPhase} from "../../../demo/tanks/generated/config";
 import type {RumbleConfig} from "../../../demo/tanks/generated/config";
 import {Crate, isAlive, NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
@@ -47,24 +46,7 @@ const HELD = true;
 const NO_CRATE = -1;
 const RELEASED = false;
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-recorder.warn = () => undefined;
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole();
 
 function rumbleOf(config: RumbleConfig): GamepadCommand {
     return {kind: "rumble", pad: ANY_PAD, durationMs: config.durationMs, strongMagnitude: config.strongMagnitude, weakMagnitude: config.weakMagnitude};
@@ -236,14 +218,7 @@ async function main(): Promise<void> {
     await checkStartPauses(game);
     await checkRumble(game);
     game.driver.world.stop();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks gamepad integration failures`);
-        process.exit(1);
-    }
-    log("tanks gamepad integration test OK");
-    process.exit(0);
+    finishTest("tanks gamepad integration test");
 }
 
 void main();

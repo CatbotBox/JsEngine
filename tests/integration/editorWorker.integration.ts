@@ -24,16 +24,14 @@ import type {
 } from "../../src/editor/editorProtocol";
 import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_VERSION, SCENE_INSTANCE_COMPONENT_NAME} from "../../src/engine/scene";
 import type {SceneEntityRecord} from "../../src/engine/scene";
-import {createProjectServer} from "../../src/editor/desktop";
 import type {ProjectServer} from "../../src/editor/desktop";
 import {HttpProjectFileSystem} from "../../src/editor/project/httpProjectFileSystem";
 import type {ProjectEventSource} from "../../src/editor/project/httpProjectFileSystem";
-import type {HttpRequestInit} from "../../src/editor/project/httpFetch";
 import {serveProjectFiles} from "../../src/editor/project/projectFileServing";
 import type {ProjectFileServing, ProjectFilesPort} from "../../src/editor/project/projectFileServing";
 import {sameGameTarget} from "../../src/editor/project/editorSettings";
 import type {GameTarget} from "../../src/editor/project/editorSettings";
-import {isBuildSuccess, projectApiUrl} from "../../src/editor/project/projectServerApi";
+import {isBuildSuccess} from "../../src/editor/project/projectServerApi";
 import type {BuildProjectResult, OpenProjectResult} from "../../src/editor/project/projectServerApi";
 import {importSnapshotRequest} from "../../src/editor/model/hotReload";
 import {entityRemapOf, recordIdsOfRecords} from "../../src/editor/model/snapshotEntityPairing";
@@ -50,11 +48,12 @@ import type {ProjectEntry} from "../../src/editor/project/projectFileSystem";
 import {PREFAB_EXTENSION, SCENE_EXTENSION} from "../../src/editor/model/projectFiles";
 import type {RenderBackendKind} from "../../src/engine/rendering/renderBackend";
 import {HALF} from "../../src/engine/math/units";
+import {createBuildingProjectServer, postJson, serverFetch} from "../support/editorProjectServer";
+import {sleep, waiterWithin} from "../support/waiting";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
-const SERVER_ORIGIN = "http://localhost";
-const JSON_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "application/json"};
 const NO_SERVER_EVENTS: ProjectEventSource = {on: () => () => undefined};
 const SURFACE: PixelPresenterSize = {widthPx: 640, heightPx: 384};
 const SCENE_VIEW_SURFACE: PixelPresenterSize = {widthPx: 480, heightPx: 320};
@@ -164,29 +163,7 @@ interface BuiltProject {
     readonly files: HttpProjectFileSystem;
 }
 
-function log(message: string) {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string) {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
-
-async function waitUntil(condition: () => boolean | Promise<boolean>, timeoutMs: number = TIMEOUT_MS): Promise<boolean> {
-    const deadline = performance.now() + timeoutMs;
-    while (!await condition()) {
-        if (performance.now() > deadline) return false;
-        await sleep(POLL_INTERVAL_MS);
-    }
-    return true;
-}
+const waitUntil = waiterWithin(TIMEOUT_MS, {pollIntervalMs: POLL_INTERVAL_MS});
 
 function sameJson(a: unknown, b: unknown): boolean {
     return JSON.stringify(a) === JSON.stringify(b);
@@ -273,17 +250,6 @@ class SharedPixelFrameRecorder extends PixelFrameRecorder implements SharedPixel
 }
 
 type RecordingDisplay = PixelFrameRecorder | CellFrameRecorder;
-
-function serverFetch(server: ProjectServer) {
-    return (url: string, init?: HttpRequestInit) => server.handle(new Request(new URL(url, SERVER_ORIGIN), init as RequestInit));
-}
-
-async function postJson<T>(server: ProjectServer, route: string, body: unknown): Promise<T> {
-    const response = await serverFetch(server)(projectApiUrl(route), {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
-    const parsed = await response.json() as T & {error?: string};
-    if (!response.ok) throw new Error(`${route}: ${parsed.error ?? response.status}`);
-    return parsed;
-}
 
 function verifySimulatedBundle(bundlePath: string, gameTarget: GameTarget, label: string): void {
     const text = readFileSync(bundlePath, "utf8");
@@ -1100,7 +1066,7 @@ async function main(): Promise<void> {
 
     mkdirSync(FIXTURE_PARENT, {recursive: true});
     const cameraLessFolder = mkdtempSync(join(FIXTURE_PARENT, CAMERA_LESS_FIXTURE_PREFIX));
-    const server = createProjectServer({repoRoot: ROOT, bun: {path: process.execPath}, browse: false});
+    const server = createBuildingProjectServer();
     try {
         const project2d = await buildProject(server, "demo/2d", "2D editor");
         const project3d = await buildProject(server, "demo/3d", "3D editor");
@@ -1114,13 +1080,7 @@ async function main(): Promise<void> {
         server.close();
         rmSync(cameraLessFolder, {recursive: true, force: true, maxRetries: FIXTURE_REMOVAL_RETRIES});
     }
-
-    if (failures > 0) {
-        console.error(`${failures} editor worker failures`);
-        process.exit(1);
-    }
-    log("editor worker OK");
-    process.exit(0);
+    finishTest("editor worker");
 }
 
 void main();

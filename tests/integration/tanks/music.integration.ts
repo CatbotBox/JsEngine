@@ -5,8 +5,6 @@ import {AudioMixer, MASTER_BUS_INDEX} from "../../../src/engine/audio";
 import {NETWORK_SYSTEMS, NetworkClient, NetworkClientState, networkLinkSettingsOf, NetworkServer} from "../../../src/engine/network";
 import {SceneLoader} from "../../../src/engine/scene";
 import type {SchemaEntry} from "../../../src/engine/scene";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryNetwork, memoryNetworkUrl} from "../../../src/engine/testing/memoryNetwork";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
@@ -18,6 +16,7 @@ import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import type {PlayedSound} from "../../support/tanks/tankSoundLog";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
+import {ConsoleOutput, expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {ServerMode, TanksConfig, TanksPhase} from "../../../demo/tanks/generated/config";
 import type {TanksMusicConfig} from "../../../demo/tanks/generated/config";
 import {NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
@@ -62,26 +61,7 @@ const GAME_OVER_STING = "musicGameOver.wav";
 const MUSIC_FILES = [TITLE, BATTLE, BATTLE_INTENSE, STAGE_CLEAR_STING, GAME_OVER_STING];
 const FIRE_SOUND = "fire.wav";
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-recorder.warn = () => undefined;
-recorder.log = () => undefined;
-consoleOverride.removeConsoleEventListener(originalConsole);
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole({output: ConsoleOutput.Hidden});
 
 function closeTo(value: number, expected: number): boolean {
     return Math.abs(value - expected) < GAIN_TOLERANCE;
@@ -389,13 +369,7 @@ async function main(): Promise<void> {
     log("--- tanks music follows the online match");
     await checkOnlineMusic();
 
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    if (failures > 0) {
-        console.error(`${failures} tanks music integration failures`);
-        process.exit(1);
-    }
-    log("tanks music integration test OK");
-    process.exit(0);
+    finishTest("tanks music integration test");
 }
 
 void main();

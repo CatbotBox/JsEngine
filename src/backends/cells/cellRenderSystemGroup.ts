@@ -9,7 +9,7 @@ import {CellRenderSettings} from "./cellRenderSettings";
 import {RenderingSystemGroup} from "../../engine/rendering/renderingSystemGroup";
 import {ScreenSize} from "../../engine/rendering/screenSize";
 import type {RenderCameraRow} from "../../engine/rendering/renderCameraOverride";
-import {cameraComponentsOf, RENDER_CAMERA_OVERRIDE_ERROR, RenderCameraOverride, renderCameraComponents, renderTargetCamera, RenderTargetCameras} from "../../engine/rendering/renderCameraOverride";
+import {cameraComponentsOf, multipleCamerasError, RenderCameraOverride, renderCameraOrErrorLines, renderTargetCamera, RenderTargetCameras} from "../../engine/rendering/renderCameraOverride";
 import {CellPresenterResource, CellRenderTargets} from "./cellPresenterResource";
 import type {CellRenderTarget} from "./cellPresenterResource";
 import type {CellPresenter, CellRepaint} from "./cellPresenter";
@@ -36,10 +36,6 @@ interface MutableBackgroundStyle {
 interface CellTargetState {
     readonly grid: CellGrid;
     repaint: CellRepaint;
-}
-
-function multipleCamerasError(cameraCount: number): string {
-    return "ERROR: MULTIPLE CAMERA ENTITIES FOUND (" + cameraCount + ")";
 }
 
 export class CellRenderSystemGroup extends SystemGroup {
@@ -101,7 +97,7 @@ export class CellRenderSystemGroup extends SystemGroup {
         const screenBuffer = grid.screenBuffer;
         const backgroundStyle = this.refreshBackgroundStyle();
         const redrawRequested = this.world.resources.tryGet(FrameRedraw)?.takeRequest() === true;
-        const camera = this.cameraOrError();
+        const camera = renderCameraOrErrorLines(this.world, this._cameraQuery, CAMERA_SPEC);
         if (!redrawRequested && this.drawsSameAsLastFrame(presenter, camera, backgroundStyle)) return;
         this.world.wake();
 
@@ -156,17 +152,6 @@ export class CellRenderSystemGroup extends SystemGroup {
             style.background = settings.backgroundColor;
         }
         return style;
-    }
-
-    private cameraOrError(): CellCamera | string[] {
-        try {
-            return renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC) ?? [RENDER_CAMERA_OVERRIDE_ERROR];
-        } catch (error) {
-            const cameraCount = this._cameraQuery.enabledEntityCount();
-            if (cameraCount == 0) return ["ERROR: NO CAMERA ENTITIES FOUND"];
-            if (cameraCount > 1) return [multipleCamerasError(cameraCount)];
-            return ["ERROR: UNEXPECTED ERROR HAPPENED WITH CAMERA SYSTEM", String(error)];
-        }
     }
 
     private renderTargets(targets: readonly CellRenderTarget[]): void {

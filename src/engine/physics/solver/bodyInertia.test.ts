@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../testing/harness";
+import {expectClose} from "../../testing/physicsShapeChecks";
 import {makeEntityHandle} from "../../core/entity";
 import {ColliderParts} from "../colliderParts";
 import {OwnerSlots} from "../ownerSlots";
@@ -54,11 +55,6 @@ function inverseInertia(shapes: Part[], mass: number, ignoreZ: boolean, origin: 
 
 function diagonal(xx: number, yy: number, zz: number): number[] {
     return [xx, 0, 0, 0, yy, 0, 0, 0, zz];
-}
-
-function expectClose(actual: number[], expected: number[]): void {
-    expect(actual.length).toBe(expected.length);
-    actual.forEach((value, k) => expect(value).toBeCloseTo(expected[k], CLOSE_DIGITS));
 }
 
 function rotationColumns(axisX: number, axisY: number, axisZ: number, radians: number): number[][] {

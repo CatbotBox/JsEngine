@@ -1,10 +1,6 @@
-import {appendFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
-import {basename, join, resolve} from "path";
-import {createProjectServer} from "../../src/editor/desktop";
+import {appendFileSync, existsSync, readFileSync, writeFileSync} from "fs";
+import {join, resolve} from "path";
 import type {ProjectServer} from "../../src/editor/desktop";
-import type {HttpRequestInit, HttpResponseLike} from "../../src/editor/project/httpFetch";
-import {PROJECT_API_PREFIX} from "../../src/editor/project/projectServerApi";
-import type {StreamingResponse} from "../../src/editor/project/serverEvents";
 import type {Entity} from "../../src/engine/core";
 import {Key} from "../../src/engine/input";
 import {insertRenderBackendMarker} from "../../src/engine/rendering";
@@ -28,21 +24,18 @@ import {ROOT_FOLDER_PATH} from "../../src/editor/model/projectFiles";
 import {parseSceneDocument} from "../../src/engine/scene";
 import {ProjectPanel} from "../../src/editor/model/projectPanel";
 import type {ProjectPlay} from "../../src/editor/model/projectPlay";
-import type {ProjectWorker} from "../../src/editor/model/projectWorker";
 import type {ProjectWorldConsole} from "../../src/editor/model/projectWorldConsole";
 import {ProjectWorldSession} from "../../src/editor/model/projectWorldSession";
 import type {SceneGizmoHandle} from "../../src/editor/model/sceneGizmos";
 import {FIRST_SCENE_VIEW} from "../../src/editor/project/dockPanelIds";
+import {BundleWorkers, copyProjectSources, createBuildingProjectServer, noCanvas, serverFetch, withServedProject} from "../support/editorProjectServer";
+import {sleep, waitUntil} from "../support/waiting";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
-const SERVER_ORIGIN = "http://localhost";
 const SOURCE_PROJECT = join(ROOT, "demo", "widgets");
-const FIXTURE_PARENT = join(ROOT, "dist");
 const FIXTURE_PREFIX = "editorAppProjectWorld-";
-const FIXTURE_REMOVAL_RETRIES = 5;
-const SKIPPED_FOLDERS: ReadonlySet<string> = new Set(["generated", ".jsengine"]);
-const TEST_SUFFIX = ".test.ts";
 const EDITED_SCRIPT = join("scripts", "galleryConsole.ts");
 const LOAD_TIMEOUT_MS = 180_000;
 const RELOAD_TIMEOUT_MS = 120_000;
@@ -51,8 +44,6 @@ const LOADED_LINE = /^info: Loaded (.+): (\d+) entities$/;
 const RELOADED_LINE = /^info: Reloaded the game code \((\d+) entities carried over\)$/;
 const ENTITY_COUNT_GROUP = 2;
 const CARRIED_COUNT_GROUP = 1;
-const MODULE_WORKER: WorkerOptions = {type: "module"};
-const PROJECT_ID_SEGMENT = 0;
 const PROJECT_WORLD_BACKEND = "pixels";
 const VIEW_WIDTH_PX = 64;
 const VIEW_HEIGHT_PX = 48;
@@ -149,65 +140,12 @@ export class PlayLogSystem extends System {
 }
 `;
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
-
-async function waitUntil(condition: () => boolean, timeoutMs: number): Promise<boolean> {
-    const deadline = performance.now() + timeoutMs;
-    while (!condition()) {
-        if (performance.now() > deadline) return false;
-        await sleep(POLL_INTERVAL_MS);
-    }
-    return true;
-}
-
-function serverFetch(server: ProjectServer) {
-    return async (url: string, init?: HttpRequestInit) => await server.handle(new Request(new URL(url, SERVER_ORIGIN), init as RequestInit)) as unknown as HttpResponseLike & StreamingResponse;
-}
-
 function copyProject(folder: string): void {
-    cpSync(SOURCE_PROJECT, folder, {
-        recursive: true,
-        filter: source => !SKIPPED_FOLDERS.has(basename(source)) && !source.endsWith(TEST_SUFFIX),
-    });
+    copyProjectSources(SOURCE_PROJECT, folder);
     writeFileSync(join(folder, PLAY_SCRIPT), PLAY_SCRIPT_SOURCE);
     writeFileSync(join(folder, PATTERN_PATH), PATTERN_SOURCE);
     writeFileSync(join(folder, TUNING_SCRIPT), TUNING_SCRIPT_SOURCE);
     writeFileSync(join(folder, TUNING_ASSET), TUNING_ASSET_SOURCE);
-}
-
-class BundleWorkers {
-    public readonly spawned: Worker[] = [];
-    public readonly errors: string[] = [];
-
-    public constructor(private readonly server: ProjectServer) {
-    }
-
-    public spawn(url: string): ProjectWorker {
-        const id = decodeURIComponent(url.slice(PROJECT_API_PREFIX.length).split("/")[PROJECT_ID_SEGMENT]);
-        const bundlePath = this.server.bundlePathOf(id);
-        if (bundlePath === undefined) throw new Error(`the project server has no bundle for ${url}`);
-        const worker = new Worker(bundlePath, MODULE_WORKER);
-        worker.addEventListener("error", event => this.errors.push(event.message));
-        this.spawned.push(worker);
-        return worker as unknown as ProjectWorker;
-    }
-}
-
-function noCanvas(): OffscreenCanvas {
-    throw new Error(`a ${PROJECT_WORLD_BACKEND} project world needs no canvas`);
 }
 
 function isSizedFrame(frame: unknown, widthPx: number, heightPx: number): boolean {
@@ -700,24 +638,8 @@ async function main(): Promise<void> {
         log("editor app project world check: skipped, building project workers needs bun");
         return;
     }
-    mkdirSync(FIXTURE_PARENT, {recursive: true});
-    const folder = mkdtempSync(join(FIXTURE_PARENT, FIXTURE_PREFIX));
-    copyProject(folder);
-    const server = createProjectServer({repoRoot: ROOT, bun: {path: process.execPath}, browse: false});
-    try {
-        await verifyProjectWorld(server, folder);
-    } catch (error) {
-        expect(false, `editor app project world: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
-    } finally {
-        server.close();
-        rmSync(folder, {recursive: true, force: true, maxRetries: FIXTURE_REMOVAL_RETRIES});
-    }
-    if (failures > 0) {
-        console.error(`${failures} editor app project world failures`);
-        process.exit(1);
-    }
-    log("editor app project world OK");
-    process.exit(0);
+    await withServedProject({prefix: FIXTURE_PREFIX, label: "editor app project world", fill: copyProject}, createBuildingProjectServer(), verifyProjectWorld);
+    finishTest("editor app project world");
 }
 
 void main();

@@ -1,6 +1,7 @@
 import {NetworkCloseReason} from "./networkCloseReason";
 import type {NetworkClientTransport, NetworkTransportConnection, NetworkTransportHandlers} from "./networkTransport";
 import {closeReasonOfWebSocketCode, WEBSOCKET_NORMAL_CLOSURE_CODE, webSocketCloseDetail} from "./webSocketClose";
+import {errorText} from "../debugging/errorText";
 
 const ARRAY_BUFFER_BINARY_TYPE = "arraybuffer";
 const TEXT_MESSAGE_DETAIL = "received a text message, expected binary";
@@ -88,10 +89,6 @@ const NEVER_OPENED_CONNECTION: NetworkTransportConnection = {
     close: () => undefined,
 };
 
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
-
 export class WebSocketClientTransport implements NetworkClientTransport {
     public constructor(private readonly socketConstructor: WebSocketConstructor) {
     }
@@ -101,7 +98,7 @@ export class WebSocketClientTransport implements NetworkClientTransport {
         try {
             socket = new this.socketConstructor(url);
         } catch (error) {
-            handlers.closed(NetworkCloseReason.Refused, `could not open a WebSocket to ${url}: ${describeError(error)}`);
+            handlers.closed(NetworkCloseReason.Refused, `could not open a WebSocket to ${url}: ${errorText(error)}`);
             return NEVER_OPENED_CONNECTION;
         }
         return new WebSocketClientConnection(socket, handlers);

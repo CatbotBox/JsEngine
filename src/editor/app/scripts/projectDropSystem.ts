@@ -1,24 +1,13 @@
-import {System} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {dragSessionOf, UI_DRAG_PHASES, UiDropValidators, UiEvents} from "@jsengine/engine/ui";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppProjectItems} from "./projectComponents";
 import {draggedPayloadOf} from "./projectDragPayload";
 import {EditorAppProjectDrops, isProjectDropTarget, projectFolderAt} from "./projectDropTargets";
 
-export class EditorAppProjectDropSystem extends System {
+export class EditorAppProjectDropSystem extends EditorAppSystem {
     private readonly _grids = this.createEntityQuery([EditorAppProjectItems]);
     private _drops!: EditorAppProjectDrops;
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._grids);

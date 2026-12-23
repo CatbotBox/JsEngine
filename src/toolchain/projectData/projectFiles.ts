@@ -11,15 +11,12 @@ import {displayPath, hasProjectManifest, projectFolderOf} from "../project";
 import {documentPathsUnder} from "../projectDocuments";
 import {slashed} from "../repoPaths";
 import {closeMatchHint} from "./closeMatchHint";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface ProjectFile {
     readonly folder: string;
     readonly path: string;
     readonly projectPath: string;
-}
-
-function messageOf(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 function enclosingProjectFolderOrNone(path: string): string | undefined {
@@ -65,7 +62,7 @@ export function readProjectFileText(file: ProjectFile): string {
     try {
         return readFileSync(file.path, "utf8");
     } catch (error) {
-        throw new CliError(`cannot read ${displayPath(file.path)}: ${messageOf(error)}`);
+        throw new CliError(`cannot read ${displayPath(file.path)}: ${errorText(error)}`);
     }
 }
 
@@ -73,7 +70,7 @@ export function parsedSceneDocument(file: ProjectFile, text: string): SceneDocum
     try {
         return parseSceneDocument(text, file.projectPath);
     } catch (error) {
-        throw new CliError(messageOf(error));
+        throw new CliError(errorText(error));
     }
 }
 
@@ -81,7 +78,7 @@ export function parsedDataAssetDocument(file: ProjectFile, text: string): TypedD
     try {
         return parseDataAssetDocumentWithSchema(text, file.projectPath);
     } catch (error) {
-        throw new CliError(messageOf(error));
+        throw new CliError(errorText(error));
     }
 }
 

@@ -7,9 +7,7 @@ import {
     measuredChrome,
     MIN_FLOATING_HEIGHT_PX,
     MIN_FLOATING_WIDTH_PX,
-    outerRectOf,
     screenPointAt,
-    windowAtScreenPoint,
 } from "./dockScreenGeometry";
 import type {DockWindowMetrics} from "./dockScreenGeometry";
 
@@ -39,18 +37,6 @@ describe("screen coordinates across windows", () => {
         expect(clientPointAt({x: 357, y: 320}, origin, ZOOM)).toEqual({x: 40, y: 32});
         expect(screenPointAt({x: 40, y: 32}, origin, ZOOM)).toEqual({x: 357, y: 320});
         expect(clientPointAt({x: 200, y: 100}, origin, ZOOM).x).toBeLessThan(0);
-    });
-
-    test("the first window in front-to-back order that holds the point wins", () => {
-        const windows = [
-            {id: "float-2", rect: outerRectOf(framed)},
-            {id: "main", rect: {x: 0, y: 0, width: 1600, height: 900}},
-        ];
-        expect(windowAtScreenPoint({x: 310, y: 260}, windows)).toBe("float-2");
-        expect(windowAtScreenPoint({x: 100, y: 100}, windows)).toBe("main");
-        expect(windowAtScreenPoint({x: 900, y: 650}, windows)).toBe("main");
-        expect(windowAtScreenPoint({x: 2000, y: 100}, windows)).toBeUndefined();
-        expect(windowAtScreenPoint({x: 1600, y: 100}, windows)).toBeUndefined();
     });
 
     test("a floating window is placed so its content starts at the given point, with the chrome around it", () => {

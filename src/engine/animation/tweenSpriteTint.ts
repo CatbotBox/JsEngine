@@ -3,9 +3,12 @@ import type {EntityWriteOptions} from "../core/entityWriteOptions";
 import {WHITE_RGB} from "../rendering/packedRgb";
 import {startScalarTween, TweenComponent} from "./tweenComponent";
 import type {TweenStartOptions} from "./tweenComponent";
-import {TweenSpriteTintCurve} from "./tweenSpriteTintCurve";
+import {TweenCurveComponent} from "./tweenCurveComponent";
 
 const NO_START_OPTIONS: TweenStartOptions<number> = {};
+
+export class TweenSpriteTintCurve extends TweenCurveComponent {
+}
 
 export class TweenSpriteTint extends TweenComponent {
     public from: number = WHITE_RGB;

@@ -1,8 +1,6 @@
 import {App} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {GREEN_SHIFT, RED_SHIFT} from "../../../src/engine/rendering";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {MemoryPixelPresenter, PixelRenderSettings, RGBA_BYTES_PER_PIXEL} from "../../../src/backends/pixels";
@@ -13,6 +11,7 @@ import {TerminalScreen} from "../../support/terminalScreen";
 import {startPixelsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
+import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {TanksConfig, TanksPhase} from "../../../demo/tanks/generated/config";
 import {generatedGpuPasses, generatedGpuSystems} from "../../../demo/tanks/generated/systems.gpu";
 import {generatedGpuSchemas} from "../../../demo/tanks/generated/schemas.gpu";
@@ -47,23 +46,7 @@ interface PixelRect {
     readonly bottom: number;
 }
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole();
 
 function sizeLabel(size: PixelPresenterSize): string {
     return `${size.widthPx}x${size.heightPx}`;
@@ -209,14 +192,7 @@ async function checkGpuFit(size: PixelPresenterSize): Promise<void> {
 async function main(): Promise<void> {
     for (const size of PRESENTER_SIZES) await checkPixels(size);
     for (const size of PRESENTER_SIZES) await checkGpuFit(size);
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks pixels integration failures`);
-        process.exit(1);
-    }
-    log("tanks pixels integration test OK");
-    process.exit(0);
+    finishTest("tanks pixels integration test");
 }
 
 void main();

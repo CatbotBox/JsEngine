@@ -1,5 +1,6 @@
 import {Resource} from "../core/resource";
 import type {LocalGameServerLauncher, RunningLocalGameServer} from "./localGameServerLauncher";
+import {errorText} from "../debugging/errorText";
 
 export const LocalGameServerState = {
     Stopped: "stopped",
@@ -14,10 +15,6 @@ export const NO_LOCAL_SERVER_PORT = 0;
 
 const NO_FAILURE = "";
 const NO_ADDRESSES: readonly string[] = [];
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 export class LocalGameServer extends Resource {
     private _state: LocalGameServerState = LocalGameServerState.Stopped;
@@ -88,7 +85,7 @@ export class LocalGameServer extends Resource {
     }
 
     private failed(launch: number, error: unknown): void {
-        if (launch === this.launches) this.fail(describeError(error));
+        if (launch === this.launches) this.fail(errorText(error));
     }
 
     private fail(reason: string): void {

@@ -9,6 +9,7 @@ import {connectionIdsIn} from "../../src/engine/testing/networkSessions";
 import {nodePlatform} from "../../src/hosts/terminal";
 import {checkGeneratedFiles} from "../../src/toolchain/generate/generatedFiles";
 import {startProject} from "../support/networkServerProject/generated/game";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const CLI = join(ROOT, "src", "toolchain", "cli.ts");
@@ -26,20 +27,6 @@ const STEP_DEADLINE_MS = 5000;
 const STEP_PAUSE_MS = 5;
 const WINDOWS_PLATFORM = "win32";
 const TERMINATE_SIGNAL = "SIGTERM";
-const LINE_BREAK = "\n";
-
-function log(message: string) {
-    process.stdout.write(message + LINE_BREAK);
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string) {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 function runtimeName(): string {
     return typeof Bun !== "undefined" ? `bun ${Bun.version}` : `node ${process.version}`;
@@ -151,13 +138,7 @@ async function main(): Promise<void> {
     } finally {
         killProcessTree(child);
     }
-
-    if (failures > 0) {
-        console.error(`${failures} network server integration failures`);
-        process.exit(1);
-    }
-    log("network server integration test OK");
-    process.exit(0);
+    finishTest("network server integration test");
 }
 
 void main();

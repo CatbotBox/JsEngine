@@ -1,5 +1,4 @@
-export {GpuSpritePassSystem} from "./gpuSpritePassSystem";
-export {GPU_SPRITE_PASSES} from "./gpuSpritePasses";
+export {GPU_SPRITE_PASSES, GpuSpritePassSystem} from "./gpuSpritePassSystem";
 export {GPU_STANDARD_PASSES} from "../gpuStandardPasses";
 export {
     GpuSpriteAtlas,

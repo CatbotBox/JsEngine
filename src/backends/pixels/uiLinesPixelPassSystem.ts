@@ -1,23 +1,20 @@
-import {System} from "../../engine/core";
-import type {RedrawAwarePass} from "../../engine/rendering/frameRedraw";
 import {NOTHING_CHANGED} from "./partialRedraw";
 import type {PartialRedrawPass} from "./partialRedraw";
 import type {PixelFrameArea} from "./pixelFrame";
-import type {RenderPassKind} from "../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../engine/rendering/renderPasses";
 import {UiLines} from "../../engine/ui/lines/uiLines";
 import {UiLinesDrawer} from "../../engine/ui/lines/uiLinesDrawer";
-import {UiContentDrawers} from "../../engine/ui/node/uiContentDrawers";
+import {UiContentPassSystem} from "../../engine/ui/node/uiContentPassSystem";
 import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
 import {UiLinesPixelPainter} from "./uiLinesPixelPainter";
 
-export class UiLinesPixelPassSystem extends System implements RedrawAwarePass, PartialRedrawPass {
+export class UiLinesPixelPassSystem extends UiContentPassSystem implements PartialRedrawPass {
     public static readonly renderPass: RenderPassKind = "uiLines";
 
-    private readonly _lines = this.createEntityQuery([UiLines]);
-    private readonly _drawer = new UiLinesDrawer(this, lines => new UiLinesPixelPainter(lines));
+    protected readonly drawer = new UiLinesDrawer(this, lines => new UiLinesPixelPainter(lines));
 
-    public drawsSameAsLastFrame(): boolean {
-        return true;
+    public constructor() {
+        super(UiLines);
     }
 
     public changedAreaSinceLastFrame(): PixelFrameArea {
@@ -27,16 +24,6 @@ export class UiLinesPixelPassSystem extends System implements RedrawAwarePass, P
     override systemGroup() {
         return PixelRenderSystemGroup;
     }
-
-    protected onCreate() {
-        this.requireAnyForUpdate(this._lines);
-        this.world.resources.getOrCreate(UiContentDrawers).add(this._drawer);
-    }
-
-    protected override onDestroy(): void {
-        this.world.resources.tryGet(UiContentDrawers)?.remove(this._drawer);
-    }
-
-    onUpdate() {
-    }
 }
+
+export const PIXELS_UI_LINES_PASSES: readonly RenderPassCtor[] = [UiLinesPixelPassSystem];

@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {MemoryHostCommandPlayer} from "../testing/memoryHostCommandPlayer";
+import {takePlayedAudioCommands} from "../testing/playedAudioCommands";
 import type {Component} from "../core/component";
 import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
 import {createSystems} from "../core/createSystems";
@@ -8,14 +9,11 @@ import type {Entity} from "../core/entity";
 import {PlaySessions} from "../core/playSessions";
 import {System} from "../core/system";
 import {World} from "../core/world";
-import {HostCommandReader} from "../hostCommands/hostCommandReader";
 import {HostCommandPlaybackGroup} from "../hostCommands/hostCommandPlaybackGroup";
 import {HostCommands} from "../hostCommands/hostCommands";
 import {Vec3, Vec4} from "../math/types/vec";
 import {LocalToWorld} from "../translation/localToWorld";
 import {AudioClip} from "./audioClip";
-import {AUDIO_CHANNEL_NAME} from "./audioCommands";
-import {readAudioCommand} from "./audioCommandDecoding";
 import {AudioListener} from "./audioListener";
 import {AudioBus, AudioMixer} from "./audioMixer";
 import {AudioOneShot} from "./audioOneShot";
@@ -51,23 +49,9 @@ function clipOf(path: string, ...bytes: number[]): AudioClip {
     return new AudioClip(path, new Uint8Array(bytes));
 }
 
-function played(player: MemoryHostCommandPlayer): unknown[] {
-    const reader = new HostCommandReader(), commands: unknown[] = [];
-    for (const batch of player.batches) {
-        reader.reset(batch);
-        while (reader.next()) {
-            if (reader.channel !== AUDIO_CHANNEL_NAME) continue;
-            const command = readAudioCommand(reader);
-            commands.push(command.kind === "loadClip" ? {kind: command.kind, clip: command.clip, bytes: [...new Uint8Array(command.bytes)]} : command);
-        }
-    }
-    player.clear();
-    return commands;
-}
-
 function step({world, player}: AudioWorld): unknown[] {
     world.step();
-    return played(player);
+    return takePlayedAudioCommands(player);
 }
 
 function source(fields: Partial<Pick<AudioSource, "clip" | "volume" | "pitch" | "loop" | "playOnEnable" | "bus" | "spatial" | "minDistanceUnits" | "maxDistanceUnits">>): AudioSource {
@@ -353,7 +337,7 @@ describe("AudioSystem lifecycle", () => {
         const audio = newAudioWorld(), system = audio.world.getOrCreateSystem(AudioSystem);
         step(audio);
         system.enabled = false;
-        expect([audio.player.batchCount, played(audio.player)]).toEqual([1, [{kind: "suspend"}]]);
+        expect([audio.player.batchCount, takePlayedAudioCommands(audio.player)]).toEqual([1, [{kind: "suspend"}]]);
         system.enabled = true;
         expect(step(audio)).toEqual([{kind: "resume"}]);
     });
@@ -363,7 +347,7 @@ describe("AudioSystem lifecycle", () => {
         spawn(audio.world, "drum", source({clip: clipOf("a.wav", 1), loop: true}));
         step(audio);
         audio.world.stop();
-        expect(played(audio.player)).toEqual([{kind: "suspend"}, {kind: "stopAll"}]);
+        expect(takePlayedAudioCommands(audio.player)).toEqual([{kind: "suspend"}, {kind: "stopAll"}]);
     });
 
     test("AUDIO_SYSTEMS brings the host command playback group", () => {
@@ -378,7 +362,7 @@ describe("AudioSystem play sessions", () => {
         const entity = spawn(audio.world, "music", source({clip: clipOf("song.ogg", 9), loop: true}));
         step(audio);
         setGameplayRunning(audio.world, GAMEPLAY_GATED);
-        expect(played(audio.player)).toEqual([{kind: "suspend"}]);
+        expect(takePlayedAudioCommands(audio.player)).toEqual([{kind: "suspend"}]);
         setGameplayRunning(audio.world, GAMEPLAY_RUNS);
         expect(step(audio)).toEqual([{kind: "resume"}]);
         sourceOf(audio.world, entity).volume = 0.5;
@@ -393,7 +377,7 @@ describe("AudioSystem play sessions", () => {
         sourceOf(audio.world, jingle).play();
         expect(step(audio)).toEqual([play(2, 1)]);
         setGameplayRunning(audio.world, GAMEPLAY_GATED);
-        played(audio.player);
+        takePlayedAudioCommands(audio.player);
         audio.world.resources.getOrCreate(PlaySessions).end();
         setGameplayRunning(audio.world, GAMEPLAY_RUNS);
         expect(step(audio)).toEqual([{kind: "stopAll"}, {kind: "resume"}, play(3, 1, {loop: true})]);
@@ -422,11 +406,11 @@ describe("AudioSystem play sessions", () => {
         const entity = spawn(audio.world, "jingle", source({clip: clipOf("a.wav", 1), playOnEnable: false}));
         step(audio);
         setGameplayRunning(audio.world, GAMEPLAY_GATED);
-        played(audio.player);
+        takePlayedAudioCommands(audio.player);
         sourceOf(audio.world, entity).play();
         setGameplayRunning(audio.world, GAMEPLAY_RUNS);
         audio.world.step();
         setGameplayRunning(audio.world, GAMEPLAY_GATED);
-        expect(played(audio.player)).toEqual([{kind: "resume"}, {kind: "loadClip", clip: 1, bytes: [1]}, play(1, 1), {kind: "suspend"}]);
+        expect(takePlayedAudioCommands(audio.player)).toEqual([{kind: "resume"}, {kind: "loadClip", clip: 1, bytes: [1]}, play(1, 1), {kind: "suspend"}]);
     });
 });

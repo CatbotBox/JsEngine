@@ -79,7 +79,3 @@ export function win32KeyReportOf(record: Win32KeyRecord): KeyReport {
         text: record.down ? typedText(record.character, modifiers, record.repeatCount) : undefined,
     };
 }
-
-export function readWin32KeyReport(report: RegExpExecArray): KeyReport {
-    return win32KeyReportOf(readWin32KeyRecord(report));
-}

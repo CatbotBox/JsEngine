@@ -10,7 +10,6 @@ export const GRID_PANEL = "grid";
 export const LINES_PANEL = "lines";
 export const TEXT_AREA_PANEL = "textArea";
 export const BLUEPRINTS_PANEL = "blueprints";
-export const GALLERY_PANELS: readonly string[] = [HIERARCHY_PANEL, ROWS_PANEL, INSPECTOR_PANEL, CONSOLE_PANEL];
 
 const ROWS_SHARE = 0.3;
 const HIERARCHY_SHARE = 0.32;

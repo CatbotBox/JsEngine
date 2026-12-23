@@ -1,5 +1,5 @@
-import {errorText} from "./errorText";
 import type {ProjectWorker} from "./projectWorker";
+import {errorText} from "../../engine/debugging/errorText";
 
 type MessageListener = (event: {readonly data: unknown}) => void;
 type ErrorListener = (event: {readonly message?: string}) => void;

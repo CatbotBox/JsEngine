@@ -1,4 +1,5 @@
 import type {Entity} from "../core/entity";
+import {grownUint32} from "../datatypes/grownArrays";
 import type {RadixSorter} from "./bvh/radixSort";
 
 export const ENTITY_HANDLE_BITS = 32;
@@ -43,11 +44,8 @@ export class ContactList implements ReadonlyContactList {
 
     private grow(): void {
         const capacity = this.subject.length * GROWTH_FACTOR;
-        const subject = new Uint32Array(capacity), other = new Uint32Array(capacity);
-        subject.set(this.subject);
-        other.set(this.other);
-        this.subject = subject;
-        this.other = other;
+        this.subject = grownUint32(this.subject, capacity);
+        this.other = grownUint32(this.other, capacity);
     }
 }
 

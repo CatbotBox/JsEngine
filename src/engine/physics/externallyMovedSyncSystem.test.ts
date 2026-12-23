@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {positionAt, rotationAt, velocityOf} from "../testing/physicsTestRig";
 import {createSystems} from "../core/createSystems";
-import type {Entity} from "../core/entity";
 import {World} from "../core/world";
 import {Vec} from "../math/types/vec";
 import {ANGULAR_MOTION_SYSTEMS} from "../motion/angularMotionSystem";
@@ -35,26 +35,10 @@ function newWorld(): World {
     return world;
 }
 
-function velocityOf(x: number, y: number, z: number): Velocity {
-    const velocity = new Velocity();
-    velocity.xUnitsPerSecond = x;
-    velocity.yUnitsPerSecond = y;
-    velocity.zUnitsPerSecond = z;
-    return velocity;
-}
-
 function spinAboutZ(radiansPerSecond: number): AngularVelocity {
     const angular = new AngularVelocity();
     angular.zRadiansPerSecond = radiansPerSecond;
     return angular;
-}
-
-function positionAt(world: World, entity: Entity): number[] {
-    return Vec.toArray(world.entityManager.getComponent<LocalPosition>(entity, LocalPosition)!.xyz);
-}
-
-function rotationAt(world: World, entity: Entity): number[] {
-    return Vec.toArray(world.entityManager.getComponent<LocalRotation>(entity, LocalRotation)!.xyzw);
 }
 
 describe("ExternallyMoved", () => {

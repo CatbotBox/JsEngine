@@ -1,11 +1,6 @@
-import {System} from "../../engine/core";
-import type {SystemCtor} from "../../engine/core";
-import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
-import type {RedrawAwarePass} from "../../engine/rendering/frameRedraw";
-import type {RenderPassKind} from "../../engine/rendering/renderPasses";
-import {UiContentDrawers} from "../../engine/ui/node/uiContentDrawers";
-import {UiWorldView} from "../../engine/ui/node/uiWorldView";
-import {UiWorldViewDrawer} from "../../engine/ui/node/uiWorldViewDrawer";
+import type {System, SystemCtor} from "../../engine/core";
+import type {RenderPassCtor, RenderPassKind} from "../../engine/rendering/renderPasses";
+import {UiWorldViewPassSystem} from "../../engine/ui/node/uiWorldViewPassSystem";
 import {NOTHING_CHANGED} from "../pixels/partialRedraw";
 import type {PartialRedrawPass} from "../pixels/partialRedraw";
 import type {PixelFrameArea} from "../pixels/pixelFrame";
@@ -15,15 +10,13 @@ import {UiGpuPassSystem} from "./ui/uiGpuPassSystem";
 import {UiWorldViewGpuEncoder} from "./ui/uiWorldViewGpuEncoder";
 import {UiWorldViewGpuPainter} from "./uiWorldViewGpuPainter";
 
-export class UiWorldViewGpuPassSystem extends System implements RedrawAwarePass, PartialRedrawPass {
+export class UiWorldViewGpuPassSystem extends UiWorldViewPassSystem implements PartialRedrawPass {
     public static readonly renderPass: RenderPassKind = "worldViews";
 
-    private readonly _views = this.createEntityQuery([UiWorldView]);
-    private readonly _drawer = new UiWorldViewDrawer(this, (view, drawer) => new UiWorldViewGpuPainter(view, drawer));
     private readonly _encoder = new UiWorldViewGpuEncoder();
 
-    public drawsSameAsLastFrame(): boolean {
-        return true;
+    public constructor() {
+        super((view, drawer) => new UiWorldViewGpuPainter(view, drawer));
     }
 
     public changedAreaSinceLastFrame(): PixelFrameArea {
@@ -38,19 +31,15 @@ export class UiWorldViewGpuPassSystem extends System implements RedrawAwarePass,
         return [UiGpuPassSystem];
     }
 
-    protected onCreate() {
-        this.requireAnyForUpdate(this._views);
-        this.world.resources.getOrCreate(UiContentDrawers).add(this._drawer);
+    protected override onCreate() {
+        super.onCreate();
         this.world.resources.getOrCreate(UiGpuPainterEncoders).add(this._encoder);
     }
 
     protected override onDestroy(): void {
-        this.world.resources.tryGet(UiContentDrawers)?.remove(this._drawer);
+        super.onDestroy();
         this.world.resources.tryGet(UiGpuPainterEncoders)?.remove(this._encoder);
     }
-
-    onUpdate() {
-        if (this.world.resources.tryGet(RenderCameraOverride)?.uiEnabled === false) return;
-        this._drawer.hideUnpainted();
-    }
 }
+
+export const GPU_UI_WORLD_VIEW_PASSES: readonly RenderPassCtor[] = [UiWorldViewGpuPassSystem];

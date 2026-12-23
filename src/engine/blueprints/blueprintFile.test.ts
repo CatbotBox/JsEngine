@@ -4,13 +4,12 @@ import {DEFAULT_BLUEPRINT_ROLES} from "./blueprintDocument";
 import type {BlueprintDocument} from "./blueprintDocument";
 import {
     BLUEPRINT_FILE_FORMAT,
-    BLUEPRINT_FILE_MIGRATIONS,
     BLUEPRINT_FILE_SUFFIX,
     BLUEPRINT_FILE_VERSION,
     blueprintFileJson,
     blueprintFileText,
     isBlueprintFile,
-    migrateBlueprintJson,
+    blueprintJsonOf,
     parseBlueprintFile,
 } from "./blueprintFile";
 
@@ -164,14 +163,13 @@ describe("blueprint files", () => {
         expect(BLUEPRINT_FILE_SUFFIX).toBe(".blueprint.json");
     });
 
-    test("the current version migrates to itself, and versions outside the migration chain throw naming the file", () => {
-        expect(BLUEPRINT_FILE_MIGRATIONS).toEqual({currentVersion: BLUEPRINT_FILE_VERSION, steps: []});
+    test("a document at the supported version is read as it is, and any other version throws naming the file", () => {
         const json = {format: BLUEPRINT_FILE_FORMAT, version: BLUEPRINT_FILE_VERSION, ...MOVER};
-        expect(migrateBlueprintJson(json, BLUEPRINT_PATH)).toEqual(json);
-        expect(() => migrateBlueprintJson({...json, version: NEWER_VERSION}, BLUEPRINT_PATH))
+        expect(blueprintJsonOf(json, BLUEPRINT_PATH)).toEqual(json);
+        expect(() => blueprintJsonOf({...json, version: NEWER_VERSION}, BLUEPRINT_PATH))
             .toThrow(`${LABEL}: version ${NEWER_VERSION} is newer than the supported version ${BLUEPRINT_FILE_VERSION}`);
-        expect(() => migrateBlueprintJson({...json, version: OLDER_VERSION}, BLUEPRINT_PATH))
-            .toThrow(`${LABEL}: version ${OLDER_VERSION} is older than the oldest version this engine migrates (${BLUEPRINT_FILE_VERSION})`);
+        expect(() => blueprintJsonOf({...json, version: OLDER_VERSION}, BLUEPRINT_PATH))
+            .toThrow(`${LABEL}: version ${OLDER_VERSION} is older than the supported version ${BLUEPRINT_FILE_VERSION}`);
     });
 
     test("a malformed document throws naming the file and the key at fault", () => {

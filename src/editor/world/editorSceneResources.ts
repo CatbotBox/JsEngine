@@ -1,7 +1,7 @@
 import type {Resource, World} from "../../engine/core";
 import {assignFieldValue, DataAssets, dataAssetPathOf, ENGINE_COMPONENT_CATEGORIES} from "../../engine/scene";
 import type {ComponentSchemaRegistry, ResourceSchema, SceneDocument} from "../../engine/scene";
-import {errorText} from "./editorErrorReporter";
+import {errorText} from "../../engine/debugging/errorText";
 
 const SCENE_MANAGED_CATEGORY = ENGINE_COMPONENT_CATEGORIES.scene;
 

@@ -1,6 +1,4 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {beginTreeRename, revealTreeNode, treeRowAt, UiEvents, UiTreeViewState} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
@@ -8,6 +6,7 @@ import {entitySummaryLabel} from "../../model/entityTree";
 import {EditorAppHierarchy} from "./components";
 import type {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppSystem} from "./editorAppSystem";
 import {EditorAppHierarchyPanel} from "./hierarchyPanelState";
 import {EditorAppHierarchySelectionSystem} from "./hierarchySelection";
 import {isEntityKey} from "./hierarchyTree";
@@ -25,16 +24,12 @@ export function renamedName(tree: EditorAppHierarchyTree, entity: Entity, text: 
     return name.length === 0 ? null : name;
 }
 
-export class EditorAppHierarchyRenameSystem extends System {
+export class EditorAppHierarchyRenameSystem extends EditorAppSystem {
     private readonly _views = this.createEntityQuery([EditorAppHierarchy, UiTreeViewState]);
     private _revealFrames = NO_REVEAL_FRAMES;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppHierarchySelectionSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [RenderingSystemGroup];
     }
 
     protected onCreate(): void {

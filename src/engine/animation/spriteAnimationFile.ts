@@ -1,20 +1,11 @@
-import type {DocumentMigrations} from "../scene/documentMigrations";
-import {isSceneJsonObject} from "../scene/sceneDocument";
-import type {SceneJsonObject} from "../scene/sceneDocument";
-import {
-    decodedFrameClips,
-    frameAnimationFileErrorOf,
-    frameAnimationFileText,
-    isNonEmptyString,
-    isWholeAtLeast,
-    migrateFrameAnimationJson,
-} from "./frameClipFile";
-import type {FileErrorOf, FrameAnimationFileKind, FrameClipSource} from "./frameClipFile";
+import {documentErrorOf, documentFileText, documentLabel, isSceneJsonObject, versionedDocumentJson} from "../scene/sceneDocument";
+import type {DocumentErrorOf, SceneJsonObject} from "../scene/sceneDocument";
+import {decodedFrameClips, isNonEmptyString, isWholeAtLeast} from "./frameClipFile";
+import type {FrameClipSource} from "./frameClipFile";
 
 export const SPRITE_ANIMATION_FILE_FORMAT = "jsengine-sprite-animation";
 export const SPRITE_ANIMATION_FILE_VERSION = 1;
 export const SPRITE_ANIMATION_FILE_SUFFIX = ".spriteanim.json";
-export const SPRITE_ANIMATION_FILE_MIGRATIONS: DocumentMigrations = {currentVersion: SPRITE_ANIMATION_FILE_VERSION, steps: []};
 
 export interface SpriteSheetSource {
     readonly sheet: string;
@@ -51,11 +42,7 @@ export interface SpriteAnimationSource {
     readonly clips: readonly SpriteAnimationClipSource[];
 }
 
-const SPRITE_ANIMATION_FILE_KIND: FrameAnimationFileKind = {
-    label: "Sprite animation",
-    format: SPRITE_ANIMATION_FILE_FORMAT,
-    migrations: SPRITE_ANIMATION_FILE_MIGRATIONS,
-};
+const DOCUMENT_KIND = "Sprite animation";
 
 const SOURCE_KEY = "source";
 const CLIPS_KEY = "clips";
@@ -77,23 +64,23 @@ const MIN_FRAME_EXTENT = 1;
 const MIN_SHEET_GAP = 0;
 const MIN_REGION_OFFSET = 0;
 
-function wholeAtLeast(json: SceneJsonObject, key: string, keyPath: string, min: number, errorOf: FileErrorOf): number {
+function wholeAtLeast(json: SceneJsonObject, key: string, keyPath: string, min: number, errorOf: DocumentErrorOf): number {
     const value = json[key];
     if (!isWholeAtLeast(value, min)) throw errorOf(keyPath, `a whole number >= ${min}`, value);
     return value;
 }
 
-function optionalGap(json: SceneJsonObject, key: string, keyPath: string, errorOf: FileErrorOf): number {
+function optionalGap(json: SceneJsonObject, key: string, keyPath: string, errorOf: DocumentErrorOf): number {
     return json[key] === undefined ? DEFAULT_SHEET_GAP : wholeAtLeast(json, key, keyPath, MIN_SHEET_GAP, errorOf);
 }
 
-function decodedSheetPath(json: SceneJsonObject, errorOf: FileErrorOf): string {
+function decodedSheetPath(json: SceneJsonObject, errorOf: DocumentErrorOf): string {
     const sheet = json[SHEET_KEY];
     if (!isNonEmptyString(sheet)) throw errorOf(`${SOURCE_KEY}.${SHEET_KEY}`, "a non-empty path", sheet);
     return sheet;
 }
 
-function decodedSheet(json: SceneJsonObject, errorOf: FileErrorOf): SpriteSheetSource {
+function decodedSheet(json: SceneJsonObject, errorOf: DocumentErrorOf): SpriteSheetSource {
     return {
         sheet: decodedSheetPath(json, errorOf),
         frameWidth: wholeAtLeast(json, FRAME_WIDTH_KEY, `${SOURCE_KEY}.${FRAME_WIDTH_KEY}`, MIN_FRAME_EXTENT, errorOf),
@@ -103,7 +90,7 @@ function decodedSheet(json: SceneJsonObject, errorOf: FileErrorOf): SpriteSheetS
     };
 }
 
-function decodedRegion(json: unknown, key: string, errorOf: FileErrorOf): SpriteSheetRegion {
+function decodedRegion(json: unknown, key: string, errorOf: DocumentErrorOf): SpriteSheetRegion {
     if (!isSceneJsonObject(json)) throw errorOf(key, "an object", json);
     return {
         x: wholeAtLeast(json, REGION_X_KEY, `${key}.${REGION_X_KEY}`, MIN_REGION_OFFSET, errorOf),
@@ -113,7 +100,7 @@ function decodedRegion(json: unknown, key: string, errorOf: FileErrorOf): Sprite
     };
 }
 
-function decodedSheetRegions(json: SceneJsonObject, errorOf: FileErrorOf): SpriteSheetRegionsSource {
+function decodedSheetRegions(json: SceneJsonObject, errorOf: DocumentErrorOf): SpriteSheetRegionsSource {
     const sheet = decodedSheetPath(json, errorOf);
     const regions = json[REGIONS_KEY];
     const key = `${SOURCE_KEY}.${REGIONS_KEY}`;
@@ -125,7 +112,7 @@ function hasGridKey(json: SceneJsonObject): boolean {
     return [FRAME_WIDTH_KEY, FRAME_HEIGHT_KEY, SPACING_KEY, MARGIN_KEY].some(key => json[key] !== undefined);
 }
 
-function decodedImageList(json: SceneJsonObject, errorOf: FileErrorOf): SpriteImageListSource {
+function decodedImageList(json: SceneJsonObject, errorOf: DocumentErrorOf): SpriteImageListSource {
     const images = json[IMAGES_KEY];
     const key = `${SOURCE_KEY}.${IMAGES_KEY}`;
     if (!Array.isArray(images) || images.length === 0) throw errorOf(key, "a non-empty array of paths", images);
@@ -135,7 +122,7 @@ function decodedImageList(json: SceneJsonObject, errorOf: FileErrorOf): SpriteIm
     return {images: images as string[]};
 }
 
-function decodedFramesSource(json: unknown, errorOf: FileErrorOf): SpriteAnimationFramesSource {
+function decodedFramesSource(json: unknown, errorOf: DocumentErrorOf): SpriteAnimationFramesSource {
     const expectation = `an object with either "${SHEET_KEY}" or "${IMAGES_KEY}"`;
     if (!isSceneJsonObject(json)) throw errorOf(SOURCE_KEY, expectation, json);
     const hasSheet = json[SHEET_KEY] !== undefined, hasImages = json[IMAGES_KEY] !== undefined, hasRegions = json[REGIONS_KEY] !== undefined;
@@ -148,14 +135,14 @@ function decodedFramesSource(json: unknown, errorOf: FileErrorOf): SpriteAnimati
     return decodedSheetRegions(json, errorOf);
 }
 
-function decodedFlipX(json: SceneJsonObject, key: string, errorOf: FileErrorOf): boolean {
+function decodedFlipX(json: SceneJsonObject, key: string, errorOf: DocumentErrorOf): boolean {
     const flipX = json[FLIP_X_KEY];
     if (flipX === undefined) return DEFAULT_FLIP_X;
     if (typeof flipX !== "boolean") throw errorOf(`${key}.${FLIP_X_KEY}`, "true or false", flipX);
     return flipX;
 }
 
-function withFlipX(clip: FrameClipSource, json: SceneJsonObject, key: string, errorOf: FileErrorOf): SpriteAnimationClipSource {
+function withFlipX(clip: FrameClipSource, json: SceneJsonObject, key: string, errorOf: DocumentErrorOf): SpriteAnimationClipSource {
     return {...clip, flipX: decodedFlipX(json, key, errorOf)};
 }
 
@@ -163,21 +150,18 @@ export function isSpriteAnimationFile(path: string): boolean {
     return path.toLowerCase().endsWith(SPRITE_ANIMATION_FILE_SUFFIX);
 }
 
-export function migrateSpriteAnimationJson(source: unknown, path?: string): SceneJsonObject {
-    return migrateFrameAnimationJson(SPRITE_ANIMATION_FILE_KIND, source, path);
-}
-
 export function parseSpriteAnimationFile(source: unknown, path?: string): SpriteAnimationSource {
-    const migrated = migrateSpriteAnimationJson(source, path);
-    const errorOf = frameAnimationFileErrorOf(SPRITE_ANIMATION_FILE_KIND, path);
+    const label = documentLabel(DOCUMENT_KIND, path);
+    const json = versionedDocumentJson(source, label, SPRITE_ANIMATION_FILE_FORMAT, SPRITE_ANIMATION_FILE_VERSION);
+    const errorOf = documentErrorOf(label);
     return {
-        source: decodedFramesSource(migrated[SOURCE_KEY], errorOf),
-        clips: decodedFrameClips(migrated[CLIPS_KEY], errorOf, (clip, json, key) => withFlipX(clip, json, key, errorOf)),
+        source: decodedFramesSource(json[SOURCE_KEY], errorOf),
+        clips: decodedFrameClips(json[CLIPS_KEY], errorOf, (clip, json, key) => withFlipX(clip, json, key, errorOf)),
     };
 }
 
 export function spriteAnimationFileText(document: SceneJsonObject): string {
-    return frameAnimationFileText(document);
+    return documentFileText(document);
 }
 
 export function spriteAnimationImagePaths(source: SpriteAnimationSource): string[] {

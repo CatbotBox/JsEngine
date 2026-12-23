@@ -94,6 +94,7 @@ import {
     spawnToolchainCommand,
 } from "./projectToolchain";
 import type {BunLocation, ToolchainRunner} from "./projectToolchain";
+import {errorText} from "../../engine/debugging/errorText";
 
 export type ExternalOpener = (absolutePath: string) => Promise<void>;
 
@@ -218,10 +219,6 @@ interface OpenProject {
     fileChain: Promise<unknown>;
     changeTimer: ReturnType<typeof setTimeout> | undefined;
     rebuildTimer: ReturnType<typeof setTimeout> | undefined;
-}
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 function json(value: unknown, status = HTTP_OK, extraHeaders: Readonly<Record<string, string>> = NO_EXTRA_HEADERS): Response {
@@ -402,7 +399,7 @@ export class ProjectServer {
         } catch (error) {
             if (error instanceof HttpError) return failure(error.status, error.message);
             if (error instanceof ProjectFileConflictError) return fileConflict(error);
-            return failure(HTTP_INTERNAL_ERROR, describeError(error), errorFramesOf(error) ?? errorFramesOf(new Error()));
+            return failure(HTTP_INTERNAL_ERROR, errorText(error), errorFramesOf(error) ?? errorFramesOf(new Error()));
         }
     }
 
@@ -420,7 +417,7 @@ export class ProjectServer {
             return {room: project.room, options: this.joinOptions(access)};
         } catch (error) {
             if (error instanceof HttpError) return failure(error.status, error.message);
-            return failure(HTTP_INTERNAL_ERROR, describeError(error));
+            return failure(HTTP_INTERNAL_ERROR, errorText(error));
         }
     }
 
@@ -778,7 +775,7 @@ export class ProjectServer {
         try {
             children = await readdir(path, {withFileTypes: true});
         } catch (error) {
-            throw new HttpError(HTTP_FORBIDDEN, `cannot read ${path}: ${describeError(error)}`);
+            throw new HttpError(HTTP_FORBIDDEN, `cannot read ${path}: ${errorText(error)}`);
         }
         const directories = children
             .filter(child => child.isDirectory() && !isHiddenDirectory(child.name))
@@ -979,7 +976,7 @@ export class ProjectServer {
             await mkdir(dirname(target), RECURSIVE);
             await copyFile(bundlePath, target);
         } catch (error) {
-            console.warn(`Could not copy ${basename(bundlePath)} into ${target}: ${describeError(error)}`);
+            console.warn(`Could not copy ${basename(bundlePath)} into ${target}: ${errorText(error)}`);
         }
     }
 
@@ -992,7 +989,7 @@ export class ProjectServer {
         try {
             await rm(stale, {force: true});
         } catch (error) {
-            console.warn(`Could not remove the stale ${stale}: ${describeError(error)}`);
+            console.warn(`Could not remove the stale ${stale}: ${errorText(error)}`);
         }
     }
 
@@ -1024,10 +1021,10 @@ export class ProjectServer {
             const watcher = watch(project.folder, WATCH_RECURSIVE, (_event, filename) => {
                 if (filename !== null) this.projectFileChanged(project, String(filename));
             });
-            watcher.on("error", error => console.warn(`Stopped watching ${project.folder}: ${describeError(error)}`));
+            watcher.on("error", error => console.warn(`Stopped watching ${project.folder}: ${errorText(error)}`));
             project.folderWatchers.push(watcher);
         } catch (error) {
-            console.warn(`Could not watch ${project.folder}: ${describeError(error)}`);
+            console.warn(`Could not watch ${project.folder}: ${errorText(error)}`);
         }
         this.ensureSourceWatcher();
         this.watchInputs(project, [...project.inputs]);
@@ -1059,9 +1056,9 @@ export class ProjectServer {
                     if (project.events.subscriberCount > 0 && project.bundlePath !== undefined && project.inputs.has(changed)) this.scheduleRebuild(project);
                 }
             });
-            this.sourceWatcher.on("error", error => console.warn(`Stopped watching ${source}: ${describeError(error)}`));
+            this.sourceWatcher.on("error", error => console.warn(`Stopped watching ${source}: ${errorText(error)}`));
         } catch (error) {
-            console.warn(`Could not watch ${source}: ${describeError(error)}`);
+            console.warn(`Could not watch ${source}: ${errorText(error)}`);
         }
     }
 
@@ -1087,7 +1084,7 @@ export class ProjectServer {
                 watcher.on("error", () => watcher.close());
                 project.inputWatchers.set(directory, watcher);
             } catch (error) {
-                console.warn(`Could not watch ${directory}: ${describeError(error)}`);
+                console.warn(`Could not watch ${directory}: ${errorText(error)}`);
             }
         }
     }
@@ -1142,7 +1139,7 @@ export class ProjectServer {
             void this.build(project).then(result => {
                 if (isBuildSuccess(result)) project.events.send(PROJECT_EVENT_REBUILT, result);
                 else project.events.send(PROJECT_EVENT_BUILD_FAILED, {errors: result.errors});
-            }, error => project.events.send(PROJECT_EVENT_BUILD_FAILED, {errors: [describeError(error)]}));
+            }, error => project.events.send(PROJECT_EVENT_BUILD_FAILED, {errors: [errorText(error)]}));
         }, REBUILD_DEBOUNCE_MS);
     }
 }
