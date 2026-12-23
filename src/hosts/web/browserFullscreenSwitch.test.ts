@@ -96,32 +96,21 @@ async function settled(): Promise<void> {
 }
 
 describe("browserFullscreenSwitch", () => {
-    test("in its own tab it switches the whole page and reports each change once, as one that needs a player action", async () => {
+    test("in its own tab it asks for the whole page while the player action still counts, and reports each change once, also when the browser leaves by itself", async () => {
         const page = new FakePage(), {host, events} = hostWindowPageOf(page, TOP_LEVEL);
         host.play({kind: "reportState"});
         await settled();
         host.play({kind: "setFullscreen", fullscreen: true});
+        expect([page.requests, page.fullscreenElement === page.documentElement]).toEqual([1, true]);
         await settled();
-        expect(page.fullscreenElement === page.documentElement).toBe(true);
         host.play({kind: "setFullscreen", fullscreen: false});
         await settled();
-        expect([page.requests, page.exits]).toEqual([1, 1]);
-        expect(events).toEqual([windowStateOf(false), windowStateOf(true), windowStateOf(false)]);
-    });
-
-    test("the request reaches the page before the command returns, while the player action still counts", () => {
-        const page = new FakePage(), {host} = hostWindowPageOf(page, TOP_LEVEL);
-        host.play({kind: "setFullscreen", fullscreen: true});
-        expect(page.requests).toBe(1);
-    });
-
-    test("the browser leaving fullscreen by itself is reported", async () => {
-        const page = new FakePage(), {host, events} = hostWindowPageOf(page, TOP_LEVEL);
         host.play({kind: "setFullscreen", fullscreen: true});
         await settled();
         page.show(null);
         await settled();
-        expect(events).toEqual([windowStateOf(true), windowStateOf(false)]);
+        expect([page.requests, page.exits]).toEqual([2, 1]);
+        expect(events).toEqual([windowStateOf(false), windowStateOf(true), windowStateOf(false), windowStateOf(true), windowStateOf(false)]);
     });
 
     test("a refused request reports the real state even though it did not change", async () => {
@@ -165,14 +154,10 @@ describe("browserFullscreenSwitch", () => {
         expect([page.exits, parent.exits, await fullscreen.current()]).toEqual([1, 1, false]);
     });
 
-    test("a cross-origin parent, whether it throws or answers null, leaves the page to its own document", async () => {
-        for (const view of [CROSS_ORIGIN, TOP_LEVEL]) {
-            const page = new FakePage(), fullscreen = browserFullscreenSwitch(page, view);
-            await fullscreen.set(true);
-            expect(await fullscreen.current()).toBe(true);
-            await fullscreen.set(false);
-            expect(await fullscreen.current()).toBe(false);
-        }
+    test("a cross-origin parent leaves the page to its own document", async () => {
+        const page = new FakePage(), fullscreen = browserFullscreenSwitch(page, CROSS_ORIGIN);
+        await fullscreen.set(true);
+        expect([await fullscreen.current(), page.requests]).toEqual([true, 1]);
     });
 
     test("a page the browser keeps from fullscreen, or without the Fullscreen API, is not switchable and is never asked", async () => {

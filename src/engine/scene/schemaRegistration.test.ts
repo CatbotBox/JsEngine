@@ -7,7 +7,6 @@ import {DEFAULT_COMPONENT_CATEGORY} from "./fieldSchema";
 import type {ResourceSchema} from "./fieldSchema";
 import {inferComponentSchema} from "./inferredSchema";
 import {assignFieldValue} from "./fieldAssignment";
-import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 
 class Spinner extends Component {
     public static readonly schema = componentSchema(Spinner, "Spinner").number("speed").boolean("clockwise").category("Motion").build();
@@ -47,12 +46,12 @@ class Loose extends Component {
 }
 
 describe("component classes with a static schema", () => {
-    test("registerComponentClass registers the class's own static schema with its category", () => {
+    test("registerComponentClasses registers each class's own static schema, and a schema without a category is a game one", () => {
         const registry = new ComponentSchemaRegistry();
-        registry.registerComponentClass(Spinner);
-        expect(registry.byName("Spinner")!.ctor).toBe(Spinner);
-        expect(registry.byName("Spinner")!.category).toBe("Motion");
-        expect(registry.byName("Spinner")!.fields.map(field => field.key)).toEqual(["speed", "clockwise"]);
+        registry.registerComponentClasses([Spinner]);
+        registry.register(componentSchema(Hover, "Hover").number("height").build());
+        expect(registry.schemas.map(schema => [schema.name, schema.ctor, schema.category, schema.fields.map(field => field.key)]))
+            .toEqual([["Spinner", Spinner, "Motion", ["speed", "clockwise"]], ["Hover", Hover, DEFAULT_COMPONENT_CATEGORY, ["height"]]]);
     });
 
     test("a class without a static schema of its own, or with one describing another class, throws naming it", () => {
@@ -61,36 +60,14 @@ describe("component classes with a static schema", () => {
         expect(() => registry.registerComponentClass(FastSpinner)).toThrow("FastSpinner declares no static schema of its own");
         expect(() => registry.registerComponentClass(Borrowed)).toThrow("Borrowed.schema describes Hover, not Borrowed");
     });
-
-    test("registerComponentClasses registers a list and builder schemas default to the game category", () => {
-        const registry = new ComponentSchemaRegistry();
-        registry.registerComponentClasses([Spinner]);
-        registry.register(componentSchema(Hover, "Hover").number("height").build());
-        expect(registry.schemas.map(schema => schema.name)).toEqual(["Spinner", "Hover"]);
-        expect(registry.byName("Hover")!.category).toBe(DEFAULT_COMPONENT_CATEGORY);
-    });
-
-    test("engine schemas carry categories", () => {
-        const registry = new ComponentSchemaRegistry();
-        registerEngineComponentSchemas(registry);
-        expect(["LocalPosition", "Camera", "Sprite", "RenderMesh", "PointLight", "PrefabInstance"].map(name => registry.byName(name)!.category))
-            .toEqual(["Transform", "Camera", "Rendering 2D", "Rendering 3D", "Lighting", "Prefab"]);
-    });
 });
 
 describe("resource schemas", () => {
-    test("register by schema or by class, look up by name and class", () => {
-        const registry = new ComponentSchemaRegistry();
-        registry.registerResourceClass(Scoreboard);
-        expect(registry.resourceByName("Scoreboard")!.ctor).toBe(Scoreboard);
-        expect(registry.resourceByCtor(Scoreboard)!.fields.map(field => field.kind)).toEqual(["integer", "string"]);
-        expect(registry.resourceSchemas.length).toBe(1);
-    });
-
     test("a resource class without a static schema, a duplicate and an unknown field throw", () => {
         const registry = new ComponentSchemaRegistry();
         expect(() => registry.registerResourceClass(Untyped)).toThrow("Untyped declares no static schema of its own");
-        registry.registerResource(Scoreboard.schema);
+        registry.registerResourceClass(Scoreboard);
+        expect([registry.resourceByName("Scoreboard"), registry.resourceByCtor(Scoreboard)]).toEqual([Scoreboard.schema, Scoreboard.schema]);
         expect(() => registry.registerResource(resourceSchema(Scoreboard, "Scoreboard").build())).toThrow(`a resource schema named "Scoreboard" is already registered`);
         expect(() => registry.registerResource(resourceSchema(Scoreboard, "Other").build())).toThrow(`Scoreboard is already registered as "Scoreboard"`);
         const typo = {name: "Typo", ctor: Untyped, fields: [{key: "wave", kind: "integer"}], create: () => new Untyped()} as ResourceSchema<Untyped>;

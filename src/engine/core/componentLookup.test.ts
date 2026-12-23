@@ -3,23 +3,15 @@ import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "./world";
 import type {Entity} from "./entity";
 import type {EntityManager} from "./entityManager";
-import {EntityQuery} from "./entityQuery";
 import {BLOCK_SIZE} from "./componentStore";
 import {ComponentLookup} from "./componentLookup";
 import {tryGetComponentForWrite} from "./componentForWrite";
-import {WorldSource} from "./worldSource";
-import {Position, Velocity} from "./coreTestFixtures";
+import {Position, rowsChangedSince, Velocity} from "./coreTestFixtures";
 import {types} from "util";
 
 const BLOCKS_SPAWNED = 2;
 const WRITTEN_X = 99;
 const READ_ONLY = true;
-
-class LookupSource extends WorldSource {
-    public constructor(world: World) {
-        super(world);
-    }
-}
 
 let world: World;
 let em: EntityManager;
@@ -28,7 +20,7 @@ let positions: ComponentLookup<Position>;
 beforeEach(() => {
     world = new World({platform: new MemoryPlatform()});
     em = world.entityManager;
-    positions = new ComponentLookup(new LookupSource(world), Position);
+    positions = new ComponentLookup(world, Position);
 });
 
 const spawn = (count: number): Entity[] => Array.from({length: count}, (_, index) => {
@@ -37,26 +29,16 @@ const spawn = (count: number): Entity[] => Array.from({length: count}, (_, index
     return entity;
 });
 
-const entitiesChangedSince = (stamp: number): Entity[] => {
-    const seen: Entity[] = [];
-    new EntityQuery(world, [Position])
-        .stream({read: {position: Position}}, {includeEntity: true, filterLastUpdated: stamp})
-        .forEach(({entity}) => {
-            seen.push(entity);
-        });
-    return seen;
-};
-
 describe("tryGetComponentForWrite", () => {
     test("stamps the written row's block so a filtered reader wakes for it", () => {
         const entities = spawn(BLOCK_SIZE * BLOCKS_SPAWNED);
         const mark = world.changeStamps.advance();
-        expect(entitiesChangedSince(mark)).toEqual([]);
+        expect(rowsChangedSince(world, mark, [Position])).toEqual([]);
 
         const target = entities[BLOCK_SIZE];
         tryGetComponentForWrite(positions, target)!.x = WRITTEN_X;
 
-        const changed = entitiesChangedSince(mark);
+        const changed = rowsChangedSince(world, mark, [Position]);
         expect(changed.includes(target)).toBe(true);
         expect(changed.includes(entities[0])).toBe(false);
         expect(em.getComponent<Position>(target, Position)!.x).toBe(WRITTEN_X);

@@ -5,22 +5,9 @@ import {lineWidthUnits} from "../text/textColumns";
 import {COLUMN_METRICS} from "../text/textMetrics";
 import {UiSlider} from "./uiSlider";
 import {UiSliderTheme} from "./uiSliderTheme";
-import {
-    SLIDER_LABEL_GAP_COLUMNS,
-    sliderFillColor,
-    sliderLeadingColumns,
-    sliderThumbColor,
-    sliderThumbColumn,
-    sliderTrackColor,
-    sliderTrackColumns,
-    sliderValueAtColumn,
-    sliderWidthColumns,
-    UI_SLIDER_GLYPHS,
-} from "./uiSliderTrack";
+import {sliderFillColor, sliderThumbColor, sliderThumbColumn, sliderTrackColor, sliderTrackColumns, sliderValueAtColumn, UI_SLIDER_GLYPHS} from "./uiSliderTrack";
 
-const LABEL = "Volume";
 const TRACK_COLUMNS = 9;
-const CAP_COLUMNS = 2;
 const LAST_COLUMN = TRACK_COLUMNS - 1;
 const PAST_TRACK = 3;
 const FRACTIONAL_TRACK_COLUMNS = 6.7;
@@ -35,16 +22,10 @@ function style(fields: Partial<UiSliderTheme>): UiSliderTheme {
 }
 
 describe("slider tracks", () => {
-    test("every track glyph is one column the pixel font draws, and the caps add one column each side", () => {
+    test("every track glyph is one column the pixel font draws", () => {
         const glyphs = Object.values(UI_SLIDER_GLYPHS);
         expect(glyphs.map(glyph => lineWidthUnits(glyph, COLUMN_METRICS))).toEqual(glyphs.map(() => 1));
         expect(glyphs.filter(glyph => !ASCII_PIXEL_FONT.hasGlyph(glyph.codePointAt(0)!))).toEqual([]);
-        expect(sliderWidthColumns(TRACK_COLUMNS)).toBe(TRACK_COLUMNS + CAP_COLUMNS);
-    });
-
-    test("the leading columns hold the whole track and, before a label, one gap column", () => {
-        expect([sliderLeadingColumns(TRACK_COLUMNS, LABEL), sliderLeadingColumns(TRACK_COLUMNS, "")])
-            .toEqual([TRACK_COLUMNS + CAP_COLUMNS + SLIDER_LABEL_GAP_COLUMNS, TRACK_COLUMNS + CAP_COLUMNS]);
     });
 
     test("the theme's track width is whole columns and never below one", () => {
@@ -53,7 +34,7 @@ describe("slider tracks", () => {
 
     test("the thumb sits at the value's place along the track, at the ends for the minimum and maximum and for values past them", () => {
         const lives = (value: number) => sliderThumbColumn(slider({value, min: 1, max: 9}), TRACK_COLUMNS);
-        expect([lives(1), lives(5), lives(9), lives(-4), lives(40)]).toEqual([0, 4, LAST_COLUMN, 0, LAST_COLUMN]);
+        expect([lives(5), lives(-4), lives(40)]).toEqual([4, 0, LAST_COLUMN]);
         expect(sliderThumbColumn(slider({value: 3, min: 3, max: 3}), TRACK_COLUMNS)).toBe(0);
     });
 

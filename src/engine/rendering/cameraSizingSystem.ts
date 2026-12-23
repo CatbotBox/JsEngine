@@ -44,11 +44,11 @@ class CameraSizing {
         this.stopWatchingResize = undefined;
     }
 
-    public fits(camera: Entity | undefined, scale: number): boolean {
-        return !this.stale && scale === this.appliedScale && (camera === undefined || camera === this.sizedCamera);
+    public fits(camera: Entity, scale: number): boolean {
+        return !this.stale && scale === this.appliedScale && camera === this.sizedCamera;
     }
 
-    public apply(camera: Entity | undefined, scale: number): void {
+    public apply(camera: Entity, scale: number): void {
         this.stale = false;
         this.sizedCamera = camera;
         this.appliedScale = scale;
@@ -108,6 +108,7 @@ export abstract class CameraSizingSystem<P extends ResizablePresenter> extends S
         }
         if (this.forgetTargets()) return;
         const camera = renderCameraEntity(this.world, this._cameraQuery);
+        if (camera === undefined) return;
         const scale = this.scaleOf(this.hostPresenter());
         if (this._hostSizing.fits(camera, scale)) return;
         this._hostSizing.apply(camera, scale);

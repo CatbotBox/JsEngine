@@ -18,9 +18,9 @@ import type {UiEventType} from "../../src/engine/ui";
 import {nodePlatform} from "../../src/hosts/terminal";
 import {BLUEPRINTS_GENERATOR_NAME} from "../../src/toolchain/blueprints/compileBlueprint";
 import {checkGeneratedFiles, writeGeneratedFiles} from "../../src/toolchain/generate/generatedFiles";
-import {ONE_SHOT_PROGRAM_HOST} from "../../src/toolchain/generate/projectSources";
 import {projectTypeDiagnostics} from "../../src/toolchain/generate/projectTypeDiagnostics";
 import {GENERATED_BLUEPRINTS_FOLDER, GENERATED_GAME_FILE} from "../../src/toolchain/projectLayout";
+import {ENGINE_KEEPING_PROGRAM_HOST} from "../../src/toolchain/testing/projectFixture";
 import {expect, finishTest, hasFailures} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
@@ -303,7 +303,7 @@ function describe(states: readonly MoverState[]): string {
 }
 
 function generateFixture(folder: string): void {
-    const generated = writeGeneratedFiles(folder, ONE_SHOT_PROGRAM_HOST, projectTypeDiagnostics);
+    const generated = writeGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST, projectTypeDiagnostics);
     const blueprintFiles = generated.files.filter(file => file.generator.name === BLUEPRINTS_GENERATOR_NAME).map(file => file.path);
     const expectedFiles = BLUEPRINT_MODULES.map(module => join(folder, module));
     const writesEachGraph = blueprintFiles.length === expectedFiles.length && expectedFiles.every(file => blueprintFiles.includes(file));
@@ -311,7 +311,7 @@ function generateFixture(folder: string): void {
     expect(generated.warnings.length === 0, `the fixture generates without warnings (${generated.warnings.join(" | ")})`);
     const diagnostics = generated.typeDiagnostics ?? [];
     expect(diagnostics.length === 0, `the generated blueprint module typechecks${diagnostics.length > 0 ? ": " + diagnostics.join(" | ") : ""}`);
-    const outdated = checkGeneratedFiles(folder).files.filter(file => file.state !== "upToDate").map(file => file.path);
+    const outdated = checkGeneratedFiles(folder, ENGINE_KEEPING_PROGRAM_HOST).files.filter(file => file.state !== "upToDate").map(file => file.path);
     expect(outdated.length === 0, `the written fixture passes --check (${outdated.join(", ")})`);
 }
 

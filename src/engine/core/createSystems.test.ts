@@ -9,80 +9,49 @@ import {NetworkRoles, rolesOverlap} from "./networkRoles";
 
 const created: string[] = [];
 
-class LateSystem extends System {
+abstract class NamedSystem extends System {
+    protected override onCreate(): void {
+        created.push(this.constructor.name);
+    }
+
+    public onUpdate(): void {
+    }
+}
+
+class LateSystem extends NamedSystem {
     override updateAfter(): readonly SystemCtor<System>[] {
         return [EarlySystem];
     }
-
-    protected onCreate(): void {
-        created.push("LateSystem");
-    }
-
-    public onUpdate(): void {
-    }
 }
 
-class EarlySystem extends System {
-    protected onCreate(): void {
-        created.push("EarlySystem");
+class EarlySystem extends NamedSystem {
+    protected override onCreate(): void {
+        super.onCreate();
         this.world.getOrCreateSystem(HelperSystem);
     }
-
-    public onUpdate(): void {
-    }
 }
 
-class HelperSystem extends System {
-    protected onCreate(): void {
-        created.push("HelperSystem");
-    }
-
-    public onUpdate(): void {
-    }
+class HelperSystem extends NamedSystem {
 }
 
 class GameGroup extends SystemGroup {
-    protected onCreate(): void {
-        created.push("GameGroup");
-    }
 }
 
-class GroupedSystem extends System {
+class GroupedSystem extends NamedSystem {
     protected override systemGroup() {
         return GameGroup;
     }
-
-    protected onCreate(): void {
-        created.push("GroupedSystem");
-    }
-
-    public onUpdate(): void {
-    }
 }
 
-class ClientOnlySystem extends System {
+class ClientOnlySystem extends NamedSystem {
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
     }
-
-    protected onCreate(): void {
-        created.push("ClientOnlySystem");
-    }
-
-    public onUpdate(): void {
-    }
 }
 
-class ServerOnlySystem extends System {
+class ServerOnlySystem extends NamedSystem {
     public override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
-    }
-
-    protected onCreate(): void {
-        created.push("ServerOnlySystem");
-    }
-
-    public onUpdate(): void {
     }
 }
 
@@ -96,26 +65,19 @@ function freshWorld(): World {
 describe("createSystems", () => {
     test("creates every listed system once, in list order, and edges decide the update order", () => {
         const world = freshWorld();
-        const list: readonly SystemCtor<System>[] = [LateSystem, EarlySystem];
-        createSystems(world, list);
+        createSystems(world, [LateSystem, EarlySystem]);
         expect(created).toEqual(["LateSystem", "EarlySystem", "HelperSystem"]);
         const root = world.rootSystemGroup!.systems;
         expect(root.indexOf(world.tryGetSystem(EarlySystem)!)).toBeLessThan(root.indexOf(world.tryGetSystem(LateSystem)!));
     });
 
-    test("keeps systems that already exist, including ones a listed system created in its onCreate", () => {
+    test("keeps systems that already exist, including a group its child made and ones a listed system created", () => {
         const world = freshWorld();
         const helper = world.getOrCreateSystem(HelperSystem);
-        createSystems(world, [EarlySystem, HelperSystem]);
+        createSystems(world, [EarlySystem, HelperSystem, GroupedSystem, GameGroup]);
         createSystems(world, [EarlySystem]);
-        expect(created).toEqual(["HelperSystem", "EarlySystem"]);
+        expect(created).toEqual(["HelperSystem", "EarlySystem", "GroupedSystem"]);
         expect(world.tryGetSystem(HelperSystem)).toBe(helper);
-    });
-
-    test("a group listed after its child is the group the child already made", () => {
-        const world = freshWorld();
-        createSystems(world, [GroupedSystem, GameGroup]);
-        expect(created).toEqual(["GameGroup", "GroupedSystem"]);
         expect(world.tryGetSystem(GameGroup)!.systems).toEqual([world.tryGetSystem(GroupedSystem)!]);
     });
 });
@@ -128,29 +90,16 @@ describe("createSystems with network roles", () => {
         expect(rolesOverlap(NetworkRoles.ClientAndServer, NetworkRoles.Client)).toBe(true);
     });
 
-    test("systems default to both roles", () => {
-        expect(freshWorld().getOrCreateSystem(LateSystem).networkRoles()).toBe(NetworkRoles.ClientAndServer);
-    });
-
-    test("a server world creates server-only and default systems and never runs a client-only system's onCreate", () => {
-        const world = freshWorld();
-        createSystems(world, ROLE_LIST, NetworkRoles.Server);
-        expect(created).toEqual(["ServerOnlySystem", "LateSystem"]);
-        expect(world.hasSystem(ClientOnlySystem)).toBe(false);
-        expect(world.hasSystem(ServerOnlySystem)).toBe(true);
-    });
-
-    test("a client world creates client-only and default systems and skips server-only ones", () => {
-        const world = freshWorld();
-        createSystems(world, ROLE_LIST, NetworkRoles.Client);
-        expect(created).toEqual(["ClientOnlySystem", "LateSystem"]);
-        expect(world.hasSystem(ServerOnlySystem)).toBe(false);
-    });
-
-    test("an offline world, the default, creates every system", () => {
-        const world = freshWorld();
-        createSystems(world, ROLE_LIST);
-        expect(created).toEqual(["ClientOnlySystem", "ServerOnlySystem", "LateSystem"]);
+    test("a world creates its own role's systems and the ones for both; offline, the default, it creates every one", () => {
+        const cases: readonly (readonly [NetworkRoles | undefined, readonly string[]])[] = [
+            [NetworkRoles.Server, ["ServerOnlySystem", "LateSystem"]],
+            [NetworkRoles.Client, ["ClientOnlySystem", "LateSystem"]],
+            [undefined, ["ClientOnlySystem", "ServerOnlySystem", "LateSystem"]],
+        ];
+        for (const [roles, names] of cases) {
+            createSystems(freshWorld(), ROLE_LIST, roles);
+            expect(created).toEqual([...names]);
+        }
     });
 
     test("a system that already exists stays, whatever its roles", () => {

@@ -32,46 +32,24 @@ function positionOf(world: World, entity: Entity): number[] {
 }
 
 describe("MotionSystem", () => {
-    test("moves each position by its velocity over the step", () => {
+    test("moves each position by its velocity over the step, unless it has none or was moved outside physics", () => {
         const world = newWorld();
         world.getOrCreateSystem(MotionSystem);
         const mover = world.entityManager.createEntity("mover", [new LocalPosition(1, 2, 3), velocityOf(2, -4, 8)]);
-        world.step(HALF_SECOND_MS);
-        expect(positionOf(world, mover)).toEqual([2, 0, 7]);
-    });
-
-    test("leaves positions without a velocity alone", () => {
-        const world = newWorld();
-        world.getOrCreateSystem(MotionSystem);
-        world.entityManager.createEntity("mover", [new LocalPosition(), velocityOf(1, 1, 1)]);
         const still = world.entityManager.createEntity("still", [new LocalPosition(5, 5, 5)]);
-        world.step(HALF_SECOND_MS);
-        expect(positionOf(world, still)).toEqual([5, 5, 5]);
-    });
-
-    test("a subclass chooses the step it integrates over", () => {
-        const world = newWorld();
-        world.getOrCreateSystem(ClampedMotionSystem);
-        const mover = world.entityManager.createEntity("mover", [new LocalPosition(), velocityOf(10, 0, 0)]);
-        world.step(HALF_SECOND_MS);
-        expect(positionOf(world, mover)).toEqual([1, 0, 0]);
-    });
-
-    test("leaves a position moved outside physics alone, even with a velocity", () => {
-        const world = newWorld();
-        world.getOrCreateSystem(MotionSystem);
         const ghost = world.entityManager.createEntity("ghost", [new LocalPosition(1, 2, 3), velocityOf(2, -4, 8), new MovedOutsidePhysics()]);
         world.step(HALF_SECOND_MS);
-        expect(positionOf(world, ghost)).toEqual([1, 2, 3]);
+        expect([mover, still, ghost].map(entity => positionOf(world, entity))).toEqual([[2, 0, 7], [5, 5, 5], [1, 2, 3]]);
     });
 
-    test("publishes the step it applied, in seconds, and the tick it applied it on", () => {
+    test("a subclass chooses the step it integrates over, and the step and its tick are published", () => {
         const world = newWorld();
         world.getOrCreateSystem(ClampedMotionSystem);
         expect(world.resources.tryGet(MotionStep)).toBeDefined();
-        world.entityManager.createEntity("mover", [new LocalPosition(), velocityOf(1, 0, 0)]);
+        const mover = world.entityManager.createEntity("mover", [new LocalPosition(), velocityOf(10, 0, 0)]);
         world.step(HALF_SECOND_MS);
         const step = world.resources.get(MotionStep);
+        expect(positionOf(world, mover)).toEqual([1, 0, 0]);
         expect([step.stepSeconds, step.tick]).toEqual([CLAMPED_STEP_MS / MS_PER_SECOND, world.time.tickCount]);
     });
 });

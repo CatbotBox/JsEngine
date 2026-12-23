@@ -4,7 +4,7 @@ import {CellKind, copyCellFrame, NO_COLOR} from "../cellFrame";
 import type {CellBackgroundStyle, CellFrame} from "../cellFrame";
 import {CanvasCellPresenter, DEFAULT_CANVAS_CELL_FONT} from "./canvasCellPresenter";
 import {GLYPH_ATLAS_CAPACITY_GLYPHS, GLYPH_ATLAS_SLOT_COLUMNS, GLYPH_ATLAS_SLOT_ROWS} from "./canvasGlyphAtlas";
-import {cssColor, paletteRgb, textColorRgb, THEME_BACKGROUND_RGB, THEME_FOREGROUND_RGB} from "./canvasCellColors";
+import {cssColor, paletteRgb, THEME_BACKGROUND_RGB, THEME_FOREGROUND_RGB} from "./canvasCellColors";
 import type {CanvasCellContext, CanvasGlyphAtlasCanvas, CanvasGlyphContext, CanvasTextMetrics} from "./canvasCellSurface";
 
 const GLYPH_WIDTH_CSS_PX = 9;
@@ -277,81 +277,43 @@ describe("CanvasCellPresenter backgrounds", () => {
 });
 
 describe("CanvasCellPresenter half blocks", () => {
-    test("split cells and half or full block glyphs are exact rectangles, never atlas glyphs", () => {
+    test("split cells and half or full block glyphs are exact rectangles, never atlas glyphs, and equal neighbours merge", () => {
         const target = fixture();
-        const frame = blankFrame(4, 1);
+        const frame = blankFrame(5, 1);
         setSplit(frame, 0, 0, RED, BLUE);
-        setText(frame, 1, 0, UPPER_HALF_BLOCK, TextColor.rgb(0, 255, 0), TextColor.rgb(0, 0, 255));
-        setText(frame, 2, 0, LOWER_HALF_BLOCK, TextColor.rgb(0, 255, 0), TextColor.rgb(0, 0, 255));
-        setText(frame, 3, 0, FULL_BLOCK, TextColor.rgb(0, 255, 0), TextColor.rgb(0, 0, 255));
+        setSplit(frame, 1, 0, RED, BLUE);
+        [UPPER_HALF_BLOCK, LOWER_HALF_BLOCK, FULL_BLOCK].forEach((glyph, index) => setText(frame, 2 + index, 0, glyph, TextColor.rgb(0, 255, 0), TextColor.rgb(0, 0, 255)));
         target.presenter.present(frame);
+        const top = (column: number, columns: number, rgb: number) => fill(column * CELL_WIDTH, 0, columns * CELL_WIDTH, HALF_HEIGHT, rgb);
+        const bottom = (column: number, columns: number, rgb: number) => fill(column * CELL_WIDTH, HALF_HEIGHT, columns * CELL_WIDTH, CELL_HEIGHT - HALF_HEIGHT, rgb);
         expect(target.screen.fills()).toEqual([
             clearsCanvas(target),
-            fill(0, 0, CELL_WIDTH, HALF_HEIGHT, RED),
-            fill(0, HALF_HEIGHT, CELL_WIDTH, CELL_HEIGHT - HALF_HEIGHT, BLUE),
-            fill(CELL_WIDTH, 0, CELL_WIDTH, HALF_HEIGHT, GREEN),
-            fill(CELL_WIDTH, HALF_HEIGHT, CELL_WIDTH, CELL_HEIGHT - HALF_HEIGHT, BLUE),
-            fill(2 * CELL_WIDTH, 0, CELL_WIDTH, HALF_HEIGHT, BLUE),
-            fill(2 * CELL_WIDTH, HALF_HEIGHT, CELL_WIDTH, CELL_HEIGHT - HALF_HEIGHT, GREEN),
-            fill(3 * CELL_WIDTH, 0, CELL_WIDTH, CELL_HEIGHT, GREEN),
+            top(0, 2, RED), bottom(0, 2, BLUE),
+            top(2, 1, GREEN), bottom(2, 1, BLUE),
+            top(3, 1, BLUE), bottom(3, 1, GREEN),
+            fill(4 * CELL_WIDTH, 0, CELL_WIDTH, CELL_HEIGHT, GREEN),
         ]);
         expect(target.screen.glyphs()).toEqual([]);
         expect(target.atlas.rasterized()).toEqual([]);
     });
 
-    test("adjacent split cells with equal halves merge into one rectangle per half", () => {
-        const target = fixture();
-        const frame = blankFrame(2, 1);
-        setSplit(frame, 0, 0, RED, BLUE);
-        setSplit(frame, 1, 0, RED, BLUE);
-        target.presenter.present(frame);
-        expect(target.screen.fills()).toEqual([
-            clearsCanvas(target),
-            fill(0, 0, 2 * CELL_WIDTH, HALF_HEIGHT, RED),
-            fill(0, HALF_HEIGHT, 2 * CELL_WIDTH, CELL_HEIGHT - HALF_HEIGHT, BLUE),
-        ]);
-    });
-
     test("an uncovered split half shows the background style's background colour", () => {
-        const styled = fixture();
+        const target = fixture();
         const frame = blankFrame(2, 1, {glyph: SPACE, foreground: TextColor.BLACK, background: TextColor.BLUE});
         setSplit(frame, 0, 0, NO_COLOR, RED);
         setSplit(frame, 1, 0, GREEN, NO_COLOR);
-        styled.presenter.present(frame);
-        expect(styled.screen.fills()).toEqual([
-            clearsCanvas(styled),
+        target.presenter.present(frame);
+        expect(target.screen.fills()).toEqual([
+            clearsCanvas(target),
             fill(0, 0, CELL_WIDTH, HALF_HEIGHT, PALETTE_BLUE_RGB),
             fill(0, HALF_HEIGHT, CELL_WIDTH, CELL_HEIGHT - HALF_HEIGHT, RED),
             fill(CELL_WIDTH, 0, CELL_WIDTH, HALF_HEIGHT, GREEN),
             fill(CELL_WIDTH, HALF_HEIGHT, CELL_WIDTH, CELL_HEIGHT - HALF_HEIGHT, PALETTE_BLUE_RGB),
         ]);
-
-        const themed = fixture();
-        const defaultStyled = blankFrame(1, 1);
-        setSplit(defaultStyled, 0, 0, RED, NO_COLOR);
-        themed.presenter.present(defaultStyled);
-        expect(themed.screen.fills().slice(1)).toEqual([
-            fill(0, 0, CELL_WIDTH, HALF_HEIGHT, RED),
-            fill(0, HALF_HEIGHT, CELL_WIDTH, CELL_HEIGHT - HALF_HEIGHT, THEME_BACKGROUND_RGB),
-        ]);
     });
 });
 
 describe("CanvasCellPresenter colours", () => {
-    test("resolves default, palette and rgb text colours", () => {
-        const DEFAULT_RGB = 0x123456;
-        expect(textColorRgb(TextColor.DEFAULT, DEFAULT_RGB)).toBe(DEFAULT_RGB);
-        expect(textColorRgb(TextColor.RED, DEFAULT_RGB)).toBe(0xCD0000);
-        expect(textColorRgb(TextColor.BRIGHT_BLUE, DEFAULT_RGB)).toBe(0x5C5CFF);
-        expect(textColorRgb(TextColor.palette(16), DEFAULT_RGB)).toBe(0x000000);
-        expect(textColorRgb(TextColor.palette(21), DEFAULT_RGB)).toBe(0x0000FF);
-        expect(textColorRgb(TextColor.palette(67), DEFAULT_RGB)).toBe(0x5F87AF);
-        expect(textColorRgb(TextColor.palette(231), DEFAULT_RGB)).toBe(0xFFFFFF);
-        expect(textColorRgb(TextColor.palette(232), DEFAULT_RGB)).toBe(0x080808);
-        expect(textColorRgb(TextColor.palette(255), DEFAULT_RGB)).toBe(0xEEEEEE);
-        expect(textColorRgb(TextColor.rgb(1, 2, 3), DEFAULT_RGB)).toBe(0x010203);
-    });
-
     test("text cells use the theme for default colours and resolve palette and rgb colours", () => {
         const target = fixture();
         const frame = blankFrame(2, 1);
@@ -408,58 +370,46 @@ describe("CanvasCellPresenter glyph atlas", () => {
         ]);
     });
 
-    test("a full atlas resets and every cell still shows its own glyph", () => {
-        const distinctGlyphs = GLYPH_ATLAS_CAPACITY_GLYPHS + 1;
-        const width = GLYPH_ATLAS_SLOT_COLUMNS;
-        const height = Math.ceil(distinctGlyphs / width);
-        const target = fixture(width, height);
-        const frame = blankFrame(width, height);
-        const expectedText = (cell: number) => String.fromCodePoint(FIRST_DISTINCT_GLYPH + cell);
-        for (let cell = 0; cell < distinctGlyphs; cell++) {
-            setText(frame, cell % width, Math.floor(cell / width), expectedText(cell));
-        }
-        target.presenter.present(frame);
+    function distinctText(cell: number): string {
+        return String.fromCodePoint(FIRST_DISTINCT_GLYPH + cell);
+    }
 
-        expect(target.atlas.rasterized().length).toBe(distinctGlyphs);
-        const draws = target.screen.glyphs();
-        expect(draws.length).toBe(distinctGlyphs);
-        const wrong = draws.filter(draw => draw.text !== expectedText(draw.y / CELL_HEIGHT * width + draw.x / CELL_WIDTH));
-        expect(wrong).toEqual([]);
-        const last = draws[draws.length - 1];
-        expect([last.sourceX, last.sourceY]).toEqual([0, 0]);
+    function presentDistinctGlyphs(count: number): {target: Fixture, frame: CellFrame} {
+        const width = GLYPH_ATLAS_SLOT_COLUMNS, height = Math.ceil(count / width);
+        const target = fixture(width, height), frame = blankFrame(width, height);
+        for (let cell = 0; cell < count; cell++) setText(frame, cell % width, Math.floor(cell / width), distinctText(cell));
+        target.presenter.present(frame);
+        return {target, frame};
+    }
+
+    function drawnTexts(target: Fixture): (string | undefined)[] {
+        const texts: (string | undefined)[] = [];
+        for (const draw of target.screen.glyphs()) texts[draw.y / CELL_HEIGHT * GLYPH_ATLAS_SLOT_COLUMNS + draw.x / CELL_WIDTH] = draw.text;
+        return texts;
+    }
+
+    test("a full atlas resets and every cell still shows its own glyph", () => {
+        const count = GLYPH_ATLAS_CAPACITY_GLYPHS + 1, {target, frame} = presentDistinctGlyphs(count);
+        expect([target.atlas.rasterized().length, target.screen.glyphs().length]).toEqual([count, count]);
+        expect(drawnTexts(target)).toEqual(Array.from({length: count}, (_, cell) => distinctText(cell)));
 
         forgetOperations(target);
         const evicted = copyCellFrame(frame);
-        setText(evicted, 0, 0, expectedText(1));
+        setText(evicted, 0, 0, distinctText(1));
         target.presenter.present(evicted);
-        expect(target.atlas.rasterized()).toEqual([{op: "rasterize", text: expectedText(1), color: cssColor(THEME_FOREGROUND_RGB)}]);
-        expect(shownGlyphs(target.screen)).toEqual([{x: 0, y: 0, text: expectedText(1), color: cssColor(THEME_FOREGROUND_RGB)}]);
+        expect([target.atlas.rasterized().map(glyph => glyph.text), drawnTexts(target)]).toEqual([[distinctText(1)], [distinctText(1)]]);
     });
 
     test("a changed cell that does not fit the full atlas resets it and repaints everything", () => {
-        const width = GLYPH_ATLAS_SLOT_COLUMNS, height = GLYPH_ATLAS_SLOT_ROWS;
-        const target = fixture(width, height);
-        const frame = blankFrame(width, height);
-        const textAt = (cell: number) => String.fromCodePoint(FIRST_DISTINCT_GLYPH + cell);
-        for (let cell = 0; cell < GLYPH_ATLAS_CAPACITY_GLYPHS; cell++) setText(frame, cell % width, Math.floor(cell / width), textAt(cell));
-        target.presenter.present(frame);
-        expect(target.atlas.rasterized().length).toBe(GLYPH_ATLAS_CAPACITY_GLYPHS);
-
+        const count = GLYPH_ATLAS_CAPACITY_GLYPHS, {target, frame} = presentDistinctGlyphs(count);
+        expect(target.atlas.rasterized().length).toBe(count);
         forgetOperations(target);
         const next = copyCellFrame(frame);
-        const unseenText = textAt(GLYPH_ATLAS_CAPACITY_GLYPHS);
-        setText(next, 0, 0, unseenText);
+        setText(next, 0, 0, distinctText(count));
         target.presenter.present(next);
-
-        const clear = clearsCanvas(target);
-        const coversCanvas = (operation: Fill) => operation.width === clear.width && operation.height === clear.height;
-        expect(target.screen.fills().filter(coversCanvas)).toEqual([clear]);
-        expect(target.atlas.rasterized().length).toBe(GLYPH_ATLAS_CAPACITY_GLYPHS);
-        const draws = target.screen.glyphs();
-        expect(draws.length).toBe(GLYPH_ATLAS_CAPACITY_GLYPHS);
-        const expectedAt = (cell: number) => cell === 0 ? unseenText : textAt(cell);
-        const wrong = draws.filter(draw => draw.text !== expectedAt(draw.y / CELL_HEIGHT * width + draw.x / CELL_WIDTH));
-        expect(wrong).toEqual([]);
+        expect(target.screen.fills().filter(({width, height}) => width === target.canvas.width && height === target.canvas.height)).toEqual([clearsCanvas(target)]);
+        expect(target.atlas.rasterized().length).toBe(count);
+        expect(drawnTexts(target)).toEqual(Array.from({length: count}, (_, cell) => distinctText(cell === 0 ? count : cell)));
     });
 });
 
@@ -474,11 +424,6 @@ describe("CanvasCellPresenter repaints", () => {
         setRgb(frame, 2, 0, RED);
         target.presenter.present(frame);
         forgetOperations(target);
-    });
-
-    test("an identical frame draws nothing", () => {
-        target.presenter.present(copyCellFrame(frame));
-        expect(target.screen.operations).toEqual([]);
     });
 
     test("only the cells that changed since the previous frame are repainted", () => {

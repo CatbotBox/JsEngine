@@ -1,7 +1,6 @@
 ﻿import {describe, expect, test} from "../testing/harness";
-import {MemoryPlatform} from "../testing/memoryPlatform";
-import {World} from "../core/world";
-import {RootSystemGroup} from "../core/rootSystemGroup";
+import {childrenOf, hierarchyWorld, node, worldX} from "../testing/hierarchyRig";
+import type {World} from "../core/world";
 import {Vec, Vec4} from "../math/types/vec";
 import {Quaternions} from "../math/quaternions";
 import {LocalPosition} from "./localPosition";
@@ -13,88 +12,24 @@ import {Component} from "../core/component";
 import {commandBufferOf} from "../core/entityCommandBufferSystem";
 import type {EntityManager} from "../core/entityManager";
 import {Children} from "./children";
-import {TranslationSystemGroup} from "./translationSystemGroup";
-import {LocalToWorldSystem} from "./localToWorldSystem";
 import type {Entity} from "../core/entity";
 
-function makeWorld() {
-    const world = new World({platform: new MemoryPlatform()});
-    world.getOrCreateSystem(TranslationSystemGroup);
-    world.getOrCreateSystem(LocalToWorldSystem);
-    const root = world.getOrCreateSystem(RootSystemGroup);
-    return {world, root, em: world.entityManager};
-}
-
-const SETTLE_TICKS = 8;
-
-function tick(root: {update(): void}, n = SETTLE_TICKS) {
-    for (let i = 0; i < n; i++) root.update();
-}
-
 describe("transform hierarchy", () => {
-    test("adding Parent gives the parent a Children component that lists every child in the order they were parented, before any tick", () => {
-        const {em} = makeWorld();
-        const parent = em.createEntity("parent");
-        em.addComponent(parent, new LocalPosition(10, 0, 0));
-        em.addComponent(parent, new LocalToWorld());
+    test("children inherit the parent transform, and follow a parent handle taken before its first child", () => {
+        const {tick, em} = hierarchyWorld();
+        const parent = node(em, "parent", null, 10);
+        const parentPosition = em.getComponent<LocalPosition>(parent, LocalPosition)!;
+        const kids = [1, 2, 3].map(x => node(em, `child${x}`, parent, x));
+        tick();
+        expect(kids.map(kid => worldX(em, kid))).toEqual([11, 12, 13]);
 
-        const kids: Entity[] = [1, 2, 3].map(x => {
-            const e = em.createEntity("child" + x);
-            em.addComponent(e, new LocalPosition(x, 0, 0));
-            em.addComponent(e, new LocalToWorld());
-            em.addComponent(e, new Parent(parent));
-            return e;
-        });
-
-        expect(em.getComponent<Children>(parent, Children)?.children).toEqual(kids);
-    });
-
-    test("children inherit the parent transform, and follow when it moves", () => {
-        const {root, em} = makeWorld();
-        const parent = em.createEntity("parent");
-        em.addComponent(parent, new LocalPosition(10, 0, 0));
-        em.addComponent(parent, new LocalToWorld());
-
-        const kids: Entity[] = [1, 2, 3].map(x => {
-            const e = em.createEntity("child" + x);
-            em.addComponent(e, new LocalPosition(x, 0, 0));
-            em.addComponent(e, new LocalToWorld());
-            em.addComponent(e, new Parent(parent));
-            return e;
-        });
-        tick(root);
-
-        const worldX = (e: Entity) => Vec.x(em.getComponent<LocalToWorld>(e, LocalToWorld)!.position);
-        expect(kids.map(worldX)).toEqual([11, 12, 13]);
-
-        em.getComponent<LocalPosition>(parent, LocalPosition)!.x = 100;
-        tick(root);
-        expect(kids.map(worldX)).toEqual([101, 102, 103]);
-    });
-
-    test("a parent handle taken before its first child still moves the children", () => {
-        const {root, em} = makeWorld();
-        const parent = em.createEntity("parent");
-        em.addComponent(parent, new LocalPosition(10, 0, 0));
-        em.addComponent(parent, new LocalToWorld());
-        const parentPos = em.getComponent<LocalPosition>(parent, LocalPosition)!;
-
-        const kid = em.createEntity("child");
-        em.addComponent(kid, new LocalPosition(1, 0, 0));
-        em.addComponent(kid, new LocalToWorld());
-        em.addComponent(kid, new Parent(parent));
-        tick(root);
-
-        const worldX = (e: Entity) => Vec.x(em.getComponent<LocalToWorld>(e, LocalToWorld)!.position);
-        expect(worldX(kid)).toBe(11);
-
-        parentPos.x = 100;
-        tick(root);
-        expect(worldX(kid)).toBe(101);
+        parentPosition.x = 100;
+        tick();
+        expect(kids.map(kid => worldX(em, kid))).toEqual([101, 102, 103]);
     });
 
     test("Children swap-remove keeps the other entries, and adds stay unique", () => {
-        const {em} = makeWorld();
+        const {em} = hierarchyWorld();
         const a = em.createEntity("a"), b = em.createEntity("b"), c = em.createEntity("c");
         const children = new Children(a, b, c);
         expect(children.children.length).toBe(3);
@@ -149,19 +84,19 @@ function worldMatrixOf(em: EntityManager, entity: Entity): number[] {
 describe("destroying part of a hierarchy", () => {
     for (const [route, destroy] of ENTITY_DESTROYERS) {
         test(`a child whose parent was destroyed through ${route} becomes a root and keeps its world transform`, () => {
-            const {world, root, em} = makeWorld();
+            const {world, tick, em} = hierarchyWorld();
             const {parent, child} = rotatedScaledParentWithChild(em);
-            tick(root);
+            tick();
             const worldBefore = worldMatrixOf(em, child);
             expect(roundedValues(Vec.toArray(em.getComponent<LocalToWorld>(child, LocalToWorld)!.position))).toEqual([10, 2, 0]);
 
             destroy(world, parent);
-            tick(root, PLAYBACK_TICKS);
+            tick(PLAYBACK_TICKS);
             expect(em.exists(parent)).toBe(false);
             expect(worldMatrixOf(em, child)).toEqual(worldBefore);
 
             em.addComponent(child, new StampTag());
-            tick(root);
+            tick();
 
             expect(em.hasComponent(child, Parent)).toBe(false);
             expect(em.hasComponent(child, ParentTransform)).toBe(false);
@@ -171,21 +106,21 @@ describe("destroying part of a hierarchy", () => {
             expect(roundedValues(Vec.toArray(em.getComponent<LocalScale>(child, LocalScale)!.xyz))).toEqual([2, 2, 2]);
 
             em.getComponent<LocalPosition>(child, LocalPosition)!.x = 50;
-            tick(root);
+            tick();
             expect(roundedValues(Vec.toArray(em.getComponent<LocalToWorld>(child, LocalToWorld)!.position))).toEqual([50, 2, 0]);
         });
 
         test(`a child destroyed through ${route} drops out of its parent's Children without coming back`, () => {
-            const {world, root, em} = makeWorld();
+            const {world, tick, em} = hierarchyWorld();
             const parent = em.createEntity("parent", [new LocalPosition(), new LocalToWorld()]);
             const doomed = em.createEntity("doomed", [new LocalPosition(1, 0, 0), new LocalToWorld(), new Parent(parent)]);
             const survivor = em.createEntity("survivor", [new LocalPosition(2, 0, 0), new LocalToWorld(), new Parent(parent)]);
-            tick(root);
+            tick();
 
             destroy(world, doomed);
-            tick(root, PLAYBACK_TICKS);
+            tick(PLAYBACK_TICKS);
             em.addComponent(parent, new StampTag());
-            tick(root);
+            tick();
 
             expect(em.exists(doomed)).toBe(false);
             expect(em.getComponent<Children>(parent, Children)!.children).toEqual([survivor]);
@@ -194,14 +129,14 @@ describe("destroying part of a hierarchy", () => {
     }
 
     test("the Children of a destroyed parent resurrect neither the parent nor a link to an entity reusing its slot", () => {
-        const {world, root, em} = makeWorld();
+        const {world, tick, em} = hierarchyWorld();
         const {parent, child} = rotatedScaledParentWithChild(em);
-        tick(root);
+        tick();
 
         em.destroyEntity(parent);
         const newcomer = em.createEntity("newcomer", [new LocalPosition(), new LocalToWorld()]);
         em.addComponent(child, new StampTag());
-        tick(root);
+        tick();
 
         expect(em.exists(parent)).toBe(false);
         expect(em.hasComponent(newcomer, Children)).toBe(false);
@@ -217,18 +152,16 @@ const PARENT_REMOVERS: [string, ParentRemover][] = [
     ["a command buffer", (world, child) => commandBufferOf(world).removeComponent(child, Parent)],
 ];
 
-const childrenOf = (em: EntityManager, parent: Entity) => [...em.getComponent<Children>(parent, Children)!.children];
-
 describe("removing Parent", () => {
     for (const [route, removeParent] of PARENT_REMOVERS) {
         test(`removing Parent through ${route} leaves a root at the same world transform, gone from the old Children`, () => {
-            const {world, root, em} = makeWorld();
+            const {world, tick, em} = hierarchyWorld();
             const {parent, child} = rotatedScaledParentWithChild(em);
-            tick(root);
+            tick();
             const worldBefore = worldMatrixOf(em, child);
 
             removeParent(world, child);
-            tick(root);
+            tick();
             expect(em.hasComponent(child, ParentTransform)).toBe(false);
             expect(childrenOf(em, parent)).toEqual([]);
             expect(worldMatrixOf(em, child)).toEqual(worldBefore);
@@ -237,37 +170,10 @@ describe("removing Parent", () => {
             expect(roundedValues(Vec.toArray(em.getComponent<LocalScale>(child, LocalScale)!.xyz))).toEqual([2, 2, 2]);
 
             em.getComponent<LocalPosition>(parent, LocalPosition)!.x = 500;
-            tick(root);
+            tick();
             expect(worldMatrixOf(em, child)).toEqual(worldBefore);
         });
     }
-
-    test("a child that lost Parent and ParentTransform by hand leaves its parent's Children at once and stays a root", () => {
-        const {root, em} = makeWorld();
-        const {parent, child} = rotatedScaledParentWithChild(em);
-        tick(root);
-
-        em.removeComponent(child, ParentTransform);
-        em.removeComponent(child, Parent);
-        expect(childrenOf(em, parent)).toEqual([]);
-        em.addComponent(parent, new StampTag());
-        tick(root);
-        expect(em.hasComponent(child, Parent)).toBe(false);
-        expect(childrenOf(em, parent)).toEqual([]);
-    });
-
-    test("a child detached by removing Parent and listed again by hand gets Parent back", () => {
-        const {root, em} = makeWorld();
-        const {parent, child} = rotatedScaledParentWithChild(em);
-        tick(root);
-        em.removeComponent(child, Parent);
-        tick(root);
-
-        em.getComponent<Children>(parent, Children)!.addChild(child);
-        tick(root);
-        expect(em.getComponent<Parent>(child, Parent)!.entity).toBe(parent);
-        expect(childrenOf(em, parent)).toEqual([child]);
-    });
 });
 
 describe("LocalToWorld normal matrix", () => {

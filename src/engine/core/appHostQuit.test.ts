@@ -34,11 +34,14 @@ class Confirmation {
 }
 
 describe("App host quit requests", () => {
-    test("without a confirmation a host quit request answers quitting and quits after the frame, as before", () => {
+    test("without a confirmation a host quit request answers quitting, quits after the frame and is ignored once quitting", () => {
         const platform = new MemoryPlatform();
-        const world = new App({platform}).createWorld();
+        const app = new App({platform});
+        const world = app.createWorld();
         platform.requestQuitFromHost();
+        expect([app.quitPending, platform.quitCount]).toEqual([true, 0]);
         world.step();
+        platform.requestQuitFromHost();
         expect([platform.quitRequestAnswers, platform.quitCount]).toEqual([["quitting"], 1]);
     });
 
@@ -52,8 +55,9 @@ describe("App host quit requests", () => {
         world.step();
         expect([confirmation.asked, platform.quitRequestAnswers, app.quitting, platform.quitCount]).toEqual([1, ["asking"], false, 0]);
         await confirmation.answerWith(CONFIRMED);
+        platform.requestQuitFromHost();
         world.step();
-        expect([platform.quitRequestAnswers, platform.quitCount]).toEqual([["asking"], 1]);
+        expect([confirmation.asked, platform.quitRequestAnswers, platform.quitCount]).toEqual([1, ["asking", "quitting"], 1]);
     });
 
     test("a declined or failed confirmation answers declined, keeps the app running, and the next request asks again", async () => {

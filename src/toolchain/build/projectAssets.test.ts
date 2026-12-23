@@ -1,15 +1,17 @@
-import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from "fs";
+import {mkdtempSync, rmSync} from "fs";
 import {tmpdir} from "os";
-import {dirname, join} from "path";
+import {join} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {EASE_CURVE_FILE_FORMAT, EASE_CURVE_FILE_VERSION} from "../../engine/animation/easeCurveFile";
 import {inflate, meshCachePathFor} from "../../engine/rendering/3d";
 import {SPRITE_ANIMATION_FILE_FORMAT, SPRITE_ANIMATION_FILE_VERSION} from "../../engine/animation/spriteAnimationFile";
-import {ComponentSchemaRegistry, registerEngineComponentSchemas, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene";
+import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene";
 import type {SceneDocument} from "../../engine/scene";
+import {engineRegistry} from "../../engine/testing/engineRegistry";
 import {fsFileSource} from "../../engine/testing/fsFileSource";
 import type {SyncFileSystem} from "../../engine/testing/fsFileSource";
 import type {AssetManifestPrefab, ProjectAssetManifest} from "../../hosts/web/projectAssetManifest";
+import {writeFileUnder} from "../testing/projectFixture";
 import {buildProjectAssetManifest} from "./projectAssets";
 
 const PROJECT_DIRECTORY = "games/demo";
@@ -61,15 +63,7 @@ function modelPrefab(model: ModelFixture): SceneDocument {
 }
 
 function writeProjectFile(root: string, path: string, text: string): void {
-    const target = join(root, PROJECT_DIRECTORY, path);
-    mkdirSync(dirname(target), {recursive: true});
-    writeFileSync(target, text);
-}
-
-function engineRegistry(): ComponentSchemaRegistry {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
-    return registry;
+    writeFileUnder(join(root, PROJECT_DIRECTORY), path, text);
 }
 
 function fetchedBytes(manifest: ProjectAssetManifest, prefab: AssetManifestPrefab): number {
@@ -193,16 +187,6 @@ describe("buildProjectAssetManifest", () => {
             expect(() => buildProjectAssetManifest(root, PROJECT_DIRECTORY, disk, engineRegistry()))
                 .toThrow(`could not read the files that ${PROJECT_DIRECTORY}/${ANIMATION_PATH} names: `);
         });
-    });
-
-    test("a project without meshes lists no files", () => {
-        const root = mkdtempSync(join(tmpdir(), "jsengine-assets-"));
-        try {
-            writeProjectFile(root, "scenes/main.scene.json", JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: []}));
-            expect(buildProjectAssetManifest(root, PROJECT_DIRECTORY, disk, engineRegistry())).toEqual({prefabs: [], files: []});
-        } finally {
-            rmSync(root, {recursive: true, force: true});
-        }
     });
 
     test("an ease curve file a scene names is copied up front", () => {

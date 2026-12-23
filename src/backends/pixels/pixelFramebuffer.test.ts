@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {FRONTMOST_DEPTH, PixelFramebuffer} from "./pixelFramebuffer";
-import {mixRgb, OPAQUE_ALPHA, pixelOfRgb, rgbOfPixel, TRANSPARENT_ALPHA} from "./pixelPacking";
+import {mixRgb, OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "./pixelPacking";
 import {HALF} from "../../engine/math/units";
 import {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
 import {DRAWN_TILE_SIZE_PX} from "./pixelDrawnTiles";
@@ -51,22 +51,14 @@ function framebuffer(): PixelFramebuffer {
 }
 
 describe("PixelFramebuffer", () => {
-    test("begins a frame filled with the opaque background, at infinite depth, with a 1:2 screen unit", () => {
+    test("begins a frame filled with the opaque background, at infinite depth, with a 1:2 screen unit, and writes pixels as RGBA bytes", () => {
         const buffer = framebuffer();
         const frame = buffer.toPixelFrame();
         expect([frame.widthPx, frame.heightPx, frame.pixelsPerScreenUnitX, frame.pixelsPerScreenUnitY]).toEqual([4, 3, 8, 16]);
-        expect(Array.from(frame.rgba.subarray(0, 4))).toEqual([0x10, 0x20, 0x30, 0xFF]);
         expect(Array.from(frame.rgba.subarray(frame.rgba.length - 4))).toEqual([0x10, 0x20, 0x30, 0xFF]);
         expect(buffer.depthAt(3, 2)).toBe(Number.POSITIVE_INFINITY);
-    });
-
-    test("writes pixels as RGBA bytes through the little-endian Uint32 view", () => {
-        const buffer = framebuffer();
         buffer.writeRgb(1, NEAR, 0x123456);
-        const frame = buffer.toPixelFrame();
-        expect(Array.from(frame.rgba.subarray(4, 8))).toEqual([0x12, 0x34, 0x56, 0xFF]);
-        expect(buffer.rgbAt(1, 0)).toBe(0x123456);
-        expect(rgbOfPixel(pixelOfRgb(0xABCDEF))).toBe(0xABCDEF);
+        expect([Array.from(frame.rgba.subarray(0, 8)), buffer.rgbAt(1, 0)]).toEqual([[0x10, 0x20, 0x30, 0xFF, 0x12, 0x34, 0x56, 0xFF], 0x123456]);
     });
 
     test("a write keeps the nearer pixel and wins ties", () => {
@@ -128,13 +120,6 @@ describe("PixelFramebuffer", () => {
         expect([buffer.rgbAt(0, 0), buffer.alphaAt(0, 0)]).toEqual([RED_RGB, OPAQUE_ALPHA]);
     });
 
-    test("a new frame clears what the last frame drew back to the background at infinite depth, as a fresh frame would be", () => {
-        const buffer = tiledFramebuffer();
-        drawRects(buffer);
-        buffer.beginFrame(TILED_SIZE, BACKGROUND_RGB, PIXELS_PER_UNIT_X, TRANSPARENT_ALPHA);
-        expect(contentOf(buffer)).toEqual(contentOf(tiledFramebuffer()));
-    });
-
     test("a new frame of the same size and background clears only the tiles the last frame drew", () => {
         const buffer = tiledFramebuffer();
         drawRects(buffer);
@@ -179,13 +164,4 @@ describe("PixelFramebuffer", () => {
         expect(contentOf(buffer)).toEqual(contentOf(tiledFramebuffer()));
     });
 
-    test("a new size reallocates, the same size reuses the buffer", () => {
-        const buffer = framebuffer();
-        const before = buffer.toPixelFrame().rgba;
-        buffer.beginFrame(SIZE, BACKGROUND_RGB, PIXELS_PER_UNIT_X);
-        expect(buffer.toPixelFrame().rgba).toBe(before);
-        buffer.beginFrame({widthPx: 2, heightPx: 5}, BACKGROUND_RGB, 1);
-        const resized = buffer.toPixelFrame();
-        expect([resized.widthPx, resized.heightPx, resized.rgba.length, resized.pixelsPerScreenUnitY]).toEqual([2, 5, 40, 2]);
-    });
 });

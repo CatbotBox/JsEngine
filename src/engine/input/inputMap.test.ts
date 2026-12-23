@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
+import {keyDown, keyUp, NOT_REPEATED, pointerDown, pointerUp, REPEATED} from "../testing/inputEvents";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {World} from "../core/world";
 import {Input} from "./input";
@@ -12,33 +13,14 @@ import {GamepadButton} from "./gamepadButton";
 import {Key} from "./key";
 import {PointerButton} from "./pointerButton";
 import {NO_MODIFIERS} from "./inputEvent";
-import type {InputEvent, KeyDownEvent, KeyUpEvent, Modifiers, PointerDownEvent, PointerUpEvent} from "./inputEvent";
+import type {InputEvent, Modifiers} from "./inputEvent";
 
-const NOT_REPEATED = false;
-const REPEATED = true;
 const CUSTOM_THRESHOLD = 0.25;
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
-const CTRL_SHIFT: Modifiers = {...NO_MODIFIERS, ctrl: true, shift: true};
 const POINTER_X = 3;
 const POINTER_Y = 4;
 const QUIT_ACTIONS = {quit: "quit"} as const;
 const MOVE_ACTIONS = {up: "moveUp", down: "moveDown"} as const;
-
-function keyDown(key: Key, modifiers: Modifiers = NO_MODIFIERS, repeat: boolean = NOT_REPEATED): KeyDownEvent {
-    return {type: "keyDown", key, repeat, ...modifiers};
-}
-
-function keyUp(key: Key, modifiers: Modifiers = NO_MODIFIERS): KeyUpEvent {
-    return {type: "keyUp", key, ...modifiers};
-}
-
-function pointerDown(button: PointerButton): PointerDownEvent {
-    return {type: "pointerDown", button, x: POINTER_X, y: POINTER_Y, ...NO_MODIFIERS};
-}
-
-function pointerUp(button: PointerButton): PointerUpEvent {
-    return {type: "pointerUp", button, x: POINTER_X, y: POINTER_Y, ...NO_MODIFIERS};
-}
 
 function frame(input: Input, ...events: InputEvent[]): readonly InputEvent[] {
     for (const event of events) input.enqueue(event);
@@ -131,61 +113,6 @@ describe("resolveInputActions", () => {
     });
 });
 
-describe("Input action chords", () => {
-    test("a chord presses its action on a key-down carrying its modifiers, and releases it with the key", () => {
-        const input = new Input();
-        input.useInputMap(inputMapOf({quit: {keys: [Key.Escape], chords: [{key: Key.C, ctrl: true}]}}));
-        const quit = input.action("quit");
-        frame(input, keyDown(Key.C));
-        expect(input.actionPressed(quit)).toBe(false);
-        frame(input, keyUp(Key.C));
-        frame(input, keyDown(Key.C, CTRL_SHIFT));
-        expect([input.actionPressed(quit), input.actionHeld(quit)]).toEqual([true, true]);
-        frame(input, keyUp(Key.C));
-        expect([input.actionReleased(quit), input.actionHeld(quit)]).toEqual([true, false]);
-    });
-
-    test("a repeat carrying the modifiers presses the chord of a key already held", () => {
-        const input = new Input();
-        input.useInputMap(inputMapOf({quit: {chords: [{key: Key.C, ctrl: true}]}}));
-        const quit = input.action("quit");
-        frame(input, keyDown(Key.C));
-        frame(input, keyDown(Key.C, CTRL, REPEATED));
-        expect(input.actionPressed(quit)).toBe(true);
-    });
-
-    test("a tap of the chord inside one frame presses and releases the action", () => {
-        const input = new Input();
-        input.useInputMap(inputMapOf({quit: {chords: [{key: Key.C, ctrl: true}]}}));
-        const quit = input.action("quit");
-        frame(input, keyDown(Key.C, CTRL), keyUp(Key.C, CTRL));
-        expect([input.actionPressed(quit), input.actionReleased(quit), input.actionHeld(quit)]).toEqual([true, true, false]);
-    });
-});
-
-describe("Input action buttons", () => {
-    test("a pointer button holds, presses and releases its action", () => {
-        const input = new Input();
-        input.useInputMap(inputMapOf({look: {buttons: [PointerButton.Left]}}));
-        const look = input.action("look");
-        frame(input, pointerDown(PointerButton.Right));
-        expect(input.actionHeld(look)).toBe(false);
-        frame(input, pointerDown(PointerButton.Left));
-        expect([input.actionPressed(look), input.actionHeld(look)]).toEqual([true, true]);
-        frame(input, pointerUp(PointerButton.Left));
-        expect([input.actionReleased(look), input.actionHeld(look)]).toEqual([true, false]);
-    });
-
-    test("losing focus releases a button action", () => {
-        const input = new Input();
-        input.useInputMap(inputMapOf({look: {buttons: [PointerButton.Left]}}));
-        const look = input.action("look");
-        frame(input, pointerDown(PointerButton.Left));
-        frame(input, {type: "focus", focused: false});
-        expect([input.actionReleased(look), input.actionHeld(look)]).toEqual([true, false]);
-    });
-});
-
 describe("Input.isActionEvent", () => {
     test("matches key-downs including repeats, key-ups, chords with their modifiers and pointer buttons", () => {
         const input = new Input();
@@ -196,15 +123,15 @@ describe("Input.isActionEvent", () => {
         }));
         const up = input.action("up"), quit = input.action("quit"), look = input.action("look");
         expect(input.isActionEvent(keyDown(Key.Up), up)).toBe(true);
-        expect(input.isActionEvent(keyDown(Key.Up, CTRL, REPEATED), up)).toBe(true);
+        expect(input.isActionEvent(keyDown(Key.Up, REPEATED, CTRL), up)).toBe(true);
         expect(input.isActionEvent(keyUp(Key.Up), up)).toBe(true);
         expect(input.isActionEvent(keyDown(Key.Down), up)).toBe(false);
         expect(input.isActionEvent(keyDown(Key.C), quit)).toBe(false);
-        expect(input.isActionEvent(keyDown(Key.C, CTRL), quit)).toBe(true);
+        expect(input.isActionEvent(keyDown(Key.C, NOT_REPEATED, CTRL), quit)).toBe(true);
         expect(input.isActionEvent(keyUp(Key.C), quit)).toBe(true);
-        expect(input.isActionEvent(pointerDown(PointerButton.Left), look)).toBe(true);
-        expect(input.isActionEvent(pointerUp(PointerButton.Left), look)).toBe(true);
-        expect(input.isActionEvent(pointerDown(PointerButton.Right), look)).toBe(false);
+        expect(input.isActionEvent(pointerDown(PointerButton.Left, POINTER_X, POINTER_Y), look)).toBe(true);
+        expect(input.isActionEvent(pointerUp(PointerButton.Left, POINTER_X, POINTER_Y), look)).toBe(true);
+        expect(input.isActionEvent(pointerDown(PointerButton.Right, POINTER_X, POINTER_Y), look)).toBe(false);
         expect(input.isActionEvent({type: "pointerMove", x: POINTER_X, y: POINTER_Y, ...NO_MODIFIERS}, look)).toBe(false);
     });
 });

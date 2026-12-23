@@ -1,36 +1,12 @@
 import {describe, expect, test} from "../testing/harness";
-import type {PresentationBacklog} from "../platform/platform";
+import {ScriptedBacklog} from "../testing/scriptedBacklog";
 import {PresenterBacklogs} from "./presenterBacklogs";
-
-class ScriptedPresenter implements PresentationBacklog {
-    public isBacklogged = false;
-    private readonly listeners = new Set<() => void>();
-
-    public get listenerCount(): number {
-        return this.listeners.size;
-    }
-
-    public backlogged(): boolean {
-        return this.isBacklogged;
-    }
-
-    public onPresented(listener: () => void): () => void {
-        this.listeners.add(listener);
-        return () => {
-            this.listeners.delete(listener);
-        };
-    }
-
-    public present(): void {
-        for (const listener of [...this.listeners]) listener();
-    }
-}
 
 describe("PresenterBacklogs", () => {
     test("is backlogged while any added presenter is, and never without presenters", () => {
         const backlogs = new PresenterBacklogs();
         expect(backlogs.backlogged()).toBe(false);
-        const first = new ScriptedPresenter(), second = new ScriptedPresenter();
+        const first = new ScriptedBacklog(), second = new ScriptedBacklog();
         backlogs.add(first);
         backlogs.add(second);
         expect(backlogs.backlogged()).toBe(false);
@@ -42,7 +18,7 @@ describe("PresenterBacklogs", () => {
 
     test("passes every presented frame of its presenters to its listeners until either side leaves", () => {
         const backlogs = new PresenterBacklogs();
-        const presenter = new ScriptedPresenter();
+        const presenter = new ScriptedBacklog();
         backlogs.add(presenter);
         let heard = 0;
         const stopListening = backlogs.onPresented(() => heard++);
@@ -63,13 +39,13 @@ describe("PresenterBacklogs", () => {
         const backlogs = new PresenterBacklogs();
         let heard = 0;
         backlogs.onPresented(() => heard++);
-        const presenter = new ScriptedPresenter();
+        const presenter = new ScriptedBacklog();
         backlogs.add(presenter);
         presenter.present();
         expect(heard).toBe(1);
     });
 
     test("removing a presenter that was never added throws", () => {
-        expect(() => new PresenterBacklogs().remove(new ScriptedPresenter())).toThrow("never added");
+        expect(() => new PresenterBacklogs().remove(new ScriptedBacklog())).toThrow("never added");
     });
 });

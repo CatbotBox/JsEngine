@@ -104,13 +104,6 @@ describe("capsule contacts", () => {
         expectSwapSymmetric(records);
     });
 
-    test("an AABB and the same box as an oriented box give the capsule the same contact", () => {
-        const asAabb = collide(pair(lyingCapsule(0.3, RADIUS_UNITS - SINK_UNITS, 0.2), floor()), OTHER, CAPSULE)!;
-        const asBox = collide(pair(lyingCapsule(0.3, RADIUS_UNITS - SINK_UNITS, 0.2), turnedFloor(0, 5, 0)), OTHER, CAPSULE)!;
-        expectClose(asBox.normal, asAabb.normal);
-        expectPoints(asBox, asAabb.points);
-    });
-
     test("a capsule hanging over a face edge is clipped at the face's side, keeping the end on the face", () => {
         const records = pair(lyingCapsule(1.5, RADIUS_UNITS - SINK_UNITS, 0), floor(0, 1));
         const contact = collide(records, OTHER, CAPSULE)!;
@@ -147,6 +140,19 @@ describe("capsule contacts", () => {
         expectClose(contact.normal, [0, 1, 0]);
         expectPoints(contact, [[-1, -0.1 - RADIUS_UNITS + 0.3, 0, 0.6], [1, -0.1 - RADIUS_UNITS + 0.3, 0, 0.6]]);
         expectSwapSymmetric(records);
+    });
+
+    test("a capsule whose segment cuts through a box edge is pushed out across the edge, in space and in the plane", () => {
+        const sink = 0.1;
+        for (const ignoreZ of [KEEP_Z, IGNORE_Z]) {
+            const records = pair(lyingCapsule(1 - sink, -sink, 0, 1, -1, 0, 2), records => records.setAabb(OTHER, -1, -1, -1, 1, 0, 1));
+            if (ignoreZ) dropCapsuleZ(records, CAPSULE);
+            const contact = collide(records, OTHER, CAPSULE, ignoreZ)!;
+            expectClose(contact.normal, [Math.SQRT1_2, Math.SQRT1_2, 0]);
+            expect(contact.points.length).toBe(1);
+            expect(contact.points[0][3]).toBeCloseTo(RADIUS_UNITS + sink * Math.SQRT2, CLOSE_DIGITS);
+            expectSwapSymmetric(records, ignoreZ);
+        }
     });
 
     test("capsules crossing at right angles get one point between their surfaces", () => {

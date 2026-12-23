@@ -1,11 +1,10 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, fixedSize, stepWith} from "../../testing/uiTestRig";
-import {EntityQuery, NULL_ENTITY} from "../../core";
+import {centreOf, componentOf, createUiTestWorld, fixedSize, pointerAt, shownListRow, stepWith, tapKey} from "../../testing/uiTestRig";
+import {NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {PointerButton} from "../../input/pointerButton";
 import {TextColor} from "../../rendering/textColor";
 import type {UiDropZone} from "../tree/hierarchyDrop";
 import {UiBox} from "../node/uiBox";
@@ -19,7 +18,6 @@ import type {UiEvent, UiEventType} from "./uiEvents";
 import {UI_INPUT_SYSTEMS} from "./uiInputSystems";
 import {UiInteractable} from "./uiInteractable";
 import {DEFAULT_LIST_ROW_HEIGHT_UNITS, UiList} from "../list/uiList";
-import {UiListRow} from "../list/uiListRow";
 import {selectListRows} from "../list/uiListSelecting";
 import {UiListSelection} from "../list/uiListSelection";
 import {UI_LIST_SYSTEMS} from "../list/uiListLookSystem";
@@ -48,7 +46,6 @@ const BELOW_ROWS = 1;
 const WHEEL_DOWN = -1;
 const FRUIT = "fruit";
 const NUT = "nut";
-const ENABLED_ONLY = {includeEntity: true as const};
 
 interface DragRecord {
     readonly type: UiEventType;
@@ -106,39 +103,26 @@ describe("UiDragDropSystem", () => {
         return world.resources.get(UiDragDrop);
     }
 
-    function rowShowing(index: number): Entity {
-        let found: Entity | undefined;
-        new EntityQuery(world, [UiListRow]).stream({read: {row: UiListRow}}, ENABLED_ONLY).forEach(({entity, row}) => {
-            if (row.list === names && row.index === index) found = entity;
-        });
-        if (found === undefined) throw new Error(`no shown row holds index ${index}`);
-        return found;
-    }
-
     function onRow(index: number, fraction: number = MIDDLE): Point {
-        const rect = componentOf(entityManager, rowShowing(index), UiRect);
+        const rect = componentOf(entityManager, shownListRow(world, names, index), UiRect);
         return {x: rect.x + ROW_X_OFFSET, y: rect.y + rect.height * fraction};
     }
 
     function within(entity: Entity): Point {
-        const rect = componentOf(entityManager, entity, UiRect);
-        return {x: rect.x + rect.width * MIDDLE, y: rect.y + rect.height * MIDDLE};
+        const [x, y] = centreOf(entityManager, entity);
+        return {x, y};
     }
 
     function down(point: Point): void {
-        frame({type: "pointerMove", ...point, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, ...point, ...NO_MODIFIERS});
+        frame(pointerAt("pointerMove", point.x, point.y), pointerAt("pointerDown", point.x, point.y));
     }
 
     function move(point: Point): void {
-        frame({type: "pointerMove", ...point, ...NO_MODIFIERS});
+        frame(pointerAt("pointerMove", point.x, point.y));
     }
 
     function up(point: Point): void {
-        frame({type: "pointerUp", button: PointerButton.Left, ...point, ...NO_MODIFIERS});
-    }
-
-    function tapEscape(): void {
-        frame({type: "keyDown", key: Key.Escape, repeat: false, ...NO_MODIFIERS}, {type: "keyUp", key: Key.Escape, ...NO_MODIFIERS});
+        frame(pointerAt("pointerUp", point.x, point.y));
     }
 
     function typesSeen(): UiEventType[] {
@@ -236,7 +220,7 @@ describe("UiDragDropSystem", () => {
     test("below the last row the drop appends: no row index and the after zone", () => {
         componentOf(entityManager, names, UiList).rowCount = SHORT_ROW_COUNT;
         settle();
-        const lastRow = componentOf(entityManager, rowShowing(SHORT_ROW_COUNT - 1), UiRect);
+        const lastRow = componentOf(entityManager, shownListRow(world, names, SHORT_ROW_COUNT - 1), UiRect);
         const below = {x: lastRow.x + ROW_X_OFFSET, y: lastRow.y + lastRow.height + BELOW_ROWS};
         down(onRow(0));
         move(below);
@@ -250,7 +234,7 @@ describe("UiDragDropSystem", () => {
     test("Esc cancels a drag, then the rest of the gesture neither moves nor drops it", () => {
         down(onRow(0));
         move(onRow(2));
-        tapEscape();
+        frame(...tapKey(Key.Escape));
         expect([typesSeen(), session().phase]).toEqual([["dragStart", "dragOver", "dragCancel"], UI_DRAG_PHASES.idle]);
         expect(records[2]).toEqual({type: "dragCancel", target: names, origin: names, index: NO_ROW_INDEX});
         move(onRow(3));

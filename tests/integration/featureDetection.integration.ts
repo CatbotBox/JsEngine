@@ -1,11 +1,10 @@
 import {mkdirSync, mkdtempSync, rmSync, writeFileSync} from "fs";
 import {dirname, join, relative, resolve} from "path";
 import {PROJECT_MANIFEST_FILE} from "../../src/engine/project/projectManifest";
-import {checkTerminalBuild} from "../../src/toolchain/build/terminalBuild";
-import {featureProblemLine} from "../../src/toolchain/build/featureReport";
-import type {TargetFeatureReport} from "../../src/toolchain/build/featureReport";
+import {capturedConsole} from "../../src/engine/testing/consoleCapture";
 import {runCli} from "../../src/toolchain/cli";
 import {EXIT_FAILURE, EXIT_SUCCESS} from "../../src/toolchain/cliArguments";
+import type {CommandResult} from "../../src/toolchain/commands/command";
 import {GENERATED_GAME_FILE, GENERATED_SYSTEMS_FILE, TERMINAL_MAIN_FILE} from "../../src/toolchain/projectLayout";
 import {expect, finishTest, log, TestEnd} from "../support/integrationReport";
 
@@ -51,25 +50,22 @@ function fixturePath(folder: string, file: string): string {
     return relative(ROOT, join(folder, file)).replace(/\\/g, "/");
 }
 
-function problemsOf(report: TargetFeatureReport): string[] {
-    return report.bundles.flatMap(bundle => bundle.problems.map(problem => featureProblemLine(report.target, problem)));
+async function builtForTerminal(folder: string, guarded: boolean): Promise<{readonly exitCode: CommandResult | undefined, readonly errors: string}> {
+    writeFixture(folder, guarded);
+    let exitCode: CommandResult | undefined;
+    const {errors} = await capturedConsole(async () => {
+        exitCode = await runCli(["build", "--target", "terminal", "--project", folder]);
+    });
+    return {exitCode, errors: errors.join("\n")};
 }
 
-async function checkFoldedBranchPasses(folder: string): Promise<void> {
-    writeFixture(folder, true);
-    const report = await checkTerminalBuild(folder);
-    expect(report.ok && problemsOf(report).length === 0, "a JSENGINE_HAS_GPU branch is folded away for the terminal, and the GPU module it imported leaves the bundle");
-    expect(await runCli(["build", "--target", "terminal", "--project", folder]) === EXIT_SUCCESS, "jsengine build --target terminal passes the folded project");
-}
-
-async function checkUnguardedUseFails(folder: string): Promise<void> {
-    writeFixture(folder, false);
-    const report = await checkTerminalBuild(folder);
+async function checkTerminalBuilds(folder: string): Promise<void> {
+    const folded = await builtForTerminal(folder, true);
+    expect(folded.exitCode === EXIT_SUCCESS, `jsengine build --target terminal passes a project whose JSENGINE_HAS_GPU branch is folded away, with the GPU module it imported (${folded.errors})`);
+    const unguarded = await builtForTerminal(folder, false);
     const chain = [TERMINAL_MAIN_FILE, GENERATED_GAME_FILE, GENERATED_SYSTEMS_FILE, GAME_FILE].map(file => fixturePath(folder, file));
-    const expected = `terminal lacks gpu: ${fixturePath(folder, GPU_FILE)}:${GPU_USE_LINE} uses GPUBufferUsage, via ${chain.join(" -> ")}`;
-    const problems = problemsOf(report);
-    expect(!report.ok && problems[0] === expected, `an unguarded GPU use fails the terminal check with its feature, line and import chain (got: ${problems[0] ?? "no problem"})`);
-    expect(await runCli(["build", "--target", "terminal", "--project", folder]) === EXIT_FAILURE, "jsengine build --target terminal fails the unguarded project");
+    const problem = `terminal lacks gpu: ${fixturePath(folder, GPU_FILE)}:${GPU_USE_LINE} uses GPUBufferUsage, via ${chain.join(" -> ")}`;
+    expect(unguarded.exitCode === EXIT_FAILURE && unguarded.errors.includes(problem), `an unguarded GPU use fails it with the feature, line and import chain (${unguarded.errors})`);
 }
 
 async function main(): Promise<void> {
@@ -80,8 +76,7 @@ async function main(): Promise<void> {
     mkdirSync(FIXTURE_PARENT, {recursive: true});
     const folder = mkdtempSync(join(FIXTURE_PARENT, FIXTURE_PREFIX));
     try {
-        await checkFoldedBranchPasses(folder);
-        await checkUnguardedUseFails(folder);
+        await checkTerminalBuilds(folder);
     } finally {
         rmSync(folder, {recursive: true, force: true});
     }

@@ -9,7 +9,7 @@ The engine, the games and the tests run on [node](https://nodejs.org) (>= 22) or
 interchangeably. The `jsengine` CLI (building, serving, the editor, packaging) needs bun.
 
 - Run a game in the terminal under node: add `--node` to the `--target terminal` command below.
-- Tests: `bun run check` runs every suite under both runtimes; `bun run test:node` runs the unit tests under node only.
+- Tests: `bun run check` runs every suite under both runtimes, except the toolchain's unit tests, which run on bun only like the toolchain itself; `bun run test:node` runs the unit tests under node only.
 
 ```sh
 bun install

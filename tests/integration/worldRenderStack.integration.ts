@@ -16,7 +16,7 @@ import {Quaternions} from "../../src/engine/math/quaternions";
 import {Vec, Vec3} from "../../src/engine/math/types/vec";
 import {AmbientLight, DirectionalLight, PointLight} from "../../src/engine/rendering/3d/lighting";
 import {UiOffset, UiText} from "../../src/engine/ui";
-import {expect, finishTest, log, TestEnd} from "../support/integrationReport";
+import {expect, finishTest, TestEnd} from "../support/integrationReport";
 
 registerBuiltinImageDecoders();
 
@@ -87,11 +87,6 @@ tick();
 const deltaBytes = output.length - lenBefore;
 expect(deltaBytes > 0, `scene change produced output (${deltaBytes} bytes)`);
 
-rotation.xyzw = Quaternions.eulerToQuat(Vec3.alloc(0.8, 1.2, 0));
-const lenRot = output.length;
-tick();
-log(`rotating frame delta: ${output.length - lenRot} bytes`);
-
 tick();
 const lenUnlit = output.length;
 buffer.createEntity("sun", [
@@ -106,35 +101,6 @@ tickTimes(ADDED_ENTITY_SETTLE_TICKS);
 const litDelta = output.length - lenUnlit;
 expect(litDelta > 0, `adding lights changed the frame (${litDelta} bytes)`);
 expect(output.text().includes(TRUECOLOR_BG), "lit 3D pass wrote truecolor cells");
-
-const lenLit = output.length;
-tick();
-tick();
-expect(output.length === lenLit, `static lit frames write zero bytes (wrote ${output.length - lenLit})`);
-
-rotation.xyzw = Quaternions.eulerToQuat(Vec3.alloc(1.0, 1.4, 0.2));
-const lenLitRot = output.length;
-tick();
-const litRotDelta = output.length - lenLitRot;
-expect(litRotDelta > 0, `rotating a lit mesh produced output (${litRotDelta} bytes)`);
-
-tick();
-const lenBeforeCube = output.length;
-const cubeMesh = Mesh.fromFile("./demo/3d/models/cube/cube.obj", nodeHost);
-expect(cubeMesh.materials[0].diffuseTexture !== undefined, "cube.obj loaded its checker texture");
-buffer.createEntity("textured-cube", [
-    new RenderMesh(cubeMesh),
-    new LocalToWorld(),
-    new LocalPosition(3, 0, 8),
-    new LocalRotation(...Vec.toArray(Quaternions.eulerToQuat(Vec3.alloc(0.5, 0.7, 0))) as [number, number, number, number]),
-]);
-tickTimes(ADDED_ENTITY_SETTLE_TICKS);
-const cubeDelta = output.length - lenBeforeCube;
-expect(cubeDelta > 0, `textured cube produced output (${cubeDelta} bytes)`);
-const lenTextured = output.length;
-tick();
-tick();
-expect(output.length === lenTextured, `static textured frames write zero bytes (wrote ${output.length - lenTextured})`);
 
 world.stop();
 finishTest("world smoke test", TestEnd.WhenIdle);

@@ -1,24 +1,13 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {attachChildren, componentOf, createUiTestWorld, labelled, namedEvents, pointerAt, stepWith} from "../../testing/uiTestRig";
+import {attachChildren, componentOf, createUiTestWorld, fixedSize, labelled, namedEvents, pointerAt, spawnRoot, stepWith, wheelAt} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
-import {Input} from "../../input/input";
-import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
-import {UiFocusSystem} from "../input/uiFocusSystem";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiInteractable} from "../input/uiInteractable";
-import {UiKeyboardSystem} from "../input/uiKeyboardSystem";
 import {UiLayout} from "./uiLayout";
-import {POINTER_NODE_DECLARES_DRAG, POINTER_NODE_DECLARES_PRESS, POINTER_NODE_DECLARES_WHEEL, POINTER_SCROLLBAR_ACCEPTS} from "../input/uiPointerNodes";
-import {UiPointerSystem} from "../input/uiPointerSystem";
 import {UiRect} from "./uiRect";
 import {UiScroll} from "./uiScroll";
 import {scrollIntoView} from "./uiScrollIntoView";
-import {UiScrollSystem} from "./uiScrollSystem";
-import {UiSize} from "./uiSize";
-import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
-import {UiTextFieldSystem} from "../textField/uiTextFieldSystem";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -31,40 +20,13 @@ const NOTCH_UP = 1;
 const NOTCH_DOWN = -1;
 const BUTTON_EVENTS: ReadonlySet<string> = new Set(["press", "release", "click", "drag"]);
 
-function fixedSize(width: number, height: number): UiSize {
-    const size = new UiSize();
-    size.widthMode = "fixed";
-    size.width = width;
-    size.heightMode = "fixed";
-    size.height = height;
-    return size;
-}
-
-function startAligned(direction: "row" | "column" = "column"): UiLayout {
-    const layout = new UiLayout();
-    layout.direction = direction;
-    layout.align = "start";
-    return layout;
-}
-
 function scrolling(fields: Partial<UiScroll> = {}): UiScroll {
     return Object.assign(new UiScroll(), fields);
-}
-
-function clickable(): UiInteractable {
-    const interactable = new UiInteractable();
-    interactable.click = true;
-    return interactable;
-}
-
-function wheel(x: number, y: number, delta: number): InputEvent {
-    return {type: "wheel", delta, x, y, ...NO_MODIFIERS};
 }
 
 describe("UiScrollSystem", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let list: Entity;
     let panel: Entity;
     let rows: Entity[];
@@ -79,61 +41,52 @@ describe("UiScrollSystem", () => {
     }
 
     function rowsIn(parent: Entity, count: number, prefix: string): Entity[] {
-        const created: Entity[] = [];
-        for (let i = 0; i < count; i++) created.push(entityManager.createEntity(`${prefix}${i}`, [labelled(`item ${i}`)]));
+        const created = Array.from({length: count}, (_, i) => entityManager.createEntity(`${prefix}${i}`, [labelled(`item ${i}`)]));
         attachChildren(entityManager, parent, created);
         return created;
     }
 
     function root(children: readonly Entity[]): void {
-        const rootEntity = entityManager.createEntity("root", [startAligned()]);
-        attachChildren(entityManager, rootEntity, children);
+        spawnRoot(entityManager, children);
         world.step();
     }
 
     function buildList(scroll: UiScroll = scrolling()): void {
         list = entityManager.createEntity("list", [scroll, fixedSize(LIST_WIDTH, LIST_HEIGHT), new UiLayout()]);
         rows = rowsIn(list, ROWS, "row");
-        panel = entityManager.createEntity("panel", [clickable(), startAligned()]);
+        panel = entityManager.createEntity("panel", [Object.assign(new UiInteractable(), {click: true}), Object.assign(new UiLayout(), {align: "start"})]);
         attachChildren(entityManager, panel, [list]);
         root([panel]);
     }
 
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld(UI_INPUT_SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
-        input = world.resources.getOrCreate(Input);
-    });
-
-    test("the scroll system runs right after the pointer system in the UI input group, before focus, text fields, keyboard and the text field host", () => {
-        const systems = world.getOrCreateSystem(UiInputSystemGroup).systems;
-        expect(systems.map(system => system.constructor)).toEqual([UiPointerSystem, UiScrollSystem, UiFocusSystem, UiTextFieldSystem, UiKeyboardSystem, UiTextFieldHostSystem]);
-        expect(POINTER_SCROLLBAR_ACCEPTS).toBe(POINTER_NODE_DECLARES_PRESS | POINTER_NODE_DECLARES_DRAG | POINTER_NODE_DECLARES_WHEEL);
     });
 
     test("a wheel notch down scrolls toward the end by the step, laid out the same frame, and up scrolls back", () => {
         buildList();
-        frame(wheel(1, 1, NOTCH_DOWN));
+        frame(wheelAt(1, 1, NOTCH_DOWN));
         expect(scrollY()).toBe(3);
         expect(componentOf(entityManager, rows[3], UiRect).y).toBe(0);
-        frame(wheel(1, 1, NOTCH_UP));
+        frame(wheelAt(1, 1, NOTCH_UP));
         expect(scrollY()).toBe(0);
     });
 
     test("wheeling past the end clamps at once, so the overshoot does not have to be wheeled back", () => {
         buildList();
-        frame(wheel(1, 1, NOTCH_DOWN), wheel(1, 1, NOTCH_DOWN), wheel(1, 1, NOTCH_DOWN), wheel(1, 1, NOTCH_DOWN));
+        frame(wheelAt(1, 1, NOTCH_DOWN), wheelAt(1, 1, NOTCH_DOWN), wheelAt(1, 1, NOTCH_DOWN), wheelAt(1, 1, NOTCH_DOWN));
         expect(scrollY()).toBe(MAX_SCROLL);
-        frame(wheel(1, 1, NOTCH_UP));
+        frame(wheelAt(1, 1, NOTCH_UP));
         expect(scrollY()).toBe(MAX_SCROLL - 3);
     });
 
     test("the wheel step is per scroll node, and a horizontal-only node scrolls along x", () => {
         const scroll = scrolling({horizontalScrollEnabled: true, verticalScrollEnabled: false});
         scroll.wheelStepUnits = 2;
-        list = entityManager.createEntity("strip", [scroll, fixedSize(5, 2), startAligned("row")]);
+        list = entityManager.createEntity("strip", [scroll, fixedSize(5, 2), Object.assign(new UiLayout(), {direction: "row", align: "start"})]);
         attachChildren(entityManager, list, [entityManager.createEntity("wide", [labelled("abcdefghijkl")])]);
         root([list]);
-        frame(wheel(1, 0, NOTCH_DOWN));
+        frame(wheelAt(1, 0, NOTCH_DOWN));
         expect([componentOf(entityManager, list, UiScroll).scrollX, scrollY()]).toEqual([2, 0]);
     });
 
@@ -159,8 +112,10 @@ describe("UiScrollSystem", () => {
         expect(scrollY()).toBe(LIST_HEIGHT);
         frame(pointerAt("pointerDown", BAR_X, 3), pointerAt("pointerUp", BAR_X, 3));
         expect(scrollY()).toBe(LIST_HEIGHT);
+        componentOf(entityManager, list, UiScroll).scrollY = MAX_SCROLL;
+        world.step();
         frame(pointerAt("pointerDown", BAR_X, 0), pointerAt("pointerUp", BAR_X, 0));
-        expect(scrollY()).toBe(0);
+        expect(scrollY()).toBe(MAX_SCROLL - LIST_HEIGHT);
     });
 
     test("presses on the scrollbar stay with the scroll node, presses in the content reach the content's acceptors", () => {

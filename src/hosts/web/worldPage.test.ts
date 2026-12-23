@@ -2,6 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {WINDOW_CLOSE_REQUEST_EVENT} from "../../engine/hostWindow/desktopWindowRoutes";
 import type {WindowCloseAnswer} from "../../engine/hostWindow/desktopWindowRoutes";
 import type {LeaveConfirmation, QuitRequestAnswer} from "../../engine/platform/platform";
+import {FakeDomTarget} from "./testing/fakeDomTarget";
 import {LEAVE_PROMPT_TEXT, PageLeaving} from "./worldPage";
 import type {LeavingEvent, LeavingWindow} from "./worldPage";
 
@@ -27,31 +28,11 @@ class FakeEvent implements LeavingEvent {
     }
 }
 
-class FakeWindow implements LeavingWindow {
+class FakeWindow extends FakeDomTarget implements LeavingWindow {
     public closes = 0;
-    private readonly listeners = new Map<string, Set<(event: LeavingEvent) => void>>();
-
-    public addEventListener(type: string, listener: (event: LeavingEvent) => void): void {
-        const listeners = this.listeners.get(type) ?? new Set();
-        listeners.add(listener);
-        this.listeners.set(type, listeners);
-    }
-
-    public removeEventListener(type: string, listener: (event: LeavingEvent) => void): void {
-        this.listeners.get(type)?.delete(listener);
-    }
 
     public close(): void {
         this.closes++;
-    }
-
-    public listenerCount(type: string): number {
-        return this.listeners.get(type)?.size ?? 0;
-    }
-
-    public dispatch(type: string, event: FakeEvent): FakeEvent {
-        for (const listener of [...this.listeners.get(type) ?? []]) listener(event);
-        return event;
     }
 
     public requestClose(answers: WindowCloseAnswer[]): FakeEvent {
@@ -161,15 +142,15 @@ describe("PageLeaving (the world page answering window close requests and guardi
         page.confirmLeaving("confirm");
         page.confirmLeaving("confirm");
         const guardedEvent = window.dispatch(BEFORE_UNLOAD, new FakeEvent());
-        const counts = [window.listenerCount(BEFORE_UNLOAD), leaving.guarded];
+        const counts = [window.listenersOf(BEFORE_UNLOAD).length, leaving.guarded];
         page.confirmLeaving("allow");
         const allowedEvent = window.dispatch(BEFORE_UNLOAD, new FakeEvent());
         page.confirmLeaving("confirm");
         page.close();
-        const afterClose = window.listenerCount(BEFORE_UNLOAD);
+        const afterClose = window.listenersOf(BEFORE_UNLOAD).length;
         page.confirmLeaving("confirm");
         leaving.quit();
-        expect([counts, guardedEvent.prevented, guardedEvent.returnValue, allowedEvent.prevented, afterClose, window.listenerCount(BEFORE_UNLOAD), leaving.guarded])
+        expect([counts, guardedEvent.prevented, guardedEvent.returnValue, allowedEvent.prevented, afterClose, window.listenersOf(BEFORE_UNLOAD).length, leaving.guarded])
             .toEqual([[1, true], true, LEAVE_PROMPT_TEXT, false, 0, 0, false]);
     });
 });

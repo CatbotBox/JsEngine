@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
+import {malformedMessageOf} from "../testing/malformedMessages";
 import {Component} from "../core";
 import {Input} from "../input/input";
 import {inputMapOf} from "../input/inputMapDefinitions";
@@ -13,7 +14,6 @@ import type {InputCommandLayout} from "./inputCommandLayout";
 import {InputCommandStage, NO_STAGED_TICK} from "./inputCommandStage";
 import {InputMapActionOrder} from "./inputMapActionOrder";
 import {NetworkByteWriter} from "./networkBytes";
-import {MalformedNetworkMessageError} from "./networkMessages";
 import {writeStagedActionInput, writeStagedComponentInput} from "./stagedInputs";
 
 const STEER_STEP = 0.25;
@@ -92,18 +92,8 @@ function actionInputOf(side: Side, held: readonly string[], values: Readonly<Rec
     return actionInput;
 }
 
-function failureOf(read: () => void): string {
-    try {
-        read();
-    } catch (error) {
-        expect(error instanceof MalformedNetworkMessageError).toBe(true);
-        return (error as Error).message;
-    }
-    return "(no error)";
-}
-
 function readerFailure(bytes: readonly number[], layout: InputCommandLayout): string {
-    return failureOf(() => new InputCommandReader().read(new Uint8Array(bytes), layout, undefined));
+    return malformedMessageOf(() => new InputCommandReader().read(new Uint8Array(bytes), layout, undefined));
 }
 
 describe("input command codec", () => {

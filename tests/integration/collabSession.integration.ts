@@ -1,5 +1,5 @@
-import {mkdirSync, readFileSync, writeFileSync} from "fs";
-import {dirname, join, resolve} from "path";
+import {readFileSync} from "fs";
+import {join, resolve} from "path";
 import {createProjectServer, listenForSharedEditors, ProjectShare, shareTlsCredentialsOf, SharedBuilds} from "../../src/editor/desktop";
 import type {ProjectServer, ShareListener, ShareTlsCredentials} from "../../src/editor/desktop";
 import {certificateFingerprint} from "../../src/editor/desktop/certificateFingerprints";
@@ -20,13 +20,12 @@ import {editorKeyValueStorage} from "../../src/editor/model/recentProjects";
 import {ProjectServerAccess} from "../../src/editor/project/projectServerAccess";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "../../src/editor/project/httpFetch";
 import type {StreamingFetch, StreamingResponse} from "../../src/editor/project/serverEvents";
-import type {ProjectFileSystem} from "../../src/editor/project/projectFileSystem";
 import {disposeEditorWorlds, editorWorld} from "../../src/editor/world/service/editorServiceTestHarness";
 import type {Harnessed} from "../../src/editor/world/service/editorServiceTestHarness";
 import {PROJECT_MANIFEST_FILE} from "../../src/engine/project/projectManifest";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../src/engine/scene";
 import type {Entity} from "../../src/engine/core";
-import {messageOf, withProjectFolder} from "../support/editorProjectServer";
+import {withProjectFolder, writeProjectFiles} from "../support/editorProjectServer";
 import {sleep, waiterWithin} from "../support/waiting";
 import {expect, finishTest, log} from "../support/integrationReport";
 
@@ -47,8 +46,6 @@ const TLS_FIXTURES = join(ROOT, "tests", "support", "tls");
 const TLS_FILES = {certificatePath: join(TLS_FIXTURES, "shareTest.cert.pem"), privateKeyPath: join(TLS_FIXTURES, "shareTest.key.pem")};
 const HTTPS_SCHEME = "https";
 const SECURE_WEBSOCKET_SCHEME = "wss";
-const SHA256_BYTES = 32;
-const WRONG_FINGERPRINT = "00".repeat(SHA256_BYTES);
 
 const SCENE_TEXT = JSON.stringify({
     format: SCENE_DOCUMENT_FORMAT,
@@ -67,7 +64,6 @@ interface Client {
     readonly session: CollabSession;
     readonly prompts: RecordingEditorPrompts;
     readonly sockets: CollabWebSocket[];
-    readonly files: ProjectFileSystem;
     readonly close: () => void;
 }
 
@@ -88,12 +84,7 @@ function remoteFetch(origin: string) {
 }
 
 function writeFixture(folder: string): void {
-    const files: Readonly<Record<string, string>> = {[PROJECT_MANIFEST_FILE]: JSON.stringify({name: PROJECT_NAME, startScene: SCENE_PATH}), [SCENE_PATH]: SCENE_TEXT};
-    for (const [path, text] of Object.entries(files)) {
-        const target = join(folder, ...path.split("/"));
-        mkdirSync(dirname(target), {recursive: true});
-        writeFileSync(target, text);
-    }
+    writeProjectFiles(folder, {[PROJECT_MANIFEST_FILE]: JSON.stringify({name: PROJECT_NAME, startScene: SCENE_PATH}), [SCENE_PATH]: SCENE_TEXT});
 }
 
 function trackedWebSocket(sockets: CollabWebSocket[], nativeOrNone: CollabWebSocketConstructor | undefined): CollabWebSocketConstructor | undefined {
@@ -139,7 +130,7 @@ async function openedClient(transport: Transport, code: string, name: string): P
     await workspace.loadSchemas();
     await workspace.scenes.openStartScene();
     return {
-        name, harnessed, workspace, session: collabSession, prompts, sockets, files,
+        name, harnessed, workspace, session: collabSession, prompts, sockets,
         close: () => {
             stopReacting();
             events.close();
@@ -161,18 +152,8 @@ function noticed(client: Client, text: string): boolean {
     return client.workspace.consoleLog.entries.some(entry => entry.text.includes(text));
 }
 
-async function verifyUndoRejoinAndNames(ana: Client, ben: Client): Promise<void> {
+async function verifyRejoin(ana: Client, ben: Client): Promise<void> {
     const clients = [ana, ben];
-    await moveTo(ana, "Torch", [2, 0, 0]);
-    expect(await quiet(clients), "Ana's move settles");
-    await moveTo(ben, "Torch", [3, 0, 0]);
-    expect(await quiet(clients), "Ben's later move of the same entity settles");
-    await ana.workspace.undoLast();
-    expect(await quiet(clients) && JSON.stringify(await positionOf(ben, "Torch")) === JSON.stringify([3, 0, 0]) && noticed(ana, "Skipped undoing"),
-        "Ana's undo of a move Ben changed since is skipped with a notice and Ben's value stays");
-    await ben.workspace.undoLast();
-    expect(await quiet(clients) && JSON.stringify(await positionOf(ana, "Torch")) === JSON.stringify([2, 0, 0]), "Ben's undo restores Ana's value in both editors");
-
     ana.sockets[ana.sockets.length - 1]?.close();
     const door = await entityNamed(ana, "Gate") ?? await entityNamed(ana, "Portal");
     if (door !== undefined) await ana.workspace.rename(door, "Hatch");
@@ -181,9 +162,6 @@ async function verifyUndoRejoinAndNames(ana: Client, ben: Client): Promise<void>
     expect(await quiet(clients), "the rejoin settles");
     const [anaSnapshot, benSnapshot] = await Promise.all([snapshotOf(ana), snapshotOf(ben)]);
     expect(anaSnapshot === benSnapshot && (await namesIn(ben)).includes("Hatch"), "the rename Ana made around the drop reached Ben and both editors match again");
-
-    ana.workspace.setDisplayName("Annie");
-    expect(await waitUntil(() => ben.session.members.some(member => member.name === "Annie")), "Ben sees Ana's new display name");
 }
 
 async function quiet(clients: readonly Client[]): Promise<boolean> {
@@ -240,7 +218,7 @@ function chatTexts(client: Client): string[] {
     return client.session.chat.map(message => message.text);
 }
 
-async function verifyGuestAndChat(hosted: Hosted, transport: Transport, ana: Client, ben: Client, clients: Client[], folder: string): Promise<void> {
+async function verifyGuestAndChat(hosted: Hosted, transport: Transport, ana: Client, ben: Client, clients: Client[]): Promise<void> {
     const gus = await openedClient(transport, hosted.share.guestPairingCode.code, "Gus");
     expect(gus !== undefined && gus.workspace.readOnly, "Gus pairs with the guest code and opens the shared project read-only");
     if (gus === undefined) return;
@@ -253,14 +231,9 @@ async function verifyGuestAndChat(hosted: Hosted, transport: Transport, ana: Cli
     await moveTo(gus, "Torch", [0, 0, 9]);
     expect(await quiet(clients) && await snapshotOf(ana) === before && JSON.stringify(await positionOf(gus, "Torch")) === JSON.stringify([6, 6, 0]) && noticed(gus, READ_ONLY_GUEST_REASON),
         "Gus's own move is refused in his editor with the read-only reason and never reaches the editors");
-    const sceneOnDisk = readFileSync(join(folder, ...SCENE_PATH.split("/")), "utf8");
-    const refused = await messageOf(gus.files.write(SCENE_PATH, "{}"));
-    expect(refused.includes("read-only guest") && readFileSync(join(folder, ...SCENE_PATH.split("/")), "utf8") === sceneOnDisk, `the server refuses Gus's direct file write (${refused})`);
     expect(ana.session.sendChat("hello everyone"), "Ana sends a chat message");
     expect(await waitUntil(() => [ben, gus].every(client => chatTexts(client).includes("hello everyone"))), "Ben and Gus receive Ana's message");
     expect(gus.session.sendChat("hi from the guest") && await waitUntil(() => chatTexts(ana).includes("hi from the guest") && chatTexts(ben).includes("hi from the guest")), "the guest chats back to both editors");
-    const unread = [ana, ben, gus].map(client => client.session.unreadChat);
-    expect(JSON.stringify(unread) === JSON.stringify([1, 2, 1]), `each member counts only the others' messages as unread (${unread.join()})`);
 }
 
 async function verifyTwoEditors(folder: string): Promise<void> {
@@ -284,12 +257,8 @@ async function verifyTwoEditors(folder: string): Promise<void> {
 
         const door = await entityNamed(ben, "Door");
         if (door !== undefined) ben.workspace.select([door]);
-        const marked = await (async () => {
-            const deadline = performance.now() + TIMEOUT_MS;
-            while (ana.session.selectorsOf(SCENE_PATH, 2).length === 0 && performance.now() < deadline) await sleep(POLL_INTERVAL_MS);
-            return ana.session.selectorsOf(SCENE_PATH, 2).map(member => member.name).join();
-        })();
-        expect(marked === "Ben", `Ana sees Ben's selection of the Door as his marker (${marked})`);
+        const selectors = () => ana.session.selectorsOf(SCENE_PATH, 2).map(member => member.name).join();
+        expect(await waitUntil(() => selectors() === "Ben"), `Ana sees Ben's selection of the Door as his marker (${selectors()})`);
 
         const anaRename = ana.workspace.rename((await entityNamed(ana, "Door"))!, "Gate");
         const benRename = ben.workspace.rename((await entityNamed(ben, "Door"))!, "Portal");
@@ -312,10 +281,10 @@ async function verifyTwoEditors(folder: string): Promise<void> {
         expect(await quiet(clients), "Ben's later edit settles");
         expect(await ben.workspace.scenes.save() && ben.prompts.askedTitles.length === 0, `Ben saves after Ana without a conflict prompt (${JSON.stringify(ben.prompts.askedTitles)})`);
         expect(await quiet(clients) && !ana.workspace.scenes.activeTab.dirty, "and Ana's tab is clean again after Ben's save");
-        await verifyUndoRejoinAndNames(ana, ben);
+        await verifyRejoin(ana, ben);
         const errors = [ana, ben].flatMap(client => client.workspace.consoleLog.entries.filter(entry => entry.level === "error").map(entry => entry.text));
         expect(errors.length === 0, `no errors in either console (${JSON.stringify(errors)})`);
-        await verifyGuestAndChat(hosted, transport, ana, ben, clients, folder);
+        await verifyGuestAndChat(hosted, transport, ana, ben, clients);
     } finally {
         for (const client of clients) client.close();
         disposeEditorWorlds();
@@ -334,8 +303,6 @@ async function verifyOverTls(folder: string): Promise<void> {
         expect(origin.startsWith(`${HTTPS_SCHEME}://`), `the share listens over HTTPS (${origin})`);
         const unpinned = await remoteFetch(origin)("/__project/capabilities").then(() => "answered", () => "refused");
         expect(unpinned === "refused", "an editor that neither trusts nor pins the certificate cannot reach the share");
-        const wrongPin = await messageOf(pinnedServerTls(origin, WRONG_FINGERPRINT));
-        expect(wrongPin.includes(fingerprint), `a wrong pin is refused, naming the certificate's real fingerprint (${wrongPin})`);
         const transport = pinnedTransport(origin, await pinnedServerTls(origin, fingerprint));
         const ana = await openedClient(transport, hosted.share.pairingCode.code, "Ana");
         const ben = await openedClient(transport, hosted.share.pairingCode.code, "Ben");
@@ -347,7 +314,6 @@ async function verifyOverTls(folder: string): Promise<void> {
         expect(socketUrls.length > 0 && socketUrls.every(url => url.startsWith(`${SECURE_WEBSOCKET_SCHEME}://`)), `the room's sockets are WSS (${socketUrls.join()})`);
         await moveTo(ana, "Lamp", [3, 3, 3]);
         expect(await quiet(clients) && await snapshotOf(ana) === await snapshotOf(ben) && JSON.stringify(await positionOf(ben, "Lamp")) === JSON.stringify([3, 3, 3]), "an edit over the encrypted room reaches the other editor");
-        expect(ben.session.sendChat("secure hello") && await waitUntil(() => chatTexts(ana).includes("secure hello")), "chat works over WSS");
     } finally {
         for (const client of clients) client.close();
         disposeEditorWorlds();

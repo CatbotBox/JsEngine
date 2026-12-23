@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
+import {nextTask} from "../testing/promises";
 import {LocalGameServer, LocalGameServerState, NO_LOCAL_SERVER_PORT} from "./localGameServer";
 import type {LocalGameServerLauncher, RunningLocalGameServer} from "./localGameServerLauncher";
 
@@ -47,10 +48,6 @@ class StoppableServer implements RunningLocalGameServer {
     }
 }
 
-function settled(): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, 0));
-}
-
 describe("LocalGameServer", () => {
     test("starts on the default port, runs on the port the launcher bound with the LAN addresses, and stop stops it", async () => {
         const launcher = new ScriptedLauncher();
@@ -60,7 +57,7 @@ describe("LocalGameServer", () => {
         expect([local.state, launcher.requestedPorts]).toEqual([LocalGameServerState.Starting, [DEFAULT_PORT]]);
         const server = new StoppableServer(BOUND_PORT);
         launcher.launches[0].resolve(server);
-        await settled();
+        await nextTask();
         expect([local.state, local.port, local.lanAddresses]).toEqual([LocalGameServerState.Running, BOUND_PORT, LAN_ADDRESSES]);
         local.stop();
         expect([local.state, local.port, local.lanAddresses, server.stops]).toEqual([LocalGameServerState.Stopped, NO_LOCAL_SERVER_PORT, [], 1]);
@@ -71,30 +68,24 @@ describe("LocalGameServer", () => {
         const local = new LocalGameServer(launcher, DEFAULT_PORT);
         local.start();
         launcher.launches[0].reject(new Error(PORT_IN_USE));
-        await settled();
+        await nextTask();
         expect([local.state, local.failure]).toEqual([LocalGameServerState.Failed, PORT_IN_USE]);
         local.start(CHOSEN_PORT);
         expect([local.state, local.failure, launcher.requestedPorts]).toEqual([LocalGameServerState.Starting, "", [DEFAULT_PORT, CHOSEN_PORT]]);
     });
 
-    test("stopping while it starts stops the server the launch brings up later, and keeps it stopped", async () => {
-        const launcher = new ScriptedLauncher();
+    test("stopping while it starts keeps it stopped, whether the launch then fails or brings up a server, which is stopped", async () => {
+        const launcher = new ScriptedLauncher(), late = new StoppableServer(BOUND_PORT);
         const local = new LocalGameServer(launcher, DEFAULT_PORT);
         local.start();
         local.stop();
-        const late = new StoppableServer(BOUND_PORT);
         launcher.launches[0].resolve(late);
-        await settled();
+        await nextTask();
         expect([local.state, local.port, late.stops]).toEqual([LocalGameServerState.Stopped, NO_LOCAL_SERVER_PORT, 1]);
-    });
-
-    test("a launch failing after a stop leaves it stopped", async () => {
-        const launcher = new ScriptedLauncher();
-        const local = new LocalGameServer(launcher, DEFAULT_PORT);
         local.start();
         local.stop();
-        launcher.launches[0].reject(new Error(PORT_IN_USE));
-        await settled();
+        launcher.launches[1].reject(new Error(PORT_IN_USE));
+        await nextTask();
         expect([local.state, local.failure]).toEqual([LocalGameServerState.Stopped, ""]);
     });
 
@@ -112,7 +103,7 @@ describe("LocalGameServer", () => {
         local.start();
         expect(() => local.start()).toThrow("the server is starting");
         launcher.launches[0].resolve(new StoppableServer(BOUND_PORT));
-        await settled();
+        await nextTask();
         expect(() => local.start()).toThrow("the server is running");
     });
 });

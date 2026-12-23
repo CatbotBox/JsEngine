@@ -1,113 +1,65 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
-import {World} from "../../engine/core/world";
-import type {Component, EntityManager} from "../../engine/core";
-import {Camera} from "../../engine/rendering/camera";
+import type {Component} from "../../engine/core";
 import {TextColor} from "../../engine/rendering/textColor";
+import {UiBox, UiOffset, UiText} from "../../engine/ui";
 import {boxPaintOf, installUiBoxPaint} from "../../engine/ui/boxPaint";
 import type {UiBoxPaintRule} from "../../engine/ui/boxPaint";
-import {UiBox} from "../../engine/ui/node/uiBox";
-import {UiOffset} from "../../engine/ui/node/uiOffset";
-import {UiSize} from "../../engine/ui/node/uiSize";
 import {UI_STATE_FOCUSED, UI_STATE_HOVERED, UiState} from "../../engine/ui/node/uiState";
-import {UiText} from "../../engine/ui/node/uiText";
-import {MemoryPixelPresenter} from "./memoryPixelPresenter";
+import {fixedSize} from "../../engine/testing/uiTestRig";
+import {offsetBy} from "../../engine/testing/uiWidgetScenes";
 import type {PixelFrame} from "./pixelFrame";
-import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 import {rgbAt} from "./testing/pixelFrames";
+import {PixelScene} from "./testing/pixelScene";
 
-const SIZE = {widthPx: 240, heightPx: 160};
-const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
-const SETTLE_STEPS = 3;
-const BOX_X = 2, BOX_Y = 1, BOX_WIDTH = 10, BOX_HEIGHT = 3;
-const LEFT_PX = BOX_X * UNIT_WIDTH_PX, TOP_PX = BOX_Y * UNIT_HEIGHT_PX;
-const RIGHT_PX = LEFT_PX + BOX_WIDTH * UNIT_WIDTH_PX, BOTTOM_PX = TOP_PX + BOX_HEIGHT * UNIT_HEIGHT_PX;
-const MIDDLE_X = (LEFT_PX + RIGHT_PX) / 2, MIDDLE_Y = (TOP_PX + BOTTOM_PX) / 2;
-const FILL_RGB = 0x203040, LINE_RGB = 0x4fa3f7, FOCUS_RGB = 0xff8000, HOVER_RGB = 0x00ff00, DIM_RGB = 0x000000;
-const CORNER_RADIUS_UNITS = 1;
-const HALF_OPACITY = 0.5;
-const HALF_DIMMED_FILL_RGB = 0x101820;
-const BACKGROUND_RGB = 0x000000;
-const THICK_PX = 2;
+const LEFT = 16, TOP = 16, RIGHT = 96, BOTTOM = 64;
+const MIDDLE_X = 56, MIDDLE_Y = 40;
+const FILL = 0x203040, LINE = 0x4fa3f7, FOCUS = 0xff8000, HOVER = 0x00ff00;
+const LINE_COLOR = TextColor.packedRgb(LINE);
 
-function placedBox(fields: Partial<UiBox> = {}): Component[] {
-    return [
-        Object.assign(new UiBox(), {background: TextColor.packedRgb(FILL_RGB)}, fields),
-        Object.assign(new UiSize(), {widthMode: "fixed", width: BOX_WIDTH, heightMode: "fixed", height: BOX_HEIGHT}),
-        Object.assign(new UiOffset(), {x: BOX_X, y: BOX_Y}),
-    ];
+function render(box: Partial<UiBox>, components: readonly Component[], rules: readonly UiBoxPaintRule[] = []): PixelFrame {
+    const scene = new PixelScene();
+    installUiBoxPaint(scene.world, rules);
+    scene.entityManager.createEntity("box", [Object.assign(new UiBox(), {background: TextColor.packedRgb(FILL)}, box), fixedSize(10, 3), offsetBy(2, 1), ...components]);
+    return scene.settle();
 }
 
-function render(build: (entityManager: EntityManager) => void, rules: readonly UiBoxPaintRule[] = []): PixelFrame {
-    const presenter = new MemoryPixelPresenter(SIZE);
-    const world = new World({platform: new MemoryPlatform()});
-    installPixelsBackend(world, presenter, PIXELS_UI_PASSES);
-    installUiBoxPaint(world, rules);
-    world.entityManager.createEntity("camera", [new Camera()]);
-    build(world.entityManager);
-    for (let step = 0; step < SETTLE_STEPS; step++) world.step();
-    return presenter.lastFrame!;
+function edgesOf(frame: PixelFrame): number[] {
+    return [rgbAt(frame, LEFT, MIDDLE_Y), rgbAt(frame, MIDDLE_X, TOP), rgbAt(frame, RIGHT - 1, MIDDLE_Y), rgbAt(frame, MIDDLE_X, BOTTOM - 1)];
 }
 
-function outlined(fields: Parameters<typeof boxPaintOf>[0]): (entityManager: EntityManager) => void {
-    return em => em.createEntity("box", [...placedBox(), boxPaintOf(fields)]);
+function inState(bits: number): UiState {
+    return Object.assign(new UiState(), {bits});
 }
 
 describe("box paint on the pixels backend", () => {
-    test("a hairline on every edge is one framebuffer pixel at the node's edge, the inside keeps the box background", () => {
-        const frame = render(outlined({hairlineEdges: "all", hairlineColor: TextColor.packedRgb(LINE_RGB)}));
-        expect([rgbAt(frame, LEFT_PX, MIDDLE_Y), rgbAt(frame, RIGHT_PX - 1, MIDDLE_Y), rgbAt(frame, MIDDLE_X, TOP_PX), rgbAt(frame, MIDDLE_X, BOTTOM_PX - 1)]).toEqual([LINE_RGB, LINE_RGB, LINE_RGB, LINE_RGB]);
-        expect([rgbAt(frame, LEFT_PX + 1, MIDDLE_Y), rgbAt(frame, MIDDLE_X, TOP_PX + 1), rgbAt(frame, MIDDLE_X, MIDDLE_Y)]).toEqual([FILL_RGB, FILL_RGB, FILL_RGB]);
-    });
-
-    test("a single edge draws only that side, as thick as asked", () => {
-        const frame = render(outlined({hairlineEdges: "bottom", hairlinePx: THICK_PX, hairlineColor: TextColor.packedRgb(LINE_RGB)}));
-        expect([rgbAt(frame, MIDDLE_X, BOTTOM_PX - 1), rgbAt(frame, MIDDLE_X, BOTTOM_PX - THICK_PX), rgbAt(frame, MIDDLE_X, BOTTOM_PX - THICK_PX - 1)]).toEqual([LINE_RGB, LINE_RGB, FILL_RGB]);
-        expect([rgbAt(frame, LEFT_PX, MIDDLE_Y), rgbAt(frame, MIDDLE_X, TOP_PX)]).toEqual([FILL_RGB, FILL_RGB]);
+    test("a hairline is one framebuffer pixel on every edge, or as thick as asked on the edges asked for, the inside keeping the box background", () => {
+        const all = render({}, [boxPaintOf({hairlineEdges: "all", hairlineColor: LINE_COLOR})]);
+        expect(edgesOf(all)).toEqual([LINE, LINE, LINE, LINE]);
+        expect([rgbAt(all, LEFT + 1, MIDDLE_Y), rgbAt(all, MIDDLE_X, TOP + 1), rgbAt(all, MIDDLE_X, MIDDLE_Y)]).toEqual([FILL, FILL, FILL]);
+        const bottom = render({}, [boxPaintOf({hairlineEdges: "bottom", hairlinePx: 2, hairlineColor: LINE_COLOR})]);
+        expect([edgesOf(bottom), rgbAt(bottom, MIDDLE_X, BOTTOM - 2), rgbAt(bottom, MIDDLE_X, BOTTOM - 3)]).toEqual([[FILL, FILL, FILL, LINE], LINE, FILL]);
     });
 
     test("rounded corners follow the box's corner radius and leave the corner pixel to what is behind", () => {
-        const frame = render(em => em.createEntity("box", [...placedBox({cornerRadius: CORNER_RADIUS_UNITS}), boxPaintOf({hairlineEdges: "all", hairlineColor: TextColor.packedRgb(LINE_RGB)})]));
-        expect(rgbAt(frame, LEFT_PX, TOP_PX)).toBe(BACKGROUND_RGB);
-        expect(rgbAt(frame, LEFT_PX, MIDDLE_Y)).toBe(LINE_RGB);
-        expect(rgbAt(frame, LEFT_PX + CORNER_RADIUS_UNITS * UNIT_WIDTH_PX, TOP_PX)).toBe(LINE_RGB);
+        const frame = render({cornerRadius: 1}, [boxPaintOf({hairlineEdges: "all", hairlineColor: LINE_COLOR})]);
+        expect([rgbAt(frame, LEFT, TOP), rgbAt(frame, LEFT + 8, TOP), rgbAt(frame, LEFT, MIDDLE_Y)]).toEqual([0, LINE, LINE]);
     });
 
-    test("without its own colour the hairline takes the box's border colour for the node's state", () => {
-        const frame = render(em => em.createEntity("box", [
-            ...placedBox({borderColor: TextColor.packedRgb(LINE_RGB), hoveredBorderColor: TextColor.packedRgb(HOVER_RGB)}),
-            Object.assign(new UiState(), {bits: UI_STATE_HOVERED}),
-            boxPaintOf({hairlineEdges: "all"}),
-        ]));
-        expect(rgbAt(frame, LEFT_PX, MIDDLE_Y)).toBe(HOVER_RGB);
-    });
-
-    test("the focused colour wins whenever the node has focus, from the pointer or the keyboard", () => {
-        const frame = render(em => em.createEntity("box", [
-            ...placedBox(),
-            Object.assign(new UiState(), {bits: UI_STATE_FOCUSED}),
-            boxPaintOf({hairlineEdges: "all", hairlineColor: TextColor.packedRgb(LINE_RGB), focusedHairlineColor: TextColor.packedRgb(FOCUS_RGB)}),
-        ]));
-        expect(rgbAt(frame, LEFT_PX, MIDDLE_Y)).toBe(FOCUS_RGB);
+    test("the hairline takes its focused colour on a focused node, its own colour otherwise, the box's border colour for the state without one, and nothing without either", () => {
+        const lineOf = (box: Partial<UiBox>, state: number, fields: Parameters<typeof boxPaintOf>[0]) => edgesOf(render(box, [inState(state), boxPaintOf({hairlineEdges: "all", ...fields})]))[0];
+        expect(lineOf({}, UI_STATE_FOCUSED, {hairlineColor: LINE_COLOR, focusedHairlineColor: TextColor.packedRgb(FOCUS)})).toBe(FOCUS);
+        expect(lineOf({borderColor: LINE_COLOR, hoveredBorderColor: TextColor.packedRgb(HOVER)}, UI_STATE_HOVERED, {})).toBe(HOVER);
+        expect(lineOf({}, 0, {})).toBe(FILL);
     });
 
     test("a translucent fill blends over what is already drawn", () => {
-        const frame = render(outlined({fillColor: TextColor.packedRgb(DIM_RGB), fillOpacity: HALF_OPACITY}));
-        expect(rgbAt(frame, MIDDLE_X, MIDDLE_Y)).toBe(HALF_DIMMED_FILL_RGB);
+        expect(rgbAt(render({}, [boxPaintOf({fillColor: TextColor.packedRgb(0x000000), fillOpacity: 0.5})]), MIDDLE_X, MIDDLE_Y)).toBe(0x101820);
     });
 
     test("rules paint every node with a component type, the first matching rule wins and a node's own paint beats them", () => {
-        const lineRule = {type: UiText, paint: boxPaintOf({hairlineEdges: "all", hairlineColor: TextColor.packedRgb(LINE_RGB)})};
-        const hoverRule = {type: UiOffset, paint: boxPaintOf({hairlineEdges: "all", hairlineColor: TextColor.packedRgb(HOVER_RGB)})};
-        const ruled = render(em => em.createEntity("box", [...placedBox(), new UiText()]), [lineRule, hoverRule]);
-        const own = render(em => em.createEntity("box", [...placedBox(), new UiText(), boxPaintOf({hairlineEdges: "top", hairlineColor: TextColor.packedRgb(FOCUS_RGB)})]), [lineRule]);
-        expect(rgbAt(ruled, LEFT_PX, MIDDLE_Y)).toBe(LINE_RGB);
-        expect([rgbAt(own, MIDDLE_X, TOP_PX), rgbAt(own, LEFT_PX, MIDDLE_Y)]).toEqual([FOCUS_RGB, FILL_RGB]);
-    });
-
-    test("the default hairline colour on a box without a border colour draws nothing", () => {
-        const frame = render(outlined({hairlineEdges: "all"}));
-        expect(rgbAt(frame, LEFT_PX, MIDDLE_Y)).toBe(FILL_RGB);
+        const paintedWith = (rgb: number) => boxPaintOf({hairlineEdges: "all", hairlineColor: TextColor.packedRgb(rgb)});
+        const rules = [{type: UiText, paint: paintedWith(LINE)}, {type: UiOffset, paint: paintedWith(HOVER)}];
+        expect(edgesOf(render({}, [new UiText()], rules))).toEqual([LINE, LINE, LINE, LINE]);
+        expect(edgesOf(render({}, [new UiText(), boxPaintOf({hairlineEdges: "top", hairlineColor: TextColor.packedRgb(FOCUS)})], rules))).toEqual([FILL, FOCUS, FILL, FILL]);
     });
 });

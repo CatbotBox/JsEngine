@@ -4,13 +4,13 @@ import type {OffscreenTransferCanvas, WebGpuAdapter, WebGpuNavigator} from "./re
 
 const TRANSFERABLE_CANVAS: OffscreenTransferCanvas = {transferControlToOffscreen: () => undefined};
 const OLD_CANVAS: OffscreenTransferCanvas = {};
-const AN_ADAPTER: WebGpuAdapter = {};
-const A_HARDWARE_ADAPTER: WebGpuAdapter = {info: {isFallbackAdapter: false}};
-const A_FALLBACK_ADAPTER: WebGpuAdapter = {info: {isFallbackAdapter: true}};
-const AN_OLDER_FALLBACK_ADAPTER: WebGpuAdapter = {isFallbackAdapter: true};
 
-function navigatorWithAdapter(adapter: WebGpuAdapter | null): WebGpuNavigator {
-    return {gpu: {requestAdapter: () => Promise.resolve(adapter)}};
+function fail(): never {
+    throw new Error("blocked");
+}
+
+function navigatorWith(requestAdapter: () => Promise<WebGpuAdapter | null>): WebGpuNavigator {
+    return {gpu: {requestAdapter}};
 }
 
 describe("chooseRenderBackend", () => {
@@ -32,31 +32,19 @@ describe("chooseRenderBackend", () => {
 });
 
 describe("webGpuUsable", () => {
-    test("needs navigator.gpu, an adapter and a canvas that transfers to an OffscreenCanvas", async () => {
-        expect(await webGpuUsable(navigatorWithAdapter(AN_ADAPTER), TRANSFERABLE_CANVAS)).toBe(true);
-        expect(await webGpuUsable({}, TRANSFERABLE_CANVAS)).toBe(false);
-        expect(await webGpuUsable(navigatorWithAdapter(null), TRANSFERABLE_CANVAS)).toBe(false);
-        expect(await webGpuUsable(navigatorWithAdapter(AN_ADAPTER), OLD_CANVAS)).toBe(false);
-    });
-
-    test("a software fallback adapter, named in its info or on the adapter itself, means unusable; a hardware one is usable", async () => {
-        expect(await webGpuUsable(navigatorWithAdapter(A_HARDWARE_ADAPTER), TRANSFERABLE_CANVAS)).toBe(true);
-        expect(await webGpuUsable(navigatorWithAdapter(A_FALLBACK_ADAPTER), TRANSFERABLE_CANVAS)).toBe(false);
-        expect(await webGpuUsable(navigatorWithAdapter(AN_OLDER_FALLBACK_ADAPTER), TRANSFERABLE_CANVAS)).toBe(false);
-    });
-
-    test("a throwing or rejecting adapter request means unusable, not an error", async () => {
-        const throwing: WebGpuNavigator = {gpu: {requestAdapter: () => {
-            throw new Error("blocked");
-        }}};
-        const rejecting: WebGpuNavigator = {gpu: {requestAdapter: () => Promise.reject(new Error("lost"))}};
-        const throwingGetter = Object.defineProperty({}, "gpu", {get: () => {
-            throw new Error("denied");
-        }}) as WebGpuNavigator;
-        expect(await webGpuUsable(throwing, TRANSFERABLE_CANVAS)).toBe(false);
-        expect(await webGpuUsable(rejecting, TRANSFERABLE_CANVAS)).toBe(false);
-        expect(await webGpuUsable(throwingGetter, TRANSFERABLE_CANVAS)).toBe(false);
-    });
+    const CASES: [proves: string, navigator: WebGpuNavigator, canvas: OffscreenTransferCanvas, usable: boolean][] = [
+        ["an adapter and a canvas that transfers to an OffscreenCanvas are usable", navigatorWith(async () => ({})), TRANSFERABLE_CANVAS, true],
+        ["a hardware adapter that says so is usable", navigatorWith(async () => ({info: {isFallbackAdapter: false}})), TRANSFERABLE_CANVAS, true],
+        ["a software fallback adapter named in its info is not", navigatorWith(async () => ({info: {isFallbackAdapter: true}})), TRANSFERABLE_CANVAS, false],
+        ["a software fallback adapter named on the adapter itself is not", navigatorWith(async () => ({isFallbackAdapter: true})), TRANSFERABLE_CANVAS, false],
+        ["a browser without navigator.gpu is not", {}, TRANSFERABLE_CANVAS, false],
+        ["a browser without an adapter is not", navigatorWith(async () => null), TRANSFERABLE_CANVAS, false],
+        ["a canvas that does not transfer is not", navigatorWith(async () => ({})), OLD_CANVAS, false],
+        ["an adapter request that throws is not, without an error", navigatorWith(fail), TRANSFERABLE_CANVAS, false],
+        ["an adapter request that rejects is not, without an error", navigatorWith(async () => fail()), TRANSFERABLE_CANVAS, false],
+        ["a navigator.gpu that throws is not, without an error", Object.defineProperty({}, "gpu", {get: fail}), TRANSFERABLE_CANVAS, false],
+    ];
+    for (const [proves, navigator, canvas, usable] of CASES) test(proves, async () => expect(await webGpuUsable(navigator, canvas)).toBe(usable));
 });
 
 describe("pageDefaultRenderBackend", () => {

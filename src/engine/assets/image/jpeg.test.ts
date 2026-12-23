@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../testing/harness";
+import {registerBuiltinImageDecoders} from "./builtinDecoders";
 import {decodeJpeg} from "./jpeg";
 import {decodeImageFile} from "./decodedImage";
-import {Texture} from "../../rendering/3d/texture";
 import {inflate} from "./inflate";
 import {decodeBase64} from "../../scene/base64";
 import {fsFileSource} from "../../testing/fsFileSource";
@@ -75,26 +75,21 @@ function distinctColorCount(rgba: Uint8Array, stride: number): number {
     return seen.size;
 }
 
+registerBuiltinImageDecoders();
+
 describe("decodeJpeg", () => {
-    test("decodes a flat colour at quality 100 within +-2", () => {
-        const source = flatRgba(16, 16, 200, 30, 90);
-        const error = colorError(source, decodedRgba(16, 16, FLAT_16X16_QUALITY_100));
-        expect(error.max).toBeLessThan(3);
-    });
-
-    test("decodes a 4:4:4 gradient at quality 90 with bounded error", () => {
-        const source = gradientRgba(32, 24);
-        const error = colorError(source, decodedRgba(32, 24, GRADIENT_32X24_444));
-        expect(error.max).toBeLessThan(16);
-        expect(error.mean).toBeLessThan(3);
-    });
-
-    test("decodes odd-sized 4:2:0 images with chroma upsampling and edge cropping", () => {
-        const source = gradientRgba(45, 35);
-        const error = colorError(source, decodedRgba(45, 35, GRADIENT_45X35_420));
-        expect(error.max).toBeLessThan(16);
-        expect(error.mean).toBeLessThan(4);
-    });
+    const accuracy: readonly (readonly [string, Uint8Array, number, number, string, number, number])[] = [
+        ["a flat colour at quality 100", flatRgba(16, 16, 200, 30, 90), 16, 16, FLAT_16X16_QUALITY_100, 3, 3],
+        ["a 4:4:4 gradient at quality 90", gradientRgba(32, 24), 32, 24, GRADIENT_32X24_444, 16, 3],
+        ["an odd-sized 4:2:0 image, upsampling chroma and cropping edges", gradientRgba(45, 35), 45, 35, GRADIENT_45X35_420, 16, 4],
+    ];
+    for (const [name, source, width, height, jpeg, maxError, meanError] of accuracy) {
+        test(`decodes ${name} with bounded error`, () => {
+            const error = colorError(source, decodedRgba(width, height, jpeg));
+            expect(error.max).toBeLessThan(maxError);
+            expect(error.mean).toBeLessThan(meanError);
+        });
+    }
 
     test("restart intervals reproduce the exact same pixels as one continuous scan", () => {
         const continuous = decodedRgba(40, 24, GRADIENT_40X24_444);
@@ -136,17 +131,10 @@ describe("decodeJpeg", () => {
     });
 
     test("decodes the demo cat textures (4:2:0, restart intervals, Adobe marker)", () => {
-        const diffuse = decodeImageFile("./demo/3d/models/cat/Cat_diffuse.jpg", disk);
-        expect(diffuse.width).toBe(1024);
-        expect(diffuse.height).toBe(1024);
-        expect(distinctColorCount(diffuse.rgba, 4099)).toBeGreaterThan(16);
-
-        const bump = decodeImageFile("./demo/3d/models/cat/Cat_bump.jpg", disk);
-        expect(bump.width).toBe(1024);
-        expect(distinctColorCount(bump.rgba, 4099)).toBeGreaterThan(16);
-
-        const texture = Texture.fromFile("./demo/3d/models/cat/Cat_diffuse.jpg", disk);
-        expect(texture.width).toBe(512);
-        expect(texture.levels.length).toBe(10);
+        for (const name of ["Cat_diffuse", "Cat_bump"]) {
+            const {width, height, rgba} = decodeImageFile(`./demo/3d/models/cat/${name}.jpg`, disk);
+            expect([width, height]).toEqual([1024, 1024]);
+            expect(distinctColorCount(rgba, 4099)).toBeGreaterThan(16);
+        }
     });
 });

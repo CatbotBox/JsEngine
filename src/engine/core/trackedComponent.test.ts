@@ -4,13 +4,12 @@ import {World} from "./world";
 import {Component} from "./component";
 import {trackComponent} from "./trackedComponent";
 import type {EntityManager} from "./entityManager";
-import {ComponentType} from "./componentType";
-import {getOwner} from "./ownership";
-import {EntityCommandBufferSystem} from "./entityCommandBufferSystem";
-import {Position, Tag, Velocity} from "./coreTestFixtures";
+import {ComponentLookup} from "./componentLookup";
+import {EntityCommandBuffer} from "./entityCommandBuffer";
+import {Position, rowsChangedSince, Velocity} from "./coreTestFixtures";
 import {types} from "util";
 
-const isProxy = types.isProxy;
+const UNTRACKED = true;
 
 let world: World;
 let em: EntityManager;
@@ -21,23 +20,14 @@ beforeEach(() => {
 });
 
 describe("trackComponent", () => {
-    test("property sets notify, reads do not", () => {
+    test("changing a property notifies; reading it or assigning the same value does not", () => {
         let notified = 0;
         const p = trackComponent(new Position(1, 2), () => notified++);
-
         expect(p.x).toBe(1);
+        p.x = 1;
         expect(notified).toBe(0);
-
         p.x = 10;
-        expect(notified).toBe(1);
-        expect(p.x).toBe(10);
-    });
-
-    test("QUIRK: assigning the same value does not notify", () => {
-        let notified = 0;
-        const p = trackComponent(new Position(5, 5), () => notified++);
-        p.x = 5;
-        expect(notified).toBe(0);
+        expect([p.x, notified]).toEqual([10, 1]);
     });
 
     test("mutation via a method IS tracked when the field is a normal property", () => {
@@ -88,54 +78,33 @@ class Counter extends Component {
     }
 }
 
-describe("tracked handles survive structural changes", () => {
-    test("a handle taken before an archetype move still marks its column", () => {
-        const e = em.createEntity();
-        em.addComponent(e, new Position(1, 2));
+describe("tracked handles", () => {
+    test("a handle taken before the entity changes archetype still wakes change filters", () => {
+        const e = em.createEntity("e", [new Position(1, 2)]);
         const handle = em.getComponent<Position>(e, Position)!;
-
         em.addComponent(e, new Velocity(3, 4));
 
-        const arch = getOwner(world, e)!;
-        const column = arch.getColumn(ComponentType.of(Position))!;
-        const before = column.lastChangeStamp;
-        world.changeStamps.advance();
-
+        const mark = world.changeStamps.advance();
+        expect(rowsChangedSince(world, mark, [Position])).toEqual([]);
         handle.x = 99;
 
-        expect(column.lastChangeStamp > before).toBe(true);
+        expect(rowsChangedSince(world, mark, [Position])).toEqual([e]);
         expect(em.getComponent<Position>(e, Position)!.x).toBe(99);
     });
 
-    test("notifyChanged through a tracked handle marks its column", () => {
-        const e = em.createEntity();
-        em.addComponent(e, new Counter());
-        const handle = em.getComponent<Counter>(e, Counter)!;
-        const column = getOwner(world, e)!.getColumn(ComponentType.of(Counter))!;
-        const before = column.lastChangeStamp;
-        world.changeStamps.advance();
-
-        handle.count(1);
-
-        expect(column.lastChangeStamp > before).toBe(true);
-        expect(handle.counted).toEqual([1]);
+    test("notifyChanged through a tracked handle wakes change filters", () => {
+        const e = em.createEntity("e", [new Counter()]);
+        const mark = world.changeStamps.advance();
+        em.getComponent<Counter>(e, Counter)!.count(1);
+        expect(rowsChangedSince(world, mark, [Counter])).toEqual([e]);
     });
 
-    test("components carried through a command-buffer move are not left wrapped", () => {
-        const cbSystem = world.getOrCreateSystem(EntityCommandBufferSystem);
-
-        const e = em.createEntity();
-        em.addComponent(e, new Position(1, 2));
-
-        cbSystem.getEntityCommandBuffer().addComponent(e, new Velocity(3, 4));
-        cbSystem.update();
-        cbSystem.getEntityCommandBuffer().addComponent(e, new Tag());
-        cbSystem.update();
-
-        const arch = getOwner(world, e)!;
-        const stored = arch.getColumn(ComponentType.of(Position))!.get(0) as Position;
-        expect(isProxy(stored)).toBe(false);
-        expect(stored.x).toBe(1);
-        expect(stored.y).toBe(2);
+    test("components carried through a command buffer are stored unwrapped", () => {
+        const buffer = new EntityCommandBuffer();
+        const e = em.createEntity("e", [new Position(1, 2)]);
+        buffer.addComponent(e, new Velocity(3, 4));
+        buffer.playback(em);
+        const stored = new ComponentLookup(world, Position).tryGetComponent(e, UNTRACKED)!;
+        expect([types.isProxy(stored), stored.x, stored.y]).toEqual([false, 1, 2]);
     });
 });
