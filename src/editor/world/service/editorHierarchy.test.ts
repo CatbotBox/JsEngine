@@ -191,25 +191,6 @@ describe("editor hierarchy", () => {
             .toBe('Editor request "setParent" failed: No entity 54321 in this world');
     });
 
-    test("duplicateEntities copies the topmost selected subtrees right after each original, names kept", async () => {
-        let handles: Entity[] = [];
-        const harnessed = editorWorld(world => {
-            handles = family(world);
-            world.entityManager.getComponent<LocalPosition>(handles[2], LocalPosition)!.xyz = Vec3.alloc(3, 4, 5);
-        });
-        const [parent, a, b, c] = handles;
-        const {roots} = await ask(harnessed, {op: "duplicateEntities", entities: [b, parent, a]});
-        expect(roots.length).toBe(1);
-        const copy = await ask(harnessed, {op: "getEntity", entity: roots[0]});
-        expect([copy.name, copy.parent, copy.siblingIndex]).toEqual(["parent", null, 1]);
-        expect(childrenOf(harnessed.world, roots[0]).map(child => harnessed.world.entityManager.nameOf(child))).toEqual(["a", "b", "c"]);
-        const copiedB = childrenOf(harnessed.world, roots[0])[1];
-        expect(fieldsOf(await ask(harnessed, {op: "getEntity", entity: copiedB}), "LocalPosition")).toEqual({xyz: [3, 4, 5]});
-
-        const {roots: [copyOfB]} = await ask(harnessed, {op: "duplicateEntities", entities: [b]});
-        expect(childrenOf(harnessed.world, parent)).toEqual([a, b, copyOfB, c]);
-    });
-
     test("serializeEntities, destroyEntity and instantiateEntities restore a subtree in place: the page's undo of a delete", async () => {
         let handles: Entity[] = [];
         const harnessed = editorWorld(world => {

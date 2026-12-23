@@ -103,9 +103,9 @@ import {
     renameEntity,
     setEntityEnabled,
 } from "./entityEditing";
-import {linksAcrossSubtree} from "./entityLinks";
+import {linksAcrossSubtrees} from "./entityLinks";
 import {assetReferencesOf, assetReferencesOfEdits, assignField, assignFields, fullFieldValueOf} from "./fieldEditing";
-import {duplicateEntities, setParent} from "./hierarchyEditing";
+import {setParent} from "./hierarchyEditing";
 import {EditorViews} from "./editorViews";
 import type {SceneViewPresenter} from "./editorViews";
 import {isUiViewId} from "../project/dockPanelIds";
@@ -503,18 +503,14 @@ export class EditorWorldService {
             }
             case "renumberSubtree":
                 return this.renumberSubtree(request.entity, request.recordIds);
-            case "duplicateEntities": {
-                const parents = request.entities.map(entity => parentOf(world, requireSceneEntity(world, entity)));
-                return this.edit(parents, () => ({roots: duplicateEntities(world, registry, this.assets, request.entities)}), result => result.roots);
-            }
             case "serializeEntities": {
                 applyPresentationDerivations(world);
                 const saved = serializeEntities(world, registry, request.entities.map(entity => requireSceneEntity(world, entity)));
                 this.assignMissingRecordIds();
-                return {documentText: sceneDocumentText(saved.document), recordIds: this.recordIds.recordIdsOf(saved.entities), report: saved.report};
+                return {documentText: sceneDocumentText(saved.document), entities: saved.entities, recordIds: this.recordIds.recordIdsOf(saved.entities), report: saved.report};
             }
             case "getEntityLinks":
-                return linksAcrossSubtree(world, registry, requireSceneEntity(world, request.entity));
+                return linksAcrossSubtrees(world, registry, request.entities.map(entity => requireSceneEntity(world, entity)));
             case "instantiateEntities":
                 return this.instantiateEntities(request);
             case "getPrefabOverrides":

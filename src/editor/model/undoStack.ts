@@ -54,6 +54,10 @@ export class EntityRefs {
         return created;
     }
 
+    public holds(ref: EntityRef): boolean {
+        return this.byHandle.get(ref.handle) === ref;
+    }
+
     public liveRefs(): IterableIterator<EntityRef> {
         return this.byHandle.values();
     }
@@ -176,6 +180,19 @@ export function storedValueOf(refs: EntityRefs, value: SceneJsonValue, shape: En
         if (member !== undefined) members.set(key, storedValueOf(refs, member, memberShape));
     }
     return {kind: "struct", value, members};
+}
+
+export function entityRefsIn(stored: StoredValue): EntityRef[] {
+    switch (stored.kind) {
+        case "json":
+            return [];
+        case "entity":
+            return stored.ref === null ? [] : [stored.ref];
+        case "list":
+            return stored.items.flatMap(entityRefsIn);
+        case "struct":
+            return [...stored.members.values()].flatMap(entityRefsIn);
+    }
 }
 
 export type HandleOrNullOf = (ref: EntityRef) => Entity | null;
