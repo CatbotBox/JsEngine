@@ -47,18 +47,15 @@ describe("WorldWorkerPage host command and close listeners", () => {
         expect(received).toEqual([sent]);
     });
 
-    test("closing the page or a quit from the world calls each close listener once, and a listener added after that runs at once", () => {
-        const quit = connectedPage(), closed = connectedPage();
-        for (const {worker, page} of [quit, closed]) {
-            let closes = 0;
-            page.onClose(() => closes++);
-            if (page === quit.page) worker.emit({type: "quit"});
-            page.close();
-            page.close();
-            expect([closes, worker.terminated]).toEqual([1, true]);
-            page.onClose(() => closes++);
-            expect(closes).toBe(2);
-        }
+    test("a quit from the world calls each close listener once, and a listener added after that runs at once", () => {
+        const {worker, page} = connectedPage();
+        let closes = 0;
+        page.onClose(() => closes++);
+        worker.emit({type: "quit"});
+        worker.emit({type: "quit"});
+        expect([closes, worker.terminated]).toEqual([1, true]);
+        page.onClose(() => closes++);
+        expect(closes).toBe(2);
     });
 });
 
@@ -142,14 +139,14 @@ describe("the Web Audio page feature", () => {
     });
 
     test("install creates no context; the first audio record creates it suspended and plays into it", () => {
-        const {contexts, feature, worker, install} = audioPage(), uninstall = install();
-        expect([contexts.length, feature.player]).toEqual([0, undefined]);
+        const {contexts, worker, install} = audioPage(), uninstall = install();
+        expect(contexts.length).toBe(0);
         worker.emit(audio(SUSPEND));
         expect(contexts.map(({resumes, suspends}) => [resumes, suspends])).toEqual([[0, 1]]);
         worker.emit(audio(RESUME));
         expect(contexts.map(({resumes}) => resumes)).toEqual([1]);
         uninstall();
-        expect([contexts[0].closes, feature.player]).toEqual([1, undefined]);
+        expect(contexts[0].closes).toBe(1);
     });
 
     test("every scope plays into a context of its own, so one game's pause leaves the others sounding, and closing the scope closes it", async () => {

@@ -2,11 +2,9 @@ import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT
 import type {InputEventSink} from "../../engine/input/inputEvent";
 import type {GamepadAxis} from "../../engine/input/gamepadAxis";
 import type {GamepadButton} from "../../engine/input/gamepadButton";
-import {effectiveGamepadPollIntervalMs} from "../../engine/input/gamepadSettings";
+import {DEFAULT_GAMEPAD_POLL_INTERVAL_MS, effectiveGamepadPollIntervalMs} from "../../engine/input/gamepadSettings";
 import type {DomFocusEvent, DomListenerOptions} from "./domInputEvents";
 import type {GamepadButtonSource, GamepadSource, GamepadWindow} from "./gamepadSource";
-
-export {DEFAULT_GAMEPAD_POLL_INTERVAL_MS} from "../../engine/input/gamepadSettings";
 
 export interface GamepadInputEventMap {
     focusin: DomFocusEvent;
@@ -23,7 +21,6 @@ export interface GamepadInputOptions {
     readonly sink: InputEventSink;
     readonly windowOf: () => GamepadWindow;
     readonly focused: boolean;
-    readonly pollIntervalMs?: number;
 }
 
 export interface GamepadPageDocument {
@@ -75,13 +72,12 @@ class SentPadState {
 class GamepadInput implements GamepadPoller {
     private readonly sentPads: (SentPadState | undefined)[] = [];
     private focused: boolean;
-    private pollIntervalMs: number;
+    private pollIntervalMs = DEFAULT_GAMEPAD_POLL_INTERVAL_MS;
     private pollWindow: GamepadWindow | undefined;
     private pollHandle = 0;
 
     public constructor(private readonly target: GamepadInputTarget, private readonly options: GamepadInputOptions) {
         this.focused = options.focused;
-        this.pollIntervalMs = effectiveGamepadPollIntervalMs(options.pollIntervalMs);
     }
 
     public setPollIntervalMs(ms: number): void {
@@ -205,9 +201,4 @@ export function installGamepadPoller(target: GamepadInputTarget, options: Gamepa
     const input = new GamepadInput(target, options);
     input.install();
     return input;
-}
-
-export function installGamepadInput(target: GamepadInputTarget, options: GamepadInputOptions): () => void {
-    const poller = installGamepadPoller(target, options);
-    return () => poller.uninstall();
 }

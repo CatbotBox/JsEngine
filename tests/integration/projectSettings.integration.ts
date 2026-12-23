@@ -1,7 +1,7 @@
 import {readFileSync} from "fs";
 import {join} from "path";
 import {connectWorldWorker} from "../../src/hosts/web";
-import type {PixelSurfaceSize, PixelWorldDisplay, WorldWorker, WorldWorkerPage} from "../../src/hosts/web";
+import type {PixelSurfaceSize, PixelWorldDisplay, WorldWorker} from "../../src/hosts/web";
 import type {PixelPresenterSize} from "../../src/backends/pixels";
 import type {ProjectServer} from "../../src/editor/desktop";
 import {PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../src/engine/project/projectManifest";
@@ -98,14 +98,14 @@ class EditorWorkerPage {
     public readonly display = new FrameCounter();
     public readonly client: EditorClient;
     public readonly workerErrors: string[] = [];
-    private readonly connection: WorldWorkerPage;
+    private readonly worker: Worker;
     private readonly fileServing: ProjectFileServing;
 
     public constructor(bundlePath: string, files: HttpProjectFileSystem, name: string) {
-        const worker = new Worker(bundlePath, {type: "module"});
+        const worker = this.worker = new Worker(bundlePath, {type: "module"});
         worker.addEventListener("error", event => this.workerErrors.push(event.message));
         this.fileServing = serveProjectFiles(worker as unknown as ProjectFilesPort, files);
-        this.connection = connectWorldWorker(this.display, worker as unknown as WorldWorker, {name});
+        connectWorldWorker(this.display, worker as unknown as WorldWorker, {name});
         this.client = new EditorClient(worker as unknown as EditorChannel, {timeoutMs: TIMEOUT_MS});
     }
 
@@ -116,7 +116,7 @@ class EditorWorkerPage {
     public dispose(): void {
         this.client.close();
         this.fileServing.dispose();
-        this.connection.close();
+        this.worker.terminate();
     }
 }
 

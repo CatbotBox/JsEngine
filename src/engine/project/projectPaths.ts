@@ -26,14 +26,6 @@ export function requireProjectRelativePath(path: string): string {
     return relative;
 }
 
-export function projectPathSegments(path: string): string[] {
-    return requireProjectRelativePath(path).split(PATH_SEPARATOR);
-}
-
-export function joinProjectPath(directory: string | undefined, name: string): string {
-    return directory === undefined || directory.length === 0 ? name : directory + PATH_SEPARATOR + name;
-}
-
 export function projectFileExtension(path: string): string {
     const name = path.slice(path.lastIndexOf(PATH_SEPARATOR) + 1);
     const dot = name.lastIndexOf(".");

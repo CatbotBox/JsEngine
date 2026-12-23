@@ -17,14 +17,6 @@ export abstract class CanvasDisplay<Frame> {
         return this.shell.canvas;
     }
 
-    public show(): void {
-        this.shell.show();
-    }
-
-    public hide(): void {
-        this.shell.hide();
-    }
-
     public dispose(): void {
         this.shell.dispose();
     }
