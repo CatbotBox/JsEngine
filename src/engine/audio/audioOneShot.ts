@@ -25,6 +25,21 @@ const Z = 2;
 const ONE_SHOT_LOOPS = false;
 const PLAY_CALLER = "AudioOneShot.play";
 
+export function playOneShot(world: World, clip: AudioClip, volumeScale: number, pitchScale: number, options: AudioOneShotOptions = NO_OPTIONS): void {
+    const playback = openAudioPlayback(world, PLAY_CALLER);
+    const busName = options.bus ?? MASTER_BUS_NAME;
+    const bus = playback.busIndexOf(busName);
+    if (bus === UNKNOWN_BUS) throw unknownBusError("A one-shot", busName);
+    const volume = (options.volume ?? FULL_VOLUME) * volumeScale, position = options.position;
+    if (position === undefined) {
+        playback.computeFlatVoice(volume);
+    } else {
+        const xyz = asFloat32Array(position);
+        playback.computeSpatialVoice(volume, xyz[X], xyz[Y], xyz[Z], options.minDistanceUnits ?? DEFAULT_MIN_DISTANCE_UNITS, options.maxDistanceUnits ?? DEFAULT_MAX_DISTANCE_UNITS);
+    }
+    playback.playVoice(clip, options.whenNotLoaded ?? AudioWhenNotLoaded.StartWhenReady, bus, playback.voiceGain, playback.voicePan, (options.pitch ?? NORMAL_PITCH) * pitchScale, ONE_SHOT_LOOPS);
+}
+
 export class AudioOneShot extends Component {
     public clip: AudioClip | undefined = undefined;
     public preload = AssetPreloadPolicy.AssetDefault;
@@ -36,18 +51,7 @@ export class AudioOneShot extends Component {
     public minDistanceUnits = DEFAULT_MIN_DISTANCE_UNITS;
     public maxDistanceUnits = DEFAULT_MAX_DISTANCE_UNITS;
 
-    public static play(world: World, clip: AudioClip, options: AudioOneShotOptions = NO_OPTIONS): void {
-        const playback = openAudioPlayback(world, PLAY_CALLER);
-        const busName = options.bus ?? MASTER_BUS_NAME;
-        const bus = playback.busIndexOf(busName);
-        if (bus === UNKNOWN_BUS) throw unknownBusError("A one-shot", busName);
-        const volume = options.volume ?? FULL_VOLUME, position = options.position;
-        if (position === undefined) {
-            playback.computeFlatVoice(volume);
-        } else {
-            const xyz = asFloat32Array(position);
-            playback.computeSpatialVoice(volume, xyz[X], xyz[Y], xyz[Z], options.minDistanceUnits ?? DEFAULT_MIN_DISTANCE_UNITS, options.maxDistanceUnits ?? DEFAULT_MAX_DISTANCE_UNITS);
-        }
-        playback.playVoice(clip, options.whenNotLoaded ?? AudioWhenNotLoaded.StartWhenReady, bus, playback.voiceGain, playback.voicePan, options.pitch ?? NORMAL_PITCH, ONE_SHOT_LOOPS);
+    public static play(world: World, clip: AudioClip, options?: AudioOneShotOptions): void {
+        playOneShot(world, clip, FULL_VOLUME, NORMAL_PITCH, options);
     }
 }

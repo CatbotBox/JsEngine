@@ -1,9 +1,10 @@
+import type {VariedSound} from "@jsengine/engine/audio";
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {TanksConfig} from "../../generated/config";
-import type {BurstConfig, EffectsConfig, TankKind, TankSound, TankSoundsConfig} from "../../generated/config";
+import type {BurstConfig, EffectsConfig, TankKind, TankSoundsConfig} from "../../generated/config";
 import {ArenaBlocks, NO_BLOCK} from "../arenaBlocks";
 import {fineArtOf} from "../art/tanksArt";
 import type {TanksArt} from "../art/tanksArt";
@@ -21,6 +22,7 @@ import {isSoloSimulationHeld} from "./effectClock";
 const SHELL_ROWS = {read: {shell: Shell, position: LocalPosition}, optional: {owner: GhostOwner}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 const NOTHING_LOGGED = 0;
+const NO_CLIPS = 0;
 const NO_RISE = 0;
 const NO_DIRECTION = 0;
 const MARK_REACH_UNITS = 0.75;
@@ -124,9 +126,9 @@ export class ShellEventsSystem extends System {
         this._wallMarks.place(this.world, this._buffer, this._config.wallMark, markX, markY, this._art.wallMark(this._marksPlaced++));
     }
 
-    private fireSoundOf(kind: number): TankSound {
+    private fireSoundOf(kind: number): VariedSound {
         const kindSound = this._kinds[kind]?.fireSound;
-        return kindSound?.clip === undefined ? this._soundsConfig.fire : kindSound;
+        return kindSound === undefined || kindSound.clips.length === NO_CLIPS ? this._soundsConfig.fire : kindSound;
     }
 
     private recordOwnImpact(entity: Entity, x: number, y: number): void {
