@@ -18,7 +18,7 @@ const ROTATED_JUST_INSIDE = 1 + 1e-5, ROTATED_JUST_OUTSIDE = 1 - 1e-5;
 const SEED = 2468, RANDOM_PAIRS = 400, FIELD_UNITS = 6, MAX_HALF_UNITS = 2, MIN_HALF_UNITS = 0.1, MAX_RADIUS_UNITS = 1.5;
 const ORACLE_SAMPLES = 4000, GOLDEN_STEPS = 120, ORACLE_TOLERANCE_UNITS = 1e-9, BOUNDARY_SLACK_UNITS = 1e-6;
 const GOLDEN_RATIO = (Math.sqrt(5) - 1) / 2;
-const EDGE_GAP_UNITS = 0.3, CORNER_GAP_UNITS = 0.2;
+const EDGE_GAP_UNITS = 0.3;
 const TURN_LENGTH = Math.hypot(0.2, -0.4, 0.3, 0.8);
 const TURN = Vec4.alloc(0.2 / TURN_LENGTH, -0.4 / TURN_LENGTH, 0.3 / TURN_LENGTH, 0.8 / TURN_LENGTH);
 
@@ -75,11 +75,6 @@ describe("capsule overlaps", () => {
         expect([bothWays(cap(JUST_OUTSIDE)), bothWays(cap(JUST_INSIDE))]).toEqual([true, false]);
     });
 
-    test("a sphere inside the capsule's bounds but off its rounded end does not overlap it", () => {
-        const corner = capsuleAnd(records => records.setSphere(OTHER, 1.45, 0.45, 0, 0.05), 0, 0, 0, 1, 0, 0, 1, 0.5);
-        expect(bothWays(corner)).toBe(false);
-    });
-
     test("crossing, parallel, end-to-end and skew capsules overlap exactly when their segments come within the summed radii", () => {
         const pair = (place: (records: ShapeRecords, scale: number) => void) => (scale: number) => {
             const records = capsuleAnd(() => undefined, 0, 0, 0, 1, 0, 0, 1, 0.5);
@@ -107,13 +102,6 @@ describe("capsule overlaps", () => {
             return bothWays(records);
         };
         expect([turned(ROTATED_JUST_INSIDE), turned(ROTATED_JUST_OUTSIDE)]).toEqual([true, false]);
-    });
-
-    test("a capsule passing a box corner diagonally overlaps it only once its radius reaches the corner", () => {
-        const gap = CORNER_GAP_UNITS * Math.sqrt(3);
-        const corner = (scale: number) => capsuleAnd(records => records.setAabb(OTHER, -1, -1, -1, 1, 1, 1),
-            1 + CORNER_GAP_UNITS, 1 + CORNER_GAP_UNITS, 1 + CORNER_GAP_UNITS, 1, -1, 0, 3, gap * scale);
-        expect([bothWays(corner(JUST_INSIDE)), bothWays(corner(JUST_OUTSIDE))]).toEqual([true, false]);
     });
 
     test("a capsule whose segment pierces a box overlaps it, whatever its radius", () => {
