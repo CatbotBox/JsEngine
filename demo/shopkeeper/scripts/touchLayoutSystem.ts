@@ -1,4 +1,4 @@
-import {TweenUiOffsetSystem} from "@jsengine/engine/animation";
+import {TweenUiOffset, TweenUiOffsetSystem} from "@jsengine/engine/animation";
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, Unchanged} from "@jsengine/engine/core";
 import type {System, SystemCtor} from "@jsengine/engine/core";
 import {Input, InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";
@@ -6,6 +6,7 @@ import {ScreenSize} from "@jsengine/engine/rendering";
 import {UiButton, UiLayout, UiList, UiListRow, UiModal, UiOffset, UiSize, UiTabsTheme} from "@jsengine/engine/ui";
 import {ShopList, ShopListKind, ShopTouchButton, ShopTouchGap, ShopTouchPlace} from "./components";
 import {shopTouchLayoutOf} from "./touchLayout";
+import {swapPlaces} from "./touchPlace";
 import {ShopSystem} from "./shopSystem";
 import {ShopViewSystem} from "./shopViewSystem";
 import {ShopSummaryViewSystem} from "./summaryView";
@@ -66,12 +67,11 @@ export class ShopTouchLayoutSystem extends ShopSystem {
             return undefined;
         });
         const rows = this._cameras.tryGetSingleton(CAMERA)?.screenSize.y ?? NO_ROWS;
-        this._places.stream(PLACES, INCLUDING_DISABLED).consume(({touch, offset, size}) => {
+        this._places.stream(PLACES, ENTITIES_INCLUDING_DISABLED).consume(({entity, touch, offset, size}) => {
             const moved = touched && rows < touch.roomyRows;
             if (touch.applied === moved) return Unchanged;
             touch.applied = moved;
-            [touch.x, offset.x] = [offset.x, touch.x];
-            [touch.y, offset.y] = [offset.y, touch.y];
+            swapPlaces(touch, offset, this.entityManager.getComponent<TweenUiOffset>(entity, TweenUiOffset));
             [touch.anchorX, offset.anchorX] = [offset.anchorX, touch.anchorX];
             [touch.anchorY, offset.anchorY] = [offset.anchorY, touch.anchorY];
             [touch.height, size.height] = [size.height, touch.height];
