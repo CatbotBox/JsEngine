@@ -131,24 +131,15 @@ describe("editor menu bar", () => {
         expect(editor.commands.tools.snap.stateAlone().checked).toBe(true);
     });
 
-    test("Project Settings… waits for the game, then opens the window", () => {
-        const editor = fakeEditor();
-        expect(action(menuNamed(menuBarItems(editor), "File"), "Project Settings…").title).toBe(WAITING_REASON);
-        editor.mount();
-        const settings = action(menuNamed(menuBarItems(editor), "File"), "Project Settings…");
-        expect(settings.disabled).toBe(false);
-        settings.run();
-        expect(editor.calls).toEqual(["openProjectSettings"]);
-    });
-
-    test("Build… waits for the game, then opens the build window", () => {
-        const editor = fakeEditor();
-        expect(action(menuNamed(menuBarItems(editor), "File"), "Build…").title).toBe(WAITING_REASON);
-        editor.mount();
-        const build = action(menuNamed(menuBarItems(editor), "File"), "Build…");
-        expect(build.disabled).toBe(false);
-        build.run();
-        expect(editor.calls).toEqual(["openBuildWindow"]);
+    test("Project Settings… and Build… wait for the game, then open their windows", () => {
+        for (const [label, opened] of [["Project Settings…", "openProjectSettings"], ["Build…", "openBuildWindow"]]) {
+            const editor = fakeEditor(), item = () => action(menuNamed(menuBarItems(editor), "File"), label);
+            expect(item().title).toBe(WAITING_REASON);
+            editor.mount();
+            expect(item().disabled).toBe(false);
+            item().run();
+            expect(editor.calls).toEqual([opened]);
+        }
     });
 
     test("before the game connects, editing commands wait while window, palette and help commands work", () => {

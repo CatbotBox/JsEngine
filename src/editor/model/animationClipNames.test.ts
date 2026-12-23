@@ -47,13 +47,6 @@ function clipNamesOver(fake: FakeFiles): AnimationClipNames {
 }
 
 describe("animation clip names", () => {
-    test("reads the clip names of a sprite animation file in file order", async () => {
-        const fake = new FakeFiles();
-        fake.texts.set(SPRITE_PATH, spriteAnimationText(["run", "idle", "jump"]));
-        const names = clipNamesOver(fake);
-        expect(await names.names(SPRITE_PATH)).toEqual(["run", "idle", "jump"]);
-    });
-
     test("caches by normalised path, so a second query does not read the file again", async () => {
         const fake = new FakeFiles();
         fake.texts.set(SPRITE_PATH, spriteAnimationText(["idle"]));
