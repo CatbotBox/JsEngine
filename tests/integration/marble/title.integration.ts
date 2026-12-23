@@ -1,7 +1,7 @@
 import {EntityQuery, NULL_ENTITY} from "../../../src/engine/core";
 import type {Entity} from "../../../src/engine/core";
 import {GamepadAxis, GamepadButton, Key} from "../../../src/engine/input";
-import {formatHudText, NOT_IN_TREE, UiRect, UiText, UiTreeIndex} from "../../../src/engine/ui";
+import {formatHudText, NOT_IN_TREE, UiImage, UiRect, UiText, UiTreeIndex} from "../../../src/engine/ui";
 import {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {MarbleMedal, MarblePhase} from "../../../demo/marble/generated/config";
 import type {MarbleConfig} from "../../../demo/marble/generated/config";
@@ -9,7 +9,7 @@ import {LEVEL_NUMBER_OFFSET, secondsText} from "../../../demo/marble/scripts/lev
 import {levelInSetSlot, NO_LEVEL} from "../../../demo/marble/scripts/levelSets";
 import {MarbleMenuAction, MarbleMenuButton, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
-import {fitsScreen, glassChannelLimit, panelArea, panelPixelShare} from "../../support/marble/panels";
+import {fitsScreen, glassColorLimit, panelArea, panelPixelShare} from "../../support/marble/panels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, PIXEL_SCREEN, progressStore, record, startCellsMarble, startPixelsMarble} from "../../support/marble/session";
 import type {MarbleSession, PixelSession} from "../../support/marble/session";
@@ -48,7 +48,11 @@ const FRONT_BUTTONS: readonly MarbleMenuAction[] = [MarbleMenuAction.Play, Marbl
 const TAGLINE = "Tilt the board. Roll the marble home.";
 const TITLE_NAME = "titleName";
 const COMPACT_SHARE = 0.5;
-const TITLE_NAME_MULTIPLE = 2;
+const WORDMARK = "titleWordmark";
+const FRONT_PAGE = "frontPage";
+const LEVELS_PAGE = "levelsPage";
+const SAME_SIZE_TOLERANCE = 0.001;
+const ONE_TIME = 1;
 const WITH_ENTITIES = {includeEntity: true} as const;
 const FIRST_WORLD = 0;
 const SECOND_WORLD = 1;
@@ -121,15 +125,16 @@ function namedEntity(session: MarbleSession, name: string): Entity {
     return found;
 }
 
-function scaleOf(session: MarbleSession, name: string): number {
-    const tree = session.world.resources.get(UiTreeIndex), node = tree.indexOf(namedEntity(session, name));
-    return node === NOT_IN_TREE ? Number.NaN : tree.scaleOf(node);
+function insidePanel(session: MarbleSession, name: string): boolean {
+    const inner = panelArea(session.world, name), outer = panelArea(session.world, TITLE_PANEL);
+    return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
 }
 
-function insidePanel(session: MarbleSession, name: string, scale: number, panelScale: number): boolean {
-    const inner = panelArea(session.world, name), outer = panelArea(session.world, TITLE_PANEL);
-    return inner.x * scale >= outer.x * panelScale && inner.y * scale >= outer.y * panelScale
-        && (inner.x + inner.width) * scale <= (outer.x + outer.width) * panelScale && (inner.y + inner.height) * scale <= (outer.y + outer.height) * panelScale;
+function drawnAtOwnPixels(session: MarbleSession, name: string): boolean {
+    const picture = session.world.entityManager.getComponent<UiImage>(namedEntity(session, name), UiImage)?.image, area = panelArea(session.world, name);
+    if (picture === undefined || picture === null) return false;
+    const timesAcross = area.width * PIXEL_SCREEN.cellWidthPx / picture.sizeX, timesDown = area.height * PIXEL_SCREEN.cellHeightPx / picture.sizeY;
+    return Math.abs(timesAcross - timesDown) < SAME_SIZE_TOLERANCE && Math.abs(timesAcross - Math.round(timesAcross)) < SAME_SIZE_TOLERANCE && Math.round(timesAcross) >= ONE_TIME;
 }
 
 function playDetailOf(config: MarbleConfig, levelIndex: number): string {
@@ -406,15 +411,14 @@ async function checkPixels(): Promise<void> {
     const {driver, world} = session;
     const drawn = (name: string): boolean => {
         const area = panelArea(world, name), frame = session.lastFrame();
-        return frame !== undefined && fitsScreen(area, PIXEL_SCREEN.columns, PIXEL_SCREEN.rows) && panelPixelShare(frame, area, glassChannelLimit(world, name)) > MOSTLY_PANEL;
+        return frame !== undefined && fitsScreen(area, PIXEL_SCREEN.columns, PIXEL_SCREEN.rows) && panelPixelShare(frame, area, glassColorLimit(world, name)) > MOSTLY_PANEL;
     };
-    expect(await driver.titleLoaded() && drawn(TITLE_PANEL), "the see-through title panel fits the window and is drawn");
-    const nameScale = scaleOf(session, TITLE_NAME), panelScale = scaleOf(session, TITLE_PANEL);
-    expect(nameScale === panelScale * TITLE_NAME_MULTIPLE, `the game name is drawn at ${TITLE_NAME_MULTIPLE}x the panel (${nameScale} over ${panelScale})`);
-    expect(insidePanel(session, TITLE_NAME, nameScale, panelScale), "the big game name lies inside the panel");
+    expect(await driver.titleLoaded() && drawn(FRONT_PAGE), "the see-through title panel fits the window and is drawn");
+    expect(namedEntity(session, TITLE_NAME) === NULL_ENTITY && drawnAtOwnPixels(session, WORDMARK), "the game name is a picture drawn at its own pixels in place of the lettered name");
+    expect(insidePanel(session, WORDMARK), "the big game name lies inside the panel");
     expect(driver.openLevelsPage(), "the Levels page opens on pixels");
     driver.settleMenu();
-    expect(drawn(TITLE_PANEL), "the Levels page fits the window and is drawn");
+    expect(drawn(LEVELS_PAGE), "the Levels page fits the window and is drawn");
     expect(driver.openFrontPage(), "Esc goes back to the front page on pixels");
     expect(await driver.startLevelFromTitle(FIRST_LEVEL) && playFirstRoll(driver), "the first level is played on pixels");
     driver.release();

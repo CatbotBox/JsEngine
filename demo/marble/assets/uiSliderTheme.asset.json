@@ -4,14 +4,8 @@
   "type": "UiSliderTheme",
   "fields": {
     "trackColumns": 11,
-    "fillColor": {
-      "palette": 14
-    },
-    "trackColor": {
-      "palette": 8
-    },
-    "thumbColor": {
-      "palette": 15
-    }
+    "fillColor": "#ffcf6b",
+    "trackColor": "#2b385f",
+    "thumbColor": "#fff3d6"
   }
 }

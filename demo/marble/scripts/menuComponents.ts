@@ -39,6 +39,8 @@ export type MarbleMenuAction = typeof MarbleMenuAction[keyof typeof MarbleMenuAc
 export const ResultLine = {
     Level: "level",
     Run: "run",
+    Time: "time",
+    Falls: "falls",
     Gems: "gems",
     Best: "best",
     Medal: "medal",

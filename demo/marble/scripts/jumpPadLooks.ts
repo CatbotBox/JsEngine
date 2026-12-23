@@ -14,6 +14,7 @@ import type {JumpPads} from "../generated/config";
 const SETTLED_MS = 0;
 const WHOLE = 1;
 const STILL = 0;
+const LOWEST_REST_FRACTION = 0.4;
 const PAD_ROWS = {write: {pad: JumpPad}};
 const SPRING_ROWS = {read: {parent: Parent, spring: JumpSpring}, write: {position: LocalPosition, scale: LocalScale, mesh: RenderMesh}};
 
@@ -71,7 +72,7 @@ export class JumpPadLookSystem extends System {
         const pad = this.world.entityManager.getComponent<JumpPad>(parent.entity, JumpPad), tuning = this._tuning;
         if (pad === undefined) return Unchanged;
         const remaining = pad.springRemainingMs / tuning.springMs, rebound = reboundOf(tuning, remaining);
-        const half = spring.halfUnits * (WHOLE + this._breath + tuning.springGrowth * rebound), y = spring.restYUnits + tuning.springRiseUnits * rebound;
+        const half = spring.halfUnits * (WHOLE + this._breath + tuning.springGrowth * rebound), y = Math.max(spring.restYUnits * LOWEST_REST_FRACTION, spring.restYUnits + tuning.springRiseUnits * rebound);
         const color = this._fullEffects ? lerpPackedRgb(tuning.color, tuning.flashColor, remaining) : tuning.color;
         if (scale.x === half && position.y === y && mesh.color === color) return Unchanged;
         scale.x = scale.z = half;
