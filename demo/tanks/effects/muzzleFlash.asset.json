@@ -1,0 +1,212 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ParticleEffect",
+  "fields": {
+    "seed": 7,
+    "maxPerLayer": 1000,
+    "layers": [
+      {
+        "image": {
+          "rows": [
+            ".+.",
+            "+#+",
+            ".+."
+          ],
+          "palette": [
+            {
+              "char": "#",
+              "rgb": "#ffffff"
+            },
+            {
+              "char": "+",
+              "rgb": "#b0b0b0"
+            }
+          ]
+        },
+        "frames": null,
+        "mesh": null,
+        "burst": 1,
+        "perSecond": 0,
+        "lifetimeMs": {
+          "min": 80,
+          "max": 80
+        },
+        "offsetUnits": [
+          0,
+          0,
+          -3
+        ],
+        "start": {
+          "boxUnits": [
+            0,
+            0,
+            0
+          ],
+          "aim": "Fan",
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "spreadRad": 0,
+          "evenly": false,
+          "radiusUnits": {
+            "min": 0,
+            "max": 0
+          },
+          "speedUnitsPerSecond": {
+            "min": 0,
+            "max": 0
+          },
+          "minDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ],
+          "maxDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ]
+        },
+        "forces": null,
+        "turn": null,
+        "scale": {
+          "min": 1,
+          "max": 1
+        },
+        "scaleOverLife": null,
+        "opacity": 1,
+        "opacityOverLife": {
+          "path": "effects/fade.curve.json"
+        },
+        "colors": [
+          "#fff4c0"
+        ],
+        "endColor": {
+          "color": "#ff9020",
+          "fraction": 1
+        },
+        "reports": false
+      },
+      {
+        "image": null,
+        "frames": null,
+        "mesh": null,
+        "burst": 1,
+        "perSecond": 0,
+        "lifetimeMs": {
+          "min": 140,
+          "max": 140
+        },
+        "offsetUnits": [
+          0,
+          0,
+          3.5
+        ],
+        "start": null,
+        "forces": null,
+        "turn": null,
+        "scale": {
+          "min": 1,
+          "max": 1
+        },
+        "scaleOverLife": null,
+        "opacity": 1,
+        "opacityOverLife": {
+          "path": "effects/fade.curve.json"
+        },
+        "colors": [
+          "#ffb45a"
+        ],
+        "endColor": {
+          "color": "#ff8020",
+          "fraction": 1
+        },
+        "reports": false
+      },
+      {
+        "image": {
+          "rows": [
+            ".#.",
+            "###",
+            ".#."
+          ],
+          "palette": [
+            {
+              "char": "#",
+              "rgb": "#ffffff"
+            }
+          ]
+        },
+        "frames": null,
+        "mesh": null,
+        "burst": 2,
+        "perSecond": 0,
+        "lifetimeMs": {
+          "min": 300,
+          "max": 550
+        },
+        "offsetUnits": [
+          0,
+          0,
+          -2.5
+        ],
+        "start": {
+          "boxUnits": [
+            0,
+            0,
+            0
+          ],
+          "aim": "Fan",
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "spreadRad": 3.141592653589793,
+          "evenly": false,
+          "radiusUnits": {
+            "min": 0,
+            "max": 0
+          },
+          "speedUnitsPerSecond": {
+            "min": 1,
+            "max": 4
+          },
+          "minDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ],
+          "maxDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ]
+        },
+        "forces": null,
+        "turn": null,
+        "scale": {
+          "min": 1,
+          "max": 1
+        },
+        "scaleOverLife": null,
+        "opacity": 0.55,
+        "opacityOverLife": {
+          "path": "effects/fade.curve.json"
+        },
+        "colors": [
+          "#9aa0a8",
+          "#7c828a"
+        ],
+        "endColor": {
+          "color": "#3a3e44",
+          "fraction": 1
+        },
+        "reports": false
+      }
+    ]
+  }
+}

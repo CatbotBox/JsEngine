@@ -229,52 +229,29 @@
       "killPopup": "KillPopupConfig",
       "crateWobble": "WobbleConfig"
     },
-    "BurstConfig": {
-      "prefab": "asset<prefab>?",
-      "count": "integer",
-      "minSpeedUnitsPerSecond": "number",
-      "maxSpeedUnitsPerSecond": "number",
-      "minLifetimeMs": "number",
-      "maxLifetimeMs": "number",
-      "tints": [
-        "rgb"
-      ],
-      "endRgb": "rgb"
+    "EffectLook": "enum<Flash=flash|Glow=glow|Smoke=smoke|Blast=blast|Shock=shock|Ember=ember|Spark=spark|Splinter=splinter|Shard=shard|Ring=ring|Trail=trail>",
+    "TanksEffect": {
+      "effect": "asset<ParticleEffect>",
+      "looks": [
+        "EffectLook"
+      ]
     },
     "EffectsConfig": {
-      "randomSeed": "integer",
-      "muzzleFlash": [
-        "BurstConfig"
-      ],
-      "wallSparks": [
-        "BurstConfig"
-      ],
-      "shellBurst": [
-        "BurstConfig"
-      ],
-      "tankExplosion": [
-        "BurstConfig"
-      ],
-      "pieceLanding": [
-        "BurstConfig"
-      ],
-      "crateHit": [
-        "BurstConfig"
-      ],
-      "crateDebris": [
-        "BurstConfig"
-      ],
+      "muzzleFlash": "TanksEffect",
+      "wallSparks": "TanksEffect",
+      "shellBurst": "TanksEffect",
+      "tankExplosion": "TanksEffect",
+      "pieceLanding": "TanksEffect",
+      "crateHit": "TanksEffect",
+      "crateDebris": "TanksEffect",
       "treadMarks": "TreadMarksConfig",
-      "muzzleSmoke": [
-        "BurstConfig"
-      ],
-      "spawnShimmer": "ShimmerConfig",
-      "shellTrail": "DecalConfig",
+      "shellTrail": "TanksEffect",
       "scorch": "DecalConfig",
       "wreckSmoke": "WreckSmokeConfig",
       "wallMark": "DecalConfig",
       "splinters": "DecalConfig",
-      "treadDust": "TreadDustConfig"
+      "treadDust": "TreadDustConfig",
+      "spawnRing": "TanksEffect"
     },
     "ArenaConfig": {
       "name": "string",
@@ -569,9 +546,7 @@
     },
     "TreadDustConfig": {
       "spacingUnits": "number",
-      "bursts": [
-        "BurstConfig"
-      ]
+      "puff": "TanksEffect"
     },
     "TreadMarksConfig": {
       "decal": "DecalConfig",
@@ -596,13 +571,6 @@
       "matchWindowMs": "number",
       "topMarginUnits": "number"
     },
-    "ShimmerConfig": {
-      "prefab": "asset<prefab>?",
-      "durationMs": "number",
-      "startRadiusPixels": "number",
-      "endRadiusPixels": "number",
-      "opacity": "number"
-    },
     "WobbleConfig": {
       "durationMs": "number",
       "stepMs": "number",
@@ -611,10 +579,7 @@
     "WreckSmokeConfig": {
       "firstDelayMs": "number",
       "intervalMs": "number",
-      "riseUnitsPerSecond": "number",
-      "bursts": [
-        "BurstConfig"
-      ]
+      "puff": "TanksEffect"
     },
     "WaveCurve": {
       "base": "number",
@@ -2490,326 +2455,77 @@
       }
     },
     "effects": {
-      "randomSeed": 7,
-      "muzzleFlash": [
-        {
-          "prefab": {
-            "path": "prefabs/fx/flash.prefab.json"
-          },
-          "count": 1,
-          "minSpeedUnitsPerSecond": 0,
-          "maxSpeedUnitsPerSecond": 0,
-          "minLifetimeMs": 80,
-          "maxLifetimeMs": 80,
-          "tints": [
-            "#fff4c0"
-          ],
-          "endRgb": "#ff9020"
+      "muzzleFlash": {
+        "effect": {
+          "path": "effects/muzzleFlash.asset.json"
         },
-        {
-          "prefab": {
-            "path": "prefabs/fx/glow.prefab.json"
-          },
-          "count": 1,
-          "minSpeedUnitsPerSecond": 0,
-          "maxSpeedUnitsPerSecond": 0,
-          "minLifetimeMs": 140,
-          "maxLifetimeMs": 140,
-          "tints": [
-            "#ffb45a"
-          ],
-          "endRgb": "#ff8020"
-        }
-      ],
-      "wallSparks": [
-        {
-          "prefab": {
-            "path": "prefabs/fx/spark.prefab.json"
-          },
-          "count": 4,
-          "minSpeedUnitsPerSecond": 8,
-          "maxSpeedUnitsPerSecond": 18,
-          "minLifetimeMs": 120,
-          "maxLifetimeMs": 220,
-          "tints": [
-            "#ffffff",
-            "#ffe080"
-          ],
-          "endRgb": "#ff6020"
+        "looks": [
+          "Flash",
+          "Glow",
+          "Smoke"
+        ]
+      },
+      "wallSparks": {
+        "effect": {
+          "path": "effects/wallSparks.asset.json"
         },
-        {
-          "prefab": {
-            "path": "prefabs/fx/glow.prefab.json"
-          },
-          "count": 1,
-          "minSpeedUnitsPerSecond": 0,
-          "maxSpeedUnitsPerSecond": 0,
-          "minLifetimeMs": 110,
-          "maxLifetimeMs": 110,
-          "tints": [
-            "#ffc070"
-          ],
-          "endRgb": "#ff8020"
-        }
-      ],
-      "shellBurst": [
-        {
-          "prefab": {
-            "path": "prefabs/fx/spark.prefab.json"
-          },
-          "count": 6,
-          "minSpeedUnitsPerSecond": 6,
-          "maxSpeedUnitsPerSecond": 16,
-          "minLifetimeMs": 150,
-          "maxLifetimeMs": 260,
-          "tints": [
-            "#ffffff",
-            "#ffd060"
-          ],
-          "endRgb": "#ff5010"
+        "looks": [
+          "Spark",
+          "Glow"
+        ]
+      },
+      "shellBurst": {
+        "effect": {
+          "path": "effects/shellBurst.asset.json"
         },
-        {
-          "prefab": {
-            "path": "prefabs/fx/glow.prefab.json"
-          },
-          "count": 1,
-          "minSpeedUnitsPerSecond": 0,
-          "maxSpeedUnitsPerSecond": 0,
-          "minLifetimeMs": 160,
-          "maxLifetimeMs": 160,
-          "tints": [
-            "#ffa040"
-          ],
-          "endRgb": "#ff6010"
+        "looks": [
+          "Spark",
+          "Glow",
+          "Smoke"
+        ]
+      },
+      "tankExplosion": {
+        "effect": {
+          "path": "effects/tankExplosion.asset.json"
         },
-        {
-          "prefab": {
-            "path": "prefabs/fx/smoke.prefab.json"
-          },
-          "count": 1,
-          "minSpeedUnitsPerSecond": 0.5,
-          "maxSpeedUnitsPerSecond": 2,
-          "minLifetimeMs": 280,
-          "maxLifetimeMs": 420,
-          "tints": [
-            "#8a8580"
-          ],
-          "endRgb": "#4a4642"
-        }
-      ],
-      "tankExplosion": [
-        {
-          "prefab": {
-            "path": "prefabs/fx/blast.prefab.json"
-          },
-          "count": 1,
-          "minSpeedUnitsPerSecond": 0,
-          "maxSpeedUnitsPerSecond": 0,
-          "minLifetimeMs": 220,
-          "maxLifetimeMs": 220,
-          "tints": [
-            "#ffffff"
-          ],
-          "endRgb": "#ff5010"
+        "looks": [
+          "Blast",
+          "Ember",
+          "Spark",
+          "Glow",
+          "Shock",
+          "Shard",
+          "Smoke"
+        ]
+      },
+      "pieceLanding": {
+        "effect": {
+          "path": "effects/pieceLanding.asset.json"
         },
-        {
-          "prefab": {
-            "path": "prefabs/fx/ember.prefab.json"
-          },
-          "count": 14,
-          "minSpeedUnitsPerSecond": 6,
-          "maxSpeedUnitsPerSecond": 20,
-          "minLifetimeMs": 350,
-          "maxLifetimeMs": 700,
-          "tints": [
-            "#ffffff",
-            "#fff080",
-            "#ffc040",
-            "#ff8020"
-          ],
-          "endRgb": "#601808"
+        "looks": [
+          "Smoke"
+        ]
+      },
+      "crateHit": {
+        "effect": {
+          "path": "effects/crateHit.asset.json"
         },
-        {
-          "prefab": {
-            "path": "prefabs/fx/spark.prefab.json"
-          },
-          "count": 10,
-          "minSpeedUnitsPerSecond": 18,
-          "maxSpeedUnitsPerSecond": 34,
-          "minLifetimeMs": 200,
-          "maxLifetimeMs": 400,
-          "tints": [
-            "#ffe0a0",
-            "#ffffff"
-          ],
-          "endRgb": "#a03010"
+        "looks": [
+          "Spark",
+          "Splinter"
+        ]
+      },
+      "crateDebris": {
+        "effect": {
+          "path": "effects/crateDebris.asset.json"
         },
-        {
-          "prefab": {
-            "path": "prefabs/fx/glow.prefab.json"
-          },
-          "count": 1,
-          "minSpeedUnitsPerSecond": 0,
-          "maxSpeedUnitsPerSecond": 0,
-          "minLifetimeMs": 420,
-          "maxLifetimeMs": 420,
-          "tints": [
-            "#ffa040"
-          ],
-          "endRgb": "#ff5010"
-        },
-        {
-          "prefab": {
-            "path": "prefabs/fx/shock.prefab.json"
-          },
-          "count": 1,
-          "minSpeedUnitsPerSecond": 0,
-          "maxSpeedUnitsPerSecond": 0,
-          "minLifetimeMs": 320,
-          "maxLifetimeMs": 320,
-          "tints": [
-            "#ffe8c0"
-          ],
-          "endRgb": "#c08050"
-        },
-        {
-          "prefab": {
-            "path": "prefabs/fx/shard.prefab.json"
-          },
-          "count": 9,
-          "minSpeedUnitsPerSecond": 7,
-          "maxSpeedUnitsPerSecond": 19,
-          "minLifetimeMs": 450,
-          "maxLifetimeMs": 900,
-          "tints": [
-            "#ffffff"
-          ],
-          "endRgb": "#ffffff"
-        },
-        {
-          "prefab": {
-            "path": "prefabs/fx/smoke.prefab.json"
-          },
-          "count": 5,
-          "minSpeedUnitsPerSecond": 1,
-          "maxSpeedUnitsPerSecond": 4.5,
-          "minLifetimeMs": 700,
-          "maxLifetimeMs": 1200,
-          "tints": [
-            "#4a4540",
-            "#5c564f"
-          ],
-          "endRgb": "#24211e"
-        }
-      ],
-      "pieceLanding": [
-        {
-          "prefab": {
-            "path": "prefabs/fx/smoke.prefab.json"
-          },
-          "count": 1,
-          "minSpeedUnitsPerSecond": 0.3,
-          "maxSpeedUnitsPerSecond": 1.2,
-          "minLifetimeMs": 240,
-          "maxLifetimeMs": 380,
-          "tints": [
-            "#8c8274"
-          ],
-          "endRgb": "#6a6258"
-        }
-      ],
-      "crateHit": [
-        {
-          "prefab": {
-            "path": "prefabs/fx/spark.prefab.json"
-          },
-          "count": 3,
-          "minSpeedUnitsPerSecond": 6,
-          "maxSpeedUnitsPerSecond": 12,
-          "minLifetimeMs": 100,
-          "maxLifetimeMs": 180,
-          "tints": [
-            "#ffe0b0",
-            "#c8863c"
-          ],
-          "endRgb": "#7a4a20"
-        },
-        {
-          "prefab": {
-            "path": "prefabs/fx/splinter.prefab.json"
-          },
-          "count": 4,
-          "minSpeedUnitsPerSecond": 6,
-          "maxSpeedUnitsPerSecond": 14,
-          "minLifetimeMs": 260,
-          "maxLifetimeMs": 460,
-          "tints": [
-            "#ffffff"
-          ],
-          "endRgb": "#ffffff"
-        }
-      ],
-      "crateDebris": [
-        {
-          "prefab": {
-            "path": "prefabs/fx/ember.prefab.json"
-          },
-          "count": 8,
-          "minSpeedUnitsPerSecond": 6,
-          "maxSpeedUnitsPerSecond": 16,
-          "minLifetimeMs": 350,
-          "maxLifetimeMs": 600,
-          "tints": [
-            "#c8863c",
-            "#a0662c",
-            "#7a4a20"
-          ],
-          "endRgb": "#3a2410"
-        },
-        {
-          "prefab": {
-            "path": "prefabs/fx/spark.prefab.json"
-          },
-          "count": 6,
-          "minSpeedUnitsPerSecond": 10,
-          "maxSpeedUnitsPerSecond": 22,
-          "minLifetimeMs": 200,
-          "maxLifetimeMs": 400,
-          "tints": [
-            "#e0b080",
-            "#ffffff"
-          ],
-          "endRgb": "#5a3a18"
-        },
-        {
-          "prefab": {
-            "path": "prefabs/fx/splinter.prefab.json"
-          },
-          "count": 12,
-          "minSpeedUnitsPerSecond": 5,
-          "maxSpeedUnitsPerSecond": 17,
-          "minLifetimeMs": 380,
-          "maxLifetimeMs": 760,
-          "tints": [
-            "#ffffff"
-          ],
-          "endRgb": "#ffffff"
-        },
-        {
-          "prefab": {
-            "path": "prefabs/fx/smoke.prefab.json"
-          },
-          "count": 3,
-          "minSpeedUnitsPerSecond": 1,
-          "maxSpeedUnitsPerSecond": 4,
-          "minLifetimeMs": 320,
-          "maxLifetimeMs": 560,
-          "tints": [
-            "#b59a74"
-          ],
-          "endRgb": "#7a684e"
-        }
-      ],
+        "looks": [
+          "Ember",
+          "Spark",
+          "Splinter",
+          "Smoke"
+        ]
+      },
       "treadMarks": {
         "decal": {
           "prefab": {
@@ -2825,40 +2541,13 @@
         "backOffsetUnits": 2,
         "maxStepUnits": 4
       },
-      "muzzleSmoke": [
-        {
-          "prefab": {
-            "path": "prefabs/fx/smoke.prefab.json"
-          },
-          "count": 2,
-          "minSpeedUnitsPerSecond": 1,
-          "maxSpeedUnitsPerSecond": 4,
-          "minLifetimeMs": 300,
-          "maxLifetimeMs": 550,
-          "tints": [
-            "#9aa0a8",
-            "#7c828a"
-          ],
-          "endRgb": "#3a3e44"
-        }
-      ],
-      "spawnShimmer": {
-        "prefab": {
-          "path": "prefabs/fx/spawnRing.prefab.json"
-        },
-        "durationMs": 420,
-        "startRadiusPixels": 2,
-        "endRadiusPixels": 6,
-        "opacity": 0.85
-      },
       "shellTrail": {
-        "prefab": {
-          "path": "prefabs/fx/shellTrail.prefab.json"
+        "effect": {
+          "path": "effects/shellTrail.asset.json"
         },
-        "maxDecals": 96,
-        "rgb": "#ffb050",
-        "opacity": 0.45,
-        "fadeMs": 160
+        "looks": [
+          "Trail"
+        ]
       },
       "scorch": {
         "prefab": {
@@ -2872,25 +2561,14 @@
       "wreckSmoke": {
         "firstDelayMs": 250,
         "intervalMs": 260,
-        "riseUnitsPerSecond": 5,
-        "bursts": [
-          {
-            "prefab": {
-              "path": "prefabs/fx/smoke.prefab.json"
-            },
-            "count": 1,
-            "minSpeedUnitsPerSecond": 0.5,
-            "maxSpeedUnitsPerSecond": 2,
-            "minLifetimeMs": 700,
-            "maxLifetimeMs": 1100,
-            "tints": [
-              "#5a5650",
-              "#6a655e",
-              "#48443f"
-            ],
-            "endRgb": "#22201d"
-          }
-        ]
+        "puff": {
+          "effect": {
+            "path": "effects/wreckSmoke.asset.json"
+          },
+          "looks": [
+            "Smoke"
+          ]
+        }
       },
       "wallMark": {
         "prefab": {
@@ -2912,21 +2590,21 @@
       },
       "treadDust": {
         "spacingUnits": 2.2,
-        "bursts": [
-          {
-            "prefab": {
-              "path": "prefabs/fx/smoke.prefab.json"
-            },
-            "count": 1,
-            "minSpeedUnitsPerSecond": 0.4,
-            "maxSpeedUnitsPerSecond": 1.6,
-            "minLifetimeMs": 320,
-            "maxLifetimeMs": 560,
-            "tints": [
-              "#8c8274"
-            ],
-            "endRgb": "#6a6258"
-          }
+        "puff": {
+          "effect": {
+            "path": "effects/treadDust.asset.json"
+          },
+          "looks": [
+            "Smoke"
+          ]
+        }
+      },
+      "spawnRing": {
+        "effect": {
+          "path": "effects/spawnRing.asset.json"
+        },
+        "looks": [
+          "Ring"
         ]
       }
     },
