@@ -10,11 +10,13 @@ import {reactToChangedFiles} from "./projectFileReactions";
 import {projectFileEntry, shownProjectItems} from "./projectListing";
 import {ProjectThumbnailQueue} from "./projectThumbnailQueue";
 import {isProjectSearchActive} from "./projectSearch";
+import type {OpenDocuments} from "./unsavedPathUses";
 
 export type ProjectPanelTopic = "listing" | "selection" | "reveal";
 
 export interface ProjectPanelServices {
     readonly prompts: EditorPrompts;
+    readonly documents: OpenDocuments;
 
     openBlueprint(path: string): void;
 }

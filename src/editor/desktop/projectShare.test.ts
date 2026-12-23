@@ -261,7 +261,7 @@ describe("a shared project server", () => {
             [`${shared.id}/${SCENE_ROUTE}`, {method: "PUT", body: EDITED_SCENE_TEXT}],
             [`${shared.id}/${SCENE_ROUTE}`, {method: "DELETE"}],
             [`${shared.id}/file/scenes/new.scene.json`, {method: "PUT", body: SCENE_TEXT}],
-            [`${shared.id}/rename`, {method: "POST", body: JSON.stringify({from: "scenes/main.scene.json", to: "scenes/moved.scene.json"})}],
+            [`${shared.id}/rename`, {method: "POST", body: JSON.stringify({moves: [{from: "scenes/main.scene.json", to: "scenes/moved.scene.json"}]})}],
             [`${shared.id}/mkdir`, {method: "POST", body: JSON.stringify({path: "made"})}],
             [`${shared.id}/editor-settings`, {method: "PATCH", body: JSON.stringify({gameTarget: {target: "web", backend: "cells"}})}],
             [`${shared.id}/build`, {method: "POST", body: "{}"}],

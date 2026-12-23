@@ -1,3 +1,4 @@
+import type {MoveFilesRequest, MoveFilesResult} from "./projectFileMoves";
 import type {ProjectFileUses} from "./projectFileUses";
 import type {ProjectFileVersion} from "./projectFileVersions";
 
@@ -28,7 +29,7 @@ export interface ProjectFileSystem {
 
     remove(path: string): Promise<void>;
 
-    rename(from: string, to: string): Promise<void>;
+    move(request: MoveFilesRequest): Promise<MoveFilesResult>;
 
     makeDirectory(path: string): Promise<void>;
 

@@ -102,11 +102,6 @@ export interface BuiltProject {
 
 export type BuildProjectResult = BuiltProject | {readonly errors: readonly string[]};
 
-export interface RenameRequest {
-    readonly from: string;
-    readonly to: string;
-}
-
 export interface FileUsesRequest {
     readonly paths: readonly string[];
 }

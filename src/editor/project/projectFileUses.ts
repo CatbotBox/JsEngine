@@ -4,20 +4,33 @@ import {BLUEPRINT_FILE_SUFFIX, PROJECT_ENTRY_EXTENSIONS, PROJECT_MANIFEST_FILE, 
 import {SPRITE_IMAGE_SIDECAR_SUFFIX} from "../../engine/rendering/2d/spriteImageSidecar";
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
 import {PREFAB_FILE_SUFFIX} from "../../engine/scene/fieldSchema";
+import {projectFileVersionOf} from "./projectFileVersions";
+import type {ProjectFileVersion} from "./projectFileVersions";
 
 export interface CodeLine {
     readonly path: string;
     readonly line: number;
 }
 
+export interface VersionedPath {
+    readonly path: string;
+    readonly version: ProjectFileVersion;
+}
+
 export interface ProjectFileUses {
-    readonly dataFiles: readonly string[];
+    readonly dataFiles: readonly VersionedPath[];
     readonly codeLines: readonly CodeLine[];
 }
 
-export interface ProjectText {
+export interface ProjectFileContents {
     readonly path: string;
+    readonly contents: Uint8Array;
+}
+
+export interface RenamedPaths {
     readonly text: string;
+    readonly renamedCount: number;
+    readonly alreadyNamed: readonly number[];
 }
 
 export const NO_FILE_USES: ProjectFileUses = {dataFiles: [], codeLines: []};
@@ -64,12 +77,27 @@ function valueOf(quoted: string): string | undefined {
     }
 }
 
-function namesAny(json: string, files: ReadonlySet<string>): boolean {
+export function namesAny(json: string, files: ReadonlySet<string>): boolean {
     for (const [quoted] of json.matchAll(JSON_TEXT)) {
         const value = valueOf(quoted);
         if (value !== undefined && files.has(value)) return true;
     }
     return false;
+}
+
+export function withRenamedPaths(json: string, renamed: ReadonlyMap<string, string>, left: readonly number[]): RenamedPaths {
+    const targets = new Set(renamed.values()), alreadyNamed: number[] = [];
+    let named = 0, found = 0;
+    const text = json.replace(JSON_TEXT, quoted => {
+        const value = valueOf(quoted), target = value === undefined ? undefined : renamed.get(value);
+        if (target !== undefined && !left.includes(found++)) {
+            named++;
+            return JSON.stringify(target);
+        }
+        if (value !== undefined && targets.has(value)) alreadyNamed.push(named++);
+        return quoted;
+    });
+    return {text, renamedCount: named - alreadyNamed.length, alreadyNamed};
 }
 
 function quotesAny(line: string, files: ReadonlySet<string>): boolean {
@@ -80,10 +108,14 @@ function quotesAny(line: string, files: ReadonlySet<string>): boolean {
     return false;
 }
 
-export function fileUsesIn(texts: readonly ProjectText[], files: ReadonlySet<string>): ProjectFileUses {
-    const [data, code] = [texts.filter(({path}) => isProjectDataFile(path)), texts.filter(({path}) => !isProjectDataFile(path))];
+export function textOfFile(contents: Uint8Array): string {
+    return new TextDecoder("utf-8", {ignoreBOM: true}).decode(contents);
+}
+
+export async function fileUsesIn(read: readonly ProjectFileContents[], files: ReadonlySet<string>): Promise<ProjectFileUses> {
+    const data = read.filter(({path}) => isProjectDataFile(path)), code = read.filter(({path}) => !isProjectDataFile(path));
     return {
-        dataFiles: data.filter(({text}) => namesAny(text, files)).map(({path}) => path),
-        codeLines: code.flatMap(({path, text}) => text.split(LINE_BREAK).flatMap((line, index) => quotesAny(line, files) ? [{path, line: index + FIRST_LINE}] : [])),
+        dataFiles: await Promise.all(data.filter(({contents}) => namesAny(textOfFile(contents), files)).map(async ({path, contents}) => ({path, version: await projectFileVersionOf(contents)}))),
+        codeLines: code.flatMap(({path, contents}) => textOfFile(contents).split(LINE_BREAK).flatMap((line, index) => quotesAny(line, files) ? [{path, line: index + FIRST_LINE}] : [])),
     };
 }
