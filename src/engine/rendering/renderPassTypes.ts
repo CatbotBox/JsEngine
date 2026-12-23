@@ -15,7 +15,7 @@ export function assetHeldByResource(resourceName: string, assetKind: string): st
 }
 
 export const RENDER_PASS_REQUIRED_TYPES: Readonly<Record<RenderPassKind, readonly RequiredTypeAlternatives[]>> = {
-    meshes: [["RenderMesh"]],
+    meshes: [["RenderMesh", assetHeldByResource(PARTICLE_EFFECT_TYPE_NAME, "mesh")]],
     sprites: [["Sprite", assetHeldByResource(PARTICLE_EFFECT_TYPE_NAME, "spriteImage"), assetHeldByResource(PARTICLE_EFFECT_TYPE_NAME, "spriteAnimation")]],
     worldText: [["TextSprite"]],
     ui: [UI_NODE_TYPE_NAMES],

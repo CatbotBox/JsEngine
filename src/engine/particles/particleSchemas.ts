@@ -6,6 +6,7 @@ import type {FieldSchema, StructFieldType} from "../scene/fieldSchema";
 import type {SchemaEntry} from "../scene/schemaEntries";
 import {ParticleAim} from "./particleAim";
 import {ParticleEffect, ParticleEndColor, ParticleForces, ParticleLayer, ParticleRange, ParticleStart, ParticleTurn} from "./particleEffect";
+import {PARTICLE_EFFECT_TYPE_NAME} from "./particleEffectFields";
 import {ParticleEmitter} from "./particleEmitter";
 
 const NON_NEGATIVE = {min: 0};
@@ -50,7 +51,7 @@ function particleLayerType(): StructFieldType {
 
 export const PARTICLE_EFFECT_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
-    build: () => resourceSchema(ParticleEffect, "ParticleEffect").integer("seed").integer("maxPerLayer", NON_NEGATIVE).list("layers", particleLayerType())
+    build: () => resourceSchema(ParticleEffect, PARTICLE_EFFECT_TYPE_NAME).integer("seed").integer("maxPerLayer", NON_NEGATIVE).list("layers", particleLayerType())
         .category(ENGINE_COMPONENT_CATEGORIES.rendering).build(),
 };
 
