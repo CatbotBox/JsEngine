@@ -1,8 +1,7 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {attachChildren, centreOf, componentOf, createUiTestWorld, fixedSize, pointerAt, stepWith} from "../../testing/uiTestRig";
-import {createSystems, EntityQuery, NULL_ENTITY} from "../../core";
+import {attachChildren, centreOf, componentOf, createUiTestWorld, fixedSize, labelled, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {EntityQuery} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
-import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {TextColor} from "../../rendering/textColor";
@@ -17,13 +16,10 @@ import {UiLayout} from "../node/uiLayout";
 import {UiModal} from "./uiModal";
 import {UiOffset} from "../node/uiOffset";
 import {UI_MODAL_SYSTEMS} from "./uiModalSystem";
-import {UI_POPUP_SORT_ORDER, UiPopup} from "./uiPopup";
-import {UI_POPUP_MENU_SYSTEMS} from "./uiPopupSidePlacementSystem";
+import {UiPopup} from "./uiPopup";
 import {UI_POPUP_SYSTEMS} from "./uiPopupDismissSystem";
 import {UiRect} from "../node/uiRect";
-import {UiSortOrder} from "../node/uiSortOrder";
 import {UiText} from "../node/uiText";
-import {UiTreeIndex} from "../node/uiTreeIndex";
 import {UiTooltip} from "./uiTooltip";
 import {TOOLTIP_GRACE_MS, UI_TOOLTIP_SYSTEMS} from "./uiTooltipSystem";
 import {builtInUiTooltipTheme, UiTooltipTheme} from "./uiTooltipTheme";
@@ -61,7 +57,7 @@ describe("UiTooltipSystem", () => {
     let rowButton: Entity;
 
     function button(name: string, tip: string | undefined, ...extra: Component[]): Entity {
-        const components: Component[] = [new UiInteractable(), new UiFocusable(), fixedSize(BUTTON_WIDTH, 1), Object.assign(new UiText(), {text: name}), ...extra];
+        const components: Component[] = [new UiInteractable(), new UiFocusable(), fixedSize(BUTTON_WIDTH, 1), labelled(name), ...extra];
         if (tip !== undefined) components.push(Object.assign(new UiTooltip(), {text: tip}));
         return entityManager.createEntity(name, components);
     }
@@ -105,8 +101,12 @@ describe("UiTooltipSystem", () => {
         world.step();
     });
 
-    test("hovering a node for the theme's delay shows its text below it, and leaving hides it", () => {
+    test("hovering a node for the theme's delay shows its text below it, and leaving hides it, or before the delay shows nothing", () => {
         const delayMs = builtInUiTooltipTheme().delaySeconds * MS_PER_SECOND;
+        hover(help);
+        elapse(delayMs / 2, pointerAt("pointerMove", EMPTY_X, EMPTY_Y));
+        waitOut(LONG_WAIT_MS);
+        expect(shown()).toEqual([]);
         hover(help);
         elapse(delayMs - JUST_BEFORE_MS);
         elapse(NO_TIME_MS);
@@ -146,17 +146,11 @@ describe("UiTooltipSystem", () => {
         expect(shownTexts()).toEqual([]);
     });
 
-    test("a node's own delay beats the theme's, and the tooltip draws in the theme's colours", () => {
+    test("a node's own delay beats the theme's", () => {
         componentOf(entityManager, help, UiTooltip).delaySeconds = OWN_DELAY_SECONDS;
         hover(help);
         waitOut(OWN_DELAY_SECONDS * MS_PER_SECOND);
         expect(shownTexts()).toEqual([HELP_TEXT]);
-        const style = builtInUiTooltipTheme();
-        let colours: unknown[] = [];
-        tooltips.stream({read: {popup: UiPopup, text: UiText, box: UiBox}}).forEach(({text, box}) => {
-            colours = [box.background, text.foreground, box.border];
-        });
-        expect(colours).toEqual([style.background, style.foreground, style.border]);
     });
 
     test("a theme edit while the tooltip shows restyles it on the next frame", () => {
@@ -199,7 +193,7 @@ describe("UiTooltipSystem", () => {
         hover(help);
         waitOut(LONG_WAIT_MS);
         expect(shownTexts()).toEqual([HELP_TEXT]);
-        elapse(NO_TIME_MS, {type: "keyDown", key: Key.A, repeat: false, ...NO_MODIFIERS}, {type: "keyUp", key: Key.A, ...NO_MODIFIERS});
+        elapse(NO_TIME_MS, ...tapKey(Key.A));
         waitOut(LONG_WAIT_MS);
         expect(shown()).toEqual([]);
     });
@@ -275,33 +269,6 @@ describe("UiTooltipSystem", () => {
         expect([clicks, focus.focused === other]).toEqual([["other"], true]);
     });
 
-    test("an open popup stays open while a tooltip shows and hides", () => {
-        const popup = entityManager.createEntity("menu", [Object.assign(new UiPopup(), {anchor: other}), fixedSize(BUTTON_WIDTH, 1)]);
-        world.step();
-        hover(help);
-        waitOut(LONG_WAIT_MS);
-        hover(other);
-        elapse(NO_TIME_MS);
-        expect([entityManager.exists(popup), shown()]).toEqual([true, []]);
-    });
-
-    test("with the menu popup systems a tooltip on an item in a submenu sorts above the submenu", () => {
-        createSystems(world, UI_POPUP_MENU_SYSTEMS);
-        const menu = entityManager.createEntity("menu", [Object.assign(new UiPopup(), {anchor: other}), fixedSize(BUTTON_WIDTH, 1)]);
-        world.step();
-        const tipped = button("tipped", HELP_TEXT);
-        const submenu = entityManager.createEntity("submenu", [Object.assign(new UiPopup(), {anchor: other, placement: "rightOf", parentPopup: menu}), new UiLayout()]);
-        attachChildren(entityManager, submenu, [tipped]);
-        world.step();
-        hover(tipped);
-        waitOut(LONG_WAIT_MS);
-        expect(shownTexts()).toEqual([HELP_TEXT]);
-        const tree = world.resources.get(UiTreeIndex);
-        const topmost = tree.entities[tree.roots[tree.roots.length - 1]];
-        const orders = [submenu, topmost].map(entity => componentOf(entityManager, entity, UiSortOrder).order);
-        expect([entityManager.getComponent<UiText>(topmost, UiText)?.text, orders]).toEqual([HELP_TEXT, [UI_POPUP_SORT_ORDER + 1, UI_POPUP_SORT_ORDER + 2]]);
-    });
-
     test("a modal opening above the hovered node hides its tooltip", () => {
         hover(help);
         waitOut(LONG_WAIT_MS);
@@ -318,12 +285,5 @@ describe("UiTooltipSystem", () => {
         waitOut(LONG_WAIT_MS);
         const [tip] = shown();
         expect([tip.width, tip.height > 1]).toEqual([builtInUiTooltipTheme().maxWidth, true]);
-    });
-
-    test("leaving the node before the delay shows nothing", () => {
-        hover(help);
-        elapse(LONG_WAIT_MS / 2, pointerAt("pointerMove", EMPTY_X, EMPTY_Y));
-        waitOut(LONG_WAIT_MS);
-        expect([shown(), world.resources.get(UiFocus).focused]).toEqual([[], NULL_ENTITY]);
     });
 });

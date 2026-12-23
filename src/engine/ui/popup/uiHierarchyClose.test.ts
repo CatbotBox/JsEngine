@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {labelled} from "../../testing/uiTestRig";
 import {createSystems, World} from "../../core";
 import type {Component, Entity, EntityManager} from "../../core";
 import {Camera} from "../../rendering/camera";
@@ -16,7 +17,6 @@ import {UI_MODAL_SYSTEMS} from "./uiModalSystem";
 import {UiPopup} from "./uiPopup";
 import {closeUiPopup} from "./uiPopupClose";
 import {UI_POPUP_SYSTEMS} from "./uiPopupDismissSystem";
-import {UiText} from "../node/uiText";
 
 const DISABLED = false;
 
@@ -30,9 +30,9 @@ describe("closing a UI root spawned the way a prefab spawns it", () => {
 
     function spawnedBelow(root: Entity): Entity[] {
         const dialog = linked("dialog", root, [new UiBox(), new UiLayout()]);
-        const question = linked("question", dialog, [Object.assign(new UiText(), {text: "Reset?"})]);
-        const confirm = linked("confirm", dialog, [new UiInteractable(), new UiFocusable(), Object.assign(new UiText(), {text: "OK"})]);
-        const hint = linked("hint", dialog, [Object.assign(new UiText(), {text: "hidden"})]);
+        const question = linked("question", dialog, [labelled("Reset?")]);
+        const confirm = linked("confirm", dialog, [new UiInteractable(), new UiFocusable(), labelled("OK")]);
+        const hint = linked("hint", dialog, [labelled("hidden")]);
         entityManager.setEnabledState(hint, DISABLED);
         return [dialog, question, confirm, hint];
     }
@@ -54,7 +54,7 @@ describe("closing a UI root spawned the way a prefab spawns it", () => {
     });
 
     test("closing a popup on its spawn frame, before its children are listed under it, destroys every entity below it", () => {
-        const anchor = entityManager.createEntity("anchor", [new UiInteractable(), new UiFocusable(), Object.assign(new UiText(), {text: "open"})]);
+        const anchor = entityManager.createEntity("anchor", [new UiInteractable(), new UiFocusable(), labelled("open")]);
         world.step();
         const popup = entityManager.createEntity("popup", [Object.assign(new UiPopup(), {anchor})]);
         const below = spawnedBelow(popup);

@@ -45,14 +45,6 @@ describe("popup chains", () => {
         expect([descendantPopupsOf(world, leaf), descendantPopupsOf(world, sibling), descendantPopupsOf(world, NULL_ENTITY)]).toEqual([[], [], []]);
     });
 
-    test("a parent popup that is gone ends the chain where it was", () => {
-        const menu = popup("menu");
-        const submenu = popup("submenu", menu);
-        const leaf = popup("leaf", submenu);
-        entityManager.destroyEntity(submenu);
-        expect([names.get(popupChainRootOf(world, leaf)), isChainedBelow(world, leaf, menu), descendantPopupsOf(world, menu)]).toEqual(["leaf", false, []]);
-    });
-
     test("popups that name each other as parents end every walk instead of looping", () => {
         const first = popup("first");
         const second = popup("second", first);

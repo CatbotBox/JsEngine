@@ -1,12 +1,10 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {ALT, centreOf, componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {ALT, centreOf, componentOf, createUiTestWorld, labelled, pointerAt, spawnRoot, stepWith, tapKey} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
 import {UiFocusable} from "../input/uiFocusable";
@@ -103,11 +101,8 @@ describe("UiMenuBarSystem", () => {
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_MENU_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         bar = entityManager.createEntity("bar", [Object.assign(new UiMenuBar(), {menus: MENUS}), Object.assign(new UiLayout(), {direction: "row"})]);
-        editor = entityManager.createEntity("editor", [Object.assign(new UiText(), {text: "editor"}), new UiInteractable(), new UiFocusable()]);
-        const root = entityManager.createEntity("root", [Object.assign(new UiLayout(), {align: "start"})]);
-        entityManager.addComponent(root, new Children(bar, editor));
-        entityManager.addComponent(bar, new Parent(root));
-        entityManager.addComponent(editor, new Parent(root));
+        editor = entityManager.createEntity("editor", [labelled("editor"), new UiInteractable(), new UiFocusable()]);
+        spawnRoot(entityManager, [bar, editor]);
         settle();
         world.resources.getOrCreate(UiFocus).focus(editor);
         settle();
