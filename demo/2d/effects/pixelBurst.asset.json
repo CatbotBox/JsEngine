@@ -19,6 +19,7 @@
           ]
         },
         "frames": null,
+        "facesCamera": false,
         "mesh": null,
         "burst": 1000,
         "perSecond": 0,

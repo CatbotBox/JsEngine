@@ -19,6 +19,7 @@
           ]
         },
         "frames": null,
+        "facesCamera": false,
         "mesh": null,
         "burst": 6,
         "perSecond": 0,
@@ -88,6 +89,7 @@
       {
         "image": null,
         "frames": null,
+        "facesCamera": false,
         "mesh": null,
         "burst": 1,
         "perSecond": 0,
@@ -136,6 +138,7 @@
           ]
         },
         "frames": null,
+        "facesCamera": false,
         "mesh": null,
         "burst": 1,
         "perSecond": 0,

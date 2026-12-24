@@ -4,7 +4,6 @@ import * as ts from "typescript";
 import {isProjectDataDocument, KEEP_MANIFEST_KEY, PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {SPLASH_SCREEN_TYPE_NAMES} from "../../engine/project/splashScreenContent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
-import {assetHeldByResource} from "../../engine/rendering/renderPassTypes";
 import type {RequiredTypeAlternatives} from "../../engine/rendering/renderPassTypes";
 import type {FieldType} from "../../engine/scene/fieldSchema";
 import {ALL_CATALOG_SCHEMAS, BACKEND_CATALOG, BACKEND_SCHEMA_CATALOG, ENGINE_CATALOG, ENGINE_CODE_EXPORTS, ENGINE_SYSTEM_LISTS, IMAGE_DECODER_CATALOG} from "./engineCatalog";
@@ -140,9 +139,11 @@ class ReachabilityAnalysis {
             list.broughtBy.some(name => names.has(name))
             || (list.broughtByCode ?? NO_CODE_NAMES).some(name => codeNames.has(name))
             || this.listsBroughtByData.has(list);
+        const engineSystemLists = ENGINE_SYSTEM_LISTS.filter(isBrought);
+        for (const {source} of engineSystemLists) this.names.add(source.name);
         return {
             engineSchemas: ENGINE_CATALOG.filter(isReachable),
-            engineSystemLists: ENGINE_SYSTEM_LISTS.filter(isBrought),
+            engineSystemLists,
             engineCodeNames: codeNames,
             imageDecoders: this.imageDecoders(),
             warnings: this.warnings,
@@ -212,7 +213,7 @@ class ReachabilityAnalysis {
         for (const {name, resourceFields} of RESOURCES_WITH_FIELDS) {
             const fields = dataTypeFieldsOrUndefined(document, name), held = new Set<string>();
             for (const field of resourceFields ?? []) addHeldAssetKinds(field, isJsonObject(fields) ? fields[field.key] : undefined, held);
-            for (const kind of held) this.names.add(kind).add(assetHeldByResource(name, kind));
+            for (const kind of held) this.names.add(kind);
         }
     }
 

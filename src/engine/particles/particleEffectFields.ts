@@ -2,6 +2,7 @@ export const PARTICLE_EFFECT_TYPE_NAME = "ParticleEffect";
 
 interface LayerFields {
     readonly mesh?: unknown;
+    readonly facesCamera?: unknown;
 }
 
 function layersIn(effectFields: unknown): readonly LayerFields[] {
@@ -9,14 +10,14 @@ function layersIn(effectFields: unknown): readonly LayerFields[] {
     return Array.isArray(layers) ? layers as readonly LayerFields[] : [];
 }
 
-function hasMesh({mesh}: LayerFields): boolean {
-    return mesh !== undefined && mesh !== null;
+function isMeshInSpace({mesh, facesCamera}: LayerFields): boolean {
+    return facesCamera === true || mesh !== undefined && mesh !== null;
 }
 
 export function particleEffectShowsMeshes(effectFields: unknown): boolean {
-    return layersIn(effectFields).some(hasMesh);
+    return layersIn(effectFields).some(isMeshInSpace);
 }
 
 export function particleEffectShowsPictures(effectFields: unknown): boolean {
-    return layersIn(effectFields).some(layer => !hasMesh(layer));
+    return layersIn(effectFields).some(layer => !isMeshInSpace(layer));
 }
