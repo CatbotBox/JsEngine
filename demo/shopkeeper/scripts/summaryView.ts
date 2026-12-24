@@ -2,20 +2,25 @@ import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, Unchanged} from "@jseng
 import type {Entity} from "@jsengine/engine/core";
 import {hintTextFor, InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";
 import {TextColor} from "@jsengine/engine/rendering";
-import {COLUMN_METRICS, showUiNode, UiButton, UiFocus, UiRect, UiText, uiTextMetricsOf, writeUiText} from "@jsengine/engine/ui";
+import {COLUMN_METRICS, showUiNode, UiButton, UiFocus, UiLayout, UiRect, UiText, uiTextMetricsOf, writeUiText} from "@jsengine/engine/ui";
 import {ShopAction, ShopButton, ShopDaySummary, ShopHintKind, ShopHintText, ShopUi, ShopUpgradeButton} from "./components";
-import {marketRowsOf, marketSummaryOf, orderLinesOf} from "./marketSummary";
+import {fairLabelOf, marketRowsOf, marketSummaryOf, orderLinesOf} from "./marketSummary";
 import {daySummaryOf, ownedLineOf, upgradeRowsOf, upgradesTitleOf} from "./shopSummary";
 import type {DaySummary, SummaryRow} from "./shopSummary";
 import {shopTouchLayoutOf} from "./touchLayout";
 import {ShopSystem} from "./shopSystem";
-import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
+import {sendsToFair} from "./townFair";
+import {ShopConfig, ShopPeople, ShopPhase, ShopState} from "../generated/config";
 
 const SHOP_UI = {shopUi: ShopUi};
 const DAY_SUMMARY = {summary: ShopDaySummary};
 const SUMMARIES = {read: {summary: ShopDaySummary}};
 const UPGRADE_ROWS = {read: {upgradeButton: ShopUpgradeButton}, write: {label: UiText, button: UiButton}};
 const NEXT_STEPS: Readonly<Partial<Record<ShopPhase, ShopAction>>> = {[ShopPhase.Morning]: ShopAction.OpenShop, [ShopPhase.DayOver]: ShopAction.NextDay};
+const SHUT_PHASES: readonly ShopPhase[] = [ShopPhase.Auction, ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
+const BACK_LABEL = " Back to title ";
+const USUAL_BUTTON_GAP = 2;
+const FAIR_BUTTON_GAP = 1;
 const NOT_LAID_OUT = 0;
 const NO_ROWS: readonly SummaryRow[] = [];
 
@@ -39,7 +44,7 @@ export class ShopSummaryViewSystem extends ShopSystem {
 
     onUpdate(): void {
         const shopUi = this._shopUi.tryGetSingleton(SHOP_UI, INCLUDING_DISABLED)?.shopUi;
-        const summary = this._summaries.tryGetSingleton(DAY_SUMMARY, INCLUDING_DISABLED)?.summary, closed = summary !== undefined;
+        const summary = this._summaries.tryGetSingleton(DAY_SUMMARY, INCLUDING_DISABLED)?.summary, closed = summary !== undefined || SHUT_PHASES.includes(this.world.resources.get(ShopState).phase);
         if (shopUi !== undefined) {
             showUiNode(this.world, shopUi.messageBar, !closed);
             showUiNode(this.world, shopUi.pauseButton, !closed);
@@ -63,7 +68,7 @@ export class ShopSummaryViewSystem extends ShopSystem {
         const config = this.world.resources.get(ShopConfig), state = this.world.resources.get(ShopState), morning = state.phase === ShopPhase.Morning, shown = this.summaryToShow(morning);
         writeUiText(this.world, summary.title, shown.title);
         writeUiText(this.world, summary.text, shown.text);
-        writeUiText(this.world, summary.button, shown.buttonLabel);
+        this.showButtons(summary, shown.buttonLabel, config, state);
         const button = this.entityManager.getComponent<ShopButton>(summary.button, ShopButton);
         const action = NEXT_STEPS[state.phase] ?? ShopAction.StartOver, choosing = action !== ShopAction.StartOver;
         if (button !== undefined && button.action !== action) button.action = action;
@@ -78,6 +83,15 @@ export class ShopSummaryViewSystem extends ShopSystem {
         writeUiText(this.world, summary.feedback, state.notice);
         this._rows = morning ? marketRowsOf(config, state) : upgradeRowsOf(config, state);
         this._upgradeRows.stream(UPGRADE_ROWS, ENTITIES_INCLUDING_DISABLED).consume(this.showUpgradeRow);
+    }
+
+    private showButtons({button, fairButton, backButton, buttons}: Readonly<ShopDaySummary>, label: string, config: ShopConfig, state: ShopState): void {
+        const people = this.world.resources.get(ShopPeople), atFair = sendsToFair(people, state), gap = atFair ? FAIR_BUTTON_GAP : USUAL_BUTTON_GAP, layout = this.entityManager.getComponent<UiLayout>(buttons, UiLayout);
+        showUiNode(this.world, fairButton, atFair);
+        writeUiText(this.world, button, atFair ? label.trim() : label);
+        writeUiText(this.world, backButton, atFair ? BACK_LABEL.trim() : BACK_LABEL);
+        if (atFair) writeUiText(this.world, fairButton, fairLabelOf(config, people, state));
+        if (layout !== undefined && layout.gap !== gap) layout.gap = gap;
     }
 
     private readonly showUpgradeRow = ({entity, upgradeButton, label, button}: UpgradeRowView): typeof Unchanged | undefined => {
