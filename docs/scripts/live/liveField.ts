@@ -1,4 +1,5 @@
 import type {ComponentSchema, ComponentSchemaRegistry, EnumMember, FieldSchema, NumberFieldOptions, ResourceSchema} from "@jsengine/engine/scene";
+import {parsedHexColor} from "@jsengine/engine/ui";
 import type {LiveName} from "../text/exampleMarker";
 
 export type SettableValue = number | boolean | string;
@@ -6,12 +7,14 @@ export type SettableValue = number | boolean | string;
 export type SettableKind =
     | {readonly kind: "number", readonly isWhole: boolean, readonly options: NumberFieldOptions | undefined}
     | {readonly kind: "boolean"}
+    | {readonly kind: "colour"}
     | {readonly kind: "enum", readonly members: readonly EnumMember[]};
 
 type Parts = Record<string, unknown>;
 
 const NUMBER_PART: SettableKind = {kind: "number", isWhole: false, options: undefined};
 const FLOAT32_DIGITS = 7;
+const BOOLEANS: ReadonlyMap<string, boolean> = new Map([["true", true], ["false", false]]);
 const VECTOR_KINDS: readonly string[] = ["vec2", "vec3", "rotation"];
 
 export interface LiveField {
@@ -30,6 +33,7 @@ function settableOf(fields: readonly FieldSchema[], [key, ...inner]: readonly st
     }
     if (field.kind === "number" || field.kind === "integer") return {kind: "number", isWhole: field.kind === "integer", options: field.options};
     if (field.kind === "enum") return {kind: "enum", members: field.members};
+    if (field.kind === "rgb") return {kind: "colour"};
     return field.kind === "boolean" ? {kind: "boolean"} : undefined;
 }
 
@@ -39,9 +43,16 @@ export function liveFieldOf(registry: ComponentSchemaRegistry, {owner, path}: Li
     return settable === undefined ? undefined : {component, resource, path, settable};
 }
 
+export function writtenSetting(settable: SettableKind, text: string): SettableValue | undefined {
+    if (settable.kind === "enum") return settable.members.find(({name}) => name === text)?.value;
+    if (settable.kind === "boolean") return BOOLEANS.get(text);
+    const number = settable.kind === "colour" ? parsedHexColor(text) ?? Number(text) : Number(text);
+    return Number.isFinite(number) ? number : undefined;
+}
+
 export function readSetting(owner: object, path: readonly string[]): SettableValue | undefined {
     const value = path.reduce<unknown>((part, key) => (part as Parts | undefined)?.[key], owner);
-    if (typeof value === "number") return Number(value.toPrecision(FLOAT32_DIGITS));
+    if (typeof value === "number") return Number.isInteger(value) ? value : Number(value.toPrecision(FLOAT32_DIGITS));
     return typeof value === "boolean" || typeof value === "string" ? value : undefined;
 }
 

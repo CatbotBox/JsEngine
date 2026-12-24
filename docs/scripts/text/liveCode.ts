@@ -1,3 +1,4 @@
+import {CLIP_OWNER} from "./exampleMarker";
 import type {LiveName} from "./exampleMarker";
 import {jsonPlaces} from "./jsonPlaces";
 import type {JsonPlace} from "./jsonPlaces";
@@ -22,7 +23,7 @@ interface TextRange {
 }
 
 function jsonRange(root: JsonPlace, code: string, {owner, path}: LiveName): TextRange | undefined {
-    const place = [owner, ...path].reduce<JsonPlace | undefined>((parent, key) => parent?.children?.get(key), root);
+    const place = (owner === CLIP_OWNER ? path : [owner, ...path]).reduce<JsonPlace | undefined>((parent, key) => parent?.children?.get(key), root);
     const isSettable = place !== undefined && place.children === undefined && code.slice(place.start, place.end) !== JSON_NULL;
     return isSettable ? {start: place.start, end: place.end} : undefined;
 }
@@ -67,6 +68,11 @@ export function liveCodeValues(language: string, code: string, live: readonly Li
         const range = rangeOf(name);
         return range === undefined ? [] : [{name, ...range}];
     });
+}
+
+export function topTextIn(language: string, code: string, key: string): string | undefined {
+    const place = language === JSON_LANGUAGE ? jsonPlaces(code)?.children?.get(key) : undefined;
+    return place === undefined || place.children !== undefined ? undefined : code.slice(place.start, place.end);
 }
 
 export function ownersInCode(language: string, code: string): readonly string[] {

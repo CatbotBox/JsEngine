@@ -1,0 +1,338 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Figure",
+      "enabled": true,
+      "components": {
+        "Walker": {
+          "unitsPerSecond": 16,
+          "jumpUnitsPerSecond": 36,
+          "gravityUnitsPerSecondSquared": 130
+        },
+        "WalkTarget": {},
+        "Waving": {},
+        "Velocity": {},
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/figure.spriteanim.json"
+          },
+          "clip": "idle",
+          "speed": 1,
+          "playing": true
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "Camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "Camera": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "Meadow",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            13,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/meadow.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "Hills",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -2,
+            3
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/hills.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "Clouds",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -9,
+            4
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/cloud.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "Ground",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            135,
+            2
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "#"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#6652c0"
+              }
+            ],
+            "pixelsPerUnit": 0.004
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "Labels",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": 0,
+          "y": -0.25,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 0.75
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "Left label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "ActionLabel": {
+          "action": "moveLeft"
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 0.5,
+          "paddingRight": 0.5
+        },
+        "UiBox": {
+          "background": "#4a3a8c",
+          "cornerRadius": 0.5
+        },
+        "UiText": {
+          "text": "left",
+          "foreground": "#faf6f0"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "Right label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "ActionLabel": {
+          "action": "moveRight"
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 0.5,
+          "paddingRight": 0.5
+        },
+        "UiBox": {
+          "background": "#4a3a8c",
+          "cornerRadius": 0.5
+        },
+        "UiText": {
+          "text": "right",
+          "foreground": "#faf6f0"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "Jump label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "ActionLabel": {
+          "action": "jump"
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 0.5,
+          "paddingRight": 0.5
+        },
+        "UiBox": {
+          "background": "#4a3a8c",
+          "cornerRadius": 0.5
+        },
+        "UiText": {
+          "text": "jump",
+          "foreground": "#faf6f0"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "Wave label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "ActionLabel": {
+          "action": "wave"
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 0.5,
+          "paddingRight": 0.5
+        },
+        "UiBox": {
+          "background": "#4a3a8c",
+          "cornerRadius": 0.5
+        },
+        "UiText": {
+          "text": "wave",
+          "foreground": "#faf6f0"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "Walk there label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "ActionLabel": {
+          "action": "walkThere"
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 0.5,
+          "paddingRight": 0.5
+        },
+        "UiBox": {
+          "background": "#4a3a8c",
+          "cornerRadius": 0.5
+        },
+        "UiText": {
+          "text": "walk there",
+          "foreground": "#faf6f0"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "Device text",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": 0.75,
+          "y": 0.25
+        },
+        "DeviceText": {},
+        "UiText": {
+          "text": "",
+          "foreground": "#241636"
+        }
+      }
+    }
+  ],
+  "resources": {
+    "SpriteCellPassSettings": {
+      "backgroundColor": "#a9e1f0"
+    },
+    "SpritePixelPassSettings": {},
+    "CellRenderSettings": {
+      "backgroundColor": "#a9e1f0"
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#a9e1f0",
+      "fitWidthUnits": 80,
+      "fitHeightUnits": 32
+    },
+    "UiScreenFit": {
+      "referenceColumns": 40,
+      "referenceRows": 8,
+      "minLayoutColumns": 38,
+      "minLayoutRows": 7
+    }
+  }
+}
