@@ -5,6 +5,7 @@ import {isProjectDataDocument, KEEP_MANIFEST_KEY, PROJECT_MANIFEST_FILE} from ".
 import {SPLASH_SCREEN_TYPE_NAMES} from "../../engine/project/splashScreenContent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {RequiredTypeAlternatives} from "../../engine/rendering/renderPassTypes";
+import type {FieldType} from "../../engine/scene/fieldSchema";
 import {ALL_CATALOG_SCHEMAS, BACKEND_CATALOG, BACKEND_SCHEMA_CATALOG, ENGINE_CATALOG, ENGINE_CODE_EXPORTS, ENGINE_SYSTEM_LISTS, IMAGE_DECODER_CATALOG} from "./engineCatalog";
 import type {CatalogImageDecoder, CatalogPassList, CatalogSchema, CatalogSystemList, DataTypeRule} from "./engineCatalog";
 import {compareText, listProjectFiles} from "./projectSources";
@@ -42,6 +43,7 @@ interface NamedType {
 type JsonObject = {readonly [key: string]: unknown};
 
 const TYPE_ROLES: ReadonlySet<CatalogSchema["role"]> = new Set(["component", "resource"]);
+const RESOURCES_WITH_FIELDS: readonly CatalogSchema[] = ALL_CATALOG_SCHEMAS.filter(schema => schema.resourceFields !== undefined);
 const NO_CODE_NAMES: readonly string[] = [];
 const NO_DATA_RULES: readonly DataTypeRule[] = [];
 const SYSTEM_LISTS_WITH_DATA_RULES: readonly CatalogSystemList[] = ENGINE_SYSTEM_LISTS.filter(list => (list.broughtByData ?? NO_DATA_RULES).length > 0);
@@ -66,6 +68,13 @@ function dataTypeFieldsOrUndefined(document: unknown, typeName: string): unknown
     if (!isJsonObject(document)) return undefined;
     if (typeof document.type === "string") return document.type === typeName ? document.fields : undefined;
     return isJsonObject(document.resources) ? document.resources[typeName] : undefined;
+}
+
+function addHeldAssetKinds(type: FieldType, json: unknown, held: Set<string>): void {
+    if (json === undefined || json === null) return;
+    if (type.kind === "asset") held.add(type.assetType);
+    if (type.kind === "list" && Array.isArray(json)) for (const element of json) addHeldAssetKinds(type.element, element, held);
+    if (type.kind === "struct" && isJsonObject(json)) for (const field of type.fields) addHeldAssetKinds(field, json[field.key], held);
 }
 
 function documentMatchesDataRule(document: unknown, rule: DataTypeRule): boolean {
@@ -130,9 +139,11 @@ class ReachabilityAnalysis {
             list.broughtBy.some(name => names.has(name))
             || (list.broughtByCode ?? NO_CODE_NAMES).some(name => codeNames.has(name))
             || this.listsBroughtByData.has(list);
+        const engineSystemLists = ENGINE_SYSTEM_LISTS.filter(isBrought);
+        for (const {source} of engineSystemLists) this.names.add(source.name);
         return {
             engineSchemas: ENGINE_CATALOG.filter(isReachable),
-            engineSystemLists: ENGINE_SYSTEM_LISTS.filter(isBrought),
+            engineSystemLists,
             engineCodeNames: codeNames,
             imageDecoders: this.imageDecoders(),
             warnings: this.warnings,
@@ -189,12 +200,21 @@ class ReachabilityAnalysis {
             try {
                 const document: unknown = JSON.parse(readFileSync(path, "utf8"));
                 this.addListsBroughtByData(document);
+                this.addAssetKindsHeldByResources(document);
                 return uniqueSorted(typeNamesInDocument(document)).map(name => ({name, file}));
             } catch (error) {
                 this.warnings.push(`${file} ${UNREADABLE_DATA_FILE_WARNING}: ${error instanceof Error ? error.message : String(error)}`);
                 return [];
             }
         });
+    }
+
+    private addAssetKindsHeldByResources(document: unknown): void {
+        for (const {name, resourceFields} of RESOURCES_WITH_FIELDS) {
+            const fields = dataTypeFieldsOrUndefined(document, name), held = new Set<string>();
+            for (const field of resourceFields ?? []) addHeldAssetKinds(field, isJsonObject(fields) ? fields[field.key] : undefined, held);
+            for (const kind of held) this.names.add(kind);
+        }
     }
 
     private addListsBroughtByData(document: unknown): void {

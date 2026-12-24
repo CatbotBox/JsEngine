@@ -22,7 +22,7 @@ function hasState(stateBits: number, state: number): boolean {
     return (stateBits & state) !== NO_UI_STATE;
 }
 
-function colorForState(stateBits: number, normal: TextColor, hovered: TextColor, pressed: TextColor, focused: TextColor, disabled: TextColor): TextColor {
+export function colorForState(stateBits: number, normal: TextColor, hovered: TextColor, pressed: TextColor, focused: TextColor, disabled: TextColor): TextColor {
     if (hasState(stateBits, UI_STATE_DISABLED)) return TextColor.isDefault(disabled) ? normal : disabled;
     if (hasState(stateBits, UI_STATE_PRESSED) && !TextColor.isDefault(pressed)) return pressed;
     if (hasState(stateBits, UI_STATE_HOVERED) && !TextColor.isDefault(hovered)) return hovered;

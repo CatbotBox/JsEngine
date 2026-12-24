@@ -1,5 +1,6 @@
 import {App, EntityQuery} from "../../src/engine/core";
 import type {World} from "../../src/engine/core";
+import {particlesOf} from "../../src/engine/particles";
 import {LocalPosition} from "../../src/engine/translation";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {Input} from "../../src/engine/input";
@@ -69,12 +70,8 @@ async function main(): Promise<void> {
     let start: PlayerPosition | undefined;
     let arrowPresses = 0;
     let framesWritten = 0;
-    let entitiesBeforeSpace = 0;
     for (let frame = 0; frame < FRAMES; frame++) {
-        if (frame === SPACE_FRAME) {
-            entitiesBeforeSpace = world.enabledEntityCount;
-            gameTerminal.feed(" ");
-        }
+        if (frame === SPACE_FRAME) gameTerminal.feed(" ");
         start ??= playerPositionOrUndefined(world);
         if (frame % ARROW_EVERY_FRAMES === FIRST_ARROW_FRAME) {
             gameTerminal.feed(ARROW_UP);
@@ -103,7 +100,7 @@ async function main(): Promise<void> {
     const climbed = arrowPresses * world.resources.get(Demo2dConfig).playerStepYUnits;
     expect(start !== undefined && end !== undefined && arrowPresses > 0 && end.x === start.x && end.y === start.y - climbed,
         `each Up press moved the player one step up (${start?.x}, ${start?.y} -> ${end?.x}, ${end?.y} after ${arrowPresses} presses)`);
-    expect(world.enabledEntityCount === entitiesBeforeSpace + PIXELS_PER_SPACE, `Space spawned ${PIXELS_PER_SPACE} pixels (${entitiesBeforeSpace} -> ${world.enabledEntityCount})`);
+    expect(particlesOf(world).aliveCount() === PIXELS_PER_SPACE, `Space spawned ${PIXELS_PER_SPACE} pixels (${particlesOf(world).aliveCount()})`);
     expectNoErrorsLogged();
 
     gameTerminal.feed(CTRL_C);

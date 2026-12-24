@@ -25,10 +25,6 @@ export function drawnTreadMark(direction: number, pixelsPerUnit: number): Sprite
     return drawn(2.4, [box(0, 0, 0.6, 0.5, 0, {rgb: WHITE, opacity: 0.24}), ...[-0.4, 0.2].map(x => box(x, 0, 0.1, 0.5, 0, {rgb: WHITE, opacity: 0.5}))], direction, pixelsPerUnit);
 }
 
-export function drawnShellTrail(direction: number, pixelsPerUnit: number): SpriteImage {
-    return drawn(2.4, [line([-0.5, 0], [0.4, 0], 0.3, {rgb: WHITE, opacity: 0.45}), line([-0.4, 0], [0.4, 0], 0.1, {rgb: WHITE, opacity: 0.8})], direction, pixelsPerUnit);
-}
-
 export function drawnScorch(variant: number, pixelsPerUnit: number): SpriteImage {
     const random = new Random(SEED + variant);
     return drawn(11, [

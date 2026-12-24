@@ -116,17 +116,6 @@ export class BoostPad extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
 
-export class Sparkle extends Component {
-    public static readonly category = MARBLE_CATEGORY;
-
-    public xUnitsPerSecond = 0;
-    public yUnitsPerSecond = 0;
-    public zUnitsPerSecond = 0;
-    public sizeUnits = 0;
-    public lifetimeMs = 0;
-    public remainingMs = 0;
-}
-
 export class AttractMarble extends Component {
     public static readonly category = MARBLE_CATEGORY;
 

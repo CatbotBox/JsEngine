@@ -14,7 +14,7 @@ import type {AssetManifestFile, ProjectAssetManifest} from "../../hosts/web/proj
 import {CliError} from "../cliArguments";
 import {writeGeneratedFiles} from "../generate/generatedFiles";
 import {isInside} from "../generate/projectSources";
-import {displayPath, readProjectManifest} from "../project";
+import {displayPath, hasProjectManifest, hostedProjectPathsOf, readProjectManifest} from "../project";
 import {
     PROJECT_WEB_PAGE_FILE,
     projectSlug,
@@ -37,8 +37,8 @@ import {audioClipFormatWarnings} from "./audioClipFormats";
 import {outdatedScenesIn, outdatedScenesWarnings} from "../projectData/outdatedScenes";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
 import {blueprintTraceInGameBundle} from "./blueprintTraceGuard";
-import {bundleInputsOf, bundleProjectCode, requireMetafile} from "./bundleMetafile";
-import type {MetafileBuildConfig} from "./bundleMetafile";
+import {bundleChunksOf, bundleInputsOf, bundleProjectCode, dynamicallyImportedModules, requireMetafile} from "./bundleMetafile";
+import type {BundleChunks, BundleMetafile, MetafileBuildConfig} from "./bundleMetafile";
 import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
 import {checkBundleFeatures} from "./featureDetection";
 import type {FeatureCheckBundle} from "./featureDetection";
@@ -80,6 +80,7 @@ interface BuiltProject {
     readonly project: SiteProject;
     readonly manifest: ProjectAssetManifest;
     readonly dataFiles: readonly string[];
+    readonly hostedDataFiles: readonly string[];
     readonly assetFiles: readonly string[];
 }
 
@@ -104,6 +105,9 @@ const DEFAULT_BUNDLE_ROLE: BundleRole = "game";
 const SAME_FOLDER = "";
 const WEB_TARGET: ProjectTarget = "web";
 const OUTPUT_EXTENSION_PLACEHOLDER = "[ext]";
+const CHUNK_HASH_PLACEHOLDER = "[hash]";
+const CHUNKS_FOLDER = "chunks";
+const NO_CHUNKS: BundleChunks = {withEntry: [], onDemand: []};
 const GITHUB_PAGES_NO_JEKYLL = ".nojekyll";
 const PAGE_RESOURCE_REFERENCE = /<(?:script[^>]*\ssrc|link[^>]*\shref)="([^"]+)"/g;
 const EXTERNAL_REFERENCE = /^[a-z]+:|^\/\//i;
@@ -149,9 +153,15 @@ function upFrontFiles(manifest: ProjectAssetManifest): AssetManifestFile[] {
 function projectDataFilesUnder(directory: string): string[] {
     return readdirSync(directory, {withFileTypes: true}).flatMap(entry => {
         const path = join(directory, entry.name);
-        if (entry.isDirectory()) return PROJECT_FOLDERS_LEFT_OUT.has(entry.name) ? [] : projectDataFilesUnder(path);
+        if (entry.isDirectory()) return PROJECT_FOLDERS_LEFT_OUT.has(entry.name) || hasProjectManifest(path) ? [] : projectDataFilesUnder(path);
         return isWebProjectDataFile(entry.name) ? [path] : [];
     });
+}
+
+function hostedAssetFile(projectPath: string, file: AssetManifestFile): AssetManifestFile {
+    const listed = {...file, path: posix.join(projectPath, file.path)};
+    if (file.statOnly === true) return listed;
+    return file.lazy === true ? listed : {...listed, lazy: true, startOf: projectPath};
 }
 
 function formatSize(bytes: number): string {
@@ -204,6 +214,7 @@ class WebSiteBuild {
     private readonly out: string;
     private readonly entries: readonly EntryPoint[];
     private readonly featureChecks: FeatureCheckBundle[] = [];
+    private readonly chunksByBundle = new Map<string, BundleChunks>();
 
     public constructor(private readonly options: WebBuildOptions, private readonly projects: readonly SiteProject[], private readonly showcase: boolean) {
         this.out = webDistOf(options.prod);
@@ -249,7 +260,11 @@ class WebSiteBuild {
     }
 
     private async outdatedScenesWarnings(): Promise<string[]> {
-        const outdated = await Promise.all(this.projects.map(async ({folder, slug}) => outdatedScenesIn(folder, await projectAssetRegistry(folder)).map(path => posix.join(slug, path))));
+        const checked = this.projects.flatMap(project => [
+            {folder: project.folder, sitePath: project.slug},
+            ...hostedProjectPathsOf(project.folder).map(path => ({folder: join(project.folder, path), sitePath: posix.join(project.slug, path)})),
+        ]);
+        const outdated = await Promise.all(checked.map(async ({folder, sitePath}) => outdatedScenesIn(folder, await projectAssetRegistry(folder)).map(path => posix.join(sitePath, path))));
         return outdatedScenesWarnings(outdated.flat());
     }
 
@@ -262,7 +277,14 @@ class WebSiteBuild {
     }
 
     private bundleTexts(): Map<EntryPoint, string> {
-        return new Map(this.entries.map(entry => [entry, readFileSync(this.bundlePath(entry), "utf8")]));
+        return new Map(this.entries.map(entry => {
+            const bundle = this.siteRelative(this.bundlePath(entry)), {withEntry, onDemand} = this.chunksOf(bundle);
+            return [entry, [bundle, ...withEntry, ...onDemand].map(path => readFileSync(join(this.out, path), "utf8")).join("")];
+        }));
+    }
+
+    private chunksOf(bundle: string): BundleChunks {
+        return this.chunksByBundle.get(bundle) ?? NO_CHUNKS;
     }
 
     private editorProtocolMisplaced(textByEntry: ReadonlyMap<EntryPoint, string>): string[] {
@@ -296,7 +318,13 @@ class WebSiteBuild {
         copyFileSync(projectIconFilePath(project.folder, APP_ICON_ICO_FILE), join(this.out, project.slug, FAVICON_FILE));
         this.writeProjectPage(project);
         const assets = await this.writeProjectAssets(project);
-        return {project, manifest: assets.manifest, dataFiles: this.writeProjectDataFiles(project), assetFiles: assets.files};
+        return {
+            project,
+            manifest: assets.manifest,
+            dataFiles: this.writeProjectDataFiles(project, project.folder),
+            hostedDataFiles: hostedProjectPathsOf(project.folder).flatMap(path => this.writeProjectDataFiles(project, join(project.folder, path))),
+            assetFiles: assets.files,
+        };
     }
 
     private writeProjectPage(project: SiteProject): void {
@@ -353,8 +381,19 @@ class WebSiteBuild {
         return isCompacted ? Buffer.from(JSON.stringify(JSON.parse(bytes.toString("utf8")))) : bytes;
     }
 
+    private async projectAssetManifest(project: SiteProject): Promise<ProjectAssetManifest> {
+        const manifestIn = async (folder: string) => buildProjectAssetManifest(folder, WEB_PROJECT_DIRECTORY, nodePlatform(), await projectAssetRegistry(folder));
+        const own = await manifestIn(project.folder);
+        const files = [...own.files];
+        for (const path of hostedProjectPathsOf(project.folder)) {
+            const hosted = await manifestIn(join(project.folder, path));
+            files.push(...hosted.files.map(file => hostedAssetFile(path, file)));
+        }
+        return {...own, files};
+    }
+
     private async writeProjectAssets(project: SiteProject): Promise<WrittenAssets> {
-        const built = buildProjectAssetManifest(project.folder, WEB_PROJECT_DIRECTORY, nodePlatform(), await projectAssetRegistry(project.folder));
+        const built = await this.projectAssetManifest(project);
         const written: string[] = [];
         const files = built.files.map((sourceFile): AssetManifestFile => {
             if (sourceFile.statOnly === true) return sourceFile;
@@ -379,8 +418,8 @@ class WebSiteBuild {
         return {manifest, files: written};
     }
 
-    private writeProjectDataFiles(project: SiteProject): string[] {
-        return projectDataFilesUnder(project.folder).map(source => {
+    private writeProjectDataFiles(project: SiteProject, folder: string): string[] {
+        return projectDataFilesUnder(folder).map(source => {
             const target = this.projectFileTarget(project, relative(project.folder, source), source);
             copyFileSync(source, target);
             return this.siteRelative(target);
@@ -396,6 +435,10 @@ class WebSiteBuild {
 
     private sizeOf(path: string): number {
         return statSync(join(this.out, path)).size;
+    }
+
+    private fileList(paths: readonly string[]): string {
+        return `${paths.length} files, ${formatSize(paths.reduce((sum, path) => sum + this.sizeOf(path), 0))} (${paths.join(", ")})`;
     }
 
     private transitGzippedSizeOf(path: string): number {
@@ -419,32 +462,38 @@ class WebSiteBuild {
             ...landing,
             ...built.flatMap(({project, manifest, dataFiles}) => {
                 const page = posix.join(project.slug, SITE_PAGE);
-                return RENDER_BACKEND_KINDS.map((backend): FirstLoad => ({
-                    page: `${project.slug}${SITE_PATH_SEPARATOR}${BACKEND_QUERY}${backend}`,
-                    files: [
-                        page,
-                        ...this.pageResources(page),
-                        posix.join(project.slug, webBundleFile(webPageBundle(project.slug, backend))),
-                        posix.join(project.slug, webBundleFile(webWorkerBundle(project.slug, backend))),
-                        posix.join(project.slug, projectAssetManifestPath(WEB_PROJECT_DIRECTORY)),
-                        ...dataFiles,
-                    ],
-                    upFront: upFrontFiles(manifest),
-                }));
+                return RENDER_BACKEND_KINDS.map((backend): FirstLoad => {
+                    const worker = posix.join(project.slug, webBundleFile(webWorkerBundle(project.slug, backend)));
+                    return {
+                        page: `${project.slug}${SITE_PATH_SEPARATOR}${BACKEND_QUERY}${backend}`,
+                        files: [
+                            page,
+                            ...this.pageResources(page),
+                            posix.join(project.slug, webBundleFile(webPageBundle(project.slug, backend))),
+                            worker,
+                            ...this.chunksOf(worker).withEntry,
+                            posix.join(project.slug, projectAssetManifestPath(WEB_PROJECT_DIRECTORY)),
+                            ...dataFiles,
+                        ],
+                        upFront: upFrontFiles(manifest),
+                    };
+                });
             }),
         ];
     }
 
     private report(built: readonly BuiltProject[]): void {
         const site = this.builtSiteFiles().map(path => this.siteRelative(path)).sort();
-        const projectFiles = new Set(built.flatMap(project => [...project.dataFiles, ...project.assetFiles]));
+        const projectFiles = new Set(built.flatMap(project => [...project.dataFiles, ...project.hostedDataFiles, ...project.assetFiles]));
         for (const path of site.filter(path => !projectFiles.has(path))) {
             const gzipped = /\.(js|css|html)$/.test(path) ? `  (gzip ${(this.transitGzippedSizeOf(path) / KB).toFixed(1)} KiB)` : "";
             console.log(`${path}  ${(this.sizeOf(path) / KB).toFixed(1)} KiB${gzipped}`);
         }
-        for (const {project, dataFiles} of built) {
-            console.log(`${project.slug} project data: ${dataFiles.length} files, ${formatSize(dataFiles.reduce((sum, path) => sum + this.sizeOf(path), 0))} (${dataFiles.join(", ")})`);
+        for (const {project, dataFiles, hostedDataFiles} of built) {
+            console.log(`${project.slug} project data: ${this.fileList(dataFiles)}`);
+            if (hostedDataFiles.length > 0) console.log(`${project.slug} data of the projects it hosts: ${this.fileList(hostedDataFiles)}`);
         }
+        for (const [bundle, {onDemand}] of this.chunksByBundle) if (onDemand.length > 0) console.log(`${bundle} code on demand: ${this.fileList(onDemand)}`);
 
         for (const {page, files, upFront} of this.firstLoads(built)) {
             const assetBytes = upFront.reduce((sum, file) => sum + transferBytes(file), 0);
@@ -470,24 +519,53 @@ class WebSiteBuild {
         console.log(`site: ${site.length} files, ${formatSize(site.reduce((sum, path) => sum + this.sizeOf(path), 0))} total`);
     }
 
+    private bundleConfig(entry: EntryPoint): MetafileBuildConfig {
+        return {
+            entrypoints: [entry.source],
+            outdir: join(this.out, entry.siteFolder),
+            naming: `${entry.output}.${OUTPUT_EXTENSION_PLACEHOLDER}`,
+            target: "browser",
+            sourcemap: this.options.prod ? "none" : "linked",
+            minify: this.options.prod,
+            metafile: true,
+            throw: false,
+            define: {[DEV_RELOAD_DEFINE]: JSON.stringify(!this.options.prod), ...featureDefines(this.options.target)},
+            plugins: [ENGINE_IMPORT_CHECK],
+        };
+    }
+
+    private splitBundleConfig(entry: EntryPoint): MetafileBuildConfig {
+        return {
+            ...this.bundleConfig(entry),
+            splitting: true,
+            naming: {
+                entry: `${entry.output}.${OUTPUT_EXTENSION_PLACEHOLDER}`,
+                chunk: `${CHUNKS_FOLDER}/${entry.output}-${CHUNK_HASH_PLACEHOLDER}.${OUTPUT_EXTENSION_PLACEHOLDER}`,
+            },
+        };
+    }
+
+    private async bundled(entry: EntryPoint, config: MetafileBuildConfig): Promise<BundleMetafile> {
+        const result = await bundleProjectCode(config);
+        if (!result.success) throw new CliError(`bundling ${repoRelative(entry.source)} failed:`, result.logs.map(String));
+        return requireMetafile(result, this.siteRelative(this.bundlePath(entry)));
+    }
+
+    private importsProjectCodeOnDemand(metafile: BundleMetafile): boolean {
+        return dynamicallyImportedModules(metafile).some(module => this.projects.some(project => isInside(project.folder, module)));
+    }
+
     private async buildEachEntrySeparately(): Promise<void> {
         for (const entry of this.entries) {
-            const config: MetafileBuildConfig = {
-                entrypoints: [entry.source],
-                outdir: join(this.out, entry.siteFolder),
-                naming: `${entry.output}.${OUTPUT_EXTENSION_PLACEHOLDER}`,
-                target: "browser",
-                sourcemap: this.options.prod ? "none" : "linked",
-                minify: this.options.prod,
-                metafile: true,
-                throw: false,
-                define: {[DEV_RELOAD_DEFINE]: JSON.stringify(!this.options.prod), ...featureDefines(this.options.target)},
-                plugins: [ENGINE_IMPORT_CHECK],
-            };
-            const result = await bundleProjectCode(config);
             const bundle = this.siteRelative(this.bundlePath(entry));
-            if (!result.success) throw new CliError(`bundling ${repoRelative(entry.source)} failed:`, result.logs.map(String));
-            this.featureChecks.push({...bundleInputsOf(entry.source, requireMetafile(result, bundle)), name: bundle, target: this.options.target});
+            let metafile = await this.bundled(entry, this.bundleConfig(entry));
+            if (this.importsProjectCodeOnDemand(metafile)) {
+                metafile = await this.bundled(entry, this.splitBundleConfig(entry));
+                const inSite = (path: string) => posix.join(entry.siteFolder, path);
+                const chunks = bundleChunksOf(entry.source, metafile);
+                this.chunksByBundle.set(bundle, {withEntry: chunks.withEntry.map(inSite), onDemand: chunks.onDemand.map(inSite)});
+            }
+            this.featureChecks.push({...bundleInputsOf(entry.source, metafile), name: bundle, target: this.options.target});
         }
     }
 }

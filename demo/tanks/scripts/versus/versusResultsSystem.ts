@@ -17,7 +17,6 @@ import {isVersus, TANKS_CONFIG_FILE} from "../session";
 import {runRequestsOf} from "../flow/runTransitions";
 import {requestTeamRetry} from "../online/teamRequests";
 import {TanksMenuAction, TanksMenuButton, TanksMenuHeading, TanksMenuHighlight, TanksMenuNote} from "../ui/menu/menuComponents";
-import {backsOutThrough} from "../ui/menu/menuBackOut";
 import {TextMemo} from "../hud/uiTexts";
 import {VersusMatch, VersusPhase, VersusRankCell, VersusStanding} from "./versusComponents";
 import {accuracyTextOf, longNameOf, participantTintOf, shortNameOf, StandingRecords} from "./versusRanking";
@@ -116,7 +115,7 @@ export class VersusResultsSystem extends System {
 
     private followMenu(): void {
         if (this.world.resources.get(Input).actionPressed(this._actions.menuBack)) {
-            if (backsOutThrough(this.world, this._menu, TanksMenuAction.QuitToTitle)) this.activate(TanksMenuAction.QuitToTitle);
+            if (this._menu.backsOutThrough(TanksMenuAction.QuitToTitle)) this.activate(TanksMenuAction.QuitToTitle);
             return;
         }
         const action = this._menu.run();

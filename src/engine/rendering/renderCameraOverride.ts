@@ -7,6 +7,8 @@ export type RenderCameraSpec = Readonly<Record<string, ComponentCtor<Component>>
 export type RenderCameraRow<S extends RenderCameraSpec> = {[K in keyof S]: InstanceType<S[K]>};
 export type RenderCameraQuery = Pick<EntityQuery, "getSingleton" | "tryGetSingleton">;
 
+const SINGLE_CAMERA = 1;
+
 export const RENDER_CAMERA_OVERRIDE_ERROR = "ERROR: THE RENDER CAMERA OVERRIDE IS NOT A LIVE CAMERA ENTITY";
 
 export function cameraComponentsOf<S extends RenderCameraSpec>(world: World, camera: Entity, spec: S): RenderCameraRow<S> | undefined {
@@ -44,10 +46,10 @@ export class RenderCameraOverride extends Resource {
     }
 }
 
-export function renderCameraEntity(world: World, cameraQuery: RenderCameraQuery): Entity | undefined {
+export function renderCameraEntity(world: World, cameraQuery: Pick<EntityQuery, "enabledEntityCount" | "firstEntity">): Entity | undefined {
     const override = world.resources.tryGet(RenderCameraOverride);
     if (override !== undefined) return override.camera;
-    return cameraQuery.tryGetSingleton({}, {includeEntity: true})?.entity;
+    return cameraQuery.enabledEntityCount() === SINGLE_CAMERA ? cameraQuery.firstEntity() : undefined;
 }
 
 export function renderCameraComponents<S extends RenderCameraSpec>(world: World, cameraQuery: RenderCameraQuery, spec: S): RenderCameraRow<S> | undefined {

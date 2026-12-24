@@ -3,6 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {quitWhereOffered} from "@jsengine/engine/hostWindow";
 import {Input} from "@jsengine/engine/input";
 import {AngularMotionSystem} from "@jsengine/engine/motion";
+import {ParticleSystem} from "@jsengine/engine/particles";
 import {PhysicsSystemGroup} from "@jsengine/engine/physics";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {writeUiText} from "@jsengine/engine/ui";
@@ -15,7 +16,6 @@ import {MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
 import {MovingPlatformSystem} from "./platform";
 import {recordUnfinishedAttempt} from "./progress";
 import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow";
-import {SparkleSystem} from "./sparkles";
 import {MarbleTiltSystem} from "./tilt";
 
 const PAUSE_PREFAB_FIELD = "MarbleConfig.pausePrefab";
@@ -23,7 +23,7 @@ const ABANDON_PREFAB_FIELD = "MarbleConfig.marathon.abandonConfirmPrefab";
 const NO_SYSTEMS: readonly SystemCtor<System>[] = [];
 
 function simulationSystems(): readonly SystemCtor<System>[] {
-    return [PhysicsSystemGroup, AngularMotionSystem, MovingPlatformSystem, MarbleTiltSystem, SparkleSystem];
+    return [PhysicsSystemGroup, AngularMotionSystem, MovingPlatformSystem, MarbleTiltSystem, ParticleSystem];
 }
 
 export class MarblePauseSystem extends System {

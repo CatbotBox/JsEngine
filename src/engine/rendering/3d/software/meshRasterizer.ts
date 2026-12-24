@@ -128,6 +128,10 @@ export class MeshRasterizer {
         return this.usingPool && pool !== undefined && pool.usable && pool.ready ? pool.workerCount : 0;
     }
 
+    public get lostWorkerPool(): boolean {
+        return this.usingPool && (this.poolBroken || this.pool?.usable !== true);
+    }
+
     public beginFrame(target: RasterTarget, width: number, height: number, config: MeshRasterizerConfig): void {
         this.target = target;
         this.config = config;

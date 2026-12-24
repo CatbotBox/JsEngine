@@ -16,6 +16,7 @@ import {
     SPRITE_IMAGE_ASSET_TYPE_NAME,
 } from "../../engine/scene";
 import type {ComponentSchemaRegistry, SceneAssetReference, SceneDocument, SchemaEntry} from "../../engine/scene";
+import {FONT_FILE_SUFFIXES} from "../../engine/assets/fontFile";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {createProjectSchemaRegistry} from "../../engine/project/projectSchemas";
 import {EDITOR_SCHEMAS} from "../../editor/world/editorSchemas";
@@ -55,6 +56,11 @@ function isPrefab(document: ProjectDocument): boolean {
     return document.scene !== undefined && document.path.toLowerCase().endsWith(PREFAB_FILE_SUFFIX);
 }
 
+function isFontFile(path: string): boolean {
+    const lower = path.toLowerCase();
+    return FONT_FILE_SUFFIXES.some(suffix => lower.endsWith(suffix));
+}
+
 function rootEntityName(prefab: SceneDocument, fallback: string): string {
     const root = prefab.entities.find(record => record.components[PARENT_COMPONENT_NAME] === undefined);
     return root?.name ?? fallback;
@@ -84,6 +90,7 @@ class ProjectAssetRecorder {
         const documents = documentPathsUnder(join(this.root, this.projectDirectory)).map(path => this.document(path));
         const boot = this.bootDocument();
         for (const document of [boot, ...documents]) for (const reference of document.references) this.record(reference);
+        for (const path of documentPathsUnder(join(this.root, this.projectDirectory), isFontFile)) this.recordFontFile(this.sitePath(path));
         const files = this.files();
         const sizes = new Map(files.map(file => [file.path, file.statOnly === true ? 0 : file.size]));
         const onDemand = new Set(documents.filter(document => isPrefab(document) && this.fetchedBytes(document, sizes) > this.onDemandPrefabBytes));
@@ -195,6 +202,13 @@ class ProjectAssetRecorder {
         if (exists) recorder.readBytes(path);
         this.otherFiles.set(path, recorder);
         if (exists) this.recordReferencedAssets(reference, path);
+    }
+
+    private recordFontFile(path: string): void {
+        if (this.otherFiles.has(path)) return;
+        const recorder = new RecordingFileSource(this.root, this.base.files);
+        recorder.readBytes(path);
+        this.otherFiles.set(path, recorder);
     }
 
     private recordReferencedAssets(reference: SceneAssetReference, path: string): void {

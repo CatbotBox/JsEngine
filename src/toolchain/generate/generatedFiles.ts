@@ -8,12 +8,13 @@ import {compareText, ONE_SHOT_PROGRAM_HOST, ProjectSources, SOURCE_EXTENSION_PAT
 import type {ProjectProgramHost} from "./projectSources";
 import {CONFIG_GENERATOR} from "./configClasses";
 import {GAME_GENERATOR} from "./gameModule";
+import {HOSTED_PROJECTS_GENERATOR} from "./hostedProjectModules";
 import {INPUT_ACTIONS_GENERATOR} from "./inputActions";
 import {MAINS_GENERATOR} from "./mains";
 import {SCHEMAS_GENERATOR} from "./schemas";
 import {SYSTEMS_GENERATOR} from "./systems";
 
-export const PROJECT_GENERATORS: readonly ProjectGenerator[] = [CONFIG_GENERATOR, BLUEPRINTS_GENERATOR, SCHEMAS_GENERATOR, SYSTEMS_GENERATOR, GAME_GENERATOR, MAINS_GENERATOR, INPUT_ACTIONS_GENERATOR];
+export const PROJECT_GENERATORS: readonly ProjectGenerator[] = [CONFIG_GENERATOR, BLUEPRINTS_GENERATOR, SCHEMAS_GENERATOR, SYSTEMS_GENERATOR, GAME_GENERATOR, HOSTED_PROJECTS_GENERATOR, MAINS_GENERATOR, INPUT_ACTIONS_GENERATOR];
 export const PROJECT_GENERATED_FILES: readonly string[] = PROJECT_GENERATORS.flatMap(generator => generator.files);
 
 export type GeneratedFileState = "upToDate" | "missing" | "stale" | "otherVersion" | "unused";
@@ -97,6 +98,11 @@ export function projectSourcesBefore(target: ProjectGenerator, projectFolder: st
 function generatedFilesOf(sources: ProjectSources): GeneratedFiles {
     const files: GeneratedFile[] = [];
     const warnings: string[] = [];
+    for (const {path, sources: hostedSources} of sources.hostedProjects) {
+        const hosted = generatedFilesOf(hostedSources);
+        files.push(...hosted.files);
+        warnings.push(...hosted.warnings.map(warning => `${path}: ${warning}`));
+    }
     for (const generator of PROJECT_GENERATORS) {
         const output = generator.generate(sources);
         if (generator.emitsProjectSources === true) for (const generated of output.sources) sources.includeGeneratedSource(generated);

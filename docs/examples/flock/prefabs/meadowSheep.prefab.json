@@ -1,0 +1,79 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "meadow sheep",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Sprite": {
+          "image": {
+            "rows": [
+              "    ooo oo    ",
+              "  oowwwowwo   ",
+              " owwwwwwwwwee ",
+              "owwwwwwwwwfff ",
+              "owwwwwwwwffkff",
+              "owwwwwwwwfffff",
+              "oswwwwwwwsfff ",
+              " osswwwwsso   ",
+              "  oooooooo    ",
+              "  ll    ll    ",
+              "  ll    ll    "
+            ],
+            "palette": [
+              {
+                "char": "o",
+                "rgb": "#a897b8"
+              },
+              {
+                "char": "w",
+                "rgb": "#faf6f0"
+              },
+              {
+                "char": "s",
+                "rgb": "#cfc3d8"
+              },
+              {
+                "char": "f",
+                "rgb": "#84606f"
+              },
+              {
+                "char": "e",
+                "rgb": "#67495a"
+              },
+              {
+                "char": "k",
+                "rgb": "#241636"
+              },
+              {
+                "char": "l",
+                "rgb": "#84606f"
+              }
+            ],
+            "pixelsPerUnit": 2
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "LocalToWorld": {},
+        "Velocity": {
+          "xUnitsPerSecond": 0,
+          "yUnitsPerSecond": 0,
+          "zUnitsPerSecond": 0
+        },
+        "Wandering": {},
+        "Afraid": {},
+        "Errand": {}
+      }
+    }
+  ]
+}

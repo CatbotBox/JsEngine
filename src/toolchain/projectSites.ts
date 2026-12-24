@@ -12,6 +12,7 @@ const SAMPLE_PROJECT_PATHS: readonly string[] = ["demo/2d", "demo/3d", "demo/swa
 const GALLERY_PROJECT_PATHS: readonly string[] = ["demo/widgets", "demo/audio", "demo/marble", "demo/shopkeeper", "demo/tanks"];
 const WEB_SITE_GALLERY_PROJECT_PATHS: readonly string[] = ["demo/tanks", "demo/marble"];
 const EDITOR_APP_PROJECT_PATH = "src/editor/app";
+const DOCUMENTATION_PROJECT_PATH = "docs";
 const SITE_FOLDER_SEPARATOR = "/";
 
 export function sampleProjectPaths(): string[] {
@@ -35,7 +36,7 @@ export function editorAppFolder(): string {
 }
 
 export function checkedProjectFolders(): string[] {
-    return checkedProjectPaths().map(repoFolderOf);
+    return [...checkedProjectPaths(), DOCUMENTATION_PROJECT_PATH].map(repoFolderOf);
 }
 
 export function webSiteProjectFolders(): string[] {

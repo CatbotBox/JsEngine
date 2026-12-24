@@ -33,6 +33,7 @@ import * as math from "../../engine/math";
 import {RANDOM_SCHEMA_ENTRY} from "../../engine/math/randomSchema";
 import * as motion from "../../engine/motion";
 import * as network from "../../engine/network";
+import * as particles from "../../engine/particles";
 import * as physics from "../../engine/physics";
 import * as rendering from "../../engine/rendering";
 import * as rendering2d from "../../engine/rendering/2d";
@@ -50,10 +51,12 @@ import * as translation from "../../engine/translation";
 import * as ui from "../../engine/ui";
 import * as uiAudio from "../../engine/ui/audio";
 import * as uiCurve from "../../engine/ui/curve";
+import * as uiFont from "../../engine/ui/font";
 import * as uiGameMenu from "../../engine/ui/gameMenu";
 import * as uiGrid from "../../engine/ui/grid";
 import * as uiLines from "../../engine/ui/lines";
 import * as uiNotice from "../../engine/ui/notice";
+import * as uiRichText from "../../engine/ui/richText";
 import * as uiTextArea from "../../engine/ui/textArea";
 import type {AnyCtor} from "../../engine/util/tokenUtils";
 
@@ -70,6 +73,7 @@ export interface CatalogSchema {
     readonly name: string;
     readonly className?: string;
     readonly assetKinds: readonly string[];
+    readonly resourceFields?: readonly FieldSchema[];
     readonly namedByCode: boolean;
 }
 
@@ -139,6 +143,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/math", exports: math},
     {entryPoint: "engine/motion", exports: motion},
+    {entryPoint: "engine/particles", exports: particles},
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/rendering/2d", exports: rendering2d},
     {entryPoint: "engine/rendering/3d", exports: rendering3d},
@@ -150,12 +155,15 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/audio", exports: uiAudio},
     {entryPoint: "engine/ui/curve", exports: uiCurve},
+    {entryPoint: "engine/ui/font", exports: uiFont},
     {entryPoint: "engine/ui/gameMenu", exports: uiGameMenu},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
     {entryPoint: "engine/ui/lines", exports: uiLines},
     {entryPoint: "engine/ui/notice", exports: uiNotice},
+    {entryPoint: "engine/ui/richText", exports: uiRichText},
     {entryPoint: "engine/ui/textArea", exports: uiTextArea},
     {entryPoint: "engine/network", exports: network},
+    {entryPoint: "engine/assets", exports: assets},
 ];
 
 const BACKEND_SCHEMA_MODULES: readonly SourceModule[] = [
@@ -183,14 +191,13 @@ const IMAGE_DECODER_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/assets", exports: assets},
 ];
 
-const ENGINE_SYSTEM_CLASS_MODULES: readonly SourceModule[] = [...ENGINE_SCHEMA_MODULES, ...IMAGE_DECODER_MODULES];
-
 const ABSTRACT_ENGINE_SYSTEMS: ReadonlySet<unknown> = new Set([core.System, core.SystemGroup, core.RerunSystem, core.PresentationSystemGroup]);
 
 const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/animation", exports: animation},
     {entryPoint: "engine/cameraControllers/2d", exports: cameraControllers2d},
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
+    {entryPoint: "engine/particles", exports: particles},
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/audio/music", exports: audioMusic},
@@ -201,6 +208,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/ui/gameMenu", exports: uiGameMenu},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
     {entryPoint: "engine/ui/notice", exports: uiNotice},
+    {entryPoint: "engine/ui/richText", exports: uiRichText},
     {entryPoint: "engine/ui/textArea", exports: uiTextArea},
     {entryPoint: "engine/input", exports: input},
     {entryPoint: "engine/gameSettings", exports: gameSettings},
@@ -276,9 +284,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             uiGrid.UI_GRID_SCHEMA_ENTRY,
             uiNotice.UI_TOAST_SCHEMA_ENTRY,
             uiTextArea.UI_TEXT_AREA_SCHEMA_ENTRY,
+            uiRichText.UI_RICH_TEXT_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
-        broughtByCode: [ui.UiEvents],
+        broughtByCode: [ui.UiEvents, hostedWorlds.HostedWorldView],
     },
     {
         systems: ui.UI_SCROLL_LAYOUT_SYSTEMS,
@@ -362,6 +371,10 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtBy: [uiTextArea.UI_TEXT_AREA_SCHEMA_ENTRY],
     },
     {
+        systems: uiRichText.UI_RICH_TEXT_SYSTEMS,
+        broughtBy: [uiRichText.UI_RICH_TEXT_SCHEMA_ENTRY],
+    },
+    {
         systems: ui.UI_LIST_SYSTEMS,
         broughtBy: [ui.UI_LIST_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY, ui.UI_PICKER_SCHEMA_ENTRY, uiGrid.UI_GRID_SCHEMA_ENTRY],
     },
@@ -400,6 +413,23 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: ui.UI_BIND_BUTTON_SYSTEMS,
         broughtBy: [ui.UI_BIND_BUTTON_SCHEMA_ENTRY],
+    },
+    {
+        systems: particles.PARTICLE_SYSTEMS,
+        broughtBy: [particles.PARTICLE_EFFECT_SCHEMA_ENTRY, particles.PARTICLE_EMITTER_SCHEMA_ENTRY],
+        broughtByCode: [particles.Particles, particles.particlesOf],
+    },
+    {
+        systems: particles.PARTICLE_SPRITE_SYSTEMS,
+        broughtBy: [],
+        broughtByCode: [particles.ParticleLayer],
+        broughtByData: [{typeName: particles.PARTICLE_EFFECT_TYPE_NAME, matches: particles.particleEffectShowsPictures}],
+    },
+    {
+        systems: particles.PARTICLE_MESH_SYSTEMS,
+        broughtBy: [],
+        broughtByCode: [particles.ParticleLayer],
+        broughtByData: [{typeName: particles.PARTICLE_EFFECT_TYPE_NAME, matches: particles.particleEffectShowsMeshes}],
     },
     {systems: animation.SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.SPRITE_ANIMATOR_SCHEMA_ENTRY]},
     {
@@ -499,17 +529,23 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: tasks.TASK_SYSTEMS,
         broughtBy: [],
-        broughtByCode: [tasks.startTask, tasks.TaskComponent, scene.SceneLoadTask, scene.startSceneLoad, scene.loadWorldScene, hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask],
+        broughtByCode: [tasks.startTask, tasks.TaskComponent, scene.SceneLoadTask, scene.startSceneLoad, scene.loadWorldScene, hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask, hostedWorlds.HostedWorldView],
     },
     {
         systems: hostedWorlds.HOSTED_WORLD_SYSTEMS,
         broughtBy: [],
-        broughtByCode: [hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask],
+        broughtByCode: [hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask, hostedWorlds.HostedWorldView],
+    },
+    {
+        systems: hostedWorlds.HOSTED_WORLD_VIEW_SYSTEMS,
+        broughtBy: [],
+        broughtByCode: [hostedWorlds.HostedWorldView],
     },
 ];
 
 const CODE_EXPORT_RULES: readonly CodeExportRule[] = [
     {exports: [ui.openUiContextMenu], brings: ui.UI_MENU_SCHEMA_ENTRY},
+    {exports: [hostedWorlds.HostedWorldView], brings: ui.UI_WORLD_VIEW_SCHEMA_ENTRY},
 ];
 
 const NAMED_BY_CODE = true;
@@ -590,9 +626,9 @@ function catalogSchema(modules: readonly SourceModule[], entry: SchemaEntry, nam
         case "componentSchema":
         case "resourceSchema": {
             const schema = entry.build();
-            const role: CatalogRole = entry.kind === "componentSchema" ? "component" : "resource";
-            const source = sourceExportOf(modules, entry, `the ${schema.name} schema entry`);
-            return {source, role, name: schema.name, className: schema.ctor.name, assetKinds: assetKindsOfFields(schema.fields), namedByCode};
+            const source = sourceExportOf(modules, entry, `the ${schema.name} schema entry`), named = {source, name: schema.name, className: schema.ctor.name, namedByCode};
+            if (entry.kind === "resourceSchema") return {...named, role: "resource", assetKinds: [], resourceFields: schema.fields};
+            return {...named, role: "component", assetKinds: assetKindsOfFields(schema.fields)};
         }
         case "assetType":
             return {source: sourceExportOf(modules, entry, `the ${entry.type.name} asset type entry`), role: "assetType", name: entry.type.name, assetKinds: [], namedByCode};
@@ -638,6 +674,8 @@ export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_FOLDOUT_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_PICKER_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, uiNotice.UI_TOAST_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, uiRichText.UI_RICH_TEXT_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, uiFont.UI_FONTS_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, coop.COOP_SETTINGS_SCHEMA_ENTRY, NAMED_BY_CODE),
 ];
 
@@ -674,8 +712,15 @@ function indexSystemList(rule: SystemListRule, list: CatalogSystemList): void {
     }
 }
 
+function assetValueNames(entry: SchemaEntry): readonly (readonly [assetType: string, valueName: string])[] {
+    if (entry.kind === "assetType") return [[entry.type.name, entry.type.valueName]];
+    if (entry.kind !== "resourceSchema") return [];
+    const {name, ctor} = entry.build();
+    return [[name, ctor.name]];
+}
+
 export const ENGINE_ASSET_VALUE_SOURCES: ReadonlyMap<string, SourceExport> = new Map(ENGINE_SCHEMAS.flatMap(entry =>
-    entry.kind === "assetType" ? [[entry.type.name, namedSourceExport(ENGINE_SCHEMA_MODULES, entry.type.valueName)] as const] : []));
+    assetValueNames(entry).map(([assetType, valueName]) => [assetType, namedSourceExport(ENGINE_SCHEMA_MODULES, valueName)] as const)));
 
 export const ENGINE_SYSTEM_LISTS: readonly CatalogSystemList[] = SYSTEM_LIST_RULES.map(rule => {
     const list = catalogSystemList(rule);
@@ -697,7 +742,7 @@ function isConcreteSystemClass(value: unknown): boolean {
 
 function engineSystemClasses(): ReadonlyMap<string, SourceExport> {
     const classes = new Map<string, {readonly source: SourceExport, readonly value: unknown}>();
-    for (const module of ENGINE_SYSTEM_CLASS_MODULES) {
+    for (const module of ENGINE_SCHEMA_MODULES) {
         for (const [name, value] of Object.entries(module.exports)) {
             if (!isConcreteSystemClass(value)) continue;
             const known = classes.get(name);
@@ -725,7 +770,7 @@ function systemGroupNameOf(systemClass: typeof core.System): string {
 }
 
 export function engineSystemGroupOf(className: string): string | undefined {
-    engineSystemGroups ??= new Map(ENGINE_SYSTEM_CLASS_MODULES.flatMap(module => Object.entries(module.exports)
+    engineSystemGroups ??= new Map(ENGINE_SCHEMA_MODULES.flatMap(module => Object.entries(module.exports)
         .filter((entry): entry is [string, typeof core.System] => isSystemClass(entry[1]))
         .map(([name, value]) => [name, systemGroupNameOf(value)] as const)));
     return engineSystemGroups.get(className);

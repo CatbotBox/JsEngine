@@ -15,9 +15,8 @@ import {tankTintOf} from "../look/playerTints";
 import {fineArtOf} from "../art/tanksArt";
 import {DecalKind, Decals} from "./decals";
 import type {DecalPool} from "./decals";
-import {spawnShimmer} from "./spawnShimmer";
 import {TankSoundPlayer} from "../audio/tankSoundPlayer";
-import {TanksEffects} from "./effects";
+import {burstEffect} from "./effects";
 import {HitStop} from "./hitStop";
 import {KillPopup, KillPopups} from "./killPopups";
 import {rumbleWhereOn} from "./rumble";
@@ -38,7 +37,6 @@ export class TankEventsSystem extends System {
     private readonly _view = new WorldViewRect();
     private _config!: TanksConfig;
     private _buffer!: EntityCommandBuffer;
-    private _effects!: TanksEffects;
     private _sounds!: TankSoundPlayer;
     private _popups!: KillPopups;
     private _scorches!: DecalPool;
@@ -70,7 +68,6 @@ export class TankEventsSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(TanksConfig);
         this.requireAnyForUpdate(this._tanks);
-        this._effects = this.world.resources.getOrCreate(TanksEffects);
         this._sounds = this.world.resources.getOrCreate(TankSoundPlayer);
         this._popups = this.world.resources.getOrCreate(KillPopups);
         this._scorches = this.world.resources.getOrCreate(Decals).of(DecalKind.Scorch);
@@ -99,7 +96,7 @@ export class TankEventsSystem extends System {
             if (look.sighting === TankSighting.Destroyed) this._sounds.playAt(this.world, this._config.sounds.respawn, x, y);
             look.sighting = TankSighting.Alive;
             look.flashRemainingMs = NO_TIME;
-            spawnShimmer(this.world, this._buffer, this._config.effects.spawnShimmer, x, y, tankTintOf(this._config, tank.playerNumber, tank.botStyle));
+            burstEffect(this.world, this._config.effects.spawnRing, x, y, {color: tankTintOf(this._config, tank.playerNumber, tank.botStyle)});
             return;
         }
         if (alive || look.sighting === TankSighting.Destroyed) return;
@@ -108,7 +105,7 @@ export class TankEventsSystem extends System {
         if (!seenAlive) return;
         look.flashRemainingMs = feel.hitFlashMs + this._elapsedMs;
         const effects = this._config.effects;
-        this._effects.spawnBursts(this.world, this._buffer, effects.randomSeed, effects.tankExplosion, x, y);
+        burstEffect(this.world, effects.tankExplosion, x, y);
         this._scorches.place(this.world, this._buffer, effects.scorch, x, y, fineArtOf(this.world)?.scorch(tank.kills + Math.round(x)));
         this._sounds.playAt(this.world, this._config.sounds.tankExplosion, x, y);
         if (tank.playerNumber === NO_PLAYER) this._popups.recordVictim(x, y);

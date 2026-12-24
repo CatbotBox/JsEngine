@@ -2,10 +2,11 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {DebugWorld, World} from "../../engine/core";
 import {RootSystemGroup} from "../../engine/core/rootSystemGroup";
-import {Vec} from "../../engine/math/types/vec";
+import {asFloat32Array, Vec} from "../../engine/math/types/vec";
 import {Camera} from "../../engine/rendering/camera";
 import {Mesh} from "../../engine/rendering/3d/mesh";
 import {Material} from "../../engine/rendering/3d/material";
+import {MeshCrowd} from "../../engine/rendering/3d/meshCrowd";
 import {RenderMesh} from "../../engine/rendering/3d/renderMesh";
 import {FaceCulling} from "../../engine/rendering/3d/faceCulling";
 import {FieldOfView} from "../../engine/rendering/3d/fieldOfView";
@@ -200,6 +201,19 @@ describe("GpuMeshPassSystem", () => {
         expect(drawsOf(lastScenePass(device)!).map(draw => [draw[1], draw[4]])).toEqual([[2, 0], [1, 2]]);
         const litPipelines = device.pipelines.filter(pipeline => pipeline.label?.startsWith(`${LIT_SURFACE_SHADER}|`));
         expect(litPipelines.map(pipeline => pipeline.primitive?.cullMode)).toEqual(["back", "none"]);
+    });
+
+    test("the meshes of a crowd join the instanced call of the entities with the same mesh, and are drawn without any entity too", async () => {
+        const mesh = quad(), {matrix} = new LocalToWorld(), matrices = asFloat32Array(matrix);
+        const crowd = Object.assign(new MeshCrowd(), {visit: (_cameraMatrix, visitor) => visitor(mesh, BACKGROUND, matrices, 0)} satisfies Pick<MeshCrowd, "visit">);
+        for (const entities of [QUADS, 0]) {
+            const {device, world} = await settledPass(world => {
+                addQuads(world, entities, {mesh});
+                world.resources.insert(crowd);
+            });
+            expect(drawsOf(lastScenePass(device)!)).toEqual([[QUAD_TRIANGLES * TRIANGLE_CORNERS, entities + 1, 0, 0, 0]]);
+            expect(world.resources.get(MeshRenderStats).trianglesDrawn).toBe(QUAD_TRIANGLES * (entities + 1));
+        }
     });
 
     test("defaults without settings: 4x multisampling over the pixel background; a single sample count switches to one sample, and textures off", async () => {

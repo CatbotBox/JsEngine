@@ -22,7 +22,8 @@ import {canTakeUiFocus, WITHOUT_CANCEL} from "../popup/uiHierarchyClose";
 import {UiModal} from "../popup/uiModal";
 import {closeUiModal} from "../popup/uiModalClose";
 import {UiTextField} from "../textField/uiTextField";
-import {popupContaining} from "../popup/uiPopupScope";
+import {isWithinEntity, popupContaining} from "../popup/uiPopupScope";
+import {HeldDirections} from "./heldDirections";
 import type {MenuButtonComponent} from "./menuButtonComponent";
 import {cueMenu, MenuCue} from "./menuCues";
 import {isUiDisabled, isUiHovered, MenuPointer, pressesDisabledNode, tabMovedFocus} from "./menuPointer";
@@ -78,6 +79,7 @@ function isShownWithin(world: World, entity: Entity, root: Entity): boolean {
 
 export class GameMenu<Button extends MenuButtonComponent> {
     private readonly _pointer = new MenuPointer();
+    private readonly _held = new HeldDirections();
     private readonly _buttons: Entity[] = [];
     private _actions: ResolvedInputActions<typeof MENU_ACTION_NAMES> | undefined;
     private _root: Entity = NULL_ENTITY;
@@ -182,8 +184,9 @@ export class GameMenu<Button extends MenuButtonComponent> {
         if (!this.gatherButtons() || this.waitsForPopup()) return undefined;
         this.placeFocus(this._buttons);
         this.showFocus();
-        const step = this.stepOf(input), confirms = input.actionPressed(this.actions().confirm);
-        if (back !== undefined && step === NO_STEP && !confirms && this.pressesBack(input)) return this.goBack(back);
+        const pressed = this.stepOf(direction => this.isPressed(input, direction)), step = this.isBelowModal() ? NO_STEP : this.heldStepOf(input, pressed);
+        const confirms = input.actionPressed(this.actions().confirm);
+        if (back !== undefined && pressed === NO_STEP && !confirms && this.pressesBack(input)) return this.goBack(back);
         this._chosen = this.clickedButton();
         if (this._chosen === NULL_ENTITY && confirms && this.focusedButton() !== undefined) this._chosen = this.uiFocus().focused;
         const chosen = this._chosen === NULL_ENTITY ? undefined : this.enabledButtonOf(this._chosen);
@@ -194,6 +197,13 @@ export class GameMenu<Button extends MenuButtonComponent> {
         if (pressesDisabledNode(world, input, this._buttons)) cueMenu(world, MenuCue.Denied);
         else if (this.movesFocus(input, step, pointerMoved)) cueMenu(world, MenuCue.Move);
         return undefined;
+    }
+
+    public backsOutThrough(action: Button["action"]): boolean {
+        const focusedBefore = this.focusedAction(), leaves = focusedBefore === action;
+        this.focus(action);
+        if (leaves || this.focusedAction() !== focusedBefore) cueMenu(this._world, MenuCue.Back);
+        return leaves;
     }
 
     public buttonOf(action: Button["action"]): Entity {
@@ -243,6 +253,7 @@ export class GameMenu<Button extends MenuButtonComponent> {
         this._returnFocus = NULL_ENTITY;
         this._focusWanted = undefined;
         this._buttons.length = 0;
+        this._held.forgetPresses();
     }
 
     private isModal(): boolean {
@@ -311,11 +322,22 @@ export class GameMenu<Button extends MenuButtonComponent> {
         return click?.target ?? NULL_ENTITY;
     }
 
-    private stepOf(input: Input): number {
+    private stepOf(goes: (direction: InputAction) => boolean): number {
         if (this._axis === MenuAxis.None) return NO_STEP;
         const {up, down, left, right} = this.actions(), sideways = this._axis === MenuAxis.Both;
-        if (this.isPressed(input, down) || (sideways && this.isPressed(input, right))) return MenuStep.Next;
-        return this.isPressed(input, up) || (sideways && this.isPressed(input, left)) ? MenuStep.Previous : NO_STEP;
+        if (goes(down) || (sideways && goes(right))) return MenuStep.Next;
+        return goes(up) || (sideways && goes(left)) ? MenuStep.Previous : NO_STEP;
+    }
+
+    private heldStepOf(input: Input, pressed: number): number {
+        const {up, down, left, right} = this.actions(), hearsKeys = !input.keyboardClaimed || this.isModal();
+        this._held.follow(this._world, [up, down, left, right], direction => this.isPressed(input, direction));
+        return pressed === NO_STEP ? this.stepOf(direction => this._held.repeats(this._world, direction, hearsKeys)) : pressed;
+    }
+
+    private isBelowModal(): boolean {
+        const modal = this.uiFocus().trap;
+        return modal !== NULL_ENTITY && !isWithinEntity(this._world, this._root, modal);
     }
 
     private isPressed(input: Input, action: InputAction): boolean {

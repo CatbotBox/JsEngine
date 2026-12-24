@@ -7,10 +7,10 @@ import {PROJECT_UI_FONTS} from "../../engine/project/projectUiFont";
 import type {ProjectManifest} from "../../engine/project/projectManifest";
 import {DevicePixelRatio} from "../../engine/rendering";
 import type {RenderBackendKind} from "../../engine/rendering";
-import {SaveData} from "../../engine/saveData";
+import {useGameSettings} from "../../engine/gameSettings";
+import {SaveData, saveDataOf} from "../../engine/saveData";
 import type {System, SystemCtor} from "../../engine/core/system";
 import {UI_NODE_TYPE_NAMES} from "../../engine/ui/node/uiNodeTypeNames";
-import type {AnyCtor} from "../../engine/util/tokenUtils";
 import {engineSystemListOf} from "./engineCatalog";
 import type {CatalogSystemList} from "./engineCatalog";
 import type {ModuleExport} from "./generatedModule";
@@ -32,10 +32,12 @@ export const HostFeatureInEditor = {
 
 export type HostFeatureInEditor = typeof HostFeatureInEditor[keyof typeof HostFeatureInEditor];
 
+type NamedCode = Pick<Function, "name">;
+
 export interface HostFeatureMain {
     readonly name: string;
     readonly systemList?: readonly SystemCtor<System>[];
-    readonly broughtByClasses?: readonly AnyCtor[];
+    readonly broughtByCode?: readonly NamedCode[];
     readonly broughtByTypes?: readonly string[];
     readonly skippedFor?: (manifest: ProjectManifest) => boolean;
     readonly page?: ModuleExport;
@@ -45,6 +47,10 @@ export interface HostFeatureMain {
     readonly terminal?: ModuleExport;
     readonly call?: HostFeatureCall;
     readonly inEditor?: HostFeatureInEditor;
+}
+
+function usesPixelUiFont(manifest: ProjectManifest): boolean {
+    return manifest.uiFont === PROJECT_UI_FONTS.pixel;
 }
 
 export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
@@ -80,19 +86,19 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
     },
     {
         name: "local game server",
-        broughtByClasses: [LocalGameServer],
+        broughtByCode: [LocalGameServer],
         terminal: {entryPoint: "hosts/server", name: "installLocalGameServer"},
         call: HostFeatureCall.WithServerStart,
     },
     {
         name: "launch parameters",
-        broughtByClasses: [LaunchParameters],
+        broughtByCode: [LaunchParameters],
         worker: {entryPoint: "hosts/web/worker/launchParameters", name: "installLaunchParameters"},
         terminal: {entryPoint: "hosts/terminal/launchParameters", name: "installLaunchParameters"},
     },
     {
         name: "device pixel ratio",
-        broughtByClasses: [DevicePixelRatio],
+        broughtByCode: [DevicePixelRatio],
         pageDisplays: {
             pixels: {entryPoint: "hosts/web/pixels", name: "pixelCanvasDisplayAtDevicePixels"},
             gpu: {entryPoint: "hosts/web/gpu", name: "gpuCanvasDisplayAtDevicePixels"},
@@ -102,7 +108,7 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
     },
     {
         name: "save data",
-        broughtByClasses: [SaveData],
+        broughtByCode: [SaveData, saveDataOf, useGameSettings],
         worker: {entryPoint: "hosts/web/worker/saveData", name: "installSaveData"},
         terminal: {entryPoint: "hosts/terminal/saveData", name: "installSaveData"},
         call: HostFeatureCall.AwaitedWithGameName,
@@ -111,14 +117,22 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
     {
         name: "ui font",
         broughtByTypes: UI_NODE_TYPE_NAMES,
-        skippedFor: manifest => manifest.uiFont === PROJECT_UI_FONTS.pixel,
+        skippedFor: usesPixelUiFont,
         worker: {entryPoint: "engine/ui/font", name: "installDefaultUiFontText"},
+        workerBackends: ["pixels", "gpu"],
+        call: HostFeatureCall.WithWorld,
+    },
+    {
+        name: "ui fonts",
+        broughtByTypes: ["UiFonts"],
+        skippedFor: usesPixelUiFont,
+        worker: {entryPoint: "engine/ui/font", name: "installUiFonts"},
         workerBackends: ["pixels", "gpu"],
         call: HostFeatureCall.WithWorld,
     },
 ];
 
-const NO_CLASSES: readonly AnyCtor[] = [];
+const NO_CODE: readonly NamedCode[] = [];
 const NO_TYPES: readonly string[] = [];
 
 export type HostFeatureReachability = Pick<ProjectReachability, "engineSystemLists" | "engineCodeNames" | "engineSchemas">;
@@ -136,6 +150,6 @@ function broughtByType(entry: HostFeatureMain, reachability: HostFeatureReachabi
 export function reachableHostFeatureMains(table: readonly HostFeatureMain[], reachability: HostFeatureReachability, manifestOrNone: ProjectManifest | undefined): HostFeatureMain[] {
     return table.filter(entry => (manifestOrNone === undefined || entry.skippedFor?.(manifestOrNone) !== true)
         && (broughtBySystemList(entry, reachability.engineSystemLists)
-            || (entry.broughtByClasses ?? NO_CLASSES).some(ctor => reachability.engineCodeNames.has(ctor.name))
+            || (entry.broughtByCode ?? NO_CODE).some(({name}) => reachability.engineCodeNames.has(name))
             || broughtByType(entry, reachability)));
 }

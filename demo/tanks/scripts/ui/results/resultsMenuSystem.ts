@@ -21,7 +21,6 @@ import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {tanksProgressOf} from "../../progress/progress";
 import {runHighlightText} from "../../progress/progressText";
 import {TanksMenuAction, TanksMenuButton, TanksMenuHeading, TanksMenuHighlight, TanksMenuNote} from "../menu/menuComponents";
-import {backsOutThrough} from "../menu/menuBackOut";
 import {TextMemo} from "../../hud/uiTexts";
 
 const RESULTS_PREFAB_FIELD = "TanksConfig.menu.resultsPrefab";
@@ -63,7 +62,7 @@ export class TanksResultsMenuSystem extends System {
         if (phase !== this._shownPhase) this.open(phase);
         this.refreshTexts(phase === TanksPhase.Victory);
         if (this.world.resources.get(Input).actionPressed(this._actions.menuBack)) {
-            if (backsOutThrough(this.world, this._menu, TanksMenuAction.QuitToTitle)) this.activate(TanksMenuAction.QuitToTitle);
+            if (this._menu.backsOutThrough(TanksMenuAction.QuitToTitle)) this.activate(TanksMenuAction.QuitToTitle);
             return;
         }
         const action = this._menu.run();

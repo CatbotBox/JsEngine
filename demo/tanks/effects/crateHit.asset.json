@@ -1,0 +1,157 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ParticleEffect",
+  "fields": {
+    "seed": 7,
+    "maxPerLayer": 1000,
+    "layers": [
+      {
+        "image": {
+          "rows": [
+            "#"
+          ],
+          "palette": [
+            {
+              "char": "#",
+              "rgb": "#ffffff"
+            }
+          ]
+        },
+        "frames": null,
+        "facesCamera": false,
+        "mesh": null,
+        "burst": 3,
+        "perSecond": 0,
+        "lifetimeMs": {
+          "min": 100,
+          "max": 180
+        },
+        "offsetUnits": [
+          0,
+          0,
+          -3
+        ],
+        "start": {
+          "boxUnits": [
+            0,
+            0,
+            0
+          ],
+          "aim": "Fan",
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "spreadRad": 3.141592653589793,
+          "evenly": false,
+          "radiusUnits": {
+            "min": 0,
+            "max": 0
+          },
+          "speedUnitsPerSecond": {
+            "min": 6,
+            "max": 12
+          },
+          "minDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ],
+          "maxDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ]
+        },
+        "forces": null,
+        "turn": null,
+        "scale": {
+          "min": 1,
+          "max": 1
+        },
+        "scaleOverLife": null,
+        "opacity": 1,
+        "opacityOverLife": {
+          "path": "effects/fade.curve.json"
+        },
+        "colors": [
+          "#ffe0b0",
+          "#c8863c"
+        ],
+        "endColor": {
+          "color": "#7a4a20",
+          "fraction": 1
+        },
+        "reports": false
+      },
+      {
+        "image": null,
+        "frames": null,
+        "facesCamera": false,
+        "mesh": null,
+        "burst": 4,
+        "perSecond": 0,
+        "lifetimeMs": {
+          "min": 260,
+          "max": 460
+        },
+        "offsetUnits": [
+          0,
+          0,
+          -2.2
+        ],
+        "start": {
+          "boxUnits": [
+            0,
+            0,
+            0
+          ],
+          "aim": "Fan",
+          "direction": [
+            1,
+            0,
+            0
+          ],
+          "spreadRad": 3.141592653589793,
+          "evenly": false,
+          "radiusUnits": {
+            "min": 0,
+            "max": 0
+          },
+          "speedUnitsPerSecond": {
+            "min": 6,
+            "max": 14
+          },
+          "minDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ],
+          "maxDriftUnitsPerSecond": [
+            0,
+            0,
+            0
+          ]
+        },
+        "forces": null,
+        "turn": null,
+        "scale": {
+          "min": 1,
+          "max": 1
+        },
+        "scaleOverLife": null,
+        "opacity": 1,
+        "opacityOverLife": {
+          "path": "effects/fade.curve.json"
+        },
+        "colors": [
+          "#ffffff"
+        ],
+        "endColor": null,
+        "reports": false
+      }
+    ]
+  }
+}

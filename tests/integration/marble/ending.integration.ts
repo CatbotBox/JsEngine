@@ -15,7 +15,7 @@ import {bestTimesTotalMs, marbleProgressOf} from "../../../demo/marble/scripts/p
 import {noProgress} from "../../../demo/marble/scripts/saveDocument";
 import type {MarbleProgressData} from "../../../demo/marble/scripts/saveDocument";
 import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
-import {sparkleCount} from "../../support/marble/effects";
+import {sparkleCount, sparklesIn} from "../../support/marble/effects";
 import {MARBLE_HINTS} from "../../support/marble/controlHints";
 import {fitsScreen, panelArea, panelShown} from "../../support/marble/panels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
@@ -181,7 +181,7 @@ async function checkReducedEffectsAndReset(): Promise<void> {
     world.resources.get(MarbleSettings).fullEffects = false;
     driver.focusButton(MarbleMenuAction.OpenEnding);
     press(session, Key.Enter);
-    const expected = Math.round(config.ending.burst.count * config.reducedEffects.sparkleFraction);
+    const expected = Math.round(sparklesIn(config.ending.burst) * config.reducedEffects.sparkleFraction);
     expect(sparkleCount(world) === expected, `a reduced burst has ${expected} sparkles (${sparkleCount(world)})`);
     press(session, Key.Escape);
     driver.focusButton(MarbleMenuAction.OpenSettings);

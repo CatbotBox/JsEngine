@@ -1,6 +1,7 @@
 import {EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {GamepadButton, Key} from "../../../src/engine/input";
+import {particleSpots} from "../particleSpots";
 import {expect} from "./report";
 import {Enemy} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
@@ -125,7 +126,7 @@ function checkShipLoadout(world: DebugWorld, driver: SwarmDriver, config: SwarmC
     driver.tap(Key.Space);
     driver.step();
     const shockwave = shockwaveFor(config.bomb.shockwaves, loadout.bombRadiusUnits);
-    expect(closeTo(travel, moveSpeed * STICK_MEASURED_FRAMES * FRAME_MS / MS_PER_SECOND) && bullets === bulletsPerShot && driver.animationsOf(shockwave.prefab).length === ONE_SHOCKWAVE,
+    expect(closeTo(travel, moveSpeed * STICK_MEASURED_FRAMES * FRAME_MS / MS_PER_SECOND) && bullets === bulletsPerShot && particleSpots(world, shockwave.effect).length === ONE_SHOCKWAVE,
         `the ${shipModel.name} moves ${travel.toFixed(MS_DECIMALS)} units in ${STICK_MEASURED_FRAMES} frames, fires ${bullets} bullet(s) and bombs with the ${shockwave.radiusUnits}-unit shockwave`);
     const tags = shipModel.startingAugments.map(starting => config.augments.list.find(augment => augment.name === starting.augment)?.tag ?? starting.augment);
     expect(tags.every(tag => screenText().includes(`${tag} x`)), `the HUD lists the ${shipModel.name}'s starting augments (${tags.join(", ") || "none"})`);

@@ -4,6 +4,7 @@ import type {RenderPassCtor, RenderPassKind} from "../../../engine/rendering/ren
 import {renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../../engine/rendering/screenUnits";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
+import {SpriteCrowd} from "../../../engine/rendering/2d/spriteCrowd";
 import {SpriteBoundsSystem} from "../../../engine/rendering/2d/spriteBoundsSystem";
 import {CellGrid} from "../cellGrid";
 import {CellRenderSystemGroup} from "../cellRenderSystemGroup";
@@ -44,10 +45,11 @@ export class SpriteCellPassSystem extends FlatObjectPassSystem<Sprite> {
         const columns = view.widthUnits | 0, rows = (view.heightUnits / SCREEN_UNIT_HEIGHT_PER_WIDTH) | 0;
         this._rasterizer.beginFrame(grid.screenBuffer, columns, rows, this.world.resources.get(SpriteCellPassSettings).toRasterizerConfig());
         this.drawObjectsIn(view);
+        this.world.resources.tryGet(SpriteCrowd)?.paintInto(this, view);
         this._rasterizer.endFrame();
     }
 
-    protected override drawObject({image, tint, opacity}: Sprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
+    public override drawObject({image, tint, opacity}: Sprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
         if (image !== undefined) this._rasterizer.blitSprite(imageAtOnePixelPerUnit(image), Math.floor(xFromViewLeft), Math.floor(yFromViewTop), depth, tint, opacity);
     }
 }

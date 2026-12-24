@@ -40,7 +40,7 @@ export class WebProjectAssetFiles implements ProjectAssetFiles {
         const prefix = normalizePath(directory) + PATH_SEPARATOR;
         this.listed = manifest.files
             .filter(file => file.statOnly !== true)
-            .map(file => ({path: file.path.startsWith(prefix) ? file.path.slice(prefix.length) : file.path, size: file.size}));
+            .map(file => ({...file, path: file.path.startsWith(prefix) ? file.path.slice(prefix.length) : file.path}));
     }
 
     public static async open(files: PreloadedFileSource, directory: string, reportStatus?: AssetStatusListener): Promise<WebProjectAssetFiles> {

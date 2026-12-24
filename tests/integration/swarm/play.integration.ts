@@ -2,6 +2,7 @@ import {App} from "../../../src/engine/core";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {Key, NO_MODIFIERS} from "../../../src/engine/input";
 import type {Modifiers} from "../../../src/engine/input";
+import {particleSpots} from "../../support/particleSpots";
 import {expect, finishSwarmTest, gamepadChannelWarningCount, log} from "../../support/swarm/report";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {TerminalScreen} from "../../support/terminalScreen";
@@ -132,7 +133,7 @@ async function runOnCells(): Promise<void> {
     const hit = driver.runUntil(() => state.lives < startLives, () => driver.hold(NO_KEYS));
     expect(hit && state.lives === startLives - 1, `enemy contact costs one life (${state.lives} left)`);
     expect(driver.ship().invulnerableRemainingMs > 0, "losing a life makes the ship invulnerable");
-    expect(driver.animationsOf(config.effects.shipHit).length > 0, "losing a life plays the ship hit animation");
+    expect(particleSpots(world, config.effects.shipHit).length > 0, "losing a life plays the ship hit animation");
     let overlapsWhileInvulnerable = 0;
     driver.runUntil(() => driver.ship().invulnerableRemainingMs <= FRAME_MS, () => driver.ramNearest(), () => {
         if (driver.enemiesTouchingShip() > 0) overlapsWhileInvulnerable++;
@@ -178,8 +179,8 @@ async function runOnCells(): Promise<void> {
         `the bomb cleared every enemy within its radius (${state.kills - killsBefore} killed)`);
     expect(driver.shockwaveCount() === ONE_SHOCKWAVE, `the bomb spawned one shockwave (${driver.shockwaveCount()})`);
     const baseShockwave = shockwaveFor(config.bomb.shockwaves, bombRadiusUnits);
-    expect(driver.animationsOf(baseShockwave.prefab).length === ONE_SHOCKWAVE, `the bomb plays the ${baseShockwave.radiusUnits}-unit shockwave for its ${bombRadiusUnits}-unit radius`);
-    const animationsFinished = driver.runUntil(() => driver.animationCount() === 0, () => driver.hold(NO_KEYS));
+    expect(particleSpots(world, baseShockwave.effect).length === ONE_SHOCKWAVE, `the bomb plays the ${baseShockwave.radiusUnits}-unit shockwave for its ${bombRadiusUnits}-unit radius`);
+    const animationsFinished = driver.runUntil(() => driver.particleCount() === 0, () => driver.hold(NO_KEYS));
     expect(animationsFinished, "effect animations remove themselves after their last frame");
 
     checkHeartbeat(driver, config, audio);
@@ -202,7 +203,7 @@ async function runOnCells(): Promise<void> {
     expect(state.phase === SwarmPhase.Playing, `R restarts (${state.phase})`);
     expect(state.score === 0 && state.kills === 0 && state.wave === 1 && state.lives === startLives && state.bombs === startBombs,
         "the restarted game has fresh state");
-    expect(driver.enemyCount() === 0 && driver.bulletCount() === 0 && driver.sparkCount() === 0 && driver.shockwaveCount() === 0 && driver.swarmEffectCount() === 0,
+    expect(driver.enemyCount() === 0 && driver.bulletCount() === 0 && driver.sparkCount() === 0 && driver.shockwaveCount() === 0 && driver.particleCount() === 0,
         "restarting cleared every enemy, bullet, spark, shockwave and effect");
     const musicAfterRestart = audio.playsOf("musicGameplay.ogg");
     expect(musicAfterRestart.length === ONE_PLAY && !audio.isStopped(musicAfterRestart[0].voice), "a quick restart fades the still-fading gameplay music back in instead of restarting it");

@@ -11,13 +11,15 @@
     "./cells/2d": "./cells/2d/index.ts",
     "./cells/3d": "./cells/3d/index.ts",
     "./cells/canvas": "./cells/canvas/index.ts",
+    "./cells/hosted": "./cells/hosted/index.ts",
     "./gpu": "./gpu/index.ts",
     "./gpu/2d": "./gpu/2d/index.ts",
     "./gpu/testing": "./gpu/testing/index.ts",
     "./pixels": "./pixels/index.ts",
     "./pixels/2d": "./pixels/2d/index.ts",
     "./pixels/3d": "./pixels/3d/index.ts",
-    "./pixels/canvas": "./pixels/canvas/index.ts"
+    "./pixels/canvas": "./pixels/canvas/index.ts",
+    "./pixels/hosted": "./pixels/hosted/index.ts"
   },
   "dependencies": {
     "@jsengine/engine": "workspace:*"
