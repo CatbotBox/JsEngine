@@ -1,6 +1,6 @@
 import {sharingFlags} from "../../editor/desktop";
 import type {EditorSharing} from "../../editor/desktop";
-import {FINGERPRINT_PARAMETER} from "../../editor/project/projectServerApi";
+import {FINGERPRINT_PARAMETER, NESTED_PROJECT_PARAMETER} from "../../editor/project/projectServerApi";
 import {buildWebSite} from "../build/webBuild";
 import {usageError} from "../cliArguments";
 import type {OptionSpec, ParsedOptions} from "../cliArguments";
@@ -21,6 +21,7 @@ export interface WindowLaunchOptions {
     readonly smokeTitle?: string;
     readonly devicePixelRatio?: string;
     readonly sharing?: EditorSharing;
+    readonly nestedProjectOrNone?: string;
     readonly remotePage?: string;
     readonly fingerprint?: string;
 }
@@ -67,6 +68,7 @@ export async function launchWindow(options: WindowLaunchOptions): Promise<number
         ...(options.smokeTitle === undefined ? [] : [`--smoke-title=${options.smokeTitle}`]),
         ...(options.devicePixelRatio === undefined ? [] : [`--device-pixel-ratio=${options.devicePixelRatio}`]),
         ...(options.sharing === undefined ? [] : sharingFlags(options.sharing)),
+        ...(options.nestedProjectOrNone === undefined ? [] : [`--${NESTED_PROJECT_PARAMETER}=${options.nestedProjectOrNone}`]),
         ...(options.remotePage === undefined ? [] : [`${REMOTE_PAGE_FLAG}=${options.remotePage}`]),
         ...(options.fingerprint === undefined ? [] : [`--${FINGERPRINT_PARAMETER}=${options.fingerprint}`]),
     ];

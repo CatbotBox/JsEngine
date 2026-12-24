@@ -7,7 +7,6 @@ import {
     isProcessAlive,
     liveWorldFiles,
     liveWorldRecordOf,
-    liveWorldStateFolder,
     lookUpLiveWorld,
     readLiveWorldRecord,
     removeLiveWorldRecord,
@@ -17,10 +16,6 @@ import type {RunningLiveWorld, StartingLiveWorld} from "./liveWorldState";
 
 const PROJECT_FOLDER = join(tmpdir(), "games", "My Game");
 const OTHER_PROJECT_FOLDER = join(tmpdir(), "games", "other");
-const TEMPORARY_FOLDER = join(tmpdir(), "temporary");
-const RUNTIME_FOLDER = join(tmpdir(), "runtime");
-const USER_ID = 1000;
-const NO_USER_ID = undefined;
 const LIVE_PID = 4242;
 const ENDED_PID = 4343;
 const PORT = 51234;
@@ -50,12 +45,6 @@ afterEach(() => {
 });
 
 describe("live world state files", () => {
-    test("the state folder is per user under XDG_RUNTIME_DIR when it is absolute, else under the temp folder", () => {
-        expect(liveWorldStateFolder({XDG_RUNTIME_DIR: RUNTIME_FOLDER}, TEMPORARY_FOLDER, USER_ID)).toBe(join(RUNTIME_FOLDER, `jsengine-worlds-${USER_ID}`));
-        expect(liveWorldStateFolder({XDG_RUNTIME_DIR: "relative"}, TEMPORARY_FOLDER, USER_ID)).toBe(join(TEMPORARY_FOLDER, `jsengine-worlds-${USER_ID}`));
-        expect(liveWorldStateFolder({}, TEMPORARY_FOLDER, NO_USER_ID)).toBe(join(TEMPORARY_FOLDER, "jsengine-worlds"));
-    });
-
     test("each project folder gets its own state and log file, named after the folder and a hash of its path", () => {
         const files = liveWorldFiles(PROJECT_FOLDER, stateFolder);
         expect(liveWorldFiles(join(PROJECT_FOLDER, "scenes", ".."), stateFolder)).toEqual(files);

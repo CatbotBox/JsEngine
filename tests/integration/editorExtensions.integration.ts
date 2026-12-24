@@ -13,6 +13,7 @@ import {World} from "../../src/engine/core";
 import type {Component, Entity} from "../../src/engine/core";
 import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
 import {UiText} from "../../src/engine/ui";
+import {postJson} from "../support/editorProjectServer";
 import {expect, finishTest, skippedWithoutProjectBuilds, TestEnd} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
@@ -63,7 +64,7 @@ async function build(server: ProjectServer, id: string): Promise<BuildProjectRes
 async function verifyEditorExtensions(server: ProjectServer, folder: string): Promise<void> {
     writeProjectFile(folder, PROJECT_MANIFEST_FILE, JSON.stringify(MANIFEST, null, 2) + "\n");
     writeProjectFile(folder, EXTENSIONS_MODULE, EXTENSIONS_SOURCE);
-    const opened = await (await serverRequest(server, projectApiUrl("open"), {method: "POST", body: JSON.stringify({path: folder}), headers: JSON_HEADERS})).json() as OpenProjectResult;
+    const opened = await postJson<OpenProjectResult>(server, "open", {path: folder});
     expect(opened.validation.ok, `the fixture manifest with "editorExtensions" validates (${JSON.stringify(opened.validation)})`);
     const extensionsRoute = projectApiUrl(`${encodeURIComponent(opened.id)}/${EDITOR_EXTENSIONS_BUNDLE_FILE}`);
 

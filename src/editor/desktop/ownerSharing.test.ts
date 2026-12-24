@@ -30,7 +30,7 @@ const OWN_ORIGIN = "http://localhost:8080";
 const EDITOR_PAGE_PATH = "/app/";
 const PAGE_PATH = "app/?backend=gpu";
 const PAGE_TEXT = "<!doctype html>\n<html>\n<head>\n    <title>Editor</title>\n</head>\n</html>\n";
-const PAGE_LOAD: Readonly<Record<string, string>> = {"Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document"};
+const PAGE_LOAD: Readonly<Record<string, string>> = {"Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document", "Sec-Fetch-Site": "none"};
 const WRONG_KEY = "not-the-key";
 const EVENTS_AFTER_START_STOP = 2;
 
@@ -93,7 +93,7 @@ afterEach(async () => {
 });
 
 describe("the owner's page", () => {
-    test("gets the key when the browser loads it as a whole page from this computer, and is not kept in a cache", async () => {
+    test("gets the key when somebody opens its address on this computer, and is not kept in a cache", async () => {
         for (const origin of [OWN_ORIGIN, "http://127.0.0.1:8080", "http://[::1]:8080"]) {
             const page = await ownerSite(new Request(origin + EDITOR_PAGE_PATH, {headers: PAGE_LOAD}));
             expect([page.headers.get("Cache-Control"), page.headers.get("Cross-Origin-Opener-Policy")]).toEqual(["no-store", "same-origin"]);
@@ -101,14 +101,17 @@ describe("the owner's page", () => {
         }
     });
 
-    test("has no key for a script, a worker, a frame, another name of this computer or another page of the site", async () => {
+    test("has no key for a script, a worker, a frame, a page that opened it or loaded it again, another name of this computer or another page of the site", async () => {
         const page = OWN_ORIGIN + EDITOR_PAGE_PATH;
         const askers: readonly (readonly [string, Readonly<Record<string, string>>])[] = [
             [page, {}],
-            [page, {"Sec-Fetch-Mode": "cors", "Sec-Fetch-Dest": "empty"}],
-            [page, {"Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "iframe"}],
-            [page, {"Sec-Fetch-Mode": "no-cors", "Sec-Fetch-Dest": "document"}],
-            [page, {"Sec-Fetch-Mode": "same-origin", "Sec-Fetch-Dest": "worker"}],
+            [page, {...PAGE_LOAD, "Sec-Fetch-Mode": "cors", "Sec-Fetch-Dest": "empty"}],
+            [page, {...PAGE_LOAD, "Sec-Fetch-Dest": "iframe"}],
+            [page, {...PAGE_LOAD, "Sec-Fetch-Mode": "no-cors"}],
+            [page, {...PAGE_LOAD, "Sec-Fetch-Mode": "same-origin", "Sec-Fetch-Dest": "worker"}],
+            [page, {...PAGE_LOAD, "Sec-Fetch-Site": "same-origin"}],
+            [page, {...PAGE_LOAD, "Sec-Fetch-Site": "same-site"}],
+            [page, {...PAGE_LOAD, "Sec-Fetch-Site": "cross-site"}],
             [`http://my-computer:8080${EDITOR_PAGE_PATH}`, PAGE_LOAD],
             [`${OWN_ORIGIN}/game/`, PAGE_LOAD],
         ];

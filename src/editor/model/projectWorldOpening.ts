@@ -3,6 +3,8 @@ import type {CollabRole} from "../project/collabProtocol";
 import {sameGameTarget} from "../project/editorSettings";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
 import type {HttpFetch} from "../project/httpFetch";
+import {NO_OWNER_RIGHTS} from "../project/ownerRights";
+import type {OwnerRights} from "../project/ownerRights";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {isBuildSuccess, PROJECT_EVENT_FILES_CHANGED} from "../project/projectServerApi";
 import type {BuildProjectResult} from "../project/projectServerApi";
@@ -13,7 +15,6 @@ import type {GameCodeBuild} from "./gameCodeReport";
 import {projectServerServicesOf} from "./projectServerServices";
 import type {ProjectServerServices} from "./projectServerServices";
 import {projectSharingAccessOf, VISITOR} from "./projectSharingAccess";
-import type {SharingRights} from "./projectSharingAccess";
 import {errorText} from "../../engine/debugging/errorText";
 
 export type ProjectWorldReport = (level: EditorNoticeLevel, text: string) => void;
@@ -22,7 +23,7 @@ export type ProjectWorldTargetChoice = (rememberedOrNone: GameTarget | undefined
 
 export interface ProjectServerReach {
     readonly fetch: HttpFetch & StreamingFetch;
-    readonly sharingRights?: SharingRights;
+    readonly ownerRights?: OwnerRights;
 }
 
 export interface OpenedProjectWorld extends GameCodeBuild {
@@ -62,10 +63,10 @@ async function attempt<T>(report: ProjectWorldReport, failure: string, work: () 
     }
 }
 
-export async function openProjectWorld({fetch, sharingRights}: ProjectServerReach, projectPath: string, chooseTarget: ProjectWorldTargetChoice, report: ProjectWorldReport): Promise<OpenedProjectWorld | undefined> {
+export async function openProjectWorld({fetch, ownerRights = NO_OWNER_RIGHTS}: ProjectServerReach, projectPath: string, chooseTarget: ProjectWorldTargetChoice, report: ProjectWorldReport): Promise<OpenedProjectWorld | undefined> {
     report("info", `Project: ${projectPath}`);
     report("info", "Connecting to the project server...");
-    const server = await ProjectServerClient.connect(fetch);
+    const server = await ProjectServerClient.connect(fetch, ownerRights);
     if (server === undefined) {
         report("error", NO_PROJECT_SERVER);
         return undefined;
@@ -89,7 +90,7 @@ export async function openProjectWorld({fetch, sharingRights}: ProjectServerReac
     }
     const events = server.events(opened.id);
     const files = server.files(opened.id, name, events);
-    const sharing = server.sharedProjectOnly ? VISITOR : projectSharingAccessOf({fetch, events, projectId: opened.id}, sharingRights);
+    const sharing = server.sharedProjectOnly ? VISITOR : projectSharingAccessOf({fetch, events, projectId: opened.id}, ownerRights);
     const services = projectServerServicesOf(server, {id: opened.id, path: opened.path, name}, sharing);
     return {
         id: opened.id, name, startScene: validation.manifest.startScene ?? null, targets: validation.manifest.targets, gameTarget: built.gameTarget, workerUrl: built.workerUrl, events, files, services,

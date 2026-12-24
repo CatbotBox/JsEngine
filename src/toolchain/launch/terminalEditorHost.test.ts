@@ -83,7 +83,7 @@ describe("the terminal editor's project workers", () => {
         expect(paths).toEqual([]);
     });
 
-    test("the terminal host routes fetches and workers to the server, refuses canvases and may share as the owner", async () => {
+    test("the terminal host routes fetches and workers to the server, refuses canvases and has the owner's rights", async () => {
         const server = new FakeServer();
         const {paths, spawn} = spawnedPaths();
         const host = terminalProjectWorldHost(server, spawn);
@@ -92,6 +92,6 @@ describe("the terminal editor's project workers", () => {
         expect(server.requests.map(request => new URL(request.url).pathname)).toEqual([projectApiUrl("capabilities")]);
         expect(paths).toEqual([BUNDLE_PATH]);
         expect(() => host.createCanvas(CANVAS_EXTENT_PX, CANVAS_EXTENT_PX)).toThrow(TERMINAL_HAS_NO_CANVAS);
-        expect(host.sharingRights).toEqual({kind: "owner", ownerKey: OWNER_KEY});
+        expect(host.ownerRights).toEqual({kind: "owner", ownerKey: OWNER_KEY});
     });
 });

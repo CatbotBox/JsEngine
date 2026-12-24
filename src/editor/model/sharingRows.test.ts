@@ -1,9 +1,10 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {SHARE_FROM_OUTER_EDITOR} from "../project/ownerRights";
 import type {ShareAddress, SharingState} from "../project/sharingApi";
 import {ShareReach} from "../project/sharingApi";
 import {FAKE_PROJECT_ID, FakeProjectSharing, fakeRunning, HOME_ADDRESS, INTERNET_ADDRESS, NOT_SHARED} from "./fakeProjectSharing";
 import {NOTHING_KNOWN} from "./projectSharing";
-import {SHARE_FROM_OUTER_EDITOR, VISITOR} from "./projectSharingAccess";
+import {VISITOR} from "./projectSharingAccess";
 import {EDITORS_CAN_BUILD, ENCRYPTED, NETWORK_CAN_JOIN, NO_ADDRESS, NOT_ENCRYPTED, ONLY_THIS_COMPUTER_CAN_JOIN, SHARE_HEADING, SHARING_GOES_ON, sharingRows} from "./sharingRows";
 import type {SharingRow} from "./sharingRows";
 

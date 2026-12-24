@@ -1,6 +1,5 @@
 import {join} from "path";
-import {NESTED_PROJECT_PARAMETER} from "../../editor/model/editorNesting";
-import {CONNECT_PARAMETER, FINGERPRINT_PARAMETER, PAIRING_CODE_PARAMETER, PROJECT_QUERY_PARAMETER} from "../../editor/project/projectServerApi";
+import {CONNECT_PARAMETER, FINGERPRINT_PARAMETER, NESTED_PROJECT_PARAMETER, PAIRING_CODE_PARAMETER, PROJECT_QUERY_PARAMETER} from "../../editor/project/projectServerApi";
 import {runWithInheritedStdio} from "./inheritedProcess";
 
 export interface TerminalEditorConnection {

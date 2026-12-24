@@ -37,6 +37,7 @@
     "test:bundles": "bun src/toolchain/cli.ts build --report bundles",
     "test:ui-backends": "bun scripts/compareUiBackends.ts",
     "test:game-view-pacing": "bun scripts/measureGameViewPacing.ts",
+    "test:owner-key": "bun scripts/checkOwnerKey.ts",
     "jsengine": "bun src/toolchain/cli.ts",
     "demo": "bun src/toolchain/cli.ts run",
     "editor": "bun src/toolchain/cli.ts edit",

@@ -7,6 +7,7 @@ import type {NewProjectRequest} from "../../model/newProjectForm";
 import {NO_PROJECT_OPEN_REASON} from "../../model/projectClosing";
 import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../model/projectStart";
 import {editorKeyValueStorage, readRecentProjects, rememberRecentProject} from "../../model/recentProjects";
+import {NESTED_PROJECT_NEEDED} from "../../project/ownerRights";
 import {DialogTestWorld} from "./dialogTestWorld";
 import {editorAppStorageOf} from "./editorAppStorage";
 import {EditorAppNewProjectSystem} from "./newProject";
@@ -27,6 +28,7 @@ class AnsweringOpener implements ProjectOpener {
     public readonly codes: (string | undefined)[] = [];
     public readonly created: {readonly projectFolder: string, readonly request: NewProjectRequest}[] = [];
     public shared = false;
+    public refusal: string | undefined;
     private _answer: ((opening: ProjectOpening) => void) | undefined;
 
     public open(projectPath: string, pairingCodeOrNone?: string): Promise<ProjectOpening> {
@@ -41,6 +43,7 @@ class AnsweringOpener implements ProjectOpener {
     }
 
     public probe(): Promise<ProjectServerProbe> {
+        if (this.refusal !== undefined) return Promise.resolve({kind: "refused", problem: this.refusal});
         return Promise.resolve(this.shared ? {kind: "shared", label: SHARED_ORIGIN} : {kind: "local"});
     }
 
@@ -179,6 +182,17 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         await app.settle();
         expect([app.modalCount, text("problem")]).toEqual([1, NOT_A_PROJECT]);
         expect([app.shownTexts().includes(PAIRING_HEADING), app.shownTexts().includes(OPEN_FOLDER_HEADING)]).toEqual([false, true]);
+    });
+
+    test("a page that may open no folder says at once what to do instead, unless a project was named for it", async () => {
+        opener.refusal = NESTED_PROJECT_NEEDED;
+        start("");
+        await app.settle();
+        expect([app.modalCount, text("problem"), opener.asked]).toEqual([1, NESTED_PROJECT_NEEDED, []]);
+        app.dispose();
+        start("?project=demo/2d");
+        await app.settle();
+        expect([opener.asked, app.modalCount]).toEqual([["demo/2d"], 0]);
     });
 
     test("New Project opens a form over the screen that makes the project in the last project's folder, then opens it and lists it", async () => {

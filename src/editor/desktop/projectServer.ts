@@ -1,5 +1,5 @@
 import {createHash} from "crypto";
-import {existsSync, statSync, watch} from "fs";
+import {existsSync, realpathSync, statSync, watch} from "fs";
 import type {FSWatcher} from "fs";
 import {mkdir, readFile, readdir, realpath, rm, stat} from "fs/promises";
 import {homedir, userInfo} from "os";
@@ -120,6 +120,8 @@ export interface ProjectServerOptions {
     readonly showInFolder?: ExternalOpener;
     readonly runToolchain?: ToolchainRunner;
     readonly startToolchainServer?: ToolchainServerStarter;
+    readonly ownerKey?: OwnerKey;
+    readonly nestedProjectOrNone?: string;
 }
 
 export type OwnerSharing = Pick<ProjectSharingControl, "state" | "change">;
@@ -141,7 +143,7 @@ export const OWNER_ACCESS: ProjectAccess = {kind: "owner"};
 
 export const SHARED_PROJECT_ONLY = "this server shares one project with other machines; open, create, browse and pick-folder belong to the owner's editor";
 export const SHARED_BUILDS_REFUSED = "the owner shares this project without builds: your editor runs the owner's last build (the owner allows builds with jsengine edit --share-builds)";
-export const OWNER_KEY_NEEDED = "only the owner's own editor page can do this: open the editor at the localhost address that jsengine edit printed, or reload that page";
+export const OWNER_KEY_NEEDED = "only the owner's own editor page can do this: open the editor at the localhost address that jsengine edit printed, in a tab of its own";
 export const SHARED_OWNER_ROUTE = "only the owner's editor opens files on the owner's machine";
 export const GUEST_WRITES_REFUSED = "a read-only guest reads the project and follows the session but cannot change files, settings or builds; ask the owner for an editor pairing code";
 
@@ -189,7 +191,8 @@ const NOT_BUILT_YET = "this project has not been built yet; the owner's editor b
 const SHARED_GLOBAL_ROUTES: ReadonlySet<string> = new Set(["capabilities", PROJECT_SHARED_ROUTE]);
 const BUILD_ROUTES: ReadonlySet<string> = new Set(["build", PROJECT_GENERATE_ROUTE, PROJECT_TARGET_REPORT_ROUTE, PROJECT_PACKAGE_ROUTE]);
 const OWNER_ONLY_ROUTES: ReadonlySet<string> = new Set([PROJECT_OPEN_EXTERNALLY_ROUTE, PROJECT_SHOW_IN_FOLDER_ROUTE]);
-const OWNER_KEY_ROUTES: ReadonlySet<string> = new Set([PROJECT_SHARING_ROUTE]);
+const OPEN_ROUTE = "open";
+const OWNER_KEY_ROUTES: ReadonlySet<string> = new Set([PROJECT_SHARING_ROUTE, "pick-folder", "browse", OPEN_ROUTE, "create"]);
 const SHARING_UNAVAILABLE = "this editor cannot share projects; start it with jsengine edit";
 const FILE_ROUTE = "file";
 const WRITING_ROUTES: ReadonlySet<string> = new Set(["rename", "mkdir", ...BUILD_ROUTES]);
@@ -399,10 +402,11 @@ function browseRoots(): BrowsedDirectory[] {
 }
 
 export class ProjectServer {
-    public readonly ownerKey = new OwnerKey();
+    public readonly ownerKey: OwnerKey;
     private readonly projects = new Map<string, OpenProject>();
     private readonly idsByFolder = new Map<string, string>();
     private readonly streamedSessions = new StreamedSessions();
+    private readonly nestedFolderOrNone: string | undefined;
     private readonly repoSource: string | undefined;
     private readonly repoBuildOutput: string | undefined;
     private readonly runToolchain: ToolchainRunner;
@@ -412,6 +416,8 @@ export class ProjectServer {
     private siteChain: Promise<unknown> = Promise.resolve();
 
     public constructor(private readonly options: ProjectServerOptions) {
+        this.ownerKey = options.ownerKey ?? new OwnerKey();
+        this.nestedFolderOrNone = options.nestedProjectOrNone === undefined ? undefined : realpathSync(this.requestedFolder(options.nestedProjectOrNone));
         this.runToolchain = options.runToolchain ?? spawnToolchainCommand;
         this.repoSource = options.repoRoot === undefined ? undefined : join(options.repoRoot, SOURCE_DIRECTORY);
         this.repoBuildOutput = options.repoRoot === undefined ? undefined : join(options.repoRoot, BUILD_OUTPUT_DIRECTORY);
@@ -560,6 +566,21 @@ export class ProjectServer {
         if (BUILD_ROUTES.has(action) && access.builds !== SharedBuilds.Allowed) throw new HttpError(HTTP_FORBIDDEN, SHARED_BUILDS_REFUSED);
     }
 
+    private async refuseWithoutOwnerKey(request: Request, head: string, action: string | undefined): Promise<void> {
+        const guarded = action === undefined ? OWNER_KEY_ROUTES.has(head) : OWNER_ONLY_ROUTES.has(action);
+        if (!guarded || this.ownerKey.isIn(request) || (action === undefined && head === OPEN_ROUTE && await this.namesNestedFolder(request))) return;
+        throw new HttpError(HTTP_FORBIDDEN, OWNER_KEY_NEEDED);
+    }
+
+    private async namesNestedFolder(request: Request): Promise<boolean> {
+        const nested = this.nestedFolderOrNone;
+        if (nested === undefined || request.method !== "POST") return false;
+        const {path} = parsedObjectOrEmpty(await request.clone().text());
+        if (typeof path !== "string") return false;
+        const asked = await realpath(this.requestedFolder(path)).catch(() => undefined);
+        return asked !== undefined && folderKey(asked) === folderKey(nested);
+    }
+
     private requireAllowed(request: Request, url: URL, access: ProjectAccess): void {
         if (!this.handles(url)) throw new HttpError(HTTP_NOT_FOUND, `${url.pathname} is not a project API route`);
         if (!this.allowed(request, url, access)) throw new HttpError(HTTP_FORBIDDEN, "project API requests must come from the editor page itself");
@@ -590,7 +611,7 @@ export class ProjectServer {
         this.requireAllowed(request, url, access);
         const [head, action, ...rest] = url.pathname.slice(PROJECT_API_PREFIX.length).split("/");
         this.refuseOutsideShare(request, access, head, action);
-        if (OWNER_KEY_ROUTES.has(head) && !this.ownerKey.isIn(request)) throw new HttpError(HTTP_FORBIDDEN, OWNER_KEY_NEEDED);
+        if (access.kind === "owner") await this.refuseWithoutOwnerKey(request, head, action);
         if (action === undefined) return await this.routeGlobal(head, request, url, access);
         const project = this.projectOf(head);
         switch (action) {
@@ -696,7 +717,7 @@ export class ProjectServer {
                 requireMethod(request, "GET");
                 if (!this.options.browse) throw new HttpError(HTTP_NOT_FOUND, "this host does not offer folder browsing");
                 return json(await this.browse(url.searchParams.get("path")));
-            case "open":
+            case OPEN_ROUTE:
                 requireMethod(request, "POST");
                 return json(await this.open(requiredString(await jsonBody(request), "path")));
             case "create": {
@@ -894,7 +915,7 @@ export class ProjectServer {
         const key = folderKey(folder);
         const known = this.idsByFolder.get(key);
         if (known !== undefined) return this.projects.get(known)!;
-        const id = shortHashOf(key);
+        const id = this.ownerKey.codeOf(key).slice(0, ADDRESS_HEX_DIGITS);
         const project: OpenProject = {
             id,
             folder,

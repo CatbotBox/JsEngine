@@ -8,6 +8,7 @@ import {builtProjectSite} from "../projectSites";
 import {REPO_ROOT, repoRelative, webDistOf} from "../repoPaths";
 import {buildArguments, watchAndRebuild, watchedDirectories, watchedLabel} from "./devRebuild";
 import {DevSiteGenerator} from "./devSiteGenerator";
+import {keptOwnerKey} from "./keptOwnerKey";
 import {servingProjectSessions} from "./projectSessionServing";
 import {errorText} from "../../engine/debugging/errorText";
 
@@ -25,6 +26,7 @@ export interface DevServerOptions {
     readonly open?: string;
     readonly project?: string;
     readonly editor?: EditorSharing;
+    readonly nestedProjectOrNone?: string;
     readonly reach?: ServedReach;
 }
 
@@ -69,7 +71,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
 
     const projectServer = options.editor === undefined
         ? undefined
-        : createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: true, allowedHostnames: LOOPBACK_HOSTNAMES});
+        : createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: true, allowedHostnames: LOOPBACK_HOSTNAMES, ownerKey: keptOwnerKey(), nestedProjectOrNone: options.nestedProjectOrNone});
     const followsSources = dev && options.editor === undefined;
     const devEvents = dev ? new ServerSentEventChannel() : undefined;
     const respondToSite = async (request: Request): Promise<Response> => {

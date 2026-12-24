@@ -26,7 +26,7 @@ import {browserFetch, ProjectServerClient} from "../../project/projectServerClie
 import type {FetchRelayPort} from "../../project/relayedFetch";
 import type {EditorAppProject} from "./editorAppProject";
 import {EditorAppFieldDrawers} from "./fieldDrawers";
-import {launchedSharingRights} from "./launchedSharingRights";
+import {launchedOwnerRights} from "./launchedOwnerRights";
 import {NO_PROJECT_WORLD_HOST_STATUS, NO_RENDER_BACKEND_STATUS} from "./projectStatus";
 import {shareEditorModules} from "./sharedEditorModules";
 import {errorText} from "@jsengine/engine/debugging";
@@ -77,8 +77,8 @@ function launcherRelayedHostOrNone(parametersOrNone: LaunchParameterLookup | und
 function projectWorldHostOrNone(world: World, parametersOrNone: LaunchParameterLookup | undefined): ProjectWorldHost | undefined {
     const host = providedProjectWorldHost() ?? pageProjectWorldHostOrNone() ?? launcherRelayedHostOrNone(parametersOrNone);
     if (host === undefined) return undefined;
-    const sharingRights = host.sharingRights ?? launchedSharingRights(world);
-    return {...wakingProjectWorldHost(host, () => world.wake()), sharingRights, openHostCommandScope: () => world.resources.getOrCreate(HostCommands).openScope()};
+    const ownerRights = host.ownerRights ?? launchedOwnerRights(world);
+    return {...wakingProjectWorldHost(host, () => world.wake()), ownerRights, openHostCommandScope: () => world.resources.getOrCreate(HostCommands).openScope()};
 }
 
 export function failingProjectOpener(problem: string): ProjectOpener {
@@ -117,14 +117,14 @@ async function authorizedHost(project: EditorAppProject, host: ProjectWorldHost,
 
 async function probedServer(project: EditorAppProject, host: ProjectWorldHost): Promise<ProjectServerProbe> {
     const access = serverAccessOf(project, host);
-    if (access === undefined) return LOCAL_SERVER;
-    const connection = await ProjectServerClient.connection(access.fetch);
-    const shared = connection.kind === "unpaired" || (connection.kind === "connected" && connection.client.sharedProjectOnly);
-    return shared ? {kind: "shared", label: access.origin} : LOCAL_SERVER;
+    const connection = await ProjectServerClient.connection(access?.fetch ?? host.fetch);
+    if (access !== undefined && (connection.kind === "unpaired" || (connection.kind === "connected" && connection.client.sharedProjectOnly))) return {kind: "shared", label: access.origin};
+    const rights = host.ownerRights;
+    return connection.kind === "connected" && rights?.kind === "refused" ? {kind: "refused", problem: rights.openingProblem} : LOCAL_SERVER;
 }
 
 async function serverFolders(project: EditorAppProject, host: ProjectWorldHost): Promise<FolderSource | undefined> {
-    const connection = await ProjectServerClient.connection(serverAccessOf(project, host)?.fetch ?? host.fetch);
+    const connection = await ProjectServerClient.connection(serverAccessOf(project, host)?.fetch ?? host.fetch, host.ownerRights);
     if (connection.kind !== "connected") return undefined;
     const {client} = connection, {pickFolder, browse} = client.capabilities;
     return {
@@ -182,7 +182,7 @@ async function createProjectSession(project: EditorAppProject, launch: ProjectSe
     const authorized = await authorizedHost(project, unauthorizedHost, undefined);
     if ("kind" in authorized) return {kind: "failed", problem: authorized.problem};
     if (authorized.sharedOriginOrNone !== undefined) return {kind: "failed", problem: sharedServerCreationProblem(authorized.sharedOriginOrNone)};
-    const connection = await ProjectServerClient.connection(authorized.host.fetch);
+    const connection = await ProjectServerClient.connection(authorized.host.fetch, authorized.host.ownerRights);
     if (connection.kind !== "connected") return {kind: "failed", problem: NO_PROJECT_CREATION};
     const created = await connection.client.create(launch.projectPath, request.name, request.template);
     return await openProjectSession(project, {...launch, projectPath: created.path}, unauthorizedHost, undefined);

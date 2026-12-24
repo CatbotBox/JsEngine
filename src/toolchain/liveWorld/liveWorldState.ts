@@ -1,16 +1,15 @@
 import {createHash} from "crypto";
 import {existsSync, linkSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
-import {basename, dirname, isAbsolute, join, resolve} from "path";
+import {basename, dirname, join, resolve} from "path";
 import {folderKey} from "../../editor/desktop/projectLinks";
 import {renameOver} from "../../editor/desktop/savedFiles";
+import {PRIVATE_FILE_MODE, PRIVATE_FOLDER_MODE, userStateFolder} from "../userStateFolder";
 
 export type LiveWorldBackend = "cells" | "pixels";
 
 export const LIVE_WORLD_BACKENDS: readonly LiveWorldBackend[] = ["cells", "pixels"];
 export const DEFAULT_LIVE_WORLD_BACKEND: LiveWorldBackend = "cells";
-
-export type EnvironmentVariables = Readonly<Record<string, string | undefined>>;
 
 export interface LiveWorldFiles {
     readonly statePath: string;
@@ -50,8 +49,6 @@ const KEY_HEX_LENGTH = 16;
 const STATE_SUFFIX = ".json";
 const LOG_SUFFIX = ".log";
 const TEMPORARY_SUFFIX = ".tmp";
-const PRIVATE_FOLDER_MODE = 0o700;
-export const PRIVATE_FILE_MODE = 0o600;
 const UNSAFE_NAME_CHARACTERS = /[^A-Za-z0-9_-]+/g;
 const SAFE_NAME_REPLACEMENT = "_";
 const ALREADY_EXISTS = "EEXIST";
@@ -64,14 +61,8 @@ function errorCodeOf(error: unknown): string | undefined {
     return typeof error === "object" && error !== null && "code" in error ? String(error.code) : undefined;
 }
 
-export function liveWorldStateFolder(environment: EnvironmentVariables, temporaryFolder: string, userIdOrNone: number | undefined): string {
-    const runtimeFolder = environment.XDG_RUNTIME_DIR;
-    const base = runtimeFolder !== undefined && isAbsolute(runtimeFolder) ? runtimeFolder : temporaryFolder;
-    return join(base, userIdOrNone === undefined ? STATE_FOLDER_NAME : `${STATE_FOLDER_NAME}-${userIdOrNone}`);
-}
-
 export function defaultLiveWorldStateFolder(): string {
-    return liveWorldStateFolder(process.env, tmpdir(), process.getuid?.());
+    return userStateFolder(STATE_FOLDER_NAME, {environment: process.env, temporaryFolder: tmpdir(), userIdOrNone: process.getuid?.()});
 }
 
 export function liveWorldFiles(projectFolder: string, stateFolder: string): LiveWorldFiles {

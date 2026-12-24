@@ -9,6 +9,7 @@ import {ProjectWorldSession} from "../../src/editor/model/projectWorldSession";
 import type {ProjectWorldSessionOptions} from "../../src/editor/model/projectWorldSession";
 import type {ProjectWorker} from "../../src/editor/model/projectWorker";
 import type {HttpRequestInit, HttpResponseLike} from "../../src/editor/project/httpFetch";
+import {ownerHeaders, ownerRightsOf} from "../../src/editor/project/ownerRights";
 import {PROJECT_API_PREFIX, projectApiUrl} from "../../src/editor/project/projectServerApi";
 import type {StreamingResponse} from "../../src/editor/project/serverEvents";
 import {expect} from "./integrationReport";
@@ -38,7 +39,7 @@ export function serverFetch(server: ProjectServer): ServerFetch {
 }
 
 export async function postJson<T>(server: ProjectServer, route: string, body: unknown): Promise<T> {
-    const response = await serverFetch(server)(projectApiUrl(route), {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
+    const response = await serverFetch(server)(projectApiUrl(route), {method: "POST", body: JSON.stringify(body), headers: {...JSON_HEADERS, ...ownerHeaders(ownerRightsOf(server.ownerKey.value))}});
     const parsed = await response.json() as T & {error?: string};
     if (!response.ok) throw new Error(`${route}: ${parsed.error ?? response.status}`);
     return parsed;
@@ -78,6 +79,7 @@ export class ServedProjectSession {
             backend,
             createCanvas: noCanvas,
             fetch: serverFetch(server),
+            ownerRights: ownerRightsOf(server.ownerKey.value),
             spawnWorker: url => this.workers.spawn(url),
             report: (level, text) => void this.lines.push(`${level}: ${text}`),
             onEvent: event => project.receive(event),
@@ -120,7 +122,7 @@ export function copyProjectSources(sourceProject: string, folder: string): void 
     cpSync(sourceProject, folder, {recursive: true, filter: source => !SKIPPED_FOLDERS.has(basename(source)) && !source.endsWith(TEST_SUFFIX)});
 }
 
-export function createBuildingProjectServer(options: Pick<ProjectServerOptions, "startToolchainServer"> = {}): ProjectServer {
+export function createBuildingProjectServer(options: Pick<ProjectServerOptions, "startToolchainServer" | "nestedProjectOrNone"> = {}): ProjectServer {
     return createProjectServer({repoRoot: ROOT, bun: {path: process.execPath}, browse: false, ...options});
 }
 

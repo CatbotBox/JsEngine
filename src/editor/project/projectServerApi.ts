@@ -30,6 +30,7 @@ export const SHARE_TOKEN_QUERY_PARAMETER = "token";
 export const PAIRING_CODE_PARAMETER = "pairing-code";
 export const CONNECT_PARAMETER = "connect";
 export const FINGERPRINT_PARAMETER = "fingerprint";
+export const NESTED_PROJECT_PARAMETER = "nested-project";
 export const AUTHORIZATION_HEADER = "Authorization";
 export const BEARER_SCHEME = "Bearer";
 export const HTTP_UNAUTHORIZED = 401;

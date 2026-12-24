@@ -1,5 +1,7 @@
 import {GAME_VIEW_PACING_LOG_PREFIX, GAME_VIEW_PACING_PARAMETER, gameViewPacingText} from "../src/editor/model/gameViewPacing";
 import type {GameViewPacingReport} from "../src/editor/model/gameViewPacing";
+import {SharedBuilds, sharingFlags} from "../src/editor/desktop";
+import type {EditorSharing} from "../src/editor/desktop";
 import {requireTargetFeatures} from "../src/toolchain/build/featureReport";
 import {electronEnvironment} from "../src/toolchain/build/windowBuild";
 import {EXIT_USAGE} from "../src/toolchain/cliArguments";
@@ -20,6 +22,7 @@ const USAGE = "usage: bun scripts/measureGameViewPacing.ts [--project=<demo fold
 const RUN_TIMEOUT_MS = 240_000;
 const SMOKE_STEPS_FLAG = `--smoke-steps=wait:${RUN_TIMEOUT_MS}`;
 const NO_SANDBOX_SWITCH = "--no-sandbox";
+const OWNERS_EDITOR: EditorSharing = {terms: {host: "127.0.0.1", port: 0, builds: SharedBuilds.Refused}};
 const ENABLE_LOGGING = "1";
 const REPORT_END = "}";
 const OUTPUT_TAIL_LINES = 20;
@@ -72,7 +75,7 @@ async function measured(mainProcess: string, displayOrNone: string | undefined, 
     const pacedPage = withQueryParameter(page, GAME_VIEW_PACING_PARAMETER, String(SAMPLED_FRAMES));
     const environment = {...electronEnvironment(), ELECTRON_ENABLE_LOGGING: ENABLE_LOGGING, ...(displayOrNone === undefined ? {} : {DISPLAY: displayOrNone})};
     const electron = require("electron") as string;
-    const child = Bun.spawn([electron, mainProcess, `--dist=${WEB_DIST}`, `--page=${pacedPage}`, `--repo=${REPO_ROOT}`, `--bun=${process.execPath}`, "--smoke", SMOKE_STEPS_FLAG, NO_SANDBOX_SWITCH], {
+    const child = Bun.spawn([electron, mainProcess, `--dist=${WEB_DIST}`, `--page=${pacedPage}`, `--repo=${REPO_ROOT}`, `--bun=${process.execPath}`, "--smoke", SMOKE_STEPS_FLAG, NO_SANDBOX_SWITCH, ...sharingFlags(OWNERS_EDITOR)], {
         env: environment, stdout: "ignore", stderr: "pipe",
     });
     const timer = setTimeout(() => child.kill(), RUN_TIMEOUT_MS);

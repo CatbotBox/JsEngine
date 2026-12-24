@@ -12,6 +12,7 @@ import {FakeEditorWorld} from "../../src/editor/model/fakeEditorWorld";
 import {ProjectPanel} from "../../src/editor/model/projectPanel";
 import {projectServerServicesOf} from "../../src/editor/model/projectServerServices";
 import {VISITOR} from "../../src/editor/model/projectSharingAccess";
+import {ownerRightsOf} from "../../src/editor/project/ownerRights";
 import {ProjectServerClient} from "../../src/editor/project/projectServerClient";
 import type {Entity} from "../../src/engine/core";
 import {MemoryPlatform} from "../../src/engine/testing";
@@ -56,7 +57,7 @@ async function pickInto(app: BlueprintViewTestWorld, typeName: string, key: stri
 }
 
 async function verifyNewBlueprintEditing(server: ProjectServer, folder: string): Promise<void> {
-    const client = await ProjectServerClient.connect(serverFetch(server));
+    const client = await ProjectServerClient.connect(serverFetch(server), ownerRightsOf(server.ownerKey.value));
     if (client === undefined) {
         expect(false, "the project server answers as a project server");
         return;

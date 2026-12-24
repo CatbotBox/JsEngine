@@ -1,4 +1,4 @@
-import {loadsWholePage, pageWithOwnerKey} from "./ownerKey";
+import {isOpenedByAddress, pageWithOwnerKey} from "./ownerKey";
 import {LOOPBACK_HOSTNAMES} from "./projectServer";
 import type {ProjectServer} from "./projectServer";
 import type {SiteResponder} from "./projectShareListener";
@@ -14,6 +14,6 @@ export function ownerSiteResponder({server, respondToSite, isEditorPage}: OwnerS
         const url = new URL(request.url);
         if (server.handles(url)) return await server.handle(request);
         const page = await respondToSite(request);
-        return loadsWholePage(request) && LOOPBACK_HOSTNAMES.includes(url.hostname) && isEditorPage(url.pathname) ? await pageWithOwnerKey(page, server.ownerKey) : page;
+        return isOpenedByAddress(request) && LOOPBACK_HOSTNAMES.includes(url.hostname) && isEditorPage(url.pathname) ? await pageWithOwnerKey(page, server.ownerKey) : page;
     };
 }
