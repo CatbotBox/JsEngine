@@ -1,0 +1,53 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "runLift",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "builtin:cube"
+          },
+          "color": "#35d0a5"
+        },
+        "PhysicsBody": {
+          "motionType": "Kinematic"
+        },
+        "BoxCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        },
+        "Velocity": {},
+        "RunPiece": {},
+        "MarbleLift": {}
+      }
+    }
+  ]
+}

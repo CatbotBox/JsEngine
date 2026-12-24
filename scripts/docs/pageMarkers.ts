@@ -6,7 +6,7 @@ import {isClipSetting, needsLeastAboveZero} from "../../docs/scripts/live/clipVa
 import {writtenColour} from "../../docs/scripts/live/liveColour";
 import {codeMarkerOf} from "../../docs/scripts/text/codeMarker";
 import type {CodeMarker} from "../../docs/scripts/text/codeMarker";
-import {CLIP_OWNER, exampleMarkerOf, liveNameText} from "../../docs/scripts/text/exampleMarker";
+import {CLIP_OWNER, exampleMarkerOf, liveNameText, pageWorldMarkerOf} from "../../docs/scripts/text/exampleMarker";
 import type {ExampleMarker, LiveName} from "../../docs/scripts/text/exampleMarker";
 import {liveCodeValues} from "../../docs/scripts/text/liveCode";
 import {isLiveComment, liveSpansOf} from "../../docs/scripts/text/liveSentence";
@@ -99,7 +99,7 @@ function isSameValue(one: string, other: string): boolean {
 }
 
 function isMarker(block: MarkdownBlock): boolean {
-    return block.kind === "comment" && (codeMarkerOf(block.text) !== undefined || exampleMarkerOf(block.text) !== undefined);
+    return block.kind === "comment" && (codeMarkerOf(block.text) !== undefined || exampleMarkerOf(block.text) !== undefined || pageWorldMarkerOf(block.text) !== undefined);
 }
 
 class PageMarkers {
@@ -126,8 +126,9 @@ class PageMarkers {
 
     private commentProblems(comment: string, index: number): readonly string[] {
         if (isLiveComment(comment)) return [`the comment "${comment}" stands outside a sentence`];
-        const code = codeMarkerOf(comment), example = exampleMarkerOf(comment);
+        const code = codeMarkerOf(comment), example = exampleMarkerOf(comment), pageWorld = pageWorldMarkerOf(comment);
         if (code !== undefined) return this.codeProblems(code, index);
+        if (pageWorld !== undefined) return this.worldProblems(pageWorld);
         return example === undefined ? [] : this.exampleProblems(example, index);
     }
 
@@ -147,11 +148,15 @@ class PageMarkers {
         const isBeforePlainImage = next?.kind === "image" && next.link === undefined;
         return [
             ...isBeforePlainImage ? [] : [`the example marker of ${example.folder} is not directly before an image without a link`],
-            ...problemsOf(() => {
-                this.valuesIn(example);
-                return [];
-            }),
+            ...this.worldProblems(example),
         ];
+    }
+
+    private worldProblems(world: ExampleMarker): readonly string[] {
+        return problemsOf(() => {
+            this.valuesIn(world);
+            return [];
+        });
     }
 
     private sentenceProblems(before: MarkdownSpan | undefined, comment: MarkdownSpan, index: number): readonly string[] {

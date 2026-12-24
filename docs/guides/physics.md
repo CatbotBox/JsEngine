@@ -1,5 +1,7 @@
 # Physics
 
+<!-- page: examples/physics#run -->
+
 The engine has rigid bodies that fall, collide, stack, roll and push each other, in 2D and 3D.
 
 <!-- example: examples/physics#tower 2:1 text pixels 3D -->
