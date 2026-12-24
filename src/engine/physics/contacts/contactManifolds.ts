@@ -38,6 +38,10 @@ export class ContactManifolds {
         return manifold;
     }
 
+    public dropNewest(): void {
+        this.pointTotal = this.firstPoint[--this.count];
+    }
+
     public addPoint(x: number, y: number, z: number, depth: number, feature: number): void {
         const point = this.pointTotal;
         if (point === this.depth.length) this.growPoints();

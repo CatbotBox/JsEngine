@@ -1,0 +1,76 @@
+import {createSystems, World} from "../core";
+import {ParticleEffect, ParticleLayer, PARTICLE_SPRITE_SYSTEMS, PARTICLE_SYSTEMS, particlesOf} from "../particles";
+import {SpriteCrowd} from "../rendering/2d/spriteCrowd";
+import {SpriteImage} from "../rendering/2d/spriteImage";
+import {SCREEN_UNIT_HEIGHT_PER_WIDTH, WorldViewRect, worldViewRectInto} from "../rendering/screenUnits";
+import {describe, expect, test} from "../testing/harness";
+import {MemoryPlatform} from "../testing/memoryPlatform";
+import {LocalPosition, LocalToWorld} from "../translation";
+import {CHUNK_TILES, TileMap} from "./tileMap";
+import {TILE_MAP_SYSTEMS} from "./tileMapSpriteSystem";
+import {TileKind, TileSet} from "./tileSet";
+
+const STEP_MS = 100;
+const TILES_IN_SHEET = 20;
+const RED_BYTES = 4;
+const VIEW_UNITS = 20;
+
+interface Painted {
+    readonly image: SpriteImage;
+    readonly x: number;
+    readonly y: number;
+}
+
+function numberedSheet(): SpriteImage {
+    return SpriteImage.fromPixels(TILES_IN_SHEET, 1, Uint8Array.from({length: TILES_IN_SHEET * RED_BYTES}, (_, byte) => byte % RED_BYTES === 0 ? byte / RED_BYTES : 255));
+}
+
+function worldWith(rows: string[], tiles: Partial<TileKind>[]): {readonly world: World, readonly map: TileMap} {
+    const world = new World({platform: new MemoryPlatform()}), tileSet = Object.assign(new TileSet(), {image: numberedSheet(), tileWidthPx: 1, tileHeightPx: 1, tiles: tiles.map(tile => Object.assign(new TileKind(), tile))});
+    createSystems(world, [...TILE_MAP_SYSTEMS, ...PARTICLE_SYSTEMS, ...PARTICLE_SPRITE_SYSTEMS]);
+    const map = Object.assign(new TileMap(), {tileSet, rows}), entity = world.entityManager.createEntity("map", [map, new LocalPosition(), new LocalToWorld()]);
+    world.step(STEP_MS);
+    return {world, map: world.entityManager.getComponent<TileMap>(entity, TileMap)!};
+}
+
+function paintedIn(world: World, centreX = 0, centreY = 0): Painted[] {
+    const painted: Painted[] = [], view = worldViewRectInto(new WorldViewRect(), centreX, centreY, VIEW_UNITS, VIEW_UNITS / SCREEN_UNIT_HEIGHT_PER_WIDTH);
+    world.resources.tryGet(SpriteCrowd)?.paintInto({drawObject: ({image}, x, y) => painted.push({image: image!, x: x + view.xMin, y: y + view.yMin})}, view);
+    return painted;
+}
+
+function cellsShownIn({image: {sizeX, rgba}}: Painted): number[][] {
+    const cells = Array.from({length: rgba.length / RED_BYTES}, (_, pixel) => rgba[pixel * RED_BYTES + RED_BYTES - 1] === 0 ? 0 : rgba[pixel * RED_BYTES]);
+    return Array.from({length: cells.length / sizeX}, (_, row) => cells.slice(row * sizeX, (row + 1) * sizeX));
+}
+
+describe("TileMapPainter", () => {
+    test("only the pieces in view are drawn, and only the piece with a changed tile is drawn anew", () => {
+        const side = 4 * CHUNK_TILES, {world, map} = worldWith(Array.from({length: side}, () => "#".repeat(side)), [{letter: "#", name: "rock"}, {letter: "x", name: "hole", cell: 1}]);
+        const corner = paintedIn(world), middle = paintedIn(world, CHUNK_TILES, CHUNK_TILES);
+        expect([corner.map(({x, y}) => [x, y]), middle.map(({x, y}) => [x, y])]).toEqual([[[0, 0]], [[0, 0], [16, 0], [0, 16], [16, 16]]]);
+        map.setTile(map.cellIn(CHUNK_TILES + 3, 5), "hole");
+        const changed = paintedIn(world, CHUNK_TILES, CHUNK_TILES);
+        expect(changed.map(({image}, index) => image === middle[index].image)).toEqual([true, false, true, true]);
+        expect(cellsShownIn(changed[1])[5][3]).toBe(1);
+    });
+
+    test("a tile with edges takes its picture from its four neighbours, and the border of the map counts as more of it", () => {
+        const {world} = worldWith([".....", ".###.", "..#..", "#...."], [{letter: "#", name: "rock", cell: 1, edges: true}]);
+        expect(cellsShownIn(paintedIn(world)[0])).toEqual([[0, 0, 0, 0, 0], [0, 3, 15, 9, 0], [0, 0, 2, 0, 0], [13, 0, 0, 0, 0]]);
+    });
+
+    test("animated tiles play over their map, and particles are drawn beside it", () => {
+        const {world} = worldWith(["#~"], [{letter: "#", name: "rock"}, {letter: "~", name: "water", cell: 5, frames: 3, frameMs: STEP_MS}]), shown: number[] = [];
+        for (let step = 0; step < 4; step++) {
+            shown.push(cellsShownIn(paintedIn(world)[1])[0][0]);
+            world.step(STEP_MS);
+        }
+        expect(shown).toEqual([6, 7, 5, 6]);
+        particlesOf(world).burst(Object.assign(new ParticleEffect(), {layers: [Object.assign(new ParticleLayer(), {image: SpriteImage.solid(2, 2, 0)})]}), 1, 1);
+        world.step(STEP_MS);
+        expect(paintedIn(world).length).toBe(3);
+        world.stop();
+        expect(world.resources.tryGet(SpriteCrowd)).toBeUndefined();
+    });
+});

@@ -70,7 +70,7 @@ export class GpuSpritePassSystem extends FlatObjectPassSystem<Sprite> {
     private _atlas!: GpuSpriteAtlas;
     private readonly _instanceBuffer = new GpuGrowingBuffer("sprite instances", GPU_BUFFER_USAGE.VERTEX);
     private _frameNumber = 0;
-    private _unitPx = UNSET;
+    public unitPx = UNSET;
     private _maxDepthFade = UNSET;
     private _lastDepth = Number.POSITIVE_INFINITY;
     private _isBackToFront = true;
@@ -149,7 +149,7 @@ export class GpuSpritePassSystem extends FlatObjectPassSystem<Sprite> {
     }
 
     private collectInstances(view: WorldViewRect, unitPx: number, maxDepthFade: number): void {
-        this._unitPx = unitPx;
+        this.unitPx = unitPx;
         this._maxDepthFade = maxDepthFade;
         this._lastDepth = Number.POSITIVE_INFINITY;
         this._isBackToFront = true;
@@ -160,17 +160,17 @@ export class GpuSpritePassSystem extends FlatObjectPassSystem<Sprite> {
         this._instances.writeAtlasPlacements();
     }
 
-    public override drawObject({image, tint, opacity, scale = UNSCALED}: CrowdSprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
+    public override drawObject({image, tint, opacity, scale = UNSCALED, widthPx, heightPx}: CrowdSprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
         if (image === undefined || opacity <= NO_OPACITY || image.sizeX === EMPTY_SIDE || image.sizeY === EMPTY_SIDE) return;
         if (depth > this._lastDepth) this._isBackToFront = false;
         this._lastDepth = depth;
-        const unitPx = this._unitPx;
+        const unitPx = this.unitPx;
         this._instances.add(
             this._atlas.ensure(image, this._frameNumber),
             Math.floor(xFromViewLeft * unitPx),
             Math.floor(yFromViewTop * unitPx),
-            spritePixelsToPx(image.widthUnits * scale, unitPx),
-            spritePixelsToPx(image.heightUnits * scale, unitPx),
+            widthPx ?? spritePixelsToPx(image.widthUnits * scale, unitPx),
+            heightPx ?? spritePixelsToPx(image.heightUnits * scale, unitPx),
             depth,
             tint,
             opacity,

@@ -34,6 +34,7 @@ import {RANDOM_SCHEMA_ENTRY} from "../../engine/math/randomSchema";
 import * as motion from "../../engine/motion";
 import * as network from "../../engine/network";
 import * as particles from "../../engine/particles";
+import * as tileMaps from "../../engine/tileMaps";
 import * as physics from "../../engine/physics";
 import * as rendering from "../../engine/rendering";
 import * as rendering2d from "../../engine/rendering/2d";
@@ -144,6 +145,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/math", exports: math},
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/particles", exports: particles},
+    {entryPoint: "engine/tileMaps", exports: tileMaps},
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/rendering/2d", exports: rendering2d},
     {entryPoint: "engine/rendering/3d", exports: rendering3d},
@@ -198,6 +200,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/cameraControllers/2d", exports: cameraControllers2d},
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
     {entryPoint: "engine/particles", exports: particles},
+    {entryPoint: "engine/tileMaps", exports: tileMaps},
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/audio/music", exports: audioMusic},
@@ -229,6 +232,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             physics.BOX_COLLIDER_SCHEMA_ENTRY,
             physics.CAPSULE_COLLIDER_SCHEMA_ENTRY,
             physics.PHYSICS_BODY_SCHEMA_ENTRY,
+            tileMaps.TILE_COLLIDER_SCHEMA_ENTRY,
         ],
         broughtByCode: [physics.ContactEvents, physics.PhysicsCasts],
     },
@@ -431,6 +435,8 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtByCode: [particles.ParticleLayer],
         broughtByData: [{typeName: particles.PARTICLE_EFFECT_TYPE_NAME, matches: particles.particleEffectShowsMeshes}],
     },
+    {systems: tileMaps.TILE_MAP_SYSTEMS, broughtBy: [tileMaps.TILE_MAP_SCHEMA_ENTRY]},
+    {systems: tileMaps.TILE_COLLIDER_SYSTEMS, broughtBy: [tileMaps.TILE_COLLIDER_SCHEMA_ENTRY]},
     {systems: animation.SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.SPRITE_ANIMATOR_SCHEMA_ENTRY]},
     {
         systems: audio.AUDIO_SYSTEMS,

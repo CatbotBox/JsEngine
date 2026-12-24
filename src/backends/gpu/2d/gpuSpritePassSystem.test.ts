@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {finerSpriteImage} from "../../../engine/testing/finerSpriteImage";
 import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
-import {DebugWorld, World} from "../../../engine/core";
+import {createSystems, DebugWorld, World} from "../../../engine/core";
 import type {Component} from "../../../engine/core";
 import {Camera} from "../../../engine/rendering/camera";
 import {RenderCameraOverride} from "../../../engine/rendering/renderCameraOverride";
@@ -10,6 +10,8 @@ import {createUnitCubeMesh} from "../../../engine/rendering/3d/meshAssetType";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
 import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../../engine/rendering/packedRgb";
+import {TILE_MAP_SYSTEMS, TileKind, TileMap, TileSet} from "../../../engine/tileMaps";
+import {CHUNK_TILES} from "../../../engine/tileMaps/tileMap";
 import {LocalPosition, LocalToWorld} from "../../../engine/translation";
 import {MemoryPixelPresenter} from "../../pixels/memoryPixelPresenter";
 import {PixelPresenterResource} from "../../pixels/pixelPresenterResource";
@@ -77,6 +79,7 @@ const ALPHA_BYTE = 3;
 const GREEN_BYTE = 1;
 const BLUE_BYTE = 2;
 const PIXEL_CENTRE = 0.5;
+const BACKGROUND_CHANNELS = [(BACKGROUND >> RED_SHIFT) & CHANNEL_MASK, (BACKGROUND >> GREEN_SHIFT) & CHANNEL_MASK, BACKGROUND & CHANNEL_MASK].join();
 const OPAQUE = 1;
 const DOUBLE = 2;
 
@@ -102,13 +105,14 @@ async function settle(rig: GpuTestWorld, steps: number = SETTLE_STEPS): Promise<
     expect(rig.errors).toEqual([]);
 }
 
-function cpuFrame(entities: readonly Component[][]): PixelFrame {
+function cpuFrame(entities: readonly Component[][], arrange: (world: World) => void = () => {}): PixelFrame {
     const presenter = new MemoryPixelPresenter(SIZE);
     const world = new World({platform: new MemoryPlatform()});
     world.resources.insert(new PixelPresenterResource(presenter));
     world.entityManager.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition()]);
     populate(world, entities);
     world.getOrCreateSystem(SpritePixelPassSystem);
+    arrange(world);
     for (let i = 0; i < SETTLE_STEPS; i++) world.step();
     return presenter.lastFrame!;
 }
@@ -258,6 +262,22 @@ describe("GpuSpritePassSystem", () => {
         const cpu = rgbChannelsOf(cpuFrame(scene));
         expect(largestDifference(gpu, cpu) <= COLOR_TOLERANCE).toBe(true);
         expect(gpu.some(channels => channels.join() !== channelsOf(BACKGROUND).map(channel => Math.round(channel * CHANNEL_MAX)).join())).toBe(true);
+    });
+
+    test("a tile map has no gap where its pieces meet, at any zoom and between two pixels, and matches the CPU sprite pass", async () => {
+        const image = SpriteImage.fromPatternSource({rows: ["RGBR", "GBRW", "WRGB", "BWRG"], palette: Object.entries({R: RED, G: GREEN, B: BLUE, W: WHITE}).map(([char, rgb]) => ({char, rgb})), pixelsPerUnit: 3});
+        const tileSet = Object.assign(new TileSet(), {image, tileWidthPx: 4, tileHeightPx: 4, tiles: [new TileKind()]}), pieceUnits = CHUNK_TILES * tileSet.tileWidthUnits, side = 2 * CHUNK_TILES;
+        for (const [offset, unitPx] of [[0, 8], [0.06, 8], [0.17, 5], [0.31, 7], [0.5, 8], [0.5, 7], [0.94, 9]]) {
+            const addTileMaps = (world: World): void => {
+                createSystems(world, TILE_MAP_SYSTEMS);
+                world.resources.get(PixelRenderSettings).pixelsPerScreenUnitX = unitPx;
+            };
+            const map = Object.assign(new TileMap(), {tileSet, rows: Array.from({length: side}, () => "#".repeat(side))}), scene = [[map, new LocalToWorld(), new LocalPosition(offset - pieceUnits, offset - pieceUnits)]];
+            const {device} = await drawnRig(scene, addTileMaps), gpu = emulateSpritePass(device);
+            expect(instancesOf(lastInstances(device)).length).toBe(4);
+            expect(largestDifference(gpu, rgbChannelsOf(cpuFrame(scene, addTileMaps))) <= COLOR_TOLERANCE).toBe(true);
+            expect(gpu.filter(channels => channels.join() === BACKGROUND_CHANNELS).length).toBe(0);
+        }
     });
 
     test("more sprites than the instances first have room for, made in no depth order, match the CPU sprite pass too", async () => {
