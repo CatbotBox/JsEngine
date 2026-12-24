@@ -42,7 +42,7 @@
           {"address": "guides/sprites-and-animation", "title": "Sprites and animation", "text": {"path": "guides/sprites-and-animation.md"}},
           {"address": "guides/3d-light-and-materials", "title": "3D, light and materials", "text": {"path": "guides/3d-light-and-materials.md"}},
           {"address": "guides/physics", "title": "Physics", "text": {"path": "guides/physics.md"}},
-          {"address": "guides/particles", "title": "Particles", "text": null},
+          {"address": "guides/particles", "title": "Particles", "text": {"path": "guides/particles.md"}},
           {"address": "guides/tile-maps", "title": "Tile maps", "text": null},
           {"address": "guides/pathfinding", "title": "Pathfinding", "text": null},
           {"address": "guides/menus-and-settings", "title": "Menus, settings and saves", "text": null},
