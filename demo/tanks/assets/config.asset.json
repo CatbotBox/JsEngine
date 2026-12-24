@@ -63,8 +63,6 @@
       "wanderMs": "number",
       "stuckDistanceUnits": "number",
       "turnValue": "number",
-      "pathCellUnits": "number",
-      "pathLookaheadCells": "integer",
       "regroupRadiusUnits": "number",
       "styles": [
         "BotStyle"
@@ -1988,8 +1986,6 @@
       "wanderMs": 1500,
       "stuckDistanceUnits": 0.5,
       "turnValue": 0.8,
-      "pathCellUnits": 2,
-      "pathLookaheadCells": 6,
       "regroupRadiusUnits": 6,
       "styles": [
         {
