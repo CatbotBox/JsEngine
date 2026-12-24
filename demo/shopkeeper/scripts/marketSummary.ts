@@ -11,6 +11,7 @@ import {alignedGold} from "./shopSummary";
 import type {DaySummary, SummaryRow} from "./shopSummary";
 import {shelfCapacityOf, unlockedItemsOf} from "./shopUpgrades";
 import {specialToday} from "./specialDays";
+import {crowdLineOf, fairCrowdOn, lotOnShelfOf} from "./townFair";
 import {ShopConfig, ShopPeople, ShopState} from "../generated/config";
 import type {ShopOrder} from "../generated/config";
 
@@ -36,8 +37,14 @@ export function marketSummaryOf(world: World): DaySummary {
 }
 
 export function marketTipOf(world: World): string {
-    const today = specialToday(world.resources.get(ShopPeople), world.resources.get(ShopState));
-    return today === undefined ? "" : `${TODAY}${today.letter}`;
+    const config = world.resources.get(ShopConfig), people = world.resources.get(ShopPeople), state = world.resources.get(ShopState), today = specialToday(people, state), crowd = fairCrowdOn(people, state, state.day);
+    if (today !== undefined) return `${TODAY}${today.letter}`;
+    return crowd === undefined ? "" : formatHudText(people.fair.today, {line: crowdLineOf(config, people, crowd)});
+}
+
+export function fairLabelOf(config: ShopConfig, people: ShopPeople, state: ShopState): string {
+    const lot = lotOnShelfOf(config, people, state);
+    return lot === undefined ? people.fair.sendLot : formatHudText(people.fair.lotSet, {goods: goodsTally(config, [lot]), gold: lot.lowestGold});
 }
 
 export function marketRowsOf(config: ShopConfig, state: ShopState): SummaryRow[] {

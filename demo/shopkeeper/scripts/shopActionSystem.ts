@@ -12,7 +12,7 @@ import {ShopCustomerSystem} from "./customerSystem";
 import {DealOutcome} from "./dealEnds";
 import {askCustomer, lookAtGoods, obstacleOf, refuseCustomer, suggestItem, takeOffer} from "./dealRules";
 import {NO_ITEM} from "./goods";
-import {shopRunRequestsOf} from "./runRequests";
+import {ShopPage, shopRunRequestsOf} from "./runRequests";
 import {pickedItemIn} from "./pickedItem";
 import {buyStock, buyUpgrade, openNextDay, openShop, startNewShop, UpgradeOutcome} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
@@ -53,6 +53,7 @@ export class ShopActionSystem extends ShopSystem {
     private readonly _summaryMenu = new GameMenu(this, ShopButton);
     private _actions!: ProjectInputActions;
     private _repeatGuardMs = NO_GUARD;
+    private _coveredGuardMs = NO_GUARD;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [...super.updateAfter(), ShopCustomerSystem];
@@ -69,8 +70,14 @@ export class ShopActionSystem extends ShopSystem {
             quitWhereOffered(this.world);
             return;
         }
-        if (this.world.resources.get(ShopState).paused) return;
+        const {paused, phase} = this.world.resources.get(ShopState);
+        if (paused) return;
+        if (phase === ShopPhase.Auction || shopRunRequestsOf(this.world).page !== ShopPage.None) {
+            this._coveredGuardMs = this.world.resources.get(ShopConfig).repeatGuardMs;
+            return;
+        }
         this._repeatGuardMs = Math.max(NO_GUARD, this._repeatGuardMs - this.world.time.deltaTimeMs);
+        this._coveredGuardMs = Math.max(NO_GUARD, this._coveredGuardMs - this.world.time.deltaTimeMs);
         const summary = this._summaries.tryGetSingleton(DAY_SUMMARY, ENTITIES_INCLUDING_DISABLED);
         const shopUi = this._shopUi.tryGetSingleton(SHOP_UI, INCLUDING_DISABLED)?.shopUi;
         if (summary !== undefined) this.runSummary(input, summary.summary, summary.entity);
@@ -100,12 +107,18 @@ export class ShopActionSystem extends ShopSystem {
         const actions = this._actions, menu = this._summaryMenu, isNew = menu.root !== summaryRoot;
         menu.adopt(summaryRoot);
         if (isNew || menu.focusedButton() === undefined) menu.focus((_, entity) => entity === summary.button);
+        if (this._coveredGuardMs > NO_GUARD) return;
         if (pressedOverModal(input, actions.menuBack)) {
             if (menu.backsOutThrough(ShopAction.BackToTitle)) this.press(summary.backButton);
             return;
         }
         if (menu.run() !== undefined) this.press(menu.chosen);
-        else if (pressedOverModal(input, actions.navigateLeft) || pressedOverModal(input, actions.navigateRight)) menu.step(MenuStep.Next, ({action}) => action !== ShopAction.BuyUpgrade);
+        else if (pressedOverModal(input, actions.navigateLeft)) this.stepAside(MenuStep.Previous);
+        else if (pressedOverModal(input, actions.navigateRight)) this.stepAside(MenuStep.Next);
+    }
+
+    private stepAside(step: MenuStep): void {
+        this._summaryMenu.step(step, ({action}) => action !== ShopAction.BuyUpgrade);
     }
 
     private press(button: Entity): void {
@@ -145,6 +158,9 @@ export class ShopActionSystem extends ShopSystem {
                 if (this._repeatGuardMs > NO_GUARD) break;
                 closeUiModal(this.world, modalContaining(this.world, button), WITHOUT_CANCEL);
                 openShop(this.world);
+                break;
+            case ShopAction.SendToFair:
+                shopRunRequestsOf(this.world).page = ShopPage.FairLot;
                 break;
             case ShopAction.StartOver:
                 closeUiModal(this.world, modalContaining(this.world, button), WITHOUT_CANCEL);
