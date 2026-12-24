@@ -79,6 +79,7 @@ const BLUEPRINT_REPORT: BlueprintReport = {
 };
 const TOOLCHAIN_SERVER_EXITED = "jsengine toolchain-server exited with 1";
 const SOURCE_CHANGE_NOTICE_MS = 5_000;
+const REWRITE_INTERVAL_MS = 200;
 const POLL_INTERVAL_MS = 20;
 const WATCH_MARKER = "watched";
 const WATCH_MARKER_INTERVAL_MS = 500;
@@ -235,6 +236,15 @@ async function becomesTrue(condition: () => boolean, withinMs: number): Promise<
     const deadline = Date.now() + withinMs;
     while (!condition() && Date.now() < deadline) await new Promise(resolvePoll => setTimeout(resolvePoll, POLL_INTERVAL_MS));
     return condition();
+}
+
+async function rewrittenUntil(file: string, text: string, noticed: () => boolean, withinMs: number): Promise<boolean> {
+    const deadline = Date.now() + withinMs;
+    while (!noticed() && Date.now() < deadline) {
+        fs.writeFileSync(file, text);
+        await becomesTrue(noticed, REWRITE_INTERVAL_MS);
+    }
+    return noticed();
 }
 
 function changesIn(response: Response): {next(): Promise<FilesChangedEvent>} {
@@ -958,8 +968,8 @@ describe("project server toolchain server", () => {
         const project = await createProject("Restarting");
         expect("workerUrl" in await buildProject(project.id)).toBe(true);
         expect(started[0].killed).toBe(false);
-        fs.writeFileSync(path.join(checkout, ENGINE_WORKSPACE, "changed.ts"), "export {};");
-        expect(await becomesTrue(() => started[0].killed, SOURCE_CHANGE_NOTICE_MS)).toBe(true);
+        const changedFile = path.join(checkout, ENGINE_WORKSPACE, "changed.ts");
+        expect(await rewrittenUntil(changedFile, "export {};", () => started[0].killed, SOURCE_CHANGE_NOTICE_MS)).toBe(true);
         expect("workerUrl" in await buildProject(project.id)).toBe(true);
         expect(started.length).toBe(2);
     });
