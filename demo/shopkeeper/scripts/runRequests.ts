@@ -15,6 +15,8 @@ export const ShopPage = {
     Settings: "settings",
     Goals: "goals",
     Decorate: "decorate",
+    FairLetter: "fairLetter",
+    FairLot: "fairLot",
 } as const;
 
 export type ShopPage = typeof ShopPage[keyof typeof ShopPage];

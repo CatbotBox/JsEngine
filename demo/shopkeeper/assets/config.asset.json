@@ -10,7 +10,8 @@
       "cost": "integer",
       "price": "integer",
       "leeway": "number",
-      "requires": "string?"
+      "requires": "string?",
+      "picture": "asset<spriteImage>?"
     },
     "FractionRange": {
       "lowest": "number",
@@ -153,6 +154,8 @@
       "rivalDeal": "VariedSound",
       "crateBought": "VariedSound",
       "templeGift": "VariedSound",
+      "bid": "VariedSound",
+      "lotCameBack": "VariedSound",
       "menuMove": "VariedSound",
       "menuConfirm": "VariedSound"
     },
@@ -184,6 +187,11 @@
       "confirmReset": "HintText",
       "goals": "HintText",
       "decorate": "HintText",
+      "fairLetter": "HintText",
+      "fairLot": "HintText",
+      "emptyFairLot": "HintText",
+      "auction": "HintText",
+      "auctionResult": "HintText",
       "sellTip": "HintText",
       "askLessTip": "HintText",
       "askMoreTip": "HintText",
@@ -403,6 +411,9 @@
     "resetConfirmPrefab": "asset<prefab>?",
     "goalsPrefab": "asset<prefab>?",
     "decoratePrefab": "asset<prefab>?",
+    "fairLetterPrefab": "asset<prefab>?",
+    "fairLotPrefab": "asset<prefab>?",
+    "auctionPrefab": "asset<prefab>?",
     "customerKinds": [
       "CustomerKind"
     ],
@@ -461,7 +472,10 @@
         "cost": 6,
         "price": 12,
         "leeway": 1.1,
-        "requires": null
+        "requires": null,
+        "picture": {
+          "path": "sprites/potion.png"
+        }
       },
       {
         "name": "Bread",
@@ -470,7 +484,10 @@
         "cost": 2,
         "price": 5,
         "leeway": 1.3,
-        "requires": null
+        "requires": null,
+        "picture": {
+          "path": "sprites/bread.png"
+        }
       },
       {
         "name": "Rope",
@@ -479,7 +496,10 @@
         "cost": 4,
         "price": 9,
         "leeway": 1.12,
-        "requires": null
+        "requires": null,
+        "picture": {
+          "path": "sprites/rope.png"
+        }
       },
       {
         "name": "Lantern",
@@ -488,7 +508,10 @@
         "cost": 10,
         "price": 22,
         "leeway": 1.0,
-        "requires": null
+        "requires": null,
+        "picture": {
+          "path": "sprites/lantern.png"
+        }
       },
       {
         "name": "Herbs",
@@ -497,7 +520,10 @@
         "cost": 4,
         "price": 12,
         "leeway": 1.2,
-        "requires": "Herb supplier"
+        "requires": "Herb supplier",
+        "picture": {
+          "path": "sprites/herbs.png"
+        }
       },
       {
         "name": "Sword",
@@ -506,7 +532,10 @@
         "cost": 20,
         "price": 45,
         "leeway": 0.96,
-        "requires": "Smithy contract"
+        "requires": "Smithy contract",
+        "picture": {
+          "path": "sprites/sword.png"
+        }
       },
       {
         "name": "Spellbook",
@@ -515,7 +544,10 @@
         "cost": 35,
         "price": 75,
         "leeway": 0.95,
-        "requires": "Arcane supplier"
+        "requires": "Arcane supplier",
+        "picture": {
+          "path": "sprites/spellbook.png"
+        }
       }
     ],
     "shelfCapacity": 3,
@@ -542,6 +574,15 @@
     },
     "decoratePrefab": {
       "path": "prefabs/decorate.prefab.json"
+    },
+    "fairLetterPrefab": {
+      "path": "prefabs/fairLetter.prefab.json"
+    },
+    "fairLotPrefab": {
+      "path": "prefabs/fairLot.prefab.json"
+    },
+    "auctionPrefab": {
+      "path": "prefabs/auction.prefab.json"
     },
     "customerKinds": [
       {
@@ -1326,6 +1367,32 @@
         "pitchJitterFraction": 0,
         "volumeJitterFraction": 0
       },
+      "bid": {
+        "clips": [
+          {
+            "path": "sounds/haggle.wav"
+          },
+          {
+            "path": "sounds/haggle2.wav"
+          },
+          {
+            "path": "sounds/haggle3.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0.04,
+        "volumeJitterFraction": 0.1
+      },
+      "lotCameBack": {
+        "clips": [
+          {
+            "path": "sounds/badNews.wav"
+          }
+        ],
+        "volume": 1,
+        "pitchJitterFraction": 0,
+        "volumeJitterFraction": 0
+      },
       "menuMove": {
         "clips": [
           {
@@ -1435,6 +1502,31 @@
         "keys": "Up/Down: choose\nLeft/Right: change   Esc: back",
         "pad": "D-PAD: choose, L/R: change\nEAST: back",
         "touch": "Tap < or >\nto change"
+      },
+      "fairLetter": {
+        "keys": "Enter or Esc: put it away",
+        "pad": "SOUTH or EAST: put it away",
+        "touch": "Tap the button to go on"
+      },
+      "fairLot": {
+        "keys": "Up/Down: choose   Left/Right: change   Esc: back",
+        "pad": "D-PAD: choose, L/R: change   EAST: back",
+        "touch": "Tap < or > to change"
+      },
+      "emptyFairLot": {
+        "keys": "Enter or Esc: back",
+        "pad": "SOUTH or EAST: back",
+        "touch": "Tap the button to go back"
+      },
+      "auction": {
+        "keys": "Any key: straight to the result",
+        "pad": "Any button: straight to the result",
+        "touch": "Tap: straight to the result"
+      },
+      "auctionResult": {
+        "keys": "Any key: on to the evening",
+        "pad": "Any button: on to the evening",
+        "touch": "Tap: on to the evening"
       },
       "sellTip": {
         "keys": "Sell at the price the customer offered (S)",

@@ -1,0 +1,343 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "fairLetter",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiHitTest": {
+          "mode": "always"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "ShopFairLetter": {
+          "title": 7,
+          "text": 8,
+          "days": 10,
+          "crowds": 11
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "fairLetterPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingRight": 2,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 64
+        },
+        "UiBox": {
+          "border": "double",
+          "borderColor": "#c8963c",
+          "background": "#2a1c17"
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "board top",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": -1,
+          "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 1,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "board left",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": -3,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Left",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "board right",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": 3,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Right",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "fairLetterTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#f0c060",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "fairLetterText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "fairLetterCrowds",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "fairLetterDays",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#f0c060"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "fairLetterCrowdLines",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "fairLetterButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "fairLetterClose",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": " Put it away ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#6a4128",
+          "hoveredBackground": "#85542f",
+          "pressedBackground": "#b0702f",
+          "focusedBackground": "#9a5f26",
+          "border": "none",
+          "cornerRadius": 0.4
+        },
+        "ShopMenuButton": {
+          "action": "ClosePage"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "fairLetterHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#9a8a78",
+          "alignX": "center"
+        },
+        "ShopHintText": {
+          "hint": "FairLetter"
+        }
+      }
+    }
+  ]
+}

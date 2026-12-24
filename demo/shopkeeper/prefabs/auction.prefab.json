@@ -1,0 +1,890 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "auction",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiHitTest": {
+          "mode": "always"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "ShopAuctionPage": {
+          "title": 7,
+          "goods": 18,
+          "lowest": 19,
+          "result": 41,
+          "hint": 42
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "auctionPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingRight": 2,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 58
+        },
+        "UiBox": {
+          "border": "double",
+          "borderColor": "#c8963c",
+          "background": "#2a1c17"
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "board top",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": -1,
+          "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Top",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "board bottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 1,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Bottom",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "board left",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": -3,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Left",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "board right",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiOffset": {
+          "x": 3,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "stretch"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopBoard": {
+          "side": "Right",
+          "picture": {
+            "path": "sprites/boardPanel.png"
+          },
+          "cornerPx": 9
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "auctionTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#f0c060",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "auctionLot",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "auctionPictures",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "end",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "auctionPicture0",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "natural"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopLotPicture": {
+          "slot": 0
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "auctionPicture1",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "natural"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopLotPicture": {
+          "slot": 1
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "auctionPicture2",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "natural"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopLotPicture": {
+          "slot": 2
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "auctionPicture3",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "natural"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopLotPicture": {
+          "slot": 3
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "auctionPicture4",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "natural"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopLotPicture": {
+          "slot": 4
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "auctionPicture5",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "natural"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopLotPicture": {
+          "slot": 5
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "auctionPicture6",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "natural"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopLotPicture": {
+          "slot": 6
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "auctionPicture7",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 9
+        },
+        "UiImage": {
+          "image": null,
+          "fit": "natural"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "ShopLotPicture": {
+          "slot": 7
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "auctionGoods",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "auctionLowest",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c8b49a",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "auctionBids",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "auctionBid0",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 26,
+          "heightMode": "fixed",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "auctionBidLine0",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 26,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "spaceBetween"
+        },
+        "ShopAuctionBid": {
+          "slot": 0,
+          "bidder": 23,
+          "gold": 24
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "auctionBidder0",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "auctionBidGold0",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "auctionBid1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 26,
+          "heightMode": "fixed",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "auctionBidLine1",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 25
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 26,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "spaceBetween"
+        },
+        "ShopAuctionBid": {
+          "slot": 1,
+          "bidder": 27,
+          "gold": 28
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "auctionBidder1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 26
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "auctionBidGold1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 26
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "auctionBid2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 26,
+          "heightMode": "fixed",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "auctionBidLine2",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 26,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "spaceBetween"
+        },
+        "ShopAuctionBid": {
+          "slot": 2,
+          "bidder": 31,
+          "gold": 32
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "auctionBidder2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "auctionBidGold2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "auctionBid3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 26,
+          "heightMode": "fixed",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "auctionBidLine3",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 33
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 26,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "spaceBetween"
+        },
+        "ShopAuctionBid": {
+          "slot": 3,
+          "bidder": 35,
+          "gold": 36
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "auctionBidder3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 36,
+      "name": "auctionBidGold3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 37,
+      "name": "auctionBid4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 26,
+          "heightMode": "fixed",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 38,
+      "name": "auctionBidLine4",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 37
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 26,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "spaceBetween"
+        },
+        "ShopAuctionBid": {
+          "slot": 4,
+          "bidder": 39,
+          "gold": 40
+        }
+      }
+    },
+    {
+      "id": 39,
+      "name": "auctionBidder4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 38
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 40,
+      "name": "auctionBidGold4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 38
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "auctionResult",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "auctionHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#9a8a78",
+          "alignX": "center"
+        },
+        "ShopHintText": {
+          "hint": "Auction"
+        }
+      }
+    }
+  ]
+}
