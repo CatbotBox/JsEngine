@@ -9,8 +9,8 @@ import {REPO_ROOT, repoRelative} from "../repoPaths";
 import {featureDefines} from "../targets";
 import type {RunTarget} from "../targets";
 import type {BundleRecord} from "./bundleBaseline";
-import {bundleInputsOf, requireMetafile} from "./bundleMetafile";
-import type {MetafileBuildConfig, MetafileBuildOutput} from "./bundleMetafile";
+import {bundleInputsOf, bundleProjectCode, requireMetafile} from "./bundleMetafile";
+import type {MetafileBuildConfig} from "./bundleMetafile";
 import type {FeatureCheckBundle} from "./featureDetection";
 import {TERMINAL_BUNDLE_BANNER, TERMINAL_BUNDLE_DEFINES} from "./terminalBundleFolder";
 
@@ -75,7 +75,7 @@ async function buildBundle(spec: BundleSpec): Promise<BuiltBundle> {
         define: {[DEV_RELOAD_DEFINE]: MINIFIED_DEV_RELOAD, ...(runsInTerminal ? TERMINAL_BUNDLE_DEFINES : {}), ...featureDefines(spec.target)},
         banner: runsInTerminal ? TERMINAL_BUNDLE_BANNER : NO_BANNER,
     };
-    const result: MetafileBuildOutput = await Bun.build(config);
+    const result = await bundleProjectCode(config);
     const key = bundleKey(spec);
     if (!result.success) throw new CliError(`bundling ${key} (${repoRelative(spec.entry)}) failed:`, result.logs.map(String));
     const inputs = bundleInputsOf(spec.entry, requireMetafile(result, key));

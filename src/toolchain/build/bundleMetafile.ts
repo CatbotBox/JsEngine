@@ -37,10 +37,16 @@ export interface BundleMetafile {
 export type MetafileBuildConfig = BuildConfig & {readonly metafile: boolean};
 export type MetafileBuildOutput = BuildOutput & {readonly metafile?: BundleMetafile};
 
+const WITHOUT_MACROS = {macros: false} as const;
+
 export interface BundleInputs {
     readonly entry: string;
     readonly modules: readonly string[];
     readonly imports: ReadonlyMap<string, readonly string[]>;
+}
+
+export async function bundleProjectCode(config: MetafileBuildConfig): Promise<MetafileBuildOutput> {
+    return await Bun.build({...config, ...WITHOUT_MACROS});
 }
 
 export function requireMetafile(result: MetafileBuildOutput, bundle: string): BundleMetafile {
