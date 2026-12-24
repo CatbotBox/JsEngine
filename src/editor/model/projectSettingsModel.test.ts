@@ -139,6 +139,16 @@ describe("project settings model", () => {
         expect(model.savable).toBe(true);
     });
 
+    test("a project that lists another one inside it can change its settings", async () => {
+        const inner = "previews/sparks", {files, model} = await opened({[PROJECT_MANIFEST_FILE]: JSON.stringify({name: "Outer", projects: [inner]})});
+        await files.makeDirectory(inner);
+        files.otherProjects.add(inner);
+        await model.load();
+        model.setManifestDraft({...loadedManifest(model).draft, name: "Renamed"});
+        expect(await model.save()).toBe(true);
+        expect(files.json(PROJECT_MANIFEST_FILE)).toEqual({name: "Renamed", projects: [inner]});
+    });
+
     test("the splash image must be a project image, and a saved splash reopens in its mode with the typed values", async () => {
         const {files, model} = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST, [SPLASH_IMAGE]: ""});
         const draft = loadedManifest(model).draft;

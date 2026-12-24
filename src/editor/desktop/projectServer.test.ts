@@ -380,6 +380,16 @@ describe("project server", () => {
         expect(runs.length).toBe(1);
     });
 
+    test("a project that holds another one it lists opens, and one that lists a missing folder says so", async () => {
+        const listed = (projects: readonly string[]): void => fs.writeFileSync(path.join(folder, PROJECT_MANIFEST_FILE), JSON.stringify({name: "Outer", projects}));
+        fs.mkdirSync(path.join(folder, "previews", "sparks"), {recursive: true});
+        fs.writeFileSync(path.join(folder, "previews", "sparks", PROJECT_MANIFEST_FILE), JSON.stringify({name: "Sparks"}));
+        listed(["previews/sparks"]);
+        expect((await opened(folder)).validation).toEqual({ok: true, manifest: {name: "Outer", projects: ["previews/sparks"]}});
+        listed(["previews/smoke"]);
+        expect((await opened(folder)).validation).toEqual({ok: false, problems: [`"projects[0]" names previews/smoke, which does not exist in the project folder`]});
+    });
+
     test("a link that fails answers create and open with the toolchain's output", async () => {
         serverWithToolchain(async args => args[0] === NEW_COMMAND
             ? {stdout: "", stderr: "", exitCode: EXIT_SUCCESS}

@@ -1,5 +1,5 @@
 import {createHash} from "crypto";
-import {existsSync, realpathSync, statSync, watch} from "fs";
+import {existsSync, realpathSync, watch} from "fs";
 import type {FSWatcher} from "fs";
 import {mkdir, readFile, readdir, realpath, rm, stat} from "fs/promises";
 import {homedir, userInfo} from "os";
@@ -986,12 +986,7 @@ export class ProjectServer {
         const text = await readFile(join(project.folder, PROJECT_MANIFEST_FILE), "utf8").catch(() => undefined);
         return validateProjectManifest(text, path => {
             const absolute = resolve(project.folder, path);
-            if (!isInsideDirectory(project.folder, absolute)) return false;
-            try {
-                return statSync(absolute).isFile();
-            } catch {
-                return false;
-            }
+            return isInsideDirectory(project.folder, absolute) && existsSync(absolute);
         });
     }
 

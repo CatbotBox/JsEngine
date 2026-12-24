@@ -21,9 +21,9 @@ import {ParticleAim} from "./particleAim";
 import {ParticleEffect, ParticleForces, ParticleLayer, ParticleRange, ParticleStart, ParticleTurn} from "./particleEffect";
 import {ParticleEmitter} from "./particleEmitter";
 import {particlesOf} from "./particles";
-import {PARTICLE_MESH_SYSTEMS} from "./particleMeshSystem";
+import {PARTICLE_MESH_SYSTEMS, ParticleMeshSystem} from "./particleMeshSystem";
 import {PARTICLE_SPRITE_SYSTEMS, ParticleSpriteSystem} from "./particleSpriteSystem";
-import {PARTICLE_SYSTEMS, ParticleSystem} from "./particleSystem";
+import {emitFrom, PARTICLE_SYSTEMS, ParticleSystem} from "./particleSystem";
 import {turnedPicture} from "./turnedPicture";
 
 const FRAME_MS = 100;
@@ -143,6 +143,17 @@ describe("particles", () => {
         expect(xsIn(world)).toEqual([6, 6, 6]);
     });
 
+    test("a world can hold every layer to fewer particles than its effect allows", () => {
+        const world = newWorld(), particles = particlesOf(world), effect = effectOf({burst: 5}, {maxPerLayer: 4});
+        particles.burst(effect, 1, 0);
+        const alive = [particles.aliveCount()];
+        particles.mostPerLayer = 2;
+        particles.burst(effect, 2, 0);
+        alive.push(particles.aliveCount());
+        world.step(FRAME_MS);
+        expect([alive, xsIn(world)]).toEqual([[4, 2], [2, 2]]);
+    });
+
     test("a falling particle lands once, lies where it landed and reports its end", () => {
         const world = newWorld(), particles = particlesOf(world);
         const effect = effectOf({forces: Object.assign(new ParticleForces(), {gravityUnitsPerSecondSquared: DOWN_2D, landsBelowUnits: 0.5}), lifetimeMs: new ParticleRange(550), scale: new ParticleRange(2), reports: true});
@@ -215,6 +226,33 @@ describe("particles", () => {
         particlesOf(world).clear();
         playing.restart();
         expect([seen(), seen(), world.time.tickCount]).toEqual([[0, 0, 0], [1, 0, 0], tick]);
+    });
+
+    test("one emitter can play alone, from its own copy, while the system and every other emitter stand still", () => {
+        const world = newWorld(), particles = particlesOf(world), effect = effectOf({...flyingRight(10), perSecond: 10, burst: 2});
+        const [chosen, other] = [1, 50].map(x => spotOf(world, x)), {entityManager} = world;
+        for (const entity of [chosen, other]) entityManager.addComponent(entity, Object.assign(new ParticleEmitter(), {effect}));
+        world.tryGetSystem(ParticleSystem)!.enabled = false;
+        world.step(FRAME_MS);
+        const copy = Object.assign(new ParticleEmitter(), {effect});
+        const seen = Array.from({length: 2}, () => {
+            emitFrom(particles, copy, chosen, entityManager.getComponent<LocalToWorld>(chosen, LocalToWorld)!.position, FRAME_MS / 1000);
+            particles.step(FRAME_MS);
+            return xsIn(world);
+        });
+        expect(seen).toEqual([[1, 1, 1], [2, 2, 2, 1]]);
+        expect([chosen, other].map(entity => entityManager.getComponent<ParticleEmitter>(entity, ParticleEmitter)!.started)).toEqual([false, false]);
+    });
+
+    test("showing particles again without a step moves nothing", () => {
+        const world = newWorld();
+        particlesOf(world).burst(effectOf(flyingRight(10)), 0, 0);
+        world.step(FRAME_MS);
+        world.step(FRAME_MS);
+        const shown = [world.tryGetSystem(ParticleSpriteSystem)!, world.tryGetSystem(ParticleMeshSystem)!], before = drawnIn(world);
+        expect(shown.map(system => system.derivesOnlyPresentation())).toEqual([true, true]);
+        for (const system of [...shown, ...shown]) system.update();
+        expect(drawnIn(world)).toEqual(before);
     });
 
     test("particles that follow an entity move with it and end where it was last", () => {

@@ -21,9 +21,11 @@ import type {
     EditorRequestMessage,
     EditorResponseMessage,
     EditorView,
+    EmitterPreviewAction,
 } from "./editorProtocol";
 
 const VEC3_LENGTH = 3;
+const EMITTER_PREVIEW_ACTIONS: readonly EmitterPreviewAction[] = ["restart", "play", "pause", "step"];
 const QUATERNION_LENGTH = 4;
 
 type MessageFields = {readonly [key: string]: unknown};
@@ -193,6 +195,8 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "setOthersSelection":
         case "startTweenPreview":
             return isEntityList(value.entities);
+        case "controlEmitterPreview":
+            return EMITTER_PREVIEW_ACTIONS.some(action => action === value.action);
         case "captureEntities":
             return Array.isArray(value.groups) && value.groups.every(isEntityList);
         case "instantiateEntities":
@@ -300,6 +304,8 @@ export function isEditorEvent(value: unknown): value is EditorEvent {
             return isBoolean(value.present);
         case "tweenPreviewChanged":
             return isBoolean(value.previewing);
+        case "emitterPreviewChanged":
+            return isWholeNumber(value.emitters) && isBoolean(value.paused);
         case "blueprintTrace":
             return isBlueprintTrace(value);
         default:

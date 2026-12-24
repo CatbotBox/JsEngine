@@ -1,5 +1,5 @@
 import type {Entity} from "../../engine/core";
-import type {EditorEntityBounds, EditorProjection, EditorRequest, EditorResult, EditorVec3, EditorViewInfo} from "../editorProtocol";
+import type {EditorEntityBounds, EditorProjection, EditorRequest, EditorResult, EditorVec3, EditorViewInfo, EmitterPreviewAction, EmitterPreviewState} from "../editorProtocol";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {FakeInspectedWorld} from "./fakeInspectedWorld";
 
@@ -24,6 +24,8 @@ export class FakeSceneWorld extends FakeInspectedWorld {
     public projection: EditorProjection = "orthographic";
     public hits: readonly Entity[] = [];
     public viewProblemOrNone: string | undefined = undefined;
+    public emitterPreview: EmitterPreviewState = {emitters: 0, paused: false};
+    public readonly emitterActions: EmitterPreviewAction[] = [];
 
     public viewInfo(entities: readonly Entity[] = NO_ENTITIES): EditorViewInfo {
         return {
@@ -48,6 +50,9 @@ export class FakeSceneWorld extends FakeInspectedWorld {
                 return this.viewInfo();
             case "pickEntities":
                 return {entities: this.hits};
+            case "controlEmitterPreview":
+                this.emitterActions.push(request.action);
+                return this.emitterPreview = {...this.emitterPreview, paused: request.action === "pause" || request.action === "step"};
             default:
                 return super.answer(request);
         }

@@ -34,6 +34,8 @@ import type {
     SetFieldsResult,
     SetOthersSelectionRequest,
     SetSelectionRequest,
+    EmitterPreviewAction,
+    EmitterPreviewState,
 } from "../editorProtocol";
 import {dataAssetTypeOf, filesWithSuffixes} from "./assetChoices";
 import {dataAssetPathProblem, dataAssetText, isCreatableDataAssetType} from "./dataAssetDrafts";
@@ -172,6 +174,7 @@ const UNSAFE_FILE_NAME_CHARACTERS = /[\\/:*?"<>|\u0000-\u001f]/g;
 const SAFE_REPLACEMENT = "_";
 const NO_VALUES: SceneJsonObject = {};
 const NO_COST_MS = 0;
+const NO_EMITTER_PLAYS: EmitterPreviewState = {emitters: 0, paused: false};
 const ENTITY_PICK_HINT = "Click an entity in the Scene view to pick it (Esc cancels)";
 const ENTITY_PICK_SCENE_VIEW_HINT = "The Scene view is hidden while the game view is maximized: stop the game and click an entity in the Scene view to pick it (Esc cancels)";
 const DATA_ASSETS_FOLDER = "assets";
@@ -254,6 +257,7 @@ export class EditorWorkspace implements UndoContext {
     public mode: EditorMode = "edit";
     public unsavedFiles: readonly string[] = [];
     public tweenPreviewing = false;
+    public emitterPreview: EmitterPreviewState = NO_EMITTER_PLAYS;
     public tool: EditorTool = "move";
     public snapSteps: SnapSteps;
     public snapEnabled: boolean;
@@ -545,6 +549,7 @@ export class EditorWorkspace implements UndoContext {
         this.gameCameraMissing = false;
         this.subscribeEvents();
         this.tweenPreviewing = false;
+        this.emitterPreview = NO_EMITTER_PLAYS;
         this.refresh.setTweenPreviewing(false);
         this.refs.remap(remap);
         this.selection = this.selection.map(entity => remap.get(entity)).filter((entity): entity is Entity => entity !== undefined);
@@ -890,6 +895,12 @@ export class EditorWorkspace implements UndoContext {
                 ? await this.request({op: "stopTweenPreview"})
                 : await this.request({op: "startTweenPreview", entities: this.selection});
             this.applyTweenPreview(result.previewing);
+        });
+    }
+
+    public async controlEmitterPreview(action: EmitterPreviewAction): Promise<void> {
+        await this.run(async () => {
+            this.emitterPreview = await this.request({op: "controlEmitterPreview", action});
         });
     }
 
@@ -1587,6 +1598,9 @@ export class EditorWorkspace implements UndoContext {
                 return;
             case "tweenPreviewChanged":
                 this.applyTweenPreview(event.previewing);
+                return;
+            case "emitterPreviewChanged":
+                this.emitterPreview = {emitters: event.emitters, paused: event.paused};
                 return;
         }
     }

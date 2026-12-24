@@ -1,0 +1,15 @@
+{
+  "name": "Particle preview",
+  "startScene": "scenes/preview.scene.json",
+  "keep": [
+    "easeCurve",
+    "mesh",
+    "spriteAnimation",
+    "spriteImage"
+  ],
+  "schemas": {
+    "exclude": [
+      "PreviewedEffect"
+    ]
+  }
+}

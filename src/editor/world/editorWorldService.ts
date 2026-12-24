@@ -126,6 +126,7 @@ import {ConsoleForwarder} from "./consoleForwarding";
 import {EditorErrorReporter} from "./editorErrorReporter";
 import {editorWorldSnapshot, exportWorldSnapshot, importedEditSnapshot, requireOneRecordIdPerRecord, snapInterpolatedTransforms} from "./editorSnapshots";
 import type {EditorWorldSnapshot} from "./editorSnapshots";
+import {EmitterPreview} from "./emitterPreview";
 import {TweenPreview} from "./tweenPreview";
 import {EDIT_DURING_TWEEN_PREVIEW_TEXT, TWEEN_PREVIEW_EFFECTS} from "./tweenPreviewEffects";
 import {isTweenSystem, tweenSystemsOf} from "./tweenPreviewSystems";
@@ -227,6 +228,7 @@ export class EditorWorldService {
     private firstFrameListener: (() => void) | undefined;
     private reportedGameCamera = GAME_CAMERA_ASSUMED_PRESENT;
     private tweenPreview: TweenPreview | undefined;
+    private readonly emitters: EmitterPreview;
     private readonly gate: GameplaySystemGate;
     private readonly tickCounter: GameplayTickCounterSystem;
     private readonly scenes: SceneManager;
@@ -265,6 +267,7 @@ export class EditorWorldService {
         this.sceneResources = new EditorSceneResources(world, registry);
         this.assets = this.scenes.assets;
         this.views = new EditorViews(world);
+        this.emitters = new EmitterPreview(world, state => this.postEvent({kind: "emitterPreviewChanged", ...state}));
         this.prefabs = new PrefabLibrary(world, registry, this.assets);
         this.blueprints = new BlueprintDebugging(world, event => this.postEvent(event));
         const blueprintFailures = new BlueprintFailures(system => this.blueprints.takeFailureSource(system));
@@ -355,6 +358,7 @@ export class EditorWorldService {
     public detach(): void {
         this.attached = false;
         this.endTweenPreview();
+        this.emitters.end();
         this.stopLoop();
         this.world.onStopped.remove(this.onWorldStopped);
         this.world.keepsEntitiesWhenStopped = false;
@@ -637,6 +641,8 @@ export class EditorWorldService {
                 return this.startTweenPreview(request.entities);
             case "stopTweenPreview":
                 return NOT_PREVIEWING;
+            case "controlEmitterPreview":
+                return this.emitters.control(request.action);
             case "startNetworkServer":
                 return this.startNetworkServer();
             case "getNetworkStats":
@@ -1119,6 +1125,7 @@ export class EditorWorldService {
 
     private leaveEditMode(): void {
         if (this._mode !== "edit") return;
+        this.emitters.end();
         this.membership.adoptUntaggedRoots();
         this.assignMissingRecordIds();
         applyPresentationDerivations(this.world);
@@ -1157,6 +1164,7 @@ export class EditorWorldService {
             this.sceneResources.removeAbsentFrom(snapshot.document);
         }
         this.recreateSystemsOnStop();
+        this.emitters.end();
         snapInterpolatedTransforms(this.world);
     }
 
@@ -1278,6 +1286,7 @@ export class EditorWorldService {
         this.world.stepSimulation(tickDeltaMs);
         if (playing && this._mode === "play" && this.blueprints.hitBreakpoint) this.changeMode(() => this.pause());
         this.endFinishedTweenPreview();
+        if (this._mode === "edit") this.emitters.tick(this.views.selected, tickDeltaMs);
         this.reportGameCameraChange();
         this.tickCount++;
         this.tickMsTotal += performance.now() - startedMs;

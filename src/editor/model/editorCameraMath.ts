@@ -194,6 +194,14 @@ export function focusOrbitCamera(camera: OrbitCamera, min: Vector3, max: Vector3
     return {...camera, pivot: boundsCenter(min, max), distance: Math.max(MIN_CAMERA_DISTANCE, distance)};
 }
 
+export function fitOrbitCamera(camera: OrbitCamera, min: Vector3, max: Vector3, fieldOfViewDegrees: number, widthPerHeight: number): OrbitCamera {
+    const {rotation} = poseOfOrbitCamera(camera), half = scaleVector(subtractVectors(max, min), HALF);
+    const halfAlong = (axis: Vector3): number => dotVectors([Math.abs(axis[0]), Math.abs(axis[1]), Math.abs(axis[2])], half);
+    const halfHeight = Math.max(MIN_FOCUS_RADIUS, halfAlong(upOf(rotation)), halfAlong(rightOf(rotation)) / widthPerHeight);
+    const distance = halfHeight / Math.tan(degreesToRadians(fieldOfViewDegrees) * HALF) + halfAlong(forwardOf(rotation));
+    return {...camera, pivot: boundsCenter(min, max), distance};
+}
+
 export function panCamera2d(position: Vector3, deltaXUnits: number, deltaYUnits: number): Vector3 {
     return [position[0] - deltaXUnits, position[1] - deltaYUnits, position[2]];
 }

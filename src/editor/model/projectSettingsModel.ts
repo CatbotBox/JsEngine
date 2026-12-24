@@ -3,7 +3,7 @@ import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import type {NetworkPlaySettings} from "../project/editorSettings";
 import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {GenerateProjectReport} from "../project/projectServerApi";
-import type {ProjectFileSystem} from "../project/projectFileSystem";
+import type {ProjectEntry, ProjectFileSystem} from "../project/projectFileSystem";
 import {projectFileVersionOf} from "../project/projectFileVersions";
 import type {ProjectFileVersion} from "../project/projectFileVersions";
 import type {EditorNoticeLevel} from "./editorSession";
@@ -14,7 +14,7 @@ import type {InputMapDraft} from "./inputMapDraft";
 import type {KeptProjectSettings} from "./keptChanges";
 import {checkNetworkPlayDraft, isNetworkPlayDraftDirty, networkPlayDraftOf} from "./networkPlayDraft";
 import type {NetworkPlayDraft, NetworkPlayDraftCheck, NetworkPlayField} from "./networkPlayDraft";
-import {normalizeProjectPath} from "./projectFiles";
+import {joinProjectPath, normalizeProjectPath} from "./projectFiles";
 import {checkManifestDraft, isManifestDraftDirty, manifestWithResource, openManifestDraft} from "./projectManifestEdits";
 import type {ManifestDraft, ManifestDraftCheck} from "./projectManifestEdits";
 import {PROJECT_SETTINGS_TAB_LABELS} from "./projectSettingsTexts";
@@ -80,6 +80,11 @@ export function inputMapPathOf(manifestText: string): string | undefined {
     return isRecord(binding) ? normalizeProjectPath(binding.path as string) : undefined;
 }
 
+function pathsOf(entry: ProjectEntry): readonly string[] {
+    const path = normalizeProjectPath(entry.path);
+    return entry.isOtherProject === true ? [path, joinProjectPath(path, PROJECT_MANIFEST_FILE)] : [path];
+}
+
 export function generateReportLines(report: GenerateProjectReport): GenerateReportLine[] {
     if (!report.ok) return [{level: "error", text: `${GENERATE_LABEL} failed:${LINE_BREAK}${report.errors.join(LINE_BREAK)}`}];
     const summary = report.written.length === 0
@@ -96,6 +101,7 @@ export class ProjectSettingsModel {
     public readonly changedOnDisk = new Set<ProjectSettingsDocument>();
     public saving = false;
     public revision = 0;
+    private existingPaths: ReadonlySet<string> = new Set();
 
     public constructor(private readonly services: ProjectSettingsServices, private keptOrNone?: KeptProjectSettings) {
     }
@@ -131,7 +137,7 @@ export class ProjectSettingsModel {
     public manifestCheck(): ManifestDraftCheck | undefined {
         const manifest = this.manifest;
         if (manifest?.kind !== "loaded") return undefined;
-        return checkManifestDraft(manifest.savedText, manifest.draft, path => this.projectFiles.has(normalizeProjectPath(path)));
+        return checkManifestDraft(manifest.savedText, manifest.draft, path => this.existingPaths.has(normalizeProjectPath(path)));
     }
 
     public inputMapProblems(): ReadonlyMap<number, readonly string[]> {
@@ -262,6 +268,7 @@ export class ProjectSettingsModel {
         try {
             const entries = await this.services.files().list();
             this.projectFiles = new Set(entries.filter(entry => entry.kind === "file").map(entry => normalizeProjectPath(entry.path)));
+            this.existingPaths = new Set(entries.flatMap(pathsOf));
         } catch (error) {
             this.services.report("error", `Could not list the project files: ${errorText(error)}`);
         }
