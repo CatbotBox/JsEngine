@@ -106,7 +106,7 @@ beforeEach(async () => {
     fs.writeFileSync(path.join(folder, PROJECT_MANIFEST_FILE), JSON.stringify({name: "Together"}));
     server = createProjectServer({bun: {unavailableReason: "no bun in tests"}, browse: false, allowedHostnames: ["localhost"]});
     projectId = (await server.openProject(folder)).id;
-    share = new ProjectShare({server, projectId, builds: SharedBuilds.Refused, isLocalAddress: () => false});
+    share = new ProjectShare({server, projectId, builds: SharedBuilds.Refused});
     listener = await listenForSharedEditors({host: LOOPBACK, port: ANY_FREE_PORT, share, respondToSite: async () => new Response("Not found", {status: HTTP_NOT_FOUND})});
 });
 
