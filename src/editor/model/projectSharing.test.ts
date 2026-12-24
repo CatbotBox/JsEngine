@@ -7,6 +7,7 @@ import {NOTHING_KNOWN, ProjectSharing, SHORTEST_CODE_CHECK_MS} from "./projectSh
 import type {SharingClock} from "./projectSharing";
 import {projectSharingAccessOf, SHARE_FROM_LOCALHOST_PAGE, sharingRightsOf} from "./projectSharingAccess";
 
+const GUEST_CODE_LIFETIME_MS = 60_000;
 const START = {action: "start", projectId: FAKE_PROJECT_ID} as const;
 
 class HandClock implements SharingClock {
@@ -90,6 +91,16 @@ describe("the sharing of the open project", () => {
         server.announce();
         await answered();
         expect(sharing.view).toEqual({stateOrNone: undefined, problemOrNone: OWNER_KEY_OUTDATED, changing: false});
+    });
+
+    test("waits for the code that runs out first", async () => {
+        const server = new FakeProjectSharing(), {sharing, clock} = sharingOf(server);
+        const guestCode = {code: "LOOK-CODE-1", expiresAtMs: FAKE_SHARED_AT_MS + GUEST_CODE_LIFETIME_MS};
+        server.state = {...NOT_SHARED, runningOrNull: {...fakeRunning(), guestCode}};
+        sharing.setVisible(true);
+        await answered();
+        expect(clock.waiting?.delayMs).toBe(GUEST_CODE_LIFETIME_MS);
+        sharing.dispose();
     });
 
     test("asks again when a code runs out, only while the panel is shown, and never in a tight loop", async () => {

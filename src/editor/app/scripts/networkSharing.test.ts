@@ -113,6 +113,11 @@ describe("sharing from the Network panel", () => {
         network.world.entityManager.setEnabledState(network.entity("networkPanel"), true);
         await network.settle();
         expect(server.asked).toBe(1);
+        network.world.entityManager.setEnabledState(network.entity("networkPanel"), false);
+        await network.settle();
+        server.announce();
+        await network.settle();
+        expect(server.asked).toBe(1);
         network.session.services = undefined;
         await network.settle();
         expect([server.followers, has(SHARE_HEADING)]).toEqual([0, false]);
