@@ -17,6 +17,7 @@ import {ServerEventParser} from "../project/serverEventParser";
 import {ServerEventStream, SILENCE_CHECK_INTERVAL_MS, SILENT_CHECKS_BEFORE_RECONNECTING} from "../project/serverEvents";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody} from "../project/projectFileVersions";
+import {OWNER_KEY_HEADER} from "../project/sharingApi";
 import type {BlueprintReport} from "../project/blueprintReportApi";
 import type {BuildProjectResult, FilesChangedEvent, GenerateProjectReport, OpenProjectResult, PackageResult, TargetFeatureReport, TargetReportResult} from "../project/projectServerApi";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
@@ -78,6 +79,7 @@ const BLUEPRINT_REPORT: BlueprintReport = {
 };
 const TOOLCHAIN_SERVER_EXITED = "jsengine toolchain-server exited with 1";
 const SOURCE_CHANGE_NOTICE_MS = 5_000;
+const REWRITE_INTERVAL_MS = 200;
 const POLL_INTERVAL_MS = 20;
 const WATCH_MARKER = "watched";
 const WATCH_MARKER_INTERVAL_MS = 500;
@@ -101,7 +103,9 @@ let server: ProjectServer;
 let openedExternally: string[] = [];
 
 function request(route: string, init: RequestInit = {}): Promise<Response> {
-    return server.handle(new Request(`${ORIGIN}/__project/${route}`, init));
+    const headers = new Headers(init.headers);
+    headers.set(OWNER_KEY_HEADER, server.ownerKey.value);
+    return server.handle(new Request(`${ORIGIN}/__project/${route}`, {...init, headers}));
 }
 
 function post(route: string, body: unknown, headers: Record<string, string> = {}): Promise<Response> {
@@ -142,8 +146,9 @@ function newRun(target: string, name: string, template: string): string[] {
 
 function serverWithToolchainServer(answer: ToolchainServerAnswer): FakeToolchainServer[] {
     server.close();
-    const started: FakeToolchainServer[] = [];
+    const started: FakeToolchainServer[] = [], {ownerKey} = server;
     server = createProjectServer({
+        ownerKey,
         repoRoot: checkout,
         bun: {path: BUN_STUB},
         browse: false,
@@ -231,6 +236,15 @@ async function becomesTrue(condition: () => boolean, withinMs: number): Promise<
     const deadline = Date.now() + withinMs;
     while (!condition() && Date.now() < deadline) await new Promise(resolvePoll => setTimeout(resolvePoll, POLL_INTERVAL_MS));
     return condition();
+}
+
+async function rewrittenUntil(file: string, text: string, noticed: () => boolean, withinMs: number): Promise<boolean> {
+    const deadline = Date.now() + withinMs;
+    while (!noticed() && Date.now() < deadline) {
+        fs.writeFileSync(file, text);
+        await becomesTrue(noticed, REWRITE_INTERVAL_MS);
+    }
+    return noticed();
 }
 
 function changesIn(response: Response): {next(): Promise<FilesChangedEvent>} {
@@ -581,7 +595,7 @@ describe("project server", () => {
         fs.writeFileSync(configFile, original);
         const {id} = await opened(folder);
         await request(`${id}/file/config`, {method: "PUT", body: "[core]\nfsmonitor = anything\n"});
-        for (const file of [".git/config", ".GIT/config", "art%2F..%2F.git%2Fconfig", ".git/hooks/post-checkout", "library/.git/config"]) {
+        for (const file of [".git/config", ".GIT/config", ".git%20/config", ".git./config", "git~1/config", "art%2F..%2F.git%2Fconfig", ".git/hooks/post-checkout", "library/.git/config"]) {
             expect([file, (await request(`${id}/file/${file}`, {method: "PUT", body: "x"})).ok]).toEqual([file, false]);
         }
         expect((await request(`${id}/file/.git/config`)).status).toBe(HTTP_FORBIDDEN);
@@ -592,6 +606,48 @@ describe("project server", () => {
         expect((await request(`${id}/file/notes/config`, {method: "PUT", body: "x"})).status).toBe(HTTP_FORBIDDEN);
         expect([fs.readFileSync(configFile, "utf8"), fs.readdirSync(gitFolder), fs.existsSync(path.join(folder, "library"))]).toEqual([original, ["config"], false]);
         expect((await request(`${id}/file/.gitignore`, {method: "PUT", body: "dist\n"})).status).toBe(HTTP_OK);
+    });
+
+    test("the .git file of a worktree or a submodule stays as it is, since it names the folder git takes its settings from", async () => {
+        const names = ["", "library/"].map(at => `${at}.git`), original = "gitdir: ../.git/worktrees/game\n";
+        fs.mkdirSync(path.join(folder, "library"));
+        for (const name of names) fs.writeFileSync(path.join(folder, name), original);
+        const {id} = await opened(folder);
+        await request(`${id}/file/mine`, {method: "PUT", body: "gitdir: hooked\n"});
+        for (const name of names) {
+            const answers = [
+                await request(`${id}/file/${name}`, {method: "PUT", body: "gitdir: hooked\n"}), await request(`${id}/file/${name}`), await request(`${id}/file/${name}`, {method: "DELETE"}),
+                await post(`${id}/rename`, {moves: [{from: name, to: "taken"}]}), await post(`${id}/open-external`, {path: name}),
+            ];
+            expect([name, answers.map(({status}) => status), fs.readFileSync(path.join(folder, name), "utf8")]).toEqual([name, answers.map(() => HTTP_FORBIDDEN), original]);
+        }
+    });
+
+    test("no file or folder becomes git's by a move", async () => {
+        const {id} = await opened(folder);
+        for (const file of ["prepared/config", "prepared/hooks/pre-commit", "library/a.txt"]) await request(`${id}/file/${file}`, {method: "PUT", body: "x"});
+        for (const to of [".git", ".GIT", ".git ", "library/.git", ".git/modules/library"]) expect([to, (await post(`${id}/rename`, {moves: [{from: "prepared", to}]})).status]).toEqual([to, HTTP_FORBIDDEN]);
+        expect((await post(`${id}/rename`, {moves: [{from: "prepared/config", to: "library/.git"}]})).status).toBe(HTTP_FORBIDDEN);
+        expect((await post(`${id}/rename`, {moves: [{from: "library", to: "books"}, {from: "prepared", to: "books/.git"}]})).status).toBe(HTTP_FORBIDDEN);
+        expect(fs.readdirSync(folder).sort()).toEqual(["library", "prepared"]);
+    });
+
+    test("nothing is written into git's folder through a link, not even one whose target does not exist yet", async () => {
+        const gitFolder = path.join(folder, ".git"), original = "[core]\n";
+        fs.mkdirSync(path.join(gitFolder, "hooks"), {recursive: true});
+        fs.writeFileSync(path.join(gitFolder, "config"), original);
+        fs.symlinkSync(path.join(gitFolder, "hooks"), path.join(folder, "scripts"), DIRECTORY_LINK_TYPE);
+        fs.symlinkSync(path.join(gitFolder, "config"), path.join(folder, "settings.txt"));
+        fs.symlinkSync(path.join(gitFolder, "hooks", "pre-commit"), path.join(folder, "later.txt"));
+        const {id} = await opened(folder);
+        await request(`${id}/file/mine`, {method: "PUT", body: "x"});
+        for (const file of ["scripts/pre-commit", "scripts/deep/pre-commit", "settings.txt"]) expect([file, (await request(`${id}/file/${file}`, {method: "PUT", body: "x"})).status]).toEqual([file, HTTP_FORBIDDEN]);
+        expect((await request(`${id}/file/settings.txt`)).status).toBe(HTTP_FORBIDDEN);
+        expect((await post(`${id}/mkdir`, {path: "scripts/deep"})).status).toBe(HTTP_FORBIDDEN);
+        expect((await post(`${id}/rename`, {moves: [{from: "mine", to: "scripts/pre-commit"}]})).status).toBe(HTTP_FORBIDDEN);
+        await request(`${id}/file/later.txt`, {method: "PUT", body: "x"});
+        await post(`${id}/mkdir`, {path: "later.txt/deep"});
+        expect([fs.readdirSync(gitFolder).sort(), fs.readdirSync(path.join(gitFolder, "hooks")), fs.readFileSync(path.join(gitFolder, "config"), "utf8")]).toEqual([["config", "hooks"], [], original]);
     });
 
     test("a link pointing outside the folder is not followed", async () => {
@@ -862,7 +918,7 @@ describe("project server toolchain server", () => {
         expect(await (await request(`${project.id}/latest-build`)).json()).toEqual(built);
     });
 
-    test("a server started again knows the project and the same game code by the same addresses, and changed game code by another", async () => {
+    test("a server started again with the same key knows the project and the same game code by the same addresses, and changed game code by another", async () => {
         const bundle = writeBundle();
         const answer: ToolchainServerAnswer = (request, fake) => replyTo(request, fake, builtReport(bundle));
         serverWithToolchainServer(answer);
@@ -912,8 +968,8 @@ describe("project server toolchain server", () => {
         const project = await createProject("Restarting");
         expect("workerUrl" in await buildProject(project.id)).toBe(true);
         expect(started[0].killed).toBe(false);
-        fs.writeFileSync(path.join(checkout, ENGINE_WORKSPACE, "changed.ts"), "export {};");
-        expect(await becomesTrue(() => started[0].killed, SOURCE_CHANGE_NOTICE_MS)).toBe(true);
+        const changedFile = path.join(checkout, ENGINE_WORKSPACE, "changed.ts");
+        expect(await rewrittenUntil(changedFile, "export {};", () => started[0].killed, SOURCE_CHANGE_NOTICE_MS)).toBe(true);
         expect("workerUrl" in await buildProject(project.id)).toBe(true);
         expect(started.length).toBe(2);
     });

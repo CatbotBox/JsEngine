@@ -1,11 +1,17 @@
 import type {Entity} from "../../engine/core";
 import {isWithinSubtrees} from "../../engine/ui/tree/hierarchyDrop";
-import type {EditorViewInfo} from "../editorProtocol";
+import type {EditorEntityBounds, EditorViewInfo} from "../editorProtocol";
 
 export interface SelectionHierarchy {
     readonly selection: readonly Entity[];
 
     parentOf(entity: Entity): Entity | null | undefined;
+}
+
+export const POINT_MARKER_RADIUS = 1;
+
+export function isPointBounds(bounds: Pick<EditorEntityBounds, "min" | "max">): boolean {
+    return bounds.min.every((value, index) => value === bounds.max[index]);
 }
 
 export function selectedBoundsOf(info: Pick<EditorViewInfo, "bounds">, selection: readonly Entity[]): EditorViewInfo["bounds"] {

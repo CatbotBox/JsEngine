@@ -51,6 +51,7 @@ describe("the editor app's notice for a project server that is away or asks for 
         expect([await shownFor("away"), ui.shownTexts().some(text => serverTroubleText("away").startsWith(text) && text.length > 0)]).toEqual([[true, false], true]);
         expect(await shownFor("otherProject")).toEqual([true, false]);
         expect(await shownFor("unpaired")).toEqual([true, true]);
+        expect(await shownFor("sharingEnded")).toEqual([true, true]);
         expect((await shownFor(undefined))[0]).toBe(false);
     });
 

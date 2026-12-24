@@ -1,17 +1,25 @@
-import {createProjectServer, LOOPBACK_HOSTNAMES, locateBun} from "../../editor/desktop";
-import type {ProjectServer} from "../../editor/desktop";
+import {createProjectServer, keptOthersWrites, LOOPBACK_HOSTNAMES, locateBun} from "../../editor/desktop";
+import type {OthersWrites, ProjectServer} from "../../editor/desktop";
 import {fetchedBundleWorkers} from "../../editor/model/fetchedBundleWorkers";
 import type {ScriptWorkerSpawner} from "../../editor/model/fetchedBundleWorkers";
 import type {ProjectWorker, ProjectWorkerFactory} from "../../editor/model/projectWorker";
 import type {ProjectWorldHost} from "../../editor/model/projectWorldSession";
 import type {WebSocketConstructor, WebSocketLike} from "../../engine/network";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "../../editor/project/httpFetch";
+import {ownerRightsOf} from "../../editor/project/ownerRights";
 import {PROJECT_API_PREFIX} from "../../editor/project/projectServerApi";
 import type {StreamingFetch, StreamingResponse} from "../../editor/project/serverEvents";
 import {REPO_ROOT} from "../repoPaths";
 import type {PinnedTls} from "./pinnedServerTls";
 
-export type InProcessProjectServer = Pick<ProjectServer, "handle" | "bundlePathOf">;
+export interface InProcessProjectServer extends Pick<ProjectServer, "handle" | "bundlePathOf"> {
+    readonly ownerKey: Pick<ProjectServer["ownerKey"], "value">;
+}
+
+export interface TerminalProjectServerOptions {
+    readonly nestedProjectOrNone?: string;
+    readonly othersWrites?: OthersWrites;
+}
 
 interface PinnedWebSocketOptions {
     readonly tls: PinnedTls;
@@ -27,8 +35,9 @@ const PROJECT_ID_SEGMENT = 0;
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 const WITH_FOLDER_LISTING = true;
 
-export function createTerminalProjectServer(): ProjectServer {
-    return createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: WITH_FOLDER_LISTING, allowedHostnames: LOOPBACK_HOSTNAMES});
+export function createTerminalProjectServer(options: TerminalProjectServerOptions = {}): ProjectServer {
+    const {nestedProjectOrNone, othersWrites = keptOthersWrites()} = options;
+    return createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: WITH_FOLDER_LISTING, allowedHostnames: LOOPBACK_HOSTNAMES, nestedProjectOrNone, othersWrites});
 }
 
 export function projectServerFetch(server: InProcessProjectServer): HttpFetch & StreamingFetch {
@@ -85,5 +94,5 @@ function noCanvas(): OffscreenCanvas {
 }
 
 export function terminalProjectWorldHost(server: InProcessProjectServer, spawnBundle: BundleWorkerSpawner = bunModuleWorker): ProjectWorldHost {
-    return {fetch: projectServerFetch(server), spawnWorker: projectBundleWorkers(server, spawnBundle), createCanvas: noCanvas};
+    return {fetch: projectServerFetch(server), spawnWorker: projectBundleWorkers(server, spawnBundle), createCanvas: noCanvas, ownerRights: ownerRightsOf(server.ownerKey.value)};
 }

@@ -7,7 +7,7 @@ import {EntityCommandBuffer} from "./entityCommandBuffer";
 import {EntityQuery} from "./entityQuery";
 import {BLOCK_SIZE} from "./componentStore";
 import {Unchanged} from "./entityQueryStream";
-import {DISABLED, Position, rowsChangedSince, Tag, Velocity} from "./coreTestFixtures";
+import {DISABLED, ENABLED, Position, rowsChangedSince, Tag, Velocity} from "./coreTestFixtures";
 
 const SEVERAL_BLOCKS = 300;
 const MANY_BLOCKS = 20;
@@ -91,6 +91,19 @@ describe("EntityQueryStream change filters", () => {
         em.destroyEntity(all[0]);
         expect(rowsChangedSince(world, mark, [Position]).length).toBe(SEVERAL_BLOCKS - 1);
         expect(rowsChangedSince(world, mark, [Position], [], ADDITIONS)).toEqual([]);
+    });
+
+    test("a new row still wakes an additions filter when a removal moves it into another block", () => {
+        for (const state of [ENABLED, DISABLED]) {
+            const all = spawn(BLOCK_SIZE);
+            const mark = world.changeStamps.advance();
+            const [created] = spawn(1);
+            em.setEnabledState(created, state);
+            world.changeStamps.advance();
+            em.destroyEntity(all[0]);
+            expect(rowsChangedSince(world, mark, [Position], [], {...ADDITIONS, includeDisabled: true}).includes(created)).toBe(true);
+            for (const entity of [...all.slice(1), created]) em.destroyEntity(entity);
+        }
     });
 
     test("an arrival wakes only its own block for an additions filter, and not the archetype it left", () => {

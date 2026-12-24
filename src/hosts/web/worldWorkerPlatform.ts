@@ -77,6 +77,7 @@ export type GpuDeviceLossHandler = (message: string) => void;
 export class PageConnection {
     public readonly platform: Platform;
     public readonly query: string;
+    public readonly launchKeyOrNone: string | undefined;
 
     private surface: SurfaceSize;
     private canvas: OffscreenCanvas | undefined;
@@ -103,6 +104,7 @@ export class PageConnection {
         this.surface = init.surface;
         this.canvas = init.canvas;
         this.query = init.query ?? NO_QUERY;
+        this.launchKeyOrNone = init.launchKey;
         const requestedRasterWorkers = init.requestedRasterWorkers;
         const now = (): number => performance.now();
         const scheduling = frameSchedulingOf(scope, init, now);
@@ -203,6 +205,7 @@ export class PageConnection {
         return new UiHost({
             clipboard: {
                 nativeEvents: PAGE_SENDS_CLIPBOARD_EVENTS,
+                writeText: text => this.scope.postMessage({type: "writeClipboard", text}),
                 setCopyText: text => this.scope.postMessage({type: "clipboardText", text}),
             },
             textInput: {
@@ -239,6 +242,10 @@ export class PageConnection {
         const records = batch.records.slice();
         const payloads = [...batch.payloads];
         this.scope.postMessage({type: "hostCommands", channels: [...batch.channels], records, payloads}, [records.buffer, ...payloads]);
+    }
+
+    public forgetQueryParameter(name: string): void {
+        this.scope.postMessage({type: "forgetQueryParameter", name});
     }
 
     public showStatus(text: string): void {

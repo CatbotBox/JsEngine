@@ -51,6 +51,12 @@ map, plus a title, pause and settings menu (`scripts/menus.ts` and three prefabs
 script spins. Each quits on Ctrl+C through `scripts/quit.ts`, the ones without menus on Escape too. The name defaults to
 the folder's name (`--name` sets it). The editor's start screen does the same with **New Project…**.
 
+Several people can edit one project at the same time: the editor's Network panel shares it. Read
+[Edit a project together](docs/guides/edit-together.md) before you invite somebody.
+
+A build takes in only files of the project, its packages and the engine. It refuses links that lead out of the project's
+folder.
+
 To use the engine from a project outside this checkout, run `jsengine link --project <dir>`; `jsengine new` and the
 editor's project creation set this up for you.
 
@@ -91,6 +97,8 @@ it headless in a background process (one per project, starting in edit mode), th
 
 `"editorExtensions": "editor/extensions.ts"` in `jsengine.project.json` names a module of the project that runs inside the
 editor. It is built with the project and stays out of the game. The module exports `registerEditorExtensions(editor)`.
+It has the rights of the editor, so after somebody else changed it in a shared project, the editor asks you before it loads it
+([more](docs/guides/edit-together.md#changed-inspector-controls)).
 
 `editor.registerFieldDrawer(typeName, factory)` gives the Inspector your own controls for every field of a type, also
 inside lists. The type is one your code names, such as `type Fraction = number` or an interface. This one shows a
@@ -132,6 +140,15 @@ export function registerEditorExtensions(editor: EditorExtensions): void {
 
 An extension can import `@jsengine/engine/core`, `/input`, `/rendering`, `/ui`, `/ui/audio`, `/ui/curve` and
 `/ui/textArea`, which it shares with the editor. The build warns about any other engine module.
+
+### Editing the editor
+
+The editor is a project of its own in `src/editor/app`. Press Play to run the changed editor inside the one you work in.
+`--nested-project` names the project that the inner one opens; it can't open any other:
+
+```sh
+bun run editor --project src/editor/app --nested-project demo/2d
+```
 
 ## Deploying
 

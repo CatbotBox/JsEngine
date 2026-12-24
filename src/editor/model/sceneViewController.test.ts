@@ -102,6 +102,17 @@ describe("the shared Scene view controller", () => {
         expect([world.fieldOf(box, "LocalPosition", "xyz"), workspace.undo.canUndo]).toEqual([[0, 0, 0], false]);
     });
 
+    test("a world that draws no frames is asked for the selection's bounds and for those of the others' selections, while framing looks at the own selection only", async () => {
+        const {world, box, other, workspace, controller} = fixture();
+        Object.defineProperty(workspace.othersSelections, "entities", {value: [other]});
+        workspace.select([box]);
+        controller.tick(0);
+        await settle();
+        expect(lastOf(world, "getViewInfo")?.entities).toEqual([box, other]);
+        await controller.focusSelection();
+        expect(lastOf(world, "getViewInfo")?.entities).toEqual([box]);
+    });
+
     test("a right drag pans the 2D camera and sends it to the world; the wheel only dollies a 3D camera", async () => {
         const {world, controller, showFrame} = fixture();
         showFrame();

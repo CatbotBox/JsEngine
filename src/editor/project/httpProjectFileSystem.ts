@@ -17,8 +17,11 @@ import {
 import type {FileUsesRequest, MakeDirectoryRequest, OpenExternallyRequest, ShowInFolderRequest} from "./projectServerApi";
 import {responseFailure} from "./httpFetch";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
+import {NO_OWNER_RIGHTS, ownerHeaders} from "./ownerRights";
+import type {OwnerRights} from "./ownerRights";
 import {entityTagOf, IF_MATCH_HEADER, isProjectFileConflictBody, ProjectFileConflictError} from "./projectFileVersions";
 import type {ProjectFileVersion} from "./projectFileVersions";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface ProjectEventSource {
     on(eventName: string, listener: (data: unknown) => void): () => void;
@@ -30,12 +33,15 @@ export interface HttpProjectFileSystemOptions {
     readonly fetch: HttpFetch;
     readonly events: ProjectEventSource;
     readonly showInFolder?: boolean;
+    readonly ownerRights?: OwnerRights;
 }
 
 interface AnnouncedChange {
     readonly stop: () => void;
     readonly within: (limitMs: number) => Promise<void>;
 }
+
+export const NO_ANSWER = "the project server does not answer";
 
 const PROJECT_ROOT_PATH = "";
 const ANNOUNCEMENT_LIMIT_MS = 3_000;
@@ -58,6 +64,7 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
     private readonly fetch: HttpFetch;
     private readonly events: ProjectEventSource;
     private readonly base: string;
+    private readonly ownerRights: OwnerRights;
     public readonly showInFolder?: (path: string) => Promise<void>;
     private listed: readonly ProjectEntry[] | undefined;
 
@@ -65,6 +72,7 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
         this.rootLabel = options.rootLabel;
         this.fetch = options.fetch;
         this.events = options.events;
+        this.ownerRights = options.ownerRights ?? NO_OWNER_RIGHTS;
         this.base = projectApiUrl(`${encodeURIComponent(options.projectId)}/`);
         if (options.showInFolder === true) this.showInFolder = path => this.requestShowInFolder(path);
     }
@@ -89,8 +97,9 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
     }
 
     public async write(path: string, contents: Uint8Array | string, expectedVersion?: ProjectFileVersion): Promise<void> {
-        const headers = expectedVersion === undefined ? BINARY_HEADERS : {...BINARY_HEADERS, [IF_MATCH_HEADER]: entityTagOf(expectedVersion)};
-        const response = await this.fetch(this.base + this.fileRoute(path), {method: "PUT", body: contents, headers});
+        const version: Readonly<Record<string, string>> = expectedVersion === undefined ? {} : {[IF_MATCH_HEADER]: entityTagOf(expectedVersion)};
+        const headers = {...BINARY_HEADERS, ...version, ...ownerHeaders(this.ownerRights)};
+        const response = await this.answerTo(`write ${path}`, this.fileRoute(path), {method: "PUT", body: contents, headers});
         if (response.ok) return;
         const text = await response.text().catch(() => "");
         const body = parsedOrUndefined(text);
@@ -107,7 +116,7 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
         const moves = request.moves.map(({from, to}) => ({from: requireProjectRelativePath(from), to: requireProjectRelativePath(to)}));
         const body: MoveFilesRequest = {...request, moves}, announced = this.changeAnnounced(moves.map(({to}) => to));
         try {
-            const response = await this.request(`rename ${moves.map(({from}) => from).join(", ")}`, "rename", {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
+            const response = await this.request(`rename ${moves.map(({from}) => from).join(", ")}`, "rename", this.ownerPost(body));
             const result = JSON.parse(await response.text()) as MoveFilesResult;
             if (result.updated.length > 0) await announced.within(ANNOUNCEMENT_LIMIT_MS);
             return result;
@@ -129,12 +138,16 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
 
     public async openExternally(path: string): Promise<void> {
         const body: OpenExternallyRequest = {path: requireProjectRelativePath(path)};
-        await this.request(`open ${path} in an external editor`, PROJECT_OPEN_EXTERNALLY_ROUTE, {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
+        await this.request(`open ${path} in an external editor`, PROJECT_OPEN_EXTERNALLY_ROUTE, this.ownerPost(body));
     }
 
     private async requestShowInFolder(path: string): Promise<void> {
         const body: ShowInFolderRequest = {path: path === PROJECT_ROOT_PATH ? PROJECT_ROOT_PATH : requireProjectRelativePath(path)};
-        await this.request(`show ${path === PROJECT_ROOT_PATH ? "the project folder" : path} in its folder`, PROJECT_SHOW_IN_FOLDER_ROUTE, {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
+        await this.request(`show ${path === PROJECT_ROOT_PATH ? "the project folder" : path} in its folder`, PROJECT_SHOW_IN_FOLDER_ROUTE, this.ownerPost(body));
+    }
+
+    private ownerPost(body: unknown): HttpRequestInit {
+        return {method: "POST", body: JSON.stringify(body), headers: {...JSON_HEADERS, ...ownerHeaders(this.ownerRights)}};
     }
 
     private changeAnnounced(paths: readonly string[]): AnnouncedChange {
@@ -165,8 +178,14 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
         return `file/${projectFileRoute(requireProjectRelativePath(path))}`;
     }
 
+    private answerTo(what: string, route: string, init: HttpRequestInit): Promise<HttpResponseLike> {
+        return this.fetch(this.base + route, init).catch((error: unknown): never => {
+            throw new Error(`Could not ${what}: ${NO_ANSWER} (${errorText(error)})`);
+        });
+    }
+
     private async request(what: string, route: string, init: HttpRequestInit): Promise<HttpResponseLike> {
-        const response = await this.fetch(this.base + route, init);
+        const response = await this.answerTo(what, route, init);
         if (!response.ok) {
             const failure = await responseFailure(response);
             throw projectApiError(`Could not ${what}: ${failure.message}`, failure);

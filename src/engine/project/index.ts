@@ -1,5 +1,7 @@
 export type {ProjectAssetFile, ProjectAssetFiles, ProjectLoadProgress, ProjectLoadProgressListener} from "./assetFiles";
 export {AssetFiles} from "./assetFiles";
+export {LaunchKey} from "./launchKey";
+export {LAUNCH_KEY_META_NAME} from "./launchKeyMetaName";
 export {LaunchParameters} from "./launchParameters";
 export type {GameHost, GameOptions, GameSplash, ProjectHost, ShowGameSplash, ShownSplashScreen, StartedGame, StartProject} from "./startGameTypes";
 export {startGame} from "./startGame";

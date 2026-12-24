@@ -2,9 +2,13 @@ import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {isBlueprintReportResponse, PROJECT_BLUEPRINT_REPORT_ROUTE} from "./blueprintReportApi";
 import type {BlueprintReportRequest, BlueprintReportResponse} from "./blueprintReportApi";
 import {CollabRole} from "./collabProtocol";
+import {isAllowControlsResult, PROJECT_ALLOW_CONTROLS_ROUTE} from "./heldControls";
+import type {AllowControlsRequest, HeldControls} from "./heldControls";
 import {HttpProjectFileSystem} from "./httpProjectFileSystem";
 import {responseFailure} from "./httpFetch";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
+import {NO_OWNER_RIGHTS, ownerHeaders} from "./ownerRights";
+import type {OwnerRights} from "./ownerRights";
 import {ServerEventStream} from "./serverEvents";
 import type {StreamingFetch} from "./serverEvents";
 import {DEFAULT_NEW_PROJECT_TEMPLATE} from "./newProjectTemplates";
@@ -13,6 +17,7 @@ import {editorSettingsOf} from "./editorSettings";
 import type {EditorSettings, GameTarget} from "./editorSettings";
 import {
     EDITOR_SETTINGS_UPDATE_METHOD,
+    HTTP_FORBIDDEN,
     HTTP_UNAUTHORIZED,
     isGenerateProjectReport,
     isPackageResult,
@@ -62,21 +67,21 @@ export function browserFetch(): HttpFetch & StreamingFetch {
 }
 
 export class ProjectServerClient {
-    private constructor(public readonly capabilities: ProjectCapabilities, private readonly fetch: HttpFetch & StreamingFetch) {
+    private constructor(public readonly capabilities: ProjectCapabilities, private readonly fetch: HttpFetch & StreamingFetch, private readonly ownerRights: OwnerRights) {
     }
 
-    public static async connect(fetchFunction: HttpFetch & StreamingFetch = browserFetch()): Promise<ProjectServerClient | undefined> {
-        const connection = await ProjectServerClient.connection(fetchFunction);
+    public static async connect(fetchFunction: HttpFetch & StreamingFetch = browserFetch(), ownerRights: OwnerRights = NO_OWNER_RIGHTS): Promise<ProjectServerClient | undefined> {
+        const connection = await ProjectServerClient.connection(fetchFunction, ownerRights);
         return connection.kind === "connected" ? connection.client : undefined;
     }
 
-    public static async connection(fetchFunction: HttpFetch & StreamingFetch = browserFetch()): Promise<ProjectServerConnection> {
+    public static async connection(fetchFunction: HttpFetch & StreamingFetch = browserFetch(), ownerRights: OwnerRights = NO_OWNER_RIGHTS): Promise<ProjectServerConnection> {
         try {
             const response = await fetchFunction(projectApiUrl("capabilities"), {cache: NO_STORE});
             if (response.status === HTTP_UNAUTHORIZED) return UNPAIRED;
             if (!response.ok) return ABSENT;
             const capabilities = JSON.parse(await response.text()) as unknown;
-            return isCapabilities(capabilities) ? {kind: "connected", client: new ProjectServerClient(capabilities, fetchFunction)} : ABSENT;
+            return isCapabilities(capabilities) ? {kind: "connected", client: new ProjectServerClient(capabilities, fetchFunction, ownerRights)} : ABSENT;
         } catch {
             return ABSENT;
         }
@@ -107,22 +112,22 @@ export class ProjectServerClient {
     }
 
     public async pickFolder(): Promise<string | null> {
-        return (await this.post<PickFolderResult>("pick-folder", {})).path;
+        return (await this.ownerPost<PickFolderResult>("pick-folder", {})).path;
     }
 
     public async browse(path: string | undefined): Promise<BrowseResult> {
         const query = path === undefined ? "" : `?path=${encodeURIComponent(path)}`;
-        return await this.json<BrowseResult>(`browse${query}`, {cache: NO_STORE});
+        return await this.ownerJson<BrowseResult>(`browse${query}`, {cache: NO_STORE, headers: ownerHeaders(this.ownerRights)});
     }
 
     public async open(path: string): Promise<OpenProjectResult> {
         const body: OpenProjectRequest = {path};
-        return await this.post<OpenProjectResult>("open", body);
+        return await this.ownerPost<OpenProjectResult>("open", body);
     }
 
     public async create(path: string, name: string, template: NewProjectTemplate = DEFAULT_NEW_PROJECT_TEMPLATE): Promise<OpenProjectResult> {
         const body: CreateProjectRequest = {path, name, template};
-        return await this.post<OpenProjectResult>("create", body);
+        return await this.ownerPost<OpenProjectResult>("create", body);
     }
 
     public async build(projectId: string, gameTarget?: GameTarget): Promise<BuildProjectResult> {
@@ -164,12 +169,19 @@ export class ProjectServerClient {
         return editorSettingsOf(await this.json<unknown>(this.editorSettingsRoute(projectId), init));
     }
 
+    public async allowControls(projectId: string, revision: string): Promise<HeldControls | undefined> {
+        const body: AllowControlsRequest = {revision};
+        const result = await this.ownerPost<unknown>(`${encodeURIComponent(projectId)}/${PROJECT_ALLOW_CONTROLS_ROUTE}`, body);
+        if (!isAllowControlsResult(result)) throw new Error(`the project server answered ${PROJECT_ALLOW_CONTROLS_ROUTE} with ${JSON.stringify(result)}`);
+        return result.heldOrNull ?? undefined;
+    }
+
     public events(projectId: string): ServerEventStream {
         return new ServerEventStream(projectApiUrl(`${encodeURIComponent(projectId)}/events`), {fetch: this.fetch});
     }
 
     public files(projectId: string, rootLabel: string, events: ServerEventStream): HttpProjectFileSystem {
-        return new HttpProjectFileSystem({projectId, rootLabel, fetch: this.fetch, events, showInFolder: this.capabilities.showInFolder});
+        return new HttpProjectFileSystem({projectId, rootLabel, fetch: this.fetch, events, showInFolder: this.capabilities.showInFolder, ownerRights: this.sharedProjectOnly ? NO_OWNER_RIGHTS : this.ownerRights});
     }
 
     private editorSettingsRoute(projectId: string): string {
@@ -180,8 +192,18 @@ export class ProjectServerClient {
         return await this.json<T>(route, {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
     }
 
-    private async json<T>(route: string, init: HttpRequestInit): Promise<T> {
+    private async ownerPost<T>(route: string, body: unknown): Promise<T> {
+        return await this.ownerJson<T>(route, {method: "POST", body: JSON.stringify(body), headers: {...JSON_HEADERS, ...ownerHeaders(this.ownerRights)}});
+    }
+
+    private async ownerJson<T>(route: string, init: HttpRequestInit): Promise<T> {
+        const rights = this.ownerRights, ownServer = !this.sharedProjectOnly;
+        return await this.json<T>(route, init, ownServer && rights.kind === "refused" ? rights.openingProblem : undefined);
+    }
+
+    private async json<T>(route: string, init: HttpRequestInit, problemIfForbiddenOrNone?: string): Promise<T> {
         const response = await this.fetch(projectApiUrl(route), init);
+        if (response.status === HTTP_FORBIDDEN && problemIfForbiddenOrNone !== undefined) throw new Error(problemIfForbiddenOrNone);
         if (!response.ok) {
             const failure = await responseFailure(response);
             throw projectApiError(failure.message, failure);

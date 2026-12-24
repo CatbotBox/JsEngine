@@ -8,8 +8,10 @@ import {EditorAppFieldForms} from "../../src/editor/app/scripts/fieldForms";
 import type {BlueprintPoint, BlueprintReportPinDirection} from "../../src/editor/model/blueprints";
 import {FakeEditorWorld} from "../../src/editor/model/fakeEditorWorld";
 import {projectServerServicesOf} from "../../src/editor/model/projectServerServices";
+import {VISITOR} from "../../src/editor/model/projectSharingAccess";
 import type {GameTarget} from "../../src/editor/project/editorSettings";
 import {isBuildSuccess, isRebuiltEvent, PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../../src/editor/project/projectServerApi";
+import {ownerRightsOf} from "../../src/editor/project/ownerRights";
 import {ProjectServerClient} from "../../src/editor/project/projectServerClient";
 import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import type {Modifiers} from "../../src/engine/input";
@@ -96,7 +98,7 @@ function namedEntity(app: BlueprintViewTestWorld, name: string): Entity | undefi
 }
 
 async function verifyBlueprintEditing(server: ProjectServer, folder: string): Promise<void> {
-    const client = await ProjectServerClient.connect(serverFetch(server));
+    const client = await ProjectServerClient.connect(serverFetch(server), ownerRightsOf(server.ownerKey.value));
     if (client === undefined) {
         expect(false, "the project server answers as a project server");
         return;
@@ -115,7 +117,7 @@ async function verifyBlueprintEditing(server: ProjectServer, folder: string): Pr
     const pointer = new GraphPointer(app);
     try {
         const session = openFakeWorkspace(app.project, new FakeEditorWorld().client, client.files(opened.id, PROJECT_NAME, events));
-        session.services = projectServerServicesOf(client, opened.id, folder, PROJECT_NAME);
+        session.services = projectServerServicesOf(client, {id: opened.id, path: folder, name: PROJECT_NAME}, VISITOR);
         await app.settle();
         app.project.blueprints.open(GRAPH_PATH);
         const reported = await appWaitsFor(app, () => app.project.blueprints.active?.report !== undefined && app.project.blueprints.placement.box !== undefined, REPORT_TIMEOUT_MS);

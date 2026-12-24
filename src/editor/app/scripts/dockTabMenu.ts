@@ -4,8 +4,9 @@ import {findDockStack, isFloatingPanel, openUiContextMenu, UI_DOCK_PART_ROLES, U
 import type {DockLayout, UiContextMenuEvent} from "@jsengine/engine/ui";
 import {addableDockPanels} from "../../model/editorDockLayout";
 import {dockTabMenu} from "../../model/editorMenus";
+import {commandEntry} from "../../model/commandMenuEntries";
 import type {MenuEntry} from "../../model/commandMenuEntries";
-import {GAME_VIEW_ID} from "../../project/dockPanelIds";
+import {GAME_VIEW_ID, isSceneViewId} from "../../project/dockPanelIds";
 import type {DockPanelId} from "../../project/dockPanelIds";
 import {CommandUiMenu} from "./commandMenuItems";
 import {EditorAppDock} from "./components";
@@ -36,6 +37,11 @@ export function dockTabTargetOf(world: World, clicked: Entity): DockTabTarget | 
     return panel === undefined ? undefined : {tabs: part.tabs, panel, layout};
 }
 
+function leadingEntriesOf(panel: DockPanelId, commands: EditorAppCommands): readonly MenuEntry[] {
+    if (panel === GAME_VIEW_ID) return commands.gameTarget.menuEntries;
+    return isSceneViewId(panel) ? [commandEntry(commands.view.othersSelections)] : NO_LEADING_ENTRIES;
+}
+
 export class EditorAppDockTabMenuSystem extends EditorAppSystem {
     private readonly _docks = this.createEntityQuery([EditorAppDock, UiDock]);
     private _menu: CommandUiMenu | undefined = undefined;
@@ -58,9 +64,8 @@ export class EditorAppDockTabMenuSystem extends EditorAppSystem {
     private open(request: UiContextMenuEvent, commands: EditorAppCommands): void {
         const target = dockTabTargetOf(this.world, request.target) ?? floatingTitleTargetOf(this.world, request.target);
         if (target === undefined) return;
-        const leading = target.panel === GAME_VIEW_ID ? commands.gameTarget.menuEntries : NO_LEADING_ENTRIES;
         const addable = isFloatingPanel(target.layout, target.panel) ? NO_ADDABLE_PANELS : addableDockPanels(target.layout);
-        const menu = this._menu = new CommandUiMenu(dockTabMenu(commands, target.panel, addable, leading));
+        const menu = this._menu = new CommandUiMenu(dockTabMenu(commands, target.panel, addable, leadingEntriesOf(target.panel, commands)));
         this._menuTabs = target.tabs;
         openUiContextMenu(this.world, target.tabs, menu.items, request.x, request.y);
     }

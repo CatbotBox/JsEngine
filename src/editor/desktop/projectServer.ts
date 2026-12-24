@@ -1,12 +1,12 @@
 import {createHash} from "crypto";
-import {existsSync, statSync, watch} from "fs";
+import {existsSync, realpathSync, statSync, watch} from "fs";
 import type {FSWatcher} from "fs";
 import {mkdir, readFile, readdir, realpath, rm, stat} from "fs/promises";
 import {homedir, userInfo} from "os";
-import {basename, dirname, isAbsolute, join, relative, resolve, sep} from "path";
+import {basename, dirname, join, relative, resolve, sep} from "path";
 import {BLUEPRINT_FILE_SUFFIX, isBlueprintFile} from "../../engine/blueprints/blueprintFile";
 import {errorFramesOf} from "../../engine/debugging/errorStack";
-import {isProjectDataDocument, PROJECT_ENTRY_EXTENSIONS, PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
+import {isProjectDataDocument, PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
 import type {NetworkTransportAcceptor} from "../../engine/network";
 import {isProjectTarget, PROJECT_TARGETS} from "../../engine/project/projectTargets";
@@ -15,7 +15,7 @@ import type {NewProjectTemplate} from "../project/newProjectTemplates";
 import {expandedFolderPath, newProjectProblems, requestedTemplateOrProblem} from "./newProjectRun";
 import {isBlueprintReportRequest, PROJECT_BLUEPRINT_REPORT_ROUTE} from "../project/blueprintReportApi";
 import type {BlueprintReportRequest, BlueprintReportResponse} from "../project/blueprintReportApi";
-import {projectFileExtension, projectRelativePath} from "../../engine/project/projectPaths";
+import {projectRelativePath} from "../../engine/project/projectPaths";
 import {
     DEFAULT_GAME_TARGET,
     EDITOR_SETTINGS_FILE,
@@ -73,14 +73,24 @@ import {
     SESSION_EDITORS_EVENT,
 } from "../project/collabProtocol";
 import type {CollabEditorsEvent} from "../project/collabProtocol";
-import {CollabRoom} from "../project/collabRoom";
+import {CollabRoom, VISITORS} from "../project/collabRoom";
 import type {CollabJoinOptions} from "../project/collabRoom";
 import {STREAMED_MEMBER_QUERY_PARAMETER} from "../project/streamedFrames";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf, ProjectFileConflictError, throwIfVersionDiffers, versionOfEntityTag} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody, ProjectFileVersion} from "../project/projectFileVersions";
+import {isSharingRequest, PROJECT_EVENT_SHARING_CHANGED, PROJECT_EVENT_SHARING_ENDED, PROJECT_SHARING_ROUTE, SHARING_ENDED, SHARING_REQUEST_PROBLEM} from "../project/sharingApi";
+import type {SharingState, SharingVisitor} from "../project/sharingApi";
+import {PROJECT_ALLOW_CONTROLS_ROUTE} from "../project/heldControls";
+import type {AllowControlsResult} from "../project/heldControls";
 import {ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
 import {HttpError} from "./httpError";
+import {OwnerKey} from "./ownerKey";
+import {RememberedOthersWrites} from "./othersWrites";
+import type {OthersWrites} from "./othersWrites";
+import {isBuildInput, isCodeFile, slashed} from "./projectBuildInputs";
+import {ProjectControls} from "./projectControls";
 import {folderKey, isLinkedToCheckout} from "./projectLinks";
+import type {ProjectSharingControl} from "./projectSharingControl";
 import {StreamedSessions} from "./streamedSessions";
 import {moveFiles} from "./projectFileMoving";
 import type {AbsoluteMove} from "./projectFileMoving";
@@ -89,6 +99,7 @@ import {ToolchainServerClient} from "./toolchainServerClient";
 import {spawnToolchainServer, watchSourceTree} from "./toolchainServerProcess";
 import type {ToolchainServerStarter} from "./toolchainServerProcess";
 import {openWithExternalEditor} from "./externalEditor";
+import {isInGitFolder, isInsideDirectory} from "./projectPaths";
 import {
     buildProjectEditorWorker,
     checkProjectTarget,
@@ -116,7 +127,12 @@ export interface ProjectServerOptions {
     readonly showInFolder?: ExternalOpener;
     readonly runToolchain?: ToolchainRunner;
     readonly startToolchainServer?: ToolchainServerStarter;
+    readonly ownerKey?: OwnerKey;
+    readonly othersWrites?: OthersWrites;
+    readonly nestedProjectOrNone?: string;
 }
+
+export type OwnerSharing = Pick<ProjectSharingControl, "state" | "change">;
 
 export const LOOPBACK_HOSTNAMES: readonly string[] = ["localhost", "127.0.0.1", "[::1]"];
 
@@ -129,14 +145,19 @@ export type SharedBuilds = typeof SharedBuilds[keyof typeof SharedBuilds];
 
 export type ProjectAccess =
     | {readonly kind: "owner"}
-    | {readonly kind: "shared"; readonly projectId: string; readonly builds: SharedBuilds; readonly role: CollabRole};
+    | {readonly kind: "shared"; readonly projectId: string; readonly builds: SharedBuilds; readonly role: CollabRole; readonly visitorId: string};
 
 export const OWNER_ACCESS: ProjectAccess = {kind: "owner"};
 
 export const SHARED_PROJECT_ONLY = "this server shares one project with other machines; open, create, browse and pick-folder belong to the owner's editor";
 export const SHARED_BUILDS_REFUSED = "the owner shares this project without builds: your editor runs the owner's last build (the owner allows builds with jsengine edit --share-builds)";
-export const SHARED_OWNER_ROUTE = "only the owner's editor opens files on the owner's machine";
+export const OWNER_KEY_NEEDED = "only the owner's own editor page can do this: open the editor at the localhost address that jsengine edit printed, in a tab of its own";
+export const SHARED_OWNER_ROUTE = "only the owner's editor does this on the owner's machine";
 export const GUEST_WRITES_REFUSED = "a read-only guest reads the project and follows the session but cannot change files, settings or builds; ask the owner for an editor pairing code";
+
+export const CONTROLS_HELD = "somebody else changed files these inspector controls are made of, so the owner's editor gets them only after the owner said yes";
+export const UNNAMED_VISITOR = "A visitor";
+export const WRITER_WITHOUT_KEY = "A script of a project, or an editor inside Play";
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
@@ -181,7 +202,10 @@ const BLUEPRINT_REPORT_BODY = `the request body must be {"path": "<project-relat
 const NOT_BUILT_YET = "this project has not been built yet; the owner's editor builds it when it opens the project";
 const SHARED_GLOBAL_ROUTES: ReadonlySet<string> = new Set(["capabilities", PROJECT_SHARED_ROUTE]);
 const BUILD_ROUTES: ReadonlySet<string> = new Set(["build", PROJECT_GENERATE_ROUTE, PROJECT_TARGET_REPORT_ROUTE, PROJECT_PACKAGE_ROUTE]);
-const OWNER_ONLY_ROUTES: ReadonlySet<string> = new Set([PROJECT_OPEN_EXTERNALLY_ROUTE, PROJECT_SHOW_IN_FOLDER_ROUTE]);
+const OWNER_ONLY_ROUTES: ReadonlySet<string> = new Set([PROJECT_OPEN_EXTERNALLY_ROUTE, PROJECT_SHOW_IN_FOLDER_ROUTE, PROJECT_ALLOW_CONTROLS_ROUTE]);
+const OPEN_ROUTE = "open";
+const OWNER_KEY_ROUTES: ReadonlySet<string> = new Set([PROJECT_SHARING_ROUTE, "pick-folder", "browse", OPEN_ROUTE, "create"]);
+const SHARING_UNAVAILABLE = "this editor cannot share projects; start it with jsengine edit";
 const FILE_ROUTE = "file";
 const WRITING_ROUTES: ReadonlySet<string> = new Set(["rename", "mkdir", ...BUILD_ROUTES]);
 const FILE_READING_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD"]);
@@ -201,9 +225,27 @@ async function currentFileVersion(absolute: string): Promise<ProjectFileVersion 
     return await projectFileVersionOf(new Uint8Array(await readFile(absolute)));
 }
 
+interface ProjectPlace {
+    readonly absolute: string;
+    readonly real: string;
+}
+
+interface FileChange extends ProjectPlace {
+    readonly path: string;
+    readonly contentsOrUndefinedToRemove: Uint8Array | undefined;
+    readonly expectedVersion: ProjectFileVersion | undefined;
+    readonly otherOrOwner: string | undefined;
+}
+
+interface PossibleMove extends AbsoluteMove {
+    readonly realFrom: string;
+    readonly realTo: string;
+}
+
 interface OpenProject {
     readonly id: string;
     readonly folder: string;
+    readonly controls: ProjectControls;
     readonly events: ServerSentEventChannel;
     readonly room: CollabRoom;
     shared: boolean;
@@ -214,7 +256,6 @@ interface OpenProject {
     readonly inputWatchers: Map<string, FSWatcher>;
     latestBuild: BuiltProject | undefined;
     bundlePath: string | undefined;
-    editorExtensionsPath: string | undefined;
     inputs: ReadonlySet<string>;
     generatedTexts: ReadonlyMap<string, string | undefined>;
     gameTarget: GameTarget | undefined;
@@ -233,30 +274,8 @@ function failure(status: number, message: string, stack?: string): Response {
     return json(body, status);
 }
 
-export function isInsideDirectory(root: string, path: string): boolean {
-    const inside = relative(root, path);
-    if (inside === "") return true;
-    return !isAbsolute(inside) && inside.split(sep)[0] !== "..";
-}
-
-function slashed(path: string): string {
-    return path.replace(/\\/g, "/");
-}
-
-function isInGitFolder(path: string): boolean {
-    return slashed(path).split("/").some(name => name.toLowerCase() === GIT_FOLDER);
-}
-
 function byPath(a: ProjectEntry, b: ProjectEntry): number {
     return a.path < b.path ? -1 : a.path > b.path ? 1 : 0;
-}
-
-function isCodeFile(path: string): boolean {
-    return PROJECT_ENTRY_EXTENSIONS.includes(projectFileExtension(slashed(path)));
-}
-
-function isBuildInput(path: string): boolean {
-    return isCodeFile(path) || isBlueprintFile(path) || slashed(path) === PROJECT_MANIFEST_FILE;
 }
 
 function isInInnerProject(projectFolder: string, path: string): boolean {
@@ -365,8 +384,8 @@ function shortHashOf(contents: Uint8Array | string): string {
     return createHash(ADDRESS_HASH).update(contents).digest("hex").slice(0, ADDRESS_HEX_DIGITS);
 }
 
-async function versionedUrl(url: string, bundlePath: string): Promise<string> {
-    return `${url}?v=${shortHashOf(await readFile(bundlePath))}`;
+function versionedUrl(url: string, bundle: Uint8Array): string {
+    return `${url}?v=${shortHashOf(bundle)}`;
 }
 
 function localUserNameOrNone(): string | undefined {
@@ -390,17 +409,24 @@ function browseRoots(): BrowsedDirectory[] {
 }
 
 export class ProjectServer {
+    public readonly ownerKey: OwnerKey;
     private readonly projects = new Map<string, OpenProject>();
     private readonly idsByFolder = new Map<string, string>();
     private readonly streamedSessions = new StreamedSessions();
+    private readonly othersWrites: OthersWrites;
+    private readonly nestedFolderOrNone: string | undefined;
     private readonly repoSource: string | undefined;
     private readonly repoBuildOutput: string | undefined;
     private readonly runToolchain: ToolchainRunner;
     private readonly toolchainServer: ToolchainServerClient | undefined;
     private sourceWatcher: FSWatcher | undefined;
+    private sharing: OwnerSharing | undefined;
     private siteChain: Promise<unknown> = Promise.resolve();
 
     public constructor(private readonly options: ProjectServerOptions) {
+        this.ownerKey = options.ownerKey ?? new OwnerKey();
+        this.othersWrites = options.othersWrites ?? new RememberedOthersWrites();
+        this.nestedFolderOrNone = options.nestedProjectOrNone === undefined ? undefined : realpathSync(this.requestedFolder(options.nestedProjectOrNone));
         this.runToolchain = options.runToolchain ?? spawnToolchainCommand;
         this.repoSource = options.repoRoot === undefined ? undefined : join(options.repoRoot, SOURCE_DIRECTORY);
         this.repoBuildOutput = options.repoRoot === undefined ? undefined : join(options.repoRoot, BUILD_OUTPUT_DIRECTORY);
@@ -459,6 +485,29 @@ export class ProjectServer {
         if (project === undefined || project.shared) return;
         project.shared = true;
         this.announceEditors(project);
+    }
+
+    public unshareProject(id: string): void {
+        const project = this.projects.get(id);
+        if (project === undefined || !project.shared) return;
+        project.shared = false;
+        project.events.send(PROJECT_EVENT_SHARING_ENDED, {}, VISITORS);
+        project.events.close(VISITORS);
+        project.room.refuseVisitors(SHARING_ENDED);
+        this.announceEditors(project);
+    }
+
+    public visitorsOf(id: string): readonly SharingVisitor[] {
+        const room = this.projects.get(id)?.room;
+        return room === undefined ? [] : room.visitors.map(member => ({name: member.name, role: member.role, unsavedFiles: room.unsavedFilesOf(member)}));
+    }
+
+    public offerSharing(sharing: OwnerSharing): void {
+        this.sharing = sharing;
+    }
+
+    public announceSharing(): void {
+        for (const project of this.projects.values()) project.events.send(PROJECT_EVENT_SHARING_CHANGED, {});
     }
 
     private announceEditors(project: OpenProject): void {
@@ -526,6 +575,21 @@ export class ProjectServer {
         if (BUILD_ROUTES.has(action) && access.builds !== SharedBuilds.Allowed) throw new HttpError(HTTP_FORBIDDEN, SHARED_BUILDS_REFUSED);
     }
 
+    private async refuseWithoutOwnerKey(request: Request, head: string, action: string | undefined): Promise<void> {
+        const guarded = action === undefined ? OWNER_KEY_ROUTES.has(head) : OWNER_ONLY_ROUTES.has(action);
+        if (!guarded || this.ownerKey.isIn(request) || (action === undefined && head === OPEN_ROUTE && await this.namesNestedFolder(request))) return;
+        throw new HttpError(HTTP_FORBIDDEN, OWNER_KEY_NEEDED);
+    }
+
+    private async namesNestedFolder(request: Request): Promise<boolean> {
+        const nested = this.nestedFolderOrNone;
+        if (nested === undefined || request.method !== "POST") return false;
+        const {path} = parsedObjectOrEmpty(await request.clone().text());
+        if (typeof path !== "string") return false;
+        const asked = await realpath(this.requestedFolder(path)).catch(() => undefined);
+        return asked !== undefined && folderKey(asked) === folderKey(nested);
+    }
+
     private requireAllowed(request: Request, url: URL, access: ProjectAccess): void {
         if (!this.handles(url)) throw new HttpError(HTTP_NOT_FOUND, `${url.pathname} is not a project API route`);
         if (!this.allowed(request, url, access)) throw new HttpError(HTTP_FORBIDDEN, "project API requests must come from the editor page itself");
@@ -546,7 +610,7 @@ export class ProjectServer {
     }
 
     private joinOptions(access: ProjectAccess): CollabJoinOptions {
-        if (access.kind === "shared") return {role: access.role};
+        if (access.kind === "shared") return {role: access.role, visitorIdOrNone: access.visitorId};
         const name = localUserNameOrNone();
         return name === undefined ? {role: CollabRole.Editor} : {role: CollabRole.Editor, defaultName: name};
     }
@@ -556,6 +620,7 @@ export class ProjectServer {
         this.requireAllowed(request, url, access);
         const [head, action, ...rest] = url.pathname.slice(PROJECT_API_PREFIX.length).split("/");
         this.refuseOutsideShare(request, access, head, action);
+        if (access.kind === "owner") await this.refuseWithoutOwnerKey(request, head, action);
         if (action === undefined) return await this.routeGlobal(head, request, url, access);
         const project = this.projectOf(head);
         switch (action) {
@@ -563,10 +628,10 @@ export class ProjectServer {
                 requireMethod(request, "GET");
                 return json(await this.listFiles(project));
             case "file":
-                return await this.routeFile(project, request, rest.map(decodeURIComponent).join("/"));
+                return await this.routeFile(project, request, rest.map(decodeURIComponent).join("/"), this.otherOrOwner(project, request, access));
             case "rename":
                 requireMethod(request, "POST");
-                return await this.renamePath(project, await jsonBody(request));
+                return await this.renamePath(project, await jsonBody(request), this.otherOrOwner(project, request, access));
             case "mkdir":
                 requireMethod(request, "POST");
                 await mkdir(await this.confinedPath(project, requiredString(await jsonBody(request), "path")), RECURSIVE);
@@ -603,17 +668,19 @@ export class ProjectServer {
                 return json(await this.updateEditorSettings(project, await jsonBody(request)));
             case PROJECT_LATEST_BUILD_ROUTE:
                 requireMethod(request, "GET");
-                if (project.latestBuild === undefined) throw new HttpError(HTTP_NOT_FOUND, NOT_BUILT_YET);
-                return json(project.latestBuild);
+                return json(this.latestBuildOf(project));
             case PROJECT_WORKER_FILE:
                 requireMethod(request, "GET");
                 return await this.workerBundle(project);
             case EDITOR_EXTENSIONS_BUNDLE_FILE:
                 requireMethod(request, "GET");
-                return await this.editorExtensionsBundle(project);
+                return this.editorExtensionsBundle(project, access);
+            case PROJECT_ALLOW_CONTROLS_ROUTE:
+                requireMethod(request, "POST");
+                return json(this.allowControls(project, requiredString(await jsonBody(request), "revision")));
             case "events":
                 requireMethod(request, "GET");
-                return project.events.respond(request, ISOLATION_HEADERS);
+                return project.events.respond(request, ISOLATION_HEADERS, access.kind === "shared" ? VISITORS : undefined);
             case PROJECT_SESSION_ROUTE:
                 requireMethod(request, "GET", "POST");
                 if (request.method === "GET") return this.streamedSessions.open(project.id, request, project.room.acceptor(this.joinOptions(access)), ISOLATION_HEADERS);
@@ -630,6 +697,15 @@ export class ProjectServer {
         return {id: project.id, path: basename(project.folder), validation: await this.validate(project)};
     }
 
+    private async ownSharing(request: Request): Promise<SharingState> {
+        const sharing = this.sharing;
+        if (sharing === undefined) throw new HttpError(HTTP_NOT_FOUND, SHARING_UNAVAILABLE);
+        if (request.method === "GET") return sharing.state();
+        const wanted = await jsonBody(request);
+        if (!isSharingRequest(wanted)) throw new HttpError(HTTP_BAD_REQUEST, SHARING_REQUEST_PROBLEM);
+        return await sharing.change(wanted, projectId => this.projectOf(projectId).folder);
+    }
+
     private async routeGlobal(route: string, request: Request, url: URL, access: ProjectAccess): Promise<Response> {
         switch (route) {
             case "capabilities":
@@ -638,6 +714,9 @@ export class ProjectServer {
             case PROJECT_SHARED_ROUTE:
                 requireMethod(request, "GET");
                 return json(await this.sharedProject(access));
+            case PROJECT_SHARING_ROUTE:
+                requireMethod(request, "GET", "POST");
+                return json(await this.ownSharing(request));
             case "pick-folder": {
                 requireMethod(request, "POST");
                 const pick = this.options.pickFolder;
@@ -649,7 +728,7 @@ export class ProjectServer {
                 requireMethod(request, "GET");
                 if (!this.options.browse) throw new HttpError(HTTP_NOT_FOUND, "this host does not offer folder browsing");
                 return json(await this.browse(url.searchParams.get("path")));
-            case "open":
+            case OPEN_ROUTE:
                 requireMethod(request, "POST");
                 return json(await this.open(requiredString(await jsonBody(request), "path")));
             case "create": {
@@ -664,9 +743,14 @@ export class ProjectServer {
         }
     }
 
-    private async routeFile(project: OpenProject, request: Request, path: string): Promise<Response> {
+    private otherOrOwner(project: OpenProject, request: Request, access: ProjectAccess): string | undefined {
+        if (access.kind === "shared") return project.room.visitorNameOrNone(access.visitorId) ?? UNNAMED_VISITOR;
+        return this.ownerKey.isIn(request) ? undefined : WRITER_WITHOUT_KEY;
+    }
+
+    private async routeFile(project: OpenProject, request: Request, path: string, otherOrOwner: string | undefined): Promise<Response> {
         requireMethod(request, "GET", "PUT", "DELETE");
-        const absolute = await this.confinedPath(project, path);
+        const {absolute, real} = await this.confinedPlace(project, path);
         if (request.method === "GET") {
             const info = await stat(absolute).catch(() => undefined);
             if (info === undefined || !info.isFile()) throw new HttpError(HTTP_NOT_FOUND, `${path} is not a file in the project`);
@@ -675,8 +759,8 @@ export class ProjectServer {
                 headers: {...ISOLATION_HEADERS, "Content-Type": BINARY_CONTENT_TYPE, "Cache-Control": NO_STORE, [ETAG_HEADER]: entityTagOf(await projectFileVersionOf(contents))},
             });
         }
-        const contents = request.method === "PUT" ? new Uint8Array(await request.arrayBuffer()) : undefined;
-        return await this.onFileChain(project, () => this.changeFile(absolute, path, contents, expectedVersionOf(request)));
+        const contentsOrUndefinedToRemove = request.method === "PUT" ? new Uint8Array(await request.arrayBuffer()) : undefined;
+        return await this.onFileChain(project, () => this.changeFile({absolute, real, path, contentsOrUndefinedToRemove, expectedVersion: expectedVersionOf(request), otherOrOwner}));
     }
 
     private onFileChain<T>(project: OpenProject, work: () => Promise<T>): Promise<T> {
@@ -685,7 +769,7 @@ export class ProjectServer {
         return run;
     }
 
-    private async changeFile(absolute: string, path: string, contentsOrUndefinedToRemove: Uint8Array | undefined, expectedVersion: ProjectFileVersion | undefined): Promise<Response> {
+    private async changeFile({absolute, real, path, contentsOrUndefinedToRemove, expectedVersion, otherOrOwner}: FileChange): Promise<Response> {
         if (expectedVersion !== undefined) throwIfVersionDiffers(path, await currentFileVersion(absolute), expectedVersion);
         if (contentsOrUndefinedToRemove === undefined) {
             const info = await stat(absolute).catch(() => undefined);
@@ -695,12 +779,13 @@ export class ProjectServer {
             await rm(absolute, RECURSIVE);
             return json({});
         }
+        if (otherOrOwner !== undefined) this.othersWrites.note({absolutePath: real, who: otherOrOwner});
         await mkdir(dirname(absolute), RECURSIVE);
         await saveFile(absolute, contentsOrUndefinedToRemove);
         return json({}, HTTP_OK, {[ETAG_HEADER]: entityTagOf(await projectFileVersionOf(contentsOrUndefinedToRemove))});
     }
 
-    private async renamePath(project: OpenProject, body: {readonly [key: string]: unknown}): Promise<Response> {
+    private async renamePath(project: OpenProject, body: {readonly [key: string]: unknown}, otherOrOwner: string | undefined): Promise<Response> {
         if (!isMoveFilesRequest(body)) throw new HttpError(HTTP_BAD_REQUEST, MOVE_REQUEST_PROBLEM);
         return await this.onFileChain(project, async () => {
             const moves = await Promise.all(body.moves.map(move => this.possibleMove(project, move)));
@@ -709,8 +794,13 @@ export class ProjectServer {
             try {
                 const {files, read} = await this.readFilesNamingPaths(project);
                 const planned = await plannedUpdates(files, read, body);
-                await moveFiles(project.folder, moves, planned);
                 const updated = planned.map(each => each.updated), result: MoveFilesResult = {updated};
+                const outdatedNotes = this.noteMoves(moves);
+                if (otherOrOwner !== undefined) {
+                    for (const absolutePath of [...moves.map(({realTo}) => realTo), ...updated.map(({path}) => join(project.folder, path))]) this.othersWrites.note({absolutePath, who: otherOrOwner});
+                }
+                await moveFiles(project.folder, moves, planned);
+                this.othersWrites.forget(outdatedNotes);
                 for (const path of [...moves.flatMap(({from, to}) => [from, to]), ...updated.map(each => each.path)]) project.pendingChanges.add(path);
                 project.pendingMoves.push(...body.moves);
                 return json(result);
@@ -721,12 +811,21 @@ export class ProjectServer {
         });
     }
 
-    private async possibleMove(project: OpenProject, {from, to}: FileMove): Promise<AbsoluteMove> {
-        const absoluteFrom = await this.confinedPath(project, from), absoluteTo = await this.confinedPath(project, to);
+    private noteMoves(moves: readonly PossibleMove[]): readonly string[] {
+        return this.othersWrites.all().flatMap(({id, writeOrUnreadable}) => {
+            const write = writeOrUnreadable, move = write === undefined ? undefined : moves.find(({realFrom}) => isInsideDirectory(realFrom, write.absolutePath));
+            if (write === undefined || move === undefined) return [];
+            this.othersWrites.note({absolutePath: join(move.realTo, relative(move.realFrom, write.absolutePath)), who: write.who});
+            return [id];
+        });
+    }
+
+    private async possibleMove(project: OpenProject, {from, to}: FileMove): Promise<PossibleMove> {
+        const {absolute: absoluteFrom, real: realFrom} = await this.confinedPlace(project, from), {absolute: absoluteTo, real: realTo} = await this.confinedPlace(project, to);
         if (!await pathExists(absoluteFrom)) throw new HttpError(HTTP_NOT_FOUND, `${from} does not exist in the project`);
         if (await pathExists(absoluteTo)) throw new HttpError(HTTP_CONFLICT, `${to} already exists`);
         if (isInsideDirectory(absoluteFrom, absoluteTo)) throw new HttpError(HTTP_BAD_REQUEST, `cannot move ${from} into itself`);
-        return {from, to, absoluteFrom, absoluteTo};
+        return {from, to, absoluteFrom, absoluteTo, realFrom, realTo};
     }
 
     private async readFilesNamingPaths(project: OpenProject): Promise<{readonly files: readonly string[]; readonly read: readonly ProjectFileContents[]}> {
@@ -780,6 +879,10 @@ export class ProjectServer {
     }
 
     private async confinedPath(project: OpenProject, path: string): Promise<string> {
+        return (await this.confinedPlace(project, path)).absolute;
+    }
+
+    private async confinedPlace(project: OpenProject, path: string): Promise<ProjectPlace> {
         const inside = projectRelativePath(path);
         if (inside === undefined) throw new HttpError(HTTP_BAD_REQUEST, `${JSON.stringify(path)} is not a path inside the project folder`);
         const absolute = resolve(project.folder, ...inside.split("/"));
@@ -789,7 +892,7 @@ export class ProjectServer {
         const existingTarget = await realpath(existing);
         if (!isInsideDirectory(project.folder, existingTarget)) throw new HttpError(HTTP_FORBIDDEN, `${path} leaves the project folder through a link`);
         if ([absolute, existingTarget].some(target => isInGitFolder(relative(project.folder, target)))) throw new HttpError(HTTP_FORBIDDEN, `${path} ${GIT_FOLDER_REFUSED}`);
-        return absolute;
+        return {absolute, real: join(existingTarget, relative(existing, absolute))};
     }
 
     private async listFiles(project: OpenProject): Promise<ProjectEntry[]> {
@@ -847,10 +950,11 @@ export class ProjectServer {
         const key = folderKey(folder);
         const known = this.idsByFolder.get(key);
         if (known !== undefined) return this.projects.get(known)!;
-        const id = shortHashOf(key);
+        const id = this.ownerKey.codeOf(key).slice(0, ADDRESS_HEX_DIGITS);
         const project: OpenProject = {
             id,
             folder,
+            controls: new ProjectControls(folder, this.othersWrites),
             events: new ServerSentEventChannel({
                 onFirstSubscriber: () => this.startWatching(project),
                 onLastUnsubscribed: () => this.stopWatching(project),
@@ -865,7 +969,6 @@ export class ProjectServer {
             inputWatchers: new Map(),
             latestBuild: undefined,
             bundlePath: undefined,
-            editorExtensionsPath: undefined,
             inputs: new Set(),
             generatedTexts: new Map(),
             gameTarget: undefined,
@@ -1012,14 +1115,25 @@ export class ProjectServer {
         project.generatedTexts = await this.readGeneratedFiles(project, outcome.generatedFiles);
         if (!outcome.ok) return {errors: outcome.errors};
         project.bundlePath = outcome.bundlePath;
-        project.editorExtensionsPath = outcome.editorExtensionsPath;
         project.inputs = new Set(outcome.inputs.map(input => this.pathKey(input)));
         if (project.events.subscriberCount > 0) this.watchInputs(project, outcome.inputs);
         const projectRoute = `${PROJECT_API_PREFIX}${encodeURIComponent(project.id)}`;
-        const editorExtensionsUrl = outcome.editorExtensionsPath === undefined ? {} : {editorExtensionsUrl: await versionedUrl(`${projectRoute}/${EDITOR_EXTENSIONS_BUNDLE_FILE}`, outcome.editorExtensionsPath)};
-        const built: BuiltProject = {workerUrl: await versionedUrl(`${projectRoute}/${PROJECT_WORKER_FILE}`, outcome.bundlePath), gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings, typeDiagnostics: outcome.typeDiagnostics ?? []};
-        project.latestBuild = built;
-        return built;
+        const {editorExtensions, generatedFiles} = outcome;
+        const controls = editorExtensions === undefined ? undefined : {source: new Uint8Array(await readFile(editorExtensions.bundlePath)), inputs: editorExtensions.inputs, generatedFiles};
+        project.controls.built(controls);
+        const editorExtensionsUrl = controls === undefined ? {} : {editorExtensionsUrl: versionedUrl(`${projectRoute}/${EDITOR_EXTENSIONS_BUNDLE_FILE}`, controls.source)};
+        project.latestBuild = {workerUrl: versionedUrl(`${projectRoute}/${PROJECT_WORKER_FILE}`, await readFile(outcome.bundlePath)), gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings, typeDiagnostics: outcome.typeDiagnostics ?? []};
+        return this.latestBuildOf(project);
+    }
+
+    private latestBuildOf({latestBuild, controls}: OpenProject): BuiltProject {
+        if (latestBuild === undefined) throw new HttpError(HTTP_NOT_FOUND, NOT_BUILT_YET);
+        const held = controls.heldOrNone;
+        return held === undefined ? latestBuild : {...latestBuild, heldControls: held};
+    }
+
+    private allowControls({controls}: OpenProject, revision: string): AllowControlsResult {
+        return {heldOrNull: controls.allow(revision) ?? null};
     }
 
     private async workerBundle(project: OpenProject): Promise<Response> {
@@ -1030,12 +1144,11 @@ export class ProjectServer {
         });
     }
 
-    private async editorExtensionsBundle(project: OpenProject): Promise<Response> {
-        const bundle = project.editorExtensionsPath;
-        if (bundle === undefined || !await pathExists(bundle)) {
-            throw new HttpError(HTTP_NOT_FOUND, `this project has no editor extensions bundle: name a module in "editorExtensions" in ${PROJECT_MANIFEST_FILE} and build it`);
-        }
-        return new Response(new Uint8Array(await readFile(bundle)), {
+    private editorExtensionsBundle({controls}: OpenProject, access: ProjectAccess): Response {
+        const source = controls.sourceOrNone;
+        if (source === undefined) throw new HttpError(HTTP_NOT_FOUND, `this project has no editor extensions bundle: name a module in "editorExtensions" in ${PROJECT_MANIFEST_FILE} and build it`);
+        if (access.kind === "owner" && controls.heldOrNone !== undefined) throw new HttpError(HTTP_FORBIDDEN, CONTROLS_HELD);
+        return new Response(source, {
             headers: {...ISOLATION_HEADERS, "Content-Type": SCRIPT_CONTENT_TYPE, "Cache-Control": NO_STORE},
         });
     }

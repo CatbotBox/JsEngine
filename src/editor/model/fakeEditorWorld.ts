@@ -63,6 +63,7 @@ export class FakeEditorWorld {
             case "describeAssetTypes":
                 return {assetTypes: []};
             case "setSelection":
+            case "setOthersSelection":
                 return {entities: request.entities};
             case "setActiveScene":
                 return {sceneId: FAKE_SCENE_ID};

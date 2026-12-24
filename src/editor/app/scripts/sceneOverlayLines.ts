@@ -1,20 +1,20 @@
-import type {Entity} from "@jsengine/engine/core";
 import {FULL_TURN_RAD, HALF} from "@jsengine/engine/math";
 import {TextColor} from "@jsengine/engine/rendering";
 import type {UiLines} from "@jsengine/engine/ui/lines";
-import type {EditorViewInfo} from "../../editorProtocol";
+import type {EditorEntityBounds, EditorViewInfo} from "../../editorProtocol";
 import {colliderWireframe} from "../../model/colliderGizmos";
 import type {SceneGizmoHandle} from "../../model/sceneGizmos";
 import {sameGizmoHandle} from "../../model/sceneGizmos";
-import {selectedBoundsOf, selectedCollidersOf} from "../../model/sceneSelectionShapes";
+import {isPointBounds, POINT_MARKER_RADIUS, selectedBoundsOf, selectedCollidersOf} from "../../model/sceneSelectionShapes";
 import type {SelectionHierarchy} from "../../model/sceneSelectionShapes";
+import type {OthersSelection} from "../../model/othersSelections";
 import {uiUnitsOfOverlay} from "../../model/sceneViewArea";
 import type {SceneOverlayState} from "../../model/sceneViewController";
 import {isInFront, overlayPointOf, overlayRectOf, projectedBoundsRect, projectedBoxEdges, projectPoint, projectSegment} from "../../model/viewProjection";
 import type {OverlayScale, ScreenPoint} from "../../model/viewProjection";
 
 const AXIS_COLORS: readonly TextColor[] = [TextColor.rgb(0xff, 0x5f, 0x57), TextColor.rgb(0x5a, 0xd6, 0x5a), TextColor.rgb(0x4f, 0xa3, 0xf7)];
-const SELECTION_COLOR = TextColor.rgb(0xff, 0xb3, 0x47);
+export const SELECTION_COLOR = TextColor.rgb(0xff, 0xb3, 0x47);
 const HOVER_COLOR = TextColor.rgb(0xff, 0xe0, 0x66);
 const RING_COLOR = TextColor.rgb(0xff, 0xd1, 0x66);
 const CENTER_COLOR = TextColor.rgb(0xd8, 0xde, 0xe9);
@@ -22,7 +22,6 @@ const COLLIDER_COLOR = TextColor.rgb(0x7e, 0xe0, 0x8a);
 const TRIGGER_COLOR = TextColor.rgb(0x6f, 0xc8, 0xe8);
 const HANDLE_THICKNESS = 2;
 const OUTLINE_THICKNESS = 1;
-const POINT_MARKER_RADIUS = 1;
 const HANDLE_END_SIZE = 1;
 const RING_SEGMENTS = 48;
 
@@ -45,21 +44,28 @@ class OverlayPen {
     }
 }
 
-function drawBounds(pen: OverlayPen, info: EditorViewInfo, scale: OverlayScale, selection: readonly Entity[]): void {
-    for (const bounds of selectedBoundsOf(info, selection)) {
-        if (bounds.min.every((value, index) => value === bounds.max[index])) {
-            const projected = projectPoint(info.worldToScreen, bounds.min);
-            if (!isInFront(projected)) continue;
-            const point = overlayPointOf(scale, projected), radius = POINT_MARKER_RADIUS;
-            pen.loop([{x: point.x, y: point.y - radius}, {x: point.x + radius, y: point.y}, {x: point.x, y: point.y + radius}, {x: point.x - radius, y: point.y}], SELECTION_COLOR, OUTLINE_THICKNESS);
-        } else if (info.projection === "orthographic") {
-            const rect = projectedBoundsRect(info.worldToScreen, bounds.min, bounds.max);
-            if (rect === undefined) continue;
-            const box = overlayRectOf(scale, rect);
-            pen.loop([{x: box.left, y: box.top}, {x: box.right, y: box.top}, {x: box.right, y: box.bottom}, {x: box.left, y: box.bottom}], SELECTION_COLOR, OUTLINE_THICKNESS);
-        } else {
-            for (const edge of projectedBoxEdges(info.worldToScreen, bounds.min, bounds.max)) pen.segment(overlayPointOf(scale, edge.from), overlayPointOf(scale, edge.to), SELECTION_COLOR, OUTLINE_THICKNESS);
-        }
+function drawOutline(pen: OverlayPen, {info, scale}: SceneOverlayState, bounds: EditorEntityBounds, color: TextColor): void {
+    if (isPointBounds(bounds)) {
+        const projected = projectPoint(info.worldToScreen, bounds.min);
+        if (!isInFront(projected)) return;
+        const point = overlayPointOf(scale, projected), radius = POINT_MARKER_RADIUS;
+        pen.loop([{x: point.x, y: point.y - radius}, {x: point.x + radius, y: point.y}, {x: point.x, y: point.y + radius}, {x: point.x - radius, y: point.y}], color, OUTLINE_THICKNESS);
+        return;
+    }
+    if (info.projection === "perspective") {
+        for (const edge of projectedBoxEdges(info.worldToScreen, bounds.min, bounds.max)) pen.segment(overlayPointOf(scale, edge.from), overlayPointOf(scale, edge.to), color, OUTLINE_THICKNESS);
+        return;
+    }
+    const rect = projectedBoundsRect(info.worldToScreen, bounds.min, bounds.max);
+    if (rect === undefined) return;
+    const box = overlayRectOf(scale, rect);
+    pen.loop([{x: box.left, y: box.top}, {x: box.right, y: box.top}, {x: box.right, y: box.bottom}, {x: box.left, y: box.bottom}], color, OUTLINE_THICKNESS);
+}
+
+function drawOthersSelections(pen: OverlayPen, overlay: SceneOverlayState, others: readonly OthersSelection[]): void {
+    for (const {entity, members} of others) {
+        const bounds = overlay.info.bounds.find(candidate => candidate.entity === entity);
+        if (bounds !== undefined) drawOutline(pen, overlay, bounds, TextColor.packedRgb(members[0].color));
     }
 }
 
@@ -99,12 +105,17 @@ function drawHandle(pen: OverlayPen, handle: SceneGizmoHandle, highlighted: bool
     pen.loop([{x: to.x + ux * HANDLE_END_SIZE, y: to.y + uy * HANDLE_END_SIZE}, {x: to.x - uy * side, y: to.y + ux * side}, {x: to.x + uy * side, y: to.y - ux * side}], color, HANDLE_THICKNESS);
 }
 
-export function drawSceneOverlay(lines: UiLines, overlay: SceneOverlayState | undefined, hierarchy: SelectionHierarchy, rootScale: number): void {
+export interface DrawnSelections extends SelectionHierarchy {
+    readonly others: readonly OthersSelection[];
+}
+
+export function drawSceneOverlay(lines: UiLines, overlay: SceneOverlayState | undefined, selections: DrawnSelections, rootScale: number): void {
     lines.clear();
     if (overlay === undefined) return;
     const pen = new OverlayPen(lines, rootScale);
-    drawBounds(pen, overlay.info, overlay.scale, hierarchy.selection);
-    drawColliders(pen, overlay.info, overlay.scale, hierarchy);
+    drawOthersSelections(pen, overlay, selections.others);
+    for (const bounds of selectedBoundsOf(overlay.info, selections.selection)) drawOutline(pen, overlay, bounds, SELECTION_COLOR);
+    drawColliders(pen, overlay.info, overlay.scale, selections);
     const highlighted = overlay.highlighted;
     for (const handle of overlay.handles) drawHandle(pen, handle, highlighted !== undefined && sameGizmoHandle(handle, highlighted));
 }

@@ -27,4 +27,15 @@ describe("a channel of server-sent events", () => {
         channel.close();
         expect(channel.subscriberCount).toBe(0);
     });
+
+    test("a group hears an event of its own and is closed after it, while the others hear on", async () => {
+        const channel = new ServerSentEventChannel();
+        const own = channel.respond(new Request(PAGE), {}), visiting = channel.respond(new Request(PAGE), {}, "visitors");
+        channel.send(EVENT, "closing", "visitors");
+        channel.close("visitors");
+        channel.send(EVENT, "saved");
+        expect((await visiting.text()).endsWith(serverSentEventText(EVENT, "closing"))).toBe(true);
+        expect([channel.subscriberCount, (await textOf(own, 2)).endsWith(serverSentEventText(EVENT, "saved"))]).toEqual([1, true]);
+        channel.close();
+    });
 });

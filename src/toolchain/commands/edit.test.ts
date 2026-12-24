@@ -3,13 +3,12 @@ import {mkdtempSync, rmSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
 import {join} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
-import {SharedBuilds} from "../../editor/desktop";
+import {SharedBuilds, sharingFlags} from "../../editor/desktop";
 import {DEFAULT_SHARE_PORT} from "../../editor/project/projectServerApi";
 import {TERMINAL_EDITOR_MAIN, TERMINAL_EDITOR_NEEDS_BUN, terminalConnectionArguments, terminalEditorCommand} from "../launch/terminalEditorLaunch";
-import {terminalSharingArguments} from "../launch/terminalEditorSharing";
 import {REPO_ROOT} from "../repoPaths";
 import {usageErrorOf} from "../testing/cliFailures";
-import {connectedOriginOf, editCommand, FINGERPRINT_NEEDS_HTTPS, pinnedFingerprintOf, SHARE_NEEDS_PROJECT, shareTlsFilesOf, sharePortOf, TLS_NEEDS_BOTH} from "./edit";
+import {connectedOriginOf, editCommand, FINGERPRINT_NEEDS_HTTPS, pairingCodeOfInvitation, pinnedFingerprintOf, SHARE_NEEDS_PROJECT, shareTlsFilesOf, sharePortOf, TLS_NEEDS_BOTH} from "./edit";
 
 const EDITED_PROJECT = "demo/2d";
 const EDITOR_APP_PROJECT = "src/editor/app";
@@ -42,10 +41,11 @@ describe("jsengine edit --target terminal", () => {
 });
 
 describe("jsengine edit --share and --connect", () => {
-    test("the share options need --share, and --code needs --connect", async () => {
-        expect(await usageErrorOf(editCommand(["--host", "0.0.0.0"]))).toBe("--host applies to --share only; drop it");
-        expect(await usageErrorOf(editCommand(["--port", "8091"]))).toBe("--port applies to --share only; drop it");
-        expect(await usageErrorOf(editCommand(["--share-builds"]))).toBe("--share-builds applies to --share only; drop it");
+    test("the terms of sharing belong to the editor of this machine's project, and --code needs --connect", async () => {
+        const connected = ["--target", "terminal", "--connect", REMOTE_URL];
+        for (const terms of [["--host", "0.0.0.0"], ["--port", "8091"], ["--share-builds"], ["--tls-cert", TLS_FILES.certificatePath]]) {
+            expect(await usageErrorOf(editCommand([...connected, ...terms]))).toBe(`${terms[0]} applies to editing a project on this machine (not --connect) only; drop it`);
+        }
         expect(await usageErrorOf(editCommand(["--target", "terminal", "--code", "ABCD"]))).toBe("--code applies to --connect only; drop it");
     });
 
@@ -60,15 +60,16 @@ describe("jsengine edit --share and --connect", () => {
         expect(await usageErrorOf(editCommand(["--share"]))).toBe(SHARE_NEEDS_PROJECT);
     });
 
-    test("the share port is a whole number up to 65535, 8090 when not given; --connect keeps only the URL's origin", () => {
+    test("the share port is a whole number up to 65535, 8090 when not given; --connect keeps the URL's origin and takes the code out of an invitation", () => {
         expect([sharePortOf(undefined), sharePortOf("0"), sharePortOf("9000")]).toEqual([DEFAULT_SHARE_PORT, 0, 9000]);
         for (const port of ["", "x", "1.5", "-1", "65536"]) expect(() => sharePortOf(port)).toThrow(`--port must be a whole number from 0 to 65535; got "${port}"`);
         expect(connectedOriginOf(`${REMOTE_URL}/app/?backend=gpu`)).toBe(REMOTE_URL);
+        expect([pairingCodeOfInvitation(`${REMOTE_URL}/app/?backend=gpu&pairing-code=ABCD-EFGH-JKMN`), pairingCodeOfInvitation(REMOTE_URL)]).toEqual(["ABCD-EFGH-JKMN", undefined]);
     });
 
     test("the terminal editor's command line carries the share or the connection", () => {
-        expect(terminalEditorCommand(EDITED_PROJECT, undefined, terminalSharingArguments({host: "0.0.0.0", port: DEFAULT_SHARE_PORT, builds: SharedBuilds.Allowed})))
-            .toEqual([process.execPath, TERMINAL_EDITOR_MAIN, "--project", EDITED_PROJECT, "--share-host", "0.0.0.0", "--share-port", "8090", "--share-builds"]);
+        expect(terminalEditorCommand(EDITED_PROJECT, undefined, sharingFlags({terms: {host: "0.0.0.0", port: DEFAULT_SHARE_PORT, builds: SharedBuilds.Allowed}, sharedFolderOrNone: "/projects/game"})))
+            .toEqual([process.execPath, TERMINAL_EDITOR_MAIN, "--project", EDITED_PROJECT, "--share-host=0.0.0.0", "--share-port=8090", "--share-builds=allowed", "--share-project=/projects/game"]);
         expect(terminalEditorCommand(undefined, undefined, terminalConnectionArguments({url: REMOTE_URL, pairingCodeOrNone: "ABCD-EFGH-JKMN"})))
             .toEqual([process.execPath, TERMINAL_EDITOR_MAIN, "--connect", REMOTE_URL, "--pairing-code", "ABCD-EFGH-JKMN"]);
         expect(terminalConnectionArguments({url: SECURE_URL, fingerprintOrNone: FINGERPRINT}).slice(-2)).toEqual(["--fingerprint", FINGERPRINT]);
@@ -76,8 +77,7 @@ describe("jsengine edit --share and --connect", () => {
 });
 
 describe("jsengine edit TLS and certificate pinning", () => {
-    test("--tls-cert and --tls-key belong to --share and come together; --fingerprint belongs to --connect", async () => {
-        expect(await usageErrorOf(editCommand(["--tls-cert", TLS_FILES.certificatePath]))).toBe("--tls-cert applies to --share only; drop it");
+    test("--tls-cert and --tls-key come together; --fingerprint belongs to --connect", async () => {
         expect(await usageErrorOf(editCommand(["--target", "terminal", "--fingerprint", FINGERPRINT]))).toBe("--fingerprint applies to --connect only; drop it");
         expect(() => shareTlsFilesOf(TLS_FILES.certificatePath, undefined)).toThrow(TLS_NEEDS_BOTH);
         expect(() => shareTlsFilesOf(undefined, TLS_FILES.privateKeyPath)).toThrow(TLS_NEEDS_BOTH);

@@ -10,6 +10,7 @@ import {GUEST_EDITS_REFUSED} from "../project/collabRoom";
 import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
 import {createProjectServer, GUEST_WRITES_REFUSED, SHARED_BUILDS_REFUSED, SHARED_OWNER_ROUTE, SHARED_PROJECT_ONLY, SharedBuilds} from "./projectServer";
 import type {ProjectServer} from "./projectServer";
+import {SHARING_ENDED} from "../project/sharingApi";
 import {MAX_WRONG_CODES, normalizedPairingCode, PAIRING_CODE_ALPHABET, PAIRING_CODE_LIFETIME_MS, ProjectShare, shownPairingCode, UNPAIRED_CLIENT, WRONG_PAIRING_CODE} from "./projectShare";
 import type {IssuedPairingCode, PairingCodeRenewal} from "./projectShare";
 import {projectSessionRoute} from "../project/sessionRoutes";
@@ -130,6 +131,16 @@ describe("a shared project server", () => {
         expect((await remote(`${shared.id}/${SCENE_ROUTE}`, authorized(token), LOOPBACK_CLIENT, LOCAL_ORIGIN)).status).toBe(HTTP_OK);
     });
 
+    test("a share that has ended takes no code and lets nobody in, however they got in before", async () => {
+        const token = await pairedToken();
+        expect((await remote("capabilities", authorized(token))).status).toBe(HTTP_OK);
+        const code = share.pairingCode.code;
+        share.end();
+        expect((await remote("capabilities", authorized(token))).status).toBe(HTTP_UNAUTHORIZED);
+        const late = await remote("pair", pairRequest(code));
+        expect([late.status, await errorOf(late)]).toEqual([HTTP_FORBIDDEN, SHARING_ENDED]);
+    });
+
     test("every project route and the event stream answer 401 to an unpaired remote client", async () => {
         for (const route of ["capabilities", "shared", `${shared.id}/files`, `${shared.id}/${SCENE_ROUTE}`, `${shared.id}/events`, `${shared.id}/worker.js?v=1`, "open", "browse"]) {
             const response = await remote(route);
@@ -160,6 +171,23 @@ describe("a shared project server", () => {
         expect(events.status).toBe(HTTP_OK);
         await events.body?.cancel();
         expect(await pairedToken() === token).toBe(false);
+    });
+
+    test("each paired client is told apart from the others, and stays the same one from request to request", async () => {
+        const visitors: string[] = [];
+        share = new ProjectShare({
+            projectId: shared.id, builds: SharedBuilds.Refused,
+            server: {
+                handle: async (_request, access) => {
+                    if (access?.kind === "shared") visitors.push(access.visitorId);
+                    return new Response();
+                },
+                sessionJoin: () => new Response(),
+            },
+        });
+        const first = await pairedToken(), second = await pairedToken();
+        for (const token of [first, second, first]) await remote("capabilities", authorized(token));
+        expect([new Set(visitors).size, visitors[0] === visitors[2], visitors.some(id => [first, second].some(token => id.includes(token)))]).toEqual([2, true, false]);
     });
 
     test("a paired remote client edits and saves a scene of the shared project", async () => {

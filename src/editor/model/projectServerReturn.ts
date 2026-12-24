@@ -1,7 +1,8 @@
 import {HTTP_FORBIDDEN, HTTP_NOT_FOUND, HTTP_UNAUTHORIZED} from "../project/projectServerApi";
 import type {ServerConnection, ServerEventStream} from "../project/serverEvents";
+import {PROJECT_EVENT_SHARING_ENDED} from "../project/sharingApi";
 
-export type ServerTrouble = "away" | "unpaired" | "otherProject";
+export type ServerTrouble = "away" | "unpaired" | "otherProject" | "sharingEnded";
 
 export interface ProjectServerReturnHost {
     openAgain(): Promise<void>;
@@ -15,8 +16,16 @@ export class ProjectServerReturn {
     public readonly stop: () => void;
     private shown: ServerTrouble | undefined;
 
-    public constructor(events: Pick<ServerEventStream, "onConnection">, private readonly host: ProjectServerReturnHost) {
-        this.stop = events.onConnection(connection => this.follow(connection));
+    public constructor(events: Pick<ServerEventStream, "on" | "onConnection" | "stopRetrying">, private readonly host: ProjectServerReturnHost) {
+        const stopFollowingConnection = events.onConnection(connection => this.follow(connection));
+        const stopFollowingEnd = events.on(PROJECT_EVENT_SHARING_ENDED, () => {
+            events.stopRetrying();
+            this.show("sharingEnded");
+        });
+        this.stop = () => {
+            stopFollowingConnection();
+            stopFollowingEnd();
+        };
     }
 
     public get trouble(): ServerTrouble | undefined {

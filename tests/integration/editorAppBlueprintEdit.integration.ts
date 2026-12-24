@@ -11,6 +11,8 @@ import {EditorAppFieldForms} from "../../src/editor/app/scripts/fieldForms";
 import {FakeEditorWorld} from "../../src/editor/model/fakeEditorWorld";
 import {ProjectPanel} from "../../src/editor/model/projectPanel";
 import {projectServerServicesOf} from "../../src/editor/model/projectServerServices";
+import {VISITOR} from "../../src/editor/model/projectSharingAccess";
+import {ownerRightsOf} from "../../src/editor/project/ownerRights";
 import {ProjectServerClient} from "../../src/editor/project/projectServerClient";
 import type {Entity} from "../../src/engine/core";
 import {MemoryPlatform} from "../../src/engine/testing";
@@ -55,7 +57,7 @@ async function pickInto(app: BlueprintViewTestWorld, typeName: string, key: stri
 }
 
 async function verifyNewBlueprintEditing(server: ProjectServer, folder: string): Promise<void> {
-    const client = await ProjectServerClient.connect(serverFetch(server));
+    const client = await ProjectServerClient.connect(serverFetch(server), ownerRightsOf(server.ownerKey.value));
     if (client === undefined) {
         expect(false, "the project server answers as a project server");
         return;
@@ -66,7 +68,7 @@ async function verifyNewBlueprintEditing(server: ProjectServer, folder: string):
     let panel: ProjectPanel | undefined;
     try {
         const session = openFakeWorkspace(app.project, new FakeEditorWorld().client, client.files(opened.id, PROJECT_NAME, events));
-        session.services = projectServerServicesOf(client, opened.id, folder, PROJECT_NAME);
+        session.services = projectServerServicesOf(client, {id: opened.id, path: folder, name: PROJECT_NAME}, VISITOR);
         await app.settle();
         const workspace = app.project.workspace!, prompts = app.project.prompts;
         panel = new ProjectPanel(workspace, {prompts, documents: openDocumentsOf(app.project, workspace), openBlueprint: path => app.project.blueprints.open(path)});

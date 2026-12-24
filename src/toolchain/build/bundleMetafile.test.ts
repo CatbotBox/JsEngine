@@ -35,7 +35,7 @@ describe("the bundler of a project's code", () => {
         for (const [index, macroImport] of MACRO_IMPORTS.entries()) {
             const entry = join(folder, `game${index}.ts`);
             writeFileSync(entry, `${macroImport}\n\nconsole.log(stamp());\n`);
-            const {success, logs} = await bundleProjectCode({entrypoints: [entry], target: "browser", metafile: true, throw: false});
+            const {success, logs} = await bundleProjectCode(folder, {entrypoints: [entry], target: "browser", metafile: true, throw: false});
             expect([macroImport, success, String(logs[0]).includes("Macros are disabled"), existsSync(ranMark)]).toEqual([macroImport, false, true, false]);
         }
     });

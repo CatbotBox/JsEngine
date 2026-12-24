@@ -154,6 +154,7 @@ export class ComponentStore<CT extends ComponentType<any>> {
             for (let k = 0; k < width; k++) f[b + k] = f[a + k];
             (component as unknown as F32Backed).bindF32(this.rowView(to));
         }
+        this.markBlockAt(to, this._blockStamps[from >> BLOCK_SHIFT]);
     }
 
     public detachAt(index: number) {
