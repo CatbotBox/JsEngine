@@ -8,7 +8,7 @@ import {componentSchema, parseSceneDocument, resourceSchema} from "../../../engi
 import type {SceneEntityRecord} from "../../../engine/scene";
 import {CollabRole, MAX_CHAT_TEXT_LENGTH, SESSION_EDITORS_EVENT} from "../../project/collabProtocol";
 import type {CollabEditorsEvent} from "../../project/collabProtocol";
-import {CollabRoom, GUEST_EDITS_REFUSED, LOST_MEMBERS_REJOIN_TIME_MS, VISITORS} from "../../project/collabRoom";
+import {CollabRoom, GUEST_EDITS_REFUSED, LOST_MEMBERS_REJOIN_TIME_MS} from "../../project/collabRoom";
 import type {CollabJoinOptions} from "../../project/collabRoom";
 import {CollabTestLink, TEST_SESSION_URL} from "../../project/collabTestLink";
 import {HttpProjectFileSystem, NO_ANSWER} from "../../project/httpProjectFileSystem";
@@ -74,7 +74,7 @@ interface JoinOptions {
     readonly presence?: CollabPresenceSource;
     readonly role?: CollabRole;
     readonly grantedRole?: CollabRole;
-    readonly group?: CollabJoinOptions["group"];
+    readonly visitorIdOrNone?: CollabJoinOptions["visitorIdOrNone"];
     readonly linkSettings?: NetworkLinkSettings;
 }
 
@@ -133,7 +133,7 @@ async function join(server: FakeProjectServer, room: CollabRoom, name: string, o
         },
     });
     const role = options.role ?? CollabRole.Editor;
-    const link = new CollabTestLink(room, {role: options.grantedRole ?? role, group: options.group});
+    const link = new CollabTestLink(room, {role: options.grantedRole ?? role, visitorIdOrNone: options.visitorIdOrNone});
     const requestedOps: EditorOp[] = [];
     const forward = harnessed.client.request.bind(harnessed.client);
     function counted<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
@@ -832,7 +832,7 @@ describe("per-user undo, relayed gaps, rejoin, display names and solo editing", 
 
     test("an editor whose owner stops sharing keeps its unsaved edits and can go on editing, but not save into the project, and does not come back by itself", async () => {
         const ownersServer = sharedProject(), sharedServer = sharedProject(), room = new CollabRoom();
-        const owner = await join(ownersServer, room, "Olga"), visitor = await join(sharedServer, room, "Vic", {group: VISITORS});
+        const owner = await join(ownersServer, room, "Olga"), visitor = await join(sharedServer, room, "Vic", {visitorIdOrNone: "visitor-1"});
         await visitor.workspace.rename(await entityNamed(visitor, "Door"), "Gate");
         await expectConverged([owner, visitor]);
         expect(room.visitors.map(member => [member.name, room.unsavedFilesOf(member)])).toEqual([["Vic", [LEVEL_PATH]]]);

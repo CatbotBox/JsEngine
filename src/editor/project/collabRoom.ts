@@ -32,7 +32,7 @@ import type {UnsavedEdits} from "./projectFileUses";
 
 export const VISITORS = "visitors";
 
-export type CollabJoinOptions = NetworkRoomJoinOptions<CollabRole> & {readonly group?: typeof VISITORS};
+export type CollabJoinOptions = Omit<NetworkRoomJoinOptions<CollabRole>, "groups"> & {readonly visitorIdOrNone?: string};
 
 export interface CollabRoomOptions {
     readonly nowMs?: () => number;
@@ -64,6 +64,7 @@ const LINK_FRAME_KIND_BYTES = 1;
 const BASE_KNOWN = true;
 const BASE_UNKNOWN = false;
 const NO_SEQ = 0;
+const NO_GROUPS: readonly string[] = [];
 const SMALLEST_ALLOCATION = 1;
 
 const ROOM_SETTINGS: NetworkRoomSettings<CollabPresence, CollabRole> = {
@@ -133,8 +134,13 @@ export class CollabRoom implements NetworkRoomApplication<CollabPresence, Collab
         }
     }
 
-    public acceptor(options: CollabJoinOptions): NetworkTransportAcceptor {
-        return roomAcceptor(this.room, options, {settings: this.options.linkSettings ?? COLLAB_LINK_SETTINGS});
+    public visitorNameOrNone(visitorId: string): string | undefined {
+        return this.room.membersOf(visitorId).at(0)?.name;
+    }
+
+    public acceptor({visitorIdOrNone, ...member}: CollabJoinOptions): NetworkTransportAcceptor {
+        const groups = visitorIdOrNone === undefined ? NO_GROUPS : [VISITORS, visitorIdOrNone];
+        return roomAcceptor(this.room, {...member, groups}, {settings: this.options.linkSettings ?? COLLAB_LINK_SETTINGS});
     }
 
     public refuseVisitors(reason: string): void {

@@ -14,10 +14,16 @@ import type {ProjectTargets} from "../../engine/project/projectTargets";
 import {FAKE_PROJECT_NAME, FAKE_PROJECT_WORLD_TARGET, FakeProjectServer, fakeWorkerUrl, rebuiltEvent} from "./fakeProjectServer";
 import {FakeProjectWorker} from "./fakeProjectWorker";
 import {GRAPHICS_RESTART_TEXTS} from "./hotReload";
+import type {HeldControls} from "../project/heldControls";
+import {ownerRightsOf} from "../project/ownerRights";
+import type {ChoiceOptions} from "./editorPrompts";
+import {RecordingEditorPrompts} from "./editorWorkspaceTestHarness";
+import {CONTROLS_NEED_THE_OWNER} from "./ownControls";
 import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
 import type {ProjectWorldChange} from "./projectPlayWorld";
 import {NO_PROJECT_SERVER} from "./projectWorldOpening";
 import {ProjectWorldSession} from "./projectWorldSession";
+import type {ProjectWorldSessionOptions} from "./projectWorldSession";
 import {PIXELS_TARGET_ADVICE} from "./projectWorldWorker";
 import {EditorEventRelay} from "./editorEventRelay";
 import type {EntityRemap} from "./editorSession";
@@ -37,6 +43,7 @@ const RELOADED_LINE = `info: Reloaded the game code (${ENTITY_COUNT} entities ca
 const AUTO_READY = true;
 const MANUAL_READY = false;
 const NO_STACK_MAPPER = undefined;
+const NOBODY_ANSWERS: Pick<ProjectWorldSessionOptions, "prompts" | "ownerRights"> = {};
 const PROJECT_WORLD_BACKEND = "pixels";
 const PROJECT_WORLD_TARGET: GameTarget = FAKE_PROJECT_WORLD_TARGET;
 const FAKE_CANVAS = {} as OffscreenCanvas;
@@ -84,7 +91,7 @@ function sendEditorEvent(worker: FakeProjectWorker, event: EditorEvent): void {
     worker.send({type: EDITOR_MESSAGE_TYPE, event});
 }
 
-function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer = new FakeProjectServer(), stackMapperOrNone?: BundleStackMapper, loadEditorExtensions?: (bundleUrlOrNone: string | undefined) => Promise<void>): Opened {
+function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer = new FakeProjectServer(), stackMapperOrNone?: BundleStackMapper, loadEditorExtensions?: (bundleUrlOrNone: string | undefined) => Promise<void>, answering: Pick<ProjectWorldSessionOptions, "prompts" | "ownerRights"> = NOBODY_ANSWERS): Opened {
     const lines: string[] = [];
     const spawned: FakeProjectWorker[] = [];
     const events: EditorEvent[] = [];
@@ -110,6 +117,7 @@ function openSession(autoReady: boolean = AUTO_READY, server: FakeProjectServer 
         },
         ...(stackMapperOrNone === undefined ? {} : {stackMapper: stackMapperOrNone}),
         loadEditorExtensions,
+        ...answering,
         onGameCodeBuilt: build => typeErrors.push(build.typeDiagnostics),
     });
     return {server, session, lines, spawned, opening: session.open(), events, changes, remaps, typeErrors};
@@ -262,6 +270,38 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         expect(await waitUntil(() => lines.some(line => line.startsWith("error: Hot reload failed")))).toBe(true);
         expect([loading, changes]).toEqual([[FIRST_EXTENSIONS_URL, SECOND_EXTENSIONS_URL], ["started", "reloaded"]]);
         session.dispose();
+    });
+
+    test("controls that somebody else changed are asked about once the world is there, stay off until the server has heard the yes, and are asked about again after the next change", async () => {
+        const server = new FakeProjectServer(), loaded: (string | undefined)[] = [], worldsBefore: number[] = [];
+        const changedBy = (who: string): HeldControls => ({revision: who, changes: [{who, path: "editor/controls.ts"}]});
+        server.buildResult = {...extendedBuild(FIRST_WORKER_URL, FIRST_EXTENSIONS_URL), heldControls: changedBy("Ana")};
+        const sayYes = <T>({choices}: ChoiceOptions<T>): Promise<T> => {
+            worldsBefore.push(changes.length);
+            return Promise.resolve(choices[0].value);
+        };
+        const {opening, session, changes} = openSession(AUTO_READY, server, NO_STACK_MAPPER, async bundleUrlOrNone => void loaded.push(bundleUrlOrNone), {prompts: {askForChoice: sayYes}, ownerRights: ownerRightsOf("key")});
+        await opening;
+        expect(await waitUntil(() => loaded.length === 2)).toBe(true);
+        expect([loaded, server.allowedControls, worldsBefore]).toEqual([[undefined, FIRST_EXTENSIONS_URL], ["Ana"], [1]]);
+        expect(await waitUntil(() => server.openStreams > 0)).toBe(true);
+        server.send(PROJECT_EVENT_REBUILT, {...extendedBuild(FIRST_WORKER_URL, SECOND_EXTENSIONS_URL), heldControls: changedBy("Ben")});
+        expect(await waitUntil(() => loaded.length === 4)).toBe(true);
+        expect([loaded.slice(2), server.allowedControls, worldsBefore]).toEqual([[undefined, SECOND_EXTENSIONS_URL], ["Ana", "Ben"], [1, 2]]);
+        session.dispose();
+    });
+
+    test("a visitor's editor loads a shared project's controls whoever changed them, and one without the owner's key leaves them off", async () => {
+        for (const [sharedProjectOnly, expected] of [[true, FIRST_EXTENSIONS_URL], [undefined, undefined]] as const) {
+            const server = new FakeProjectServer(), loaded: (string | undefined)[] = [];
+            server.capabilities = {...server.capabilities, sharedProjectOnly};
+            server.buildResult = {...extendedBuild(FIRST_WORKER_URL, FIRST_EXTENSIONS_URL), heldControls: {revision: "Ana", changes: []}};
+            const prompts = new RecordingEditorPrompts();
+            const {opening, session, lines} = openSession(AUTO_READY, server, NO_STACK_MAPPER, async bundleUrlOrNone => void loaded.push(bundleUrlOrNone), {prompts});
+            await opening;
+            expect([prompts.askedTitles, loaded, lines.includes(`warn: ${CONTROLS_NEED_THE_OWNER}`), server.allowedControls]).toEqual([[], [expected], sharedProjectOnly !== true, []]);
+            session.dispose();
+        }
     });
 
     test("a guest, who only reads fields, gets no editor extensions", async () => {

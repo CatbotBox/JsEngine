@@ -1,4 +1,4 @@
-import {randomBytes} from "crypto";
+import {randomBytes, randomUUID} from "crypto";
 import {ISOLATION_HEADERS} from "../../hosts/desktop";
 import {
     AUTHORIZATION_HEADER,
@@ -38,6 +38,11 @@ export interface ProjectShareOptions {
     readonly pairingBodyTimeLimitMs?: number;
 }
 
+interface PairedVisitor {
+    readonly role: CollabRole;
+    readonly visitorId: string;
+}
+
 const MS_PER_MINUTE = 60_000;
 
 export const PAIRING_CODE_LIFETIME_MINUTES = 10;
@@ -64,6 +69,7 @@ const IGNORED_CODE_CHARACTERS = /[\s-]+/g;
 const JSON_CONTENT_TYPE = "application/json; charset=utf-8";
 const NO_STORE = "no-store";
 const BASE64_URL = "base64url";
+const VISITOR_ID_PREFIX = "visitor-";
 
 function nodeRandomBytes(count: number): Uint8Array {
     return new Uint8Array(randomBytes(count));
@@ -107,7 +113,7 @@ function typedCodeOf(text: string): string | undefined {
 }
 
 export class ProjectShare {
-    private readonly tokens = new Map<string, CollabRole>();
+    private readonly paired = new Map<string, PairedVisitor>();
     private readonly issued = new Map<CollabRole, IssuedPairingCode>();
     private readonly nowMs: () => number;
     private readonly random: (count: number) => Uint8Array;
@@ -148,7 +154,7 @@ export class ProjectShare {
 
     public end(): void {
         this.ended = true;
-        this.tokens.clear();
+        this.paired.clear();
     }
 
     public async handle(request: Request, clientAddress: string): Promise<Response> {
@@ -168,8 +174,8 @@ export class ProjectShare {
 
     private accessOf(request: Request, url: URL): ProjectAccess | undefined {
         const token = bearerTokenOf(request, url);
-        const role = token === undefined ? undefined : this.tokens.get(token);
-        return role === undefined ? undefined : {kind: "shared", projectId: this.options.projectId, builds: this.options.builds, role};
+        const visitor = token === undefined ? undefined : this.paired.get(token);
+        return visitor === undefined ? undefined : {kind: "shared", projectId: this.options.projectId, builds: this.options.builds, ...visitor};
     }
 
     private unpaired(): Response {
@@ -195,7 +201,7 @@ export class ProjectShare {
         const role = PAIRING_ROLES.find(candidate => this.pairingCodeOf(candidate).code === normalized);
         if (role === undefined) return this.wrongCode();
         const token = Buffer.from(this.random(TOKEN_BYTES)).toString(BASE64_URL);
-        this.tokens.set(token, role);
+        this.paired.set(token, {role, visitorId: `${VISITOR_ID_PREFIX}${randomUUID()}`});
         this.wrongCodes = 0;
         this.renew(role, "used");
         this.options.onPaired?.(clientAddress, role);

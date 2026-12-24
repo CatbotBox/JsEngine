@@ -40,19 +40,28 @@ function problemOf(answer: Promise<unknown>): Promise<string> {
 }
 
 describe("the owner's key", () => {
-    test("goes with the requests that reach beyond the project and with no other", async () => {
+    test("goes with the requests that reach beyond the project, change its files or allow its controls, and with no other", async () => {
         const {client, asked} = await connected(ownerRightsOf(KEY));
         const events = client.events("p1"), files = client.files("p1", "Marble", events);
         for (const ask of [
             () => client.open("/games/marble"), () => client.create("/games/new", "New"), () => client.browse(undefined), () => client.pickFolder(),
             () => files.openExternally("game.ts"), () => files.showInFolder!("game.ts"),
             () => client.shared(), () => client.build("p1"), () => client.latestBuild("p1"), () => client.packageProject("p1"), () => client.editorSettings("p1"),
-            () => files.list(), () => files.read("game.ts"), () => files.write("game.ts", ""), () => files.remove("game.ts"),
+            () => files.list(), () => files.read("menu.ts"), () => files.makeDirectory("art"), () => files.write("game.ts", ""), () => files.remove("menu.ts"), () => files.move({moves: [{from: "game.ts", to: "main.ts"}], updates: {}}),
+            () => client.allowControls("p1", "revision"),
         ]) await ask().catch(() => undefined);
         events.close();
         const carrying = (keyOrNone: string | undefined): string[] => [...new Set(asked.filter(each => each.keyOrNone === keyOrNone).map(({route}) => route))];
-        expect(carrying(KEY)).toEqual(["open", "create", "browse", "pick-folder", "p1/open-external", "p1/show-in-folder"]);
-        expect(carrying(undefined)).toEqual(["capabilities", "shared", "p1/build", "p1/latest-build", "p1/package", "p1/editor-settings", "p1/files", "p1/file/game.ts"]);
+        expect(carrying(KEY)).toEqual(["open", "create", "browse", "pick-folder", "p1/open-external", "p1/show-in-folder", "p1/file/game.ts", "p1/rename", "p1/allow-controls"]);
+        expect(carrying(undefined)).toEqual(["capabilities", "shared", "p1/build", "p1/latest-build", "p1/package", "p1/editor-settings", "p1/files", "p1/file/menu.ts", "p1/mkdir", "p1/events"]);
+    });
+
+    test("stays with the owner's own server: an editor that visits a shared project sends it nowhere", async () => {
+        const {client, asked} = await connected(ownerRightsOf(KEY), HTTP_OK, {}, {...CAPABILITIES, sharedProjectOnly: true});
+        const events = client.events("p1"), files = client.files("p1", "Marble", events);
+        for (const ask of [() => files.write("game.ts", ""), () => files.move({moves: [{from: "game.ts", to: "main.ts"}], updates: {}}), () => files.openExternally("game.ts")]) await ask().catch(() => undefined);
+        events.close();
+        expect([asked.length > 3, asked.filter(({keyOrNone}) => keyOrNone !== undefined)]).toEqual([true, []]);
     });
 
     test("an editor without it asks without a key, and says where to open a project when it is refused", async () => {

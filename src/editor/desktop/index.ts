@@ -1,5 +1,7 @@
 export type {PackagedLaunch} from "./main";
 export {certificateFingerprint, derFingerprint, FINGERPRINT_FORMS, normalizedFingerprint, sameFingerprint} from "./certificateFingerprints";
+export {keptOthersWrites, RememberedOthersWrites} from "./othersWrites";
+export type {OthersWrites} from "./othersWrites";
 export {isOwnerKeyValue, newOwnerKeyValue, OwnerKey} from "./ownerKey";
 export {ownerSiteResponder} from "./ownerSite";
 export {createProjectServer, LOOPBACK_HOSTNAMES, OWNER_ACCESS, ProjectServer, SharedBuilds} from "./projectServer";

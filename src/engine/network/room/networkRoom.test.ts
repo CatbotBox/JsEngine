@@ -82,7 +82,7 @@ class Peer {
     public readonly key: string;
     private readonly membership: NetworkRoomMembership;
 
-    public constructor(room: NetworkRoom<string, Role, Move>, options: {readonly role: Role; readonly defaultName?: string; readonly group?: string} = PLAYER, key: string = `${nextKey++}`.padStart(KEY_LENGTH, "k")) {
+    public constructor(room: NetworkRoom<string, Role, Move>, options: {readonly role: Role; readonly defaultName?: string; readonly groups?: readonly string[]} = PLAYER, key: string = `${nextKey++}`.padStart(KEY_LENGTH, "k")) {
         this.key = key;
         this.membership = room.join({
             send: payload => void this.received.push(JSON.parse(new TextDecoder().decode(payload)) as Heard),
@@ -323,9 +323,9 @@ describe("the network room", () => {
 
     test("a group that joined through the same door is refused with one reason, and the others stay", () => {
         const {room} = gameRoom();
-        const host = new Peer(room).join("Host"), ana = new Peer(room, {...PLAYER, group: "street"}).join("Ana"), ben = new Peer(room, {...WATCHER, group: "street"}).join("Ben");
-        const undecided = new Peer(room, {...PLAYER, group: "street"});
-        expect([room.membersOf("street").map(({name}) => name), room.membersOf("roof")]).toEqual([["Ana", "Ben"], []]);
+        const host = new Peer(room).join("Host"), ana = new Peer(room, {...PLAYER, groups: ["street", "corner"]}).join("Ana"), ben = new Peer(room, {...WATCHER, groups: ["street"]}).join("Ben");
+        const undecided = new Peer(room, {...PLAYER, groups: ["street"]});
+        expect(["street", "corner", "roof"].map(group => room.membersOf(group).map(({name}) => name))).toEqual([["Ana", "Ben"], ["Ana"], []]);
         room.refuseGroup("street", "the street is closed");
         expect([ana, ben, undecided].map(peer => peer.refusal())).toEqual([ana, ben, undecided].map(() => [true, "the street is closed"]));
         expect([host.refusal(), host.names(), room.membersOf("street")]).toEqual([[false, undefined], ["Host"], []]);

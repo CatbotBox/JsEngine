@@ -12,6 +12,7 @@ import {quitGracefullyOnClose, rememberGameWindowPlacement, respondToFullscreen,
 import type {GameWindowPlacement} from "../project/gameWindowPlacement";
 import {FINGERPRINT_PARAMETER, NESTED_PROJECT_PARAMETER} from "../project/projectServerApi";
 import {certificateFingerprint, sameFingerprint} from "./certificateFingerprints";
+import {keptOthersWrites} from "./othersWrites";
 import {ownerKeyScript} from "./ownerKey";
 import {createProjectServer} from "./projectServer";
 import {distSiteResponder} from "./projectShareListener";
@@ -194,6 +195,7 @@ const projectServer = createProjectServer({
     },
     showInFolder: async path => shell.showItemInFolder(path),
     nestedProjectOrNone: flagValue(NESTED_PROJECT_PARAMETER),
+    othersWrites: keptOthersWrites(),
 });
 
 protocol.registerSchemesAsPrivileged([

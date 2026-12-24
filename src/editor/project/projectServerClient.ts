@@ -2,6 +2,8 @@ import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {isBlueprintReportResponse, PROJECT_BLUEPRINT_REPORT_ROUTE} from "./blueprintReportApi";
 import type {BlueprintReportRequest, BlueprintReportResponse} from "./blueprintReportApi";
 import {CollabRole} from "./collabProtocol";
+import {isAllowControlsResult, PROJECT_ALLOW_CONTROLS_ROUTE} from "./heldControls";
+import type {AllowControlsRequest, HeldControls} from "./heldControls";
 import {HttpProjectFileSystem} from "./httpProjectFileSystem";
 import {responseFailure} from "./httpFetch";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
@@ -167,12 +169,19 @@ export class ProjectServerClient {
         return editorSettingsOf(await this.json<unknown>(this.editorSettingsRoute(projectId), init));
     }
 
+    public async allowControls(projectId: string, revision: string): Promise<HeldControls | undefined> {
+        const body: AllowControlsRequest = {revision};
+        const result = await this.ownerPost<unknown>(`${encodeURIComponent(projectId)}/${PROJECT_ALLOW_CONTROLS_ROUTE}`, body);
+        if (!isAllowControlsResult(result)) throw new Error(`the project server answered ${PROJECT_ALLOW_CONTROLS_ROUTE} with ${JSON.stringify(result)}`);
+        return result.heldOrNull ?? undefined;
+    }
+
     public events(projectId: string): ServerEventStream {
         return new ServerEventStream(projectApiUrl(`${encodeURIComponent(projectId)}/events`), {fetch: this.fetch});
     }
 
     public files(projectId: string, rootLabel: string, events: ServerEventStream): HttpProjectFileSystem {
-        return new HttpProjectFileSystem({projectId, rootLabel, fetch: this.fetch, events, showInFolder: this.capabilities.showInFolder, ownerRights: this.ownerRights});
+        return new HttpProjectFileSystem({projectId, rootLabel, fetch: this.fetch, events, showInFolder: this.capabilities.showInFolder, ownerRights: this.sharedProjectOnly ? NO_OWNER_RIGHTS : this.ownerRights});
     }
 
     private editorSettingsRoute(projectId: string): string {

@@ -158,6 +158,7 @@ async function openProjectSession(project: EditorAppProject, launch: ProjectSess
         onEvent: event => project.receive(event),
         onWorldChanged: (change, remap) => project.worldChanged(change, remap),
         onGameCodeBuilt: build => project.gameCode.built(build),
+        prompts: project.prompts,
         loadEditorExtensions: async bundleUrlOrNone => {
             if (bundleUrlOrNone !== undefined) shareEditorModules();
             const factories = await loadedFieldDrawers(bundleUrlOrNone, {fetch: host.fetch, reportError: text => project.notice("error", text)});

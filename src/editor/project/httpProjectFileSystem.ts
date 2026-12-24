@@ -97,7 +97,8 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
     }
 
     public async write(path: string, contents: Uint8Array | string, expectedVersion?: ProjectFileVersion): Promise<void> {
-        const headers = expectedVersion === undefined ? BINARY_HEADERS : {...BINARY_HEADERS, [IF_MATCH_HEADER]: entityTagOf(expectedVersion)};
+        const version: Readonly<Record<string, string>> = expectedVersion === undefined ? {} : {[IF_MATCH_HEADER]: entityTagOf(expectedVersion)};
+        const headers = {...BINARY_HEADERS, ...version, ...ownerHeaders(this.ownerRights)};
         const response = await this.answerTo(`write ${path}`, this.fileRoute(path), {method: "PUT", body: contents, headers});
         if (response.ok) return;
         const text = await response.text().catch(() => "");
@@ -115,7 +116,7 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
         const moves = request.moves.map(({from, to}) => ({from: requireProjectRelativePath(from), to: requireProjectRelativePath(to)}));
         const body: MoveFilesRequest = {...request, moves}, announced = this.changeAnnounced(moves.map(({to}) => to));
         try {
-            const response = await this.request(`rename ${moves.map(({from}) => from).join(", ")}`, "rename", {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
+            const response = await this.request(`rename ${moves.map(({from}) => from).join(", ")}`, "rename", this.ownerPost(body));
             const result = JSON.parse(await response.text()) as MoveFilesResult;
             if (result.updated.length > 0) await announced.within(ANNOUNCEMENT_LIMIT_MS);
             return result;

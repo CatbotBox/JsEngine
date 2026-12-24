@@ -1,4 +1,5 @@
 import {join, resolve} from "path";
+import {RememberedOthersWrites} from "../../src/editor/desktop";
 import type {ProjectServer} from "../../src/editor/desktop";
 import type {EditorEntitySummary, EditorFieldValue} from "../../src/editor/editorProtocol";
 import type {EditorAppProject, EditorAppProjectSession} from "../../src/editor/app/scripts/editorAppProject";
@@ -148,7 +149,7 @@ async function verifyTerminalEditor(server: ProjectServer, folder: string): Prom
 
 async function main(): Promise<void> {
     if (skippedWithoutProjectBuilds()) return;
-    await withServedProject({prefix: FIXTURE_PREFIX, label: "terminal editor app", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createTerminalProjectServer(), verifyTerminalEditor);
+    await withServedProject({prefix: FIXTURE_PREFIX, label: "terminal editor app", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createTerminalProjectServer({othersWrites: new RememberedOthersWrites()}), verifyTerminalEditor);
     finishTest("terminal editor app");
 }
 

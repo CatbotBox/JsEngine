@@ -20,6 +20,9 @@ import type {GameCodeBuild} from "./gameCodeReport";
 import {gameTargetLabelText, switchedTargetSummary} from "./gameTargetNames";
 import {GRAPHICS_RESTART_TEXTS, HOT_RELOAD_TEXTS, PreviousGameSilentError, reloadIntoSession, reloadNotices} from "./hotReload";
 import type {ReloadTexts} from "./hotReload";
+import type {ChoicePrompts} from "./fileConflicts";
+import {NO_CONTROLS, OwnControls} from "./ownControls";
+import type {ControlsBuild} from "./ownControls";
 import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
 import type {ProjectPlayWorld, ProjectWorldChange} from "./projectPlayWorld";
 import {openProjectWorld} from "./projectWorldOpening";
@@ -72,14 +75,14 @@ export interface ProjectWorldSessionOptions extends ProjectWorldHost {
     readonly onEvent?: (event: EditorEvent) => void;
     readonly onWorldChanged?: (change: ProjectWorldChange, remap: EntityRemap) => Promise<void> | void;
     readonly loadEditorExtensions?: (bundleUrlOrNone: string | undefined) => Promise<void>;
+    readonly prompts?: ChoicePrompts;
     readonly onGameCodeBuilt?: (build: GameCodeBuild) => void;
     readonly pulseClock?: PulseClock;
     readonly requestTimeoutMs?: number;
 }
 
-interface BuiltWorld extends GameCodeBuild {
+interface BuiltWorld extends GameCodeBuild, ControlsBuild {
     readonly workerUrl: string;
-    readonly editorExtensionsUrl?: string;
     readonly gameTarget: GameTarget;
 }
 
@@ -149,6 +152,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     private graphicsRestartedAtMs = NEVER_MS;
     private disposed = false;
     private collaboration: WorkspaceCollaborationFactory | undefined;
+    private controls: OwnControls | undefined;
 
     public constructor(private readonly options: ProjectWorldSessionOptions) {
         this.clock = options.pulseClock ?? REAL_PULSE_CLOCK;
@@ -272,6 +276,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
             return false;
         }
         this.project = project;
+        this.controls = this.controlsOf(project);
         this.targets = project.targets;
         this.serverReturn = new ProjectServerReturn(project.events, {
             openAgain: () => project.openAgain(),
@@ -320,6 +325,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         this.disposed = true;
         this.queued = undefined;
         this.starting?.abort();
+        this.controls?.dispose();
         this.networkPlay.dispose();
         this.stopFollowingManifest();
         this.serverReturn?.stop();
@@ -362,6 +368,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         this.follow(world);
         this.sceneViews.attach(world?.sceneViewPort);
         await this.options.onWorldChanged?.(change, remap);
+        if (world !== undefined) void this.controls?.askAboutChanges();
     }
 
     private watchForHangs(world: ProjectWorldWorker | undefined): void {
@@ -447,7 +454,17 @@ export class ProjectWorldSession implements ProjectPlayWorld {
 
     private async loadEditorExtensions(project: OpenedProjectWorld, built: BuiltWorld): Promise<void> {
         if (this.disposed) return;
-        await this.options.loadEditorExtensions?.(project.role === CollabRole.Guest ? undefined : built.editorExtensionsUrl);
+        await this.controls?.show(project.role === CollabRole.Guest ? NO_CONTROLS : built);
+    }
+
+    private controlsOf({controls}: OpenedProjectWorld): OwnControls {
+        const {prompts, loadEditorExtensions} = this.options;
+        return new OwnControls({
+            access: controls,
+            promptsOrNone: prompts,
+            load: async bundleUrlOrNone => await loadEditorExtensions?.(bundleUrlOrNone),
+            report: (level, text) => this.report(level, text),
+        });
     }
 
     private startClientWorld(start: Omit<WorldWorkerStart, "workerUrl" | "runMode">): Promise<ProjectWorldWorker> {
