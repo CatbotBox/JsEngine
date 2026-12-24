@@ -5,6 +5,7 @@ import type * as Path from "path";
 import {WebSocketClientTransport} from "../../engine/network";
 import type {WebSocketConstructor} from "../../engine/network";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
+import {rawClient} from "../../hosts/server/webSocketTestClient";
 import {CollabRole} from "../project/collabProtocol";
 import type {HttpRequestInit, HttpResponseLike} from "../project/httpFetch";
 import {HttpProjectFileSystem} from "../project/httpProjectFileSystem";
@@ -33,7 +34,7 @@ const ANY_FREE_PORT = 0;
 const NOTES = "notes.txt";
 const FIRST_TEXT = "first";
 const SHORT_GRACE_MS = 100;
-const NEVER_ENDING = new Uint8Array([1]);
+const FIRST_BYTES = new Uint8Array([1]);
 
 type Fetch = (url: string, init?: HttpRequestInit) => Promise<HttpResponseLike & StreamingResponse>;
 
@@ -74,6 +75,18 @@ function filesThrough(through: Fetch, events: ServerEventStream): HttpProjectFil
     return new HttpProjectFileSystem({projectId: running.projectId, rootLabel: "shared", fetch: through, events});
 }
 
+function neverEnding(): ReadableStream<Uint8Array> {
+    return new ReadableStream<Uint8Array>({start: controller => controller.enqueue(FIRST_BYTES)});
+}
+
+async function readToTheEnd(reader: ReadableStreamDefaultReader<Uint8Array>): Promise<void> {
+    try {
+        while (!(await reader.read()).done);
+    } catch {
+        return;
+    }
+}
+
 async function problemOf(work: Promise<unknown>): Promise<string | undefined> {
     return await work.then(() => undefined, (error: Error) => error.message);
 }
@@ -83,7 +96,7 @@ beforeEach(async () => {
     fs.writeFileSync(path.join(folder, PROJECT_MANIFEST_FILE), JSON.stringify({name: "Together"}));
     fs.writeFileSync(path.join(folder, NOTES), FIRST_TEXT);
     server = createProjectServer({bun: {unavailableReason: "no bun in tests"}, browse: false});
-    control = new ProjectSharingControl({server, terms: {host: LOOPBACK, port: ANY_FREE_PORT, builds: SharedBuilds.Refused}, respondToSite: async () => new Response("the page")});
+    control = new ProjectSharingControl({server, terms: {host: LOOPBACK, port: ANY_FREE_PORT, builds: SharedBuilds.Refused}, respondToSite: async () => new Response(neverEnding())});
     running = await control.start({projectFolder: folder, takenPort: TakenPort.Refuses});
 });
 
@@ -120,7 +133,9 @@ describe("when the owner stops sharing", () => {
         theirEvents.onConnection(() => void attempts++);
         expect(await waitUntil(() => attempts > 0)).toBe(true);
         await theirFiles.write(NOTES, "from Vic");
+        const startedAtMs = performance.now();
         await control.stop();
+        expect(performance.now() - startedAtMs < CLOSE_GRACE_MS / 2).toBe(true);
         expect(await waitUntil(() => heard.length > 0)).toBe(true);
         expect([await problemOf(theirFiles.write(NOTES, "too late")) === undefined, await problemOf(theirFiles.readText(NOTES)) === undefined]).toEqual([false, false]);
         expect([heard, fs.readFileSync(path.join(folder, NOTES), "utf8"), attempts]).toEqual([["Vic"], "from Vic", 1]);
@@ -130,12 +145,32 @@ describe("when the owner stops sharing", () => {
         ownEvents.close();
     });
 
+    test("the stop is done only when every connection is closed", async () => {
+        const endless = await fetch(running.baseUrls[0]);
+        let closed = false;
+        const closing = readToTheEnd(endless.body!.getReader()).then(() => closed = true);
+        await control.stop();
+        await Promise.race([closing, new Promise(done => setTimeout(done, SHORT_GRACE_MS))]);
+        expect(closed).toBe(true);
+    });
+
+    test("a code that is on its way when the owner stops lets nobody in any more", async () => {
+        const body = JSON.stringify({code: control.currentCodes().editor.code}), half = body.length / 2;
+        const pairing = rawClient(running.port, `POST /__project/pair HTTP/1.1\r\nHost: ${LOOPBACK}\r\nContent-Length: ${body.length}\r\n\r\n${body.slice(0, half)}`);
+        await new Promise(done => setTimeout(done, SHORT_GRACE_MS));
+        const stopped = control.stop();
+        await new Promise(done => setTimeout(done, 0));
+        pairing.socket.write(body.slice(half));
+        await stopped;
+        expect([await waitUntil(() => pairing.text().includes(SHARING_ENDED)), pairing.text().includes("token")]).toEqual([true, false]);
+        pairing.socket.destroy();
+    });
+
     test("somebody whose download never ends holds the stop up only for a moment", async () => {
         const share = new ProjectShare({server, projectId: running.projectId, builds: SharedBuilds.Refused});
-        const endless = new ReadableStream<Uint8Array>({start: controller => controller.enqueue(NEVER_ENDING)});
-        const slow = await listenForSharedEditors({host: LOOPBACK, port: ANY_FREE_PORT, share, respondToSite: async () => new Response(endless), closeGraceMs: SHORT_GRACE_MS});
+        const slow = await listenForSharedEditors({host: LOOPBACK, port: ANY_FREE_PORT, share, respondToSite: async () => new Response(neverEnding()), closeGraceMs: SHORT_GRACE_MS});
         const reader = (await fetch(`http://${LOOPBACK}:${slow.port}`)).body!.getReader();
-        expect((await reader.read()).value).toEqual(NEVER_ENDING);
+        expect((await reader.read()).value).toEqual(FIRST_BYTES);
         const startedAtMs = performance.now();
         await slow.close();
         const tookMs = performance.now() - startedAtMs;
