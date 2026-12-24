@@ -35,7 +35,10 @@ describe("sharing from the Network panel", () => {
         network.world.resources.insert(new UiHost({clipboard: {nativeEvents: true, writeText: text => written.push(text)}}));
     });
 
-    afterEach(() => network.project.dispose());
+    afterEach(() => {
+        network.world.stop();
+        network.project.dispose();
+    });
 
     async function openedWith(sharing: ProjectSharingAccess): Promise<void> {
         network.session.services = servicesWith(sharing);
