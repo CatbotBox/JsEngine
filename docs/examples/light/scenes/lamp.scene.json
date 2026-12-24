@@ -1,0 +1,235 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Lamp",
+      "enabled": true,
+      "components": {
+        "Lamp": {
+          "unitsPerSecond": 4
+        },
+        "PointLight": {
+          "range": 10,
+          "color": "#ffd98a",
+          "intensity": 1.5,
+          "castsShadows": true
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.5,
+            -1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/lamp.obj"
+          },
+          "castsShadows": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "Camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            6,
+            -11.5
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalRotation": {
+          "xyzw": [
+            0.19509,
+            0.0,
+            0.0,
+            0.980785
+          ]
+        },
+        "Camera": {},
+        "FieldOfView": {
+          "radians": 0.375246
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "Evening light",
+      "enabled": true,
+      "components": {
+        "AmbientLight": {
+          "color": "#cfc8f0",
+          "intensity": 0.25
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "Ground",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ground.obj"
+          },
+          "color": "#7a66d9"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "Ball",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -4,
+            0.9,
+            0.4
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.9,
+            0.9,
+            0.9
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ball.obj"
+          },
+          "color": "#35d0a5"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "Box",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -1.8,
+            0.8,
+            2.4
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.0,
+            0.241922,
+            0.0,
+            0.970296
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.8,
+            0.8,
+            0.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/box.obj"
+          },
+          "color": "#ff8f4a"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "Cone",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            1.9,
+            0,
+            2.3
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.95,
+            0.95,
+            0.95
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cone.obj"
+          },
+          "color": "#ff6fa8"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "Ring",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            4,
+            1,
+            0.4
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.0,
+            0.258819,
+            0.0,
+            0.965926
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ring.obj"
+          },
+          "color": "#ffcf3a"
+        }
+      }
+    }
+  ],
+  "resources": {
+    "MeshCellPassSettings": {
+      "backgroundColor": "#241f4d"
+    },
+    "MeshPixelPassSettings": {},
+    "CellRenderSettings": {
+      "backgroundGlyph": "+",
+      "backgroundGlyphColor": "#3f3880",
+      "backgroundColor": "#241f4d"
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#241f4d",
+      "fitWidthUnits": 80,
+      "fitHeightUnits": 32
+    },
+    "GpuShadowSettings": {
+      "maxDistance": 40
+    }
+  }
+}

@@ -12,10 +12,13 @@ import {NO_TAB_STOP, UiFocusable, UiInteractable, UiOffset, UiSize} from "@jseng
 import {AT_START, fixedSize, neverHit} from "../look/uiNodes";
 import type {NodePlace, NodeSize} from "../look/uiNodes";
 import {writeInto} from "../look/writeInto";
+import type {LiveName} from "../text/exampleMarker";
+import {ClipValues} from "./clipValues";
 import type {LetterShape} from "./letterShape";
-import {holdsSetting, liveFieldOf, readSetting, writeSetting} from "./liveField";
+import {holdsSetting, liveFieldOf, readSetting, writeSetting, writtenSetting} from "./liveField";
 import type {LiveField, SettableValue} from "./liveField";
 import type {LiveValue} from "./liveValue";
+import {OwnOverrides} from "./ownOverrides";
 
 export type EntityChoice = Readonly<{includeEntity: true, includeDisabled: boolean}>;
 
@@ -32,6 +35,7 @@ interface WrittenValue {
 }
 
 export interface SceneViewPlan extends Omit<HostedWorldViewOptions, "drawnBy"> {
+    readonly project: string;
     readonly drawnBy: RenderBackendKind | undefined;
     readonly letterShape: LetterShape | undefined;
 }
@@ -41,15 +45,19 @@ export class SceneView {
     public readonly child: World;
     public readonly hosted: HostedWorldView;
     private readonly letterShape: LetterShape | undefined;
+    private readonly project: string;
     private readonly _cameras: EntityQuery<[typeof Camera, typeof ScreenSize]>;
     private readonly _queries = new Map<string, EntityQuery>();
     private readonly _found: Entity[] = [];
     private readonly _written = new Map<LiveValue, WrittenValue>();
+    private _clips: ClipValues | undefined;
+    private _overrides: OwnOverrides | undefined;
     private _screenUnits: HostedWorldViewSize | undefined;
 
-    public constructor(private readonly parent: World, band: Entity, {drawnBy, letterShape, ...options}: SceneViewPlan, {columns, rows}: NodeSize) {
+    public constructor(private readonly parent: World, band: Entity, {project, drawnBy, letterShape, ...options}: SceneViewPlan, {columns, rows}: NodeSize) {
         this.child = options.world;
         this.letterShape = letterShape;
+        this.project = project;
         this.hosted = new HostedWorldView({...options, ...drawnBy === undefined ? {} : {drawnBy}});
         this._cameras = new EntityQuery(this.child, [Camera, ScreenSize]);
         this.entity = parent.entityManager.createEntity("running example", [
@@ -124,14 +132,20 @@ export class SceneView {
     }
 
     public readStart(value: LiveValue): void {
+        if (value.scope.clip !== undefined) {
+            this.clips.readStart(value);
+            return;
+        }
         const {registry} = this, field = registry === undefined ? undefined : liveFieldOf(registry, value.name);
-        if (field === undefined) return;
-        const owner = field.resource === undefined ? this.firstOwner(value) ?? field.component?.create() : this.child.resources.tryGet(field.resource.ctor);
-        const start = owner === undefined ? undefined : readSetting(owner, field.path);
-        if (start !== undefined) value.startAt(field, start);
+        const start = field === undefined ? undefined : this.startOf(value, field);
+        if (field !== undefined && start !== undefined) value.startAt(field, start);
     }
 
     public write(value: LiveValue): void {
+        if (value.scope.clip !== undefined) {
+            this.clips.write(value, value.scope.clip);
+            return;
+        }
         const {field, wanted, current} = value, written = this._written.get(value);
         if (field === undefined || current === undefined || wanted === undefined && written === undefined) return;
         const {changeStamps} = this.child, stamp = changeStamps.advance(), originals = written?.originals ?? new Map<Entity, SettableValue>();
@@ -145,6 +159,17 @@ export class SceneView {
         }
         if (wanted === undefined) this._written.delete(value);
         else this._written.set(value, {value: wanted, stamp, originals});
+    }
+
+    private get clips(): ClipValues {
+        return this._clips ??= new ClipValues(this.child, this.project);
+    }
+
+    private startOf(value: LiveValue, {component, resource, path, settable}: LiveField): SettableValue | undefined {
+        const written = value.scope.writes === "notOverridden" ? writtenSetting(settable, value.writtenText) : undefined;
+        if (written !== undefined) return written;
+        const owner = resource === undefined ? this.firstOwner(value) ?? component?.create() : this.child.resources.tryGet(resource.ctor);
+        return owner === undefined ? undefined : readSetting(owner, path);
     }
 
     private writeOwners(value: LiveValue, {component, path}: LiveField, wanted: SettableValue, originals: Map<Entity, SettableValue>, changedSince: number | undefined): void {
@@ -170,24 +195,31 @@ export class SceneView {
     }
 
     private ownersOf({scope}: LiveValue): readonly Entity[] {
-        const query = this.queryOfScope(scope);
+        const query = this.queryOfScope(scope.owners);
         this._found.length = 0;
         if (query !== undefined) this.find(query, EVERY_ENTITY);
         return this._found;
     }
 
-    private ownersWithout({scope, field}: LiveValue, ctor: ComponentCtor<Component>, wanted: SettableValue, changedSince: number | undefined): readonly Entity[] {
-        const query = this.queryOfScope(scope), choice = changedSince === undefined ? EVERY_ENTITY : {...EVERY_ENTITY, filterLastUpdated: changedSince};
+    private ownersWithout({name, scope, field}: LiveValue, ctor: ComponentCtor<Component>, wanted: SettableValue, changedSince: number | undefined): readonly Entity[] {
+        const query = this.queryOfScope(scope.owners), choice = changedSince === undefined ? EVERY_ENTITY : {...EVERY_ENTITY, filterLastUpdated: changedSince};
         this._found.length = 0;
         query?.stream({read: {owner: ctor}}, choice).consume(({entity, owner}) => {
             if (!holdsSetting(owner, field!.path, wanted)) this._found.push(entity);
         });
-        return this._found;
+        return scope.writes === "notOverridden" ? this.withoutOverriding(name, this._found) : this._found;
     }
 
-    private queryOfScope(scope: readonly string[]): EntityQuery | undefined {
-        const {registry} = this, types = scope.flatMap(name => registry?.byName(name)?.ctor ?? []);
-        return types.length === 0 ? undefined : this.queryOf(scope.join(), types);
+    private withoutOverriding(name: LiveName, entities: readonly Entity[]): readonly Entity[] {
+        if (entities.length === 0) return entities;
+        const overrides = this._overrides ??= new OwnOverrides(this.child);
+        overrides.refresh();
+        return entities.filter(entity => !overrides.has(entity, name));
+    }
+
+    private queryOfScope(owners: readonly string[]): EntityQuery | undefined {
+        const {registry} = this, types = owners.flatMap(name => registry?.byName(name)?.ctor ?? []);
+        return types.length === 0 ? undefined : this.queryOf(owners.join(), types);
     }
 
     private find(query: EntityQuery, choice: EntityChoice): void {

@@ -1,0 +1,411 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "House 1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -5.8,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/house.obj"
+          },
+          "color": "#ffcf3a"
+        },
+        "PrefabInstance": {
+          "sourcePath": "prefabs/house.prefab.json",
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 1,
+              "id": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "House 2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -2.9,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/house.obj"
+          },
+          "color": "#ffcf3a"
+        },
+        "PrefabInstance": {
+          "sourcePath": "prefabs/house.prefab.json",
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 2,
+              "id": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "House 3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/house.obj"
+          },
+          "color": "#ffcf3a"
+        },
+        "PrefabInstance": {
+          "sourcePath": "prefabs/house.prefab.json",
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 3,
+              "id": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "House 4",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            2.9,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/house.obj"
+          },
+          "color": "#ff6fa8"
+        },
+        "PrefabInstance": {
+          "sourcePath": "prefabs/house.prefab.json",
+          "overrides": [
+            "/RenderMesh.color"
+          ],
+          "entities": [
+            {
+              "entity": 4,
+              "id": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "House 5",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            5.8,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/house.obj"
+          },
+          "color": "#ffcf3a"
+        },
+        "PrefabInstance": {
+          "sourcePath": "prefabs/house.prefab.json",
+          "overrides": [],
+          "entities": [
+            {
+              "entity": 5,
+              "id": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "Builder",
+      "enabled": true,
+      "components": {
+        "Builder": {
+          "house": {
+            "path": "prefabs/house.prefab.json"
+          }
+        },
+        "LocalPosition": {
+          "xyz": [
+            -7.25,
+            0,
+            4.8
+          ]
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "Next scene",
+      "enabled": true,
+      "components": {
+        "NextScene": {
+          "path": "scenes/night.scene.json"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "Camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            8,
+            -15.4
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalRotation": {
+          "xyzw": [
+            0.197657,
+            0,
+            0,
+            0.980271
+          ]
+        },
+        "Camera": {},
+        "FieldOfView": {
+          "radians": 0.436332
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "Sun",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalRotation": {
+          "xyzw": [
+            0.382207,
+            0.312451,
+            -0.139112,
+            0.858452
+          ]
+        },
+        "DirectionalLight": {
+          "color": "#ffffff",
+          "intensity": 1
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "Sky light",
+      "enabled": true,
+      "components": {
+        "AmbientLight": {
+          "color": "#ffffff",
+          "intensity": 0.5
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "Ground",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/ground.obj"
+          }
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "Tree 1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -1.45,
+            0,
+            -0.9
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/tree.obj"
+          }
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "Tree 2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            1.45,
+            0,
+            -0.9
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/tree.obj"
+          }
+        }
+      }
+    }
+  ],
+  "resources": {
+    "MeshCellPassSettings": {
+      "backgroundColor": "#a9e1f0"
+    },
+    "MeshPixelPassSettings": {},
+    "CellRenderSettings": {
+      "backgroundGlyph": "+",
+      "backgroundGlyphColor": "#d6f3fa",
+      "backgroundColor": "#a9e1f0"
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#a9e1f0",
+      "fitWidthUnits": 80,
+      "fitHeightUnits": 32
+    },
+    "GpuShadowSettings": {
+      "maxDistance": 40
+    }
+  }
+}

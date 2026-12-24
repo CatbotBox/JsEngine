@@ -1,12 +1,17 @@
 import {readFileSync} from "fs";
 import {extname, join} from "path";
-import type {MarkdownBlock, MarkdownSpan} from "../../src/engine/markdown";
+import {SPRITE_ANIMATION_FILE_SUFFIX} from "../../src/engine/animation";
+import type {MarkdownBlock, MarkdownCode, MarkdownSpan} from "../../src/engine/markdown";
+import {isClipSetting, needsLeastAboveZero} from "../../docs/scripts/live/clipValues";
+import {writtenColour} from "../../docs/scripts/live/liveColour";
 import {codeMarkerOf} from "../../docs/scripts/text/codeMarker";
 import type {CodeMarker} from "../../docs/scripts/text/codeMarker";
-import {exampleMarkerOf, liveNameText} from "../../docs/scripts/text/exampleMarker";
+import {CLIP_OWNER, exampleMarkerOf, liveNameText} from "../../docs/scripts/text/exampleMarker";
 import type {ExampleMarker, LiveName} from "../../docs/scripts/text/exampleMarker";
 import {liveCodeValues} from "../../docs/scripts/text/liveCode";
 import {isLiveComment, liveSpansOf} from "../../docs/scripts/text/liveSentence";
+import {scopeOfCode} from "../../docs/scripts/text/valueScope";
+import type {ShownClip} from "../../docs/scripts/text/valueScope";
 import {isPublicDocsFile} from "./docsFiles";
 import {ownSpansOf, withInnerBlocks} from "./docsPages";
 import {ExampleValues} from "./exampleValues";
@@ -21,6 +26,12 @@ const JSON_INDENTATION_SPACES = 2;
 const LINE_BREAKS = /\r\n/g;
 const FINAL_LINE_BREAKS = /\n+$/;
 const SECTION_LEVEL = 2;
+const FOLDER_SEPARATOR = "/";
+
+interface SectionCode {
+    readonly marker: CodeMarker;
+    readonly code: MarkdownCode;
+}
 
 type JsonObject = Readonly<Record<string, unknown>>;
 
@@ -79,8 +90,12 @@ function problemsOf(check: () => readonly string[]): readonly string[] {
     }
 }
 
+function numberIn(text: string): number {
+    return writtenColour(text) ?? Number(text);
+}
+
 function isSameValue(one: string, other: string): boolean {
-    return one === other || Number(one) === Number(other);
+    return one === other || numberIn(one) === numberIn(other);
 }
 
 function isMarker(block: MarkdownBlock): boolean {
@@ -119,11 +134,11 @@ class PageMarkers {
     private codeProblems(code: CodeMarker, index: number): readonly string[] {
         const next = this.blocks[index + 1];
         if (next?.kind !== "code") return [`the code marker of ${code.file} is not directly before a code fence`];
-        const shown = liveCodeValues(next.language, markedCode(this.docsFolder, code), code.live).map(({name}) => name);
+        const filled = {...next, text: markedCode(this.docsFolder, code)}, shown = liveCodeValues(next.language, filled.text, code.live).map(({name}) => name);
         const world = this.worldAt(index);
         return code.live.flatMap(name => {
             if (!shown.includes(name)) return [`the code of ${code.file} shows no value for ${liveNameText(name)}`];
-            return world === undefined ? [this.missingWorld(liveNameText(name))] : this.fieldProblems(world, name);
+            return world === undefined ? [this.missingWorld(liveNameText(name))] : this.fieldProblems(world, name, {marker: code, code: filled});
         });
     }
 
@@ -146,9 +161,9 @@ class PageMarkers {
         const world = this.worldAt(index);
         if (world === undefined) return [this.missingWorld(comment.text)];
         if (live.kind === "press") return this.valuesIn(world).hasAction(live.action) ? [] : [`the example ${world.folder} has no action ${live.action}`];
-        const missing = this.fieldProblems(world, live.name);
+        const shown = this.codeOfSection(live.name, index), missing = this.fieldProblems(world, live.name, shown);
         if (missing.length > 0) return missing;
-        const codeValue = this.valueInCodeOfSection(live.name, index);
+        const codeValue = shown === undefined ? undefined : this.valueIn(shown, live.name);
         const values = codeValue === undefined ? this.valuesIn(world).valuesOf(live.name) : [codeValue];
         const isTrue = values.length > 0 && values.every(value => isSameValue(value, live.text));
         return isTrue ? [] : [`the page says ${liveNameText(live.name)} is ${live.text}, but in the example it is ${values.join(" and ") || "unknown"}`];
@@ -158,18 +173,32 @@ class PageMarkers {
         return `"${live}" has no example in its section`;
     }
 
-    private fieldProblems(world: ExampleMarker, name: LiveName): readonly string[] {
+    private fieldProblems(world: ExampleMarker, name: LiveName, shown: SectionCode | undefined): readonly string[] {
+        if (name.owner === CLIP_OWNER) return this.clipProblems(world, name, shown === undefined ? undefined : scopeOfCode(shown.marker, shown.code, name).clip);
         return this.valuesIn(world).hasField(name) ? [] : [`the example ${world.folder} has no field ${liveNameText(name)} that can be changed`];
     }
 
-    private valueInCodeOfSection(name: LiveName, index: number): string | undefined {
+    private clipProblems({folder}: ExampleMarker, name: LiveName, clip: ShownClip | undefined): readonly string[] {
+        const {path, least = 0} = name, text = liveNameText(name);
+        if (clip === undefined) return [`${text} needs code in its section that shows a clip of a ${SPRITE_ANIMATION_FILE_SUFFIX} file with its name`];
+        if (!clip.file.startsWith(folder + FOLDER_SEPARATOR)) return [`${clip.file} is not a file of the example ${folder}`];
+        if (!isClipSetting(path)) return [`a clip has no value ${text} that can be changed`];
+        return needsLeastAboveZero(path) && least <= 0 ? [`${text} must stay above 0; write ${text}>=1`] : [];
+    }
+
+    private valueIn({code: {language, text}}: SectionCode, name: LiveName): string | undefined {
+        const [value] = liveCodeValues(language, text, [name]);
+        return value === undefined ? undefined : text.slice(value.start, value.end);
+    }
+
+    private codeOfSection(name: LiveName, index: number): SectionCode | undefined {
         const [start, end] = this.sectionAround(index);
         for (let at = start; at < end; at++) {
             const block = this.blocks[at], next = this.blocks[at + 1];
-            const code = block.kind === "comment" ? codeMarkerOf(block.text) : undefined;
-            if (code === undefined || next?.kind !== "code" || !code.live.some(live => liveNameText(live) === liveNameText(name))) continue;
-            const text = markedCode(this.docsFolder, code), [value] = liveCodeValues(next.language, text, [name]);
-            if (value !== undefined) return text.slice(value.start, value.end);
+            const marker = block.kind === "comment" ? codeMarkerOf(block.text) : undefined;
+            if (marker === undefined || next?.kind !== "code" || !marker.live.some(live => liveNameText(live) === liveNameText(name))) continue;
+            const shown = {marker, code: {...next, text: markedCode(this.docsFolder, marker)}};
+            if (this.valueIn(shown, name) !== undefined) return shown;
         }
         return undefined;
     }

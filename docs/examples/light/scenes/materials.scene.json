@@ -1,0 +1,313 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Matt",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -4.9,
+            1.02,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.0,
+            -0.130526,
+            0.0,
+            0.991445
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.85,
+            0.85,
+            0.85
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/matt.obj"
+          },
+          "color": "#ffffff"
+        },
+        "Turning": {
+          "degreesPerSecond": 20
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "Shiny",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -2.45,
+            1.02,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.0,
+            0.026177,
+            0.0,
+            0.999657
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.85,
+            0.85,
+            0.85
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/shiny.obj"
+          },
+          "color": "#ffffff"
+        },
+        "Turning": {
+          "degreesPerSecond": 20
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "Glowing",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0.0,
+            1.02,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.0,
+            0.182236,
+            0.0,
+            0.983255
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.85,
+            0.85,
+            0.85
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/glowing.obj"
+          },
+          "color": "#ffffff"
+        },
+        "Turning": {
+          "degreesPerSecond": 20
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "Patterned",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            2.45,
+            1.02,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.0,
+            0.333807,
+            0.0,
+            0.942641
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.85,
+            0.85,
+            0.85
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/patterned.obj"
+          },
+          "color": "#ffffff"
+        },
+        "Turning": {
+          "degreesPerSecond": 20
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "Tinted",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            4.9,
+            1.02,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.0,
+            0.477159,
+            0.0,
+            0.878817
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.85,
+            0.85,
+            0.85
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/patterned.obj"
+          },
+          "color": "#ff8fbe"
+        },
+        "Turning": {
+          "degreesPerSecond": 20
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "Camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            4.4,
+            -13.2
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalRotation": {
+          "xyzw": [
+            0.126199,
+            0.0,
+            0.0,
+            0.992005
+          ]
+        },
+        "Camera": {},
+        "FieldOfView": {
+          "radians": 0.401426
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "Sun",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "LocalRotation": {
+          "xyzw": [
+            0.347723,
+            0.225854,
+            -0.086697,
+            0.905849
+          ]
+        },
+        "DirectionalLight": {
+          "color": "#ffffff",
+          "intensity": 0.9
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "Sky light",
+      "enabled": true,
+      "components": {
+        "AmbientLight": {
+          "color": "#c9c4ff",
+          "intensity": 0.3
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "Ground",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.5,
+            4
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            40,
+            1,
+            24
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderMesh": {
+          "mesh": {
+            "path": "builtin:cube"
+          },
+          "color": "#54439c"
+        }
+      }
+    }
+  ],
+  "resources": {
+    "MeshCellPassSettings": {
+      "backgroundColor": "#a9e1f0"
+    },
+    "MeshPixelPassSettings": {},
+    "CellRenderSettings": {
+      "backgroundGlyph": "+",
+      "backgroundGlyphColor": "#d6f3fa",
+      "backgroundColor": "#a9e1f0"
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#a9e1f0",
+      "fitWidthUnits": 80,
+      "fitHeightUnits": 32
+    },
+    "GpuShadowSettings": {
+      "maxDistance": 40
+    }
+  }
+}

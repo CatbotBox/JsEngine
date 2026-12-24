@@ -2,8 +2,8 @@ import {existsSync} from "fs";
 import {join, resolve} from "path";
 import {copyCellFrame, installCellsBackend} from "../../src/backends/cells";
 import type {CellFrame, CellPresenter, CellPresenterSize} from "../../src/backends/cells";
-import {installPixelsBackend, MemoryPixelPresenter} from "../../src/backends/pixels";
-import type {PixelFrame, PixelPresenterSize} from "../../src/backends/pixels";
+import {installPixelsBackend} from "../../src/backends/pixels";
+import type {PixelFrame, PixelPresenter, PixelPresenterSize} from "../../src/backends/pixels";
 import {App} from "../../src/engine/core";
 import type {DebugWorld, System, SystemCtor} from "../../src/engine/core";
 import {Input} from "../../src/engine/input";
@@ -30,7 +30,7 @@ export interface ExampleRun<Frame> {
 }
 
 export interface PixelExampleRun extends ExampleRun<PixelFrame> {
-    readonly presenter: MemoryPixelPresenter;
+    readonly presenter: LatestPixelFrame;
 }
 
 export const DOCS_FOLDER = resolve(__dirname, "..", "..", "docs");
@@ -74,6 +74,41 @@ class LatestCellFrame implements CellPresenter {
     }
 }
 
+export class LatestPixelFrame implements PixelPresenter {
+    public frame: PixelFrame | undefined = undefined;
+    public frameCount = 0;
+
+    private readonly resizeListeners = new Set<() => void>();
+
+    public constructor(private shownSize: PixelPresenterSize) {
+    }
+
+    public size(): PixelPresenterSize {
+        return this.shownSize;
+    }
+
+    public onResize(listener: () => void): () => void {
+        this.resizeListeners.add(listener);
+        return () => this.resizeListeners.delete(listener);
+    }
+
+    public resize(widthPx: number, heightPx: number): void {
+        this.shownSize = {widthPx, heightPx};
+        for (const listener of this.resizeListeners) listener();
+    }
+
+    public start(): void {
+    }
+
+    public stop(): void {
+    }
+
+    public present(frame: PixelFrame): void {
+        this.frame = frame;
+        this.frameCount++;
+    }
+}
+
 function generatedFile(directory: string, name: string): string {
     return join(DOCS_FOLDER, directory, GENERATED_FOLDER, name);
 }
@@ -101,6 +136,11 @@ export function stopExampleWorlds(): void {
     startedWorlds.clear();
 }
 
+export function keepExampleWorld(world: DebugWorld): () => void {
+    startedWorlds.delete(world);
+    return () => world.stop();
+}
+
 function runOf<Frame>(world: DebugWorld, platform: MemoryPlatform, game: StartedGame, lastFrame: () => Frame | undefined): ExampleRun<Frame> {
     return {
         world,
@@ -118,13 +158,13 @@ function runOf<Frame>(world: DebugWorld, platform: MemoryPlatform, game: Started
 
 export async function runExampleOnPixels(directory: string, size: PixelPresenterSize = DEFAULT_PIXEL_SIZE, prepare: WorldPreparation = changeNothing, startScene?: string): Promise<PixelExampleRun> {
     const {world, platform} = exampleWorld();
-    const presenter = new MemoryPixelPresenter(size);
+    const presenter = new LatestPixelFrame(size);
     const {generatedPixelsPasses, generatedPixelsSystems} = await import(generatedFile(directory, "systems.pixels"));
     const {generatedPixelsSchemas} = await import(generatedFile(directory, "schemas.pixels"));
     installPixelsBackend(world, presenter, generatedPixelsPasses);
     prepare(world);
     const game = await startIn(world, directory, {passes: generatedPixelsPasses, backendSystems: generatedPixelsSystems, hostSchemas: generatedPixelsSchemas, hostedProjects: await hostedProjectsOf(directory, "pixels", "generatedPixelsHostedProjects")}, startScene);
-    return {...runOf(world, platform, game, () => presenter.lastFrame), presenter};
+    return {...runOf(world, platform, game, () => presenter.frame), presenter};
 }
 
 export async function runExampleOnCells(directory: string, size: CellPresenterSize = DEFAULT_CELL_SIZE, prepare: WorldPreparation = changeNothing, startScene?: string): Promise<ExampleRun<CellFrame>> {

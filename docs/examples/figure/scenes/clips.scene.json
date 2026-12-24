@@ -1,0 +1,286 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Wave",
+      "enabled": true,
+      "components": {
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/figure.spriteanim.json"
+          },
+          "clip": "wave",
+          "speed": 1,
+          "playing": true
+        },
+        "PlaysAgain": {},
+        "LocalPosition": {
+          "xyz": [
+            -24,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "Walk",
+      "enabled": true,
+      "components": {
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/figure.spriteanim.json"
+          },
+          "clip": "walk",
+          "speed": 1,
+          "playing": true
+        },
+        "PlaysAgain": {},
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "Jump",
+      "enabled": true,
+      "components": {
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/figure.spriteanim.json"
+          },
+          "clip": "jump",
+          "speed": 1,
+          "playing": true
+        },
+        "PlaysAgain": {},
+        "LocalPosition": {
+          "xyz": [
+            24,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "Pink pad",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -24,
+            10,
+            0.5
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/pad.png"
+          },
+          "tint": "#ff6fa8",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "Yellow pad",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            10,
+            0.5
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/pad.png"
+          },
+          "tint": "#ffcf3a",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "Teal pad",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            24,
+            10,
+            0.5
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/pad.png"
+          },
+          "tint": "#35d0a5",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "Camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "Camera": {}
+      }
+    },
+    {
+      "id": 8,
+      "name": "Meadow",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            13,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/meadow.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "Hills",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -2,
+            3
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/hills.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "Clouds",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -9,
+            4
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/cloud.png"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "Ground",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            135,
+            2
+          ]
+        },
+        "LocalToWorld": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "#"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#6652c0"
+              }
+            ],
+            "pixelsPerUnit": 0.004
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    }
+  ],
+  "resources": {
+    "SpriteCellPassSettings": {
+      "backgroundColor": "#a9e1f0"
+    },
+    "SpritePixelPassSettings": {},
+    "CellRenderSettings": {
+      "backgroundColor": "#a9e1f0"
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#a9e1f0",
+      "fitWidthUnits": 80,
+      "fitHeightUnits": 32
+    }
+  }
+}
