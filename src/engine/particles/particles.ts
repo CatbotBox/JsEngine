@@ -10,6 +10,7 @@ import type {ParticleEffect, ParticleLayer} from "./particleEffect";
 import {ShownEffect, WORLD_ORIGIN} from "./shownEffect";
 
 const FULL_SPEED = 1;
+const UNLIMITED = Number.POSITIVE_INFINITY;
 const WHOLE_BURST = 1;
 const NO_TICK = -1;
 const ONE_STEP = 1;
@@ -36,6 +37,7 @@ function repeatsPredictedStep(world: World): boolean {
 export class Particles extends Resource {
     public timeScale = FULL_SPEED;
     public simulated = false;
+    public mostPerLayer = UNLIMITED;
     private _shown: ShownEffect[] = [];
     private _steppedTick = NO_TICK;
     private _stepSeconds = 0;
@@ -72,7 +74,7 @@ export class Particles extends Resource {
         let shown = this._shown.find(each => each.effect === effect && each.followed === follow);
         if (shown === undefined) this._shown.push(shown = new ShownEffect(effect, follow));
         this._changes++;
-        shown.give(layerIndex, {count, mostAlive: effect.maxPerLayer, color, direction, ...(follow === undefined ? {x, y, z} : WORLD_ORIGIN)});
+        shown.give(layerIndex, {count, mostAlive: Math.min(effect.maxPerLayer, this.mostPerLayer), color, direction, ...(follow === undefined ? {x, y, z} : WORLD_ORIGIN)});
     }
 
     public visitCrowds(visitor: ParticleCrowdVisitor): void {
