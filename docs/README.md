@@ -17,3 +17,4 @@ JsEngine is a TypeScript game engine. Its games run in a terminal, a browser or 
 - [Sprites and animation](guides/sprites-and-animation.md): pictures in 2D that move.
 - [3D, light and materials](guides/3d-light-and-materials.md): shapes, lamps, shadows and surfaces.
 - [Physics](guides/physics.md): bodies that fall, collide and stack.
+- [Edit a project together](guides/edit-together.md): share a project from the editor, and what the others can then do.
