@@ -2,7 +2,7 @@ import {Random} from "@jsengine/engine/math";
 import {describe, expect, test} from "@jsengine/engine/testing";
 import {customersPerDayOf} from "./shopEvents";
 import {NO_SPECIAL, planSpecialDay, specialOn} from "./specialDays";
-import {auctionResultOf, dayOutsideFair, fairCrowdOn, lotOnShelfOf, rollFair, sendLotOff} from "./townFair";
+import {auctionResultOf, dayOutsideFair, fairCrowdOn, isFairKnown, lotOnShelfOf, rollFair, sendLotOff} from "./townFair";
 import {AmountRange, CountRange, Difficulty, FairCrowd, FairLot, ShopConfig, ShopItem, ShopPeople, ShopPhase, ShopState, SpecialDay, SpecialKind} from "../generated/config";
 
 const SEED = 20261224;
@@ -10,6 +10,7 @@ const ROLLS = 60;
 const POSSIBLE_ORDERS = 4;
 const BREAD = 0;
 const SWORD = 1;
+const UNKNOWN_INDEX = 9;
 const BREAD_PRICE = 5;
 const SWORD_PRICE = 45;
 const MOST_SWORDS = 6;
@@ -30,6 +31,8 @@ const HIGHER_LIMIT = 120;
 const FEWEST_BIDS = 3;
 const MOST_BIDS = 5;
 const WIZARDS = "Wizards";
+const LOT_IS_AWAY = true;
+const LOT_ON_SHELF = false;
 
 const range = (lowest: number, highest: number): AmountRange => Object.assign(new AmountRange(), {lowest, highest});
 const crowd = (name: string, looksFor: string[], mayComeLast: boolean): FairCrowd => Object.assign(new FairCrowd(), {name, looksFor, mayComeLast});
@@ -123,5 +126,18 @@ describe("the town fair", () => {
         sendLotOff(shop, fair, state, random);
         expect(state.fair.lot).toBe(undefined);
         expect(state.stock).toEqual([FULL_SHELF, 0]);
+    });
+
+    test("a saved fair names only known crowds and items, and a lot that left has its bids", () => {
+        const random = new Random(SEED), fair = people(), shop = config(), state = shopOn(FIRST_FAIR_DAY);
+        rollFair(fair, state, random);
+        const {order, lastYear} = state.fair, chosen = lotOf({item: SWORD, count: 1, lowestGold: 1});
+        const isKnown = (lotIsAway: boolean, changes: Partial<ShopState["fair"]>): boolean => isFairKnown(shop, fair, state.day, lotIsAway, {order, lastYear, lot: chosen, ...changes});
+        expect(isKnown(LOT_ON_SHELF, {})).toBe(true);
+        expect(isKnown(LOT_IS_AWAY, {})).toBe(false);
+        expect(isKnown(LOT_IS_AWAY, {lot: {...chosen, limits: [LOWER_LIMIT, HIGHER_LIMIT], bids: [LOWER_LIMIT]}})).toBe(true);
+        expect(isKnown(LOT_ON_SHELF, {lot: {...chosen, item: UNKNOWN_INDEX}})).toBe(false);
+        expect(isKnown(LOT_ON_SHELF, {order: [0, 1, UNKNOWN_INDEX]})).toBe(false);
+        expect(isKnown(LOT_ON_SHELF, {order: [], lastYear: [], lot: undefined})).toBe(true);
     });
 });

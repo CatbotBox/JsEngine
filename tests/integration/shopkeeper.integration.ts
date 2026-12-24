@@ -40,7 +40,7 @@ import {rumourLineOf, spreadRumour} from "../../demo/shopkeeper/scripts/rumours"
 import {chosenDecorOf} from "../../demo/shopkeeper/scripts/shopDecor";
 import {customersLostToGossip, customersPerDayOf, highestPriceFactorOf, NO_EVENT, rolledNewsFor} from "../../demo/shopkeeper/scripts/shopEvents";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
-import {rentDueOn, welcomeCustomer} from "../../demo/shopkeeper/scripts/shopRules";
+import {finishVisit, rentDueOn, welcomeCustomer} from "../../demo/shopkeeper/scripts/shopRules";
 import {goalDescription, hasEarnedGoal, shopGoalsOf} from "../../demo/shopkeeper/scripts/shopGoals";
 import {COACHING_DOCUMENT, DECOR_DOCUMENT, GOALS_DOCUMENT, RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORDS_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
 import type {SavedShop} from "../../demo/shopkeeper/scripts/shopSave";
@@ -146,6 +146,7 @@ const GIVEN_UP_DAY = 3;
 const UNKNOWN_INDEX = 99;
 const DAYS_TO_FAIR_EVE = 9;
 const LOT_UNITS = 2;
+const LOWEST_LOT_GOLD = 40;
 const IMPOSSIBLE_INDEX = -2;
 const VILLAGER_NAME = "Villager";
 const HERBS_NAME = "Herbs";
@@ -3358,6 +3359,36 @@ async function checkFairMoney(): Promise<void> {
     }
 }
 
+async function checkFairComesBack(): Promise<void> {
+    const moments: readonly {readonly name: string; readonly phase: ShopPhase; reach(shop: Shop): void}[] = [
+        {name: "the morning", phase: ShopPhase.Morning, reach: () => undefined},
+        {name: "the day", phase: ShopPhase.Haggling, reach: shop => {
+            shop.tap(Key.Enter);
+            shop.waitFor(ShopPhase.Haggling);
+        }},
+    ];
+    const textOf = (shop: Shop) => JSON.stringify({fair: shop.state().fair, stock: shop.state().stock, gold: shop.state().gold});
+    for (const {name, phase, reach} of moments) {
+        const store = veteranStore(), shop = await shopAtFair(store);
+        sendLanterns(shop, LOWEST_LOT_GOLD);
+        reach(shop);
+        const before = textOf(shop), {bids, lowestGold} = lotIn(shop), back = await PAGE_RELOAD.comeBack(shop, store);
+        expect(back.state().phase === phase && textOf(back) === before && lowestGold === LOWEST_LOT_GOLD && (bids.length > 0) === (phase !== ShopPhase.Morning), `a shop left in ${name} of the fair comes back with its lot, lowest price and bids (${before}; ${textOf(back)})`);
+        back.world.stop();
+    }
+    const store = veteranStore(), shop = await shopAtFair(store), state = shop.state();
+    sendLanterns(shop, 1);
+    shop.tap(Key.Enter);
+    shop.waitFor(ShopPhase.Haggling);
+    state.customersServed = customersPerDayOf(shop.world.resources.get(ShopConfig), peopleOf(shop), state) - 1;
+    finishVisit(shop.world);
+    const lot = JSON.stringify(lotIn(shop)), {gold} = auctionResultOf(lotIn(shop)), goldBefore = state.gold, rent = rentDueOn(difficultyNamed(shop.world.resources.get(ShopConfig), NORMAL_NAME), state.day), inAuction = state.phase === ShopPhase.Auction;
+    const back = await PAGE_RELOAD.comeBack(shop, store), ended = back.waitFor(ShopPhase.DayOver);
+    expect(inAuction && ended && JSON.stringify(lotIn(back)) === lot && back.state().gold === goldBefore + gold - rent && await leaveAndContinue(back) && back.state().gold === goldBefore + gold - rent,
+        `a shop left during the auction ends it with the same bids, and is paid once (${lot})`);
+    back.world.stop();
+}
+
 function hears(audio: MemoryHostCommandPlayer, sound: string, act: () => void): boolean {
     const file = `demo/shopkeeper/sounds/${sound}.wav`, before = playsOf(audio, file);
     act();
@@ -3442,7 +3473,7 @@ const CHECKS: readonly (() => Promise<void>)[] = [
     checkDecorate, checkReactions, checkMoneyAndStockEffects, checkSummaries, checkMarket, checkDeliveries, checkRumours, checkGossip,
     checkLateRent, checkTouchLayout, checkKeyReleasedAsShopOpens, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
     checkCustomerAfterTitle, checkCustomerAfterReload, checkAnsweredAfterTitle, checkAnsweredAfterReload, checkMorningComesBack, checkSavedCustomerReading, checkTipsAfterContinue,
-    checkEveryLineFits, checkWince, checkTrust, checkOrders, checkSellers, checkAdvice, checkSpecialPlan, checkInspection, checkRival, checkFeastAndMerchant, checkTemple, checkFairLot, checkFairMoney, checkDealSounds, checkSpecialDaySounds, checkMorningSounds,
+    checkEveryLineFits, checkWince, checkTrust, checkOrders, checkSellers, checkAdvice, checkSpecialPlan, checkInspection, checkRival, checkFeastAndMerchant, checkTemple, checkFairLot, checkFairMoney, checkFairComesBack, checkDealSounds, checkSpecialDaySounds, checkMorningSounds,
 ];
 
 async function main(): Promise<void> {

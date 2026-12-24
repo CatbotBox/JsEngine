@@ -9,11 +9,12 @@ import {difficultyAt, difficultyNamed, NOT_LISTED} from "./runOptions";
 import {emptyShopRecordBook, SHOP_RECORD_BOOK} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
 import {NO_SPECIAL} from "./specialDays";
+import {isFairKnown} from "./townFair";
 import {wantsGoods} from "./visitForms";
 import {ShopConfig, ShopPeople, ShopPhase, ShopRunOptions, ShopState, VisitForm, Wince} from "../generated/config";
 import type {GoodsCount, Visit} from "../generated/config";
 
-const SPECIALS_VERSION = 9;
+const FAIR_VERSION = 10;
 const PEOPLE_COACHING_VERSION = 2;
 const NOTHING_YET = 0;
 const LAST_TRY = 1;
@@ -24,6 +25,7 @@ const LIST_GAP = "|";
 const SavedHour = {
     Market: "market",
     Open: "open",
+    Auction: "auction",
     Evening: "evening",
 } as const;
 
@@ -32,6 +34,7 @@ type SavedHour = typeof SavedHour[keyof typeof SavedHour];
 const PHASE_AT: Readonly<Record<SavedHour, ShopPhase>> = {
     [SavedHour.Market]: ShopPhase.Morning,
     [SavedHour.Open]: ShopPhase.Waiting,
+    [SavedHour.Auction]: ShopPhase.Auction,
     [SavedHour.Evening]: ShopPhase.DayOver,
 };
 
@@ -39,6 +42,7 @@ const NONE_OR_INDEX = savedGuard("a whole number", (data): data is number => Num
 const TEXTS = savedList(SAVED_TEXT);
 const COUNTS = savedList(SAVED_COUNT);
 const GOODS = savedList(savedRecord({item: SAVED_COUNT, count: SAVED_COUNT}));
+const PAID_RANGE = savedRecord({lowest: SAVED_AMOUNT, highest: SAVED_AMOUNT});
 const NEWS = savedRecord({event: NONE_OR_INDEX, demandItem: NONE_OR_INDEX});
 
 const VISIT = savedRecord({
@@ -77,12 +81,16 @@ const SHOP = savedRecord({
     special: savedRecord({
         today: NONE_OR_INDEX, next: NONE_OR_INDEX, nextDay: SAVED_COUNT, seen: COUNTS, rivalFraction: SAVED_AMOUNT, rivalCustomers: NONE_OR_INDEX, inspectorBackDay: SAVED_COUNT,
     }),
+    fair: savedRecord({
+        order: COUNTS, lastYear: savedList(savedRecord({wanted: PAID_RANGE, other: PAID_RANGE})),
+        lot: savedOptional(savedRecord({item: SAVED_COUNT, count: SAVED_COUNT, lowestGold: SAVED_COUNT, limits: COUNTS, bids: COUNTS})),
+    }),
     recentWords: TEXTS,
 });
 
 export type SavedShop = SavedIn<typeof SHOP>;
 
-export const SHOP_DOCUMENT = savedDocument("shop", savedOptional(SHOP), () => undefined, SPECIALS_VERSION);
+export const SHOP_DOCUMENT = savedDocument("shop", savedOptional(SHOP), () => undefined, FAIR_VERSION);
 export const SHOP_RECORDS_DOCUMENT = savedDocument("shopRecords", SHOP_RECORD_BOOK, emptyShopRecordBook);
 export const RUN_OPTIONS_DOCUMENT = savedDocument("runOptions", savedRecord({difficulty: SAVED_TEXT}), () => ({difficulty: UNNAMED_DIFFICULTY}));
 export const COACHING_DOCUMENT = savedDocument("coaching", savedRecord({seen: savedSet(SAVED_TEXT)}), () => ({seen: new Set<string>()}), PEOPLE_COACHING_VERSION);
@@ -90,8 +98,8 @@ export const GOALS_DOCUMENT = savedDocument("goals", savedRecord({earned: savedS
 export const DECOR_DOCUMENT = savedDocument("decor", savedMap(SAVED_TEXT), () => new Map());
 
 function contentsOf(world: World): string {
-    const {items, customerKinds, dailyEvents} = world.resources.get(ShopConfig), {manners, regulars, advice, specials} = world.resources.get(ShopPeople);
-    return [...[...items, ...customerKinds, ...dailyEvents, ...manners, ...regulars].map(({name}) => name), ...specials.days.map(({kind}) => kind), advice.needs.length].join(LIST_GAP);
+    const {items, customerKinds, dailyEvents} = world.resources.get(ShopConfig), {manners, regulars, advice, specials, fair} = world.resources.get(ShopPeople);
+    return [...[...items, ...customerKinds, ...dailyEvents, ...manners, ...regulars, ...fair.crowds].map(({name}) => name), ...specials.days.map(({kind}) => kind), advice.needs.length].join(LIST_GAP);
 }
 
 function goodsListed(config: ShopConfig, goods: readonly GoodsCount[]): boolean {
@@ -124,6 +132,7 @@ function savedShopIn(world: World): SavedShop | undefined {
     const config = world.resources.get(ShopConfig), people = world.resources.get(ShopPeople);
     if (difficultyNamed(config, saved.difficulty) === NOT_LISTED) return undefined;
     if (![saved.special.today, saved.special.next, ...saved.special.seen].every(special => isListedOrNone(special, people.specials.days, NO_SPECIAL))) return undefined;
+    if (!isFairKnown(config, people, saved.day, saved.hour !== SavedHour.Market, saved.fair) || saved.hour === SavedHour.Auction && saved.fair.lot === undefined) return undefined;
     return isListedOrNone(saved.rumourRegular, people.regulars, NO_REGULAR) && saved.regulars.length === people.regulars.length && saved.orders.every(order => goodsListed(config, order.goods) && isPersonListed(world, order)) ? saved : undefined;
 }
 
@@ -154,6 +163,8 @@ function hourOf(phase: ShopPhase): SavedHour {
     switch (phase) {
         case ShopPhase.Morning:
             return SavedHour.Market;
+        case ShopPhase.Auction:
+            return SavedHour.Auction;
         case ShopPhase.DayOver:
             return SavedHour.Evening;
         default:
