@@ -12,7 +12,6 @@ import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
 import {runRequestsOf} from "../../flow/runTransitions";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {TanksMenuAction, TanksMenuButton} from "../menu/menuComponents";
-import {backsOutThrough} from "../menu/menuBackOut";
 import {HostedMode, hostsSurvival} from "../../online/teamRequests";
 import {saveRunOptions} from "../../progress/progress";
 import {FURTHEST_STAGE, stepTitleDifficulty, stepTitleRun, titleChoiceUnlocked, titleMenuOf} from "./titleMenu";
@@ -84,7 +83,7 @@ export class TanksTitleMenuSystem extends System {
         }
         const input = this.world.resources.get(Input);
         if (input.actionPressed(this._actions.menuBack)) {
-            if (quittingOffered(this.world) && backsOutThrough(this.world, this._menu, TanksMenuAction.QuitGame)) this.world.requestQuit();
+            if (quittingOffered(this.world) && this._menu.backsOutThrough(TanksMenuAction.QuitGame)) this.world.requestQuit();
             return;
         }
         const action = this._menu.run();

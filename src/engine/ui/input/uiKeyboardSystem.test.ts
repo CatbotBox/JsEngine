@@ -1,4 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
+import {keyDown, keyUp, REPEATED} from "../../testing/inputEvents";
 import {attachChildren, componentOf, createUiTestWorld, CTRL, CTRL_SHIFT, focusOn, labelled, SHIFT, stepWith, tapKey} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
@@ -69,6 +70,18 @@ describe("UiKeyboardSystem", () => {
         expect(input.actionPressed(bomb)).toBe(false);
         expect(frame(tapKey(Key.Enter, SHIFT))).toEqual([]);
         expect([input.keyboardClaimed, input.actionPressed(start)]).toEqual([false, true]);
+    });
+
+    test("a held Enter or Space clicks once, also when the focus moves on, and its repeats stay with the UI", () => {
+        const first = node("first", [interactable({click: true}), new UiFocusable()]), second = node("second", [interactable({click: true}), new UiFocusable()]);
+        node("root", [], [first, second]);
+        world.step();
+        for (const key of [Key.Enter, Key.Space]) {
+            focusOn(world, first);
+            expect([frame([keyDown(key)]), frame([keyDown(key, REPEATED)]), input.keyboardClaimed]).toEqual([["click first"], [], true]);
+            focusOn(world, second);
+            expect([frame([keyDown(key, REPEATED)]), frame([keyUp(key), keyDown(key)]), frame([keyUp(key)])]).toEqual([[], ["click second"], []]);
+        }
     });
 
     test("a key goes to the focused node and bubbles to the nearest enabled ancestor that accepts keys, with its modifiers", () => {

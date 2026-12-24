@@ -154,7 +154,7 @@
         "taps": false
       },
       {
-        "name": "confirm",
+        "name": "menuConfirm",
         "keys": [],
         "chords": [],
         "buttons": [],
@@ -178,7 +178,7 @@
         "taps": false
       },
       {
-        "name": "back",
+        "name": "menuBack",
         "keys": [
           "Escape"
         ],

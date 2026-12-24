@@ -3,6 +3,7 @@ import type {Entity} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import type {Int} from "@jsengine/engine/scene";
+import {MenuButtonComponent, MenuCue} from "@jsengine/engine/ui/gameMenu";
 
 const SHOP_CATEGORY = "Shop";
 
@@ -40,8 +41,6 @@ export const ShopMenuAction = {
     MusicVolume: "musicVolume",
     SoundVolume: "soundVolume",
     BackToTitle: "backToTitle",
-    PreviousDifficulty: "previousDifficulty",
-    NextDifficulty: "nextDifficulty",
     ToggleTips: "toggleTips",
     ToggleFullscreen: "toggleFullscreen",
     HowToPlay: "howToPlay",
@@ -53,18 +52,9 @@ export const ShopMenuAction = {
     ConfirmReset: "confirmReset",
     CancelReset: "cancelReset",
     ClosePage: "closePage",
-    PreviousPage: "previousPage",
-    NextPage: "nextPage",
 } as const;
 
 export type ShopMenuAction = typeof ShopMenuAction[keyof typeof ShopMenuAction];
-
-export const ShopVolume = {
-    Music: "music",
-    Sound: "sound",
-} as const;
-
-export type ShopVolume = typeof ShopVolume[keyof typeof ShopVolume];
 
 export const CustomerMood = {
     None: "none",
@@ -110,6 +100,7 @@ export const ShopHintKind = {
     Evening: "evening",
     Upgrades: "upgrades",
     Title: "title",
+    TitleWithoutQuit: "titleWithoutQuit",
     Pause: "pause",
     HowToPlay: "howToPlay",
     Settings: "settings",
@@ -179,10 +170,11 @@ export class ShopUpgradeDecor extends Component {
     public upgrade = "";
 }
 
-export class ShopButton extends Component {
+export class ShopButton extends MenuButtonComponent {
     public static readonly category = SHOP_CATEGORY;
 
     public action: ShopAction = ShopAction.Refuse;
+    public override cue: MenuCue = MenuCue.None;
 }
 
 export class ShopList extends Component {
@@ -261,7 +253,7 @@ export class ShopSalePopup extends Component {
     public great = false;
 }
 
-export class ShopMenuButton extends Component {
+export class ShopMenuButton extends MenuButtonComponent {
     public static readonly category = SHOP_CATEGORY;
 
     public action: ShopMenuAction = ShopMenuAction.NewShop;
@@ -274,36 +266,22 @@ export class ShopTitle extends Component {
     public difficulty: Entity = NULL_ENTITY;
     public difficultyTerms: Entity = NULL_ENTITY;
     public record: Entity = NULL_ENTITY;
-    public continueButton: Entity = NULL_ENTITY;
-    public newShopButton: Entity = NULL_ENTITY;
-    public quitButton: Entity = NULL_ENTITY;
 }
 
-export class ShopPauseMenu extends Component {
+export class ShopStepArrow extends Component {
     public static readonly category = SHOP_CATEGORY;
+
+    public step = 1;
 }
 
-export class ShopBehindPage extends Component {
+export class ShopSettingsNotice extends Component {
     public static readonly category = SHOP_CATEGORY;
-}
-
-export class ShopSettings extends Component {
-    public static readonly category = SHOP_CATEGORY;
-
-    public title: Entity = NULL_ENTITY;
-    public choices: Entity = NULL_ENTITY;
-    public tips: Entity = NULL_ENTITY;
-    public fullscreen: Entity = NULL_ENTITY;
-    public notice: Entity = NULL_ENTITY;
-    public confirmation: Entity = NULL_ENTITY;
-    public hint: Entity = NULL_ENTITY;
 }
 
 export class ShopGoalsPage extends Component {
     public static readonly category = SHOP_CATEGORY;
 
     public title: Entity = NULL_ENTITY;
-    public buttons: Entity = NULL_ENTITY;
 }
 
 export class ShopGoalRow extends Component {
@@ -320,7 +298,6 @@ export class ShopGoalRow extends Component {
 export class ShopDecoratePage extends Component {
     public static readonly category = SHOP_CATEGORY;
 
-    public choices: Entity = NULL_ENTITY;
     public note: Entity = NULL_ENTITY;
 }
 
@@ -349,13 +326,6 @@ export class ShopHowToPlay extends Component {
     public buttons: Entity = NULL_ENTITY;
     public note: Entity = NULL_ENTITY;
     public page: Entity = NULL_ENTITY;
-    public back: Entity = NULL_ENTITY;
-}
-
-export class ShopVolumeSlider extends Component {
-    public static readonly category = SHOP_CATEGORY;
-
-    public volume: ShopVolume = ShopVolume.Music;
 }
 
 export class ShopHintText extends Component {

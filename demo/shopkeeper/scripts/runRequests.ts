@@ -1,5 +1,5 @@
-import {NULL_ENTITY, Resource} from "@jsengine/engine/core";
-import type {Entity, World} from "@jsengine/engine/core";
+import {Resource} from "@jsengine/engine/core";
+import type {World} from "@jsengine/engine/core";
 
 export const ShopOpening = {
     None: "none",
@@ -23,7 +23,6 @@ export class ShopRunRequests extends Resource {
     public opening: ShopOpening = ShopOpening.None;
     public returnToTitle = false;
     public page: ShopPage = ShopPage.None;
-    public focusedBeforePage: Entity = NULL_ENTITY;
 }
 
 export function shopRunRequestsOf(world: World): ShopRunRequests {
