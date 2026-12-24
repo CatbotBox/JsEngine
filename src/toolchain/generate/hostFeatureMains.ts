@@ -1,4 +1,6 @@
 import {AUDIO_SYSTEMS} from "../../engine/audio";
+import {canHostCoop, COOP_SYSTEMS, endCoop, hostCoop, hostedJoinAddressesOf, leaveCoop, savedJoinAddresses} from "../../engine/coop";
+import {COOP_MENU_SYSTEMS} from "../../engine/coop/menu";
 import {HOST_WINDOW_SYSTEMS} from "../../engine/hostWindow";
 import {GAMEPAD_SYSTEMS, TOUCH_CONTROL_SYSTEMS} from "../../engine/input";
 import {LocalGameServer, NETWORK_SYSTEMS} from "../../engine/network";
@@ -7,7 +9,7 @@ import {PROJECT_UI_FONTS} from "../../engine/project/projectUiFont";
 import type {ProjectManifest} from "../../engine/project/projectManifest";
 import {DevicePixelRatio} from "../../engine/rendering";
 import type {RenderBackendKind} from "../../engine/rendering";
-import {useGameSettings} from "../../engine/gameSettings";
+import {changeSetting, GAME_SETTINGS_SYSTEMS, resetGameSettings, useGameSettings} from "../../engine/gameSettings";
 import {SaveData, saveDataOf} from "../../engine/saveData";
 import type {System, SystemCtor} from "../../engine/core/system";
 import {UI_NODE_TYPE_NAMES} from "../../engine/ui/node/uiNodeTypeNames";
@@ -33,10 +35,11 @@ export const HostFeatureInEditor = {
 export type HostFeatureInEditor = typeof HostFeatureInEditor[keyof typeof HostFeatureInEditor];
 
 type NamedCode = Pick<Function, "name">;
+type SystemList = readonly SystemCtor<System>[];
 
 export interface HostFeatureMain {
     readonly name: string;
-    readonly systemList?: readonly SystemCtor<System>[];
+    readonly systemLists?: readonly SystemList[];
     readonly broughtByCode?: readonly NamedCode[];
     readonly broughtByTypes?: readonly string[];
     readonly skippedFor?: (manifest: ProjectManifest) => boolean;
@@ -56,37 +59,38 @@ function usesPixelUiFont(manifest: ProjectManifest): boolean {
 export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
     {
         name: "audio",
-        systemList: AUDIO_SYSTEMS,
+        systemLists: [AUDIO_SYSTEMS],
         page: {entryPoint: "hosts/web/audio", name: "webAudioPageFeature"},
         worker: {entryPoint: "hosts/web/worker/hostCommands", name: "installPageHostCommands"},
     },
     {
         name: "gamepad",
-        systemList: GAMEPAD_SYSTEMS,
+        systemLists: [GAMEPAD_SYSTEMS],
         page: {entryPoint: "hosts/web/gamepad", name: "GAMEPAD_PAGE_FEATURE"},
         worker: {entryPoint: "hosts/web/worker/hostCommands", name: "installPageHostCommands"},
     },
     {
         name: "touchControls",
-        systemList: TOUCH_CONTROL_SYSTEMS,
+        systemLists: [TOUCH_CONTROL_SYSTEMS],
         page: {entryPoint: "hosts/web/touchControls", name: "TOUCH_CONTROLS_PAGE_FEATURE"},
         worker: {entryPoint: "hosts/web/worker/hostCommands", name: "installPageHostCommands"},
     },
     {
         name: "window",
-        systemList: HOST_WINDOW_SYSTEMS,
+        systemLists: [HOST_WINDOW_SYSTEMS],
         page: {entryPoint: "hosts/web/window", name: "WINDOW_PAGE_FEATURE"},
         worker: {entryPoint: "hosts/web/worker/hostCommands", name: "installPageHostCommands"},
     },
     {
         name: "network",
-        systemList: NETWORK_SYSTEMS,
+        systemLists: [NETWORK_SYSTEMS],
         worker: {entryPoint: "hosts/web/worker/network", name: "installNetworkClient"},
         terminal: {entryPoint: "hosts/terminal", name: "installNetworkClient"},
     },
     {
         name: "local game server",
-        broughtByCode: [LocalGameServer],
+        systemLists: [COOP_SYSTEMS, COOP_MENU_SYSTEMS],
+        broughtByCode: [LocalGameServer, canHostCoop, hostCoop, leaveCoop, endCoop, hostedJoinAddressesOf],
         terminal: {entryPoint: "hosts/server", name: "installLocalGameServer"},
         call: HostFeatureCall.WithServerStart,
     },
@@ -108,7 +112,8 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
     },
     {
         name: "save data",
-        broughtByCode: [SaveData, saveDataOf, useGameSettings],
+        systemLists: [GAME_SETTINGS_SYSTEMS, COOP_SYSTEMS, COOP_MENU_SYSTEMS],
+        broughtByCode: [SaveData, saveDataOf, useGameSettings, changeSetting, resetGameSettings, savedJoinAddresses],
         worker: {entryPoint: "hosts/web/worker/saveData", name: "installSaveData"},
         terminal: {entryPoint: "hosts/terminal/saveData", name: "installSaveData"},
         call: HostFeatureCall.AwaitedWithGameName,
@@ -133,13 +138,16 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
 ];
 
 const NO_CODE: readonly NamedCode[] = [];
+const NO_SYSTEM_LISTS: readonly SystemList[] = [];
 const NO_TYPES: readonly string[] = [];
 
 export type HostFeatureReachability = Pick<ProjectReachability, "engineSystemLists" | "engineCodeNames" | "engineSchemas">;
 
 function broughtBySystemList(entry: HostFeatureMain, reachableSystemLists: readonly CatalogSystemList[]): boolean {
-    const list = entry.systemList === undefined ? undefined : engineSystemListOf(entry.systemList);
-    return list !== undefined && reachableSystemLists.includes(list);
+    return (entry.systemLists ?? NO_SYSTEM_LISTS).some(systems => {
+        const list = engineSystemListOf(systems);
+        return list !== undefined && reachableSystemLists.includes(list);
+    });
 }
 
 function broughtByType(entry: HostFeatureMain, reachability: HostFeatureReachability): boolean {
