@@ -217,6 +217,32 @@
         "taps": false
       },
       {
+        "name": "dig",
+        "keys": [
+          "E"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "West"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
+        "name": "visitCave",
+        "keys": [
+          "C"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "Select"
+        ],
+        "gamepadAxes": [],
+        "taps": false
+      },
+      {
         "name": "quit",
         "keys": [
           "Escape"
