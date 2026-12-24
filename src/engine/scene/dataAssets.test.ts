@@ -55,7 +55,7 @@ class Unregistered extends Resource {
 }
 
 class Spawner extends Component {
-    public static readonly schema = componentSchema(Spawner, "Spawner").dataAsset("tuning", Tuning).build();
+    public static readonly schema = componentSchema(Spawner, "Spawner").dataAsset("tuning", Tuning, "Tuning").build();
     public tuning: Tuning | undefined = undefined;
 }
 
